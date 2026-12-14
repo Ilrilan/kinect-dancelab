@@ -100,10 +100,18 @@ namespace DanceLab.View.Tests
             var rt1 = Converge(new FrameFollower(SingleCam(new[] { 1.0, 319.0, 179.0, 321.0, 181.0 })), 1.0);
             Assert.Equal(3.0, rt1.Zoom, 9);
 
-            // гигантский танцор (шире и выше окна): цель ~0.54 -> кламп снизу 1
+            // гигантский танцор (шире и выше окна): цель авто-зума ~0.54 -> кламп снизу 1;
+            // (S46) зум поднимается до zY: окно с центром на цели панорамы не помещается
+            // в кадре по вертикали. cV = (−50+485)/2 + 0.1·0.25·(485−(−50)) = 230.875
+            // (vMax уже с ShoePadRows), vTarget = 205.675, до нижнего края 154.325
+            // -> zY = 360/(2·154.325) = 1.166
             var huge = new FrameFollower(SingleCam(new[] { 1.0, -50.0, -50.0, 690.0, 410.0 }));
+            var cVHuge = (-50.0 + 410.0 + FrameFollower.ShoePadRows) / 2.0
+                    + (0.10 * 0.25 * (410.0 + FrameFollower.ShoePadRows - -50.0));
+            var vTargetHuge = cVHuge - (FrameFollower.HeadShiftFrac * 360.0 / 1.0);
+            var expectedY = 360.0 / (2.0 * (360.0 - vTargetHuge));
             var rh = Converge(huge, 1.0);
-            Assert.Equal(1.0, rh.Zoom, 9);
+            Assert.Equal(expectedY, rh.Zoom, 9);
 
             // панорама не выходит за контент при любом раскладе: |Pan| <= maxPan(z)
             foreach (var r in new[] { rt, rt1, rh })
@@ -411,19 +419,21 @@ namespace DanceLab.View.Tests
         /// <summary>
         /// Трек 200 кадров (T44/E56): времена как в cams.json — Math.Round(i/60.0, 4);
         /// bbox 250..390 x 140..200, с кадра 100 (t = 1.6667) сдвинут вправо на 200 px
-        /// (450..590); root = центр bbox.
+        /// (450..590); root = центр bbox. lowerFromFrame (E60a/S47): с этого кадра vMin
+        /// сдвинут вниз на lowerRows (танцор ниже), vMax без изменений.
         /// </summary>
-        private static CamTrack RoundedTimesTrack()
+        private static CamTrack RoundedTimesTrack(int lowerFromFrame = int.MaxValue, double lowerRows = 0.0)
         {
             var rows = new double[200][];
             for (var i = 0; i < 200; i++)
             {
                 var shift = i >= 100 ? 200.0 : 0.0;
+                var vMin = i >= lowerFromFrame ? 140.0 + lowerRows : 140.0;
                 rows[i] = new[]
                 {
                     Math.Round(i / 60.0, 4),
                     320.0 + shift, 170.0,
-                    250.0 + shift, 140.0, 390.0 + shift, 200.0,
+                    250.0 + shift, vMin, 390.0 + shift, 200.0,
                 };
             }
 
@@ -512,6 +522,151 @@ namespace DanceLab.View.Tests
             Assert.False(track.TryGetRoot(1.6733, out _));
             Assert.True(track.TryGetRoot(2.0, out var exact));
             Assert.Equal(520.0, exact.U, 12);
+        }
+
+        [Fact]
+        public void RootXFollowsCurrentFrame()
+        {
+            // (S45/E57) Box.RootX — экранная X корня кадра, БЛИЖАЙШЕГО к t (u = 520: root
+            // и центр рамки текущего кадра совпадают), тем же отображением, что Left/Right;
+            // объединённая рамка окна ±0.7 с шире (центр u = 420) — при откате к ней RootX
+            // ушёл бы на 100·z пикселей (≈900 при z ≈ 9)
+            var f = new FrameFollower(new Dictionary<string, CamTrack> { ["c01"] = RoundedTimesTrack() });
+
+            (double Zoom, double PanX, double PanY, ScreenBox Box) r = default;
+            for (var k = 1; k <= 60; k++)
+            {
+                r = f.Update(2.0, "c01", 1920, 1080, 1920, 1080, 3.0);
+            }
+
+            var expected = 1920.0 / 2 + (520.0 - 1920.0 / 2) * r.Zoom + r.PanX;
+            Assert.False(double.IsNaN(r.Box.RootX), "кадр t = 2.0 есть — RootX не NaN");
+            Assert.True(Math.Abs(r.Box.RootX - expected) <= 0.5,
+                    $"RootX {r.Box.RootX:0.###} против центра текущего кадра {expected:0.###}");
+            // и это не центр объединённой рамки: расхождение 100·z много больше допуска
+            Assert.True(Math.Abs(r.Box.RootX - r.Box.CenterX) > 100.0,
+                    $"RootX {r.Box.RootX:0.###} совпал с центром объединённой рамки {r.Box.CenterX:0.###}");
+        }
+
+        [Fact]
+        public void CurrentFrameBoxFollowsCurrentFrame()
+        {
+            // (S47/E60a) с кадра 100 (t = 1.6667) танцор «ниже»: vMin 140 -> 200 (сдвиг вниз
+            // на 60 px), vMax без изменений. Объединённая рамка окна ±0.7 с охватывает оба
+            // положения (высота (200 + ShoePadRows − 140)·s·z), рамка ТЕКУЩЕГО кадра
+            // (ближайшего к 2.0) — только новое положение (vMin = 200). CurTop/CurBottom/
+            // CurFeetY считаются по текущей рамке тем же отображением, что Top/Bottom/FeetY.
+            var f = new FrameFollower(new Dictionary<string, CamTrack>
+            {
+                ["c01"] = RoundedTimesTrack(lowerFromFrame: 100, lowerRows: 60.0),
+            });
+
+            (double Zoom, double PanX, double PanY, ScreenBox Box) r = default;
+            for (var k = 1; k <= 60; k++)
+            {
+                r = f.Update(2.0, "c01", 1920, 1080, 1920, 1080, 3.0);
+            }
+
+            var z = r.Zoom;
+            Assert.False(double.IsNaN(r.Box.CurTop), "кадр t = 2.0 есть — CurTop не NaN");
+            Assert.False(double.IsNaN(r.Box.CurBottom), "кадр t = 2.0 есть — CurBottom не NaN");
+            Assert.False(double.IsNaN(r.Box.CurFeetY), "кадр t = 2.0 есть — CurFeetY не NaN");
+            Assert.False(double.IsNaN(r.Box.CurLeft), "кадр t = 2.0 есть — CurLeft не NaN");
+            Assert.False(double.IsNaN(r.Box.CurRight), "кадр t = 2.0 есть — CurRight не NaN");
+
+            // высота рамки текущего кадра: (vMax + ShoePadRows − vMin)·s·z (vMin = 200,
+            // vMax = 200 ближайшего кадра), s = 1 (окно = источник 1920x1080)
+            var curHeight = (200.0 + FrameFollower.ShoePadRows - 200.0) * 1.0 * z;
+            Assert.True(Math.Abs(r.Box.CurBottom - r.Box.CurTop - curHeight) <= 0.5,
+                    $"высота Cur-рамки {r.Box.CurBottom - r.Box.CurTop:0.###} против текущей {curHeight:0.###}");
+            // линия обуви текущего кадра: CurBottom − (ShoePadRows − FootRows)·s·z
+            Assert.True(Math.Abs(r.Box.CurFeetY
+                    - (r.Box.CurBottom - (FrameFollower.ShoePadRows - FrameFollower.FootRows) * 1.0 * z)) <= 0.5,
+                    $"CurFeetY {r.Box.CurFeetY:0.###} против {r.Box.CurBottom - (FrameFollower.ShoePadRows - FrameFollower.FootRows) * 1.0 * z:0.###}");
+
+            // объединённая рамка выше текущей: её vMin = 140, разница высот 60·z
+            Assert.True(r.Box.Height > r.Box.CurBottom - r.Box.CurTop,
+                    $"объединённая высота {r.Box.Height:0.###} должна быть больше текущей {r.Box.CurBottom - r.Box.CurTop:0.###}");
+        }
+
+        [Fact]
+        public void ZoomGrowsNearFrameEdge()
+        {
+            // (S46/E59) окно 618x549, видео 1920x1080 (s = 618/1920); bbox 330..470 x 250..810:
+            // танцор в 400 px от левого края (центр u = 400), зум по рамке ~2.15, при котором
+            // панорама упёрлась бы в край. Зум дорастает ровно до zX = 618/(s·2·400) = 2.4 —
+            // в пределах EdgeZoomHeadroom (2.15·1.2 = 2.58), центр текущей рамки — в центре
+            // окна (309)
+            var f = new FrameFollower(SingleCam(new[] { 1.0, 330.0, 250.0, 470.0, 810.0 }));
+
+            (double Zoom, double PanX, double PanY, ScreenBox Box) r = default;
+            for (var i = 0; i < 90; i++)
+            {
+                r = f.Update(1.0, "c01", 618, 549, 1920, 1080, 1.0);
+            }
+
+            var s = Math.Min(618.0 / 1920.0, 549.0 / 1080.0);
+            var expectedFrameZoom = Math.Max(1.0, Math.Min(3.0, Math.Min(
+                    (618.0 / s) / ((470.0 - 330.0) * 1.25),
+                    (549.0 / s) / ((810.0 + FrameFollower.ShoePadRows - 250.0) * 1.25))));
+            Assert.True(r.Zoom >= 2.4 - 1e-9,
+                    $"зум {r.Zoom:0.###} должен быть не меньше 2.4 (zX по краю, без ограничения ~2.15)");
+            Assert.True(r.Zoom <= expectedFrameZoom * FrameFollower.EdgeZoomHeadroom + 0.01,
+                    $"зум {r.Zoom:0.###} превысил зум по рамке {expectedFrameZoom:0.###} больше чем на {FrameFollower.EdgeZoomHeadroom}");
+            var curCenterOnScreen = 618.0 / 2 + (400.0 - 1920.0 / 2) * s * r.Zoom + r.PanX;
+            Assert.True(Math.Abs(curCenterOnScreen - 618.0 / 2) <= 1.0,
+                    $"центр текущей рамки {curCenterOnScreen:0.###} отстоит от центра окна {618.0 / 2:0.###} больше чем на 1 px");
+        }
+
+        [Fact]
+        public void ZoomNearEdgeIsBounded()
+        {
+            // (S46/E59) то же окно 618x549 и видео 1920x1080; bbox 40..180 x 250..810: танцор
+            // в 110 px от левого края — без предела зум дорастал бы до zX = 618/(s·2·110) ≈ 8.73
+            // и в окне оставалась бы часть тела. С пределом итоговый зум = зум по рамке ·
+            // EdgeZoomHeadroom (~2.58), до MaxTotalZoom не доходит; центр рамки при этом смещён
+            // от центра окна — упор панорамы в край допустим, проверяем только ограничение зума
+            var f = new FrameFollower(SingleCam(new[] { 1.0, 40.0, 250.0, 180.0, 810.0 }));
+
+            (double Zoom, double PanX, double PanY, ScreenBox Box) r = default;
+            for (var i = 0; i < 90; i++)
+            {
+                r = f.Update(1.0, "c01", 618, 549, 1920, 1080, 1.0);
+            }
+
+            var s = Math.Min(618.0 / 1920.0, 549.0 / 1080.0);
+            var expectedFrameZoom = Math.Max(1.0, Math.Min(3.0, Math.Min(
+                    (618.0 / s) / ((180.0 - 40.0) * 1.25),
+                    (549.0 / s) / ((810.0 + FrameFollower.ShoePadRows - 250.0) * 1.25))));
+            Assert.True(r.Zoom <= expectedFrameZoom * FrameFollower.EdgeZoomHeadroom + 0.01,
+                    $"зум {r.Zoom:0.###} превысил зум по рамке {expectedFrameZoom:0.###} больше чем на {FrameFollower.EdgeZoomHeadroom}");
+            Assert.NotEqual(FrameFollower.MaxTotalZoom, r.Zoom, 9);
+        }
+
+        [Fact]
+        public void ZoomUnchangedInFrameCenter()
+        {
+            // (S46/E57, контроль) тот же трек, но bbox в центре по X (800..940, центр 870):
+            // до краёв далеко — ограничение не работает, итоговый зум равен зуму по рамке
+            // (~2.15, меньше 3.8), центр рамки в центре окна
+            var f = new FrameFollower(SingleCam(new[] { 1.0, 800.0, 250.0, 940.0, 810.0 }));
+
+            (double Zoom, double PanX, double PanY, ScreenBox Box) r = default;
+            for (var i = 0; i < 90; i++)
+            {
+                r = f.Update(1.0, "c01", 618, 549, 1920, 1080, 1.0);
+            }
+
+            var s = Math.Min(618.0 / 1920.0, 549.0 / 1080.0);
+            var expectedFrameZoom = Math.Max(1.0, Math.Min(3.0, Math.Min(
+                    (618.0 / s) / ((940.0 - 800.0) * 1.25),
+                    (549.0 / s) / ((810.0 + FrameFollower.ShoePadRows - 250.0) * 1.25))));
+            var curCenterOnScreen = 618.0 / 2 + (870.0 - 1920.0 / 2) * s * r.Zoom + r.PanX;
+            Assert.True(Math.Abs(curCenterOnScreen - 618.0 / 2) <= 1.0,
+                    $"центр рамки {curCenterOnScreen:0.###} не в центре окна {618.0 / 2:0.###}");
+            Assert.True(r.Zoom < 3.8, $"зум {r.Zoom:0.###} в центре кадра не должен дорастать до 3.8");
+            Assert.True(Math.Abs(r.Zoom - expectedFrameZoom) <= 1e-6,
+                    $"зум {r.Zoom:0.##########} отличается от зума по рамке {expectedFrameZoom:0.##########}");
         }
     }
 }

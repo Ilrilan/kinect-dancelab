@@ -228,6 +228,16 @@ namespace DanceLab.View
     /// cams.json с тиками таймера точного совпадения не дают), не по объединённой рамке
     /// окна ±0.7 с; шаг сглаживания центра и панорамы растёт с множителем
     /// слайдера (0.2 при 1, до 0.5 при 3), чтобы на большом зуме окно успевало за танцором.
+    /// S45: рамка танцора несёт RootX — экранную X-координату корня (центра бёдер) кадра,
+    /// ближайшего к текущему моменту, для камеры сцены (призрак стоит там, где танцор).
+    /// S47: рамка несёт CurTop/CurBottom/CurFeetY — рамку того же ближайшего кадра
+    /// (без расширения по времени), по которой сцена считает масштаб и линию пола текущей позы.
+    /// S46: итоговый зум не меньше необходимого, чтобы окно с центром на танцоре помещалось
+    /// внутри исходного кадра (zX/zY по сглаженным целям центра), но рост у края ограничен
+    /// <see cref="FrameFollower.EdgeZoomHeadroom"/> сверх зума по рамке: без предела зум у
+    /// края разгонялся до MaxTotalZoom и в окне оставалась только часть тела. Кадр дорастает
+    /// зумом в пределах запаса, панорама остаётся у края, а центр танцора совпадает с центром
+    /// окна, пока предел позволяет.
     /// </summary>
     public sealed class FrameFollower
     {
@@ -237,6 +247,9 @@ namespace DanceLab.View
         public const double FootRows = 30.0;        // стопа ниже ключевой точки лодыжки, строк источника (типичная обувь; ShoePadRows остаётся запасом кадрирования)
         public const double HeadShiftFrac = 0.07;   // сдвиг центра окна вверх (запас голове), доли высоты окна
         public const double MaxTotalZoom = 9.0;     // предел итогового зума: 3.0 (авто) × 3.0 (слайдер)
+
+        /// <summary>Во сколько раз зум у края исходного кадра может превысить зум по рамке (S46).</summary>
+        public const double EdgeZoomHeadroom = 1.2;
 
         /// <summary>
         /// Числовой отчёт тура (S34, T34): цель авто-зума последнего тика Update до сглаживания
@@ -271,7 +284,11 @@ namespace DanceLab.View
         /// 1..3 вызывающим). Возвращает итоговый зум (единый по X/Y), панораму в пикселях окна
         /// и рамку танцора ScreenBox в пикселях окна тем же отображением, которое окно применяет
         /// к видео (масштаб z от центра элемента, затем панорама): Bottom — низ bbox с запасом
-        /// ShoePadRows, FeetY — линия обуви танцора (S32), Bottom − (ShoePadRows − FootRows)·s·z;
+        /// ShoePadRows, FeetY — линия обуви танцора (S32), Bottom − (ShoePadRows − FootRows)·s·z,
+        /// RootX — экранная X корня танцора кадра, ближайшего к t (S45; NaN, если кадра нет),
+        /// CurTop/CurBottom/CurFeetY — рамка того же ближайшего кадра (S47, без расширения
+        /// по времени, низ с тем же запасом ShoePadRows; NaN, если кадра нет),
+        /// CurLeft/CurRight — боковые кромки того же ближайшего кадра;
         /// без данных — default.
         /// </summary>
         public (double Zoom, double PanX, double PanY, ScreenBox Box) Update(
@@ -285,6 +302,11 @@ namespace DanceLab.View
 
             // авто-кадр: расширенный bbox, цель зума по габариту танцора с запасом pad = 25%
             var hasBox = TryGetAutoFrame(t, camera, BboxWindowSec, out var box);
+            var rootU = double.NaN; // корень ближайшего кадра (S45); NaN — ближайшего кадра нет
+            var curNearestVMin = double.NaN; // вертикали bbox ближайшего кадра (S47); NaN — кадра нет
+            var curNearestVMax = double.NaN;
+            var curNearestUMin = double.NaN; // горизонтали bbox ближайшего кадра (S47); NaN — кадра нет
+            var curNearestUMax = double.NaN;
             double zAutoTarget;
             double cUTarget;
             double cVTarget;
@@ -303,8 +325,12 @@ namespace DanceLab.View
                 // округлены до 4 знаков, тики таймера точного совпадения с ними не дают;
                 // ближайшего кадра нет (пустой трек / дальше maxGapSec) — остаётся центр
                 // объединённой рамки
-                if (TryGetNearestFrame(t, camera, out var curBox))
+                if (TryGetNearestFrame(t, camera, out var curBox, out rootU))
                 {
+                    curNearestVMin = curBox.VMin;
+                    curNearestVMax = curBox.VMax;
+                    curNearestUMin = curBox.UMin;
+                    curNearestUMax = curBox.UMax;
                     var curVMin = curBox.VMin;
                     var curVMax = curBox.VMax + ShoePadRows;
                     cUTarget = (curBox.UMin + curBox.UMax) / 2.0;
@@ -333,7 +359,22 @@ namespace DanceLab.View
             }
 
             smoothedZoomAuto += 0.2 * (zAutoTarget - smoothedZoomAuto);
-            var z = Math.Max(1.0, Math.Min(MaxTotalZoom, smoothedZoomAuto * sliderZoom));
+            var zFrame = Math.Max(1.0, Math.Min(MaxTotalZoom, smoothedZoomAuto * sliderZoom));
+
+            // S46: зум у края исходного кадра — окно с центром на танцоре должно помещаться
+            // внутри кадра источника. dU/dV — запас до ближайших краёв от сглаженных целей
+            // центра (cV — с запасом голове, при прежнем, до ограничения, зуме); zX/zY —
+            // минимальный зум, при котором окно размера окна панели влезает в этот запас.
+            var cU = smoothedCenterU;
+            var cV = smoothedCenterV - (HeadShiftFrac * windowH / (s * zFrame));
+            var dU = Math.Min(cU, wSrc - cU);
+            var dV = Math.Min(cV, hSrc - cV);
+            var zX = dU > 1e-6 ? winW / (s * 2 * dU) : MaxTotalZoom;
+            var zY = dV > 1e-6 ? windowH / (s * 2 * dV) : MaxTotalZoom;
+            // предел роста у края (S46): не более EdgeZoomHeadroom сверх зума по рамке —
+            // иначе у края видео зум разгоняется до MaxTotalZoom и в окне остаётся часть тела
+            var zEdge = Math.Min(zFrame * EdgeZoomHeadroom, Math.Max(zX, zY));
+            var z = Math.Max(1.0, Math.Min(MaxTotalZoom, Math.Max(zFrame, zEdge)));
 
             // панорама: окно центрируется на паддингованном bbox со сдвигом вверх 7% высоты окна
             var maxPanX = Math.Max(0.0, ((z * s * wSrc) - winW) / 2.0);
@@ -354,12 +395,30 @@ namespace DanceLab.View
                 var bottom = windowH / 2.0 + (vMaxPad - videoH / 2.0) * s * z + smoothedPanY;
                 // линия обуви танцора (S32): из того же s и z, низ рамки минус запас кадрирования сверх обуви
                 var feetY = bottom - ((ShoePadRows - FootRows) * s * z);
+                // S45: корень танцора ближайшего кадра тем же отображением, что Left/Right;
+                // NaN (кадра нет) проходит сквозь арифметику как NaN
+                var rootX = windowW / 2.0 + (rootU - videoW / 2.0) * s * z + smoothedPanX;
+                // S47: рамка ближайшего кадра (без расширения по времени) тем же отображением,
+                // низ с тем же запасом ShoePadRows, что у объединённой рамки; NaN (кадра нет)
+                // проходит сквозь арифметику как NaN
+                var curVMaxPad = curNearestVMax + ShoePadRows;
+                var curBottom = windowH / 2.0 + (curVMaxPad - videoH / 2.0) * s * z + smoothedPanY;
+                var curTop = windowH / 2.0 + (curNearestVMin - videoH / 2.0) * s * z + smoothedPanY;
+                var curFeetY = curBottom - ((ShoePadRows - FootRows) * s * z);
+                var curLeft = windowW / 2.0 + (curNearestUMin - videoW / 2.0) * s * z + smoothedPanX;
+                var curRight = windowW / 2.0 + (curNearestUMax - videoW / 2.0) * s * z + smoothedPanX;
                 screenBox = new ScreenBox(
                         windowW / 2.0 + (box.UMin - videoW / 2.0) * s * z + smoothedPanX,
                         windowH / 2.0 + (box.VMin - videoH / 2.0) * s * z + smoothedPanY,
                         windowW / 2.0 + (box.UMax - videoW / 2.0) * s * z + smoothedPanX,
                         bottom,
-                        feetY);
+                        feetY,
+                        rootX,
+                        curTop,
+                        curBottom,
+                        curFeetY,
+                        curLeft,
+                        curRight);
             }
             else
             {
@@ -381,15 +440,28 @@ namespace DanceLab.View
         }
 
         /// <summary>
-        /// Рамка кадра, ближайшего к t, текущей камеры (S42/T44): точного совпадения времён
-        /// почти не бывает — времена в cams.json округлены до 4 знаков, тики идут по таймеру
-        /// (<see cref="CamTrack.TryGetNearest"/>); false, если камеры/данных нет.
+        /// Рамка и корень кадра, ближайшего к t, текущей камеры (S42/T44, S45): точного
+        /// совпадения времён почти не бывает — времена в cams.json округлены до 4 знаков,
+        /// тики идут по таймеру (<see cref="CamTrack.TryGetNearest"/>); rootU — корень того же
+        /// кадра (<see cref="CamTrack.TryGetRootNearest"/>, тот же поиск и предел), NaN, если
+        /// корень недоступен; false, если камеры/данных нет.
         /// </summary>
-        private bool TryGetNearestFrame(double t, string? camera, out (double UMin, double VMin, double UMax, double VMax) box)
+        private bool TryGetNearestFrame(double t, string? camera, out (double UMin, double VMin, double UMax, double VMax) box, out double rootU)
         {
             box = default;
-            return cameras.TryGetValue(camera ?? string.Empty, out var track)
-                    && track.TryGetNearest(t, out _, out box);
+            rootU = double.NaN;
+            if (!cameras.TryGetValue(camera ?? string.Empty, out var track)
+                    || !track.TryGetNearest(t, out _, out box))
+            {
+                return false;
+            }
+
+            if (track.TryGetRootNearest(t, out var root))
+            {
+                rootU = root.U;
+            }
+
+            return true;
         }
     }
 }
