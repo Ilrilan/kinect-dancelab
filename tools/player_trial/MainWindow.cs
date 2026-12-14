@@ -970,7 +970,7 @@ namespace PlayerTrial
                 follower.Reset(sliderZoom);
                 videoPan.X = 0;
                 videoPan.Y = 0;
-                ghost.SetVideoBox(false, 0, 0, 0, ghost.ActualWidth, ghost.ActualHeight, sliderZoom);
+                ghost.SetFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ghost.ActualWidth, ghost.ActualHeight, sliderZoom);
                 return (sliderZoom, 0, 0, default(ScreenBox));
             }
 
@@ -982,15 +982,21 @@ namespace PlayerTrial
             videoPan.X = frame.PanX;
             videoPan.Y = frame.PanY;
 
-            // кадр сцены (S26, S32): та же рамка танцора в пикселях панели видео, пересчитанная в размеры
-            // панели сцены; линию пола сцена берёт по обуви танцора (FeetY), не по нижней кромке с запасом
+            // кадр сцены (S26, S44, S45): рамка танцора (верх, низ, бока), линия обуви (S32), экранная
+            // X корня танцора текущего кадра (S45; ближайшего кадра нет — центр рамки) и рамка текущего
+            // кадра (cur*, S47) пересчитываются из пикселей панели видео в систему панели сцены,
+            // дальше сцену ведёт SceneFollower целиком
             var vw = media.ActualWidth;
             var vh = winH;
             var gw = ghost.ActualWidth;
             var gh = ghost.ActualHeight;
             var kx = vw > 0 ? gw / vw : 1.0;
             var ky = vh > 0 ? gh / vh : 1.0;
-            ghost.SetVideoBox(frame.Box.IsValid, frame.Box.Height * ky, frame.Box.FeetY * ky, frame.Box.CenterX * kx, gw, gh, sliderZoom);
+            var rootX = double.IsNaN(frame.Box.RootX) ? frame.Box.CenterX * kx : frame.Box.RootX * kx;
+            ghost.SetFrame(frame.Box.IsValid, frame.Box.Top * ky, frame.Box.Bottom * ky,
+                    frame.Box.Left * kx, frame.Box.Right * kx, frame.Box.FeetY * ky, rootX,
+                    frame.Box.CurTop * ky, frame.Box.CurBottom * ky, frame.Box.CurFeetY * ky,
+                    frame.Box.CurLeft * kx, frame.Box.CurRight * kx, gw, gh, sliderZoom);
             return frame;
         }
 

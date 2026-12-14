@@ -285,22 +285,117 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Кадр сцены из рамки танцора на видео (S26): hasBox — есть ли рамка (ScreenBox.IsValid);
-        /// heightPx, bottomPx, centerXpx — рамка танцора в пикселях панели видео; panelW, panelH — размер
-        /// этой панели; sliderZoom — множитель слайдера «Кадр» (нужен только запасному широкому виду).
-        /// Призрак получает тот же размер на экране, что танцор, стоит на той же линии ног, камера следует
-        /// за корнем эталона.
+        /// Кадр сцены из рамки танцора (S26, S44, S45): hasBox — есть ли рамка (ScreenBox.IsValid);
+        /// topPx/bottomPx/leftPx/rightPx — рамка танцора, feetYPx — линия обуви (S32), rootXpx —
+        /// экранная X корня танцора текущего кадра (S45), все пиксели уже в системе панели сцены
+        /// (пересчёт из панели видео делает окно); curTopPx/curBottomPx/curFeetYPx/curLeftPx/curRightPx —
+        /// рамка кадра, ближайшего к текущему моменту (S47), NaN, если кадра нет;
+        /// panelW, panelH — размер панели сцены; sliderZoom —
+        /// множитель слайдера «Кадр» (нужен только запасному широкому виду). Габарит позы эталона в
+        /// метрах считается здесь (<see cref="ReferencePoseSize"/>) и идёт в SceneFollower вместе с
+        /// ростом призрака. Призрак получает тот же размер на экране, что танцор (с допуском S44),
+        /// стоит в точке корня танцора (S45), камера следует за корнем эталона.
         /// </summary>
-        public void SetVideoBox(bool hasBox, double heightPx, double bottomPx, double centerXpx, double panelW, double panelH, double sliderZoom)
+        public void SetFrame(bool hasBox, double topPx, double bottomPx, double leftPx, double rightPx,
+                double feetYPx, double rootXpx, double curTopPx, double curBottomPx, double curFeetYPx,
+                double curLeftPx, double curRightPx, double panelW, double panelH, double sliderZoom)
         {
             if (reference != null)
             {
                 lastRoot = RootOf(reference, lengths);
             }
 
-            sceneFrame = sceneFollower.Update(hasBox, heightPx, bottomPx, centerXpx, lengths.HeightM, panelW, panelH, sliderZoom, lastRoot.X, lastRoot.Z);
+            ReferencePoseSize(out var poseW, out var poseH);
+            sceneFrame = sceneFollower.Update(hasBox, topPx, bottomPx, leftPx, rightPx, feetYPx, rootXpx,
+                    curTopPx, curBottomPx, curFeetYPx, curLeftPx, curRightPx,
+                    poseW, poseH, lengths.HeightM, panelW, panelH, sliderZoom, lastRoot.X, lastRoot.Z);
             framed = true;
             InvalidateVisual();
+        }
+
+        /// <summary>
+        /// Габарит позы эталона в метрах (S44): по суставам решённой позы
+        /// Solve(reference, lengths, −groundShiftU) с радиусами капсул, куполом бейсболки и козырьком.
+        /// Высота — от пола сцены (y = 0) до верхней точки; меньше 0.3 — рост призрака. Ширина — вдоль
+        /// экранной горизонтали камеры сцены H = (cos θ, 0, −sin θ), θ = yaw + фронт сцены; меньше
+        /// 0.05 — 0.05. Эталона нет — 0 и 0.
+        /// </summary>
+        private void ReferencePoseSize(out double widthM, out double heightM)
+        {
+            widthM = 0;
+            heightM = 0;
+            if (reference == null)
+            {
+                return;
+            }
+
+            var rf = reference;
+            var l = lengths;
+            var j = Solve(rf, l, -groundShiftU);
+
+            // радиусы конусов в суставах — те же, что в ReferenceBounds и Capsule (S43)
+            var rHip = 0.17 * l.Thigh;
+            var rKnee = 0.5 * ((0.17 * l.Thigh) + (0.12 * l.Shin));
+            var rAnkle = 0.12 * l.Shin;
+            var rSh = 0.17 * l.UpperArm;
+            var rElbow = 0.5 * ((0.17 * l.UpperArm) + (0.14 * l.LowerArm));
+            var rWrist = 0.14 * l.LowerArm;
+
+            // экранная горизонталь камеры сцены в мире (как линия пола, S40)
+            var th = cameraYawRad + StageFrontOffsetRad;
+            var hx = Math.Cos(th);
+            var hz = -Math.Sin(th);
+
+            var maxTop = double.NegativeInfinity;
+            var minW = double.PositiveInfinity;
+            var maxW = double.NegativeInfinity;
+            void Take(GhostVec p, double r)
+            {
+                maxTop = Math.Max(maxTop, p.Y + r);
+                var wv = (p.X * hx) + (p.Z * hz);
+                minW = Math.Min(minW, wv - r);
+                maxW = Math.Max(maxW, wv + r);
+            }
+
+            Take(j.HipL, rHip);
+            Take(j.HipR, rHip);
+            Take(j.KneeL, rKnee);
+            Take(j.KneeR, rKnee);
+            Take(j.AnkleL, rAnkle);
+            Take(j.AnkleR, rAnkle);
+            Take(j.ShL, rSh);
+            Take(j.ShR, rSh);
+            Take(j.ElbowL, rElbow);
+            Take(j.ElbowR, rElbow);
+            Take(j.WristL, rWrist);
+            Take(j.WristR, rWrist);
+
+            // голова: центр с куполом бейсболки (вертикальный радиус купола, как в ReferenceBounds)
+            Take(j.HeadC, l.HeadR * 1.15 * 1.06);
+
+            // козырёк: те же точки, что в ReferenceBounds (радиус 0)
+            var tilt = 22 * Math.PI / 180;
+            var fv = (j.FwdH * Math.Cos(tilt)) - (new GhostVec(0, 1, 0) * Math.Sin(tilt));
+            var brimBaseL = j.HeadC - (j.LeftH * (0.85 * l.HeadR)) + (new GhostVec(0, 1, 0) * (0.2 * l.HeadR));
+            var brimBaseR = j.HeadC + (j.LeftH * (0.85 * l.HeadR)) + (new GhostVec(0, 1, 0) * (0.2 * l.HeadR));
+            var brimTipL = brimBaseL + (fv * (CapBrimForwardFrac * l.HeadR)) + (j.LeftH * (0.55 * l.HeadR));
+            var brimTipR = brimBaseR + (fv * (CapBrimForwardFrac * l.HeadR)) - (j.LeftH * (0.55 * l.HeadR));
+            Take(brimBaseL, 0);
+            Take(brimBaseR, 0);
+            Take(brimTipL, 0);
+            Take(brimTipR, 0);
+
+            heightM = maxTop - 0; // от пола сцены (y = 0)
+            if (heightM < 0.3)
+            {
+                heightM = l.HeightM;
+            }
+
+            widthM = maxW - minW;
+            if (widthM < 0.05)
+            {
+                widthM = 0.05;
+            }
         }
 
         /// <summary>Задать поправку высоты корня эталона (S32), доли длины ноги.</summary>
@@ -513,7 +608,7 @@ namespace PlayerTrial
             // рендер всегда идёт по одним формулам кадра
             if (!framed)
             {
-                SetVideoBox(false, 0, 0, 0, w, h, 1.0);
+                SetFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, w, h, 1.0);
             }
 
             // цель камеры (S26): следование за корнем эталона из SceneFollower
