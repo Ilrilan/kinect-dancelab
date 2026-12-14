@@ -158,6 +158,12 @@ namespace PlayerTrial
         /// <summary>Стартовый режим окна (S16): probe (проба, по умолчанию) или scene (сцена сенсора).</summary>
         public string Mode { get; private set; } = "probe";
 
+        /// <summary>Оформление окна (S50): debug или game.</summary>
+        public string Ui { get; private set; } = "debug";
+
+        /// <summary>Состояние игрового экрана на снимке --shot (S57): play, pause, countdown, final или camera.</summary>
+        public string? GameState { get; private set; }
+
         /// <summary>Стартовый ракурс (S13): c01..c09, null — ракурс видео эталона (c05).</summary>
         public string? Camera { get; private set; }
 
@@ -168,7 +174,7 @@ namespace PlayerTrial
 
         public string? ShotPath { get; private set; }
 
-        /// <summary>Регрессионный сценарий за один запуск окна (T23, аудит P2.13): сейчас только media.</summary>
+        /// <summary>Регрессионный сценарий за один запуск окна (T23, аудит P2.13, S57): media или ui.</summary>
         public string? Regress { get; private set; }
 
         /// <summary>Тур (S34): каталог листов и отчётов из --tour; относительный путь — от корня репозитория.</summary>
@@ -200,6 +206,8 @@ namespace PlayerTrial
             Seq = seq,
             Tracker = Tracker,
             Mode = Mode,
+            Ui = Ui,
+            GameState = GameState,
             Camera = Camera,
             Zoom = Zoom,
             NoSensor = NoSensor,
@@ -237,6 +245,22 @@ namespace PlayerTrial
                 o.Mode = mode;
             }
 
+            // --ui game|debug (S50): оформление окна; другое значение — игнор
+            var ui = Opt("--ui");
+            if (ui == "game" || ui == "debug")
+            {
+                o.Ui = ui;
+            }
+
+            // --game-state play|pause|countdown|final|camera (S57): состояние игрового экрана на снимке --shot;
+            // другое значение — игнор
+            var gameState = Opt("--game-state");
+            if (gameState == "play" || gameState == "pause" || gameState == "countdown" || gameState == "final"
+                || gameState == "camera")
+            {
+                o.GameState = gameState;
+            }
+
             // --camera cXX (или просто номер): стартовый ракурс видео и 3D-сцены
             var camera = Opt("--camera");
             var cm = string.IsNullOrEmpty(camera) ? null : Regex.Match(camera, "c?(\\d{1,2})");
@@ -259,9 +283,10 @@ namespace PlayerTrial
                 o.ShotAfterSec = after;
             }
 
-            // --regress media (T23): сценарий медиа-quirks за один запуск окна (лог + скриншот в data/preview)
+            // --regress media|ui (T23, S57): сценарий за один запуск окна (лог + скриншот в data/preview);
+            // media — медиа-quirks MediaElement, ui — переключение оформлений отладка/игра по F4
             var regress = Opt("--regress");
-            if (regress == "media")
+            if (regress == "media" || regress == "ui")
             {
                 o.Regress = regress;
             }

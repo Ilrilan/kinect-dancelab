@@ -188,6 +188,24 @@ namespace PlayerTrial
 
         /// <summary>Панель сцены: призрак + HUD + оверлеи; её снимает тур (S34) вместе с HUD.</summary>
         private readonly Grid ghostPanel = new Grid { Margin = new Thickness(5, 0, 10, 10) };
+
+        /// <summary>Игровое оформление (S50-S56): полосы HUD и слой над сценой; в отладке скрыты.</summary>
+        private readonly GameChrome game = new GameChrome();
+
+        /// <summary>Текущее оформление окна (S50): отладка или игра.</summary>
+        private UiMode uiMode = UiMode.Debug;
+
+        /// <summary>Меню ракурса игрового экрана открыто (S55).</summary>
+        private bool cameraMenuOpen;
+
+        /// <summary>Кнопка «Игровой экран» в строке режима отладки (S50).</summary>
+        private readonly Button uiButton = new Button { Content = "Игровой экран", Width = 125 };
+
+        /// <summary>Панель управления отладки.</summary>
+        private readonly StackPanel controls = new StackPanel { Orientation = Orientation.Horizontal, Background = Panel };
+
+        /// <summary>Обе панели отладки (строка режима и управление).</summary>
+        private readonly StackPanel bars = new StackPanel { Background = Panel };
         private readonly Grid views = new Grid();
         private readonly Grid sceneView = new Grid { Visibility = Visibility.Collapsed };
 
@@ -420,11 +438,13 @@ namespace PlayerTrial
             bar.Children.Add(status);
             bar.Children.Add(modeLabel);
             bar.Children.Add(modeBox);
+            uiButton.Margin = new Thickness(8, 8, 8, 8);
+            uiButton.Click += (s, e) => SetUiMode(UiMode.Game);
+            bar.Children.Add(uiButton);
             bar.Children.Add(trackerBox);
             bar.Children.Add(sensorButton);
             bar.Children.Add(recordButton);
 
-            var controls = new StackPanel { Orientation = Orientation.Horizontal, Background = Panel };
             controls.Children.Add(playButton);
             controls.Children.Add(restartButton);
             controls.Children.Add(attemptButton);
@@ -437,7 +457,6 @@ namespace PlayerTrial
             controls.Children.Add(zoomLabel);
             controls.Children.Add(zoomSlider);
             controls.Children.Add(zoomValue);
-            var bars = new StackPanel { Background = Panel };
             bars.Children.Add(bar);
             bars.Children.Add(controls);
 
@@ -542,12 +561,33 @@ namespace PlayerTrial
             var main = new Grid();
             main.Children.Add(views);
             main.Children.Add(sceneView);
+            game.Overlay.Visibility = Visibility.Collapsed;
+            main.Children.Add(game.Overlay); // слой паузы, отсчёта и результатов над сценой (S54)
 
             var root = new DockPanel();
             DockPanel.SetDock(bars, Dock.Top);
             root.Children.Add(bars);
+
+            // игровое оформление (S52): полосы HUD над и под сценой, в отладке скрыты
+            DockPanel.SetDock(game.Top, Dock.Top);
+            game.Top.Visibility = Visibility.Collapsed;
+            root.Children.Add(game.Top);
+            DockPanel.SetDock(game.Bottom, Dock.Bottom);
+            game.Bottom.Visibility = Visibility.Collapsed;
+            root.Children.Add(game.Bottom);
             root.Children.Add(main);
             Content = root;
+
+            // события игрового экрана зовут те же методы, что кнопки отладки (S55)
+            game.PlayClick += (s, e) => TogglePlay();
+            game.RestartClick += (s, e) => RestartFromZero();
+            game.AttemptClick += (s, e) => StartAttempt();
+            game.FinalRetryClick += (s, e) => StartAttempt();
+            game.FinalCloseClick += (s, e) => HideFinalOverlay();
+            game.DebugClick += (s, e) => SetUiMode(UiMode.Debug);
+            game.CameraMenuClick += (s, e) => SetCameraMenu(!cameraMenuOpen);
+            game.SpeedSelected += (s, v) => speedSlider.Value = v;
+            game.ZoomSelected += (s, v) => zoomSlider.Value = v;
 
             if (opts.Mode == "scene")
             {
@@ -566,6 +606,11 @@ namespace PlayerTrial
                 {
                     e.Handled = true;
                     RestartFromZero();
+                }
+                else if (e.Key == Key.F4)
+                {
+                    e.Handled = true; // оформление окна (S50): отладка и игра по кругу
+                    SetUiMode(uiMode == UiMode.Game ? UiMode.Debug : UiMode.Game);
                 }
             };
             timer.Tick += (s, e) => OnTick();
@@ -778,6 +823,9 @@ namespace PlayerTrial
         /// <summary>Пуск: эталон, видео, сенсор (--no-sensor пропускает), затем снимок --shot.</summary>
         private async Task ApplyStartup()
         {
+            game.SetTrack(GameTrackTitle(opts.Seq));
+            if (opts.Ui == "game") { SetUiMode(UiMode.Game); } // старт в игровом оформлении (S57)
+
             var canonicalPath = Path.Combine(RepoRoot(), "data", "derived", "trial", opts.Seq + ".canonical.json");
             try
             {
@@ -841,11 +889,15 @@ namespace PlayerTrial
                         : "Идёт проба: " + opts.Seq + ", без сенсора (--no-sensor). Space: пауза/плей, R: рестарт.");
             }
 
-            // регрессионный сценарий медиа-quirks (T23): закрытие окна в конце сценария,
+            // регрессионный сценарий (T23, S57): закрытие окна в конце сценария,
             // поэтому раньше --shot (одновременно их не задают)
             if (opts.Regress == "media")
             {
                 await RunMediaRegression();
+            }
+            else if (opts.Regress == "ui")
+            {
+                await RunUiRegression();
             }
 
             // тур ракурсов (S34): вместо --shot, окно закрывается в конце тура
@@ -887,6 +939,7 @@ namespace PlayerTrial
             if (tick % 6 == 0)
             {
                 UpdateHud(t);
+                UpdateGameChrome(t);
             }
         }
 
@@ -1218,6 +1271,38 @@ namespace PlayerTrial
                 + (legLine == null ? "" : Environment.NewLine + legLine);
         }
 
+        /// <summary>
+        /// Игровой экран (S53, S54): время трека и оценка теми же числами, что HUD отладки; только в игровом оформлении.
+        /// Длительность: NaturalDuration видео, без него последний кадр эталона. Оценка показывается, когда сенсор
+        /// работает и скорер дал результат (без «не вижу», чтобы число не мигало).
+        /// </summary>
+        private void UpdateGameChrome(double t)
+        {
+            if (uiMode != UiMode.Game)
+            {
+                return;
+            }
+
+            double duration = 0;
+            if (mediaOpened && media.NaturalDuration.HasTimeSpan)
+            {
+                duration = media.NaturalDuration.TimeSpan.TotalSeconds;
+            }
+            else if (track != null && track.Frames.Count > 0)
+            {
+                duration = track.Frames[track.Frames.Count - 1].TSec;
+            }
+
+            game.SetTime(t, duration);
+            var score = lastScore;
+            game.SetScore(!opts.NoSensor && session != null && score != null,
+                    score?.Running01 ?? 0, score?.Total01 ?? 0, score?.Errors ?? 0);
+            game.SetPlaying(!paused);
+            game.SetPaused(paused);
+            game.SetSpeed(speedFactor);
+            game.SetZoom(Math.Round(zoomSlider.Value, 1));
+        }
+
         /// <summary>Статус калибровки длин ног в HUD (T18, аудит P1.7): сенсор жив и пользователь виден —
         /// пока !calibrated строка «нога: калибрую N с» (N = прошло из CalibrationSeconds по calibStart;
         /// перезапуск вырожденного окна сбрасывает calibStart — счёт снова с нуля), после —
@@ -1439,6 +1524,86 @@ namespace PlayerTrial
                 : "Режим пробы: " + opts.Seq + ".");
         }
 
+        /// <summary>Название трека для игрового экрана (S52): «LO · базовый · mLO5» по имени записи gLO_sBM_cAll_d14_mLO5_ch02; чужой формат имени остаётся как есть.</summary>
+        private static string GameTrackTitle(string seq)
+        {
+            var parts = seq.Split('_');
+            if (parts.Length < 5)
+            {
+                return seq;
+            }
+
+            var level = parts[1] == "sBM" ? "базовый" : "продвинутый";
+            return parts[0].TrimStart('g') + " · " + level + " · " + parts[4];
+        }
+
+        /// <summary>Меню ракурса игрового экрана (S55).</summary>
+        private void SetCameraMenu(bool open)
+        {
+            cameraMenuOpen = open;
+            game.SetCameraMenu(open);
+        }
+
+        /// <summary>
+        /// Переключение оформления (S50, S51). В «Игре» скрыты панели отладки и подложка HUD, показаны полосы HUD,
+        /// у панелей видео и сцены поля игрового экрана, кольцо камер перенесено в меню ракурса,
+        /// подписи сцены отключены, открыта только «Проба». В «Отладке» всё возвращается. Видео, сенсор и состояние
+        /// воспроизведения не трогаются; следящий кадр и кадр сцены сбрасываются под новые размеры панелей.
+        /// Скругление маской не применяется: видео MediaElement аппаратное и маску не уважает.
+        /// </summary>
+        private void SetUiMode(UiMode ui)
+        {
+            if (ui == uiMode)
+            {
+                return;
+            }
+
+            uiMode = ui;
+            var isGame = ui == UiMode.Game;
+            if (isGame && mode == AppMode.Scene)
+            {
+                modeBox.SelectedIndex = 0; // игровое оформление только в «Пробе» (S16)
+            }
+
+            var on = isGame ? Visibility.Visible : Visibility.Collapsed;
+            var off = isGame ? Visibility.Collapsed : Visibility.Visible;
+            bars.Visibility = off;
+            game.Top.Visibility = on;
+            game.Bottom.Visibility = on;
+            game.Overlay.Visibility = on;
+            hudPlate.Visibility = off;
+            ghost.ShowLabels = !isGame;
+            views.Margin = new Thickness(isGame ? 16 : 0, isGame ? 8 : 0, isGame ? 16 : 0, isGame ? 8 : 0);
+            videoPanel.Margin = new Thickness(isGame ? 0 : 10, 0, isGame ? 6 : 5, isGame ? 0 : 10);
+            ghostPanel.Margin = new Thickness(isGame ? 6 : 5, 0, isGame ? 0 : 10, isGame ? 0 : 10);
+            Background = isGame ? GameStyle.StageBrush() : new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
+            if (isGame)
+            {
+                controls.Children.Remove(angleRing);
+                game.CameraHost.Children.Add(angleRing);
+            }
+            else
+            {
+                game.CameraHost.Children.Remove(angleRing);
+                controls.Children.Insert(5, angleRing);
+            }
+
+            SetCameraMenu(false);
+            if (!isGame)
+            {
+                game.HideAllOverlays();
+            }
+
+            game.SetTrack(GameTrackTitle(opts.Seq));
+            game.SetCamera(currentCamera ?? "c05");
+            game.SetSpeed(speedFactor);
+            game.SetZoom(Math.Round(zoomSlider.Value, 1));
+            UpdatePlayButton();
+            follower?.Reset(Math.Round(zoomSlider.Value, 1));
+            ghost.ResetFrame();
+            SetStatus(isGame ? "Игровое оформление: F4 или шестерёнка возвращают отладку." : "Режим пробы: " + opts.Seq + ".");
+        }
+
         /// <summary>
         /// Мастер-часы (S1): позиция видео; при переключении ракурса (S19) позиция держится на последнем
         /// значении, чтобы призраки не прыгали на ноль, пока MediaElement перезагружает файл.
@@ -1489,7 +1654,12 @@ namespace PlayerTrial
         }
 
         /// <summary>Текст кнопки плей/пауза всегда синхронен состоянию (кнопка и Space меняют одно и то же).</summary>
-        private void UpdatePlayButton() => playButton.Content = paused ? "▶ Плей" : "⏸ Пауза";
+        private void UpdatePlayButton()
+        {
+            playButton.Content = paused ? "▶ Плей" : "⏸ Пауза";
+            game.SetPlaying(!paused);
+            game.SetPaused(paused);
+        }
 
         /// <summary>Попытка (S14): пауза видео и обратный отсчёт 3-5 с поверх сцены; по нулю рестарт с нуля (скорер тоже сбрасывается).
         /// Кнопка «Ещё раз» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.</summary>
@@ -1500,6 +1670,8 @@ namespace PlayerTrial
             countdownRemaining = idx == 0 ? 3 : idx == 1 ? 4 : 5;
             countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
             countdownText.Visibility = Visibility.Visible;
+            if (uiMode == UiMode.Game) { countdownText.Visibility = Visibility.Collapsed; } // в игре отсчёт рисует игровой слой
+            game.ShowCountdown(countdownRemaining);
             if (mediaOpened && !paused)
             {
                 media.Pause();
@@ -1518,11 +1690,13 @@ namespace PlayerTrial
             if (countdownRemaining > 0)
             {
                 countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
+                game.ShowCountdown(countdownRemaining);
                 return;
             }
 
             countdownTimer.Stop();
             countdownText.Visibility = Visibility.Collapsed;
+            game.ShowCountdown(null);
             RestartFromZero();
         }
 
@@ -1557,12 +1731,17 @@ namespace PlayerTrial
                     + "Длительность: " + TimeSpan.FromSeconds(finalDurationSec).ToString(@"mm\:ss", inv);
             }
 
-            finalCard.Visibility = Visibility.Visible;
+            finalCard.Visibility = uiMode == UiMode.Game ? Visibility.Collapsed : Visibility.Visible; // в игре карточку рисует игровой слой
+            game.ShowFinal(finalTitle.Text, finalTotal.Text, finalStats.Text);
         }
 
         /// <summary>Прятать финальный экран: повтор («Ещё раз», R, Space на конце) и «Закрыть»;
         /// смена ракурса оверлей сознательно не прячет (T20, решение ПМ).</summary>
-        private void HideFinalOverlay() => finalCard.Visibility = Visibility.Collapsed;
+        private void HideFinalOverlay()
+        {
+            finalCard.Visibility = Visibility.Collapsed;
+            game.ShowFinal(null, null, null);
+        }
 
         /// <summary>Ракурсы (S13): кольцо кнопок c01..c09 вокруг «танцора», только камеры с существующим файлом.</summary>
         private void PopulateAngles(string videoPath)
@@ -1582,6 +1761,8 @@ namespace PlayerTrial
             }
 
             currentCamera = m.Value;
+            game.SetCamera(currentCamera);
+            SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
             for (var i = 1; i <= 9; i++)
             {
                 var cam = "c" + i.ToString("00", CultureInfo.InvariantCulture);
@@ -1663,6 +1844,8 @@ namespace PlayerTrial
             switchingCamera = true;
             currentVideoFile = newPath;
             currentCamera = cam;
+            game.SetCamera(currentCamera);
+            SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
             ghost.CameraYawRad = YawRad(cam); // сцена поворачивается вместе с видео
             foreach (var b in ringButtons)
             {
@@ -1694,6 +1877,7 @@ namespace PlayerTrial
 
             speedFactor = v;
             speedValue.Text = "x" + v.ToString("0.0", CultureInfo.InvariantCulture);
+            game.SetSpeed(v);
             if (mediaOpened)
             {
                 media.SpeedRatio = v;
@@ -1720,6 +1904,7 @@ namespace PlayerTrial
             }
 
             zoomValue.Text = "x" + v.ToString("0.0", CultureInfo.InvariantCulture) + " × авто";
+            game.SetZoom(v);
             // видео-зум здесь не ставится: итог z = zAuto * слайдер применяется на тике
         }
 
@@ -2105,8 +2290,46 @@ namespace PlayerTrial
 
             await Task.Delay(TimeSpan.FromSeconds(opts.ShotAfterSec));
             var full = Path.IsPathRooted(shot) ? shot : Path.Combine(RepoRoot(), shot);
+            ApplyGameStateForShot();
+            // слой должен успеть разложиться и доиграть анимацию, иначе на снимке его нет (S57)
+            await Task.Delay(TimeSpan.FromMilliseconds(600));
             SavePng(full);
             Close();
+        }
+
+        /// <summary>Состояние игрового экрана на снимке (S57, --game-state): пауза, отсчёт, карточка результатов или меню ракурса.</summary>
+        private void ApplyGameStateForShot()
+        {
+            switch (opts.GameState)
+            {
+                case "pause":
+                    if (mediaOpened && !paused)
+                    {
+                        media.Pause();
+                        paused = true;
+                    }
+                    UpdatePlayButton();
+                    break;
+                case "countdown":
+                    StartAttempt();
+                    countdownRemaining = 3;
+                    countdownText.Text = "3";
+                    game.ShowCountdown(3);
+                    break;
+                case "final":
+                    if (mediaOpened && !paused)
+                    {
+                        media.Pause();
+                        paused = true;
+                    }
+                    ShowFinalOverlay();
+                    break;
+                case "camera":
+                    SetCameraMenu(true);
+                    break;
+            }
+
+            UpdateGameChrome(ClockSeconds());
         }
 
         /// <summary>
@@ -2169,6 +2392,7 @@ namespace PlayerTrial
                 Directory.CreateDirectory(seqDir); // каталог записи только при загрузившемся эталоне
 
                 timer.Stop();
+                if (uiMode != UiMode.Debug) { SetUiMode(UiMode.Debug); } // тур всегда работает в отладке (S57)
                 media.Pause();
                 paused = true;
                 UpdatePlayButton();
@@ -2799,6 +3023,121 @@ namespace PlayerTrial
                 : "Регресс media: FAIL — " + failures[0]);
             File.AppendAllLines(RepoPath("data/preview/trial-regress-media.log"), log);
             SavePng(RepoPath("data/preview/trial-regress-media.png"));
+            Close();
+        }
+
+        /// <summary>
+        /// Регрессионный сценарий переключения оформлений (--regress ui, S50-S51, S57), один запуск окна
+        /// без сенсора: старт (R с нуля — известное исходное состояние) → скорость 1.5 и «Кадр» x2
+        /// слайдерами → F4 включает игру: панели отладки скрыты, полосы HUD и слой показаны, кольцо
+        /// камер в меню ракурса, HUD отладки и подписи сцены скрыты, за 1.2 с видео прошло дальше,
+        /// скорость, «Кадр» и ракурс сохранены → снимок игрового оформления data/preview/trial-regress-ui.png
+        /// → F4 возвращает отладку: всё на месте (кольцо камер в панели управления на прежнем месте,
+        /// 5-й ребёнок), видео идёт дальше, скорость и «Кадр» сохранены. Каждый шаг пишет в лог
+        /// data/preview/trial-regress-ui.log позицию, оформление и скорость; утверждения дают PASS/FAIL
+        /// в лог и статус. Клавиша F4 идёт по реальному пути обработки окна (RaiseEvent PreviewKeyDown),
+        /// слайдеры — программно. Выход: окно закрывается, вердикт — в логе и статусе.
+        /// </summary>
+        private async Task RunUiRegression()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var log = new List<string>();
+            var failures = new List<string>();
+            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Assert(bool ok, string name, string detail)
+            {
+                Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
+                if (!ok)
+                {
+                    failures.Add(name + " (" + detail + ")");
+                }
+            }
+
+            Say("regress ui: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
+            try
+            {
+                // старт: открыть видео и рестарт с нуля — известное исходное состояние (позиция 0, идёт)
+                var opened = await WaitFor(() => mediaOpened, TimeSpan.FromSeconds(15));
+                Assert(opened, "видео открылось", opened ? "mediaOpened=True, duration=" + Dur() : "таймаут 15 с, mediaOpened=False");
+                SendKey(Key.R);
+                await Task.Delay(300);
+                Say("шаг=старт(R) pos=" + Pos() + "s paused=" + paused);
+                Assert(media.Position.TotalSeconds < 1.0, "после старт-R позиция<1с", "pos=" + Pos() + "s");
+
+                // скорость 1.5 и «Кадр» x2 слайдерами
+                speedSlider.Value = 1.5;
+                zoomSlider.Value = 2.0;
+                await Task.Delay(300);
+                Say("шаг=скорость1.5-кадр2.0 speedFactor=" + speedFactor.ToString("0.0", inv)
+                    + " zoom=" + Math.Round(zoomSlider.Value, 1).ToString("0.0", inv));
+                Assert(speedFactor == 1.5, "скорость 1.5 задана слайдером", "speedFactor=" + speedFactor.ToString("0.0", inv));
+                Assert(Math.Round(zoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 задан слайдером", "zoom=" + Math.Round(zoomSlider.Value, 1).ToString("0.0", inv));
+
+                // F4 включает игру (по реальному пути обработки окна)
+                var cam = currentCamera;
+                var p0 = media.Position.TotalSeconds;
+                SendKey(Key.F4);
+                await Task.Delay(300);
+                Say("шаг=F4-игра uiMode=" + uiMode + " pos=" + Pos() + "s paused=" + paused);
+                Assert(uiMode == UiMode.Game, "F4 включает игру", "uiMode=" + uiMode);
+                Assert(bars.Visibility == Visibility.Collapsed, "панели отладки скрыты", "bars=" + bars.Visibility);
+                Assert(game.Top.Visibility == Visibility.Visible, "полоса HUD сверху показана", "Top=" + game.Top.Visibility);
+                Assert(game.Bottom.Visibility == Visibility.Visible, "полоса HUD снизу показана", "Bottom=" + game.Bottom.Visibility);
+                Assert(game.Overlay.Visibility == Visibility.Visible, "слой оверлеев показан", "Overlay=" + game.Overlay.Visibility);
+                Assert(angleRing.Parent == game.CameraHost, "кольцо камер в меню ракурса", "parent=" + (angleRing.Parent?.GetType().Name ?? "null"));
+                Assert(hudPlate.Visibility == Visibility.Collapsed, "HUD отладки скрыт", "hudPlate=" + hudPlate.Visibility);
+                Assert(ghost.ShowLabels == false, "подписи сцены скрыты", "ShowLabels=" + ghost.ShowLabels);
+                Assert(!paused, "видео не на паузе", "paused=" + paused);
+
+                // за 1.2 с видео прошло дальше, скорость, «Кадр» и ракурс сохранены
+                await Task.Delay(1200);
+                var delta0 = media.Position.TotalSeconds - p0;
+                Say("шаг=игра-1.2с delta=" + delta0.ToString("0.000", inv) + "s speedFactor=" + speedFactor.ToString("0.0", inv));
+                Assert(delta0 >= 0.5 && delta0 <= 5.0, "видео прошло дальше за 1.2 с", "delta=" + delta0.ToString("0.000", inv) + "s");
+                Assert(speedFactor == 1.5, "скорость 1.5 сохранена в игре", "speedFactor=" + speedFactor.ToString("0.0", inv));
+                Assert(Math.Round(zoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 сохранён в игре", "zoom=" + Math.Round(zoomSlider.Value, 1).ToString("0.0", inv));
+                Assert(media.SpeedRatio == 1.5, "SpeedRatio=1.5 в игре", "SpeedRatio=" + media.SpeedRatio.ToString("0.000", inv));
+                Assert(currentCamera == cam, "ракурс сохранён", "cam=" + (currentCamera ?? "null") + ", было " + (cam ?? "null"));
+
+                // снимок игрового оформления
+                SavePng(RepoPath("data/preview/trial-regress-ui.png"));
+
+                // F4 возвращает отладку
+                var p1 = media.Position.TotalSeconds;
+                SendKey(Key.F4);
+                await Task.Delay(300);
+                Say("шаг=F4-отладка uiMode=" + uiMode + " pos=" + Pos() + "s paused=" + paused);
+                Assert(uiMode == UiMode.Debug, "F4 возвращает отладку", "uiMode=" + uiMode);
+                Assert(bars.Visibility == Visibility.Visible, "панели отладки показаны", "bars=" + bars.Visibility);
+                Assert(game.Top.Visibility == Visibility.Collapsed, "полоса HUD сверху скрыта", "Top=" + game.Top.Visibility);
+                Assert(game.Bottom.Visibility == Visibility.Collapsed, "полоса HUD снизу скрыта", "Bottom=" + game.Bottom.Visibility);
+                Assert(game.Overlay.Visibility == Visibility.Collapsed, "слой оверлеев скрыт", "Overlay=" + game.Overlay.Visibility);
+                Assert(angleRing.Parent == controls && controls.Children.IndexOf(angleRing) == 5,
+                    "кольцо камер вернулось в панель управления (5-й ребёнок)",
+                    "parent=" + (angleRing.Parent?.GetType().Name ?? "null")
+                    + ", index=" + (angleRing.Parent == controls ? controls.Children.IndexOf(angleRing).ToString(inv) : "нет"));
+                Assert(hudPlate.Visibility == Visibility.Visible, "HUD отладки показан", "hudPlate=" + hudPlate.Visibility);
+                Assert(ghost.ShowLabels == true, "подписи сцены показаны", "ShowLabels=" + ghost.ShowLabels);
+                Assert(!paused, "видео не на паузе", "paused=" + paused);
+
+                // видео идёт дальше, скорость и «Кадр» сохранены
+                await Task.Delay(1000);
+                Say("шаг=отладка-1с pos=" + Pos() + "s speedFactor=" + speedFactor.ToString("0.0", inv));
+                Assert(media.Position.TotalSeconds > p1, "видео идёт дальше после возврата", "pos=" + Pos() + "s, p1=" + p1.ToString("0.000", inv));
+                Assert(speedFactor == 1.5, "скорость 1.5 сохранена в отладке", "speedFactor=" + speedFactor.ToString("0.0", inv));
+                Assert(Math.Round(zoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 сохранён в отладке", "zoom=" + Math.Round(zoomSlider.Value, 1).ToString("0.0", inv));
+            }
+            catch (Exception ex)
+            {
+                Say("ASSERT сценарий упал: FAIL (" + ex.GetType().Name + ": " + ex.Message + ")");
+                failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
+            }
+
+            Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
+            SetStatus(failures.Count == 0
+                ? "Регресс ui: PASS."
+                : "Регресс ui: FAIL — " + failures[0]);
+            File.AppendAllLines(RepoPath("data/preview/trial-regress-ui.log"), log);
             Close();
         }
 

@@ -297,6 +297,7 @@ namespace PlayerTrial
         private Grid _cameraMenu = null!;
         private double _progressFraction;
         private bool _zoomUpdateGuard;
+        private bool _pausePaused;
 
         /// <summary>Верхняя полоса HUD (S52).</summary>
         public FrameworkElement Top { get; }
@@ -702,10 +703,21 @@ namespace PlayerTrial
             _zoomValue.Text = "x" + zoom.ToString("0.0", CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Таблетка «Пауза» (S54): видна только при паузе.</summary>
+        /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта и без карточки результатов.</summary>
         public void SetPaused(bool paused)
         {
-            _pausePill.Visibility = paused ? Visibility.Visible : Visibility.Collapsed;
+            _pausePaused = paused;
+            UpdatePausePill();
+        }
+
+        /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта и без карточки результатов.</summary>
+        private void UpdatePausePill()
+        {
+            _pausePill.Visibility = _pausePaused
+                && _countdown.Visibility != Visibility.Visible
+                && _finalCard.Visibility != Visibility.Visible
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
 
         /// <summary>
@@ -718,6 +730,7 @@ namespace PlayerTrial
             {
                 _countdown.Visibility = Visibility.Collapsed;
                 _countdownShown = null;
+                UpdatePausePill();
                 return;
             }
 
@@ -725,6 +738,7 @@ namespace PlayerTrial
             bool animate = _countdownShown != seconds.Value;
             _countdownShown = seconds.Value;
             _countdown.Visibility = Visibility.Visible;
+            UpdatePausePill();
             if (animate)
             {
                 var scale = (ScaleTransform)_countdown.RenderTransform;
@@ -741,6 +755,7 @@ namespace PlayerTrial
             if (title is null)
             {
                 _finalCard.Visibility = Visibility.Collapsed;
+                UpdatePausePill();
                 return;
             }
 
@@ -748,6 +763,7 @@ namespace PlayerTrial
             _finalBig.Text = bigText ?? string.Empty;
             _finalStats.Text = stats ?? string.Empty;
             _finalCard.Visibility = Visibility.Visible;
+            UpdatePausePill();
         }
 
         /// <summary>Меню ракурса (S55): открыть или закрыть; клик по затемнению тоже закрывает.</summary>

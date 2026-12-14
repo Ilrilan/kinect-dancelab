@@ -240,6 +240,9 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Подписи отладки сцены («пол» и заголовок панели, S41): в игровом оформлении ложь (S52).</summary>
+        public bool ShowLabels { get; set; } = true;
+
         private CanonicalFrame? reference;
         private CanonicalFrame? user;
         private double[]? userDeviation;
@@ -712,6 +715,8 @@ namespace PlayerTrial
         /// </summary>
         private void DrawLabels(DrawingContext dc, double w, double cx, double cy, double scale)
         {
+            if (!ShowLabels) { return; }
+
             // подпись «пол» прижата к левому краю панели на подложке (S40, S41, E53): линия пола
             // длиной 8 м уходит за край, левый конец вне панели; линия на экране горизонтальна
             // (на обоих концах f = 1), поэтому высота подписи — Y проекции точки цели;
