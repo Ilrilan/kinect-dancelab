@@ -1,0 +1,791 @@
+// T58a+T58b: игровое оформление окна пробного плеера — GameStyle и GameChrome.
+// Верхняя и нижняя полосы HUD и слой Overlay: пауза, отсчёт, карточка результатов,
+// меню ракурса. Кодом, без XAML.
+// Спека: specs/player/trial.md, раздел «Игровой экран (S50-S57)».
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+
+namespace PlayerTrial
+{
+    /// <summary>Режим оформления окна пробного плеера (S50): «Отладка» и «Игра».</summary>
+    internal enum UiMode
+    {
+        Debug,
+        Game,
+    }
+
+    /// <summary>Игровая палитра и фабрики элементов HUD (таблица стиля в specs/player/trial.md).</summary>
+    internal static class GameStyle
+    {
+        /// <summary>Радиус скругления панелей.</summary>
+        public const double Radius = 14.0;
+
+        internal static readonly Color StageCenter = Color.FromRgb(0x1B, 0x1E, 0x28);
+        internal static readonly Color StageEdge = Color.FromRgb(0x0B, 0x0C, 0x10);
+        internal static readonly Color PanelColor = Color.FromArgb(0xE6, 0x16, 0x18, 0x1F);
+        internal static readonly Color PanelBorder = Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF);
+        internal static readonly Color TextColor = Color.FromRgb(0xF2, 0xF3, 0xF5);
+        internal static readonly Color DimColor = Color.FromRgb(0x9A, 0xA0, 0xAA);
+        internal static readonly Color AccentColor = Color.FromRgb(0x7F, 0xD3, 0xFF);
+        internal static readonly Color AccentTextColor = Color.FromRgb(0x0B, 0x0C, 0x10);
+        internal static readonly Color ScoreColor = Color.FromRgb(0xFF, 0xC2, 0x4A);
+        internal static readonly Color TrackColor = Color.FromRgb(0x2A, 0x2C, 0x34);
+        internal static readonly Color ButtonColor = Color.FromArgb(0xE6, 0x2A, 0x2C, 0x34);
+        internal static readonly Color ButtonHover = Color.FromRgb(0x3A, 0x3D, 0x47);
+        internal static readonly Color ButtonPressed = Color.FromRgb(0x4A, 0x4D, 0x57);
+        internal static readonly Color AccentHover = Color.FromRgb(0xA5, 0xE1, 0xFF);
+        internal static readonly Color AccentPressed = Color.FromRgb(0x5F, 0xB8, 0xE6);
+
+        /// <summary>Замороженная одноцветная кисть (как в GhostCanvas).</summary>
+        internal static SolidColorBrush Solid(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
+
+        /// <summary>Фон сцены: радиальный градиент от #1B1E28 (центр 0.5, 0.42) к #0B0C10.</summary>
+        public static Brush StageBrush()
+        {
+            var brush = new RadialGradientBrush(StageCenter, StageEdge)
+            {
+                Center = new Point(0.5, 0.42),
+                GradientOrigin = new Point(0.5, 0.42),
+                RadiusX = 1.0,
+                RadiusY = 1.0,
+            };
+            brush.Freeze();
+            return brush;
+        }
+
+        /// <summary>Полупрозрачная скруглённая панель с рамкой 1px #40FFFFFF.</summary>
+        public static Border MakePlate()
+        {
+            return new Border
+            {
+                Background = Solid(PanelColor),
+                BorderBrush = Solid(PanelBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(Radius),
+            };
+        }
+
+        /// <summary>Текст заданного размера и цвета.</summary>
+        public static TextBlock MakeText(string text, double size, Brush brush, bool semiBold = false)
+        {
+            var block = new TextBlock
+            {
+                Text = text,
+                FontSize = size,
+                Foreground = brush,
+            };
+            if (semiBold)
+            {
+                block.FontWeight = FontWeights.SemiBold;
+            }
+
+            return block;
+        }
+
+        /// <summary>Круглая кнопка с глифом; TextBlock глифа лежит в Tag, чтобы менять текст снаружи.</summary>
+        public static Button MakeRoundButton(string glyph, double size = 48.0)
+        {
+            var glyphText = new TextBlock
+            {
+                Text = glyph,
+                FontSize = size * 0.42,
+                Foreground = Solid(TextColor),
+            };
+
+            var border = new FrameworkElementFactory(typeof(Border), "border");
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(size / 2.0));
+            border.SetValue(Border.BackgroundProperty, Solid(ButtonColor));
+            border.SetValue(Border.BorderBrushProperty, Solid(PanelBorder));
+            border.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+
+            var content = new FrameworkElementFactory(typeof(ContentPresenter));
+            content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            border.AppendChild(content);
+
+            var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
+
+            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+            hover.Setters.Add(new Setter(Border.BackgroundProperty, Solid(ButtonHover), "border"));
+            hover.Setters.Add(new Setter(Border.BorderBrushProperty, Solid(AccentColor), "border"));
+            template.Triggers.Add(hover);
+
+            var pressed = new Trigger { Property = Button.IsPressedProperty, Value = true };
+            pressed.Setters.Add(new Setter(Border.BackgroundProperty, Solid(ButtonPressed), "border"));
+            template.Triggers.Add(pressed);
+
+            var disabled = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
+            disabled.Setters.Add(new Setter(UIElement.OpacityProperty, 0.4));
+            template.Triggers.Add(disabled);
+
+            return new Button
+            {
+                Width = size,
+                Height = size,
+                Content = glyphText,
+                Tag = glyphText,
+                Cursor = Cursors.Hand,
+                Template = template,
+            };
+        }
+
+        /// <summary>Главная кнопка «Старт»: высота 44, радиус 22, фон акцента.</summary>
+        public static Button MakePrimaryButton(string text, double width)
+        {
+            var labelText = new TextBlock
+            {
+                Text = text,
+                FontSize = 18,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Solid(AccentTextColor),
+            };
+
+            var border = new FrameworkElementFactory(typeof(Border), "border");
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(22.0));
+            border.SetValue(Border.BackgroundProperty, Solid(AccentColor));
+
+            var content = new FrameworkElementFactory(typeof(ContentPresenter));
+            content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            border.AppendChild(content);
+
+            var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
+
+            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+            hover.Setters.Add(new Setter(Border.BackgroundProperty, Solid(AccentHover), "border"));
+            template.Triggers.Add(hover);
+
+            var pressed = new Trigger { Property = Button.IsPressedProperty, Value = true };
+            pressed.Setters.Add(new Setter(Border.BackgroundProperty, Solid(AccentPressed), "border"));
+            template.Triggers.Add(pressed);
+
+            return new Button
+            {
+                Width = width,
+                Height = 44,
+                Content = labelText,
+                Cursor = Cursors.Hand,
+                Template = template,
+            };
+        }
+
+        /// <summary>Вторичная кнопка (например, «Закрыть»): высота 44, радиус 22, фон ButtonColor.</summary>
+        public static Button MakeSecondaryButton(string text, double width)
+        {
+            var labelText = new TextBlock
+            {
+                Text = text,
+                FontSize = 18,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Solid(TextColor),
+            };
+
+            var border = new FrameworkElementFactory(typeof(Border), "border");
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(22.0));
+            border.SetValue(Border.BackgroundProperty, Solid(ButtonColor));
+            border.SetValue(Border.BorderBrushProperty, Solid(PanelBorder));
+            border.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+
+            var content = new FrameworkElementFactory(typeof(ContentPresenter));
+            content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            border.AppendChild(content);
+
+            var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
+
+            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+            hover.Setters.Add(new Setter(Border.BackgroundProperty, Solid(ButtonHover), "border"));
+            template.Triggers.Add(hover);
+
+            var pressed = new Trigger { Property = Button.IsPressedProperty, Value = true };
+            pressed.Setters.Add(new Setter(Border.BackgroundProperty, Solid(ButtonPressed), "border"));
+            template.Triggers.Add(pressed);
+
+            return new Button
+            {
+                Width = width,
+                Height = 44,
+                Content = labelText,
+                Cursor = Cursors.Hand,
+                Template = template,
+            };
+        }
+
+        /// <summary>Сегментная кнопка скорости: 44 на 32, радиус 6; фон задаёт SetSegmentSelected.</summary>
+        public static Button MakeSegmentButton(string text)
+        {
+            var labelText = new TextBlock
+            {
+                Text = text,
+                FontSize = 13,
+            };
+
+            var border = new FrameworkElementFactory(typeof(Border));
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(6.0));
+            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Border.BackgroundProperty));
+
+            var content = new FrameworkElementFactory(typeof(ContentPresenter));
+            content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            border.AppendChild(content);
+
+            return new Button
+            {
+                Width = 44,
+                Height = 32,
+                Content = labelText,
+                Cursor = Cursors.Hand,
+                Template = new ControlTemplate(typeof(Button)) { VisualTree = border },
+            };
+        }
+
+        /// <summary>Отметить сегмент выбранным (фон акцента, текст тёмный) или снять выделение.</summary>
+        public static void SetSegmentSelected(Button button, bool selected)
+        {
+            button.Background = Solid(selected ? AccentColor : TrackColor);
+            if (button.Content is TextBlock label)
+            {
+                label.Foreground = Solid(selected ? AccentTextColor : TextColor);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Игровой HUD (S52-S55): верхняя полоса (трек, ракурс, оценка, отладка), нижняя полоса
+    /// (плей/рестарт/старт, таймер с дорожкой, скорость, «Кадр», ракурс) и слой Overlay
+    /// (пауза, отсчёт, карточка результатов, меню ракурса).
+    /// Только элементы и стиль; логики воспроизведения нет.
+    /// </summary>
+    internal sealed class GameChrome
+    {
+        private const string NoTimeText = "--:--";
+        private const string MenuDimColor = "#990B0C10";
+        private const string CountdownFillColor = "#B30B0C10";
+
+        private TextBlock _title = null!;
+        private TextBlock _camera = null!;
+        private TextBlock _scoreValue = null!;
+        private TextBlock _scoreDetail = null!;
+        private Button _playButton = null!;
+        private TextBlock _timeText = null!;
+        private Border _progressTrack = null!;
+        private Border _progressFill = null!;
+        private readonly List<(Button Button, double Speed)> _speedSegments = new List<(Button, double)>();
+        private Slider _zoomSlider = null!;
+        private TextBlock _zoomValue = null!;
+        private Border _pausePill = null!;
+        private Grid _countdown = null!;
+        private TextBlock _countdownText = null!;
+        private int? _countdownShown;
+        private Border _finalCard = null!;
+        private TextBlock _finalTitle = null!;
+        private TextBlock _finalBig = null!;
+        private TextBlock _finalStats = null!;
+        private Grid _cameraMenu = null!;
+        private double _progressFraction;
+        private bool _zoomUpdateGuard;
+
+        /// <summary>Верхняя полоса HUD (S52).</summary>
+        public FrameworkElement Top { get; }
+
+        /// <summary>Нижняя полоса HUD (S52).</summary>
+        public FrameworkElement Bottom { get; }
+
+        /// <summary>Слой поверх сцены (S54-S55): пауза, отсчёт, карточка результатов, меню ракурса.</summary>
+        public FrameworkElement Overlay { get; }
+
+        /// <summary>Хост кольца ракурсов в меню ракурса (160 на 120); окно переносит в него кольцо камер.</summary>
+        public Panel CameraHost { get; }
+
+        public event EventHandler? PlayClick, RestartClick, AttemptClick, CameraMenuClick, DebugClick;
+
+        public event EventHandler? FinalRetryClick, FinalCloseClick;
+
+        public event EventHandler<double>? SpeedSelected, ZoomSelected;
+
+        public GameChrome()
+        {
+            CameraHost = new Grid
+            {
+                Width = 160,
+                Height = 120,
+                Margin = new Thickness(0, 12, 0, 0),
+            };
+            Top = BuildTop();
+            Bottom = BuildBottom();
+            Overlay = BuildOverlay();
+        }
+
+        private FrameworkElement BuildTop()
+        {
+            var top = new Grid
+            {
+                Height = 64,
+                Margin = new Thickness(16, 12, 16, 6),
+            };
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            // Слева: название трека и ракурс.
+            _title = GameStyle.MakeText("—", 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            _camera = GameStyle.MakeText("Ракурс —", 13, GameStyle.Solid(GameStyle.DimColor));
+            var titleStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            titleStack.Children.Add(_title);
+            titleStack.Children.Add(_camera);
+            var titlePlate = GameStyle.MakePlate();
+            titlePlate.Padding = new Thickness(16, 8, 16, 8);
+            titlePlate.Child = titleStack;
+            Grid.SetColumn(titlePlate, 0);
+            top.Children.Add(titlePlate);
+
+            // Справа: панель оценки (горизонтальная: подписи слева, число справа) и кнопка отладки.
+            _scoreValue = GameStyle.MakeText("—", 44, GameStyle.Solid(GameStyle.ScoreColor));
+            _scoreValue.FontWeight = FontWeights.Bold;
+            _scoreValue.VerticalAlignment = VerticalAlignment.Center;
+            _scoreValue.Margin = new Thickness(16, 0, 0, 0);
+            _scoreValue.MinWidth = 96;
+            _scoreValue.TextAlignment = TextAlignment.Right;
+            _scoreDetail = GameStyle.MakeText("нужен сенсор", 13, GameStyle.Solid(GameStyle.DimColor));
+
+            var scoreLabels = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            scoreLabels.Children.Add(GameStyle.MakeText("Совпадение", 12, GameStyle.Solid(GameStyle.DimColor)));
+            scoreLabels.Children.Add(_scoreDetail);
+
+            var scoreGrid = new Grid();
+            scoreGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            scoreGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(scoreLabels, 0);
+            Grid.SetColumn(_scoreValue, 1);
+            scoreGrid.Children.Add(scoreLabels);
+            scoreGrid.Children.Add(_scoreValue);
+
+            var scorePlate = GameStyle.MakePlate();
+            scorePlate.Padding = new Thickness(16, 8, 16, 8);
+            scorePlate.VerticalAlignment = VerticalAlignment.Center;
+            scorePlate.Child = scoreGrid;
+
+            var debugButton = GameStyle.MakeRoundButton("⚙", 40);
+            debugButton.ToolTip = "Отладка (F4)";
+            debugButton.Margin = new Thickness(8, 0, 0, 0);
+            debugButton.VerticalAlignment = VerticalAlignment.Center;
+            debugButton.Click += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
+
+            var rightStack = new StackPanel { Orientation = Orientation.Horizontal };
+            rightStack.Children.Add(scorePlate);
+            rightStack.Children.Add(debugButton);
+            Grid.SetColumn(rightStack, 2);
+            top.Children.Add(rightStack);
+
+            return top;
+        }
+
+        private FrameworkElement BuildBottom()
+        {
+            var bottom = new Grid
+            {
+                Height = 88,
+                Margin = new Thickness(16, 6, 16, 12),
+            };
+            bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            // Слева: плей/пауза, рестарт, старт попытки.
+            _playButton = GameStyle.MakeRoundButton("⏸");
+            _playButton.Click += (sender, e) => PlayClick?.Invoke(this, EventArgs.Empty);
+
+            var restartButton = GameStyle.MakeRoundButton("⟳");
+            restartButton.Margin = new Thickness(8, 0, 0, 0);
+            restartButton.Click += (sender, e) => RestartClick?.Invoke(this, EventArgs.Empty);
+
+            var attemptButton = GameStyle.MakePrimaryButton("Старт", 110);
+            attemptButton.Margin = new Thickness(16, 0, 0, 0);
+            attemptButton.Click += (sender, e) => AttemptClick?.Invoke(this, EventArgs.Empty);
+
+            var playStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            playStack.Children.Add(_playButton);
+            playStack.Children.Add(restartButton);
+            playStack.Children.Add(attemptButton);
+            Grid.SetColumn(playStack, 0);
+            bottom.Children.Add(playStack);
+
+            // В центре: таймер и дорожка прогресса.
+            _timeText = GameStyle.MakeText("0:00 / 0:00", 20, GameStyle.Solid(GameStyle.TextColor));
+            _timeText.FontFamily = new FontFamily("Consolas");
+
+            var progressGrid = new Grid { Height = 6, Margin = new Thickness(0, 8, 0, 0) };
+            _progressTrack = new Border
+            {
+                Background = GameStyle.Solid(GameStyle.TrackColor),
+                CornerRadius = new CornerRadius(3),
+            };
+            var fillBrush = new LinearGradientBrush(GameStyle.AccentColor, GameStyle.ScoreColor, 0.0);
+            fillBrush.Freeze();
+            _progressFill = new Border
+            {
+                Background = fillBrush,
+                CornerRadius = new CornerRadius(3),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Width = 0,
+            };
+            progressGrid.Children.Add(_progressTrack);
+            progressGrid.Children.Add(_progressFill);
+            _progressTrack.SizeChanged += (sender, e) => UpdateProgressFill();
+
+            var timerGrid = new Grid();
+            timerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            timerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(_timeText, 0);
+            Grid.SetRow(progressGrid, 1);
+            timerGrid.Children.Add(_timeText);
+            timerGrid.Children.Add(progressGrid);
+
+            var timerPlate = GameStyle.MakePlate();
+            timerPlate.Margin = new Thickness(16, 0, 16, 0);
+            timerPlate.Padding = new Thickness(16, 8, 16, 8);
+            timerPlate.VerticalAlignment = VerticalAlignment.Center;
+            timerPlate.Child = timerGrid;
+            Grid.SetColumn(timerPlate, 1);
+            bottom.Children.Add(timerPlate);
+
+            // Справа: сегменты скорости, «Кадр», кнопка ракурса.
+            var segmentPlate = GameStyle.MakePlate();
+            segmentPlate.Padding = new Thickness(4);
+            var segmentStack = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var (text, speed) in new[] { ("0.5×", 0.5), ("1×", 1.0), ("1.5×", 1.5), ("2×", 2.0) })
+            {
+                var segment = GameStyle.MakeSegmentButton(text);
+                segment.Margin = new Thickness(2);
+                GameStyle.SetSegmentSelected(segment, selected: false);
+                double segmentSpeed = speed;
+                segment.Click += (sender, e) => SpeedSelected?.Invoke(this, segmentSpeed);
+                _speedSegments.Add((segment, segmentSpeed));
+                segmentStack.Children.Add(segment);
+            }
+
+            segmentPlate.Child = segmentStack;
+
+            var zoomLabel = GameStyle.MakeText("Кадр", 13, GameStyle.Solid(GameStyle.DimColor));
+            zoomLabel.VerticalAlignment = VerticalAlignment.Center;
+            zoomLabel.Margin = new Thickness(0, 0, 8, 0);
+
+            _zoomSlider = new Slider
+            {
+                Width = 100,
+                Minimum = 1,
+                Maximum = 3,
+                TickFrequency = 0.1,
+                IsSnapToTickEnabled = true,
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = GameStyle.Solid(GameStyle.TrackColor),
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+            };
+            _zoomSlider.ValueChanged += OnZoomValueChanged;
+
+            _zoomValue = GameStyle.MakeText("x1.0", 13, GameStyle.Solid(GameStyle.TextColor));
+            _zoomValue.FontFamily = new FontFamily("Segoe UI");
+            _zoomValue.VerticalAlignment = VerticalAlignment.Center;
+            _zoomValue.Margin = new Thickness(8, 0, 0, 0);
+
+            var zoomStack = new StackPanel { Orientation = Orientation.Horizontal };
+            zoomStack.Children.Add(zoomLabel);
+            zoomStack.Children.Add(_zoomSlider);
+            zoomStack.Children.Add(_zoomValue);
+
+            var zoomPlate = GameStyle.MakePlate();
+            zoomPlate.Padding = new Thickness(10, 4, 10, 4);
+            zoomPlate.Margin = new Thickness(8, 0, 0, 0);
+            zoomPlate.Child = zoomStack;
+
+            var cameraButton = GameStyle.MakeRoundButton("◉");
+            cameraButton.ToolTip = "Ракурс";
+            cameraButton.Margin = new Thickness(8, 0, 0, 0);
+            cameraButton.VerticalAlignment = VerticalAlignment.Center;
+            cameraButton.Click += (sender, e) => CameraMenuClick?.Invoke(this, EventArgs.Empty);
+
+            var rightStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            rightStack.Children.Add(segmentPlate);
+            rightStack.Children.Add(zoomPlate);
+            rightStack.Children.Add(cameraButton);
+            Grid.SetColumn(rightStack, 2);
+            bottom.Children.Add(rightStack);
+
+            return bottom;
+        }
+
+        /// <summary>Слой Overlay: таблетка паузы, отсчёт, карточка результатов, меню ракурса (S54-S55).</summary>
+        private FrameworkElement BuildOverlay()
+        {
+            var overlay = new Grid();
+
+            // Таблетка «Пауза» вверху по центру; клики сквозь неё не нужны.
+            _pausePill = GameStyle.MakePlate();
+            _pausePill.Padding = new Thickness(16, 6, 16, 6);
+            _pausePill.HorizontalAlignment = HorizontalAlignment.Center;
+            _pausePill.VerticalAlignment = VerticalAlignment.Top;
+            _pausePill.Margin = new Thickness(0, 12, 0, 0);
+            _pausePill.IsHitTestVisible = false;
+            _pausePill.Child = GameStyle.MakeText("Пауза", 16, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            _pausePill.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_pausePill);
+
+            // Отсчёт: эллипс 260 с затемнением и крупная цифра; масштаб анимируется в ShowCountdown.
+            _countdown = new Grid
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false,
+                RenderTransform = new ScaleTransform(0.7, 0.7),
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                Visibility = Visibility.Collapsed,
+            };
+            var ring = new Ellipse
+            {
+                Width = 260,
+                Height = 260,
+                Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(CountdownFillColor)),
+                Stroke = GameStyle.Solid(GameStyle.AccentColor),
+                StrokeThickness = 2,
+            };
+            _countdownText = GameStyle.MakeText(string.Empty, 150, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
+            _countdownText.HorizontalAlignment = HorizontalAlignment.Center;
+            _countdownText.VerticalAlignment = VerticalAlignment.Center;
+            _countdown.Children.Add(ring);
+            _countdown.Children.Add(_countdownText);
+            overlay.Children.Add(_countdown);
+
+            // Карточка результатов по центру: заголовок, число, статистика и кнопки «Ещё раз»/«Закрыть».
+            _finalTitle = GameStyle.MakeText(string.Empty, 32, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            _finalTitle.HorizontalAlignment = HorizontalAlignment.Center;
+            _finalBig = GameStyle.MakeText(string.Empty, 88, GameStyle.Solid(GameStyle.ScoreColor));
+            _finalBig.FontWeight = FontWeights.Bold;
+            _finalBig.HorizontalAlignment = HorizontalAlignment.Center;
+            _finalStats = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+            _finalStats.HorizontalAlignment = HorizontalAlignment.Center;
+
+            var retryButton = GameStyle.MakePrimaryButton("Ещё раз", 180);
+            retryButton.Margin = new Thickness(0, 0, 12, 0);
+            retryButton.Click += (sender, e) => FinalRetryClick?.Invoke(this, EventArgs.Empty);
+
+            var closeButton = GameStyle.MakeSecondaryButton("Закрыть", 180);
+            closeButton.Click += (sender, e) => FinalCloseClick?.Invoke(this, EventArgs.Empty);
+
+            var finalButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
+            finalButtons.Children.Add(retryButton);
+            finalButtons.Children.Add(closeButton);
+
+            var finalStack = new StackPanel();
+            finalStack.Children.Add(_finalTitle);
+            finalStack.Children.Add(_finalBig);
+            finalStack.Children.Add(_finalStats);
+            finalStack.Children.Add(finalButtons);
+
+            _finalCard = GameStyle.MakePlate();
+            _finalCard.Padding = new Thickness(40);
+            _finalCard.HorizontalAlignment = HorizontalAlignment.Center;
+            _finalCard.VerticalAlignment = VerticalAlignment.Center;
+            _finalCard.Child = finalStack;
+            _finalCard.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_finalCard);
+
+            // Меню ракурса: затемнение на всю площадь (клик закрывает) и планшет с кольцом ракурсов.
+            var menuDim = new Border
+            {
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(MenuDimColor)),
+            };
+            menuDim.MouseLeftButtonDown += (sender, e) => SetCameraMenu(false);
+
+            var menuStack = new StackPanel();
+            menuStack.Children.Add(GameStyle.MakeText("Ракурс", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
+            menuStack.Children.Add(CameraHost);
+
+            var menuPlate = GameStyle.MakePlate();
+            menuPlate.Padding = new Thickness(24);
+            menuPlate.HorizontalAlignment = HorizontalAlignment.Center;
+            menuPlate.VerticalAlignment = VerticalAlignment.Center;
+            menuPlate.Child = menuStack;
+
+            _cameraMenu = new Grid();
+            _cameraMenu.Children.Add(menuDim);
+            _cameraMenu.Children.Add(menuPlate);
+            _cameraMenu.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_cameraMenu);
+
+            return overlay;
+        }
+
+        /// <summary>Название трека: «LO · базовый · mLO5».</summary>
+        public void SetTrack(string title)
+        {
+            _title.Text = title;
+        }
+
+        /// <summary>Ракурс: «Ракурс c05».</summary>
+        public void SetCamera(string camera)
+        {
+            _camera.Text = "Ракурс " + camera;
+        }
+
+        /// <summary>Время «m:ss / m:ss» и заполнение дорожки; duration ≤ 0 → «--:--».</summary>
+        public void SetTime(double tSec, double durationSec)
+        {
+            _timeText.Text = durationSec > 0
+                ? FormatClock(tSec) + " / " + FormatClock(durationSec)
+                : NoTimeText;
+            _progressFraction = durationSec > 0
+                ? Math.Max(0.0, Math.Min(1.0, tSec / durationSec))
+                : 0.0;
+            UpdateProgressFill();
+        }
+
+        /// <summary>Оценка: число «NN%» и подстрока «итог N% · ошибки E» или прочерк.</summary>
+        public void SetScore(bool hasScore, double running01, double total01, int errors)
+        {
+            if (hasScore)
+            {
+                _scoreValue.Text = Math.Round(running01 * 100).ToString(CultureInfo.InvariantCulture) + "%";
+                _scoreDetail.Text = "итог " + Math.Round(total01 * 100).ToString(CultureInfo.InvariantCulture)
+                    + "% · ошибки " + errors.ToString(CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                _scoreValue.Text = "—";
+                _scoreDetail.Text = "нужен сенсор";
+            }
+        }
+
+        /// <summary>Глиф play-кнопки: «⏸» при воспроизведении, иначе «▶».</summary>
+        public void SetPlaying(bool playing)
+        {
+            if (_playButton.Tag is TextBlock glyph)
+            {
+                glyph.Text = playing ? "⏸" : "▶";
+            }
+        }
+
+        /// <summary>Отметить выбранный сегмент скорости (допуск 0.01).</summary>
+        public void SetSpeed(double speed)
+        {
+            foreach (var (button, segmentSpeed) in _speedSegments)
+            {
+                GameStyle.SetSegmentSelected(button, Math.Abs(segmentSpeed - speed) <= 0.01);
+            }
+        }
+
+        /// <summary>Задать «Кадр» слайдером и подписью, не вызывая ZoomSelected.</summary>
+        public void SetZoom(double zoom)
+        {
+            _zoomUpdateGuard = true;
+            try
+            {
+                _zoomSlider.Value = zoom;
+            }
+            finally
+            {
+                _zoomUpdateGuard = false;
+            }
+
+            _zoomValue.Text = "x" + zoom.ToString("0.0", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Таблетка «Пауза» (S54): видна только при паузе.</summary>
+        public void SetPaused(bool paused)
+        {
+            _pausePill.Visibility = paused ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>
+        /// Отсчёт (S54): null или меньше 1 — скрыт; иначе цифра видна, при смене числа —
+        /// анимация масштаба 0.7 → 1.0 за 200 мс.
+        /// </summary>
+        public void ShowCountdown(int? seconds)
+        {
+            if (seconds is null || seconds.Value < 1)
+            {
+                _countdown.Visibility = Visibility.Collapsed;
+                _countdownShown = null;
+                return;
+            }
+
+            _countdownText.Text = seconds.Value.ToString(CultureInfo.InvariantCulture);
+            bool animate = _countdownShown != seconds.Value;
+            _countdownShown = seconds.Value;
+            _countdown.Visibility = Visibility.Visible;
+            if (animate)
+            {
+                var scale = (ScaleTransform)_countdown.RenderTransform;
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                    new DoubleAnimation(0.7, 1.0, TimeSpan.FromMilliseconds(200)));
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                    new DoubleAnimation(0.7, 1.0, TimeSpan.FromMilliseconds(200)));
+            }
+        }
+
+        /// <summary>Карточка результатов (S55): title null — скрыта; иначе заголовок, число, статистика.</summary>
+        public void ShowFinal(string? title, string? bigText, string? stats)
+        {
+            if (title is null)
+            {
+                _finalCard.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            _finalTitle.Text = title;
+            _finalBig.Text = bigText ?? string.Empty;
+            _finalStats.Text = stats ?? string.Empty;
+            _finalCard.Visibility = Visibility.Visible;
+        }
+
+        /// <summary>Меню ракурса (S55): открыть или закрыть; клик по затемнению тоже закрывает.</summary>
+        public void SetCameraMenu(bool open)
+        {
+            _cameraMenu.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню ракурса закрыто.</summary>
+        public void HideAllOverlays()
+        {
+            SetPaused(false);
+            ShowCountdown(null);
+            ShowFinal(null, null, null);
+            SetCameraMenu(false);
+        }
+
+        private void OnZoomValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_zoomUpdateGuard)
+            {
+                return;
+            }
+
+            ZoomSelected?.Invoke(this, Math.Round(_zoomSlider.Value, 1));
+        }
+
+        private void UpdateProgressFill()
+        {
+            _progressFill.Width = Math.Max(0.0, _progressTrack.ActualWidth * _progressFraction);
+        }
+
+        private static string FormatClock(double seconds)
+        {
+            int total = (int)Math.Floor(Math.Max(0.0, seconds));
+            int minutes = total / 60;
+            int rest = total % 60;
+            return minutes + ":" + rest.ToString("00", CultureInfo.InvariantCulture);
+        }
+    }
+}
