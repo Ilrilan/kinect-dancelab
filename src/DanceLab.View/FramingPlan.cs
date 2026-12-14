@@ -9,8 +9,11 @@ namespace DanceLab.View
     /// (не быстрее ZoomInPerSec) и начинается после удержания HoldSec. Правила 1-6
     /// (specs/player/trial.md, «Кадрирование по плану трека»):
     /// 1) видимая рамка кадра — bbox с запасами HeadPadRows сверху и ShoePadRows снизу,
-    ///    обрезанная по исходному кадру; уже MinVisiblePx — спрос зума равен MaxAutoZoom,
-    ///    рамка с полями всё равно считается из обрезанной рамки;
+    ///    обрезанная по исходному кадру, объединённая с такими же рамками соседних
+    ///    обнаружений i-1 и i+1, если они есть (с 2026-12-14, тур run3: объединение
+    ///    закрывает промежутки, когда распознавание пропускает кадры на быстрых
+    ///    движениях); уже MinVisiblePx — спрос зума равен MaxAutoZoom,
+    ///    рамка с полями всё равно считается из объединённой рамки;
     /// 2) рамка с полями — видимая рамка плюс padY = PadFraction высоты сверху и снизу
     ///    и max(HandPadPx, padY) с боков;
     /// 3) спрос зума D_i = clamp(окно/рамка с полями, 1, MaxAutoZoom) в пикселях источника;
@@ -87,23 +90,55 @@ namespace DanceLab.View
             var winW = windowW / s; // окно панели в пикселях источника
             var winH = windowH / s;
 
-            // правила 1-3: видимая рамка (запасы головы и обуви, обрезка по исходному кадру),
-            // рамка с полями, спрос зума
+            // правило 1: видимая рамка каждого кадра (запасы головы и обуви, обрезка
+            // по исходному кадру)
+            var visLeft = new double[n];
+            var visTop = new double[n];
+            var visRight = new double[n];
+            var visBottom = new double[n];
             for (var i = 0; i < n; i++)
             {
                 track.TryGetFrame(i, out var t, out var uMin, out var vMin, out var uMax, out var vMax);
                 times[i] = t;
-                var visLeft = Math.Max(0.0, Math.Min(videoW, uMin));
-                var visTop = Math.Max(0.0, Math.Min(videoH, vMin - HeadPadRows));
-                var visRight = Math.Max(0.0, Math.Min(videoW, uMax));
-                var visBottom = Math.Max(0.0, Math.Min(videoH, vMax + FrameFollower.ShoePadRows));
-                var padY = PadFraction * (visBottom - visTop);
+                visLeft[i] = Math.Max(0.0, Math.Min(videoW, uMin));
+                visTop[i] = Math.Max(0.0, Math.Min(videoH, vMin - HeadPadRows));
+                visRight[i] = Math.Max(0.0, Math.Min(videoW, uMax));
+                visBottom[i] = Math.Max(0.0, Math.Min(videoH, vMax + FrameFollower.ShoePadRows));
+            }
+
+            // правило 1 (с 2026-12-14, тур run3): объединение видимыми рамками соседних
+            // обнаружений i-1 и i+1 закрывает промежутки, когда распознавание пропускает
+            // кадры на быстрых движениях; правила 2-3: рамка с полями и спрос зума
+            // по объединённой рамке
+            for (var i = 0; i < n; i++)
+            {
+                var left = visLeft[i];
+                var top = visTop[i];
+                var right = visRight[i];
+                var bottom = visBottom[i];
+                if (i > 0)
+                {
+                    left = Math.Min(left, visLeft[i - 1]);
+                    top = Math.Min(top, visTop[i - 1]);
+                    right = Math.Max(right, visRight[i - 1]);
+                    bottom = Math.Max(bottom, visBottom[i - 1]);
+                }
+
+                if (i < n - 1)
+                {
+                    left = Math.Min(left, visLeft[i + 1]);
+                    top = Math.Min(top, visTop[i + 1]);
+                    right = Math.Max(right, visRight[i + 1]);
+                    bottom = Math.Max(bottom, visBottom[i + 1]);
+                }
+
+                var padY = PadFraction * (bottom - top);
                 var padX = Math.Max(HandPadPx, padY);
-                boxLeft[i] = visLeft - padX;
-                boxTop[i] = visTop - padY;
-                boxRight[i] = visRight + padX;
-                boxBottom[i] = visBottom + padY;
-                if (visRight - visLeft < MinVisiblePx || visBottom - visTop < MinVisiblePx)
+                boxLeft[i] = left - padX;
+                boxTop[i] = top - padY;
+                boxRight[i] = right + padX;
+                boxBottom[i] = bottom + padY;
+                if (right - left < MinVisiblePx || bottom - top < MinVisiblePx)
                 {
                     demands[i] = MaxAutoZoom; // вырожденная видимая рамка: спрос упёрся в предел
                 }

@@ -9,8 +9,9 @@ namespace PlayerTrial
     /// <summary>
     /// Прогон кадрирования по всей длине записей без окна (--scan, S49): на каждую тройку
     /// (запись, камера, множитель) свежий <see cref="FrameFollower"/>, тики с шагом 1/30 с
-    /// от 0 до конца трека; на каждом тике Update, затем видимая рамка кадра (bbox с
-    /// запасами HeadPadRows и ShoePadRows, обрезанный по исходному кадру) отображается тем
+    /// от 0 до конца трека; на каждом тике Update, затем истина — рамка момента, линейно
+    /// интерполированная между соседними обнаружениями (тур run3, с 2026-12-14): bbox с
+    /// запасами HeadPadRows и ShoePadRows, обрезанный по исходному кадру, отображается тем
     /// же преобразованием, что и окно: x = windowW / 2 + (u − videoW / 2) · s · z + PanX.
     /// Выход: scan.tsv (строка на запись-камеру-множитель) и scan.log (параметры, строка
     /// на запись, итог RESULT). Код возврата: 0 — PASS (на множителе 1 нет строк с
@@ -45,7 +46,8 @@ namespace PlayerTrial
                         + ", HoldSec " + Exact(FramingPlan.HoldSec)
                         + ", ZoomInPerSec " + Exact(FramingPlan.ZoomInPerSec)
                         + ", ZoomOutPerSec " + Exact(FramingPlan.ZoomOutPerSec)
-                        + ", MaxAutoZoom " + Exact(FramingPlan.MaxAutoZoom),
+                        + ", MaxAutoZoom " + Exact(FramingPlan.MaxAutoZoom)
+                        + ", истина: рамка, интерполированная между обнаружениями",
             };
 
             var failed = new List<string>(); // записи без cams.json или с битым JSON
@@ -102,15 +104,22 @@ namespace PlayerTrial
                             for (var t = 0.0; t <= lastT + 1e-9; t += TickSec)
                             {
                                 var r = follower.Update(t, cam, winW, winH, VideoW, VideoH, z0);
-                                var i = track.IndexOfNearest(t);
-                                if (i < 0 || !track.TryGetFrame(i, out var tI, out var uMin, out var vMin, out var uMax, out var vMax)
-                                        || Math.Abs(tI - t) > FrameFollower.BboxWindowSec)
+
+                                // условие пропуска то же: ближайшее обнаружение дальше BboxWindowSec
+                                var iNear = track.IndexOfNearest(t);
+                                track.TryGetFrame(iNear, out var tNear, out _, out _, out _, out _);
+                                if (Math.Abs(t - tNear) > FrameFollower.BboxWindowSec)
                                 {
                                     noData++; // кадра ближе 0.7 с нет
                                     continue;
                                 }
 
-                                // видимая рамка кадра и её положение в окне тем же
+                                // истина (тур run3, с 2026-12-14): рамка момента, линейно
+                                // интерполированная между соседними обнаружениями; корень — из
+                                // того же вызова (интерполяция конечных корней соседей)
+                                track.TryGetMoment(t, out var uMin, out var vMin, out var uMax, out var vMax, out var rootU);
+
+                                // видимая интерполированная рамка и её положение в окне тем же
                                 // преобразованием, что применяет окно к видео
                                 var vl = Math.Max(uMin, 0.0);
                                 var vt = Math.Max(vMin - FramingPlan.HeadPadRows, 0.0);
@@ -129,8 +138,7 @@ namespace PlayerTrial
 
                                 fills.Add((yb - yt) / winH * 100.0);
 
-                                // корень танцора: NaN — центр видимой рамки
-                                var rootU = track.RootU(i);
+                                // корень момента: NaN (корни соседей не конечные) — центр видимой рамки
                                 if (double.IsNaN(rootU))
                                 {
                                     rootU = (vl + vr) / 2.0;

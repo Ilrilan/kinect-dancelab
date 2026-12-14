@@ -23,12 +23,11 @@ namespace DanceLab.View
     /// (нет cams.json) — прежний широкий вид: высота панели покрывает
     /// <see cref="FallbackFieldHeightM"/> метров, пол на 86% высоты панели, корень по центру
     /// панели, без сглаживания.
-    /// Цель камеры (в мире, м) следует за корнем призрака с той же инерцией, что у
-    /// видео-кадра (S42): шаг gain = min(0.5, 0.2 · sliderZoom) — 0.2 при x1, до 0.5 при x3;
-    /// два последовательных звена — первое тянется к корню с шагом gain, второе к первому с
-    /// тем же шагом (возвращается второе): та же двухзвенная инерция, что у центра и панорамы
-    /// кадра. Первый вызов после конструктора или <see cref="Reset"/> снапит оба звена к
-    /// корню призрака. Чистая математика без WPF-типов: панель и рамка задаются числами.
+    /// Цель камеры (в мире, м) стоит на корне призрака без сглаживания (S45, с 2026-12-14):
+    /// видео-кадр идёт по плану, призрак и кадр видео движутся вместе, второй инерции нет
+    /// (тур run3: прежняя инерция сцены оставляла призрак позади на прыжках до 118 пикселей).
+    /// Масштаб и линия пола сглаживаются по-прежнему (S47). Чистая математика без WPF-типов:
+    /// панель и рамка задаются числами.
     /// </summary>
     public sealed class SceneFollower
     {
@@ -38,19 +37,13 @@ namespace DanceLab.View
         /// <summary>Допуск выступа габарита позы за рамку танцора, пиксели (S44).</summary>
         public const double Tolerance = 30.0;
 
-        private double linkAXm;
-        private double linkAZm;
-        private double linkBXm;
-        private double linkBZm;
-        private bool hasTarget;
         private double scaleSmoothed;
         private double floorSmoothed;
         private bool hasView;
 
-        /// <summary>Сброс: следующий вызов Update снапит оба звена камеры к корню призрака (S45) и масштаб с линией пола к целям (S47).</summary>
+        /// <summary>Сброс: следующий вызов Update снапит масштаб и линию пола к целям (S47); цель камеры всегда корень призрака.</summary>
         public void Reset()
         {
-            hasTarget = false;
             hasView = false;
         }
 
@@ -65,7 +58,8 @@ namespace DanceLab.View
         /// вдоль экранной горизонтали камеры сцены), ghostHeightM — рост призрака (м),
         /// panelWpx/panelHpx — панель сцены (пиксели), sliderZoom — множитель слайдера «Кадр»,
         /// rootXm/rootZm — корень призрака в мире (м). Возвращает сглаженные масштаб и линию
-        /// пола, экранную ось корня и сглаженную цель камеры (второе звено).
+        /// пола, экранную ось корня и цель камеры — корень призрака без сглаживания
+        /// (S45, с 2026-12-14).
         /// </summary>
         public Frame Update(bool hasBox, double boxTopPx, double boxBottomPx, double boxLeftPx,
                 double boxRightPx, double feetYPx, double rootXpx,
@@ -75,7 +69,7 @@ namespace DanceLab.View
                 double panelWpx, double panelHpx, double sliderZoom,
                 double rootXm, double rootZm)
         {
-            // S42/S47: один шаг сглаживания для масштаба, линии пола и цели камеры
+            // S47: один шаг сглаживания для масштаба и линии пола
             var gain = Math.Min(0.5, 0.2 * Math.Max(1.0, Math.Min(3.0, sliderZoom)));
 
             double scalePxPerM;
@@ -148,25 +142,9 @@ namespace DanceLab.View
                 centerScreenX = panelWpx / 2.0;
             }
 
-            // S45: камера следует за корнем с инерцией видео-кадра (S42): два последовательных
-            // звена с шагом gain
-            if (!hasTarget)
-            {
-                linkAXm = rootXm; // первый тик: оба звена снапятся к корню, без проползания из нуля
-                linkAZm = rootZm;
-                linkBXm = rootXm;
-                linkBZm = rootZm;
-                hasTarget = true;
-            }
-            else
-            {
-                linkAXm += gain * (rootXm - linkAXm);  // первое звено тянется к корню
-                linkAZm += gain * (rootZm - linkAZm);
-                linkBXm += gain * (linkAXm - linkBXm); // второе — к первому с тем же шагом
-                linkBZm += gain * (linkAZm - linkBZm);
-            }
-
-            return new Frame(scalePxPerM, floorScreenY, centerScreenX, linkBXm, linkBZm);
+            // S45 (с 2026-12-14): камера стоит на корне призрака без сглаживания —
+            // видео-кадр идёт по плану, призрак и кадр видео движутся вместе
+            return new Frame(scalePxPerM, floorScreenY, centerScreenX, rootXm, rootZm);
         }
 
         /// <summary>Конечное число (S47): NaN и бесконечность в рамке текущего кадра означают «кадра нет».</summary>

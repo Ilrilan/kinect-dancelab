@@ -495,9 +495,10 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ScreenBox_UnionAndCurrentBySameMapping()
         {
-            // (S26/S45/S47) объединённая рамка за BboxWindowSec (оба кадра в окне ±0.7 с),
-            // рамка кадра i и RootX — одно и то же отображение окна (масштаб z от центра,
-            // затем панорама); тик на t = 0.9: ближайший кадр 0.6
+            // (S26/S45/S47; тур run3, с 2026-12-14) объединённая рамка за BboxWindowSec
+            // (оба кадра в окне ±0.7 с), рамка момента и RootX — одно и то же отображение
+            // окна (масштаб z от центра, затем панорама); тик на t = 0.9 между кадрами
+            // 0.6 и 1.4: доля f = 0.375, момент uMin = 650, uMax = 750, корень = 700
             var track = Cam(
                     new[] { 0.6, 550.0, 700.0, 500.0, 400.0, 600.0, 900.0 },
                     new[] { 1.4, 950.0, 700.0, 900.0, 400.0, 1000.0, 900.0 });
@@ -518,18 +519,80 @@ namespace DanceLab.View.Tests
             Assert.True(Math.Abs(r.Box.Bottom - expBottom) <= 1e-6, $"Bottom {r.Box.Bottom:0.###} против {expBottom:0.###}");
             Assert.True(Math.Abs(r.Box.FeetY - expFeetY) <= 1e-6, $"FeetY {r.Box.FeetY:0.###} против {expFeetY:0.###}");
 
-            var expCurLeft = 960.0 + (500.0 - 960.0) * z + r.PanX;
-            var expCurRight = 960.0 + (600.0 - 960.0) * z + r.PanX;
+            var expCurLeft = 960.0 + (650.0 - 960.0) * z + r.PanX;
+            var expCurRight = 960.0 + (750.0 - 960.0) * z + r.PanX;
             var expCurTop = 540.0 + (400.0 - 540.0) * z + r.PanY;
             var expCurBottom = 540.0 + (975.0 - 540.0) * z + r.PanY;
             var expCurFeetY = expCurBottom - 45.0 * z;
-            var expRootX = 960.0 + (550.0 - 960.0) * z + r.PanX;
+            var expRootX = 960.0 + (700.0 - 960.0) * z + r.PanX;
             Assert.True(Math.Abs(r.Box.CurLeft - expCurLeft) <= 1e-6, $"CurLeft {r.Box.CurLeft:0.###} против {expCurLeft:0.###}");
             Assert.True(Math.Abs(r.Box.CurRight - expCurRight) <= 1e-6, $"CurRight {r.Box.CurRight:0.###} против {expCurRight:0.###}");
             Assert.True(Math.Abs(r.Box.CurTop - expCurTop) <= 1e-6, $"CurTop {r.Box.CurTop:0.###} против {expCurTop:0.###}");
             Assert.True(Math.Abs(r.Box.CurBottom - expCurBottom) <= 1e-6, $"CurBottom {r.Box.CurBottom:0.###} против {expCurBottom:0.###}");
             Assert.True(Math.Abs(r.Box.CurFeetY - expCurFeetY) <= 1e-6, $"CurFeetY {r.Box.CurFeetY:0.###} против {expCurFeetY:0.###}");
             Assert.True(Math.Abs(r.Box.RootX - expRootX) <= 1e-6, $"RootX {r.Box.RootX:0.###} против {expRootX:0.###}");
+        }
+
+        [Fact]
+        public void Moment_InterpolatedBetweenDetections()
+        {
+            // (тур run3, с 2026-12-14) TryGetMoment: рамка и корень момента линейно
+            // интерполируются между обнаружениями; до первого и после последнего — крайнее
+            var track = Cam(
+                    new[] { 0.0, 150.0, 250.0, 100.0, 100.0, 200.0, 400.0 },
+                    new[] { 0.1, 650.0, 250.0, 600.0, 100.0, 700.0, 400.0 })["c01"];
+
+            // середина: f = 0.5 — все края и корень между соседями
+            Assert.True(track.TryGetMoment(0.05, out var uMin, out var vMin, out var uMax, out var vMax, out var rootU));
+            Assert.Equal(350.0, uMin, 12);
+            Assert.Equal(100.0, vMin, 12);
+            Assert.Equal(450.0, uMax, 12);
+            Assert.Equal(400.0, vMax, 12);
+            Assert.Equal(400.0, rootU, 12);
+
+            // после последнего обнаружения — рамка и корень крайнего
+            Assert.True(track.TryGetMoment(0.2, out uMin, out vMin, out uMax, out vMax, out rootU));
+            Assert.Equal(600.0, uMin, 12);
+            Assert.Equal(100.0, vMin, 12);
+            Assert.Equal(700.0, uMax, 12);
+            Assert.Equal(400.0, vMax, 12);
+            Assert.Equal(650.0, rootU, 12);
+
+            // до первого обнаружения — рамка и корень крайнего
+            Assert.True(track.TryGetMoment(-1.0, out uMin, out vMin, out uMax, out vMax, out rootU));
+            Assert.Equal(100.0, uMin, 12);
+            Assert.Equal(100.0, vMin, 12);
+            Assert.Equal(200.0, uMax, 12);
+            Assert.Equal(400.0, vMax, 12);
+            Assert.Equal(150.0, rootU, 12);
+
+            // пустой трек — false
+            Assert.False(new CamTrack(Array.Empty<double[]>()).TryGetMoment(0.0, out _, out _, out _, out _, out _));
+        }
+
+        [Fact]
+        public void RootX_FollowsInterpolatedRoot()
+        {
+            // (тур run3, с 2026-12-14) Box.RootX следует корню момента: при t = 0.05 (корень
+            // 400 — интерполяция 150 -> 650) строго между тиками t = 0 (корень 150) и
+            // t = 0.1 (корень 650); Reset перед каждым тиком — центр сразу в цель
+            var f = new FrameFollower(Cam(
+                    new[] { 0.0, 150.0, 250.0, 100.0, 100.0, 200.0, 400.0 },
+                    new[] { 0.1, 650.0, 250.0, 600.0, 100.0, 700.0, 400.0 }));
+
+            var r0 = f.Update(0.0, "c01", 600, 500, 1920, 1080, 1.0);
+            f.Reset(1.0);
+            var r05 = f.Update(0.05, "c01", 600, 500, 1920, 1080, 1.0);
+            f.Reset(1.0);
+            var r1 = f.Update(0.1, "c01", 600, 500, 1920, 1080, 1.0);
+
+            Assert.False(double.IsNaN(r0.Box.RootX), "кадр t = 0 есть — RootX не NaN");
+            Assert.False(double.IsNaN(r05.Box.RootX), "кадр t = 0.05 есть — RootX не NaN");
+            Assert.False(double.IsNaN(r1.Box.RootX), "кадр t = 0.1 есть — RootX не NaN");
+            var lo = Math.Min(r0.Box.RootX, r1.Box.RootX);
+            var hi = Math.Max(r0.Box.RootX, r1.Box.RootX);
+            Assert.True(r05.Box.RootX > lo && r05.Box.RootX < hi,
+                    $"RootX при t = 0.05 ({r05.Box.RootX:0.###}) должен быть строго между {lo:0.###} и {hi:0.###}");
         }
     }
 }

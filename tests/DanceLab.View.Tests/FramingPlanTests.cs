@@ -21,6 +21,12 @@ namespace DanceLab.View.Tests
         /// <summary>План по кадрам [t, uMin, vMin, uMax, vMax]; root = центр bbox.</summary>
         private static FramingPlan Plan(params double[][] frames)
         {
+            return PlanWindow(WinW, WinH, frames);
+        }
+
+        /// <summary>План с произвольным окном (для теста объединения рамки с соседями).</summary>
+        private static FramingPlan PlanWindow(double winW, double winH, params double[][] frames)
+        {
             var rows = new double[frames.Length][];
             for (var i = 0; i < frames.Length; i++)
             {
@@ -28,7 +34,7 @@ namespace DanceLab.View.Tests
                 rows[i] = new[] { f[0], (f[1] + f[3]) / 2, (f[2] + f[4]) / 2, f[1], f[2], f[3], f[4] };
             }
 
-            return new FramingPlan(new CamTrack(rows), WinW, WinH, VideoW, VideoH);
+            return new FramingPlan(new CamTrack(rows), winW, winH, VideoW, VideoH);
         }
 
         /// <summary>
@@ -135,11 +141,12 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ZoomOut_AnticipatesTallPose()
         {
-            // 300 кадров по 1/60 с: 0-119 обычные (спрос Dn), 120-179 высокие (Dt < Dn),
-            // 180-299 обычные. Отдаление предвидит высокую позу: линейно назад с
-            // ZoomOutPerSec от кадра 120, пока не упрётся в Dn; удержание держит Dt
-            // полсекунды после высокой позы (до кадра 209); приближение поднимается с
-            // ZoomInPerSec и упирается в Dn.
+            // 300 кадров по 1/60 с: 0-118 обычные (спрос Dn), 120-179 высокие (Dt < Dn),
+            // 181-299 обычные; кадры 119 и 180 объединяются с соседним высоким обнаружением
+            // (правило 1, с 2026-12-14), их спрос тоже Dt. Отдаление предвидит высокую позу:
+            // линейно назад с ZoomOutPerSec от кадра 119, пока не упрётся в Dn (до кадра 99);
+            // удержание держит Dt полсекунды после высокого спроса (до кадра 210);
+            // приближение поднимается с ZoomInPerSec и упирается в Dn.
             var frames = new double[300][];
             for (var i = 0; i < 300; i++)
             {
@@ -155,23 +162,51 @@ namespace DanceLab.View.Tests
             var rateOut = FramingPlan.ZoomOutPerSec / 60.0;
 
             Assert.True(dt < dn);
-            Assert.Equal(dn, plan.Zoom(99), 9);
+            Assert.Equal(dn, plan.Zoom(98), 9); // предвидение доходит только до кадра 99
             Assert.True(plan.Zoom(100) < dn);
-            for (var i = 100; i <= 119; i++)
+            for (var i = 99; i <= 118; i++)
             {
-                Assert.Equal(dt + (120 - i) * rateOut, plan.Zoom(i), 9);
+                Assert.Equal(dt + (119 - i) * rateOut, plan.Zoom(i), 9);
             }
 
+            Assert.Equal(dt, plan.Zoom(119), 9); // объединение с высоким соседом
             Assert.Equal(dt, plan.Zoom(150), 9);
-            Assert.Equal(dt, plan.Zoom(205), 9); // удержание 0.5 с после высокой позы
+            Assert.Equal(dt, plan.Zoom(180), 9); // объединение с высоким соседом
+            Assert.Equal(dt, plan.Zoom(205), 9); // удержание 0.5 с после высокого спроса
             Assert.Equal(10 * rateIn, plan.Zoom(250) - plan.Zoom(240), 9);
             Assert.Equal(dn, plan.Zoom(270), 9);
             for (var i = 0; i < 300; i++)
             {
-                var demand = i >= 120 && i < 180
+                var demand = i >= 119 && i <= 180
                         ? Demand(800, 300, 1120, 1000)
                         : Demand(800, 400, 1120, 1000);
                 Assert.True(plan.Zoom(i) <= demand + 1e-12);
+            }
+        }
+
+        [Fact]
+        public void VisibleBox_UnionWithNeighbourDetections()
+        {
+            // три кадра: танцор прыгает вправо и обратно; рамка каждого кадра объединяется
+            // с соседними обнаружениями (правило 1, с 2026-12-14) — по горизонтали 100..700
+            // у всех трёх: среднего (соседи с двух сторон) и крайних (сосед с одной стороны)
+            var plan = PlanWindow(600.0, 500.0,
+                    new[] { 0.0, 100.0, 100.0, 200.0, 400.0 },
+                    new[] { 0.1, 600.0, 100.0, 700.0, 400.0 },
+                    new[] { 0.2, 100.0, 100.0, 200.0, 400.0 });
+
+            var visTop = 100.0 - FramingPlan.HeadPadRows;
+            var visBottom = 400.0 + FrameFollower.ShoePadRows;
+            var padY = FramingPlan.PadFraction * (visBottom - visTop);
+            Assert.True(padY < FramingPlan.HandPadPx); // бока расширяет HandPadPx, не padY
+
+            for (var i = 0; i < 3; i++)
+            {
+                plan.Box(i, out var left, out var top, out var right, out var bottom);
+                Assert.Equal(100.0 - FramingPlan.HandPadPx, left, 9);
+                Assert.Equal(700.0 + FramingPlan.HandPadPx, right, 9);
+                Assert.Equal(visTop - padY, top, 9);
+                Assert.Equal(visBottom + padY, bottom, 9);
             }
         }
 

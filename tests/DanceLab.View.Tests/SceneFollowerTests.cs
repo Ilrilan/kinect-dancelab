@@ -11,9 +11,9 @@ namespace DanceLab.View.Tests
     /// если валидна, иначе объединённая; пол — линия обуви выбранной рамки, центр — корень
     /// танцора текущего кадра; масштаб и пол сглаживаются по времени (первый тик после
     /// конструктора или Reset — снап, остаток после десяти тиков равен (1 − gain)^10 от
-    /// скачка); без рамки — прежний широкий вид без сглаживания; цель камеры — два
-    /// последовательных звена с шагом min(0.5, 0.2 · sliderZoom), первый тик и Reset снапят
-    /// оба звена к корню.
+    /// скачка); без рамки — прежний широкий вид без сглаживания; цель камеры — корень
+    /// призрака без сглаживания на каждом тике (S45, с 2026-12-14): призрак и кадр видео
+    /// движутся вместе, второй инерции нет, Reset цели не касается.
     /// </summary>
     public class SceneFollowerTests
     {
@@ -59,7 +59,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(BaseScale, fr.ScalePxPerM, 12);
             Assert.Equal(FeetY, fr.FloorScreenY, 12);
             Assert.Equal(RootXpx, fr.CenterScreenX, 12);
-            // первый вызов после конструктора: цель камеры снапится к корню призрака
+            // цель камеры — корень призрака (без сглаживания)
             Assert.Equal(0.5, fr.TargetXm, 12);
             Assert.Equal(2.0, fr.TargetZm, 12);
         }
@@ -235,72 +235,46 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void CameraTarget_TwoSerialLinks_IndependentRecomputation()
+        public void CameraTarget_StaysOnGhostRootEveryTick()
         {
-            var f = new SceneFollower();
-            const double gain = 0.2; // sliderZoom 1: min(0.5, 0.2 * 1)
-            var rootX = new double[10];
-            var rootZ = new double[10];
-            for (var i = 0; i < 10; i++)
+            // десять тиков: корень призрака шагает на 0.3 м по X и 0.2 м по Z за тик —
+            // на каждом тике цель камеры равна корню точно (второй инерции нет, S45)
+            var f1 = new SceneFollower();
+            for (var i = 1; i <= 10; i++)
             {
-                rootX[i] = 0.1 * (i + 1); // равномерное движение по X
-                rootZ[i] = 0.02 * (i + 1);
+                var fr = Tick(f1, rootXm: 0.3 * i, rootZm: 0.2 * i, sliderZoom: 1.0);
+                Assert.Equal(0.3 * i, fr.TargetXm, 12);
+                Assert.Equal(0.2 * i, fr.TargetZm, 12);
             }
 
-            SceneFollower.Frame fr = default;
-            for (var i = 0; i < 10; i++)
+            // скачок корня на 5 м — цель равна корню сразу
+            var frJump = Tick(f1, rootXm: 3.0 + 5.0, rootZm: 2.0, sliderZoom: 1.0);
+            Assert.Equal(8.0, frJump.TargetXm, 12);
+            Assert.Equal(2.0, frJump.TargetZm, 12);
+
+            // после Reset — тоже
+            f1.Reset();
+            var frReset = Tick(f1, rootXm: -3.0, rootZm: 4.0, sliderZoom: 1.0);
+            Assert.Equal(-3.0, frReset.TargetXm, 12);
+            Assert.Equal(4.0, frReset.TargetZm, 12);
+
+            // то же при слайдере 3
+            var f3 = new SceneFollower();
+            for (var i = 1; i <= 10; i++)
             {
-                fr = Tick(f, rootXm: rootX[i], rootZm: rootZ[i]);
+                var fr3 = Tick(f3, rootXm: 0.3 * i, rootZm: 0.2 * i, sliderZoom: 3.0);
+                Assert.Equal(0.3 * i, fr3.TargetXm, 12);
+                Assert.Equal(0.2 * i, fr3.TargetZm, 12);
             }
 
-            // независимый пересчёт: первый тик — снап обоих звеньев, дальше два звена с шагом gain
-            var aX = rootX[0];
-            var aZ = rootZ[0];
-            var bX = rootX[0];
-            var bZ = rootZ[0];
-            for (var i = 1; i < 10; i++)
-            {
-                aX += gain * (rootX[i] - aX);
-                aZ += gain * (rootZ[i] - aZ);
-                bX += gain * (aX - bX);
-                bZ += gain * (aZ - bZ);
-            }
+            var frJump3 = Tick(f3, rootXm: 3.0 + 5.0, rootZm: 2.0, sliderZoom: 3.0);
+            Assert.Equal(8.0, frJump3.TargetXm, 12);
+            Assert.Equal(2.0, frJump3.TargetZm, 12);
 
-            Assert.Equal(bX, fr.TargetXm, 12);
-            Assert.Equal(bZ, fr.TargetZm, 12);
-
-            // остаток расстояния до корня после десяти тиков равен остатку двухзвенной модели
-            var remainderX = rootX[9] - fr.TargetXm;
-            Assert.True(Math.Abs(remainderX - (rootX[9] - bX)) < 1e-9);
-            Assert.True(Math.Abs(rootZ[9] - fr.TargetZm - (rootZ[9] - bZ)) < 1e-9);
-
-            // Reset: следующий тик снова снапит оба звена к корню
-            f.Reset();
-            var frAfterReset = Tick(f, rootXm: -3.0, rootZm: 4.0);
-            Assert.Equal(-3.0, frAfterReset.TargetXm, 12);
-            Assert.Equal(4.0, frAfterReset.TargetZm, 12);
-        }
-
-        [Fact]
-        public void CameraTarget_HigherZoomConvergesFaster()
-        {
-            const int ticks = 10;
-            var slow = new SceneFollower(); // sliderZoom 1: gain 0.2
-            var fast = new SceneFollower(); // sliderZoom 3: gain min(0.5, 0.6) = 0.5
-
-            SceneFollower.Frame frSlow = default;
-            SceneFollower.Frame frFast = default;
-            for (var i = 1; i <= ticks; i++)
-            {
-                var x = 0.3 * i;
-                frSlow = Tick(slow, rootXm: x, rootZm: 0.0, sliderZoom: 1.0);
-                frFast = Tick(fast, rootXm: x, rootZm: 0.0, sliderZoom: 3.0);
-            }
-
-            var remainderSlow = 0.3 * ticks - frSlow.TargetXm;
-            var remainderFast = 0.3 * ticks - frFast.TargetXm;
-            Assert.True(remainderFast < remainderSlow,
-                    $"остаток на x3 ({remainderFast}) должен быть меньше остатка на x1 ({remainderSlow})");
+            f3.Reset();
+            var frReset3 = Tick(f3, rootXm: -3.0, rootZm: 4.0, sliderZoom: 3.0);
+            Assert.Equal(-3.0, frReset3.TargetXm, 12);
+            Assert.Equal(4.0, frReset3.TargetZm, 12);
         }
     }
 }

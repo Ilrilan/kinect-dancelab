@@ -2472,7 +2472,12 @@ namespace PlayerTrial
                     var rows = new List<string>();
                     foreach (var t in moments)
                     {
-                        await SeekTourMomentAsync(t, noVideo);
+                        var waited = await SeekTourMomentAsync(t, noVideo);
+                        if (waited > 750)
+                        {
+                            Say("кадр ждал " + waited + " мс (" + cam + ", t=" + t.ToString(inv) + ")");
+                        }
+
                         foreach (var z in zooms)
                         {
                             rows.Add(await TourZoomStepAsync(cam, t, z, source, noVideo, shots));
@@ -2497,7 +2502,7 @@ namespace PlayerTrial
                     var rows = new List<string>();
                     foreach (var t in moments)
                     {
-                        await SeekTourMomentAsync(t, noVideo);
+                        var waited = await SeekTourMomentAsync(t, noVideo);
                         foreach (var z in zooms)
                         {
                             rows.Add(await TourZoomStepAsync(string.Empty, t, z, source, noVideo, shots));
@@ -2545,14 +2550,66 @@ namespace PlayerTrial
             Close();
         }
 
-        /// <summary>Перемотка тура (S34) на момент: пауза на моменте и 600 мс на проявление кадра.
-        /// Вызывается один раз на (камера, момент); зумы момента обходятся без повторной перемотки.</summary>
-        private async Task SeekTourMomentAsync(double t, bool noVideo)
+        /// <summary>Перемотка тура (S34) на момент с ожиданием смены кадра видео: после перемотки
+        /// тур ждёт смены кадра видео (S34, с 2026-12-14: тур run3 снял в одном ракурсе кадр
+        /// предыдущего момента), снимки панели каждые 250 мс, не дольше 2000 мс, продолжать после
+        /// первого отличного снимка. Возвращает, сколько миллисекунд ждали после перемотки
+        /// (0 без видео). Вызывается один раз на (камера, момент); зумы момента обходятся
+        /// без повторной перемотки.</summary>
+        private async Task<int> SeekTourMomentAsync(double t, bool noVideo)
         {
-            if (!noVideo)
+            if (noVideo)
             {
-                media.Position = TimeSpan.FromSeconds(t);
-                await Task.Delay(600);
+                return 0;
+            }
+
+            var before = CaptureElement(videoPanel);
+            var beforeHash = before == null ? 0 : ImageHash(before);
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            media.Position = TimeSpan.FromSeconds(t);
+            while (sw.ElapsedMilliseconds < 2000)
+            {
+                await Task.Delay(250);
+                var now = CaptureElement(videoPanel);
+                if (now != null && ImageHash(now) != beforeHash)
+                {
+                    break; // кадр сменился
+                }
+            }
+
+            return (int)sw.ElapsedMilliseconds;
+        }
+
+        /// <summary>Дёшевый хеш пикселей снимка для сравнения двух кадров одной панели: снимок
+        /// приводится к Bgra32 (FormatConvertedBitmap, если формат другой), пиксели копируются в
+        /// массив байт, FNV-1a по каждому четвёртому байту (синий канал — содержимое кадра, альфа у
+        /// непрозрачного рендера постоянна и смены кадра не покажет); любое исключение даёт 0.</summary>
+        private static int ImageHash(BitmapSource bmp)
+        {
+            try
+            {
+                if (bmp.Format != PixelFormats.Bgra32)
+                {
+                    bmp = new FormatConvertedBitmap(bmp, PixelFormats.Bgra32, null, 0);
+                }
+
+                var pixels = new byte[bmp.PixelWidth * bmp.PixelHeight * 4];
+                bmp.CopyPixels(pixels, bmp.PixelWidth * 4, 0);
+                unchecked
+                {
+                    var hash = (int)2166136261;
+                    for (var i = 0; i < pixels.Length; i += 4)
+                    {
+                        hash = (hash ^ pixels[i]) * 16777619;
+                    }
+
+                    return hash;
+                }
+            }
+            catch (Exception)
+            {
+                return 0;
             }
         }
 
