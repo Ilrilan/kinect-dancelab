@@ -12,6 +12,13 @@ namespace PlayerTrial
         private static int Main()
         {
             var opts = Options.Parse(Environment.GetCommandLineArgs());
+
+            // прогон кадрирования без окна (--scan, S49): до создания Application
+            if (opts.Scan != null)
+            {
+                return RunScan(opts);
+            }
+
             var app = new Application();
 
             // тур по списку записей (--tour-set, T42): окна записей по очереди в одном процессе
@@ -49,18 +56,8 @@ namespace PlayerTrial
                 return 1;
             }
 
-            // список записей: первый токен строки, пустые строки и комментарии с # пропускаются
-            var seqs = new List<string>();
-            foreach (var line in File.ReadAllLines(setPath))
-            {
-                var trimmed = line.Trim();
-                if (trimmed.Length == 0 || trimmed.StartsWith("#", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                seqs.Add(trimmed.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)[0]);
-            }
+            // список записей: разбор в TrialData.ReadSet (S49)
+            var seqs = TrialData.ReadSet(setPath);
 
             if (seqs.Count == 0)
             {
@@ -98,6 +95,41 @@ namespace PlayerTrial
             RunNext();
             app.Run();
             return exit;
+        }
+
+        /// <summary>
+        /// Прогон кадрирования по всей длине записей без окна (--scan, S49): с --tour-set
+        /// обходит список набора, без него одну --seq; множители из --tour-zooms (умолчание 1).
+        /// Сводка пишет FrameScan в <каталог>/scan.tsv и scan.log; код возврата — вердикт.
+        /// </summary>
+        private static int RunScan(Options opts)
+        {
+            var root = RepoRoot();
+            var outDir = Path.IsPathRooted(opts.Scan!) ? opts.Scan! : Path.Combine(root, opts.Scan!);
+            var seqs = new List<string>();
+            if (opts.TourSet != null)
+            {
+                var setPath = Path.IsPathRooted(opts.TourSet) ? opts.TourSet : Path.Combine(root, opts.TourSet);
+                try
+                {
+                    seqs = TrialData.ReadSet(setPath);
+                }
+                catch (FileNotFoundException)
+                {
+                    Directory.CreateDirectory(outDir);
+                    File.WriteAllLines(
+                            Path.Combine(outDir, "scan.log"),
+                            new[] { "RESULT: FAIL: нет файла списка " + opts.TourSet });
+                    return 1;
+                }
+            }
+            else
+            {
+                seqs.Add(opts.Seq);
+            }
+
+            var zooms = opts.TourZooms ?? new double[] { 1.0 };
+            return FrameScan.Run(root, outDir, seqs, zooms, opts.ScanWindowW, opts.ScanWindowH);
         }
 
         /// <summary>Корень репозитория: ближайший предок каталога бинарника с DanceLab.sln (как MainWindow.RepoRoot).</summary>
@@ -145,6 +177,15 @@ namespace PlayerTrial
         /// <summary>Тур по списку записей (T42): файл списка из --tour-set, одна запись на окно того же процесса.</summary>
         public string? TourSet { get; private set; }
 
+        /// <summary>Прогон по всей длине без окна (S49): каталог прогона из --scan; относительный — от корня репозитория.</summary>
+        public string? Scan { get; private set; }
+
+        /// <summary>Окно скана в пикселях (S49) из --scan-window: ширина; умолчание — панель окна отладки.</summary>
+        public double ScanWindowW { get; private set; } = 617.667;
+
+        /// <summary>Окно скана в пикселях (S49) из --scan-window: высота.</summary>
+        public double ScanWindowH { get; private set; } = 548.707;
+
         /// <summary>Моменты тура в секундах (S34) из --tour-times: только положительные конечные.</summary>
         public IReadOnlyList<double>? TourTimes { get; private set; }
 
@@ -169,6 +210,9 @@ namespace PlayerTrial
             TourZooms = TourZooms,
             ShotAfterSec = ShotAfterSec,
             TourSet = TourSet,
+            Scan = Scan,
+            ScanWindowW = ScanWindowW,
+            ScanWindowH = ScanWindowH,
         };
 
         public static Options Parse(string[] args)
@@ -236,6 +280,23 @@ namespace PlayerTrial
             if (o.Tour != null)
             {
                 o.NoSensor = true;
+            }
+
+            // --scan <каталог> (S49): прогон по всей длине без окна вместо GUI
+            o.Scan = Opt("--scan");
+
+            // --scan-window <ширина>x<высота> (S49): окно скана в пикселях; по умолчанию панель окна отладки
+            var scanWindow = Opt("--scan-window");
+            var swm = string.IsNullOrEmpty(scanWindow)
+                    ? null
+                    : Regex.Match(scanWindow, @"^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$", RegexOptions.CultureInvariant);
+            if (swm != null && swm.Success
+                    && double.TryParse(swm.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scanW)
+                    && double.TryParse(swm.Groups[2].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scanH)
+                    && scanW > 0 && scanH > 0)
+            {
+                o.ScanWindowW = scanW;
+                o.ScanWindowH = scanH;
             }
 
             // --tour-times <с,с,...> (S34): моменты в секундах, только положительные конечные

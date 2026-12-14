@@ -894,62 +894,26 @@ namespace PlayerTrial
         /// Читает <seq>.cams.json (следящий кадр, S21/T12): по камерам кадры {t, root:[u,v],
         /// bbox:[uMin,vMin,uMax,vMax]} с t в секундах. Нет файла/камеры — авто-кадр работает
         /// в fallback (база 1.6, центр кадра). Возвращает словарь камер → CamTrack (T22):
-        /// разбор файла здесь, математика следящего кадра — в DanceLab.View.FrameFollower.
+        /// разбор в TrialData.LoadCameras (S49), математика следящего кадра — в
+        /// DanceLab.View.FrameFollower.
         /// </summary>
         private Dictionary<string, CamTrack> LoadCamRoot(string path)
         {
-            var cameras = new Dictionary<string, CamTrack>();
             try
             {
-                using var stream = File.OpenRead(path);
-                using var doc = JsonDocument.Parse(stream);
-                if (doc.RootElement.TryGetProperty("cameras", out var cams))
-                {
-                    foreach (var c in cams.EnumerateObject())
-                    {
-                        if (!c.Value.TryGetProperty("frames", out var rows) || rows.ValueKind != JsonValueKind.Array)
-                        {
-                            continue;
-                        }
-
-                        var list = new List<double[]>();
-                        foreach (var p in rows.EnumerateArray())
-                        {
-                            if (p.ValueKind != JsonValueKind.Object ||
-                                    !p.TryGetProperty("t", out var tEl) ||
-                                    !p.TryGetProperty("root", out var rootEl) ||
-                                    !p.TryGetProperty("bbox", out var bboxEl) ||
-                                    rootEl.GetArrayLength() < 2 || bboxEl.GetArrayLength() < 4)
-                            {
-                                continue;
-                            }
-
-                            list.Add(new[]
-                            {
-                                tEl.GetDouble(),
-                                rootEl[0].GetDouble(), rootEl[1].GetDouble(),
-                                bboxEl[0].GetDouble(), bboxEl[1].GetDouble(),
-                                bboxEl[2].GetDouble(), bboxEl[3].GetDouble(),
-                            });
-                        }
-
-                        if (list.Count > 0)
-                        {
-                            cameras[c.Name] = new CamTrack(list.ToArray());
-                        }
-                    }
-                }
-                else
+                var cameras = TrialData.LoadCameras(path);
+                if (cameras.Count == 0)
                 {
                     SetStatus("cams.json без ключа cameras: авто-кадр в fallback (" + path + ").");
                 }
+
+                return cameras;
             }
             catch (Exception ex)
             {
                 SetStatus("cams.json не загрузился: авто-кадр в fallback (" + ex.Message + ").");
+                return new Dictionary<string, CamTrack>();
             }
-
-            return cameras;
         }
 
         /// <summary>
