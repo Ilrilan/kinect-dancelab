@@ -12,9 +12,11 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using DanceLab.Capture;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.View;
@@ -214,6 +216,24 @@ namespace PlayerTrial
         /// <summary>Приветствие узнанного держится столько секунд часов ритуала, затем вход выполняется сам (S60).</summary>
         private const double GreetHoldSec = 2.0;
 
+        /// <summary>Жесты (specs/player/trial-gesture-menu.md, S72-S77, T76): курсор, прилипание, задержка, кивок, покачивание.</summary>
+        private readonly GestureController gestures = new GestureController();
+
+        /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
+        private readonly GestureOverlay gestureOverlay = new GestureOverlay();
+        private ReconstructedPose? gestureDemoPose = null;       // синтетический человек вместо сенсора (снимки, регрессия)
+        private bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний)
+        private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
+
+        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78): шаг, часы наставника, голос.</summary>
+        private bool tutorialOn;                               // обучение идёт (открыто потоком, а не снимком)
+        private TutorialStep tutorialStep = TutorialStep.Point;
+        private double tutorialT;                              // часы наставника внутри шага, секунды
+        private double tutorialPointSec;                       // шаг наведения: курсор показан непрерывно столько
+        private bool tutorialFrozen;                           // часы наставника стоят (снимки состояний)
+        private DateTime tutorialLastTickUtc = DateTime.MinValue;
+        private readonly TutorialSpeaker tutorialSpeaker = new TutorialSpeaker();
+
         /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
         private ProfileStoreState profiles = ProfileStoreState.Empty;
 
@@ -370,6 +390,7 @@ namespace PlayerTrial
         private bool pendingResume;
         private double speedFactor = 1.0;
         private int countdownRemaining;
+        private bool finalShown;                              // итоговая карточка показана: жесты на паузе не читаются (S72, T77)
         private bool switchingCamera;
         private double lastVideoSeconds;
 
@@ -629,8 +650,14 @@ namespace PlayerTrial
             shell.Children.Add(playRoot);
             preGame.Root.Visibility = Visibility.Collapsed;
             shell.Children.Add(preGame.Root);
+            shell.Children.Add(gestureOverlay.Root); // слой жестов поверх обеих ступеней (S74, T76)
             Content = shell;
             preGame.DebugRequested += () => SetUiMode(UiMode.Debug);
+            gestures.Shake += OnGestureShake; // покачивание головой: «нет, назад» (S76, T76)
+            preGame.TutorialRequested += OpenTutorialFromHeader; // «✋ Обучение» в шапке (S80, T78)
+            preGame.TutorialSkipRequested += FinishTutorial; // «Пропустить» (S80, T78)
+            preGame.TutorialSpeakerToggled += ToggleTutorialSpeaker; // кнопка звука (S81, T78)
+            gestures.Activated += OnGestureActivated; // нажатия жестом: зачёт шагов обучения (S82, T78)
             preGame.RecordOpened += seq => OpenRecord(seq);
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Library);
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
@@ -697,6 +724,11 @@ namespace PlayerTrial
                 {
                     e.Handled = true; // оформление окна (S50): отладка и игра по кругу
                     SetUiMode(uiMode == UiMode.Game ? UiMode.Debug : UiMode.Game);
+                }
+                else if (e.Key == Key.G && uiMode == UiMode.Game)
+                {
+                    e.Handled = true; // жесты включены и выключены клавишей G (S79)
+                    gestures.Enabled = !gestures.Enabled;
                 }
             };
             timer.Tick += (s, e) => OnTick();
@@ -1017,7 +1049,15 @@ namespace PlayerTrial
 
             if (openLibrary)
             {
-                preGame.Show(PreGameScreen.Library);
+                // после входа под профилем без пройденного обучения открывается обучение, если сенсор запущен (S80)
+                if (TutorialDue())
+                {
+                    OpenTutorial();
+                }
+                else
+                {
+                    preGame.Show(PreGameScreen.Library);
+                }
             }
         }
 
@@ -1125,7 +1165,9 @@ namespace PlayerTrial
             var preGameState = opts.GameState == "login" || opts.GameState == "login-count" || opts.GameState == "login-known"
                 || opts.GameState == "login-new" || opts.GameState == "login-timeout" || opts.GameState == "login-timeout-new"
                 || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "record"
-                || opts.GameState == "profile"
+                || opts.GameState == "gesture-point" || opts.GameState == "gesture-dwell"
+                || opts.GameState == "profile" || opts.GameState == "tutorial-point" || opts.GameState == "tutorial-dwell"
+                || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
                 ? opts.GameState
                 : null;
             var playDirectly = opts.Tour != null
@@ -1195,11 +1237,16 @@ namespace PlayerTrial
 
                     ritualFrozen = true;
                 }
-                else if (preGameState == "record" && entry != null)
+                else if ((preGameState == "record" || preGameState == "gesture-dwell") && entry != null)
                 {
                     cardSeq = entry.Seq;
                     preGame.SetRecord(entry);
                     preGame.Show(PreGameScreen.Record);
+                }
+                else if (preGameState == "tutorial-point" || preGameState == "tutorial-dwell"
+                    || preGameState == "tutorial-nod" || preGameState == "tutorial-shake")
+                {
+                    preGame.Show(PreGameScreen.Tutorial);
                 }
                 else if (preGameState == "profile")
                 {
@@ -1211,6 +1258,19 @@ namespace PlayerTrial
                 }
 
                 ShowPreGame(true);
+                if (preGameState == "gesture-point" || preGameState == "gesture-dwell")
+                {
+                    // снимки жестов (S83, T76): демо-человек ведёт руку на кнопку, потом часы жестов стоят
+                    ApplyGestureShot(preGameState == "gesture-dwell" ? "Старт" : "Лок", preGameState == "gesture-dwell");
+                }
+
+                if (preGameState == "tutorial-point" || preGameState == "tutorial-dwell"
+                    || preGameState == "tutorial-nod" || preGameState == "tutorial-shake")
+                {
+                    // снимки обучения (S83, T78): экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
+                    ApplyTutorialShot(preGameState);
+                }
+
                 if (opts.Regress == "pregame")
                 {
                     await RunPreGameRegression();
@@ -1280,6 +1340,8 @@ namespace PlayerTrial
             }
 
             UpdateRitual(); // ритуал входа (S58-S63): на экране входа записи нет, поэтому до проверки track
+            UpdateGestures(); // тик жестов (S72-S77, T76)
+            StepTutorial(TutorialDt()); // тик обучения (S80, S81, T78)
             if (track == null)
             {
                 UpdateVideoFrame(ClockSeconds()); // следящий кадр не зависит от эталонного трека
@@ -1949,6 +2011,418 @@ namespace PlayerTrial
             StepRitual(dt);
         }
 
+        /// <summary>
+        /// Тик жестов (S72-S77): в игровом оформлении на экранах до трека, где разрешены жесты, и на паузе
+        /// без отсчёта попытки и без итоговой карточки; иначе слой пуст.
+        /// </summary>
+        private void UpdateGestures()
+        {
+            if (gesturesFrozen)
+            {
+                return; // часы жестов стоят: слой остаётся как нарисован (снимки состояний, S83)
+            }
+
+            var screen = stage == Stage.PreGame ? preGame.CurrentScreen : (PreGameScreen?)null;
+            if (screen != gestureScreen)
+            {
+                gestureScreen = screen;
+                gestures.Reset(); // при смене экрана курсор и кольцо начинаются заново
+            }
+
+            var preGameRoot = stage == Stage.PreGame ? preGame.GestureRoot : null;
+            var onPause = stage == Stage.Play && paused && countdownRemaining <= 0 && !finalShown;
+            if (!gestures.Enabled || uiMode != UiMode.Game || (preGameRoot == null && !onPause))
+            {
+                gestures.Reset();
+                gestureOverlay.Clear();
+                return;
+            }
+
+            var targets = preGameRoot != null ? CollectGestureTargets(preGameRoot) : CollectPauseGestureTargets();
+            gestures.Step(
+                1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(), targets,
+                shell.ActualWidth, shell.ActualHeight);
+            if (gestures.HasTarget)
+            {
+                var bounds = gestures.ActiveBounds;
+                gestureOverlay.SetCursor(bounds.Left + (bounds.Width / 2.0), bounds.Top + (bounds.Height / 2.0), gestures.Dwell01);
+                gestureOverlay.Highlight(bounds); // курсор прилип к активному элементу (S74)
+            }
+            else if (gestures.CursorVisible)
+            {
+                gestureOverlay.SetCursor(gestures.CursorX, gestures.CursorY, 0.0);
+            }
+            else
+            {
+                gestureOverlay.Clear();
+            }
+        }
+
+        /// <summary>Цели жестов на паузе: верхняя и нижняя полосы игрового экрана (S74, T77).</summary>
+        private List<GestureTarget> CollectPauseGestureTargets()
+        {
+            var list = CollectGestureTargets(game.Top);
+            list.AddRange(CollectGestureTargets(game.Bottom));
+            return list;
+        }
+
+        /// <summary>Ближайший к сенсору человек из сессии, как для ритуала; нет сессии или в кадре не один: null.</summary>
+        private ReconstructedPose? NearestPoseForGestures()
+        {
+            var s = session;
+            var frame = s?.Latest;
+            if (s == null || frame == null || frame.Users.Count != 1)
+            {
+                return null;
+            }
+
+            var userId = NearestUserId(frame, s.TrackerId);
+            return userId >= 0 && s.TryGetUser(userId, out var pose, out _) ? pose : null;
+        }
+
+        /// <summary>Цели жестов видимого экрана: кнопки и элементы с прикреплённым действием, в границах окна (S74).</summary>
+        private List<GestureTarget> CollectGestureTargets(DependencyObject root)
+        {
+            var list = new List<GestureTarget>();
+            CollectGestureTargets(root, list);
+            return list;
+        }
+
+        private void CollectGestureTargets(DependencyObject node, List<GestureTarget> list)
+        {
+            var count = VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                if (child is FrameworkElement element && element.IsVisible
+                    && (element.Tag as string) != "no-gesture"
+                    && ((element is Button button && button.IsEnabled) || Gesture.GetAction(element) != null))
+                {
+                    try
+                    {
+                        var bounds = element.TransformToAncestor(shell).TransformBounds(new Rect(element.RenderSize));
+                        if (bounds.Width > 0 && bounds.Height > 0)
+                        {
+                            list.Add(new GestureTarget(element, bounds));
+                        }
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // элемент ещё не в визуальном дереве корня: цели нет
+                    }
+                }
+
+                if (child is Visual || child is Visual3D)
+                {
+                    CollectGestureTargets(child, list);
+                }
+            }
+        }
+
+        /// <summary>Покачивание головой: «нет, назад» (S76): карточка записи ведёт в библиотеку, профиль закрывается,
+        /// шаг «Отмена» обучения засчитывается.</summary>
+        private void OnGestureShake()
+        {
+            if (uiMode != UiMode.Game || stage != Stage.PreGame)
+            {
+                return;
+            }
+
+            if (preGame.CurrentScreen == PreGameScreen.Record)
+            {
+                BackToLibrary();
+            }
+            else if (preGame.CurrentScreen == PreGameScreen.Profile)
+            {
+                CloseProfiles();
+            }
+            else if (preGame.CurrentScreen == PreGameScreen.Tutorial && tutorialOn && tutorialStep == TutorialStep.Shake)
+            {
+                NextTutorialStep(); // покачивание на шаге «Отмена»: обучение пройдено (S80, T78)
+            }
+        }
+
+        /// <summary>Обучение открывается после входа: у текущего профиля оно не пройдено и сенсорная сессия запущена (S80).</summary>
+        private bool TutorialDue()
+        {
+            return uiMode == UiMode.Game && stage == Stage.PreGame && session != null
+                && profiles.Current is { TutorialDoneUtc: null };
+        }
+
+        /// <summary>Реальное время между тиками обучения, не больше 0.1 секунды (S80).</summary>
+        private double TutorialDt()
+        {
+            var now = DateTime.UtcNow;
+            var dt = tutorialLastTickUtc == DateTime.MinValue ? 0.0 : (now - tutorialLastTickUtc).TotalSeconds;
+            tutorialLastTickUtc = now;
+            return Math.Max(0.0, Math.Min(0.1, dt));
+        }
+
+        /// <summary>Обучение жестам с первого шага (S80, T78): кнопка шапки открывает его с любого экрана до трека.</summary>
+        private void OpenTutorial()
+        {
+            if (uiMode != UiMode.Game || stage != Stage.PreGame)
+            {
+                return;
+            }
+
+            tutorialOn = true;
+            StartTutorialStep(TutorialStep.Point);
+        }
+
+        private void OpenTutorialFromHeader()
+        {
+            OpenTutorial();
+        }
+
+        /// <summary>Начало шага обучения (S80, S81): часы с нуля, жесты сброшены, показ наставника, пояснение голосом.</summary>
+        private void StartTutorialStep(TutorialStep step)
+        {
+            tutorialStep = step;
+            tutorialT = 0.0;
+            tutorialPointSec = 0.0;
+            gestures.Reset(); // учебная кнопка после нажатия задержкой нажимается кивком без ухода курсора
+            preGame.Show(PreGameScreen.Tutorial);
+            preGame.SetTutorialSpeaker(tutorialSpeaker.Enabled);
+            ShowTutorialStep();
+            if (opts.Regress == null && opts.ShotPath == null)
+            {
+                tutorialSpeaker.Speak(GestureLeader.Caption(step)); // в регрессиях и на снимках наставник молчит
+            }
+        }
+
+        /// <summary>Показ текущего шага: наставник в момент часов шага, силуэт человека и сдвиг головы наставника (S81).</summary>
+        private void ShowTutorialStep()
+        {
+            var shift = GestureLeader.HeadShift(tutorialStep, tutorialT);
+            preGame.ShowTutorial(
+                tutorialStep, GestureLeader.PoseAt(tutorialStep, tutorialT), TutorialUserFrame(),
+                shift.XM, shift.YM, tutorialT);
+        }
+
+        /// <summary>Силуэт человека в сцене обучения (S81): кадр ближайшего человека сессии; нет человека или сессии: null.</summary>
+        private CanonicalFrame? TutorialUserFrame()
+        {
+            var pose = NearestPoseForGestures();
+            if (pose == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return Canonicalizer.ToCanonical(pose, null, 0.85, floorYm);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Один шаг обучения: часы наставника, показ, зачёт шага наведения (S80, S81).</summary>
+        private void StepTutorial(double dt)
+        {
+            if (!tutorialOn)
+            {
+                return;
+            }
+
+            // уход из обучения иначе, чем по шагам или «Пропустить»: обучение не отмечается (S80)
+            if (uiMode != UiMode.Game || stage != Stage.PreGame || preGame.CurrentScreen != PreGameScreen.Tutorial)
+            {
+                tutorialOn = false;
+                tutorialSpeaker.Stop();
+                return;
+            }
+
+            if (tutorialFrozen)
+            {
+                return;
+            }
+
+            tutorialT += dt;
+            ShowTutorialStep();
+            if (tutorialStep == TutorialStep.Point)
+            {
+                // наведение засчитывается, когда курсор показан непрерывно секунду (S80)
+                tutorialPointSec = gestures.CursorVisible ? tutorialPointSec + dt : 0.0;
+                if (tutorialPointSec >= 1.0)
+                {
+                    NextTutorialStep();
+                }
+            }
+        }
+
+        /// <summary>Нажатие жестом (S82, T78): на учебной кнопке шаг нажатия засчитывается задержкой, шаг кивка кивком.</summary>
+        private void OnGestureActivated(FrameworkElement element, bool byDwell)
+        {
+            if (!tutorialOn || !ReferenceEquals(element, preGame.TutorialPracticeButton))
+            {
+                return;
+            }
+
+            if ((tutorialStep == TutorialStep.Dwell && byDwell) || (tutorialStep == TutorialStep.Nod && !byDwell))
+            {
+                NextTutorialStep();
+            }
+        }
+
+        /// <summary>Шаг засчитан (S80): следующий шаг; после четвёртого обучение закончено.</summary>
+        private void NextTutorialStep()
+        {
+            if (tutorialStep == TutorialStep.Shake)
+            {
+                FinishTutorial();
+                return;
+            }
+
+            StartTutorialStep(tutorialStep + 1);
+        }
+
+        /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется, открывается библиотека.</summary>
+        private void FinishTutorial()
+        {
+            if (!tutorialOn)
+            {
+                return;
+            }
+
+            tutorialOn = false;
+            tutorialSpeaker.Stop();
+            var current = profiles.Current;
+            if (current != null && current.TutorialDoneUtc == null)
+            {
+                var done = current.WithTutorialDone(DateTime.UtcNow);
+                profiles = new ProfileStoreState(
+                    profiles.Profiles.Select(p => p.Id == done.Id ? done : p).ToList(), profiles.CurrentId);
+                SaveProfiles();
+                preGame.SetProfiles(profiles);
+            }
+
+            preGame.Show(PreGameScreen.Library);
+        }
+
+        /// <summary>Кнопка звука обучения (S81): голос включается и выключается.</summary>
+        private void ToggleTutorialSpeaker()
+        {
+            tutorialSpeaker.Enabled = !tutorialSpeaker.Enabled;
+            if (!tutorialSpeaker.Enabled)
+            {
+                tutorialSpeaker.Stop();
+            }
+
+            preGame.SetTutorialSpeaker(tutorialSpeaker.Enabled);
+        }
+
+        /// <summary>Первая кнопка под корнем с таким текстом (строка или TextBlock): регрессия и снимки жестов (T76).</summary>
+        private static Button? FindButtonByText(DependencyObject root, string text)
+        {
+            var count = VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is Button button
+                    && (button.Content as string == text || (button.Content as TextBlock)?.Text == text))
+                {
+                    return button;
+                }
+
+                if (child is Visual || child is Visual3D)
+                {
+                    var nested = FindButtonByText(child, text);
+                    if (nested != null)
+                    {
+                        return nested;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Углы наведения демо-руки на центр элемента в координатах окна (T76).</summary>
+        private (double YawRad, double PitchRad) GestureAimAt(FrameworkElement element)
+        {
+            var bounds = element.TransformToAncestor(shell).TransformBounds(new Rect(element.RenderSize));
+            return GestureMath.FromScreen(
+                bounds.Left + (bounds.Width / 2.0), bounds.Top + (bounds.Height / 2.0), shell.ActualWidth, shell.ActualHeight);
+        }
+
+        /// <summary>
+        /// Регрессия и снимки (S83): прогнать жесты демо-позой заданное число тиков по 1/30 секунды;
+        /// после прогона демо-поза снимается, чтобы тики окна не вели жесты дальше.
+        /// </summary>
+        private void DriveGestures(ReconstructedPose? pose, int ticks)
+        {
+            gestureDemoPose = pose;
+            for (var i = 0; i < ticks; i++)
+            {
+                UpdateGestures();
+            }
+
+            gestureDemoPose = null;
+        }
+
+        /// <summary>Демо-поза с головой, сдвинутой на dxM и dyM: кивок или покачивание, не отпуская наведения (T76).</summary>
+        private static ReconstructedPose WithHeadShift(ReconstructedPose pose, double dxM, double dyM)
+        {
+            var joints = new List<ReconstructedJoint>(pose.Joints.Count);
+            foreach (var joint in pose.Joints)
+            {
+                joints.Add(joint.Name == "Head"
+                    ? new ReconstructedJoint(joint.Name, joint.X + dxM, joint.Y + dyM, joint.Z, joint.Origin, joint.Confidence)
+                    : joint);
+            }
+
+            return new ReconstructedPose(0, joints);
+        }
+
+        /// <summary>
+        /// Снимок жеста (specs/player/trial-gesture-menu.md, S83, T76): демо-человек наводит руку на кнопку
+        /// с таким текстом. dwell false (gesture-point): курсор прилип к кнопке, кольцо почти пустое;
+        /// dwell true (gesture-dwell): кольцо заполнено на 0.6. Часы жестов останавливаются, чтобы слой
+        /// не менялся до снимка.
+        /// </summary>
+        private void ApplyGestureShot(string buttonText, bool dwell)
+        {
+            var root = preGame.GestureRoot;
+            shell.UpdateLayout();
+            var button = root == null ? null : FindButtonByText(root, buttonText);
+            if (button == null)
+            {
+                SetStatus("Снимок жеста: кнопка «" + buttonText + "» не найдена.");
+                return;
+            }
+
+            var aim = GestureAimAt(button);
+            DriveGestures(GestureDemo.PointAt(aim.YawRad, aim.PitchRad), dwell ? 26 : 9);
+            gesturesFrozen = true;
+        }
+
+        /// <summary>
+        /// Снимок шага обучения (specs/player/trial-gesture-menu.md, S83, T78): наставник на 0.3 секунде показа;
+        /// в шаге нажатия демо-человек держит курсор на учебной кнопке, кольцо 60 процентов.
+        /// </summary>
+        private void ApplyTutorialShot(string state)
+        {
+            var step = state == "tutorial-point" ? TutorialStep.Point
+                : state == "tutorial-dwell" ? TutorialStep.Dwell
+                : state == "tutorial-nod" ? TutorialStep.Nod
+                : TutorialStep.Shake;
+            var shift = GestureLeader.HeadShift(step, 0.3);
+            preGame.Show(PreGameScreen.Tutorial);
+            preGame.ShowTutorial(step, GestureLeader.PoseAt(step, 0.3), null, shift.XM, shift.YM, 0.3);
+            if (step == TutorialStep.Dwell)
+            {
+                shell.UpdateLayout();
+                var aim = GestureAimAt(preGame.TutorialPracticeButton);
+                DriveGestures(GestureDemo.PointAt(aim.YawRad, aim.PitchRad), 26);
+            }
+
+            gesturesFrozen = true;
+            tutorialFrozen = true;
+        }
+
         /// <summary>Один шаг ритуала: человек из сенсора (или демо), отслеживатель, часы руководителя, узнавание,
         /// сцена и блок состояния (S58-S63).</summary>
         private void StepRitual(double dt)
@@ -2319,6 +2793,7 @@ namespace PlayerTrial
 
             finalCard.Visibility = uiMode == UiMode.Game ? Visibility.Collapsed : Visibility.Visible; // в игре карточку рисует игровой слой
             game.ShowFinal(finalTitle.Text, finalTotal.Text, finalStats.Text);
+            finalShown = true;
         }
 
         /// <summary>Прятать финальный экран: повтор («Ещё раз», R, Space на конце) и «Закрыть»;
@@ -2327,6 +2802,7 @@ namespace PlayerTrial
         {
             finalCard.Visibility = Visibility.Collapsed;
             game.ShowFinal(null, null, null);
+            finalShown = false;
         }
 
         /// <summary>Ракурсы (S13): кольцо кнопок c01..c09 вокруг «танцора», только камеры с существующим файлом.</summary>
@@ -2914,6 +3390,27 @@ namespace PlayerTrial
                     }
                     ShowFinalOverlay();
                     break;
+                case "gesture-pause":
+                {
+                    // снимок жеста на паузе (S83, T77): курсор прилип к «К трекам», часы жестов потом стоят
+                    if (mediaOpened && !paused)
+                    {
+                        media.Pause();
+                        paused = true;
+                    }
+
+                    UpdatePlayButton();
+                    shell.UpdateLayout();
+                    var tracks = FindButtonByText(game.Top, "К трекам");
+                    if (tracks != null)
+                    {
+                        var aim = GestureAimAt(tracks);
+                        DriveGestures(GestureDemo.PointAt(aim.YawRad, aim.PitchRad), 9);
+                        gesturesFrozen = true;
+                    }
+
+                    break;
+                }
                 case "camera":
                     SetCameraMenu(true);
                     break;
@@ -3914,6 +4411,12 @@ namespace PlayerTrial
                     + ", similarity=" + ritualMatch.Similarity.ToString("0.000", inv));
                 Assert(preGame.CurrentScreen == PreGameScreen.Login, "после таймаута окно ждёт человека на входе",
                     "screen=" + preGame.CurrentScreen);
+
+                // 1d-жесты: на входе жесты не читаются (trial-gesture-menu S72, T76): Step не вызывается
+                var gestureSteps = gestures.StepCount;
+                DriveGestures(GestureDemo.PointAt(0.0, 0.0), 5);
+                Assert(gestures.StepCount == gestureSteps && !gestures.CursorVisible, "на входе жесты не читаются",
+                    "StepCount+" + (gestures.StepCount - gestureSteps).ToString(inv) + ", cursor=" + gestures.CursorVisible);
                 ritualDemoStand = false;
 
                 // 1e: после ритуала без совпадения профиль выбран или создан из списка со входа: мерки входа дописаны (S61)
@@ -3990,14 +4493,111 @@ namespace PlayerTrial
                     "после перезаписи «Готово» возвращает туда, откуда открыты профили", "screen=" + preGame.CurrentScreen);
                 ritualDemo = false;
 
+                // 1g: жесты в библиотеке (trial-gesture-menu S72-S75, T76): демо-человек ведёт руку на «Лок»:
+                // кнопка становится активным элементом, удержание секунду нажимает её (стиль меняется),
+                // опущенная рука прячет курсор
+                preGame.SetGenre("PO");
+                shell.UpdateLayout();
+                var locButton = FindButtonByText(preGame.GestureRoot!, "Лок");
+                Assert(locButton != null, "кнопка «Лок» найдена для жеста", "screen=" + preGame.CurrentScreen);
+                var locAim = GestureAimAt(locButton!);
+                DriveGestures(GestureDemo.PointAt(locAim.YawRad, locAim.PitchRad), 10);
+                Assert(ReferenceEquals(gestures.ActiveElement, locButton) && gestures.HasTarget,
+                    "наведение на «Лок» даёт активный элемент", "hasTarget=" + gestures.HasTarget);
+                Assert(preGame.CurrentGenre == "PO", "до секунды удержания кнопка не нажата", "genre=" + preGame.CurrentGenre);
+                DriveGestures(GestureDemo.PointAt(locAim.YawRad, locAim.PitchRad), 30);
+                Assert(preGame.CurrentGenre == "LO", "удержание секунду нажимает «Лок»: стиль меняется",
+                    "genre=" + preGame.CurrentGenre);
+                DriveGestures(GestureDemo.Stance(), 20);
+                Assert(!gestures.CursorVisible && !gestures.HasTarget, "опущенная рука прячет курсор",
+                    "cursor=" + gestures.CursorVisible + ", target=" + gestures.HasTarget);
+
+                // 1g-обучение: четыре шага подряд жестами демо-человека (trial-gesture-menu S80, S82, T78):
+                // после обучения профиль помнит, что оно пройдено, отметка записана, открыта библиотека
+                Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc == null, "до обучения оно не пройдено",
+                    "profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+                OpenTutorial();
+                Assert(preGame.CurrentScreen == PreGameScreen.Tutorial && preGame.CurrentTutorialStep == TutorialStep.Point,
+                    "обучение открыто с шага наведения", "screen=" + preGame.CurrentScreen + ", step=" + preGame.CurrentTutorialStep);
+                for (var i = 0; i < 40; i++)
+                {
+                    DriveGestures(GestureDemo.PointAt(0.0, 0.0), 1); // рука поднята: курсор показан дольше секунды
+                    StepTutorial(1.0 / 30.0);
+                }
+
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Dwell, "наведение засчитано: открыт шаг нажатия",
+                    "step=" + preGame.CurrentTutorialStep);
+                shell.UpdateLayout();
+                var practiceAim = GestureAimAt(preGame.TutorialPracticeButton);
+                var practicePointing = GestureDemo.PointAt(practiceAim.YawRad, practiceAim.PitchRad);
+                DriveGestures(practicePointing, 40); // секунда удержания на учебной кнопке
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Nod, "удержание на учебной кнопке засчитано: открыт шаг кивка",
+                    "step=" + preGame.CurrentTutorialStep);
+                DriveGestures(practicePointing, 12); // после смены шага курсор появляется заново и прилипает к кнопке
+                DriveGestures(WithHeadShift(practicePointing, 0.0, -0.10), 3);
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Shake, "кивок на учебной кнопке засчитан: открыт шаг покачивания",
+                    "step=" + preGame.CurrentTutorialStep);
+                DriveGestures(GestureDemo.Stance(), 3);
+                DriveGestures(GestureDemo.Shake(0.10), 5);
+                DriveGestures(GestureDemo.Shake(-0.10), 15);
+                Assert(preGame.CurrentScreen == PreGameScreen.Library, "покачивание засчитано: после обучения открыта библиотека",
+                    "screen=" + preGame.CurrentScreen);
+                Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc != null, "после обучения профиль помнит, что оно пройдено",
+                    "profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+
+                var savedProfiles = ProfileStore.Load(profilesPath);
+                Assert(savedProfiles.Current != null && savedProfiles.Current.TutorialDoneUtc != null,
+                    "отметка обучения записана в хранилище", "path=" + profilesPath);
+
+                // «Пропустить» отмечает обучение; выход иначе обучение не отмечает (S80)
+                SelectProfile(profiles.Profiles.First(p => p.Name == "Аня").Id);
+                OpenTutorial();
+                var skipButton = FindButtonByText(preGame.GestureRoot!, "Пропустить");
+                Assert(skipButton != null, "кнопка «Пропустить» найдена", "screen=" + preGame.CurrentScreen);
+                skipButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.Library && profiles.Current != null
+                    && profiles.Current.Name == "Аня" && profiles.Current.TutorialDoneUtc != null,
+                    "«Пропустить» отмечает обучение и открывает библиотеку",
+                    "screen=" + preGame.CurrentScreen + ", profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+
+                SelectProfile(profiles.Profiles.First(p => p.Name == "Гость").Id);
+                OpenTutorial();
+                BackToLibrary(); // уход из обучения без «Пропустить»
+                StepTutorial(1.0 / 30.0);
+                Assert(preGame.CurrentScreen == PreGameScreen.Library && profiles.Current != null
+                    && profiles.Current.Name == "Гость" && profiles.Current.TutorialDoneUtc == null,
+                    "выход из обучения иначе обучение не отмечает",
+                    "screen=" + preGame.CurrentScreen + ", profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+
                 // 2: карточка записи запоминает seq
                 var sessionBefore = session;
                 OpenRecord(opts.Seq);
                 Say("шаг=карточка cardSeq=" + cardSeq);
                 Assert(cardSeq == opts.Seq, "карточка запомнила запись", "cardSeq=" + cardSeq + ", seq=" + opts.Seq);
 
-                // 3: «Старт» грузит запись и открывает игровой экран
-                StartFromCard();
+                // 2b: покачивание головой на карточке записи: назад в библиотеку (trial-gesture-menu S76, T76)
+                DriveGestures(GestureDemo.Stance(), 3);
+                DriveGestures(GestureDemo.Shake(0.10), 5);
+                DriveGestures(GestureDemo.Shake(-0.10), 15);
+                Assert(preGame.CurrentScreen == PreGameScreen.Library,
+                    "покачивание на карточке записи возвращает в библиотеку", "screen=" + preGame.CurrentScreen);
+
+                OpenRecord(opts.Seq);
+                Assert(preGame.CurrentScreen == PreGameScreen.Record && cardSeq == opts.Seq, "карточка записи открыта снова",
+                    "screen=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq);
+
+                // 3: кивок на «Старт» нажимает кнопку: грузится запись и открывается игровой экран (S75, T76)
+                shell.UpdateLayout();
+                var startButton = FindButtonByText(preGame.GestureRoot!, "Старт");
+                Assert(startButton != null, "кнопка «Старт» найдена для жеста", "screen=" + preGame.CurrentScreen);
+                var startAim = GestureAimAt(startButton!);
+                var startPointing = GestureDemo.PointAt(startAim.YawRad, startAim.PitchRad);
+                DriveGestures(startPointing, 10);
+                Assert(ReferenceEquals(gestures.ActiveElement, startButton) && gestures.Dwell01 < 1.0,
+                    "курсор прилип к «Старт» до кивка", "dwell=" + gestures.Dwell01.ToString("0.00", inv));
+                DriveGestures(WithHeadShift(startPointing, 0.0, -0.10), 3);
+                Assert(stage == Stage.Play, "кивок на «Старт» открывает игровой экран",
+                    "stage=" + stage + ", screen=" + preGame.CurrentScreen);
                 var opened = await WaitFor(() => mediaOpened && videoOk, TimeSpan.FromSeconds(6));
                 Say("шаг=старт-из-карточки stage=" + stage + " mediaOpened=" + mediaOpened + " videoOk=" + videoOk
                     + " seq=" + opts.Seq + " track=" + Tr());
@@ -4011,9 +4611,32 @@ namespace PlayerTrial
                 // 4: снимок игрового экрана с записью
                 SavePng(RepoPath("data/preview/trial-regress-pregame.png"));
 
-                // 5: «К трекам» — пауза и назад к библиотеке, сенсор не перезапускается
-                await Task.Delay(1000);
-                BackToLibrary();
+                // 4b: во время отсчёта попытки и трека жесты не читаются (S72)
+                var playSteps = gestures.StepCount;
+                DriveGestures(GestureDemo.PointAt(0.0, 0.0), 5);
+                Assert(gestures.StepCount == playSteps, "во время отсчёта попытки и трека жесты не читаются",
+                    "paused=" + paused + ", countdown=" + countdownRemaining + ", StepCount+" + (gestures.StepCount - playSteps).ToString(inv));
+
+                // 5: на паузе удержание руки на «К трекам» ведёт назад к библиотеке (S72, S74-S75, T77), сенсор не перезапускается
+                // отсчёт попытки закончился: на паузе жесты читаются (S72)
+                await WaitFor(() => countdownRemaining <= 0, TimeSpan.FromSeconds(8));
+                if (mediaOpened && !paused)
+                {
+                    media.Pause();
+                    paused = true;
+                    UpdatePlayButton();
+                }
+
+                shell.UpdateLayout();
+                var tracksButton = FindButtonByText(game.Top, "К трекам");
+                Assert(tracksButton != null, "кнопка «К трекам» найдена для жеста",
+                    "paused=" + paused + ", countdown=" + countdownRemaining);
+                var tracksAim = GestureAimAt(tracksButton!);
+                DriveGestures(GestureDemo.PointAt(tracksAim.YawRad, tracksAim.PitchRad), 10);
+                Assert(ReferenceEquals(gestures.ActiveElement, tracksButton), "на паузе курсор прилип к «К трекам»",
+                    "target=" + gestures.HasTarget + ", dwell=" + gestures.Dwell01.ToString("0.00", inv));
+                DriveGestures(GestureDemo.PointAt(tracksAim.YawRad, tracksAim.PitchRad), 30);
+                Assert(stage == Stage.PreGame, "удержание на «К трекам» возвращает к экранам до трека", "stage=" + stage);
                 Say("шаг=к-трекам stage=" + stage + " paused=" + paused + " session=" + (ReferenceEquals(session, sessionBefore) ? "тот же" : "другой"));
                 Assert(stage == Stage.PreGame, "возврат на ступень PreGame", "stage=" + stage);
                 Assert(paused, "видео на паузе", "paused=" + paused);

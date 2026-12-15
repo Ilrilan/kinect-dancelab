@@ -249,6 +249,30 @@ namespace PlayerTrial
         /// <summary>Стрелка направления под призраком (S20): миниатюры и сцена входа рисуют без неё.</summary>
         public bool ShowDirectionArrow { get; set; } = true;
 
+        /// <summary>Сдвиг головы призрака-эталона вбок, метры (specs/player/trial-gesture-menu.md, S81, T78): показ кивка и покачивания наставником.</summary>
+        public double HeadShiftXM
+        {
+            get => headShiftXM;
+            set
+            {
+                headShiftXM = value;
+                InvalidateVisual();
+            }
+        }
+
+        /// <summary>Сдвиг головы призрака-эталона вверх, метры (S81, T78).</summary>
+        public double HeadShiftYM
+        {
+            get => headShiftYM;
+            set
+            {
+                headShiftYM = value;
+                InvalidateVisual();
+            }
+        }
+
+        private double headShiftXM, headShiftYM;
+
         private CanonicalFrame? reference;
         private CanonicalFrame? user;
         private double[]? userDeviation;
@@ -375,7 +399,7 @@ namespace PlayerTrial
 
             var rf = reference;
             var l = lengths;
-            var j = Solve(rf, l, -groundShiftU);
+            var j = Solve(rf, l, -groundShiftU, headShiftXM, headShiftYM);
 
             // радиусы конусов в суставах — те же, что в ReferenceBounds и Capsule (S43)
             var rHip = 0.17 * l.Thigh;
@@ -482,7 +506,7 @@ namespace PlayerTrial
             var cy = sceneFrame.FloorScreenY - (SceneCenterYm * scale);
 
             var l = lengths;
-            var j = Solve(rf, l, -groundShiftU);
+            var j = Solve(rf, l, -groundShiftU, headShiftXM, headShiftYM);
             Point P(GhostVec p) => Project(p.X, p.Y, p.Z, cx, cy, scale);
             double F(GhostVec p) => DepthFactor(p.X, p.Z);
 
@@ -580,7 +604,7 @@ namespace PlayerTrial
             var cx = sceneFrame.CenterScreenX;
             var cy = sceneFrame.FloorScreenY - (SceneCenterYm * scale);
 
-            var j = Solve(rf, lengths, -groundShiftU);
+            var j = Solve(rf, lengths, -groundShiftU, headShiftXM, headShiftYM);
             return Project(j.Root.X, j.Root.Y, j.Root.Z, cx, cy, scale);
         }
 
@@ -681,7 +705,7 @@ namespace PlayerTrial
             }
             if (reference != null)
             {
-                DrawGhost(dc, reference, ReferenceColor, ReferenceSkin, null, 1.0, cx, cy, scale, -groundShiftU);
+                DrawGhost(dc, reference, ReferenceColor, ReferenceSkin, null, 1.0, cx, cy, scale, -groundShiftU, headShiftXM, headShiftYM);
             }
 
             if (user != null)
@@ -830,7 +854,7 @@ namespace PlayerTrial
         /// бёдра откладываются по оси таза leftT, плечи по линии плеч side. rootShiftU — поправка высоты
         /// корня в долях длины ноги (0 у пользователя).
         /// </summary>
-        private static GhostJoints Solve(CanonicalFrame f, GhostLengths len, double rootShiftU)
+        private static GhostJoints Solve(CanonicalFrame f, GhostLengths len, double rootShiftU, double headShiftXM = 0.0, double headShiftYM = 0.0)
         {
             var leg = Math.Max(len.LegLength, 0.1);
 
@@ -873,7 +897,8 @@ namespace PlayerTrial
             var kneeR = hipR + (Bone(5) * len.Thigh);
             var ankleL = kneeL + (Bone(6) * len.Shin);
             var ankleR = kneeR + (Bone(7) * len.Shin);
-            var headC = neck + (up * len.NeckToHead);
+            // сдвиг головы (S81, T78): вбок по тазовой оси и вверх; у пользователя и миниатюр нули
+            var headC = neck + (up * len.NeckToHead) + (leftT * headShiftXM) + (up * headShiftYM);
 
             return new GhostJoints(fwdH, leftH, up, side, fwdT, root, hipL, hipR, neck, shL, shR,
                     elbowL, elbowR, wristL, wristR, kneeL, kneeR, ankleL, ankleR, headC);
@@ -887,10 +912,10 @@ namespace PlayerTrial
         /// вперёд по heading.
         /// rootShiftU — сдвиг корня по вертикали в долях длины ноги (S32: эталон опускается на пол, у пользователя 0).
         /// </summary>
-        private void DrawGhost(DrawingContext dc, CanonicalFrame f, Color baseColor, GhostSkin skin, double[]? deviation, double opacity, double cx, double cy, double scale, double rootShiftU)
+        private void DrawGhost(DrawingContext dc, CanonicalFrame f, Color baseColor, GhostSkin skin, double[]? deviation, double opacity, double cx, double cy, double scale, double rootShiftU, double headShiftXM = 0.0, double headShiftYM = 0.0)
         {
             var l = lengths;
-            var j = Solve(f, l, rootShiftU);
+            var j = Solve(f, l, rootShiftU, headShiftXM, headShiftYM); // сдвиг головы только у эталона (S81, T78)
             var leg = Math.Max(l.LegLength, 0.1);
 
             // экран: 3D-проекция сцены (S18), зеркало внутри Project; F — перспективный множитель для радиусов

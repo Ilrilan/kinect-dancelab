@@ -209,22 +209,46 @@ namespace DanceLab.Core.Tests
             Assert.Equal(0, shakes);
         }
 
+        /// <summary>Без человека пять секунд: курсора и жестов нет; после возвращения наведение держится HoldOnSec заново (сброс по GraceSec).</summary>
         [Fact]
         public void NoPose_GivesEmptyFramesAndResets()
         {
             var tracker = new GestureTracker();
-            var gestures = 0;
+            var pose = GestureDemo.PointAt(0.0, 0.0);
             GestureFrame frame = default!;
-            for (var i = 0; i < 30; i++)
+            for (var i = 0; i < 10; i++)
             {
-                frame = tracker.Update(i * Step, null);
-                gestures += frame.Nod ? 1 : 0;
-                gestures += frame.Shake ? 1 : 0;
+                frame = tracker.Update(i * Step, pose);
             }
 
-            Assert.Equal(PointingHand.None, frame.Pointing.Hand);
+            Assert.Equal(PointingHand.Right, frame.Pointing.Hand); // человек указывает на экран
+
+            var gestures = 0;
+            for (var i = 10; i < 160; i++)
+            {
+                frame = tracker.Update(i * Step, null); // пять секунд без человека
+                gestures += frame.Nod ? 1 : 0;
+                gestures += frame.Shake ? 1 : 0;
+                Assert.Equal(PointingHand.None, frame.Pointing.Hand);
+            }
+
             Assert.False(frame.Pointing.PersonVisible);
             Assert.Equal(0, gestures);
+
+            // человек вернулся: состояние сброшено, наведение держится HoldOnSec заново, а не сразу
+            for (var i = 160; i < 166; i++)
+            {
+                frame = tracker.Update(i * Step, pose);
+            }
+
+            Assert.Equal(PointingHand.None, frame.Pointing.Hand); // 0.17 секунды после возвращения: меньше HoldOnSec
+
+            for (var i = 166; i < 169; i++)
+            {
+                frame = tracker.Update(i * Step, pose);
+            }
+
+            Assert.Equal(PointingHand.Right, frame.Pointing.Hand); // 0.27 секунды после возвращения
         }
 
         [Fact]

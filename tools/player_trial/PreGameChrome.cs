@@ -12,7 +12,9 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 
 namespace PlayerTrial
@@ -24,6 +26,8 @@ namespace PlayerTrial
         Library,
         Record,
         Profile,
+        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80).</summary>
+        Tutorial,
     }
 
     /// <summary>
@@ -93,25 +97,6 @@ namespace PlayerTrial
 
         /// <summary>Текущий экран из последнего Show (S64, T72a): нужен тику окна.</summary>
         public PreGameScreen CurrentScreen { get; private set; } = PreGameScreen.Login;
-
-        /// <summary>Корень жестов: видимый экран библиотеки, карточки записи или профиля; вход: null (S72, S74, T76).</summary>
-        public FrameworkElement? GestureRoot
-        {
-            get
-            {
-                switch (CurrentScreen)
-                {
-                    case PreGameScreen.Library:
-                        return libraryScreen;
-                    case PreGameScreen.Record:
-                        return recordScreen;
-                    case PreGameScreen.Profile:
-                        return profileScreen;
-                    default:
-                        return null;
-                }
-            }
-        }
 
         /// <summary>Код выбранного стиля библиотеки (S64, T76).</summary>
         public string CurrentGenre => genreCode;
@@ -242,6 +227,71 @@ namespace PlayerTrial
         /// <summary>Клик по шестерёнке в шапке: отладка (S69, T68).</summary>
         public event Action? DebugRequested;
 
+        /// <summary>Экран обучения жестам (S80-S82, T78): слева сцена с наставником, справа шаг.</summary>
+        private readonly Grid tutorialScreen = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Сцена обучения (S81): призрак-наставник и силуэт человека, как на входе.</summary>
+        private readonly GhostCanvas tutorialScene;
+
+        /// <summary>Слой учебного курсора над сценой (S81): кольцо и пунктир от центра.</summary>
+        private readonly Canvas tutorialCursorLayer = new Canvas
+        {
+            Width = 420,
+            Height = 520,
+            IsHitTestVisible = false,
+        };
+
+        private readonly Ellipse tutorialCursorRing = new Ellipse
+        {
+            Width = 24,
+            Height = 24,
+            StrokeThickness = 2,
+            Stroke = GameStyle.Solid(GameStyle.AccentColor),
+        };
+
+        private readonly Line tutorialCursorLine = new Line
+        {
+            StrokeThickness = 2,
+            Stroke = new SolidColorBrush(Color.FromArgb(0x99, 0x7F, 0xD3, 0xFF)), // акцент 60 процентов: линия видна на тёмной сцене
+            StrokeDashArray = new DoubleCollection { 4.0, 4.0 },
+        };
+
+        /// <summary>Текущий шаг обучения: панель шага перестраивается только при смене шага; null: панель ещё не построена.</summary>
+        private TutorialStep? tutorialStep;
+
+        private readonly TextBlock tutorialTitle = GameStyle.MakeText(string.Empty, 28, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+
+        private readonly TextBlock tutorialCaption = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+
+        /// <summary>Точки шагов (S80): пройденные, текущая, будущие.</summary>
+        private readonly Ellipse[] tutorialDots = new Ellipse[4];
+
+        private readonly Button tutorialHeaderButton = MakePlateButton();
+
+        private readonly Button tutorialSoundButton = GameStyle.MakeRoundButton("🔊", 40);
+
+        private Button? tutorialSkipButton;
+
+        private Button? tutorialPracticeButton;
+
+        /// <summary>Кнопка «Обучение» в шапке: библиотека, карточка записи, профиль (specs/player/trial-gesture-menu.md, S80, T78).</summary>
+        public event Action? TutorialRequested;
+
+        /// <summary>«Пропустить» на экране обучения (S80, T78).</summary>
+        public event Action? TutorialSkipRequested;
+
+        /// <summary>Кнопка звука на экране обучения (S81, T78).</summary>
+        public event Action? TutorialSpeakerToggled;
+
+        /// <summary>Учебная кнопка «Нажмите жестом» (S82): окно сверяет с ней нажатия жестом.</summary>
+        public Button TutorialPracticeButton => tutorialPracticeButton!;
+
+        /// <summary>Текущий шаг обучения из последнего ShowTutorial (S80).</summary>
+        public TutorialStep CurrentTutorialStep => tutorialStep ?? TutorialStep.Point;
+
+        /// <summary>Корень жестов: шапка с кнопками и видимый экран до трека; вход: null (S72, S74, S80, T76, T78).</summary>
+        public FrameworkElement? GestureRoot => CurrentScreen == PreGameScreen.Login ? null : root;
+
         public PreGameChrome()
         {
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(64) });
@@ -263,6 +313,18 @@ namespace PlayerTrial
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 16, 0),
             };
+            // кнопки шапки обучения (specs/player/trial-gesture-menu.md, S80, S81, T78): звук и «Обучение»
+            // слева от плашки профиля; звук виден только на обучении и не цель жеста
+            tutorialSoundButton.Tag = "no-gesture";
+            tutorialSoundButton.Margin = new Thickness(12, 0, 0, 0);
+            tutorialSoundButton.Visibility = Visibility.Collapsed;
+            tutorialSoundButton.Click += (s, e) => TutorialSpeakerToggled?.Invoke();
+            right.Children.Add(tutorialSoundButton);
+            tutorialHeaderButton.Content = GameStyle.MakeText("✋ Обучение", 15, GameStyle.Solid(GameStyle.TextColor));
+            tutorialHeaderButton.Margin = new Thickness(12, 0, 0, 0);
+            tutorialHeaderButton.Visibility = Visibility.Collapsed; // до первого Show экранов
+            tutorialHeaderButton.Click += (s, e) => TutorialRequested?.Invoke();
+            right.Children.Add(tutorialHeaderButton);
             right.Children.Add(profileButton);
             profileButton.Click += (s, e) => ProfileOpened?.Invoke();
             var gear = GameStyle.MakeRoundButton("⚙", 40);
@@ -422,6 +484,79 @@ namespace PlayerTrial
             loginScreen.Children.Add(loginState);
 
             content.Children.Add(loginScreen);
+
+            // экран обучения жестам (specs/player/trial-gesture-menu.md, S80-S82, T78): слева та же сцена,
+            // что на входе, с учебным курсором над ней; справа заголовок шага, пояснение, точки шагов и кнопки
+            tutorialScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            tutorialScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            tutorialScene = new GhostCanvas
+            {
+                Width = 420,
+                Height = 520,
+                ShowLabels = false,
+                ShowFloor = false,
+                ShowDirectionArrow = false,
+                CameraYawRad = 0,
+            };
+            tutorialScene.SetLengths(GhostLengths.FromLeg(0.85));
+            tutorialScene.SetGroundShift(0);
+            var tutorialStage = new Grid { Width = 420, Height = 520 };
+            tutorialStage.Children.Add(tutorialScene);
+            tutorialCursorLayer.Children.Add(tutorialCursorLine);
+            tutorialCursorLayer.Children.Add(tutorialCursorRing);
+            tutorialStage.Children.Add(tutorialCursorLayer);
+            var tutorialFrame = new Border
+            {
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Margin = new Thickness(12),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = tutorialStage,
+            };
+            Grid.SetColumn(tutorialFrame, 0);
+            tutorialScreen.Children.Add(tutorialFrame);
+
+            // правая колонка от 656 пикселя шириной 584
+            var tutorialPanel = new StackPanel
+            {
+                Width = 584,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(212, 24, 0, 24),
+            };
+            tutorialPanel.Children.Add(tutorialTitle);
+            tutorialCaption.TextWrapping = TextWrapping.Wrap;
+            tutorialCaption.Width = 540;
+            tutorialCaption.Margin = new Thickness(0, 16, 0, 0);
+            tutorialPanel.Children.Add(tutorialCaption);
+
+            var dots = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 32, 0, 0) };
+            for (var i = 0; i < tutorialDots.Length; i++)
+            {
+                var dot = new Ellipse { Width = 10, Height = 10, Margin = new Thickness(4) };
+                tutorialDots[i] = dot;
+                dots.Children.Add(dot);
+            }
+
+            tutorialPanel.Children.Add(dots);
+
+            var tutorialButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 32, 0, 0) };
+            var skip = GameStyle.MakeSecondaryButton("Пропустить", 180);
+            skip.Margin = new Thickness(0, 0, 12, 0);
+            skip.Click += (s, e) => TutorialSkipRequested?.Invoke();
+            tutorialButtons.Children.Add(skip);
+            tutorialSkipButton = skip;
+            var practice = GameStyle.MakePrimaryButton("Нажмите жестом", 280);
+            tutorialButtons.Children.Add(practice);
+            tutorialPracticeButton = practice;
+            practice.Visibility = Visibility.Collapsed; // до первой перестройки панели шага
+            tutorialPanel.Children.Add(tutorialButtons);
+            Grid.SetColumn(tutorialPanel, 1);
+            tutorialScreen.Children.Add(tutorialPanel);
+
+            content.Children.Add(tutorialScreen);
 
             Grid.SetRow(content, 1);
             root.Children.Add(content);
@@ -752,6 +887,75 @@ namespace PlayerTrial
             return n;
         }
 
+        /// <summary>
+        /// Экран обучения (specs/player/trial-gesture-menu.md, S80-S82, T78): шаг, наставник, силуэт человека
+        /// (null: человека нет), сдвиг головы наставника в метрах и часы наставника. Панель шага перестраивается
+        /// только при смене шага; сцена и учебный курсор обновляются каждым вызовом (не реже 15 раз в секунду).
+        /// </summary>
+        public void ShowTutorial(
+            TutorialStep step, CanonicalFrame leader, CanonicalFrame? user, double headShiftXM, double headShiftYM, double tSec)
+        {
+            if (step != tutorialStep)
+            {
+                tutorialStep = step;
+                RebuildTutorialPanel();
+            }
+
+            tutorialScene.HeadShiftXM = headShiftXM;
+            tutorialScene.HeadShiftYM = headShiftYM;
+            tutorialScene.SetReference(leader);
+            tutorialScene.SetUser(user, null);
+            tutorialScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, 210);
+
+            // учебный курсор (S81): на шагах наведения и нажатия кольцо на высоте кисти наставника, 151 пиксель
+            // от верха сцены, с отступом от центра; на остальных шагах курсора нет
+            var cursorStep = step == TutorialStep.Point || step == TutorialStep.Dwell;
+            tutorialCursorLayer.Visibility = cursorStep ? Visibility.Visible : Visibility.Collapsed;
+            if (cursorStep)
+            {
+                var offset = step == TutorialStep.Point
+                    ? 90.0 * Math.Sin((2.0 * Math.PI * tSec) / GestureLeader.PointPeriodSec)
+                    : 15.0;
+                var x = 210.0 + offset;
+                Canvas.SetLeft(tutorialCursorRing, x - 12.0);
+                Canvas.SetTop(tutorialCursorRing, 151.0 - 12.0);
+                tutorialCursorLine.X1 = 210.0;
+                tutorialCursorLine.Y1 = 151.0;
+                tutorialCursorLine.X2 = x;
+                tutorialCursorLine.Y2 = 151.0;
+            }
+        }
+
+        /// <summary>Кнопка звука обучения (S81): голос включён или выключен.</summary>
+        public void SetTutorialSpeaker(bool on)
+        {
+            tutorialSoundButton.Content = on ? "🔊" : "🔇";
+        }
+
+        /// <summary>Панель шага обучения (S80, S82): заголовок, пояснение, точки и кнопки; вызывается при смене шага.</summary>
+        private void RebuildTutorialPanel()
+        {
+            var step = tutorialStep ?? TutorialStep.Point;
+            tutorialTitle.Text = GestureLeader.Title(step);
+            tutorialCaption.Text = GestureLeader.Caption(step);
+            for (var i = 0; i < tutorialDots.Length; i++)
+            {
+                // 0 пройдено, 1 текущая, 2 будущее
+                var state = i < (int)step ? 0 : i == (int)step ? 1 : 2;
+                var dot = tutorialDots[i];
+                dot.Fill = state == 0 ? GameStyle.Solid(GameStyle.AccentColor) : null;
+                dot.StrokeThickness = state == 0 ? 0.0 : 2.0;
+                dot.Stroke = state == 1
+                    ? GameStyle.Solid(GameStyle.AccentColor)
+                    : state == 2 ? GameStyle.Solid(GameStyle.PanelBorder) : null;
+            }
+
+            // учебная кнопка только на шагах нажатия и кивка (S82)
+            tutorialPracticeButton!.Visibility = step == TutorialStep.Dwell || step == TutorialStep.Nod
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
         /// <summary>Показывает экран до трека (S64, T68, T71, T72a): вход, библиотека, карточка записи и профиль.</summary>
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
@@ -769,6 +973,7 @@ namespace PlayerTrial
             libraryScreen.Visibility = screen == PreGameScreen.Library ? Visibility.Visible : Visibility.Collapsed;
             recordScreen.Visibility = screen == PreGameScreen.Record ? Visibility.Visible : Visibility.Collapsed;
             profileScreen.Visibility = screen == PreGameScreen.Profile ? Visibility.Visible : Visibility.Collapsed;
+            tutorialScreen.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
 
             if (screen == PreGameScreen.Profile)
             {
@@ -821,6 +1026,9 @@ namespace PlayerTrial
         /// <summary>Хлебные крошки по текущему экрану (S64): «Стиль: Лок» на библиотеке, «Лок › Тип 5» на карточке записи, «Профиль» на профиле.</summary>
         private void SetBreadcrumbs()
         {
+            // кнопки шапки по экрану (S80, S81, T78): «Обучение» везде, кроме входа; звук только на обучении
+            tutorialHeaderButton.Visibility = CurrentScreen == PreGameScreen.Login ? Visibility.Collapsed : Visibility.Visible;
+            tutorialSoundButton.Visibility = CurrentScreen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
             switch (CurrentScreen)
             {
                 case PreGameScreen.Login:
@@ -833,6 +1041,9 @@ namespace PlayerTrial
                     breadcrumbs.Text = currentRecord == null
                         ? string.Empty
                         : currentRecord.GenreName + " › Тип " + currentRecord.TypeNo;
+                    break;
+                case PreGameScreen.Tutorial:
+                    breadcrumbs.Text = "Обучение";
                     break;
                 case PreGameScreen.Profile:
                     breadcrumbs.Text = "Профиль";

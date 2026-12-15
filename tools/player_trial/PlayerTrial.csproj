@@ -13,4 +13,7 @@
     <ProjectReference Include="..\..\src\DanceLab.Core\DanceLab.Core.csproj" />
     <ProjectReference Include="..\..\src\DanceLab.View\DanceLab.View.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Speech" />
+  </ItemGroup>
 </Project>

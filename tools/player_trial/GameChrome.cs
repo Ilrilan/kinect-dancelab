@@ -397,6 +397,7 @@ namespace PlayerTrial
             debugButton.Margin = new Thickness(8, 0, 0, 0);
             debugButton.VerticalAlignment = VerticalAlignment.Center;
             debugButton.Click += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
+            debugButton.Tag = "no-gesture"; // отладка жестом не открывается (S72, S77)
 
             // «К трекам» (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке, слева от шестерёнки
             var backButton = GameStyle.MakeSecondaryButton("К трекам", 130);
@@ -537,6 +538,7 @@ namespace PlayerTrial
             cameraButton.Margin = new Thickness(8, 0, 0, 0);
             cameraButton.VerticalAlignment = VerticalAlignment.Center;
             cameraButton.Click += (sender, e) => CameraMenuClick?.Invoke(this, EventArgs.Empty);
+            cameraButton.Tag = "no-gesture"; // меню ракурса жестом не выбирается (S72, S77)
 
             var rightStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             rightStack.Children.Add(segmentPlate);
