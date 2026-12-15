@@ -36,6 +36,11 @@
 
 ## T69c: миниатюра на корне позы, порог семи костей
 
-- [ ] A. GhostCanvas.SetStaticView
-- [ ] B. PreGameChrome.PickPose
-- [ ] C. сборка, тесты, снимки
+- [x] A. GhostCanvas.SetStaticView
+- [x] B. PreGameChrome.PickPose
+- [x] C. сборка, тесты, снимки
+
+Сборка: dotnet build DanceLab.sln — 0 предупреждений, 0 ошибок (2026-12-15).
+Тесты: dotnet test tests/DanceLab.View.Tests — 56 пройдено, 0 не пройдено.
+Снимки: record-jb.png 118903, record.png 109313 байт.
+Задача T69c выполнена, отчёт отправлен ПМ.
