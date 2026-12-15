@@ -35,12 +35,17 @@ namespace DanceLab.Core.Tests
             var first = UserProfile.Create("Миша", "#7FD3FF", Utc(2026, 12, 15, 9, 0, 0))
                 .WithVersion(M(1.82, 0.39, 0.31, 0.58, 0.92, 0.50, 165.0))
                 .WithVersion(M(1.83, 0.40, 0.32, 0.59, 0.93, 0.51, 166.0))
-                .WithLastUsed(Utc(2026, 12, 15, 10, 30, 0));
+                .WithLastUsed(Utc(2026, 12, 15, 10, 30, 0))
+                .WithTutorialDone(Utc(2026, 12, 15, 11, 0, 0));
             var second = UserProfile.Create("Аня", "#FFC24A", Utc(2026, 12, 14, 8, 0, 0));
             var state = new ProfileStoreState(new[] { first, second }, first.Id);
             var path = Path.Combine(_dir, "profiles.json");
 
             ProfileStore.Save(path, state);
+
+            // Дата с точностью до секунды (UtcSecondsConverter работает и для DateTime?).
+            Assert.Contains("\"tutorialDoneUtc\": \"2026-12-15T11:00:00Z\"", File.ReadAllText(path), StringComparison.Ordinal);
+
             var loaded = ProfileStore.Load(path);
 
             Assert.Equal(2, loaded.Profiles.Count);
@@ -52,7 +57,9 @@ namespace DanceLab.Core.Tests
             Assert.Equal("#FFC24A", loaded.Profiles[1].ColorHex);
             AssertDate(first.CreatedUtc, loaded.Profiles[0].CreatedUtc);
             AssertDate(first.LastUsedUtc, loaded.Profiles[0].LastUsedUtc);
+            AssertDate(first.TutorialDoneUtc!.Value, loaded.Profiles[0].TutorialDoneUtc!.Value);
             AssertDate(second.CreatedUtc, loaded.Profiles[1].CreatedUtc);
+            Assert.Null(loaded.Profiles[1].TutorialDoneUtc);
             Assert.Equal(2, loaded.Profiles[0].Versions.Count);
             Assert.Equal(1.82, loaded.Profiles[0].Versions[0].HeightM);
             Assert.Equal(0.39, loaded.Profiles[0].Versions[0].ShoulderM);
@@ -71,6 +78,37 @@ namespace DanceLab.Core.Tests
             Assert.Equal(first.Id, loaded.CurrentId);
             Assert.NotNull(loaded.Current);
             Assert.Equal(first.Id, loaded.Current!.Id);
+        }
+
+        /// <summary>tutorialDoneUtc: поле отсутствует или null — не пройдено (null), не дата или число — весь файл Empty (specs/player/trial-gesture-menu.md, S80, T75).</summary>
+        [Fact]
+        public void Load_TutorialDoneUtc_MissingNullAndBadTypes()
+        {
+            var path = Path.Combine(_dir, "profiles.json");
+
+            // Поле отсутствует.
+            File.WriteAllText(path, ProfileJson(""));
+            var missing = ProfileStore.Load(path);
+            Assert.Single(missing.Profiles);
+            Assert.Null(missing.Profiles[0].TutorialDoneUtc);
+
+            // Явный null.
+            File.WriteAllText(path, ProfileJson("      \"tutorialDoneUtc\": null,\n"));
+            var nullField = ProfileStore.Load(path);
+            Assert.Single(nullField.Profiles);
+            Assert.Null(nullField.Profiles[0].TutorialDoneUtc);
+
+            // Не дата (строка) — весь файл Empty.
+            File.WriteAllText(path, ProfileJson("      \"tutorialDoneUtc\": \"not a date\",\n"));
+            var notDate = ProfileStore.Load(path);
+            Assert.Empty(notDate.Profiles);
+            Assert.Null(notDate.Current);
+
+            // Число — весь файл Empty.
+            File.WriteAllText(path, ProfileJson("      \"tutorialDoneUtc\": 42,\n"));
+            var number = ProfileStore.Load(path);
+            Assert.Empty(number.Profiles);
+            Assert.Null(number.Current);
         }
 
         [Fact]
@@ -242,6 +280,27 @@ namespace DanceLab.Core.Tests
 
             Assert.True(Path.IsPathRooted(ProfileStore.DefaultPath));
             Assert.EndsWith(suffix, ProfileStore.DefaultPath, StringComparison.Ordinal);
+        }
+
+        /// <summary>JSON одного профиля: tutorialDoneField — готовый фрагмент поля с запятой и переводом строки ("" — поле отсутствует).</summary>
+        private static string ProfileJson(string tutorialDoneField)
+        {
+            var head = @"{
+  ""formatVersion"": 1,
+  ""currentId"": null,
+  ""profiles"": [
+    {
+      ""id"": ""55555555-5555-5555-5555-555555555555"",
+      ""name"": ""Миша"",
+      ""colorHex"": ""#7FD3FF"",
+      ""createdUtc"": ""2026-12-15T09:00:00Z"",
+      ""lastUsedUtc"": ""2026-12-15T10:00:00Z"",
+";
+            var tail = @"      ""versions"": []
+    }
+  ]
+}";
+            return head + tutorialDoneField + tail;
         }
 
         /// <summary>Мерки напрямую: рост, плечи, таз, руки, ноги, торс, угол.</summary>

@@ -23,13 +23,16 @@ namespace DanceLab.Core.Profiles
 
         public DateTime LastUsedUtc { get; }
 
+        /// <summary>Обучение жестам пройдено (specs/player/trial-gesture-menu.md, S80, T75); null: не пройдено.</summary>
+        public DateTime? TutorialDoneUtc { get; }
+
         /// <summary>История мерок, не старше MaxVersions последних.</summary>
         public IReadOnlyList<BodyMeasures> Versions { get; }
 
         /// <summary>Среднее версий по каждой величине; версий нет — невалидные мерки.</summary>
         public BodyMeasures Reference { get; }
 
-        private UserProfile(string id, string name, string colorHex, DateTime createdUtc, DateTime lastUsedUtc, IReadOnlyList<BodyMeasures> versions, BodyMeasures reference)
+        private UserProfile(string id, string name, string colorHex, DateTime createdUtc, DateTime lastUsedUtc, IReadOnlyList<BodyMeasures> versions, BodyMeasures reference, DateTime? tutorialDoneUtc)
         {
             Id = id;
             Name = name;
@@ -38,6 +41,7 @@ namespace DanceLab.Core.Profiles
             LastUsedUtc = lastUsedUtc;
             Versions = versions;
             Reference = reference;
+            TutorialDoneUtc = tutorialDoneUtc;
         }
 
         /// <summary>Новый профиль: пустая история мерок, Reference невалиден.</summary>
@@ -50,14 +54,15 @@ namespace DanceLab.Core.Profiles
                 utc,
                 utc,
                 new BodyMeasures[0],
-                new BodyMeasures(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN));
+                new BodyMeasures(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN),
+                null);
         }
 
         /// <summary>
         /// Профиль из файла: прежний id и история (копируется), Reference считается по валидным
         /// версиям, как в WithVersion (specs/player/trial-pre-game.md, S68, T67).
         /// </summary>
-        public static UserProfile Restore(string id, string name, string colorHex, DateTime createdUtc, DateTime lastUsedUtc, IReadOnlyList<BodyMeasures> versions)
+        public static UserProfile Restore(string id, string name, string colorHex, DateTime createdUtc, DateTime lastUsedUtc, IReadOnlyList<BodyMeasures> versions, DateTime? tutorialDoneUtc = null)
         {
             if (id == null)
             {
@@ -86,22 +91,23 @@ namespace DanceLab.Core.Profiles
                 createdUtc,
                 lastUsedUtc,
                 new List<BodyMeasures>(versions).ToArray(),
-                ReferenceOf(versions));
+                ReferenceOf(versions),
+                tutorialDoneUtc);
         }
 
         public UserProfile WithName(string name)
         {
-            return new UserProfile(Id, name, ColorHex, CreatedUtc, LastUsedUtc, Versions, Reference);
+            return new UserProfile(Id, name, ColorHex, CreatedUtc, LastUsedUtc, Versions, Reference, TutorialDoneUtc);
         }
 
         public UserProfile WithColor(string colorHex)
         {
-            return new UserProfile(Id, Name, colorHex, CreatedUtc, LastUsedUtc, Versions, Reference);
+            return new UserProfile(Id, Name, colorHex, CreatedUtc, LastUsedUtc, Versions, Reference, TutorialDoneUtc);
         }
 
         public UserProfile WithLastUsed(DateTime utc)
         {
-            return new UserProfile(Id, Name, ColorHex, CreatedUtc, utc, Versions, Reference);
+            return new UserProfile(Id, Name, ColorHex, CreatedUtc, utc, Versions, Reference, TutorialDoneUtc);
         }
 
         /// <summary>Дописывает версию мерок, оставляя последние MaxVersions, и пересчитывает Reference. Невалидные мерки возвращают тот же экземпляр.</summary>
@@ -118,7 +124,16 @@ namespace DanceLab.Core.Profiles
                 next.RemoveRange(0, next.Count - MaxVersions);
             }
 
-            return new UserProfile(Id, Name, ColorHex, CreatedUtc, LastUsedUtc, next.ToArray(), ReferenceOf(next));
+            return new UserProfile(Id, Name, ColorHex, CreatedUtc, LastUsedUtc, next.ToArray(), ReferenceOf(next), TutorialDoneUtc);
+        }
+
+        /// <summary>Копия профиля с TutorialDoneUtc = utc (Unspecified приводится к UTC), остальное без изменений (specs/player/trial-gesture-menu.md, S80, T75).</summary>
+        public UserProfile WithTutorialDone(DateTime utc)
+        {
+            var done = utc.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(utc, DateTimeKind.Utc)
+                : utc;
+            return new UserProfile(Id, Name, ColorHex, CreatedUtc, LastUsedUtc, Versions, Reference, done);
         }
 
         /// <summary>Среднее по каждой величине по валидным версиям; валидных нет — невалидные мерки.</summary>

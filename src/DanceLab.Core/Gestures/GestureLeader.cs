@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using DanceLab.Core.Canonical;
+
+namespace DanceLab.Core.Gestures
+{
+    /// <summary>Шаг обучения жестам (specs/player/trial-gesture-menu.md, T74).</summary>
+    public enum TutorialStep
+    {
+        /// <summary>Наведение: рука поднимается в сторону экрана, появляется курсор.</summary>
+        Point,
+
+        /// <summary>Нажатие: курсор удерживается на кнопке.</summary>
+        Dwell,
+
+        /// <summary>Кивок: быстрое нажатие.</summary>
+        Nod,
+
+        /// <summary>Покачивание: «нет» и «назад».</summary>
+        Shake,
+    }
+
+    /// <summary>
+    /// Призрак-наставник обучения жестам (specs/player/trial-gesture-menu.md, T74): синтетические
+    /// кадры в системе торса, как у руководителя ритуала. Направление взгляда π: призрак стоит
+    /// лицом к зрителю; в Point и Dwell правая рука направлена к зрителю (+Z) с отклонением.
+    /// </summary>
+    public static class GestureLeader
+    {
+        /// <summary>Период взмаха рукой, секунды.</summary>
+        public const double PointPeriodSec = 4.0;
+
+        /// <summary>Период показа кивка и покачивания, секунды.</summary>
+        public const double ShowPeriodSec = 2.0;
+
+        private const double StanceRad = 8.0 * Math.PI / 180.0;
+
+        private const double PointLateralRad = 0.26;
+
+        private const double ArmUpRad = 0.05;
+
+        private const double RootHeightM = 0.98;
+
+        /// <summary>Кадр наставника в момент tSec: восемь валидных единичных костей в системе торса.</summary>
+        public static CanonicalFrame PoseAt(TutorialStep step, double tSec)
+        {
+            var arm = RightArmDir(step, tSec);
+            var sin = Math.Sin(StanceRad);
+            var cos = Math.Cos(StanceRad);
+
+            var bones = new List<double>(CanonicalFrame.BoneCount * 3);
+
+            // Левая рука и ноги в стойке; правая рука ведёт направление шага.
+            bones.Add(sin);
+            bones.Add(-cos);
+            bones.Add(0.0);
+            bones.Add(arm.X);
+            bones.Add(arm.Y);
+            bones.Add(arm.Z);
+            bones.Add(sin);
+            bones.Add(-cos);
+            bones.Add(0.0);
+            bones.Add(arm.X);
+            bones.Add(arm.Y);
+            bones.Add(arm.Z);
+
+            // Ноги стоят чуть врозь; направления нормализуются до единичной длины.
+            AddNormalized(bones, 0.06, -0.998, 0.0);
+            AddNormalized(bones, -0.06, -0.998, 0.0);
+            AddNormalized(bones, 0.02, -1.0, 0.0);
+            AddNormalized(bones, -0.02, -1.0, 0.0);
+
+            var valid = new bool[CanonicalFrame.BoneCount];
+            for (var i = 0; i < valid.Length; i++)
+            {
+                valid[i] = true;
+            }
+
+            return new CanonicalFrame(tSec, bones.ToArray(), valid, 0.0, 0.0, 0.0, 0.0, 0.0, RootHeightM, Math.PI);
+        }
+
+        /// <summary>Сдвиг головы, метры, в системе торса: показ кивка и покачивания по расписанию.</summary>
+        public static (double XM, double YM) HeadShift(TutorialStep step, double tSec)
+        {
+            switch (step)
+            {
+                case TutorialStep.Nod:
+                    var inPeriod = tSec % ShowPeriodSec;
+                    return inPeriod < 0.8 ? (0.0, -0.09) : (0.0, 0.0);
+
+                case TutorialStep.Shake:
+                    var phase = tSec % ShowPeriodSec;
+                    if (phase >= 0.0 && phase < 0.4)
+                    {
+                        return (0.10, 0.0);
+                    }
+
+                    if (phase >= 1.0 && phase < 1.4)
+                    {
+                        return (-0.10, 0.0);
+                    }
+
+                    return (0.0, 0.0);
+
+                default:
+                    return (0.0, 0.0);
+            }
+        }
+
+        /// <summary>Заголовок шага.</summary>
+        public static string Title(TutorialStep step)
+        {
+            switch (step)
+            {
+                case TutorialStep.Point:
+                    return "Наведение";
+
+                case TutorialStep.Dwell:
+                    return "Нажатие";
+
+                case TutorialStep.Nod:
+                    return "Кивок";
+
+                default:
+                    return "Отмена";
+            }
+        }
+
+        /// <summary>Подсказка шага.</summary>
+        public static string Caption(TutorialStep step)
+        {
+            switch (step)
+            {
+                case TutorialStep.Point:
+                    return "Поднимите руку в сторону экрана: появится курсор. Ведите рукой, чтобы выбрать кнопку.";
+
+                case TutorialStep.Dwell:
+                    return "Удержите курсор на кнопке одну секунду: кольцо заполнится, и кнопка нажмётся.";
+
+                case TutorialStep.Nod:
+                    return "Кивните, не дожидаясь кольца: кивок сразу нажимает выделенную кнопку.";
+
+                default:
+                    return "Покачайте головой в стороны: это „нет“ и „назад“.";
+            }
+        }
+
+        /// <summary>Направление правой руки: Point и Dwell — к зрителю с отклонением, иначе стойка.</summary>
+        private static (double X, double Y, double Z) RightArmDir(TutorialStep step, double tSec)
+        {
+            switch (step)
+            {
+                case TutorialStep.Point:
+                    return Dir(PointLateralRad * Math.Sin(2.0 * Math.PI * tSec / PointPeriodSec), ArmUpRad);
+
+                case TutorialStep.Dwell:
+                    return Dir(0.05, ArmUpRad);
+
+                default:
+                    var sin = Math.Sin(StanceRad);
+                    var cos = Math.Cos(StanceRad);
+                    return (-sin, -cos, 0.0);
+            }
+        }
+
+        /// <summary>Единичное направление: рука к зрителю (+Z), отклонение lat в сторону +X, подъём up.</summary>
+        private static (double X, double Y, double Z) Dir(double lat, double up)
+        {
+            return (Math.Sin(lat) * Math.Cos(up), Math.Sin(up), Math.Cos(lat) * Math.Cos(up));
+        }
+
+        private static void AddNormalized(List<double> bones, double x, double y, double z)
+        {
+            var length = Math.Sqrt((x * x) + (y * y) + (z * z));
+            bones.Add(x / length);
+            bones.Add(y / length);
+            bones.Add(z / length);
+        }
+    }
+}

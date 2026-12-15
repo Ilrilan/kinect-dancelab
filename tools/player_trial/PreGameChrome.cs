@@ -94,6 +94,28 @@ namespace PlayerTrial
         /// <summary>Текущий экран из последнего Show (S64, T72a): нужен тику окна.</summary>
         public PreGameScreen CurrentScreen { get; private set; } = PreGameScreen.Login;
 
+        /// <summary>Корень жестов: видимый экран библиотеки, карточки записи или профиля; вход: null (S72, S74, T76).</summary>
+        public FrameworkElement? GestureRoot
+        {
+            get
+            {
+                switch (CurrentScreen)
+                {
+                    case PreGameScreen.Library:
+                        return libraryScreen;
+                    case PreGameScreen.Record:
+                        return recordScreen;
+                    case PreGameScreen.Profile:
+                        return profileScreen;
+                    default:
+                        return null;
+                }
+            }
+        }
+
+        /// <summary>Код выбранного стиля библиотеки (S64, T76).</summary>
+        public string CurrentGenre => genreCode;
+
         /// <summary>Экран, с которого открыты профили: «Готово» возвращает на него (S67, T72a).</summary>
         public PreGameScreen ProfileReturnScreen { get; private set; } = PreGameScreen.Library;
 
@@ -244,6 +266,7 @@ namespace PlayerTrial
             right.Children.Add(profileButton);
             profileButton.Click += (s, e) => ProfileOpened?.Invoke();
             var gear = GameStyle.MakeRoundButton("⚙", 40);
+            gear.Tag = "no-gesture"; // отладка жестом не открывается (S78)
             gear.Margin = new Thickness(12, 0, 0, 0);
             gear.Click += (s, e) => DebugRequested?.Invoke();
             right.Children.Add(gear);
@@ -885,6 +908,7 @@ namespace PlayerTrial
                 Child = row,
             };
             border.MouseLeftButtonDown += (s, e) => SelectProfileRow(profile.Id);
+            Gesture.SetAction(border, () => SelectProfileRow(profile.Id)); // цель жеста (S74, T76)
             return border;
         }
 
@@ -1062,11 +1086,14 @@ namespace PlayerTrial
                     Cursor = Cursors.Hand,
                     Margin = new Thickness(0, 0, 8, 0),
                 };
-                circle.MouseLeftButtonDown += (s, e) =>
+                void Pick()
                 {
                     editorColorIndex = index;
                     RebuildProfilePanel();
-                };
+                }
+
+                circle.MouseLeftButtonDown += (s, e) => Pick();
+                Gesture.SetAction(circle, Pick); // цель жеста (S74, T76)
                 colors.Children.Add(circle);
             }
 
@@ -1513,6 +1540,7 @@ namespace PlayerTrial
             card.Style = style;
 
             card.MouseLeftButtonDown += (s, e) => RecordOpened?.Invoke(entry.Seq);
+            Gesture.SetAction(card, () => RecordOpened?.Invoke(entry.Seq)); // цель жеста (S74, T76)
             return card;
         }
 

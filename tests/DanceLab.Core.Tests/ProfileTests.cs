@@ -207,6 +207,40 @@ namespace DanceLab.Core.Tests
             Assert.Equal(sum / 20, updated.Reference.HeightM, 10);
         }
 
+        /// <summary>TutorialDoneUtc: Create даёт null, Restore читает дату, все With-методы переносят значение, WithTutorialDone ставит дату, не трогая LastUsedUtc, имя и цвет (specs/player/trial-gesture-menu.md, S80, T75).</summary>
+        [Fact]
+        public void TutorialDonePropagatesAndWithTutorialDoneSets()
+        {
+            var utc = new DateTime(2026, 12, 15, 12, 0, 0, DateTimeKind.Utc);
+            var done = new DateTime(2026, 12, 15, 12, 0, 0, DateTimeKind.Utc);
+
+            Assert.Null(UserProfile.Create("А", "#7FD3FF", utc).TutorialDoneUtc);
+
+            var restored = UserProfile.Restore("44444444-4444-4444-4444-444444444444", "Миша", "#7FD3FF", utc, utc, new BodyMeasures[0], done);
+            Assert.Equal(done, restored.TutorialDoneUtc);
+
+            // Все With-методы переносят TutorialDoneUtc.
+            var renamed = restored.WithName("Втора");
+            Assert.Equal(done, renamed.TutorialDoneUtc);
+            var recolored = renamed.WithColor("#FFC24A");
+            Assert.Equal(done, recolored.TutorialDoneUtc);
+            var used = recolored.WithLastUsed(new DateTime(2026, 12, 15, 13, 0, 0, DateTimeKind.Utc));
+            Assert.Equal(done, used.TutorialDoneUtc);
+            var versioned = used.WithVersion(M(1.82, 0.39, 0.31, 0.58, 0.92, 0.50, 165.0));
+            Assert.Equal(done, versioned.TutorialDoneUtc);
+
+            // WithTutorialDone ставит дату; LastUsedUtc, имя и цвет прежние.
+            var finished = versioned.WithTutorialDone(new DateTime(2026, 12, 15, 13, 30, 0, DateTimeKind.Utc));
+            Assert.Equal(new DateTime(2026, 12, 15, 13, 30, 0, DateTimeKind.Utc), finished.TutorialDoneUtc);
+            Assert.Equal(versioned.LastUsedUtc, finished.LastUsedUtc);
+            Assert.Equal("Втора", finished.Name);
+            Assert.Equal("#FFC24A", finished.ColorHex);
+
+            // Kind Unspecified приводится к UTC.
+            var unspecified = UserProfile.Create("А", "#7FD3FF", utc).WithTutorialDone(new DateTime(2026, 12, 15, 14, 0, 0));
+            Assert.Equal(new DateTime(2026, 12, 15, 14, 0, 0, DateTimeKind.Utc), unspecified.TutorialDoneUtc);
+        }
+
         /// <summary>Сходство: одинаковые — 1, рост +0.04 при тех же пропорциях — exp(−0.5), +15 процентов — ниже SuggestAt, невалидные — 0.</summary>
         [Fact]
         public void Similarity()

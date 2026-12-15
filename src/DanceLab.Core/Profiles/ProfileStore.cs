@@ -152,6 +152,25 @@ namespace DanceLab.Core.Profiles
 
             var colorHex = TryString(el, "colorHex", out var color) ? color : "";
 
+            DateTime? tutorialDoneUtc = null;
+            if (el.TryGetProperty("tutorialDoneUtc", out var doneEl))
+            {
+                if (doneEl.ValueKind == JsonValueKind.Null)
+                {
+                    tutorialDoneUtc = null;
+                }
+                else if (doneEl.ValueKind == JsonValueKind.String)
+                {
+                    // Неверный формат: TryDate бросает исключение, Load гасит его в Empty.
+                    TryDate(el, "tutorialDoneUtc", out var done);
+                    tutorialDoneUtc = done;
+                }
+                else
+                {
+                    throw new InvalidDataException("profiles.json: tutorialDoneUtc не дата.");
+                }
+            }
+
             var versions = new List<BodyMeasures>();
             if (el.TryGetProperty("versions", out var versionsEl))
             {
@@ -170,7 +189,7 @@ namespace DanceLab.Core.Profiles
                 }
             }
 
-            return RestoreProfile(id, name, colorHex, createdUtc, lastUsedUtc, versions);
+            return RestoreProfile(id, name, colorHex, createdUtc, lastUsedUtc, versions, tutorialDoneUtc);
         }
 
         /// <summary>Семь чисел; поле отсутствует или с нечисловым значением — null (версия пропускается).</summary>
@@ -196,7 +215,7 @@ namespace DanceLab.Core.Profiles
         }
 
         /// <summary>Собирает профиль через публичную фабрику UserProfile.Restore: id из файла обязан переживать круг Save → Load; версии с невалидными мерками пропускаются.</summary>
-        private static UserProfile RestoreProfile(string id, string name, string colorHex, DateTime createdUtc, DateTime lastUsedUtc, IReadOnlyList<BodyMeasures> versions)
+        private static UserProfile RestoreProfile(string id, string name, string colorHex, DateTime createdUtc, DateTime lastUsedUtc, IReadOnlyList<BodyMeasures> versions, DateTime? tutorialDoneUtc)
         {
             var valid = new List<BodyMeasures>(versions.Count);
             for (var i = 0; i < versions.Count; i++)
@@ -207,7 +226,7 @@ namespace DanceLab.Core.Profiles
                 }
             }
 
-            return UserProfile.Restore(id, name, colorHex, createdUtc, lastUsedUtc, valid);
+            return UserProfile.Restore(id, name, colorHex, createdUtc, lastUsedUtc, valid, tutorialDoneUtc);
         }
 
         /// <summary>Строка; поле отсутствует — false, поле не строка — исключение (неверные типы).</summary>
@@ -293,6 +312,7 @@ namespace DanceLab.Core.Profiles
                     ColorHex = profile.ColorHex,
                     CreatedUtc = profile.CreatedUtc,
                     LastUsedUtc = profile.LastUsedUtc,
+                    TutorialDoneUtc = profile.TutorialDoneUtc,
                     Versions = versions
                 });
             }
@@ -333,6 +353,8 @@ namespace DanceLab.Core.Profiles
             public DateTime CreatedUtc { get; set; }
 
             public DateTime LastUsedUtc { get; set; }
+
+            public DateTime? TutorialDoneUtc { get; set; }
 
             public List<MeasuresDto> Versions { get; set; } = new List<MeasuresDto>();
         }
