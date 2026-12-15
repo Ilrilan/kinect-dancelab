@@ -182,7 +182,7 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана на снимке --shot (S57): play, pause, countdown, final или camera.</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68): play, pause, countdown, final, camera или library.</summary>
         public string? GameState { get; private set; }
 
         /// <summary>Стартовый ракурс (S13): c01..c09, null — ракурс видео эталона (c05).</summary>
@@ -195,7 +195,7 @@ namespace PlayerTrial
 
         public string? ShotPath { get; private set; }
 
-        /// <summary>Регрессионный сценарий за один запуск окна (T23, аудит P2.13, S57): media или ui.</summary>
+        /// <summary>Регрессионный сценарий за один запуск окна (T23, аудит P2.13, S57): media, ui или pregame (S66, T70).</summary>
         public string? Regress { get; private set; }
 
         /// <summary>Тур (S34): каталог листов и отчётов из --tour; относительный путь — от корня репозитория.</summary>
@@ -277,11 +277,11 @@ namespace PlayerTrial
                 o.Ui = ui;
             }
 
-            // --game-state play|pause|countdown|final|camera (S57): состояние игрового экрана на снимке --shot;
-            // другое значение — игнор
+            // --game-state play|pause|countdown|final|camera (S57), library или record (S64, S65/T68/T69):
+            // состояние игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
             if (gameState == "play" || gameState == "pause" || gameState == "countdown" || gameState == "final"
-                || gameState == "camera")
+                || gameState == "camera" || gameState == "library" || gameState == "record")
             {
                 o.GameState = gameState;
             }
@@ -308,10 +308,11 @@ namespace PlayerTrial
                 o.ShotAfterSec = after;
             }
 
-            // --regress media|ui (T23, S57): сценарий за один запуск окна (лог + скриншот в data/preview);
-            // media — медиа-quirks MediaElement, ui — переключение оформлений отладка/игра по F4
+            // --regress media|ui|pregame (T23, S57; S66/T70): сценарий за один запуск окна (лог + скриншот в
+            // data/preview); media — медиа-quirks MediaElement, ui — переключение оформлений по F4,
+            // pregame — ступени PreGame/Play и запуск из карточки
             var regress = Opt("--regress");
-            if (regress == "media" || regress == "ui")
+            if (regress == "media" || regress == "ui" || regress == "pregame")
             {
                 o.Regress = regress;
             }

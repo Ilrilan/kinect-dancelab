@@ -313,6 +313,9 @@ namespace PlayerTrial
 
         public event EventHandler? PlayClick, RestartClick, AttemptClick, CameraMenuClick, DebugClick;
 
+        /// <summary>Кнопка «К трекам» в шапке (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке.</summary>
+        public event EventHandler? BackClick;
+
         public event EventHandler? FinalRetryClick, FinalCloseClick;
 
         public event EventHandler<double>? SpeedSelected, ZoomSelected;
@@ -385,8 +388,15 @@ namespace PlayerTrial
             debugButton.VerticalAlignment = VerticalAlignment.Center;
             debugButton.Click += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
 
+            // «К трекам» (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке, слева от шестерёнки
+            var backButton = GameStyle.MakeSecondaryButton("К трекам", 130);
+            backButton.VerticalAlignment = VerticalAlignment.Center;
+            backButton.Margin = new Thickness(0, 0, 8, 0);
+            backButton.Click += (sender, e) => BackClick?.Invoke(this, EventArgs.Empty);
+
             var rightStack = new StackPanel { Orientation = Orientation.Horizontal };
             rightStack.Children.Add(scorePlate);
+            rightStack.Children.Add(backButton);
             rightStack.Children.Add(debugButton);
             Grid.SetColumn(rightStack, 2);
             top.Children.Add(rightStack);

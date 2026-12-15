@@ -1,0 +1,815 @@
+// T68: экраны до трека в игровом оформлении — шапка и экран библиотеки.
+// T69: карточка записи с полосой поз, показателями и кнопками «Назад»/«Старт».
+// Экран профиля и вход достраивает T71. Спека: specs/player/trial-pre-game.md (S64, S65, S70).
+
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Profiles;
+
+namespace PlayerTrial
+{
+    /// <summary>Экраны до трека (S64): вход, библиотека, карточка записи и профиль.</summary>
+    internal enum PreGameScreen
+    {
+        Login,
+        Library,
+        Record,
+        Profile,
+    }
+
+    /// <summary>
+    /// Экраны до трека в игровом оформлении (specs/player/trial-pre-game.md, S64, S65, S70, T68, T69):
+    /// шапка с плашкой профиля и шестерёнкой отладки, экран библиотеки со стилями, фильтром уровня
+    /// и сеткой карточек, карточка записи с полосой поз и показателями. Кодом, без XAML, в стиле GameStyle.
+    /// </summary>
+    internal sealed class PreGameChrome
+    {
+        /// <summary>Корень экранов до трека: шапка (строка 0) и содержание (строка 1).</summary>
+        private readonly Grid root = new Grid { Background = GameStyle.StageBrush() };
+
+        /// <summary>Содержание окна: экран библиотеки; вход, карточка записи и профиль добавят T71 и T72.</summary>
+        private readonly Grid content = new Grid();
+
+        /// <summary>Экран библиотеки: столбец стилей и основное поле (S64).</summary>
+        private readonly Grid libraryScreen;
+
+        /// <summary>Столбец кнопок стилей слева (S64).</summary>
+        private readonly StackPanel genreColumn;
+
+        /// <summary>Ряд сегментов фильтра уровня «Все / Базовые / Продвинутые» (S64).</summary>
+        private readonly StackPanel levelRow;
+
+        /// <summary>Место сетки карточек 3 на 2 (S64).</summary>
+        private readonly Grid cardsGrid = new Grid();
+
+        /// <summary>Экран карточки записи: панель строит SetRecord (S65, T69).</summary>
+        private readonly Grid recordScreen = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Хлебные крошки в центре шапки (S64).</summary>
+        private readonly TextBlock breadcrumbs = new TextBlock
+        {
+            FontSize = 15,
+            Foreground = GameStyle.Solid(GameStyle.DimColor),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        /// <summary>Плашка профиля в шапке; содержимое строит SetProfiles (S64).</summary>
+        private readonly Button profileButton = MakePlateButton();
+
+        /// <summary>Записи каталога из последнего SetRecords (S64).</summary>
+        private List<RecordEntry> records = new List<RecordEntry>();
+
+        /// <summary>Выбранный стиль из последнего SetRecords/SetGenre (S64).</summary>
+        private string genreCode = "LO";
+
+        /// <summary>Фильтр уровня: null — все, false — базовые, true — продвинутые (S64).</summary>
+        private bool? advancedFilter;
+
+        /// <summary>Текущий экран из последнего Show (S64).</summary>
+        private PreGameScreen currentScreen = PreGameScreen.Login;
+
+        /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
+        private RecordEntry? currentRecord;
+
+        /// <summary>Клик по карточке записи: Seq (S66, T68).</summary>
+        public event Action<string>? RecordOpened;
+
+        /// <summary>«Старт» на карточке записи (S66, T69).</summary>
+        public event Action? StartRequested;
+
+        /// <summary>«Назад» с карточки записи (S66, T69).</summary>
+        public event Action? LibraryRequested;
+
+        /// <summary>Клик по плашке профиля в шапке (S67, T68).</summary>
+        public event Action? ProfileOpened;
+
+        /// <summary>Клик по шестерёнке в шапке: отладка (S69, T68).</summary>
+        public event Action? DebugRequested;
+
+        public PreGameChrome()
+        {
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(64) });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            // шапка (S64, T68): слева «DanceLab», по центру хлебные крошки, справа профиль и шестерёнка
+            var header = new Grid();
+            var brand = GameStyle.MakeText("DanceLab", 22, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            brand.HorizontalAlignment = HorizontalAlignment.Left;
+            brand.VerticalAlignment = VerticalAlignment.Center;
+            brand.Margin = new Thickness(24, 0, 0, 0);
+            header.Children.Add(brand);
+            header.Children.Add(breadcrumbs);
+
+            var right = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 16, 0),
+            };
+            right.Children.Add(profileButton);
+            profileButton.Click += (s, e) => ProfileOpened?.Invoke();
+            var gear = GameStyle.MakeRoundButton("⚙", 40);
+            gear.Margin = new Thickness(12, 0, 0, 0);
+            gear.Click += (s, e) => DebugRequested?.Invoke();
+            right.Children.Add(gear);
+            header.Children.Add(right);
+
+            Grid.SetRow(header, 0);
+            root.Children.Add(header);
+
+            // экран библиотеки (S64): слева столбец стилей 220, справа сегменты и сетка карточек
+            libraryScreen = new Grid();
+            libraryScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+            libraryScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            genreColumn = new StackPanel { Margin = new Thickness(16) };
+            Grid.SetColumn(genreColumn, 0);
+            libraryScreen.Children.Add(genreColumn);
+
+            var mainField = new Grid { Margin = new Thickness(16) };
+            mainField.RowDefinitions.Add(new RowDefinition { Height = new GridLength(36) });
+            mainField.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            levelRow = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(0, 0, 0, 8),
+            };
+            Grid.SetRow(levelRow, 0);
+            mainField.Children.Add(levelRow);
+            Grid.SetRow(cardsGrid, 1);
+            mainField.Children.Add(cardsGrid);
+            Grid.SetColumn(mainField, 1);
+            libraryScreen.Children.Add(mainField);
+
+            content.Children.Add(libraryScreen);
+
+            // экран карточки записи (S65, T69): содержимое строит SetRecord
+            content.Children.Add(recordScreen);
+
+            Grid.SetRow(content, 1);
+            root.Children.Add(content);
+        }
+
+        /// <summary>Корень экранов до трека: окно показывает его вместо игрового экрана (S69, T68).</summary>
+        public FrameworkElement Root => root;
+
+        /// <summary>Обновляет плашку профиля и хлебные крошки (S67, T68).</summary>
+        public void SetProfiles(ProfileStoreState state)
+        {
+            var current = state.Current;
+            if (current == null)
+            {
+                profileButton.Content = GameStyle.MakeText("Выберите профиль", 15, GameStyle.Solid(GameStyle.DimColor));
+            }
+            else
+            {
+                var circle = new Border
+                {
+                    Width = 26,
+                    Height = 26,
+                    CornerRadius = new CornerRadius(13),
+                    Background = ColorBrush(current.ColorHex),
+                };
+                var letter = GameStyle.MakeText(
+                        current.Name.Length > 0 ? current.Name.Substring(0, 1) : "?",
+                        13,
+                        GameStyle.Solid(GameStyle.AccentTextColor));
+                letter.HorizontalAlignment = HorizontalAlignment.Center;
+                letter.VerticalAlignment = VerticalAlignment.Center;
+                circle.Child = letter;
+
+                var plate = new StackPanel { Orientation = Orientation.Horizontal };
+                plate.Children.Add(circle);
+                var name = GameStyle.MakeText(current.Name, 15, GameStyle.Solid(GameStyle.TextColor));
+                name.Margin = new Thickness(8, 0, 0, 0);
+                name.VerticalAlignment = VerticalAlignment.Center;
+                plate.Children.Add(name);
+                profileButton.Content = plate;
+            }
+
+            SetBreadcrumbs();
+        }
+
+        /// <summary>Запоминает записи, стиль и фильтр уровня, перестраивает библиотеку (S64, T68).</summary>
+        public void SetRecords(List<RecordEntry> entries, string genreCode, bool? advancedFilter)
+        {
+            records = entries;
+            this.genreCode = genreCode;
+            this.advancedFilter = advancedFilter;
+            RebuildLibrary();
+            SetBreadcrumbs();
+        }
+
+        /// <summary>Меняет выбранный стиль: фильтр уровня возвращается к «Все», перестраивается всё (S64, T68).</summary>
+        public void SetGenre(string genreCode)
+        {
+            this.genreCode = genreCode;
+            advancedFilter = null;
+            RebuildLibrary();
+            SetBreadcrumbs();
+        }
+
+        /// <summary>Готовит карточку записи: полосу поз строит сам по кадрам трека, показатели из Stats (S65, T69b).</summary>
+        public void SetRecord(RecordEntry entry)
+        {
+            currentRecord = entry;
+            RebuildRecord();
+            SetBreadcrumbs();
+        }
+
+        /// <summary>
+        /// Кадр для миниатюры (specs/player/trial-pre-game.md, S65, T69b): кадры с меньшим числом
+        /// валидных костей заменяются ближайшим кадром с семью и более валидными костями из восьми
+        /// не дальше 5 секунд — сначала вперёд по времени шагом 0,1 с, потом назад; такого нет — null.
+        /// </summary>
+        internal static CanonicalFrame? PickPose(CanonicalTrack track, double tSec)
+        {
+            var frame = track.Sample(tSec);
+            if (ValidBoneCount(frame) >= 7)
+            {
+                return frame;
+            }
+
+            for (var offset = 0.1; offset <= 5.0 + 1e-9; offset += 0.1)
+            {
+                var ahead = track.Sample(tSec + offset);
+                if (ValidBoneCount(ahead) >= 7)
+                {
+                    return ahead;
+                }
+
+                var behind = track.Sample(tSec - offset);
+                if (ValidBoneCount(behind) >= 7)
+                {
+                    return behind;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Число валидных костей кадра.</summary>
+        private static int ValidBoneCount(CanonicalFrame frame)
+        {
+            var n = 0;
+            foreach (var valid in frame.BoneValid)
+            {
+                if (valid)
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
+        /// <summary>Показывает экран до трека (S64, T68): библиотека и карточка записи готовы, вход и профиль достроит T71.</summary>
+        public void Show(PreGameScreen screen, bool remeasure = false)
+        {
+            currentScreen = screen;
+            libraryScreen.Visibility = screen == PreGameScreen.Library ? Visibility.Visible : Visibility.Collapsed;
+            recordScreen.Visibility = screen == PreGameScreen.Record ? Visibility.Visible : Visibility.Collapsed;
+            SetBreadcrumbs();
+
+            // remeasure — режим перезаписи мерок на экране профиля, понадобится T71
+            _ = remeasure;
+        }
+
+        /// <summary>Записи стиля с фильтром уровня в порядке каталога (S64, T68).</summary>
+        internal static List<RecordEntry> FilterRecords(List<RecordEntry> entries, string genreCode, bool? advancedFilter)
+        {
+            var result = new List<RecordEntry>();
+            foreach (var entry in entries)
+            {
+                if (entry.GenreCode != genreCode)
+                {
+                    continue;
+                }
+
+                if (advancedFilter != null && entry.Advanced != advancedFilter.Value)
+                {
+                    continue;
+                }
+
+                result.Add(entry);
+            }
+
+            return result;
+        }
+
+        /// <summary>Хлебные крошки по текущему экрану (S64): «Стиль: Лок» на библиотеке, «Лок › Тип 5» на карточке записи, «Профиль» на профиле.</summary>
+        private void SetBreadcrumbs()
+        {
+            switch (currentScreen)
+            {
+                case PreGameScreen.Library:
+                    breadcrumbs.Text = "Стиль: " + RecordCatalog.GenreName(genreCode);
+                    break;
+                case PreGameScreen.Record:
+                    breadcrumbs.Text = currentRecord == null
+                        ? string.Empty
+                        : currentRecord.GenreName + " › Тип " + currentRecord.TypeNo;
+                    break;
+                case PreGameScreen.Profile:
+                    breadcrumbs.Text = "Профиль";
+                    break;
+                default:
+                    breadcrumbs.Text = string.Empty; // экран входа достроит T72
+                    break;
+            }
+        }
+
+        /// <summary>Строит карточку записи (specs/player/trial-pre-game.md, S65, S70, T69b):
+        /// две полосы — сверху сетка поз 4 на 2 и правая колонка 240 с заголовком, сложностью
+        /// и кнопками, снизу четыре строки показателей.</summary>
+        private void RebuildRecord()
+        {
+            recordScreen.Children.Clear();
+            if (currentRecord == null)
+            {
+                return;
+            }
+
+            var entry = currentRecord;
+
+            // полоса поз (S65, T69b): сетка 4 на 2, под каждым кадром подпись времени «м:сс»;
+            // кадр ячейки k — PickPose на DurationSec * (k + 0.5) / 8, null — пустой кадрик
+            var strip = new UniformGrid
+            {
+                Columns = 4,
+                Rows = 2,
+                Margin = new Thickness(0, 0, 16, 0),
+                HorizontalAlignment = HorizontalAlignment.Left,
+            };
+            for (var k = 0; k < 8; k++)
+            {
+                var stack = new StackPanel();
+                if (entry.Track != null && entry.Stats != null)
+                {
+                    var frame = PickPose(entry.Track, entry.Stats.DurationSec * (k + 0.5) / 8);
+                    if (frame != null)
+                    {
+                        stack.Children.Add(MakePoseThumb(entry.Track, frame, 130, 126));
+                        var caption = GameStyle.MakeText(
+                                FormatDuration(entry.Stats.DurationSec * (k + 0.5) / 8),
+                                12,
+                                GameStyle.Solid(GameStyle.DimColor));
+                        caption.HorizontalAlignment = HorizontalAlignment.Center;
+                        caption.Margin = new Thickness(0, 4, 0, 0);
+                        stack.Children.Add(caption);
+                        strip.Children.Add(stack);
+                        continue;
+                    }
+                }
+
+                // кадра нет: пустой тёмный прямоугольник; «—», когда показателей нет (S65, T69b)
+                stack.Children.Add(MakeEmptyThumb(130, 126));
+                if (entry.Stats == null)
+                {
+                    var dash = GameStyle.MakeText("—", 12, GameStyle.Solid(GameStyle.DimColor));
+                    dash.HorizontalAlignment = HorizontalAlignment.Center;
+                    dash.Margin = new Thickness(0, 4, 0, 0);
+                    stack.Children.Add(dash);
+                }
+
+                strip.Children.Add(stack);
+            }
+
+            // правая колонка 240 (S65, T69b): «LO · базовый · Тип 5», название стиля, длительность, сложность
+            var info = new StackPanel { Margin = new Thickness(16, 4, 0, 0) };
+            var head = GameStyle.MakeText(
+                    entry.GenreCode + " · " + (entry.Advanced ? "продвинутый" : "базовый") + " · Тип " + entry.TypeNo,
+                    15,
+                    GameStyle.Solid(GameStyle.DimColor));
+            head.Margin = new Thickness(0, 0, 0, 6);
+            info.Children.Add(head);
+            var genreName = GameStyle.MakeText(entry.GenreName, 30, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            genreName.Margin = new Thickness(0, 0, 0, 10);
+            info.Children.Add(genreName);
+            var duration = GameStyle.MakeText(
+                    entry.Stats == null ? "—" : "Длительность " + FormatDuration(entry.Stats.DurationSec),
+                    15,
+                    GameStyle.Solid(GameStyle.DimColor));
+            duration.Margin = new Thickness(0, 0, 0, 10);
+            info.Children.Add(duration);
+
+            var difficultyRow = new StackPanel { Orientation = Orientation.Horizontal };
+            var difficultyLabel = GameStyle.MakeText("Сложность", 15, GameStyle.Solid(GameStyle.DimColor));
+            difficultyLabel.VerticalAlignment = VerticalAlignment.Center;
+            difficultyRow.Children.Add(difficultyLabel);
+            var stars = MakeStars(entry.Stats?.Difficulty(DifficultyScale.Default), 28);
+            stars.Margin = new Thickness(12, 0, 0, 0);
+            difficultyRow.Children.Add(stars);
+            info.Children.Add(difficultyRow);
+
+            // кнопки внизу правой колонки (S66, T69b): «Старт» сверху, «Назад» под ней, промежуток 10
+            var buttons = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+            var start = GameStyle.MakePrimaryButton("Старт", 240);
+            start.Click += (s, e) => StartRequested?.Invoke();
+            buttons.Children.Add(start);
+            var back = GameStyle.MakeSecondaryButton("Назад", 240);
+            back.Margin = new Thickness(0, 10, 0, 0);
+            back.Click += (s, e) => LibraryRequested?.Invoke();
+            buttons.Children.Add(back);
+
+            var rightColumn = new Grid { Width = 240 };
+            rightColumn.Children.Add(info);
+            rightColumn.Children.Add(buttons);
+
+            // показатели эталона (S65, T69b): название, столбик «доля · 300», значение; отступ сверху 16
+            var metrics = new StackPanel { Margin = new Thickness(10, 16, 0, 0) };
+            var titles = new[] { "Темп", "Низкие позы", "Повороты", "Руки выше плеч" };
+            if (entry.Stats != null)
+            {
+                var def = DifficultyScale.Default;
+                var invariant = System.Globalization.CultureInfo.InvariantCulture;
+                var rows = new (string Title, double Value, double Reference, string Text)[]
+                {
+                    ("Темп", entry.Stats.TempoRadPerSec, def.TempoRef, entry.Stats.TempoRadPerSec.ToString("0.0", invariant) + " рад/с"),
+                    ("Низкие позы", entry.Stats.LowPoseFrac, def.LowPoseRef, entry.Stats.LowPoseFrac.ToString("0 %", invariant)),
+                    ("Повороты", entry.Stats.TurnsPerMin, def.TurnsRef, entry.Stats.TurnsPerMin.ToString("0.0", invariant) + " об/мин"),
+                    ("Руки выше плеч", entry.Stats.ArmsUpFrac, def.ArmsUpRef, entry.Stats.ArmsUpFrac.ToString("0 %", invariant)),
+                };
+                foreach (var metric in rows)
+                {
+                    var line = MakeMetricRow(metric.Title, metric.Value, metric.Reference, metric.Text);
+                    line.Margin = new Thickness(0, 0, 0, 8);
+                    metrics.Children.Add(line);
+                }
+            }
+            else
+            {
+                // без показателей «—» (S65, T69)
+                foreach (var title in titles)
+                {
+                    var line = MakeMetricRow(title, 0, 0, "—", hasStats: false);
+                    line.Margin = new Thickness(0, 0, 0, 8);
+                    metrics.Children.Add(line);
+                }
+            }
+
+            // верхняя полоса (S65, T69b): слева сетка поз, справа колонка 240 прижата к правому краю
+            var top = new Grid();
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
+            Grid.SetColumn(strip, 0);
+            top.Children.Add(strip);
+            Grid.SetColumn(rightColumn, 1);
+            top.Children.Add(rightColumn);
+
+            var grid = new Grid { Margin = new Thickness(24) };
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.Children.Add(top);
+            Grid.SetRow(metrics, 1);
+            grid.Children.Add(metrics);
+
+            // панель карточки (S65, T69b): шириной 860, по центру, отступ 24
+            var panel = GameStyle.MakePlate();
+            panel.Width = 860;
+            panel.Margin = new Thickness(24);
+            panel.HorizontalAlignment = HorizontalAlignment.Center;
+            panel.VerticalAlignment = VerticalAlignment.Center;
+            panel.Child = grid;
+            recordScreen.Children.Add(panel);
+        }
+
+        /// <summary>Строка показателя (S65, T69b): название 190, столбик 300 на 8 с заполнением слева,
+        /// значение 110; заполнение — доля показателя от опорного числа, градиент акцент → оценка.</summary>
+        private static FrameworkElement MakeMetricRow(string title, double value, double reference, string valueText, bool hasStats = true)
+        {
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+
+            var name = GameStyle.MakeText(title, 15, GameStyle.Solid(GameStyle.TextColor));
+            name.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(name, 0);
+            row.Children.Add(name);
+
+            if (!hasStats)
+            {
+                var dash = GameStyle.MakeText(valueText, 15, GameStyle.Solid(GameStyle.DimColor));
+                Grid.SetColumn(dash, 2);
+                row.Children.Add(dash);
+                return row;
+            }
+
+            // дорожка с заполнением слева (S65, T69): как дорожка прогресса в GameChrome
+            var fraction = reference > 0 ? Math.Min(1, value / reference) : 1;
+            var fillBrush = new LinearGradientBrush(GameStyle.AccentColor, GameStyle.ScoreColor, 0.0);
+            fillBrush.Freeze();
+            var bar = new Grid
+            {
+                Width = 300,
+                Height = 8,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            bar.Children.Add(new Border
+            {
+                Background = GameStyle.Solid(GameStyle.TrackColor),
+                CornerRadius = new CornerRadius(4),
+            });
+            bar.Children.Add(new Border
+            {
+                Background = fillBrush,
+                CornerRadius = new CornerRadius(4),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Width = fraction * 300,
+            });
+            Grid.SetColumn(bar, 1);
+            row.Children.Add(bar);
+
+            var label = GameStyle.MakeText(valueText, 15, GameStyle.Solid(GameStyle.TextColor));
+            label.VerticalAlignment = VerticalAlignment.Center;
+            label.Margin = new Thickness(8, 0, 0, 0);
+            Grid.SetColumn(label, 2);
+            row.Children.Add(label);
+            return row;
+        }
+
+        /// <summary>Перестраивает кнопки стилей, сегменты уровня и карточки (S64, T68).</summary>
+        private void RebuildLibrary()
+        {
+            genreColumn.Children.Clear();
+            foreach (var code in RecordCatalog.GenreOrder)
+            {
+                var current = code;
+                var button = MakeGenreButton(RecordCatalog.GenreName(code), code == genreCode);
+                button.Click += (s, e) => SetGenre(current);
+                genreColumn.Children.Add(button);
+            }
+
+            // сегменты уровня: числа считаются по записям выбранного стиля (S64)
+            levelRow.Children.Clear();
+            var all = 0;
+            var basic = 0;
+            var advanced = 0;
+            foreach (var entry in FilterRecords(records, genreCode, null))
+            {
+                all++;
+                if (entry.Advanced)
+                {
+                    advanced++;
+                }
+                else
+                {
+                    basic++;
+                }
+            }
+
+            var segments = new (string Title, bool? Filter)[]
+            {
+                ("Все " + all, null),
+                ("Базовые " + basic, false),
+                ("Продвинутые " + advanced, true),
+            };
+            foreach (var segment in segments)
+            {
+                var current = segment.Filter;
+                var button = MakeLevelSegment(segment.Title, segment.Filter == advancedFilter);
+                button.Click += (s, e) =>
+                {
+                    advancedFilter = current;
+                    RebuildLibrary();
+                };
+                levelRow.Children.Add(button);
+            }
+
+            // сетка карточек 3 на 2 (S64)
+            cardsGrid.Children.Clear();
+            var grid = new UniformGrid { Columns = 3, Rows = 2 };
+            foreach (var entry in FilterRecords(records, genreCode, advancedFilter))
+            {
+                grid.Children.Add(MakeRecordCard(entry));
+            }
+
+            cardsGrid.Children.Add(grid);
+        }
+
+        /// <summary>Карточка записи в сетке библиотеки (S64, T68): тип, уровень, длительность, звёзды; клик — выбор записи.</summary>
+        private FrameworkElement MakeRecordCard(RecordEntry entry)
+        {
+            var headRow = new StackPanel { Orientation = Orientation.Horizontal };
+            var title = GameStyle.MakeText("Тип " + entry.TypeNo, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            headRow.Children.Add(title);
+            var level = GameStyle.MakeText(
+                    entry.Advanced ? "продвинутый" : "базовый",
+                    13,
+                    GameStyle.Solid(entry.Advanced ? GameStyle.AccentColor : GameStyle.DimColor));
+            level.Margin = new Thickness(8, 0, 0, 0);
+            level.VerticalAlignment = VerticalAlignment.Center;
+            headRow.Children.Add(level);
+
+            var column = new StackPanel { Margin = new Thickness(18), VerticalAlignment = VerticalAlignment.Center };
+            column.Children.Add(headRow);
+            column.Children.Add(GameStyle.MakeText(
+                    entry.Stats == null ? "—" : FormatDuration(entry.Stats.DurationSec),
+                    15,
+                    GameStyle.Solid(GameStyle.DimColor)));
+            column.Children.Add(MakeStars(entry.Stats?.Difficulty(DifficultyScale.Default)));
+
+            // миниатюра позы справа от текста (S65, T69b): кадр на середине записи,
+            // PickPose вернул null или трека нет — пустой тёмный кадрик
+            FrameworkElement thumb;
+            if (entry.Track != null && entry.Stats != null)
+            {
+                var frame = PickPose(entry.Track, entry.Stats.DurationSec / 2);
+                thumb = frame != null ? MakePoseThumb(entry.Track, frame, 96, 120) : MakeEmptyThumb(96, 120);
+            }
+            else
+            {
+                thumb = MakeEmptyThumb(96, 120);
+            }
+
+            var body = new Grid();
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(column, 0);
+            body.Children.Add(column);
+            thumb.Margin = new Thickness(8, 0, 12, 0);
+            thumb.HorizontalAlignment = HorizontalAlignment.Right;
+            thumb.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(thumb, 1);
+            body.Children.Add(thumb);
+
+            var card = new Border
+            {
+                Background = GameStyle.Solid(GameStyle.PanelColor),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(GameStyle.Radius),
+                Margin = new Thickness(8),
+                Cursor = Cursors.Hand,
+                Child = body,
+            };
+
+            // при наведении рамка акцента: триггер свойства можно задать только стилем (S70, T68)
+            var style = new Style(typeof(Border));
+            style.Setters.Add(new Setter(Border.BorderBrushProperty, GameStyle.Solid(GameStyle.PanelBorder)));
+            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+            hover.Setters.Add(new Setter(Border.BorderBrushProperty, GameStyle.Solid(GameStyle.AccentColor)));
+            style.Triggers.Add(hover);
+            card.Style = style;
+
+            card.MouseLeftButtonDown += (s, e) => RecordOpened?.Invoke(entry.Seq);
+            return card;
+        }
+
+        /// <summary>Пять звёзд сложности: заполненные цветом оценки, пустые цветом нажатой кнопки; без показателей «—» (S65, T68, T69).</summary>
+        private static FrameworkElement MakeStars(int? stars, double size = 22)
+        {
+            if (stars == null)
+            {
+                return GameStyle.MakeText("—", size, GameStyle.Solid(GameStyle.DimColor));
+            }
+
+            var text = new TextBlock { FontSize = size };
+            var filled = Math.Min(5, Math.Max(0, stars.Value));
+            for (var i = 0; i < filled; i++)
+            {
+                text.Inlines.Add(new Run("★") { Foreground = GameStyle.Solid(GameStyle.ScoreColor) });
+            }
+
+            for (var i = filled; i < 5; i++)
+            {
+                text.Inlines.Add(new Run("☆") { Foreground = GameStyle.Solid(GameStyle.ButtonPressed) });
+            }
+
+            return text;
+        }
+
+        /// <summary>Длительность записи «м:сс» из DurationSec (S65, T68).</summary>
+        private static string FormatDuration(double seconds)
+        {
+            var total = (int)Math.Round(seconds);
+            return string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    "{0}:{1:00}",
+                    total / 60,
+                    total % 60);
+        }
+
+        /// <summary>
+        /// Миниатюра позы (specs/player/trial-pre-game.md, S65, T69b): GhostCanvas без пола и подписей,
+        /// вид спереди; в Loaded (размеры уже известны) фигура вписывается в кадрик целиком —
+        /// поля 8 процентов по высоте и 10 по ширине, пол — на 92 процентах высоты, корень — по центру.
+        /// </summary>
+        private static GhostCanvas MakePoseThumb(CanonicalTrack track, CanonicalFrame frame, double width, double height)
+        {
+            var canvas = new GhostCanvas
+            {
+                Width = width,
+                Height = height,
+                ShowLabels = false,
+                ShowFloor = false,
+                CameraYawRad = 0,
+            };
+            canvas.SetLengths(GhostLengths.FromLeg(track.LegLengthM));
+            canvas.SetGroundShift(GhostCanvas.ComputeGroundShift(track));
+            canvas.SetReference(frame);
+            canvas.Loaded += (s, e) =>
+            {
+                var wM = canvas.ReferencePoseWidthM();
+                var hM = canvas.ReferencePoseHeightM();
+                if (hM > 0 && wM > 0)
+                {
+                    var scale = Math.Min((height * 0.84) / hM, (width * 0.90) / wM);
+                    canvas.SetStaticView(scale, height * 0.92, width / 2);
+                }
+            };
+            return canvas;
+        }
+
+        /// <summary>Пустой кадрик миниатюры: тёмный прямоугольник цвета дорожки (S65, T69b).</summary>
+        private static FrameworkElement MakeEmptyThumb(double width, double height)
+        {
+            return new Border
+            {
+                Width = width,
+                Height = height,
+                Background = GameStyle.Solid(GameStyle.TrackColor),
+            };
+        }
+
+        /// <summary>Кисть цвета профиля из строки «#7FD3FF» (S67, T68).</summary>
+        private static Brush ColorBrush(string colorHex)
+        {
+            return GameStyle.Solid((Color)ColorConverter.ConvertFromString(colorHex));
+        }
+
+        /// <summary>Кнопка-плашка шапки: высота 44, радиус 22, отступ текста 14; фон и рамка задаются на кнопке (S70, T68).</summary>
+        private static Button MakePlateButton()
+        {
+            return MakeTemplatedButton(22.0, new Thickness(14), true);
+        }
+
+        /// <summary>
+        /// Кнопка с шаблоном из Border с TemplateBinding фона и рамки; триггеры наведения
+        /// и нажатия меняют фон «border», как в GameStyle (S70, T68). withHover false — триггеров нет.
+        /// </summary>
+        private static Button MakeTemplatedButton(double radius, Thickness padding, bool withHover)
+        {
+            var border = new FrameworkElementFactory(typeof(Border), "border");
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
+            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+            border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
+            border.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+            border.SetValue(Border.PaddingProperty, padding);
+
+            var content = new FrameworkElementFactory(typeof(ContentPresenter));
+            content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            border.AppendChild(content);
+
+            var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
+            if (withHover)
+            {
+                var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+                hover.Setters.Add(new Setter(Border.BackgroundProperty, GameStyle.Solid(GameStyle.ButtonHover), "border"));
+                template.Triggers.Add(hover);
+
+                var pressed = new Trigger { Property = Button.IsPressedProperty, Value = true };
+                pressed.Setters.Add(new Setter(Border.BackgroundProperty, GameStyle.Solid(GameStyle.ButtonPressed), "border"));
+                template.Triggers.Add(pressed);
+            }
+
+            return new Button
+            {
+                Cursor = Cursors.Hand,
+                Template = template,
+            };
+        }
+
+        /// <summary>Кнопка стиля слева: высота 44, радиус 10, текст слева с отступом 16; выбранная на акценте (S64, T68).</summary>
+        private static Button MakeGenreButton(string title, bool selected)
+        {
+            var button = MakeTemplatedButton(10.0, new Thickness(16, 0, 16, 0), !selected);
+            button.Height = 44;
+            button.Margin = new Thickness(0, 0, 0, 8);
+            button.Background = GameStyle.Solid(selected ? GameStyle.AccentColor : GameStyle.ButtonColor);
+            button.BorderBrush = GameStyle.Solid(GameStyle.PanelBorder);
+            button.Content = GameStyle.MakeText(title, 15, GameStyle.Solid(selected ? GameStyle.AccentTextColor : GameStyle.TextColor));
+            return button;
+        }
+
+        /// <summary>Сегмент фильтра уровня: высота 36, радиус 18, текст с отступом 16; выбранный на акценте (S64, T68).</summary>
+        private static Button MakeLevelSegment(string title, bool selected)
+        {
+            var button = MakeTemplatedButton(18.0, new Thickness(16, 0, 16, 0), false);
+            button.Height = 36;
+            button.Margin = new Thickness(0, 0, 8, 0);
+            button.Background = GameStyle.Solid(selected ? GameStyle.AccentColor : GameStyle.TrackColor);
+            button.Content = GameStyle.MakeText(title, 15, GameStyle.Solid(selected ? GameStyle.AccentTextColor : GameStyle.TextColor));
+            return button;
+        }
+    }
+}

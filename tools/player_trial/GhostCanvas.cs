@@ -243,6 +243,9 @@ namespace PlayerTrial
         /// <summary>Подписи отладки сцены («пол» и заголовок панели, S41): в игровом оформлении ложь (S52).</summary>
         public bool ShowLabels { get; set; } = true;
 
+        /// <summary>Рисовать ли пол и сетку: миниатюры поз рисуют только фигуру (specs/player/trial-pre-game.md, S65, T69).</summary>
+        public bool ShowFloor { get; set; } = true;
+
         private CanonicalFrame? reference;
         private CanonicalFrame? user;
         private double[]? userDeviation;
@@ -314,6 +317,41 @@ namespace PlayerTrial
                     poseW, poseH, lengths.HeightM, panelW, panelH, sliderZoom, lastRoot.X, lastRoot.Z);
             framed = true;
             InvalidateVisual();
+        }
+
+        /// <summary>
+        /// Статичный вид для миниатюр (specs/player/trial-pre-game.md, S65, T69):
+        /// масштаб, линия пола и экранная ось корня заданы напрямую, цель камеры —
+        /// корень позы эталона (фигура не смещается вбок, когда корень не в центре сцены);
+        /// SceneFollower не вызывается, рендер идёт по этому кадру.
+        /// </summary>
+        public void SetStaticView(double scalePxPerM, double floorScreenY, double centerScreenX)
+        {
+            var root = reference != null ? RootOf(reference, lengths) : default;
+            sceneFrame = new SceneFollower.Frame(scalePxPerM, floorScreenY, centerScreenX, root.X, root.Z);
+            framed = true;
+            UpdateCameraTarget();
+            InvalidateVisual();
+        }
+
+        /// <summary>
+        /// Высота позы эталона в метрах (specs/player/trial-pre-game.md, S65, T69): тот же габарит,
+        /// что считает <see cref="ReferencePoseSize"/> (с капсулами, куполом и козырьком). Эталона нет — 0.
+        /// </summary>
+        public double ReferencePoseHeightM()
+        {
+            ReferencePoseSize(out _, out var heightM);
+            return heightM;
+        }
+
+        /// <summary>
+        /// Ширина позы эталона в метрах (specs/player/trial-pre-game.md, S65, T69b): тот же габарит
+        /// вдоль экранной горизонтали камеры, что считает <see cref="ReferencePoseSize"/>. Эталона нет — 0.
+        /// </summary>
+        public double ReferencePoseWidthM()
+        {
+            ReferencePoseSize(out var widthM, out _);
+            return widthM;
         }
 
         /// <summary>
@@ -634,7 +672,10 @@ namespace PlayerTrial
             var cx = sceneFrame.CenterScreenX;
             var cy = sceneFrame.FloorScreenY - (SceneCenterYm * scale);
 
-            DrawFloor(dc, w, h, cx, cy, scale);
+            if (ShowFloor)
+            {
+                DrawFloor(dc, w, h, cx, cy, scale);
+            }
             if (reference != null)
             {
                 DrawGhost(dc, reference, ReferenceColor, ReferenceSkin, null, 1.0, cx, cy, scale, -groundShiftU);

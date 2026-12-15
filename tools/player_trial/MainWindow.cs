@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -56,7 +57,7 @@ namespace PlayerTrial
         /// <summary>Тёмная подпись на выбранной (синей) кнопке камеры (S24): тёмный текст на синем.</summary>
         private static readonly Brush RingActiveText = new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
 
-        private readonly Options opts;
+        private Options opts; // не readonly: «Старт» из карточки меняет запись (specs/player/trial-pre-game.md, S66, T70)
         private readonly ComboBox trackerBox = new ComboBox { Width = 150, Margin = new Thickness(10, 8, 8, 8) };
         private readonly Button sensorButton = new Button { Content = "Старт сенсора", Width = 110, Margin = new Thickness(0, 8, 8, 8) };
         private readonly Button recordButton = new Button { Content = "Запись", Width = 90, Margin = new Thickness(0, 8, 8, 8) };
@@ -191,6 +192,27 @@ namespace PlayerTrial
 
         /// <summary>Игровое оформление (S50-S56): полосы HUD и слой над сценой; в отладке скрыты.</summary>
         private readonly GameChrome game = new GameChrome();
+
+        /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
+        private readonly PreGameChrome preGame = new PreGameChrome();
+
+        /// <summary>Ступень окна (specs/player/trial-pre-game.md, S66, T70): экраны до трека или игровой экран/отладка.</summary>
+        private enum Stage { PreGame, Play }
+
+        /// <summary>Текущая ступень окна (S66, T70): PreGame до «Старта», Play с загруженной записью.</summary>
+        private Stage stage = Stage.Play;
+
+        /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
+        private string cardSeq = string.Empty;
+
+        /// <summary>Корень окна (S69, T68): игровой экран или экраны до трека на всю площадь.</summary>
+        private readonly Grid shell = new Grid();
+
+        /// <summary>Игровой экран — прежний корень окна (S50-S57); скрыт, пока открыты экраны до трека.</summary>
+        private readonly DockPanel playRoot = new DockPanel();
+
+        /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
+        private List<RecordEntry> catalog = new List<RecordEntry>();
 
         /// <summary>Текущее оформление окна (S50): отладка или игра.</summary>
         private UiMode uiMode = UiMode.Debug;
@@ -564,19 +586,27 @@ namespace PlayerTrial
             game.Overlay.Visibility = Visibility.Collapsed;
             main.Children.Add(game.Overlay); // слой паузы, отсчёта и результатов над сценой (S54)
 
-            var root = new DockPanel();
             DockPanel.SetDock(bars, Dock.Top);
-            root.Children.Add(bars);
+            playRoot.Children.Add(bars);
 
             // игровое оформление (S52): полосы HUD над и под сценой, в отладке скрыты
             DockPanel.SetDock(game.Top, Dock.Top);
             game.Top.Visibility = Visibility.Collapsed;
-            root.Children.Add(game.Top);
+            playRoot.Children.Add(game.Top);
             DockPanel.SetDock(game.Bottom, Dock.Bottom);
             game.Bottom.Visibility = Visibility.Collapsed;
-            root.Children.Add(game.Bottom);
-            root.Children.Add(main);
-            Content = root;
+            playRoot.Children.Add(game.Bottom);
+            playRoot.Children.Add(main);
+
+            // ступени окна (specs/player/trial-pre-game.md, S69, T68): игровой экран или экраны до трека
+            shell.Children.Add(playRoot);
+            preGame.Root.Visibility = Visibility.Collapsed;
+            shell.Children.Add(preGame.Root);
+            Content = shell;
+            preGame.DebugRequested += () => SetUiMode(UiMode.Debug);
+            preGame.RecordOpened += seq => OpenRecord(seq);
+            preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Library);
+            preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
 
             // события игрового экрана зовут те же методы, что кнопки отладки (S55)
             game.PlayClick += (s, e) => TogglePlay();
@@ -585,6 +615,7 @@ namespace PlayerTrial
             game.FinalRetryClick += (s, e) => StartAttempt();
             game.FinalCloseClick += (s, e) => HideFinalOverlay();
             game.DebugClick += (s, e) => SetUiMode(UiMode.Debug);
+            game.BackClick += (s, e) => BackToLibrary(); // «К трекам» (S66, T70)
             game.CameraMenuClick += (s, e) => SetCameraMenu(!cameraMenuOpen);
             game.SpeedSelected += (s, v) => speedSlider.Value = v;
             game.ZoomSelected += (s, v) => zoomSlider.Value = v;
@@ -820,13 +851,68 @@ namespace PlayerTrial
             status.ToolTip = text;
         }
 
-        /// <summary>Пуск: эталон, видео, сенсор (--no-sensor пропускает), затем снимок --shot.</summary>
-        private async Task ApplyStartup()
+        /// <summary>Карточка записи по Seq из каталога: полоса поз и экран карточки (specs/player/trial-pre-game.md, S65, T69).</summary>
+        private void OpenRecord(string seq)
         {
-            game.SetTrack(GameTrackTitle(opts.Seq));
-            if (opts.Ui == "game") { SetUiMode(UiMode.Game); } // старт в игровом оформлении (S57)
+            var entry = catalog.FirstOrDefault(e => e.Seq == seq);
+            if (entry == null)
+            {
+                return;
+            }
 
-            var canonicalPath = Path.Combine(RepoRoot(), "data", "derived", "trial", opts.Seq + ".canonical.json");
+            cardSeq = seq; // «Старт» карточки грузит эту запись (S66, T70)
+            preGame.SetRecord(entry);
+            preGame.Show(PreGameScreen.Record);
+        }
+
+        /// <summary>«Старт» на карточке записи (S66): грузится запись карточки, открывается игровой экран с отсчётом попытки.</summary>
+        private void StartFromCard()
+        {
+            if (cardSeq.Length == 0) { return; }
+            opts = opts.WithSeq(cardSeq);
+            LoadRecord(opts.Seq);
+            ShowPreGame(false);
+            StartAttempt();
+        }
+
+        /// <summary>«К трекам» (S66): видео на паузу и назад к библиотеке; сенсор не трогается.</summary>
+        private void BackToLibrary()
+        {
+            if (mediaOpened && !paused) { media.Pause(); paused = true; }
+            game.HideAllOverlays();
+            UpdatePlayButton();
+            preGame.Show(PreGameScreen.Library);
+            ShowPreGame(true);
+        }
+
+        /// <summary>Загрузка записи: эталон, камеры, видео (specs/player/trial-pre-game.md, S66, T70).
+        /// Общий путь старта отладки и «Старта» из карточки; смена записи перезагружает эталон, видео,
+        /// камеры и оценку, сенсор не трогается (S66).</summary>
+        private void LoadRecord(string seq)
+        {
+            // сброс состояния прежней записи (S66): часы, оценка, следящий кадр и оверлеи — с чистого листа
+            media.Close();
+            mediaOpened = false;
+            videoOk = false;
+            track = null;
+            scorer = null;
+            camTracks = new Dictionary<string, CamTrack>();
+            follower = new FrameFollower(camTracks);
+            lastScore = null;
+            lastScoredT = double.NaN;
+            coverageSum = 0;
+            coverageCount = 0;
+            fallbackClock.Restart();
+            lastVideoSeconds = 0;
+            paused = false;
+            ghost.SetUser(null, null);
+            ghost.ResetFrame();
+            HideFinalOverlay();
+            SetCameraMenu(false);
+            game.HideAllOverlays();
+
+            game.SetTrack(GameTrackTitle(seq));
+            var canonicalPath = Path.Combine(RepoRoot(), "data", "derived", "trial", seq + ".canonical.json");
             try
             {
                 track = CanonicalTrack.Load(canonicalPath);
@@ -843,7 +929,7 @@ namespace PlayerTrial
 
             // следящий кадр (S21, T12): пиксели корня танцора по камерам, рядом с canonical.json;
             // словарь хранится отдельно — тур (S34) берёт из него рамки cur* и длительность
-            camTracks = LoadCamRoot(Path.Combine(Path.GetDirectoryName(canonicalPath)!, opts.Seq + ".cams.json"));
+            camTracks = LoadCamRoot(Path.Combine(Path.GetDirectoryName(canonicalPath)!, seq + ".cams.json"));
             follower = new FrameFollower(camTracks);
 
             var videoPath = FindVideo(track?.Video);
@@ -876,6 +962,61 @@ namespace PlayerTrial
                 fallbackClock.Restart();
                 SetStatus("Видео " + (track?.Video ?? "?") + " не найдено в data/aist/video: призраки идут по реальным часам, без звука.");
             }
+
+            // RestartFromZero подходит для свежей записи: видео не ставит на паузу (mediaOpened ещё false,
+            // ветка fallback-часов), сенсор не трогает, скорер пересоздаёт заново
+            RestartFromZero();
+            UpdatePlayButton();
+        }
+
+        /// <summary>Пуск: эталон, видео, сенсор (--no-sensor пропускает), затем снимок --shot.</summary>
+        private async Task ApplyStartup()
+        {
+            // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70): в игре без аргументов снимков,
+            // регрессий (кроме pregame) и туров окно стартует на ступени PreGame без записи
+            var preGameState = opts.GameState == "library" || opts.GameState == "record" ? opts.GameState : null;
+            var playDirectly = opts.Tour != null
+                || (opts.Regress != null && opts.Regress != "pregame")
+                || (opts.GameState != null && preGameState == null);
+            if (opts.Ui == "game" && !playDirectly)
+            {
+                SetUiMode(UiMode.Game);
+                catalog = RecordCatalog.Load(Path.Combine(RepoRoot(), "specs", "player", "trial-set.txt"));
+                RecordCatalog.EnsureStats(catalog);
+                // ProfileStore из спеки (S68, задача профилей) ещё не существует: пока демо-хранилище для всех состояний
+                preGame.SetProfiles(DemoProfiles.Build(withDemo: true, demoCurrent: true));
+                var entry = catalog.FirstOrDefault(e => e.Seq == opts.Seq);
+                preGame.SetRecords(catalog, entry?.GenreCode ?? "LO", null);
+                if (preGameState == "record" && entry != null)
+                {
+                    cardSeq = entry.Seq;
+                    preGame.SetRecord(entry);
+                    preGame.Show(PreGameScreen.Record);
+                }
+                else
+                {
+                    preGame.Show(PreGameScreen.Library);
+                }
+
+                ShowPreGame(true);
+                if (opts.Regress == "pregame")
+                {
+                    await RunPreGameRegression();
+                    return;
+                }
+
+                if (!opts.NoSensor)
+                {
+                    wantRunning = true;
+                    await StartAsync();
+                }
+
+                await ShotIfRequested();
+                return;
+            }
+
+            if (opts.Ui == "game") { SetUiMode(UiMode.Game); } // игровое оформление, ступень Play: запись грузится сразу (S57)
+            LoadRecord(opts.Seq);
 
             if (!opts.NoSensor)
             {
@@ -1031,6 +1172,8 @@ namespace PlayerTrial
                 return;
             }
 
+            if (track == null || scorer == null) { ResetUserDisplay(); return; } // ступень PreGame: записи нет (S66, T70)
+
             var frame = s.Latest;
             if (frame == null || frame.Users.Count == 0)
             {
@@ -1047,7 +1190,7 @@ namespace PlayerTrial
 
             CollectCalibration(lengths, frame.DeviceTimeUs);
             CollectFloorSample(pose, frame.DeviceTimeUs);
-            var legM = calibrated && userLegM > 0 ? userLegM : track!.LegLengthM;
+            var legM = calibrated && userLegM > 0 ? userLegM : track.LegLengthM;
             var userFrame = Canonicalizer.ToCanonical(pose, userBones, legM, floorYm, userHeading);
 
             // скоринг по часам видео, раз на новый момент времени (пауза не копит историю)
@@ -1062,7 +1205,7 @@ namespace PlayerTrial
             // краска костей: сравнение на применённом сдвиге скорера; на паузе сдвиг заморожен
             // (новый поиск не делается, S22) — эталон сэмплируется на застывший момент t - shift
             var shift = lastScore?.ShiftSec ?? 0;
-            var comparison = TrialComparer.Compare(track!.Sample(t - shift), userFrame);
+            var comparison = TrialComparer.Compare(track.Sample(t - shift), userFrame);
 
             // гейт подсветки (T14/P0.4, хвост E12): валидных костей меньше MinCoverageBones — кадр
             // без краски, призрак пользователя остаётся нейтральным
@@ -1544,6 +1687,21 @@ namespace PlayerTrial
             game.SetCameraMenu(open);
         }
 
+        /// <summary>Ступень окна (specs/player/trial-pre-game.md, S69, T68): экраны до трека вместо игрового экрана.</summary>
+        private void ShowPreGame(bool on)
+        {
+            stage = on ? Stage.PreGame : Stage.Play; // ступень хранится отдельно: возврат в игру открывает её (S66, T70)
+            ApplyStage();
+        }
+
+        /// <summary>Видимость ступеней по полю stage (specs/player/trial-pre-game.md, S66, T70).</summary>
+        private void ApplyStage()
+        {
+            var pre = stage == Stage.PreGame;
+            preGame.Root.Visibility = pre ? Visibility.Visible : Visibility.Collapsed;
+            playRoot.Visibility = pre ? Visibility.Collapsed : Visibility.Visible;
+        }
+
         /// <summary>
         /// Переключение оформления (S50, S51). В «Игре» скрыты панели отладки и подложка HUD, показаны полосы HUD,
         /// у панелей видео и сцены поля игрового экрана, кольцо камер перенесено в меню ракурса,
@@ -1560,6 +1718,18 @@ namespace PlayerTrial
 
             uiMode = ui;
             var isGame = ui == UiMode.Game;
+            if (!isGame)
+            {
+                // экраны до трека существуют только в игровом оформлении (S69, T68); ступень не меняется —
+                // возврат в игру открывает ту же ступень (specs/player/trial-pre-game.md, S69, T70)
+                preGame.Root.Visibility = Visibility.Collapsed;
+                playRoot.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ApplyStage();
+            }
+
             if (isGame && mode == AppMode.Scene)
             {
                 modeBox.SelectedIndex = 0; // игровое оформление только в «Пробе» (S16)
@@ -3195,6 +3365,96 @@ namespace PlayerTrial
                 ? "Регресс ui: PASS."
                 : "Регресс ui: FAIL — " + failures[0]);
             File.AppendAllLines(RepoPath("data/preview/trial-regress-ui.log"), log);
+            Close();
+        }
+
+        /// <summary>Регрессия ступеней и запуска из карточки (specs/player/trial-pre-game.md, S66, S69, T70):
+        /// старт на PreGame без записи, «Старт» карточки открывает Play с записью, «К трекам» возвращает
+        /// с видео на паузе и без перезапуска сенсора, отладка открывается с той же записью.</summary>
+        private async Task RunPreGameRegression()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var log = new List<string>();
+            var failures = new List<string>();
+            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Assert(bool ok, string name, string detail)
+            {
+                Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
+                if (!ok)
+                {
+                    failures.Add(name + " (" + detail + ")");
+                }
+            }
+
+            string Tr() => track == null ? "null" : "загружен";
+            Say("regress pregame: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
+            try
+            {
+                // 1: старт на экранах до трека без записи
+                await Task.Delay(1000);
+                Say("шаг=старт stage=" + stage + " track=" + Tr() + " cardSeq=" + (cardSeq.Length == 0 ? "пусто" : cardSeq));
+                Assert(stage == Stage.PreGame, "старт на ступени PreGame", "stage=" + stage);
+                Assert(preGame.Root.Visibility == Visibility.Visible, "экраны до трека видны", "Root=" + preGame.Root.Visibility);
+                Assert(playRoot.Visibility == Visibility.Collapsed, "игровой экран скрыт", "playRoot=" + playRoot.Visibility);
+                Assert(track == null, "запись не загружена", "track=" + Tr());
+
+                // 2: карточка записи запоминает seq
+                var sessionBefore = session;
+                OpenRecord(opts.Seq);
+                Say("шаг=карточка cardSeq=" + cardSeq);
+                Assert(cardSeq == opts.Seq, "карточка запомнила запись", "cardSeq=" + cardSeq + ", seq=" + opts.Seq);
+
+                // 3: «Старт» грузит запись и открывает игровой экран
+                StartFromCard();
+                var opened = await WaitFor(() => mediaOpened && videoOk, TimeSpan.FromSeconds(6));
+                Say("шаг=старт-из-карточки stage=" + stage + " mediaOpened=" + mediaOpened + " videoOk=" + videoOk
+                    + " seq=" + opts.Seq + " track=" + Tr());
+                Assert(opened, "видео открылось", "mediaOpened=" + mediaOpened + ", videoOk=" + videoOk);
+                Assert(stage == Stage.Play, "ступень Play после «Старта»", "stage=" + stage);
+                Assert(opts.Seq == cardSeq, "загружена запись карточки", "seq=" + opts.Seq + ", cardSeq=" + cardSeq);
+                Assert(track != null, "эталон загружен", "track=" + Tr());
+                Assert(playRoot.Visibility == Visibility.Visible, "игровой экран показан", "playRoot=" + playRoot.Visibility);
+                Assert(preGame.Root.Visibility == Visibility.Collapsed, "экраны до трека скрыты", "Root=" + preGame.Root.Visibility);
+
+                // 4: снимок игрового экрана с записью
+                SavePng(RepoPath("data/preview/trial-regress-pregame.png"));
+
+                // 5: «К трекам» — пауза и назад к библиотеке, сенсор не перезапускается
+                await Task.Delay(1000);
+                BackToLibrary();
+                Say("шаг=к-трекам stage=" + stage + " paused=" + paused + " session=" + (ReferenceEquals(session, sessionBefore) ? "тот же" : "другой"));
+                Assert(stage == Stage.PreGame, "возврат на ступень PreGame", "stage=" + stage);
+                Assert(paused, "видео на паузе", "paused=" + paused);
+                Assert(preGame.Root.Visibility == Visibility.Visible, "экраны до трека видны", "Root=" + preGame.Root.Visibility);
+                Assert(ReferenceEquals(session, sessionBefore), "сенсор не перезапускается",
+                    "session=" + (ReferenceEquals(session, sessionBefore) ? "тот же" : "другой"));
+
+                // 6: F4 — отладка с загруженной записью
+                SetUiMode(UiMode.Debug);
+                Say("шаг=отладка uiMode=" + uiMode + " playRoot=" + playRoot.Visibility + " track=" + Tr());
+                Assert(uiMode == UiMode.Debug, "отладка включена", "uiMode=" + uiMode);
+                Assert(playRoot.Visibility == Visibility.Visible, "игровой корень показан в отладке", "playRoot=" + playRoot.Visibility);
+                Assert(preGame.Root.Visibility == Visibility.Collapsed, "экраны до трека скрыты в отладке", "Root=" + preGame.Root.Visibility);
+                Assert(track != null, "запись осталась загруженной", "track=" + Tr());
+                Assert(opts.Seq == cardSeq, "запись та же", "seq=" + opts.Seq + ", cardSeq=" + cardSeq);
+
+                // 7: возврат в игру попадает на ту же ступень
+                SetUiMode(UiMode.Game);
+                Say("шаг=возврат-в-игру stage=" + stage + " Root=" + preGame.Root.Visibility);
+                Assert(stage == Stage.PreGame, "возврат в игру на ступень PreGame", "stage=" + stage);
+                Assert(preGame.Root.Visibility == Visibility.Visible, "экраны до трека видны", "Root=" + preGame.Root.Visibility);
+            }
+            catch (Exception ex)
+            {
+                Say("ASSERT сценарий упал: FAIL (" + ex.GetType().Name + ": " + ex.Message + ")");
+                failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
+            }
+
+            Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
+            SetStatus(failures.Count == 0
+                ? "Регресс pregame: PASS."
+                : "Регресс pregame: FAIL — " + failures[0]);
+            File.AppendAllLines(RepoPath("data/preview/trial-regress-pregame.log"), log);
             Close();
         }
 
