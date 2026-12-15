@@ -172,6 +172,11 @@ namespace PlayerTrial
             pressed.Setters.Add(new Setter(Border.BackgroundProperty, Solid(AccentPressed), "border"));
             template.Triggers.Add(pressed);
 
+            // выключенная кнопка прозрачна, как круглые: «Выбрать» у текущего профиля, «Сохранить» при пустом имени
+            var disabled = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
+            disabled.Setters.Add(new Setter(UIElement.OpacityProperty, 0.4));
+            template.Triggers.Add(disabled);
+
             return new Button
             {
                 Width = width,
@@ -213,6 +218,11 @@ namespace PlayerTrial
             var pressed = new Trigger { Property = Button.IsPressedProperty, Value = true };
             pressed.Setters.Add(new Setter(Border.BackgroundProperty, Solid(ButtonPressed), "border"));
             template.Triggers.Add(pressed);
+
+            // выключенная кнопка прозрачна (например, «Перезаписать мерки» без сенсора)
+            var disabled = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
+            disabled.Setters.Add(new Setter(UIElement.OpacityProperty, 0.4));
+            template.Triggers.Add(disabled);
 
             return new Button
             {

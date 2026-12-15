@@ -169,6 +169,9 @@ namespace PlayerTrial
         /// <summary>Режим перезаписи мерок: вход открыт с экрана профиля (S67, T72a).</summary>
         private bool remeasureMode;
 
+        /// <summary>Имя профиля перезаписи для заголовка входа (S67); пусто, если профиль не найден.</summary>
+        private string remeasureName = string.Empty;
+
         /// <summary>Вид правой панели экрана профиля (S67, T71).</summary>
         private enum ProfilePanelMode
         {
@@ -337,10 +340,13 @@ namespace PlayerTrial
             loginScene.SetGroundShift(0);
             var sceneFrame = new Border
             {
+                // рамка по размеру сцены, а не на всю высоту колонки (T72b): слева, по центру высоты
                 BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(14),
                 Margin = new Thickness(12),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Left,
                 Child = loginScene,
             };
             Grid.SetColumn(sceneFrame, 0);
@@ -526,14 +532,16 @@ namespace PlayerTrial
         {
             var phase = ritualState.Phase;
             var profile = ritualMatch.Profile;
-            var known = phase == RitualPhase.Done && profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt;
-            var suggest = phase == RitualPhase.Done && profile != null && ritualMatch.Similarity >= ProfileMatcher.SuggestAt;
+            // итог ритуала: Done (мерки «в стороны») или TimedOut с мерками стойки (S63); в перезаписи узнавания нет
+            var final = !remeasureMode && (phase == RitualPhase.Done || phase == RitualPhase.TimedOut);
+            var known = final && profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt;
+            var suggest = final && profile != null && ritualMatch.Similarity >= ProfileMatcher.SuggestAt;
 
             // заголовок (S63, T72a): в перезаписи имя режима; после ритуала приветствие, вопрос или «Не узнал»;
             // при таймауте успокаивающая строка; иначе подсказка окна, а при пустой — приглашение к ритуалу
             if (remeasureMode)
             {
-                loginHeading.Text = "Перезапись мерок";
+                loginHeading.Text = remeasureName.Length > 0 ? "Перезапись мерок: " + remeasureName : "Перезапись мерок";
             }
             else if (known)
             {
@@ -553,17 +561,22 @@ namespace PlayerTrial
             }
             else
             {
+                // без сенсора причина названа заголовком, пояснение не дублируется
                 loginHeading.Text = ritualHint.Length > 0
                     ? ritualHint
-                    : "Встаньте перед сенсором и повторяйте за призраком";
+                    : sensorRunning ? "Встаньте перед сенсором и повторяйте за призраком" : "Сенсор не подключён";
             }
 
-            // пояснение (S63, T72a): сходство после ритуала с профилем, поводы без профиля
-            // и без сенсора; иначе пусто
-            if (phase == RitualPhase.Done && profile != null)
+            // пояснение (S63): сходство после полного ритуала и после таймаута с совпадением,
+            // поводы без совпадения; иначе пусто
+            if (final && profile != null && (phase == RitualPhase.Done || suggest))
             {
-                loginNote.Text = "Сходство " + Math.Round(ritualMatch.Similarity * 100)
+                var similarity = "Сходство " + Math.Round(ritualMatch.Similarity * 100)
                     .ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
+                // без совпадения после полного ритуала сразу сказано, что делать (S60)
+                loginNote.Text = phase == RitualPhase.Done && !suggest
+                    ? similarity + ". Создайте новый профиль или выберите из списка"
+                    : similarity;
             }
             else if (phase == RitualPhase.Done)
             {
@@ -572,10 +585,6 @@ namespace PlayerTrial
             else if (phase == RitualPhase.TimedOut)
             {
                 loginNote.Text = "Повторите движение за призраком или выберите профиль вручную";
-            }
-            else if (!sensorRunning)
-            {
-                loginNote.Text = "Сенсор не подключён: выберите профиль из списка";
             }
             else
             {
@@ -624,8 +633,28 @@ namespace PlayerTrial
             }
             else if (phase == RitualPhase.TimedOut)
             {
-                AddLoginButton(GameStyle.MakePrimaryButton("Повторить", 180), () => RitualRequested?.Invoke(null));
-                AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
+                if (known)
+                {
+                    AddLoginButton(GameStyle.MakePrimaryButton("Дальше", 180), () => LoginAccepted?.Invoke());
+                }
+                else if (suggest)
+                {
+                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
+                }
+
+                // без узнавания «Повторить» главное действие, с узнаванием по стойке — второстепенное
+                var repeat = known || suggest
+                    ? GameStyle.MakeSecondaryButton("Повторить", 180)
+                    : GameStyle.MakePrimaryButton("Повторить", 180);
+                AddLoginButton(repeat, () => RitualRequested?.Invoke(null));
+                if (known || suggest)
+                {
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Другой профиль", 200), () => ProfileOpened?.Invoke());
+                }
+                else
+                {
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
+                }
             }
             else if (!sensorRunning)
             {
@@ -701,16 +730,18 @@ namespace PlayerTrial
         }
 
         /// <summary>Показывает экран до трека (S64, T68, T71, T72a): вход, библиотека, карточка записи и профиль.</summary>
-        public void Show(PreGameScreen screen, bool remeasure = false)
+        public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
-            // профили открыты с другого экрана: «Готово» вернёт на него (S67, T72a)
-            if (screen == PreGameScreen.Profile && CurrentScreen != PreGameScreen.Profile)
+            // возврат с входа на профили в режиме перезаписи экран возврата не меняет: «Готово» ведёт туда,
+            // откуда профили были открыты до перезаписи (S67)
+            if (screen == PreGameScreen.Profile && CurrentScreen != PreGameScreen.Profile && !remeasureMode)
             {
                 ProfileReturnScreen = CurrentScreen;
             }
 
             CurrentScreen = screen;
-            remeasureMode = remeasure;
+            remeasureMode = remeasureProfileId != null;
+            remeasureName = remeasureMode ? ProfileById(remeasureProfileId!)?.Name ?? string.Empty : string.Empty;
             loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
             libraryScreen.Visibility = screen == PreGameScreen.Library ? Visibility.Visible : Visibility.Collapsed;
             recordScreen.Visibility = screen == PreGameScreen.Record ? Visibility.Visible : Visibility.Collapsed;

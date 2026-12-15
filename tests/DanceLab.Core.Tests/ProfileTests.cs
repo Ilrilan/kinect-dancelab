@@ -87,12 +87,12 @@ namespace DanceLab.Core.Tests
         {
             var measures = BodyMeasures.FromPose(PoseWith(-0.50, 1.40, 0.50, 1.40), 0);
             Assert.True(measures.IsValid);
-            Assert.Equal(1.70 - 0 + BodyMeasures.HeadTopM, measures.HeightM, 10);
+            Assert.Equal(1.81, measures.HeightM, 10);
 
             // Пол на 0.10 выше — рост на 0.10 меньше.
             var raisedFloor = BodyMeasures.FromPose(PoseWith(-0.50, 1.40, 0.50, 1.40), 0.10);
             Assert.True(raisedFloor.IsValid);
-            Assert.Equal(1.70 - 0.10 + BodyMeasures.HeadTopM, raisedFloor.HeightM, 10);
+            Assert.Equal(1.71, raisedFloor.HeightM, 10);
             Assert.Equal(0.40, measures.ShoulderM, 10);
             Assert.Equal(0.20, measures.HipM, 10);
             Assert.Equal(0.56, measures.ArmM, 10);

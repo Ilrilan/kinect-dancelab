@@ -196,6 +196,23 @@ namespace PlayerTrial
 
         /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
         private readonly PreGameChrome preGame = new PreGameChrome();
+        private readonly RitualTracker ritual = new RitualTracker();
+        private double ritualT;                                   // часы ритуала, секунды
+        private double leaderT;                                   // часы призрака-руководителя, секунды
+        private ProfileMatch ritualMatch = new ProfileMatch(null, 0.0);
+        private BodyMeasures? ritualMeasures;
+        private RitualState lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+        private bool ritualFinished;                              // Done обработан
+        private bool ritualDemo;                                  // демо-человек вместо сенсора
+        private bool ritualFrozen;                                // часы стоят (снимки состояний)
+        private string? remeasureProfileId;                       // перезапись мерок профиля; null: обычный вход
+        private DateTime ritualLastTickUtc = DateTime.MinValue;
+        private double leaderAbsentSec;                             // человека нет, секунды (часы призрака)
+        private double ritualDoneT;                                 // часы ритуала в момент завершения
+        private bool ritualDemoStand;                               // демо-человек стоит неподвижно (таймаут)
+
+        /// <summary>Приветствие узнанного держится столько секунд часов ритуала, затем вход выполняется сам (S60).</summary>
+        private const double GreetHoldSec = 2.0;
 
         /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
         private ProfileStoreState profiles = ProfileStoreState.Empty;
@@ -618,12 +635,29 @@ namespace PlayerTrial
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Library);
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
 
-            // экран профиля (S67, T71); хранилище --profiles (S68), RitualRequested подключит T72
+            // экран профиля и вход (S67, T71, T72); хранилище --profiles (S68)
             profilesPath = opts.Profiles == null
                 ? ProfileStore.DefaultPath
                 : Path.IsPathRooted(opts.Profiles) ? opts.Profiles : Path.Combine(RepoRoot(), opts.Profiles);
             preGame.ProfileOpened += () => OpenProfiles();
-            preGame.ProfileClosed += () => preGame.Show(preGame.ProfileReturnScreen);
+            preGame.ProfileClosed += CloseProfiles; // «Готово» на профиле, «Отмена» в перезаписи мерок (S67)
+            preGame.LoginAccepted += () => // «Это я» / «Дальше» (S60, S61, T72b)
+            {
+                if (ritualMatch.Profile != null)
+                {
+                    EnterAs(ritualMatch.Profile, ritualMeasures);
+                }
+                else
+                {
+                    remeasureProfileId = null;
+                    preGame.Show(PreGameScreen.Library);
+                }
+            };
+            preGame.RitualRequested += id => // «Повторить» на входе и «Перезаписать мерки» на профиле (S67, T72b)
+            {
+                remeasureProfileId = id;
+                ShowLogin();
+            };
             preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
             preGame.ProfileSelected += id => SelectProfile(id);
@@ -913,10 +947,16 @@ namespace PlayerTrial
             preGame.Show(PreGameScreen.Profile);
         }
 
-        /// <summary>Новый профиль становится текущим, калибровка прежнего человека сбрасывается (S67).</summary>
+        /// <summary>Новый профиль становится текущим, калибровка прежнего человека сбрасывается (S67);
+        /// после ритуала на входе профиль получает мерки входа первой версией (S61).</summary>
         private void CreateProfile(string name, string colorHex)
         {
             var profile = UserProfile.Create(name, colorHex, DateTime.UtcNow);
+            if (LoginMeasures() is { } login)
+            {
+                profile = profile.WithVersion(login);
+            }
+
             var list = new List<UserProfile>(profiles.Profiles) { profile };
             profiles = new ProfileStoreState(list, profile.Id);
             ApplyProfiles(openLibrary: true);
@@ -929,10 +969,29 @@ namespace PlayerTrial
             ApplyProfiles(openLibrary: false);
         }
 
-        /// <summary>«Выбрать»: профиль становится текущим, библиотека открывается заново (S67).</summary>
+        /// <summary>«Выбрать»: профиль становится текущим, библиотека открывается заново (S67);
+        /// после ритуала на входе мерки входа дописываются версией (S61).</summary>
         private void SelectProfile(string id)
         {
-            var list = profiles.Profiles.Select(p => p.Id == id ? p.WithLastUsed(DateTime.UtcNow) : p).ToList();
+            var login = LoginMeasures();
+            var list = new List<UserProfile>(profiles.Profiles.Count);
+            foreach (var p in profiles.Profiles)
+            {
+                if (p.Id != id)
+                {
+                    list.Add(p);
+                    continue;
+                }
+
+                var selected = p.WithLastUsed(DateTime.UtcNow);
+                if (login is { } measures)
+                {
+                    selected = selected.WithVersion(measures);
+                }
+
+                list.Add(selected);
+            }
+
             profiles = new ProfileStoreState(list, id);
             ApplyProfiles(openLibrary: true);
         }
@@ -1063,7 +1122,9 @@ namespace PlayerTrial
         {
             // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70, T71, T72a): в игре без аргументов
             // снимков, регрессий (кроме pregame) и туров окно стартует на ступени PreGame без записи
-            var preGameState = opts.GameState == "login" || opts.GameState == "library" || opts.GameState == "record"
+            var preGameState = opts.GameState == "login" || opts.GameState == "login-count" || opts.GameState == "login-known"
+                || opts.GameState == "login-new" || opts.GameState == "login-timeout" || opts.GameState == "login-timeout-new"
+                || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "record"
                 || opts.GameState == "profile"
                 ? opts.GameState
                 : null;
@@ -1073,29 +1134,66 @@ namespace PlayerTrial
             if (opts.Ui == "game" && !playDirectly)
             {
                 SetUiMode(UiMode.Game);
+                ritualDemo = opts.RitualDemo; // демо-ритуал без сенсора (--ritual-demo, S71, T72b)
                 catalog = RecordCatalog.Load(Path.Combine(RepoRoot(), "specs", "player", "trial-set.txt"));
                 RecordCatalog.EnsureStats(catalog);
-                // состояния снимков берут демо-хранилище в памяти (S68): рабочий файл не читается и не пишется;
-                // для login профиля «Демо» нет и текущего профиля нет (S68, T72a)
-                profiles = preGameState != null
-                    ? (preGameState == "login"
+                // состояния снимков и демо берут демо-хранилище в памяти (S68): рабочий файл не читается и не пишется;
+                // для login, login-count, login-new и login-timeout-new профиля «Демо» нет, для login-known, login-timeout и login-remeasure есть, но не текущий (S68, T72b);
+                // без состояния — рабочий файл, как раньше
+                profiles = preGameState == null
+                    ? ProfileStore.Load(profilesPath)
+                    : preGameState == "login" || preGameState == "login-count" || preGameState == "login-new"
+                        || preGameState == "login-timeout-new"
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
-                        : DemoProfiles.Build(withDemo: true, demoCurrent: true))
-                    : ProfileStore.Load(profilesPath);
+                        : preGameState == "login-known" || preGameState == "login-timeout" || preGameState == "login-remeasure"
+                            ? DemoProfiles.Build(withDemo: true, demoCurrent: false)
+                            : DemoProfiles.Build(withDemo: true, demoCurrent: true);
                 appliedProfileId = profiles.CurrentId;
                 preGame.SetProfiles(profiles);
                 var entry = catalog.FirstOrDefault(e => e.Seq == opts.Seq);
                 preGame.SetRecords(catalog, entry?.GenreCode ?? "LO", null);
-                if (preGameState == "login")
+                if (preGameState == null)
                 {
-                    // экран входа (S58, S63, T72a): призрак-руководитель в стойке, состояние Waiting;
-                    // тик ритуала, сенсор и узнавание подключает следующая задача T72
-                    preGame.SetRitualScene(RitualLeader.PoseAt(0), null, 0, string.Empty);
-                    preGame.SetRitual(
-                        new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
-                        new ProfileMatch(null, 0.0),
-                        string.Empty);
-                    preGame.Show(PreGameScreen.Login);
+                    // обычный старт в игре (S58, T72b): вход первым экраном, библиотека после входа
+                    ShowLogin();
+                }
+                else if (preGameState == "login")
+                {
+                    // экран входа, ждём человека (S58, S63, T72a): ритуал ведёт UpdateRitual по тикам окна
+                    ShowLogin();
+                }
+                else if (preGameState == "login-count" || preGameState == "login-known" || preGameState == "login-new"
+                    || preGameState == "login-timeout" || preGameState == "login-timeout-new" || preGameState == "login-remeasure")
+                {
+                    // снимки ритуала (S71): демо-человек, прогон шагом 1/30 с без задержек, потом часы стоят;
+                    // в состояниях таймаута демо-человек стоит неподвижно (S63)
+                    ritualDemo = true; // до ShowLogin: плашки «Сенсор не подключён» нет
+                    ritualDemoStand = preGameState == "login-timeout" || preGameState == "login-timeout-new";
+                    if (preGameState == "login-remeasure")
+                    {
+                        // «Перезаписать мерки» на профиле «Демо» (S67): вход в режиме перезаписи
+                        remeasureProfileId = profiles.Profiles.First(p => p.Name == "Демо").Id;
+                    }
+
+                    ShowLogin();
+                    var step = 1.0 / 30.0;
+                    var limit = ritualDemoStand ? 8.5 : preGameState == "login-count" || preGameState == "login-remeasure" ? 4.0 : 6.0;
+                    for (var spent = 0.0; spent < limit; spent += step)
+                    {
+                        StepRitual(step);
+                        if ((preGameState == "login-count" || preGameState == "login-remeasure")
+                            && lastRitualState.Phase == RitualPhase.ArmsOut && lastRitualState.Progress01 >= 0.5)
+                        {
+                            break; // снимок на середине счёта 1 (S71)
+                        }
+
+                        if (ritualDemoStand && lastRitualState.Phase == RitualPhase.TimedOut)
+                        {
+                            break; // снимок после таймаута (S63)
+                        }
+                    }
+
+                    ritualFrozen = true;
                 }
                 else if (preGameState == "record" && entry != null)
                 {
@@ -1181,6 +1279,7 @@ namespace PlayerTrial
                 return;
             }
 
+            UpdateRitual(); // ритуал входа (S58-S63): на экране входа записи нет, поэтому до проверки track
             if (track == null)
             {
                 UpdateVideoFrame(ClockSeconds()); // следящий кадр не зависит от эталонного трека
@@ -1304,7 +1403,7 @@ namespace PlayerTrial
 
             CollectCalibration(lengths, frame.DeviceTimeUs);
             CollectFloorSample(pose, frame.DeviceTimeUs);
-            var legM = calibrated && userLegM > 0 ? userLegM : track.LegLengthM;
+            var legM = calibrated && userLegM > 0 ? userLegM : ProfileLegM(); // без своей калибровки — нога профиля (S61, T72b)
             var userFrame = Canonicalizer.ToCanonical(pose, userBones, legM, floorYm, userHeading);
 
             // скоринг по часам видео, раз на новый момент времени (пауза не копит историю)
@@ -1814,6 +1913,209 @@ namespace PlayerTrial
             var pre = stage == Stage.PreGame;
             preGame.Root.Visibility = pre ? Visibility.Visible : Visibility.Collapsed;
             playRoot.Visibility = pre ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        /// <summary>Экран входа (S58, S59): ритуал начинается заново; remeasureProfileId задан: мерки допишутся в этот профиль.</summary>
+        private void ShowLogin()
+        {
+            ritual.Reset();
+            ritualT = 0;
+            leaderT = 0;
+            ritualFinished = false;
+            ritualFrozen = false;
+            ritualMatch = new ProfileMatch(null, 0.0);
+            ritualMeasures = null;
+            lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+            ritualLastTickUtc = DateTime.MinValue;
+            leaderAbsentSec = 0;
+            ritualDoneT = 0;
+            preGame.SetRitualScene(RitualLeader.PoseAt(0), null, 0, string.Empty);
+            preGame.SetRitual(lastRitualState, ritualMatch, string.Empty);
+            preGame.Show(PreGameScreen.Login, remeasureProfileId);
+            preGame.SetSensor(ritualDemo || session != null); // демо и живая сессия: плашки «Сенсор не подключён» нет (T72c)
+        }
+
+        /// <summary>Тик ритуала: шаг по реальному времени (не больше 0.1 с), только на экране входа в игре.</summary>
+        private void UpdateRitual()
+        {
+            if (ritualFrozen || uiMode != UiMode.Game || stage != Stage.PreGame || preGame.CurrentScreen != PreGameScreen.Login)
+            {
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            var dt = ritualLastTickUtc == DateTime.MinValue ? 0.0 : Math.Min(0.1, (now - ritualLastTickUtc).TotalSeconds);
+            ritualLastTickUtc = now;
+            StepRitual(dt);
+        }
+
+        /// <summary>Один шаг ритуала: человек из сенсора (или демо), отслеживатель, часы руководителя, узнавание,
+        /// сцена и блок состояния (S58-S63).</summary>
+        private void StepRitual(double dt)
+        {
+            ritualT += dt;
+            ReconstructedPose? pose = null;
+            var hint = string.Empty;
+            var floor = ritualDemo ? 0.0 : floorYm;
+            if (ritualDemo)
+            {
+                pose = ritualDemoStand ? RitualDemo.PoseAt(0.0) : RitualDemo.PoseAt(leaderT);
+            }
+            else
+            {
+                // нет сессии: причину называет сам экран (заголовок и кнопка «Выбрать профиль»), окно её не дублирует
+                var s = session;
+                if (s != null)
+                {
+                    var frame = s.Latest;
+                    if (frame != null && frame.Users.Count > 0)
+                    {
+                        if (frame.Users.Count > 1)
+                        {
+                            hint = "В кадре двое, пусть останется один";
+                        }
+                        else
+                        {
+                            var userId = NearestUserId(frame, s.TrackerId);
+                            if (userId >= 0 && s.TryGetUser(userId, out var live, out _))
+                            {
+                                pose = live;
+                            }
+                        }
+                    }
+                }
+            }
+
+            lastRitualState = ritual.Update(ritualT, pose, floor);
+            CanonicalFrame? userFrame = null;
+            if (pose != null)
+            {
+                try
+                {
+                    userFrame = Canonicalizer.ToCanonical(pose, null, 0.85, floor);
+                }
+                catch (Exception)
+                {
+                    userFrame = null;
+                }
+            }
+
+            // часы руководителя (S59, S63): идут, пока человек в кадре (фаза не Waiting);
+            // человека нет дольше GraceSec — обнуляются, и счёт начнётся заново с появлением человека
+            if (lastRitualState.Phase == RitualPhase.Waiting)
+            {
+                leaderAbsentSec += dt;
+                if (leaderAbsentSec > RitualTracker.GraceSec)
+                {
+                    leaderT = 0;
+                }
+            }
+            else
+            {
+                leaderAbsentSec = 0;
+                leaderT += dt;
+            }
+
+            var (count, caption) = RitualLeader.StepAt(leaderT);
+            preGame.SetRitualScene(RitualLeader.PoseAt(leaderT), userFrame, count, caption);
+            if (lastRitualState.Phase == RitualPhase.Waiting && hint.Length == 0 && pose != null)
+            {
+                hint = LegsMissing(pose) ? "Отойдите на шаг назад" : "Войдите в кадр целиком";
+            }
+
+            if ((lastRitualState.Phase == RitualPhase.Done || lastRitualState.Phase == RitualPhase.TimedOut) && !ritualFinished)
+            {
+                ritualFinished = true;
+                ritualMeasures = lastRitualState.Measures;
+                if (lastRitualState.Phase == RitualPhase.Done && remeasureProfileId != null)
+                {
+                    FinishRemeasure();
+                    return;
+                }
+
+                // узнавание по меркам состояния: Done — медиана «в стороны», TimedOut — мерки стойки (S60, S63)
+                ritualMatch = remeasureProfileId == null && lastRitualState.Measures is { IsValid: true } measures
+                    ? ProfileMatcher.Match(measures, profiles.Profiles)
+                    : new ProfileMatch(null, 0.0);
+                ritualDoneT = ritualT;
+            }
+
+            // приветствие узнанного держится GreetHoldSec, затем вход выполняется сам (S60); «Дальше» — сразу
+            if (ritualFinished && lastRitualState.Phase == RitualPhase.Done && remeasureProfileId == null
+                && ritualMatch.Profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt
+                && ritualT - ritualDoneT >= GreetHoldSec)
+            {
+                EnterAs(ritualMatch.Profile, ritualMeasures);
+                return;
+            }
+
+            preGame.SetRitual(lastRitualState, ritualMatch, hint);
+        }
+
+        /// <summary>Вход выполнен (S60, S61): мерки дописываются версией, профиль становится текущим, библиотека открывается.</summary>
+        private void EnterAs(UserProfile profile, BodyMeasures? measures)
+        {
+            var updated = profile.WithLastUsed(DateTime.UtcNow);
+            if (measures is { IsValid: true })
+            {
+                updated = updated.WithVersion(measures);
+            }
+
+            var list = profiles.Profiles.Select(p => p.Id == updated.Id ? updated : p).ToList();
+            profiles = new ProfileStoreState(list, updated.Id);
+            remeasureProfileId = null;
+            ApplyProfiles(openLibrary: true);
+        }
+
+        /// <summary>Перезапись мерок профиля (S67): версия дописывается, возврат на экран профиля.</summary>
+        private void FinishRemeasure()
+        {
+            var id = remeasureProfileId;
+            var measures = ritualMeasures;
+            remeasureProfileId = null;
+            if (id != null && measures is { IsValid: true })
+            {
+                var list = profiles.Profiles.Select(p => p.Id == id ? p.WithVersion(measures) : p).ToList();
+                profiles = new ProfileStoreState(list, profiles.CurrentId);
+                ApplyProfiles(openLibrary: false);
+            }
+
+            preGame.Show(PreGameScreen.Profile);
+        }
+
+        /// <summary>«Готово» на экране профиля и «Отмена» перезаписи мерок (S67): отмена возвращает на экран профиля
+        /// без записи, «Готово» — на экран, откуда открыты профили.</summary>
+        private void CloseProfiles()
+        {
+            var cancelled = remeasureProfileId != null;
+            remeasureProfileId = null;
+            preGame.Show(cancelled ? PreGameScreen.Profile : preGame.ProfileReturnScreen);
+        }
+
+        /// <summary>Длина ноги до собственной калибровки (S61): из текущего профиля, иначе из эталона.</summary>
+        private double ProfileLegM()
+        {
+            var reference = profiles.Current?.Reference;
+            return reference is { IsValid: true } && reference.LegM > 0 ? reference.LegM : track!.LegLengthM;
+        }
+
+        /// <summary>Мерки входа для профиля, созданного или выбранного из списка со входа после ритуала (S61); иначе null.</summary>
+        private BodyMeasures? LoginMeasures()
+        {
+            return preGame.ProfileReturnScreen == PreGameScreen.Login && ritualFinished && ritualMeasures is { IsValid: true }
+                ? ritualMeasures
+                : null;
+        }
+
+        /// <summary>Голова на месте, а лодыжки нет: человек стоит слишком близко, ног не видно (S63).</summary>
+        private static bool LegsMissing(ReconstructedPose pose)
+        {
+            var head = pose.Find("Head");
+            var ankleLeft = pose.Find("AnkleLeft");
+            var ankleRight = pose.Find("AnkleRight");
+            return head != null && head.Origin != JointOrigin.Invalid
+                && (ankleLeft == null || ankleRight == null
+                    || ankleLeft.Origin == JointOrigin.Invalid || ankleRight.Origin == JointOrigin.Invalid);
         }
 
         /// <summary>
@@ -3399,6 +3701,12 @@ namespace PlayerTrial
             }
 
             Say("regress ui: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
+            // сценарий написан из отладки (первое F4 включает игру): оформление старта от --ui сбрасывается
+            if (uiMode != UiMode.Debug)
+            {
+                SetUiMode(UiMode.Debug);
+            }
+
             try
             {
                 // старт: открыть видео и рестарт с нуля — известное исходное состояние (позиция 0, идёт)
@@ -3506,6 +3814,18 @@ namespace PlayerTrial
 
             string Tr() => track == null ? "null" : "загружен";
             Say("regress pregame: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
+
+            // хранилище для сценария временное (S71, T72b): файл в data/preview, рабочий файл профилей не трогается;
+            // демо-хранилище в памяти: «Демо» есть, текущего нет — вход на ритуале делает его текущим
+            profilesPath = Path.Combine(RepoRoot(), "data", "preview", "pre-game", "profiles-regress.json");
+            if (File.Exists(profilesPath))
+            {
+                File.Delete(profilesPath);
+            }
+
+            profiles = DemoProfiles.Build(withDemo: true, demoCurrent: false);
+            appliedProfileId = profiles.CurrentId;
+            preGame.SetProfiles(profiles);
             try
             {
                 // 1: старт на экранах до трека без записи
@@ -3515,6 +3835,160 @@ namespace PlayerTrial
                 Assert(preGame.Root.Visibility == Visibility.Visible, "экраны до трека видны", "Root=" + preGame.Root.Visibility);
                 Assert(playRoot.Visibility == Visibility.Collapsed, "игровой экран скрыт", "playRoot=" + playRoot.Visibility);
                 Assert(track == null, "запись не загружена", "track=" + Tr());
+
+                // 1b-0: тик окна ведёт ритуал (S58): на экране входа записи нет, один OnTick продвигает часы ритуала
+                ritualDemo = true;
+                ritualLastTickUtc = DateTime.UtcNow.AddMilliseconds(-40.0);
+                OnTick();
+                Assert(ritualT > 0.03, "тик окна ведёт ритуал на экране входа без записи",
+                    "ritualT=" + ritualT.ToString("0.000", inv));
+
+                // 1b-1: человека нет — призрак стоит и не считает (S59, S63): две секунды без человека
+                ritualDemo = false;
+                ShowLogin();
+                for (var spent = 0.0; spent < 2.0; spent += 1.0 / 30.0)
+                {
+                    StepRitual(1.0 / 30.0);
+                }
+
+                Assert(lastRitualState.Phase == RitualPhase.Waiting && leaderT == 0.0, "без человека призрак не считает",
+                    "phase=" + lastRitualState.Phase + ", leaderT=" + leaderT.ToString("0.00", inv));
+
+                // 1b: демо проходит ритуал и узнаётся (S59-S63): прогон 6 секунд шагом 1/30 с без задержек;
+                // счёт призрака начинается с появлением человека: выход из стойки на секунде часов призрака
+                ritualDemo = true;
+                ShowLogin();
+                var leftSettleAt = -1.0;
+                for (var spent = 0.0; spent < 6.0; spent += 1.0 / 30.0)
+                {
+                    StepRitual(1.0 / 30.0);
+                    if (leftSettleAt < 0 && lastRitualState.Phase == RitualPhase.ArmsOut)
+                    {
+                        leftSettleAt = leaderT;
+                    }
+                }
+
+                Say("шаг=ритуал phase=" + lastRitualState.Phase + " count=" + lastRitualState.Count
+                    + " match=" + (ritualMatch.Profile != null ? ritualMatch.Profile.Name : "null")
+                    + " similarity=" + ritualMatch.Similarity.ToString("0.000", inv)
+                    + " versions=" + (profiles.Current != null ? profiles.Current.Versions.Count.ToString(inv) : "нет")
+                    + " leaderT-стойка=" + leftSettleAt.ToString("0.00", inv));
+                Assert(lastRitualState.Phase == RitualPhase.Done, "демо проходит ритуал до Done", "phase=" + lastRitualState.Phase);
+                Assert(lastRitualState.Count == 3, "ритуал считает три счёта", "count=" + lastRitualState.Count);
+                Assert(ritualMatch.Profile != null && ritualMatch.Profile.Name == "Демо",
+                    "узнан профиль «Демо»", "match=" + (ritualMatch.Profile != null ? ritualMatch.Profile.Name : "null"));
+                Assert(ritualMatch.Similarity >= ProfileMatcher.KnownAt, "сходство не ниже порога узнавания",
+                    "similarity=" + ritualMatch.Similarity.ToString("0.000", inv) + ", KnownAt=" + ProfileMatcher.KnownAt.ToString("0.00", inv));
+                Assert(leftSettleAt >= 0.9 && leftSettleAt <= 1.1, "счёт призрака начинается с появлением человека",
+                    "leaderT на выходе из стойки=" + leftSettleAt.ToString("0.00", inv));
+
+                // 1c: вход выполняется сам по приветствию (S60, S61): ещё до 2.1 секунды — профиль текущий,
+                // мерки дописаны версией, библиотека открыта, хранилище сохранено
+                for (var spent = 0.0; spent < 2.1 && preGame.CurrentScreen == PreGameScreen.Login; spent += 1.0 / 30.0)
+                {
+                    StepRitual(1.0 / 30.0);
+                }
+
+                Assert(preGame.CurrentScreen == PreGameScreen.Library, "вход выполнен сам по приветствию",
+                    "screen=" + preGame.CurrentScreen);
+                Assert(profiles.Current != null && profiles.Current.Name == "Демо", "«Демо» стал текущим профилем",
+                    "current=" + (profiles.Current != null ? profiles.Current.Name : "null"));
+                Assert(profiles.Current != null && profiles.Current.Versions.Count == 2, "мерки дописаны версией (versions=2)",
+                    "versions=" + (profiles.Current != null ? profiles.Current.Versions.Count.ToString(inv) : "нет"));
+                Assert(File.Exists(profilesPath), "хранилище сохранено во временный файл", "path=" + profilesPath);
+                ritualDemo = false;
+
+                // 1d: человек стоит и не поднимает руки: таймаут, узнавание по стойке (S63)
+                ritualDemo = true;
+                ritualDemoStand = true;
+                ShowLogin();
+                for (var spent = 0.0; spent < 8.5 && lastRitualState.Phase != RitualPhase.TimedOut; spent += 1.0 / 30.0)
+                {
+                    StepRitual(1.0 / 30.0);
+                }
+
+                Assert(lastRitualState.Phase == RitualPhase.TimedOut, "стояние без движения кончается таймаутом",
+                    "phase=" + lastRitualState.Phase);
+                Assert(ritualMatch.Profile != null && ritualMatch.Profile.Name == "Демо", "после таймаута человек узнаётся по стойке",
+                    "match=" + (ritualMatch.Profile != null ? ritualMatch.Profile.Name : "null")
+                    + ", similarity=" + ritualMatch.Similarity.ToString("0.000", inv));
+                Assert(preGame.CurrentScreen == PreGameScreen.Login, "после таймаута окно ждёт человека на входе",
+                    "screen=" + preGame.CurrentScreen);
+                ritualDemoStand = false;
+
+                // 1e: после ритуала без совпадения профиль выбран или создан из списка со входа: мерки входа дописаны (S61)
+                profiles = DemoProfiles.Build(withDemo: false, demoCurrent: false);
+                appliedProfileId = null;
+                preGame.SetProfiles(profiles);
+                ShowLogin();
+                ritualDemo = true;
+                for (var spent = 0.0; spent < 6.0; spent += 1.0 / 30.0)
+                {
+                    StepRitual(1.0 / 30.0);
+                }
+
+                Assert(ritualFinished && ritualMatch.Similarity < ProfileMatcher.SuggestAt, "без совпадения профиль не предложен",
+                    "similarity=" + ritualMatch.Similarity.ToString("0.000", inv));
+                preGame.Show(PreGameScreen.Profile); // «Другой профиль»: экран профиля открыт с входа
+                var anya = profiles.Profiles.First(p => p.Name == "Аня");
+                SelectProfile(anya.Id);
+                Assert(profiles.Current != null && profiles.Current.Name == "Аня" && profiles.Current.Versions.Count == 2,
+                    "выбор профиля со входа дописывает мерки версией",
+                    "current=" + (profiles.Current != null ? profiles.Current.Name : "null")
+                    + ", versions=" + (profiles.Current != null ? profiles.Current.Versions.Count.ToString(inv) : "нет"));
+
+                ShowLogin();
+                ritualDemo = true;
+                for (var spent = 0.0; spent < 6.0; spent += 1.0 / 30.0)
+                {
+                    StepRitual(1.0 / 30.0);
+                }
+
+                preGame.Show(PreGameScreen.Profile);
+                CreateProfile("Тест", "#7FD3FF");
+                Assert(profiles.Current != null && profiles.Current.Name == "Тест" && profiles.Current.Versions.Count == 1,
+                    "новый профиль со входа получает мерки первой версией",
+                    "current=" + (profiles.Current != null ? profiles.Current.Name : "null")
+                    + ", versions=" + (profiles.Current != null ? profiles.Current.Versions.Count.ToString(inv) : "нет"));
+                Assert(preGame.CurrentScreen == PreGameScreen.Library, "после создания профиля открыта библиотека",
+                    "screen=" + preGame.CurrentScreen);
+                ritualDemo = false;
+
+                // 1f: перезапись мерок с экрана профиля (S67): профили открыты с библиотеки; после ритуала версия
+                // дописана, текущий профиль прежний, возврат на экран профиля; «Отмена» без записи; «Готово» — на библиотеку
+                preGame.Show(PreGameScreen.Profile);
+                var anyaBefore = profiles.Profiles.First(p => p.Name == "Аня");
+                var versionsBefore = anyaBefore.Versions.Count;
+                remeasureProfileId = anyaBefore.Id; // как «Перезаписать мерки» (RitualRequested)
+                ShowLogin();
+                Assert(preGame.CurrentScreen == PreGameScreen.Login, "перезапись мерок открывает экран входа",
+                    "screen=" + preGame.CurrentScreen);
+                ritualDemo = true;
+                for (var spent = 0.0; spent < 6.0 && preGame.CurrentScreen == PreGameScreen.Login; spent += 1.0 / 30.0)
+                {
+                    StepRitual(1.0 / 30.0);
+                }
+
+                Assert(preGame.CurrentScreen == PreGameScreen.Profile, "после ритуала перезапись возвращает на экран профиля",
+                    "screen=" + preGame.CurrentScreen);
+                var anyaAfter = profiles.Profiles.First(p => p.Name == "Аня");
+                Assert(anyaAfter.Versions.Count == versionsBefore + 1, "перезапись дописывает версию мерок",
+                    "было=" + versionsBefore.ToString(inv) + ", стало=" + anyaAfter.Versions.Count.ToString(inv));
+                Assert(profiles.Current != null && profiles.Current.Name == "Тест", "перезапись не меняет текущий профиль",
+                    "current=" + (profiles.Current != null ? profiles.Current.Name : "null"));
+
+                remeasureProfileId = anyaAfter.Id;
+                ShowLogin();
+                CloseProfiles(); // «Отмена» на входе
+                Assert(remeasureProfileId == null && preGame.CurrentScreen == PreGameScreen.Profile,
+                    "отмена перезаписи возвращает на экран профиля", "screen=" + preGame.CurrentScreen);
+                Assert(profiles.Profiles.First(p => p.Name == "Аня").Versions.Count == versionsBefore + 1,
+                    "отмена перезаписи не пишет мерок",
+                    "versions=" + profiles.Profiles.First(p => p.Name == "Аня").Versions.Count.ToString(inv));
+                CloseProfiles(); // «Готово»
+                Assert(preGame.CurrentScreen == PreGameScreen.Library,
+                    "после перезаписи «Готово» возвращает туда, откуда открыты профили", "screen=" + preGame.CurrentScreen);
+                ritualDemo = false;
 
                 // 2: карточка записи запоминает seq
                 var sessionBefore = session;

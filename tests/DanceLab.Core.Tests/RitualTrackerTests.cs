@@ -110,7 +110,8 @@ namespace DanceLab.Core.Tests
             // Мерки: рост по полу и макушке, угол — медиана образцов «вверх».
             Assert.NotNull(done.Measures);
             Assert.True(done.Measures!.IsValid);
-            Assert.Equal(HeadY - FloorYm + BodyMeasures.HeadTopM, done.Measures!.HeightM, 1e-9);
+            // рост буквально: голова на 1.70 над полом 0 плюс 0.11 до макушки; ожидание числом, не формулой реализации
+            Assert.Equal(1.81, done.Measures!.HeightM, 9);
             Assert.NotNull(done.ShoulderElevDeg);
             Assert.Equal(150.0, done.ShoulderElevDeg!.Value, 1e-9);
         }

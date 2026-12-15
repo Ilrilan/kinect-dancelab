@@ -196,6 +196,9 @@ namespace PlayerTrial
 
         public bool NoSensor { get; private set; }
 
+        /// <summary>Демо-ритуал без сенсора (--ritual-demo, S71): синтетический человек повторяет призрака-руководителя.</summary>
+        public bool RitualDemo { get; private set; }
+
         public string? ShotPath { get; private set; }
 
         /// <summary>Регрессионный сценарий за один запуск окна (T23, аудит P2.13, S57): media, ui или pregame (S66, T70).</summary>
@@ -238,6 +241,7 @@ namespace PlayerTrial
             Camera = Camera,
             Zoom = Zoom,
             NoSensor = NoSensor,
+            RitualDemo = RitualDemo,
             ShotPath = ShotPath,
             Regress = Regress,
             Tour = Tour,
@@ -282,12 +286,15 @@ namespace PlayerTrial
             }
 
             // --game-state play|pause|countdown|final|camera (S57), library или record (S64, S65/T68/T69),
-            // profile (S67/T71), login (S58, T72a): состояние игрового экрана или экранов до трека
-            // на снимке --shot; другое значение — игнор
+            // profile (S67/T71), login (S58, T72a), login-count|login-known|login-new (S71, T72b),
+            // login-timeout|login-timeout-new (S63, S71), login-remeasure (S67):
+            // состояние игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
             if (gameState == "play" || gameState == "pause" || gameState == "countdown" || gameState == "final"
                 || gameState == "camera" || gameState == "library" || gameState == "record" || gameState == "profile"
-                || gameState == "login")
+                || gameState == "login" || gameState == "login-count" || gameState == "login-known"
+                || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
+                || gameState == "login-remeasure")
             {
                 o.GameState = gameState;
             }
@@ -301,6 +308,7 @@ namespace PlayerTrial
             }
 
             o.NoSensor = Array.IndexOf(args, "--no-sensor") >= 0;
+            o.RitualDemo = Array.IndexOf(args, "--ritual-demo") >= 0; // демо-ритуал без сенсора (S71, T72b)
 
             // --zoom число (1.0..3.0): стартовый зум кадра (S21) без слайдера; вне диапазона — игнор
             if (double.TryParse(Opt("--zoom"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom) && zoom >= 1.0 && zoom <= 3.0)
