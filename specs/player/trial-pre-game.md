@@ -218,6 +218,7 @@ public sealed class UserProfile
     public UserProfile WithColor(string colorHex);
     public UserProfile WithVersion(BodyMeasures measures);
     public UserProfile WithLastUsed(DateTime utc);
+    public const int MaxVersions = 20;         // сколько последних версий мерок хранится
     public static UserProfile Create(string name, string colorHex, DateTime utc);
 }
 
@@ -234,7 +235,6 @@ public sealed class ProfileStoreState
 public static class ProfileStore
 {
     public const int FormatVersion = 1;
-    public const int MaxVersions = 20;
     public static string DefaultPath { get; }        // <корень репозитория>/data/profiles/profiles.json
     public static ProfileStoreState Load(string path);   // нет файла или повреждён: Empty
     public static void Save(string path, ProfileStoreState state);   // через временный файл с заменой
