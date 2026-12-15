@@ -19,6 +19,12 @@ namespace PlayerTrial
                 return RunScan(opts);
             }
 
+            // таблица показателей по набору (--stats, S65/T64): без окна, до создания Application
+            if (opts.Stats != null)
+            {
+                return RunStats(opts);
+            }
+
             var app = new Application();
 
             // тур по списку записей (--tour-set, T42): окна записей по очереди в одном процессе
@@ -132,6 +138,21 @@ namespace PlayerTrial
             return FrameScan.Run(root, outDir, seqs, zooms, opts.ScanWindowW, opts.ScanWindowH);
         }
 
+        /// <summary>
+        /// Таблица показателей по набору (--stats, S65/T64): записи из --tour-set (без него
+        /// specs/player/trial-set.txt), эталоны из data/derived/trial, TSV в файл --stats;
+        /// относительные пути — от корня репозитория.
+        /// </summary>
+        private static int RunStats(Options opts)
+        {
+            var root = RepoRoot();
+            var setFile = opts.TourSet ?? "specs/player/trial-set.txt";
+            var setPath = Path.IsPathRooted(setFile) ? setFile : Path.Combine(root, setFile);
+            var outFile = opts.Stats!;
+            var outPath = Path.IsPathRooted(outFile) ? outFile : Path.Combine(root, outFile);
+            return StatsTable.Run(root, setPath, outPath);
+        }
+
         /// <summary>Корень репозитория: ближайший предок каталога бинарника с DanceLab.sln (как MainWindow.RepoRoot).</summary>
         private static string RepoRoot()
         {
@@ -186,6 +207,9 @@ namespace PlayerTrial
         /// <summary>Прогон по всей длине без окна (S49): каталог прогона из --scan; относительный — от корня репозитория.</summary>
         public string? Scan { get; private set; }
 
+        /// <summary>Таблица показателей по набору без окна (S65/T64): файл TSV из --stats; относительный — от корня репозитория.</summary>
+        public string? Stats { get; private set; }
+
         /// <summary>Окно скана в пикселях (S49) из --scan-window: ширина; умолчание — панель окна отладки.</summary>
         public double ScanWindowW { get; private set; } = 617.667;
 
@@ -219,6 +243,7 @@ namespace PlayerTrial
             ShotAfterSec = ShotAfterSec,
             TourSet = TourSet,
             Scan = Scan,
+            Stats = Stats,
             ScanWindowW = ScanWindowW,
             ScanWindowH = ScanWindowH,
         };
@@ -309,6 +334,9 @@ namespace PlayerTrial
 
             // --scan <каталог> (S49): прогон по всей длине без окна вместо GUI
             o.Scan = Opt("--scan");
+
+            // --stats <файл> (S65/T64): таблица показателей по набору без окна вместо GUI
+            o.Stats = Opt("--stats");
 
             // --scan-window <ширина>x<высота> (S49): окно скана в пикселях; по умолчанию панель окна отладки
             var scanWindow = Opt("--scan-window");

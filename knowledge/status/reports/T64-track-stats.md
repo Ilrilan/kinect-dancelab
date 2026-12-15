@@ -11,7 +11,7 @@
 Примечания: правило спеки «у трека короче секунды все показатели, кроме длительности, равны нулю» (строка 124, пункт «Шкала») в TrackStats не реализовано — бриф не включает его в правила расчёта, тест (a) брифа противоречит ему (трек 0.5 с с ненулевым темпом); вопрос шкалы — T65. В колонке genre TSV — код стиля (LO), не русское название. Незакоммиченное изменение `specs/player/trial-pre-game.md` в рабочем дереве — правка ПМ до брифа, не моя; не тронуто.
 
 ## T64b: темп с лагом и повороты со сглаживанием
-- [ ] A. TrackStats.cs: убрать тестовый шов, добавить константы, темп с лагом, повороты со сглаживанием
-- [ ] B. тесты TrackStatsTests.cs под новые правила (a-i), без теста пустого списка
-- [ ] C. сборка и тесты (dotnet build DanceLab.sln, dotnet test tests/DanceLab.Core.Tests)
-- [ ] D. прогон player_trial.exe --stats data/preview/pre-game/stats.tsv
+- [x] A. TrackStats.cs: убрать тестовый шов, добавить константы, темп с лагом, повороты со сглаживанием
+- [x] B. тесты TrackStatsTests.cs под новые правила (a-i), без теста пустого списка
+- [x] C. сборка и тесты (dotnet build DanceLab.sln, dotnet test tests/DanceLab.Core.Tests)
+- [x] D. прогон player_trial.exe --stats data/preview/pre-game/stats.tsv
