@@ -8,6 +8,7 @@ namespace DanceLab.Core.Profiles
     /// Призрак-руководитель ритуала «Три счёта» (specs/player/trial-pre-game.md, S59, T72):
     /// синтетические кадры из трёх ключевых поз (стойка 8°, «в стороны» 90°, «вверх» 150°),
     /// между ключами плавный переход через x·x·(3 − 2·x); счёты с подписями даёт StepAt.
+    /// Направление взгляда π (headingRad): призрак стоит лицом к зрителю.
     /// </summary>
     public static class RitualLeader
     {
@@ -55,7 +56,8 @@ namespace DanceLab.Core.Profiles
                 valid[i] = true;
             }
 
-            return new CanonicalFrame(tSec, bones.ToArray(), valid, 0.0, 0.0, 0.0, 0.0, 0.0, RootHeightM, 0.0);
+            // взгляд π: призрак лицом к зрителю
+            return new CanonicalFrame(tSec, bones.ToArray(), valid, 0.0, 0.0, 0.0, 0.0, 0.0, RootHeightM, Math.PI);
         }
 
         /// <summary>Номер счёта и подпись для крупной цифры: 1 «в стороны», 2 «вверх», 3 «вниз», иначе 0 и пусто.</summary>

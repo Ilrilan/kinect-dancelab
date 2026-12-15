@@ -1,7 +1,8 @@
 // T68: экраны до трека в игровом оформлении — шапка и экран библиотеки.
 // T69: карточка записи с полосой поз, показателями и кнопками «Назад»/«Старт».
 // T71: экран профиля — список, создание, правка, удаление.
-// Экран входа достраивает T72. Спека: specs/player/trial-pre-game.md (S64, S65, S67, S70).
+// T72a: экран входа — сцена с призраком-руководителем и блок состояния ритуала.
+// Спека: specs/player/trial-pre-game.md (S58, S59, S63, S64, S65, S67, S70).
 
 using System;
 using System.Collections.Generic;
@@ -54,6 +55,9 @@ namespace PlayerTrial
         /// <summary>Экран карточки записи: панель строит SetRecord (S65, T69).</summary>
         private readonly Grid recordScreen = new Grid { Visibility = Visibility.Collapsed };
 
+        /// <summary>Экран входа (S58, S63, T72a): слева сцена с призраком-руководителем, справа блок состояния.</summary>
+        private readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed };
+
         /// <summary>Экран профиля (S67, T71): слева столбец списка 440, справа панель 640, внизу справа «Готово».</summary>
         private readonly Grid profileScreen = new Grid { Visibility = Visibility.Collapsed };
 
@@ -87,8 +91,11 @@ namespace PlayerTrial
         /// <summary>Фильтр уровня: null — все, false — базовые, true — продвинутые (S64).</summary>
         private bool? advancedFilter;
 
-        /// <summary>Текущий экран из последнего Show (S64).</summary>
-        private PreGameScreen currentScreen = PreGameScreen.Login;
+        /// <summary>Текущий экран из последнего Show (S64, T72a): нужен тику окна.</summary>
+        public PreGameScreen CurrentScreen { get; private set; } = PreGameScreen.Login;
+
+        /// <summary>Экран, с которого открыты профили: «Готово» возвращает на него (S67, T72a).</summary>
+        public PreGameScreen ProfileReturnScreen { get; private set; } = PreGameScreen.Library;
 
         /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
         private RecordEntry? currentRecord;
@@ -123,6 +130,45 @@ namespace PlayerTrial
         /// <summary>Кнопка «Сохранить» в панели правки (S67, T71).</summary>
         private Button? editorSaveButton;
 
+        /// <summary>Сцена входа (S63, T72a): призрак-руководитель и силуэт человека одним GhostCanvas.</summary>
+        private readonly GhostCanvas loginScene;
+
+        /// <summary>Заголовок блока состояния входа (S63, T72a).</summary>
+        private readonly TextBlock loginHeading;
+
+        /// <summary>Строка пояснения под заголовком входа (S63, T72a).</summary>
+        private readonly TextBlock loginNote;
+
+        /// <summary>Цифра счёта руководителя (S63, T72a).</summary>
+        private readonly TextBlock loginDigit;
+
+        /// <summary>Подпись счёта рядом с цифрой (S63, T72a).</summary>
+        private readonly TextBlock loginDigitCaption;
+
+        /// <summary>Полоса прогресса человека: заполнение меняет UpdateLoginState (S63, T72a).</summary>
+        private readonly Border loginProgress;
+
+        /// <summary>Ряд кнопок входа: перестраивает UpdateLoginState (S63, T72a).</summary>
+        private readonly StackPanel loginButtons;
+
+        /// <summary>Состояние ритуала из последнего SetRitual (S63, T72a).</summary>
+        private RitualState ritualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+
+        /// <summary>Совпадение мерок с профилями из последнего SetRitual (S63, T72a).</summary>
+        private ProfileMatch ritualMatch = new ProfileMatch(null, 0.0);
+
+        /// <summary>Подсказка окна из последнего SetRitual: показывается вместо приглашения (S63, T72a).</summary>
+        private string ritualHint = string.Empty;
+
+        /// <summary>Счёт руководителя из последнего SetRitualScene (S63, T72a).</summary>
+        private int leaderCount;
+
+        /// <summary>Подпись счёта руководителя из последнего SetRitualScene (S63, T72a).</summary>
+        private string leaderCaption = string.Empty;
+
+        /// <summary>Режим перезаписи мерок: вход открыт с экрана профиля (S67, T72a).</summary>
+        private bool remeasureMode;
+
         /// <summary>Вид правой панели экрана профиля (S67, T71).</summary>
         private enum ProfilePanelMode
         {
@@ -152,6 +198,9 @@ namespace PlayerTrial
 
         /// <summary>«Перезаписать мерки» на экране профиля: идентификатор профиля (S67, T71).</summary>
         public event Action<string?>? RitualRequested;
+
+        /// <summary>«Дальше» и «Это я» на входе: профиль из последнего SetRitual (S58, T72a).</summary>
+        public event Action? LoginAccepted;
 
         /// <summary>«Сохранить» в режиме создания профиля: имя, цвет (S67, T71).</summary>
         public event Action<string, string>? ProfileCreated;
@@ -240,6 +289,7 @@ namespace PlayerTrial
             profileLeft.Children.Add(profileListPanel);
             var newProfileButton = GameStyle.MakeSecondaryButton("Новый профиль", 200);
             newProfileButton.Margin = new Thickness(0, 12, 0, 0);
+            newProfileButton.HorizontalAlignment = HorizontalAlignment.Left; // по левому краю столбца (S67, T72a)
             newProfileButton.Click += (s, e) => OpenProfileEditor(null); // режим создания, событие наружу не идёт (S67)
             profileLeft.Children.Add(newProfileButton);
             Grid.SetColumn(profileLeft, 0);
@@ -263,6 +313,86 @@ namespace PlayerTrial
             profileScreen.Children.Add(doneButton);
 
             content.Children.Add(profileScreen);
+
+            // экран входа (specs/player/trial-pre-game.md, S58, S59, S63, T72a): слева сцена 420 на 520,
+            // справа блок состояния — заголовок, пояснение, цифра счёта, полоса прогресса и кнопки
+            loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            // сцена входа (S63, T72a): один GhostCanvas без пола, сетки, подписей и стрелки
+            // направления; вид задаёт SetRitualScene; сцена 420 на 520 внутри рамки
+            loginScene = new GhostCanvas
+            {
+                Width = 420,
+                Height = 520,
+                ShowLabels = false,
+                ShowFloor = false,
+                ShowDirectionArrow = false,
+                CameraYawRad = 0,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(24),
+            };
+            loginScene.SetLengths(GhostLengths.FromLeg(0.85));
+            loginScene.SetGroundShift(0);
+            var sceneFrame = new Border
+            {
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Margin = new Thickness(12),
+                Child = loginScene,
+            };
+            Grid.SetColumn(sceneFrame, 0);
+            loginScreen.Children.Add(sceneFrame);
+
+            var loginState = new StackPanel { Margin = new Thickness(24) };
+            loginHeading = GameStyle.MakeText(string.Empty, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            loginHeading.TextWrapping = TextWrapping.Wrap;
+            loginState.Children.Add(loginHeading);
+            loginNote = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
+            loginNote.TextWrapping = TextWrapping.Wrap;
+            loginNote.Margin = new Thickness(0, 8, 0, 0);
+            loginState.Children.Add(loginNote);
+
+            // место цифры счёта высотой 140 (S63, T72a): цифра 96 с подписью рядом, вне счёта пусто
+            var digitPlace = new StackPanel { Orientation = Orientation.Horizontal, Height = 140 };
+            loginDigit = GameStyle.MakeText(string.Empty, 96, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
+            loginDigit.VerticalAlignment = VerticalAlignment.Center;
+            digitPlace.Children.Add(loginDigit);
+            loginDigitCaption = GameStyle.MakeText(string.Empty, 22, GameStyle.Solid(GameStyle.DimColor));
+            loginDigitCaption.VerticalAlignment = VerticalAlignment.Center;
+            loginDigitCaption.Margin = new Thickness(16, 0, 0, 0);
+            digitPlace.Children.Add(loginDigitCaption);
+            loginState.Children.Add(digitPlace);
+
+            // полоса прогресса (S63, T72a): дорожка 320 на 8, заполнение слева градиентом акцент → оценка
+            var progressFill = new LinearGradientBrush(GameStyle.AccentColor, GameStyle.ScoreColor, 0.0);
+            progressFill.Freeze();
+            loginProgress = new Border
+            {
+                Width = 320,
+                Height = 8,
+                Margin = new Thickness(0, 24, 0, 24),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                CornerRadius = new CornerRadius(4),
+                Background = GameStyle.Solid(GameStyle.TrackColor),
+                Child = new Border
+                {
+                    CornerRadius = new CornerRadius(4),
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Background = progressFill,
+                },
+            };
+            loginState.Children.Add(loginProgress);
+
+            loginButtons = new StackPanel { Orientation = Orientation.Horizontal };
+            loginState.Children.Add(loginButtons);
+            Grid.SetColumn(loginState, 1);
+            loginScreen.Children.Add(loginState);
+
+            content.Children.Add(loginScreen);
 
             Grid.SetRow(content, 1);
             root.Children.Add(content);
@@ -353,6 +483,175 @@ namespace PlayerTrial
             {
                 remeasureButton.IsEnabled = running && editingProfileId != null;
             }
+
+            if (CurrentScreen == PreGameScreen.Login)
+            {
+                UpdateLoginState();
+            }
+        }
+
+        /// <summary>
+        /// Сцена входа (specs/player/trial-pre-game.md, S63, T72a): призрак-руководитель, силуэт человека,
+        /// счёт руководителя. Статичный вид: фигура ростом 1,9 м вписана в высоту сцены с полями 8 процентов,
+        /// пол на 92 процентах высоты, камера на корне призрака по центру сцены 420.
+        /// </summary>
+        public void SetRitualScene(CanonicalFrame leader, CanonicalFrame? user, int count, string caption)
+        {
+            loginScene.SetReference(leader);
+            loginScene.SetUser(user, null);
+            loginScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, 210);
+            leaderCount = count;
+            leaderCaption = caption;
+            if (CurrentScreen == PreGameScreen.Login)
+            {
+                UpdateLoginState();
+            }
+        }
+
+        /// <summary>Состояние ритуала и совпадение с профилями: обновляет блок состояния входа (S63, T72a).</summary>
+        public void SetRitual(RitualState state, ProfileMatch match, string hint)
+        {
+            ritualState = state;
+            ritualMatch = match;
+            ritualHint = hint;
+            if (CurrentScreen == PreGameScreen.Login)
+            {
+                UpdateLoginState();
+            }
+        }
+
+        /// <summary>Обновляет блок состояния входа (S63, T72a): заголовок, пояснение, цифру счёта,
+        /// полосу прогресса и кнопки по состоянию ритуала, совпадению и режиму перезаписи.</summary>
+        private void UpdateLoginState()
+        {
+            var phase = ritualState.Phase;
+            var profile = ritualMatch.Profile;
+            var known = phase == RitualPhase.Done && profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt;
+            var suggest = phase == RitualPhase.Done && profile != null && ritualMatch.Similarity >= ProfileMatcher.SuggestAt;
+
+            // заголовок (S63, T72a): в перезаписи имя режима; после ритуала приветствие, вопрос или «Не узнал»;
+            // при таймауте успокаивающая строка; иначе подсказка окна, а при пустой — приглашение к ритуалу
+            if (remeasureMode)
+            {
+                loginHeading.Text = "Перезапись мерок";
+            }
+            else if (known)
+            {
+                loginHeading.Text = "Привет, " + profile!.Name;
+            }
+            else if (suggest)
+            {
+                loginHeading.Text = "Это вы, " + profile!.Name + "?";
+            }
+            else if (phase == RitualPhase.Done)
+            {
+                loginHeading.Text = "Не узнал";
+            }
+            else if (phase == RitualPhase.TimedOut)
+            {
+                loginHeading.Text = "Не получилось, повторим";
+            }
+            else
+            {
+                loginHeading.Text = ritualHint.Length > 0
+                    ? ritualHint
+                    : "Встаньте перед сенсором и повторяйте за призраком";
+            }
+
+            // пояснение (S63, T72a): сходство после ритуала с профилем, поводы без профиля
+            // и без сенсора; иначе пусто
+            if (phase == RitualPhase.Done && profile != null)
+            {
+                loginNote.Text = "Сходство " + Math.Round(ritualMatch.Similarity * 100)
+                    .ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
+            }
+            else if (phase == RitualPhase.Done)
+            {
+                loginNote.Text = "Создайте новый профиль или выберите из списка";
+            }
+            else if (phase == RitualPhase.TimedOut)
+            {
+                loginNote.Text = "Повторите движение за призраком или выберите профиль вручную";
+            }
+            else if (!sensorRunning)
+            {
+                loginNote.Text = "Сенсор не подключён: выберите профиль из списка";
+            }
+            else
+            {
+                loginNote.Text = string.Empty;
+            }
+
+            // цифра счёта (S63, T72a): счёт руководителя виден, пока ритуал не завершён и не сорван
+            var showDigit = leaderCount > 0 && phase != RitualPhase.Done && phase != RitualPhase.TimedOut;
+            loginDigit.Text = showDigit
+                ? leaderCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+            loginDigitCaption.Text = showDigit ? leaderCaption : string.Empty;
+
+            // полоса прогресса человека (S63, T72a): заполнение слева шириной Progress01 * 320
+            if (loginProgress.Child is Border fill)
+            {
+                fill.Width = Math.Max(0.0, Math.Min(1.0, ritualState.Progress01)) * 320;
+            }
+
+            RebuildLoginButtons(known, suggest);
+        }
+
+        /// <summary>Ряд кнопок входа с промежутком 12 по состоянию (S63, T72a);
+        /// в режиме перезаписи мерок добавляется «Отмена».</summary>
+        private void RebuildLoginButtons(bool known, bool suggest)
+        {
+            loginButtons.Children.Clear();
+            var phase = ritualState.Phase;
+            if (phase == RitualPhase.Done)
+            {
+                if (known)
+                {
+                    AddLoginButton(GameStyle.MakePrimaryButton("Дальше", 180), () => LoginAccepted?.Invoke());
+                }
+                else if (suggest)
+                {
+                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Другой профиль", 200), () => ProfileOpened?.Invoke());
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Новый профиль", 200), OpenNewProfileScreen);
+                }
+                else
+                {
+                    AddLoginButton(GameStyle.MakePrimaryButton("Новый профиль", 200), OpenNewProfileScreen);
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Другой профиль", 200), () => ProfileOpened?.Invoke());
+                }
+            }
+            else if (phase == RitualPhase.TimedOut)
+            {
+                AddLoginButton(GameStyle.MakePrimaryButton("Повторить", 180), () => RitualRequested?.Invoke(null));
+                AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
+            }
+            else if (!sensorRunning)
+            {
+                AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
+            }
+
+            if (remeasureMode)
+            {
+                AddLoginButton(GameStyle.MakeSecondaryButton("Отмена", 180), () => ProfileClosed?.Invoke());
+            }
+        }
+
+        /// <summary>Кнопка в ряд кнопок входа с промежутком 12 (S63, T72a).</summary>
+        private void AddLoginButton(Button button, Action onClick)
+        {
+            button.Margin = new Thickness(0, 0, 12, 0);
+            button.Click += (s, e) => onClick();
+            loginButtons.Children.Add(button);
+        }
+
+        /// <summary>«Новый профиль» на входе (S63, T72a): экран профиля с панелью правки в режиме
+        /// создания; событие наружу не уходит (S67, T71).</summary>
+        private void OpenNewProfileScreen()
+        {
+            OpenProfileEditor(null);
+            Show(PreGameScreen.Profile);
         }
 
         /// <summary>
@@ -401,17 +700,46 @@ namespace PlayerTrial
             return n;
         }
 
-        /// <summary>Показывает экран до трека (S64, T68, T71): библиотека, карточка записи и профиль готовы, вход достроит T72.</summary>
+        /// <summary>Показывает экран до трека (S64, T68, T71, T72a): вход, библиотека, карточка записи и профиль.</summary>
         public void Show(PreGameScreen screen, bool remeasure = false)
         {
-            currentScreen = screen;
+            // профили открыты с другого экрана: «Готово» вернёт на него (S67, T72a)
+            if (screen == PreGameScreen.Profile && CurrentScreen != PreGameScreen.Profile)
+            {
+                ProfileReturnScreen = CurrentScreen;
+            }
+
+            CurrentScreen = screen;
+            remeasureMode = remeasure;
+            loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
             libraryScreen.Visibility = screen == PreGameScreen.Library ? Visibility.Visible : Visibility.Collapsed;
             recordScreen.Visibility = screen == PreGameScreen.Record ? Visibility.Visible : Visibility.Collapsed;
             profileScreen.Visibility = screen == PreGameScreen.Profile ? Visibility.Visible : Visibility.Collapsed;
-            SetBreadcrumbs();
 
-            // remeasure — режим перезаписи мерок на экране входа, понадобится T72
-            _ = remeasure;
+            if (screen == PreGameScreen.Profile)
+            {
+                // ничего не выбрано и есть текущий профиль: выбран он (S67, T72a)
+                if (selectedProfileId == null && profileState.CurrentId != null)
+                {
+                    selectedProfileId = profileState.CurrentId;
+                }
+
+                if (profilePanelMode == ProfilePanelMode.Nothing
+                    && selectedProfileId != null
+                    && ProfileById(selectedProfileId) != null)
+                {
+                    profilePanelMode = ProfilePanelMode.Details;
+                    RebuildProfileList();
+                    RebuildProfilePanel();
+                }
+            }
+
+            if (screen == PreGameScreen.Login)
+            {
+                UpdateLoginState();
+            }
+
+            SetBreadcrumbs();
         }
 
         /// <summary>Записи стиля с фильтром уровня в порядке каталога (S64, T68).</summary>
@@ -439,8 +767,11 @@ namespace PlayerTrial
         /// <summary>Хлебные крошки по текущему экрану (S64): «Стиль: Лок» на библиотеке, «Лок › Тип 5» на карточке записи, «Профиль» на профиле.</summary>
         private void SetBreadcrumbs()
         {
-            switch (currentScreen)
+            switch (CurrentScreen)
             {
+                case PreGameScreen.Login:
+                    breadcrumbs.Text = "Вход";
+                    break;
                 case PreGameScreen.Library:
                     breadcrumbs.Text = "Стиль: " + RecordCatalog.GenreName(genreCode);
                     break;
@@ -453,7 +784,7 @@ namespace PlayerTrial
                     breadcrumbs.Text = "Профиль";
                     break;
                 default:
-                    breadcrumbs.Text = string.Empty; // экран входа достроит T72
+                    breadcrumbs.Text = string.Empty;
                     break;
             }
         }
@@ -551,7 +882,7 @@ namespace PlayerTrial
         {
             try
             {
-                var moscow = TimeZoneInfo.FindSystemTimeZoneById("Russia Time Zone 11");
+                var moscow = TimeZoneInfo.FindSystemTimeZoneById("Russian Standard Time");
                 return TimeZoneInfo.ConvertTimeFromUtc(utc, moscow).ToString("dd.MM HH:mm");
             }
             catch (Exception)
@@ -1201,6 +1532,7 @@ namespace PlayerTrial
                 Height = height,
                 ShowLabels = false,
                 ShowFloor = false,
+                ShowDirectionArrow = false,
                 CameraYawRad = 0,
             };
             canvas.SetLengths(GhostLengths.FromLeg(track.LegLengthM));

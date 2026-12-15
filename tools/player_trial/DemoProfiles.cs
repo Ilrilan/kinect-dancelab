@@ -23,11 +23,12 @@ namespace PlayerTrial
 
         /// <summary>
         /// Три профиля с одной версией мерок; withDemo false — профиля «Демо» нет;
-        /// demoCurrent true — текущий «Демо», иначе текущего нет.
+        /// demoCurrent true — текущий «Демо», иначе текущего нет. Мерки «Демо» — мерки
+        /// стойки синтетической позы (RitualDemo.StanceMeasures), поэтому в демо-ритуале он узнаётся.
         /// </summary>
         public static ProfileStoreState Build(bool withDemo, bool demoCurrent)
         {
-            var demo = MakeProfile("Демо", "#7FD3FF", new BodyMeasures(1.76, 0.40, 0.31, 0.58, 0.90, 0.50, 160));
+            var demo = MakeProfile("Демо", "#7FD3FF", RitualDemo.StanceMeasures());
             var profiles = new List<UserProfile>();
             if (withDemo)
             {

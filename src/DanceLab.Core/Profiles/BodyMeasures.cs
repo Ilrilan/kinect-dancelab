@@ -13,7 +13,7 @@ namespace DanceLab.Core.Profiles
         /// <summary>Сустав головы лежит ниже макушки, метры.</summary>
         public const double HeadTopM = 0.11;
 
-        /// <summary>Пол до макушки: пол − Y головы + HeadTopM.</summary>
+        /// <summary>Рост: Y головы − пол + HeadTopM.</summary>
         public double HeightM { get; }
 
         /// <summary>Расстояние между плечами, метры.</summary>
@@ -101,7 +101,8 @@ namespace DanceLab.Core.Profiles
             var shoulderRightPoint = Of(shoulderRight);
             var hipLeftPoint = Of(hipLeft);
             var hipRightPoint = Of(hipRight);
-            var heightM = floorYm - head.Y + HeadTopM;
+            // рост: Y головы − пол + HeadTopM
+            var heightM = head.Y - floorYm + HeadTopM;
             var shoulderM = Dist(shoulderLeftPoint, shoulderRightPoint);
             var hipM = Dist(hipLeftPoint, hipRightPoint);
             var armM = (Dist(shoulderLeftPoint, Of(elbowLeft)) + Dist(Of(elbowLeft), Of(wristLeft))

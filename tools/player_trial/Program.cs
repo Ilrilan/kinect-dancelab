@@ -282,11 +282,12 @@ namespace PlayerTrial
             }
 
             // --game-state play|pause|countdown|final|camera (S57), library или record (S64, S65/T68/T69),
-            // profile (S67/T71): состояние игрового экрана или экранов до трека на снимке --shot;
-            // другое значение — игнор
+            // profile (S67/T71), login (S58, T72a): состояние игрового экрана или экранов до трека
+            // на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
             if (gameState == "play" || gameState == "pause" || gameState == "countdown" || gameState == "final"
-                || gameState == "camera" || gameState == "library" || gameState == "record" || gameState == "profile")
+                || gameState == "camera" || gameState == "library" || gameState == "record" || gameState == "profile"
+                || gameState == "login")
             {
                 o.GameState = gameState;
             }

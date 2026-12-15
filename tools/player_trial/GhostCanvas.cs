@@ -246,6 +246,9 @@ namespace PlayerTrial
         /// <summary>Рисовать ли пол и сетку: миниатюры поз рисуют только фигуру (specs/player/trial-pre-game.md, S65, T69).</summary>
         public bool ShowFloor { get; set; } = true;
 
+        /// <summary>Стрелка направления под призраком (S20): миниатюры и сцена входа рисуют без неё.</summary>
+        public bool ShowDirectionArrow { get; set; } = true;
+
         private CanonicalFrame? reference;
         private CanonicalFrame? user;
         private double[]? userDeviation;
@@ -937,14 +940,17 @@ namespace PlayerTrial
             }
 
             // стрелка направления на полу (S20): от проекции корня на пол вперёд по heading, до полупрозрачной фигуры
-            var rootFloor = new GhostVec(j.Root.X, 0, j.Root.Z);
-            var arrowLen = ArrowLengthFrac * leg;
-            var arrowTip = rootFloor + (j.FwdH * arrowLen);
-            var arrowWidth = Math.Max(2.0 * F(rootFloor), 1.5);
-            Line(rootFloor, arrowTip, arrowWidth, baseColor, ArrowOpacity);
-            var barbLen = arrowLen * 0.3;
-            Line(arrowTip, arrowTip + (RotateY(j.FwdH, ArrowBarbAngleRad) * (-barbLen)), arrowWidth * 0.8, baseColor, ArrowOpacity);
-            Line(arrowTip, arrowTip + (RotateY(j.FwdH, -ArrowBarbAngleRad) * (-barbLen)), arrowWidth * 0.8, baseColor, ArrowOpacity);
+            if (ShowDirectionArrow)
+            {
+                var rootFloor = new GhostVec(j.Root.X, 0, j.Root.Z);
+                var arrowLen = ArrowLengthFrac * leg;
+                var arrowTip = rootFloor + (j.FwdH * arrowLen);
+                var arrowWidth = Math.Max(2.0 * F(rootFloor), 1.5);
+                Line(rootFloor, arrowTip, arrowWidth, baseColor, ArrowOpacity);
+                var barbLen = arrowLen * 0.3;
+                Line(arrowTip, arrowTip + (RotateY(j.FwdH, ArrowBarbAngleRad) * (-barbLen)), arrowWidth * 0.8, baseColor, ArrowOpacity);
+                Line(arrowTip, arrowTip + (RotateY(j.FwdH, -ArrowBarbAngleRad) * (-barbLen)), arrowWidth * 0.8, baseColor, ArrowOpacity);
+            }
 
             dc.PushOpacity(opacity);
 

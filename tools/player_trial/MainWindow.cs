@@ -203,9 +203,6 @@ namespace PlayerTrial
         /// <summary>Файл хранилища профилей из --profiles; относительный путь от корня репозитория (S68, T71).</summary>
         private string profilesPath = string.Empty;
 
-        /// <summary>Экран, с которого открыты профили: «Готово» возвращает на него (S67, T71).</summary>
-        private PreGameScreen profileReturnScreen = PreGameScreen.Library;
-
         /// <summary>Текущий профиль из последнего применения хранилища: смена сбрасывает калибровку (S67, T71).</summary>
         private string? appliedProfileId;
 
@@ -626,7 +623,7 @@ namespace PlayerTrial
                 ? ProfileStore.DefaultPath
                 : Path.IsPathRooted(opts.Profiles) ? opts.Profiles : Path.Combine(RepoRoot(), opts.Profiles);
             preGame.ProfileOpened += () => OpenProfiles();
-            preGame.ProfileClosed += () => preGame.Show(profileReturnScreen);
+            preGame.ProfileClosed += () => preGame.Show(preGame.ProfileReturnScreen);
             preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
             preGame.ProfileSelected += id => SelectProfile(id);
@@ -885,7 +882,6 @@ namespace PlayerTrial
             }
 
             cardSeq = seq; // «Старт» карточки грузит эту запись (S66, T70)
-            profileReturnScreen = PreGameScreen.Record; // «Готово» из профилей вернётся на карточку (S67, T71)
             preGame.SetRecord(entry);
             preGame.Show(PreGameScreen.Record);
         }
@@ -906,7 +902,6 @@ namespace PlayerTrial
             if (mediaOpened && !paused) { media.Pause(); paused = true; }
             game.HideAllOverlays();
             UpdatePlayButton();
-            profileReturnScreen = PreGameScreen.Library;
             preGame.Show(PreGameScreen.Library);
             ShowPreGame(true);
         }
@@ -1066,9 +1061,10 @@ namespace PlayerTrial
         /// <summary>Пуск: эталон, видео, сенсор (--no-sensor пропускает), затем снимок --shot.</summary>
         private async Task ApplyStartup()
         {
-            // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70, T71): в игре без аргументов
+            // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70, T71, T72a): в игре без аргументов
             // снимков, регрессий (кроме pregame) и туров окно стартует на ступени PreGame без записи
-            var preGameState = opts.GameState == "library" || opts.GameState == "record" || opts.GameState == "profile"
+            var preGameState = opts.GameState == "login" || opts.GameState == "library" || opts.GameState == "record"
+                || opts.GameState == "profile"
                 ? opts.GameState
                 : null;
             var playDirectly = opts.Tour != null
@@ -1079,15 +1075,29 @@ namespace PlayerTrial
                 SetUiMode(UiMode.Game);
                 catalog = RecordCatalog.Load(Path.Combine(RepoRoot(), "specs", "player", "trial-set.txt"));
                 RecordCatalog.EnsureStats(catalog);
-                // состояния снимков берут демо-хранилище в памяти (S68): рабочий файл не читается и не пишется
+                // состояния снимков берут демо-хранилище в памяти (S68): рабочий файл не читается и не пишется;
+                // для login профиля «Демо» нет и текущего профиля нет (S68, T72a)
                 profiles = preGameState != null
-                    ? DemoProfiles.Build(withDemo: true, demoCurrent: true)
+                    ? (preGameState == "login"
+                        ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
+                        : DemoProfiles.Build(withDemo: true, demoCurrent: true))
                     : ProfileStore.Load(profilesPath);
                 appliedProfileId = profiles.CurrentId;
                 preGame.SetProfiles(profiles);
                 var entry = catalog.FirstOrDefault(e => e.Seq == opts.Seq);
                 preGame.SetRecords(catalog, entry?.GenreCode ?? "LO", null);
-                if (preGameState == "record" && entry != null)
+                if (preGameState == "login")
+                {
+                    // экран входа (S58, S63, T72a): призрак-руководитель в стойке, состояние Waiting;
+                    // тик ритуала, сенсор и узнавание подключает следующая задача T72
+                    preGame.SetRitualScene(RitualLeader.PoseAt(0), null, 0, string.Empty);
+                    preGame.SetRitual(
+                        new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
+                        new ProfileMatch(null, 0.0),
+                        string.Empty);
+                    preGame.Show(PreGameScreen.Login);
+                }
+                else if (preGameState == "record" && entry != null)
                 {
                     cardSeq = entry.Seq;
                     preGame.SetRecord(entry);
