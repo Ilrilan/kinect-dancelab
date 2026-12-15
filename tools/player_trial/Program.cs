@@ -182,8 +182,11 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68): play, pause, countdown, final, camera или library.</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71): play, pause, countdown, final, camera, library, record или profile.</summary>
         public string? GameState { get; private set; }
+
+        /// <summary>Хранилище профилей запуска из --profiles <файл> (S68/T71); относительный путь от корня репозитория; без аргумента ProfileStore.DefaultPath.</summary>
+        public string? Profiles { get; private set; }
 
         /// <summary>Стартовый ракурс (S13): c01..c09, null — ракурс видео эталона (c05).</summary>
         public string? Camera { get; private set; }
@@ -244,6 +247,7 @@ namespace PlayerTrial
             TourSet = TourSet,
             Scan = Scan,
             Stats = Stats,
+            Profiles = Profiles,
             ScanWindowW = ScanWindowW,
             ScanWindowH = ScanWindowH,
         };
@@ -277,11 +281,12 @@ namespace PlayerTrial
                 o.Ui = ui;
             }
 
-            // --game-state play|pause|countdown|final|camera (S57), library или record (S64, S65/T68/T69):
-            // состояние игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
+            // --game-state play|pause|countdown|final|camera (S57), library или record (S64, S65/T68/T69),
+            // profile (S67/T71): состояние игрового экрана или экранов до трека на снимке --shot;
+            // другое значение — игнор
             var gameState = Opt("--game-state");
             if (gameState == "play" || gameState == "pause" || gameState == "countdown" || gameState == "final"
-                || gameState == "camera" || gameState == "library" || gameState == "record")
+                || gameState == "camera" || gameState == "library" || gameState == "record" || gameState == "profile")
             {
                 o.GameState = gameState;
             }
@@ -338,6 +343,10 @@ namespace PlayerTrial
 
             // --stats <файл> (S65/T64): таблица показателей по набору без окна вместо GUI
             o.Stats = Opt("--stats");
+
+            // --profiles <файл> (S68/T71): хранилище профилей запуска; путь сохраняется как есть
+            // (относительный считается от корня репозитория), без аргумента — ProfileStore.DefaultPath
+            o.Profiles = Opt("--profiles");
 
             // --scan-window <ширина>x<высота> (S49): окно скана в пикселях; по умолчанию панель окна отладки
             var scanWindow = Opt("--scan-window");

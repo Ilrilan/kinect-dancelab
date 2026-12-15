@@ -1,6 +1,7 @@
 // T68: экраны до трека в игровом оформлении — шапка и экран библиотеки.
 // T69: карточка записи с полосой поз, показателями и кнопками «Назад»/«Старт».
-// Экран профиля и вход достраивает T71. Спека: specs/player/trial-pre-game.md (S64, S65, S70).
+// T71: экран профиля — список, создание, правка, удаление.
+// Экран входа достраивает T72. Спека: specs/player/trial-pre-game.md (S64, S65, S67, S70).
 
 using System;
 using System.Collections.Generic;
@@ -25,16 +26,17 @@ namespace PlayerTrial
     }
 
     /// <summary>
-    /// Экраны до трека в игровом оформлении (specs/player/trial-pre-game.md, S64, S65, S70, T68, T69):
+    /// Экраны до трека в игровом оформлении (specs/player/trial-pre-game.md, S64, S65, S67, S70, T68-T71):
     /// шапка с плашкой профиля и шестерёнкой отладки, экран библиотеки со стилями, фильтром уровня
-    /// и сеткой карточек, карточка записи с полосой поз и показателями. Кодом, без XAML, в стиле GameStyle.
+    /// и сеткой карточек, карточка записи с полосой поз и показателями, экран профиля — список,
+    /// создание, правка и удаление. Кодом, без XAML, в стиле GameStyle.
     /// </summary>
     internal sealed class PreGameChrome
     {
         /// <summary>Корень экранов до трека: шапка (строка 0) и содержание (строка 1).</summary>
         private readonly Grid root = new Grid { Background = GameStyle.StageBrush() };
 
-        /// <summary>Содержание окна: экран библиотеки; вход, карточка записи и профиль добавят T71 и T72.</summary>
+        /// <summary>Содержание окна: экраны библиотеки, карточки записи и профиля; вход добавит T72.</summary>
         private readonly Grid content = new Grid();
 
         /// <summary>Экран библиотеки: столбец стилей и основное поле (S64).</summary>
@@ -51,6 +53,18 @@ namespace PlayerTrial
 
         /// <summary>Экран карточки записи: панель строит SetRecord (S65, T69).</summary>
         private readonly Grid recordScreen = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Экран профиля (S67, T71): слева столбец списка 440, справа панель 640, внизу справа «Готово».</summary>
+        private readonly Grid profileScreen = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Список профилей слева: строки перестраивает SetProfiles (S67, T71).</summary>
+        private readonly StackPanel profileListPanel = new StackPanel();
+
+        /// <summary>Панель справа: содержимое перестраивает RebuildProfilePanel (S67, T71).</summary>
+        private readonly Border profilePanel = GameStyle.MakePlate();
+
+        /// <summary>Кнопка «Перезаписать мерки» в панели правки; доступность ведёт SetSensor (S67, T71).</summary>
+        private Button? remeasureButton;
 
         /// <summary>Хлебные крошки в центре шапки (S64).</summary>
         private readonly TextBlock breadcrumbs = new TextBlock
@@ -79,6 +93,48 @@ namespace PlayerTrial
         /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
         private RecordEntry? currentRecord;
 
+        /// <summary>Хранилище профилей из последнего SetProfiles (S67, T71).</summary>
+        private ProfileStoreState profileState = ProfileStoreState.Empty;
+
+        /// <summary>Выбранная в списке строка профиля; хранится, пока такой профиль есть (S67, T71).</summary>
+        private string? selectedProfileId;
+
+        /// <summary>Вид правой панели экрана профиля (S67, T71).</summary>
+        private ProfilePanelMode profilePanelMode = ProfilePanelMode.Nothing;
+
+        /// <summary>Профиль в режиме правки; null — создаётся новый профиль (S67, T71).</summary>
+        private string? editingProfileId;
+
+        /// <summary>Профиль, для которого открыто подтверждение удаления (S67, T71).</summary>
+        private string? deleteProfileId;
+
+        /// <summary>Имя в поле правки: переживает перестроение панели при выборе цвета (S67, T71).</summary>
+        private string editorName = string.Empty;
+
+        /// <summary>Цвет в панели правки: индекс палитры ProfilePalette (S67, T71).</summary>
+        private int editorColorIndex;
+
+        /// <summary>Сенсор запущен из последнего SetSensor: доступна кнопка «Перезаписать мерки» (S67, T71).</summary>
+        private bool sensorRunning;
+
+        /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
+        private TextBox? editorNameField;
+
+        /// <summary>Кнопка «Сохранить» в панели правки (S67, T71).</summary>
+        private Button? editorSaveButton;
+
+        /// <summary>Вид правой панели экрана профиля (S67, T71).</summary>
+        private enum ProfilePanelMode
+        {
+            Nothing,
+            Details,
+            Edit,
+            Delete,
+        }
+
+        /// <summary>Палитра цветов профиля (S67, T71).</summary>
+        private static readonly string[] ProfilePalette = { "#7FD3FF", "#FFC24A", "#9BDA8A", "#F28BB4", "#C6A9F5", "#F2F3F5" };
+
         /// <summary>Клик по карточке записи: Seq (S66, T68).</summary>
         public event Action<string>? RecordOpened;
 
@@ -90,6 +146,24 @@ namespace PlayerTrial
 
         /// <summary>Клик по плашке профиля в шапке (S67, T68).</summary>
         public event Action? ProfileOpened;
+
+        /// <summary>«Готово» на экране профиля (S67, T71).</summary>
+        public event Action? ProfileClosed;
+
+        /// <summary>«Перезаписать мерки» на экране профиля: идентификатор профиля (S67, T71).</summary>
+        public event Action<string?>? RitualRequested;
+
+        /// <summary>«Сохранить» в режиме создания профиля: имя, цвет (S67, T71).</summary>
+        public event Action<string, string>? ProfileCreated;
+
+        /// <summary>«Сохранить» в режиме правки профиля: идентификатор, имя, цвет (S67, T71).</summary>
+        public event Action<string, string, string>? ProfileEdited;
+
+        /// <summary>«Выбрать» в сведениях профиля: идентификатор (S67, T71).</summary>
+        public event Action<string>? ProfileSelected;
+
+        /// <summary>«Удалить» после подтверждения: идентификатор профиля (S67, T71).</summary>
+        public event Action<string>? ProfileDeleted;
 
         /// <summary>Клик по шестерёнке в шапке: отладка (S69, T68).</summary>
         public event Action? DebugRequested;
@@ -155,6 +229,41 @@ namespace PlayerTrial
             // экран карточки записи (S65, T69): содержимое строит SetRecord
             content.Children.Add(recordScreen);
 
+            // экран профиля (S67, T71): слева столбец списка 440, справа панель 640 в трёх видах
+            profileScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(440) });
+            profileScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var profileLeft = new StackPanel { Margin = new Thickness(16) };
+            var profileHead = GameStyle.MakeText("Профили", 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            profileHead.Margin = new Thickness(0, 0, 0, 12);
+            profileLeft.Children.Add(profileHead);
+            profileLeft.Children.Add(profileListPanel);
+            var newProfileButton = GameStyle.MakeSecondaryButton("Новый профиль", 200);
+            newProfileButton.Margin = new Thickness(0, 12, 0, 0);
+            newProfileButton.Click += (s, e) => OpenProfileEditor(null); // режим создания, событие наружу не идёт (S67)
+            profileLeft.Children.Add(newProfileButton);
+            Grid.SetColumn(profileLeft, 0);
+            profileScreen.Children.Add(profileLeft);
+
+            profilePanel.Width = 640;
+            profilePanel.Margin = new Thickness(16);
+            profilePanel.Padding = new Thickness(24);
+            profilePanel.HorizontalAlignment = HorizontalAlignment.Center;
+            profilePanel.VerticalAlignment = VerticalAlignment.Center;
+            profilePanel.Child = GameStyle.MakeText("Выберите профиль или создайте новый", 15, GameStyle.Solid(GameStyle.DimColor));
+            Grid.SetColumn(profilePanel, 1);
+            profileScreen.Children.Add(profilePanel);
+
+            var doneButton = GameStyle.MakePrimaryButton("Готово", 180);
+            doneButton.Margin = new Thickness(24);
+            doneButton.HorizontalAlignment = HorizontalAlignment.Right;
+            doneButton.VerticalAlignment = VerticalAlignment.Bottom;
+            doneButton.Click += (s, e) => ProfileClosed?.Invoke();
+            Grid.SetColumn(doneButton, 1);
+            profileScreen.Children.Add(doneButton);
+
+            content.Children.Add(profileScreen);
+
             Grid.SetRow(content, 1);
             root.Children.Add(content);
         }
@@ -162,9 +271,19 @@ namespace PlayerTrial
         /// <summary>Корень экранов до трека: окно показывает его вместо игрового экрана (S69, T68).</summary>
         public FrameworkElement Root => root;
 
-        /// <summary>Обновляет плашку профиля и хлебные крошки (S67, T68).</summary>
+        /// <summary>Обновляет плашку профиля, хлебные крошки и экран профиля: список и панель (S67, T68, T71).</summary>
         public void SetProfiles(ProfileStoreState state)
         {
+            profileState = state;
+            if (selectedProfileId == null || ProfileById(selectedProfileId) == null)
+            {
+                // выбор сохраняется, пока такой профиль есть; иначе — текущий профиль (S67, T71)
+                selectedProfileId = state.CurrentId;
+            }
+
+            RebuildProfileList();
+            RebuildProfilePanel();
+
             var current = state.Current;
             if (current == null)
             {
@@ -226,6 +345,16 @@ namespace PlayerTrial
             SetBreadcrumbs();
         }
 
+        /// <summary>Сенсор запущен: кнопка «Перезаписать мерки» доступна у существующего профиля (S67, T71).</summary>
+        public void SetSensor(bool running)
+        {
+            sensorRunning = running;
+            if (remeasureButton != null)
+            {
+                remeasureButton.IsEnabled = running && editingProfileId != null;
+            }
+        }
+
         /// <summary>
         /// Кадр для миниатюры (specs/player/trial-pre-game.md, S65, T69b): кадры с меньшим числом
         /// валидных костей заменяются ближайшим кадром с семью и более валидными костями из восьми
@@ -272,15 +401,16 @@ namespace PlayerTrial
             return n;
         }
 
-        /// <summary>Показывает экран до трека (S64, T68): библиотека и карточка записи готовы, вход и профиль достроит T71.</summary>
+        /// <summary>Показывает экран до трека (S64, T68, T71): библиотека, карточка записи и профиль готовы, вход достроит T72.</summary>
         public void Show(PreGameScreen screen, bool remeasure = false)
         {
             currentScreen = screen;
             libraryScreen.Visibility = screen == PreGameScreen.Library ? Visibility.Visible : Visibility.Collapsed;
             recordScreen.Visibility = screen == PreGameScreen.Record ? Visibility.Visible : Visibility.Collapsed;
+            profileScreen.Visibility = screen == PreGameScreen.Profile ? Visibility.Visible : Visibility.Collapsed;
             SetBreadcrumbs();
 
-            // remeasure — режим перезаписи мерок на экране профиля, понадобится T71
+            // remeasure — режим перезаписи мерок на экране входа, понадобится T72
             _ = remeasure;
         }
 
@@ -326,6 +456,365 @@ namespace PlayerTrial
                     breadcrumbs.Text = string.Empty; // экран входа достроит T72
                     break;
             }
+        }
+
+        /// <summary>Открывает панель правки: id null — режим создания нового профиля (S67, T71).</summary>
+        private void OpenProfileEditor(string? id)
+        {
+            editingProfileId = id;
+            profilePanelMode = ProfilePanelMode.Edit;
+            var profile = id == null ? null : ProfileById(id);
+            editorName = profile == null ? string.Empty : profile.Name;
+            // цвет профиля, если он есть в палитре, иначе первый (S67, T71)
+            editorColorIndex = profile != null && Array.IndexOf(ProfilePalette, profile.ColorHex) >= 0
+                ? Array.IndexOf(ProfilePalette, profile.ColorHex)
+                : 0;
+            RebuildProfilePanel();
+        }
+
+        /// <summary>Клик по строке списка: выбирает профиль и показывает сведения (S67, T71).</summary>
+        private void SelectProfileRow(string id)
+        {
+            selectedProfileId = id;
+            profilePanelMode = ProfilePanelMode.Details;
+            RebuildProfileList();
+            RebuildProfilePanel();
+        }
+
+        /// <summary>Перестраивает список профилей: строки 64, текущий с рамкой акцента (S67, T71).</summary>
+        private void RebuildProfileList()
+        {
+            profileListPanel.Children.Clear();
+            if (profileState.Profiles.Count == 0)
+            {
+                profileListPanel.Children.Add(GameStyle.MakeText("Профилей пока нет", 15, GameStyle.Solid(GameStyle.DimColor)));
+                return;
+            }
+
+            foreach (var profile in profileState.Profiles)
+            {
+                profileListPanel.Children.Add(MakeProfileRow(profile));
+            }
+        }
+
+        /// <summary>Строка профиля (S67, T71): круг 32 с первой буквой, имя 16, «заходил …» по времени
+        /// Москвы; текущий профиль с рамкой акцента; клик выбирает строку.</summary>
+        private FrameworkElement MakeProfileRow(UserProfile profile)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(MakeAvatar(profile, 32));
+            var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            column.Children.Add(GameStyle.MakeText(profile.Name, 16, GameStyle.Solid(GameStyle.TextColor)));
+            var used = GameStyle.MakeText("заходил " + FormatLastUsed(profile.LastUsedUtc), 13, GameStyle.Solid(GameStyle.DimColor));
+            used.Margin = new Thickness(0, 2, 0, 0);
+            column.Children.Add(used);
+            row.Children.Add(column);
+
+            var border = new Border
+            {
+                Height = 64,
+                Margin = new Thickness(0, 0, 0, 8),
+                Padding = new Thickness(12, 0, 12, 0),
+                Background = GameStyle.Solid(profile.Id == selectedProfileId ? GameStyle.ButtonHover : GameStyle.ButtonColor),
+                BorderBrush = GameStyle.Solid(profile.Id == profileState.CurrentId ? GameStyle.AccentColor : GameStyle.PanelBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
+                Cursor = Cursors.Hand,
+                Child = row,
+            };
+            border.MouseLeftButtonDown += (s, e) => SelectProfileRow(profile.Id);
+            return border;
+        }
+
+        /// <summary>Круг аватара профиля с первой буквой имени (S67, T71).</summary>
+        private static FrameworkElement MakeAvatar(UserProfile profile, double size)
+        {
+            var circle = new Border
+            {
+                Width = size,
+                Height = size,
+                CornerRadius = new CornerRadius(size / 2),
+                Background = ColorBrush(profile.ColorHex),
+            };
+            var letter = GameStyle.MakeText(
+                profile.Name.Length > 0 ? profile.Name.Substring(0, 1) : "?",
+                16,
+                GameStyle.Solid(GameStyle.AccentTextColor));
+            letter.HorizontalAlignment = HorizontalAlignment.Center;
+            letter.VerticalAlignment = VerticalAlignment.Center;
+            circle.Child = letter;
+            return circle;
+        }
+
+        /// <summary>«15.12 13:40» по времени Москвы; любой сбой — время UTC с пометкой (S67, T71).</summary>
+        private static string FormatLastUsed(DateTime utc)
+        {
+            try
+            {
+                var moscow = TimeZoneInfo.FindSystemTimeZoneById("Russia Time Zone 11");
+                return TimeZoneInfo.ConvertTimeFromUtc(utc, moscow).ToString("dd.MM HH:mm");
+            }
+            catch (Exception)
+            {
+                return utc.ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
+            }
+        }
+
+        /// <summary>Перестраивает правую панель по режиму: ничего, сведения, правка или удаление (S67, T71).</summary>
+        private void RebuildProfilePanel()
+        {
+            var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);
+            switch (profilePanelMode)
+            {
+                case ProfilePanelMode.Details when selected != null:
+                    profilePanel.Child = MakeProfileDetails(selected);
+                    break;
+                case ProfilePanelMode.Edit:
+                    profilePanel.Child = MakeProfileEditor();
+                    break;
+                case ProfilePanelMode.Delete when deleteProfileId != null:
+                    profilePanel.Child = MakeDeleteConfirm();
+                    break;
+                default:
+                    profilePanel.Child = GameStyle.MakeText("Выберите профиль или создайте новый", 15, GameStyle.Solid(GameStyle.DimColor));
+                    break;
+            }
+        }
+
+        /// <summary>Профиль по идентификатору из текущего состояния или null (S67, T71).</summary>
+        private UserProfile? ProfileById(string id)
+        {
+            foreach (var profile in profileState.Profiles)
+            {
+                if (profile.Id == id)
+                {
+                    return profile;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Строка мерок профиля (S67, T71): метры в сантиметры с округлением до целого,
+        /// число образцов равно числу версий; мерок нет — приглашение к ритуалу.</summary>
+        private static string MeasuresText(UserProfile profile)
+        {
+            if (!profile.Reference.IsValid)
+            {
+                return "Мерок нет: пройдите вход с ритуалом";
+            }
+
+            var reference = profile.Reference;
+            return "Рост " + Cm(reference.HeightM)
+                + " см · плечи " + Cm(reference.ShoulderM)
+                + " см · таз " + Cm(reference.HipM)
+                + " см · руки " + Cm(reference.ArmM)
+                + " см · ноги " + Cm(reference.LegM)
+                + " см · торс " + Cm(reference.TorsoM)
+                + " см · образцов " + profile.Versions.Count;
+        }
+
+        /// <summary>Метры в сантиметрах с округлением до целого (S67, T71).</summary>
+        private static string Cm(double meters)
+        {
+            return Math.Round(meters * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Сведения о выбранном профиле (S67, T71): имя, мерки, «Выбрать», «Изменить», «Удалить».</summary>
+        private FrameworkElement MakeProfileDetails(UserProfile profile)
+        {
+            var panel = new StackPanel();
+            var name = GameStyle.MakeText(profile.Name, 26, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            name.TextWrapping = TextWrapping.Wrap;
+            name.Margin = new Thickness(0, 0, 0, 10);
+            panel.Children.Add(name);
+            var measures = GameStyle.MakeText(MeasuresText(profile), 15, GameStyle.Solid(GameStyle.TextColor));
+            measures.TextWrapping = TextWrapping.Wrap;
+            panel.Children.Add(measures);
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
+            var select = GameStyle.MakePrimaryButton("Выбрать", 180);
+            select.IsEnabled = profile.Id != profileState.CurrentId; // у текущего профиля выключена (S67, T71)
+            select.Click += (s, e) => ProfileSelected?.Invoke(profile.Id);
+            buttons.Children.Add(select);
+            var edit = GameStyle.MakeSecondaryButton("Изменить", 180);
+            edit.Margin = new Thickness(8, 0, 0, 0);
+            edit.Click += (s, e) => OpenProfileEditor(profile.Id);
+            buttons.Children.Add(edit);
+            var delete = GameStyle.MakeSecondaryButton("Удалить", 180);
+            delete.Margin = new Thickness(8, 0, 0, 0);
+            delete.Click += (s, e) =>
+            {
+                deleteProfileId = profile.Id;
+                profilePanelMode = ProfilePanelMode.Delete;
+                RebuildProfilePanel();
+            };
+            buttons.Children.Add(delete);
+            panel.Children.Add(buttons);
+            return panel;
+        }
+
+        /// <summary>Панель правки нового или существующего профиля (S67, T71): поле имени, шесть цветов
+        /// палитры, строка мерок, «Перезаписать мерки» (только у существующего при запущенном сенсоре),
+        /// «Сохранить» (выключена при пустом имени) и «Отмена».</summary>
+        private FrameworkElement MakeProfileEditor()
+        {
+            var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
+            var panel = new StackPanel();
+
+            var nameField = new TextBox
+            {
+                Height = 44,
+                Background = GameStyle.Solid(GameStyle.ButtonColor),
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+                Foreground = GameStyle.Solid(GameStyle.TextColor),
+                Padding = new Thickness(14),
+                FontSize = 16,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Text = editorName,
+            };
+            nameField.TextChanged += (s, e) =>
+            {
+                editorName = nameField.Text;
+                UpdateSaveAvailability();
+            };
+            editorNameField = nameField;
+            panel.Children.Add(nameField);
+
+            var colorLabel = GameStyle.MakeText("Цвет", 15, GameStyle.Solid(GameStyle.DimColor));
+            colorLabel.Margin = new Thickness(0, 16, 0, 8);
+            panel.Children.Add(colorLabel);
+
+            var colors = new StackPanel { Orientation = Orientation.Horizontal };
+            for (var i = 0; i < ProfilePalette.Length; i++)
+            {
+                var index = i;
+                var circle = new Border
+                {
+                    Width = 32,
+                    Height = 32,
+                    CornerRadius = new CornerRadius(16),
+                    Background = ColorBrush(ProfilePalette[i]),
+                    BorderThickness = new Thickness(2),
+                    BorderBrush = GameStyle.Solid(i == editorColorIndex ? Colors.White : Colors.Transparent),
+                    Cursor = Cursors.Hand,
+                    Margin = new Thickness(0, 0, 8, 0),
+                };
+                circle.MouseLeftButtonDown += (s, e) =>
+                {
+                    editorColorIndex = index;
+                    RebuildProfilePanel();
+                };
+                colors.Children.Add(circle);
+            }
+
+            panel.Children.Add(colors);
+
+            var measures = GameStyle.MakeText(
+                profile == null ? "Мерок появятся после входа" : MeasuresText(profile),
+                15,
+                GameStyle.Solid(GameStyle.TextColor));
+            measures.TextWrapping = TextWrapping.Wrap;
+            measures.Margin = new Thickness(0, 16, 0, 0);
+            panel.Children.Add(measures);
+
+            remeasureButton = GameStyle.MakeSecondaryButton("Перезаписать мерки", 240);
+            remeasureButton.Margin = new Thickness(0, 16, 0, 0);
+            remeasureButton.IsEnabled = profile != null && sensorRunning;
+            remeasureButton.Click += (s, e) => RitualRequested?.Invoke(editingProfileId);
+            panel.Children.Add(remeasureButton);
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
+            var save = GameStyle.MakePrimaryButton("Сохранить", 180);
+            save.Click += (s, e) => SaveEditor(profile);
+            buttons.Children.Add(save);
+            editorSaveButton = save;
+            var cancel = GameStyle.MakeSecondaryButton("Отмена", 180);
+            cancel.Margin = new Thickness(8, 0, 0, 0);
+            cancel.Click += (s, e) =>
+            {
+                profilePanelMode = ProfilePanelMode.Details;
+                RebuildProfilePanel();
+            };
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            UpdateSaveAvailability();
+            return panel;
+        }
+
+        /// <summary>«Сохранить»: наружу уходит имя с обрезанными краями и выбранный цвет; панель
+        /// возвращается к сведениям (S67, T71) — пока окно не прислало новый список, у нового
+        /// профиля показывается вид «ничего не выбрано».</summary>
+        private void SaveEditor(UserProfile? profile)
+        {
+            var name = editorNameField == null ? string.Empty : editorNameField.Text.Trim();
+            if (name.Length == 0)
+            {
+                return;
+            }
+
+            var colorHex = ProfilePalette[editorColorIndex];
+            if (profile != null)
+            {
+                ProfileEdited?.Invoke(profile.Id, name, colorHex);
+            }
+            else
+            {
+                ProfileCreated?.Invoke(name, colorHex);
+            }
+
+            profilePanelMode = ProfilePanelMode.Details;
+            RebuildProfilePanel();
+        }
+
+        /// <summary>«Сохранить» доступна, пока имя не пустое и не из одних пробелов (S67, T71).</summary>
+        private void UpdateSaveAvailability()
+        {
+            if (editorSaveButton != null)
+            {
+                var name = editorNameField == null ? string.Empty : editorNameField.Text;
+                editorSaveButton.IsEnabled = name.Trim().Length > 0;
+            }
+        }
+
+        /// <summary>Подтверждение удаления (S67, T71): «Удалить профиль Имя?», удаление с красным
+        /// текстом кнопки и «Отмена»; оба возвращают панель к сведениям.</summary>
+        private FrameworkElement MakeDeleteConfirm()
+        {
+            var profile = deleteProfileId == null ? null : ProfileById(deleteProfileId);
+            var panel = new StackPanel();
+            var question = GameStyle.MakeText("Удалить профиль " + (profile == null ? string.Empty : profile.Name) + "?", 18, GameStyle.Solid(GameStyle.TextColor));
+            question.TextWrapping = TextWrapping.Wrap;
+            panel.Children.Add(question);
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
+            var delete = GameStyle.MakeSecondaryButton("Удалить", 180);
+            if (delete.Content is TextBlock label)
+            {
+                label.Foreground = GameStyle.Solid(Color.FromRgb(0xE5, 0x39, 0x35));
+            }
+
+            delete.Click += (s, e) =>
+            {
+                if (deleteProfileId != null)
+                {
+                    ProfileDeleted?.Invoke(deleteProfileId);
+                }
+
+                profilePanelMode = ProfilePanelMode.Details;
+                RebuildProfilePanel();
+            };
+            buttons.Children.Add(delete);
+            var cancel = GameStyle.MakeSecondaryButton("Отмена", 180);
+            cancel.Margin = new Thickness(8, 0, 0, 0);
+            cancel.Click += (s, e) =>
+            {
+                profilePanelMode = ProfilePanelMode.Details;
+                RebuildProfilePanel();
+            };
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            return panel;
         }
 
         /// <summary>Строит карточку записи (specs/player/trial-pre-game.md, S65, S70, T69b):

@@ -15,6 +15,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DanceLab.Capture;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.View;
 
@@ -195,6 +196,18 @@ namespace PlayerTrial
 
         /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
         private readonly PreGameChrome preGame = new PreGameChrome();
+
+        /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
+        private ProfileStoreState profiles = ProfileStoreState.Empty;
+
+        /// <summary>Файл хранилища профилей из --profiles; относительный путь от корня репозитория (S68, T71).</summary>
+        private string profilesPath = string.Empty;
+
+        /// <summary>Экран, с которого открыты профили: «Готово» возвращает на него (S67, T71).</summary>
+        private PreGameScreen profileReturnScreen = PreGameScreen.Library;
+
+        /// <summary>Текущий профиль из последнего применения хранилища: смена сбрасывает калибровку (S67, T71).</summary>
+        private string? appliedProfileId;
 
         /// <summary>Ступень окна (specs/player/trial-pre-game.md, S66, T70): экраны до трека или игровой экран/отладка.</summary>
         private enum Stage { PreGame, Play }
@@ -608,6 +621,17 @@ namespace PlayerTrial
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Library);
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
 
+            // экран профиля (S67, T71); хранилище --profiles (S68), RitualRequested подключит T72
+            profilesPath = opts.Profiles == null
+                ? ProfileStore.DefaultPath
+                : Path.IsPathRooted(opts.Profiles) ? opts.Profiles : Path.Combine(RepoRoot(), opts.Profiles);
+            preGame.ProfileOpened += () => OpenProfiles();
+            preGame.ProfileClosed += () => preGame.Show(profileReturnScreen);
+            preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
+            preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
+            preGame.ProfileSelected += id => SelectProfile(id);
+            preGame.ProfileDeleted += id => DeleteProfile(id);
+
             // события игрового экрана зовут те же методы, что кнопки отладки (S55)
             game.PlayClick += (s, e) => TogglePlay();
             game.RestartClick += (s, e) => RestartFromZero();
@@ -861,6 +885,7 @@ namespace PlayerTrial
             }
 
             cardSeq = seq; // «Старт» карточки грузит эту запись (S66, T70)
+            profileReturnScreen = PreGameScreen.Record; // «Готово» из профилей вернётся на карточку (S67, T71)
             preGame.SetRecord(entry);
             preGame.Show(PreGameScreen.Record);
         }
@@ -881,8 +906,77 @@ namespace PlayerTrial
             if (mediaOpened && !paused) { media.Pause(); paused = true; }
             game.HideAllOverlays();
             UpdatePlayButton();
+            profileReturnScreen = PreGameScreen.Library;
             preGame.Show(PreGameScreen.Library);
             ShowPreGame(true);
+        }
+
+        /// <summary>Профили открываются с того экрана, где их позвали (S67).</summary>
+        private void OpenProfiles()
+        {
+            preGame.SetProfiles(profiles);
+            preGame.Show(PreGameScreen.Profile);
+        }
+
+        /// <summary>Новый профиль становится текущим, калибровка прежнего человека сбрасывается (S67).</summary>
+        private void CreateProfile(string name, string colorHex)
+        {
+            var profile = UserProfile.Create(name, colorHex, DateTime.UtcNow);
+            var list = new List<UserProfile>(profiles.Profiles) { profile };
+            profiles = new ProfileStoreState(list, profile.Id);
+            ApplyProfiles(openLibrary: true);
+        }
+
+        private void EditProfile(string id, string name, string colorHex)
+        {
+            var list = profiles.Profiles.Select(p => p.Id == id ? p.WithName(name).WithColor(colorHex) : p).ToList();
+            profiles = new ProfileStoreState(list, profiles.CurrentId);
+            ApplyProfiles(openLibrary: false);
+        }
+
+        /// <summary>«Выбрать»: профиль становится текущим, библиотека открывается заново (S67).</summary>
+        private void SelectProfile(string id)
+        {
+            var list = profiles.Profiles.Select(p => p.Id == id ? p.WithLastUsed(DateTime.UtcNow) : p).ToList();
+            profiles = new ProfileStoreState(list, id);
+            ApplyProfiles(openLibrary: true);
+        }
+
+        private void DeleteProfile(string id)
+        {
+            var list = profiles.Profiles.Where(p => p.Id != id).ToList();
+            profiles = new ProfileStoreState(list, profiles.CurrentId);
+            ApplyProfiles(openLibrary: false);
+        }
+
+        /// <summary>Хранилище пишется, шапка и экран профиля обновляются; смена текущего профиля сбрасывает калибровку тела и открывает библиотеку (S67).</summary>
+        private void ApplyProfiles(bool openLibrary)
+        {
+            SaveProfiles();
+            preGame.SetProfiles(profiles);
+            var currentChanged = profiles.CurrentId != appliedProfileId;
+            appliedProfileId = profiles.CurrentId;
+            if (currentChanged)
+            {
+                ResetBodyCalibration();
+            }
+
+            if (openLibrary)
+            {
+                preGame.Show(PreGameScreen.Library);
+            }
+        }
+
+        private void SaveProfiles()
+        {
+            try
+            {
+                ProfileStore.Save(profilesPath, profiles);
+            }
+            catch (Exception ex)
+            {
+                SetStatus("Профили не сохранены (" + profilesPath + "): " + ex.Message);
+            }
         }
 
         /// <summary>Загрузка записи: эталон, камеры, видео (specs/player/trial-pre-game.md, S66, T70).
@@ -972,9 +1066,11 @@ namespace PlayerTrial
         /// <summary>Пуск: эталон, видео, сенсор (--no-sensor пропускает), затем снимок --shot.</summary>
         private async Task ApplyStartup()
         {
-            // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70): в игре без аргументов снимков,
-            // регрессий (кроме pregame) и туров окно стартует на ступени PreGame без записи
-            var preGameState = opts.GameState == "library" || opts.GameState == "record" ? opts.GameState : null;
+            // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70, T71): в игре без аргументов
+            // снимков, регрессий (кроме pregame) и туров окно стартует на ступени PreGame без записи
+            var preGameState = opts.GameState == "library" || opts.GameState == "record" || opts.GameState == "profile"
+                ? opts.GameState
+                : null;
             var playDirectly = opts.Tour != null
                 || (opts.Regress != null && opts.Regress != "pregame")
                 || (opts.GameState != null && preGameState == null);
@@ -983,8 +1079,12 @@ namespace PlayerTrial
                 SetUiMode(UiMode.Game);
                 catalog = RecordCatalog.Load(Path.Combine(RepoRoot(), "specs", "player", "trial-set.txt"));
                 RecordCatalog.EnsureStats(catalog);
-                // ProfileStore из спеки (S68, задача профилей) ещё не существует: пока демо-хранилище для всех состояний
-                preGame.SetProfiles(DemoProfiles.Build(withDemo: true, demoCurrent: true));
+                // состояния снимков берут демо-хранилище в памяти (S68): рабочий файл не читается и не пишется
+                profiles = preGameState != null
+                    ? DemoProfiles.Build(withDemo: true, demoCurrent: true)
+                    : ProfileStore.Load(profilesPath);
+                appliedProfileId = profiles.CurrentId;
+                preGame.SetProfiles(profiles);
                 var entry = catalog.FirstOrDefault(e => e.Seq == opts.Seq);
                 preGame.SetRecords(catalog, entry?.GenreCode ?? "LO", null);
                 if (preGameState == "record" && entry != null)
@@ -992,6 +1092,10 @@ namespace PlayerTrial
                     cardSeq = entry.Seq;
                     preGame.SetRecord(entry);
                     preGame.Show(PreGameScreen.Record);
+                }
+                else if (preGameState == "profile")
+                {
+                    preGame.Show(PreGameScreen.Profile);
                 }
                 else
                 {
@@ -2325,6 +2429,7 @@ namespace PlayerTrial
             {
                 wantRunning = false;
                 session = null;
+                preGame.SetSensor(false); // «Перезаписать мерки» недоступна (S67, T71)
                 SetStatus("Сенсор не запустился: " + (error ?? "неизвестная ошибка") + " (видео и эталон-призрак продолжают идти)");
                 sensorButton.Content = "Старт сенсора";
             }
@@ -2332,6 +2437,7 @@ namespace PlayerTrial
             {
                 session = created;
                 created.Source.FrameReceived += TrackFloorY; // T17: FloorY с сырых кадров сенсора
+                preGame.SetSensor(true); // «Перезаписать мерки» доступна (S67, T71)
                 sensorButton.Content = "Стоп сенсора";
                 // S29: статус описывает текущий режим окна, а не всегда «пробу»
                 SetStatus(mode == AppMode.Scene
@@ -2353,6 +2459,7 @@ namespace PlayerTrial
             StopRecorder();
             var old = session;
             session = null;
+            preGame.SetSensor(false); // «Перезаписать мерки» недоступна (S67, T71)
             if (old != null)
             {
                 old.Source.FrameReceived -= TrackFloorY;
@@ -2406,6 +2513,7 @@ namespace PlayerTrial
             }
 
             session = null;
+            preGame.SetSensor(false); // окно закрыто, «Перезаписать мерки» недоступна (S67, T71)
             lock (floorYSync)
             {
                 rawFloorY = null;
