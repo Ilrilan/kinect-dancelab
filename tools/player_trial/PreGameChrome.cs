@@ -274,6 +274,41 @@ namespace PlayerTrial
 
         private Button? tutorialPracticeButton;
 
+        /// <summary>Кнопка микрофона в шапке (specs/player/trial-voice-menu.md, S86, S90, T82): голос включается и выключается.</summary>
+        private readonly Button voiceButton = GameStyle.MakeRoundButton("🎤", 40);
+
+        /// <summary>Текст состояния голоса рядом с кнопкой: причина, последняя фраза или «слушаю».</summary>
+        private readonly TextBlock voiceText = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
+
+        /// <summary>Полоса уровня звука 60 на 4 под текстом (S88).</summary>
+        private readonly Border voiceLevelTrack = new Border
+        {
+            Width = 60,
+            Height = 4,
+            Margin = new Thickness(0, 4, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            CornerRadius = new CornerRadius(2),
+            Background = GameStyle.Solid(GameStyle.TrackColor),
+        };
+
+        private readonly Border voiceLevelFill = new Border
+        {
+            Height = 4,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            CornerRadius = new CornerRadius(2),
+            Background = GameStyle.Solid(GameStyle.AccentColor),
+        };
+
+        private readonly StackPanel voiceBox = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 12, 0),
+            Visibility = Visibility.Collapsed,
+        };
+
+        /// <summary>Кнопка микрофона в шапке: голос включается и выключается (S90, T82).</summary>
+        public event Action? VoiceToggled;
+
         /// <summary>Кнопка «Обучение» в шапке: библиотека, карточка записи, профиль (specs/player/trial-gesture-menu.md, S80, T78).</summary>
         public event Action? TutorialRequested;
 
@@ -313,6 +348,17 @@ namespace PlayerTrial
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 16, 0),
             };
+            // индикатор голоса в шапке (specs/player/trial-voice-menu.md, S86, S88, S90, T82): кнопка микрофона,
+            // текст состояния и полоса уровня слева от кнопок обучения
+            voiceButton.Tag = "no-gesture";
+            voiceButton.ToolTip = "Голосовые команды (V)";
+            voiceButton.Visibility = Visibility.Collapsed; // до первого Show экранов
+            voiceButton.Click += (s, e) => VoiceToggled?.Invoke();
+            right.Children.Add(voiceButton);
+            voiceLevelTrack.Child = voiceLevelFill;
+            voiceBox.Children.Add(voiceText);
+            voiceBox.Children.Add(voiceLevelTrack);
+            right.Children.Add(voiceBox);
             // кнопки шапки обучения (specs/player/trial-gesture-menu.md, S80, S81, T78): звук и «Обучение»
             // слева от плашки профиля; звук виден только на обучении и не цель жеста
             tutorialSoundButton.Tag = "no-gesture";
@@ -956,6 +1002,59 @@ namespace PlayerTrial
                 : Visibility.Collapsed;
         }
 
+        /// <summary>Фильтр уровня библиотеки (S64, T82): «Все» null, «Базовые» false, «Продвинутые» true.</summary>
+        public void SetLevelFilter(bool? advanced)
+        {
+            advancedFilter = advanced;
+            RebuildLibrary();
+        }
+
+        /// <summary>Запись номера типа в выбранном стиле с текущим фильтром уровня, первая по каталогу (S87, T82); нет: null.</summary>
+        public RecordEntry? RecordOfType(int typeNumber)
+        {
+            foreach (var entry in FilterRecords(records, genreCode, advancedFilter))
+            {
+                if (int.TryParse(entry.TypeNo, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number)
+                    && number == typeNumber)
+                {
+                    return entry;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Индикатор голоса в шапке (specs/player/trial-voice-menu.md, S86, S88, T82): причина («нет модели»,
+        /// «нет микрофона», «выключен»), последняя фраза или «слушаю»; уровень звука 0..1.
+        /// </summary>
+        public void SetVoice(VoiceStatus status, double level01, string lastPhrase)
+        {
+            string text;
+            switch (status)
+            {
+                case VoiceStatus.NoModel:
+                    text = "нет модели";
+                    break;
+                case VoiceStatus.NoDevice:
+                    text = "нет микрофона";
+                    break;
+                case VoiceStatus.Off:
+                    text = "выключен";
+                    break;
+                case VoiceStatus.Disabled:
+                    text = lastPhrase;
+                    break;
+                default:
+                    text = lastPhrase.Length > 0 ? lastPhrase : "слушаю";
+                    break;
+            }
+
+            voiceText.Text = text;
+            voiceButton.Opacity = status == VoiceStatus.Listening ? 1.0 : 0.5;
+            voiceLevelFill.Width = Math.Max(0.0, Math.Min(1.0, level01)) * 60.0;
+        }
+
         /// <summary>Показывает экран до трека (S64, T68, T71, T72a): вход, библиотека, карточка записи и профиль.</summary>
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
@@ -1029,6 +1128,11 @@ namespace PlayerTrial
             // кнопки шапки по экрану (S80, S81, T78): «Обучение» везде, кроме входа; звук только на обучении
             tutorialHeaderButton.Visibility = CurrentScreen == PreGameScreen.Login ? Visibility.Collapsed : Visibility.Visible;
             tutorialSoundButton.Visibility = CurrentScreen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
+            // индикатор голоса (S86): виден на экранах библиотеки, карточки записи, профиля и обучения
+            var voiceScreen = CurrentScreen == PreGameScreen.Library || CurrentScreen == PreGameScreen.Record
+                || CurrentScreen == PreGameScreen.Profile || CurrentScreen == PreGameScreen.Tutorial;
+            voiceButton.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
+            voiceBox.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             switch (CurrentScreen)
             {
                 case PreGameScreen.Login:

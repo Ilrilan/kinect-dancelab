@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace DanceLab.Voice
+{
+    /// <summary>Действие голосовой команды в меню и на паузе (specs/player/trial-voice-menu.md, S87).</summary>
+    public enum VoiceAction
+    {
+        /// <summary>Заглушка: команда не задана.</summary>
+        None,
+
+        /// <summary>Выбрать стиль библиотеки, код жанра в GenreCode.</summary>
+        Style,
+
+        /// <summary>Фильтр «все».</summary>
+        FilterAll,
+
+        /// <summary>Фильтр «базовые».</summary>
+        FilterBasic,
+
+        /// <summary>Фильтр «продвинутые».</summary>
+        FilterAdvanced,
+
+        /// <summary>Открыть карточку записи с номером типа в TypeNumber.</summary>
+        OpenType,
+
+        /// <summary>Открыть профили.</summary>
+        Profile,
+
+        /// <summary>Старт попытки.</summary>
+        Start,
+
+        /// <summary>Назад.</summary>
+        Back,
+
+        /// <summary>«Готово» на экране профиля.</summary>
+        Done,
+
+        /// <summary>Снять с паузы.</summary>
+        Resume,
+
+        /// <summary>Начать попытку заново.</summary>
+        Restart,
+
+        /// <summary>С паузы к библиотеке.</summary>
+        ToTracks,
+    }
+
+    /// <summary>Распознанная команда: фраза словаря с действием и метками распознавания (specs/player/trial-voice-menu.md, T80).</summary>
+    public sealed class VoiceCommand
+    {
+        public VoiceCommand(string text, double confidence, double endSec, VoiceAction action, string? genreCode, int? typeNumber)
+        {
+            Text = text;
+            Confidence = confidence;
+            EndSec = endSec;
+            Action = action;
+            GenreCode = genreCode;
+            TypeNumber = typeNumber;
+        }
+
+        /// <summary>Фраза словаря в её исходном виде.</summary>
+        public string Text { get; }
+
+        /// <summary>Уверенность распознавателя 0..1; данных нет: 0.</summary>
+        public double Confidence { get; }
+
+        /// <summary>Конец фразы, секунды поданного потока.</summary>
+        public double EndSec { get; }
+
+        /// <summary>Действие команды.</summary>
+        public VoiceAction Action { get; }
+
+        /// <summary>Код жанра, только Style: JB, BR, WA, JS, KR, LH, LO, PO, MH, HO.</summary>
+        public string? GenreCode { get; }
+
+        /// <summary>Номер типа записи, только OpenType: 0..5.</summary>
+        public int? TypeNumber { get; }
+    }
+
+    /// <summary>
+    /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, T80): 26 команд, у каждой основная
+    /// фраза (её говорят и синтезируют для проверок) и, где маленькая модель слышит короткие иностранные слова
+    /// иначе, варианты произношения (измерено 15.12.2026 на фразах, синтезированных русским голосом).
+    /// Разбор итогового текста распознавателя без регистра, с дефисом как пробелом и без лишних пробелов.
+    /// </summary>
+    public sealed class VoicePhraseTable
+    {
+        /// <summary>Команда: основная фраза, действие, параметры и варианты произношения.</summary>
+        private sealed class Entry
+        {
+            public Entry(string phrase, VoiceAction action, string? genreCode, int? typeNumber, params string[] variants)
+            {
+                Phrase = phrase;
+                Action = action;
+                GenreCode = genreCode;
+                TypeNumber = typeNumber;
+                var forms = new List<string>(variants.Length + 1) { Normalize(phrase) };
+                foreach (var variant in variants)
+                {
+                    forms.Add(Normalize(variant));
+                }
+
+                Forms = forms;
+            }
+
+            public string Phrase { get; }
+
+            public VoiceAction Action { get; }
+
+            public string? GenreCode { get; }
+
+            public int? TypeNumber { get; }
+
+            /// <summary>Основная фраза и варианты в нормальной форме.</summary>
+            public IReadOnlyList<string> Forms { get; }
+        }
+
+        private static readonly VoicePhraseTable DefaultInstance = new VoicePhraseTable();
+
+        private readonly List<Entry> _entries;
+
+        private readonly ReadOnlyCollection<string> _phrases;
+
+        private readonly ReadOnlyCollection<(string Phrase, string Variant)> _variants;
+
+        private VoicePhraseTable()
+        {
+            _entries = new List<Entry>
+            {
+                new Entry("балетный джаз", VoiceAction.Style, "JB", null, "балетной джаз", "балет", "воле", "воли"),
+                new Entry("брейк", VoiceAction.Style, "BR", null),
+                new Entry("ваак", VoiceAction.Style, "WA", null, "лак"),
+                new Entry("стрит", VoiceAction.Style, "JS", null),
+                new Entry("крамп", VoiceAction.Style, "KR", null, "краем"),
+                new Entry("эль эй", VoiceAction.Style, "LH", null, "елей"),
+                new Entry("лок", VoiceAction.Style, "LO", null, "блог"),
+                new Entry("поп музыка", VoiceAction.Style, "PO", null, "поп", "по"),
+                new Entry("хип хоп", VoiceAction.Style, "MH", null),
+                new Entry("хаус", VoiceAction.Style, "HO", null),
+                new Entry("все", VoiceAction.FilterAll, null, null),
+                new Entry("базовые", VoiceAction.FilterBasic, null, null),
+                new Entry("продвинутые", VoiceAction.FilterAdvanced, null, null),
+                // номера типов как на карточках записей: от ноля до пяти
+                new Entry("тип ноль", VoiceAction.OpenType, null, 0),
+                new Entry("тип один", VoiceAction.OpenType, null, 1),
+                new Entry("тип два", VoiceAction.OpenType, null, 2),
+                new Entry("тип три", VoiceAction.OpenType, null, 3),
+                new Entry("тип четыре", VoiceAction.OpenType, null, 4),
+                new Entry("тип пять", VoiceAction.OpenType, null, 5),
+                new Entry("профиль", VoiceAction.Profile, null, null),
+                new Entry("старт", VoiceAction.Start, null, null),
+                new Entry("назад", VoiceAction.Back, null, null),
+                new Entry("готово", VoiceAction.Done, null, null),
+                new Entry("дальше", VoiceAction.Resume, null, null),
+                new Entry("заново", VoiceAction.Restart, null, null),
+                new Entry("к трекам", VoiceAction.ToTracks, null, null, "к треком", "к списку", "треки"),
+            };
+            _phrases = new ReadOnlyCollection<string>(_entries.Select(e => e.Phrase).ToList());
+            var variants = new List<(string Phrase, string Variant)>();
+            foreach (var entry in _entries)
+            {
+                for (var i = 1; i < entry.Forms.Count; i++)
+                {
+                    variants.Add((entry.Phrase, entry.Forms[i]));
+                }
+            }
+
+            _variants = new ReadOnlyCollection<(string Phrase, string Variant)>(variants);
+        }
+
+        /// <summary>Общий словарь, строится один раз.</summary>
+        public static VoicePhraseTable Default => DefaultInstance;
+
+        /// <summary>Основные фразы команд в порядке словаря, только для чтения (тесты, инструмент пробы).</summary>
+        public IReadOnlyList<string> Phrases => _phrases;
+
+        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (13 измеренных).</summary>
+        public IReadOnlyList<(string Phrase, string Variant)> Variants => _variants;
+
+        /// <summary>
+        /// Разбор итогового текста: нормальная форма (Trim, нижний регистр, дефис как пробел, серии пробельных
+        /// схлопнуты в один пробел, начало «типа » читается как «тип ») равна основной фразе или варианту
+        /// команды: возвращается команда с Text равным основной фразе; иначе или при пустом тексте: null.
+        /// </summary>
+        public VoiceCommand? Parse(string text, double confidence, double endSec)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return null;
+            var normalized = Normalize(text);
+            if (normalized.StartsWith("типа ", StringComparison.Ordinal))
+                normalized = "тип " + normalized.Substring(5);
+            foreach (var entry in _entries)
+            {
+                foreach (var form in entry.Forms)
+                {
+                    if (form == normalized)
+                        return new VoiceCommand(entry.Phrase, confidence, endSec, entry.Action, entry.GenreCode, entry.TypeNumber);
+                }
+            }
+
+            return null;
+        }
+
+        private static string Normalize(string text)
+        {
+            var lower = text.Trim().ToLowerInvariant().Replace('-', ' ');
+            return Regex.Replace(lower, @"\s+", " ");
+        }
+    }
+}

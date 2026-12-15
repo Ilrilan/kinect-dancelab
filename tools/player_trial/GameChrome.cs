@@ -308,6 +308,8 @@ namespace PlayerTrial
         private double _progressFraction;
         private bool _zoomUpdateGuard;
         private bool _pausePaused;
+        private Border _voicePill = null!;
+        private TextBlock _voicePillText = null!;
 
         /// <summary>Верхняя полоса HUD (S52).</summary>
         public FrameworkElement Top { get; }
@@ -566,6 +568,18 @@ namespace PlayerTrial
             _pausePill.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_pausePill);
 
+            // последняя голосовая фраза на паузе (specs/player/trial-voice-menu.md, S88, T82): пластина под таблеткой «Пауза»
+            _voicePillText = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
+            _voicePill = GameStyle.MakePlate();
+            _voicePill.Padding = new Thickness(12, 4, 12, 4);
+            _voicePill.HorizontalAlignment = HorizontalAlignment.Center;
+            _voicePill.VerticalAlignment = VerticalAlignment.Top;
+            _voicePill.Margin = new Thickness(0, 60, 0, 0);
+            _voicePill.IsHitTestVisible = false;
+            _voicePill.Child = _voicePillText;
+            _voicePill.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_voicePill);
+
             // Отсчёт: эллипс 260 с затемнением и крупная цифра; масштаб анимируется в ShowCountdown.
             _countdown = new Grid
             {
@@ -740,6 +754,13 @@ namespace PlayerTrial
                 && _finalCard.Visibility != Visibility.Visible
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+        }
+
+        /// <summary>Последняя голосовая фраза на паузе (S88, T82): пусто или null: пластина скрыта.</summary>
+        public void ShowVoicePhrase(string? phrase)
+        {
+            _voicePillText.Text = phrase ?? string.Empty;
+            _voicePill.Visibility = phrase != null && phrase.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>

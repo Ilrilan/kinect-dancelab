@@ -20,6 +20,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.View;
+using DanceLab.Voice;
 
 namespace PlayerTrial
 {
@@ -233,6 +234,11 @@ namespace PlayerTrial
         private bool tutorialFrozen;                           // часы наставника стоят (снимки состояний)
         private DateTime tutorialLastTickUtc = DateTime.MinValue;
         private readonly TutorialSpeaker tutorialSpeaker = new TutorialSpeaker();
+
+        /// <summary>Голосовые команды (specs/player/trial-voice-menu.md, S84-S90, T82).</summary>
+        private readonly VoiceController voice;
+
+        private bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния)
 
         /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
         private ProfileStoreState profiles = ProfileStoreState.Empty;
@@ -658,6 +664,10 @@ namespace PlayerTrial
             preGame.TutorialSkipRequested += FinishTutorial; // «Пропустить» (S80, T78)
             preGame.TutorialSpeakerToggled += ToggleTutorialSpeaker; // кнопка звука (S81, T78)
             gestures.Activated += OnGestureActivated; // нажатия жестом: зачёт шагов обучения (S82, T78)
+            voice = new VoiceController(RepoRoot()); // голосовые команды: модель, устройство, состояние (S86, T82)
+            preGame.VoiceToggled += ToggleVoice; // кнопка микрофона в шапке (S90)
+            voice.Command += OnVoiceCommand; // маршрутизация фраз по экранам (S87)
+            voice.StatusChanged += OnVoiceStatusChanged; // индикатор шапки (S86)
             preGame.RecordOpened += seq => OpenRecord(seq);
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Library);
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
@@ -729,6 +739,11 @@ namespace PlayerTrial
                 {
                     e.Handled = true; // жесты включены и выключены клавишей G (S79)
                     gestures.Enabled = !gestures.Enabled;
+                }
+                else if (e.Key == Key.V && uiMode == UiMode.Game)
+                {
+                    e.Handled = true; // голос включается и выключается клавишей V (S90, T82)
+                    ToggleVoice();
                 }
             };
             timer.Tick += (s, e) => OnTick();
@@ -1166,7 +1181,8 @@ namespace PlayerTrial
                 || opts.GameState == "login-new" || opts.GameState == "login-timeout" || opts.GameState == "login-timeout-new"
                 || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "record"
                 || opts.GameState == "gesture-point" || opts.GameState == "gesture-dwell"
-                || opts.GameState == "profile" || opts.GameState == "tutorial-point" || opts.GameState == "tutorial-dwell"
+                || opts.GameState == "profile" || opts.GameState == "voice-heard"
+                || opts.GameState == "tutorial-point" || opts.GameState == "tutorial-dwell"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
                 ? opts.GameState
                 : null;
@@ -1264,6 +1280,13 @@ namespace PlayerTrial
                     ApplyGestureShot(preGameState == "gesture-dwell" ? "Старт" : "Лок", preGameState == "gesture-dwell");
                 }
 
+                if (preGameState == "voice-heard")
+                {
+                    // снимок индикатора голоса (specs/player/trial-voice-menu.md, S88, T82): фраза услышана, уровень 0.4
+                    voiceFrozen = true;
+                    preGame.SetVoice(VoiceStatus.Listening, 0.4, "услышал: старт");
+                }
+
                 if (preGameState == "tutorial-point" || preGameState == "tutorial-dwell"
                     || preGameState == "tutorial-nod" || preGameState == "tutorial-shake")
                 {
@@ -1342,6 +1365,7 @@ namespace PlayerTrial
             UpdateRitual(); // ритуал входа (S58-S63): на экране входа записи нет, поэтому до проверки track
             UpdateGestures(); // тик жестов (S72-S77, T76)
             StepTutorial(TutorialDt()); // тик обучения (S80, S81, T78)
+            UpdateVoice(); // голос слушает только там, где разрешено (S84, T82)
             if (track == null)
             {
                 UpdateVideoFrame(ClockSeconds()); // следящий кадр не зависит от эталонного трека
@@ -2312,6 +2336,127 @@ namespace PlayerTrial
             }
 
             preGame.SetTutorialSpeaker(tutorialSpeaker.Enabled);
+        }
+
+        /// <summary>Голос слушает в меню и на паузе (S84): экраны библиотеки, карточки записи и профиля либо пауза без отсчёта
+        /// и без итоговой карточки; индикатор показывает уровень и последнюю фразу.</summary>
+        private void UpdateVoice()
+        {
+            if (voiceFrozen)
+            {
+                return; // часы индикатора стоят: снимок состояния остаётся как нарисован (S88)
+            }
+
+            var allowed = uiMode == UiMode.Game
+                && (stage == Stage.PreGame
+                    ? preGame.CurrentScreen == PreGameScreen.Library || preGame.CurrentScreen == PreGameScreen.Record
+                        || preGame.CurrentScreen == PreGameScreen.Profile
+                    : paused && countdownRemaining <= 0 && !finalShown);
+            voice.SetAllowed(allowed);
+            if (voice.Status == VoiceStatus.Listening)
+            {
+                preGame.SetVoice(VoiceStatus.Listening, voice.Level01, voice.LastPhrase);
+            }
+
+            // на паузе шапки нет: последняя фраза показывается пластиной под таблеткой «Пауза» (S88)
+            game.ShowVoicePhrase(stage == Stage.Play && paused ? voice.LastPhrase : null);
+        }
+
+        /// <summary>Индикатор голоса в шапке (S86).</summary>
+        private void OnVoiceStatusChanged(VoiceStatus status)
+        {
+            preGame.SetVoice(status, voice.Level01, voice.LastPhrase);
+        }
+
+        /// <summary>Клавиша V и кнопка микрофона: голос включается и выключается (S90).</summary>
+        private void ToggleVoice()
+        {
+            voice.Enabled = !voice.Enabled;
+        }
+
+        /// <summary>Голосовая команда вызывает то же действие, что и кнопка текущего экрана (S87); чужая команда ничего не делает.</summary>
+        private void OnVoiceCommand(VoiceCommand command)
+        {
+            if (uiMode != UiMode.Game)
+            {
+                return;
+            }
+
+            var library = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Library;
+            var record = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Record;
+            var profile = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Profile;
+            var onPause = stage == Stage.Play && paused && countdownRemaining <= 0 && !finalShown;
+            switch (command.Action)
+            {
+                case VoiceAction.Style when library:
+                    preGame.SetGenre(command.GenreCode!);
+                    break;
+                case VoiceAction.FilterAll when library:
+                    preGame.SetLevelFilter(null);
+                    break;
+                case VoiceAction.FilterBasic when library:
+                    preGame.SetLevelFilter(false);
+                    break;
+                case VoiceAction.FilterAdvanced when library:
+                    preGame.SetLevelFilter(true);
+                    break;
+                case VoiceAction.OpenType when library && command.TypeNumber != null:
+                    var entry = preGame.RecordOfType(command.TypeNumber.Value);
+                    if (entry != null)
+                    {
+                        OpenRecord(entry.Seq);
+                    }
+
+                    break;
+                case VoiceAction.Profile when library:
+                    OpenProfiles();
+                    break;
+                case VoiceAction.Start when record:
+                    StartFromCard();
+                    break;
+                case VoiceAction.Back when record:
+                    preGame.Show(PreGameScreen.Library);
+                    break;
+                case VoiceAction.Done when profile:
+                case VoiceAction.Back when profile:
+                    CloseProfiles();
+                    break;
+                case VoiceAction.Resume when onPause:
+                    TogglePlay();
+                    break;
+                case VoiceAction.Restart when onPause:
+                    RestartFromZero();
+                    break;
+                case VoiceAction.Start when onPause:
+                    StartAttempt();
+                    break;
+                case VoiceAction.ToTracks when onPause:
+                    BackToLibrary();
+                    break;
+            }
+        }
+
+        /// <summary>Звук фикстуры голоса (T82): данные chunk «data» файла WAV 16 кГц, моно, 16 бит.</summary>
+        private static byte[] ReadWavPcm16(string path)
+        {
+            var file = File.ReadAllBytes(path);
+            var offset = 12;
+            while (offset + 8 <= file.Length)
+            {
+                var id = System.Text.Encoding.ASCII.GetString(file, offset, 4);
+                var size = BitConverter.ToInt32(file, offset + 4);
+                if (id == "data")
+                {
+                    var length = Math.Min(size, file.Length - offset - 8);
+                    var pcm = new byte[length];
+                    Array.Copy(file, offset + 8, pcm, 0, length);
+                    return pcm;
+                }
+
+                offset += 8 + size + (size & 1);
+            }
+
+            throw new InvalidDataException("В файле нет звуковых данных: " + path);
         }
 
         /// <summary>Первая кнопка под корнем с таким текстом (строка или TextBlock): регрессия и снимки жестов (T76).</summary>
@@ -4568,6 +4713,23 @@ namespace PlayerTrial
                     && profiles.Current.Name == "Гость" && profiles.Current.TutorialDoneUtc == null,
                     "выход из обучения иначе обучение не отмечает",
                     "screen=" + preGame.CurrentScreen + ", profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+
+                // 1g-голос: фраза «тип пять» из звуковой фикстуры, без микрофона, открывает карточку типа 5
+                // выбранного стиля (trial-voice-menu S87, T82); нет модели или фикстуры: шаг пропущен
+                var voiceFixture = RepoPath("data/voice-fixtures/tip_pyat.wav");
+                if (voice.ModelPresent && File.Exists(voiceFixture))
+                {
+                    var pcm = ReadWavPcm16(voiceFixture);
+                    voice.FeedFixture(pcm, pcm.Length); // команда придёт в поток окна через очередь диспетчера
+                    var heard = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(3));
+                    Assert(heard && cardSeq == opts.Seq,
+                        "фраза «тип пять» открывает карточку записи типа 5",
+                        "screen=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq + ", genre=" + preGame.CurrentGenre);
+                }
+                else
+                {
+                    Say("шаг=голос пропущен: нет модели или фикстуры (" + voiceFixture + ")");
+                }
 
                 // 2: карточка записи запоминает seq
                 var sessionBefore = session;

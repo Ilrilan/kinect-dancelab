@@ -296,7 +296,8 @@ namespace PlayerTrial
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
                 || gameState == "login-remeasure" || gameState == "gesture-point" || gameState == "gesture-dwell"
-                || gameState == "gesture-pause" || gameState == "tutorial-point" || gameState == "tutorial-dwell"
+                || gameState == "gesture-pause" || gameState == "voice-heard"
+                || gameState == "tutorial-point" || gameState == "tutorial-dwell"
                 || gameState == "tutorial-nod" || gameState == "tutorial-shake")
             {
                 o.GameState = gameState;
