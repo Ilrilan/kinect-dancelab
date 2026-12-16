@@ -286,13 +286,15 @@ namespace PlayerTrial
             }
 
             // --game-state play|pause|countdown|final|camera (S57), library или record (S64, S65/T68/T69),
+            // library-advanced -- библиотека с открытой вкладкой «Продвинутые»,
             // profile (S67/T71), login (S58, T72a), login-count|login-known|login-new (S71, T72b),
             // login-timeout|login-timeout-new (S63, S71), login-remeasure (S67),
             // gesture-point|gesture-dwell|gesture-pause (trial-gesture-menu S83, T76, T77):
             // состояние игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
             if (gameState == "play" || gameState == "pause" || gameState == "countdown" || gameState == "final"
-                || gameState == "camera" || gameState == "library" || gameState == "record" || gameState == "profile"
+                || gameState == "camera" || gameState == "library" || gameState == "library-advanced"
+                || gameState == "record" || gameState == "profile"
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
                 || gameState == "login-remeasure" || gameState == "gesture-point" || gameState == "gesture-dwell"
@@ -326,12 +328,12 @@ namespace PlayerTrial
                 o.ShotAfterSec = after;
             }
 
-            // --regress media|ui|pregame|music (T23, S57; S66/T70; trial-sound T91): сценарий за один запуск
-            // окна (лог + скриншот в data/preview); media — медиа-quirks MediaElement, ui — переключение
+            // --regress media|ui|pregame|music|catalog (T23, S57; S66/T70; trial-sound T91; T96): сценарий за один
+            // запуск окна (лог + скриншот в data/preview); media — медиа-quirks MediaElement, ui — переключение
             // оформлений по F4, pregame — ступени PreGame/Play и запуск из карточки, music — музыка
-            // записи без видео
+            // записи без видео, catalog — библиотека, карточка связки и ряд исполнений
             var regress = Opt("--regress");
-            if (regress == "media" || regress == "ui" || regress == "pregame" || regress == "music")
+            if (regress == "media" || regress == "ui" || regress == "pregame" || regress == "music" || regress == "catalog")
             {
                 o.Regress = regress;
             }

@@ -10,7 +10,7 @@ namespace DanceLab.Voice.Tests
 {
     public class VoiceTests
     {
-        /// <summary>Все 28 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87; скорость — trial-voice-menu.md, S92).</summary>
+        /// <summary>Все 27 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87; скорость — trial-voice-menu.md, S92).</summary>
         private static readonly (string Phrase, VoiceAction Action, string? Genre, int? Type)[] DictionaryCases =
         {
             ("балетный джаз", VoiceAction.Style, "JB", null),
@@ -23,7 +23,6 @@ namespace DanceLab.Voice.Tests
             ("поп музыка", VoiceAction.Style, "PO", null),
             ("хип хоп", VoiceAction.Style, "MH", null),
             ("хаус", VoiceAction.Style, "HO", null),
-            ("все", VoiceAction.FilterAll, null, null),
             ("базовые", VoiceAction.FilterBasic, null, null),
             ("продвинутые", VoiceAction.FilterAdvanced, null, null),
             ("связка ноль", VoiceAction.OpenType, null, 0),
@@ -46,7 +45,7 @@ namespace DanceLab.Voice.Tests
         [Fact]
         public void PhraseTable_EachPhraseMapsToItsAction()
         {
-            Assert.Equal(28, DictionaryCases.Length);
+            Assert.Equal(27, DictionaryCases.Length);
             foreach (var (phrase, action, genre, type) in DictionaryCases)
             {
                 var command = VoicePhraseTable.Default.Parse(phrase, 0.9, 1.5);
@@ -61,9 +60,9 @@ namespace DanceLab.Voice.Tests
         }
 
         [Fact]
-        public void PhraseTable_CountIs28()
+        public void PhraseTable_CountIs27()
         {
-            Assert.Equal(28, VoicePhraseTable.Default.Phrases.Count);
+            Assert.Equal(27, VoicePhraseTable.Default.Phrases.Count);
         }
 
         [Fact]

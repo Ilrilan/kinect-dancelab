@@ -31,10 +31,11 @@ namespace PlayerTrial
     }
 
     /// <summary>
-    /// Экраны до трека в игровом оформлении (specs/player/trial-pre-game.md, S64, S65, S67, S70, T68-T71):
-    /// шапка с плашкой профиля и шестерёнкой отладки, экран библиотеки со стилями, фильтром уровня
-    /// и сеткой карточек, карточка записи с полосой поз и показателями, экран профиля — список,
-    /// создание, правка и удаление. Кодом, без XAML, в стиле GameStyle.
+    /// Экраны до трека в игровом оформлении (specs/player/trial-pre-game.md, S64, S65, S67, S70, T68-T71;
+    /// specs/player/trial-catalog.md, разделы 5-7, T95): шапка с плашкой профиля и шестерёнкой отладки,
+    /// экран библиотеки с вкладками класса, стилями и карточками связок, карточка записи с полосой поз,
+    /// рядом исполнений и показателями, экран профиля — список, создание, правка и удаление.
+    /// Кодом, без XAML, в стиле GameStyle.
     /// </summary>
     internal sealed class PreGameChrome
     {
@@ -50,8 +51,9 @@ namespace PlayerTrial
         /// <summary>Столбец кнопок стилей слева (S64).</summary>
         private readonly StackPanel genreColumn;
 
-        /// <summary>Ряд сегментов фильтра уровня «Все / Базовые / Продвинутые» (S64).</summary>
-        private readonly StackPanel levelRow;
+        /// <summary>Ряд вкладок класса над колонкой стилей и сеткой, на всю ширину экрана библиотеки
+        /// (T95, раздел 6): «Базовые N» и «Продвинутые N»; вместо ряда фильтра уровня (S64).</summary>
+        private readonly StackPanel classRow;
 
         /// <summary>Место сетки карточек 3 на 2 (S64).</summary>
         private readonly Grid cardsGrid = new Grid();
@@ -92,8 +94,13 @@ namespace PlayerTrial
         /// <summary>Выбранный стиль из последнего SetRecords/SetGenre (S64).</summary>
         private string genreCode = "LO";
 
-        /// <summary>Фильтр уровня: null — все, false — базовые, true — продвинутые (S64).</summary>
-        private bool? advancedFilter;
+        /// <summary>Выбранная вкладка класса (T95, раздел 6): true — «Продвинутые», false — «Базовые»;
+        /// SetGenre выбор класса сохраняет (раздел 3).</summary>
+        private bool classAdvanced;
+
+        /// <summary>Выбран класс «Полные» (T95, SetClass): вкладка приходит со ступенью 2, в этой
+        /// задаче записи Full не попадают ни на одну вкладку и ни в одну карточку (раздел 3).</summary>
+        private bool classFull;
 
         /// <summary>Текущий экран из последнего Show (S64, T72a): нужен тику окна.</summary>
         public PreGameScreen CurrentScreen { get; private set; } = PreGameScreen.Login;
@@ -106,6 +113,25 @@ namespace PlayerTrial
 
         /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
         private RecordEntry? currentRecord;
+
+        /// <summary>Исполнения связки из последнего SetTakes (T95, раздел 7); пусто — ряда нет.</summary>
+        private IReadOnlyList<RecordEntry> takes = new List<RecordEntry>();
+
+        /// <summary>Текущее исполнение из последнего SetTakes: подсветка ряда (T95, раздел 7).</summary>
+        private RecordEntry? takeCurrent;
+
+        /// <summary>Названия кнопок колонки стилей из последнего RebuildLibrary (T96).</summary>
+        private readonly List<string> genreButtonTitles = new List<string>();
+
+        /// <summary>Название выбранной кнопки стиля из последнего RebuildLibrary (T96).</summary>
+        private string? selectedGenreButtonTitle;
+
+        /// <summary>Подписи кнопок ряда «Исполнение» из последнего RebuildTakesRow (T96).</summary>
+        private readonly List<string> takeButtonTitles = new List<string>();
+
+        /// <summary>Ряд «Исполнение» карточки записи (T95, раздел 7): панель строит RebuildRecord,
+        /// содержимое перестраивает RebuildTakesRow; одно исполнение — ряд скрыт.</summary>
+        private StackPanel? takesRow;
 
         /// <summary>Ряд «Скорость» карточки записи (S92, T93): панель строит RebuildRecord заново
         /// при каждой сборке карточки, содержимое перестраивает RebuildSpeedRow.</summary>
@@ -206,8 +232,22 @@ namespace PlayerTrial
         /// <summary>Палитра цветов профиля (S67, T71).</summary>
         private static readonly string[] ProfilePalette = { "#7FD3FF", "#FFC24A", "#9BDA8A", "#F28BB4", "#C6A9F5", "#F2F3F5" };
 
+        /// <summary>Карточка библиотеки — связка (T95, раздел 5): записи одного стиля, класса и номера
+        /// типа; Takes отсортированы CompareTakes — с видео сначала, затем по номеру танцора, затем по имени.</summary>
+        private sealed class RecordCard
+        {
+            public string GenreCode = string.Empty;
+            public bool Full;
+            public bool Advanced;
+            public string TypeNo = string.Empty;
+            public List<RecordEntry> Takes = new List<RecordEntry>();
+        }
+
         /// <summary>Клик по карточке записи: Seq (S66, T68).</summary>
         public event Action<string>? RecordOpened;
+
+        /// <summary>Кнопка ряда «Исполнение» на карточке записи: Seq выбранного исполнения (T95, раздел 7).</summary>
+        public event Action<string>? TakeSelected;
 
         /// <summary>«Старт» на карточке записи (S66, T69).</summary>
         public event Action? StartRequested;
@@ -348,6 +388,20 @@ namespace PlayerTrial
         /// <summary>Текст пояснения блока состояния входа — для проверок регрессии (T89b).</summary>
         public string LoginNoteText => loginNote.Text;
 
+        /// <summary>Названия кнопок колонки стилей в порядке — для проверок регрессии (T96);
+        /// перестраивает RebuildLibrary.</summary>
+        public IReadOnlyList<string> GenreButtonTitles => genreButtonTitles;
+
+        /// <summary>Название выбранной кнопки стиля — для проверок регрессии (T96); нет — null.</summary>
+        public string? SelectedGenreButtonTitle => selectedGenreButtonTitle;
+
+        /// <summary>Текст шапки (хлебные крошки) — для проверок регрессии (T96).</summary>
+        public string HeaderText => breadcrumbs.Text;
+
+        /// <summary>Подписи кнопок ряда «Исполнение» в порядке — для проверок регрессии (T96);
+        /// перестраивает RebuildTakesRow.</summary>
+        public IReadOnlyList<string> TakeButtonTitles => takeButtonTitles;
+
         /// <summary>Ряд «Скорость» карточки записи одной строкой — для проверок регрессии (T93b);
         /// карточки нет — null.</summary>
         public FrameworkElement? SpeedLineElement => speedLine;
@@ -412,28 +466,32 @@ namespace PlayerTrial
             Grid.SetRow(header, 0);
             root.Children.Add(header);
 
-            // экран библиотеки (S64): слева столбец стилей 220, справа сегменты и сетка карточек
+            // экран библиотеки (T95, разделы 4, 6): ряд вкладок класса общей верхней строкой на всю
+            // ширину, под ним слева столбец стилей 220, справа сетка карточек
             libraryScreen = new Grid();
+            libraryScreen.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            libraryScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             libraryScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
             libraryScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+            classRow = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(16, 16, 16, 8),
+            };
+            Grid.SetRow(classRow, 0);
+            Grid.SetColumnSpan(classRow, 2);
+            libraryScreen.Children.Add(classRow);
+
             genreColumn = new StackPanel { Margin = new Thickness(16) };
+            Grid.SetRow(genreColumn, 1);
             Grid.SetColumn(genreColumn, 0);
             libraryScreen.Children.Add(genreColumn);
 
-            var mainField = new Grid { Margin = new Thickness(16) };
-            mainField.RowDefinitions.Add(new RowDefinition { Height = new GridLength(36) });
-            mainField.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            levelRow = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Margin = new Thickness(0, 0, 0, 8),
-            };
-            Grid.SetRow(levelRow, 0);
-            mainField.Children.Add(levelRow);
-            Grid.SetRow(cardsGrid, 1);
-            mainField.Children.Add(cardsGrid);
+            var mainField = new Grid { Margin = new Thickness(16, 0, 16, 16) };
+            Grid.SetRow(mainField, 1);
             Grid.SetColumn(mainField, 1);
+            mainField.Children.Add(cardsGrid);
             libraryScreen.Children.Add(mainField);
 
             content.Children.Add(libraryScreen);
@@ -687,21 +745,43 @@ namespace PlayerTrial
             SetBreadcrumbs();
         }
 
-        /// <summary>Запоминает записи, стиль и фильтр уровня, перестраивает библиотеку (S64, T68).</summary>
-        public void SetRecords(List<RecordEntry> entries, string genreCode, bool? advancedFilter)
+        /// <summary>Запоминает записи, стиль и вкладку класса, перестраивает библиотеку (S64, T68;
+        /// T95, разделы 3, 6): при входе открыты базовые — от простого к сложному (S3).</summary>
+        public void SetRecords(List<RecordEntry> entries, string genreCode, bool advanced = false)
         {
             records = entries;
             this.genreCode = genreCode;
-            this.advancedFilter = advancedFilter;
+            classAdvanced = advanced;
+            classFull = false;
             RebuildLibrary();
             SetBreadcrumbs();
         }
 
-        /// <summary>Меняет выбранный стиль: фильтр уровня возвращается к «Все», перестраивается всё (S64, T68).</summary>
+        /// <summary>Меняет выбранный стиль (S64, T68; T95, раздел 3): выбор класса сохраняется;
+        /// в новом стиле связок этого класса нет — открывается первый класс, в котором у стиля
+        /// есть связки (порядок: базовые, продвинутые, полные).</summary>
         public void SetGenre(string genreCode)
         {
             this.genreCode = genreCode;
-            advancedFilter = null;
+            if (BuildCards(genreCode, classAdvanced, classFull).Count == 0)
+            {
+                if (BuildCards(genreCode, false, false).Count > 0)
+                {
+                    classAdvanced = false;
+                    classFull = false;
+                }
+                else if (BuildCards(genreCode, true, false).Count > 0)
+                {
+                    classAdvanced = true;
+                    classFull = false;
+                }
+                else
+                {
+                    classAdvanced = false;
+                    classFull = true;   // связок нет ни в одном классе: сетка останется пустой
+                }
+            }
+
             RebuildLibrary();
             SetBreadcrumbs();
         }
@@ -712,6 +792,15 @@ namespace PlayerTrial
             currentRecord = entry;
             RebuildRecord();
             SetBreadcrumbs();
+        }
+
+        /// <summary>Ряд «Исполнение» карточки записи (T95, раздел 7): запоминает исполнения связки
+        /// и текущее, перестраивает ряд; одно исполнение — ряд скрыт. Зовётся после SetRecord.</summary>
+        public void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current)
+        {
+            this.takes = takes;
+            takeCurrent = current;
+            RebuildTakesRow();
         }
 
         /// <summary>Подсветка ряда «Скорость» (S92, T93): окно зовёт при построении карточки записи
@@ -1081,22 +1170,25 @@ namespace PlayerTrial
                 : Visibility.Collapsed;
         }
 
-        /// <summary>Фильтр уровня библиотеки (S64, T82): «Все» null, «Базовые» false, «Продвинутые» true.</summary>
-        public void SetLevelFilter(bool? advanced)
+        /// <summary>Вкладка класса библиотеки (T95, разделы 3, 6, 9): вместо фильтра уровня
+        /// (S64, T82); полные танцы не попадают на вкладку до ступени 2.</summary>
+        public void SetClass(bool advanced, bool full = false)
         {
-            advancedFilter = advanced;
+            classAdvanced = advanced;
+            classFull = full;
             RebuildLibrary();
         }
 
-        /// <summary>Запись номера типа в выбранном стиле с текущим фильтром уровня, первая по каталогу (S87, T82); нет: null.</summary>
+        /// <summary>Первая запись связки номера типа на открытой вкладке класса (T95, разделы 9-10;
+        /// S87, T82): связки с таким номером на вкладке нет — null.</summary>
         public RecordEntry? RecordOfType(int typeNumber)
         {
-            foreach (var entry in FilterRecords(records, genreCode, advancedFilter))
+            foreach (var card in BuildCards(genreCode, classAdvanced, classFull))
             {
-                if (int.TryParse(entry.TypeNo, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number)
+                if (int.TryParse(card.TypeNo, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number)
                     && number == typeNumber)
                 {
-                    return entry;
+                    return card.Takes[0];
                 }
             }
 
@@ -1180,26 +1272,67 @@ namespace PlayerTrial
             SetBreadcrumbs();
         }
 
-        /// <summary>Записи стиля с фильтром уровня в порядке каталога (S64, T68).</summary>
-        internal static List<RecordEntry> FilterRecords(List<RecordEntry> entries, string genreCode, bool? advancedFilter)
+        /// <summary>
+        /// Связки стиля на вкладке класса (T95, разделы 5-6): записи стиля без Full и класса advanced,
+        /// сгруппированные по номеру типа в порядке каталога; вкладка full — ступень 2, пока пустая.
+        /// Takes каждой связки сортируются CompareTakes.
+        /// </summary>
+        private List<RecordCard> BuildCards(string genreCode, bool advanced, bool full)
         {
-            var result = new List<RecordEntry>();
-            foreach (var entry in entries)
+            var cards = new List<RecordCard>();
+            if (full)
             {
-                if (entry.GenreCode != genreCode)
-                {
-                    continue;
-                }
-
-                if (advancedFilter != null && entry.Advanced != advancedFilter.Value)
-                {
-                    continue;
-                }
-
-                result.Add(entry);
+                return cards;                       // вкладка «Полные» приходит со ступенью 2 (T98)
             }
 
-            return result;
+            foreach (var entry in records)
+            {
+                if (entry.GenreCode != genreCode || entry.Full || entry.Advanced != advanced)
+                {
+                    continue;
+                }
+
+                var card = cards.Find(c => c.TypeNo == entry.TypeNo);
+                if (card == null)
+                {
+                    card = new RecordCard
+                    {
+                        GenreCode = entry.GenreCode,
+                        Full = entry.Full,
+                        Advanced = entry.Advanced,
+                        TypeNo = entry.TypeNo,
+                    };
+                    cards.Add(card);
+                }
+
+                card.Takes.Add(entry);
+            }
+
+            foreach (var card in cards)
+            {
+                card.Takes.Sort(CompareTakes);
+            }
+
+            return cards;
+        }
+
+        /// <summary>Порядок исполнений связки (T95, раздел 5): с видео сначала, затем по номеру
+        /// танцора как число, затем по имени.</summary>
+        internal static int CompareTakes(RecordEntry a, RecordEntry b)
+        {
+            if (a.HasVideo != b.HasVideo)
+            {
+                return a.HasVideo ? -1 : 1;
+            }
+
+            var da = int.TryParse(a.Dancer, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var va);
+            var db = int.TryParse(b.Dancer, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var vb);
+            if (da && db && va != vb)
+            {
+                return va.CompareTo(vb);
+            }
+
+            return string.CompareOrdinal(a.Seq, b.Seq);
         }
 
         /// <summary>Хлебные крошки по текущему экрану (S64): «Стиль: Локинг» на библиотеке, «Локинг › Связка 5» на карточке записи, «Профиль» на профиле.</summary>
@@ -1760,11 +1893,19 @@ namespace PlayerTrial
             Grid.SetColumn(rightColumn, 1);
             top.Children.Add(rightColumn);
 
+            // ряд «Исполнение» (T95, раздел 7): под верхней полосой, над показателями;
+            // содержимое перестраивает RebuildTakesRow, одно исполнение — ряд скрыт
+            takesRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+            RebuildTakesRow();
+
             var grid = new Grid { Margin = new Thickness(24) };
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.Children.Add(top);
-            Grid.SetRow(metrics, 1);
+            Grid.SetRow(takesRow, 1);
+            grid.Children.Add(takesRow);
+            Grid.SetRow(metrics, 2);
             grid.Children.Add(metrics);
 
             // панель карточки (S65, T69b): шириной 860, по центру, отступ 24
@@ -1832,89 +1973,109 @@ namespace PlayerTrial
             return row;
         }
 
-        /// <summary>Перестраивает кнопки стилей, сегменты уровня и карточки (S64, T68).</summary>
+        /// <summary>Перестраивает ряд вкладок класса, кнопки стилей и карточки связок (S64, T68;
+        /// T95, разделы 4-7); освобождает эталоны записей вне новой сетки (раздел 7, T98).</summary>
         private void RebuildLibrary()
         {
+            // вкладки класса (T95, раздел 4): «Базовые N» и «Продвинутые N», N — число связок
+            // выбранного стиля в классе; вкладка видна при N больше нуля, выбранная подсвечена
+            classRow.Children.Clear();
+            var basicCards = BuildCards(genreCode, false, false);
+            var advancedCards = BuildCards(genreCode, true, false);
+            if (basicCards.Count > 0)
+            {
+                var basicButton = MakeClassTab("Базовые " + basicCards.Count, !classAdvanced && !classFull);
+                basicButton.Click += (s, e) => SetClass(false);
+                Gesture.SetAction(basicButton, () => SetClass(false)); // цель жеста (S74, T76)
+                classRow.Children.Add(basicButton);
+            }
+
+            if (advancedCards.Count > 0)
+            {
+                var advancedButton = MakeClassTab("Продвинутые " + advancedCards.Count, classAdvanced && !classFull);
+                advancedButton.Click += (s, e) => SetClass(true);
+                Gesture.SetAction(advancedButton, () => SetClass(true)); // цель жеста (S74, T76)
+                classRow.Children.Add(advancedButton);
+            }
+
+            // колонка стилей (T95, раздел 5): только стили, у которых есть связки выбранного класса,
+            // порядок прежний (S64)
             genreColumn.Children.Clear();
+            genreButtonTitles.Clear();
+            selectedGenreButtonTitle = null;
             foreach (var code in RecordCatalog.GenreOrder)
             {
+                if (BuildCards(code, classAdvanced, classFull).Count == 0)
+                {
+                    continue;
+                }
+
                 var current = code;
-                var button = MakeGenreButton(RecordCatalog.GenreName(code), code == genreCode);
+                var name = RecordCatalog.GenreName(code);
+                var selected = code == genreCode;
+                var button = MakeGenreButton(name, selected);
+                genreButtonTitles.Add(name);
+                if (selected)
+                {
+                    selectedGenreButtonTitle = name;
+                }
+
                 button.Click += (s, e) => SetGenre(current);
                 genreColumn.Children.Add(button);
             }
 
-            // сегменты уровня: числа считаются по записям выбранного стиля (S64)
-            levelRow.Children.Clear();
-            var all = 0;
-            var basic = 0;
-            var advanced = 0;
-            foreach (var entry in FilterRecords(records, genreCode, null))
-            {
-                all++;
-                if (entry.Advanced)
-                {
-                    advanced++;
-                }
-                else
-                {
-                    basic++;
-                }
-            }
-
-            var segments = new (string Title, bool? Filter)[]
-            {
-                ("Все " + all, null),
-                ("Базовые " + basic, false),
-                ("Продвинутые " + advanced, true),
-            };
-            foreach (var segment in segments)
-            {
-                var current = segment.Filter;
-                var button = MakeLevelSegment(segment.Title, segment.Filter == advancedFilter);
-                button.Click += (s, e) =>
-                {
-                    advancedFilter = current;
-                    RebuildLibrary();
-                };
-                levelRow.Children.Add(button);
-            }
-
-            // сетка карточек 3 на 2 (S64)
+            // сетка карточек 3 на 2 (S64; T95, раздел 6): карточка на связку, не больше шести
+            var shown = new HashSet<RecordEntry>();
             cardsGrid.Children.Clear();
             var grid = new UniformGrid { Columns = 3, Rows = 2 };
-            foreach (var entry in FilterRecords(records, genreCode, advancedFilter))
+            foreach (var card in BuildCards(genreCode, classAdvanced, classFull))
             {
-                grid.Children.Add(MakeRecordCard(entry));
+                if (grid.Children.Count >= 6)
+                {
+                    break;
+                }
+
+                grid.Children.Add(MakeRecordCard(card));
+                foreach (var take in card.Takes)
+                {
+                    shown.Add(take);
+                }
             }
 
             cardsGrid.Children.Add(grid);
+
+            // память (T95, раздел 7, T98): эталоны записей вне новой сетки освобождаются — при
+            // следующем обращении читаются заново; текущая запись карточки не трогается
+            foreach (var entry in records)
+            {
+                if (entry.TrackRead && !shown.Contains(entry) && !ReferenceEquals(entry, currentRecord))
+                {
+                    entry.ReleaseTrack();
+                }
+            }
         }
 
-        /// <summary>Карточка записи в сетке библиотеки (S64, T68): заголовок «Связка N», под ним слово
-        /// уровня (specs/player/trial-labels.md, T89: второй строкой, чтобы читалось целиком), длительность,
-        /// звёзды; клик — выбор записи.</summary>
-        private FrameworkElement MakeRecordCard(RecordEntry entry)
+        /// <summary>Карточка связки в сетке библиотеки (S64, T68; T95, раздел 6): заголовок «Связка N»,
+        /// миниатюра — кадр середины первого исполнения, длительность и звёзды первого исполнения;
+        /// клик и жест открывают первое исполнение.</summary>
+        private FrameworkElement MakeRecordCard(RecordCard card)
         {
+            var first = card.Takes[0];
             var column = new StackPanel { Margin = new Thickness(18), VerticalAlignment = VerticalAlignment.Center };
-            column.Children.Add(GameStyle.MakeText("Связка " + entry.TypeNo, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
+            column.Children.Add(GameStyle.MakeText("Связка " + card.TypeNo, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
             column.Children.Add(GameStyle.MakeText(
-                    entry.Advanced ? "продвинутая" : "базовая",
-                    13,
-                    GameStyle.Solid(entry.Advanced ? GameStyle.AccentColor : GameStyle.DimColor)));
-            column.Children.Add(GameStyle.MakeText(
-                    entry.Stats == null ? "—" : FormatDuration(entry.Stats.DurationSec),
+                    first.Stats == null ? "—" : FormatDuration(first.Stats.DurationSec),
                     15,
                     GameStyle.Solid(GameStyle.DimColor)));
-            column.Children.Add(MakeStars(entry.Stats?.Difficulty(DifficultyScale.Default)));
+            column.Children.Add(MakeStars(first.Stats?.Difficulty(DifficultyScale.Default)));
 
-            // миниатюра позы справа от текста (S65, T69b): кадр на середине записи,
+            // миниатюра позы справа от текста (S65, T69b): кадр на середине первого исполнения,
             // PickPose вернул null или трека нет — пустой тёмный кадрик
             FrameworkElement thumb;
-            if (entry.Track != null && entry.Stats != null)
+            if (first.Track != null && first.Stats != null)
             {
-                var frame = PickPose(entry.Track, entry.Stats.DurationSec / 2);
-                thumb = frame != null ? MakePoseThumb(entry.Track, frame, 96, 120) : MakeEmptyThumb(96, 120);
+                var frame = PickPose(first.Track, first.Stats.DurationSec / 2);
+                thumb = frame != null ? MakePoseThumb(first.Track, frame, 96, 120) : MakeEmptyThumb(96, 120);
             }
             else
             {
@@ -1932,7 +2093,7 @@ namespace PlayerTrial
             Grid.SetColumn(thumb, 1);
             body.Children.Add(thumb);
 
-            var card = new Border
+            var cardBorder = new Border
             {
                 Background = GameStyle.Solid(GameStyle.PanelColor),
                 BorderThickness = new Thickness(1),
@@ -1948,11 +2109,55 @@ namespace PlayerTrial
             var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
             hover.Setters.Add(new Setter(Border.BorderBrushProperty, GameStyle.Solid(GameStyle.AccentColor)));
             style.Triggers.Add(hover);
-            card.Style = style;
+            cardBorder.Style = style;
 
-            card.MouseLeftButtonDown += (s, e) => RecordOpened?.Invoke(entry.Seq);
-            Gesture.SetAction(card, () => RecordOpened?.Invoke(entry.Seq)); // цель жеста (S74, T76)
-            return card;
+            cardBorder.MouseLeftButtonDown += (s, e) => RecordOpened?.Invoke(first.Seq);
+            Gesture.SetAction(cardBorder, () => RecordOpened?.Invoke(first.Seq)); // цель жеста (S74, T76)
+            return cardBorder;
+        }
+
+        /// <summary>Кнопки ряда «Исполнение» (T95, раздел 7): по одной на исполнение в порядке
+        /// списка, текущее подсвечено; клик и жест — TakeSelected с именем исполнения.</summary>
+        private void RebuildTakesRow()
+        {
+            if (takesRow == null)
+            {
+                return;
+            }
+
+            takesRow.Children.Clear();
+            takeButtonTitles.Clear();
+            takesRow.Visibility = takes.Count > 1 ? Visibility.Visible : Visibility.Collapsed; // одно исполнение — ряд скрыт
+            for (var i = 0; i < takes.Count; i++)
+            {
+                var take = takes[i];
+                var selected = takeCurrent != null && take.Seq == takeCurrent.Seq;
+                var title = TakeTitle(take, i);
+                takeButtonTitles.Add(title);
+                var button = MakeClassTab(title, selected);
+                void Pick()
+                {
+                    TakeSelected?.Invoke(take.Seq);
+                }
+
+                button.Click += (s, e) => Pick();
+                Gesture.SetAction(button, Pick); // цель жеста (S74, T76)
+                takesRow.Children.Add(button);
+            }
+        }
+
+        /// <summary>Подпись кнопки исполнения (T95, раздел 7): «Танцор N» — номер танцора без ведущих
+        /// нулей, у исполнения без видео через точку «без видео»; без номера танцора — «Исполнение k»
+        /// по порядку.</summary>
+        private static string TakeTitle(RecordEntry take, int index)
+        {
+            if (int.TryParse(take.Dancer, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var dancer))
+            {
+                return "Танцор " + dancer.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + (take.HasVideo ? string.Empty : " · без видео");
+            }
+
+            return "Исполнение " + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         /// <summary>Пять звёзд сложности: заполненные цветом оценки, пустые цветом нажатой кнопки; без показателей «—» (S65, T68, T69).</summary>
@@ -2092,8 +2297,9 @@ namespace PlayerTrial
             return button;
         }
 
-        /// <summary>Сегмент фильтра уровня: высота 36, радиус 18, текст с отступом 16; выбранный на акценте (S64, T68).</summary>
-        private static Button MakeLevelSegment(string title, bool selected)
+        /// <summary>Вкладка класса или кнопка исполнения: высота 36, радиус 18, текст с отступом 16;
+        /// выбранная на акценте (S64, T68; T95, разделы 4, 7).</summary>
+        private static Button MakeClassTab(string title, bool selected)
         {
             var button = MakeTemplatedButton(18.0, new Thickness(16, 0, 16, 0), false);
             button.Height = 36;

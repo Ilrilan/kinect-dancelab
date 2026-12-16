@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using DanceLab.Core.Canonical;
 
 namespace PlayerTrial
@@ -58,5 +59,92 @@ namespace PlayerTrial
         private static string Level(RecordEntry entry) => entry.Advanced ? "advanced" : "basic";
 
         private static string F6(double value) => value.ToString("F6", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Читает готовую таблицу показателей (specs/player/trial-catalog.md, S6): словарь
+        /// Seq → TrackStats по колонкам durationSec, tempoRadPerSec, lowPoseFrac, turnsPerMin,
+        /// armsUpFrac. Колонки находятся по заголовку, не по позиции. Файла нет, заголовка нет,
+        /// строка с прочерками или повреждена — пропуск, без исключения наружу.
+        /// </summary>
+        public static IReadOnlyDictionary<string, TrackStats> Load(string path)
+        {
+            var result = new Dictionary<string, TrackStats>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+            {
+                return result;
+            }
+
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path);
+            }
+            catch (Exception)
+            {
+                return result;                       // нечитаемый файл: без таблицы
+            }
+
+            if (lines.Length == 0)
+            {
+                return result;
+            }
+
+            // Колонки по заголовку; одной из нужных нет — таблица не читается.
+            var header = lines[0].Split('\t');
+            var seqAt = Array.IndexOf(header, "seq");
+            var at = new[]
+            {
+                Array.IndexOf(header, "durationSec"),
+                Array.IndexOf(header, "tempoRadPerSec"),
+                Array.IndexOf(header, "lowPoseFrac"),
+                Array.IndexOf(header, "turnsPerMin"),
+                Array.IndexOf(header, "armsUpFrac"),
+            };
+            if (seqAt < 0 || at.Any(i => i < 0))
+            {
+                return result;
+            }
+
+            var width = Math.Max(seqAt, at.Max());
+            for (var i = 1; i < lines.Length; i++)
+            {
+                var cells = lines[i].Split('\t');
+                if (cells.Length <= width || cells[seqAt].Length == 0)
+                {
+                    continue;                        // повреждённая строка
+                }
+
+                var values = new double[at.Length];
+                var ok = true;
+                for (var k = 0; k < at.Length; k++)
+                {
+                    if (!TryMetric(cells[at[k]], out values[k]))
+                    {
+                        ok = false;                  // прочерк или не число: строка пропускается
+                        break;
+                    }
+                }
+
+                if (ok)
+                {
+                    result[cells[seqAt]] = new TrackStats(values[0], values[1], values[2], values[3], values[4]);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Число показателя из ячейки; прочерк, пустая или не число — false.</summary>
+        private static bool TryMetric(string cell, out double value)
+        {
+            var trimmed = cell.Trim();
+            if (trimmed.Length == 0 || trimmed == "-")
+            {
+                value = 0;
+                return false;
+            }
+
+            return double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        }
     }
 }

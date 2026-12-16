@@ -265,6 +265,11 @@ namespace PlayerTrial
         /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
         private string cardSeq = string.Empty;
 
+        /// <summary>Запомненное исполнение связки «стиль, класс, номер → имя» на время запуска окна
+        /// (specs/player/trial-catalog.md, раздел 5, T95): открытие связки из библиотеки берёт его,
+        /// иначе первое.</summary>
+        private readonly Dictionary<string, string> takeSelection = new Dictionary<string, string>();
+
         /// <summary>Корень окна (S69, T68): игровой экран или экраны до трека на всю площадь.</summary>
         private readonly Grid shell = new Grid();
 
@@ -680,7 +685,8 @@ namespace PlayerTrial
             preGame.VoiceToggled += ToggleVoice; // кнопка микрофона в шапке (S90)
             voice.Command += OnVoiceCommand; // маршрутизация фраз по экранам (S87)
             voice.StatusChanged += OnVoiceStatusChanged; // индикатор шапки (S86)
-            preGame.RecordOpened += seq => OpenRecord(seq);
+            preGame.RecordOpened += seq => OpenRecord(ResolveTake(seq)); // из библиотеки берётся запомненное исполнение связки (T95, раздел 5)
+            preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7)
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Library);
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
             preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
@@ -966,7 +972,9 @@ namespace PlayerTrial
             status.ToolTip = text;
         }
 
-        /// <summary>Карточка записи по Seq из каталога: полоса поз и экран карточки (specs/player/trial-pre-game.md, S65, T69).</summary>
+        /// <summary>Карточка записи по Seq из каталога: полоса поз, ряд исполнений связки и экран
+        /// карточки (specs/player/trial-pre-game.md, S65, T69; T95, разделы 5, 7). Связка — записи
+        /// того же стиля, класса и номера; выбор запоминается на время запуска окна.</summary>
         private void OpenRecord(string seq)
         {
             var entry = catalog.FirstOrDefault(e => e.Seq == seq);
@@ -976,9 +984,43 @@ namespace PlayerTrial
             }
 
             cardSeq = seq; // «Старт» карточки грузит эту запись (S66, T70)
+            takeSelection[TakeKey(entry)] = seq;
             preGame.SetRecord(entry);
+            preGame.SetTakes(TakesOf(entry), entry);
             preGame.Show(PreGameScreen.Record);
             preGame.SetSpeed(speedFactor); // подсветка ряда «Скорость» на карточке (S92, T93)
+        }
+
+        /// <summary>Исполнения связки записи (T95, раздел 5): тот же стиль, класс и номер,
+        /// порядок CompareTakes — с видео сначала, затем по номеру танцора, затем по имени.</summary>
+        private List<RecordEntry> TakesOf(RecordEntry entry)
+        {
+            var takes = catalog.Where(e => !e.Full
+                && e.GenreCode == entry.GenreCode
+                && e.Advanced == entry.Advanced
+                && e.TypeNo == entry.TypeNo).ToList();
+            takes.Sort(PreGameChrome.CompareTakes);
+            return takes;
+        }
+
+        /// <summary>Ключ связки в takeSelection (T95, раздел 9): стиль, класс, номер.</summary>
+        private static string TakeKey(RecordEntry entry)
+        {
+            return entry.GenreCode + "|" + (entry.Full ? "full" : entry.Advanced ? "advanced" : "basic")
+                + "|" + entry.TypeNo;
+        }
+
+        /// <summary>Открытие связки из библиотеки (T95, раздел 5): запомненное исполнение,
+        /// если оно есть, иначе первое — Seq события RecordOpened.</summary>
+        private string ResolveTake(string seq)
+        {
+            var entry = catalog.FirstOrDefault(e => e.Seq == seq);
+            if (entry != null && takeSelection.TryGetValue(TakeKey(entry), out var remembered))
+            {
+                return remembered;
+            }
+
+            return seq;
         }
 
         /// <summary>«Старт» на карточке записи (S66): грузится запись карточки, открывается игровой экран с отсчётом попытки.</summary>
@@ -1184,8 +1226,9 @@ namespace PlayerTrial
                 fallbackClock.Restart();
                 // музыка записи без видео (specs/player/trial-sound.md, раздел 1, T91): часть имени
                 // вида mXXN даёт data/aist/audio/wav/mXXN.wav от корня репозитория; файла нет —
-                // резервные часы, как раньше
-                musicPath = FindMusic(seq);
+                // музыка из строки каталога игры (specs/player/trial-catalog.md, раздел 1, токен music=);
+                // и там нет — резервные часы, как раньше
+                musicPath = FindMusic(seq) ?? MusicFromCatalog(seq);
                 if (musicPath != null)
                 {
                     media.Source = new Uri(musicPath);
@@ -1206,6 +1249,7 @@ namespace PlayerTrial
 
             // RestartFromZero подходит для свежей записи: носитель не ставит на паузу (mediaOk ещё false,
             // ветка fallback-часов), сенсор не трогает, скорер пересоздаёт заново
+            ApplyVideoLayout();
             RestartFromZero();
             // путь музыки и сторож — после RestartFromZero (T91b): при загрузке currentMusicFile ещё
             // null, ветка else рестарта не считает свежую запись «музыка так и не открылась»
@@ -1215,6 +1259,36 @@ namespace PlayerTrial
                 _ = EnsureMusicOpenedAsync(mediaGeneration, musicPath);
             }
             UpdatePlayButton();
+        }
+
+        /// <summary>
+        /// Раскладка игровой сцены по наличию видео (T96, specs/player/trial-catalog.md, раздел 8):
+        /// есть видео — видео в колонке 0, призрак в колонке 1, обе панели видимы; нет видео — призрак
+        /// занимает обе колонки views (колонка 0, протяжение 2), панель видео скрыта. Один метод на
+        /// обе стороны; там же видимость ракурсов игрового экрана (T96, раздел 9).
+        /// </summary>
+        private void ApplyVideoLayout()
+        {
+            if (videoOk)
+            {
+                Grid.SetColumn(videoPanel, 0);
+                Grid.SetColumnSpan(videoPanel, 1);
+                Grid.SetColumn(ghostPanel, 1);
+                Grid.SetColumnSpan(ghostPanel, 1);
+                videoPanel.Visibility = Visibility.Visible;
+                ghostPanel.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                Grid.SetColumn(videoPanel, 0);
+                Grid.SetColumnSpan(videoPanel, 1);
+                Grid.SetColumn(ghostPanel, 0);
+                Grid.SetColumnSpan(ghostPanel, 2);
+                videoPanel.Visibility = Visibility.Collapsed;
+                ghostPanel.Visibility = Visibility.Visible;
+            }
+
+            game.SetVideoAvailable(videoOk);
         }
 
         /// <summary>
@@ -1262,7 +1336,8 @@ namespace PlayerTrial
             // снимков, регрессий (кроме pregame) и туров окно стартует на ступени PreGame без записи
             var preGameState = opts.GameState == "login" || opts.GameState == "login-count" || opts.GameState == "login-known"
                 || opts.GameState == "login-new" || opts.GameState == "login-timeout" || opts.GameState == "login-timeout-new"
-                || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "record"
+                || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "library-advanced"
+                || opts.GameState == "record"
                 || opts.GameState == "gesture-point" || opts.GameState == "gesture-dwell"
                 || opts.GameState == "profile" || opts.GameState == "voice-heard"
                 || opts.GameState == "tutorial-point" || opts.GameState == "tutorial-dwell"
@@ -1270,14 +1345,26 @@ namespace PlayerTrial
                 ? opts.GameState
                 : null;
             var playDirectly = opts.Tour != null
-                || (opts.Regress != null && opts.Regress != "pregame")
+                || (opts.Regress != null && opts.Regress != "pregame" && opts.Regress != "catalog")
                 || (opts.GameState != null && preGameState == null);
             if (opts.Ui == "game" && !playDirectly)
             {
                 SetUiMode(UiMode.Game);
                 ritualDemo = opts.RitualDemo; // демо-ритуал без сенсора (--ritual-demo, S71, T72b)
-                catalog = RecordCatalog.Load(Path.Combine(RepoRoot(), "specs", "player", "trial-set.txt"));
-                RecordCatalog.EnsureStats(catalog);
+                if (opts.Regress == "pregame")
+                {
+                    // регрессия pregame идёт по набору регрессии, как раньше (specs/player/trial-catalog.md, раздел 4)
+                    catalog = RecordCatalog.Load(Path.Combine(RepoRoot(), "specs", "player", "trial-set.txt"));
+                    RecordCatalog.EnsureStats(catalog);
+                }
+                else
+                {
+                    // обычный запуск игры и снимки состояний: каталог для игры, показатели из готовой
+                    // таблицы; записи без строки таблицы досчитываются при старте (S1, S6, раздел 4)
+                    catalog = RecordCatalog.LoadGame(Path.Combine(RepoRoot(), "specs", "player"));
+                    RecordCatalog.EnsureStats(catalog, RepoRoot(),
+                        StatsTable.Load(Path.Combine(RepoRoot(), "data", "derived", "trial", "stats.tsv")));
+                }
                 // состояния снимков и демо берут демо-хранилище в памяти (S68): рабочий файл не читается и не пишется;
                 // для login, login-count, login-new и login-timeout-new профиля «Демо» нет, для login-known, login-timeout и login-remeasure есть, но не текущий (S68, T72b);
                 // без состояния — рабочий файл, как раньше
@@ -1292,8 +1379,14 @@ namespace PlayerTrial
                 appliedProfileId = profiles.CurrentId;
                 preGame.SetProfiles(profiles);
                 var entry = catalog.FirstOrDefault(e => e.Seq == opts.Seq);
-                preGame.SetRecords(catalog, entry?.GenreCode ?? "LO", null);
-                if (preGameState == null)
+                preGame.SetRecords(catalog, entry?.GenreCode ?? "LO"); // открыта вкладка «Базовые» (T95, раздел 6)
+                if (opts.Regress == "catalog")
+                {
+                    // регрессия каталога (T96, specs/player/trial-catalog.md, раздел 11): сразу библиотека,
+                    // вкладка «Базовые», как на входе обычного запуска после входа
+                    preGame.Show(PreGameScreen.Library);
+                }
+                else if (preGameState == null)
                 {
                     // обычный старт в игре (S58, T72b): вход первым экраном, библиотека после входа
                     ShowLogin();
@@ -1338,10 +1431,7 @@ namespace PlayerTrial
                 }
                 else if ((preGameState == "record" || preGameState == "gesture-dwell") && entry != null)
                 {
-                    cardSeq = entry.Seq;
-                    preGame.SetRecord(entry);
-                    preGame.Show(PreGameScreen.Record);
-                    preGame.SetSpeed(speedFactor); // подсветка ряда «Скорость» на карточке (S92, T93)
+                    OpenRecord(entry.Seq); // карточка записи вместе с рядом исполнений связки (T95, раздел 9)
                 }
                 else if (preGameState == "tutorial-point" || preGameState == "tutorial-dwell"
                     || preGameState == "tutorial-nod" || preGameState == "tutorial-shake")
@@ -1354,6 +1444,11 @@ namespace PlayerTrial
                 }
                 else
                 {
+                    if (preGameState == "library-advanced")
+                    {
+                        preGame.SetClass(true); // снимок: открыта вкладка «Продвинутые» (T95, раздел 11)
+                    }
+
                     preGame.Show(PreGameScreen.Library);
                 }
 
@@ -1381,6 +1476,12 @@ namespace PlayerTrial
                 if (opts.Regress == "pregame")
                 {
                     await RunPreGameRegression();
+                    return;
+                }
+
+                if (opts.Regress == "catalog")
+                {
+                    await RunCatalogRegression();
                     return;
                 }
 
@@ -2100,9 +2201,15 @@ namespace PlayerTrial
                 + (parts[1] == "sBM" ? "базовая связка " : "продвинутая связка ") + number.Value;
         }
 
-        /// <summary>Меню ракурса игрового экрана (S55).</summary>
+        /// <summary>Меню ракурса игрового экрана (S55); у записи без видео не открывается (T96,
+        /// specs/player/trial-catalog.md, раздел 9): open при отсутствии видео — выход.</summary>
         private void SetCameraMenu(bool open)
         {
+            if (open && !videoOk)
+            {
+                return;
+            }
+
             cameraMenuOpen = open;
             game.SetCameraMenu(open);
         }
@@ -2512,14 +2619,11 @@ namespace PlayerTrial
                 case VoiceAction.Style when library:
                     preGame.SetGenre(command.GenreCode!);
                     break;
-                case VoiceAction.FilterAll when library:
-                    preGame.SetLevelFilter(null);
-                    break;
                 case VoiceAction.FilterBasic when library:
-                    preGame.SetLevelFilter(false);
+                    preGame.SetClass(false); // вкладка класса (T95, раздел 9)
                     break;
                 case VoiceAction.FilterAdvanced when library:
-                    preGame.SetLevelFilter(true);
+                    preGame.SetClass(true);
                     break;
                 case VoiceAction.OpenType when library && command.TypeNumber != null:
                     var entry = preGame.RecordOfType(command.TypeNumber.Value);
@@ -3744,6 +3848,21 @@ namespace PlayerTrial
             }
 
             var path = Path.Combine(RepoRoot(), "data", "aist", "audio", "wav", m.Groups[1].Value + ".wav");
+            return File.Exists(path) ? path : null;
+        }
+
+        /// <summary>Музыка записи из строки каталога игры (specs/player/trial-catalog.md, раздел 1,
+        /// токен music=): путь от корня репозитория у записи с этим именем, когда файл существует;
+        /// записи нет в каталоге, токена нет или файла нет — null.</summary>
+        private string? MusicFromCatalog(string seq)
+        {
+            var entry = catalog.FirstOrDefault(e => e.Seq == seq);
+            if (entry == null || string.IsNullOrEmpty(entry.Music))
+            {
+                return null;
+            }
+
+            var path = Path.Combine(RepoRoot(), entry.Music);
             return File.Exists(path) ? path : null;
         }
 
@@ -5345,6 +5464,413 @@ namespace PlayerTrial
             saySink = null;
             File.AppendAllLines(RepoPath("data/preview/trial-regress-pregame.log"), log);
             Close();
+        }
+
+        /// <summary>
+        /// Регрессионный сценарий каталога (specs/player/trial-catalog.md, разделы 8-11, T96,
+        /// --regress catalog), один запуск окна: окно стартует сразу на библиотеке, вкладка «Базовые»
+        /// (сетка из шести карточек, колонка стилей, шапка), вкладка «Продвинутые», карточка «Связка 1»
+        /// с рядом из трёх исполнений, смена исполнения на запись без видео (раскладка сцены без
+        /// видео, ракурсы скрыты), запуск, запись с видео (раскладка в две колонки, ракурсы видны),
+        /// карточка связки по строке таблицы показателей, голос («связка N» и вкладки класса).
+        /// Каждый шаг пишет в лог data/preview/trial-regress-catalog.log; клики идут по реальным
+        /// событиям кнопок и карточек, звук — FeedFixture по manifest.json. Выход: окно закрывается,
+        /// вердикт — в логе и статусе.
+        /// </summary>
+        private async Task RunCatalogRegression()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var log = new List<string>();
+            var failures = new List<string>();
+            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Assert(bool ok, string name, string detail)
+            {
+                Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
+                if (!ok)
+                {
+                    failures.Add(name + " (" + detail + ")");
+                }
+            }
+
+            string Tr() => track == null ? "null" : "загружен";
+            Say("regress catalog: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
+
+            // длительность и звёзды записи из таблицы показателей, текстом (T96, раздел 10);
+            // записи со строкой нет — прочерки
+            string DurationFromStatsTable(string seq)
+            {
+                foreach (var line in File.ReadAllLines(RepoPath("data/derived/trial/stats.tsv")))
+                {
+                    var parts = line.Split('\t');
+                    if (parts.Length > 10 && parts[0] == seq
+                        && double.TryParse(parts[5], NumberStyles.Float, CultureInfo.InvariantCulture, out var sec))
+                    {
+                        var total = (int)Math.Round(sec);
+                        return total / 60 + ":" + (total % 60).ToString("00", inv);
+                    }
+                }
+
+                return "—";
+            }
+
+            string StarsFromStatsTable(string seq)
+            {
+                foreach (var line in File.ReadAllLines(RepoPath("data/derived/trial/stats.tsv")))
+                {
+                    var parts = line.Split('\t');
+                    if (parts.Length > 10 && parts[0] == seq)
+                    {
+                        return parts[10];
+                    }
+                }
+
+                return "—";
+            }
+
+            string DurationSecFromStatsTable(string seq)
+            {
+                foreach (var line in File.ReadAllLines(RepoPath("data/derived/trial/stats.tsv")))
+                {
+                    var parts = line.Split('\t');
+                    if (parts.Length > 10 && parts[0] == seq)
+                    {
+                        return parts[5];
+                    }
+                }
+
+                return "—";
+            }
+
+            // клик по карточке библиотеки по её реальному пути: рамка карточки ловит MouseLeftButtonDown (T96)
+            void OpenCard(Border? card)
+            {
+                card?.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+                {
+                    RoutedEvent = UIElement.MouseLeftButtonDownEvent,
+                });
+            }
+
+            bool IsSelected(Button? button) => button != null
+                && button.Background is SolidColorBrush brush && brush.Color == GameStyle.AccentColor;
+
+            try
+            {
+                // 1: на входе открыта вкладка «Базовые 6» и в сетке шесть карточек (T96, раздел 11)
+                await Task.Delay(1000);
+                shell.UpdateLayout();
+                Say("шаг=старт screen=" + preGame.CurrentScreen + " genre=" + preGame.CurrentGenre
+                    + " карточек=" + CountCardTitles(preGame.Root));
+                Assert(IsSelected(FindButtonByText(preGame.Root, "Базовые 6"))
+                    && !IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
+                    && CountCardTitles(preGame.Root) == 6,
+                    "на входе открыта вкладка «Базовые 6» с шестью карточками",
+                    "screen=" + preGame.CurrentScreen + ", карточек=" + CountCardTitles(preGame.Root)
+                    + ", базовые=" + IsSelected(FindButtonByText(preGame.Root, "Базовые 6"))
+                    + ", продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6")));
+
+                // 2: колонка стилей — десять кнопок с разными названиями, без кодов и имён записей, выбран «Локинг»
+                var genreTitles = preGame.GenreButtonTitles;
+                Say("шаг=стили count=" + genreTitles.Count + " selected=" + preGame.SelectedGenreButtonTitle
+                    + ": " + string.Join(", ", genreTitles));
+                Assert(genreTitles.Count == 10
+                    && genreTitles.Distinct().Count() == 10
+                    && genreTitles.All(t => !RecordCatalog.GenreOrder.Contains(t))
+                    && genreTitles.All(t => !t.StartsWith("g", StringComparison.Ordinal))
+                    && preGame.SelectedGenreButtonTitle == "Локинг",
+                    "колонка стилей: десять кнопок, выбран «Локинг»",
+                    "count=" + genreTitles.Count + ", разные=" + (genreTitles.Distinct().Count() == 10)
+                    + ", кодов-нет=" + genreTitles.All(t => !RecordCatalog.GenreOrder.Contains(t))
+                    + ", имён-записей-нет=" + genreTitles.All(t => !t.StartsWith("g", StringComparison.Ordinal))
+                    + ", selected=" + preGame.SelectedGenreButtonTitle);
+
+                // 3: шапка библиотеки «Стиль: Локинг»
+                Say("шаг=шапка text=" + preGame.HeaderText);
+                Assert(preGame.HeaderText == "Стиль: Локинг",
+                    "шапка показывает «Стиль: Локинг»", "text=" + preGame.HeaderText);
+
+                // 4: вкладка «Продвинутые» открывается с шестью карточками
+                FindButtonByText(preGame.Root, "Продвинутые 6")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                Say("шаг=продвинутые карточек=" + CountCardTitles(preGame.Root)
+                    + " продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6")));
+                Assert(IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
+                    && CountCardTitles(preGame.Root) == 6,
+                    "вкладка «Продвинутые» открывается с шестью карточками",
+                    "карточек=" + CountCardTitles(preGame.Root)
+                    + ", продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6")));
+
+                // 5: карточка «Связка 1» продвинутой вкладки: ряд из трёх исполнений в порядке
+                // CompareTakes, карточка показывает первое (танцор 15, есть видео)
+                OpenCard(FindCardByTitle(preGame.Root, "Связка 1"));
+                await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
+                shell.UpdateLayout();
+                var takes5 = preGame.TakeButtonTitles;
+                Say("шаг=карточка cardSeq=" + cardSeq + " исполнения=" + string.Join(" | ", takes5));
+                Assert(preGame.CurrentScreen == PreGameScreen.Record
+                    && cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16"
+                    && takes5.Count == 3 && takes5[0] == "Танцор 15"
+                    && takes5[1] == "Танцор 13 · без видео" && takes5[2] == "Танцор 14 · без видео",
+                    "карточка «Связка 1» с рядом из трёх исполнений, показан танцор 15",
+                    "screen=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq
+                    + ", исполнения=" + string.Join(" | ", takes5));
+
+                // 6: выбор исполнения танцора 14 меняет запись карточки: подсветка ряда и длительность
+                // по строке таблицы показателей
+                FindButtonByText(preGame.Root, "Танцор 14 · без видео")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                var duration14 = DurationFromStatsTable("gLO_sFM_cAll_d14_mLO1_ch09");
+                var durationText14 = FindTextBlockStartingWith(preGame.Root, "Длительность ");
+                Say("шаг=исполнение-14 cardSeq=" + cardSeq + " длительность-карточки="
+                    + (durationText14 == null ? "нет" : durationText14.Text) + " длительность-таблицы=" + duration14);
+                Assert(cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09"
+                    && IsSelected(FindButtonByText(preGame.Root, "Танцор 14 · без видео"))
+                    && durationText14 != null && durationText14.Text == "Длительность " + duration14,
+                    "выбор исполнения меняет запись карточки на танцора 14",
+                    "cardSeq=" + cardSeq
+                    + ", подсвечен=" + IsSelected(FindButtonByText(preGame.Root, "Танцор 14 · без видео"))
+                    + ", карточка=" + (durationText14 == null ? "нет" : durationText14.Text)
+                    + ", таблица=" + duration14);
+
+                // 7: «Старт» запускает выбранное исполнение — запись танцора 14 на ступени Play
+                FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Say("шаг=старт stage=" + stage + " seq=" + opts.Seq + " cardSeq=" + cardSeq + " track=" + Tr());
+                Assert(stage == Stage.Play && opts.Seq == "gLO_sFM_cAll_d14_mLO1_ch09"
+                    && cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09" && track != null,
+                    "«Старт» запускает выбранное исполнение",
+                    "stage=" + stage + ", seq=" + opts.Seq + ", cardSeq=" + cardSeq + ", track=" + Tr());
+
+                // 8: запись без видео — призрак на всю ширину, панель видео и ракурсы скрыты
+                shell.UpdateLayout();
+                Say("шаг=без-видео videoPanel=" + videoPanel.Visibility + " ghost="
+                    + Grid.GetColumn(ghostPanel) + "+" + Grid.GetColumnSpan(ghostPanel)
+                    + " кнопка-ракурса=" + game.CameraButtonElement.Visibility
+                    + " текст-ракурса=" + game.CameraTextElement.Visibility);
+                Assert(Grid.GetColumn(ghostPanel) == 0 && Grid.GetColumnSpan(ghostPanel) == 2
+                    && ghostPanel.Visibility == Visibility.Visible
+                    && videoPanel.Visibility == Visibility.Collapsed
+                    && game.CameraButtonElement.Visibility == Visibility.Collapsed
+                    && game.CameraTextElement.Visibility == Visibility.Collapsed,
+                    "у записи без видео призрак занимает обе колонки, видео и ракурсы скрыты",
+                    "ghost=" + Grid.GetColumn(ghostPanel) + "+" + Grid.GetColumnSpan(ghostPanel)
+                    + ", videoPanel=" + videoPanel.Visibility
+                    + ", кнопка=" + game.CameraButtonElement.Visibility
+                    + ", текст=" + game.CameraTextElement.Visibility);
+
+                // 9: запись с видео (танцор 15) через ряд исполнений: раскладка в две колонки, ракурсы видны
+                BackToLibrary();
+                shell.UpdateLayout();
+                OpenCard(FindCardByTitle(preGame.Root, "Связка 1")); // запомненное исполнение — танцор 14
+                await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
+                FindButtonByText(preGame.Root, "Танцор 15")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var opened15 = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
+                shell.UpdateLayout();
+                Say("шаг=с-видео opened=" + opened15 + " mediaOk=" + mediaOk + " videoOk=" + videoOk
+                    + " cardSeq=" + cardSeq + " videoPanel=" + videoPanel.Visibility + "@" + Grid.GetColumn(videoPanel)
+                    + " ghost=" + Grid.GetColumn(ghostPanel) + " кнопка=" + game.CameraButtonElement.Visibility);
+                Assert(opened15 && cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16" && stage == Stage.Play
+                    && Grid.GetColumn(videoPanel) == 0 && videoPanel.Visibility == Visibility.Visible
+                    && Grid.GetColumn(ghostPanel) == 1 && ghostPanel.Visibility == Visibility.Visible
+                    && game.CameraButtonElement.Visibility == Visibility.Visible
+                    && game.CameraTextElement.Visibility == Visibility.Visible,
+                    "запись с видео: две колонки, панель видео и ракурсы видны",
+                    "opened=" + opened15 + ", cardSeq=" + cardSeq
+                    + ", videoPanel=" + videoPanel.Visibility + "@" + Grid.GetColumn(videoPanel)
+                    + ", ghost=" + Grid.GetColumn(ghostPanel) + ", кнопка=" + game.CameraButtonElement.Visibility
+                    + ", текст=" + game.CameraTextElement.Visibility);
+
+                // 10: карточка «Связка 1» показывает длительность и звёзды первой записи (танцор 15)
+                // по строке таблицы показателей
+                BackToLibrary();
+                shell.UpdateLayout();
+                var cardTitle10 = FindTextBlockByText(preGame.Root, "Связка 1");
+                var cardColumn10 = cardTitle10?.Parent as StackPanel;
+                var cardDuration10 = cardColumn10 != null && cardColumn10.Children.Count > 2
+                    ? ((TextBlock)cardColumn10.Children[1]).Text : null;
+                var cardStarsBlock10 = cardColumn10 != null && cardColumn10.Children.Count > 2
+                    ? cardColumn10.Children[2] as TextBlock : null;
+                var statsDuration15 = DurationSecFromStatsTable("gLO_sFM_cAll_d15_mLO1_ch16");
+                var statsStars15 = StarsFromStatsTable("gLO_sFM_cAll_d15_mLO1_ch16");
+                // звёзды собраны Inlines (Run): свойство Text у такого TextBlock пустое, число
+                // заполненных звёзд — по Run с «★» (T96)
+                static int StarCount(TextBlock? block)
+                {
+                    if (block == null)
+                    {
+                        return -1;
+                    }
+
+                    var filled = 0;
+                    foreach (var inline in block.Inlines)
+                    {
+                        if (inline is Run run && run.Text == "★")
+                        {
+                            filled++;
+                        }
+                    }
+
+                    return filled;
+                }
+
+                var cardStars10 = StarCount(cardStarsBlock10);
+                Say("шаг=карточка-показатели длительность=" + (cardDuration10 ?? "нет")
+                    + " звёзды=" + cardStars10.ToString(inv)
+                    + " таблица: длительность=" + statsDuration15 + ", звёзды=" + statsStars15);
+                Assert(cardDuration10 != null && cardStars10 >= 0
+                    && cardDuration10 == DurationFromStatsTable("gLO_sFM_cAll_d15_mLO1_ch16")
+                    && statsStars15 != "—" && cardStars10.ToString(inv) == statsStars15,
+                    "карточка связки показывает длительность и звёзды первой записи из таблицы",
+                    "карточка=" + (cardDuration10 ?? "нет") + "/" + cardStars10.ToString(inv)
+                    + ", таблица=" + statsDuration15 + "/" + statsStars15);
+
+                // 11: голос: «связка N» открывает карточку связки открытой вкладки, «базовые» и
+                // «продвинутые» переключают вкладку (фикстуры из manifest.json по фразе)
+                var linkFixture = VoiceFixturePath("связка три");
+                var basicFixture = VoiceFixturePath("базовые");
+                var advancedFixture = VoiceFixturePath("продвинутые");
+                var cardOpened11 = false;
+                var switchedBasic11 = false;
+                var switchedAdvanced11 = false;
+                if (voice.ModelPresent && linkFixture != null && File.Exists(linkFixture))
+                {
+                    var pcm = ReadWavPcm16(linkFixture);
+                    voice.FeedFixture(pcm, pcm.Length); // команда придёт в поток окна через очередь диспетчера
+                    cardOpened11 = await WaitFor(() =>
+                        preGame.CurrentScreen == PreGameScreen.Record && EntryTypeNo(cardSeq) == "3",
+                        TimeSpan.FromSeconds(3));
+                }
+
+                BackToLibrary();
+                if (voice.ModelPresent && basicFixture != null && File.Exists(basicFixture))
+                {
+                    var pcm = ReadWavPcm16(basicFixture);
+                    voice.FeedFixture(pcm, pcm.Length);
+                    switchedBasic11 = await WaitFor(() => IsSelected(FindButtonByText(preGame.Root, "Базовые 6")),
+                        TimeSpan.FromSeconds(3));
+                }
+
+                if (voice.ModelPresent && advancedFixture != null && File.Exists(advancedFixture))
+                {
+                    var pcm = ReadWavPcm16(advancedFixture);
+                    voice.FeedFixture(pcm, pcm.Length);
+                    switchedAdvanced11 = await WaitFor(() => IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6")),
+                        TimeSpan.FromSeconds(3));
+                }
+
+                Say("шаг=голос cardOpened=" + cardOpened11 + " cardSeq=" + cardSeq
+                    + " базовые=" + switchedBasic11 + " продвинутые=" + switchedAdvanced11
+                    + " model=" + voice.ModelPresent);
+                Assert(cardOpened11 && switchedBasic11 && switchedAdvanced11,
+                    "голос: «связка три» открывает карточку, «базовые»/«продвинутые» переключают вкладку",
+                    "cardOpened=" + cardOpened11 + ", cardSeq=" + cardSeq
+                    + ", базовые=" + switchedBasic11 + ", продвинутые=" + switchedAdvanced11);
+            }
+            catch (Exception ex)
+            {
+                Say("ASSERT сценарий упал: FAIL (" + ex.GetType().Name + ": " + ex.Message + ")");
+                failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
+            }
+
+            Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
+            SetStatus(failures.Count == 0
+                ? "Регресс catalog: PASS."
+                : "Регресс catalog: FAIL — " + failures[0]);
+            File.AppendAllLines(RepoPath("data/preview/trial-regress-catalog.log"), log);
+            Close();
+        }
+
+        /// <summary>Связка (номер типа) записи по Seq из каталога; записи нет — прочерк (T96).</summary>
+        private string EntryTypeNo(string seq)
+        {
+            return catalog.FirstOrDefault(e => e.Seq == seq)?.TypeNo ?? "—";
+        }
+
+        /// <summary>Заголовки карточек библиотеки «Связка N» под корнем: по числу карточек в сетке (T96).</summary>
+        private static int CountCardTitles(DependencyObject root)
+        {
+            var count = 0;
+            var children = VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < children; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is TextBlock block && block.Text.StartsWith("Связка ", StringComparison.Ordinal))
+                {
+                    count++;
+                }
+
+                if (child is Visual || child is Visual3D)
+                {
+                    count += CountCardTitles(child);
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>Первый TextBlock с таким текстом под корнем — регрессия каталога (T96).</summary>
+        private static TextBlock? FindTextBlockByText(DependencyObject root, string text)
+        {
+            var children = VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < children; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is TextBlock block && block.Text == text)
+                {
+                    return block;
+                }
+
+                if (child is Visual || child is Visual3D)
+                {
+                    var nested = FindTextBlockByText(child, text);
+                    if (nested != null)
+                    {
+                        return nested;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Первый TextBlock с текстом на таком начале под корнем — регрессия каталога (T96).</summary>
+        private static TextBlock? FindTextBlockStartingWith(DependencyObject root, string prefix)
+        {
+            var children = VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < children; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is TextBlock block && block.Text.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    return block;
+                }
+
+                if (child is Visual || child is Visual3D)
+                {
+                    var nested = FindTextBlockStartingWith(child, prefix);
+                    if (nested != null)
+                    {
+                        return nested;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Карточка связки библиотеки по заголовку: рамка карточки — первый Border над заголовком (T96).</summary>
+        private static Border? FindCardByTitle(DependencyObject root, string title)
+        {
+            var titleBlock = FindTextBlockByText(root, title);
+            var node = titleBlock == null ? null : VisualTreeHelper.GetParent(titleBlock);
+            while (node != null && node is not Border)
+            {
+                node = VisualTreeHelper.GetParent(node);
+            }
+
+            return node as Border;
         }
 
         /// <summary>Ожидание условия с таймаутом (опрос раз в 100 мс); возвращает итоговую проверку.</summary>

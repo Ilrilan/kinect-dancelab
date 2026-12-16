@@ -297,6 +297,7 @@ namespace PlayerTrial
 
         private TextBlock _title = null!;
         private TextBlock _camera = null!;
+        private Button _cameraButton = null!;
         private TextBlock _scoreValue = null!;
         private TextBlock _scoreDetail = null!;
         private Button _playButton = null!;
@@ -332,6 +333,12 @@ namespace PlayerTrial
 
         /// <summary>Хост кольца ракурсов в меню ракурса (160 на 120); окно переносит в него кольцо камер.</summary>
         public Panel CameraHost { get; }
+
+        /// <summary>Кнопка ракурса «◉» нижней полосы — для проверок регрессии (T96).</summary>
+        public FrameworkElement CameraButtonElement => _cameraButton;
+
+        /// <summary>Текст «Ракурс —» верхней полосы — для проверок регрессии (T96).</summary>
+        public FrameworkElement CameraTextElement => _camera;
 
         public event EventHandler? PlayClick, RestartClick, AttemptClick, CameraMenuClick, DebugClick;
 
@@ -547,7 +554,7 @@ namespace PlayerTrial
             zoomPlate.Margin = new Thickness(8, 0, 0, 0);
             zoomPlate.Child = zoomStack;
 
-            var cameraButton = GameStyle.MakeRoundButton("◉");
+            var cameraButton = _cameraButton = GameStyle.MakeRoundButton("◉");
             cameraButton.ToolTip = "Ракурс";
             cameraButton.Margin = new Thickness(8, 0, 0, 0);
             cameraButton.VerticalAlignment = VerticalAlignment.Center;
@@ -689,6 +696,14 @@ namespace PlayerTrial
             _camera.Text = "Ракурс " + (gameForm && int.TryParse(camera.TrimStart('c'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
                 ? number.ToString(CultureInfo.InvariantCulture)
                 : camera);
+        }
+
+        /// <summary>Видимость ракурсов (T96, specs/player/trial-catalog.md, раздел 8): у записи без
+        /// видео кнопка ракурса и текст «Ракурс» скрыты, у записи с видео — показаны.</summary>
+        public void SetVideoAvailable(bool available)
+        {
+            _cameraButton.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+            _camera.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>Время «m:ss / m:ss» и заполнение дорожки; duration ≤ 0 → «--:--».</summary>

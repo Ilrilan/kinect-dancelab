@@ -15,9 +15,6 @@ namespace DanceLab.Voice
         /// <summary>Выбрать стиль библиотеки, код жанра в GenreCode.</summary>
         Style,
 
-        /// <summary>Фильтр «все».</summary>
-        FilterAll,
-
         /// <summary>Фильтр «базовые».</summary>
         FilterBasic,
 
@@ -89,7 +86,7 @@ namespace DanceLab.Voice
 
     /// <summary>
     /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, S92, T80; единый словарь действий —
-    /// specs/player/trial-labels.md, T87): 28 команд, у каждой основная
+    /// specs/player/trial-labels.md, T87): 27 команд, у каждой основная
     /// фраза (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
     /// синтезированных русским голосом, большой моделью без переразбора (T85).
     /// Разбор итогового текста распознавателя без регистра, с дефисом как пробелом и без лишних пробелов.
@@ -148,7 +145,6 @@ namespace DanceLab.Voice
                 new Entry("поп музыка", VoiceAction.Style, "PO", null, "поп"),
                 new Entry("хип хоп", VoiceAction.Style, "MH", null),
                 new Entry("хаус", VoiceAction.Style, "HO", null),
-                new Entry("все", VoiceAction.FilterAll, null, null),
                 new Entry("базовые", VoiceAction.FilterBasic, null, null),
                 new Entry("продвинутые", VoiceAction.FilterAdvanced, null, null),
                 // номера связок как на карточках записей: от ноля до пяти
