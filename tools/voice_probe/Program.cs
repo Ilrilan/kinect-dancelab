@@ -124,7 +124,7 @@ namespace VoiceProbe
             Line("  --wav <файл>       распознать звуковой файл (WAV 16 кГц моно 16 бит)");
             Line("  --seconds N        слушать микрофон N секунд (по умолчанию 15)");
             Line("  --device <часть>   часть имени устройства записи (по умолчанию \"Xbox NUI Sensor\")");
-            Line("  --model <каталог>  каталог модели Vosk (по умолчанию data/models/vosk-model-small-ru-0.22)");
+            Line("  --model <каталог>  каталог модели Vosk (по умолчанию data/models/vosk-model-ru-0.42)");
         }
 
         /// <summary>Список устройств записи, по одному в строке (T81).</summary>
@@ -444,10 +444,10 @@ namespace VoiceProbe
             }
         }
 
-        /// <summary>Каталог модели по умолчанию: data/models/vosk-model-small-ru-0.22 от корня (T81).</summary>
+        /// <summary>Каталог модели по умолчанию: data/models/vosk-model-ru-0.42 от корня (T81, T85).</summary>
         private static string DefaultModelPath(string? root)
         {
-            return Path.Combine(root ?? Directory.GetCurrentDirectory(), "data", "models", "vosk-model-small-ru-0.22");
+            return Path.Combine(root ?? Directory.GetCurrentDirectory(), "data", "models", "vosk-model-ru-0.42");
         }
 
         /// <summary>Корень репозитория: вверх от каталога программы до DanceLab.sln (T81).</summary>

@@ -83,8 +83,8 @@ namespace DanceLab.Voice
 
     /// <summary>
     /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, T80): 26 команд, у каждой основная
-    /// фраза (её говорят и синтезируют для проверок) и, где маленькая модель слышит короткие иностранные слова
-    /// иначе, варианты произношения (измерено 15.12.2026 на фразах, синтезированных русским голосом).
+    /// фраза (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
+    /// синтезированных русским голосом, большой моделью без переразбора (T85).
     /// Разбор итогового текста распознавателя без регистра, с дефисом как пробелом и без лишних пробелов.
     /// </summary>
     public sealed class VoicePhraseTable
@@ -131,14 +131,14 @@ namespace DanceLab.Voice
         {
             _entries = new List<Entry>
             {
-                new Entry("балетный джаз", VoiceAction.Style, "JB", null, "балетной джаз", "балет", "воле", "воли"),
+                new Entry("балетный джаз", VoiceAction.Style, "JB", null, "джаз"),
                 new Entry("брейк", VoiceAction.Style, "BR", null),
-                new Entry("ваак", VoiceAction.Style, "WA", null, "лак"),
+                new Entry("ваак", VoiceAction.Style, "WA", null, "вакинг", "вэйлок", "вак"),
                 new Entry("стрит", VoiceAction.Style, "JS", null),
-                new Entry("крамп", VoiceAction.Style, "KR", null, "краем"),
-                new Entry("эль эй", VoiceAction.Style, "LH", null, "елей"),
-                new Entry("лок", VoiceAction.Style, "LO", null, "блог"),
-                new Entry("поп музыка", VoiceAction.Style, "PO", null, "поп", "по"),
+                new Entry("крамп", VoiceAction.Style, "KR", null, "гранд", "крамп стиль"),
+                new Entry("эль эй", VoiceAction.Style, "LH", null, "эл эй", "эй", "лос анджелес"),
+                new Entry("лок", VoiceAction.Style, "LO", null, "локинг", "лок стиль", "блок", "блог"),
+                new Entry("поп музыка", VoiceAction.Style, "PO", null, "поп"),
                 new Entry("хип хоп", VoiceAction.Style, "MH", null),
                 new Entry("хаус", VoiceAction.Style, "HO", null),
                 new Entry("все", VoiceAction.FilterAll, null, null),
@@ -178,7 +178,7 @@ namespace DanceLab.Voice
         /// <summary>Основные фразы команд в порядке словаря, только для чтения (тесты, инструмент пробы).</summary>
         public IReadOnlyList<string> Phrases => _phrases;
 
-        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (13 измеренных).</summary>
+        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (17 измеренных).</summary>
         public IReadOnlyList<(string Phrase, string Variant)> Variants => _variants;
 
         /// <summary>

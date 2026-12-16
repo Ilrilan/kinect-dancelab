@@ -89,13 +89,16 @@ namespace DanceLab.Voice.Tests
         [Fact]
         public void PhraseTable_VariantsMapToTheirCommand()
         {
-            // варианты произношения: маленькая модель слышит короткие иностранные слова иначе (измерено 15.12.2026)
-            Assert.Equal(13, VoicePhraseTable.Default.Variants.Count);
+            // варианты произношения: измерено 16.12.2026 на синтезированных фразах большой моделью без переразбора
+            Assert.Equal(17, VoicePhraseTable.Default.Variants.Count);
             foreach (var (variant, canonical) in new[]
             {
-                ("балетной джаз", "балетный джаз"), ("балет", "балетный джаз"), ("воле", "балетный джаз"), ("воли", "балетный джаз"),
-                ("лак", "ваак"), ("краем", "крамп"), ("елей", "эль эй"), ("блог", "лок"),
-                ("поп", "поп музыка"), ("по", "поп музыка"), ("поп-музыка", "поп музыка"),
+                ("джаз", "балетный джаз"),
+                ("вакинг", "ваак"), ("вэйлок", "ваак"), ("вак", "ваак"),
+                ("гранд", "крамп"), ("крамп стиль", "крамп"),
+                ("эл эй", "эль эй"), ("эй", "эль эй"), ("лос анджелес", "эль эй"),
+                ("локинг", "лок"), ("лок стиль", "лок"), ("блок", "лок"), ("блог", "лок"),
+                ("поп", "поп музыка"), ("поп-музыка", "поп музыка"),
                 ("к треком", "к трекам"), ("к списку", "к трекам"), ("треки", "к трекам"), ("типа один", "тип один"),
             })
             {
@@ -140,7 +143,7 @@ namespace DanceLab.Voice.Tests
             if (string.IsNullOrEmpty(modelDir))
             {
                 var rootFromEnv = FindRepoRoot();
-                modelDir = rootFromEnv == null ? null : Path.Combine(rootFromEnv, "data", "models", "vosk-model-small-ru-0.22");
+                modelDir = rootFromEnv == null ? null : Path.Combine(rootFromEnv, "data", "models", "vosk-model-ru-0.42");
             }
             var root = FindRepoRoot();
             var fixturesDir = root == null ? null : Path.Combine(root, "data", "voice-fixtures");
@@ -152,22 +155,24 @@ namespace DanceLab.Voice.Tests
 
             var entries = JsonSerializer.Deserialize<List<FixtureEntry>>(File.ReadAllBytes(manifestPath!)) ?? new List<FixtureEntry>();
             Skip.IfNot(entries.Count > 0, "нет модели или фикстур: манифест пуст (" + manifestPath! + ")");
-            foreach (var entry in entries)
+            // один слушатель на все фикстуры: большая модель грузится один раз, Stop освобождает распознаватель, а не модель
+            using (var listener = new VoiceListener(modelDir!, VoicePhraseTable.Default))
             {
-                var data = ReadPcm(Path.Combine(fixturesDir!, entry.File)); // без заголовка WAV: заголовок как отсчёты мешает распознаванию
                 var commands = new List<VoiceCommand>();
-                using (var listener = new VoiceListener(modelDir!, VoicePhraseTable.Default))
+                listener.Command += commands.Add;
+                foreach (var entry in entries)
                 {
-                    listener.Command += commands.Add;
+                    var data = ReadPcm(Path.Combine(fixturesDir!, entry.File)); // без заголовка WAV: заголовок как отсчёты мешает распознаванию
+                    commands.Clear();
                     listener.Feed(data, data.Length);
                     listener.Stop();
+                    var expected = VoicePhraseTable.Default.Parse(entry.Phrase, 1.0, 0.0);
+                    Assert.NotNull(expected);
+                    Assert.True(commands.Count == 1, "фраза \"" + entry.Phrase + "\": ожидалась ровно одна команда, пришло " + commands.Count + ": " + entry.File);
+                    Assert.Equal(expected!.Action, commands[0].Action);
+                    Assert.Equal(expected.GenreCode, commands[0].GenreCode);
+                    Assert.Equal(expected.TypeNumber, commands[0].TypeNumber);
                 }
-                var expected = VoicePhraseTable.Default.Parse(entry.Phrase, 1.0, 0.0);
-                Assert.NotNull(expected);
-                Assert.True(commands.Count == 1, "фраза \"" + entry.Phrase + "\": ожидалась ровно одна команда, пришло " + commands.Count + ": " + entry.File);
-                Assert.Equal(expected!.Action, commands[0].Action);
-                Assert.Equal(expected.GenreCode, commands[0].GenreCode);
-                Assert.Equal(expected.TypeNumber, commands[0].TypeNumber);
             }
         }
 

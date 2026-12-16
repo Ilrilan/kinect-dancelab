@@ -34,7 +34,7 @@ namespace PlayerTrial
     internal sealed class VoiceController : IDisposable
     {
         /// <summary>Каталог модели относительно корня репозитория.</summary>
-        public const string ModelDir = "data/models/vosk-model-small-ru-0.22";
+        public const string ModelDir = "data/models/vosk-model-ru-0.42";
 
         /// <summary>Сколько показывать последнюю фразу после команды, секунды.</summary>
         public const double PhraseShowSec = 4.0;
