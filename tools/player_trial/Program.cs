@@ -291,6 +291,8 @@ namespace PlayerTrial
 
             // --game-state play|pause|countdown|final|camera (S57), library или record (S64, S65/T68/T69),
             // library-advanced -- библиотека с открытой вкладкой «Продвинутые»,
+            // library-full|library-full-last -- библиотека с открытой вкладкой «Полные»,
+            // у last открыта последняя страница листания (trial-catalog S12, T98),
             // profile (S67/T71), login (S58, T72a), login-count|login-known|login-new (S71, T72b),
             // login-timeout|login-timeout-new (S63, S71), login-remeasure (S67),
             // gesture-point|gesture-dwell|gesture-pause (trial-gesture-menu S83, T76, T77):
@@ -298,6 +300,7 @@ namespace PlayerTrial
             var gameState = Opt("--game-state");
             if (gameState == "play" || gameState == "pause" || gameState == "countdown" || gameState == "final"
                 || gameState == "camera" || gameState == "library" || gameState == "library-advanced"
+                || gameState == "library-full" || gameState == "library-full-last"
                 || gameState == "record" || gameState == "profile"
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"

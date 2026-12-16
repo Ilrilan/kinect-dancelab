@@ -10,7 +10,8 @@ namespace DanceLab.Voice.Tests
 {
     public class VoiceTests
     {
-        /// <summary>Все 27 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87; скорость — trial-voice-menu.md, S92).</summary>
+        /// <summary>Все 37 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
+        /// скорость — trial-voice-menu.md, S92; полные танцы — trial-catalog.md, раздел 12).</summary>
         private static readonly (string Phrase, VoiceAction Action, string? Genre, int? Type)[] DictionaryCases =
         {
             ("балетный джаз", VoiceAction.Style, "JB", null),
@@ -23,8 +24,18 @@ namespace DanceLab.Voice.Tests
             ("поп музыка", VoiceAction.Style, "PO", null),
             ("хип хоп", VoiceAction.Style, "MH", null),
             ("хаус", VoiceAction.Style, "HO", null),
+            ("урбан", VoiceAction.Style, "UR", null),
+            ("корейский поп", VoiceAction.Style, "KP", null),
+            ("микс", VoiceAction.Style, "MX", null),
+            ("китайский классический", VoiceAction.Style, "CC", null),
+            ("китайский народный", VoiceAction.Style, "CF", null),
+            ("классический джаз", VoiceAction.Style, "JZ", null),
+            ("чарльстон", VoiceAction.Style, "CH", null),
+            ("тэп", VoiceAction.Style, "TP", null),
+            ("свободный стиль", VoiceAction.Style, "CA", null),
             ("базовые", VoiceAction.FilterBasic, null, null),
             ("продвинутые", VoiceAction.FilterAdvanced, null, null),
+            ("полные", VoiceAction.FilterFull, null, null),
             ("связка ноль", VoiceAction.OpenType, null, 0),
             ("связка один", VoiceAction.OpenType, null, 1),
             ("связка два", VoiceAction.OpenType, null, 2),
@@ -45,7 +56,7 @@ namespace DanceLab.Voice.Tests
         [Fact]
         public void PhraseTable_EachPhraseMapsToItsAction()
         {
-            Assert.Equal(27, DictionaryCases.Length);
+            Assert.Equal(37, DictionaryCases.Length);
             foreach (var (phrase, action, genre, type) in DictionaryCases)
             {
                 var command = VoicePhraseTable.Default.Parse(phrase, 0.9, 1.5);
@@ -60,9 +71,9 @@ namespace DanceLab.Voice.Tests
         }
 
         [Fact]
-        public void PhraseTable_CountIs27()
+        public void PhraseTable_CountIs37()
         {
-            Assert.Equal(27, VoicePhraseTable.Default.Phrases.Count);
+            Assert.Equal(37, VoicePhraseTable.Default.Phrases.Count);
         }
 
         [Fact]
@@ -91,8 +102,10 @@ namespace DanceLab.Voice.Tests
         public void PhraseTable_VariantsMapToTheirCommand()
         {
             // варианты произношения: прежние основные фразы и измеренные 16.12.2026 на синтезированных
-            // фразах большой моделью без переразбора (specs/player/trial-labels.md, T87)
-            Assert.Equal(32, VoicePhraseTable.Default.Variants.Count);
+            // фразах большой моделью без переразбора (specs/player/trial-labels.md, T87); услышанные
+            // формы «полная», «корейский по», «китайские классический», «китайские народной» —
+            // варианты своих команд (T98c)
+            Assert.Equal(39, VoicePhraseTable.Default.Variants.Count);
             foreach (var (variant, canonical) in new[]
             {
                 ("джаз", "балетный джаз"),
@@ -101,6 +114,10 @@ namespace DanceLab.Voice.Tests
                 ("эл эй", "эль эй"), ("эй", "эль эй"), ("лос анджелес", "эль эй"),
                 ("локинг", "лок"), ("лок стиль", "лок"), ("блок", "лок"), ("блог", "лок"),
                 ("поп", "поп музыка"), ("поп-музыка", "поп музыка"),
+                ("кей поп", "корейский поп"), ("корейский по", "корейский поп"),
+                ("полный танец", "полные"), ("полные танцы", "полные"), ("полная", "полные"),
+                ("китайские классический", "китайский классический"),
+                ("китайские народной", "китайский народный"),
                 ("к треком", "к трекам"), ("к списку", "к трекам"), ("треки", "к трекам"),
                 ("тип ноль", "связка ноль"), ("тип один", "связка один"), ("типа один", "связка один"),
                 ("тип два", "связка два"), ("тип три", "связка три"), ("тип четыре", "связка четыре"),

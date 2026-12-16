@@ -340,6 +340,9 @@ namespace PlayerTrial
         /// <summary>Текст «Ракурс —» верхней полосы — для проверок регрессии (T96).</summary>
         public FrameworkElement CameraTextElement => _camera;
 
+        /// <summary>Текст названия трека верхней полосы — для проверок регрессии (T98c).</summary>
+        public FrameworkElement TrackTextElement => _title;
+
         public event EventHandler? PlayClick, RestartClick, AttemptClick, CameraMenuClick, DebugClick;
 
         /// <summary>Кнопка «К трекам» в шапке (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке.</summary>

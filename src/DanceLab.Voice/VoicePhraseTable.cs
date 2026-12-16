@@ -21,6 +21,9 @@ namespace DanceLab.Voice
         /// <summary>Фильтр «продвинутые».</summary>
         FilterAdvanced,
 
+        /// <summary>Фильтр «полные» — вкладка полных танцев (specs/player/trial-catalog.md, раздел 12).</summary>
+        FilterFull,
+
         /// <summary>Открыть карточку записи с номером типа в TypeNumber.</summary>
         OpenType,
 
@@ -86,9 +89,12 @@ namespace DanceLab.Voice
 
     /// <summary>
     /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, S92, T80; единый словарь действий —
-    /// specs/player/trial-labels.md, T87): 27 команд, у каждой основная
-    /// фраза (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
-    /// синтезированных русским голосом, большой моделью без переразбора (T85).
+    /// specs/player/trial-labels.md, T87; полные танцы — specs/player/trial-catalog.md, раздел 12):
+    /// 37 команд, у каждой основной
+    /// фразы (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
+    /// синтезированных русским голосом, большой моделью без переразбора (T85); фразы «полные» и девяти новых
+    /// стилей измерены синтезом 16.12.2026, искажённые формы («полная», «корейский по», «китайские
+    /// классический», «китайские народной») стали вариантами (T98c).
     /// Разбор итогового текста распознавателя без регистра, с дефисом как пробелом и без лишних пробелов.
     /// </summary>
     public sealed class VoicePhraseTable
@@ -145,8 +151,20 @@ namespace DanceLab.Voice
                 new Entry("поп музыка", VoiceAction.Style, "PO", null, "поп"),
                 new Entry("хип хоп", VoiceAction.Style, "MH", null),
                 new Entry("хаус", VoiceAction.Style, "HO", null),
+                // стили полных танцев (T98): порядок словаря надписей (specs/player/trial-labels.md,
+                // раздел 2); фразы измерены синтезом 16.12.2026
+                new Entry("урбан", VoiceAction.Style, "UR", null),
+                new Entry("корейский поп", VoiceAction.Style, "KP", null, "кей поп", "корейский по"),
+                new Entry("микс", VoiceAction.Style, "MX", null),
+                new Entry("китайский классический", VoiceAction.Style, "CC", null, "китайские классический"),
+                new Entry("китайский народный", VoiceAction.Style, "CF", null, "китайские народной"),
+                new Entry("классический джаз", VoiceAction.Style, "JZ", null),
+                new Entry("чарльстон", VoiceAction.Style, "CH", null),
+                new Entry("тэп", VoiceAction.Style, "TP", null),
+                new Entry("свободный стиль", VoiceAction.Style, "CA", null),
                 new Entry("базовые", VoiceAction.FilterBasic, null, null),
                 new Entry("продвинутые", VoiceAction.FilterAdvanced, null, null),
+                new Entry("полные", VoiceAction.FilterFull, null, null, "полный танец", "полные танцы", "полная"),
                 // номера связок как на карточках записей: от ноля до пяти
                 new Entry("связка ноль", VoiceAction.OpenType, null, 0, "тип ноль"),
                 new Entry("связка один", VoiceAction.OpenType, null, 1, "тип один"),
@@ -184,7 +202,9 @@ namespace DanceLab.Voice
         /// <summary>Основные фразы команд в порядке словаря, только для чтения (тесты, инструмент пробы).</summary>
         public IReadOnlyList<string> Phrases => _phrases;
 
-        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (32 измеренных).</summary>
+        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (39 измеренных;
+        /// формы «полная», «корейский по», «китайские классический», «китайские народной» — как их слышит
+        /// большая модель на синтезе 16.12.2026, T98c).</summary>
         public IReadOnlyList<(string Phrase, string Variant)> Variants => _variants;
 
         /// <summary>

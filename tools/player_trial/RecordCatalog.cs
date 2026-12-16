@@ -230,7 +230,8 @@ namespace PlayerTrial
 
                 var source = tokens.Length > 4 ? tokens[4] : string.Empty;
 
-                // Хвост строки: музыка из токена music=, остальное — название песни (раздел 1, T98).
+                // Хвост строки: музыка из токена music=, остальное — название песни (раздел 1, T98);
+                // прочерк «-» — названия нет (T98, раздел 12)
                 string music = string.Empty;
                 var titleWords = new List<string>();
                 for (var i = 5; i < tokens.Length; i++)
@@ -239,7 +240,7 @@ namespace PlayerTrial
                     {
                         music = tokens[i].Substring("music=".Length);
                     }
-                    else
+                    else if (tokens[i] != "-")
                     {
                         titleWords.Add(tokens[i]);
                     }

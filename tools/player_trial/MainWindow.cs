@@ -278,6 +278,7 @@ namespace PlayerTrial
 
         /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
         private List<RecordEntry> catalog = new List<RecordEntry>();
+        private List<RecordEntry>? gameCatalog; // каталог игры для заголовков записей мимо библиотеки (T98c): снимки --game-state, отладка
 
         /// <summary>Текущее оформление окна (S50): отладка или игра.</summary>
         private UiMode uiMode = UiMode.Debug;
@@ -412,6 +413,12 @@ namespace PlayerTrial
         // управление воспроизведением (S12-S14, S17, S19)
         private string? currentVideoFile;
         private string? currentMusicFile;   // музыкальный файл записи без видео (specs/player/trial-sound.md, раздел 1)
+        // музыка короче движения (S4, T98c, specs/player/trial-sound.md, разделы 2-3): конец файла музыки
+        // попытку не завершает — часы трека идут от точки конца файла резервными часами с текущей скоростью
+        private bool musicEnded;            // конец файла музыки пришёл: часы трека идут по musicTailClock
+        private double musicEndSeconds;     // позиция носителя в момент конца файла музыки
+        private readonly StopwatchLike musicTailClock = new StopwatchLike(); // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость)
+        private int mediaEndedCount;        // счётчик событий конца носителя: регрессия музыки ждёт конец файла (T98c)
         private int mediaGeneration;        // счётчик загрузок записи: сторож музыки не путает записи
         private TimeSpan? pendingRestore;
         private bool pendingResume;
@@ -602,7 +609,23 @@ namespace PlayerTrial
                 switchingCamera = false;
                 SetStatus("Видео не открылось: " + e.ErrorException.Message);
             };
-            media.MediaEnded += (s, e) => FinishPlayback(); // конец носителя: пауза и итог (T20, S28)
+            media.MediaEnded += (s, e) =>
+            {
+                mediaEndedCount++; // счётчик для регрессии музыки (T98c)
+                if (!videoOk)
+                {
+                    // конец файла музыки попытку не завершает (S4, T98c, specs/player/trial-sound.md,
+                    // раздел 3): часы трека идут дальше резервными часами от точки конца файла с текущей
+                    // скоростью; итог показывает только конец движения (тик окна)
+                    musicEndSeconds = media.Position.TotalSeconds;
+                    musicTailClock.Restart();
+                    musicTailClock.SetRate(speedFactor);
+                    musicEnded = true;
+                    return;
+                }
+
+                FinishPlayback(); // конец носителя: пауза и итог (T20, S28) — только у видео
+            };
 
             // зум кадра видео (S21, T12) + следящая панорама videoPan (горизонталь и вертикаль,
             // ведётся на тике по root2d из cams.json): центр трансформа (0.5, 0.5), панорама
@@ -1031,9 +1054,16 @@ namespace PlayerTrial
         }
 
         /// <summary>Исполнения связки записи (T95, раздел 5): тот же стиль, класс и номер,
-        /// порядок CompareTakes — с видео сначала, затем по номеру танцора, затем по имени.</summary>
+        /// порядок CompareTakes — с видео сначала, затем по номеру танцора, затем по имени.
+        /// Полный танец — единственное исполнение сам, а не связки того же номера
+        /// (specs/player/trial-catalog.md, раздел 12, поправка первого контура T98a).</summary>
         private List<RecordEntry> TakesOf(RecordEntry entry)
         {
+            if (entry.Full)
+            {
+                return new List<RecordEntry> { entry };
+            }
+
             var takes = catalog.Where(e => !e.Full
                 && e.GenreCode == entry.GenreCode
                 && e.Advanced == entry.Advanced
@@ -1194,6 +1224,7 @@ namespace PlayerTrial
             media.Close();
             mediaOk = false;
             videoOk = false;
+            musicEnded = false; // новая запись: часы трека от носителя, а не от конца прежней музыки (S4, T98c)
             currentMusicFile = null;
             mediaGeneration++;
             track = null;
@@ -1213,7 +1244,7 @@ namespace PlayerTrial
             SetCameraMenu(false);
             game.HideAllOverlays();
 
-            game.SetTrack(GameTrackTitle(seq, uiMode == UiMode.Game)); // форма текущего оформления (specs/player/trial-labels.md, раздел 3)
+            game.SetTrack(GameTrackTitle(seq, uiMode == UiMode.Game, TitleEntry(seq))); // форма текущего оформления (specs/player/trial-labels.md, раздел 3)
             var canonicalPath = Path.Combine(RepoRoot(), "data", "derived", "trial", seq + ".canonical.json");
             try
             {
@@ -1376,6 +1407,7 @@ namespace PlayerTrial
             var preGameState = opts.GameState == "login" || opts.GameState == "login-count" || opts.GameState == "login-known"
                 || opts.GameState == "login-new" || opts.GameState == "login-timeout" || opts.GameState == "login-timeout-new"
                 || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "library-advanced"
+                || opts.GameState == "library-full" || opts.GameState == "library-full-last"
                 || opts.GameState == "record"
                 || opts.GameState == "gesture-point" || opts.GameState == "gesture-dwell"
                 || opts.GameState == "profile" || opts.GameState == "voice-heard"
@@ -1486,6 +1518,15 @@ namespace PlayerTrial
                     if (preGameState == "library-advanced")
                     {
                         preGame.SetClass(true); // снимок: открыта вкладка «Продвинутые» (T95, раздел 11)
+                    }
+                    else if (preGameState == "library-full" || preGameState == "library-full-last")
+                    {
+                        // снимок: открыта вкладка «Полные» (T98, раздел 12), у last — последняя страница
+                        preGame.SetClass(false, true);
+                        if (preGameState == "library-full-last")
+                        {
+                            preGame.ShowLastPage();
+                        }
                     }
 
                     preGame.Show(PreGameScreen.Library);
@@ -2216,15 +2257,47 @@ namespace PlayerTrial
                 : "Режим пробы: " + opts.Seq + ".");
         }
 
-        /// <summary>
-        /// Название трека для игрового экрана (specs/player/trial-labels.md, раздел 3): в игре
-        /// «Локинг · базовая связка 5» — название стиля через RecordCatalog.GenreName по коду из
-        /// имени записи (gLO…), класс «базовая связка» (sBM) или «продвинутая связка» (sFM), номер
-        /// связки — цифры части mXXN (mLO5 даёт 5); чужой формат имени остаётся как есть.
-        /// В отладке «LO · базовый · mLO5» по имени gLO_sBM_cAll_d14_mLO5_ch02 (S52).
-        /// </summary>
-        private static string GameTrackTitle(string seq, bool gameForm)
+        /// <summary>Запись для заголовка трека (T98c): в текущем каталоге окна; нет — в каталоге игры
+        /// (specs/player/game-catalog*.txt), читаемом один раз: полный танец открывают и мимо библиотеки
+        /// (снимки --game-state, отладка --seq), а заголовок строится по записи каталога. Ни там, ни там —
+        /// null: заголовок по имени, как раньше.</summary>
+        private RecordEntry? TitleEntry(string seq)
         {
+            var entry = catalog.FirstOrDefault(e => e.Seq == seq);
+            if (entry != null)
+            {
+                return entry;
+            }
+
+            if (gameCatalog == null)
+            {
+                gameCatalog = RecordCatalog.LoadGame(Path.Combine(RepoRoot(), "specs", "player"));
+            }
+
+            return gameCatalog.FirstOrDefault(e => e.Seq == seq);
+        }
+
+        /// <summary>
+        /// Название трека для игрового экрана (specs/player/trial-labels.md, раздел 3): у полного
+        /// танца из каталога игры — «Брейк · AlphaTeam» (стиль и песня), без песни «Локинг · Танец 3»
+        /// (T98c, specs/player/trial-catalog.md, раздел 12); форма оформления не важна — в отладке
+        /// то же. У связок в игре «Локинг · базовая связка 5» — название стиля через
+        /// RecordCatalog.GenreName по коду из имени записи (gLO…), класс «базовая связка» (sBM) или
+        /// «продвинутая связка» (sFM), номер связки — цифры части mXXN (mLO5 даёт 5); чужой формат
+        /// имени остаётся как есть. В отладке «LO · базовый · mLO5» по имени
+        /// gLO_sBM_cAll_d14_mLO5_ch02 (S52).
+        /// </summary>
+        private static string GameTrackTitle(string seq, bool gameForm, RecordEntry? entry)
+        {
+            // полный танец, открытый из каталога: заголовок по записи, а не по имени файла (T98c)
+            if (entry is { Full: true })
+            {
+                var dance = entry.Title.Length > 0
+                    ? entry.Title
+                    : "Танец " + entry.TypeNo.TrimStart('m'); // номер танца в стиле, без буквы m
+                return entry.GenreName + " · " + dance;
+            }
+
             var parts = seq.Split('_');
             if (parts.Length < 5)
             {
@@ -2676,6 +2749,9 @@ namespace PlayerTrial
                     break;
                 case VoiceAction.FilterAdvanced when library:
                     preGame.SetClass(true);
+                    break;
+                case VoiceAction.FilterFull when library:
+                    preGame.SetClass(false, true); // вкладка «Полные» (T98, раздел 12)
                     break;
                 case VoiceAction.OpenType when library && command.TypeNumber != null:
                     var entry = preGame.RecordOfType(command.TypeNumber.Value);
@@ -3142,7 +3218,7 @@ namespace PlayerTrial
                 game.HideAllOverlays();
             }
 
-            game.SetTrack(GameTrackTitle(opts.Seq, isGame)); // заголовок и ракурс в двух формах (specs/player/trial-labels.md, раздел 3)
+            game.SetTrack(GameTrackTitle(opts.Seq, isGame, TitleEntry(opts.Seq))); // заголовок и ракурс в двух формах (specs/player/trial-labels.md, раздел 3)
             game.SetCamera(currentCamera ?? "c05", isGame);
             foreach (var b in ringButtons)
             {
@@ -3160,7 +3236,9 @@ namespace PlayerTrial
         /// <summary>
         /// Мастер-часы (S1): позиция носителя — видео или музыки (specs/player/trial-sound.md, раздел 2);
         /// при переключении ракурса (S19) позиция держится на последнем значении, чтобы призраки не
-        /// прыгали на ноль, пока MediaElement перезагружает файл.
+        /// прыгали на ноль, пока MediaElement перезагружает файл. После конца файла музыки (S4, T98c,
+        /// раздел 3) — время конца файла плюс резервные часы, пущенные в этот момент с текущей
+        /// скоростью; пауза их останавливает, продолжение пускает, смена скорости действует.
         /// </summary>
         private double ClockSeconds()
         {
@@ -3172,6 +3250,11 @@ namespace PlayerTrial
             if (switchingCamera)
             {
                 return lastVideoSeconds;
+            }
+
+            if (musicEnded)
+            {
+                return musicEndSeconds + musicTailClock.TotalSeconds;
             }
 
             lastVideoSeconds = media.Position.TotalSeconds;
@@ -3187,6 +3270,17 @@ namespace PlayerTrial
 
             if (paused)
             {
+                // конец файла музыки (S4, T98c): продолжение пускает часы трека с места конца файла;
+                // сам носитель остаётся на конце — Play() с конца сразу даёт MediaEnded и сбросил бы часы.
+                // Итоговый экран не трогаем: Space на итоге ведёт в ветку IsAtEnd (рестарт с нуля)
+                if (musicEnded && !finalShown)
+                {
+                    musicTailClock.SetRate(speedFactor);
+                    paused = false;
+                    UpdatePlayButton();
+                    return;
+                }
+
                 // после MediaEnded Play() продолжает с конца и сразу кончается: начинаем с нуля
                 // (порог и сравнение с NaturalDuration — в MediaQuirks.IsAtEnd, T23)
                 if (MediaQuirks.IsAtEnd(media.Position, media.NaturalDuration))
@@ -3202,6 +3296,10 @@ namespace PlayerTrial
             {
                 media.Pause();
                 paused = true;
+                if (musicEnded)
+                {
+                    musicTailClock.SetRate(0); // пауза останавливает и часы после конца файла (S4, T98c)
+                }
             }
 
             UpdatePlayButton();
@@ -3218,13 +3316,20 @@ namespace PlayerTrial
         /// <summary>
         /// Конец носителя (specs/player/trial-sound.md, раздел 3, T91): пауза и итоговый экран одним
         /// путём для конца видео (MediaEnded) и конца движения у музыки (тик окна). Пауза ставится
-        /// явно: у музыки тик ловит конец движения раньше естественного конца файла.
+        /// явно: у музыки тик ловит конец движения раньше естественного конца файла; постановка на
+        /// паузу законченного носителя (музыка короче движения, S4) ошибкой не является. У музыки,
+        /// дошедшей до конца движения после конца файла, часы трека останавливаются вместе с носителем.
         /// </summary>
         private void FinishPlayback()
         {
             if (mediaOk && !paused)
             {
                 media.Pause();
+            }
+
+            if (musicEnded)
+            {
+                musicTailClock.SetRate(0); // итог: часы трека стоят, как у видео на паузе (S4, T98c)
             }
 
             paused = true;
@@ -3491,6 +3596,11 @@ namespace PlayerTrial
             }
 
             fallbackClock.SetRate(v);
+            if (musicEnded)
+            {
+                // часы после конца файла: скорость действует и на них (S4, T98c); на паузе часы стоят
+                musicTailClock.SetRate(paused ? 0 : v);
+            }
         }
 
         /// <summary>
@@ -3518,6 +3628,7 @@ namespace PlayerTrial
         private void RestartFromZero()
         {
             HideFinalOverlay(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт
+            musicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
             paused = false;
             lastScore = null;
             lastScoredT = double.NaN;
@@ -4903,6 +5014,83 @@ namespace PlayerTrial
                     finished
                         ? "итог показан, paused=True, clock=" + Clock() + "s, эталон=" + lastT.ToString("0.00", inv) + "s"
                         : "таймаут 10 с, finalShown=" + finalShown + ", paused=" + paused + ", pos=" + Pos() + "s");
+
+                // 9: музыка короче движения (S4, T98c, specs/player/trial-sound.md, раздел 6, девятая
+                // проверка): регрессия готовит data/preview/music-short.wav (первые 3 секунды пьесы
+                // записи) и открывает носитель заново с этим файлом; после конца файла итог не показан,
+                // время трека переросло длину файла и растёт, призрак идёт; итог не показан, пока время
+                // трека меньше времени последнего кадра эталона; пауза остановила часы трека,
+                // продолжение пустило. Один Assert на все шаги (девять проверок у регрессии);
+                // проход занимает около 6 с, лимит 10 с
+                var step9 = new List<string>();
+                var ok9 = true;
+                void Check9(bool cond, string name, string detail)
+                {
+                    step9.Add(name + "=" + (cond ? "да" : "НЕТ") + " (" + detail + ")");
+                    if (!cond)
+                    {
+                        ok9 = false;
+                    }
+                }
+
+                var endedBefore9 = mediaEndedCount;
+                var shortPath9 = RepoPath("data/preview/music-short.wav");
+                var made9 = currentMusicFile != null && TryWriteShortWav(currentMusicFile, shortPath9, 3.0);
+                Check9(made9, "файл",
+                    made9 ? "data/preview/music-short.wav из " + currentMusicFile
+                        : "не собран, музыка=" + (currentMusicFile ?? "нет"));
+                if (made9)
+                {
+                    Say("шаг=короткаяМузыка файл=" + shortPath9 + " размер=" + new FileInfo(shortPath9).Length.ToString(inv) + "Б");
+                    // переоткрытие записи с тестовым файлом: тот же путь, что загрузка записи без видео
+                    HideFinalOverlay();
+                    musicEnded = false;
+                    mediaOk = false; // часы трека на резерв, пока носитель не открылся
+                    fallbackClock.Restart();
+                    paused = false;
+                    media.Source = new Uri(shortPath9);
+                    media.Play();
+                    var opened9 = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(5));
+                    Check9(opened9, "носитель открылся",
+                        opened9 ? "mediaOk=True, duration=" + Dur() : "таймаут 5 с, mediaOk=False, source=" + media.Source);
+                    var ended9 = opened9 && await WaitFor(() => mediaEndedCount > endedBefore9, TimeSpan.FromSeconds(5));
+                    Check9(ended9, "конец файла пришёл",
+                        "mediaEnded=" + mediaEndedCount.ToString(inv) + ", было=" + endedBefore9.ToString(inv));
+                    Check9(ended9 && !finalShown && musicEnded, "итога после конца файла нет",
+                        "finalShown=" + finalShown + ", musicEnded=" + musicEnded);
+                    var t0_9 = ClockSeconds();
+                    var mark0_9 = FrameMark();
+                    await Task.Delay(500);
+                    var t1_9 = ClockSeconds();
+                    var mark1_9 = FrameMark();
+                    var lastT9 = track!.Frames[track.Frames.Count - 1].TSec;
+                    Check9(t1_9 > 3.0, "время трека переросло файл",
+                        "clock=" + t1_9.ToString("0.000", inv) + "s, файл=3.000s");
+                    Check9(t1_9 > t0_9, "время трека растёт",
+                        "прирост=" + (t1_9 - t0_9).ToString("0.000", inv) + "s за 0.5с");
+                    Check9(Math.Abs(mark1_9 - mark0_9) > 0.0001, "призрак идёт",
+                        "mark0=" + mark0_9.ToString("0.0000", inv) + ", mark1=" + mark1_9.ToString("0.0000", inv));
+                    Check9(!finalShown && t1_9 < lastT9, "итога до конца движения нет",
+                        "finalShown=" + finalShown + ", clock=" + t1_9.ToString("0.000", inv)
+                        + "s, эталон=" + lastT9.ToString("0.00", inv) + "s");
+                    SendKey(Key.Space);
+                    await Task.Delay(300);
+                    var tPause9 = ClockSeconds();
+                    await Task.Delay(500);
+                    Check9(paused && Math.Abs(ClockSeconds() - tPause9) < 0.05, "пауза остановила часы",
+                        "clock на паузе=" + tPause9.ToString("0.000", inv) + "s, через 0.5с="
+                        + ClockSeconds().ToString("0.000", inv) + "s");
+                    SendKey(Key.Space);
+                    await Task.Delay(300);
+                    Check9(!paused && ClockSeconds() > tPause9, "продолжение пустило часы",
+                        "clock=" + ClockSeconds().ToString("0.000", inv) + "s, было на паузе="
+                        + tPause9.ToString("0.000", inv) + "s");
+                    Say("шаг=короткаяМузыка-итог clock=" + Clock() + "s finalShown=" + finalShown
+                        + ": " + string.Join("; ", step9));
+                }
+
+                Assert(ok9, "музыка короче движения: попытка не обрывается, часы трека идут, призрак идёт",
+                    (ok9 ? "все шаги: " : "не сошлось: ") + string.Join("; ", step9));
             }
             catch (Exception ex)
             {
@@ -4916,6 +5104,98 @@ namespace PlayerTrial
                 : "Регресс music: FAIL — " + failures[0]);
             File.AppendAllLines(RepoPath("data/preview/trial-regress-music.log"), log);
             Close();
+        }
+
+        /// <summary>
+        /// Тестовый WAV укороченной музыки (T98c, specs/player/trial-sound.md, раздел 6): из исходного
+        /// файла пьесы блок RIFF «fmt » копируется целиком, из блока «data» берутся первые seconds
+        /// секунд (кратно blockAlign), размеры блоков пересчитываются; прочие блоки (LIST, fact) не
+        /// переносятся — для несжатого WAV достаточны fmt и data. Собрано — true; исходник не RIFF/WAVE
+        /// или ошибка записи — false, тогда проверка 9 фиксирует несостоявшуюся подготовку файла.
+        /// </summary>
+        private static bool TryWriteShortWav(string sourcePath, string targetPath, double seconds)
+        {
+            try
+            {
+                var bytes = File.ReadAllBytes(sourcePath);
+                if (bytes.Length < 12
+                    || System.Text.Encoding.ASCII.GetString(bytes, 0, 4) != "RIFF"
+                    || System.Text.Encoding.ASCII.GetString(bytes, 8, 4) != "WAVE")
+                {
+                    return false;
+                }
+
+                byte[]? fmt = null;
+                byte[]? data = null;
+                var offset = 12;
+                while (offset + 8 <= bytes.Length && (fmt == null || data == null))
+                {
+                    var id = System.Text.Encoding.ASCII.GetString(bytes, offset, 4);
+                    var size = BitConverter.ToInt32(bytes, offset + 4);
+                    if (size < 0 || offset + 8 + size > bytes.Length)
+                    {
+                        return false;
+                    }
+
+                    if (id == "fmt ")
+                    {
+                        fmt = new byte[size];
+                        Array.Copy(bytes, offset + 8, fmt, 0, size);
+                    }
+                    else if (id == "data")
+                    {
+                        data = new byte[size];
+                        Array.Copy(bytes, offset + 8, data, 0, size);
+                    }
+
+                    offset += 8 + size + (size & 1); // блоки выровнены по слову
+                }
+
+                if (fmt == null || data == null || fmt.Length < 16)
+                {
+                    return false;
+                }
+
+                var byteRate = BitConverter.ToInt32(fmt, 8);    // байт за секунду
+                var blockAlign = BitConverter.ToInt16(fmt, 12); // один кадр всех каналов
+                if (byteRate <= 0 || blockAlign <= 0)
+                {
+                    return false;
+                }
+
+                var take = (int)Math.Min((long)byteRate * (long)seconds, data.Length);
+                take -= take % blockAlign; // не резать кадр посередине
+                if (take <= 0)
+                {
+                    return false;
+                }
+
+                using var writer = new BinaryWriter(new FileStream(targetPath, FileMode.Create, FileAccess.Write));
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+                writer.Write(4 + 8 + fmt.Length + (fmt.Length & 1) + 8 + take + (take & 1));
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVE"));
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("fmt "));
+                writer.Write(fmt.Length);
+                writer.Write(fmt);
+                if ((fmt.Length & 1) == 1)
+                {
+                    writer.Write((byte)0);
+                }
+
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+                writer.Write(take);
+                writer.Write(data, 0, take);
+                if ((take & 1) == 1)
+                {
+                    writer.Write((byte)0);
+                }
+
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         /// <summary>
@@ -5839,6 +6119,153 @@ namespace PlayerTrial
                     "голос: «связка три» открывает карточку, «базовые»/«продвинутые» переключают вкладку",
                     "cardOpened=" + cardOpened11 + ", cardSeq=" + cardSeq
                     + ", базовые=" + switchedBasic11 + ", продвинутые=" + switchedAdvanced11);
+
+                // 12: вкладка «Полные» (T98, раздел 12): карточки танцев с названиями, колонка стилей
+                // в две колонки, все шестнадцать кнопок целиком в окне (поправка первого контура T98a)
+                FindButtonByText(preGame.Root, "Полные 9")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                var fullGenres = preGame.GenreButtonTitles;
+                var fullCards = preGame.CardTitles;
+                double? TopOf(string text)
+                {
+                    var b = FindButtonByText(preGame.Root, text);
+                    return b == null ? null : (double?)b.TransformToAncestor(shell).TransformBounds(new Rect(b.RenderSize)).Top;
+                }
+
+                double? BottomOf(string text)
+                {
+                    var b = FindButtonByText(preGame.Root, text);
+                    return b == null ? null : (double?)b.TransformToAncestor(shell).TransformBounds(new Rect(b.RenderSize)).Bottom;
+                }
+
+                var half = (fullGenres.Count + 1) / 2;
+                var firstTop12 = fullGenres.Count > 0 ? TopOf(fullGenres[0]) : null;
+                var secondColTop12 = fullGenres.Count > half ? TopOf(fullGenres[half]) : null;
+                var secondTop12 = fullGenres.Count > 1 ? TopOf(fullGenres[1]) : null;
+                var lastBottom12 = fullGenres.Count > 0 ? BottomOf(fullGenres[fullGenres.Count - 1]) : null;
+                Say("шаг=полные styles=" + fullGenres.Count + ": " + string.Join(", ", fullGenres)
+                    + " карточек=" + fullCards.Count + ": " + string.Join(", ", fullCards)
+                    + " страница=" + preGame.PageText
+                    + " верх(" + (fullGenres.Count > half ? fullGenres[half] : "нет") + ")=" + secondColTop12?.ToString("0.0", inv)
+                    + " верх(" + (fullGenres.Count > 0 ? fullGenres[0] : "нет") + ")=" + firstTop12?.ToString("0.0", inv)
+                    + " верх(" + (fullGenres.Count > 1 ? fullGenres[1] : "нет") + ")=" + secondTop12?.ToString("0.0", inv)
+                    + " низ-последней=" + lastBottom12?.ToString("0.0", inv) + " окно=" + shell.ActualHeight.ToString("0.0", inv));
+                Assert(preGame.CurrentScreen == PreGameScreen.Library
+                    && IsSelected(FindButtonByText(preGame.Root, "Полные 9"))
+                    && fullGenres.Count == 16
+                    && fullGenres.Count > 0 && fullGenres[fullGenres.Count - 1] == "Свободный стиль"
+                    && fullCards.Count == 6
+                    && fullCards.All(t => t.Length > 0 && t != "-" && t != "—")
+                    && preGame.PageText == "Страница 1 из 2"
+                    && secondColTop12 != null && firstTop12 != null && secondTop12 != null
+                    && Math.Abs(secondColTop12.Value - firstTop12.Value) <= 2.0
+                    && secondColTop12.Value < secondTop12.Value
+                    && lastBottom12 != null && lastBottom12.Value <= shell.ActualHeight + 0.5,
+                    "вкладка «Полные»: шесть карточек танцев, колонка стилей в две колонки, все кнопки видны",
+                    "styles=" + fullGenres.Count + ", последняя=" + (fullGenres.Count > 0 ? fullGenres[fullGenres.Count - 1] : "нет")
+                    + ", карточек=" + fullCards.Count + ", страница=" + preGame.PageText
+                    + ", верх-2кол=" + secondColTop12?.ToString("0.0", inv) + ", верх-1=" + firstTop12?.ToString("0.0", inv)
+                    + ", верх-2=" + secondTop12?.ToString("0.0", inv)
+                    + ", низ-последней=" + lastBottom12?.ToString("0.0", inv) + ", окно=" + shell.ActualHeight.ToString("0.0", inv));
+
+                // 13: листание «›»/«‹» (T98, раздел 12): вторая страница — три карточки и «Страница 2 из 2»,
+                // выключенная кнопка приглушена: непрозрачность 0,4 у выключенной, 1,0 у включённой
+                // (поправка первого контура T98a)
+                preGame.PageNextButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                var lastCards13 = preGame.CardTitles.Count;
+                var lastText13 = preGame.PageText;
+                var nextOff13 = preGame.PageNextButton != null && !preGame.PageNextButton.IsEnabled
+                    && preGame.PageNextButton.Opacity <= 0.5;
+                var prevOn13 = preGame.PagePrevButton != null && preGame.PagePrevButton.IsEnabled
+                    && Math.Abs(preGame.PagePrevButton.Opacity - 1.0) < 0.01;
+                Say("шаг=страница-2 карточек=" + lastCards13 + " страница=" + lastText13
+                    + " ›: вкл=" + (preGame.PageNextButton?.IsEnabled.ToString(inv) ?? "нет")
+                    + ", непрозр=" + preGame.PageNextButton?.Opacity.ToString("0.0", inv)
+                    + " ‹: вкл=" + (preGame.PagePrevButton?.IsEnabled.ToString(inv) ?? "нет")
+                    + ", непрозр=" + preGame.PagePrevButton?.Opacity.ToString("0.0", inv));
+                preGame.PagePrevButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                var firstBack13 = preGame.CardTitles.Count == 6 && preGame.PageText == "Страница 1 из 2"
+                    && preGame.PagePrevButton != null && !preGame.PagePrevButton.IsEnabled
+                    && preGame.PagePrevButton.Opacity <= 0.5
+                    && preGame.PageNextButton != null && preGame.PageNextButton.IsEnabled
+                    && Math.Abs(preGame.PageNextButton.Opacity - 1.0) < 0.01;
+                Say("шаг=страница-1 карточек=" + preGame.CardTitles.Count + " страница=" + preGame.PageText
+                    + " ‹: вкл=" + (preGame.PagePrevButton?.IsEnabled.ToString(inv) ?? "нет")
+                    + ", непрозр=" + preGame.PagePrevButton?.Opacity.ToString("0.0", inv)
+                    + " ›: вкл=" + (preGame.PageNextButton?.IsEnabled.ToString(inv) ?? "нет")
+                    + ", непрозр=" + preGame.PageNextButton?.Opacity.ToString("0.0", inv));
+                Assert(lastCards13 == 3 && lastText13 == "Страница 2 из 2" && nextOff13 && prevOn13 && firstBack13,
+                    "листание: страницы меняют набор карточек, крайняя кнопка выключена и приглушена",
+                    "страница-2: карточек=" + lastCards13 + ", " + lastText13
+                    + ", ›-выкл=" + nextOff13 + ", ‹-вкл=" + prevOn13
+                    + ", страница-1: карточек=" + preGame.CardTitles.Count + ", " + preGame.PageText
+                    + ", ‹-выкл-приглушена=" + (preGame.PagePrevButton != null && !preGame.PagePrevButton.IsEnabled
+                        && preGame.PagePrevButton.Opacity <= 0.5));
+
+                // 14: музыка из токена music= (T98, раздел 12, S10): карточка танца без ряда исполнений
+                // (поправка первого контура T98a), «Старт» грузит запись с музыкой 052.wav и без видео
+                FindButtonByText(preGame.Root, "Брейк")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                var breakCards14 = preGame.CardTitles;
+                var breakTitle14 = breakCards14.Count > 0 ? breakCards14[0] : null;
+                OpenCard(breakTitle14 == null ? null : FindCardByTitle(preGame.Root, breakTitle14));
+                var recordOpened14 = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
+                shell.UpdateLayout();
+                var takesHidden14 = preGame.TakeButtonTitles.Count == 0;
+                var breakCardSeq14 = cardSeq;
+                FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var loaded14 = await WaitFor(() => track != null && currentMusicFile != null, TimeSpan.FromSeconds(6));
+                shell.UpdateLayout();
+                var expectedMusic14 = RepoPath("data/finedance/extracted/finedance/music_wav/052.wav");
+                Say("шаг=музыка-токен карточка=" + breakTitle14 + " cardSeq=" + breakCardSeq14
+                    + " исполнений=" + preGame.TakeButtonTitles.Count + " loaded=" + loaded14
+                    + " музыка=" + currentMusicFile + " videoOk=" + videoOk + " stage=" + stage);
+                Assert(recordOpened14 && takesHidden14 && breakCardSeq14 == "fd052"
+                    && loaded14 && stage == Stage.Play && cardSeq == "fd052"
+                    && currentMusicFile == expectedMusic14 && !videoOk,
+                    "музыка полного танца берётся из токена music=, ряд исполнений у танца скрыт",
+                    "карточка=" + breakTitle14 + ", cardSeq=" + breakCardSeq14
+                    + ", исполнений=" + preGame.TakeButtonTitles.Count + ", loaded=" + loaded14
+                    + ", музыка=" + currentMusicFile + ", ожидание=" + expectedMusic14
+                    + ", videoOk=" + videoOk + ", stage=" + stage);
+
+                // 16: заголовок игрового экрана полного танца (T98c, раздел 12): после «Старта» проверки
+                // 14 (третья проверка ступени 2, T98) в шапке «Брейк · AlphaTeam» — стиль и песня, а не
+                // имя записи fd052 (specs/player/trial-labels.md, раздел 3); проверка идёт сразу за 14,
+                // пока игра показывает fd052
+                shell.UpdateLayout();
+                var trackTitle16 = (game.TrackTextElement as TextBlock)?.Text;
+                Say("шаг=заголовок-полного title=" + trackTitle16 + " cardSeq=" + cardSeq + " stage=" + stage);
+                Assert(stage == Stage.Play && cardSeq == "fd052" && trackTitle16 == "Брейк · AlphaTeam",
+                    "заголовок игрового экрана полного танца «Брейк · AlphaTeam»",
+                    "title=" + trackTitle16 + ", cardSeq=" + cardSeq + ", stage=" + stage);
+
+                // 15: полный танец открывается на карточке записи не дольше двух секунд (T98, раздел 12, S10):
+                // первый танец «Китайского классического» (fd021), эталон до клика ещё не читался
+                BackToLibrary();
+                shell.UpdateLayout();
+                FindButtonByText(preGame.Root, "Китайский классический")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                var ccTitle15 = preGame.CardTitles.Count > 0 ? preGame.CardTitles[0] : null;
+                var ccCard15 = ccTitle15 == null ? null : FindCardByTitle(preGame.Root, ccTitle15);
+                var openedAt15 = DateTime.UtcNow;
+                OpenCard(ccCard15);
+                var opened15full = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
+                var openSec15 = (DateTime.UtcNow - openedAt15).TotalSeconds;
+                shell.UpdateLayout();
+                Say("шаг=открытие-полного карточка=" + ccTitle15 + " cardSeq=" + cardSeq
+                    + " opened=" + opened15full + " секунд=" + openSec15.ToString("0.00", inv));
+                Assert(opened15full && ccCard15 != null && cardSeq == "fd021" && openSec15 <= 2.0,
+                    "полный танец открывается на карточке записи не дольше двух секунд",
+                    "карточка=" + ccTitle15 + ", cardSeq=" + cardSeq
+                    + ", opened=" + opened15full + ", секунд=" + openSec15.ToString("0.00", inv));
             }
             catch (Exception ex)
             {
