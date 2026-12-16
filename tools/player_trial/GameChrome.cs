@@ -430,9 +430,11 @@ namespace PlayerTrial
 
             // Слева: плей/пауза, рестарт, старт попытки.
             _playButton = GameStyle.MakeRoundButton("⏸");
+            _playButton.ToolTip = "Пауза (Space)";
             _playButton.Click += (sender, e) => PlayClick?.Invoke(this, EventArgs.Empty);
 
             var restartButton = GameStyle.MakeRoundButton("⟳");
+            restartButton.ToolTip = "Сначала (R)";
             restartButton.Margin = new Thickness(8, 0, 0, 0);
             restartButton.Click += (sender, e) => RestartClick?.Invoke(this, EventArgs.Empty);
 
@@ -614,11 +616,11 @@ namespace PlayerTrial
             _finalStats = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
             _finalStats.HorizontalAlignment = HorizontalAlignment.Center;
 
-            var retryButton = GameStyle.MakePrimaryButton("Ещё раз", 180);
+            var retryButton = GameStyle.MakePrimaryButton("Старт", 180);
             retryButton.Margin = new Thickness(0, 0, 12, 0);
             retryButton.Click += (sender, e) => FinalRetryClick?.Invoke(this, EventArgs.Empty);
 
-            var closeButton = GameStyle.MakeSecondaryButton("Закрыть", 180);
+            var closeButton = GameStyle.MakeSecondaryButton("К трекам", 180);
             closeButton.Click += (sender, e) => FinalCloseClick?.Invoke(this, EventArgs.Empty);
 
             var finalButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
@@ -705,13 +707,15 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Глиф play-кнопки: «⏸» при воспроизведении, иначе «▶».</summary>
+        /// <summary>Глиф play-кнопки: «⏸» при воспроизведении, иначе «▶»; подсказка меняется вместе с глифом.</summary>
         public void SetPlaying(bool playing)
         {
             if (_playButton.Tag is TextBlock glyph)
             {
                 glyph.Text = playing ? "⏸" : "▶";
             }
+
+            _playButton.ToolTip = playing ? "Пауза (Space)" : "Продолжить (Space)";
         }
 
         /// <summary>Отметить выбранный сегмент скорости (допуск 0.01).</summary>

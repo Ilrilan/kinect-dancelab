@@ -30,7 +30,7 @@ namespace PlayerTrial
     /// видео и камеры сцены призраков одной кнопкой (S19). Управление: Space пауза/плей (пауза — режим
     /// подгонки позы, S22: эталон застыл, живая подсветка и мгновенный процент позы), R рестарт с нуля.
     /// Финальный экран итогов трека (T20): по MediaEnded с оценкой — итоговый процент, грубые ошибки,
-    /// покрытие, длительность; «Ещё раз» = попытка, «Закрыть» прячет.
+    /// покрытие, длительность; «Старт» = попытка, «К трекам» в библиотеку.
     /// Сторож триала (T19): nuitrack-сессия умерла (нет скелета дольше 5 с) — авто-рестарт Stop->Start,
     /// видео/оценка/эталон-призрак не останавливаются; калибровка ноги и пол сбрасываются только при
     /// смене трекера. Код-построенный UI по образцу tools/sensor_view.
@@ -144,8 +144,8 @@ namespace PlayerTrial
         // (расположение как countdownText, панель шире), появляется при MediaEnded: с оценкой —
         // «Трек пройден» и итог; без оценки (lastScore null: --no-sensor, сенсор не видел танцора)
         // — карточка «Трек закончен / без оценки» с предложением повторить (S28), конец трека
-        // не должен выглядеть как пауза. «Ещё раз» = попытка (отсчёт, рестарт с нуля), «Закрыть»
-        // просто прячет; любой StartAttempt/RestartFromZero прячет, смена ракурса оверлей
+        // не должен выглядеть как пауза. «Старт» = попытка (отсчёт, рестарт с нуля), «К трекам»
+        // уводит в библиотеку; любой StartAttempt/RestartFromZero прячет, смена ракурса оверлей
         // сохраняет — финал можно рассматривать в другом ракурсе видео. Запись и сенсор оверлей не трогает.
         private static readonly Brush FinalCardBrush = new SolidColorBrush(Color.FromArgb(0xF0, 0x1b, 0x1c, 0x22));
         private readonly Border finalCard = new Border
@@ -175,8 +175,8 @@ namespace PlayerTrial
             TextAlignment = TextAlignment.Center,
             Margin = new Thickness(0, 0, 0, 18),
         };
-        private readonly Button finalRetryButton = new Button { Content = "Ещё раз", Width = 130, Height = 32, Margin = new Thickness(0, 0, 12, 0), Background = RingIdle, Foreground = Text };
-        private readonly Button finalCloseButton = new Button { Content = "Закрыть", Width = 130, Height = 32, Background = RingIdle, Foreground = Text };
+        private readonly Button finalRetryButton = new Button { Content = "Старт", Width = 130, Height = 32, Margin = new Thickness(0, 0, 12, 0), Background = RingIdle, Foreground = Text };
+        private readonly Button finalCloseButton = new Button { Content = "К трекам", Width = 130, Height = 32, Background = RingIdle, Foreground = Text };
         private double finalDurationSec; // длительность трека, ClockSeconds на момент MediaEnded
         private double coverageSum;      // сумма покрытий оценённых кадров: среднее для финала (T20),
         private int coverageCount;       // т.к. TrialScore.Coverage — покрытие последнего сравнения, не среднее
@@ -485,7 +485,7 @@ namespace PlayerTrial
             restartButton.Click += (s, e) => RestartFromZero();
             attemptButton.Click += (s, e) => StartAttempt();
             finalRetryButton.Click += (s, e) => StartAttempt(); // «Ещё раз» с финала (T20) = попытка
-            finalCloseButton.Click += (s, e) => HideFinalOverlay();
+            finalCloseButton.Click += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // тот же путь, что у игрового оформления
             speedSlider.ValueChanged += (s, e) => OnSpeedChanged();
             zoomSlider.ValueChanged += (s, e) => OnZoomChanged();
             countdownTimer.Tick += (s, e) => CountdownTick();
@@ -705,7 +705,7 @@ namespace PlayerTrial
             game.RestartClick += (s, e) => RestartFromZero();
             game.AttemptClick += (s, e) => StartAttempt();
             game.FinalRetryClick += (s, e) => StartAttempt();
-            game.FinalCloseClick += (s, e) => HideFinalOverlay();
+            game.FinalCloseClick += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // «К трекам» финала: тот же путь в библиотеку (S66, T70)
             game.DebugClick += (s, e) => SetUiMode(UiMode.Debug);
             game.BackClick += (s, e) => BackToLibrary(); // «К трекам» (S66, T70)
             game.CameraMenuClick += (s, e) => SetCameraMenu(!cameraMenuOpen);
@@ -1277,7 +1277,7 @@ namespace PlayerTrial
                 if (preGameState == "gesture-point" || preGameState == "gesture-dwell")
                 {
                     // снимки жестов (S83, T76): демо-человек ведёт руку на кнопку, потом часы жестов стоят
-                    ApplyGestureShot(preGameState == "gesture-dwell" ? "Старт" : "Лок", preGameState == "gesture-dwell");
+                    ApplyGestureShot(preGameState == "gesture-dwell" ? "Старт" : "Локинг", preGameState == "gesture-dwell");
                 }
 
                 if (preGameState == "voice-heard")
@@ -2921,7 +2921,7 @@ namespace PlayerTrial
                 finalTotal.Text = "без оценки";
                 finalTotal.FontSize = 40;
                 finalStats.Text = "Сенсор не видел танцора, итог не накоплен." + Environment.NewLine
-                    + "«Ещё раз» или Space: попытка заново.";
+                    + "«Старт» или Space: попытка заново.";
             }
             else
             {
@@ -2940,7 +2940,7 @@ namespace PlayerTrial
             finalShown = true;
         }
 
-        /// <summary>Прятать финальный экран: повтор («Ещё раз», R, Space на конце) и «Закрыть»;
+        /// <summary>Прятать финальный экран: повтор («Старт», R, Space на конце) и «К трекам»;
         /// смена ракурса оверлей сознательно не прячет (T20, решение ПМ).</summary>
         private void HideFinalOverlay()
         {
@@ -4576,7 +4576,7 @@ namespace PlayerTrial
 
                 Assert(ritualFinished && ritualMatch.Similarity < ProfileMatcher.SuggestAt, "без совпадения профиль не предложен",
                     "similarity=" + ritualMatch.Similarity.ToString("0.000", inv));
-                preGame.Show(PreGameScreen.Profile); // «Другой профиль»: экран профиля открыт с входа
+                preGame.Show(PreGameScreen.Profile); // «Выбрать профиль»: экран профиля открыт с входа
                 var anya = profiles.Profiles.First(p => p.Name == "Аня");
                 SelectProfile(anya.Id);
                 Assert(profiles.Current != null && profiles.Current.Name == "Аня" && profiles.Current.Versions.Count == 2,
@@ -4602,7 +4602,7 @@ namespace PlayerTrial
                 ritualDemo = false;
 
                 // 1f: перезапись мерок с экрана профиля (S67): профили открыты с библиотеки; после ритуала версия
-                // дописана, текущий профиль прежний, возврат на экран профиля; «Отмена» без записи; «Готово» — на библиотеку
+                // дописана, текущий профиль прежний, возврат на экран профиля; «Отмена» без записи; «Назад» — на библиотеку
                 preGame.Show(PreGameScreen.Profile);
                 var anyaBefore = profiles.Profiles.First(p => p.Name == "Аня");
                 var versionsBefore = anyaBefore.Versions.Count;
@@ -4632,25 +4632,25 @@ namespace PlayerTrial
                 Assert(profiles.Profiles.First(p => p.Name == "Аня").Versions.Count == versionsBefore + 1,
                     "отмена перезаписи не пишет мерок",
                     "versions=" + profiles.Profiles.First(p => p.Name == "Аня").Versions.Count.ToString(inv));
-                CloseProfiles(); // «Готово»
+                CloseProfiles(); // «Назад»
                 Assert(preGame.CurrentScreen == PreGameScreen.Library,
-                    "после перезаписи «Готово» возвращает туда, откуда открыты профили", "screen=" + preGame.CurrentScreen);
+                    "после перезаписи «Назад» возвращает туда, откуда открыты профили", "screen=" + preGame.CurrentScreen);
                 ritualDemo = false;
 
-                // 1g: жесты в библиотеке (trial-gesture-menu S72-S75, T76): демо-человек ведёт руку на «Лок»:
+                // 1g: жесты в библиотеке (trial-gesture-menu S72-S75, T76): демо-человек ведёт руку на «Локинг»:
                 // кнопка становится активным элементом, удержание секунду нажимает её (стиль меняется),
                 // опущенная рука прячет курсор
                 preGame.SetGenre("PO");
                 shell.UpdateLayout();
-                var locButton = FindButtonByText(preGame.GestureRoot!, "Лок");
-                Assert(locButton != null, "кнопка «Лок» найдена для жеста", "screen=" + preGame.CurrentScreen);
+                var locButton = FindButtonByText(preGame.GestureRoot!, "Локинг");
+                Assert(locButton != null, "кнопка «Локинг» найдена для жеста", "screen=" + preGame.CurrentScreen);
                 var locAim = GestureAimAt(locButton!);
                 DriveGestures(GestureDemo.PointAt(locAim.YawRad, locAim.PitchRad), 10);
                 Assert(ReferenceEquals(gestures.ActiveElement, locButton) && gestures.HasTarget,
-                    "наведение на «Лок» даёт активный элемент", "hasTarget=" + gestures.HasTarget);
+                    "наведение на «Локинг» даёт активный элемент", "hasTarget=" + gestures.HasTarget);
                 Assert(preGame.CurrentGenre == "PO", "до секунды удержания кнопка не нажата", "genre=" + preGame.CurrentGenre);
                 DriveGestures(GestureDemo.PointAt(locAim.YawRad, locAim.PitchRad), 30);
-                Assert(preGame.CurrentGenre == "LO", "удержание секунду нажимает «Лок»: стиль меняется",
+                Assert(preGame.CurrentGenre == "LO", "удержание секунду нажимает «Локинг»: стиль меняется",
                     "genre=" + preGame.CurrentGenre);
                 DriveGestures(GestureDemo.Stance(), 20);
                 Assert(!gestures.CursorVisible && !gestures.HasTarget, "опущенная рука прячет курсор",

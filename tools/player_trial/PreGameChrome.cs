@@ -438,7 +438,7 @@ namespace PlayerTrial
             Grid.SetColumn(profilePanel, 1);
             profileScreen.Children.Add(profilePanel);
 
-            var doneButton = GameStyle.MakePrimaryButton("Готово", 180);
+            var doneButton = GameStyle.MakePrimaryButton("Назад", 180);
             doneButton.Margin = new Thickness(24);
             doneButton.HorizontalAlignment = HorizontalAlignment.Right;
             doneButton.VerticalAlignment = VerticalAlignment.Bottom;
@@ -627,7 +627,7 @@ namespace PlayerTrial
             var current = state.Current;
             if (current == null)
             {
-                profileButton.Content = GameStyle.MakeText("Выберите профиль", 15, GameStyle.Solid(GameStyle.DimColor));
+                profileButton.Content = GameStyle.MakeText("Выбрать профиль", 15, GameStyle.Solid(GameStyle.DimColor));
             }
             else
             {
@@ -821,25 +821,25 @@ namespace PlayerTrial
             {
                 if (known)
                 {
-                    AddLoginButton(GameStyle.MakePrimaryButton("Дальше", 180), () => LoginAccepted?.Invoke());
+                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
                 }
                 else if (suggest)
                 {
                     AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Другой профиль", 200), () => ProfileOpened?.Invoke());
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
                     AddLoginButton(GameStyle.MakeSecondaryButton("Новый профиль", 200), OpenNewProfileScreen);
                 }
                 else
                 {
                     AddLoginButton(GameStyle.MakePrimaryButton("Новый профиль", 200), OpenNewProfileScreen);
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Другой профиль", 200), () => ProfileOpened?.Invoke());
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
                 }
             }
             else if (phase == RitualPhase.TimedOut)
             {
                 if (known)
                 {
-                    AddLoginButton(GameStyle.MakePrimaryButton("Дальше", 180), () => LoginAccepted?.Invoke());
+                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
                 }
                 else if (suggest)
                 {
@@ -853,7 +853,7 @@ namespace PlayerTrial
                 AddLoginButton(repeat, () => RitualRequested?.Invoke(null));
                 if (known || suggest)
                 {
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Другой профиль", 200), () => ProfileOpened?.Invoke());
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
                 }
                 else
                 {
@@ -1144,7 +1144,7 @@ namespace PlayerTrial
                 case PreGameScreen.Record:
                     breadcrumbs.Text = currentRecord == null
                         ? string.Empty
-                        : currentRecord.GenreName + " › Тип " + currentRecord.TypeNo;
+                        : currentRecord.GenreName + " › Связка " + currentRecord.TypeNo;
                     break;
                 case PreGameScreen.Tutorial:
                     breadcrumbs.Text = "Обучение";
@@ -1577,10 +1577,10 @@ namespace PlayerTrial
                 strip.Children.Add(stack);
             }
 
-            // правая колонка 240 (S65, T69b): «LO · базовый · Тип 5», название стиля, длительность, сложность
+            // правая колонка 240 (S65, T69b): «Базовая связка N» или «Продвинутая связка N», название стиля, длительность, сложность
             var info = new StackPanel { Margin = new Thickness(16, 4, 0, 0) };
             var head = GameStyle.MakeText(
-                    entry.GenreCode + " · " + (entry.Advanced ? "продвинутый" : "базовый") + " · Тип " + entry.TypeNo,
+                    (entry.Advanced ? "Продвинутая связка " : "Базовая связка ") + entry.TypeNo,
                     15,
                     GameStyle.Solid(GameStyle.DimColor));
             head.Margin = new Thickness(0, 0, 0, 6);
@@ -1794,10 +1794,10 @@ namespace PlayerTrial
         private FrameworkElement MakeRecordCard(RecordEntry entry)
         {
             var headRow = new StackPanel { Orientation = Orientation.Horizontal };
-            var title = GameStyle.MakeText("Тип " + entry.TypeNo, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            var title = GameStyle.MakeText("Связка " + entry.TypeNo, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             headRow.Children.Add(title);
             var level = GameStyle.MakeText(
-                    entry.Advanced ? "продвинутый" : "базовый",
+                    entry.Advanced ? "продвинутая" : "базовая",
                     13,
                     GameStyle.Solid(entry.Advanced ? GameStyle.AccentColor : GameStyle.DimColor));
             level.Margin = new Thickness(8, 0, 0, 0);

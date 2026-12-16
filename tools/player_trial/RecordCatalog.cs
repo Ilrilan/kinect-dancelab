@@ -43,7 +43,7 @@ namespace PlayerTrial
     /// </summary>
     internal static class RecordCatalog
     {
-        /// <summary>Порядок стилей в списке (алфавит русских названий, LA-стиль после Кранпа).</summary>
+        /// <summary>Порядок стилей в списке фиксированный, не алфавитный (LA-стиль после Крампа).</summary>
         public static readonly string[] GenreOrder = { "JB", "BR", "WA", "JS", "KR", "LH", "LO", "PO", "MH", "HO" };
 
         private static readonly Dictionary<string, string> GenreNames = new Dictionary<string, string>
@@ -51,10 +51,10 @@ namespace PlayerTrial
             ["JB"] = "Балетный джаз",
             ["BR"] = "Брейк",
             ["WA"] = "Ваак",
-            ["JS"] = "Джаз-стрит",
-            ["KR"] = "Кранп",
+            ["JS"] = "Стрит-джаз",
+            ["KR"] = "Крамп",
             ["LH"] = "LA-стиль",
-            ["LO"] = "Лок",
+            ["LO"] = "Локинг",
             ["PO"] = "Поп",
             ["MH"] = "Средний хип-хоп",
             ["HO"] = "Хаус",
