@@ -62,7 +62,7 @@ namespace PlayerTrial
         /// <summary>Экран входа (S58, S63, T72a): слева сцена с призраком-руководителем, справа блок состояния.</summary>
         private readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Экран профиля (S67, T71): слева столбец списка 440, справа панель 640, внизу справа «Готово».</summary>
+        /// <summary>Экран профиля (S67, T71): слева столбец списка 440, справа панель 640, внизу справа «Назад».</summary>
         private readonly Grid profileScreen = new Grid { Visibility = Visibility.Collapsed };
 
         /// <summary>Список профилей слева: строки перестраивает SetProfiles (S67, T71).</summary>
@@ -101,7 +101,7 @@ namespace PlayerTrial
         /// <summary>Код выбранного стиля библиотеки (S64, T76).</summary>
         public string CurrentGenre => genreCode;
 
-        /// <summary>Экран, с которого открыты профили: «Готово» возвращает на него (S67, T72a).</summary>
+        /// <summary>Экран, с которого открыты профили: «Назад» возвращает на него (S67, T72a).</summary>
         public PreGameScreen ProfileReturnScreen { get; private set; } = PreGameScreen.Library;
 
         /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
@@ -203,13 +203,13 @@ namespace PlayerTrial
         /// <summary>Клик по плашке профиля в шапке (S67, T68).</summary>
         public event Action? ProfileOpened;
 
-        /// <summary>«Готово» на экране профиля (S67, T71).</summary>
+        /// <summary>«Назад» на экране профиля (S67, T71).</summary>
         public event Action? ProfileClosed;
 
         /// <summary>«Перезаписать мерки» на экране профиля: идентификатор профиля (S67, T71).</summary>
         public event Action<string?>? RitualRequested;
 
-        /// <summary>«Дальше» и «Это я» на входе: профиль из последнего SetRitual (S58, T72a).</summary>
+        /// <summary>«Это я» на входе: профиль из последнего SetRitual (S58, T72a).</summary>
         public event Action? LoginAccepted;
 
         /// <summary>«Сохранить» в режиме создания профиля: имя, цвет (S67, T71).</summary>
@@ -327,6 +327,9 @@ namespace PlayerTrial
         /// <summary>Корень жестов: шапка с кнопками и видимый экран до трека; вход: null (S72, S74, S80, T76, T78).</summary>
         public FrameworkElement? GestureRoot => CurrentScreen == PreGameScreen.Login ? null : root;
 
+        /// <summary>Текст пояснения блока состояния входа — для проверок регрессии (T89b).</summary>
+        public string LoginNoteText => loginNote.Text;
+
         public PreGameChrome()
         {
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(64) });
@@ -438,13 +441,13 @@ namespace PlayerTrial
             Grid.SetColumn(profilePanel, 1);
             profileScreen.Children.Add(profilePanel);
 
-            var doneButton = GameStyle.MakePrimaryButton("Назад", 180);
-            doneButton.Margin = new Thickness(24);
-            doneButton.HorizontalAlignment = HorizontalAlignment.Right;
-            doneButton.VerticalAlignment = VerticalAlignment.Bottom;
-            doneButton.Click += (s, e) => ProfileClosed?.Invoke();
-            Grid.SetColumn(doneButton, 1);
-            profileScreen.Children.Add(doneButton);
+            var backButton = GameStyle.MakePrimaryButton("Назад", 180);
+            backButton.Margin = new Thickness(24);
+            backButton.HorizontalAlignment = HorizontalAlignment.Right;
+            backButton.VerticalAlignment = VerticalAlignment.Bottom;
+            backButton.Click += (s, e) => ProfileClosed?.Invoke();
+            Grid.SetColumn(backButton, 1);
+            profileScreen.Children.Add(backButton);
 
             content.Children.Add(profileScreen);
 
@@ -741,8 +744,9 @@ namespace PlayerTrial
             var known = final && profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt;
             var suggest = final && profile != null && ritualMatch.Similarity >= ProfileMatcher.SuggestAt;
 
-            // заголовок (S63, T72a): в перезаписи имя режима; после ритуала приветствие, вопрос или «Не узнал»;
-            // при таймауте успокаивающая строка; иначе подсказка окна, а при пустой — приглашение к ритуалу
+            // заголовок (S63, T72a; specs/player/trial-labels.md, раздел 5): в перезаписи имя режима;
+            // после ритуала приветствие, вопрос или «Похоже, вы здесь впервые»; при таймауте
+            // успокаивающая строка; иначе подсказка окна, а при пустой — приглашение к ритуалу
             if (remeasureMode)
             {
                 loginHeading.Text = remeasureName.Length > 0 ? "Перезапись мерок: " + remeasureName : "Перезапись мерок";
@@ -757,7 +761,7 @@ namespace PlayerTrial
             }
             else if (phase == RitualPhase.Done)
             {
-                loginHeading.Text = "Не узнал";
+                loginHeading.Text = "Похоже, вы здесь впервые";
             }
             else if (phase == RitualPhase.TimedOut)
             {
@@ -765,34 +769,34 @@ namespace PlayerTrial
             }
             else
             {
-                // без сенсора причина названа заголовком, пояснение не дублируется
+                // без сенсора причина названа заголовком
                 loginHeading.Text = ritualHint.Length > 0
                     ? ritualHint
                     : sensorRunning ? "Встаньте перед сенсором и повторяйте за призраком" : "Сенсор не подключён";
             }
 
-            // пояснение (S63): сходство после полного ритуала и после таймаута с совпадением,
-            // поводы без совпадения; иначе пусто
-            if (final && profile != null && (phase == RitualPhase.Done || suggest))
+            // пояснение (S63; specs/player/trial-labels.md, раздел 5): числа сходства на экране нет
+            // (оно в журнале окна); до финала ритуала и в перезаписи — по сенсору (без сенсора —
+            // как смотреть треки и как получить оценку); после финала узнавание и «Это вы, Имя?» —
+            // пусто, полный ритуал без совпадения зовёт создать или выбрать профиль, иначе ветка
+            // таймаута (final гарантирует Done или TimedOut)
+            if (!final)
             {
-                var similarity = "Сходство " + Math.Round(ritualMatch.Similarity * 100)
-                    .ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
-                // без совпадения после полного ритуала сразу сказано, что делать (S60)
-                loginNote.Text = phase == RitualPhase.Done && !suggest
-                    ? similarity + ". Создайте новый профиль или выберите из списка"
-                    : similarity;
+                loginNote.Text = sensorRunning
+                    ? string.Empty
+                    : "Выберите профиль, чтобы смотреть треки без оценки. Для оценки подключите сенсор и запустите окно заново";
+            }
+            else if (known || suggest)
+            {
+                loginNote.Text = string.Empty;
             }
             else if (phase == RitualPhase.Done)
             {
-                loginNote.Text = "Создайте новый профиль или выберите из списка";
-            }
-            else if (phase == RitualPhase.TimedOut)
-            {
-                loginNote.Text = "Повторите движение за призраком или выберите профиль вручную";
+                loginNote.Text = "Создайте профиль или выберите из списка";
             }
             else
             {
-                loginNote.Text = string.Empty;
+                loginNote.Text = "Повторите движение за призраком или выберите профиль из списка";
             }
 
             // цифра счёта (S63, T72a): счёт руководителя виден, пока ритуал не завершён и не сорван
@@ -1025,8 +1029,9 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Индикатор голоса в шапке (specs/player/trial-voice-menu.md, S86, S88, T82): причина («нет модели»,
-        /// «нет микрофона», «выключен»), последняя фраза или «слушаю»; уровень звука 0..1.
+        /// Индикатор голоса в шапке (specs/player/trial-voice-menu.md, S86, S88, T82; specs/player/trial-labels.md,
+        /// раздел 5): причина («голос недоступен», «нет микрофона», «выключен»), последняя фраза или «слушаю»;
+        /// уровень звука 0..1.
         /// </summary>
         public void SetVoice(VoiceStatus status, double level01, string lastPhrase)
         {
@@ -1034,7 +1039,7 @@ namespace PlayerTrial
             switch (status)
             {
                 case VoiceStatus.NoModel:
-                    text = "нет модели";
+                    text = "голос недоступен";
                     break;
                 case VoiceStatus.NoDevice:
                     text = "нет микрофона";
@@ -1058,7 +1063,7 @@ namespace PlayerTrial
         /// <summary>Показывает экран до трека (S64, T68, T71, T72a): вход, библиотека, карточка записи и профиль.</summary>
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
-            // возврат с входа на профили в режиме перезаписи экран возврата не меняет: «Готово» ведёт туда,
+            // возврат с входа на профили в режиме перезаписи экран возврата не меняет: «Назад» ведёт туда,
             // откуда профили были открыты до перезаписи (S67)
             if (screen == PreGameScreen.Profile && CurrentScreen != PreGameScreen.Profile && !remeasureMode)
             {
@@ -1122,7 +1127,7 @@ namespace PlayerTrial
             return result;
         }
 
-        /// <summary>Хлебные крошки по текущему экрану (S64): «Стиль: Лок» на библиотеке, «Лок › Тип 5» на карточке записи, «Профиль» на профиле.</summary>
+        /// <summary>Хлебные крошки по текущему экрану (S64): «Стиль: Локинг» на библиотеке, «Локинг › Связка 5» на карточке записи, «Профиль» на профиле.</summary>
         private void SetBreadcrumbs()
         {
             // кнопки шапки по экрану (S80, S81, T78): «Обучение» везде, кроме входа; звук только на обучении
@@ -1296,13 +1301,14 @@ namespace PlayerTrial
             return null;
         }
 
-        /// <summary>Строка мерок профиля (S67, T71): метры в сантиметры с округлением до целого,
-        /// число образцов равно числу версий; мерок нет — приглашение к ритуалу.</summary>
+        /// <summary>Строка мерок профиля (S67, T71; specs/player/trial-labels.md, раздел 5): метры в
+        /// сантиметры с округлением до целого, без числа образцов (оно в файле профиля); мерок нет —
+        /// как они измеряются.</summary>
         private static string MeasuresText(UserProfile profile)
         {
             if (!profile.Reference.IsValid)
             {
-                return "Мерок нет: пройдите вход с ритуалом";
+                return "Мерки измеряются при входе: встаньте перед сенсором и повторите три движения за призраком";
             }
 
             var reference = profile.Reference;
@@ -1311,8 +1317,7 @@ namespace PlayerTrial
                 + " см · таз " + Cm(reference.HipM)
                 + " см · руки " + Cm(reference.ArmM)
                 + " см · ноги " + Cm(reference.LegM)
-                + " см · торс " + Cm(reference.TorsoM)
-                + " см · образцов " + profile.Versions.Count;
+                + " см · торс " + Cm(reference.TorsoM) + " см";
         }
 
         /// <summary>Метры в сантиметрах с округлением до целого (S67, T71).</summary>
@@ -1618,23 +1623,27 @@ namespace PlayerTrial
             rightColumn.Children.Add(info);
             rightColumn.Children.Add(buttons);
 
-            // показатели эталона (S65, T69b): название, столбик «доля · 300», значение; отступ сверху 16
+            // показатели эталона (S65, T69b; specs/player/trial-labels.md, раздел 4): название, столбик
+            // «доля · 300», значение словом уровня; отступ сверху 16
             var metrics = new StackPanel { Margin = new Thickness(10, 16, 0, 0) };
             var titles = new[] { "Темп", "Низкие позы", "Повороты", "Руки выше плеч" };
             if (entry.Stats != null)
             {
                 var def = DifficultyScale.Default;
-                var invariant = System.Globalization.CultureInfo.InvariantCulture;
-                var rows = new (string Title, double Value, double Reference, string Text)[]
+                // слова уровней (specs/player/trial-labels.md, раздел 4): темп — спокойный/средний/быстрый,
+                // низкие позы и повороты — мало/умеренно/много, руки выше плеч — редко/иногда/часто
+                var words = new[]
                 {
-                    ("Темп", entry.Stats.TempoRadPerSec, def.TempoRef, entry.Stats.TempoRadPerSec.ToString("0.0", invariant) + " рад/с"),
-                    ("Низкие позы", entry.Stats.LowPoseFrac, def.LowPoseRef, entry.Stats.LowPoseFrac.ToString("0 %", invariant)),
-                    ("Повороты", entry.Stats.TurnsPerMin, def.TurnsRef, entry.Stats.TurnsPerMin.ToString("0.0", invariant) + " об/мин"),
-                    ("Руки выше плеч", entry.Stats.ArmsUpFrac, def.ArmsUpRef, entry.Stats.ArmsUpFrac.ToString("0 %", invariant)),
+                    new[] { "спокойный", "средний", "быстрый" },
+                    new[] { "мало", "умеренно", "много" },
+                    new[] { "мало", "умеренно", "много" },
+                    new[] { "редко", "иногда", "часто" },
                 };
-                foreach (var metric in rows)
+                var values = new[] { entry.Stats.TempoRadPerSec, entry.Stats.LowPoseFrac, entry.Stats.TurnsPerMin, entry.Stats.ArmsUpFrac };
+                var references = new[] { def.TempoRef, def.LowPoseRef, def.TurnsRef, def.ArmsUpRef };
+                for (var i = 0; i < titles.Length; i++)
                 {
-                    var line = MakeMetricRow(metric.Title, metric.Value, metric.Reference, metric.Text);
+                    var line = MakeMetricRow(titles[i], values[i], references[i], words[i][(int)def.Level(entry.Stats, i)]);
                     line.Margin = new Thickness(0, 0, 0, 8);
                     metrics.Children.Add(line);
                 }
@@ -1790,22 +1799,17 @@ namespace PlayerTrial
             cardsGrid.Children.Add(grid);
         }
 
-        /// <summary>Карточка записи в сетке библиотеки (S64, T68): тип, уровень, длительность, звёзды; клик — выбор записи.</summary>
+        /// <summary>Карточка записи в сетке библиотеки (S64, T68): заголовок «Связка N», под ним слово
+        /// уровня (specs/player/trial-labels.md, T89: второй строкой, чтобы читалось целиком), длительность,
+        /// звёзды; клик — выбор записи.</summary>
         private FrameworkElement MakeRecordCard(RecordEntry entry)
         {
-            var headRow = new StackPanel { Orientation = Orientation.Horizontal };
-            var title = GameStyle.MakeText("Связка " + entry.TypeNo, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            headRow.Children.Add(title);
-            var level = GameStyle.MakeText(
+            var column = new StackPanel { Margin = new Thickness(18), VerticalAlignment = VerticalAlignment.Center };
+            column.Children.Add(GameStyle.MakeText("Связка " + entry.TypeNo, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
+            column.Children.Add(GameStyle.MakeText(
                     entry.Advanced ? "продвинутая" : "базовая",
                     13,
-                    GameStyle.Solid(entry.Advanced ? GameStyle.AccentColor : GameStyle.DimColor));
-            level.Margin = new Thickness(8, 0, 0, 0);
-            level.VerticalAlignment = VerticalAlignment.Center;
-            headRow.Children.Add(level);
-
-            var column = new StackPanel { Margin = new Thickness(18), VerticalAlignment = VerticalAlignment.Center };
-            column.Children.Add(headRow);
+                    GameStyle.Solid(entry.Advanced ? GameStyle.AccentColor : GameStyle.DimColor)));
             column.Children.Add(GameStyle.MakeText(
                     entry.Stats == null ? "—" : FormatDuration(entry.Stats.DurationSec),
                     15,

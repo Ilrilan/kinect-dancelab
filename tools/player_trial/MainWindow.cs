@@ -143,9 +143,9 @@ namespace PlayerTrial
         // финальный экран итогов трека (T20, аудит P1.9): карточка по центру сцены призраков
         // (расположение как countdownText, панель шире), появляется при MediaEnded: с оценкой —
         // «Трек пройден» и итог; без оценки (lastScore null: --no-sensor, сенсор не видел танцора)
-        // — карточка «Трек закончен / без оценки» с предложением повторить (S28), конец трека
-        // не должен выглядеть как пауза. «Старт» = попытка (отсчёт, рестарт с нуля), «К трекам»
-        // уводит в библиотеку; любой StartAttempt/RestartFromZero прячет, смена ракурса оверлей
+        // — карточка «Трек закончен» с подсказкой, что делать дальше (S28; specs/player/trial-labels.md,
+        // раздел 5), конец трека не должен выглядеть как пауза. «Старт» = попытка (отсчёт, рестарт с нуля),
+        // «К трекам» уводит в библиотеку; любой StartAttempt/RestartFromZero прячет, смена ракурса оверлей
         // сохраняет — финал можно рассматривать в другом ракурсе видео. Запись и сенсор оверлей не трогает.
         private static readonly Brush FinalCardBrush = new SolidColorBrush(Color.FromArgb(0xF0, 0x1b, 0x1c, 0x22));
         private readonly Border finalCard = new Border
@@ -213,6 +213,13 @@ namespace PlayerTrial
         private double leaderAbsentSec;                             // человека нет, секунды (часы призрака)
         private double ritualDoneT;                                 // часы ритуала в момент завершения
         private bool ritualDemoStand;                               // демо-человек стоит неподвижно (таймаут)
+
+        /// <summary>
+        /// Журнал окна (specs/player/trial-labels.md, S3, раздел 5): куда уходят строки Say из кода
+        /// окна; в обычном прогоне журнала нет (null — строка не пишется), регрессия pregame
+        /// подставляет свой Say, и строки попадают в её лог.
+        /// </summary>
+        private Action<string>? saySink;
 
         /// <summary>Приветствие узнанного держится столько секунд часов ритуала, затем вход выполняется сам (S60).</summary>
         private const double GreetHoldSec = 2.0;
@@ -484,7 +491,7 @@ namespace PlayerTrial
             playButton.Click += (s, e) => TogglePlay();
             restartButton.Click += (s, e) => RestartFromZero();
             attemptButton.Click += (s, e) => StartAttempt();
-            finalRetryButton.Click += (s, e) => StartAttempt(); // «Ещё раз» с финала (T20) = попытка
+            finalRetryButton.Click += (s, e) => StartAttempt(); // «Старт» с финала (T20) = попытка
             finalCloseButton.Click += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // тот же путь, что у игрового оформления
             speedSlider.ValueChanged += (s, e) => OnSpeedChanged();
             zoomSlider.ValueChanged += (s, e) => OnZoomChanged();
@@ -677,8 +684,8 @@ namespace PlayerTrial
                 ? ProfileStore.DefaultPath
                 : Path.IsPathRooted(opts.Profiles) ? opts.Profiles : Path.Combine(RepoRoot(), opts.Profiles);
             preGame.ProfileOpened += () => OpenProfiles();
-            preGame.ProfileClosed += CloseProfiles; // «Готово» на профиле, «Отмена» в перезаписи мерок (S67)
-            preGame.LoginAccepted += () => // «Это я» / «Дальше» (S60, S61, T72b)
+            preGame.ProfileClosed += CloseProfiles; // «Назад» на профиле, «Отмена» в перезаписи мерок (S67)
+            preGame.LoginAccepted += () => // «Это я» на входе (S60, S61, T72b)
             {
                 if (ritualMatch.Profile != null)
                 {
@@ -1114,7 +1121,7 @@ namespace PlayerTrial
             SetCameraMenu(false);
             game.HideAllOverlays();
 
-            game.SetTrack(GameTrackTitle(seq));
+            game.SetTrack(GameTrackTitle(seq, uiMode == UiMode.Game)); // форма текущего оформления (specs/player/trial-labels.md, раздел 3)
             var canonicalPath = Path.Combine(RepoRoot(), "data", "derived", "trial", seq + ".canonical.json");
             try
             {
@@ -1163,7 +1170,10 @@ namespace PlayerTrial
             {
                 videoOk = false;
                 fallbackClock.Restart();
-                SetStatus("Видео " + (track?.Video ?? "?") + " не найдено в data/aist/video: призраки идут по реальным часам, без звука.");
+                // в игре путь и причина не служебные (specs/player/trial-labels.md, раздел 5), в отладке с путём
+                SetStatus(uiMode == UiMode.Game
+                    ? "Видео танцора недоступно: показан только призрак."
+                    : "Видео " + (track?.Video ?? "?") + " не найдено в data/aist/video: призраки идут по реальным часам, без звука.");
             }
 
             // RestartFromZero подходит для свежей записи: видео не ставит на паузу (mediaOpened ещё false,
@@ -1966,8 +1976,14 @@ namespace PlayerTrial
                 : "Режим пробы: " + opts.Seq + ".");
         }
 
-        /// <summary>Название трека для игрового экрана (S52): «LO · базовый · mLO5» по имени записи gLO_sBM_cAll_d14_mLO5_ch02; чужой формат имени остаётся как есть.</summary>
-        private static string GameTrackTitle(string seq)
+        /// <summary>
+        /// Название трека для игрового экрана (specs/player/trial-labels.md, раздел 3): в игре
+        /// «Локинг · базовая связка 5» — название стиля через RecordCatalog.GenreName по коду из
+        /// имени записи (gLO…), класс «базовая связка» (sBM) или «продвинутая связка» (sFM), номер
+        /// связки — цифры части mXXN (mLO5 даёт 5); чужой формат имени остаётся как есть.
+        /// В отладке «LO · базовый · mLO5» по имени gLO_sBM_cAll_d14_mLO5_ch02 (S52).
+        /// </summary>
+        private static string GameTrackTitle(string seq, bool gameForm)
         {
             var parts = seq.Split('_');
             if (parts.Length < 5)
@@ -1975,8 +1991,26 @@ namespace PlayerTrial
                 return seq;
             }
 
-            var level = parts[1] == "sBM" ? "базовый" : "продвинутый";
-            return parts[0].TrimStart('g') + " · " + level + " · " + parts[4];
+            if (!gameForm)
+            {
+                var level = parts[1] == "sBM" ? "базовый" : "продвинутый";
+                return parts[0].TrimStart('g') + " · " + level + " · " + parts[4];
+            }
+
+            // другой класс или номер без цифр — чужое имя, остаётся как есть
+            if (parts[1] != "sBM" && parts[1] != "sFM")
+            {
+                return seq;
+            }
+
+            var number = Regex.Match(parts[4], @"\d+");
+            if (!number.Success)
+            {
+                return seq;
+            }
+
+            return RecordCatalog.GenreName(parts[0].TrimStart('g')) + " · "
+                + (parts[1] == "sBM" ? "базовая связка " : "продвинутая связка ") + number.Value;
         }
 
         /// <summary>Меню ракурса игрового экрана (S55).</summary>
@@ -2655,10 +2689,12 @@ namespace PlayerTrial
                 ritualMatch = remeasureProfileId == null && lastRitualState.Measures is { IsValid: true } measures
                     ? ProfileMatcher.Match(measures, profiles.Profiles)
                     : new ProfileMatch(null, 0.0);
+                // сходство больше не на экране (specs/player/trial-labels.md, S3, раздел 5): одна строка в журнал окна
+                saySink?.Invoke("сходство " + ritualMatch.Similarity.ToString("0.00", CultureInfo.InvariantCulture));
                 ritualDoneT = ritualT;
             }
 
-            // приветствие узнанного держится GreetHoldSec, затем вход выполняется сам (S60); «Дальше» — сразу
+            // приветствие узнанного держится GreetHoldSec, затем вход выполняется сам (S60); «Это я» — сразу
             if (ritualFinished && lastRitualState.Phase == RitualPhase.Done && remeasureProfileId == null
                 && ritualMatch.Profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt
                 && ritualT - ritualDoneT >= GreetHoldSec)
@@ -2701,8 +2737,8 @@ namespace PlayerTrial
             preGame.Show(PreGameScreen.Profile);
         }
 
-        /// <summary>«Готово» на экране профиля и «Отмена» перезаписи мерок (S67): отмена возвращает на экран профиля
-        /// без записи, «Готово» — на экран, откуда открыты профили.</summary>
+        /// <summary>«Назад» на экране профиля и «Отмена» перезаписи мерок (S67): отмена возвращает на экран профиля
+        /// без записи, «Назад» — на экран, откуда открыты профили.</summary>
         private void CloseProfiles()
         {
             var cancelled = remeasureProfileId != null;
@@ -2739,7 +2775,9 @@ namespace PlayerTrial
         /// <summary>
         /// Переключение оформления (S50, S51). В «Игре» скрыты панели отладки и подложка HUD, показаны полосы HUD,
         /// у панелей видео и сцены поля игрового экрана, кольцо камер перенесено в меню ракурса,
-        /// подписи сцены отключены, открыта только «Проба». В «Отладке» всё возвращается. Видео, сенсор и состояние
+        /// подписи сцены отключены, открыта только «Проба». Заголовок трека, ракурс и подписи кольца
+        /// ставятся в форму текущего оформления (specs/player/trial-labels.md, раздел 3).
+        /// В «Отладке» всё возвращается. Видео, сенсор и состояние
         /// воспроизведения не трогаются; следящий кадр и кадр сцены сбрасываются под новые размеры панелей.
         /// Скругление маской не применяется: видео MediaElement аппаратное и маску не уважает.
         /// </summary>
@@ -2798,8 +2836,13 @@ namespace PlayerTrial
                 game.HideAllOverlays();
             }
 
-            game.SetTrack(GameTrackTitle(opts.Seq));
-            game.SetCamera(currentCamera ?? "c05");
+            game.SetTrack(GameTrackTitle(opts.Seq, isGame)); // заголовок и ракурс в двух формах (specs/player/trial-labels.md, раздел 3)
+            game.SetCamera(currentCamera ?? "c05", isGame);
+            foreach (var b in ringButtons)
+            {
+                b.Content = AngleButtonLabel((string)b.Tag); // подписи кольца ракурсов по оформлению
+            }
+
             game.SetSpeed(speedFactor);
             game.SetZoom(Math.Round(zoomSlider.Value, 1));
             UpdatePlayButton();
@@ -2866,7 +2909,7 @@ namespace PlayerTrial
         }
 
         /// <summary>Попытка (S14): пауза видео и обратный отсчёт 3-5 с поверх сцены; по нулю рестарт с нуля (скорер тоже сбрасывается).
-        /// Кнопка «Ещё раз» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.</summary>
+        /// Кнопка «Старт» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.</summary>
         private void StartAttempt()
         {
             HideFinalOverlay(); // T20: новый заход — финального экрана быть не должно
@@ -2909,19 +2952,30 @@ namespace PlayerTrial
         /// крупно), грубые ошибки, среднее покрытие за трек (TrialScore.Coverage — последний кадр,
         /// поэтому среднее копится по оценённым кадрам) и длительность (ClockSeconds на момент
         /// MediaEnded). Без оценки (lastScore null: --no-sensor, сенсор не видел танцора) — карточка
-        /// «Трек закончен / без оценки» с предложением повторить (S28): конец трека не должен
-        /// выглядеть как пауза.
+        /// «Трек закончен» с подсказкой, что делать дальше (S28): в игре «Подключите сенсор, чтобы
+        /// получить оценку» и пояснение про «Старт» и «К трекам» (specs/player/trial-labels.md,
+        /// раздел 5), в отладке тексты прежние.
         /// </summary>
         private void ShowFinalOverlay()
         {
             var score = lastScore;
+            var isGame = uiMode == UiMode.Game;
             if (score == null)
             {
                 finalTitle.Text = "Трек закончен";
-                finalTotal.Text = "без оценки";
-                finalTotal.FontSize = 40;
-                finalStats.Text = "Сенсор не видел танцора, итог не накоплен." + Environment.NewLine
-                    + "«Старт» или Space: попытка заново.";
+                if (isGame)
+                {
+                    finalTotal.Text = "Подключите сенсор, чтобы получить оценку";
+                    finalTotal.FontSize = 32; // длинное пояснение: размер итога 88 не влезает в экран
+                    finalStats.Text = "«Старт» запускает попытку с отсчётом, «К трекам» ведёт в библиотеку.";
+                }
+                else
+                {
+                    finalTotal.Text = "без оценки";
+                    finalTotal.FontSize = 40;
+                    finalStats.Text = "Сенсор не видел танцора, итог не накоплен." + Environment.NewLine
+                        + "«Старт» или Space: попытка заново.";
+                }
             }
             else
             {
@@ -2935,8 +2989,16 @@ namespace PlayerTrial
                     + "Длительность: " + TimeSpan.FromSeconds(finalDurationSec).ToString(@"mm\:ss", inv);
             }
 
-            finalCard.Visibility = uiMode == UiMode.Game ? Visibility.Collapsed : Visibility.Visible; // в игре карточку рисует игровой слой
-            game.ShowFinal(finalTitle.Text, finalTotal.Text, finalStats.Text);
+            finalCard.Visibility = isGame ? Visibility.Collapsed : Visibility.Visible; // в игре карточку рисует игровой слой
+            if (isGame && score == null)
+            {
+                game.ShowFinal(finalTitle.Text, finalTotal.Text, finalStats.Text, finalTotal.FontSize);
+            }
+            else
+            {
+                game.ShowFinal(finalTitle.Text, finalTotal.Text, finalStats.Text);
+            }
+
             finalShown = true;
         }
 
@@ -2949,7 +3011,20 @@ namespace PlayerTrial
             finalShown = false;
         }
 
-        /// <summary>Ракурсы (S13): кольцо кнопок c01..c09 вокруг «танцора», только камеры с существующим файлом.</summary>
+        /// <summary>Подпись ракурса на кнопке кольца (specs/player/trial-labels.md, раздел 3): в игре число без ведущего нуля («5»), как «Ракурс 5» на верхней полосе; в отладке код («c05»).</summary>
+        private string AngleButtonLabel(string cam)
+        {
+            if (uiMode != UiMode.Game)
+            {
+                return cam;
+            }
+
+            return int.TryParse(cam.TrimStart('c'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
+                ? number.ToString(CultureInfo.InvariantCulture)
+                : cam;
+        }
+
+        /// <summary>Ракурсы (S13): кольцо кнопок c01..c09 вокруг «танцора», только камеры с существующим файлом; подпись кнопки — по оформлению.</summary>
         private void PopulateAngles(string videoPath)
         {
             foreach (var b in ringButtons)
@@ -2967,7 +3042,7 @@ namespace PlayerTrial
             }
 
             currentCamera = m.Value;
-            game.SetCamera(currentCamera);
+            game.SetCamera(currentCamera, uiMode == UiMode.Game);
             SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
             for (var i = 1; i <= 9; i++)
             {
@@ -2983,7 +3058,7 @@ namespace PlayerTrial
                 var (left, top) = CameraRing.Layout(i);
                 var button = new Button
                 {
-                    Content = cam,
+                    Content = AngleButtonLabel(cam),
                     Width = CameraRing.ButtonW,
                     Height = CameraRing.ButtonH,
                     FontSize = 11,
@@ -3050,7 +3125,7 @@ namespace PlayerTrial
             switchingCamera = true;
             currentVideoFile = newPath;
             currentCamera = cam;
-            game.SetCamera(currentCamera);
+            game.SetCamera(currentCamera, uiMode == UiMode.Game);
             SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
             ghost.CameraYawRad = YawRad(cam); // сцена поворачивается вместе с видео
             foreach (var b in ringButtons)
@@ -4453,6 +4528,7 @@ namespace PlayerTrial
                 }
             }
 
+            saySink = line => Say(line); // строки ритуала («сходство N») идут в лог регрессии (specs/player/trial-labels.md, S3)
             string Tr() => track == null ? "null" : "загружен";
             Say("regress pregame: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
 
@@ -4576,6 +4652,9 @@ namespace PlayerTrial
 
                 Assert(ritualFinished && ritualMatch.Similarity < ProfileMatcher.SuggestAt, "без совпадения профиль не предложен",
                     "similarity=" + ritualMatch.Similarity.ToString("0.000", inv));
+                Assert(preGame.LoginNoteText == "Создайте профиль или выберите из списка",
+                    "вход без совпадения зовёт создать или выбрать профиль",
+                    "note=" + (preGame.LoginNoteText.Length == 0 ? "пусто" : "«" + preGame.LoginNoteText + "»"));
                 preGame.Show(PreGameScreen.Profile); // «Выбрать профиль»: экран профиля открыт с входа
                 var anya = profiles.Profiles.First(p => p.Name == "Аня");
                 SelectProfile(anya.Id);
@@ -4846,6 +4925,7 @@ namespace PlayerTrial
             SetStatus(failures.Count == 0
                 ? "Регресс pregame: PASS."
                 : "Регресс pregame: FAIL — " + failures[0]);
+            saySink = null;
             File.AppendAllLines(RepoPath("data/preview/trial-regress-pregame.log"), log);
             Close();
         }

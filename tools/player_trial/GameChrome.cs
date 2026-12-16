@@ -187,7 +187,7 @@ namespace PlayerTrial
             };
         }
 
-        /// <summary>Вторичная кнопка (например, «Закрыть»): высота 44, радиус 22, фон ButtonColor.</summary>
+        /// <summary>Вторичная кнопка (например, «К трекам»): высота 44, радиус 22, фон ButtonColor.</summary>
         public static Button MakeSecondaryButton(string text, double width)
         {
             var labelText = new TextBlock
@@ -607,7 +607,7 @@ namespace PlayerTrial
             _countdown.Children.Add(_countdownText);
             overlay.Children.Add(_countdown);
 
-            // Карточка результатов по центру: заголовок, число, статистика и кнопки «Ещё раз»/«Закрыть».
+            // Карточка результатов по центру: заголовок, число, статистика и кнопки «Старт»/«К трекам».
             _finalTitle = GameStyle.MakeText(string.Empty, 32, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             _finalTitle.HorizontalAlignment = HorizontalAlignment.Center;
             _finalBig = GameStyle.MakeText(string.Empty, 88, GameStyle.Solid(GameStyle.ScoreColor));
@@ -673,10 +673,12 @@ namespace PlayerTrial
             _title.Text = title;
         }
 
-        /// <summary>Ракурс: «Ракурс c05».</summary>
-        public void SetCamera(string camera)
+        /// <summary>Ракурс (specs/player/trial-labels.md, раздел 3): в игре «Ракурс 5», в отладке «Ракурс c05».</summary>
+        public void SetCamera(string camera, bool gameForm)
         {
-            _camera.Text = "Ракурс " + camera;
+            _camera.Text = "Ракурс " + (gameForm && int.TryParse(camera.TrimStart('c'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
+                ? number.ToString(CultureInfo.InvariantCulture)
+                : camera);
         }
 
         /// <summary>Время «m:ss / m:ss» и заполнение дорожки; duration ≤ 0 → «--:--».</summary>
@@ -796,8 +798,9 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Карточка результатов (S55): title null — скрыта; иначе заголовок, число, статистика.</summary>
-        public void ShowFinal(string? title, string? bigText, string? stats)
+        /// <summary>Карточка результатов (S55): title null — скрыта; иначе заголовок, число и статистика;
+        /// bigFontSize — размер крупного текста (по умолчанию 88, длинное пояснение — меньше).</summary>
+        public void ShowFinal(string? title, string? bigText, string? stats, double bigFontSize = 88)
         {
             if (title is null)
             {
@@ -808,6 +811,7 @@ namespace PlayerTrial
 
             _finalTitle.Text = title;
             _finalBig.Text = bigText ?? string.Empty;
+            _finalBig.FontSize = bigFontSize;
             _finalStats.Text = stats ?? string.Empty;
             _finalCard.Visibility = Visibility.Visible;
             UpdatePausePill();
