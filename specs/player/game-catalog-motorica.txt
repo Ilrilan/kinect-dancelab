@@ -1,7 +1,7 @@
 # Каталог полных танцев Motorica для игры (specs/studio/import-motorica.md, S3, раздел 5).
-# Сборка: 2026-12-16, tools/aist_import/motorica_export.py --catalog.
-# Правило музыки: токен music= ставится, только если wav-файл с тем же именем существует (точное совпадение имени); совпадение одного номера в конце имени музыкой не считается.
-# Итоги: всего 121 (KR 8, LH 31, LO 6, PO 17, JZ 16, CH 17, TP 4, CA 22), с музыкой 74.
+# Сборка: 2026-12-17, tools/aist_import/motorica_export.py --catalog.
+# Правило музыки: токен music= ставится, если wav-файл с тем же именем существует (точное совпадение имени; совпадение одного номера в конце имени музыкой не считается); если музыки датасета нет и в data/motorica/music_pick/ есть файл <имя танца>.wav (подбор музыки, specs/studio/music-pick.md), токен ставится на него, а названием песни становится название подобранного трека из specs/player/music-pick.tsv; у танца без музыки и без подобранного трека название прежнее (песня из имени файла или прочерк).
+# Итоги: всего 121 (KR 8, LH 31, LO 6, PO 17, JZ 16, CH 17, TP 4, CA 22), с музыкой 121 (датасет 74, подбор 47).
 kthstreet_gKR_sFM_cAll_d01_mKR1_ch01 KR full m1 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gKR_sFM_cAll_d01_mKR1_ch01.wav -
 kthstreet_gKR_sFM_cAll_d01_mKR3_ch03 KR full m2 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gKR_sFM_cAll_d01_mKR3_ch03.wav -
 kthstreet_gKR_sFM_cAll_d01_mKR4_ch04 KR full m3 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gKR_sFM_cAll_d01_mKR4_ch04.wav -
@@ -41,12 +41,12 @@ kthstreet_gLH_sFM_cAll_d02_mLH_ch01_opdirt_002 LH full m28 motorica music=data/m
 kthstreet_gLH_sFM_cAll_d02_mLH_ch01_thisisit_001 LH full m29 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gLH_sFM_cAll_d02_mLH_ch01_thisisit_001.wav thisisit
 kthstreet_gLH_sFM_cAll_d02_mLH_ch01_yougonnaregretit_002 LH full m30 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gLH_sFM_cAll_d02_mLH_ch01_yougonnaregretit_002.wav yougonnaregretit
 kthstreet_gLH_sFM_cAll_d02_mLH_ch01_yourhead108bpm_001 LH full m31 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gLH_sFM_cAll_d02_mLH_ch01_yourhead108bpm_001.wav yourhead108bpm
-kthstreet_gLO_sFM_cAll_d01_mLO_ch01_boogiewonderland_001 LO full m1 motorica boogiewonderland
-kthstreet_gLO_sFM_cAll_d01_mLO_ch01_dennisscorpiocoffey_001 LO full m2 motorica dennisscorpiocoffey
+kthstreet_gLO_sFM_cAll_d01_mLO_ch01_boogiewonderland_001 LO full m1 motorica music=data/motorica/music_pick/kthstreet_gLO_sFM_cAll_d01_mLO_ch01_boogiewonderland_001.wav Electro funk
+kthstreet_gLO_sFM_cAll_d01_mLO_ch01_dennisscorpiocoffey_001 LO full m2 motorica music=data/motorica/music_pick/kthstreet_gLO_sFM_cAll_d01_mLO_ch01_dennisscorpiocoffey_001.wav Funk suite
 kthstreet_gLO_sFM_cAll_d01_mLO_ch01_funk_001 LO full m3 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gLO_sFM_cAll_d01_mLO_ch01_funk_001.wav funk
-kthstreet_gLO_sFM_cAll_d01_mLO_ch01_jamesbrownpapasgotabrandnewbag_001 LO full m4 motorica jamesbrownpapasgotabrandnewbag
-kthstreet_gLO_sFM_cAll_d01_mLO_ch01_princesexydanser_001 LO full m5 motorica princesexydanser
-kthstreet_gLO_sFM_cAll_d02_mLO_ch01_arethafranklinrocksteady_002 LO full m6 motorica arethafranklinrocksteady
+kthstreet_gLO_sFM_cAll_d01_mLO_ch01_jamesbrownpapasgotabrandnewbag_001 LO full m4 motorica music=data/motorica/music_pick/kthstreet_gLO_sFM_cAll_d01_mLO_ch01_jamesbrownpapasgotabrandnewbag_001.wav Funk party 2
+kthstreet_gLO_sFM_cAll_d01_mLO_ch01_princesexydanser_001 LO full m5 motorica music=data/motorica/music_pick/kthstreet_gLO_sFM_cAll_d01_mLO_ch01_princesexydanser_001.wav ACID FUNK
+kthstreet_gLO_sFM_cAll_d02_mLO_ch01_arethafranklinrocksteady_002 LO full m6 motorica music=data/motorica/music_pick/kthstreet_gLO_sFM_cAll_d02_mLO_ch01_arethafranklinrocksteady_002.wav avsterya-funk
 kthstreet_gPO_sFM_cAll_d01_mPO1_ch01 PO full m1 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gPO_sFM_cAll_d01_mPO1_ch01.wav -
 kthstreet_gPO_sFM_cAll_d01_mPO2_ch02 PO full m2 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gPO_sFM_cAll_d01_mPO2_ch02.wav -
 kthstreet_gPO_sFM_cAll_d01_mPO3_ch03 PO full m3 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gPO_sFM_cAll_d01_mPO3_ch03.wav -
@@ -64,32 +64,32 @@ kthstreet_gPO_sFM_cAll_d02_mPO_ch01_bbonthespot_004 PO full m14 motorica music=d
 kthstreet_gPO_sFM_cAll_d02_mPO_ch01_bombom_001 PO full m15 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gPO_sFM_cAll_d02_mPO_ch01_bombom_001.wav bombom
 kthstreet_gPO_sFM_cAll_d02_mPO_ch01_funk_002 PO full m16 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gPO_sFM_cAll_d02_mPO_ch01_funk_002.wav funk
 kthstreet_gPO_sFM_cAll_d02_mPO_ch01_justus2_002 PO full m17 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthstreet_gPO_sFM_cAll_d02_mPO_ch01_justus2_002.wav justus2
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_bennygoodmanairmailspecial_002 JZ full m1 motorica bennygoodmanairmailspecial
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_bennygoodmansugarfootstomp_003 JZ full m2 motorica bennygoodmansugarfootstomp
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_budpowellboundingwithbud_006 JZ full m3 motorica budpowellboundingwithbud
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_countbasieshortygeorge_007 JZ full m4 motorica countbasieshortygeorge
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dizzygillespiegroovinghigh_004 JZ full m5 motorica dizzygillespiegroovinghigh
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dizzygillespieohbopshbam_005 JZ full m6 motorica dizzygillespieohbopshbam
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dukeellingtontaketheatrain_001 JZ full m7 motorica dukeellingtontaketheatrain
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_glennmillerinthemood_003 JZ full m8 motorica glennmillerinthemood
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_jimmyluncefordfordancersonly_004 JZ full m9 motorica jimmyluncefordfordancersonly
-kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_lionelhamptonflyinghome_005 JZ full m10 motorica lionelhamptonflyinghome
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_bennygoodmanairmailspecial_002 JZ full m1 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_bennygoodmanairmailspecial_002.wav Porch Swing Days - slower (ISRC USUAN1100715)
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_bennygoodmansugarfootstomp_003 JZ full m2 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_bennygoodmansugarfootstomp_003.wav MAYTIME (EN EL MES DE MAYO)
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_budpowellboundingwithbud_006 JZ full m3 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_budpowellboundingwithbud_006.wav BEES KNEES
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_countbasieshortygeorge_007 JZ full m4 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_countbasieshortygeorge_007.wav Show Me The Way
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dizzygillespiegroovinghigh_004 JZ full m5 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dizzygillespiegroovinghigh_004.wav macho swing (huot)
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dizzygillespieohbopshbam_005 JZ full m6 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dizzygillespieohbopshbam_005.wav THE LAST TIME
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dukeellingtontaketheatrain_001 JZ full m7 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dukeellingtontaketheatrain_001.wav Top Liner Rag by Joseph Lamb (1916, Ragtime piano)
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_glennmillerinthemood_003 JZ full m8 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_glennmillerinthemood_003.wav Ragtime Betty
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_jimmyluncefordfordancersonly_004 JZ full m9 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_jimmyluncefordfordancersonly_004.wav If I can't get the Sweetie I want
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_lionelhamptonflyinghome_005 JZ full m10 motorica music=data/motorica/music_pick/kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_lionelhamptonflyinghome_005.wav Joseph Lamb - Ragtime Nightingale (1915)
 kthjazz_gJZ_sFM_sngl_d01_001 JZ full m11 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gJZ_sFM_sngl_d01_001.wav -
 kthjazz_gJZ_sFM_sngl_d01_002 JZ full m12 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gJZ_sFM_sngl_d01_002.wav -
 kthjazz_gJZ_sFM_sngl_d01_020 JZ full m13 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gJZ_sFM_sngl_d01_020.wav -
 kthjazz_gJZ_sFM_sngl_d01_021 JZ full m14 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gJZ_sFM_sngl_d01_021.wav -
 kthjazz_gJZ_sFM_sngl_d02_003 JZ full m15 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gJZ_sFM_sngl_d02_003.wav -
 kthjazz_gJZ_sFM_sngl_d02_004 JZ full m16 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gJZ_sFM_sngl_d02_004.wav -
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_beatlestreetwashboardbandfortyandtight_003 CH full m1 motorica beatlestreetwashboardbandfortyandtight
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_charlestonchaserswabashblues_004 CH full m2 motorica charlestonchaserswabashblues
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_lloydkeatingandhismusicturnontheheat_010 CH full m3 motorica lloydkeatingandhismusicturnontheheat
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_royalgardenblues_002 CH full m4 motorica royalgardenblues
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_tedlewisgladragdoll_007 CH full m5 motorica tedlewisgladragdoll
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_therythmiceightkansascitykitty_001 CH full m6 motorica therythmiceightkansascitykitty
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_therythmiceightumthaumthadadada_009 CH full m7 motorica therythmiceightumthaumthadadada
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_thesavoyorpheansfivefoottwoeyesofblue_008 CH full m8 motorica thesavoyorpheansfivefoottwoeyesofblue
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_thesavoyorpheansthecharleston_005 CH full m9 motorica thesavoyorpheansthecharleston
-kthjazz_gCH_sFM_cAll_d02_mCH_ch01_whitemanpaulandhisorchestraloisiana_006 CH full m10 motorica whitemanpaulandhisorchestraloisiana
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_beatlestreetwashboardbandfortyandtight_003 CH full m1 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_beatlestreetwashboardbandfortyandtight_003.wav Aunt Hager's Blues
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_charlestonchaserswabashblues_004 CH full m2 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_charlestonchaserswabashblues_004.wav BEE'S KNEES
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_lloydkeatingandhismusicturnontheheat_010 CH full m3 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_lloydkeatingandhismusicturnontheheat_010.wav Don't bring me Posies
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_royalgardenblues_002 CH full m4 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_royalgardenblues_002.wav James Scott - Ragtime Oriole (1911)
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_tedlewisgladragdoll_007 CH full m5 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_tedlewisgladragdoll_007.wav UNDERNEATH THE DIXIE MOON
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_therythmiceightkansascitykitty_001 CH full m6 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_therythmiceightkansascitykitty_001.wav The Hoodoo Man
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_therythmiceightumthaumthadadada_009 CH full m7 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_therythmiceightumthaumthadadada_009.wav DIXIE HIGHWAY
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_thesavoyorpheansfivefoottwoeyesofblue_008 CH full m8 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_thesavoyorpheansfivefoottwoeyesofblue_008.wav Itsenssyjt - 03 - Space-age elevator jazz
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_thesavoyorpheansthecharleston_005 CH full m9 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_thesavoyorpheansthecharleston_005.wav Charlie, My Boy
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_whitemanpaulandhisorchestraloisiana_006 CH full m10 motorica music=data/motorica/music_pick/kthjazz_gCH_sFM_cAll_d02_mCH_ch01_whitemanpaulandhisorchestraloisiana_006.wav Shanghai Lullaby
 kthjazz_gCH_sFM_sngl_d01_007 CH full m11 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gCH_sFM_sngl_d01_007.wav -
 kthjazz_gCH_sFM_sngl_d01_008 CH full m12 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gCH_sFM_sngl_d01_008.wav -
 kthjazz_gCH_sFM_sngl_d01_009 CH full m13 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gCH_sFM_sngl_d01_009.wav -
@@ -101,25 +101,25 @@ kthjazz_gTP_sFM_sngl_d01_010 TP full m1 motorica music=data/motorica/extracted/m
 kthjazz_gTP_sFM_sngl_d02_014 TP full m2 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gTP_sFM_sngl_d02_014.wav -
 kthjazz_gTP_sFM_sngl_d02_015 TP full m3 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gTP_sFM_sngl_d02_015.wav -
 kthjazz_gTP_sFM_sngl_d02_016 TP full m4 motorica music=data/motorica/extracted/motorica_dance_dataset/wav/kthjazz_gTP_sFM_sngl_d02_016.wav -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch0 CA full m1 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch1 CA full m2 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch10 CA full m3 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch13 CA full m4 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch14 CA full m5 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch15 CA full m6 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch16 CA full m7 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch17 CA full m8 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch19 CA full m9 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch2 CA full m10 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch20 CA full m11 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch22 CA full m12 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch24 CA full m13 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch28 CA full m14 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch29 CA full m15 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch3 CA full m16 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch30 CA full m17 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch4 CA full m18 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch5 CA full m19 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch6 CA full m20 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch8 CA full m21 motorica -
-kthmisc_gCA_sFM_cAll_d01_mCA_ch9 CA full m22 motorica -
+kthmisc_gCA_sFM_cAll_d01_mCA_ch0 CA full m1 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch0.wav 22 Desire ( Female Hip Hop Mix )
+kthmisc_gCA_sFM_cAll_d01_mCA_ch1 CA full m2 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch1.wav Karen Hazel(Hip-Hop)
+kthmisc_gCA_sFM_cAll_d01_mCA_ch10 CA full m3 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch10.wav 19 Tuba ( Hip Hop Mix )
+kthmisc_gCA_sFM_cAll_d01_mCA_ch13 CA full m4 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch13.wav hip hop beat 2
+kthmisc_gCA_sFM_cAll_d01_mCA_ch14 CA full m5 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch14.wav Bad Girl - Hip Hop Mix
+kthmisc_gCA_sFM_cAll_d01_mCA_ch15 CA full m6 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch15.wav 10 Yea ( Hip Hop Mix )
+kthmisc_gCA_sFM_cAll_d01_mCA_ch16 CA full m7 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch16.wav Sandy ( Hip Hop Mix )
+kthmisc_gCA_sFM_cAll_d01_mCA_ch17 CA full m8 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch17.wav Underdog ( Male Hip Hop Mix )
+kthmisc_gCA_sFM_cAll_d01_mCA_ch19 CA full m9 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch19.wav What i Wanted - Hip Hop Mix
+kthmisc_gCA_sFM_cAll_d01_mCA_ch2 CA full m10 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch2.wav Hip-Hop 2.1
+kthmisc_gCA_sFM_cAll_d01_mCA_ch20 CA full m11 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch20.wav - Dj ViCtOr - Gret Hip Hop ( Album Lento Violento Vol.2 ) 2O13
+kthmisc_gCA_sFM_cAll_d01_mCA_ch22 CA full m12 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch22.wav hip hop souljahz feat. maxi_k/p2op
+kthmisc_gCA_sFM_cAll_d01_mCA_ch24 CA full m13 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch24.wav accidental hip hop
+kthmisc_gCA_sFM_cAll_d01_mCA_ch28 CA full m14 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch28.wav Electro Hip hop beats
+kthmisc_gCA_sFM_cAll_d01_mCA_ch29 CA full m15 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch29.wav Dance with me to Hip Hop
+kthmisc_gCA_sFM_cAll_d01_mCA_ch3 CA full m16 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch3.wav Hip-Hop 2.1
+kthmisc_gCA_sFM_cAll_d01_mCA_ch30 CA full m17 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch30.wav Dance with me to Hip Hop
+kthmisc_gCA_sFM_cAll_d01_mCA_ch4 CA full m18 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch4.wav Hip-Hop 2.1
+kthmisc_gCA_sFM_cAll_d01_mCA_ch5 CA full m19 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch5.wav Killer Lady - Hip Hop Mix
+kthmisc_gCA_sFM_cAll_d01_mCA_ch6 CA full m20 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch6.wav Hip Hop Express
+kthmisc_gCA_sFM_cAll_d01_mCA_ch8 CA full m21 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch8.wav electo hip hop
+kthmisc_gCA_sFM_cAll_d01_mCA_ch9 CA full m22 motorica music=data/motorica/music_pick/kthmisc_gCA_sFM_cAll_d01_mCA_ch9.wav Game of Life - Hip Hop Mix

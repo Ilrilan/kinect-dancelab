@@ -31,10 +31,17 @@ cams.json не пишется: видео нет.
     строки каталога для игры (S3, раздел 5 спеки): по танцу с известным
     кодом стиля (часть имени g..: gLH LH, gKR KR, gPO PO, gLO LO, gJZ JZ,
     gTP TP, gCH CH, gCA CA); строка `<имя> <код> full m<номер> motorica
-    [music=data/motorica/extracted/motorica_dance_dataset/wav/<имя>.wav]
-    <песня или ->`; токен music= ставится, только если файл wav/<имя>.wav
-    существует (S3: только точное совпадение имени); песня -- часть имени
-    между ch<цифры>_ и последним _NNN. Неизвестный код -- файл пропускается
+    [music=<путь>] <песня или ->`. Правило музыки, два правила по старшинству
+    (specs/studio/music-pick.md, раздел 5): (1) файл wav/<имя>.wav существует
+    (S3: только точное совпадение имени) -- токен music= на него, песня --
+    часть имени между ch<цифры>_ и последним _NNN; (2) музыки датасета нет,
+    но в data/motorica/music_pick/ есть файл <имя танца>.wav (подбор музыки
+    для танцев без музыки) -- токен music=data/motorica/music_pick/<имя>.wav,
+    названием песни становится title танца из specs/player/music-pick.tsv;
+    у танца без музыки и без подобранного трека название остаётся прежним:
+    песня из имени файла, а если её нет, прочерк (название трека ставится
+    только танцу с токеном подобранной музыки).
+    Неизвестный код -- файл пропускается
     и называется в stdout, код возврата 1. Номер -- порядковый внутри
     стиля по порядку имён файлов, с единицы; порядок строк -- стиль по
     порядку словаря KR, LH, LO, PO, JZ, CH, TP, CA, затем номер.
@@ -73,6 +80,10 @@ if hasattr(sys.stdout, "reconfigure"):
 
 SRC_DEFAULT = "data/motorica/extracted/motorica_dance_dataset"
 NO_SONG = "-"               # прочерк вместо названия песни
+# подобранная музыка для танцев без музыки датасета (specs/studio/music-pick.md,
+# раздел 5); путь токена -- от корня репозитория, прямой слэш
+MUSIC_PICK_DIR = "data/motorica/music_pick"
+MUSIC_PICK_CREDITS = os.path.join("specs", "player", "music-pick.tsv")
 # нужные суставы BVH (спека, раздел 2)
 NEEDED = ("Hips", "Head", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm",
           "LeftHand", "RightHand", "LeftUpLeg", "RightUpLeg", "LeftLeg",
@@ -337,6 +348,25 @@ def wav_set(src):
     return {f[:-4] for f in os.listdir(wav_dir) if f.endswith(".wav")}
 
 
+def pick_titles(repo):
+    """Название подобранного трека по имени танца из specs/player/music-pick.tsv
+    (specs/studio/music-pick.md, раздел 5); пустой dict, если файла нет."""
+    path = os.path.join(repo, MUSIC_PICK_CREDITS)
+    if not os.path.isfile(path):
+        return {}
+    titles = {}
+    with open(path, "r", encoding="utf-8") as f:
+        lines = [ln.rstrip("\n") for ln in f
+                 if ln.strip() and not ln.lstrip().startswith("#")]
+    if not lines:
+        return {}
+    header = lines[0].split("\t")
+    for ln in lines[1:]:
+        row = dict(zip(header, ln.split("\t")))
+        titles[row.get("seq", "")] = row.get("title", "")
+    return titles
+
+
 def music_candidate(name, stems):
     """Кандидат по номеру без сцепки (S3): имя файла музыки с теми же
     стилем, танцором и последними тремя цифрами, но другим полным именем;
@@ -358,12 +388,19 @@ def run_catalog(args, repo):
 
     Обходит bvh (--src), код стиля -- часть имени g.. таблицей STYLE_CODE;
     неизвестный код -- файл пропускается и называется в stdout, код
-    возврата 1. Токен music= ставится, только если wav/<имя>.wav существует.
+    возврата 1. Правило музыки, два правила по старшинству
+    (specs/studio/music-pick.md, раздел 5): токен music= ставится на
+    wav/<имя>.wav, если файл существует (точное совпадение имени), иначе,
+    если в data/motorica/music_pick/ есть файл <имя танца>.wav, -- на него,
+    а названием песни становится title танца из specs/player/music-pick.tsv;
+    у танца без музыки и без подобранного трека название остаётся прежним:
+    песня из имени файла, а если её нет, прочерк (название трека ставится
+    только танцу с токеном подобранной музыки).
     Номер -- порядковый внутри стиля по порядку имён файлов, с единицы.
     Порядок строк: стиль по CATALOG_STYLES (KR, LH, LO, PO, JZ, CH, TP, CA),
     затем номер. Заголовок -- комментарии (#): назначение со ссылкой на
-    спеку, дата, правило музыки, итоги (всего, по стилям, с музыкой).
-    Эталоны не строятся.
+    спеку, дата, правило музыки, итоги (всего, по стилям, с музыкой --
+    датасет и подбор вместе). Эталоны не строятся.
     """
     src = args.src if os.path.isabs(args.src) else os.path.join(repo, args.src)
     catalog_path = args.catalog if os.path.isabs(args.catalog) else os.path.join(repo, args.catalog)
@@ -371,6 +408,8 @@ def run_catalog(args, repo):
     if not os.path.isdir(bvh_dir):
         sys.exit(f"нет каталога bvh: {bvh_dir}")
     wavs = wav_set(src)
+    picks = pick_titles(repo)
+    pick_dir = os.path.join(repo, MUSIC_PICK_DIR)
     # путь токена music= -- от корня репозитория, прямой слэш
     wav_dir = os.path.join(src, "wav")
     wav_rel = os.path.relpath(wav_dir, repo)
@@ -394,26 +433,53 @@ def run_catalog(args, repo):
 
     lines = []
     style_counts = {}
-    n_music = 0
+    n_music = 0            # с музыкой всего: и датасет, и подбор
+    n_dataset = 0          # музыка датасета (первое правило)
+    n_pick = 0             # подобранная музыка (второе правило)
+    no_pick_file = []      # строка в music-pick.tsv есть, файла подбора нет
     for code in CATALOG_STYLES:
         dances = entries.get(code, [])
         if not dances:
             continue
         style_counts[code] = len(dances)
         for i, (name, song, music) in enumerate(dances, start=1):
-            tok = f"music={wav_token_dir}/{name}.wav " if music else ""
-            lines.append(f"{name} {code} full m{i} motorica {tok}{song}")
-            n_music += 1 if music else 0
+            tok = ""
+            title = song
+            if music:
+                # первое правило: музыка датасета по точному совпадению имени
+                tok = f"music={wav_token_dir}/{name}.wav "
+                n_dataset += 1
+            else:
+                # второе правило (specs/studio/music-pick.md, раздел 5):
+                # подобранный трек data/motorica/music_pick/<имя>.wav
+                pick_title = picks.get(name, "")
+                if pick_title and os.path.isfile(os.path.join(pick_dir, name + ".wav")):
+                    tok = f"music={MUSIC_PICK_DIR}/{name}.wav "
+                    title = " ".join(pick_title.split())
+                    n_pick += 1
+                else:
+                    if pick_title:
+                        no_pick_file.append(name)
+                    # у танца без подобранного трека название прежнее: песня
+                    # из имени файла, а если её нет, прочерк (раздел 5 спеки)
+                    title = song
+            lines.append(f"{name} {code} full m{i} motorica {tok}{title}")
+            n_music += 1 if tok else 0
 
     counts_text = ", ".join(f"{c} {n}" for c, n in style_counts.items())
     header = [
         "# Каталог полных танцев Motorica для игры (specs/studio/import-motorica.md, "
         "S3, раздел 5).",
         f"# Сборка: {date.today().isoformat()}, tools/aist_import/motorica_export.py --catalog.",
-        "# Правило музыки: токен music= ставится, только если wav-файл с тем же именем "
-        "существует (точное совпадение имени); совпадение одного номера в конце имени "
-        "музыкой не считается.",
-        f"# Итоги: всего {len(lines)} ({counts_text}), с музыкой {n_music}.",
+        "# Правило музыки: токен music= ставится, если wav-файл с тем же именем "
+        "существует (точное совпадение имени; совпадение одного номера в конце имени "
+        "музыкой не считается); если музыки датасета нет и в data/motorica/music_pick/ "
+        "есть файл <имя танца>.wav (подбор музыки, specs/studio/music-pick.md), токен "
+        "ставится на него, а названием песни становится название подобранного трека "
+        "из specs/player/music-pick.tsv; у танца без музыки и без подобранного трека "
+        "название прежнее (песня из имени файла или прочерк).",
+        f"# Итоги: всего {len(lines)} ({counts_text}), с музыкой {n_music} "
+        f"(датасет {n_dataset}, подбор {n_pick}).",
     ]
     if skipped:
         header.append(f"# Пропущено, код стиля неизвестен: {len(skipped)}.")
@@ -424,7 +490,11 @@ def run_catalog(args, repo):
             f.write(line + "\n")
 
     print(f"каталог: {catalog_path}")
-    print(f"итог: танцев {len(lines)} ({counts_text}), с музыкой {n_music}")
+    print(f"итог: танцев {len(lines)} ({counts_text}), с музыкой {n_music} "
+          f"(датасет {n_dataset}, подбор {n_pick})")
+    if no_pick_file:
+        print("строка в specs/player/music-pick.tsv есть, файла подбора нет (%d): %s"
+              % (len(no_pick_file), ", ".join(no_pick_file)))
     if skipped:
         print("пропущены, код стиля неизвестен: " + ", ".join(skipped))
     return 1 if skipped else 0

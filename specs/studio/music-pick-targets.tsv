@@ -1,0 +1,48 @@
+seq	style	group	danceSec	danceBpm	targetBpm	basis	note
+kthstreet_gLO_sFM_cAll_d01_mLO_ch01_boogiewonderland_001	LO	LO	157.07	132.31	132	original	оригинал 132
+kthstreet_gLO_sFM_cAll_d01_mLO_ch01_dennisscorpiocoffey_001	LO	LO	195.27	140.65	119	original	оригинал 119
+kthstreet_gLO_sFM_cAll_d01_mLO_ch01_jamesbrownpapasgotabrandnewbag_001	LO	LO	244.17	163.37	128	original	оригинал 128-129
+kthstreet_gLO_sFM_cAll_d01_mLO_ch01_princesexydanser_001	LO	LO	255.50	124.08	121	original	оригинал 121
+kthstreet_gLO_sFM_cAll_d02_mLO_ch01_arethafranklinrocksteady_002	LO	LO	122.63	117.02	105	original	оригинал 105
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_bennygoodmanairmailspecial_002	JZ	JZ	177.35	104.79	112	original	оригинал 112-115 (другая запись 128); движение 105
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_bennygoodmansugarfootstomp_003	JZ	JZ	169.00	98.40	99	original	оригинал 196, половинный счёт 99; движение 98
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_budpowellboundingwithbud_006	JZ	JZ	185.23	169.97	168	original	оригинал 168; движение 170
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_countbasieshortygeorge_007	JZ	JZ	169.13	211.01	207	original	оригинал 207 (ремастер 199); движение 211
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dizzygillespiegroovinghigh_004	JZ	JZ	160.12	95.82	95	original	оригинал 95 (другая запись 117); движение 96
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dizzygillespieohbopshbam_005	JZ	JZ	182.27	159.65	154	original	оригинал 154; движение 160
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_dukeellingtontaketheatrain_001	JZ	JZ	193.62	236.20	172	original	оригинал 172; движение даёт 236 — расходится, проверить на слух
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_glennmillerinthemood_003	JZ	JZ	214.08	164.84	163	original	оригинал 163 (половинный счёт 83); движение 165
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_jimmyluncefordfordancersonly_004	JZ	JZ	162.77	155.03	154	original	оригинал 154; движение 155
+kthjazz_gJZ_sFM_cAll_d02_mJZ_ch01_lionelhamptonflyinghome_005	JZ	JZ	178.10	162.04	161	original	оригинал записи No. 2 — 161 (первая запись 97); движение 162
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_beatlestreetwashboardbandfortyandtight_003	CH	CH	171.33	119.37	119	original	оригинал 118-120; движение 119
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_charlestonchaserswabashblues_004	CH	CH	162.23	88.01	173	original	оригинал 170-176; движение 88 (вдвое медленнее)
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_lloydkeatingandhismusicturnontheheat_010	CH	CH	159.92	103.52	103.52	motion	запись не найдена; та же песня в другом исполнении 99; темп из движения
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_royalgardenblues_002	CH	CH	182.87	86.83	86.83	motion	версия неизвестна (101, 158, 197 у разных исполнителей); темп из движения
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_tedlewisgladragdoll_007	CH	CH	173.15	80.01	162	original	оригинал 161-163; движение 80 (вдвое медленнее)
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_therythmiceightkansascitykitty_001	CH	CH	159.97	100.39	203	original	оригинал 203 (половинный счёт 95); движение 100
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_therythmiceightumthaumthadadada_009	CH	CH	170.38	197.56	197.56	motion	оригинал в базах темпа не найден; темп из движения (джаз и чарльстон: метод подтверждён)
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_thesavoyorpheansfivefoottwoeyesofblue_008	CH	CH	168.77	120.81	121	original	оригинал 120-121; движение 121
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_thesavoyorpheansthecharleston_005	CH	CH	177.07	209.50	111	original	оригинал 110-112; движение 209 (вдвое быстрее), проверить на слух
+kthjazz_gCH_sFM_cAll_d02_mCH_ch01_whitemanpaulandhisorchestraloisiana_006	CH	CH	181.43	98.68	98	original	оригинал 98-99; движение 99
+kthmisc_gCA_sFM_cAll_d01_mCA_ch0	CA	CA	414.98	120.77	120.77	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch1	CA	CA	204.23	99.50	99.5	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch10	CA	CA	262.02	155.26	155.26	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch13	CA	CA	167.43	114.79	114.79	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch14	CA	CA	281.42	165.34	165.34	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch15	CA	CA	296.25	83.93	83.93	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch16	CA	CA	311.87	132.21	132.21	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch17	CA	CA	68.03	137.67	137.67	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch19	CA	CA	183.23	134.38	134.38	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch2	CA	CA	206.08	121.21	121.21	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch20	CA	CA	161.92	101.56	101.56	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch22	CA	CA	200.13	161.33	161.33	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch24	CA	CA	137.50	163.52	163.52	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch28	CA	CA	253.63	120.67	120.67	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch29	CA	CA	274.23	151.10	151.1	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch3	CA	CA	206.08	120.04	120.04	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch30	CA	CA	275.73	151.34	151.34	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch4	CA	CA	206.08	120.72	120.72	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch5	CA	CA	360.12	117.59	117.59	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch6	CA	CA	174.03	118.32	118.32	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch8	CA	CA	158.62	99.11	99.11	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух
+kthmisc_gCA_sFM_cAll_d01_mCA_ch9	CA	CA	196.03	98.90	98.9	motion	оригинал не опубликован (сессия casual, поп-музыка); темп из движения, проверить на слух

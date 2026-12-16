@@ -5905,6 +5905,36 @@ namespace PlayerTrial
             bool IsSelected(Button? button) => button != null
                 && button.Background is SolidColorBrush brush && brush.Color == GameStyle.AccentColor;
 
+            // первая кнопка с текстом на таком начале: вкладка «Полные N» — число танцев своё
+            // у каждого стиля, по точному тексту вкладку не найти (T101d)
+            Button? FindButtonStartingWith(DependencyObject root, string prefix)
+            {
+                var count = VisualTreeHelper.GetChildrenCount(root);
+                for (var i = 0; i < count; i++)
+                {
+                    var child = VisualTreeHelper.GetChild(root, i);
+                    if (child is Button button)
+                    {
+                        var text = button.Content as string ?? (button.Content as TextBlock)?.Text;
+                        if (text != null && text.StartsWith(prefix, StringComparison.Ordinal))
+                        {
+                            return button;
+                        }
+                    }
+
+                    if (child is Visual || child is Visual3D)
+                    {
+                        var nested = FindButtonStartingWith(child, prefix);
+                        if (nested != null)
+                        {
+                            return nested;
+                        }
+                    }
+                }
+
+                return null;
+            }
+
             try
             {
                 // 1: на входе открыта вкладка «Базовые 6» и в сетке шесть карточек (T96, раздел 11)
@@ -6266,6 +6296,69 @@ namespace PlayerTrial
                     "полный танец открывается на карточке записи не дольше двух секунд",
                     "карточка=" + ccTitle15 + ", cardSeq=" + cardSeq
                     + ", opened=" + opened15full + ", секунд=" + openSec15.ToString("0.00", inv));
+
+                // 17: танец Motorica с подобранной музыкой (T101d, specs/studio/music-pick.md, раздел 5):
+                // первый по порядку каталога танец с music=data/motorica/music_pick/: вкладка «Полные»,
+                // его стиль, листание «›» до его карточки (если страниц несколько), клик по карточке
+                // и «Старт»: музыка открывает файл токена, файл есть, заголовок игрового экрана
+                // «<стиль> · <название трека>», видео нет; танцев с подбором в каталоге нет —
+                // проверка пропускается с записью в журнал
+                var pick17 = catalog.FirstOrDefault(e => e.Music.StartsWith("data/motorica/music_pick/", StringComparison.Ordinal));
+                if (pick17 == null)
+                {
+                    Say("шаг=подобранная-музыка: танцев с music=data/motorica/music_pick/ в каталоге нет — проверка пропущена");
+                }
+                else
+                {
+                    var pickTitle17 = pick17.Title.Length > 0 ? pick17.Title : "Танец " + pick17.TypeNo;
+                    var expectedMusic17 = RepoPath(pick17.Music);
+                    BackToLibrary();
+                    shell.UpdateLayout();
+                    FindButtonStartingWith(preGame.Root, "Полные ")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await Task.Delay(200);
+                    shell.UpdateLayout();
+                    FindButtonByText(preGame.Root, pick17.GenreName)?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await Task.Delay(200);
+                    shell.UpdateLayout();
+                    var pickCard17 = FindCardByTitle(preGame.Root, pickTitle17);
+                    var turned17 = 0;
+                    while (pickCard17 == null && preGame.PageNextButton != null && preGame.PageNextButton.IsEnabled)
+                    {
+                        preGame.PageNextButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        await Task.Delay(200);
+                        shell.UpdateLayout();
+                        turned17++;
+                        pickCard17 = FindCardByTitle(preGame.Root, pickTitle17);
+                    }
+
+                    Say("шаг=подобранная-музыка запись=" + pick17.Seq + " стиль=" + pick17.GenreName
+                        + " карточка=" + pickTitle17 + " страница=" + preGame.PageText
+                        + " листаний=" + turned17.ToString(inv) + " карточка-найдена=" + (pickCard17 != null));
+                    OpenCard(pickCard17);
+                    var opened17 = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
+                    shell.UpdateLayout();
+                    var pickCardSeq17 = cardSeq;
+                    FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var loaded17 = await WaitFor(() => track != null && currentMusicFile != null, TimeSpan.FromSeconds(6));
+                    shell.UpdateLayout();
+                    var trackTitle17 = (game.TrackTextElement as TextBlock)?.Text;
+                    Say("шаг=подобранная-музыка-старт cardSeq=" + cardSeq + " opened=" + opened17
+                        + " loaded=" + loaded17 + " музыка=" + currentMusicFile + " ожидание=" + expectedMusic17
+                        + " файл-есть=" + (currentMusicFile != null && File.Exists(currentMusicFile))
+                        + " заголовок=" + trackTitle17 + " videoOk=" + videoOk + " stage=" + stage);
+                    Assert(opened17 && pickCardSeq17 == pick17.Seq && cardSeq == pick17.Seq
+                        && loaded17 && stage == Stage.Play
+                        && currentMusicFile != null && currentMusicFile == expectedMusic17
+                        && File.Exists(currentMusicFile) && !videoOk
+                        && trackTitle17 == pick17.GenreName + " · " + pickTitle17,
+                        "танец Motorica с подобранной музыкой открывает файл токена, заголовок «стиль · трек»",
+                        "запись=" + pick17.Seq + ", стиль=" + pick17.GenreName + ", карточка=" + pickTitle17
+                        + ", страница=" + preGame.PageText + ", листаний=" + turned17.ToString(inv)
+                        + ", opened=" + opened17 + ", cardSeq=" + cardSeq + ", loaded=" + loaded17
+                        + ", stage=" + stage + ", музыка=" + currentMusicFile + ", ожидание=" + expectedMusic17
+                        + ", файл-есть=" + (currentMusicFile != null && File.Exists(currentMusicFile))
+                        + ", заголовок=" + trackTitle17 + ", videoOk=" + videoOk);
+                }
             }
             catch (Exception ex)
             {
