@@ -96,6 +96,11 @@ pkl (микросекунды), в JSON переводится в секунды
     мировыми костями: 99-й перцентиль и максимум по всем кадрам и восьми
     костям. В stdout строка на запись и итог. Код возврата: 0 -- все записи
     выведены, 1 -- хоть одна не удалась (список в stdout).
+  python canonical_export.py --catalog <файл>
+    каталог для игры (specs/player/trial-catalog.md, S1-S2): все исполнения
+    связок AIST++, по строке `имя жанр уровень номер источник` на исполнение;
+    файлы эталонов не пишутся. Заголовок файла -- комментарии (#). Код
+    возврата: 0 -- нет пропущенных исполнений, иначе 1.
 Порядок COCO-17: nose, leye, reye, lear, rear, lsho, rsho, lelb, relb,
 lwri, rwri, lhip, rhip, lkne, rkne, lank, rank.
 В JSON пишется поле "source" ("smpl" или "coco"); бандл фиксирует источник
@@ -104,7 +109,9 @@ lwri, rwri, lhip, rhip, lkne, rkne, lank, rank.
 import argparse
 import json
 import os
+import re
 import sys
+from datetime import date
 
 import numpy as np
 
@@ -149,6 +156,10 @@ WORLD_UP = np.array([0.0, 1.0, 0.0])
 # пороги скачков сводки (trial.md, Contract «Прогон по жанрам»)
 HEADING_JUMP_DEG = 45.0     # |Δheading| между соседними кадрами, выше -- скачок
 BONE_JUMP_DEG = 60.0        # поворот кости между соседними кадрами, выше -- скачок
+# порядок жанров в каталоге для игры (specs/player/trial-catalog.md, Contract 1)
+CATALOG_GENRES = ("JB", "BR", "WA", "JS", "KR", "LH", "LO", "PO", "MH", "HO")
+# имя последовательности AIST++ с меткой ракурса: gBR_sBM_cAll_d04_mBR0_ch01
+CATALOG_NAME_RE = re.compile(r"^(g[A-Z]{2})_(s[BF]M)_cAll_(d\d+)_(m[A-Z]{2}\d)_ch(\d+)$")
 
 
 class ExportError(Exception):
@@ -264,11 +275,14 @@ def export_cams(seq, kp2d_path, out_dir):
     return out_path, n_frames, skipped
 
 
-def export_one(seq, source, args, repo, verbose=True):
+def export_one(seq, source, args, repo, verbose=True, write=True):
     """Строит и пишет <seq>.canonical.json и <seq>.cams.json для одной записи.
 
     source "auto": smpl, если существует motions/<seq>.pkl в --src-smpl, иначе coco.
     verbose=True печатает прежний контрольный вывод одиночного --seq (дословно).
+    write=False -- файлы не пишутся (ни canonical.json, ни cams.json, даже
+    каталог out не создаётся), расчёт и возвращаемая сводка прежние; так режим
+    --catalog считает сводки кандидатов в памяти.
     Ошибки -- ExportError (одиночный режим превращает её в sys.exit с тем же
     текстом; в пакетном режиме запись помечается неудавшейся, остальные идут).
     Возвращает строку сводки (столбцы batch-summary.tsv) словарём.
@@ -458,22 +472,24 @@ def export_one(seq, source, args, repo, verbose=True):
         "legLengthCm": round(leg_len, 1),
         "frames": frames,
     }
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, seq + ".canonical.json")
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(result, f, ensure_ascii=False, indent=1)
+    out_path = None
+    if write:
+        os.makedirs(out_dir, exist_ok=True)
+        out_path = os.path.join(out_dir, seq + ".canonical.json")
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False, indent=1)
 
-    # ---- <seq>.cams.json: следящий кадр (S21/T12), если keypoints2d на месте ----
-    kp2d_path = os.path.join(src2d, seq + ".pkl")
-    if os.path.isfile(kp2d_path):
-        cams_path, cams_frames, cams_skipped = export_cams(seq, kp2d_path, out_dir)
-        if verbose:
-            print(f"cams.json: {cams_path}")
-            print(f"  камер: {len(cams_skipped)}, кадров: {cams_frames}, "
-                  f"пропущено по камерам c01..c09: {cams_skipped}")
-    else:
-        if verbose:
-            print(f"cams.json не записан: нет {kp2d_path}")
+        # ---- <seq>.cams.json: следящий кадр (S21/T12), если keypoints2d на месте ----
+        kp2d_path = os.path.join(src2d, seq + ".pkl")
+        if os.path.isfile(kp2d_path):
+            cams_path, cams_frames, cams_skipped = export_cams(seq, kp2d_path, out_dir)
+            if verbose:
+                print(f"cams.json: {cams_path}")
+                print(f"  камер: {len(cams_skipped)}, кадров: {cams_frames}, "
+                      f"пропущено по камерам c01..c09: {cams_skipped}")
+        else:
+            if verbose:
+                print(f"cams.json не записан: нет {kp2d_path}")
 
     # ---- сводка (столбцы batch-summary.tsv) ----
     max_dh, head_jumps, max_dbone, bone_jumps = jump_stats(frames)
@@ -627,12 +643,130 @@ def run_batch(args, repo):
     return 1 if failed else 0
 
 
+def run_catalog(args, repo):
+    """Режим --catalog: файл каталога для игры (specs/player/trial-catalog.md, S1-S2).
+
+    Обходит имена без .pkl в каталоге keypoints3d (--src), разбирает их
+    регулярным выражением CATALOG_NAME_RE и группирует по исполнениям
+    (первые четыре части имени: жанр, уровень, танцор, связка; метка ракурса
+    ch не входит). У исполнения с файлом движений в motions (--src-smpl)
+    источник smpl -- берётся последовательность с наименьшим номером ch
+    (при равенстве имя по алфавиту). Остальным исполнения источник coco:
+    сводка каждого кандидата считается через export_one(..., "coco", ...,
+    verbose=False, write=False) в памяти, файлы не пишутся; ошибка одного
+    кандидата (любое исключение) не останавливает остальные, неудавшиеся в
+    выборе не участвуют. Выбор: минимум headingJumpFrames + boneJumpFrames +
+    100*floorFlag, при равенстве минимум maxDHeadingDeg + maxDBoneDeg, при
+    равенстве имя по алфавиту; ни один кандидат не удался -- исполнение
+    пропускается и попадает в список пропущенных. Строка файла:
+    `имя жанр уровень номер источник` (уровень basic/advanced, номер
+    m0..m5, источник smpl/coco); порядок: жанр по CATALOG_GENRES, basic
+    раньше advanced, затем номер связки и номер танцора как числа.
+    Заголовок файла -- комментарии (#): назначение со ссылкой на спеку,
+    дата сборки, правило выбора одной строкой, итоги. В stdout итоги и
+    список пропущенных. Код возврата: 0 -- нет пропущенных, иначе 1.
+    """
+    src = args.src if os.path.isabs(args.src) else os.path.join(repo, args.src)
+    src_smpl = args.src_smpl if os.path.isabs(args.src_smpl) else os.path.join(repo, args.src_smpl)
+    catalog_path = args.catalog if os.path.isabs(args.catalog) else os.path.join(repo, args.catalog)
+
+    performances = {}  # (жанр, уровень, танцор, связка) -> [имена последовательностей]
+    for name in sorted(os.listdir(src)):
+        if not name.endswith(".pkl"):
+            continue
+        m = CATALOG_NAME_RE.match(name[:-4])
+        if m is None:
+            continue
+        performances.setdefault(m.group(1, 2, 3, 4), []).append(name[:-4])
+
+    def perf_name(key):
+        g, lv, d, mb = key
+        return f"{g}_{lv}_cAll_{d}_{mb}"
+
+    selected = {}  # исполнение -> (имя последовательности, источник)
+    skipped = []
+    for key in sorted(performances):
+        seqs = sorted(performances[key])
+        with_motion = [s for s in seqs
+                       if os.path.isfile(os.path.join(src_smpl, s + ".pkl"))]
+        if with_motion:
+            best = min(with_motion,
+                       key=lambda s: (int(CATALOG_NAME_RE.match(s).group(5)), s))
+            selected[key] = (best, "smpl")
+            print(f"{perf_name(key)} -> {best} (smpl)")
+            continue
+        summaries = []  # (сводка export_one, имя)
+        for s in seqs:
+            try:
+                r = export_one(s, "coco", args, repo, verbose=False, write=False)
+            except Exception as e:  # ошибка одного кандидата не останавливает остальные
+                print(f"НЕ УДАЛАСЬ {s}: {e}")
+                continue
+            summaries.append((r, s))
+        if not summaries:
+            skipped.append(key)
+            print(f"{perf_name(key)} -> ПРОПУЩЕНО (ни один кандидат не удался)")
+            continue
+        best_r, best_s = min(summaries, key=lambda rs: (
+            rs[0]["headingJumpFrames"] + rs[0]["boneJumpFrames"] + 100 * rs[0]["floorFlag"],
+            rs[0]["maxDHeadingDeg"] + rs[0]["maxDBoneDeg"],
+            rs[1]))
+        selected[key] = (best_s, "coco")
+        print(f"{perf_name(key)} -> {best_s} (coco)")
+
+    genre_order = {g: i for i, g in enumerate(CATALOG_GENRES)}
+
+    def sort_key(key):
+        g, lv, d, mb = key
+        return (genre_order.get(g[1:], len(CATALOG_GENRES)),  # gJS -> JS
+                0 if lv == "sBM" else 1, int(mb[3:]), int(d[1:]))
+
+    lines = []
+    for key in sorted(selected, key=sort_key):
+        seq, source = selected[key]
+        g, lv, d, mb = key
+        lines.append(f"{seq} {g} {'basic' if lv == 'sBM' else 'advanced'} "
+                     f"m{mb[3:]} {source}")  # mBR0 -> m0 (номер связки с буквой m)
+
+    n_smpl = sum(1 for _, s in selected.values() if s == "smpl")
+    n_coco = sum(1 for _, s in selected.values() if s == "coco")
+    n_basic = sum(1 for k in selected if k[1] == "sBM")
+    n_advanced = sum(1 for k in selected if k[1] == "sFM")
+    header = [
+        "# Каталог записей для игры: все исполнения связок AIST++ "
+        "(specs/player/trial-catalog.md, S1-S2).",
+        f"# Сборка: {date.today().isoformat()}, tools/aist_import/canonical_export.py --catalog.",
+        "# Правило выбора исполнения связки: с файлом движений -- smpl (наименьший номер ch, "
+        "при равенстве имя по алфавиту), иначе coco -- минимум (headingJumpFrames + "
+        "boneJumpFrames + 100*floorFlag), при равенстве минимум (maxDHeadingDeg + maxDBoneDeg), "
+        "затем имя по алфавиту.",
+        f"# Итоги: всего {len(selected) + len(skipped)}, basic {n_basic}, advanced {n_advanced}, "
+        f"smpl {n_smpl}, coco {n_coco}, пропущено {len(skipped)}.",
+    ]
+    with open(catalog_path, "w", encoding="utf-8", newline="\n") as f:
+        for line in header:
+            f.write(line + "\n")
+        for line in lines:
+            f.write(line + "\n")
+
+    print(f"каталог: {catalog_path}")
+    print(f"итог: исполнений {len(selected) + len(skipped)}, "
+          f"basic {n_basic}, advanced {n_advanced}, "
+          f"smpl {n_smpl}, coco {n_coco}, пропущено {len(skipped)}")
+    if skipped:
+        print("пропущены: " + ", ".join(perf_name(k) for k in skipped))
+    return 1 if skipped else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="AIST++ SMPL FK / keypoints3d_optim -> canonical.json (+ .cams.json)")
     group = ap.add_mutually_exclusive_group(required=True)
     group.add_argument("--seq", help="имя последовательности с cAll (одиночный режим)")
     group.add_argument("--batch", help="файл со списком последовательностей: первый токен строки -- "
                         "имя с cAll, пустые строки и строки с # пропускаются")
+    group.add_argument("--catalog", help="файл каталога для игры (specs/player/trial-catalog.md): "
+                        "перечисляет все исполнения связок AIST++, строка `имя жанр уровень номер "
+                        "источник`; файлы эталонов не пишутся")
     ap.add_argument("--source", choices=("smpl", "coco", "auto"), default=None,
                     help="источник эталона: smpl = FK по smpl_poses (canonical-pose S12, "
                          "основной путь), coco = keypoints3d_optim (прежний путь пробы), "
@@ -653,6 +787,9 @@ def main():
         args.source = "auto" if args.batch else "smpl"
 
     repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+    if args.catalog:
+        sys.exit(run_catalog(args, repo))
 
     if args.batch:
         sys.exit(run_batch(args, repo))
