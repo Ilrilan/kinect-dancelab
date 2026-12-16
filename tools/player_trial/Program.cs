@@ -201,7 +201,7 @@ namespace PlayerTrial
 
         public string? ShotPath { get; private set; }
 
-        /// <summary>Регрессионный сценарий за один запуск окна (T23, аудит P2.13, S57): media, ui или pregame (S66, T70).</summary>
+        /// <summary>Регрессионный сценарий за один запуск окна (T23, аудит P2.13, S57): media, ui, pregame (S66, T70) или music (specs/player/trial-sound.md, T91).</summary>
         public string? Regress { get; private set; }
 
         /// <summary>Тур (S34): каталог листов и отчётов из --tour; относительный путь — от корня репозитория.</summary>
@@ -326,11 +326,12 @@ namespace PlayerTrial
                 o.ShotAfterSec = after;
             }
 
-            // --regress media|ui|pregame (T23, S57; S66/T70): сценарий за один запуск окна (лог + скриншот в
-            // data/preview); media — медиа-quirks MediaElement, ui — переключение оформлений по F4,
-            // pregame — ступени PreGame/Play и запуск из карточки
+            // --regress media|ui|pregame|music (T23, S57; S66/T70; trial-sound T91): сценарий за один запуск
+            // окна (лог + скриншот в data/preview); media — медиа-quirks MediaElement, ui — переключение
+            // оформлений по F4, pregame — ступени PreGame/Play и запуск из карточки, music — музыка
+            // записи без видео
             var regress = Opt("--regress");
-            if (regress == "media" || regress == "ui" || regress == "pregame")
+            if (regress == "media" || regress == "ui" || regress == "pregame" || regress == "music")
             {
                 o.Regress = regress;
             }

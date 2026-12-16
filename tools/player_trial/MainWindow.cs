@@ -352,8 +352,8 @@ namespace PlayerTrial
         private bool trialRestarting;                     // цикл Stop->Start идёт, сторож молчит
         private bool trialRestartLimitHit;                // лимит достигнут, ждём ручного включения
         private bool paused;
-        private bool mediaOpened;
-        private bool videoOk;
+        private bool mediaOk;  // в средстве воспроизведения открыт файл: видео или музыка (specs/player/trial-sound.md, раздел 2)
+        private bool videoOk;  // есть видео танцора: рисование видео, размер кадра, кольцо ракурсов, следящий кадр
         private int tick;
         private double lastScoredT = double.NaN;
         private DateTime? lastUserSeen;
@@ -399,6 +399,8 @@ namespace PlayerTrial
 
         // управление воспроизведением (S12-S14, S17, S19)
         private string? currentVideoFile;
+        private string? currentMusicFile;   // музыкальный файл записи без видео (specs/player/trial-sound.md, раздел 1)
+        private int mediaGeneration;        // счётчик загрузок записи: сторож музыки не путает записи
         private TimeSpan? pendingRestore;
         private bool pendingResume;
         private double speedFactor = 1.0;
@@ -545,8 +547,17 @@ namespace PlayerTrial
 
             media.MediaOpened += (s, e) =>
             {
-                mediaOpened = true;
+                mediaOk = true; // носитель открыт: видео или музыка (specs/player/trial-sound.md, раздел 2)
                 media.SpeedRatio = speedFactor;
+                // видео без звуковой дорожки (specs/player/trial-sound.md, раздел 5): строка состояния
+                // называет причину; в игре без имени файла, в отладке с именем
+                if (videoOk && !media.HasAudio)
+                {
+                    SetStatus(uiMode == UiMode.Game
+                        ? "У видео нет звуковой дорожки."
+                        : "У видео нет звуковой дорожки. " + Path.GetFileName(currentVideoFile ?? string.Empty));
+                }
+
                 if (pendingRestore.HasValue)
                 {
                     // переключение ракурса (S13): восстановить позицию и прежнее состояние паузы, не автоплей с нуля
@@ -577,13 +588,7 @@ namespace PlayerTrial
                 switchingCamera = false;
                 SetStatus("Видео не открылось: " + e.ErrorException.Message);
             };
-            media.MediaEnded += (s, e) =>
-            {
-                paused = true;
-                finalDurationSec = ClockSeconds(); // длительность трека на конец (T20)
-                ShowFinalOverlay(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28)
-                UpdatePlayButton();
-            };
+            media.MediaEnded += (s, e) => FinishPlayback(); // конец носителя: пауза и итог (T20, S28)
 
             // зум кадра видео (S21, T12) + следящая панорама videoPan (горизонталь и вертикаль,
             // ведётся на тике по root2d из cams.json): центр трансформа (0.5, 0.5), панорама
@@ -984,10 +989,12 @@ namespace PlayerTrial
             StartAttempt();
         }
 
-        /// <summary>«К трекам» (S66): видео на паузу и назад к библиотеке; сенсор не трогается.</summary>
+        /// <summary>«К трекам» (S66): носитель на паузу и назад к библиотеке; сенсор не трогается.</summary>
         private void BackToLibrary()
         {
-            if (mediaOpened && !paused) { media.Pause(); paused = true; }
+            if (mediaOk && !paused) { media.Pause(); paused = true; }
+            // сторож музыки останавливается, музыка не должна заиграть в библиотеке после ухода с карточки записи
+            mediaGeneration++;
             game.HideAllOverlays();
             UpdatePlayButton();
             preGame.Show(PreGameScreen.Library);
@@ -1102,8 +1109,10 @@ namespace PlayerTrial
         {
             // сброс состояния прежней записи (S66): часы, оценка, следящий кадр и оверлеи — с чистого листа
             media.Close();
-            mediaOpened = false;
+            mediaOk = false;
             videoOk = false;
+            currentMusicFile = null;
+            mediaGeneration++;
             track = null;
             scorer = null;
             camTracks = new Dictionary<string, CamTrack>();
@@ -1158,6 +1167,7 @@ namespace PlayerTrial
                 }
             }
 
+            string? musicPath = null;
             if (videoPath != null)
             {
                 videoOk = true;
@@ -1170,16 +1180,77 @@ namespace PlayerTrial
             {
                 videoOk = false;
                 fallbackClock.Restart();
-                // в игре путь и причина не служебные (specs/player/trial-labels.md, раздел 5), в отладке с путём
-                SetStatus(uiMode == UiMode.Game
-                    ? "Видео танцора недоступно: показан только призрак."
-                    : "Видео " + (track?.Video ?? "?") + " не найдено в data/aist/video: призраки идут по реальным часам, без звука.");
+                // музыка записи без видео (specs/player/trial-sound.md, раздел 1, T91): часть имени
+                // вида mXXN даёт data/aist/audio/wav/mXXN.wav от корня репозитория; файла нет —
+                // резервные часы, как раньше
+                musicPath = FindMusic(seq);
+                if (musicPath != null)
+                {
+                    media.Source = new Uri(musicPath);
+                    media.Play();
+                    // в игре путь не служебный (specs/player/trial-labels.md, раздел 5), в отладке с путём к музыке
+                    SetStatus(uiMode == UiMode.Game
+                        ? "Видео танцора недоступно: показан только призрак, музыка идёт файлом."
+                        : "Видео танцора недоступно: показан только призрак, музыка идёт файлом. " + musicPath);
+                }
+                else
+                {
+                    // в игре путь и причина не служебные (specs/player/trial-labels.md, раздел 5), в отладке с путём
+                    SetStatus(uiMode == UiMode.Game
+                        ? "Видео танцора недоступно: показан только призрак, без музыки."
+                        : "Видео " + (track?.Video ?? "?") + " не найдено в data/aist/video: призраки идут по реальным часам, без звука.");
+                }
             }
 
-            // RestartFromZero подходит для свежей записи: видео не ставит на паузу (mediaOpened ещё false,
+            // RestartFromZero подходит для свежей записи: носитель не ставит на паузу (mediaOk ещё false,
             // ветка fallback-часов), сенсор не трогает, скорер пересоздаёт заново
             RestartFromZero();
+            // путь музыки и сторож — после RestartFromZero (T91b): при загрузке currentMusicFile ещё
+            // null, ветка else рестарта не считает свежую запись «музыка так и не открылась»
+            currentMusicFile = musicPath;
+            if (musicPath != null)
+            {
+                _ = EnsureMusicOpenedAsync(mediaGeneration, musicPath);
+            }
             UpdatePlayButton();
+        }
+
+        /// <summary>
+        /// Сторож открытия музыки (specs/player/trial-sound.md, T91): MediaElement на файлах без видео
+        /// изредка зависает на открытии — метаданные читаются (HasAudio, NaturalDuration), события
+        /// MediaOpened и MediaFailed не приходят, позиция не идёт (замер минимальным пробником
+        /// 2026-12-16: около половины запусков); повторное открытие надёжно исправляет. До 5 попыток
+        /// с шагом 3 с; сдаётся, если запись сменилась или носитель открылся. Видео не касается.
+        /// </summary>
+        private async Task EnsureMusicOpenedAsync(int generation, string musicPath)
+        {
+            for (var attempt = 2; attempt <= 5 && generation == mediaGeneration; attempt++)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3));
+                if (mediaOk || generation != mediaGeneration)
+                {
+                    return;
+                }
+
+                media.Close();
+                media.Source = new Uri(musicPath);
+                media.Play();
+                SetStatus(uiMode == UiMode.Game
+                    ? "Музыка не открылась, открываю заново."
+                    : "Музыка не открылась за 3 с (была попытка " + (attempt - 1) + "), открываю заново: " + musicPath);
+            }
+
+            // после пятого повторного открытия даём ещё 3 с; носитель не открылся и запись не сменилась —
+            // сообщаем, попытка пойдёт без музыки
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            if (mediaOk || generation != mediaGeneration)
+            {
+                return;
+            }
+
+            SetStatus(uiMode == UiMode.Game
+                ? "Музыка не открылась. Попытка пойдёт без звука."
+                : "Музыка не открылась за 15 с, пять попыток: " + musicPath);
         }
 
         /// <summary>Пуск: эталон, видео, сенсор (--no-sensor пропускает), затем снимок --shot.</summary>
@@ -1345,6 +1416,10 @@ namespace PlayerTrial
             {
                 await RunUiRegression();
             }
+            else if (opts.Regress == "music")
+            {
+                await RunMusicRegression();
+            }
 
             // тур ракурсов (S34): вместо --shot, окно закрывается в конце тура
             if (opts.Tour != null)
@@ -1383,6 +1458,15 @@ namespace PlayerTrial
             }
 
             var t = ClockSeconds();
+            // конец записи без видео (specs/player/trial-sound.md, раздел 3, T91): время трека
+            // достигло последнего кадра эталона — музыка на паузу и итог тем же путём, что конец
+            // видео (FinishPlayback); у записи с видео конец остаётся концом видео
+            if (mediaOk && !videoOk && !paused && !finalShown && track.Frames.Count > 0
+                    && t >= track.Frames[track.Frames.Count - 1].TSec)
+            {
+                FinishPlayback();
+            }
+
             UpdateVideoFrame(t);
             ghost.SetReference(track.Sample(t));
             UpdateLive(t);
@@ -1431,7 +1515,7 @@ namespace PlayerTrial
         {
             var sliderZoom = Math.Max(1.0, Math.Min(3.0, Math.Round(zoomSlider.Value, 1)));
             var winH = videoPanel.ActualHeight;
-            if (!videoOk || !mediaOpened || media.NaturalVideoWidth <= 0 ||
+            if (!videoOk || !mediaOk || media.NaturalVideoWidth <= 0 ||
                     media.ActualWidth < 10 || media.ActualHeight < 10 || winH < 10)
             {
                 follower.Reset(sliderZoom);
@@ -1736,7 +1820,7 @@ namespace PlayerTrial
             }
 
             double duration = 0;
-            if (mediaOpened && media.NaturalDuration.HasTimeSpan)
+            if (mediaOk && media.NaturalDuration.HasTimeSpan)
             {
                 duration = media.NaturalDuration.TimeSpan.TotalSeconds;
             }
@@ -2852,12 +2936,13 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Мастер-часы (S1): позиция видео; при переключении ракурса (S19) позиция держится на последнем
-        /// значении, чтобы призраки не прыгали на ноль, пока MediaElement перезагружает файл.
+        /// Мастер-часы (S1): позиция носителя — видео или музыки (specs/player/trial-sound.md, раздел 2);
+        /// при переключении ракурса (S19) позиция держится на последнем значении, чтобы призраки не
+        /// прыгали на ноль, пока MediaElement перезагружает файл.
         /// </summary>
         private double ClockSeconds()
         {
-            if (!mediaOpened || !videoOk)
+            if (!mediaOk)
             {
                 return fallbackClock.TotalSeconds;
             }
@@ -2873,7 +2958,7 @@ namespace PlayerTrial
 
         private void TogglePlay()
         {
-            if (!mediaOpened)
+            if (!mediaOk)
             {
                 return;
             }
@@ -2908,6 +2993,24 @@ namespace PlayerTrial
             game.SetPaused(paused);
         }
 
+        /// <summary>
+        /// Конец носителя (specs/player/trial-sound.md, раздел 3, T91): пауза и итоговый экран одним
+        /// путём для конца видео (MediaEnded) и конца движения у музыки (тик окна). Пауза ставится
+        /// явно: у музыки тик ловит конец движения раньше естественного конца файла.
+        /// </summary>
+        private void FinishPlayback()
+        {
+            if (mediaOk && !paused)
+            {
+                media.Pause();
+            }
+
+            paused = true;
+            finalDurationSec = ClockSeconds(); // длительность трека на конец (T20)
+            ShowFinalOverlay(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28)
+            UpdatePlayButton();
+        }
+
         /// <summary>Попытка (S14): пауза видео и обратный отсчёт 3-5 с поверх сцены; по нулю рестарт с нуля (скорер тоже сбрасывается).
         /// Кнопка «Старт» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.</summary>
         private void StartAttempt()
@@ -2919,7 +3022,7 @@ namespace PlayerTrial
             countdownText.Visibility = Visibility.Visible;
             if (uiMode == UiMode.Game) { countdownText.Visibility = Visibility.Collapsed; } // в игре отсчёт рисует игровой слой
             game.ShowCountdown(countdownRemaining);
-            if (mediaOpened && !paused)
+            if (mediaOk && !paused)
             {
                 media.Pause();
                 paused = true;
@@ -3120,7 +3223,7 @@ namespace PlayerTrial
                 return;
             }
 
-            pendingRestore = mediaOpened ? media.Position : TimeSpan.Zero;
+            pendingRestore = mediaOk ? media.Position : TimeSpan.Zero;
             pendingResume = !paused;
             switchingCamera = true;
             currentVideoFile = newPath;
@@ -3159,7 +3262,7 @@ namespace PlayerTrial
             speedFactor = v;
             speedValue.Text = "x" + v.ToString("0.0", CultureInfo.InvariantCulture);
             game.SetSpeed(v);
-            if (mediaOpened)
+            if (mediaOk)
             {
                 media.SpeedRatio = v;
             }
@@ -3204,7 +3307,7 @@ namespace PlayerTrial
 
             userHeading.Reset(); // разворот взгляда живой позы (S39) начинается заново
 
-            if (mediaOpened)
+            if (mediaOk)
             {
                 // WPF MediaElement: после MediaEnded рестарт требует Stop перед сбросом позиции, иначе Play() не начинает заново
                 media.Stop();
@@ -3213,6 +3316,15 @@ namespace PlayerTrial
             }
             else
             {
+                if (currentMusicFile != null)
+                {
+                    // сторож останавливается: повторное открытие посреди попытки отбросило бы часы трека на ноль
+                    mediaGeneration++;
+                    SetStatus(uiMode == UiMode.Game
+                        ? "Музыка не открылась. Попытка пойдёт без звука."
+                        : "Музыка не открылась: " + currentMusicFile + ". Часы трека идут без музыки.");
+                }
+
                 fallbackClock.Restart();
             }
 
@@ -3553,6 +3665,21 @@ namespace PlayerTrial
             return null;
         }
 
+        /// <summary>Музыка записи (specs/player/trial-sound.md, раздел 1, T91): часть имени записи
+        /// вида mXXN (например, mLO1) даёт файл data/aist/audio/wav/mXXN.wav от корня репозитория;
+        /// токена в имени или файла нет — null.</summary>
+        private static string? FindMusic(string seq)
+        {
+            var m = Regex.Match(seq, "(?:^|_)(m[A-Z]{2}\\d)(?:_|$)");
+            if (!m.Success)
+            {
+                return null;
+            }
+
+            var path = Path.Combine(RepoRoot(), "data", "aist", "audio", "wav", m.Groups[1].Value + ".wav");
+            return File.Exists(path) ? path : null;
+        }
+
         private static string RepoRoot()
         {
             var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
@@ -3588,7 +3715,7 @@ namespace PlayerTrial
             switch (opts.GameState)
             {
                 case "pause":
-                    if (mediaOpened && !paused)
+                    if (mediaOk && !paused)
                     {
                         media.Pause();
                         paused = true;
@@ -3602,7 +3729,7 @@ namespace PlayerTrial
                     game.ShowCountdown(3);
                     break;
                 case "final":
-                    if (mediaOpened && !paused)
+                    if (mediaOk && !paused)
                     {
                         media.Pause();
                         paused = true;
@@ -3612,7 +3739,7 @@ namespace PlayerTrial
                 case "gesture-pause":
                 {
                     // снимок жеста на паузе (S83, T77): курсор прилип к «К трекам», часы жестов потом стоят
-                    if (mediaOpened && !paused)
+                    if (mediaOk && !paused)
                     {
                         media.Pause();
                         paused = true;
@@ -3763,10 +3890,10 @@ namespace PlayerTrial
                 {
                     currentCamera = cam;
                     ghost.CameraYawRad = YawRad(cam);
-                    mediaOpened = false;
+                    mediaOk = false;
                     media.Source = new Uri(videoPath);
                     media.Play();
-                    var opened = await WaitFor(() => mediaOpened, TimeSpan.FromSeconds(15));
+                    var opened = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
                     if (!opened)
                     {
                         Say("FAIL камера " + cam + ": видео не открылось за 15 с");
@@ -3993,7 +4120,7 @@ namespace PlayerTrial
             var winH = videoPanel.ActualHeight;
             var videoW = (double)media.NaturalVideoWidth;
             var videoH = (double)media.NaturalVideoHeight;
-            var hasVideo = videoOk && mediaOpened && videoW > 0 && winW > 0 && winH > 0;
+            var hasVideo = videoOk && mediaOk && videoW > 0 && winW > 0 && winH > 0;
             var panAtLimitX = target.MaxPanX > 0 && Math.Abs(step.PanX) >= target.MaxPanX - 0.5;
             var panAtLimitY = target.MaxPanY > 0 && Math.Abs(step.PanY) >= target.MaxPanY - 0.5;
 
@@ -4275,7 +4402,8 @@ namespace PlayerTrial
 
         /// <summary>
         /// Регрессионный сценарий медиа-quirks MediaElement (T23, аудит P2.13, --regress media), один запуск
-        /// окна: старт (R с нуля, чтобы конец трека не наступил посреди сценария) → пауза Space на 1.5 с →
+        /// окна: открытие видео и звуковая дорожка (specs/player/trial-sound.md, раздел 6, T91) → старт
+        /// (R с нуля, чтобы конец трека не наступил посреди сценария) → пауза Space на 1.5 с →
         /// плей → скорость 2.0 слайдером на 1 с (два замера позиции против замера при 1.0) → обратно 1.0 →
         /// R-рестарт → конец трека (MediaEnded) → Space на конце (quirk: Play с конца — должен рестартовать
         /// с нуля, ветка TogglePlay) → 1 с → Space (пауза) → скриншот data/preview/trial-regress-media.png.
@@ -4303,8 +4431,10 @@ namespace PlayerTrial
             try
             {
                 // старт: открыть видео и рестарт с нуля — известное исходное состояние (позиция 0, идёт)
-                var opened = await WaitFor(() => mediaOpened, TimeSpan.FromSeconds(15));
-                Assert(opened, "видео открылось", opened ? "mediaOpened=True, duration=" + Dur() : "таймаут 15 с, mediaOpened=False");
+                var opened = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
+                Assert(opened, "видео открылось", opened ? "mediaOk=True, duration=" + Dur() : "таймаут 15 с, mediaOk=False");
+                Assert(media.HasAudio, "у видео есть звуковая дорожка",
+                    "HasAudio=" + media.HasAudio + ", HasVideo=" + media.HasVideo);
                 SendKey(Key.R);
                 await Task.Delay(300);
                 Say("шаг=старт(R) pos=" + Pos() + "s paused=" + paused + " duration=" + Dur());
@@ -4390,6 +4520,167 @@ namespace PlayerTrial
         }
 
         /// <summary>
+        /// Регрессионный сценарий музыки записи без видео (specs/player/trial-sound.md, раздел 6, T91,
+        /// --regress music), один запуск окна: носитель открылся (событие открытия) → есть звук и нет
+        /// изображения → часы трека идут от носителя (расхождение не больше 0.05 с, время растёт) →
+        /// призрак идёт (кадр эталона по времени трека меняется) → пауза держит позицию 0.5 с →
+        /// продолжение с того же места → скорость 0.5 замедляет (прирост 0.5 с за 1 с, допуск 0.15) →
+        /// перемотка времени к концу эталона завершает запись (итог показан, музыка на паузе).
+        /// Каждый шаг пишет в лог data/preview/trial-regress-music.log время трека и позицию носителя;
+        /// клавиши идут по реальному пути обработки окна (RaiseEvent PreviewKeyDown), слайдер —
+        /// программно. Выход: окно закрывается, вердикт — в логе и статусе.
+        /// </summary>
+        private async Task RunMusicRegression()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var log = new List<string>();
+            var failures = new List<string>();
+            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Assert(bool ok, string name, string detail)
+            {
+                Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
+                if (!ok)
+                {
+                    failures.Add(name + " (" + detail + ")");
+                }
+            }
+
+            string Clock() => ClockSeconds().ToString("0.000", inv);
+            string Pos() => media.Position.TotalSeconds.ToString("0.000", inv);
+
+            // метка кадра эталона в текущий момент часов трека: сумма направлений костей и корня —
+            // число, меняющееся от позы к позе
+            double FrameMark()
+            {
+                var f = track!.Sample(ClockSeconds());
+                var sum = f.RootForward + f.RootSide + f.RootHeight;
+                foreach (var b in f.Bones)
+                {
+                    sum += b;
+                }
+
+                return sum;
+            }
+
+            Say("regress music: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
+            try
+            {
+                if (track == null)
+                {
+                    throw new InvalidOperationException("эталон не загружен (track=null)");
+                }
+
+                // 1: носитель открылся (событие открытия пришло)
+                var opened = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
+                Assert(opened, "носитель открылся", opened
+                    ? "mediaOk=True, duration=" + Dur()
+                    : "таймаут 15 с, mediaOk=False, source=" + media.Source + ", HasAudio=" + media.HasAudio);
+
+                // 2: есть звук и нет изображения
+                Assert(media.HasAudio && !media.HasVideo, "есть звук и нет изображения",
+                    "HasAudio=" + media.HasAudio + ", HasVideo=" + media.HasVideo);
+
+                // старт с нуля — известное исходное состояние (позиция 0, идёт)
+                SendKey(Key.R);
+                await Task.Delay(300);
+                Say("шаг=старт(R) clock=" + Clock() + "s pos=" + Pos() + "s paused=" + paused);
+
+                // 3: часы трека идут от носителя: расхождение не больше 0.05 с, время растёт
+                var clock0 = ClockSeconds();
+                await Task.Delay(500);
+                var clock1 = ClockSeconds();
+                var pos1 = media.Position.TotalSeconds;
+                Assert(clock1 > clock0 && Math.Abs(clock1 - pos1) <= 0.05, "часы трека идут от носителя",
+                    "clock=" + Clock() + "s pos=" + Pos() + "s расхождение=" + Math.Abs(clock1 - pos1).ToString("0.000", inv) + "s");
+
+                // 4: призрак идёт: кадр эталона по времени трека меняется
+                var mark0 = FrameMark();
+                var t0 = ClockSeconds();
+                await Task.Delay(700);
+                var mark1 = FrameMark();
+                var t1 = ClockSeconds();
+                Say("шаг=призрак кадр0 t=" + t0.ToString("0.000", inv) + "s mark=" + mark0.ToString("0.0000", inv)
+                    + " | кадр1 t=" + t1.ToString("0.000", inv) + "s mark=" + mark1.ToString("0.0000", inv));
+                Assert(t1 > t0 && Math.Abs(mark1 - mark0) > 0.0001, "призрак идёт: кадр эталона меняется",
+                    "mark0=" + mark0.ToString("0.0000", inv) + " (t=" + t0.ToString("0.000", inv) + "s) mark1="
+                    + mark1.ToString("0.0000", inv) + " (t=" + t1.ToString("0.000", inv) + "s)");
+
+                // 5: пауза останавливает музыку: позиция не меняется за 0.5 с
+                SendKey(Key.Space);
+                await Task.Delay(200);
+                var posAtPause = media.Position.TotalSeconds;
+                await Task.Delay(500);
+                Say("шаг=пауза(Space) pos=" + Pos() + "s paused=" + paused);
+                Assert(paused && Math.Abs(media.Position.TotalSeconds - posAtPause) < 0.02, "пауза останавливает музыку",
+                    "pos на паузе=" + posAtPause.ToString("0.000", inv) + "s через 0.5с=" + Pos() + "s");
+
+                // 6: продолжение идёт с того же места
+                SendKey(Key.Space);
+                await Task.Delay(300);
+                Say("шаг=плей(Space) pos=" + Pos() + "s paused=" + paused);
+                Assert(!paused && media.Position.TotalSeconds >= posAtPause - 0.001, "продолжение идёт с того же места",
+                    "pos=" + Pos() + "s было на паузе=" + posAtPause.ToString("0.000", inv) + "s");
+
+                // 7: скорость 0.5 действует: за 1 с позиция носителя растёт на 0.5 с (допуск 0.15).
+                // Выдержка 700 мс после ползунка: применение SpeedRatio звуковым трактом Windows
+                // может запаздывать до ~0.5 с, замер начатый раньше ловит старую скорость.
+                // Всю паузу (около 1.7 с) пишем позицию каждые 100 мс — ряд в лог для диагноза.
+                speedSlider.Value = 0.5;
+                Say("шаг=скорость0.5 SpeedRatio=" + media.SpeedRatio.ToString("0.0", inv));
+                var row = new List<string>();
+                double s0 = 0, s1 = 0;
+                for (var i = 0; i < 17; i++)
+                {
+                    await Task.Delay(100);
+                    var pos = media.Position.TotalSeconds;
+                    row.Add(pos.ToString("0.000", inv));
+                    if (i == 6)
+                    {
+                        s0 = pos; // точка отсчёта: 700 мс после установки ползунка
+                    }
+
+                    if (i == 16)
+                    {
+                        s1 = pos; // конец замера: 1000 мс после точки отсчёта
+                    }
+                }
+
+                Say("шаг=скорость0.5-ряд pos=" + string.Join(" ", row));
+                var delta = s1 - s0;
+                Say("шаг=скорость0.5-замер delta=" + delta.ToString("0.000", inv) + "s за 1 с");
+                Assert(delta >= 0.35 && delta <= 0.65, "скорость 0.5 действует",
+                    "delta=" + delta.ToString("0.000", inv) + "s за 1 с (ожидалось 0.5±0.15)");
+                speedSlider.Value = 1.0;
+                await Task.Delay(200);
+
+                // 8: конец движения завершает запись: перемотка времени к концу эталона —
+                // итог показан и музыка на паузе (тот же путь, что конец видео, T91)
+                var lastT = track.Frames[track.Frames.Count - 1].TSec;
+                Say("шаг=перемотка-к-концу-эталона t=" + lastT.ToString("0.00", inv) + "s duration=" + Dur());
+                media.Position = TimeSpan.FromSeconds(Math.Max(0.0, lastT - 0.5));
+                var finished = await WaitFor(() => finalShown && paused, TimeSpan.FromSeconds(10));
+                Say("шаг=конецДвижения clock=" + Clock() + "s pos=" + Pos() + "s paused=" + paused
+                    + " finalShown=" + finalShown);
+                Assert(finished, "конец движения завершает запись",
+                    finished
+                        ? "итог показан, paused=True, clock=" + Clock() + "s, эталон=" + lastT.ToString("0.00", inv) + "s"
+                        : "таймаут 10 с, finalShown=" + finalShown + ", paused=" + paused + ", pos=" + Pos() + "s");
+            }
+            catch (Exception ex)
+            {
+                Say("ASSERT сценарий упал: FAIL (" + ex.GetType().Name + ": " + ex.Message + ")");
+                failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
+            }
+
+            Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
+            SetStatus(failures.Count == 0
+                ? "Регресс music: PASS."
+                : "Регресс music: FAIL — " + failures[0]);
+            File.AppendAllLines(RepoPath("data/preview/trial-regress-music.log"), log);
+            Close();
+        }
+
+        /// <summary>
         /// Регрессионный сценарий переключения оформлений (--regress ui, S50-S51, S57), один запуск окна
         /// без сенсора: старт (R с нуля — известное исходное состояние) → скорость 1.5 и «Кадр» x2
         /// слайдерами → F4 включает игру: панели отладки скрыты, полосы HUD и слой показаны, кольцо
@@ -4426,8 +4717,8 @@ namespace PlayerTrial
             try
             {
                 // старт: открыть видео и рестарт с нуля — известное исходное состояние (позиция 0, идёт)
-                var opened = await WaitFor(() => mediaOpened, TimeSpan.FromSeconds(15));
-                Assert(opened, "видео открылось", opened ? "mediaOpened=True, duration=" + Dur() : "таймаут 15 с, mediaOpened=False");
+                var opened = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
+                Assert(opened, "видео открылось", opened ? "mediaOk=True, duration=" + Dur() : "таймаут 15 с, mediaOk=False");
                 SendKey(Key.R);
                 await Task.Delay(300);
                 Say("шаг=старт(R) pos=" + Pos() + "s paused=" + paused);
@@ -4854,10 +5145,10 @@ namespace PlayerTrial
                 DriveGestures(WithHeadShift(startPointing, 0.0, -0.10), 3);
                 Assert(stage == Stage.Play, "кивок на «Старт» открывает игровой экран",
                     "stage=" + stage + ", screen=" + preGame.CurrentScreen);
-                var opened = await WaitFor(() => mediaOpened && videoOk, TimeSpan.FromSeconds(6));
-                Say("шаг=старт-из-карточки stage=" + stage + " mediaOpened=" + mediaOpened + " videoOk=" + videoOk
+                var opened = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
+                Say("шаг=старт-из-карточки stage=" + stage + " mediaOk=" + mediaOk + " videoOk=" + videoOk
                     + " seq=" + opts.Seq + " track=" + Tr());
-                Assert(opened, "видео открылось", "mediaOpened=" + mediaOpened + ", videoOk=" + videoOk);
+                Assert(opened, "видео открылось", "mediaOk=" + mediaOk + ", videoOk=" + videoOk);
                 Assert(stage == Stage.Play, "ступень Play после «Старта»", "stage=" + stage);
                 Assert(opts.Seq == cardSeq, "загружена запись карточки", "seq=" + opts.Seq + ", cardSeq=" + cardSeq);
                 Assert(track != null, "эталон загружен", "track=" + Tr());
@@ -4876,7 +5167,7 @@ namespace PlayerTrial
                 // 5: на паузе удержание руки на «К трекам» ведёт назад к библиотеке (S72, S74-S75, T77), сенсор не перезапускается
                 // отсчёт попытки закончился: на паузе жесты читаются (S72)
                 await WaitFor(() => countdownRemaining <= 0, TimeSpan.FromSeconds(8));
-                if (mediaOpened && !paused)
+                if (mediaOk && !paused)
                 {
                     media.Pause();
                     paused = true;
