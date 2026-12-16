@@ -281,6 +281,16 @@ namespace PlayerTrial
     /// </summary>
     internal sealed class GameChrome
     {
+        /// <summary>Ступени скорости «0.5×», «1×», «1.5×», «2×» (specs/player/trial-labels.md, раздел 1):
+        /// один источник текстов и значений для кнопок игрового экрана и ряда «Скорость» на карточке записи (T93).</summary>
+        public static (string Text, double Speed)[] SpeedSteps { get; } = new[]
+        {
+            ("0.5×", 0.5),
+            ("1×", 1.0),
+            ("1.5×", 1.5),
+            ("2×", 2.0),
+        };
+
         private const string NoTimeText = "--:--";
         private const string MenuDimColor = "#990B0C10";
         private const string CountdownFillColor = "#B30B0C10";
@@ -492,7 +502,7 @@ namespace PlayerTrial
             var segmentPlate = GameStyle.MakePlate();
             segmentPlate.Padding = new Thickness(4);
             var segmentStack = new StackPanel { Orientation = Orientation.Horizontal };
-            foreach (var (text, speed) in new[] { ("0.5×", 0.5), ("1×", 1.0), ("1.5×", 1.5), ("2×", 2.0) })
+            foreach (var (text, speed) in SpeedSteps)
             {
                 var segment = GameStyle.MakeSegmentButton(text);
                 segment.Margin = new Thickness(2);

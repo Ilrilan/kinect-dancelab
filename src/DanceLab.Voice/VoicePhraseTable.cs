@@ -44,6 +44,15 @@ namespace DanceLab.Voice
 
         /// <summary>С паузы к библиотеке.</summary>
         ToTracks,
+
+        /// <summary>Скорость на ступень ниже на карточке записи, до запуска трека (specs/player/trial-voice-menu.md, S92).</summary>
+        SpeedDown,
+
+        /// <summary>Скорость на ступень выше на карточке записи, до запуска трека (specs/player/trial-voice-menu.md, S92).</summary>
+        SpeedUp,
+
+        /// <summary>Обычная скорость 1× на карточке записи, до запуска трека (specs/player/trial-voice-menu.md, S92).</summary>
+        SpeedNormal,
     }
 
     /// <summary>Распознанная команда: фраза словаря с действием и метками распознавания (specs/player/trial-voice-menu.md, T80).</summary>
@@ -79,8 +88,8 @@ namespace DanceLab.Voice
     }
 
     /// <summary>
-    /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, T80; единый словарь действий —
-    /// specs/player/trial-labels.md, T87): 25 команд, у каждой основная
+    /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, S92, T80; единый словарь действий —
+    /// specs/player/trial-labels.md, T87): 28 команд, у каждой основная
     /// фраза (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
     /// синтезированных русским голосом, большой моделью без переразбора (T85).
     /// Разбор итогового текста распознавателя без регистра, с дефисом как пробелом и без лишних пробелов.
@@ -155,6 +164,10 @@ namespace DanceLab.Voice
                 new Entry("продолжить", VoiceAction.Resume, null, null, "дальше"),
                 new Entry("сначала", VoiceAction.Restart, null, null, "заново"),
                 new Entry("к трекам", VoiceAction.ToTracks, null, null, "к треком", "к списку", "треки"),
+                // скорость голосом до запуска трека (S92, T92): девять форм измерены 16.12.2026 синтезом на большой модели
+                new Entry("медленнее", VoiceAction.SpeedDown, null, null, "замедли", "в два раза медленнее"),
+                new Entry("быстрее", VoiceAction.SpeedUp, null, null, "ускорь", "в два раза быстрее"),
+                new Entry("обычная скорость", VoiceAction.SpeedNormal, null, null, "обычный темп", "нормальная скорость"),
             };
             _phrases = new ReadOnlyCollection<string>(_entries.Select(e => e.Phrase).ToList());
             var variants = new List<(string Phrase, string Variant)>();
@@ -175,7 +188,7 @@ namespace DanceLab.Voice
         /// <summary>Основные фразы команд в порядке словаря, только для чтения (тесты, инструмент пробы).</summary>
         public IReadOnlyList<string> Phrases => _phrases;
 
-        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (26 измеренных).</summary>
+        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (32 измеренных).</summary>
         public IReadOnlyList<(string Phrase, string Variant)> Variants => _variants;
 
         /// <summary>

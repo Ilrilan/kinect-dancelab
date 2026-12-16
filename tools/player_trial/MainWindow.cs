@@ -683,6 +683,7 @@ namespace PlayerTrial
             preGame.RecordOpened += seq => OpenRecord(seq);
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Library);
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
+            preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
 
             // экран профиля и вход (S67, T71, T72); хранилище --profiles (S68)
             profilesPath = opts.Profiles == null
@@ -977,6 +978,7 @@ namespace PlayerTrial
             cardSeq = seq; // «Старт» карточки грузит эту запись (S66, T70)
             preGame.SetRecord(entry);
             preGame.Show(PreGameScreen.Record);
+            preGame.SetSpeed(speedFactor); // подсветка ряда «Скорость» на карточке (S92, T93)
         }
 
         /// <summary>«Старт» на карточке записи (S66): грузится запись карточки, открывается игровой экран с отсчётом попытки.</summary>
@@ -1339,6 +1341,7 @@ namespace PlayerTrial
                     cardSeq = entry.Seq;
                     preGame.SetRecord(entry);
                     preGame.Show(PreGameScreen.Record);
+                    preGame.SetSpeed(speedFactor); // подсветка ряда «Скорость» на карточке (S92, T93)
                 }
                 else if (preGameState == "tutorial-point" || preGameState == "tutorial-dwell"
                     || preGameState == "tutorial-nod" || preGameState == "tutorial-shake")
@@ -2535,6 +2538,15 @@ namespace PlayerTrial
                 case VoiceAction.Back when record:
                     preGame.Show(PreGameScreen.Library);
                     break;
+                case VoiceAction.SpeedDown when record: // скорость голосом только до запуска трека (S92, T93)
+                    StepSpeedVoice(-1);
+                    break;
+                case VoiceAction.SpeedUp when record:
+                    StepSpeedVoice(1);
+                    break;
+                case VoiceAction.SpeedNormal when record:
+                    speedSlider.Value = 1.0;
+                    break;
                 case VoiceAction.Back when profile:
                     CloseProfiles();
                     break;
@@ -2550,6 +2562,37 @@ namespace PlayerTrial
                 case VoiceAction.ToTracks when onPause:
                     BackToLibrary();
                     break;
+            }
+        }
+
+        /// <summary>Скорость голосом на карточке записи (S92, T93): одна ступень среди ступеней
+        /// GameChrome.SpeedSteps — direction −1 «медленнее» (ближайшая меньшая, не выше 0.5 — на месте),
+        /// +1 «быстрее» (ближайшая большая, не меньше 2 — на месте). Значение идёт через speedSlider,
+        /// как от кнопок игрового экрана.</summary>
+        private void StepSpeedVoice(int direction)
+        {
+            const double tolerance = 0.01;
+            var target = speedFactor;
+            foreach (var (_, step) in GameChrome.SpeedSteps)
+            {
+                if (direction < 0
+                    && step < speedFactor - tolerance
+                    && (target == speedFactor || step > target))
+                {
+                    target = step; // ближайшая меньшая ступень
+                }
+
+                if (direction > 0
+                    && step > speedFactor + tolerance
+                    && (target == speedFactor || step < target))
+                {
+                    target = step; // ближайшая большая ступень
+                }
+            }
+
+            if (Math.Abs(target - speedFactor) > tolerance)
+            {
+                speedSlider.Value = target;
             }
         }
 
@@ -2574,6 +2617,29 @@ namespace PlayerTrial
             }
 
             throw new InvalidDataException("В файле нет звуковых данных: " + path);
+        }
+
+        /// <summary>Путь файла фикстуры голоса по основной фразе из manifest.json (T93);
+        /// манифеста или записи нет — null.</summary>
+        private static string? VoiceFixturePath(string phrase)
+        {
+            var manifestPath = RepoPath("data/voice-fixtures/manifest.json");
+            if (!File.Exists(manifestPath))
+            {
+                return null;
+            }
+
+            using var manifest = JsonDocument.Parse(File.ReadAllBytes(manifestPath));
+            foreach (var item in manifest.RootElement.EnumerateArray())
+            {
+                if (item.TryGetProperty("phrase", out var p) && p.GetString() == phrase
+                    && item.TryGetProperty("file", out var file) && file.ValueKind == JsonValueKind.String)
+                {
+                    return RepoPath(Path.Combine("data", "voice-fixtures", file.GetString()!));
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Первая кнопка под корнем с таким текстом (строка или TextBlock): регрессия и снимки жестов (T76).</summary>
@@ -3262,6 +3328,7 @@ namespace PlayerTrial
             speedFactor = v;
             speedValue.Text = "x" + v.ToString("0.0", CultureInfo.InvariantCulture);
             game.SetSpeed(v);
+            preGame.SetSpeed(v); // подсветка ряда «Скорость» на карточке записи следует за любой сменой (S92, T93)
             if (mediaOk)
             {
                 media.SpeedRatio = v;
@@ -5086,22 +5153,7 @@ namespace PlayerTrial
                 // 1g-голос: основная фраза «связка пять» из звуковой фикстуры, без микрофона, открывает карточку
                 // записи выбранного стиля со связкой 5 (trial-labels T87, T82); имя файла — из manifest.json.
                 // Нет модели, фикстуры или записи в манифесте: шаг пропущен
-                string? voiceFixture = null;
-                var manifestPath = RepoPath("data/voice-fixtures/manifest.json");
-                if (File.Exists(manifestPath))
-                {
-                    using var manifest = JsonDocument.Parse(File.ReadAllBytes(manifestPath));
-                    foreach (var item in manifest.RootElement.EnumerateArray())
-                    {
-                        if (item.TryGetProperty("phrase", out var phrase) && phrase.GetString() == "связка пять"
-                            && item.TryGetProperty("file", out var file) && file.ValueKind == JsonValueKind.String)
-                        {
-                            voiceFixture = RepoPath(Path.Combine("data", "voice-fixtures", file.GetString()!));
-                            break;
-                        }
-                    }
-                }
-
+                var voiceFixture = VoiceFixturePath("связка пять");
                 if (voice.ModelPresent && voiceFixture != null && File.Exists(voiceFixture))
                 {
                     var pcm = ReadWavPcm16(voiceFixture);
@@ -5116,11 +5168,68 @@ namespace PlayerTrial
                     Say("шаг=голос пропущен: нет модели или фикстуры (" + (voiceFixture ?? "нет в манифесте") + ")");
                 }
 
+                // 1g-скорость: голос меняет скорость на карточке записи (S92, T93): «быстрее» 1.5 с
+                // подсвеченной кнопкой 1.5×, «медленнее» 1.0, ещё «медленнее» 0.5, «обычная скорость» 1.0.
+                // Нет модели, фикстур или карточки от «связка пять»: шаг пропущен
+                var fasterFixture = VoiceFixturePath("быстрее");
+                var slowerFixture = VoiceFixturePath("медленнее");
+                var normalFixture = VoiceFixturePath("обычная скорость");
+                if (voice.ModelPresent && preGame.CurrentScreen == PreGameScreen.Record
+                    && fasterFixture != null && File.Exists(fasterFixture)
+                    && slowerFixture != null && File.Exists(slowerFixture)
+                    && normalFixture != null && File.Exists(normalFixture))
+                {
+                    var faster = ReadWavPcm16(fasterFixture);
+                    voice.FeedFixture(faster, faster.Length);
+                    var spedUp = await WaitFor(() => Math.Abs(speedFactor - 1.5) <= 0.01, TimeSpan.FromSeconds(3));
+                    shell.UpdateLayout();
+                    var upButton = FindButtonByText(preGame.GestureRoot!, "1.5×");
+                    Assert(spedUp && upButton != null
+                            && upButton.Background is SolidColorBrush upBg && upBg.Color == GameStyle.AccentColor,
+                        "«быстрее» даёт скорость 1.5 и подсвечивает 1.5×",
+                        "speedFactor=" + speedFactor.ToString("0.0", inv)
+                        + ", кнопка=" + (upButton == null
+                            ? "нет"
+                            : upButton.Background is SolidColorBrush b ? b.Color.ToString() : "не акцент"));
+
+                    var slower = ReadWavPcm16(slowerFixture);
+                    voice.FeedFixture(slower, slower.Length);
+                    var slowedToNormal = await WaitFor(() => Math.Abs(speedFactor - 1.0) <= 0.01, TimeSpan.FromSeconds(3));
+                    Assert(slowedToNormal, "«медленнее» даёт 1.0", "speedFactor=" + speedFactor.ToString("0.0", inv));
+
+                    voice.FeedFixture(slower, slower.Length);
+                    var slowedToHalf = await WaitFor(() => Math.Abs(speedFactor - 0.5) <= 0.01, TimeSpan.FromSeconds(3));
+                    Assert(slowedToHalf, "ещё «медленнее» даёт 0.5", "speedFactor=" + speedFactor.ToString("0.0", inv));
+
+                    var normal = ReadWavPcm16(normalFixture);
+                    voice.FeedFixture(normal, normal.Length);
+                    var backToNormal = await WaitFor(() => Math.Abs(speedFactor - 1.0) <= 0.01, TimeSpan.FromSeconds(3));
+                    Assert(backToNormal, "«обычная скорость» возвращает 1.0", "speedFactor=" + speedFactor.ToString("0.0", inv));
+                }
+                else
+                {
+                    Say("шаг=скорость-голосом пропущен: нет модели, фикстур или карточки записи");
+                }
+
                 // 2: карточка записи запоминает seq
                 var sessionBefore = session;
                 OpenRecord(opts.Seq);
                 Say("шаг=карточка cardSeq=" + cardSeq);
                 Assert(cardSeq == opts.Seq, "карточка запомнила запись", "cardSeq=" + cardSeq + ", seq=" + opts.Seq);
+
+                // 2a: ряд «Скорость» не наезжает на строку «Сложность» (T93b): низ строки «Сложность»
+                // выше верха ряда «Скорость» минимум на 6 пикселей; границы обоих элементов взяты
+                // через TransformToAncestor в координатах корня экранов до трека
+                shell.UpdateLayout();
+                var difficultyRow = preGame.DifficultyRowElement;
+                var speedLine = preGame.SpeedLineElement;
+                Rect BoundsOf(FrameworkElement element) => element.TransformToAncestor(preGame.Root)
+                    .TransformBounds(new Rect(element.RenderSize));
+                var speedClearance = difficultyRow != null && speedLine != null
+                    && BoundsOf(difficultyRow).Bottom + 6 <= BoundsOf(speedLine).Top;
+                Assert(speedClearance, "ряд «Скорость» не пересекается со строкой «Сложность»",
+                    "низ(Сложность)=" + (difficultyRow == null ? "нет" : BoundsOf(difficultyRow).Bottom.ToString("0.0", inv))
+                    + ", верх(Скорость)=" + (speedLine == null ? "нет" : BoundsOf(speedLine).Top.ToString("0.0", inv)));
 
                 // 2b: покачивание головой на карточке записи: назад в библиотеку (trial-gesture-menu S76, T76)
                 DriveGestures(GestureDemo.Stance(), 3);
@@ -5172,6 +5281,23 @@ namespace PlayerTrial
                     media.Pause();
                     paused = true;
                     UpdatePlayButton();
+                }
+
+                // 5b: на паузе команды скорости не действуют (S92): «быстрее» скорость не меняет,
+                // остаётся 1.0; нет модели или фикстуры — шаг пропущен
+                var pauseFaster = VoiceFixturePath("быстрее");
+                if (voice.ModelPresent && pauseFaster != null && File.Exists(pauseFaster))
+                {
+                    var pcm = ReadWavPcm16(pauseFaster);
+                    voice.FeedFixture(pcm, pcm.Length);
+                    await Task.Delay(1500); // команда пришла бы через очередь диспетчера
+                    Say("шаг=пауза-скорость speedFactor=" + speedFactor.ToString("0.0", inv));
+                    Assert(Math.Abs(speedFactor - 1.0) <= 0.01, "на паузе «быстрее» скорость не меняет",
+                        "speedFactor=" + speedFactor.ToString("0.0", inv));
+                }
+                else
+                {
+                    Say("шаг=пауза-скорость пропущен: нет модели или фикстуры");
                 }
 
                 shell.UpdateLayout();

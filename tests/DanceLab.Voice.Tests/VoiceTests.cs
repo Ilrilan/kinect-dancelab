@@ -10,7 +10,7 @@ namespace DanceLab.Voice.Tests
 {
     public class VoiceTests
     {
-        /// <summary>Все 25 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87).</summary>
+        /// <summary>Все 28 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87; скорость — trial-voice-menu.md, S92).</summary>
         private static readonly (string Phrase, VoiceAction Action, string? Genre, int? Type)[] DictionaryCases =
         {
             ("балетный джаз", VoiceAction.Style, "JB", null),
@@ -38,12 +38,15 @@ namespace DanceLab.Voice.Tests
             ("продолжить", VoiceAction.Resume, null, null),
             ("сначала", VoiceAction.Restart, null, null),
             ("к трекам", VoiceAction.ToTracks, null, null),
+            ("медленнее", VoiceAction.SpeedDown, null, null),
+            ("быстрее", VoiceAction.SpeedUp, null, null),
+            ("обычная скорость", VoiceAction.SpeedNormal, null, null),
         };
 
         [Fact]
         public void PhraseTable_EachPhraseMapsToItsAction()
         {
-            Assert.Equal(25, DictionaryCases.Length);
+            Assert.Equal(28, DictionaryCases.Length);
             foreach (var (phrase, action, genre, type) in DictionaryCases)
             {
                 var command = VoicePhraseTable.Default.Parse(phrase, 0.9, 1.5);
@@ -58,9 +61,9 @@ namespace DanceLab.Voice.Tests
         }
 
         [Fact]
-        public void PhraseTable_CountIs25()
+        public void PhraseTable_CountIs28()
         {
-            Assert.Equal(25, VoicePhraseTable.Default.Phrases.Count);
+            Assert.Equal(28, VoicePhraseTable.Default.Phrases.Count);
         }
 
         [Fact]
@@ -90,7 +93,7 @@ namespace DanceLab.Voice.Tests
         {
             // варианты произношения: прежние основные фразы и измеренные 16.12.2026 на синтезированных
             // фразах большой моделью без переразбора (specs/player/trial-labels.md, T87)
-            Assert.Equal(26, VoicePhraseTable.Default.Variants.Count);
+            Assert.Equal(32, VoicePhraseTable.Default.Variants.Count);
             foreach (var (variant, canonical) in new[]
             {
                 ("джаз", "балетный джаз"),
@@ -104,6 +107,9 @@ namespace DanceLab.Voice.Tests
                 ("тип два", "связка два"), ("тип три", "связка три"), ("тип четыре", "связка четыре"),
                 ("тип пять", "связка пять"),
                 ("профиль", "выбрать профиль"), ("дальше", "продолжить"), ("заново", "сначала"),
+                ("замедли", "медленнее"), ("в два раза медленнее", "медленнее"),
+                ("ускорь", "быстрее"), ("в два раза быстрее", "быстрее"),
+                ("обычный темп", "обычная скорость"), ("нормальная скорость", "обычная скорость"),
             })
             {
                 var command = VoicePhraseTable.Default.Parse(variant, 0.5, 1.0);
@@ -125,6 +131,17 @@ namespace DanceLab.Voice.Tests
             Assert.NotNull(restart);
             Assert.Equal(VoiceAction.Restart, restart!.Action);
             Assert.Equal("сначала", restart.Text);
+
+            // скорость голосом (S92, T92): «в два раза медленнее» даёт SpeedDown с Text «медленнее»,
+            // «обычный темп» — SpeedNormal с Text «обычная скорость»
+            var speedDown = VoicePhraseTable.Default.Parse("в два раза медленнее", 0.5, 1.0);
+            Assert.NotNull(speedDown);
+            Assert.Equal(VoiceAction.SpeedDown, speedDown!.Action);
+            Assert.Equal("медленнее", speedDown.Text);
+            var speedNormal = VoicePhraseTable.Default.Parse("обычный темп", 0.5, 1.0);
+            Assert.NotNull(speedNormal);
+            Assert.Equal(VoiceAction.SpeedNormal, speedNormal!.Action);
+            Assert.Equal("обычная скорость", speedNormal.Text);
         }
 
         [Fact]

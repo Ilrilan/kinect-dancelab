@@ -107,6 +107,21 @@ namespace PlayerTrial
         /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
         private RecordEntry? currentRecord;
 
+        /// <summary>Ряд «Скорость» карточки записи (S92, T93): панель строит RebuildRecord заново
+        /// при каждой сборке карточки, содержимое перестраивает RebuildSpeedRow.</summary>
+        private StackPanel? speedRow;
+
+        /// <summary>Ряд «Скорость» одной строкой — подпись и ступени вместе (S92, T93b): панель
+        /// строит RebuildRecord заново при каждой сборке карточки; для проверки регрессии.</summary>
+        private StackPanel? speedLine;
+
+        /// <summary>Строка «Сложность» карточки записи (S65, T93b): панель строит RebuildRecord
+        /// заново при каждой сборке карточки; для проверки регрессии.</summary>
+        private StackPanel? difficultyRow;
+
+        /// <summary>Скорость из последнего SetSpeed; вне ступеней — null, ни одна кнопка не подсвечена (S92, T93).</summary>
+        private double? shownSpeed;
+
         /// <summary>Хранилище профилей из последнего SetProfiles (S67, T71).</summary>
         private ProfileStoreState profileState = ProfileStoreState.Empty;
 
@@ -196,6 +211,9 @@ namespace PlayerTrial
 
         /// <summary>«Старт» на карточке записи (S66, T69).</summary>
         public event Action? StartRequested;
+
+        /// <summary>Кнопка ступени ряда «Скорость» на карточке записи (S92, T93): значение ступени.</summary>
+        public event Action<double>? SpeedSelected;
 
         /// <summary>«Назад» с карточки записи (S66, T69).</summary>
         public event Action? LibraryRequested;
@@ -329,6 +347,14 @@ namespace PlayerTrial
 
         /// <summary>Текст пояснения блока состояния входа — для проверок регрессии (T89b).</summary>
         public string LoginNoteText => loginNote.Text;
+
+        /// <summary>Ряд «Скорость» карточки записи одной строкой — для проверок регрессии (T93b);
+        /// карточки нет — null.</summary>
+        public FrameworkElement? SpeedLineElement => speedLine;
+
+        /// <summary>Строка «Сложность» карточки записи — для проверок регрессии (T93b);
+        /// карточки нет — null.</summary>
+        public FrameworkElement? DifficultyRowElement => difficultyRow;
 
         public PreGameChrome()
         {
@@ -686,6 +712,55 @@ namespace PlayerTrial
             currentRecord = entry;
             RebuildRecord();
             SetBreadcrumbs();
+        }
+
+        /// <summary>Подсветка ряда «Скорость» (S92, T93): окно зовёт при построении карточки записи
+        /// и при любой смене скорости — кнопка ряда, голос, ползунок отладки. Карточки нет — только
+        /// запоминает скорость для следующей сборки.</summary>
+        public void SetSpeed(double speed)
+        {
+            shownSpeed = speed;
+            RebuildSpeedRow();
+        }
+
+        /// <summary>Кнопки ступеней ряда «Скорость» из GameChrome.SpeedSteps (specs/player/trial-labels.md,
+        /// раздел 1): текущая ступень — вид главной кнопки (фон акцента), остальные второстепенные;
+        /// скорость вне ступеней — не подсвечена ни одна. Кнопки доступны жесту.</summary>
+        private void RebuildSpeedRow()
+        {
+            if (speedRow == null)
+            {
+                return;
+            }
+
+            speedRow.Children.Clear();
+            foreach (var (text, stepSpeed) in GameChrome.SpeedSteps)
+            {
+                var selected = shownSpeed != null && Math.Abs(stepSpeed - shownSpeed.Value) <= 0.01;
+                var button = MakeSpeedSegment(text, selected);
+                double segmentSpeed = stepSpeed;
+                void Pick()
+                {
+                    SpeedSelected?.Invoke(segmentSpeed);
+                }
+
+                button.Click += (s, e) => Pick();
+                Gesture.SetAction(button, Pick); // цель жеста (S74, T76)
+                speedRow.Children.Add(button);
+            }
+        }
+
+        /// <summary>Кнопка ступени ряда «Скорость»: высота 32, радиус 16, боковые поля 6; выбранная
+        /// на акценте, как главная кнопка, остальные второстепенные (S92, T93b).</summary>
+        private static Button MakeSpeedSegment(string title, bool selected)
+        {
+            var button = MakeTemplatedButton(16.0, new Thickness(6, 0, 6, 0), true);
+            button.Height = 32;
+            button.Margin = new Thickness(0, 0, 4, 0);
+            button.Background = GameStyle.Solid(selected ? GameStyle.AccentColor : GameStyle.ButtonColor);
+            button.BorderBrush = GameStyle.Solid(GameStyle.PanelBorder);
+            button.Content = GameStyle.MakeText(title, 13, GameStyle.Solid(selected ? GameStyle.AccentTextColor : GameStyle.TextColor));
+            return button;
         }
 
         /// <summary>Сенсор запущен: кнопка «Перезаписать мерки» доступна у существующего профиля (S67, T71).</summary>
@@ -1600,7 +1675,7 @@ namespace PlayerTrial
             duration.Margin = new Thickness(0, 0, 0, 10);
             info.Children.Add(duration);
 
-            var difficultyRow = new StackPanel { Orientation = Orientation.Horizontal };
+            difficultyRow = new StackPanel { Orientation = Orientation.Horizontal };
             var difficultyLabel = GameStyle.MakeText("Сложность", 15, GameStyle.Solid(GameStyle.DimColor));
             difficultyLabel.VerticalAlignment = VerticalAlignment.Center;
             difficultyRow.Children.Add(difficultyLabel);
@@ -1609,9 +1684,26 @@ namespace PlayerTrial
             difficultyRow.Children.Add(stars);
             info.Children.Add(difficultyRow);
 
-            // кнопки внизу правой колонки (S66, T69b): «Старт» сверху, «Назад» под ней, промежуток 10
+            // кнопки внизу правой колонки (S66, T69b): ряд «Скорость» над «Стартом» (S92, T93b),
+            // «Старт» сверху, «Назад» под ней, промежуток 10
             var buttons = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+
+            // ряд «Скорость» (specs/player/trial-labels.md, раздел 1, S92, T93b): одна строка —
+            // подпись «Скорость» 13 слева и четыре ступени из GameChrome.SpeedSteps в той же строке,
+            // суммарная ширина не больше 240; текущая подсвечена видом главной кнопки, скорость
+            // вне ступеней — не подсвечена ни одна; подсветку ведёт SetSpeed
+            speedLine = new StackPanel { Orientation = Orientation.Horizontal };
+            var speedLabel = GameStyle.MakeText("Скорость", 13, GameStyle.Solid(GameStyle.DimColor));
+            speedLabel.VerticalAlignment = VerticalAlignment.Center;
+            speedLine.Children.Add(speedLabel);
+            speedRow = new StackPanel { Orientation = Orientation.Horizontal };
+            speedRow.Margin = new Thickness(10, 0, 0, 0);
+            RebuildSpeedRow();
+            speedLine.Children.Add(speedRow);
+            buttons.Children.Add(speedLine);
+
             var start = GameStyle.MakePrimaryButton("Старт", 240);
+            start.Margin = new Thickness(0, 8, 0, 0);
             start.Click += (s, e) => StartRequested?.Invoke();
             buttons.Children.Add(start);
             var back = GameStyle.MakeSecondaryButton("Назад", 240);
