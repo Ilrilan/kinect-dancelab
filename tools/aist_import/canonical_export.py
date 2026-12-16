@@ -275,76 +275,26 @@ def export_cams(seq, kp2d_path, out_dir):
     return out_path, n_frames, skipped
 
 
-def export_one(seq, source, args, repo, verbose=True, write=True):
-    """Строит и пишет <seq>.canonical.json и <seq>.cams.json для одной записи.
+def build_track(seq, source, P, H, root, idx, skipped, *, video=None,
+                floor_global=True, sole_offset_cm=SOLE_OFFSET_CM):
+    """Общая часть построения эталона от середины плеч до словаря сводки
+    (specs/studio/import-finedance.md, раздел 5): длины костей, пол, два прохода
+    по кадрам (система торса, разворот взгляда, кадры), словарь result и сводка
+    summary. Вызывают три источника: export_one (smpl и coco) и импортёры
+    полных танцев (finedance_export.py).
 
-    source "auto": smpl, если существует motions/<seq>.pkl в --src-smpl, иначе coco.
-    verbose=True печатает прежний контрольный вывод одиночного --seq (дословно).
-    write=False -- файлы не пишутся (ни canonical.json, ни cams.json, даже
-    каталог out не создаётся), расчёт и возвращаемая сводка прежние; так режим
-    --catalog считает сводки кандидатов в памяти.
-    Ошибки -- ExportError (одиночный режим превращает её в sys.exit с тем же
-    текстом; в пакетном режиме запись помечается неудавшейся, остальные идут).
-    Возвращает строку сводки (столбцы batch-summary.tsv) словарём.
+    P (N, 17, 3) в сантиметрах в раскладке COCO-17, H -- голова, root -- корень,
+    idx -- номера исходных кадров (для t), skipped -- пропущенные кадры источника
+    (столбец skipped сводки). video=None -- прежнее значение
+    (seq.replace("cAll", "c05") + ".mp4"); video="" -- запись без видео.
+    floor_global=False отключает проверку пола по глобальной медиане (пол всегда
+    по данным записи; FineDance: положение корня относительное, S3 спеки
+    импортёра). sole_offset_cm заменяет константу SOLE_OFFSET_CM (6.4).
+
+    Возвращает словарь со всем, что нужно дальше: result, summary, frames,
+    leg_len, floor_p2, floor_y, floor_flag, lengths, neck, root, P, idx,
+    solve_p99, solve_max, bones_out_dev.
     """
-    src = args.src if os.path.isabs(args.src) else os.path.join(repo, args.src)
-    src_smpl = args.src_smpl if os.path.isabs(args.src_smpl) else os.path.join(repo, args.src_smpl)
-    smpl_model = args.smpl_model if os.path.isabs(args.smpl_model) else os.path.join(repo, args.smpl_model)
-    src2d = args.src2d if os.path.isabs(args.src2d) else os.path.join(repo, args.src2d)
-    out_dir = args.out if os.path.isabs(args.out) else os.path.join(repo, args.out)
-
-    if source == "auto":
-        source = "smpl" if os.path.isfile(os.path.join(src_smpl, seq + ".pkl")) else "coco"
-
-    if source == "smpl":
-        motion_path = os.path.join(src_smpl, seq + ".pkl")
-        if not os.path.isfile(motion_path):
-            raise ExportError(f"нет файла движений SMPL: {motion_path} "
-                              f"(для этой последовательности можно запустить с --source coco)")
-        if not os.path.isfile(smpl_model):
-            raise ExportError(f"нет модели SMPL: {smpl_model}")
-        mo = safe_pickle.load(motion_path)
-        poses = np.asarray(mo["smpl_poses"], dtype=np.float64).reshape(-1, 24, 3)
-        trans = np.asarray(mo["smpl_trans"], dtype=np.float64)
-        scaling = float(np.asarray(mo["smpl_scaling"], dtype=np.float64).ravel()[0])
-        total = len(poses)
-
-        # ---- отбор кадров: NaN во вращениях/перемещении ----
-        ok = np.isfinite(poses.reshape(total, -1)).all(axis=1) & np.isfinite(trans).all(axis=1)
-        idx = np.flatnonzero(ok)
-        n_nan = total - len(idx)
-
-        J, parents = smpl_fk.load_model(smpl_model)
-        W = smpl_fk.joints_world(J, parents, poses[idx], trans[idx], scaling)  # (n, 24, 3), см
-        P = np.zeros((len(idx), 17, 3))
-        P[:, 5:17] = W[:, SMPL_TO_COCO]       # lsho..rank из суставов SMPL
-        H = W[:, smpl_fk.HEAD]                # голова -- сустав head
-        root = W[:, smpl_fk.PELVIS]           # корень -- сустав pelvis (S12/Вариант A)
-    else:
-        pkl_path = os.path.join(src, seq + ".pkl")
-        if not os.path.isfile(pkl_path):
-            raise ExportError(f"нет входного файла: {pkl_path}")
-
-        data = safe_pickle.load(pkl_path)
-        K = np.asarray(data["keypoints3d_optim"], dtype=np.float64)
-        total = len(K)
-
-        # ---- отбор кадров: ядро скелета + голова (уши, иначе нос) ----
-        core_ok = np.isfinite(K[:, CORE_POINTS]).all(axis=(1, 2))
-        ears_ok = np.isfinite(K[:, LEAR]).all(axis=1) & np.isfinite(K[:, REAR]).all(axis=1)
-        nose_ok = np.isfinite(K[:, NOSE]).all(axis=1)
-        head_pts = np.full((len(K), 3), np.nan)
-        head_pts[ears_ok] = (K[ears_ok, LEAR] + K[ears_ok, REAR]) / 2.0
-        head_pts[~ears_ok & nose_ok] = K[~ears_ok & nose_ok, NOSE]
-        head_ok = np.isfinite(head_pts).all(axis=1)
-        keep = core_ok & head_ok
-        idx = np.flatnonzero(keep)
-        n_nan = total - len(idx)
-
-        P = K[keep]
-        H = head_pts[keep]
-
-        root = (P[:, LHIP] + P[:, RHIP]) / 2.0
     neck = (P[:, LSHO] + P[:, RSHO]) / 2.0
 
     # ---- длины костей (мировые, см); rotation сохраняет длину ----
@@ -359,15 +309,16 @@ def export_one(seq, source, args, repo, verbose=True, write=True):
     leg_all = np.concatenate(leg_per_side)
     leg_len = float(np.median(leg_all))
 
-    # ---- пол (findings: правило оценки) ----
+    # ---- пол (findings: правило оценки); floor_global=False -- проверка по
+    # ---- глобальной медиане отключена (пол всегда по данным записи)
     ank_min = np.minimum(P[:, LANK, 1], P[:, RANK, 1])
     floor_p2 = float(np.percentile(ank_min, 2))
-    floor_global = abs(floor_p2 - FLOOR_P2_GLOBAL) > 10.0
-    if floor_global:
-        floor_y = FLOOR_P2_GLOBAL - SOLE_OFFSET_CM
+    floor_from_global = floor_global and abs(floor_p2 - FLOOR_P2_GLOBAL) > 10.0
+    if floor_from_global:
+        floor_y = FLOOR_P2_GLOBAL - sole_offset_cm
         floor_flag = "  [ВНИМАНИЕ: пол по данным подозрителен, взят глобальный]"
     else:
-        floor_y = floor_p2 - SOLE_OFFSET_CM
+        floor_y = floor_p2 - sole_offset_cm
         floor_flag = ""
 
     root0 = root[0]
@@ -466,30 +417,12 @@ def export_one(seq, source, args, repo, verbose=True, write=True):
         "formatVersion": 2,
         "source": source,
         "sequence": seq,
-        "video": seq.replace("cAll", "c05") + ".mp4",
+        "video": seq.replace("cAll", "c05") + ".mp4" if video is None else video,
         "fps": 60,
         "frameCount": len(frames),
         "legLengthCm": round(leg_len, 1),
         "frames": frames,
     }
-    out_path = None
-    if write:
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, seq + ".canonical.json")
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(result, f, ensure_ascii=False, indent=1)
-
-        # ---- <seq>.cams.json: следящий кадр (S21/T12), если keypoints2d на месте ----
-        kp2d_path = os.path.join(src2d, seq + ".pkl")
-        if os.path.isfile(kp2d_path):
-            cams_path, cams_frames, cams_skipped = export_cams(seq, kp2d_path, out_dir)
-            if verbose:
-                print(f"cams.json: {cams_path}")
-                print(f"  камер: {len(cams_skipped)}, кадров: {cams_frames}, "
-                      f"пропущено по камерам c01..c09: {cams_skipped}")
-        else:
-            if verbose:
-                print(f"cams.json не записан: нет {kp2d_path}")
 
     # ---- сводка (столбцы batch-summary.tsv) ----
     max_dh, head_jumps, max_dbone, bone_jumps = jump_stats(frames)
@@ -524,10 +457,10 @@ def export_one(seq, source, args, repo, verbose=True, write=True):
         "seq": seq,
         "source": source,
         "frames": len(frames),
-        "skipped": n_nan,
+        "skipped": skipped,
         "durationSec": round(len(frames) / FPS, 2),
         "legLenCm": round(leg_len, 1),
-        "floorFlag": 1 if floor_global else 0,
+        "floorFlag": 1 if floor_from_global else 0,
         "minRootHeight": round(min(fr["root"]["height"] for fr in frames), 4),
         "maxDHeadingDeg": round(max_dh, 2),
         "headingJumpFrames": head_jumps,
@@ -536,8 +469,138 @@ def export_one(seq, source, args, repo, verbose=True, write=True):
         "solveErrP99Deg": round(solve_p99, 4),
         "maxSolveErrDeg": round(solve_max, 4),
     }
+    return {
+        "result": result,
+        "summary": summary,
+        "frames": frames,
+        "leg_len": leg_len,
+        "floor_p2": floor_p2,
+        "floor_y": floor_y,
+        "floor_flag": floor_flag,
+        "lengths": lengths,
+        "neck": neck,
+        "root": root,
+        "P": P,
+        "idx": idx,
+        "solve_p99": solve_p99,
+        "solve_max": solve_max,
+        "bones_out_dev": bones_out_dev,
+    }
+
+
+def export_one(seq, source, args, repo, verbose=True, write=True):
+    """Строит и пишет <seq>.canonical.json и <seq>.cams.json для одной записи.
+
+    source "auto": smpl, если существует motions/<seq>.pkl в --src-smpl, иначе coco.
+    verbose=True печатает прежний контрольный вывод одиночного --seq (дословно).
+    write=False -- файлы не пишутся (ни canonical.json, ни cams.json, даже
+    каталог out не создаётся), расчёт и возвращаемая сводка прежние; так режим
+    --catalog считает сводки кандидатов в памяти.
+    Ошибки -- ExportError (одиночный режим превращает её в sys.exit с тем же
+    текстом; в пакетном режиме запись помечается неудавшейся, остальные идут).
+    Возвращает строку сводки (столбцы batch-summary.tsv) словарём.
+    Построение эталона -- общая функция build_track (specs/studio/
+    import-finedance.md, раздел 5); здесь чтение источника, запись файлов и
+    контрольный вывод.
+    """
+    src = args.src if os.path.isabs(args.src) else os.path.join(repo, args.src)
+    src_smpl = args.src_smpl if os.path.isabs(args.src_smpl) else os.path.join(repo, args.src_smpl)
+    smpl_model = args.smpl_model if os.path.isabs(args.smpl_model) else os.path.join(repo, args.smpl_model)
+    src2d = args.src2d if os.path.isabs(args.src2d) else os.path.join(repo, args.src2d)
+    out_dir = args.out if os.path.isabs(args.out) else os.path.join(repo, args.out)
+
+    if source == "auto":
+        source = "smpl" if os.path.isfile(os.path.join(src_smpl, seq + ".pkl")) else "coco"
+
+    if source == "smpl":
+        motion_path = os.path.join(src_smpl, seq + ".pkl")
+        if not os.path.isfile(motion_path):
+            raise ExportError(f"нет файла движений SMPL: {motion_path} "
+                              f"(для этой последовательности можно запустить с --source coco)")
+        if not os.path.isfile(smpl_model):
+            raise ExportError(f"нет модели SMPL: {smpl_model}")
+        mo = safe_pickle.load(motion_path)
+        poses = np.asarray(mo["smpl_poses"], dtype=np.float64).reshape(-1, 24, 3)
+        trans = np.asarray(mo["smpl_trans"], dtype=np.float64)
+        scaling = float(np.asarray(mo["smpl_scaling"], dtype=np.float64).ravel()[0])
+        total = len(poses)
+
+        # ---- отбор кадров: NaN во вращениях/перемещении ----
+        ok = np.isfinite(poses.reshape(total, -1)).all(axis=1) & np.isfinite(trans).all(axis=1)
+        idx = np.flatnonzero(ok)
+        n_nan = total - len(idx)
+
+        J, parents = smpl_fk.load_model(smpl_model)
+        W = smpl_fk.joints_world(J, parents, poses[idx], trans[idx], scaling)  # (n, 24, 3), см
+        P = np.zeros((len(idx), 17, 3))
+        P[:, 5:17] = W[:, SMPL_TO_COCO]       # lsho..rank из суставов SMPL
+        H = W[:, smpl_fk.HEAD]                # голова -- сустав head
+        root = W[:, smpl_fk.PELVIS]           # корень -- сустав pelvis (S12/Вариант A)
+    else:
+        pkl_path = os.path.join(src, seq + ".pkl")
+        if not os.path.isfile(pkl_path):
+            raise ExportError(f"нет входного файла: {pkl_path}")
+
+        data = safe_pickle.load(pkl_path)
+        K = np.asarray(data["keypoints3d_optim"], dtype=np.float64)
+        total = len(K)
+
+        # ---- отбор кадров: ядро скелета + голова (уши, иначе нос) ----
+        core_ok = np.isfinite(K[:, CORE_POINTS]).all(axis=(1, 2))
+        ears_ok = np.isfinite(K[:, LEAR]).all(axis=1) & np.isfinite(K[:, REAR]).all(axis=1)
+        nose_ok = np.isfinite(K[:, NOSE]).all(axis=1)
+        head_pts = np.full((len(K), 3), np.nan)
+        head_pts[ears_ok] = (K[ears_ok, LEAR] + K[ears_ok, REAR]) / 2.0
+        head_pts[~ears_ok & nose_ok] = K[~ears_ok & nose_ok, NOSE]
+        head_ok = np.isfinite(head_pts).all(axis=1)
+        keep = core_ok & head_ok
+        idx = np.flatnonzero(keep)
+        n_nan = total - len(idx)
+
+        P = K[keep]
+        H = head_pts[keep]
+
+        root = (P[:, LHIP] + P[:, RHIP]) / 2.0
+
+    t = build_track(seq, source, P, H, root, idx, n_nan)
+    result = t["result"]
+    summary = t["summary"]
+
+    out_path = None
+    if write:
+        os.makedirs(out_dir, exist_ok=True)
+        out_path = os.path.join(out_dir, seq + ".canonical.json")
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False, indent=1)
+
+        # ---- <seq>.cams.json: следящий кадр (S21/T12), если keypoints2d на месте ----
+        kp2d_path = os.path.join(src2d, seq + ".pkl")
+        if os.path.isfile(kp2d_path):
+            cams_path, cams_frames, cams_skipped = export_cams(seq, kp2d_path, out_dir)
+            if verbose:
+                print(f"cams.json: {cams_path}")
+                print(f"  камер: {len(cams_skipped)}, кадров: {cams_frames}, "
+                      f"пропущено по камерам c01..c09: {cams_skipped}")
+        else:
+            if verbose:
+                print(f"cams.json не записан: нет {kp2d_path}")
+
     if not verbose:
         return summary
+
+    frames = t["frames"]
+    lengths = t["lengths"]
+    leg_len = t["leg_len"]
+    floor_p2 = t["floor_p2"]
+    floor_y = t["floor_y"]
+    floor_flag = t["floor_flag"]
+    neck = t["neck"]
+    root = t["root"]
+    P = t["P"]
+    idx = t["idx"]
+    solve_p99 = t["solve_p99"]
+    solve_max = t["solve_max"]
+    bones_out_dev = t["bones_out_dev"]
 
     # ---- контрольные числа ----
     print(f"последовательность: {seq}")
@@ -659,7 +722,8 @@ def run_catalog(args, repo):
     100*floorFlag, при равенстве минимум maxDHeadingDeg + maxDBoneDeg, при
     равенстве имя по алфавиту; ни один кандидат не удался -- исполнение
     пропускается и попадает в список пропущенных. Строка файла:
-    `имя жанр уровень номер источник` (уровень basic/advanced, номер
+    `имя жанр уровень номер источник` (жанр -- код стиля двумя буквами
+    (LO), как в наборе пробы; уровень basic/advanced, номер
     m0..m5, источник smpl/coco); порядок: жанр по CATALOG_GENRES, basic
     раньше advanced, затем номер связки и номер танцора как числа.
     Заголовок файла -- комментарии (#): назначение со ссылкой на спеку,
@@ -725,8 +789,8 @@ def run_catalog(args, repo):
     for key in sorted(selected, key=sort_key):
         seq, source = selected[key]
         g, lv, d, mb = key
-        lines.append(f"{seq} {g} {'basic' if lv == 'sBM' else 'advanced'} "
-                     f"m{mb[3:]} {source}")  # mBR0 -> m0 (номер связки с буквой m)
+        lines.append(f"{seq} {g[1:]} {'basic' if lv == 'sBM' else 'advanced'} "
+                     f"m{mb[3:]} {source}")  # gLO -> LO (код стиля без g), mBR0 -> m0 (номер связки с буквой m)
 
     n_smpl = sum(1 for _, s in selected.values() if s == "smpl")
     n_coco = sum(1 for _, s in selected.values() if s == "coco")

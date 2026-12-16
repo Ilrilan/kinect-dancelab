@@ -50,3 +50,4 @@ _(заполняется после подтверждения сценарие�
 | --- | --- |
 | [import-finedance.md](import-finedance.md) | Импортёр FineDance в каноническую позу; общая функция построения эталона для всех источников (realisation) |
 | [import-motorica.md](import-motorica.md) | Импортёр Motorica из BVH в каноническую позу со сцепкой с музыкой по имени (realisation) |
+| [music-pick.md](music-pick.md) | Музыка для танцев без музыки: темп из движения, калибровка, открытые лицензии, подбор по стилю, темпу и длине (realisation) |
