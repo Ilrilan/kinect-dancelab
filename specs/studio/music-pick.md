@@ -73,6 +73,7 @@
 
 ### 3. Команды
 
+- `pool --group <LO|JZ|CH|CA> --queries <запросы через точку с запятой> --min-sec <число> --max-sec <число> --limit <число> --out-dir <каталог> --pool <tsv>`: собирает кандидатов одной группы из Openverse (лицензии `cc0,pdm,by,by-sa`; форматы mp3, flac, ogg, wav; страницы по 50, пока не набран лимит), берёт длительность в пределах от `min-sec` до `max-sec`, скачивает каждый файл в свой каталог `<out-dir>/<идентификатор>/`, рядом пишет `source.json` (название, автор, лицензия и её адрес, адрес страницы, адрес файла, длительность, жанры, метки, источник) и дописывает строку в `pool.tsv` (`id`, `group`, `title`, `creator`, `license`, `licenseUrl`, `sourceUrl`, `fileUrl`, `path`); неудачные скачивания пропускаются и перечисляются; пауза между запросами не меньше 0,7 секунды; необязательный аргумент `--ccmixter <запрос>` добавляет результаты ccMixter с лицензией из белого списка (по строке `license_name`: Attribution, Attribution ShareAlike, CC0, Public Domain; Noncommercial не берётся).
 - `dance-tempo --catalog <файл> --trial <каталог> --out <tsv>`: все танцы каталога; столбцы `seq`, `style`, `durationSec`, `bpm`, `strength`.
 - `audio-tempo --files <список путей> --out <tsv>`: столбцы `path`, `durationSec`, `bpm`, `strength`; формат wav, flac, ogg, mp3.
 - `calibrate --dances <tsv> --wav-dir <каталог> --out <tsv>`: пары «танец, музыка с тем же именем»; столбцы `seq`, `danceBpm`, `musicBpm`, `ratio`, `match` (0 или 1); печатает долю совпадений; код возврата 0 при доле не ниже 0,9, иначе 1.
