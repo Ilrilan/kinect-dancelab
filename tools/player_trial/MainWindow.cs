@@ -2417,7 +2417,6 @@ namespace PlayerTrial
                 case VoiceAction.Back when record:
                     preGame.Show(PreGameScreen.Library);
                     break;
-                case VoiceAction.Done when profile:
                 case VoiceAction.Back when profile:
                     CloseProfiles();
                     break;
@@ -4714,21 +4713,37 @@ namespace PlayerTrial
                     "выход из обучения иначе обучение не отмечает",
                     "screen=" + preGame.CurrentScreen + ", profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
 
-                // 1g-голос: фраза «тип пять» из звуковой фикстуры, без микрофона, открывает карточку типа 5
-                // выбранного стиля (trial-voice-menu S87, T82); нет модели или фикстуры: шаг пропущен
-                var voiceFixture = RepoPath("data/voice-fixtures/tip_pyat.wav");
-                if (voice.ModelPresent && File.Exists(voiceFixture))
+                // 1g-голос: основная фраза «связка пять» из звуковой фикстуры, без микрофона, открывает карточку
+                // записи выбранного стиля со связкой 5 (trial-labels T87, T82); имя файла — из manifest.json.
+                // Нет модели, фикстуры или записи в манифесте: шаг пропущен
+                string? voiceFixture = null;
+                var manifestPath = RepoPath("data/voice-fixtures/manifest.json");
+                if (File.Exists(manifestPath))
+                {
+                    using var manifest = JsonDocument.Parse(File.ReadAllBytes(manifestPath));
+                    foreach (var item in manifest.RootElement.EnumerateArray())
+                    {
+                        if (item.TryGetProperty("phrase", out var phrase) && phrase.GetString() == "связка пять"
+                            && item.TryGetProperty("file", out var file) && file.ValueKind == JsonValueKind.String)
+                        {
+                            voiceFixture = RepoPath(Path.Combine("data", "voice-fixtures", file.GetString()!));
+                            break;
+                        }
+                    }
+                }
+
+                if (voice.ModelPresent && voiceFixture != null && File.Exists(voiceFixture))
                 {
                     var pcm = ReadWavPcm16(voiceFixture);
                     voice.FeedFixture(pcm, pcm.Length); // команда придёт в поток окна через очередь диспетчера
                     var heard = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(3));
                     Assert(heard && cardSeq == opts.Seq,
-                        "фраза «тип пять» открывает карточку записи типа 5",
+                        "фраза «связка пять» открывает карточку записи связки 5",
                         "screen=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq + ", genre=" + preGame.CurrentGenre);
                 }
                 else
                 {
-                    Say("шаг=голос пропущен: нет модели или фикстуры (" + voiceFixture + ")");
+                    Say("шаг=голос пропущен: нет модели или фикстуры (" + (voiceFixture ?? "нет в манифесте") + ")");
                 }
 
                 // 2: карточка записи запоминает seq

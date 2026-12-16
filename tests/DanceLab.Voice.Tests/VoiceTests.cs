@@ -10,7 +10,7 @@ namespace DanceLab.Voice.Tests
 {
     public class VoiceTests
     {
-        /// <summary>Все 26 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-voice-menu.md, T80).</summary>
+        /// <summary>Все 25 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87).</summary>
         private static readonly (string Phrase, VoiceAction Action, string? Genre, int? Type)[] DictionaryCases =
         {
             ("балетный джаз", VoiceAction.Style, "JB", null),
@@ -26,25 +26,24 @@ namespace DanceLab.Voice.Tests
             ("все", VoiceAction.FilterAll, null, null),
             ("базовые", VoiceAction.FilterBasic, null, null),
             ("продвинутые", VoiceAction.FilterAdvanced, null, null),
-            ("тип ноль", VoiceAction.OpenType, null, 0),
-            ("тип один", VoiceAction.OpenType, null, 1),
-            ("тип два", VoiceAction.OpenType, null, 2),
-            ("тип три", VoiceAction.OpenType, null, 3),
-            ("тип четыре", VoiceAction.OpenType, null, 4),
-            ("тип пять", VoiceAction.OpenType, null, 5),
-            ("профиль", VoiceAction.Profile, null, null),
+            ("связка ноль", VoiceAction.OpenType, null, 0),
+            ("связка один", VoiceAction.OpenType, null, 1),
+            ("связка два", VoiceAction.OpenType, null, 2),
+            ("связка три", VoiceAction.OpenType, null, 3),
+            ("связка четыре", VoiceAction.OpenType, null, 4),
+            ("связка пять", VoiceAction.OpenType, null, 5),
+            ("выбрать профиль", VoiceAction.Profile, null, null),
             ("старт", VoiceAction.Start, null, null),
             ("назад", VoiceAction.Back, null, null),
-            ("готово", VoiceAction.Done, null, null),
-            ("дальше", VoiceAction.Resume, null, null),
-            ("заново", VoiceAction.Restart, null, null),
+            ("продолжить", VoiceAction.Resume, null, null),
+            ("сначала", VoiceAction.Restart, null, null),
             ("к трекам", VoiceAction.ToTracks, null, null),
         };
 
         [Fact]
         public void PhraseTable_EachPhraseMapsToItsAction()
         {
-            Assert.Equal(26, DictionaryCases.Length);
+            Assert.Equal(25, DictionaryCases.Length);
             foreach (var (phrase, action, genre, type) in DictionaryCases)
             {
                 var command = VoicePhraseTable.Default.Parse(phrase, 0.9, 1.5);
@@ -59,9 +58,9 @@ namespace DanceLab.Voice.Tests
         }
 
         [Fact]
-        public void PhraseTable_CountIs26()
+        public void PhraseTable_CountIs25()
         {
-            Assert.Equal(26, VoicePhraseTable.Default.Phrases.Count);
+            Assert.Equal(25, VoicePhraseTable.Default.Phrases.Count);
         }
 
         [Fact]
@@ -77,20 +76,21 @@ namespace DanceLab.Voice.Tests
             Assert.Null(upperStart.TypeNumber);
             Assert.Equal("старт", upperStart.Text);
 
-            var exactType = VoicePhraseTable.Default.Parse("тип пять", 0.5, 1.0);
-            var spacedType = VoicePhraseTable.Default.Parse("тип   пять", 0.5, 1.0);
+            var exactType = VoicePhraseTable.Default.Parse("связка пять", 0.5, 1.0);
+            var spacedType = VoicePhraseTable.Default.Parse("связка   пять", 0.5, 1.0);
             Assert.NotNull(exactType);
             Assert.NotNull(spacedType);
             Assert.Equal(exactType!.Action, spacedType!.Action);
-            Assert.Equal(5, spacedType.TypeNumber); // номера типов как на карточках записей: «тип пять» = 5
-            Assert.Equal("тип пять", spacedType.Text);
+            Assert.Equal(5, spacedType.TypeNumber); // номер связки как на карточках записей: «связка пять» = 5
+            Assert.Equal("связка пять", spacedType.Text);
         }
 
         [Fact]
         public void PhraseTable_VariantsMapToTheirCommand()
         {
-            // варианты произношения: измерено 16.12.2026 на синтезированных фразах большой моделью без переразбора
-            Assert.Equal(17, VoicePhraseTable.Default.Variants.Count);
+            // варианты произношения: прежние основные фразы и измеренные 16.12.2026 на синтезированных
+            // фразах большой моделью без переразбора (specs/player/trial-labels.md, T87)
+            Assert.Equal(26, VoicePhraseTable.Default.Variants.Count);
             foreach (var (variant, canonical) in new[]
             {
                 ("джаз", "балетный джаз"),
@@ -99,7 +99,11 @@ namespace DanceLab.Voice.Tests
                 ("эл эй", "эль эй"), ("эй", "эль эй"), ("лос анджелес", "эль эй"),
                 ("локинг", "лок"), ("лок стиль", "лок"), ("блок", "лок"), ("блог", "лок"),
                 ("поп", "поп музыка"), ("поп-музыка", "поп музыка"),
-                ("к треком", "к трекам"), ("к списку", "к трекам"), ("треки", "к трекам"), ("типа один", "тип один"),
+                ("к треком", "к трекам"), ("к списку", "к трекам"), ("треки", "к трекам"),
+                ("тип ноль", "связка ноль"), ("тип один", "связка один"), ("типа один", "связка один"),
+                ("тип два", "связка два"), ("тип три", "связка три"), ("тип четыре", "связка четыре"),
+                ("тип пять", "связка пять"),
+                ("профиль", "выбрать профиль"), ("дальше", "продолжить"), ("заново", "сначала"),
             })
             {
                 var command = VoicePhraseTable.Default.Parse(variant, 0.5, 1.0);
@@ -111,6 +115,16 @@ namespace DanceLab.Voice.Tests
                 Assert.Equal(expected.GenreCode, command.GenreCode);
                 Assert.Equal(expected.TypeNumber, command.TypeNumber);
             }
+
+            // бывшие основные фразы стали вариантами: «дальше» даёт Resume с Text «продолжить», «заново» — Restart с Text «сначала»
+            var resume = VoicePhraseTable.Default.Parse("дальше", 0.5, 1.0);
+            Assert.NotNull(resume);
+            Assert.Equal(VoiceAction.Resume, resume!.Action);
+            Assert.Equal("продолжить", resume.Text);
+            var restart = VoicePhraseTable.Default.Parse("заново", 0.5, 1.0);
+            Assert.NotNull(restart);
+            Assert.Equal(VoiceAction.Restart, restart!.Action);
+            Assert.Equal("сначала", restart.Text);
         }
 
         [Fact]

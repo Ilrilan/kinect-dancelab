@@ -36,9 +36,6 @@ namespace DanceLab.Voice
         /// <summary>Назад.</summary>
         Back,
 
-        /// <summary>«Готово» на экране профиля.</summary>
-        Done,
-
         /// <summary>Снять с паузы.</summary>
         Resume,
 
@@ -82,7 +79,8 @@ namespace DanceLab.Voice
     }
 
     /// <summary>
-    /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, T80): 26 команд, у каждой основная
+    /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, T80; единый словарь действий —
+    /// specs/player/trial-labels.md, T87): 25 команд, у каждой основная
     /// фраза (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
     /// синтезированных русским голосом, большой моделью без переразбора (T85).
     /// Разбор итогового текста распознавателя без регистра, с дефисом как пробелом и без лишних пробелов.
@@ -144,19 +142,18 @@ namespace DanceLab.Voice
                 new Entry("все", VoiceAction.FilterAll, null, null),
                 new Entry("базовые", VoiceAction.FilterBasic, null, null),
                 new Entry("продвинутые", VoiceAction.FilterAdvanced, null, null),
-                // номера типов как на карточках записей: от ноля до пяти
-                new Entry("тип ноль", VoiceAction.OpenType, null, 0),
-                new Entry("тип один", VoiceAction.OpenType, null, 1),
-                new Entry("тип два", VoiceAction.OpenType, null, 2),
-                new Entry("тип три", VoiceAction.OpenType, null, 3),
-                new Entry("тип четыре", VoiceAction.OpenType, null, 4),
-                new Entry("тип пять", VoiceAction.OpenType, null, 5),
-                new Entry("профиль", VoiceAction.Profile, null, null),
+                // номера связок как на карточках записей: от ноля до пяти
+                new Entry("связка ноль", VoiceAction.OpenType, null, 0, "тип ноль"),
+                new Entry("связка один", VoiceAction.OpenType, null, 1, "тип один"),
+                new Entry("связка два", VoiceAction.OpenType, null, 2, "тип два"),
+                new Entry("связка три", VoiceAction.OpenType, null, 3, "тип три"),
+                new Entry("связка четыре", VoiceAction.OpenType, null, 4, "тип четыре"),
+                new Entry("связка пять", VoiceAction.OpenType, null, 5, "тип пять"),
+                new Entry("выбрать профиль", VoiceAction.Profile, null, null, "профиль"),
                 new Entry("старт", VoiceAction.Start, null, null),
                 new Entry("назад", VoiceAction.Back, null, null),
-                new Entry("готово", VoiceAction.Done, null, null),
-                new Entry("дальше", VoiceAction.Resume, null, null),
-                new Entry("заново", VoiceAction.Restart, null, null),
+                new Entry("продолжить", VoiceAction.Resume, null, null, "дальше"),
+                new Entry("сначала", VoiceAction.Restart, null, null, "заново"),
                 new Entry("к трекам", VoiceAction.ToTracks, null, null, "к треком", "к списку", "треки"),
             };
             _phrases = new ReadOnlyCollection<string>(_entries.Select(e => e.Phrase).ToList());
@@ -178,7 +175,7 @@ namespace DanceLab.Voice
         /// <summary>Основные фразы команд в порядке словаря, только для чтения (тесты, инструмент пробы).</summary>
         public IReadOnlyList<string> Phrases => _phrases;
 
-        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (17 измеренных).</summary>
+        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (26 измеренных).</summary>
         public IReadOnlyList<(string Phrase, string Variant)> Variants => _variants;
 
         /// <summary>
