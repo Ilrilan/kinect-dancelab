@@ -196,6 +196,9 @@ namespace PlayerTrial
 
         public bool NoSensor { get; private set; }
 
+        /// <summary>Полный экран при любом запуске со снимком (--fullscreen, specs/player/trial-fullscreen.md, S3); без значения.</summary>
+        public bool FullScreen { get; private set; }
+
         /// <summary>Демо-ритуал без сенсора (--ritual-demo, S71): синтетический человек повторяет призрака-руководителя.</summary>
         public bool RitualDemo { get; private set; }
 
@@ -242,6 +245,7 @@ namespace PlayerTrial
             Zoom = Zoom,
             NoSensor = NoSensor,
             RitualDemo = RitualDemo,
+            FullScreen = FullScreen,
             ShotPath = ShotPath,
             Regress = Regress,
             Tour = Tour,
@@ -315,6 +319,9 @@ namespace PlayerTrial
 
             o.NoSensor = Array.IndexOf(args, "--no-sensor") >= 0;
             o.RitualDemo = Array.IndexOf(args, "--ritual-demo") >= 0; // демо-ритуал без сенсора (S71, T72b)
+
+            // --fullscreen (specs/player/trial-fullscreen.md, S3): полный экран при любом запуске со снимком; без значения
+            o.FullScreen = Array.IndexOf(args, "--fullscreen") >= 0;
 
             // --zoom число (1.0..3.0): стартовый зум кадра (S21) без слайдера; вне диапазона — игнор
             if (double.TryParse(Opt("--zoom"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom) && zoom >= 1.0 && zoom <= 3.0)

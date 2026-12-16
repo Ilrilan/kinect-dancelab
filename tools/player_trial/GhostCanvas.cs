@@ -123,8 +123,8 @@ namespace PlayerTrial
         /// <summary>Подложка подписей сцены (S41): цвет фона #0A0B0E с непрозрачностью 0xB0 (приём из SceneCanvas).</summary>
         private static readonly Brush LabelPillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xB0, 0x0A, 0x0B, 0x0E)));
 
-        /// <summary>Цвет эталон-призрака (как призрак в sensor_view).</summary>
-        private static readonly Color ReferenceColor = Color.FromRgb(0x7f, 0xd3, 0xff);
+        /// <summary>Центр эталона без цвета стороны (S3 trial-ghost-sides.md): голова, основа туловища, позвоночник, стрелка направления.</summary>
+        private static readonly Color ReferenceColor = Color.FromRgb(0xB3, 0x9D, 0xDB);
 
         /// <summary>Нейтральный цвет кости пользователя (мёртвая зона).</summary>
         private static readonly Color UserBaseColor = Color.FromRgb(0xe0, 0xe0, 0xe0);
@@ -135,15 +135,36 @@ namespace PlayerTrial
         /// <summary>Пробные пороги краски (TrialParams: мёртвая зона и насыщение, радиан).</summary>
         private static readonly TrialParams Paint = new TrialParams();
 
-        /// <summary>Цвета разметки переда/зада и бейсболки одного призрака (S20, E7).</summary>
-        private readonly struct GhostSkin
+        /// <summary>Цвета слоёв капсулы одной стороны (S1 trial-ghost-sides.md): перед — яркий цвет стороны, зад и ободок — тёмный оттенок того же цвета.</summary>
+        private readonly struct SideSkin
         {
-            public GhostSkin(Color front, Color back, Color rim, Color cap, Color brim,
-                double frontOpacity, double backOpacity, double panelFrontOpacity, double panelBackOpacity)
+            public SideSkin(Color front, Color back, Color rim)
             {
                 Front = front;
                 Back = back;
                 Rim = rim;
+            }
+
+            /// <summary>Передний слой капсул стороны.</summary>
+            public Color Front { get; }
+
+            /// <summary>Задний слой капсул стороны.</summary>
+            public Color Back { get; }
+
+            /// <summary>Цвет тонкого ободка базовой капсулы: у эталона — цвет зада стороны (E53), у пользователя — светлый, поверх краска отклонений.</summary>
+            public Color Rim { get; }
+        }
+
+        /// <summary>Разметка одного призрака (S20, E7): панели торса без цвета стороны (S3 trial-ghost-sides.md), капсулы по сторонам, бейсболка.</summary>
+        private readonly struct GhostSkin
+        {
+            public GhostSkin(SideSkin left, SideSkin right, Color front, Color back, Color cap, Color brim,
+                double frontOpacity, double backOpacity, double panelFrontOpacity, double panelBackOpacity)
+            {
+                Left = left;
+                Right = right;
+                Front = front;
+                Back = back;
                 Cap = cap;
                 Brim = brim;
                 FrontOpacity = frontOpacity;
@@ -152,14 +173,17 @@ namespace PlayerTrial
                 PanelBackOpacity = panelBackOpacity;
             }
 
-            /// <summary>Тёплый оттенок переднего слоя капсул и передней панели торса.</summary>
+            /// <summary>Левая сторона капсул: чётные кости CanonicalFrame.BoneNames (uArmL, lArmL, thighL, shinL).</summary>
+            public SideSkin Left { get; }
+
+            /// <summary>Правая сторона капсул: нечётные кости (uArmR, lArmR, thighR, shinR).</summary>
+            public SideSkin Right { get; }
+
+            /// <summary>Передняя панель торса — центр фигуры без цвета стороны (S3 trial-ghost-sides.md).</summary>
             public Color Front { get; }
 
-            /// <summary>Холодный/тёмный оттенок заднего слоя и задней панели.</summary>
+            /// <summary>Задняя панель торса — центр фигуры без цвета стороны.</summary>
             public Color Back { get; }
-
-            /// <summary>Цвет тонкого ободка базовой капсулы: у эталона — цвет зада (E53), у пользователя — светлый, поверх краска отклонений.</summary>
-            public Color Rim { get; }
 
             /// <summary>Цвет купола бейсболки (чуть темнее базового цвета призрака).</summary>
             public Color Cap { get; }
@@ -180,14 +204,26 @@ namespace PlayerTrial
             public double PanelBackOpacity { get; }
         }
 
-        /// <summary>Разметка эталона: непрозрачные слои — перед тёплый янтарный, зад глубокий сине-графитовый; ободок = цвет зада, чтобы серпики слоёв на сгибах сливались с задом (E7, E53).</summary>
+        /// <summary>
+        /// Разметка эталона: капсулы по сторонам (S1, S4 trial-ghost-sides.md) — лево голубое (#64B5F6/#2B4C78),
+        /// право янтарное (#FFC85C/#5C4722), ободок = цвет зада стороны, чтобы серпики слоёв на сгибах сливались
+        /// с задом (E7, E53); центр сиреневый: бейсболка под цвет ReferenceColor (S3), панели торса прежние.
+        /// </summary>
         private static readonly GhostSkin ReferenceSkin = new GhostSkin(
-            Color.FromRgb(0xFF, 0xC8, 0x5C), Color.FromRgb(0x22, 0x34, 0x4A), Color.FromRgb(0x22, 0x34, 0x4A),
-            Color.FromRgb(0x50, 0x93, 0xBF), Color.FromRgb(0x71, 0xB5, 0xDD), 1.0, 1.0, 1.0, 1.0);
+            new SideSkin(Color.FromRgb(0x64, 0xB5, 0xF6), Color.FromRgb(0x2B, 0x4C, 0x78), Color.FromRgb(0x2B, 0x4C, 0x78)),
+            new SideSkin(Color.FromRgb(0xFF, 0xC8, 0x5C), Color.FromRgb(0x5C, 0x47, 0x22), Color.FromRgb(0x5C, 0x47, 0x22)),
+            Color.FromRgb(0xFF, 0xC8, 0x5C), Color.FromRgb(0x22, 0x34, 0x4A),
+            Color.FromRgb(0x7E, 0x6B, 0xB5), Color.FromRgb(0x95, 0x75, 0xCD), 1.0, 1.0, 1.0, 1.0);
 
-        /// <summary>Разметка пользователя: та же схема, слои 0.75 поверх краски отклонений, панели торса 0.75/0.7 (E7).</summary>
+        /// <summary>
+        /// Разметка пользователя: перед капсул по сторонам (лево #7CC0F4, право #FFB74D), зад и ободок без цвета
+        /// стороны, ободок светлый поверх краски отклонений; слои 0.75 (E7, S5 trial-ghost-sides.md);
+        /// бейсболка и панели торса прежние.
+        /// </summary>
         private static readonly GhostSkin UserSkin = new GhostSkin(
-            Color.FromRgb(0xFF, 0xB7, 0x4D), Color.FromRgb(0x37, 0x47, 0x4F), Color.FromRgb(0xE0, 0xE0, 0xE0),
+            new SideSkin(Color.FromRgb(0x7C, 0xC0, 0xF4), Color.FromRgb(0x37, 0x47, 0x4F), Color.FromRgb(0xE0, 0xE0, 0xE0)),
+            new SideSkin(Color.FromRgb(0xFF, 0xB7, 0x4D), Color.FromRgb(0x37, 0x47, 0x4F), Color.FromRgb(0xE0, 0xE0, 0xE0)),
+            Color.FromRgb(0xFF, 0xB7, 0x4D), Color.FromRgb(0x37, 0x47, 0x4F),
             Color.FromRgb(0x96, 0x9A, 0xA4), Color.FromRgb(0xB2, 0xB6, 0xC0), 0.75, 0.75, 0.75, 0.7);
 
         /// <summary>Смещение слоёв переда/зада капсул в 3D: радиус кости * 0.75 — при виде в лоб/спину один слой почти полностью перекрывает другой (S20, E7).</summary>
@@ -929,9 +965,10 @@ namespace PlayerTrial
 
             // капсула конечности — конус с закруглёнными концами (S43): пиксельный радиус каждого конца =
             // радиус сустава в метрах × scale × глубина конца; три слоя одной формы (S20, E7): тонкий
-            // ободок базы (у эталона — цвет зада, у пользователя — краска отклонений), поверх зад и перед ядром ~85%
-            // со смещением концов в 3D по fwdT до проекции; ближний к камере слой рисуется последним —
-            // сзади виден графит, спереди янтарь, в профиль слои сходятся на ребро ободка
+            // ободок базы, поверх зад и перед ядром ~85% со смещением концов в 3D по fwdT до проекции;
+            // слои красятся цветом стороны (S1 trial-ghost-sides.md): чётные индексы — левые кости
+            // (uArmL, lArmL, thighL, shinL), нечётные — правые; ближний к камере слой рисуется последним —
+            // сзади виден тёмный оттенок стороны, спереди яркий, в профиль слои сходятся на ребре ободка
             void Capsule(int index, GhostVec a, GhostVec b, double radiusA, double radiusB)
             {
                 if (!f.BoneValid[index])
@@ -946,7 +983,8 @@ namespace PlayerTrial
 
                 var raPx = radiusA * scale * F(a);
                 var rbPx = radiusB * scale * F(b);
-                var paint = deviation != null ? DeviationColor(deviation[index], baseColor) : skin.Rim;
+                var side = (index & 1) == 0 ? skin.Left : skin.Right;
+                var paint = deviation != null ? DeviationColor(deviation[index], baseColor) : side.Rim;
                 Cone(a, b, raPx, rbPx, paint, 1.0);
                 var offA = j.FwdT * (radiusA * FrontBackOffsetFrac);
                 var offB = j.FwdT * (radiusB * FrontBackOffsetFrac);
@@ -954,13 +992,13 @@ namespace PlayerTrial
                 var layerRb = rbPx * FrontBackWidthFrac;
                 if (F(a + offA) >= F(a - offA))
                 {
-                    Cone(a - offA, b - offB, layerRa, layerRb, skin.Back, skin.BackOpacity);
-                    Cone(a + offA, b + offB, layerRa, layerRb, skin.Front, skin.FrontOpacity);
+                    Cone(a - offA, b - offB, layerRa, layerRb, side.Back, skin.BackOpacity);
+                    Cone(a + offA, b + offB, layerRa, layerRb, side.Front, skin.FrontOpacity);
                 }
                 else
                 {
-                    Cone(a + offA, b + offB, layerRa, layerRb, skin.Front, skin.FrontOpacity);
-                    Cone(a - offA, b - offB, layerRa, layerRb, skin.Back, skin.BackOpacity);
+                    Cone(a + offA, b + offB, layerRa, layerRb, side.Front, skin.FrontOpacity);
+                    Cone(a - offA, b - offB, layerRa, layerRb, side.Back, skin.BackOpacity);
                 }
             }
 
@@ -1074,7 +1112,8 @@ namespace PlayerTrial
             crown.Freeze();
             dc.DrawGeometry(Fade(skin.Cap, 1.0), null, crown);
 
-            // капсулы по костям: индекс отклонения = порядок CanonicalFrame.BoneNames; радиусы суставов
+            // капсулы по костям: индекс = порядок CanonicalFrame.BoneNames (индекс отклонения и цвет
+            // стороны — чётные левые, нечётные правые, S1 trial-ghost-sides.md); радиусы суставов
             // (S43): соседние сегменты делят радиус в общем суставе (колено и локоть — среднее соседних)
             var rHip = 0.17 * l.Thigh;
             var rKnee = 0.5 * ((0.17 * l.Thigh) + (0.12 * l.Shin));

@@ -282,6 +282,13 @@ namespace PlayerTrial
         /// <summary>Текущее оформление окна (S50): отладка или игра.</summary>
         private UiMode uiMode = UiMode.Debug;
 
+        /// <summary>
+        /// Полный экран (specs/player/trial-fullscreen.md, S2): MaxWidth и MaxHeight обычного окна
+        /// из конструктора; по F11 и при выходе из полного экрана возвращаются.
+        /// </summary>
+        private double normalMaxWidth;
+        private double normalMaxHeight;
+
         /// <summary>Меню ракурса игрового экрана открыто (S55).</summary>
         private bool cameraMenuOpen;
 
@@ -466,6 +473,8 @@ namespace PlayerTrial
             Height = Math.Min(780, workArea.Height);
             MaxWidth = Math.Max(320, workArea.Width);
             MaxHeight = Math.Max(240, workArea.Height);
+            normalMaxWidth = MaxWidth; // запомнить для выхода из полного экрана (specs/player/trial-fullscreen.md, S2)
+            normalMaxHeight = MaxHeight;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
 
@@ -754,6 +763,11 @@ namespace PlayerTrial
                     e.Handled = true; // оформление окна (S50): отладка и игра по кругу
                     SetUiMode(uiMode == UiMode.Game ? UiMode.Debug : UiMode.Game);
                 }
+                else if (e.Key == Key.F11)
+                {
+                    e.Handled = true; // полный экран по F11 в обе стороны, в любом оформлении и на любой ступени (specs/player/trial-fullscreen.md, S2)
+                    ApplyFullScreen(!(WindowStyle == WindowStyle.None));
+                }
                 else if (e.Key == Key.G && uiMode == UiMode.Game)
                 {
                     e.Handled = true; // жесты включены и выключены клавишей G (S79)
@@ -769,6 +783,31 @@ namespace PlayerTrial
             timer.Start();
             Closing += (s, e) => StopNow();
             Loaded += async (s, e) => await ApplyStartup();
+        }
+
+        /// <summary>
+        /// Полный экран (specs/player/trial-fullscreen.md, контракт): при истине окно без стиля,
+        /// без изменения размера, развёрнутое на максимум — закрывает экран целиком; при лжи —
+        /// обычное окно: рамка и заголовок, прежние MaxWidth и MaxHeight из конструктора (S2).
+        /// </summary>
+        private void ApplyFullScreen(bool on)
+        {
+            if (on)
+            {
+                MaxWidth = double.PositiveInfinity;
+                MaxHeight = double.PositiveInfinity;
+                WindowStyle = WindowStyle.None;
+                ResizeMode = ResizeMode.NoResize;
+                WindowState = WindowState.Maximized;
+            }
+            else
+            {
+                MaxWidth = normalMaxWidth;
+                MaxHeight = normalMaxHeight;
+                WindowStyle = WindowStyle.SingleBorderWindow;
+                ResizeMode = ResizeMode.CanResize;
+                WindowState = WindowState.Normal;
+            }
         }
 
         /// <summary>
@@ -1491,6 +1530,14 @@ namespace PlayerTrial
                     await StartAsync();
                 }
 
+                // обычный запуск игры (specs/player/trial-fullscreen.md, S1): игровое оформление без состояния
+                // снимка, регрессии и снимка (тур отсечён playDirectly), или --fullscreen (S3) со снимком:
+                // полный экран после первого показа экранов до трека, чтобы раскладка построилась на размер экрана
+                if ((preGameState == null && opts.Regress == null && opts.ShotPath == null) || opts.FullScreen)
+                {
+                    ApplyFullScreen(true);
+                }
+
                 await ShotIfRequested();
                 return;
             }
@@ -1530,6 +1577,11 @@ namespace PlayerTrial
             {
                 await RunTourAsync();
                 return;
+            }
+
+            if (opts.FullScreen)
+            {
+                ApplyFullScreen(true); // --fullscreen (specs/player/trial-fullscreen.md, S3): полный экран и со снимком
             }
 
             await ShotIfRequested();
@@ -5450,6 +5502,26 @@ namespace PlayerTrial
                 Say("шаг=возврат-в-игру stage=" + stage + " Root=" + preGame.Root.Visibility);
                 Assert(stage == Stage.PreGame, "возврат в игру на ступень PreGame", "stage=" + stage);
                 Assert(preGame.Root.Visibility == Visibility.Visible, "экраны до трека видны", "Root=" + preGame.Root.Visibility);
+
+                // 8: F11 переключает полный экран и обычное окно в обе стороны
+                // (specs/player/trial-fullscreen.md, S2): стиль, изменение размера и состояние окна,
+                // после второго F11 ширина содержимого как до переключения
+                shell.UpdateLayout();
+                var contentWidthBefore = shell.ActualWidth;
+                SendKey(Key.F11);
+                shell.UpdateLayout();
+                Assert(WindowStyle == WindowStyle.None && ResizeMode == ResizeMode.NoResize
+                        && WindowState == WindowState.Maximized,
+                    "F11 включает полный экран",
+                    "style=" + WindowStyle + ", resize=" + ResizeMode + ", state=" + WindowState);
+                SendKey(Key.F11);
+                shell.UpdateLayout();
+                Assert(WindowStyle == WindowStyle.SingleBorderWindow && ResizeMode == ResizeMode.CanResize
+                        && WindowState == WindowState.Normal && Math.Abs(shell.ActualWidth - contentWidthBefore) <= 1.0,
+                    "повторный F11 возвращает обычное окно той же ширины",
+                    "style=" + WindowStyle + ", resize=" + ResizeMode + ", state=" + WindowState
+                    + ", ширина " + shell.ActualWidth.ToString("0.0", inv)
+                    + " против " + contentWidthBefore.ToString("0.0", inv));
             }
             catch (Exception ex)
             {
