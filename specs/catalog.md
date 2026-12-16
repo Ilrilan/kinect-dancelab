@@ -78,5 +78,5 @@
 | [studio/import-finedance.md](studio/import-finedance.md) | Импортёр FineDance в каноническую позу (создаётся) |
 | [studio/import-motorica.md](studio/import-motorica.md) | Импортёр Motorica из BVH в каноническую позу со сцепкой с музыкой (создаётся) |
 | [datasets.md](datasets.md) | Источники эталонов по классам, лицензии, размещение |
-| [player/trial-sound.md](player/trial-sound.md) | Звук трека в окне пробы (создаётся) |
-| [player/trial-labels.md](player/trial-labels.md) | Словарь названий и понятные подписи игрового оформления (создаётся) |
+| [player/trial-sound.md](player/trial-sound.md) | Звук трека: музыка файлом для записей без видео (realisation) |
+| [player/trial-labels.md](player/trial-labels.md) | Словарь названий и понятные подписи игрового оформления (realisation) |
