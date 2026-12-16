@@ -22,8 +22,9 @@ namespace DanceLab.Core.Gestures
 
     /// <summary>
     /// Призрак-наставник обучения жестам (specs/player/trial-gesture-menu.md, T74): синтетические
-    /// кадры в системе торса, как у руководителя ритуала. Направление взгляда π: призрак стоит
-    /// лицом к зрителю; в Point и Dwell правая рука направлена к зрителю (+Z) с отклонением.
+    /// кадры в системе торса, как у руководителя ритуала. Наставник стоит в три четверти, правым боком к
+    /// зрителю (направление взгляда π + TurnRad); в Point и Dwell правая рука в мире направлена к зрителю
+    /// с отклонением: в системе торса её направление повёрнуто на −TurnRad (S81, T84).
     /// </summary>
     public static class GestureLeader
     {
@@ -32,6 +33,9 @@ namespace DanceLab.Core.Gestures
 
         /// <summary>Период показа кивка и покачивания, секунды.</summary>
         public const double ShowPeriodSec = 2.0;
+
+        /// <summary>Поворот наставника от зрителя: три четверти, правым боком (S81, T84; решение владельца 2026-12-15).</summary>
+        public const double TurnRad = Math.PI / 4;
 
         private const double StanceRad = 8.0 * Math.PI / 180.0;
 
@@ -76,7 +80,8 @@ namespace DanceLab.Core.Gestures
                 valid[i] = true;
             }
 
-            return new CanonicalFrame(tSec, bones.ToArray(), valid, 0.0, 0.0, 0.0, 0.0, 0.0, RootHeightM, Math.PI);
+            // наставник стоит в три четверти: направление взгляда π + TurnRad, правым боком к зрителю (S81, T84)
+            return new CanonicalFrame(tSec, bones.ToArray(), valid, 0.0, 0.0, 0.0, 0.0, 0.0, RootHeightM, Math.PI + TurnRad);
         }
 
         /// <summary>Сдвиг головы, метры, в системе торса: показ кивка и покачивания по расписанию.</summary>
@@ -151,10 +156,11 @@ namespace DanceLab.Core.Gestures
             switch (step)
             {
                 case TutorialStep.Point:
-                    return Dir(PointLateralRad * Math.Sin(2.0 * Math.PI * tSec / PointPeriodSec), ArmUpRad);
+                    // тело повёрнуто на TurnRad: в системе торса рука уходит на −TurnRad, в мире она смотрит на зрителя
+                    return Dir((PointLateralRad * Math.Sin(2.0 * Math.PI * tSec / PointPeriodSec)) - TurnRad, ArmUpRad);
 
                 case TutorialStep.Dwell:
-                    return Dir(0.05, ArmUpRad);
+                    return Dir(0.05 - TurnRad, ArmUpRad);
 
                 default:
                     var sin = Math.Sin(StanceRad);
@@ -163,7 +169,7 @@ namespace DanceLab.Core.Gestures
             }
         }
 
-        /// <summary>Единичное направление: рука к зрителю (+Z), отклонение lat в сторону +X, подъём up.</summary>
+        /// <summary>Единичное направление в системе торса: вперёд от наставника (+Z), отклонение lat в сторону +X, подъём up.</summary>
         private static (double X, double Y, double Z) Dir(double lat, double up)
         {
             return (Math.Sin(lat) * Math.Cos(up), Math.Sin(up), Math.Cos(lat) * Math.Cos(up));

@@ -272,12 +272,13 @@ namespace DanceLab.Core.Tests
         }
 
         [Fact]
-        public void Leader_PoseAt_BonesUnitValidAndHeadingPi()
+        public void Leader_PoseAt_BonesUnitValidAndHeadingThreeQuarter()
         {
             foreach (TutorialStep step in Enum.GetValues(typeof(TutorialStep)))
             {
                 var frame = GestureLeader.PoseAt(step, 1.0);
-                Assert.True(Math.Abs(frame.HeadingRad - Math.PI) <= 1e-9, "heading " + frame.HeadingRad);
+                // три четверти: π + π/4 = 3.92699 (буквально)
+                Assert.True(Math.Abs(frame.HeadingRad - 3.92699) <= 0.00001, "heading " + frame.HeadingRad);
                 Assert.Equal(CanonicalFrame.BoneCount * 3, frame.Bones.Length);
                 for (var i = 0; i < CanonicalFrame.BoneCount; i++)
                 {
@@ -294,9 +295,32 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void Leader_Point_RightArmTowardViewer()
         {
+            // наставник повёрнут в три четверти, но правая рука в мире всё равно смотрит на зрителя:
+            // ось зрителя равна направлению π, то есть (0, 0, −1); кость переводится в мир системой торса
+            foreach (var step in new[] { TutorialStep.Point, TutorialStep.Dwell })
+            {
+                var frame = GestureLeader.PoseAt(step, 1.0);
+                var torso = frame.TorsoFrame();
+                foreach (var bone in new[] { "uArmR", "lArmR" })
+                {
+                    var local = frame.Bone(bone)!.Value;
+                    var world = (torso.Left * local.X) + (torso.Up * local.Y) + (torso.Forward * local.Z);
+                    Assert.True(-world.Z >= 0.9, step + " " + bone + " к зрителю " + (-world.Z));
+                }
+            }
+        }
+
+        [Fact]
+        public void Leader_BodyTurnedThreeQuarters_RightSideToViewer()
+        {
             var frame = GestureLeader.PoseAt(TutorialStep.Point, 1.0);
-            Assert.True(frame.Bone("uArmR")!.Value.Z >= 0.9, "uArmR z " + frame.Bone("uArmR")!.Value.Z);
-            Assert.True(frame.Bone("lArmR")!.Value.Z >= 0.9, "lArmR z " + frame.Bone("lArmR")!.Value.Z);
+            var torso = frame.TorsoFrame();
+
+            // тело повёрнуто на 45 градусов: проекция оси взгляда наставника на ось зрителя равна 0.70711 (буквально)
+            Assert.True(Math.Abs((-torso.Forward.Z) - 0.70711) <= 0.0001, "ось взгляда к зрителю " + (-torso.Forward.Z));
+
+            // правый бок ближе к зрителю: ось правого плеча направлена к нему (−0.70711 по оси зрителя)
+            Assert.True(Math.Abs((-torso.Left.Z) - (-0.70711)) <= 0.0001, "правый бок к зрителю " + (-torso.Left.Z));
         }
 
         [Fact]
