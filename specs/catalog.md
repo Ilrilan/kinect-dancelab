@@ -74,7 +74,7 @@
 
 | Spec | What describes |
 | --- | --- |
-| [player/trial-catalog.md](player/trial-catalog.md) | Каталог в окне пробы: классы, исполнения, полные танцы, длинные записи (создаётся) |
+| [player/trial-catalog.md](player/trial-catalog.md) | Каталог в окне пробы: файл каталога для игры, вкладки класса, исполнения на карточке записи, раскладка без видео, таблица показателей (realisation) |
 | [studio/import-finedance.md](studio/import-finedance.md) | Импортёр FineDance в каноническую позу (создаётся) |
 | [studio/import-motorica.md](studio/import-motorica.md) | Импортёр Motorica из BVH в каноническую позу со сцепкой с музыкой (создаётся) |
 | [datasets.md](datasets.md) | Источники эталонов по классам, лицензии, размещение |
