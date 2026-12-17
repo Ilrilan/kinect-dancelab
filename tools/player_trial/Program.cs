@@ -311,7 +311,7 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71): play, pause, countdown, final, camera, library, record, profile или profile-history.</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71): play, pause, countdown, final, camera, library, record, profile, profile-history или profile-recommend.</summary>
         public string? GameState { get; private set; }
 
         /// <summary>Хранилище профилей запуска из --profiles <файл> (S68/T71); относительный путь от корня репозитория; без аргумента ProfileStore.DefaultPath.</summary>
@@ -351,6 +351,11 @@ namespace PlayerTrial
         /// <summary>Проверка локальной модели для советов без окна (--advisor-check, T103d1, S9-S10).</summary>
         public bool AdvisorCheck { get; private set; }
 
+        /// <summary>Живая проверка модели советов в регрессии pregame (--live-advisor, T103d2b):
+        /// раздел «Что потренировать дальше» делает один запрос к модели, исход — строкой журнала;
+        /// без флага регрессия и снимки модель не запускают.</summary>
+        public bool LiveAdvisor { get; private set; }
+
         /// <summary>Окно скана в пикселях (S49) из --scan-window: ширина; умолчание — панель окна отладки.</summary>
         public double ScanWindowW { get; private set; } = 617.667;
 
@@ -388,6 +393,8 @@ namespace PlayerTrial
             Scan = Scan,
             Stats = Stats,
             Profiles = Profiles,
+            AdvisorCheck = AdvisorCheck,
+            LiveAdvisor = LiveAdvisor,
             ScanWindowW = ScanWindowW,
             ScanWindowH = ScanWindowH,
         };
@@ -426,6 +433,7 @@ namespace PlayerTrial
             // library-full|library-full-last -- библиотека с открытой вкладкой «Полные»,
             // у last открыта последняя страница листания (trial-catalog S12, T98),
             // profile (S67/T71), profile-history (trial-history S12, T103d2a),
+            // profile-recommend (trial-history S12, T103d2b),
             // login (S58, T72a), login-count|login-known|login-new (S71, T72b),
             // login-timeout|login-timeout-new (S63, S71), login-remeasure (S67),
             // gesture-point|gesture-dwell|gesture-pause (trial-gesture-menu S83, T76, T77):
@@ -435,6 +443,7 @@ namespace PlayerTrial
                 || gameState == "camera" || gameState == "library" || gameState == "library-advanced"
                 || gameState == "library-full" || gameState == "library-full-last"
                 || gameState == "record" || gameState == "profile" || gameState == "profile-history"
+                || gameState == "profile-recommend"
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
                 || gameState == "login-remeasure" || gameState == "gesture-point" || gameState == "gesture-dwell"
@@ -505,6 +514,9 @@ namespace PlayerTrial
 
             // --advisor-check (T103d1, S9-S10): проверка локальной модели для советов без окна
             o.AdvisorCheck = Array.IndexOf(args, "--advisor-check") >= 0;
+
+            // --live-advisor (T103d2b): живая проверка модели советом в регрессии pregame
+            o.LiveAdvisor = Array.IndexOf(args, "--live-advisor") >= 0;
 
             // --profiles <файл> (S68/T71): хранилище профилей запуска; путь сохраняется как есть
             // (относительный считается от корня репозитория), без аргумента — ProfileStore.DefaultPath

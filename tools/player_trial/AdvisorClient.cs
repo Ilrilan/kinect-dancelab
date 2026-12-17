@@ -52,9 +52,11 @@ namespace PlayerTrial
     /// Локальная модель для совета по тренировкам (specs/player/trial-history.md, раздел 5, S9-S10):
     /// запуск и остановка llama-server.exe на порту 18790, готовность по /health (опрос раз в
     /// полсекунды, лимит 90 секунд), разогревающий запрос сразу после готовности, запрос
-    /// /v1/chat/completions с лимитом 30 секунд. Открытие раздела — Open, закрытие — Close
-    /// (выгрузка через пять минут одноразовым таймером), немедленная остановка — StopNow.
-    /// Все ожидания асинхронные; исключения наружу не выходят; останавливается только свой процесс.
+    /// /v1/chat/completions с лимитом 45 секунд (пересмотрено по живой проверке T103d1:
+    /// первый настоящий ответ на этой машине 33-40 секунд, лимит 30 не выполнялся).
+    /// Открытие раздела — Open, закрытие — Close (выгрузка через пять минут одноразовым таймером),
+    /// немедленная остановка — StopNow. Все ожидания асинхронные; исключения наружу не выходят;
+    /// останавливается только свой процесс.
     /// </summary>
     internal sealed class AdvisorClient : IDisposable
     {
@@ -96,9 +98,10 @@ namespace PlayerTrial
             modelPath = Path.Combine(repoRoot, ModelRelPath);
             serverPath = Path.Combine(repoRoot, ServerRelPath);
             http = new HttpClient(new HttpClientHandler { UseProxy = false });
-            // .NET Framework по умолчанию шлёт заголовок Expect: 100-continue и ждёт промежуточного
-            // ответа перед отправкой тела; llama-server (cpp-httplib) на него не отвечает, поэтому
-            // каждый POST с телом висел до таймаута, хотя GET /health проходил. Отключаем для порта.
+            // Отключение Expect: 100-continue оставлено как безвредная настройка: llama-server этот
+            // заголовок не нужен. Причиной зависаний POST он не был — гипотеза не подтвердилась
+            // (T103d1): сервер не обрабатывал запросы, пока его вывод не перенаправлен и не сливается
+            // непрерывно; перенаправление ниже и есть настоящий фикс.
             ServicePointManager.FindServicePoint(new Uri("http://127.0.0.1:" + Port)).Expect100Continue = false;
             Installed = File.Exists(modelPath) && File.Exists(serverPath);
         }
@@ -177,8 +180,11 @@ namespace PlayerTrial
 
         /// <summary>
         /// Запрос к модели (раздел 5): ждёт готовности, шлёт /v1/chat/completions (messages,
-        /// max_tokens 200, temperature 0.7, top_p 0.8, top_k 20, без потока) с лимитом 30 секунд
-        /// с момента отправки. Любая неудача — Ok false с причиной в Reason; исключений наружу нет.
+        /// max_tokens 120, temperature 0.7, top_p 0.8, top_k 20, без потока) с лимитом 45 секунд
+        /// с момента отправки — оба значения пересмотрены по живой проверке T103d1: годные ответы
+        /// укладываются в 62-97 токенов, лимит 200 позволял модели писать вдвое дольше и не
+        /// укладываться в лимит времени. Любая неудача — Ok false с причиной в Reason; исключений
+        /// наружу нет.
         /// </summary>
         public async Task<AdvisorAnswer> AskAsync(string systemPrompt, string userPrompt)
         {

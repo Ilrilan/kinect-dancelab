@@ -363,6 +363,52 @@ namespace PlayerTrial
         /// снимков profile-history и profile-recommend список берётся из DemoHistory.Build(),
         /// рабочий файл истории не читается и не меняется.</summary>
         private bool demoHistory;
+
+        /// <summary>Клиент локальной модели для советов (trial-history, раздел 5, T103d2b): живёт
+        /// с окном, запуск при показе раздела «Что потренировать дальше», отложенная выгрузка при
+        /// уходе с экрана профиля, остановка при закрытии окна.</summary>
+        private AdvisorClient? advisor;
+
+        /// <summary>Танцы каталога для правил рекомендаций (DanceRef, trial-history, раздел 4,
+        /// T103d2b): строится один раз на каталог окна; catalogSource — какой каталог строил.</summary>
+        private List<DanceRef>? danceRefs;
+
+        private List<RecordEntry>? danceRefsSource;
+
+        /// <summary>Текущие варианты «Что потренировать дальше» (trial-history, раздел 4): пересчитываются
+        /// при каждой смене истории; adviseGen растёт вместе с ними.</summary>
+        private IReadOnlyList<Recommendation> recommendations = Array.Empty<Recommendation>();
+
+        private int recommendGen;
+
+        /// <summary>Генерация вариантов, для которой запрос к модели уже ушёл: ответ применяется
+        /// только если варианты с тех пор не изменились (trial-history, раздел 5).</summary>
+        private int advisorAskGen = -1;
+
+        /// <summary>Модель запускалась хотя бы раз за прогон окна: проверка снимков в регрессии (T103d2b).</summary>
+        private bool advisorEverOpened;
+
+        /// <summary>Шаблонная фраза текущих вариантов: ею раздел отвечает на неудачу модели (S9).</summary>
+        private string advisorFallback = string.Empty;
+
+        /// <summary>Исход последнего запроса к модели; шаг --live-advisor пишет его строкой журнала (T103d2b).</summary>
+        private AdvisorAskOutcome? advisorLast;
+
+        /// <summary>Исход запроса к модели для шага живой проверки: ответ или причина, секунды,
+        /// итог проверки ответа (T103d2b).</summary>
+        private sealed class AdvisorAskOutcome
+        {
+            public bool Answered;
+
+            public double Seconds;
+
+            public string Text = string.Empty;
+
+            public bool CheckOk;
+
+            public string CheckReason = string.Empty;
+        }
+
         private PlayerSession? session;
 
         // разворот направления взгляда живой позы (S39): состояние через кадры; Reset при
@@ -769,6 +815,13 @@ namespace PlayerTrial
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
             preGame.ProfileSelected += id => SelectProfile(id);
             preGame.ProfileDeleted += id => DeleteProfile(id);
+
+            // локальная модель советов и раздел «Что потренировать дальше» (trial-history,
+            // разделы 5-6, T103d2b); отладка клиента идёт и из фоновых потоков — в поток интерфейса
+            advisor = new AdvisorClient(RepoRoot(), AdvisorDebug);
+            preGame.RecommendationOpened += seq => OpenRecord(ResolveTake(seq)); // «Открыть» рекомендации: тот же путь, что выбор карточки в библиотеке
+            preGame.RecommendSectionShown += AdvisorOnSectionShown;
+            preGame.ScreenShown += OnPreGameScreenShown;
 
             // события игрового экрана зовут те же методы, что кнопки отладки (S55)
             game.PlayClick += (s, e) => TogglePlay();
@@ -1273,6 +1326,230 @@ namespace PlayerTrial
                 ? DemoHistory.Build()
                 : profileId.Length == 0 ? Array.Empty<TrialAttempt>() : TrialHistory.Load(HistoryPath(profileId));
             preGame.SetHistory(history);
+            RefreshRecommendations(); // варианты «Что потренировать дальше» по новой истории (T103d2b)
+        }
+
+        /// <summary>Модель советов запускается сама только в обычной игре: в состояниях снимков
+        /// (--game-state) и в регрессиях раздел показывает шаблонную фразу без запуска модели
+        /// (trial-history, S12, T103d2b); в регрессии pregame модель включает явный шаг
+        /// --live-advisor (AdvisorOpenAndAsk напрямую).</summary>
+        private bool AdvisorAutoEnabled => opts.GameState == null && opts.Regress == null;
+
+        /// <summary>Пересчёт вариантов «Что потренировать дальше» (trial-history, разделы 4-5,
+        /// T103d2b): правила ядра по истории окна и сегодняшней местной дате; раздел получает
+        /// варианты и пояснение сразу — шаблонную фразу, строку про модель под ней; текст модели
+        /// придёт позже и заменит шаблонную фразу (S9).</summary>
+        private void RefreshRecommendations()
+        {
+            EnsureDanceRefs();
+            recommendations = Recommendations.Build(history, danceRefs!, DateTime.Now);
+            recommendGen++;
+            advisorFallback = recommendations.Count > 0
+                ? AdvisorPrompts.FallbackText(recommendations, danceRefs!)
+                : string.Empty;
+            string? note = null;
+            if (recommendations.Count > 0 && AdvisorAutoEnabled)
+            {
+                note = advisor == null || !advisor.Installed
+                    ? "Модель не установлена: совет составлен по правилам."
+                    : "Модель загружается…";
+            }
+
+            preGame.SetRecommendations(recommendations, danceRefs!);
+            preGame.SetAdvice(advisorFallback, note);
+        }
+
+        /// <summary>Список танцев каталога для правил рекомендаций (trial-history, раздел 4, T103d2b):
+        /// строится по записям каталога игры, порядок списка — порядок каталога, по нему правила
+        /// перебирают танцы. Длительность — какая известна окну (показатели записи), название —
+        /// какое показывает карточка записи.</summary>
+        private void EnsureDanceRefs()
+        {
+            if (danceRefs != null && ReferenceEquals(danceRefsSource, catalog))
+            {
+                return;
+            }
+
+            var refs = new List<DanceRef>();
+            foreach (var entry in catalog)
+            {
+                refs.Add(new DanceRef(
+                    entry.Seq,
+                    entry.GenreCode,
+                    entry.GenreName,
+                    entry.Advanced,
+                    entry.Full,
+                    entry.TypeNo,
+                    entry.Stats?.DurationSec ?? 0.0,
+                    DanceRefCardTitle(entry)));
+            }
+
+            danceRefs = refs;
+            danceRefsSource = catalog;
+        }
+
+        /// <summary>Название танца, каким его показывает карточка записи (trial-history, раздел 4):
+        /// у связки — название стиля, у полного танца — песня или «Танец N».</summary>
+        private static string DanceRefCardTitle(RecordEntry entry)
+        {
+            return entry.Full
+                ? (entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo)
+                : entry.GenreName;
+        }
+
+        /// <summary>Танец каталога рекомендаций с заданным seq; нет — null.</summary>
+        private DanceRef? FindDanceRef(string seq)
+        {
+            if (danceRefs == null)
+            {
+                return null;
+            }
+
+            foreach (var dance in danceRefs)
+            {
+                if (dance.Seq == seq)
+                {
+                    return dance;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Отладка клиента модели (trial-history, раздел 5, T103d2b): AdvisorClient зовёт
+        /// её и из фоновых потоков (запуск, ожидание готовности), поэтому в поток интерфейса.</summary>
+        private void AdvisorDebug(string line)
+        {
+            if (Dispatcher.CheckAccess())
+            {
+                SayDebug(line);
+            }
+            else
+            {
+                Dispatcher.InvokeAsync(() => SayDebug(line));
+            }
+        }
+
+        /// <summary>Переход между экранами до трека (trial-history, раздел 5, T103d2b): при показе
+        /// экрана профиля модель запускается, при уходе с него — отложенная выгрузка через пять минут.</summary>
+        private void OnPreGameScreenShown(PreGameScreen screen)
+        {
+            if (screen == PreGameScreen.Profile)
+            {
+                AdvisorOnSectionShown();
+                return;
+            }
+
+            advisor?.Close();
+        }
+
+        /// <summary>Раздел «Что потренировать дальше» показан с вариантами (trial-history, раздел 5,
+        /// T103d2b): модель запускается и спрашивается — но только в обычной игре, не в снимках
+        /// и не по демонстрационной истории.</summary>
+        private void AdvisorOnSectionShown()
+        {
+            if (!AdvisorAutoEnabled || !preGame.RecommendVisible)
+            {
+                return;
+            }
+
+            AdvisorOpenAndAsk();
+        }
+
+        /// <summary>Запуск модели и один запрос на текущие варианты (trial-history, раздел 5,
+        /// T103d2b): повторные показы раздела не дублируют запрос — пояснение одной генерации
+        /// вариантов уже посчитано или ждётся; в состояниях снимков и по демонстрационной истории
+        /// модель не спрашивают (S12).</summary>
+        private void AdvisorOpenAndAsk()
+        {
+            if (advisor == null || demoHistory || recommendations.Count == 0)
+            {
+                return;
+            }
+
+            advisorEverOpened = true;
+            advisor.Open(); // повторный вызов безвреден: процесс не дублируется
+            if (advisorAskGen == recommendGen)
+            {
+                return;
+            }
+
+            advisorAskGen = recommendGen;
+            var gen = recommendGen;
+            var userPrompt = AdvisorPrompts.BuildUserPrompt(TrialHistory.Summary(history), history, recommendations, danceRefs!);
+            var names = new List<string>();
+            foreach (var pick in recommendations)
+            {
+                var dance = FindDanceRef(pick.Seq);
+                names.Add(dance != null ? AdvisorPrompts.RecommendationName(dance) : pick.Seq);
+            }
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            _ = AdvisorAskAsync(gen, userPrompt, names, sw);
+        }
+
+        /// <summary>Применение ответа модели (trial-history, разделы 5-6, T103d2b): годный ответ
+        /// заменяет шаблонную фразу; неуспех — шаблонная фраза остаётся без дополнительной строки,
+        /// причина отладочной печатью (S9). Результат применяется в потоке интерфейса (await
+        /// захватывает контекст окна) и только если раздел ещё показан и варианты не сменились.</summary>
+        private async Task AdvisorAskAsync(int gen, string userPrompt, List<string> names, System.Diagnostics.Stopwatch sw)
+        {
+            var answer = await advisor!.AskAsync(AdvisorPrompts.SystemPrompt, userPrompt);
+            sw.Stop();
+            if (gen != recommendGen || !preGame.RecommendVisible)
+            {
+                // варианты те же, но раздел скрыт: переспросить при следующем показе
+                if (gen == recommendGen)
+                {
+                    advisorAskGen = -1;
+                }
+
+                advisorLast = new AdvisorAskOutcome
+                {
+                    Answered = false,
+                    Seconds = sw.Elapsed.TotalSeconds,
+                    Text = "раздел скрыт или варианты сменились",
+                };
+                return;
+            }
+
+            if (answer.Ok)
+            {
+                var check = AdvisorPrompts.ValidateAnswer(answer.Text, userPrompt, names);
+                if (check.Ok)
+                {
+                    preGame.SetAdvice(answer.Text, null);
+                    advisorLast = new AdvisorAskOutcome
+                    {
+                        Answered = true,
+                        Seconds = sw.Elapsed.TotalSeconds,
+                        Text = answer.Text,
+                        CheckOk = true,
+                    };
+                    return;
+                }
+
+                SayDebug("Совет модели не прошёл проверку: " + check.Reason);
+                preGame.SetAdvice(advisorFallback, null);
+                advisorLast = new AdvisorAskOutcome
+                {
+                    Answered = true,
+                    Seconds = sw.Elapsed.TotalSeconds,
+                    Text = answer.Text,
+                    CheckOk = false,
+                    CheckReason = check.Reason,
+                };
+                return;
+            }
+
+            SayDebug("Модель не ответила: " + answer.Reason);
+            preGame.SetAdvice(advisorFallback, null);
+            advisorLast = new AdvisorAskOutcome
+            {
+                Answered = false,
+                Seconds = sw.Elapsed.TotalSeconds,
+                Text = answer.Reason,
+            };
         }
 
         /// <summary>Длительность танца по тому, что окно знает о записи: время последнего кадра
@@ -1387,6 +1664,7 @@ namespace PlayerTrial
                     var updated = new List<TrialAttempt>(history) { attempt };
                     history = updated;
                     preGame.SetHistory(history);
+                    RefreshRecommendations(); // новая попытка меняет варианты (T103d2b)
                 }
             }
             catch (Exception ex)
@@ -1594,7 +1872,8 @@ namespace PlayerTrial
                 || opts.GameState == "library-full" || opts.GameState == "library-full-last"
                 || opts.GameState == "record"
                 || opts.GameState == "gesture-point" || opts.GameState == "gesture-dwell"
-                || opts.GameState == "profile" || opts.GameState == "profile-history" || opts.GameState == "voice-heard"
+                || opts.GameState == "profile" || opts.GameState == "profile-history"
+                || opts.GameState == "profile-recommend" || opts.GameState == "voice-heard"
                 || opts.GameState == "tutorial-point" || opts.GameState == "tutorial-dwell"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
                 ? opts.GameState
@@ -1624,7 +1903,7 @@ namespace PlayerTrial
                 // для login, login-count, login-new и login-timeout-new профиля «Демо» нет, для login-known, login-timeout и login-remeasure есть, но не текущий (S68, T72b);
                 // без состояния — рабочий файл, как раньше
                 // демонстрационная история снимков (trial-history, раздел 7, T103d2a): вместо файла
-                // истории — DemoHistory.Build(), profile-recommend добавит T103d2b
+                // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
                 demoHistory = preGameState == "profile-history" || preGameState == "profile-recommend";
                 profiles = preGameState == null
                     ? ProfileStore.Load(profilesPath)
@@ -1696,13 +1975,22 @@ namespace PlayerTrial
                 {
                     preGame.Show(PreGameScreen.Tutorial);
                 }
-                else if (preGameState == "profile" || preGameState == "profile-history")
+                else if (preGameState == "profile" || preGameState == "profile-history"
+                    || preGameState == "profile-recommend")
                 {
                     preGame.Show(PreGameScreen.Profile);
                     EnsureHistory(); // история читается при первом показе экрана профиля (trial-history, раздел 6)
                     if (preGameState == "profile-history")
                     {
-                        preGame.SelectGrowingHistoryDance(); // на снимке выбран танец с ростом (trial-history, раздел 7)
+                        // на снимке выбран растущий танец с самой свежей попыткой (trial-history, раздел 7)
+                        preGame.SelectGrowingHistoryDance();
+                    }
+
+                    if (preGameState == "profile-recommend")
+                    {
+                        // на снимке виден раздел «Что потренировать дальше» с вариантами (trial-history, раздел 7)
+                        shell.UpdateLayout();
+                        preGame.RecommendIntoView();
                     }
                 }
                 else
@@ -4146,6 +4434,8 @@ namespace PlayerTrial
             timer.Stop();
             countdownTimer.Stop();
             StopRecorder();
+            advisor?.StopNow(); // модель останавливается с окном (trial-history, раздел 5, T103d2b)
+            advisor?.Dispose();
             var old = session;
             if (old != null)
             {
@@ -6190,7 +6480,7 @@ namespace PlayerTrial
                         "раздел «История» дополнился строкой новой попытки",
                         "св5=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·")
                         + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·"));
-                    var danceButton = FindButtonByText(preGame.GestureRoot!, "Базовая связка 5");
+                    var danceButton = FindButtonByText(preGame.GestureRoot!, "Базовая связка 5 · Локинг");
                     Assert(danceButton != null, "кнопка танца найдена в выборе", "экран=" + preGame.CurrentScreen);
                     danceButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     shell.UpdateLayout();
@@ -6201,6 +6491,24 @@ namespace PlayerTrial
                         + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·"));
                     Assert(HasText(preGame.GestureRoot!, "Лучшая 72 % · последняя 72 %"),
                         "выбранный танец показывает рост", "экран=" + preGame.CurrentScreen);
+
+                    // 9j: порядок выбора танцев по времени последней попытки и названия со стилем,
+                    // панель сведений не заходит под кнопку «Назад» (trial-history, раздел 6, T103d2b):
+                    // последней танцевали базовую связку 2 (шаг 9h), значит она первая в выборе
+                    shell.UpdateLayout();
+                    Assert(preGame.HistoryDanceOrder.Count >= 2
+                            && preGame.HistoryDanceOrder[0] == "Базовая связка 2 · Локинг",
+                        "первый танец в выборе — самый недавно танцеванный",
+                        "первый=" + (preGame.HistoryDanceOrder.Count > 0 ? preGame.HistoryDanceOrder[0] : "нет")
+                        + ", второй=" + (preGame.HistoryDanceOrder.Count > 1 ? preGame.HistoryDanceOrder[1] : "нет"));
+                    Assert(HasText(preGame.GestureRoot!, "Базовая связка 2 · Локинг"),
+                        "в названии кнопки выбора есть стиль", "первая=" + preGame.HistoryDanceOrder[0]);
+                    var panelBounds = BoundsOf(preGame.ProfilePanelElement!);
+                    var backBounds = BoundsOf(preGame.ProfileBackButtonElement!);
+                    Assert(panelBounds.Bottom <= backBounds.Top,
+                        "низ панели сведений выше верха кнопки «Назад»",
+                        "низ панели=" + panelBounds.Bottom.ToString("0.0", inv)
+                        + ", верх кнопки=" + backBounds.Top.ToString("0.0", inv));
 
                     // 9i: демонстрационная история (S12, T103d2a): файл истории не читается и не
                     // меняется; файл временного хранилища — вместо рабочего, регрессия рабочий
@@ -6228,11 +6536,148 @@ namespace PlayerTrial
                     shell.UpdateLayout(); // шаблоны новых кнопок применяются раскладкой
                     Assert(HasText(preGame.GestureRoot!, "Продвинутая связка 3"),
                         "раздел «История» показывает демонстрационные танцы", "экран=" + preGame.CurrentScreen);
+
+                    // 9k: раздел «Что потренировать дальше» по демонстрационной истории (trial-history,
+                    // разделы 4 и 6, T103d2b): строк столько, сколько дали правила (не больше трёх),
+                    // в строках названия вариантов, причины и числа; кнопка «Открыть» первого варианта
+                    // показывает карточку записи тем же путём, что выбор карточки в библиотеке;
+                    // в состоянии снимка клиент модели не запускался
+                    var expectedPicks = Recommendations.Build(history, danceRefs!, DateTime.Now);
+                    Assert(preGame.RecommendRowTexts.Count == expectedPicks.Count
+                            && expectedPicks.Count > 0 && expectedPicks.Count <= 3,
+                        "раздел «Что потренировать дальше» показывает столько строк, сколько дали правила",
+                        "строк=" + preGame.RecommendRowTexts.Count + ", правилами=" + expectedPicks.Count);
+                    var recommendRowsOk = true;
+                    var recommendDetail = string.Empty;
+                    foreach (var pick in expectedPicks)
+                    {
+                        var pickDance = FindDanceRef(pick.Seq);
+                        var pickTitle = pickDance != null ? PreGameChrome.DanceRefTitle(pickDance) : pick.Seq;
+                        var pickReason = Recommendations.RecommendationReasonText(pick.Reason);
+                        var pickNumbers = pick.Attempts > 0 && !double.IsNaN(pick.LastTotal01)
+                            ? "Последняя оценка " + (pick.LastTotal01 * 100.0).ToString("0", inv) + " %, попыток "
+                                + pick.Attempts.ToString("0", inv)
+                            : "ещё не танцевали";
+                        var rowText = preGame.RecommendRowTexts.FirstOrDefault(t =>
+                            t.StartsWith(pickTitle + ":", StringComparison.Ordinal));
+                        var rowOk = rowText != null
+                            && rowText.IndexOf(pickReason, StringComparison.Ordinal) >= 0
+                            && rowText.IndexOf(pickNumbers, StringComparison.Ordinal) >= 0;
+                        recommendRowsOk &= rowOk;
+                        recommendDetail += (rowOk ? "+" : "-") + pickTitle + "; ";
+                    }
+
+                    Assert(recommendRowsOk, "в строках рекомендаций есть названия, причины и числа", recommendDetail);
+                    Assert(HasText(preGame.GestureRoot!, "Что потренировать дальше"),
+                        "раздел «Что потренировать дальше» есть на экране профиля", "экран=" + preGame.CurrentScreen);
+                    Assert(advisor == null || (advisor.Status == AdvisorStatus.NotInstalled && !advisorEverOpened),
+                        "в состоянии снимка клиент модели не запускался",
+                        "статус=" + advisor?.Status.ToString() + ", запусков=" + advisorEverOpened);
+                    var firstPickSeq = expectedPicks[0].Seq;
+                    shell.UpdateLayout();
+                    var openButton = FindButtonByText(preGame.GestureRoot!, "Открыть");
+                    Assert(openButton != null, "кнопка «Открыть» варианта найдена",
+                        "кнопок=" + CountText(preGame.GestureRoot!, "Открыть"));
+                    openButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(preGame.CurrentScreen == PreGameScreen.Record && cardSeq == firstPickSeq,
+                        "«Открыть» показывает карточку записи варианта",
+                        "экран=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq + ", вариант=" + firstPickSeq);
+                    preGame.Show(PreGameScreen.Profile); // назад к разделам профиля
+
                     demoHistory = false;
                     historyOwner = string.Empty;
                     EnsureHistory();
                     Assert(history.Count == 3, "после снимка история снова читается из файла",
                         "строк=" + history.Count);
+
+                    // 9l: пустая история — профиль временного хранилища без попыток. Правила ядра
+                    // (trial-history, раздел 4, правило 5) при пустой истории дают «стиль ещё не
+                    // пробовали» по непробованным стилям каталога — раздел показывает их с числами
+                    // «ещё не танцевали». Строка «Пока нечего посоветовать» по спеке видна только
+                    // когда вариантов нет — проверяется отдельной сборкой раздела без вариантов.
+                    // (Ожидание брифа «при пустой истории — "Пока нечего посоветовать"» с правилом 5
+                    // ядра расходится; ядро по брифу не меняется — записано в отчёт.)
+                    var savedProfilesL = profiles;
+                    var savedAppliedL = appliedProfileId;
+                    var emptyProfile = UserProfile.Create("Пустой", "#FFC24A", DateTime.UtcNow);
+                    profiles = new ProfileStoreState(new List<UserProfile> { emptyProfile }, emptyProfile.Id);
+                    appliedProfileId = emptyProfile.Id;
+                    preGame.SetProfiles(profiles);
+                    historyOwner = string.Empty; // новый владелец — история перечитывается
+                    EnsureHistory();
+                    var emptyPicks = Recommendations.Build(history, danceRefs!, DateTime.Now);
+                    Assert(history.Count == 0 && preGame.RecommendRowTexts.Count == emptyPicks.Count,
+                        "при пустой истории строк рекомендаций столько, сколько дали правила",
+                        "попыток=" + history.Count + ", строк=" + preGame.RecommendRowTexts.Count
+                        + ", правилами=" + emptyPicks.Count);
+                    Assert(emptyPicks.Count > 0 && emptyPicks.All(p => p.Reason == RecommendationReason.NewStyle),
+                        "при пустой истории правила дают только «стиль ещё не пробовали»",
+                        "вариантов=" + emptyPicks.Count
+                        + ", причины=" + string.Join(",", emptyPicks.Select(p => p.Reason.ToString())));
+                    Assert(preGame.RecommendRowTexts.All(t => t.IndexOf("ещё не танцевали", StringComparison.Ordinal) >= 0),
+                        "у вариантов пустой истории вместо чисел «ещё не танцевали»",
+                        "строк=" + preGame.RecommendRowTexts.Count);
+
+                    // вариантов нет: «Пока нечего посоветовать: станцуйте любой танец», кнопок нет
+                    preGame.SetRecommendations(new Recommendation[0], danceRefs!);
+                    preGame.SetAdvice(string.Empty, null);
+                    shell.UpdateLayout();
+                    Assert(preGame.RecommendRowTexts.Count == 0
+                            && HasText(preGame.GestureRoot!, "Пока нечего посоветовать: станцуйте любой танец"),
+                        "без вариантов раздел пишет «Пока нечего посоветовать»",
+                        "строк=" + preGame.RecommendRowTexts.Count);
+                    Assert(CountText(preGame.GestureRoot!, "Открыть") == 0,
+                        "без вариантов кнопок «Открыть» нет", "кнопок=" + CountText(preGame.GestureRoot!, "Открыть"));
+
+                    profiles = savedProfilesL;
+                    appliedProfileId = savedAppliedL;
+                    preGame.SetProfiles(profiles);
+                    historyOwner = string.Empty;
+                    EnsureHistory();
+                    Assert(history.Count == 3 && preGame.RecommendRowTexts.Count > 0,
+                        "после пустого профиля история и варианты временного хранилища вернулись",
+                        "строк=" + history.Count + ", вариантов=" + preGame.RecommendRowTexts.Count);
+
+                    // 10: живая проверка модели (--live-advisor, trial-history, разделы 5 и 8, T103d2b):
+                    // раздел показан по истории временного хранилища, один запрос к модели, исход до
+                    // 150 секунд строкой журнала. Не уложилась в лимит или ответ не прошёл проверку —
+                    // это результат замера, в вердикт регрессии он не входит; без флага шаг пропущен
+                    if (opts.LiveAdvisor)
+                    {
+                        preGame.Show(PreGameScreen.Profile);
+                        shell.UpdateLayout();
+                        advisorLast = null;
+                        AdvisorOpenAndAsk(); // один запрос на текущие варианты (раздел 5)
+                        var liveAnswered = await WaitFor(() => advisorLast != null, TimeSpan.FromSeconds(150));
+                        var outcome = advisorLast;
+                        var outcomeText = outcome == null
+                            ? "нет исхода"
+                            : outcome.Text.Replace("\r", " ").Replace("\n", " ");
+                        if (outcomeText.Length > 300)
+                        {
+                            outcomeText = outcomeText.Substring(0, 300);
+                        }
+
+                        string advisorLine;
+                        if (outcome == null)
+                        {
+                            advisorLine = "нет исхода";
+                        }
+                        else
+                        {
+                            var checkText = outcome.Answered
+                                ? outcome.CheckOk ? "прошла" : "не прошла: " + outcome.CheckReason
+                                : "не проводилась";
+                            advisorLine = (outcome.Answered ? "ответ" : "нет ответа")
+                                + " " + outcome.Seconds.ToString("0.0", inv) + " с"
+                                + " «" + outcomeText + "»"
+                                + " проверка: " + checkText;
+                        }
+
+                        Say("ADVISOR: " + advisorLine);
+                        Assert(liveAnswered && outcome != null, "модель дала исход до 150 секунд",
+                            "исход=" + (outcome != null ? "есть" : "нет"));
+                    }
 
                     // 9e: подтверждение удаления говорит про историю; удаление профиля удаляет файл истории
                     preGame.Show(PreGameScreen.Profile);
