@@ -199,6 +199,13 @@ namespace PlayerTrial
         /// <summary>Сенсор запущен из последнего SetSensor: доступна кнопка «Перезаписать мерки» (S67, T71).</summary>
         private bool sensorRunning;
 
+        /// <summary>История попыток профиля из последнего SetHistory (trial-history, раздел 6, T103d2a):
+        /// раздел «История» и строка карточки записи; порядок времени — как прислало окно.</summary>
+        private IReadOnlyList<TrialAttempt> history = Array.Empty<TrialAttempt>();
+
+        /// <summary>Выбранный в разделе «История» танец; null — «Все танцы» (trial-history, раздел 6).</summary>
+        private string? historyDanceKey;
+
         /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
         private TextBox? editorNameField;
 
@@ -790,6 +797,46 @@ namespace PlayerTrial
             }
 
             SetBreadcrumbs();
+        }
+
+        /// <summary>Принимает историю попыток профиля от окна (trial-history, раздел 6, T103d2a):
+        /// экран профиля в режиме сведений и карточка записи перестраиваются по новому списку.
+        /// Окно присылает список при первом показе экрана профиля или карточки, после каждой
+        /// записанной попытки и при смене профиля.</summary>
+        public void SetHistory(IReadOnlyList<TrialAttempt> attempts)
+        {
+            history = attempts;
+            // сведения профиля перестраиваются и при скрытом экране: Show(Profile) не перестраивает
+            // панель в режиме Details, и без этого раздел остался бы со старым списком (нашлось
+            // шагом регрессии 9g, T103d2a)
+            if (profilePanelMode == ProfilePanelMode.Details)
+            {
+                RebuildProfilePanel();
+            }
+
+            if (CurrentScreen == PreGameScreen.Record)
+            {
+                RebuildRecord();
+            }
+        }
+
+        /// <summary>Выбирает в разделе «История» первый танец со словом роста «растёт» (снимок
+        /// profile-history, trial-history, раздел 7); подходящего танца нет — остаётся «Все танцы».</summary>
+        public void SelectGrowingHistoryDance()
+        {
+            foreach (var dance in HistoryDances())
+            {
+                if (TrialHistory.DanceMetrics(dance.Attempts).TrendWord == "растёт")
+                {
+                    historyDanceKey = dance.Key;
+                    if (CurrentScreen == PreGameScreen.Profile && profilePanelMode == ProfilePanelMode.Details)
+                    {
+                        RebuildProfilePanel();
+                    }
+
+                    return;
+                }
+            }
         }
 
         /// <summary>Запоминает записи, стиль и вкладку класса, перестраивает библиотеку (S64, T68;
@@ -1636,7 +1683,9 @@ namespace PlayerTrial
             return Math.Round(meters * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Сведения о выбранном профиле (S67, T71): имя, мерки, «Выбрать», «Изменить», «Удалить».</summary>
+        /// <summary>Сведения о выбранном профиле (S67, T71): имя, мерки, «Выбрать», «Изменить»,
+        /// «Удалить» и раздел «История» (trial-history, раздел 6, T103d2a) в общем прокручиваемом
+        /// контейнере.</summary>
         private FrameworkElement MakeProfileDetails(UserProfile profile)
         {
             var panel = new StackPanel();
@@ -1667,7 +1716,222 @@ namespace PlayerTrial
             };
             buttons.Children.Add(delete);
             panel.Children.Add(buttons);
+
+            // раздел «История» после сведений (trial-history, раздел 6, T103d2a); сведения и разделы
+            // идут в общем вертикальном прокручиваемом контейнере, шапка экрана профиля остаётся на месте
+            panel.Children.Add(MakeHistorySection());
+            return new ScrollViewer
+            {
+                Content = panel,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                MaxHeight = 560, // плашка панели не выше экрана: длинная история листается внутри
+            };
+        }
+
+        /// <summary>Танец раздела «История»: связки одного стиля, класса и номера — один танец
+        /// (как ряд «Исполнение» карточки), полные танцы — по записи. Key отличает танец, Name —
+        /// имя попыток (trial-history, раздел 6, T103d2a: у связок «Базовая/Продвинутая связка N»
+        /// по level и typeNo попытки, у полного танца — title), ButtonText — имя кнопки выбора
+        /// с добавкой стиля, если у двух танцев одинаковое имя.</summary>
+        private sealed class HistoryDance
+        {
+            public string Key = string.Empty;
+
+            public string Name = string.Empty;
+
+            public string ButtonText = string.Empty;
+
+            public string GenreCode = string.Empty;
+
+            public readonly List<TrialAttempt> Attempts = new List<TrialAttempt>();
+        }
+
+        /// <summary>Танцы истории, новые сверху (по времени последней попытки); порядок входа
+        /// попыток — порядок времени, как в истории.</summary>
+        private List<HistoryDance> HistoryDances()
+        {
+            var dances = new List<HistoryDance>();
+            var byKey = new Dictionary<string, HistoryDance>();
+            foreach (var attempt in history)
+            {
+                var key = attempt.Level == "full"
+                    ? "full|" + attempt.Seq
+                    : "combo|" + attempt.Style + "|" + attempt.Level + "|" + attempt.TypeNo;
+                if (!byKey.TryGetValue(key, out var dance))
+                {
+                    dance = new HistoryDance
+                    {
+                        Key = key,
+                        Name = DanceName(attempt),
+                        GenreCode = attempt.Style,
+                    };
+                    byKey.Add(key, dance);
+                    dances.Add(dance);
+                }
+
+                dance.Attempts.Add(attempt);
+            }
+
+            dances.Reverse();
+            foreach (var dance in dances)
+            {
+                dance.ButtonText = dance.Name;
+            }
+
+            // одинаковое имя у двух танцев — различаем добавкой стиля (trial-history, раздел 6)
+            for (var i = 0; i < dances.Count; i++)
+            {
+                for (var j = i + 1; j < dances.Count; j++)
+                {
+                    if (dances[i].Name != dances[j].Name)
+                    {
+                        continue;
+                    }
+
+                    dances[i].ButtonText = dances[i].Name + " · " + RecordCatalog.GenreName(dances[i].GenreCode);
+                    dances[j].ButtonText = dances[j].Name + " · " + RecordCatalog.GenreName(dances[j].GenreCode);
+                }
+            }
+
+            return dances;
+        }
+
+        /// <summary>Имя танца по попытке (trial-history, раздел 6, T103d2a): у связок —
+        /// «Базовая/Продвинутая связка N» по level и typeNo попытки, у полного танца — title.</summary>
+        private static string DanceName(TrialAttempt attempt)
+        {
+            if (attempt.Level == "full")
+            {
+                return attempt.Title.Length > 0 ? attempt.Title : "Танец";
+            }
+
+            return (attempt.Level == "advanced" ? "Продвинутая связка " : "Базовая связка ")
+                + attempt.TypeNo;
+        }
+
+        /// <summary>Доля итога в целых процентах, как в карточке результата («72 %»).</summary>
+        private static string Pct(double total01)
+        {
+            return (total01 * 100.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
+        }
+
+        /// <summary>Раздел «История» экрана профиля (trial-history, раздел 6, T103d2a): заголовок,
+        /// выбор танца («Все танцы» и танцы с попытками), рост и рисунок итогов выбранного танца,
+        /// список попыток новыми сверху; пустая история — «Пока ни одной попытки».</summary>
+        private FrameworkElement MakeHistorySection()
+        {
+            var panel = new StackPanel();
+            var head = GameStyle.MakeText("История", 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            head.Margin = new Thickness(0, 24, 0, 0);
+            panel.Children.Add(head);
+
+            if (history.Count == 0)
+            {
+                var empty = GameStyle.MakeText("Пока ни одной попытки", 15, GameStyle.Solid(GameStyle.DimColor));
+                empty.Margin = new Thickness(0, 8, 0, 0);
+                panel.Children.Add(empty);
+                return panel;
+            }
+
+            var dances = HistoryDances();
+            var picker = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+            picker.Children.Add(MakeHistoryDanceButton("Все танцы", null, historyDanceKey == null));
+            foreach (var dance in dances)
+            {
+                picker.Children.Add(MakeHistoryDanceButton(dance.ButtonText, dance.Key, historyDanceKey == dance.Key));
+            }
+
+            panel.Children.Add(picker);
+
+            var rows = new List<TrialAttempt>(history);
+            if (historyDanceKey != null)
+            {
+                var dance = dances.Find(d => d.Key == historyDanceKey);
+                if (dance != null)
+                {
+                    // рост выбранного танца (S6): лучшая, последняя и слово роста, когда оно есть
+                    var metrics = TrialHistory.DanceMetrics(dance.Attempts);
+                    var trend = "Лучшая " + Pct(metrics.Best01 ?? 0.0)
+                        + " · последняя " + Pct(metrics.Last01 ?? 0.0);
+                    if (metrics.TrendWord.Length > 0)
+                    {
+                        trend += " · " + metrics.TrendWord;
+                    }
+
+                    var trendText = GameStyle.MakeText(trend, 15, GameStyle.Solid(GameStyle.TextColor));
+                    trendText.Margin = new Thickness(0, 12, 0, 0);
+                    panel.Children.Add(trendText);
+                    panel.Children.Add(MakeHistoryChart(dance.Attempts));
+                }
+
+                rows = dance?.Attempts ?? new List<TrialAttempt>();
+            }
+
+            rows.Reverse(); // новые попытки сверху (S5)
+            foreach (var attempt in rows)
+            {
+                var result = attempt.Done ? Pct(attempt.Total01) : "не окончена";
+                var row = GameStyle.MakeText(
+                        attempt.T.ToLocalTime().ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+                        + " · " + RecordCatalog.GenreName(attempt.Style)
+                        + " · " + DanceName(attempt)
+                        + " · " + result
+                        + " · грубых ошибок " + attempt.Errors.ToString("0", System.Globalization.CultureInfo.InvariantCulture),
+                        13,
+                        GameStyle.Solid(GameStyle.DimColor));
+                row.Margin = new Thickness(0, 6, 0, 0);
+                row.TextWrapping = TextWrapping.Wrap;
+                panel.Children.Add(row);
+            }
+
             return panel;
+        }
+
+        /// <summary>Кнопка выбора танца раздела «История»: выбранный подсвечен видом главной
+        /// кнопки (как ступени ряда «Скорость»), клик и жест сужают список (trial-history, раздел 6).</summary>
+        private Button MakeHistoryDanceButton(string text, string? key, bool selected)
+        {
+            var button = selected ? GameStyle.MakePrimaryButton(text, 260) : GameStyle.MakeSecondaryButton(text, 260);
+            button.Margin = new Thickness(0, 0, 8, 8);
+            void Pick()
+            {
+                historyDanceKey = key;
+                RebuildProfilePanel();
+            }
+
+            button.Click += (s, e) => Pick();
+            Gesture.SetAction(button, Pick); // цель жеста (S74, T76)
+            return button;
+        }
+
+        /// <summary>Рисунок итогов выбранного танца (S6): по столбику на попытку в порядке времени,
+        /// высота пропорциональна итогу, неоконченные серым.</summary>
+        private static FrameworkElement MakeHistoryChart(List<TrialAttempt> attempts)
+        {
+            const double ChartHeight = 110.0;
+            var row = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Height = ChartHeight,
+                Margin = new Thickness(0, 8, 0, 0),
+                VerticalAlignment = VerticalAlignment.Bottom,
+            };
+            foreach (var attempt in attempts)
+            {
+                var total = Math.Max(0.0, Math.Min(1.0, attempt.Total01));
+                var bar = new Border
+                {
+                    Width = 18,
+                    Height = Math.Max(4.0, total * ChartHeight),
+                    Margin = new Thickness(2, 0, 2, 0),
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    CornerRadius = new CornerRadius(2),
+                    Background = GameStyle.Solid(attempt.Done ? GameStyle.AccentColor : GameStyle.DimColor),
+                };
+                row.Children.Add(bar);
+            }
+
+            return row;
         }
 
         /// <summary>Панель правки нового или существующего профиля (S67, T71): поле имени, шесть цветов
@@ -1949,8 +2213,10 @@ namespace PlayerTrial
             info.Children.Add(difficultyRow);
 
             // кнопки внизу правой колонки (S66, T69b): ряд «Скорость» над «Стартом» (S92, T93b),
-            // «Старт» сверху, «Назад» под ней, промежуток 10
+            // «Старт» сверху, «Назад» под ней, промежуток 10; отступ сверху 10 — зазор от строки
+            // «Сложность» (проверка T93b требует не меньше 6)
             var buttons = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+            buttons.Margin = new Thickness(0, 10, 0, 0);
 
             // ряд «Скорость» (specs/player/trial-labels.md, раздел 1, S92, T93b): одна строка —
             // подпись «Скорость» 13 слева и четыре ступени из GameChrome.SpeedSteps в той же строке,
@@ -1966,6 +2232,14 @@ namespace PlayerTrial
             speedLine.Children.Add(speedRow);
             buttons.Children.Add(speedLine);
 
+            // строка попыток после ряда «Скорость» (trial-history, раздел 6, T103d2a): размер 13 —
+            // как подпись ряда «Скорость», перенос по словам в пределах колонки 240, чтобы строка
+            // не налезала на соседние (урок T105)
+            var attemptsLine = GameStyle.MakeText(AttemptsLineText(entry), 13, GameStyle.Solid(GameStyle.DimColor));
+            attemptsLine.Margin = new Thickness(0, 6, 0, 0);
+            attemptsLine.TextWrapping = TextWrapping.Wrap;
+            buttons.Children.Add(attemptsLine);
+
             var start = GameStyle.MakePrimaryButton("Старт", 240);
             start.Margin = new Thickness(0, 8, 0, 0);
             start.Click += (s, e) => StartRequested?.Invoke();
@@ -1976,7 +2250,14 @@ namespace PlayerTrial
             buttons.Children.Add(back);
 
             var rightColumn = new Grid { Width = 240 };
+            // сведения и кнопки в двух строках (T103d2a): строка попыток сделала колонку выше,
+            // а наложение в одной ячейке (кнопки прижаты к низу поверх сведений) наезжало рядом
+            // «Скорость» на «Сложность» — тот же урок T105
+            rightColumn.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            rightColumn.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(info, 0);
             rightColumn.Children.Add(info);
+            Grid.SetRow(buttons, 1);
             rightColumn.Children.Add(buttons);
 
             // показатели эталона (S65, T69b; specs/player/trial-labels.md, раздел 4): название, столбик
@@ -2047,6 +2328,37 @@ namespace PlayerTrial
             panel.VerticalAlignment = VerticalAlignment.Center;
             panel.Child = grid;
             recordScreen.Children.Add(panel);
+        }
+
+        /// <summary>Строка попыток карточки записи (trial-history, раздел 6, T103d2a): «Попыток 5 ·
+        /// лучшая 82 % · последняя 72 % · растёт», считено по оконченным попыткам этой записи
+        /// (по seq); слово роста — только от двух оконченных попыток; попыток нет — «ещё не танцевали».</summary>
+        private string AttemptsLineText(RecordEntry entry)
+        {
+            var finished = new List<TrialAttempt>();
+            foreach (var attempt in history)
+            {
+                if (attempt.Done && attempt.Seq == entry.Seq)
+                {
+                    finished.Add(attempt);
+                }
+            }
+
+            if (finished.Count == 0)
+            {
+                return "ещё не танцевали";
+            }
+
+            var metrics = TrialHistory.DanceMetrics(finished);
+            var line = "Попыток " + finished.Count.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                + " · лучшая " + Pct(metrics.Best01 ?? 0.0)
+                + " · последняя " + Pct(metrics.Last01 ?? 0.0);
+            if (metrics.TrendWord.Length > 0)
+            {
+                line += " · " + metrics.TrendWord;
+            }
+
+            return line;
         }
 
         /// <summary>Строка показателя (S65, T69b): название 190, столбик 300 на 8 с заполнением слева,

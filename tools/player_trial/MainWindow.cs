@@ -349,6 +349,20 @@ namespace PlayerTrial
         /// первом оценённом кадре (где копится coverageSum); гасится после каждой записи в историю,
         /// в RestartFromZero и при загрузке записи.</summary>
         private bool attemptOpen;
+
+        /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
+        /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
+        /// окна), держится до смены профиля и пополняется после каждой записанной попытки.</summary>
+        private IReadOnlyList<TrialAttempt> history = Array.Empty<TrialAttempt>();
+
+        /// <summary>Чей список в history: id профиля, в состояниях снимков — с префиксом демо-
+        /// режима; смена профиля сбрасывает список при следующем EnsureHistory.</summary>
+        private string historyOwner = string.Empty;
+
+        /// <summary>Признак демонстрационной истории (trial-history, раздел 7, S12): в состояниях
+        /// снимков profile-history и profile-recommend список берётся из DemoHistory.Build(),
+        /// рабочий файл истории не читается и не меняется.</summary>
+        private bool demoHistory;
         private PlayerSession? session;
 
         // разворот направления взгляда живой позы (S39): состояние через кадры; Reset при
@@ -1044,6 +1058,7 @@ namespace PlayerTrial
         /// того же стиля, класса и номера; выбор запоминается на время запуска окна.</summary>
         private void OpenRecord(string seq)
         {
+            EnsureHistory(); // история читается при первом показе карточки записи (trial-history, раздел 6)
             var entry = catalog.FirstOrDefault(e => e.Seq == seq);
             if (entry == null)
             {
@@ -1122,10 +1137,12 @@ namespace PlayerTrial
             ShowPreGame(true);
         }
 
-        /// <summary>Профили открываются с того экрана, где их позвали (S67).</summary>
+        /// <summary>Профили открываются с того экрана, где их позвали (S67); история читается
+        /// при первом показе экрана профиля (trial-history, раздел 6, T103d2a).</summary>
         private void OpenProfiles()
         {
             preGame.SetProfiles(profiles);
+            EnsureHistory();
             preGame.Show(PreGameScreen.Profile);
         }
 
@@ -1237,6 +1254,27 @@ namespace PlayerTrial
         private string HistoryPath(string profileId) =>
             Path.Combine(Path.GetDirectoryName(profilesPath) ?? string.Empty, "history", profileId + ".jsonl");
 
+        /// <summary>История для показа (trial-history, раздел 6, T103d2a): читается при первом
+        /// показе экрана профиля или карточки записи (не при старте окна), из файла текущего
+        /// профиля; в состояниях снимков с демонстрационной историей — DemoHistory.Build(),
+        /// файл не читается. Смена профиля сбрасывает список: у нового владельца он читается
+        /// заново. Повторный вызов с тем же владельцем список не перечитывает.</summary>
+        private void EnsureHistory()
+        {
+            var profileId = profiles.CurrentId ?? string.Empty;
+            var owner = (demoHistory ? "demo|" : string.Empty) + profileId;
+            if (historyOwner == owner)
+            {
+                return;
+            }
+
+            historyOwner = owner;
+            history = demoHistory
+                ? DemoHistory.Build()
+                : profileId.Length == 0 ? Array.Empty<TrialAttempt>() : TrialHistory.Load(HistoryPath(profileId));
+            preGame.SetHistory(history);
+        }
+
         /// <summary>Длительность танца по тому, что окно знает о записи: время последнего кадра
         /// эталона (как на тике при конце записи); эталона нет — 0.</summary>
         private double TrackDurationSec() =>
@@ -1256,7 +1294,10 @@ namespace PlayerTrial
             }
             catch (Exception ex)
             {
-                SayDebug("История профиля не удалена: " + ex.Message);
+                // служебный текст исключения — только в отладке (trial-labels, раздел 5, T103d2a)
+                SayDebug(uiMode == UiMode.Game
+                    ? "История профиля не удалена."
+                    : "История профиля не удалена. " + ex.Message);
             }
         }
 
@@ -1280,6 +1321,11 @@ namespace PlayerTrial
             if (!open)
             {
                 return; // попытки в ходу нет — писать нечего
+            }
+
+            if (demoHistory)
+            {
+                return; // состояния снимков: демо-история в памяти, файл не читается и не меняется (S12)
             }
 
             if (!done && sec < TrackDurationSec() / 3.0)
@@ -1329,13 +1375,26 @@ namespace PlayerTrial
                 }
 
                 var coverage = coverageCount > 0 ? coverageSum / coverageCount : 0.0;
-                TrialHistory.Append(historyFile, new TrialAttempt(
+                var attempt = new TrialAttempt(
                     DateTime.UtcNow, opts.Seq, style, level, typeNo, title,
-                    score.Total01, score.Errors, coverage, sec, speedFactor, done));
+                    score.Total01, score.Errors, coverage, sec, speedFactor, done);
+                TrialHistory.Append(historyFile, attempt);
+                // попытка дописывается и в список в памяти окна (trial-history, раздел 6):
+                // карточка записи и раздел «История» видят её без перечитывания файла; список
+                // чужого профиля не трогается — он будет перечитан при следующем показе
+                if (historyOwner == profileId)
+                {
+                    var updated = new List<TrialAttempt>(history) { attempt };
+                    history = updated;
+                    preGame.SetHistory(history);
+                }
             }
             catch (Exception ex)
             {
-                SayDebug("История попытки не записана: " + ex.Message);
+                // служебный текст исключения — только в отладке (trial-labels, раздел 5, T103d2a)
+                SayDebug(uiMode == UiMode.Game
+                    ? "История попытки не сохранилась."
+                    : "История попытки не сохранилась. " + ex.Message);
             }
         }
 
@@ -1535,7 +1594,7 @@ namespace PlayerTrial
                 || opts.GameState == "library-full" || opts.GameState == "library-full-last"
                 || opts.GameState == "record"
                 || opts.GameState == "gesture-point" || opts.GameState == "gesture-dwell"
-                || opts.GameState == "profile" || opts.GameState == "voice-heard"
+                || opts.GameState == "profile" || opts.GameState == "profile-history" || opts.GameState == "voice-heard"
                 || opts.GameState == "tutorial-point" || opts.GameState == "tutorial-dwell"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
                 ? opts.GameState
@@ -1564,6 +1623,9 @@ namespace PlayerTrial
                 // состояния снимков и демо берут демо-хранилище в памяти (S68): рабочий файл не читается и не пишется;
                 // для login, login-count, login-new и login-timeout-new профиля «Демо» нет, для login-known, login-timeout и login-remeasure есть, но не текущий (S68, T72b);
                 // без состояния — рабочий файл, как раньше
+                // демонстрационная история снимков (trial-history, раздел 7, T103d2a): вместо файла
+                // истории — DemoHistory.Build(), profile-recommend добавит T103d2b
+                demoHistory = preGameState == "profile-history" || preGameState == "profile-recommend";
                 profiles = preGameState == null
                     ? ProfileStore.Load(profilesPath)
                     : preGameState == "login" || preGameState == "login-count" || preGameState == "login-new"
@@ -1634,9 +1696,14 @@ namespace PlayerTrial
                 {
                     preGame.Show(PreGameScreen.Tutorial);
                 }
-                else if (preGameState == "profile")
+                else if (preGameState == "profile" || preGameState == "profile-history")
                 {
                     preGame.Show(PreGameScreen.Profile);
+                    EnsureHistory(); // история читается при первом показе экрана профиля (trial-history, раздел 6)
+                    if (preGameState == "profile-history")
+                    {
+                        preGame.SelectGrowingHistoryDance(); // на снимке выбран танец с ростом (trial-history, раздел 7)
+                    }
                 }
                 else
                 {
@@ -5960,6 +6027,27 @@ namespace PlayerTrial
                     return false;
                 }
 
+                int CountText(DependencyObject rootObject, string needle)
+                {
+                    var count = 0;
+                    var children = VisualTreeHelper.GetChildrenCount(rootObject);
+                    for (var i = 0; i < children; i++)
+                    {
+                        var child = VisualTreeHelper.GetChild(rootObject, i);
+                        if (child is TextBlock text && text.Text.Contains(needle))
+                        {
+                            count++;
+                        }
+
+                        if (child is Visual || child is Visual3D)
+                        {
+                            count += CountText(child, needle);
+                        }
+                    }
+
+                    return count;
+                }
+
                 try
                 {
                     if (Directory.Exists(historyDir))
@@ -6060,6 +6148,91 @@ namespace PlayerTrial
                                 + ", sec=" + interrupted[1].Sec.ToString("0.00", inv)
                                 + ", треть=" + (danceSec / 3.0).ToString("0.00", inv)
                             : string.Empty));
+
+                    // 9f: карточка записи показывает строку попыток по записанным строкам истории
+                    // (trial-history, раздел 6, T103d2a): одна оконченная попытка 0.72 — «Попыток 1 ·
+                    // лучшая 72 % · последняя 72 %», слова роста у одной попытки нет
+                    EnsureHistory(); // история читается при первом показе карточки записи
+                    Assert(history.Count == 2, "история профиля прочитана при первом показе карточки",
+                        "строк=" + history.Count);
+                    OpenRecord(opts.Seq);
+                    shell.UpdateLayout();
+                    Assert(HasText(preGame.GestureRoot!, "Попыток 1 · лучшая 72 % · последняя 72 %"),
+                        "карточка записи показывает строку попыток",
+                        "строк истории=" + history.Count);
+
+                    // 9g: раздел «История» экрана профиля: строк списка — столько же, сколько попыток
+                    preGame.Show(PreGameScreen.Profile);
+                    shell.UpdateLayout();
+                    Assert(HasText(preGame.GestureRoot!, "История"),
+                        "раздел «История» есть на экране профиля", "экран=" + preGame.CurrentScreen);
+                    Assert(HasText(preGame.GestureRoot!, "Все танцы"),
+                        "выбор танца содержит «Все танцы»", "экран=" + preGame.CurrentScreen);
+                    Assert(CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·") == 2,
+                        "в списке истории строк столько же, сколько попыток",
+                        "строк=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·") + " из 2");
+
+                    // 9h: попытка другой связки дополняет файл и список в памяти; выбор танца сужает список
+                    var savedSeq9 = opts.Seq;
+                    opts = opts.WithSeq("gLO_sBM_cAll_d13_mLO2_ch01"); // базовая связка 2 есть в наборе регрессии
+                    attemptOpen = true;
+                    lastScore = new TrialScore(0.75, 0.66, 2, 0.8, 0.0);
+                    coverageSum = 24.0;
+                    coverageCount = 30;
+                    AppendAttempt(done: true, sec: 60.0);
+                    opts = opts.WithSeq(savedSeq9);
+                    Assert(TrialHistory.Load(historyPath).Count == 3 && history.Count == 3,
+                        "третья попытка дописана в файл и в список в памяти",
+                        "файл=" + TrialHistory.Load(historyPath).Count + ", память=" + history.Count);
+                    shell.UpdateLayout();
+                    Assert(CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·") == 1
+                            && CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·") == 2,
+                        "раздел «История» дополнился строкой новой попытки",
+                        "св5=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·")
+                        + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·"));
+                    var danceButton = FindButtonByText(preGame.GestureRoot!, "Базовая связка 5");
+                    Assert(danceButton != null, "кнопка танца найдена в выборе", "экран=" + preGame.CurrentScreen);
+                    danceButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·") == 2
+                            && CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·") == 0,
+                        "выбранный танец сужает список до его попыток",
+                        "св5=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·")
+                        + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·"));
+                    Assert(HasText(preGame.GestureRoot!, "Лучшая 72 % · последняя 72 %"),
+                        "выбранный танец показывает рост", "экран=" + preGame.CurrentScreen);
+
+                    // 9i: демонстрационная история (S12, T103d2a): файл истории не читается и не
+                    // меняется; файл временного хранилища — вместо рабочего, регрессия рабочий
+                    // файл истории не трогает
+                    var historyBytes9 = File.ReadAllBytes(historyPath);
+                    var historyModified9 = File.GetLastWriteTimeUtc(historyPath);
+                    demoHistory = true;
+                    historyOwner = string.Empty; // смена признака — список перечитывается
+                    EnsureHistory();
+                    Assert(history.Count >= 20, "демонстрационная история построена", "попыток=" + history.Count);
+                    var demoHasBr = false;
+                    var demoNotToday = true;
+                    foreach (var demoAttempt in history)
+                    {
+                        demoHasBr |= demoAttempt.Style == "BR";
+                        demoNotToday &= demoAttempt.T.ToLocalTime().Date != DateTime.Now.Date;
+                    }
+
+                    Assert(demoHasBr && demoNotToday, "демонстрационная история — другой список, без сегодняшних попыток",
+                        "брейк=" + demoHasBr + ", не сегодня=" + demoNotToday);
+                    Assert(File.ReadAllBytes(historyPath).SequenceEqual(historyBytes9)
+                            && File.GetLastWriteTimeUtc(historyPath) == historyModified9,
+                        "демонстрационная история не читает и не меняет файл истории",
+                        "файл=" + historyPath);
+                    shell.UpdateLayout(); // шаблоны новых кнопок применяются раскладкой
+                    Assert(HasText(preGame.GestureRoot!, "Продвинутая связка 3"),
+                        "раздел «История» показывает демонстрационные танцы", "экран=" + preGame.CurrentScreen);
+                    demoHistory = false;
+                    historyOwner = string.Empty;
+                    EnsureHistory();
+                    Assert(history.Count == 3, "после снимка история снова читается из файла",
+                        "строк=" + history.Count);
 
                     // 9e: подтверждение удаления говорит про историю; удаление профиля удаляет файл истории
                     preGame.Show(PreGameScreen.Profile);
