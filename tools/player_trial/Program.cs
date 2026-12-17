@@ -406,36 +406,6 @@ namespace PlayerTrial
             Players = Players,
         };
 
-        /// <summary>Копия Options с другим числом игроков (T107c): шаг регрессии duo имитирует запуск --players 1.</summary>
-        public Options WithPlayers(int players) => new Options
-        {
-            Seq = Seq,
-            Tracker = Tracker,
-            Mode = Mode,
-            Ui = Ui,
-            GameState = GameState,
-            Camera = Camera,
-            Zoom = Zoom,
-            NoSensor = NoSensor,
-            RitualDemo = RitualDemo,
-            FullScreen = FullScreen,
-            ShotPath = ShotPath,
-            Regress = Regress,
-            Tour = Tour,
-            TourTimes = TourTimes,
-            TourZooms = TourZooms,
-            ShotAfterSec = ShotAfterSec,
-            TourSet = TourSet,
-            Scan = Scan,
-            Stats = Stats,
-            Profiles = Profiles,
-            AdvisorCheck = AdvisorCheck,
-            LiveAdvisor = LiveAdvisor,
-            ScanWindowW = ScanWindowW,
-            ScanWindowH = ScanWindowH,
-            Players = players,
-        };
-
         public static Options Parse(string[] args)
         {
             var o = new Options();
@@ -473,7 +443,7 @@ namespace PlayerTrial
             // profile-recommend (trial-history S12, T103d2b),
             // login (S58, T72a), login-count|login-known|login-new (S71, T72b),
             // login-timeout|login-timeout-new (S63, S71), login-remeasure (S67),
-            // login-duo|record-duo (trial-duel S12, T107c),
+            // login-duo|record-duo (trial-duel S12, T107c), login-duo-result (trial-duel раздел 5, T107c2),
             // gesture-point|gesture-dwell|gesture-pause (trial-gesture-menu S83, T76, T77):
             // состояние игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
@@ -484,7 +454,8 @@ namespace PlayerTrial
                 || gameState == "profile-recommend"
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
-                || gameState == "login-remeasure" || gameState == "login-duo" || gameState == "record-duo"
+                || gameState == "login-remeasure" || gameState == "login-duo" || gameState == "login-duo-result"
+                || gameState == "record-duo"
                 || gameState == "gesture-point" || gameState == "gesture-dwell"
                 || gameState == "gesture-pause" || gameState == "voice-heard"
                 || gameState == "tutorial-point" || gameState == "tutorial-dwell"

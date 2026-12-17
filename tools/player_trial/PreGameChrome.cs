@@ -310,6 +310,29 @@ namespace PlayerTrial
 
         private readonly Button duoRightSoloButton;
 
+        /// <summary>Ряд строки места: строка «Слева/Справа» и «Войти одному» (T107c2); перестраивает UpdateLoginDuo.</summary>
+        private readonly StackPanel duoLeftRow = new StackPanel { Orientation = Orientation.Horizontal };
+
+        private readonly StackPanel duoRightRow = new StackPanel { Orientation = Orientation.Horizontal };
+
+        /// <summary>Ряд кнопок результата места под строкой: «Это я», «Выбрать профиль», «Новый профиль» (T107c2).</summary>
+        private readonly StackPanel duoLeftExtra = new StackPanel { Orientation = Orientation.Horizontal };
+
+        private readonly StackPanel duoRightExtra = new StackPanel { Orientation = Orientation.Horizontal };
+
+        /// <summary>Кнопки места (trial-duel, раздел 4, T107c2): None — счёт идёт, Solo — «Войти одному»,
+        /// Confirm — «Это я» и «Выбрать профиль», Choose — «Выбрать профиль» и «Новый профиль».</summary>
+        public enum DuoSlotButtons
+        {
+            None,
+
+            Solo,
+
+            Confirm,
+
+            Choose,
+        }
+
         /// <summary>Вход вдвоём показан: сцена и блок состояния на две строки.</summary>
         private bool duoLoginOn;
 
@@ -325,7 +348,15 @@ namespace PlayerTrial
 
         private double duoRightProgress01;
 
-        private bool duoBothDone;
+        private DuoSlotButtons duoLeftButtons = DuoSlotButtons.None;
+
+        private DuoSlotButtons duoRightButtons = DuoSlotButtons.None;
+
+        /// <summary>«Играть вдовоём» показана: за обоими местами закреплены профили (T107c2).</summary>
+        private bool duoPlayVisible;
+
+        /// <summary>«Войти вдовоём» на одиночном входе: счёт окончен, в кадре два человека и больше (T107c2).</summary>
+        private bool duoJoinOffer;
 
         // Переключатель числа игроков на карточке записи (specs/player/trial-duel.md, раздел 4, T107c):
         // «Игроки: 1 · 2», виден только при duo; выбор действует на запуск попытки.
@@ -450,6 +481,22 @@ namespace PlayerTrial
 
         /// <summary>«Войти одному» под именем места (trial-duel, раздел 4, T107c): сторона места.</summary>
         public event Action<PlayerSide>? DuoSoloRequested;
+
+        /// <summary>«Это я» под строкой места (trial-duel, раздел 4, T107c2): предложенный профиль
+        /// закрепляется за местом; сторона места.</summary>
+        public event Action<PlayerSide>? DuoSlotAccepted;
+
+        /// <summary>«Выбрать профиль» под строкой места (trial-duel, раздел 4, T107c2): экран
+        /// профилей, выбранный профиль закрепляется за местом; сторона места.</summary>
+        public event Action<PlayerSide>? DuoSlotProfile;
+
+        /// <summary>«Новый профиль» под строкой места (trial-duel, раздел 4, T107c2): карточка
+        /// создания профиля, сохранённый профиль закрепляется за местом; сторона места.</summary>
+        public event Action<PlayerSide>? DuoSlotNewProfile;
+
+        /// <summary>«Войти вдовоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
+        /// окончен, в кадре два человека и больше; вход вдовоём начинается с начала счёта.</summary>
+        public event Action? DuoJoinRequested;
 
         /// <summary>Кнопка переключателя игроков на карточке записи (trial-duel, раздел 4, T107c): 1 или 2.</summary>
         public event Action<int>? PlayersCountSelected;
@@ -604,6 +651,61 @@ namespace PlayerTrial
 
         /// <summary>Кнопка «Войти одному» левого места; входа вдвоём нет — null (T107c).</summary>
         public Button? LoginDuoLeftSoloButton => duoLoginOn ? duoLeftSoloButton : null;
+
+        /// <summary>Режим входа вдвоём: сцена и блок состояния на две строки (trial-duel, раздел 4, T107c2).</summary>
+        public bool LoginDuoMode => duoLoginOn;
+
+        /// <summary>
+        /// Видимая кнопка места входа вдвоём с таким текстом (trial-duel, раздел 4, T107c2):
+        /// в ряду строки или под ним; side 0 — левое место, 1 — правое; кнопки нет — null.
+        /// </summary>
+        public Button? LoginDuoSideButton(int side, string text)
+        {
+            return FindDuoButton(side == 0 ? duoLeftRow : duoRightRow, text)
+                ?? FindDuoButton(side == 0 ? duoLeftExtra : duoRightExtra, text);
+        }
+
+        private static Button? FindDuoButton(StackPanel panel, string text)
+        {
+            foreach (var child in panel.Children)
+            {
+                if (child is Button button && button.Visibility == Visibility.Visible
+                    && (button.Content as string ?? (button.Content as TextBlock)?.Text) == text)
+                {
+                    return button;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Рамка сцены входа вдвоём в координатах корня экранов до трека — для проверки
+        /// «рамка внутри колонки» (trial-duel, раздел 4, T107c2); рамки нет — пустой прямоугольник.</summary>
+        public Rect LoginDuoSceneFrameBounds
+        {
+            get
+            {
+                if (!duoLoginOn)
+                {
+                    return Rect.Empty;
+                }
+
+                try
+                {
+                    return loginDuoSceneFrame.TransformToAncestor(root).TransformBounds(
+                        new Rect(0, 0, loginDuoSceneFrame.ActualWidth, loginDuoSceneFrame.ActualHeight));
+                }
+                catch (InvalidOperationException)
+                {
+                    // рамка ещё не в дереве (старт окна): границ нет
+                    return Rect.Empty;
+                }
+            }
+        }
+
+        /// <summary>Ширина колонки сцены входа (экран входа делится пополам) — для проверки
+        /// «рамка внутри колонки» (trial-duel, раздел 4, T107c2).</summary>
+        public double LoginSceneColumnWidth => loginScreen.ActualWidth / 2.0;
 
         /// <summary>Кнопка «1» переключателя игроков карточки записи (T107c); карточки нет — null.</summary>
         public Button? PlayersOneButton => playersOneButton;
@@ -796,10 +898,12 @@ namespace PlayerTrial
             loginScreen.Children.Add(loginSceneFrame);
 
             // сцена входа вдвоём (specs/player/trial-duel.md, раздел 4, T107c): силуэт человека слева,
-            // призрак-руководитель в центре, силуэт человека справа; вид задаёт SetRitualSceneDuo
+            // призрак-руководитель в центре, силуэт человека справа; вид задаёт SetRitualSceneDuo.
+            // Ширины 180/240/180 (итог 600 с полями 12 — внутри колонки сцены при окне 1265,
+            // T107c2): рамка и все три фигуры целиком в левой колонке
             loginDuoLeft = new GhostCanvas
             {
-                Width = 190,
+                Width = 180,
                 Height = 520,
                 ShowLabels = false,
                 ShowFloor = false,
@@ -810,7 +914,7 @@ namespace PlayerTrial
             };
             loginDuoCenter = new GhostCanvas
             {
-                Width = 260,
+                Width = 240,
                 Height = 520,
                 ShowLabels = false,
                 ShowFloor = false,
@@ -821,7 +925,7 @@ namespace PlayerTrial
             };
             loginDuoRight = new GhostCanvas
             {
-                Width = 190,
+                Width = 180,
                 Height = 520,
                 ShowLabels = false,
                 ShowFloor = false,
@@ -836,10 +940,10 @@ namespace PlayerTrial
             loginDuoCenter.SetGroundShift(0);
             loginDuoRight.SetLengths(GhostLengths.FromLeg(0.85));
             loginDuoRight.SetGroundShift(0);
-            var duoSceneRow = new Grid { Width = 640, Height = 520 };
-            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
-            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
-            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+            var duoSceneRow = new Grid { Width = 600, Height = 520 };
+            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
+            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
+            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
             Grid.SetColumn(loginDuoLeft, 0);
             duoSceneRow.Children.Add(loginDuoLeft);
             Grid.SetColumn(loginDuoCenter, 1);
@@ -905,8 +1009,10 @@ namespace PlayerTrial
             loginState.Children.Add(loginButtons);
 
             // блок входа вдвоём (trial-duel, раздел 4, T107c): строки «Слева/Справа» с полосами
-            // прогресса мест, под каждой строкой «Войти одному», ниже «Играть вдвоём» — только
-            // когда оба закончили счёт; панель показывается в UpdateLoginDuo
+            // прогресса мест; у места, закончившего счёт, — «Войти одному» в ряду строки, под
+            // строкой кнопки результата («Это я», «Выбрать профиль», «Новый профиль», T107c2);
+            // ниже «Играть вдвоём» — только когда за обоими местами закреплены профили;
+            // панель показывается в UpdateLoginDuo
             duoLeftSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
             duoLeftSoloButton.Click += (s, e) => DuoSoloRequested?.Invoke(PlayerSide.Left);
             duoRightSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
@@ -916,10 +1022,14 @@ namespace PlayerTrial
             duoPlayButton.Click += (s, e) => DuoPlayRequested?.Invoke();
             duoLeftBar = MakeDuoBar();
             duoRightBar = MakeDuoBar();
-            loginDuoPanel.Children.Add(MakeDuoSideRow(duoLeftLine, duoLeftSoloButton));
+            BuildDuoSideRow(duoLeftRow, duoLeftLine, duoLeftSoloButton);
+            BuildDuoSideRow(duoRightRow, duoRightLine, duoRightSoloButton);
+            loginDuoPanel.Children.Add(duoLeftRow);
             loginDuoPanel.Children.Add(duoLeftBar);
-            loginDuoPanel.Children.Add(MakeDuoSideRow(duoRightLine, duoRightSoloButton));
+            loginDuoPanel.Children.Add(duoLeftExtra);
+            loginDuoPanel.Children.Add(duoRightRow);
             loginDuoPanel.Children.Add(duoRightBar);
+            loginDuoPanel.Children.Add(duoRightExtra);
             loginDuoPanel.Children.Add(duoPlayButton);
             loginState.Children.Add(loginDuoPanel);
             Grid.SetColumn(loginState, 1);
@@ -1459,7 +1569,9 @@ namespace PlayerTrial
 
             duoLeftLine.Text = string.Empty;
             duoRightLine.Text = string.Empty;
-            duoBothDone = false;
+            duoPlayVisible = false;
+            duoLeftButtons = DuoSlotButtons.None;
+            duoRightButtons = DuoSlotButtons.None;
             duoHeading = string.Empty;
             duoNote = string.Empty;
             if (CurrentScreen == PreGameScreen.Login)
@@ -1484,9 +1596,11 @@ namespace PlayerTrial
         }
 
         /// <summary>Состояние входа вдвоём (trial-duel, раздел 4, T107c): заголовок, пояснение,
-        /// строки мест, прогресс мест и признак «оба закончили счёт» (показывает «Играть вдвоём»).</summary>
+        /// строки мест, прогресс мест; кнопки каждого места по результату счёта и «Играть
+        /// вдвоём» — только когда за обоими местами закреплены профили (T107c2).</summary>
         public void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01,
-            string rightLine, double rightProgress01, bool bothDone)
+            DuoSlotButtons leftButtons, string rightLine, double rightProgress01,
+            DuoSlotButtons rightButtons, bool playVisible)
         {
             duoHeading = heading;
             duoNote = note;
@@ -1494,10 +1608,28 @@ namespace PlayerTrial
             duoRightLineText = rightLine;
             duoLeftProgress01 = leftProgress01;
             duoRightProgress01 = rightProgress01;
-            duoBothDone = bothDone;
+            duoLeftButtons = leftButtons;
+            duoRightButtons = rightButtons;
+            duoPlayVisible = playVisible;
             if (CurrentScreen == PreGameScreen.Login)
             {
                 UpdateLoginDuo();
+            }
+        }
+
+        /// <summary>«Войти вдовоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
+        /// окончен и в кадре два человека и больше — кнопка рядом с кнопками результата.</summary>
+        public void SetDuoJoinOffer(bool on)
+        {
+            if (duoJoinOffer == on)
+            {
+                return;
+            }
+
+            duoJoinOffer = on;
+            if (CurrentScreen == PreGameScreen.Login && !duoLoginOn)
+            {
+                UpdateLoginState();
             }
         }
 
@@ -1533,12 +1665,13 @@ namespace PlayerTrial
         }
 
         /// <summary>Блок состояния входа вдвоём (trial-duel, раздел 4, T107c): заголовок и пояснение
-        /// от окна, цифра счёта руководителя общая, две строки мест с полосами прогресса и кнопки.</summary>
+        /// от окна, цифра счёта руководителя общая, две строки мест: у закончившего счёт — «Войти
+        /// одному» в ряду строки и кнопки результата под строкой (T107c2).</summary>
         private void UpdateLoginDuo()
         {
             loginHeading.Text = duoHeading;
             loginNote.Text = duoNote;
-            var showDigit = leaderCount > 0 && !duoBothDone;
+            var showDigit = leaderCount > 0 && !duoPlayVisible;
             loginDigit.Text = showDigit
                 ? leaderCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : string.Empty;
@@ -1558,20 +1691,60 @@ namespace PlayerTrial
                 rightFill.Width = Math.Max(0.0, Math.Min(1.0, duoRightProgress01)) * 320;
             }
 
-            duoPlayButton.Visibility = duoBothDone ? Visibility.Visible : Visibility.Collapsed;
+            duoLeftSoloButton.Visibility = duoLeftButtons == DuoSlotButtons.Solo
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            duoRightSoloButton.Visibility = duoRightButtons == DuoSlotButtons.Solo
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            RebuildDuoExtraRow(duoLeftExtra, duoLeftButtons, PlayerSide.Left);
+            RebuildDuoExtraRow(duoRightExtra, duoRightButtons, PlayerSide.Right);
+            duoPlayButton.Visibility = duoPlayVisible ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        /// <summary>Ряд строки места входа вдвоём: текст строки и «Войти одному» на одной строке (T107c).</summary>
-        private static StackPanel MakeDuoSideRow(TextBlock line, Button solo)
+        /// <summary>Ряд строки места входа вдвоём: строка с переносом по словам и «Войти одному»
+        /// в одном ряду (trial-duel, раздел 4, T107c, T107c2); кнопка прячется до конца счёта.</summary>
+        private static void BuildDuoSideRow(StackPanel row, TextBlock line, Button solo)
         {
             line.VerticalAlignment = VerticalAlignment.Center;
-            line.Width = 380;
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            line.Width = 360;
+            line.TextWrapping = TextWrapping.Wrap;
             row.Children.Add(line);
             solo.Margin = new Thickness(12, 0, 0, 0);
             solo.VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(solo);
-            return row;
+        }
+
+        /// <summary>Кнопки результата места под строкой (trial-duel, раздел 4, T107c2): «Это я»
+        /// и «Выбрать профиль» при предложении, «Выбрать профиль» и «Новый профиль» без узнавания;
+        /// до конца счёта и с закреплённым профилем ряд пуст.</summary>
+        private void RebuildDuoExtraRow(StackPanel row, DuoSlotButtons buttons, PlayerSide side)
+        {
+            row.Children.Clear();
+            row.Margin = buttons == DuoSlotButtons.None || buttons == DuoSlotButtons.Solo
+                ? new Thickness(0)
+                : new Thickness(0, 8, 0, 0);
+            if (buttons == DuoSlotButtons.Confirm)
+            {
+                row.Children.Add(MakeDuoSlotButton("Это я", 180, true, () => DuoSlotAccepted?.Invoke(side)));
+                row.Children.Add(MakeDuoSlotButton("Выбрать профиль", 200, false, () => DuoSlotProfile?.Invoke(side)));
+            }
+            else if (buttons == DuoSlotButtons.Choose)
+            {
+                row.Children.Add(MakeDuoSlotButton("Выбрать профиль", 200, false, () => DuoSlotProfile?.Invoke(side)));
+                row.Children.Add(MakeDuoSlotButton("Новый профиль", 200, false, () => DuoSlotNewProfile?.Invoke(side)));
+            }
+        }
+
+        /// <summary>Кнопка результата места с промежутком 12, как в ряду кнопок одиночного входа (T107c2).</summary>
+        private Button MakeDuoSlotButton(string text, double width, bool primary, Action onClick)
+        {
+            var button = primary
+                ? GameStyle.MakePrimaryButton(text, width)
+                : GameStyle.MakeSecondaryButton(text, width);
+            button.Margin = new Thickness(0, 0, 12, 0);
+            button.Click += (s, e) => onClick();
+            return button;
         }
 
         /// <summary>Полоса прогресса места входа вдвоём — как полоса одиночного входа (T107c).</summary>
@@ -1737,6 +1910,13 @@ namespace PlayerTrial
                 AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
             }
 
+            // «Войти вдовоём» (trial-duel, раздел 4, T107c2): счёт одного окончен, в кадре два
+            // человека и больше — режим входа не меняется, кнопка ведёт на вход вдовоём с начала
+            if (duoJoinOffer && !remeasureMode)
+            {
+                AddLoginButton(GameStyle.MakeSecondaryButton("Войти вдовоём", 200), () => DuoJoinRequested?.Invoke());
+            }
+
             if (remeasureMode)
             {
                 AddLoginButton(GameStyle.MakeSecondaryButton("Отмена", 180), () => ProfileClosed?.Invoke());
@@ -1751,9 +1931,10 @@ namespace PlayerTrial
             loginButtons.Children.Add(button);
         }
 
-        /// <summary>«Новый профиль» на входе (S63, T72a): экран профиля с панелью правки в режиме
-        /// создания; событие наружу не уходит (S67, T71).</summary>
-        private void OpenNewProfileScreen()
+        /// <summary>«Новый профиль» на входе и под строкой места входа вдовоём (S63, T72a;
+        /// trial-duel, раздел 4, T107c2): экран профиля с панелью правки в режиме создания;
+        /// событие наружу не уходит (S67, T71).</summary>
+        public void OpenNewProfileScreen()
         {
             OpenProfileEditor(null);
             Show(PreGameScreen.Profile);

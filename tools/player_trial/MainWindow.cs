@@ -22,6 +22,7 @@ using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.View;
 using DanceLab.Voice;
+using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
@@ -259,6 +260,43 @@ namespace PlayerTrial
         private readonly BodyMeasures?[] duoRitualMeasures = { null, null };
 
         private readonly bool[] duoRitualFinished = { false, false };
+
+        /// <summary>Профили, закреплённые за местами (trial-duel, раздел 4, T107c2): узнанный
+        /// сам при конце счёта, «Это я», выбранный или созданный; «Играть вдвоём» — только
+        /// когда закреплены оба. null — место ещё без профиля.</summary>
+        private readonly UserProfile?[] duoSlotProfiles = { null, null };
+
+        /// <summary>Место, ждущее выбор профиля на экране профилей (T107c2): 0 — левое, 1 — правое.</summary>
+        private int? duoSlotChoosing;
+
+        /// <summary>Место, ждущее новый профиль на карточке создания (T107c2): 0 — левое, 1 — правое.</summary>
+        private int? duoSlotCreating;
+
+        /// <summary>Вариант узнавания демо-входа вдвоём (снимки и регрессия, T107c2): обычный —
+        /// «Аня» слева и «Гость» справа; правый без совпадения — «выберите профиль»; правый
+        /// с предложением — «похоже, вы Гость». В живом входе не действует.</summary>
+        private enum DuoDemoMatchKind
+        {
+            Normal,
+
+            RightNoMatch,
+
+            RightSuggest,
+        }
+
+        private DuoDemoMatchKind duoDemoMatchKind = DuoDemoMatchKind.Normal;
+
+        /// <summary>Последние виды мест входа вдвоём (T107c2): строки и кнопки панели можно
+        /// пересчитать вне тика (после закрепления профиля, смены режима).</summary>
+        private SlotView[] lastDuoViews =
+        {
+            SlotView.Empty(PlayerSide.Left),
+            SlotView.Empty(PlayerSide.Right),
+        };
+
+        private readonly Dictionary<int, ReconstructedPose> lastDuoPoses = new Dictionary<int, ReconstructedPose>();
+
+        private double lastDuoFloor;
 
         private double duoLeaderAbsentSec;                          // на входе вдвоём: людей нет, секунды
 
@@ -889,6 +927,10 @@ namespace PlayerTrial
             };
             preGame.DuoPlayRequested += EnterDuo; // «Играть вдвоём» на входе (trial-duel, раздел 4, T107c)
             preGame.DuoSoloRequested += EnterSolo; // «Войти одному» под именем места (trial-duel, раздел 4)
+            preGame.DuoSlotAccepted += AcceptDuoSlot; // «Это я» места: профиль закрепляется за местом (T107c2)
+            preGame.DuoSlotProfile += OpenDuoSlotProfiles; // «Выбрать профиль» места (T107c2)
+            preGame.DuoSlotNewProfile += OpenDuoSlotNewProfile; // «Новый профиль» места (T107c2)
+            preGame.DuoJoinRequested += () => SwitchLoginMode(toDuo: true); // «Войти вдвоём» с одиночного входа (T107c2)
             preGame.PlayersCountSelected += SetPlayersCount; // «Игроки: 1 · 2» на карточке записи (trial-duel, раздел 4)
             preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
@@ -1279,9 +1321,26 @@ namespace PlayerTrial
         }
 
         /// <summary>Новый профиль становится текущим, калибровка прежнего человека сбрасывается (S67);
-        /// после ритуала на входе профиль получает мерки входа первой версией (S61).</summary>
+        /// после ритуала на входе профиль получает мерки входа первой версией (S61). Если профиль
+        /// создаётся для места входа вдвоём (T107c2): профиль попадает в список хранилища и
+        /// закрепляется за местом, окно возвращается на вход вдвоём; для правого места текущим
+        /// не становится, мерки правого в хранилище не пишутся.</summary>
         private void CreateProfile(string name, string colorHex)
         {
+            if (duoSlotCreating is int slot)
+            {
+                duoSlotCreating = null;
+                var duoProfile = UserProfile.Create(name, colorHex, DateTime.UtcNow);
+                var duoList = new List<UserProfile>(profiles.Profiles) { duoProfile };
+                profiles = new ProfileStoreState(duoList, slot == 1 ? profiles.CurrentId : duoProfile.Id);
+                SaveProfiles();
+                preGame.SetProfiles(profiles);
+                duoSlotProfiles[slot] = duoProfile;
+                UpdateDuoLoginPanel();
+                preGame.Show(PreGameScreen.Login);
+                return;
+            }
+
             var profile = UserProfile.Create(name, colorHex, DateTime.UtcNow);
             if (LoginMeasures() is { } login)
             {
@@ -1301,9 +1360,25 @@ namespace PlayerTrial
         }
 
         /// <summary>«Выбрать»: профиль становится текущим, библиотека открывается заново (S67);
-        /// после ритуала на входе мерки входа дописываются версией (S61).</summary>
+        /// после ритуала на входе мерки входа дописываются версией (S61). Если профиль выбирается
+        /// для места входа вдвоём (T107c2): профиль закрепляется за этим местом вместе с мерками
+        /// места, окно возвращается на вход вдвоём, хранилище и другой профиль не меняются.</summary>
         private void SelectProfile(string id)
         {
+            if (duoSlotChoosing is int slot)
+            {
+                duoSlotChoosing = null;
+                var profile = profiles.Profiles.FirstOrDefault(p => p.Id == id);
+                if (profile != null)
+                {
+                    duoSlotProfiles[slot] = profile;
+                    UpdateDuoLoginPanel();
+                }
+
+                preGame.Show(PreGameScreen.Login);
+                return;
+            }
+
             var login = LoginMeasures();
             var list = new List<UserProfile>(profiles.Profiles.Count);
             foreach (var p in profiles.Profiles)
@@ -1967,7 +2042,7 @@ namespace PlayerTrial
                 || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "library-advanced"
                 || opts.GameState == "library-full" || opts.GameState == "library-full-last"
                 || opts.GameState == "record"
-                || opts.GameState == "login-duo" || opts.GameState == "record-duo"
+                || opts.GameState == "login-duo" || opts.GameState == "login-duo-result" || opts.GameState == "record-duo"
                 || opts.GameState == "gesture-point" || opts.GameState == "gesture-dwell"
                 || opts.GameState == "profile" || opts.GameState == "profile-history"
                 || opts.GameState == "profile-recommend" || opts.GameState == "voice-heard"
@@ -2009,6 +2084,7 @@ namespace PlayerTrial
                         : ProfileStore.Load(profilesPath)
                     : preGameState == "login" || preGameState == "login-count" || preGameState == "login-new"
                         || preGameState == "login-timeout-new" || preGameState == "login-duo"
+                        || preGameState == "login-duo-result"
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
                         : preGameState == "login-known" || preGameState == "login-timeout" || preGameState == "login-remeasure"
                             ? DemoProfiles.Build(withDemo: true, demoCurrent: false)
@@ -2109,6 +2185,27 @@ namespace PlayerTrial
                         if (duoRitualState[0].Phase == RitualPhase.ArmsOut && duoRitualState[0].Progress01 >= 0.5)
                         {
                             break; // снимок на середине счёта 1 (S71)
+                        }
+                    }
+
+                    ritualFrozen = true;
+                }
+                else if (preGameState == "login-duo-result")
+                {
+                    // снимок результата входа вдвоём (trial-duel, раздел 5, T107c2): демо-прогон
+                    // до конца счёта в варианте «правый без совпадения» — слева «Аня», справа
+                    // «выберите профиль» с кнопками, потом часы стоят
+                    ritualDemo = true;
+                    duoLoginDemo = true;
+                    duoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
+                    ShowLogin();
+                    var step = 1.0 / 30.0;
+                    for (var spent = 0.0; spent < 14.0; spent += step)
+                    {
+                        StepRitualDuo(step);
+                        if (duoRitualFinished[0] && duoRitualFinished[1])
+                        {
+                            break;
                         }
                     }
 
@@ -3019,8 +3116,9 @@ namespace PlayerTrial
             preGame.SetSensor(ritualDemo || session != null); // демо и живая сессия: плашки «Сенсор не подключён» нет (T72c)
         }
 
-        /// <summary>Сброс входа вдвоём (trial-duel, раздел 4, T107c): места, счёты и узнавание
-        /// мест — с чистого листа; экран возвращается в одиночный вид до первого шага вдвоём.</summary>
+        /// <summary>Сброс входа вдвоём (trial-duel, раздел 4, T107c): места, счёты, узнавание
+        /// мест и закреплённые профили — с чистого листа; экран возвращается в одиночный вид
+        /// до первого шага вдвоём.</summary>
         private void ResetDuoLogin()
         {
             loginSlots = new PlayerSlots();
@@ -3034,6 +3132,10 @@ namespace PlayerTrial
             duoRitualMeasures[1] = null;
             duoRitualFinished[0] = false;
             duoRitualFinished[1] = false;
+            duoSlotProfiles[0] = null;
+            duoSlotProfiles[1] = null;
+            duoSlotChoosing = null;
+            duoSlotCreating = null;
             duoLeaderAbsentSec = 0;
             preGame.SetLoginDuo(false);
         }
@@ -3056,16 +3158,18 @@ namespace PlayerTrial
             }
             else
             {
+                UpdateLoginMode(dt); // смена режима входа по числу людей (trial-duel, раздел 4, T107c2)
                 StepRitual(dt);
             }
         }
 
-        /// <summary>Вход вдвоём активен (trial-duel, раздел 4, T107c): на экране входа два человека
-        /// и больше в кадре и игра может идти вдвоём (--players 2); перезапись мерок всегда
-        /// одиночная, демо-вход вдвоём включают состояния снимков и регрессия.</summary>
+        /// <summary>Вход вдвоём активен (trial-duel, раздел 4, T107c, T107c2): живой вход — когда
+        /// режим включён (ведут UpdateLoginMode и StepRitualDuo, аргументы запуска ни при чём);
+        /// перезапись мерок всегда одиночная, демо-вход вдвоём включают состояния снимков и
+        /// регрессия.</summary>
         private bool DuoLoginEngaged()
         {
-            if (remeasureProfileId != null || opts.Players != 2)
+            if (remeasureProfileId != null)
             {
                 return false;
             }
@@ -3075,9 +3179,63 @@ namespace PlayerTrial
                 return duoLoginDemo;
             }
 
+            return preGame.LoginDuoMode;
+        }
+
+        /// <summary>Смена режима входа по числу людей (trial-duel, раздел 4, T107c2): живой вход
+        /// вдвоём предлагается всякий раз, когда в кадре два человека и больше. Счёт одного ещё
+        /// не окончен — переключаемся на вход вдвоём, оба парных счёта начинаются с начала;
+        /// счёт окончен — режим не меняется, у кнопок результата появляется «Войти вдвоём».
+        /// Демо-вход ведут состояния снимков и регрессия.</summary>
+        private void UpdateLoginMode(double dt)
+        {
+            if (ritualDemo)
+            {
+                return;
+            }
+
             var s = session;
             var frame = s?.Latest;
-            return s != null && frame != null && frame.Users.Count >= 2;
+            var people = frame?.Users.Count ?? 0;
+            var soloDone = lastRitualState.Phase == RitualPhase.Done || lastRitualState.Phase == RitualPhase.TimedOut;
+            if (people >= 2 && s != null && frame != null)
+            {
+                if (soloDone)
+                {
+                    preGame.SetDuoJoinOffer(true); // «Войти вдвоём» рядом с кнопками результата
+                }
+                else
+                {
+                    preGame.SetDuoJoinOffer(false);
+                    SwitchLoginMode(toDuo: true);
+                }
+            }
+            else
+            {
+                preGame.SetDuoJoinOffer(false);
+            }
+        }
+
+        /// <summary>Смена режима входа (trial-duel, раздел 4, T107c2): оба счёта — одиночный и
+        /// два парных — начинаются с начала, сцена и блок состояния переключаются целиком
+        /// (одиночная сцена и одиночный блок против парных).</summary>
+        private void SwitchLoginMode(bool toDuo)
+        {
+            ritual.Reset();
+            ritualFinished = false;
+            ritualMatch = new ProfileMatch(null, 0.0);
+            ritualMeasures = null;
+            lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+            leaderAbsentSec = 0;
+            ritualDoneT = 0;
+            ritualT = 0;
+            leaderT = 0;
+            ResetDuoLogin(); // парные счёты и строки мест — с чистого листа
+            preGame.SetLoginDuo(toDuo);
+            if (!toDuo)
+            {
+                preGame.SetDuoJoinOffer(false);
+            }
         }
 
         /// <summary>
@@ -3822,13 +3980,23 @@ namespace PlayerTrial
 
             var views = loginSlots.Update(spots, ritualT);
 
-            // часы руководителя: идут, пока есть хоть одно тело на местах; пусто дольше GraceSec — обнуляются
+            // часы руководителя: идут, пока есть хоть одно тело на местах. В живом входе тел нет
+            // дольше GraceSec — вход вдвоём выключается (режим выберется по числу людей, T107c2);
+            // в демо людей всегда двое, просто обнуляются часы
             if (!views[0].IsOccupied && !views[1].IsOccupied)
             {
                 duoLeaderAbsentSec += dt;
-                if (duoLeaderAbsentSec > RitualTracker.GraceSec)
+                if (ritualDemo)
                 {
-                    leaderT = 0;
+                    if (duoLeaderAbsentSec > RitualTracker.GraceSec)
+                    {
+                        leaderT = 0;
+                    }
+                }
+                else if (duoLeaderAbsentSec > RitualTracker.GraceSec)
+                {
+                    SwitchLoginMode(toDuo: false);
+                    return;
                 }
             }
             else
@@ -3856,6 +4024,12 @@ namespace PlayerTrial
                         : duoRitualState[i].Measures is { IsValid: true } measures
                             ? ProfileMatcher.Match(measures, profiles.Profiles)
                             : new ProfileMatch(null, 0.0);
+                    if (duoRitualMatch[i].Profile != null && duoRitualMatch[i].Similarity >= ProfileMatcher.KnownAt)
+                    {
+                        // узнан: профиль закрепляется за местом сам, строка называет имя (T107c2)
+                        duoSlotProfiles[i] = duoRitualMatch[i].Profile;
+                    }
+
                     saySink?.Invoke("сходство " + (i == 0 ? "слева " : "справа ")
                         + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture));
                 }
@@ -3868,6 +4042,23 @@ namespace PlayerTrial
                 SlotUserFrame(views[1], poses, floor),
                 count, caption);
 
+            lastDuoViews = new[] { views[0], views[1] };
+            lastDuoPoses.Clear();
+            foreach (var pair in poses)
+            {
+                lastDuoPoses[pair.Key] = pair.Value;
+            }
+
+            lastDuoFloor = floor;
+            UpdateDuoLoginPanel();
+        }
+
+        /// <summary>Блок состояния входа вдвоём (trial-duel, раздел 4, T107c): заголовок, пояснение,
+        /// строки мест, кнопки мест по результату счёта и «Играть вдвоём» — только когда за обоими
+        /// местами закреплены профили (T107c2). Пересчитывается и вне тика: после закрепления
+        /// профиля, смены режима.</summary>
+        private void UpdateDuoLoginPanel()
+        {
             string heading;
             string note;
             if (!ritualDemo && session == null)
@@ -3882,37 +4073,67 @@ namespace PlayerTrial
                 note = string.Empty;
             }
 
-            var bothDone = duoRitualState[0].Phase == RitualPhase.Done && duoRitualState[1].Phase == RitualPhase.Done;
             preGame.SetRitualDuo(heading, note,
-                DuoLineText(0, views[0], poses), duoRitualState[0].Progress01,
-                DuoLineText(1, views[1], poses), duoRitualState[1].Progress01,
-                bothDone);
+                DuoLineText(0), duoRitualState[0].Progress01, DuoSlotButtonsFor(0),
+                DuoLineText(1), duoRitualState[1].Progress01, DuoSlotButtonsFor(1),
+                duoSlotProfiles[0] != null && duoSlotProfiles[1] != null);
         }
 
-        /// <summary>Строка места входа вдвоём (trial-duel, раздел 4, T107c): «Слева:/Справа:», далее
-        /// состояние счёта и результат узнавания — имя профиля, предложение или просьба выбрать.</summary>
-        private string DuoLineText(int side, SlotView slot, Dictionary<int, ReconstructedPose> poses)
+        /// <summary>Кнопки места по результату счёта (trial-duel, раздел 4, T107c2): до конца счёта
+        /// кнопок нет; с закреплённым или узнанным профилем — «Войти одному»; предложение —
+        /// «Это я» и «Выбрать профиль»; без узнавания — «Выбрать профиль» и «Новый профиль».</summary>
+        private DuoSlotButtons DuoSlotButtonsFor(int side)
+        {
+            if (!duoRitualFinished[side])
+            {
+                return DuoSlotButtons.None;
+            }
+
+            if (duoSlotProfiles[side] != null)
+            {
+                return DuoSlotButtons.Solo;
+            }
+
+            var match = duoRitualMatch[side];
+            if (match.Profile == null)
+            {
+                return DuoSlotButtons.Choose;
+            }
+
+            return match.Similarity >= ProfileMatcher.KnownAt ? DuoSlotButtons.Solo : DuoSlotButtons.Confirm;
+        }
+
+        /// <summary>Строка места входа вдвоём (trial-duel, раздел 4, T107c, T107c2): «Слева:/Справа:»,
+        /// далее состояние счёта и результат узнавания — имя профиля (закреплённого или узнанного),
+        /// «похоже, вы Имя» или просьба выбрать.</summary>
+        private string DuoLineText(int side)
         {
             var prefix = side == 0 ? "Слева: " : "Справа: ";
             var state = duoRitualState[side];
-            var match = duoRitualMatch[side];
             if (duoRitualFinished[side])
             {
+                var pinned = duoSlotProfiles[side];
+                if (pinned != null)
+                {
+                    return prefix + pinned.Name;
+                }
+
+                var match = duoRitualMatch[side];
                 if (match.Profile == null)
                 {
                     return prefix + "выберите профиль";
                 }
 
-                var name = match.Profile.Name;
                 return match.Similarity >= ProfileMatcher.KnownAt
-                    ? prefix + name
-                    : prefix + "похоже, вы " + name + " — подтвердите или выберите профиль";
+                    ? prefix + match.Profile.Name
+                    : prefix + "похоже, вы " + match.Profile.Name;
             }
 
+            var slot = lastDuoViews[side];
             ReconstructedPose? pose = null;
             if (slot.Id is int bodyId)
             {
-                poses.TryGetValue(bodyId, out pose);
+                lastDuoPoses.TryGetValue(bodyId, out pose);
             }
 
             if (pose == null)
@@ -3977,30 +4198,49 @@ namespace PlayerTrial
             return spots;
         }
 
-        /// <summary>Узнавание демо-входа вдвоём (T107c): позы двух демо-людей одинаковы, мерки
-        /// дали бы одно совпадение на обе стороны, поэтому слева принудительно «Аня», справа
-        /// «Гость» из хранилища; в живом входе ProfileMatcher работает как обычно.</summary>
+        /// <summary>Узнавание демо-входа вдвоём (T107c, T107c2): позы двух демо-людей одинаковы,
+        /// мерки дали бы одно совпадение на обе стороны, поэтому слева принудительно «Аня»,
+        /// справа — по варианту (duoDemoMatchKind): «Гость», без совпадения или предложение
+        /// с сходством между SuggestAt и KnownAt; в живом входе ProfileMatcher работает как обычно.</summary>
         private ProfileMatch DemoDuoMatch(int side)
         {
             var name = side == 0 ? "Аня" : "Гость";
+            UserProfile? profile = null;
             foreach (var p in profiles.Profiles)
             {
                 if (p.Name == name)
                 {
-                    return new ProfileMatch(p, 0.99);
+                    profile = p;
+                    break;
                 }
             }
 
-            return new ProfileMatch(null, 0.0);
+            if (side == 0)
+            {
+                return profile != null ? new ProfileMatch(profile, 0.99) : new ProfileMatch(null, 0.0);
+            }
+
+            switch (duoDemoMatchKind)
+            {
+                case DuoDemoMatchKind.RightNoMatch:
+                    return new ProfileMatch(null, 0.0);
+                case DuoDemoMatchKind.RightSuggest:
+                    return profile != null
+                        ? new ProfileMatch(profile, (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0)
+                        : new ProfileMatch(null, 0.0);
+                default:
+                    return profile != null ? new ProfileMatch(profile, 0.99) : new ProfileMatch(null, 0.0);
+            }
         }
 
-        /// <summary>«Играть вдвоём» (trial-duel, раздел 4, T107c): duo истина, оба PlayerRun
-        /// заполнены (сторона, профиль, имя, тело, мерки), шапка называет обоих, левый игрок
-        /// становится текущим в хранилище и входит как сегодня — библиотека открывается.</summary>
+        /// <summary>«Играть вдвоём» (trial-duel, раздел 4, T107c, T107c2): показывается только когда
+        /// за обоими местами закреплены профили; duo истина, оба PlayerRun получают профиль и
+        /// мерки своего места, шапка называет обоих, левый игрок становится текущим в хранилище
+        /// и входит как сегодня — библиотека открывается.</summary>
         private void EnterDuo()
         {
-            // совпадения читаются до ResetDuoLogin: сброс входа обнуляет duoRitualMatch
-            var left = duoRitualMatch[0];
+            // закрепления и мерки читаются до ResetDuoLogin: сброс входа их обнуляет
+            var left = duoSlotProfiles[0];
             var leftMeasures = duoRitualMeasures[0];
             duo = true;
             playersCount = 2;
@@ -4008,8 +4248,8 @@ namespace PlayerTrial
             {
                 var run = duoPlayers[i];
                 run.Side = i == 0 ? PlayerSide.Left : PlayerSide.Right;
-                run.ProfileId = duoRitualMatch[i].Profile?.Id;
-                run.Name = duoRitualMatch[i].Profile?.Name ?? string.Empty;
+                run.ProfileId = duoSlotProfiles[i]?.Id;
+                run.Name = duoSlotProfiles[i]?.Name ?? string.Empty;
                 run.BodyId = loginSlots.Slots[i].Id;
                 run.Measures = duoRitualMeasures[i];
                 run.LegM = run.Measures is { IsValid: true } m && m.LegM > 0
@@ -4026,9 +4266,9 @@ namespace PlayerTrial
             ResetDuoLogin(); // часы и счёт входа — с чистого листа для возможного возврата на вход
             preGame.SetDuoHeader(true, DuoHeaderText());
             preGame.SetPlayersSwitch(true, playersCount);
-            if (left.Profile != null)
+            if (left != null)
             {
-                EnterAs(left.Profile, leftMeasures); // левый игрок входит, как сегодня (S60, S61)
+                EnterAs(left, leftMeasures); // левый игрок входит, как сегодня (S60, S61)
             }
             else
             {
@@ -4038,22 +4278,23 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>«Войти одному» под именем места (trial-duel, раздел 4, T107c): вход одного,
-        /// как сегодня — узнанный профиль входит, без узнавания окно ждёт выбор в библиотеке.</summary>
+        /// <summary>«Войти одному» под именем места (trial-duel, раздел 4, T107c, T107c2): вход
+        /// одного, как сегодня — закреплённый профиль места входит со своими мерками, без
+        /// профиля окно ждёт выбор в библиотеке.</summary>
         private void EnterSolo(PlayerSide side)
         {
             var i = side == PlayerSide.Left ? 0 : 1;
-            // совпадение читается до ResetDuoLogin: сброс входа обнуляет duoRitualMatch
-            var match = duoRitualMatch[i];
+            // закрепление и мерки читаются до ResetDuoLogin: сброс входа их обнуляет
+            var profile = duoSlotProfiles[i];
             var measures = duoRitualMeasures[i];
             duo = false;
             playersCount = 1;
             ResetDuoLogin();
             preGame.SetDuoHeader(false, string.Empty);
             preGame.SetPlayersSwitch(false, playersCount);
-            if (match.Profile != null)
+            if (profile != null)
             {
-                EnterAs(match.Profile, measures);
+                EnterAs(profile, measures);
             }
             else
             {
@@ -4061,6 +4302,39 @@ namespace PlayerTrial
                 preGame.Show(PreGameScreen.Library);
                 ShowPreGame(true);
             }
+        }
+
+        /// <summary>«Это я» под строкой места (trial-duel, раздел 4, T107c2): предложенный
+        /// профиль закрепляется за местом, кнопки сменяются на «Войти одному».</summary>
+        private void AcceptDuoSlot(PlayerSide side)
+        {
+            var i = side == PlayerSide.Left ? 0 : 1;
+            var match = duoRitualMatch[i];
+            if (match.Profile == null)
+            {
+                return;
+            }
+
+            duoSlotProfiles[i] = match.Profile;
+            UpdateDuoLoginPanel();
+        }
+
+        /// <summary>«Выбрать профиль» под строкой места (trial-duel, раздел 4, T107c2): экран
+        /// профилей, как одноимённая кнопка одиночного входа; выбранный профиль закрепляется
+        /// за этим местом (SelectProfile), «Назад» возвращает на вход вдвоём без изменений.</summary>
+        private void OpenDuoSlotProfiles(PlayerSide side)
+        {
+            duoSlotChoosing = side == PlayerSide.Left ? 0 : 1;
+            OpenProfiles();
+        }
+
+        /// <summary>«Новый профиль» под строкой места (trial-duel, раздел 4, T107c2): карточка
+        /// нового профиля, как в одиночном входе; сохранённый профиль закрепляется за местом
+        /// (CreateProfile), возврат на вход вдвоём.</summary>
+        private void OpenDuoSlotNewProfile(PlayerSide side)
+        {
+            duoSlotCreating = side == PlayerSide.Left ? 0 : 1;
+            preGame.OpenNewProfileScreen();
         }
 
         /// <summary>Выбор числа игроков на карточке записи (trial-duel, раздел 4, T107c): действует
@@ -4168,11 +4442,14 @@ namespace PlayerTrial
         }
 
         /// <summary>«Назад» на экране профиля и «Отмена» перезаписи мерок (S67): отмена возвращает на экран профиля
-        /// без записи, «Назад» — на экран, откуда открыты профили.</summary>
+        /// без записи, «Назад» — на экран, откуда открыты профили (при выборе для места входа
+        /// вдвоём — на вход вдвоём без изменений, T107c2).</summary>
         private void CloseProfiles()
         {
             var cancelled = remeasureProfileId != null;
             remeasureProfileId = null;
+            duoSlotChoosing = null;
+            duoSlotCreating = null;
             preGame.Show(cancelled ? PreGameScreen.Profile : preGame.ProfileReturnScreen);
         }
 
@@ -7401,13 +7678,18 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Регрессионный сценарий входа вдвоём (specs/player/trial-duel.md, S1-S3, S11-S12, T107c,
-        /// --regress duo, один запуск окна): окно стартует на демо-входе вдвоём (--players 2, без
-        /// сенсора) — на входе обе строки «Слева/Справа», после двух завершённых счётов «Играть
-        /// вдвоём» входит в библиотеку с duo и двумя именами в шапке; на карточке записи
-        /// переключатель игроков меняет playersCount; после «Войти одному» переключателя на
-        /// карточке нет; при --players 1 строк «Слева» на входе нет и duo ложно. Каждый шаг пишет
-        /// в лог data/preview/trial-regress-duo.log; вердикт — в последней строке RESULT и статусе.
+        /// Регрессионный сценарий входа вдвоём (specs/player/trial-duel.md, раздел 4, T107c,
+        /// T107c2, --regress duo, один запуск окна): окно стартует на демо-входе вдвоём (без
+        /// сенсора) — до конца счёта у строк мест кнопок нет; после двух завершённых счётов
+        /// «Играть вдвоём» входит в библиотеку с duo и двумя именами в шапке; переключатель
+        /// игроков меняет playersCount; «Войти одному» входит одним; одиночный демо-вход
+        /// пустых строк и duo ложного не даёт; правый без совпадения — «выберите профиль»,
+        /// «Выбрать профиль» и «Новый профиль», созданный профиль закрепляется за местом;
+        /// правый с предложением — «Это я» открывает «Играть вдвоём»; «Выбрать профиль» с
+        /// «Назад» возвращает на вход вдвоём с сохранёнными строками, выбор «Гость» закрепляет
+        /// его за правым местом; рамка сцены входа вдвоём целиком внутри колонки сцены.
+        /// Хранилище профилей сценария — во временном каталоге. Каждый шаг пишет в лог
+        /// data/preview/trial-regress-duo.log; вердикт — в последней строке RESULT и статусе.
         /// </summary>
         private async Task RunDuoRegression()
         {
@@ -7427,9 +7709,10 @@ namespace PlayerTrial
             Say("regress duo: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ", players="
                 + opts.Players.ToString(inv) + ")");
 
-            // хранилище для сценария временное (образец — регрессия pregame): входы сценария пишут
-            // SaveProfiles, рабочий файл профилей не трогается; демо-хранилище в памяти
-            profilesPath = Path.Combine(RepoRoot(), "data", "preview", "pre-game", "profiles-regress-duo.json");
+            // хранилище для сценария — во временном каталоге (T107c2): входы сценария пишут
+            // SaveProfiles, рабочий файл профилей и data/preview не трогаются
+            profilesPath = Path.Combine(Path.GetTempPath(), "player_trial_regress_duo", "profiles.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(profilesPath)!);
             if (File.Exists(profilesPath))
             {
                 File.Delete(profilesPath);
@@ -7442,7 +7725,8 @@ namespace PlayerTrial
             {
                 var step = 1.0 / 30.0;
 
-                // 1: на входе вдвоём видны обе строки «Слева:» и «Справа:» (S1)
+                // 1: на входе вдвоём видны обе строки «Слева:» и «Справа:», у строк мест кнопок
+                // нет, рамка сцены входа вдвоём внутри колонки сцены (S1, T107c2)
                 await Task.Delay(1000);
                 for (var spent = 0.0; spent < 2.0; spent += step)
                 {
@@ -7455,9 +7739,23 @@ namespace PlayerTrial
                     "на входе видна строка «Слева:»", "left=" + preGame.LoginDuoLeftLine);
                 Assert(preGame.LoginDuoRightLine.StartsWith("Справа:", StringComparison.Ordinal),
                     "на входе видна строка «Справа:»", "right=" + preGame.LoginDuoRightLine);
-                Assert(preGame.LoginDuoPlayButton == null,
-                    "пока счёт не закончили оба, кнопки «Играть вдвоём» нет",
+                Assert(preGame.LoginDuoPlayButton == null
+                        && preGame.LoginDuoSideButton(0, "Войти одному") == null
+                        && preGame.LoginDuoSideButton(1, "Войти одному") == null
+                        && preGame.LoginDuoSideButton(0, "Это я") == null
+                        && preGame.LoginDuoSideButton(1, "Это я") == null
+                        && preGame.LoginDuoSideButton(0, "Выбрать профиль") == null
+                        && preGame.LoginDuoSideButton(1, "Выбрать профиль") == null
+                        && preGame.LoginDuoSideButton(0, "Новый профиль") == null
+                        && preGame.LoginDuoSideButton(1, "Новый профиль") == null,
+                    "до конца счёта у строк мест кнопок нет",
                     "left=" + preGame.LoginDuoLeftLine + ", right=" + preGame.LoginDuoRightLine);
+                var frameBounds = preGame.LoginDuoSceneFrameBounds;
+                Assert(!frameBounds.IsEmpty && frameBounds.Left >= -0.5
+                        && frameBounds.Right <= preGame.LoginSceneColumnWidth + 0.5,
+                    "рамка сцены входа вдвоём внутри колонки сцены",
+                    "frame=" + frameBounds.ToString(inv) + ", columnWidth="
+                    + preGame.LoginSceneColumnWidth.ToString("0.0", inv));
 
                 // 2: демо-люди заканчивают счёт — появляется «Играть вдвоём» (S1)
                 var playVisible = false;
@@ -7528,17 +7826,131 @@ namespace PlayerTrial
                     "после входа одного переключателя на карточке нет",
                     "row=" + preGame.PlayersRowVisibility);
 
-                // 6: --players 1: строк «Слева» на входе нет и duo ложно (S11)
-                var savedOpts = opts;
-                opts = opts.WithPlayers(1);
-                ShowLogin();
+                // 6: одиночный демо-вход (ritualDemo без duoLoginDemo): строки «Слева» пустые,
+                // duo ложно, вход ведёт одиночный путь (S11, T107c2)
+                duoLoginDemo = false;
+                SwitchLoginMode(toDuo: false);
                 ritualLastTickUtc = DateTime.UtcNow.AddMilliseconds(-40.0);
-                UpdateRitual(); // как тик окна: игрок один — вход ведёт одиночный путь
-                Say("шаг=players-1 left=" + preGame.LoginDuoLeftLine + " duo=" + duo);
-                Assert(!duo && preGame.LoginDuoLeftLine.Length == 0,
-                    "при --players 1 строки «Слева» на входе нет и duo ложно",
-                    "left=" + preGame.LoginDuoLeftLine + ", duo=" + duo);
-                opts = savedOpts;
+                UpdateRitual(); // как тик окна: демо без вдвоём — вход ведёт одиночный путь
+                Say("шаг=демо-вход-один left=" + preGame.LoginDuoLeftLine + " duo=" + duo
+                    + " duoMode=" + preGame.LoginDuoMode);
+                Assert(!duo && !preGame.LoginDuoMode && preGame.LoginDuoLeftLine.Length == 0,
+                    "одиночный демо-вход даёт пустые строки «Слева» и duo ложно",
+                    "left=" + preGame.LoginDuoLeftLine + ", duo=" + duo
+                    + ", duoMode=" + preGame.LoginDuoMode);
+                duoLoginDemo = true;
+
+                // 7: правый без совпадения (T107c2): строка «выберите профиль», у правого кнопки
+                // «Выбрать профиль» и «Новый профиль», у левого «Войти одному», «Играть вдвоём» нет
+                duoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
+                ShowLogin();
+                var bothFinished = false;
+                for (var spent = 0.0; spent < 14.0 && !bothFinished; spent += step)
+                {
+                    StepRitualDuo(step);
+                    bothFinished = duoRitualFinished[0] && duoRitualFinished[1];
+                }
+
+                shell.UpdateLayout();
+                Say("шаг=правый-без-совпадения left=" + preGame.LoginDuoLeftLine + " right=" + preGame.LoginDuoRightLine);
+                Assert(preGame.LoginDuoRightLine.StartsWith("Справа: выберите профиль", StringComparison.Ordinal),
+                    "правый без совпадения: строка начинается с «Справа: выберите профиль»",
+                    "right=" + preGame.LoginDuoRightLine);
+                Assert(preGame.LoginDuoSideButton(1, "Выбрать профиль") != null
+                        && preGame.LoginDuoSideButton(1, "Новый профиль") != null,
+                    "у правого места есть «Выбрать профиль» и «Новый профиль»",
+                    "right=" + preGame.LoginDuoRightLine);
+                Assert(preGame.LoginDuoSideButton(0, "Войти одному") != null,
+                    "у левого места есть «Войти одному»", "left=" + preGame.LoginDuoLeftLine);
+                Assert(preGame.LoginDuoPlayButton == null,
+                    "«Играть вдовоём» без профиля правого места нет",
+                    "right=" + preGame.LoginDuoRightLine);
+
+                // 8: «Новый профиль» правого: профиль в списке хранилища, текущим не стал,
+                // место получает профиль, «Играть вдовоём» появилась (T107c2)
+                preGame.LoginDuoSideButton(1, "Новый профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Say("шаг=новый-профиля screen=" + preGame.CurrentScreen);
+                Assert(preGame.CurrentScreen == PreGameScreen.Profile,
+                    "«Новый профиль» правого открыл карточку создания", "screen=" + preGame.CurrentScreen);
+                CreateProfile("Тест", "#7FD3FF"); // как «Сохранить» карточки (образец — регрессия pregame)
+                shell.UpdateLayout();
+                Say("шаг=создан-тест current=" + (profiles.Current != null ? profiles.Current.Name : "нет")
+                    + " right=" + preGame.LoginDuoRightLine
+                    + " play=" + (preGame.LoginDuoPlayButton != null ? "видна" : "нет"));
+                Assert(profiles.Profiles.Any(p => p.Name == "Тест")
+                        && profiles.Current != null && profiles.Current.Name == "Аня",
+                    "«Новый профиль» правого попал в список, текущим не стал",
+                    "тест=" + (profiles.Profiles.Any(p => p.Name == "Тест") ? "есть" : "нет")
+                    + ", current=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+                Assert(preGame.LoginDuoRightLine == "Справа: Тест",
+                    "созданный профиль закрепился за правым местом",
+                    "right=" + preGame.LoginDuoRightLine);
+                Assert(preGame.LoginDuoPlayButton != null,
+                    "после закрепления профиля правого «Играть вдовоём» появилась",
+                    "right=" + preGame.LoginDuoRightLine);
+
+                // 9: правый с предложением (T107c2): строка «похоже, вы …», есть «Это я»,
+                // после нажатия «Играть вдовоём» появилась
+                duoDemoMatchKind = DuoDemoMatchKind.RightSuggest;
+                ShowLogin();
+                bothFinished = false;
+                for (var spent = 0.0; spent < 14.0 && !bothFinished; spent += step)
+                {
+                    StepRitualDuo(step);
+                    bothFinished = duoRitualFinished[0] && duoRitualFinished[1];
+                }
+
+                shell.UpdateLayout();
+                Say("шаг=правый-с-предложением right=" + preGame.LoginDuoRightLine
+                    + " play=" + (preGame.LoginDuoPlayButton != null ? "видна" : "нет"));
+                Assert(preGame.LoginDuoRightLine.StartsWith("Справа: похоже, вы", StringComparison.Ordinal),
+                    "правый с предложением: строка начинается с «Справа: похоже, вы»",
+                    "right=" + preGame.LoginDuoRightLine);
+                var me = preGame.LoginDuoSideButton(1, "Это я");
+                Assert(me != null, "у правого места есть «Это я»", "right=" + preGame.LoginDuoRightLine);
+                Assert(preGame.LoginDuoPlayButton == null,
+                    "до «Это я» кнопки «Играть вдовоём» нет", "right=" + preGame.LoginDuoRightLine);
+                me?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.LoginDuoPlayButton != null,
+                    "после «Это я» кнопка «Играть вдовоём» появилась",
+                    "right=" + preGame.LoginDuoRightLine);
+
+                // 10: «Выбрать профиль» правого (T107c2): «Назад» с экрана профилей возвращает
+                // на вход вдвоём с сохранёнными строками; выбор «Гость» закрепляет его за правым местом
+                duoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
+                ShowLogin();
+                bothFinished = false;
+                for (var spent = 0.0; spent < 14.0 && !bothFinished; spent += step)
+                {
+                    StepRitualDuo(step);
+                    bothFinished = duoRitualFinished[0] && duoRitualFinished[1];
+                }
+
+                shell.UpdateLayout();
+                preGame.LoginDuoSideButton(1, "Выбрать профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(preGame.CurrentScreen == PreGameScreen.Profile,
+                    "«Выбрать профиль» правого открыл экран профилей", "screen=" + preGame.CurrentScreen);
+                var rightLineBefore = preGame.LoginDuoRightLine;
+                (preGame.ProfileBackButtonElement as Button)?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Say("шаг=назад screen=" + preGame.CurrentScreen + " right=" + preGame.LoginDuoRightLine);
+                Assert(preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoMode
+                        && preGame.LoginDuoRightLine == rightLineBefore,
+                    "«Назад» с экрана профилей вернул на вход вдвоём с сохранёнными строками",
+                    "screen=" + preGame.CurrentScreen + ", duoMode=" + preGame.LoginDuoMode
+                    + ", right=" + preGame.LoginDuoRightLine + " (до: " + rightLineBefore + ")");
+                preGame.LoginDuoSideButton(1, "Выбрать профиль")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                SelectProfile(profiles.Profiles.First(p => p.Name == "Гость").Id); // как клик «Выбрать» (образец — pregame)
+                shell.UpdateLayout();
+                Say("шаг=выбран-гость right=" + preGame.LoginDuoRightLine
+                    + " play=" + (preGame.LoginDuoPlayButton != null ? "видна" : "нет"));
+                Assert(preGame.LoginDuoRightLine == "Справа: Гость",
+                    "выбранный «Гость» закрепился за правым местом",
+                    "right=" + preGame.LoginDuoRightLine);
+                Assert(preGame.LoginDuoPlayButton != null,
+                    "с профилями обоих мест «Играть вдовоём» появилась",
+                    "right=" + preGame.LoginDuoRightLine);
             }
             catch (Exception ex)
             {
