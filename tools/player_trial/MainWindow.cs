@@ -179,9 +179,41 @@ namespace PlayerTrial
         };
         private readonly Button finalRetryButton = new Button { Content = "Старт", Width = 130, Height = 32, Margin = new Thickness(0, 0, 12, 0), Background = RingIdle, Foreground = Text };
         private readonly Button finalCloseButton = new Button { Content = "К трекам", Width = 130, Height = 32, Background = RingIdle, Foreground = Text };
+
+        // Отладочная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки —
+        // имя, титул, процент и статистика каждого игрока, длительность общая; соло показывает
+        // прежний стек (finalSoloStack), шрифты и отступы те же
+        private readonly StackPanel finalSoloStack = new StackPanel();
+        private readonly Grid finalDuoGrid = new Grid { Visibility = Visibility.Collapsed };
+        private readonly TextBlock[] finalDuoNames =
+        {
+            new TextBlock { Foreground = Text, FontSize = 20, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) },
+            new TextBlock { Foreground = Text, FontSize = 20, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) },
+        };
+        private readonly TextBlock[] finalDuoTitles =
+        {
+            new TextBlock { Foreground = Text, FontSize = 26, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) },
+            new TextBlock { Foreground = Text, FontSize = 26, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) },
+        };
+        private readonly TextBlock[] finalDuoBigs =
+        {
+            new TextBlock { Foreground = Text, FontSize = 72, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 12) },
+            new TextBlock { Foreground = Text, FontSize = 72, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 12) },
+        };
+        private readonly TextBlock[] finalDuoStats =
+        {
+            new TextBlock { Foreground = Text, FontSize = 18, TextAlignment = TextAlignment.Center },
+            new TextBlock { Foreground = Text, FontSize = 18, TextAlignment = TextAlignment.Center },
+        };
+        private readonly TextBlock finalDuoDuration = new TextBlock { Foreground = Text, FontSize = 18, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 18, 0, 0) };
+
         private double finalDurationSec; // длительность трека, ClockSeconds на момент MediaEnded
-        private double coverageSum;      // сумма покрытий оценённых кадров: среднее для финала (T20),
-        private int coverageCount;       // т.к. TrialScore.Coverage — покрытие последнего сравнения, не среднее
+
+        // Сумма и счётчик покрытий оценённых кадров одного игрока (T20): TrialScore.Coverage —
+        // покрытие последнего сравнения, не среднее, поэтому копятся по кадрам. Одиночная игра
+        // держит их в soloBody, у окна прежние имена полей (T107d); игрок пары — своё в PlayerRun.
+        private double coverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; }
+        private int coverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; }
 
         private LiveRecorder? recorder;
         private readonly TextBlock status = new TextBlock { Foreground = Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), MaxWidth = 640, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -228,8 +260,21 @@ namespace PlayerTrial
         /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (trial-duel, раздел 4, T107c).</summary>
         private readonly PlayerRun[] duoPlayers = { new PlayerRun(), new PlayerRun() };
 
-        /// <summary>Игрок по стороне места (trial-duel, раздел 4): индекс 0 — левый, 1 — правый.</summary>
-        private PlayerRun PlayerBySide(PlayerSide side) => duoPlayers[side == PlayerSide.Left ? 0 : 1];
+        /// <summary>Игрок по стороне места (trial-duel, раздел 4): тот, чья сторона совпала; до
+        /// первого закрепления — по индексу (0 — левый, 1 — правый). Стороны игроков закрепляются
+        /// на старте попытки (T107d), так что после неё игрок со стороной Left и есть левый.</summary>
+        private PlayerRun PlayerBySide(PlayerSide side)
+        {
+            foreach (var run in duoPlayers)
+            {
+                if (run.Side == side)
+                {
+                    return run;
+                }
+            }
+
+            return duoPlayers[side == PlayerSide.Left ? 0 : 1];
+        }
 
         /// <summary>Идентификаторы демо-людей входа вдвоём (синтетика снимков и регрессии, не сенсор).</summary>
         private const int DuoDemoLeftId = 9001;
@@ -241,6 +286,10 @@ namespace PlayerTrial
 
         /// <summary>Места входа вдвоём: тела кадра раскладывает PlayerSlots (trial-duel, раздел 4).</summary>
         private PlayerSlots loginSlots = new PlayerSlots();
+
+        /// <summary>Места игроков на попытке (trial-duel, раздел 4 «Ход попытки», T107d): экземпляр
+        /// попытки, отдельный от мест входа; стороны и тела закреплены на старте попытки.</summary>
+        private readonly PlayerSlots attemptSlots = new PlayerSlots();
 
         /// <summary>Счёт «Три счёта» входа вдвоём: экземпляр на место (trial-duel, раздел 4).</summary>
         private readonly RitualTracker[] duoRitual = { new RitualTracker(), new RitualTracker() };
@@ -301,9 +350,10 @@ namespace PlayerTrial
         private double duoLeaderAbsentSec;                          // на входе вдвоём: людей нет, секунды
 
         /// <summary>Игрок пары (specs/player/trial-duel.md, раздел 4, T107c): сторона, профиль, имя,
-        /// тело, мерки и длина ноги из профиля; счётчик оценки, последняя оценка, накопители
-        /// покрытия и время потери заведены — их заполняет ход попытки (T107d, T107f).</summary>
-        private sealed class PlayerRun
+        /// тело, мерки и длина ноги из профиля, время потери; личное состояние человека (калибровка,
+        /// разворот взгляда, счётчик оценки, накопители покрытия, признак «попытка в ходу») — в
+        /// унаследованном UserBody (T107d).</summary>
+        private sealed class PlayerRun : UserBody
         {
             public PlayerSide Side;
 
@@ -316,14 +366,6 @@ namespace PlayerTrial
             public BodyMeasures? Measures;
 
             public double LegM;
-
-            public TrialScorer? Scorer;
-
-            public TrialScore? LastScore;
-
-            public double CoverageSum;
-
-            public int CoverageCount;
 
             public double? LostSinceSec;
         }
@@ -456,13 +498,63 @@ namespace PlayerTrial
         // пробные пороги оценки (DeadZone 0.35, Saturation 1.0, MinCoverageBones 4): один экземпляр
         // и для скорера, и для гейта подсветки/процента позы — значения не расходятся
         private readonly TrialParams trialParams = new TrialParams();
-        private TrialScorer? scorer;
-        private TrialScore? lastScore;
+
+        // Счётчик оценки и последняя оценка одного игрока (T107d): состояние живёт в soloBody,
+        // у окна прежние имена полей; игрок пары держит те же поля в своём PlayerRun.
+        private TrialScorer? scorer { get => soloBody.Scorer; set => soloBody.Scorer = value; }
+        private TrialScore? lastScore { get => soloBody.LastScore; set => soloBody.LastScore = value; }
+
+        /// <summary>
+        /// Личное состояние одного человека (specs/player/trial-duel.md, раздел 4, T107d): разворот
+        /// взгляда, калибровка длин костей и ноги, счётчик оценки, последняя оценка, накопители
+        /// покрытия и личный признак «попытка в ходу». Одиночная игра держит состояние здесь (окно
+        /// даёт к нему прежние имена полей), игроки пары наследуют тот же набор в PlayerRun; общее
+        /// на кадр (пол floorYm и его калибровка) остаётся на окне.
+        /// </summary>
+        private class UserBody
+        {
+            public readonly HeadingUnwrapper Heading = new HeadingUnwrapper();
+
+            // калибровка: медианы длин костей по первым секундам живого скелета, потом фиксированы
+            public bool Calibrated;
+
+            public DateTime? CalibStart;
+
+            public long LastCalibUs = -1;
+
+            public IReadOnlyDictionary<string, LimbLengths>? Bones;
+
+            public double CalibLegM;
+
+            public readonly List<double> ArmLU = new List<double>();
+            public readonly List<double> ArmLL = new List<double>();
+            public readonly List<double> ArmRU = new List<double>();
+            public readonly List<double> ArmRL = new List<double>();
+            public readonly List<double> LegLU = new List<double>();
+            public readonly List<double> LegLL = new List<double>();
+            public readonly List<double> LegRU = new List<double>();
+            public readonly List<double> LegRL = new List<double>();
+
+            public TrialScorer? Scorer;
+
+            public TrialScore? LastScore;
+
+            public double LastScoredT = double.NaN;
+
+            public bool AttemptOpen;
+
+            public double CoverageSum;
+
+            public int CoverageCount;
+        }
+
+        /// <summary>Личное состояние одиночной игры (T107d): окно даёт к нему прежние имена полей.</summary>
+        private readonly UserBody soloBody = new UserBody();
 
         /// <summary>Попытка в ходу (specs/player/trial-history.md, раздел 2, T103c): поднимается на
         /// первом оценённом кадре (где копится coverageSum); гасится после каждой записи в историю,
-        /// в RestartFromZero и при загрузке записи.</summary>
-        private bool attemptOpen;
+        /// в RestartFromZero и при загрузке записи. Состояние одного игрока — soloBody (T107d).</summary>
+        private bool attemptOpen { get => soloBody.AttemptOpen; set => soloBody.AttemptOpen = value; }
 
         /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
         /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
@@ -526,8 +618,9 @@ namespace PlayerTrial
         private PlayerSession? session;
 
         // разворот направления взгляда живой позы (S39): состояние через кадры; Reset при
-        // рестарте с нуля и при пропаже пользователя (новое появление — направление заново)
-        private readonly HeadingUnwrapper userHeading = new HeadingUnwrapper();
+        // рестарте с нуля и при пропаже пользователя (новое появление — направление заново);
+        // соло — разворот из soloBody, у игрока пары свой (T107d)
+        private HeadingUnwrapper userHeading => soloBody.Heading;
 
         private AppMode mode = AppMode.Probe;
         private bool busy;
@@ -547,7 +640,10 @@ namespace PlayerTrial
         private bool mediaOk;  // в средстве воспроизведения открыт файл: видео или музыка (specs/player/trial-sound.md, раздел 2)
         private bool videoOk;  // есть видео танцора: рисование видео, размер кадра, кольцо ракурсов, следящий кадр
         private int tick;
-        private double lastScoredT = double.NaN;
+
+        // время трека последней оценки одного игрока (пауза и повторный кадр оценку не повторяют, T107d):
+        // соло — из soloBody, игрок пары держит своё
+        private double lastScoredT { get => soloBody.LastScoredT; set => soloBody.LastScoredT = value; }
         private DateTime? lastUserSeen;
         private double livePose01;   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
         private bool livePoseValid;  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
@@ -575,19 +671,21 @@ namespace PlayerTrial
         private long lastFloorSampleUs = -1;
         private readonly object floorYSync = new object();
         private double? rawFloorY; // FloorY последнего сырого кадра сенсора (T17)
-        private readonly List<double> calArmLU = new List<double>();
-        private readonly List<double> calArmLL = new List<double>();
-        private readonly List<double> calArmRU = new List<double>();
-        private readonly List<double> calArmRL = new List<double>();
-        private readonly List<double> calLegLU = new List<double>();
-        private readonly List<double> calLegLL = new List<double>();
-        private readonly List<double> calLegRU = new List<double>();
-        private readonly List<double> calLegRL = new List<double>();
-        private DateTime? calibStart;
-        private long lastCalibUs = -1;
-        private bool calibrated;
-        private IReadOnlyDictionary<string, LimbLengths>? userBones;
-        private double userLegM;
+        // Буферы и итог калибровки одного человека: соло — поля окна soloBody с прежними именами
+        // (T107d), игрок пары держит свой набор в PlayerRun (наследует UserBody)
+        private List<double> calArmLU => soloBody.ArmLU;
+        private List<double> calArmLL => soloBody.ArmLL;
+        private List<double> calArmRU => soloBody.ArmRU;
+        private List<double> calArmRL => soloBody.ArmRL;
+        private List<double> calLegLU => soloBody.LegLU;
+        private List<double> calLegLL => soloBody.LegLL;
+        private List<double> calLegRU => soloBody.LegRU;
+        private List<double> calLegRL => soloBody.LegRL;
+        private DateTime? calibStart { get => soloBody.CalibStart; set => soloBody.CalibStart = value; }
+        private long lastCalibUs { get => soloBody.LastCalibUs; set => soloBody.LastCalibUs = value; }
+        private bool calibrated { get => soloBody.Calibrated; set => soloBody.Calibrated = value; }
+        private IReadOnlyDictionary<string, LimbLengths>? userBones { get => soloBody.Bones; set => soloBody.Bones = value; }
+        private double userLegM { get => soloBody.CalibLegM; set => soloBody.CalibLegM = value; }
 
         // управление воспроизведением (S12-S14, S17, S19)
         private string? currentVideoFile;
@@ -825,14 +923,48 @@ namespace PlayerTrial
             ghostPanel.Children.Add(hudPlate);
             ghostPanel.Children.Add(countdownText);
 
-            // финальный экран (T20): карточка итогов в центре сцены призраков, поверх остального
+            // финальный экран (T20): карточка итогов в центре сцены призраков, поверх остального;
+            // соло — прежний стек (finalSoloStack), вдвоём — две колонки finalDuoGrid (T107d)
             var finalButtons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
             finalButtons.Children.Add(finalRetryButton);
             finalButtons.Children.Add(finalCloseButton);
+            finalSoloStack.Children.Add(finalTitle);
+            finalSoloStack.Children.Add(finalTotal);
+            finalSoloStack.Children.Add(finalStats);
+            for (var i = 0; i < 2; i++)
+            {
+                finalDuoNames[i].Text = string.Empty;
+                finalDuoTitles[i].Text = string.Empty;
+                finalDuoBigs[i].Text = string.Empty;
+                finalDuoStats[i].Text = string.Empty;
+            }
+
+            finalDuoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            finalDuoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (var i = 0; i < 2; i++)
+            {
+                var column = new StackPanel { Margin = new Thickness(28, 0, 28, 0) };
+                column.Children.Add(finalDuoNames[i]);
+                column.Children.Add(finalDuoTitles[i]);
+                column.Children.Add(finalDuoBigs[i]);
+                column.Children.Add(finalDuoStats[i]);
+                Grid.SetColumn(column, i);
+                finalDuoGrid.Children.Add(column);
+            }
+
+            Grid.SetRow(finalDuoGrid, 0);
+            Grid.SetRow(finalDuoDuration, 1);
+            Grid.SetColumnSpan(finalDuoDuration, 2);
+            var finalDuoRoot = new Grid();
+            finalDuoRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            finalDuoRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            finalDuoRoot.Children.Add(finalDuoGrid);
+            finalDuoRoot.Children.Add(finalDuoDuration);
+            var finalContent = new Grid();
+            finalContent.Children.Add(finalSoloStack);
+            finalContent.Children.Add(finalDuoRoot);
             var finalStack = new StackPanel();
-            finalStack.Children.Add(finalTitle);
-            finalStack.Children.Add(finalTotal);
-            finalStack.Children.Add(finalStats);
+            finalStack.Children.Add(finalContent);
             finalStack.Children.Add(finalButtons);
             finalCard.Child = finalStack;
             ghostPanel.Children.Add(finalCard);
@@ -1301,7 +1433,7 @@ namespace PlayerTrial
         /// (trial-history, раздел 2).</summary>
         private void BackToLibrary()
         {
-            AppendAttempt(done: false, sec: ClockSeconds());
+            AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (trial-duel, T107d)
             if (mediaOk && !paused) { media.Pause(); paused = true; }
             // сторож музыки останавливается, музыка не должна заиграть в библиотеке после ухода с карточки записи
             mediaGeneration++;
@@ -1751,23 +1883,54 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Запись попытки одиночной игры (specs/player/trial-history.md, раздел 2, T103c):
+        /// те же поля окна, что были — оценка, профиль и накопители soloBody (T107d).</summary>
+        private void AppendAttempt(bool done, double sec)
+        {
+            var open = attemptOpen;
+            attemptOpen = false; // вызов означает конец попытки (итог, уход, рестарт, закрытие)
+            AppendAttemptCore(done, sec, profiles.CurrentId, lastScore, coverageSum, coverageCount, open);
+        }
+
+        /// <summary>Запись попытки игрока пары (trial-duel, раздел 4 «История», T107d): его профиль,
+        /// его оценка (Total01, Errors) и среднее покрытие по его накопителям, его признак
+        /// «попытка в ходу» и то же правило трети танца; игрок без оценки не пишется. Файл —
+        /// тот же HistoryPath по идентификатору профиля игрока, названия и стиль записи те же.</summary>
+        private void AppendAttempt(bool done, double sec, PlayerRun run)
+        {
+            var open = run.AttemptOpen;
+            run.AttemptOpen = false; // вызов означает конец попытки (итог, уход, рестарт, закрытие)
+            AppendAttemptCore(done, sec, run.ProfileId, run.LastScore, run.CoverageSum, run.CoverageCount, open);
+        }
+
+        /// <summary>Запись попыток в историю при конце попытки (trial-duel, T107d): вдвоём — по
+        /// записи на каждого игрока, одиночная игра — одна запись, как раньше.</summary>
+        private void AppendAttemptsForAll(bool done, double sec)
+        {
+            if (DuoAttemptOn())
+            {
+                AppendAttempt(done, sec, duoPlayers[0]);
+                AppendAttempt(done, sec, duoPlayers[1]);
+                return;
+            }
+
+            AppendAttempt(done, sec);
+        }
+
         /// <summary>
-        /// Запись попытки в историю профиля (specs/player/trial-history.md, раздел 2, T103c).
+        /// Ядро записи попытки в историю профиля (specs/player/trial-history.md, раздел 2, T103c).
         /// Оконченная — из FinishPlayback (sec — длительность на конец), прерванная — из
         /// BackToLibrary, RestartFromZero (до сброса оценки) и StopNow (до остановки сенсора)
         /// с часами трека в момент ухода. Пишется только попытка в ходу с оценкой при выбранном
         /// профиле; прерванная — только если протанцована треть танца и больше, более ранняя
         /// остановка не пишется. Попытка без сенсора не пишется сама: без сенсора нет оценки и
-        /// attemptOpen не поднимается (отдельной проверки флага нет, чтобы шаги регрессии могли
-        /// задать оценку руками). Ошибка записи (диск, права) игру не прерывает — отладочная печать.
-        /// Флаг attemptOpen гасится всегда: вызов означает конец попытки (итог, уход, рестарт, закрытие).
+        /// признак «попытка в ходу» не поднимается (отдельной проверки флага нет, чтобы шаги
+        /// регрессии могли задать оценку руками). Ошибка записи (диск, права) игру не прерывает —
+        /// отладочная печать. Вдвоём (T107d) вызывается по разу на каждого игрока с его данными.
         /// </summary>
-        private void AppendAttempt(bool done, double sec)
+        private void AppendAttemptCore(bool done, double sec, string? profileId, TrialScore? score,
+            double covSum, int covCount, bool open)
         {
-            var score = lastScore;
-            var profileId = profiles.CurrentId;
-            var open = attemptOpen;
-            attemptOpen = false; // вызов означает конец попытки (итог, уход, рестарт, закрытие)
             if (!open)
             {
                 return; // попытки в ходу нет — писать нечего
@@ -1824,7 +1987,7 @@ namespace PlayerTrial
                     }
                 }
 
-                var coverage = coverageCount > 0 ? coverageSum / coverageCount : 0.0;
+                var coverage = covCount > 0 ? covSum / covCount : 0.0;
                 var attempt = new TrialAttempt(
                     DateTime.UtcNow, opts.Seq, style, level, typeNo, title,
                     score.Total01, score.Errors, coverage, sec, speedFactor, done);
@@ -2494,9 +2657,17 @@ namespace PlayerTrial
         private void UpdateVideoFrame(double t) => _ = StepVideoFrame(t);
 
         /// <summary>Живой пользователь: ближайший к сенсору (минимум |z| корня), калибровка, канонизация, скоринг,
-        /// краска костей с гейтом покрытия, мгновенный процент позы для паузы (S22).</summary>
+        /// краска костей с гейтом покрытия, мгновенный процент позы для паузы (S22). Сам код одного
+        /// игрока — StepUserBody (T107d), общий с попыткой вдвоём; при игре вдвоём тик уходит в
+        /// UpdateLiveDuo.</summary>
         private void UpdateLive(double t)
         {
+            if (DuoAttemptOn())
+            {
+                UpdateLiveDuo(t); // ход попытки вдвоём (trial-duel, T107d)
+                return;
+            }
+
             var s = session;
             if (opts.NoSensor || s == null)
             {
@@ -2520,25 +2691,14 @@ namespace PlayerTrial
                 return;
             }
 
-            CollectCalibration(lengths, frame.DeviceTimeUs);
-            CollectFloorSample(pose, frame.DeviceTimeUs);
-            var legM = calibrated && userLegM > 0 ? userLegM : ProfileLegM(); // без своей калибровки — нога профиля (S61, T72b)
-            var userFrame = Canonicalizer.ToCanonical(pose, userBones, legM, floorYm, userHeading);
-
-            // скоринг по часам видео, раз на новый момент времени (пауза не копит историю)
-            if (scorer != null && !paused && !(Math.Abs(t - lastScoredT) < 1e-9))
+            // поза человека: калибровка, пол, канонизация, оценка, покрытие, сравнение — код одного
+            // игрока (T107d); соло подаёт личное состояние окна soloBody и ногу профиля
+            var comparison = StepUserBody(soloBody, t, pose, lengths, null, frame.DeviceTimeUs, ProfileLegM(), out var userFrame);
+            if (comparison == null || userFrame == null)
             {
-                lastScore = scorer.Update(t, userFrame);
-                lastScoredT = t;
-                attemptOpen = true;                // попытка в ходу (trial-history, раздел 2): первый оценённый кадр
-                coverageSum += lastScore.Coverage; // среднее покрытие за трек для финала (T20):
-                coverageCount++;                   // TrialScore.Coverage — покрытие последнего кадра
+                ResetUserDisplay();
+                return;
             }
-
-            // краска костей: сравнение на применённом сдвиге скорера; на паузе сдвиг заморожен
-            // (новый поиск не делается, S22) — эталон сэмплируется на застывший момент t - shift
-            var shift = lastScore?.ShiftSec ?? 0;
-            var comparison = TrialComparer.Compare(track.Sample(t - shift), userFrame);
 
             // гейт подсветки (T14/P0.4, хвост E12): валидных костей меньше MinCoverageBones — кадр
             // без краски, призрак пользователя остаётся нейтральным
@@ -2554,6 +2714,56 @@ namespace PlayerTrial
             {
                 lastUserSeen = DateTime.UtcNow;
             }
+        }
+
+        /// <summary>
+        /// Код одного игрока (specs/player/trial-duel.md, раздел 4 «Ход попытки», T107d): калибровка
+        /// длин костей, пол, канонизация, оценка, накопление покрытия и сравнение для краски. Личное
+        /// для человека — в body (калибровка, буферы, разворот взгляда, счётчик, последняя оценка,
+        /// накопители, «попытка в ходу»), общее на кадр — на окне (пол floorYm и его калибровка).
+        /// На вход: поза человека и его длины костей, а для демонстрации без сенсора — готовый
+        /// канонический кадр readyFrame вместо них; длина ноги из профиля игрока и время трека.
+        /// Оценка обновляется на новый момент времени трека и не на паузе, как у одиночной игры.
+        /// Возвращает сравнение последнего кадра для краски и канонический кадр для призрака;
+        /// null — кадра не было.
+        /// </summary>
+        private TrialComparison? StepUserBody(UserBody body, double t, ReconstructedPose? pose,
+            IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
+            long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame)
+        {
+            userFrame = null;
+            if (readyFrame != null)
+            {
+                // демонстрация: готовый канонический кадр напрямую в код игрока, калибровка и пол не нужны
+                userFrame = readyFrame;
+            }
+            else
+            {
+                if (pose == null || lengths == null || track == null)
+                {
+                    return null;
+                }
+
+                CollectCalibration(body, lengths, deviceTimeUs);
+                CollectFloorSample(pose, deviceTimeUs); // пол общий на кадр: дедуп по времени кадра
+                var legM = body.Calibrated && body.CalibLegM > 0 ? body.CalibLegM : profileLegM; // без своей калибровки — нога профиля (S61, T72b)
+                userFrame = Canonicalizer.ToCanonical(pose, body.Bones, legM, floorYm, body.Heading);
+            }
+
+            // скоринг по часам видео, раз на новый момент времени (пауза не копит историю)
+            if (body.Scorer != null && !paused && !(Math.Abs(t - body.LastScoredT) < 1e-9))
+            {
+                body.LastScore = body.Scorer.Update(t, userFrame);
+                body.LastScoredT = t;
+                body.AttemptOpen = true;                     // попытка в ходу (trial-history, раздел 2): первый оценённый кадр
+                body.CoverageSum += body.LastScore.Coverage; // среднее покрытие за трек для финала (T20):
+                body.CoverageCount++;                        // TrialScore.Coverage — покрытие последнего кадра
+            }
+
+            // краска костей: сравнение на применённом сдвиге скорера; на паузе сдвиг заморожен
+            // (новый поиск не делается, S22) — эталон сэмплируется на застывший момент t - shift
+            var shift = body.LastScore?.ShiftSec ?? 0;
+            return TrialComparer.Compare(track!.Sample(t - shift), userFrame);
         }
 
         /// <summary>Пользователя нет: без призрака и без процента позы в HUD паузы; разворот
@@ -2611,62 +2821,62 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Пока не откалибровано: копим длины костей реконструктора (раз на кадр); после CalibrationSeconds считаем медианы и фиксируем.</summary>
-        private void CollectCalibration(IReadOnlyDictionary<string, LimbLengths> lengths, long deviceTimeUs)
+        /// <summary>Пока не откалибровано: копим длины костей реконструктора (раз на кадр); после CalibrationSeconds считаем медианы и фиксируем. Личное состояние человека — body (T107d).</summary>
+        private void CollectCalibration(UserBody body, IReadOnlyDictionary<string, LimbLengths> lengths, long deviceTimeUs)
         {
-            if (calibrated || deviceTimeUs == lastCalibUs)
+            if (body.Calibrated || deviceTimeUs == body.LastCalibUs)
             {
                 return;
             }
 
-            lastCalibUs = deviceTimeUs;
-            calibStart ??= DateTime.UtcNow;
+            body.LastCalibUs = deviceTimeUs;
+            body.CalibStart ??= DateTime.UtcNow;
             if (lengths.TryGetValue("ArmLeft", out var al))
             {
-                calArmLU.Add(al.Upper);
-                calArmLL.Add(al.Lower);
+                body.ArmLU.Add(al.Upper);
+                body.ArmLL.Add(al.Lower);
             }
 
             if (lengths.TryGetValue("ArmRight", out var ar))
             {
-                calArmRU.Add(ar.Upper);
-                calArmRL.Add(ar.Lower);
+                body.ArmRU.Add(ar.Upper);
+                body.ArmRL.Add(ar.Lower);
             }
 
             if (lengths.TryGetValue("LegLeft", out var ll))
             {
-                calLegLU.Add(ll.Upper);
-                calLegLL.Add(ll.Lower);
+                body.LegLU.Add(ll.Upper);
+                body.LegLL.Add(ll.Lower);
             }
 
             if (lengths.TryGetValue("LegRight", out var lr))
             {
-                calLegRU.Add(lr.Upper);
-                calLegRL.Add(lr.Lower);
+                body.LegRU.Add(lr.Upper);
+                body.LegRL.Add(lr.Lower);
             }
 
-            if (calibStart.HasValue && (DateTime.UtcNow - calibStart.Value).TotalSeconds < CalibrationSeconds)
+            if (body.CalibStart.HasValue && (DateTime.UtcNow - body.CalibStart.Value).TotalSeconds < CalibrationSeconds)
             {
                 return;
             }
 
-            var uArm = Median(calArmLU, calArmRU);
-            var lArm = Median(calArmLL, calArmRL);
-            var thigh = Median(calLegLU, calLegRU);
-            var shin = Median(calLegLL, calLegRL);
+            var uArm = Median(body.ArmLU, body.ArmRU);
+            var lArm = Median(body.ArmLL, body.ArmRL);
+            var thigh = Median(body.LegLU, body.LegRU);
+            var shin = Median(body.LegLL, body.LegRL);
             if (thigh <= 0 || shin <= 0)
             {
                 // вырожденное окно (ноги не выучились): собираем заново, остаёмся на длинах эталона
-                calibStart = DateTime.UtcNow;
-                lastCalibUs = -1;
-                calArmLU.Clear(); calArmLL.Clear(); calArmRU.Clear(); calArmRL.Clear();
-                calLegLU.Clear(); calLegLL.Clear(); calLegRU.Clear(); calLegRL.Clear();
+                body.CalibStart = DateTime.UtcNow;
+                body.LastCalibUs = -1;
+                body.ArmLU.Clear(); body.ArmLL.Clear(); body.ArmRU.Clear(); body.ArmRL.Clear();
+                body.LegLU.Clear(); body.LegLL.Clear(); body.LegRU.Clear(); body.LegRL.Clear();
                 return;
             }
 
-            calibrated = true;
+            body.Calibrated = true;
 
-            userLegM = thigh + shin;
+            body.CalibLegM = thigh + shin;
             var dict = new Dictionary<string, LimbLengths>();
             if (uArm > 0 && lArm > 0)
             {
@@ -2676,11 +2886,16 @@ namespace PlayerTrial
 
             dict["LegLeft"] = new LimbLengths(thigh, shin);
             dict["LegRight"] = new LimbLengths(thigh, shin);
-            userBones = dict;
-            ghostLen = GhostLengths.FromLeg(userLegM);
-            ghostLen.UpperArm = uArm > 0 ? uArm : ghostLen.UpperArm;
-            ghostLen.LowerArm = lArm > 0 ? lArm : ghostLen.LowerArm;
-            ghost.SetLengths(ghostLen);
+            body.Bones = dict;
+            if (ReferenceEquals(body, soloBody))
+            {
+                // соло: длины призрака следуют за калибровкой человека, как раньше; в игре вдвоём
+                // центральный призрак эталона от калибровки игроков не зависит (зоны — T107e)
+                ghostLen = GhostLengths.FromLeg(body.CalibLegM);
+                ghostLen.UpperArm = uArm > 0 ? uArm : ghostLen.UpperArm;
+                ghostLen.LowerArm = lArm > 0 ? lArm : ghostLen.LowerArm;
+                ghost.SetLengths(ghostLen);
+            }
         }
 
         /// <summary>Медиана объединения левой и правой конечности.</summary>
@@ -4414,6 +4629,154 @@ namespace PlayerTrial
             run.LostSinceSec = null;
         }
 
+        /// <summary>Попытка вдвоём в ходу (trial-duel, раздел 4, T107d): игра вдвоём и выбраны два игрока.</summary>
+        private bool DuoAttemptOn() => duo && playersCount == 2;
+
+        /// <summary>Тела кадра для попытки (trial-duel, раздел 4, T107d): сенсор — CollectBodySpots;
+        /// без сенсора — два демонстрационных тела с постоянными идентификаторами, X минус 0,6 и
+        /// плюс 0,6 м, Z 2,5 м (S12, T107d).</summary>
+        private List<BodySpot> AttemptBodySpots()
+        {
+            var s = session;
+            var frame = s?.Latest;
+            if (!opts.NoSensor && s != null && frame != null)
+            {
+                return CollectBodySpots(frame, s.TrackerId);
+            }
+
+            return new List<BodySpot>
+            {
+                new BodySpot(DuoDemoLeftId, -0.6, 2.5),
+                new BodySpot(DuoDemoRightId, 0.6, 2.5),
+            };
+        }
+
+        /// <summary>Игрок, чьё тело стоит в данном месте (trial-duel, раздел 4 «Ход попытки», T107d):
+        /// совпадение по BodyId из входа; не найден — null.</summary>
+        private PlayerRun? FindPlayerByBody(int? bodyId)
+        {
+            if (bodyId == null)
+            {
+                return null;
+            }
+
+            foreach (var run in duoPlayers)
+            {
+                if (run.BodyId == bodyId.Value)
+                {
+                    return run;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Второй игрок пары (trial-duel, T107d).</summary>
+        private PlayerRun OtherPlayer(PlayerRun run) => ReferenceEquals(run, duoPlayers[0]) ? duoPlayers[1] : duoPlayers[0];
+
+        /// <summary>
+        /// Старт попытки вдвоём с нуля (trial-duel, раздел 4 «Ход попытки», T107d). Игроки
+        /// закрепляются по местам: чьё тело (BodyId из входа) в этот момент в левом месте, тот
+        /// на эту попытку левый; тела игроков в кадре не найдены и тел два — левым становится
+        /// тело с меньшим X (левое место его уже выбрало); найдено одно тело — сторона по знаку
+        /// X, второй игрок остаётся без тела. До конца попытки стороны и тела игроков не
+        /// меняются. Каждому игроку новый TrialScorer с теми же параметрами, что у одиночной
+        /// игры, пустая оценка, обнулённые накопители покрытия и личный признак «попытка в
+        /// ходу», разворот взгляда заново — как RestartFromZero делает для одного.
+        /// </summary>
+        private void StartDuoAttempt()
+        {
+            var views = attemptSlots.Update(AttemptBodySpots(), ClockSeconds());
+            var left = views[0];
+            var right = views[1];
+
+            var leftPlayer = duoPlayers[0];
+            var rightPlayer = duoPlayers[1];
+            var byLeft = FindPlayerByBody(left.Id);
+            if (byLeft != null)
+            {
+                leftPlayer = byLeft;
+                rightPlayer = OtherPlayer(byLeft);
+            }
+            else if (FindPlayerByBody(right.Id) is PlayerRun byRight)
+            {
+                // левое место никого не узнало, правое узнало: узнанный остаётся справа
+                rightPlayer = byRight;
+                leftPlayer = OtherPlayer(byRight);
+            }
+
+            leftPlayer.Side = PlayerSide.Left;
+            leftPlayer.BodyId = left.Id;
+            rightPlayer.Side = PlayerSide.Right;
+            rightPlayer.BodyId = right.Id;
+
+            foreach (var run in duoPlayers)
+            {
+                run.Scorer = track != null ? new TrialScorer(track, trialParams) : null;
+                run.LastScore = null;
+                run.LastScoredT = double.NaN;
+                run.CoverageSum = 0;
+                run.CoverageCount = 0;
+                run.AttemptOpen = false;
+                run.LostSinceSec = null;
+                run.Heading.Reset(); // разворот взгляда заново, как userHeading.Reset() у одного
+            }
+        }
+
+        /// <summary>
+        /// Тик попытки вдвоём (trial-duel, раздел 4 «Ход попытки» и «Счёт», T107d): тела кадра
+        /// (CollectBodySpots, без сенсора — демонстрационные) проходят через места попытки
+        /// attemptSlots; поза занятого места (session.TryGetUser) идёт коду игрока этого места
+        /// (StepUserBody), оценка обновляется на новый момент времени трека и не на паузе — как
+        /// у одиночной игры. Пустое место: игрок не оценивается, призрак не рисуется; центральный
+        /// холст ghost в игре вдвоём призрака пользователя не получает.
+        /// </summary>
+        private void UpdateLiveDuo(double t)
+        {
+            var s = session;
+            var frame = s?.Latest;
+            List<BodySpot> spots;
+            long deviceTimeUs = 0;
+            var demo = opts.NoSensor || s == null;
+            if (demo)
+            {
+                spots = AttemptBodySpots();
+            }
+            else if (frame != null)
+            {
+                spots = CollectBodySpots(frame, s!.TrackerId);
+                deviceTimeUs = frame.DeviceTimeUs;
+            }
+            else
+            {
+                spots = new List<BodySpot>(); // сенсор жив, кадра ещё нет: места пустеют
+            }
+
+            var views = attemptSlots.Update(spots, t);
+            for (var i = 0; i < views.Count; i++)
+            {
+                var view = views[i];
+                if (!view.IsOccupied)
+                {
+                    continue; // пустое место: игрок не оценивается, призрак не рисуется
+                }
+
+                var run = PlayerBySide(view.Side);
+                if (demo)
+                {
+                    // демонстрация (S12): левый — кадр эталона в текущий момент, правый — на 0,3 с
+                    // раньше, так что проценты игроков различаются; готовые канонические кадры
+                    // напрямую в код игрока
+                    var ready = i == 0 ? track!.Sample(t) : track!.Sample(t - 0.3);
+                    StepUserBody(run, t, null, null, ready, 0, run.LegM, out _);
+                }
+                else if (s!.TryGetUser(view.Id!.Value, out var pose, out var lengths))
+                {
+                    StepUserBody(run, t, pose, lengths, null, deviceTimeUs, run.LegM, out _);
+                }
+            }
+        }
+
         /// <summary>Демо-хранилище для снимка record-duo (T107c): текущий — «Аня», левый игрок.</summary>
         private static ProfileStoreState DuoDemoProfiles()
         {
@@ -4680,7 +5043,7 @@ namespace PlayerTrial
 
             paused = true;
             finalDurationSec = ClockSeconds(); // длительность трека на конец (T20)
-            AppendAttempt(done: true, sec: finalDurationSec); // оконченная попытка в историю (trial-history, раздел 2)
+            AppendAttemptsForAll(done: true, sec: finalDurationSec); // оконченная попытка в историю (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             ShowFinalOverlay(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28)
             UpdatePlayButton();
         }
@@ -4735,6 +5098,14 @@ namespace PlayerTrial
         /// </summary>
         private void ShowFinalOverlay()
         {
+            if (DuoAttemptOn())
+            {
+                ShowFinalOverlayDuo(); // итог вдвоём: две колонки (trial-duel, T107d)
+                return;
+            }
+
+            finalSoloStack.Visibility = Visibility.Visible; // вариант вдвоём не показывать (T107d)
+            finalDuoGrid.Visibility = Visibility.Collapsed;
             var score = lastScore;
             var isGame = uiMode == UiMode.Game;
             if (score == null)
@@ -4776,6 +5147,54 @@ namespace PlayerTrial
                 game.ShowFinal(finalTitle.Text, finalTotal.Text, finalStats.Text);
             }
 
+            finalShown = true;
+        }
+
+        /// <summary>
+        /// Итог игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки — в каждой имя
+        /// игрока, «Трек пройден» (или «Трек закончен»), итог в процентах, грубые ошибки и
+        /// покрытие (среднее по накопителям игрока); у игрока без оценки «Игрока не видели»;
+        /// длительность общая. Отладочная карточка показывает те же две колонки. Шрифты и
+        /// отступы — те же, что у карточки итога одиночной игры.
+        /// </summary>
+        private void ShowFinalOverlayDuo()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var isGame = uiMode == UiMode.Game;
+            var columns = new List<GameChrome.DuoFinalColumn>(2);
+            for (var i = 0; i < 2; i++)
+            {
+                var run = duoPlayers[i];
+                var score = run.LastScore;
+                var column = new GameChrome.DuoFinalColumn { Name = run.Name };
+                if (score == null)
+                {
+                    column.Title = "Трек закончен";
+                    column.Big = "Игрока не видели";
+                }
+                else
+                {
+                    column.Title = "Трек пройден";
+                    column.Big = (score.Total01 * 100).ToString("0", inv) + "%";
+                    var coverage = run.CoverageCount > 0 ? run.CoverageSum / run.CoverageCount : score.Coverage;
+                    column.Stats = "Грубые ошибки: " + score.Errors.ToString(inv) + Environment.NewLine
+                        + "Покрытие: " + (coverage * 100).ToString("0", inv) + "%";
+                }
+
+                columns.Add(column);
+                // отладочная карточка — те же две колонки
+                finalDuoNames[i].Text = column.Name;
+                finalDuoTitles[i].Text = column.Title;
+                finalDuoBigs[i].Text = column.Big;
+                finalDuoStats[i].Text = column.Stats;
+            }
+
+            var duration = "Длительность: " + TimeSpan.FromSeconds(finalDurationSec).ToString(@"mm\:ss", inv);
+            finalDuoDuration.Text = duration;
+            finalSoloStack.Visibility = Visibility.Collapsed;
+            finalDuoGrid.Visibility = Visibility.Visible;
+            finalCard.Visibility = isGame ? Visibility.Collapsed : Visibility.Visible; // в игре карточку рисует игровой слой
+            game.ShowFinalDuo(columns, duration);
             finalShown = true;
         }
 
@@ -4974,7 +5393,7 @@ namespace PlayerTrial
 
         private void RestartFromZero()
         {
-            AppendAttempt(done: false, sec: ClockSeconds()); // прерванная попытка до сброса оценки (trial-history, раздел 2)
+            AppendAttemptsForAll(done: false, sec: ClockSeconds()); // прерванная попытка до сброса оценки (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             HideFinalOverlay(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт
             musicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
             paused = false;
@@ -4988,6 +5407,13 @@ namespace PlayerTrial
             }
 
             userHeading.Reset(); // разворот взгляда живой позы (S39) начинается заново
+
+            if (DuoAttemptOn())
+            {
+                // закрепление игроков по местам на попытке и их счётчики (trial-duel,
+                // раздел 4 «Ход попытки», T107d); счётчики пары созданы выше по track
+                StartDuoAttempt();
+            }
 
             if (mediaOk)
             {
@@ -5295,7 +5721,7 @@ namespace PlayerTrial
 
         private void StopNow()
         {
-            AppendAttempt(done: false, sec: ClockSeconds()); // прерванная попытка до остановки сенсора (trial-history, раздел 2)
+            AppendAttemptsForAll(done: false, sec: ClockSeconds()); // прерванная попытка до остановки сенсора (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             timer.Stop();
             countdownTimer.Stop();
             StopRecorder();
@@ -7727,6 +8153,26 @@ namespace PlayerTrial
                 }
             }
 
+            bool HasText(DependencyObject rootObject, string needle) // по образцу регрессии pregame
+            {
+                var children = VisualTreeHelper.GetChildrenCount(rootObject);
+                for (var i = 0; i < children; i++)
+                {
+                    var child = VisualTreeHelper.GetChild(rootObject, i);
+                    if (child is TextBlock text && text.Text.Contains(needle))
+                    {
+                        return true;
+                    }
+
+                    if ((child is Visual || child is Visual3D) && HasText(child, needle))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
             Say("regress duo: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ", players="
                 + opts.Players.ToString(inv) + ")");
 
@@ -7997,6 +8443,181 @@ namespace PlayerTrial
                 Assert(preGame.LoginDuoPlayButton != null,
                     "с профилями обоих мест «Играть вдвоём» появилась",
                     "right=" + preGame.LoginDuoRightLine);
+
+                // 11: попытка вдвоём в игре без сенсора (trial-duel, раздел 4, T107d, часть 2):
+                // «Играть вдвоём» — библиотека, карточка записи, «Старт» — игра; попытка с нуля
+                // клавишей R, по образцу регрессий music и ui
+                preGame.LoginDuoPlayButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Say("шаг=игра-вдвоём-вход duo=" + duo + " screen=" + preGame.CurrentScreen
+                    + " stage=" + stage);
+                Assert(duo && playersCount == 2 && preGame.CurrentScreen == PreGameScreen.Library,
+                    "«Играть вдвоём» открыл библиотеку перед попыткой",
+                    "duo=" + duo + ", playersCount=" + playersCount.ToString(inv)
+                    + ", screen=" + preGame.CurrentScreen);
+                OpenRecord(opts.Seq);
+                var cardShown = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
+                Assert(cardShown, "карточка записи открыта перед попыткой", "screen=" + preGame.CurrentScreen);
+                // в игру — теми же шагами, что делает «Старт» карточки (StartFromCard: LoadRecord +
+                // ShowPreGame(false)), но без отсчёта: в демо носитель к «Старту» ещё не открыт,
+                // счёт шёл бы во время отсчёта, и «Сначала» в его конце записала бы прерванную
+                // попытку; попытка стартует клавишей R, по образцу регрессий music и ui
+                LoadRecord(opts.Seq);
+                ShowPreGame(false);
+                var mediaReady = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
+                Say("шаг=игра stage=" + stage + " track=" + (track != null ? "загружен" : "нет")
+                    + " mediaOk=" + mediaOk + " videoOk=" + videoOk);
+                Assert(stage == Stage.Play && track != null && mediaReady,
+                    "запись загружена, игра открыта",
+                    "stage=" + stage + ", track=" + (track != null ? "загружен" : "нет")
+                    + ", mediaOk=" + mediaOk + ", videoOk=" + videoOk);
+
+                // попытка с нуля: R рестартует носитель и заново закрепляет игроков, счётчики пустые;
+                // проверки идут сразу после клавиши — демо-счёт начинается с первого же тика
+                SendKey(Key.R);
+                Assert(ClockSeconds() < 1.0, "после старт-R время трека меньше секунды",
+                    "clock=" + ClockSeconds().ToString("0.000", inv));
+                Assert(duoPlayers[0].Scorer != null && duoPlayers[1].Scorer != null
+                        && duoPlayers[0].LastScore == null && duoPlayers[1].LastScore == null
+                        && duoPlayers[0].CoverageCount == 0 && duoPlayers[1].CoverageCount == 0
+                        && !duoPlayers[0].AttemptOpen && !duoPlayers[1].AttemptOpen,
+                    "попытка стартует с нуля: счётчики игроков новые, оценки и накопители пустые",
+                    "scorers=" + (duoPlayers[0].Scorer != null).ToString(inv) + "/" + (duoPlayers[1].Scorer != null).ToString(inv)
+                    + ", coverage=" + duoPlayers[0].CoverageCount.ToString(inv) + "/" + duoPlayers[1].CoverageCount.ToString(inv)
+                    + ", open=" + duoPlayers[0].AttemptOpen + "/" + duoPlayers[1].AttemptOpen);
+                Assert(duoPlayers[0].Side == PlayerSide.Left && duoPlayers[1].Side == PlayerSide.Right
+                        && duoPlayers[0].BodyId == DuoDemoLeftId && duoPlayers[1].BodyId == DuoDemoRightId
+                        && attemptSlots.Slots[0].Id == DuoDemoLeftId && attemptSlots.Slots[1].Id == DuoDemoRightId,
+                    "стороны закреплены: Аня слева, Гость справа",
+                    "left=" + duoPlayers[0].Side + "/тело " + duoPlayers[0].BodyId
+                    + ", right=" + duoPlayers[1].Side + "/тело " + duoPlayers[1].BodyId
+                    + ", места=" + attemptSlots.Slots[0].Id?.ToString(inv) + "/" + attemptSlots.Slots[1].Id?.ToString(inv));
+                await Task.Delay(300);
+                Say("шаг=старт(R) clock=" + ClockSeconds().ToString("0.000", inv)
+                    + " left=" + duoPlayers[0].Name + "@" + duoPlayers[0].Side + "/тело " + duoPlayers[0].BodyId
+                    + " right=" + duoPlayers[1].Name + "@" + duoPlayers[1].Side + "/тело " + duoPlayers[1].BodyId);
+
+                // 6 секунд игры: у обоих есть оценка, итоги различаются (правый — эталон на 0,3 с
+                // раньше, сдвиг скорера догоняет не мгновенно, ShiftRate 0.1 с/с)
+                await Task.Delay(6000);
+                var leftScore = duoPlayers[0].LastScore;
+                var rightScore = duoPlayers[1].LastScore;
+                Say("шаг=6-секунд left=" + (leftScore != null ? (leftScore.Total01 * 100).ToString("0.0", inv) + "%" : "нет")
+                    + " right=" + (rightScore != null ? (rightScore.Total01 * 100).ToString("0.0", inv) + "%" : "нет")
+                    + " clock=" + ClockSeconds().ToString("0.00", inv));
+                Assert(leftScore != null && rightScore != null,
+                    "через 6 секунд игры у обоих игроков есть оценка",
+                    "left=" + (leftScore != null).ToString(inv) + ", right=" + (rightScore != null).ToString(inv));
+                Assert(leftScore != null && rightScore != null
+                        && Math.Abs(leftScore.Total01 - rightScore.Total01) > 1e-6,
+                    "оценки игроков различаются",
+                    "left=" + (leftScore != null ? (leftScore.Total01 * 100).ToString("0.0", inv) : "нет")
+                    + "%, right=" + (rightScore != null ? (rightScore.Total01 * 100).ToString("0.0", inv) : "нет") + "%");
+
+                // итог вдвоём: конец движения тем же путём, что у регрессии music (перемотка к
+                // последнему кадру эталона — MediaEnded — FinishPlayback)
+                var lastT = track!.Frames[track.Frames.Count - 1].TSec;
+                media.Position = TimeSpan.FromSeconds(Math.Max(0.0, lastT - 0.5));
+                var finished = await WaitFor(() => finalShown, TimeSpan.FromSeconds(10));
+                Say("шаг=итог finalShown=" + finalShown + " clock=" + ClockSeconds().ToString("0.00", inv)
+                    + " эталон=" + lastT.ToString("0.00", inv));
+                Assert(finished, "конец движения показывает итог вдвоём",
+                    "finalShown=" + finalShown + ", clock=" + ClockSeconds().ToString("0.00", inv)
+                    + ", эталон=" + lastT.ToString("0.00", inv));
+                var leftTotal = (duoPlayers[0].LastScore!.Total01 * 100).ToString("0", inv) + "%";
+                var rightTotal = (duoPlayers[1].LastScore!.Total01 * 100).ToString("0", inv) + "%";
+                Say("шаг=итог-колонки left=" + leftTotal + " (" + game.DuoColumnName(0) + ") right="
+                    + rightTotal + " (" + game.DuoColumnName(1) + ")");
+                Assert(!string.Equals(leftTotal, rightTotal, StringComparison.Ordinal)
+                        && game.DuoColumnName(0) == "Аня" && game.DuoColumnName(1) == "Гость"
+                        && game.DuoColumnBig(0) == leftTotal && game.DuoColumnBig(1) == rightTotal,
+                    "карточка итога содержит два имени и два различающихся итога",
+                    "left=" + game.DuoColumnName(0) + " " + game.DuoColumnBig(0)
+                    + ", right=" + game.DuoColumnName(1) + " " + game.DuoColumnBig(1));
+                Assert(HasText(game.Overlay, "Аня") && HasText(game.Overlay, "Гость")
+                        && HasText(game.Overlay, leftTotal) && HasText(game.Overlay, rightTotal),
+                    "колонки итога показаны в оверлее",
+                    "Аня=" + HasText(game.Overlay, "Аня").ToString(inv)
+                    + ", Гость=" + HasText(game.Overlay, "Гость").ToString(inv)
+                    + ", left=" + HasText(game.Overlay, leftTotal).ToString(inv)
+                    + ", right=" + HasText(game.Overlay, rightTotal).ToString(inv));
+                Assert(HasText(finalCard, "Аня") && HasText(finalCard, leftTotal)
+                        && HasText(finalCard, rightTotal),
+                    "отладочная карточка показывает те же две колонки",
+                    "Аня=" + HasText(finalCard, "Аня").ToString(inv)
+                    + ", left=" + HasText(finalCard, leftTotal).ToString(inv)
+                    + ", right=" + HasText(finalCard, rightTotal).ToString(inv));
+
+                // выход в библиотеку тем же путём, что кнопка «К трекам» финальной карточки
+                FindButtonByText(game.Overlay, "К трекам")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var backInLibrary = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Library && stage == Stage.PreGame, TimeSpan.FromSeconds(3));
+                Say("шаг=к-трекам screen=" + preGame.CurrentScreen + " stage=" + stage);
+                Assert(backInLibrary, "выход в библиотеку тем же путём, что кнопка «К трекам»",
+                    "screen=" + preGame.CurrentScreen + ", stage=" + stage);
+
+                // история временного хранилища: два файла <id>.jsonl, по одной записи, профили разные
+                // (запись mLO5 длится 7 секунд — оконченная попытка пишется без правила трети)
+                var duoHistoryDir = Path.Combine(Path.GetDirectoryName(profilesPath)!, "history");
+                var leftId = duoPlayers[0].ProfileId;
+                var rightId = duoPlayers[1].ProfileId;
+                var leftFile = Path.Combine(duoHistoryDir, leftId + ".jsonl");
+                var rightFile = Path.Combine(duoHistoryDir, rightId + ".jsonl");
+                var leftLines = File.Exists(leftFile) ? File.ReadAllLines(leftFile) : Array.Empty<string>();
+                var rightLines = File.Exists(rightFile) ? File.ReadAllLines(rightFile) : Array.Empty<string>();
+                Say("шаг=история left=" + (File.Exists(leftFile) ? leftLines.Length.ToString(inv) : "нет")
+                    + " right=" + (File.Exists(rightFile) ? rightLines.Length.ToString(inv) : "нет")
+                    + " id-л=" + leftId + " id-п=" + rightId);
+                Assert(leftId != rightId && File.Exists(leftFile) && File.Exists(rightFile)
+                        && leftLines.Length == 1 && rightLines.Length == 1,
+                    "в истории два файла профилей с одной записью каждый",
+                    "id разные=" + (leftId != rightId).ToString(inv)
+                    + ", left=" + (File.Exists(leftFile) ? leftLines.Length.ToString(inv) : "нет")
+                    + ", right=" + (File.Exists(rightFile) ? rightLines.Length.ToString(inv) : "нет"));
+                Assert(leftId == profiles.Profiles.First(p => p.Name == "Аня").Id
+                        && rightId == profiles.Profiles.First(p => p.Name == "Гость").Id,
+                    "файлы истории названы идентификаторами профилей игроков",
+                    "left=Аня? " + (leftId == profiles.Profiles.First(p => p.Name == "Аня").Id).ToString(inv)
+                    + ", right=Гость? " + (rightId == profiles.Profiles.First(p => p.Name == "Гость").Id).ToString(inv));
+
+                // 12: одиночная попытка при playersCount 1 (S11, T107d): два счётчика не заводятся,
+                // история не растёт — запись одна, у каждого профиля своя
+                OpenRecord(opts.Seq);
+                await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
+                preGame.PlayersOneButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Say("шаг=игроки-1 playersCount=" + playersCount.ToString(inv)
+                    + " row=" + preGame.PlayersRowVisibility);
+                Assert(playersCount == 1, "переключатель «1» ставит playersCount 1",
+                    "playersCount=" + playersCount.ToString(inv));
+                var leftScorerBefore = duoPlayers[0].Scorer;
+                var rightScorerBefore = duoPlayers[1].Scorer;
+                var leftLastBefore = duoPlayers[0].LastScore;
+                var rightLastBefore = duoPlayers[1].LastScore;
+                LoadRecord(opts.Seq); // в игру теми же шагами, что «Старт» карточки, без отсчёта (см. шаг 11)
+                ShowPreGame(false);
+                var inGameSolo = await WaitFor(() => stage == Stage.Play && track != null, TimeSpan.FromSeconds(12));
+                SendKey(Key.R);
+                await Task.Delay(2000);
+                Say("шаг=соло-попытка stage=" + stage + " clock=" + ClockSeconds().ToString("0.00", inv)
+                    + " leftScorer=" + ReferenceEquals(duoPlayers[0].Scorer, leftScorerBefore).ToString(inv)
+                    + " rightScorer=" + ReferenceEquals(duoPlayers[1].Scorer, rightScorerBefore).ToString(inv));
+                Assert(inGameSolo && ReferenceEquals(duoPlayers[0].Scorer, leftScorerBefore)
+                        && ReferenceEquals(duoPlayers[1].Scorer, rightScorerBefore)
+                        && ReferenceEquals(duoPlayers[0].LastScore, leftLastBefore)
+                        && ReferenceEquals(duoPlayers[1].LastScore, rightLastBefore),
+                    "в одиночной попытке два счётчика не заводятся",
+                    "stage=" + stage
+                    + ", счётчики=" + ReferenceEquals(duoPlayers[0].Scorer, leftScorerBefore).ToString(inv)
+                    + "/" + ReferenceEquals(duoPlayers[1].Scorer, rightScorerBefore).ToString(inv)
+                    + ", оценки=" + ReferenceEquals(duoPlayers[0].LastScore, leftLastBefore).ToString(inv)
+                    + "/" + ReferenceEquals(duoPlayers[1].LastScore, rightLastBefore).ToString(inv));
+                BackToLibrary(); // тот же путь, что «К трекам»
+                var leftLinesSolo = File.Exists(leftFile) ? File.ReadAllLines(leftFile) : Array.Empty<string>();
+                var rightLinesSolo = File.Exists(rightFile) ? File.ReadAllLines(rightFile) : Array.Empty<string>();
+                Say("шаг=соло-история open=" + attemptOpen + " left=" + leftLinesSolo.Length
+                    + " right=" + rightLinesSolo.Length + " screen=" + preGame.CurrentScreen);
+                Assert(!attemptOpen && leftLinesSolo.Length == 1 && rightLinesSolo.Length == 1,
+                    "история при одиночной попытке не растёт: запись одна — у каждого профиля",
+                    "attemptOpen=" + attemptOpen + ", left=" + leftLinesSolo.Length.ToString(inv)
+                    + ", right=" + rightLinesSolo.Length.ToString(inv));
             }
             catch (Exception ex)
             {

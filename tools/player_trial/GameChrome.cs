@@ -315,6 +315,13 @@ namespace PlayerTrial
         private TextBlock _finalTitle = null!;
         private TextBlock _finalBig = null!;
         private TextBlock _finalStats = null!;
+        private StackPanel _finalSingleStack = null!;
+        private Grid _finalDuoRoot = null!;
+        private readonly TextBlock[] _duoNames = new TextBlock[2];
+        private readonly TextBlock[] _duoTitles = new TextBlock[2];
+        private readonly TextBlock[] _duoBigs = new TextBlock[2];
+        private readonly TextBlock[] _duoStats = new TextBlock[2];
+        private TextBlock _duoDuration = null!;
         private Grid _cameraMenu = null!;
         private double _progressFraction;
         private bool _zoomUpdateGuard;
@@ -647,10 +654,66 @@ namespace PlayerTrial
             finalButtons.Children.Add(retryButton);
             finalButtons.Children.Add(closeButton);
 
+            _finalSingleStack = new StackPanel();
+            _finalSingleStack.Children.Add(_finalTitle);
+            _finalSingleStack.Children.Add(_finalBig);
+            _finalSingleStack.Children.Add(_finalStats);
+
+            // Итог игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки — имя игрока,
+            // «Трек пройден»/«Трек закончен», процент и статистика каждого; длительность общая.
+            // Колонки равной ширины (звёзды) — не налезают друг на друга; шрифты и отступы —
+            // те же, что у карточки итога одиночной игры.
+            var duoColumns = new Grid();
+            duoColumns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            duoColumns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (var i = 0; i < 2; i++)
+            {
+                var name = GameStyle.MakeText(string.Empty, 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+                name.HorizontalAlignment = HorizontalAlignment.Center;
+                name.Margin = new Thickness(0, 0, 0, 8);
+                var title = GameStyle.MakeText(string.Empty, 32, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+                title.HorizontalAlignment = HorizontalAlignment.Center;
+                title.Margin = new Thickness(0, 0, 0, 8);
+                var big = GameStyle.MakeText(string.Empty, 72, GameStyle.Solid(GameStyle.ScoreColor));
+                big.FontWeight = FontWeights.Bold;
+                big.HorizontalAlignment = HorizontalAlignment.Center;
+                big.Margin = new Thickness(0, 0, 0, 12);
+                var stats = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+                stats.HorizontalAlignment = HorizontalAlignment.Center;
+
+                var column = new StackPanel { Margin = new Thickness(28, 0, 28, 0) };
+                column.Children.Add(name);
+                column.Children.Add(title);
+                column.Children.Add(big);
+                column.Children.Add(stats);
+                Grid.SetColumn(column, i);
+                duoColumns.Children.Add(column);
+
+                _duoNames[i] = name;
+                _duoTitles[i] = title;
+                _duoBigs[i] = big;
+                _duoStats[i] = stats;
+            }
+
+            _duoDuration = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
+            _duoDuration.HorizontalAlignment = HorizontalAlignment.Center;
+            _duoDuration.Margin = new Thickness(0, 18, 0, 0);
+
+            _finalDuoRoot = new Grid();
+            _finalDuoRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            _finalDuoRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(duoColumns, 0);
+            Grid.SetRow(_duoDuration, 1);
+            Grid.SetColumnSpan(_duoDuration, 2);
+            _finalDuoRoot.Children.Add(duoColumns);
+            _finalDuoRoot.Children.Add(_duoDuration);
+
+            var finalContent = new Grid();
+            finalContent.Children.Add(_finalSingleStack);
+            finalContent.Children.Add(_finalDuoRoot); // по умолчанию свёрнут, показывает ShowFinalDuo
+
             var finalStack = new StackPanel();
-            finalStack.Children.Add(_finalTitle);
-            finalStack.Children.Add(_finalBig);
-            finalStack.Children.Add(_finalStats);
+            finalStack.Children.Add(finalContent);
             finalStack.Children.Add(finalButtons);
 
             _finalCard = GameStyle.MakePlate();
@@ -837,10 +900,51 @@ namespace PlayerTrial
                 return;
             }
 
+            _finalSingleStack.Visibility = Visibility.Visible; // вариант вдвоём убирается (T107d)
+            _finalDuoRoot.Visibility = Visibility.Collapsed;
             _finalTitle.Text = title;
             _finalBig.Text = bigText ?? string.Empty;
             _finalBig.FontSize = bigFontSize;
             _finalStats.Text = stats ?? string.Empty;
+            _finalCard.Visibility = Visibility.Visible;
+            UpdatePausePill();
+        }
+
+        /// <summary>Колонка итога одного игрока в игре вдвоём (trial-duel, раздел 4 «Итог», T107d).</summary>
+        public sealed class DuoFinalColumn
+        {
+            public string Name = string.Empty;
+
+            public string Title = string.Empty;
+
+            public string Big = string.Empty;
+
+            public string Stats = string.Empty;
+        }
+
+        /// <summary>Имя игрока в колонке итога вдвоём — для проверок регрессии (T107d).</summary>
+        public string DuoColumnName(int index) => _duoNames[index].Text;
+
+        /// <summary>Итог игрока в колонке («NN%») — для проверок регрессии (T107d).</summary>
+        public string DuoColumnBig(int index) => _duoBigs[index].Text;
+
+        /// <summary>Карточка результатов игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки —
+        /// имя игрока, «Трек пройден»/«Трек закончен», итог и статистика каждого, длительность общая;
+        /// шрифты и отступы — те же, что у карточки одиночной игры.</summary>
+        public void ShowFinalDuo(IReadOnlyList<DuoFinalColumn> columns, string duration)
+        {
+            _finalSingleStack.Visibility = Visibility.Collapsed;
+            _finalDuoRoot.Visibility = Visibility.Visible;
+            for (var i = 0; i < _duoNames.Length; i++)
+            {
+                var column = i < columns.Count ? columns[i] : null;
+                _duoNames[i].Text = column?.Name ?? string.Empty;
+                _duoTitles[i].Text = column?.Title ?? string.Empty;
+                _duoBigs[i].Text = column?.Big ?? string.Empty;
+                _duoStats[i].Text = column?.Stats ?? string.Empty;
+            }
+
+            _duoDuration.Text = duration ?? string.Empty;
             _finalCard.Visibility = Visibility.Visible;
             UpdatePausePill();
         }
