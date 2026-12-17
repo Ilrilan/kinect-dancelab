@@ -115,7 +115,7 @@
 
 ### 5. Снимки
 
-`login-duo` → `data/preview/pre-game/login-duo.png`, `record-duo` → `record-duo.png`, `game-duo` → `game-duo.png` (запись с видео), `game-duo-no-video.png` (запись без видео) и `game-duo-lost.png` (правый игрок пропал дольше секунды, видна подсказка). Смотрит ведущий проекта.
+`login-duo` → `data/preview/pre-game/login-duo.png`, `login-duo-result` (счёт окончен: слева «Аня», справа «выберите профиль» с кнопками) → `login-duo-result.png`, `record-duo` → `record-duo.png`, `game-duo` → `game-duo.png` (запись с видео), `game-duo-no-video.png` (запись без видео) и `game-duo-lost.png` (правый игрок пропал дольше секунды, видна подсказка). Смотрит ведущий проекта.
 
 ---
 
