@@ -1796,8 +1796,9 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Подтверждение удаления (S67, T71): «Удалить профиль Имя?», удаление с красным
-        /// текстом кнопки и «Отмена»; оба возвращают панель к сведениям.</summary>
+        /// <summary>Подтверждение удаления (S67, T71): «Удалить профиль Имя?» и строка про историю
+        /// попыток (trial-history, S4), удаление с красным текстом кнопки и «Отмена»; оба возвращают
+        /// панель к сведениям.</summary>
         private FrameworkElement MakeDeleteConfirm()
         {
             var profile = deleteProfileId == null ? null : ProfileById(deleteProfileId);
@@ -1805,6 +1806,11 @@ namespace PlayerTrial
             var question = GameStyle.MakeText("Удалить профиль " + (profile == null ? string.Empty : profile.Name) + "?", 18, GameStyle.Solid(GameStyle.TextColor));
             question.TextWrapping = TextWrapping.Wrap;
             panel.Children.Add(question);
+            // история принадлежит профилю и удаляется вместе с ним (specs/player/trial-history.md, S4, раздел 2)
+            var historyNote = GameStyle.MakeText("История попыток профиля будет удалена.", 15, GameStyle.Solid(GameStyle.DimColor));
+            historyNote.TextWrapping = TextWrapping.Wrap;
+            historyNote.Margin = new Thickness(0, 10, 0, 0);
+            panel.Children.Add(historyNote);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
             var delete = GameStyle.MakeSecondaryButton("Удалить", 180);

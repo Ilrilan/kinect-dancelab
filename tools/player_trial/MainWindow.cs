@@ -344,6 +344,11 @@ namespace PlayerTrial
         private readonly TrialParams trialParams = new TrialParams();
         private TrialScorer? scorer;
         private TrialScore? lastScore;
+
+        /// <summary>Попытка в ходу (specs/player/trial-history.md, раздел 2, T103c): поднимается на
+        /// первом оценённом кадре (где копится coverageSum); гасится после каждой записи в историю,
+        /// в RestartFromZero и при загрузке записи.</summary>
+        private bool attemptOpen;
         private PlayerSession? session;
 
         // разворот направления взгляда живой позы (S39): состояние через кадры; Reset при
@@ -1102,9 +1107,12 @@ namespace PlayerTrial
             StartAttempt();
         }
 
-        /// <summary>«К трекам» (S66): носитель на паузу и назад к библиотеке; сенсор не трогается.</summary>
+        /// <summary>«К трекам» (S66): носитель на паузу и назад к библиотеке; сенсор не трогается.
+        /// Уход прерывает попытку: неоконченная пишется в историю, если протанцована треть танца
+        /// (trial-history, раздел 2).</summary>
         private void BackToLibrary()
         {
+            AppendAttempt(done: false, sec: ClockSeconds());
             if (mediaOk && !paused) { media.Pause(); paused = true; }
             // сторож музыки останавливается, музыка не должна заиграть в библиотеке после ухода с карточки записи
             mediaGeneration++;
@@ -1172,6 +1180,7 @@ namespace PlayerTrial
 
         private void DeleteProfile(string id)
         {
+            DeleteHistoryFile(id); // история принадлежит профилю и удаляется вместе с ним (trial-history, S4)
             var list = profiles.Profiles.Where(p => p.Id != id).ToList();
             profiles = new ProfileStoreState(list, profiles.CurrentId);
             ApplyProfiles(openLibrary: false);
@@ -1215,6 +1224,121 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Отладочная печать окна: в статусную строку (образец — «Профили не сохранены»)
+        /// и в журнал регрессии (образец — «сходство N» через saySink).</summary>
+        private void SayDebug(string line)
+        {
+            saySink?.Invoke(line);
+            SetStatus(line);
+        }
+
+        /// <summary>Файл истории профиля (specs/player/trial-history.md, раздел 1, T103c):
+        /// history/&lt;id профиля&gt;.jsonl в каталоге файла профилей.</summary>
+        private string HistoryPath(string profileId) =>
+            Path.Combine(Path.GetDirectoryName(profilesPath) ?? string.Empty, "history", profileId + ".jsonl");
+
+        /// <summary>Длительность танца по тому, что окно знает о записи: время последнего кадра
+        /// эталона (как на тике при конце записи); эталона нет — 0.</summary>
+        private double TrackDurationSec() =>
+            track != null && track.Frames.Count > 0 ? track.Frames[track.Frames.Count - 1].TSec : 0.0;
+
+        /// <summary>Удаление профиля удаляет его историю (S4); файла нет — делать нечего. Ошибка
+        /// удаление профиля не ломает — отладочная печать.</summary>
+        private void DeleteHistoryFile(string profileId)
+        {
+            try
+            {
+                var path = HistoryPath(profileId);
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            catch (Exception ex)
+            {
+                SayDebug("История профиля не удалена: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Запись попытки в историю профиля (specs/player/trial-history.md, раздел 2, T103c).
+        /// Оконченная — из FinishPlayback (sec — длительность на конец), прерванная — из
+        /// BackToLibrary, RestartFromZero (до сброса оценки) и StopNow (до остановки сенсора)
+        /// с часами трека в момент ухода. Пишется только попытка в ходу с оценкой при выбранном
+        /// профиле; прерванная — только если протанцована треть танца и больше, более ранняя
+        /// остановка не пишется. Попытка без сенсора не пишется сама: без сенсора нет оценки и
+        /// attemptOpen не поднимается (отдельной проверки флага нет, чтобы шаги регрессии могли
+        /// задать оценку руками). Ошибка записи (диск, права) игру не прерывает — отладочная печать.
+        /// Флаг attemptOpen гасится всегда: вызов означает конец попытки (итог, уход, рестарт, закрытие).
+        /// </summary>
+        private void AppendAttempt(bool done, double sec)
+        {
+            var score = lastScore;
+            var profileId = profiles.CurrentId;
+            var open = attemptOpen;
+            attemptOpen = false; // вызов означает конец попытки (итог, уход, рестарт, закрытие)
+            if (!open)
+            {
+                return; // попытки в ходу нет — писать нечего
+            }
+
+            if (!done && sec < TrackDurationSec() / 3.0)
+            {
+                return; // прервана раньше трети танца — в историю не попадает (раздел 2, S2)
+            }
+
+            if (score == null || string.IsNullOrEmpty(profileId))
+            {
+                return;
+            }
+
+            var historyFile = HistoryPath(profileId!); // не пусто: проверено выше
+            try
+            {
+                var entry = TitleEntry(opts.Seq);
+                string style;
+                string level;
+                string typeNo;
+                string title;
+                if (entry != null)
+                {
+                    style = entry.GenreCode;
+                    level = entry.Full ? "full" : entry.Advanced ? "advanced" : "basic";
+                    typeNo = entry.Full ? string.Empty : entry.TypeNo;
+                    // название — вторая строка правой колонки карточки записи, без заголовка уровня
+                    title = entry.Full
+                        ? (entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo)
+                        : entry.GenreName;
+                }
+                else
+                {
+                    // записи нет ни в одном каталоге: стиль, класс и номер из имени, как в GameTrackTitle
+                    var parts = opts.Seq.Split('_');
+                    style = parts.Length > 0 ? parts[0].TrimStart('g') : string.Empty;
+                    level = parts.Length > 1 && parts[1] == "sFM" ? "advanced" : "basic";
+                    typeNo = string.Empty;
+                    title = string.Empty;
+                    if (parts.Length > 4)
+                    {
+                        var number = Regex.Match(parts[4], @"\d+");
+                        if (number.Success)
+                        {
+                            typeNo = number.Value;
+                        }
+                    }
+                }
+
+                var coverage = coverageCount > 0 ? coverageSum / coverageCount : 0.0;
+                TrialHistory.Append(historyFile, new TrialAttempt(
+                    DateTime.UtcNow, opts.Seq, style, level, typeNo, title,
+                    score.Total01, score.Errors, coverage, sec, speedFactor, done));
+            }
+            catch (Exception ex)
+            {
+                SayDebug("История попытки не записана: " + ex.Message);
+            }
+        }
+
         /// <summary>Загрузка записи: эталон, камеры, видео (specs/player/trial-pre-game.md, S66, T70).
         /// Общий путь старта отладки и «Старта» из карточки; смена записи перезагружает эталон, видео,
         /// камеры и оценку, сенсор не трогается (S66).</summary>
@@ -1233,6 +1357,7 @@ namespace PlayerTrial
             follower = new FrameFollower(camTracks);
             lastScore = null;
             lastScoredT = double.NaN;
+            attemptOpen = false; // новая запись — прежняя попытка не в ходу (trial-history, раздел 2)
             coverageSum = 0;
             coverageCount = 0;
             fallbackClock.Restart();
@@ -1788,6 +1913,7 @@ namespace PlayerTrial
             {
                 lastScore = scorer.Update(t, userFrame);
                 lastScoredT = t;
+                attemptOpen = true;                // попытка в ходу (trial-history, раздел 2): первый оценённый кадр
                 coverageSum += lastScore.Coverage; // среднее покрытие за трек для финала (T20):
                 coverageCount++;                   // TrialScore.Coverage — покрытие последнего кадра
             }
@@ -3334,6 +3460,7 @@ namespace PlayerTrial
 
             paused = true;
             finalDurationSec = ClockSeconds(); // длительность трека на конец (T20)
+            AppendAttempt(done: true, sec: finalDurationSec); // оконченная попытка в историю (trial-history, раздел 2)
             ShowFinalOverlay(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28)
             UpdatePlayButton();
         }
@@ -3627,6 +3754,7 @@ namespace PlayerTrial
 
         private void RestartFromZero()
         {
+            AppendAttempt(done: false, sec: ClockSeconds()); // прерванная попытка до сброса оценки (trial-history, раздел 2)
             HideFinalOverlay(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт
             musicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
             paused = false;
@@ -3947,6 +4075,7 @@ namespace PlayerTrial
 
         private void StopNow()
         {
+            AppendAttempt(done: false, sec: ClockSeconds()); // прерванная попытка до остановки сенсора (trial-history, раздел 2)
             timer.Stop();
             countdownTimer.Stop();
             StopRecorder();
@@ -5802,6 +5931,169 @@ namespace PlayerTrial
                     "style=" + WindowStyle + ", resize=" + ResizeMode + ", state=" + WindowState
                     + ", ширина " + shell.ActualWidth.ToString("0.0", inv)
                     + " против " + contentWidthBefore.ToString("0.0", inv));
+
+                // 9: история попыток (specs/player/trial-history.md, раздел 2, T103c): профиль и история —
+                // во временном каталоге, рабочий profiles.json и его история не читаются и не меняются.
+                // Оценка задана руками (--no-sensor: скоринга нет), часы попытки — позиция носителя.
+                var savedProfilesPath = profilesPath;
+                var savedProfilesState = profiles;
+                var savedAppliedProfileId = appliedProfileId;
+                var historyDir = Path.Combine(Path.GetTempPath(), "player_trial_regress_history");
+                var historyProfilesPath = Path.Combine(historyDir, "profiles.json");
+                bool HasText(DependencyObject rootObject, string needle)
+                {
+                    var children = VisualTreeHelper.GetChildrenCount(rootObject);
+                    for (var i = 0; i < children; i++)
+                    {
+                        var child = VisualTreeHelper.GetChild(rootObject, i);
+                        if (child is TextBlock text && text.Text.Contains(needle))
+                        {
+                            return true;
+                        }
+
+                        if ((child is Visual || child is Visual3D) && HasText(child, needle))
+                        {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }
+
+                try
+                {
+                    if (Directory.Exists(historyDir))
+                    {
+                        Directory.Delete(historyDir, true);
+                    }
+
+                    var historyProfile = UserProfile.Create("История", "#7FD3FF", DateTime.UtcNow);
+                    ProfileStore.Save(historyProfilesPath,
+                        new ProfileStoreState(new List<UserProfile> { historyProfile }, historyProfile.Id));
+                    profilesPath = historyProfilesPath;
+                    profiles = ProfileStore.Load(historyProfilesPath);
+                    appliedProfileId = profiles.CurrentId;
+                    preGame.SetProfiles(profiles);
+                    var historyPath = Path.Combine(historyDir, "history", profiles.CurrentId + ".jsonl");
+                    Say("шаг=история path=" + historyPath);
+                    Assert(profiles.CurrentId != null, "временный профиль истории создан", "path=" + historyProfilesPath);
+
+                    // 9a: оконченная попытка: финиш тем же путём, что конец трека, одна строка done=true
+                    attemptOpen = true;
+                    lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0);
+                    coverageSum = 24.0;
+                    coverageCount = 30;
+                    if (mediaOk && !paused)
+                    {
+                        media.Pause();
+                        paused = true;
+                        UpdatePlayButton();
+                    }
+
+                    FinishPlayback();
+                    var finished = TrialHistory.Load(historyPath);
+                    Say("шаг=история-финиш строк=" + finished.Count + (finished.Count > 0
+                        ? " done=" + finished[0].Done
+                            + " total=" + finished[0].Total01.ToString("0.###", inv)
+                            + " errors=" + finished[0].Errors
+                            + " speed=" + finished[0].Speed.ToString("0.###", inv)
+                        : string.Empty));
+                    Assert(finished.Count == 1 && finished[0].Done && finished[0].Seq == opts.Seq
+                            && Math.Abs(finished[0].Total01 - 0.72) < 1e-9 && finished[0].Errors == 3
+                            && Math.Abs(finished[0].Speed - speedFactor) < 1e-9,
+                        "оконченная попытка записана одной строкой",
+                        "строк=" + finished.Count + (finished.Count > 0
+                            ? ", done=" + finished[0].Done
+                                + ", total=" + finished[0].Total01.ToString("0.###", inv)
+                                + ", errors=" + finished[0].Errors
+                                + ", speed=" + finished[0].Speed.ToString("0.###", inv)
+                                + " против " + speedFactor.ToString("0.###", inv)
+                            : string.Empty));
+                    Assert(finished.Count == 1 && Math.Abs(finished[0].Coverage01 - 0.8) < 1e-9,
+                        "покрытие попытки — среднее за трек",
+                        "coverage=" + (finished.Count > 0 ? finished[0].Coverage01.ToString("0.###", inv) : "?"));
+
+                    // 9b: рестарт после оконченной строки не добавляет: запись погасила attemptOpen
+                    RestartFromZero();
+                    Assert(TrialHistory.Load(historyPath).Count == 1, "рестарт после записи строки не добавляет",
+                        "строк=" + TrialHistory.Load(historyPath).Count);
+
+                    // 9c: уход в библиотеку до трети танца строки не даёт
+                    if (mediaOk && !paused)
+                    {
+                        media.Pause();
+                        paused = true;
+                        UpdatePlayButton();
+                    }
+
+                    attemptOpen = true;
+                    lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0);
+                    coverageSum = 24.0;
+                    coverageCount = 30;
+                    media.Position = TimeSpan.Zero;
+                    var clockBeforeExit = ClockSeconds();
+                    var danceSec = TrackDurationSec();
+                    Say("шаг=история-выход clock=" + clockBeforeExit.ToString("0.00", inv)
+                        + " танец=" + danceSec.ToString("0.00", inv)
+                        + " треть=" + (danceSec / 3.0).ToString("0.00", inv));
+                    BackToLibrary();
+                    Assert(TrialHistory.Load(historyPath).Count == 1, "выход до трети танца строки не даёт",
+                        "clock=" + clockBeforeExit.ToString("0.00", inv)
+                        + ", строк=" + TrialHistory.Load(historyPath).Count);
+
+                    // 9d: уход в библиотеку не меньше трети — строка done=false, sec не меньше трети
+                    attemptOpen = true;
+                    lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0);
+                    coverageSum = 24.0;
+                    coverageCount = 30;
+                    media.Position = TimeSpan.FromSeconds(danceSec / 2.0);
+                    var seeked = await WaitFor(() => ClockSeconds() >= danceSec / 3.0, TimeSpan.FromSeconds(3));
+                    Assert(seeked, "носитель перемотан дальше трети танца",
+                        "clock=" + ClockSeconds().ToString("0.00", inv)
+                        + ", треть=" + (danceSec / 3.0).ToString("0.00", inv));
+                    BackToLibrary();
+                    var interrupted = TrialHistory.Load(historyPath);
+                    Assert(interrupted.Count == 2 && !interrupted[1].Done && interrupted[1].Sec >= danceSec / 3.0 - 0.001,
+                        "прерванная после трети записана неоконченной",
+                        "строк=" + interrupted.Count + (interrupted.Count > 1
+                            ? ", done=" + interrupted[1].Done
+                                + ", sec=" + interrupted[1].Sec.ToString("0.00", inv)
+                                + ", треть=" + (danceSec / 3.0).ToString("0.00", inv)
+                            : string.Empty));
+
+                    // 9e: подтверждение удаления говорит про историю; удаление профиля удаляет файл истории
+                    preGame.Show(PreGameScreen.Profile);
+                    shell.UpdateLayout();
+                    var detailsDelete = preGame.GestureRoot == null ? null : FindButtonByText(preGame.GestureRoot, "Удалить");
+                    Assert(detailsDelete != null, "кнопка «Удалить» на экране профиля найдена",
+                        "screen=" + preGame.CurrentScreen);
+                    detailsDelete!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(HasText(preGame.GestureRoot!, "История попыток профиля будет удалена."),
+                        "подтверждение удаления говорит про историю попыток", "screen=" + preGame.CurrentScreen);
+                    Assert(File.Exists(historyPath), "файл истории есть перед удалением профиля", "path=" + historyPath);
+                    var confirmDelete = preGame.GestureRoot == null ? null : FindButtonByText(preGame.GestureRoot, "Удалить");
+                    Assert(confirmDelete != null, "кнопка «Удалить» подтверждения найдена",
+                        "screen=" + preGame.CurrentScreen);
+                    confirmDelete!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(!File.Exists(historyPath), "удаление профиля удаляет файл истории",
+                        "файл=" + (File.Exists(historyPath) ? "остался" : "удалён"));
+                }
+                finally
+                {
+                    profilesPath = savedProfilesPath;
+                    profiles = savedProfilesState;
+                    appliedProfileId = savedAppliedProfileId;
+                    preGame.SetProfiles(profiles);
+                    try
+                    {
+                        Directory.Delete(historyDir, true);
+                    }
+                    catch (Exception)
+                    {
+                        // временный каталог уже удалён или занят носителем
+                    }
+                }
             }
             catch (Exception ex)
             {
