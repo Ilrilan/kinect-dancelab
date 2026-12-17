@@ -1899,16 +1899,24 @@ namespace PlayerTrial
             var head = GameStyle.MakeText(
                     entry.Full ? "Полный танец · " + entry.GenreName
                         : (entry.Advanced ? "Продвинутая связка " : "Базовая связка ") + entry.TypeNo,
-                    15,
+                    entry.Full ? 13 : 15,
                     GameStyle.Solid(GameStyle.DimColor));
             head.Margin = new Thickness(0, 0, 0, 6);
+            if (entry.Full)
+            {
+                // длинный стиль переносится по словам в пределах колонки 240, а не обрезается
+                // краем без многоточия (T105, раздел 12); у связок строка остаётся одной
+                head.TextWrapping = TextWrapping.Wrap;
+            }
             info.Children.Add(head);
             var genreName = GameStyle.MakeText(
                     entry.Full ? DanceTitle(entry) : entry.GenreName,
                     30,
                     GameStyle.Solid(GameStyle.TextColor),
                     semiBold: true);
-            genreName.Margin = new Thickness(0, 0, 0, 10);
+            // после переноса строки стиля верхний блок стал выше: у танца промежутки ужаты,
+            // чтобы ряд «Сложность» не упирался в «Скорость» (T105b, раздел 12); у связок — 10
+            genreName.Margin = new Thickness(0, 0, 0, entry.Full ? 6 : 10);
             if (entry.Full)
             {
                 // длинное название обрезается многоточием, целиком — в подсказке (T98, раздел 12,
@@ -1922,7 +1930,7 @@ namespace PlayerTrial
                     entry.Stats == null ? "—" : "Длительность " + FormatDuration(entry.Stats.DurationSec),
                     15,
                     GameStyle.Solid(GameStyle.DimColor));
-            duration.Margin = new Thickness(0, 0, 0, 10);
+            duration.Margin = new Thickness(0, 0, 0, entry.Full ? 6 : 10);
             info.Children.Add(duration);
 
             difficultyRow = new StackPanel { Orientation = Orientation.Horizontal };
