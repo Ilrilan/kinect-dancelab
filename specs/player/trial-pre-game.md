@@ -392,4 +392,4 @@ internal sealed class PreGameChrome
 
 ## Drill-down
 
-Родитель: [trial.md](trial.md). Дочерних спеков нет.
+Родитель: [trial.md](trial.md). Дочерняя спека: [trial-history.md](trial-history.md) — история попыток профиля и рекомендации (разделы экрана профиля «История» и «Что потренировать дальше»).
