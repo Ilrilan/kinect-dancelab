@@ -329,6 +329,13 @@ namespace PlayerTrial
         /// той же строкой, деталей («итог», «ошибки») нет; без оценки — прочерк.</summary>
         private readonly TextBlock[] _zoneScores = new TextBlock[2];
 
+        /// <summary>Плашка «Совпадение» шапки (S6): в игре вдвоём скрыта — проценты только
+        /// над зонами (trial-duel, S6, T107f); в одиночной игре и на экранах до трека видна.</summary>
+        private Border _scorePlate = null!;
+
+        /// <summary>Подсказки «игрока не видно» в зонах (trial-duel, S8, T107f).</summary>
+        private readonly Border[] _zoneHints = new Border[2];
+
         private Grid _cameraMenu = null!;
         private double _progressFraction;
         private bool _zoomUpdateGuard;
@@ -383,11 +390,27 @@ namespace PlayerTrial
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 SetZoneScore(i, string.Empty, false, 0);
+                _zoneHints[i] = MakeZoneHint();
             }
 
             Top = BuildTop();
             Bottom = BuildBottom();
             Overlay = BuildOverlay();
+        }
+
+        /// <summary>Подсказка «игрока не видно» в зоне (trial-duel, S8, T107f): таблетка того же
+        /// стиля, что «Пауза» в оверлее; размещается в панели зоны окном, по умолчанию скрыта.</summary>
+        private static Border MakeZoneHint()
+        {
+            var hint = GameStyle.MakePlate();
+            hint.Padding = new Thickness(14, 6, 14, 6);
+            hint.HorizontalAlignment = HorizontalAlignment.Center;
+            hint.VerticalAlignment = VerticalAlignment.Bottom;
+            hint.Margin = new Thickness(0, 0, 0, 12);
+            hint.IsHitTestVisible = false;
+            hint.Child = GameStyle.MakeText("игрока не видно", 15, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            hint.Visibility = Visibility.Collapsed;
+            return hint;
         }
 
         private FrameworkElement BuildTop()
@@ -438,6 +461,7 @@ namespace PlayerTrial
             scorePlate.Padding = new Thickness(16, 8, 16, 8);
             scorePlate.VerticalAlignment = VerticalAlignment.Center;
             scorePlate.Child = scoreGrid;
+            _scorePlate = scorePlate;
 
             var debugButton = GameStyle.MakeRoundButton("⚙", 40);
             debugButton.ToolTip = "Отладка (F4)";
@@ -845,6 +869,27 @@ namespace PlayerTrial
 
         /// <summary>Элемент строки зоны для размещения над холстом зоны (T107e).</summary>
         public FrameworkElement ZoneScoreElement(int index) => _zoneScores[index];
+
+        /// <summary>Игра вдвоём на экране (trial-duel, S6, T107f): плашка «Совпадение» шапки
+        /// скрыта — проценты только над зонами; в одиночной игре и на экранах до трека видна.
+        /// Зовёт раскладка duo (UpdateDuoLayout) вместе с переключением сетки.</summary>
+        public void SetDuoScreen(bool duoOn)
+        {
+            _scorePlate.Visibility = duoOn ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        /// <summary>Плашка «Совпадение» шапки — для проверок регрессии (T107f).</summary>
+        public FrameworkElement ScorePlateElement => _scorePlate;
+
+        /// <summary>Подсказка зоны «игрока не видно» (trial-duel, S8, T107f): показывается,
+        /// когда тела места нет дольше секунды, убирается при возврате тела.</summary>
+        public void SetZoneLost(int index, bool lost)
+        {
+            _zoneHints[index].Visibility = lost ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Элемент подсказки зоны для размещения в панели зоны (T107f).</summary>
+        public FrameworkElement ZoneHintElement(int index) => _zoneHints[index];
 
         /// <summary>Глиф play-кнопки: «⏸» при воспроизведении, иначе «▶»; подсказка меняется вместе с глифом.</summary>
         public void SetPlaying(bool playing)

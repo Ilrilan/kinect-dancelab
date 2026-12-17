@@ -400,9 +400,25 @@ namespace PlayerTrial
         private readonly bool[] zoneAxisValid = new bool[2];
         private DateTime zoneAxisUtc = DateTime.MinValue; // момент прошлого шага сглаживания осей
 
-        /// <summary>Расстояние камеры сцены, м (S18) — то же число, что GhostCanvas.CameraDistanceM:
-        /// входит в формулу центра зоны (перспективный множитель у корня игрока).</summary>
-        private const double ZoneCameraDistanceM = 4.0;
+        /// <summary>Сколько секунд место должно пустовать, прежде чем в зоне покажется подсказка
+        /// «игрока не видно» (trial-duel, S8, T107f): чтобы не мигать на одиночных пропущенных кадрах.</summary>
+        private const double DuoLostHintSec = 1.0;
+
+        /// <summary>Тело правого демонстрационного игрока (S12, T107f): null — тело убрано (регрессия
+        /// потери и состояние снимка game-duo-lost), число — идентификатор, каким оно вернулось.
+        /// Меняет метод SetDuoDemoRightBody; читает AttemptBodySpots.</summary>
+        private int? duoDemoRightBodyId = DuoDemoRightId;
+
+        /// <summary>Идентификатор, с которым правое демонстрационное тело возвращается в регрессии
+        /// потери (S8, T107f): сенсор мог выдать вернувшемуся человеку новый идентификатор.</summary>
+        private const int DuoDemoReturnId = 9003;
+
+        /// <summary>Места для жестов на экранах до трека (trial-duel, S10, T107f): тела кадра идут
+        /// через тот же PlayerSlots.Update на тиках меню; попытка ещё не идёт, attemptSlots не тикает.</summary>
+        private readonly PlayerSlots gestureMenuSlots = new PlayerSlots();
+
+        /// <summary>Часы мест жестов, секунды: монотонные, для EmptySinceSec мест меню.</summary>
+        private double gestureMenuSec;
 
         /// <summary>Игрок пары (specs/player/trial-duel.md, раздел 4, T107c): сторона, профиль, имя,
         /// тело, мерки и длина ноги из профиля, время потери; личное состояние человека (калибровка,
@@ -1076,6 +1092,8 @@ namespace PlayerTrial
             Grid.SetRow(zoneGhostLeft, 1);
             zoneGhostLeft.Margin = new Thickness(0, 0, DuoLayout.DividerPx, 0); // контент не рисуется в полосе разделителя
             duoLeftZone.Children.Add(zoneGhostLeft);
+            Grid.SetRow(game.ZoneHintElement(0), 1); // подсказка «игрока не видно» поверх холста зоны (S8, T107f)
+            duoLeftZone.Children.Add(game.ZoneHintElement(0));
             Grid.SetColumn(duoLeftZone, 0);
             duoViews.Children.Add(duoLeftZone);
             Grid.SetColumn(duoCenter, 1);
@@ -1091,6 +1109,8 @@ namespace PlayerTrial
             Grid.SetRow(zoneGhostRight, 1);
             zoneGhostRight.Margin = new Thickness(DuoLayout.DividerPx, 0, 0, 0);
             duoRightZone.Children.Add(zoneGhostRight);
+            Grid.SetRow(game.ZoneHintElement(1), 1);
+            duoRightZone.Children.Add(game.ZoneHintElement(1));
             Grid.SetColumn(duoRightZone, 2);
             duoViews.Children.Add(duoRightZone);
             Grid.SetColumnSpan(duoDividerLayer, 3);
@@ -2314,7 +2334,7 @@ namespace PlayerTrial
                 || opts.GameState == "library-full" || opts.GameState == "library-full-last"
                 || opts.GameState == "record"
                 || opts.GameState == "login-duo" || opts.GameState == "login-duo-result" || opts.GameState == "record-duo"
-                || opts.GameState == "game-duo"
+                || opts.GameState == "game-duo" || opts.GameState == "game-duo-lost"
                 || opts.GameState == "gesture-point" || opts.GameState == "gesture-dwell"
                 || opts.GameState == "profile" || opts.GameState == "profile-history"
                 || opts.GameState == "profile-recommend" || opts.GameState == "voice-heard"
@@ -2357,6 +2377,7 @@ namespace PlayerTrial
                     : preGameState == "login" || preGameState == "login-count" || preGameState == "login-new"
                         || preGameState == "login-timeout-new" || preGameState == "login-duo"
                         || preGameState == "login-duo-result" || preGameState == "game-duo"
+                        || preGameState == "game-duo-lost"
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
                         : preGameState == "login-known" || preGameState == "login-timeout" || preGameState == "login-remeasure"
                             ? DemoProfiles.Build(withDemo: true, demoCurrent: false)
@@ -2443,7 +2464,7 @@ namespace PlayerTrial
                     StartDuoDemo();
                     OpenRecord(entry.Seq);
                 }
-                else if (preGameState == "game-duo" && entry != null)
+                else if ((preGameState == "game-duo" || preGameState == "game-duo-lost") && entry != null)
                 {
                     // снимок игрового экрана вдвоём (trial-duel, S12, T107e): duo включён, игроки
                     // «Аня» и «Гость»; попытка стартует теми же шагами, что шаг 11 регрессии duo —
@@ -2455,6 +2476,15 @@ namespace PlayerTrial
                     ShowPreGame(false);
                     var mediaReady = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
                     SendKey(Key.R);
+                    if (preGameState == "game-duo-lost")
+                    {
+                        // вариант с подсказкой (trial-duel, S8, раздел 5, T107f): через секунду игры
+                        // правое демонстрационное тело убирается; снимок через --shot-after 4 —
+                        // к нему место правого пустует дольше трёх секунд, подсказка «игрока не
+                        // видно» видна, процент правого замирает
+                        await Task.Delay(1000);
+                        SetDuoDemoRightBody(null);
+                    }
                 }
                 else if (preGameState == "login-duo")
                 {
@@ -3633,18 +3663,73 @@ namespace PlayerTrial
             return list;
         }
 
-        /// <summary>Ближайший к сенсору человек из сессии, как для ритуала; нет сессии или в кадре не один: null.</summary>
+        /// <summary>
+        /// Поза для жестов (trial-duel, S10, T107f): в игре вдвоём при двух и больше людях в кадре —
+        /// тело левого места, если оно занято, иначе правого; места идут через PlayerSlots.Update
+        /// на тиках меню (пауза попытки — attemptSlots, его каждый тик ведёт UpdateLiveDuo; экраны
+        /// до трека — gestureMenuSlots). В кадре один человек — как сегодня. Без duo — как сегодня
+        /// (двое в кадре: жесты стоят). Экран входа: жесты выключены (GestureRoot пуст). Нет сессии,
+        /// кадра или человека: null.
+        /// </summary>
         private ReconstructedPose? NearestPoseForGestures()
         {
             var s = session;
             var frame = s?.Latest;
-            if (s == null || frame == null || frame.Users.Count != 1)
+            if (s == null || frame == null || frame.Users.Count == 0)
             {
                 return null;
             }
 
+            if (duo && frame.Users.Count >= 2)
+            {
+                var duoBodyId = GestureBodyIdForDuo(GestureDuoSlotViews());
+                return duoBodyId != null && s.TryGetUser(duoBodyId.Value, out var duoPose, out _)
+                    ? duoPose
+                    : null;
+            }
+
+            if (frame.Users.Count != 1)
+            {
+                return null; // без duo и не один человек: жесты стоят, как сегодня
+            }
+
             var userId = NearestUserId(frame, s.TrackerId);
             return userId >= 0 && s.TryGetUser(userId, out var pose, out _) ? pose : null;
+        }
+
+        /// <summary>Выбор тела для жестов при duo (trial-duel, S10, T107f): тело левого места, если
+        /// оно занято, иначе тело правого; оба места пусты — null. Отдельная функция — её зовёт
+        /// регрессия напрямую (проверка выбора позы, часть 4).</summary>
+        private static int? GestureBodyIdForDuo(IReadOnlyList<SlotView> views)
+        {
+            if (views.Count == 0)
+            {
+                return null;
+            }
+
+            var left = views[0];
+            if (left.IsOccupied)
+            {
+                return left.Id;
+            }
+
+            return views.Count > 1 && views[1].IsOccupied ? views[1].Id : null;
+        }
+
+        /// <summary>Места для выбора позы жестов при duo (S10, T107f): на паузе попытки — места
+        /// attemptSlots (каждый тик ведёт UpdateLiveDuo, крепление попытки держится), на экранах
+        /// до трека — тела кадра через gestureMenuSlots, тот же PlayerSlots.Update на тиках меню.</summary>
+        private IReadOnlyList<SlotView> GestureDuoSlotViews()
+        {
+            if (stage == Stage.Play)
+            {
+                return attemptSlots.Slots;
+            }
+
+            var s = session!;
+            var frame = s.Latest;
+            gestureMenuSec += 1.0 / 30.0;
+            return gestureMenuSlots.Update(frame != null ? CollectBodySpots(frame, s.TrackerId) : new List<BodySpot>(), gestureMenuSec);
         }
 
         /// <summary>Цели жестов видимого экрана: кнопки и элементы с прикреплённым действием, в границах окна (S74).</summary>
@@ -4757,8 +4842,9 @@ namespace PlayerTrial
         private bool DuoAttemptOn() => duo && playersCount == 2;
 
         /// <summary>Тела кадра для попытки (trial-duel, раздел 4, T107d): сенсор — CollectBodySpots;
-        /// без сенсора — два демонстрационных тела с постоянными идентификаторами, X минус 0,6 и
-        /// плюс 0,6 м, Z 2,5 м (S12, T107d).</summary>
+        /// без сенсора — демонстрационные тела: левое всегда (идентификатор DuoDemoLeftId, X минус
+        /// 0,6 м, Z 2,5 м), правое (X плюс 0,6 м) — когда не убрано, с идентификатором
+        /// duoDemoRightBodyId (S12, T107d; управляемость — T107f).</summary>
         private List<BodySpot> AttemptBodySpots()
         {
             var s = session;
@@ -4768,11 +4854,22 @@ namespace PlayerTrial
                 return CollectBodySpots(frame, s.TrackerId);
             }
 
-            return new List<BodySpot>
+            var spots = new List<BodySpot> { new BodySpot(DuoDemoLeftId, -0.6, 2.5) };
+            if (duoDemoRightBodyId != null)
             {
-                new BodySpot(DuoDemoLeftId, -0.6, 2.5),
-                new BodySpot(DuoDemoRightId, 0.6, 2.5),
-            };
+                spots.Add(new BodySpot(duoDemoRightBodyId.Value, 0.6, 2.5));
+            }
+
+            return spots;
+        }
+
+        /// <summary>Управление правым демонстрационным телом (trial-duel, S8/S12, T107f): null —
+        /// тело убрано (место правого пустеет, подсказка «игрока не видно» через секунду), число —
+        /// тело вернулось с этим идентификатором (прежним или новым). Для регрессии потери и
+        /// состояния снимка game-duo-lost.</summary>
+        private void SetDuoDemoRightBody(int? bodyId)
+        {
+            duoDemoRightBodyId = bodyId;
         }
 
         /// <summary>Игрок, чьё тело стоит в данном месте (trial-duel, раздел 4 «Ход попытки», T107d):
@@ -4890,9 +4987,12 @@ namespace PlayerTrial
                 var run = PlayerBySide(view.Side);
                 if (!view.IsOccupied)
                 {
-                    // пустое место: игрок не оценивается, призрак в зоне не рисуется (T107e)
+                    // пустое место: игрок не оценивается, призрак в зоне не рисуется (T107e);
+                    // разворот взгляда начнётся заново при возврате тела (S8, T107f) — как
+                    // ResetUserDisplay делает в одиночной игре
                     run.LastFrame = null;
                     run.LastComparison = null;
+                    run.Heading.Reset();
                     continue;
                 }
 
@@ -4932,6 +5032,7 @@ namespace PlayerTrial
         private void UpdateDuoLayout()
         {
             var on = DuoAttemptOn() && uiMode == UiMode.Game;
+            game.SetDuoScreen(on); // плашка «Совпадение» шапки: вдвоём скрыта, проценты над зонами (S6, T107f)
             if (on)
             {
                 if (videoPanel.Parent != duoCenter)
@@ -4982,28 +5083,15 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Горизонтальный корень канонической позы в мировых метрах — та же формула, что
-        /// RootOf в GhostCanvas (два поворота на heading взаимно сокращаются): .X — бок, .Z — вперёд.</summary>
-        private static (double X, double Z) GhostRootOf(CanonicalFrame frame, GhostLengths lengths)
-        {
-            var leg = Math.Max(lengths.LegLength, 0.1);
-            var sinH = Math.Sin(frame.HeadingRad);
-            var cosH = Math.Cos(frame.HeadingRad);
-            return (((cosH * frame.RootSide) + (sinH * frame.RootForward)) * leg,
-                    ((cosH * frame.RootForward) - (sinH * frame.RootSide)) * leg);
-        }
-
         /// <summary>
         /// Зоны игрового экрана вдвоём (trial-duel, S5, T107e), на каждом тике окна. Каждой зоне:
         /// бледный призрак эталона (непрозрачность 0.35) и призрак игрока с краской отклонений, как
-        /// в одиночной игре; масштаб и линия пола — те же, что у центрального холста (линия пола
-        /// сдвигается на сдвиг верха холста зоны). Вид статичный SetStaticView: ось середины
-        /// выбирается так, чтобы сглаженный корень игрока оказался в середине зоны. Формула:
-        /// GhostCanvas.Project при yaw 0 (фронт сцены pi) даёт px = −(x − targetXm) — экранная ось
-        /// растёт в сторону меньшего мирового x, противоположно ZoneProjection.Project. Поэтому
-        /// cx = zoneWidth/2 + (x_сгл − RootOf(эталон).X) · f · scale, где
-        /// f = CameraDistanceM / (CameraDistanceM + (RootOf(игрока).Z − RootOf(эталон).Z)).
-        /// До первого кадра игрока ось середины — корень эталона (cx = zoneWidth/2).
+        /// в одиночной игре; линия пола — та же, что у центрального холста (сдвигается на сдвиг
+        /// верха холста зоны). Вид статичный SetStaticView: ось середины выбирается так, чтобы
+        /// сглаженный корень игрока оказался в середине зоны, масштаб — ZoneProjection.ZoneScale
+        /// по высотам холстов зоны и центра (призрак целиком под строкой имени, T107f). Ось и
+        /// масштаб считает слой вида (ZoneProjection.AxisCenterX, T107f). До первого кадра игрока
+        /// ось середины — корень эталона (cx = zoneWidth/2).
         /// </summary>
         private void UpdateZones(double t)
         {
@@ -5011,13 +5099,15 @@ namespace PlayerTrial
             {
                 zoneGhostLeft.SetUser(null, null);
                 zoneGhostRight.SetUser(null, null);
+                game.SetZoneLost(0, false); // в одиночной игре подсказок зон нет (S8, T107f)
+                game.SetZoneLost(1, false);
                 return;
             }
 
             var reference = track.Sample(t);
             var scale = ghost.ScalePxPerM;     // масштаб и пол центрального холста (T107e)
             var floorScreenY = ghost.FloorScreenY;
-            var refRoot = GhostRootOf(reference, ghostLen);
+            var refRoot = GhostCanvas.RootOf(reference, ghostLen);
             zoneGhostLeft.SetLengths(ghostLen); // пропорции зон — как у центрального призрака
             zoneGhostRight.SetLengths(ghostLen);
             zoneGhostLeft.SetReference(reference);
@@ -5030,15 +5120,18 @@ namespace PlayerTrial
                 : Math.Min(0.2, (now - zoneAxisUtc).TotalSeconds);
             zoneAxisUtc = now;
 
-            UpdateZoneSide(zoneGhostLeft, 0, PlayerSide.Left, refRoot, scale, floorScreenY, dt);
-            UpdateZoneSide(zoneGhostRight, 1, PlayerSide.Right, refRoot, scale, floorScreenY, dt);
+            UpdateZoneSide(zoneGhostLeft, 0, PlayerSide.Left, refRoot, scale, floorScreenY, dt, t);
+            UpdateZoneSide(zoneGhostRight, 1, PlayerSide.Right, refRoot, scale, floorScreenY, dt, t);
         }
 
         /// <summary>Тик одной зоны (T107e): сглаживание оси середины по кадру игрока, статичный
         /// вид и строка «имя NN%» над зоной; кадра игрока нет — призрак игрока не рисуется,
-        /// ось замирает (до первого кадра — корень эталона).</summary>
+        /// ось замирает (до первого кадра — корень эталона). Ось и масштаб зоны — только через
+        /// ZoneProjection слоя вида (trial-duel, Contract 2, T107f); масштаб — ZoneScale по
+        /// высотам холстов зоны и центра, линия пола — центра со сдвигом. Тела места нет дольше
+        /// секунды — подсказка «игрока не видно» (S8, T107f).</summary>
         private void UpdateZoneSide(GhostCanvas zoneGhost, int index, PlayerSide side,
-            (double X, double Z) refRoot, double scale, double floorScreenY, double dt)
+            GhostVec refRoot, double scale, double floorScreenY, double dt, double t)
         {
             var zoneWidth = zoneGhost.ActualWidth;
             if (zoneWidth < 50 || double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0)
@@ -5060,37 +5153,46 @@ namespace PlayerTrial
                 // холсты ещё не в дереве: пол без сдвига, зона догонит на следующем тике
             }
 
+            // масштаб зоны: масштаб центра, уменьшенный во столько раз, во сколько холст зоны
+            // ниже холста центра, но не больше масштаба центра (S5, T107f)
+            var zoneScale = ZoneProjection.ZoneScale(scale, zoneGhost.ActualHeight, ghost.ActualHeight);
+
             var run = PlayerBySide(side);
             if (run.LastFrame is CanonicalFrame frame)
             {
-                var root = GhostRootOf(frame, ghostLen);
+                var root = GhostCanvas.RootOf(frame, ghostLen);
                 zoneAxisM[index] = zoneAxisValid[index]
                     ? zoneAxisM[index] + ((root.X - zoneAxisM[index]) * (1.0 - Math.Exp(-dt / ZoneSmoothWindowSec)))
                     : root.X;
                 zoneAxisValid[index] = true;
 
-                // центр зоны: корень игрока в середине (знак — из Project с фронтом pi, см. UpdateZones)
-                var depth = ZoneCameraDistanceM + (root.Z - refRoot.Z);
-                var perspective = ZoneCameraDistanceM / (Math.Abs(depth) < 1e-6 ? 1e-6 : depth);
-                var centerScreenX = (zoneWidth / 2.0) + ((zoneAxisM[index] - refRoot.X) * perspective * scale);
+                // центр зоны: корень игрока в середине — ось считает слой вида
+                var frame2 = new ZoneFrame(scale, floor, zoneAxisM[index], root.Z, refRoot.X, refRoot.Z);
+                var centerScreenX = ZoneProjection.AxisCenterX(frame2, zoneWidth);
 
                 // краска отклонений с тем же гейтом покрытия, что в одиночной игре
                 var deviation = run.LastComparison is TrialComparison comparison && CoverageOk(comparison)
                     ? comparison.BoneDeviationRad
                     : null;
                 zoneGhost.SetUser(frame, deviation);
-                zoneGhost.SetStaticView(scale, floor, centerScreenX);
+                zoneGhost.SetStaticView(zoneScale, floor, centerScreenX);
             }
             else
             {
                 zoneGhost.SetUser(null, null);
                 // ось середины: сглаженное положение игрока (замирает без тела), до первого
-                // кадра — корень эталона, то есть середина зоны
-                var centerScreenX = zoneAxisValid[index]
-                    ? (zoneWidth / 2.0) + ((zoneAxisM[index] - refRoot.X) * scale)
-                    : zoneWidth / 2.0;
-                zoneGhost.SetStaticView(scale, floor, centerScreenX);
+                // кадра — корень эталона, то есть середина зоны; глубины игрока нет — корень
+                // эталона и по Z, множитель перспективы 1
+                var frame2 = new ZoneFrame(scale, floor,
+                    zoneAxisValid[index] ? zoneAxisM[index] : refRoot.X, refRoot.Z, refRoot.X, refRoot.Z);
+                var centerScreenX = ZoneProjection.AxisCenterX(frame2, zoneWidth);
+                zoneGhost.SetStaticView(zoneScale, floor, centerScreenX);
             }
+
+            // подсказка «игрока не видно»: место пустеет дольше секунды (S8, T107f);
+            // EmptySinceSec — момент потери по часам трека, как t этого тика
+            var slot = attemptSlots.Slots[(int)side];
+            game.SetZoneLost(index, slot.EmptySinceSec != null && (t - slot.EmptySinceSec.Value) > DuoLostHintSec);
 
             var score = run.LastScore;
             game.SetZoneScore(index, run.Name, score != null, score?.Running01 ?? 0);
@@ -8873,6 +8975,24 @@ namespace PlayerTrial
                     "left=" + game.ZoneScoreLine(0) + ", right=" + game.ZoneScoreLine(1)
                     + ", пункты=" + Math.Abs(leftPct - rightPct).ToString("0", inv));
 
+                // часть 4, T107f: плашка «Совпадение» шапки скрыта вдвоём, верх призрака эталона
+                // в зоне не срезан краем холста и отстоит от верха не меньше чем на 4 пикселя
+                // (запись с видео)
+                var videoZoneLeftBounds = zoneGhostLeft.ReferenceBounds();
+                var videoZoneRightBounds = zoneGhostRight.ReferenceBounds();
+                Say("шаг=плашка-и-масштаб plate=" + game.ScorePlateElement.Visibility
+                    + " верх-л=" + (videoZoneLeftBounds.IsEmpty ? "нет" : videoZoneLeftBounds.Top.ToString("0.0", inv))
+                    + " верх-п=" + (videoZoneRightBounds.IsEmpty ? "нет" : videoZoneRightBounds.Top.ToString("0.0", inv))
+                    + " высота-зоны=" + zoneGhostLeft.ActualHeight.ToString("0.0", inv));
+                Assert(game.ScorePlateElement.Visibility == Visibility.Collapsed,
+                    "в игре вдвоём плашка «Совпадение» шапки скрыта",
+                    "plate=" + game.ScorePlateElement.Visibility);
+                Assert(!videoZoneLeftBounds.IsEmpty && !videoZoneRightBounds.IsEmpty
+                        && videoZoneLeftBounds.Top >= 4 && videoZoneRightBounds.Top >= 4,
+                    "верх призрака эталона в зоне ниже верха холста не меньше чем на 4 пикселя (с видео)",
+                    "left=" + (videoZoneLeftBounds.IsEmpty ? "нет" : videoZoneLeftBounds.Top.ToString("0.0", inv))
+                    + ", right=" + (videoZoneRightBounds.IsEmpty ? "нет" : videoZoneRightBounds.Top.ToString("0.0", inv)));
+
                 // итог вдвоём: конец движения тем же путём, что у регрессии music (перемотка к
                 // последнему кадру эталона — MediaEnded — FinishPlayback)
                 var lastT = track!.Frames[track.Frames.Count - 1].TSec;
@@ -8974,6 +9094,9 @@ namespace PlayerTrial
                 Assert(duoViews.Visibility == Visibility.Collapsed && views.Visibility == Visibility.Visible,
                     "в одиночной игре боковых зон нет: views вместо сетки трёх колонок",
                     "duoViews=" + duoViews.Visibility + ", views=" + views.Visibility);
+                Assert(game.ScorePlateElement.Visibility == Visibility.Visible,
+                    "в одиночной попытке плашка «Совпадение» шапки видна",
+                    "plate=" + game.ScorePlateElement.Visibility);
                 BackToLibrary(); // тот же путь, что «К трекам»
                 var leftLinesSolo = File.Exists(leftFile) ? File.ReadAllLines(leftFile) : Array.Empty<string>();
                 var rightLinesSolo = File.Exists(rightFile) ? File.ReadAllLines(rightFile) : Array.Empty<string>();
@@ -9022,6 +9145,124 @@ namespace PlayerTrial
                         && game.ZoneScoreLine(1).Contains("Гость"),
                     "метки зон называют игроков", "left=" + game.ZoneScoreLine(0)
                     + ", right=" + game.ZoneScoreLine(1));
+
+                // часть 4, T107f: верх призрака эталона в зоне — и на записи без видео
+                var noVideoZoneLeftBounds = zoneGhostLeft.ReferenceBounds();
+                var noVideoZoneRightBounds = zoneGhostRight.ReferenceBounds();
+                Say("шаг=масштаб-без-видео верх-л=" + (noVideoZoneLeftBounds.IsEmpty ? "нет" : noVideoZoneLeftBounds.Top.ToString("0.0", inv))
+                    + " верх-п=" + (noVideoZoneRightBounds.IsEmpty ? "нет" : noVideoZoneRightBounds.Top.ToString("0.0", inv))
+                    + " высота-зоны=" + zoneGhostLeft.ActualHeight.ToString("0.0", inv));
+                Assert(!noVideoZoneLeftBounds.IsEmpty && !noVideoZoneRightBounds.IsEmpty
+                        && noVideoZoneLeftBounds.Top >= 4 && noVideoZoneRightBounds.Top >= 4,
+                    "верх призрака эталона в зоне ниже верха холста не меньше чем на 4 пикселя (без видео)",
+                    "left=" + (noVideoZoneLeftBounds.IsEmpty ? "нет" : noVideoZoneLeftBounds.Top.ToString("0.0", inv))
+                    + ", right=" + (noVideoZoneRightBounds.IsEmpty ? "нет" : noVideoZoneRightBounds.Top.ToString("0.0", inv)));
+
+                // 14: выбор позы для жестов при duo (S10, T107f) — функция выбора напрямую:
+                // левое место занято — тело левого, левое пустое — тело правого, оба пусты — null
+                var viewsBothOccupied = new[]
+                {
+                    new SlotView(PlayerSide.Left, 11, -0.6, 2.5, null),
+                    new SlotView(PlayerSide.Right, 12, 0.6, 2.5, null),
+                };
+                var viewsLeftEmpty = new[]
+                {
+                    SlotView.Empty(PlayerSide.Left),
+                    new SlotView(PlayerSide.Right, 12, 0.6, 2.5, null),
+                };
+                var viewsBothEmpty = new[]
+                {
+                    SlotView.Empty(PlayerSide.Left),
+                    SlotView.Empty(PlayerSide.Right),
+                };
+                Say("шаг=жесты-выбор оба=" + GestureBodyIdForDuo(viewsBothOccupied)?.ToString(inv)
+                    + " лев-пуст=" + GestureBodyIdForDuo(viewsLeftEmpty)?.ToString(inv)
+                    + " оба-пуст=" + (GestureBodyIdForDuo(viewsBothEmpty)?.ToString(inv) ?? "null"));
+                Assert(GestureBodyIdForDuo(viewsBothOccupied) == 11
+                        && GestureBodyIdForDuo(viewsLeftEmpty) == 12
+                        && GestureBodyIdForDuo(viewsBothEmpty) == null,
+                    "выбор позы жестов при duo: левое место занято — поза левого, левое пустое — поза правого",
+                    "оба=" + GestureBodyIdForDuo(viewsBothOccupied)?.ToString(inv)
+                    + ", лев-пуст=" + GestureBodyIdForDuo(viewsLeftEmpty)?.ToString(inv)
+                    + ", оба-пуст=" + (GestureBodyIdForDuo(viewsBothEmpty)?.ToString(inv) ?? "null"));
+
+                // 15: потеря и возврат игрока (S8, T107f, часть 4): новая попытка вдвоём, оба
+                // с оценкой, правое демонстрационное тело убирается — сразу подсказки нет,
+                // через полторы секунды подсказка видна, процент и накопитель правого заморожены,
+                // накопитель левого растёт; возврат с новым идентификатором — подсказка скрыта,
+                // оценка правого обновляется, попытка продолжается (попытка не началась заново)
+                OpenRecord(opts.Seq);
+                await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
+                preGame.PlayersTwoButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                LoadRecord(opts.Seq); // в игру теми же шагами, что «Старт» карточки, без отсчёта (см. шаг 11)
+                ShowPreGame(false);
+                var lossReady = await WaitFor(() => stage == Stage.Play && track != null, TimeSpan.FromSeconds(12));
+                SendKey(Key.R);
+                await Task.Delay(2500); // оба игрока с оценкой
+                var lossPrepared = duoPlayers[0].LastScore != null && duoPlayers[1].LastScore != null;
+                var rightScoreFrozen = duoPlayers[1].LastScore;
+                var rightCovFrozen = duoPlayers[1].CoverageCount;
+                var leftCovBeforeLoss = duoPlayers[0].CoverageCount;
+                SetDuoDemoRightBody(null); // правое тело убрано (S8, T107f)
+                await Task.Delay(300); // сразу после пропажи: меньше секунды
+                shell.UpdateLayout();
+                Say("шаг=потеря-сразу stage=" + stage + " clock=" + ClockSeconds().ToString("0.00", inv)
+                    + " готов=" + lossReady + "/" + lossPrepared
+                    + " подсказка-п=" + game.ZoneHintElement(1).Visibility
+                    + " метка-п=" + game.ZoneScoreLine(1));
+                Assert(lossReady && lossPrepared,
+                    "перед потерей у обоих игроков есть оценка",
+                    "готов=" + lossReady + ", оценки=" + lossPrepared);
+                Assert(game.ZoneHintElement(1).Visibility == Visibility.Collapsed,
+                    "сразу после пропажи подсказки правого нет",
+                    "подсказка=" + game.ZoneHintElement(1).Visibility);
+                await Task.Delay(1500); // место правого пустеет дольше секунды
+                shell.UpdateLayout();
+                Say("шаг=потеря-через-1.5с clock=" + ClockSeconds().ToString("0.00", inv)
+                    + " подсказка-п=" + game.ZoneHintElement(1).Visibility
+                    + " метка-п=" + game.ZoneScoreLine(1)
+                    + " покрытие=" + duoPlayers[0].CoverageCount.ToString(inv) + "/" + duoPlayers[1].CoverageCount.ToString(inv));
+                Assert(game.ZoneHintElement(1).Visibility == Visibility.Visible,
+                    "через полторы секунды пустого места подсказка правого видна",
+                    "подсказка=" + game.ZoneHintElement(1).Visibility);
+                Assert(ReferenceEquals(duoPlayers[1].LastScore, rightScoreFrozen)
+                        && duoPlayers[1].CoverageCount == rightCovFrozen,
+                    "процент правого замирает, накопитель покрытия правого не растёт",
+                    "оценка та же=" + ReferenceEquals(duoPlayers[1].LastScore, rightScoreFrozen).ToString(inv)
+                    + ", покрытие-п=" + duoPlayers[1].CoverageCount.ToString(inv)
+                    + " (до: " + rightCovFrozen.ToString(inv) + ")");
+                Assert(duoPlayers[0].CoverageCount > leftCovBeforeLoss,
+                    "накопитель покрытия левого растёт",
+                    "покрытие-л=" + duoPlayers[0].CoverageCount.ToString(inv)
+                    + " (до потери: " + leftCovBeforeLoss.ToString(inv) + ")");
+                SetDuoDemoRightBody(DuoDemoReturnId); // возврат с новым идентификатором (S8, T107f)
+                var leftCovAtReturn = duoPlayers[0].CoverageCount;
+                var clockAtReturn = ClockSeconds();
+                await Task.Delay(1000);
+                shell.UpdateLayout();
+                Say("шаг=возврат clock=" + ClockSeconds().ToString("0.00", inv)
+                    + " подсказка-п=" + game.ZoneHintElement(1).Visibility
+                    + " метка-п=" + game.ZoneScoreLine(1)
+                    + " тело-п=" + attemptSlots.Slots[1].Id?.ToString(inv)
+                    + " покрытие=" + duoPlayers[0].CoverageCount.ToString(inv) + "/" + duoPlayers[1].CoverageCount.ToString(inv));
+                Assert(game.ZoneHintElement(1).Visibility == Visibility.Collapsed
+                        && attemptSlots.Slots[1].Id == DuoDemoReturnId,
+                    "после возврата тела с новым идентификатором подсказка скрыта, место держит новое тело",
+                    "подсказка=" + game.ZoneHintElement(1).Visibility
+                    + ", тело=" + attemptSlots.Slots[1].Id?.ToString(inv));
+                Assert(!ReferenceEquals(duoPlayers[1].LastScore, rightScoreFrozen)
+                        && duoPlayers[1].CoverageCount > rightCovFrozen,
+                    "оценка правого снова обновляется, покрытие растёт",
+                    "оценка новая=" + (!ReferenceEquals(duoPlayers[1].LastScore, rightScoreFrozen)).ToString(inv)
+                    + ", покрытие-п=" + duoPlayers[1].CoverageCount.ToString(inv)
+                    + " (до потери: " + rightCovFrozen.ToString(inv) + ")");
+                Assert(duoPlayers[0].CoverageCount > leftCovAtReturn && ClockSeconds() > clockAtReturn,
+                    "попытка не началась заново: накопитель левого не обнулился, время трека не сбросилось",
+                    "покрытие-л=" + duoPlayers[0].CoverageCount.ToString(inv)
+                    + " (на возврате: " + leftCovAtReturn.ToString(inv) + ")"
+                    + ", clock=" + ClockSeconds().ToString("0.00", inv)
+                    + " (на возврате: " + clockAtReturn.ToString("0.00", inv) + ")");
+                SetDuoDemoRightBody(DuoDemoRightId); // демонстрация возвращается к исходным телам
             }
             catch (Exception ex)
             {

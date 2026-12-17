@@ -863,8 +863,9 @@ namespace PlayerTrial
             dc.DrawLine(pen, Project(x1, 0, z1, cx, cy, scale), Project(x2, 0, z2, cx, cy, scale));
         }
 
-        /// <summary>Горизонтальный корень позы в мире: heading-фрейм на RootForward/RootSide (высота добавляется отдельно в Solve).</summary>
-        private static GhostVec RootOf(CanonicalFrame f, GhostLengths len)
+        /// <summary>Горизонтальный корень позы в мире: heading-фрейм на RootForward/RootSide (высота добавляется отдельно в Solve).
+        /// internal: окно зовёт для зон игрового экрана вдвоём (trial-duel, T107f) — прежняя копия GhostRootOf удалена.</summary>
+        internal static GhostVec RootOf(CanonicalFrame f, GhostLengths len)
         {
             var leg = Math.Max(len.LegLength, 0.1);
             var fwdH = new GhostVec(Math.Sin(f.HeadingRad), 0, Math.Cos(f.HeadingRad));

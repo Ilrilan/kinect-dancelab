@@ -444,7 +444,8 @@ namespace PlayerTrial
             // login (S58, T72a), login-count|login-known|login-new (S71, T72b),
             // login-timeout|login-timeout-new (S63, S71), login-remeasure (S67),
             // login-duo|record-duo (trial-duel S12, T107c), login-duo-result (trial-duel раздел 5, T107c2),
-            // game-duo — игровой экран вдвоём (trial-duel S12, T107e),
+            // game-duo — игровой экран вдвоём (trial-duel S12, T107e), game-duo-lost — то же с убранным
+            // правым демонстрационным телом, подсказка «игрока не видно» (trial-duel S8, T107f),
             // gesture-point|gesture-dwell|gesture-pause (trial-gesture-menu S83, T76, T77):
             // состояние игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
@@ -456,7 +457,7 @@ namespace PlayerTrial
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
                 || gameState == "login-remeasure" || gameState == "login-duo" || gameState == "login-duo-result"
-                || gameState == "record-duo" || gameState == "game-duo"
+                || gameState == "record-duo" || gameState == "game-duo" || gameState == "game-duo-lost"
                 || gameState == "gesture-point" || gameState == "gesture-dwell"
                 || gameState == "gesture-pause" || gameState == "voice-heard"
                 || gameState == "tutorial-point" || gameState == "tutorial-dwell"
