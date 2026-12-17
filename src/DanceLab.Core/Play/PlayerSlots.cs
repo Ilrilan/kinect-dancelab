@@ -233,7 +233,7 @@ namespace DanceLab.Core.Play
             for (var i = 0; i < bodies.Count; i++)
             {
                 var body = bodies[i];
-                if (body.X > bound && (best == null || IsBefore(body, best)))
+                if (body.X > bound && (best == null || IsAfter(body, best)))
                 {
                     best = body;
                 }
@@ -246,6 +246,12 @@ namespace DanceLab.Core.Play
         private static bool IsBefore(BodySpot a, BodySpot b)
         {
             return a.X < b.X || (a.X == b.X && a.Id < b.Id);
+        }
+
+        /// <summary>Первый должен попасть на правое место: больший X, при равенстве — меньший Id.</summary>
+        private static bool IsAfter(BodySpot a, BodySpot b)
+        {
+            return a.X > b.X || (a.X == b.X && a.Id < b.Id);
         }
 
         /// <summary>Порядок выбора двух ближайших к сенсору: Z по возрастанию, при равенстве — меньший Id.</summary>
