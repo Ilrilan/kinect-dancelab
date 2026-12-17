@@ -15,6 +15,7 @@
     <ProjectReference Include="..\..\src\DanceLab.Voice\DanceLab.Voice.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Reference Include="System.Net.Http" />
     <Reference Include="System.Speech" />
   </ItemGroup>
 </Project>

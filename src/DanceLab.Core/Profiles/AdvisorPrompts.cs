@@ -202,6 +202,11 @@ namespace DanceLab.Core.Profiles
                 return new AnswerCheck(false, "Ответ модели пуст.");
             }
 
+            if (!EndsWithSentenceEnd(answer))
+            {
+                return new AnswerCheck(false, "Текст оборван.");
+            }
+
             var sentenceCount = CountSentences(answer);
             if (sentenceCount < MinSentences || sentenceCount > MaxSentences)
             {
@@ -316,6 +321,28 @@ namespace DanceLab.Core.Profiles
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Заканчивается ли текст знаком конца предложения (точка, вопросительный и
+        /// восклицательный знак, многоточие …); хвостовые пробелы не мешают. Оборванный по
+        /// лимиту токенов ответ последним знаком точку иметь не может (specs/player/trial-history.md, раздел 5).
+        /// </summary>
+        private static bool EndsWithSentenceEnd(string text)
+        {
+            var end = text.Length - 1;
+            while (end >= 0 && char.IsWhiteSpace(text[end]))
+            {
+                end--;
+            }
+
+            if (end < 0)
+            {
+                return false;
+            }
+
+            var c = text[end];
+            return c == '.' || c == '?' || c == '!' || c == '…';
         }
 
         /// <summary>

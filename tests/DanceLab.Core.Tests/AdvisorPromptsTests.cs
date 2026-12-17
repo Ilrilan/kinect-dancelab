@@ -246,5 +246,19 @@ namespace DanceLab.Core.Tests
             Assert.Equal("Начните с танца \u201EБазовая связка 3, Локинг\u201C — есть прогресс, стоит закрепить. " +
                 "Потом возьмите \u201EБазовая связка 1, Чарльстон\u201C — стиль ещё не пробовали.", text);
         }
+
+        /// <summary>Ответ, оборванный по лимиту токенов (в конце нет знака конца предложения), не принят с причиной «Текст оборван.».</summary>
+        [Fact]
+        public void ValidateAnswer_TruncatedText_Rejected()
+        {
+            var (userPrompt, names) = Fixture();
+            var answer = "Начните с базовой связки 3, Локинг: там есть прогресс, стоит закрепить. " +
+                "Потом можно взять базовую связку 1, Чарльстон";
+
+            var check = AdvisorPrompts.ValidateAnswer(answer, userPrompt, names);
+
+            Assert.False(check.Ok);
+            Assert.Equal("Текст оборван.", check.Reason);
+        }
     }
 }
