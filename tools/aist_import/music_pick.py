@@ -1,40 +1,50 @@
-"""Инструмент подбора музыки для танцев без музыки (контракт specs/studio/music-pick.md, разделы 1-3).
+"""Инструмент подбора музыки для танцев без музыки (контракт
+specs/studio/music-pick.md, изменение specs/studio/music-pick-change.md).
 
-Темп танца считается из движения по эталону (data/derived/trial/<seq>.canonical.json),
-темп трека -- из звука; метод калибруется на парах «танец -- музыка датасета» с тем
-же именем (ворота S2: доля совпадений не ниже 0,9 из 74). Алгоритм темпа (раздел 2
-контракта), один и тот же для обоих сигналов:
-  движение -- сигнал на кадр: сумма модулей изменения направлений восьми костей
-  плюс модули смещения корня (вперёд, в сторону, высота), умноженные на длину
-  ноги (legLengthCm); частота 60 кадров в секунду;
+Целевой темп танца -- темп движения по эталону (danceBpm в таблице целей),
+для всех 47 танцев (S1); темп оригинальной записи -- только справка в note.
+Трек подгоняется под точный темп танца программой music_stretch.py
+(отдельный процесс, pedalboard, GPL-3.0), поэтому подходит трек с темпом
+в пределах 10 процентов от темпа движения (только отношение 1, S5).
+Кандидаты берутся только с музыкальных площадок Jamendo и ccMixter (S9),
+с любой лицензией Creative Commons (S3). Для групп JZ и CH кандидат Jamendo
+-- инструментальная запись без вокала и спокойного настроя (S10); треки
+групп JZ, CH и LO проходят правило стиля (S11: слово джазовой семьи или
+funk/disco/groove/soul/boogie/jazz в жанрах, метках или названии и ни
+одного чужого слова в жанрах и метках).
+Темп трека -- из звука; алгоритм темпа (раздел 2 контракта music-pick.md):
   звук -- моно, пересчёт в 22050 Гц; спектр окном 1024 с шагом 256; спектральный
   поток -- положительные приращения логарифма модуля спектра, суммированные по
   частотам; частота огибающей 22050/256 отсчётов в секунду;
-  далее для обоих: вычитается скользящее среднее (15 отсчётов), отрицательные
-  значения отбрасываются; автокорреляция нормируется (на ac(0) и на длину
+  сигнал пересчитывается на сетку в TEMPO_UPSAMPLE (4) раза чаще кубическим
+  сплайном (точность лага выше целого отсчёта; все окна ниже -- в секундах);
+  вычитается скользящее среднее (15 отсчётов исходной сетки), отрицательные значения
+  отбрасываются; автокорреляция нормируется (на ac(0) и на длину
   перекрытия); лаги соответствуют 50-250 ударам в минуту; счёт лага --
   ac(lag) + 0,5*ac(2*lag) + 0,25*ac(3*lag); приор -- логнормальный колокол с
   центром 120 ударов в минуту и шириной одна октава; максимум уточняется
   параболой по трём точкам; сила -- значение счёта в максимуме.
+  У трека бывает второй темп -- вдвое быстрее основного (S5a): отношение
+  счёта на удвоенном темпе к счёту на основном -- столбец octaveUp.
+  Надёжного способа выбрать настоящую октаву автоматически нет, поэтому
+  неоднозначные треки не выбрасываются, а идут младшими ярусами (S5a);
+  трек с силой ниже MIN_STRENGTH (0,35) в расчёт не входит -- его темп
+  недостоверен.
 
 Команды (раздел 3 контракта). Запуск из корня репозитория
 (python = tools/aist_import/.venv/Scripts/python.exe, PYTHONIOENCODING=utf-8):
   python music_pick.py pool --group <LO|JZ|CH|CA> --queries <запросы через ";">
     --min-sec <число> --max-sec <число> --limit <число> --out-dir <каталог>
-    --pool <tsv> [--ccmixter <запрос>] [--archive-list <tsv>]
-    собирает кандидатов одной группы из Openverse (лицензии cc0, pdm, by, by-sa;
-    форматы mp3, wav, flac, ogg по одному; страницы по 20, пока не собран лимит
-    уникальных кандидатов; значение "-" -- в Openverse не искать) и, при
-    --ccmixter, из ccMixter (белый список по строке
-    license_name: Attribution, Attribution ShareAlike, CC0, Public Domain;
-    Noncommercial не берётся). Кандидат проходит, если лицензия из белого списка,
-    длительность в пределах от min-sec до max-sec секунд и есть адрес файла.
-    Необязательный --archive-list <tsv> добавляет стороны пластинок
-    интернет-архива по готовому списку (identifier, group; пустая группа --
-    из --group; идентификатор пула ia-<identifier>): для каждой строки
-    запрашиваются метаданные элемента, берётся год выпуска не позже 1925
-    и ровно один файл VBR MP3 длиной в пределах; лицензия pd, source.json
-    получает год выпуска date, метки -- темы записи (subject).
+    --pool <tsv> [--ccmixter <запрос>]
+    собирает кандидатов одной группы: Openverse (источник jamendo, лицензии
+    cc0, pdm, by, by-sa, by-nc, by-nc-sa, by-nd, by-nc-nd; формат mp3;
+    страницы по 20, не больше 12, пока не собран лимит уникальных
+    кандидатов) и, при --ccmixter, ccMixter (лицензия -- строка license_name
+    начинается с Attribution, CC0 или Public Domain). Для групп JZ и CH
+    кандидат Openverse, не прошедший правило S10 по меткам и названию из
+    ответа Openverse, не скачивается. Кандидат проходит, если лицензия в
+    белом списке, длительность в пределах от min-sec до max-sec секунд и
+    есть адрес файла.
     Скачивание -- в <out-dir>/<id>/<id>.<расширение> (таймаут 60 с, до трёх
     попыток; после ответа 429 пауза 15 секунд), рядом source.json с
     метаданными, строка в pool.tsv
@@ -42,8 +52,7 @@
     durationSec, bpm, strength, source; bpm/strength остаются пустыми до
     audio-tempo). Неудачные скачивания и файлы, не декодируемые soundfile.info,
     пропускаются и перечисляются в stdout; пауза между запросами к API не меньше
-    0,7 с, между запросами к архиву не меньше 0,5 с; повторный запуск
-    пропускает id, уже лежащие в pool.tsv.
+    0,7 с; повторный запуск пропускает id, уже лежащие в pool.tsv.
   python music_pick.py dance-tempo --catalog <файл> --trial <каталог> --out <tsv>
     все танцы каталога (строки без #); столбцы seq, style, durationSec, bpm,
     strength; длительность -- frameCount/fps эталона.
@@ -52,56 +61,69 @@
     (soundfile). Если единственный аргумент -- существующий файл с не-аудио
     расширением, он читается как список путей (по одному в строке, строки
     с # и пустые пропускаются).
-  python music_pick.py audio-tempo --pool <tsv> [--redo <source>]
-    второй вид (раздел 3 контракта): темп треков пула, у которых столбец bpm
-    пуст; столбцы durationSec, bpm, strength заполняются в самом pool.tsv,
-    строки с темпом не трогаются (строка с прочерком в bpm считается имеющей
-    темп); файл, который не читается, пропускается и называется в stdout.
-    Необязательный --redo <source> пересчитывает также строки, у которых
-    source равен значению. Строка источника archive, у которой счёт попал
-    в полосу 76-80,5 ударов в минуту (помеха вращения пластинки, раздел 2
-    контракта), остаётся без темпа (прочерк в bpm и strength) и в назначение
-    не входит; число таких строк печатается как «помеха вращения».
+  python music_pick.py audio-tempo --pool <tsv>
+    второй вид (раздел 3 контракта): темп треков пула, у которых пуст хотя бы
+    один из столбцов bpm и octaveUp; столбцы durationSec, bpm, strength,
+    octaveUp заполняются в самом pool.tsv, строки с заполненными обоими
+    не трогаются (строка с прочерком в bpm считается имеющей темп);
+    octaveUp -- максимум счёта без приора в окне плюс-минус 1,5 процента
+    вокруг удвоенного основного темпа, делённый на счёт без приора в
+    основном темпе (четыре знака, прочерк при удвоенном темпе выше 250);
+    новые столбцы -- в конце заголовка, у файла со старым заголовком
+    дописываются в конец; файл, который не читается, пропускается и
+    называется в stdout.
   python music_pick.py calibrate --dances <tsv> --wav-dir <каталог> --out <tsv>
     пары «танец, музыка с тем же именем» (<wav-dir>/<seq>.wav); столбцы seq,
     danceBpm, musicBpm, ratio, match (0 или 1; S2: отношение в пределах 4
     процентов от 1, 2 или 0,5); печатает долю совпадений; код возврата 0 при
     доле не ниже 0,9, иначе 1.
   python music_pick.py match --targets <tsv> --pool <tsv> --out <tsv> [--rejected <файл>]
-    назначает треки пула по таблице целей (S4-S6, S9). Трек входит в расчёт,
-    если у него есть темп и длина, он проходит фильтр музыки (S9) по своему
-    source.json (площадка, название, метки, автор) и не отклонён (--rejected, id
-    по одному в строке, файл может не существовать); трек, не прошедший
-    фильтр, не берётся ни в одном проходе и ни как повтор. Группа одной
-    песни: цели одного стиля, длины в пределах 2 секунд и целевые темпы
-    в пределах 3 процентов друг от друга; длина группы -- наибольшая.
-    Подходящий трек: группа пула -- своя, «общая» или (для целей JZ и CH)
-    соседняя группа раннего джаза (JZ <-> CH, S4), длина не меньше длины
-    группы минус 1 секунда (допуск длины, S5), расстояние темпа в
-    логарифмической шкале не больше допуска: до 1, 2, 0,5, а для цели с
-    основанием original -- только до 1 (S5, поправка 17.12.2026; для всех
-    членов группы). Лучший: сначала треки своей группы, затем соседней
-    (S4); меньшее расстояние темпа, при равенстве меньший излишек длины,
-    при равенстве меньший id. Первый проход с допуском 4 процента: группы
-    идут в порядке роста числа подходящих треков; каждый трек достаётся
-    одной песне, пока хватает треков, иначе берётся лучший занятый с
-    пометкой reused=1. Второй проход с допуском 12 процентов -- для всех
-    целей, оставшихся без трека, с пометкой approx=1 (для original --
-    тоже только отношение 1, S5). picks.tsv:
-    seq, style, targetBpm, basis, danceSec, trackId, trackBpm, trackSec,
-    reused, approx, songGroup, status (ok, approx, none); у цели без трека
-    поля трека пустые. В stdout -- итог: назначено, из них приблизительных,
-    повторно, без кандидата (список имён).
+    назначает треки пула по таблице целей (S5, S6, S9, S10, S11, S5a). Цель
+    читается из danceBpm и danceSec. Кандидаты темпа трека (S5a): основной
+    темп (все треки) и при octaveUp >= OCTAVE_MIN_RATIO (0,8) ещё удвоенный;
+    ярус: 1 -- основной темп при octaveUp < OCTAVE_AMBIG (0,6), 2 --
+    основной темп при octaveUp >= OCTAVE_AMBIG (прочерк или пустой octaveUp
+    при основном темпе ниже 125 -- тоже ярус 2: двойной пульс мог быть
+    измерен, но не был), 3 -- удвоенный темп. Для трека и цели считается
+    factor = danceBpm / trackBpm (четыре знака), trackBpm -- темп
+    выбранного кандидата. Трек входит в расчёт, если у него есть темп и
+    длина, сила не ниже MIN_STRENGTH (0,35), группа равна коду стиля цели
+    или соседняя (JZ и CH), он проходит фильтр музыки (S9: адрес страницы
+    sourceUrl на jamendo.com или ccmixter.org) и правило стиля S11 (треки
+    групп JZ, CH и LO), для цели JZ или CH кандидат Jamendo проходит
+    правило S10 по своему source.json, не отклонён (--rejected, id по
+    одному в строке, файл может не существовать), |factor - 1| <= 0,10 и
+    trackSec / factor >= danceSec - 1 (для группы одной песни -- наибольшая
+    длина). Лучший кандидат: сначала меньший ярус, затем треки своей
+    группы, затем соседней; меньшее |factor - 1|; при равенстве меньший
+    излишек длины; при равенстве меньший идентификатор. Один трек
+    достаётся одной песне, пока хватает треков, иначе берётся лучший
+    занятый с пометкой reused=1. Цели идут в порядке роста числа
+    подходящих треков. picks.tsv:
+    seq, style, danceBpm, danceSec, trackId, trackBpm, octave (1 у
+    удвоенного темпа, 0 у основного), tier (ярус S5a: 1, 2 или 3),
+    trackSec, factor,
+    reused, songGroup, status (ok, none); у цели без трека поля трека
+    пустые, octave 0. В stdout -- итог: целей, назначено, из них по ярусам
+    1, 2, 3, повторно, без кандидата (список имён).
   python music_pick.py apply --picks <tsv> --pool <tsv> --pool-dir <каталог> --music-dir <каталог>
-    берёт строки picks со статусом ok и approx и копирует трек в
-    <music-dir>/<имя танца>.wav: wav копируется как есть, flac, ogg и mp3
-    читаются soundfile и пишутся wav 16 бит; файлы <имя танца>.wav из
-    <music-dir>, чьих танцев нет среди назначенных (только имена танцев
-    каталога specs/player/game-catalog-motorica.txt), удаляются; файл
-    кредитов specs/player/music-pick.tsv переписывается целиком, по строке
-    на каждый назначенный танец: seq, title, creator, license, licenseUrl,
-    sourceUrl, fileUrl, basis, approx (--pool -- входная таблица пула
-    pool.tsv с этими столбцами по id трека).
+    берёт строки picks со статусом ok. Если |factor - 1| < 0,001, трек
+    копируется как раньше (wav -- копия, flac, ogg и mp3 читаются soundfile
+    и пишутся wav 16 бит); иначе исходник приводится к темпу танца
+    программой music_stretch.py (отдельный процесс, тот же интерпретатор),
+    результат -- <music-dir>/<имя танца>.wav (wav 16 бит, частота и число
+    каналов исходника). Файлы <имя танца>.wav из <music-dir>, чьих танцев
+    нет среди назначенных (только имена танцев каталога
+    specs/player/game-catalog-motorica.txt), удаляются; файл кредитов
+    specs/player/music-pick.tsv переписывается целиком, по строке на каждый
+    танец с полученным файлом: seq, title, creator, license, licenseUrl,
+    sourceUrl, fileUrl, trackBpm, octave (1 или 0), tier (ярус S5a:
+    1, 2 или 3), danceBpm, stretch
+    (процент изменения скорости со знаком и одним знаком после запятой:
+    (factor - 1)*100; 0.0 у скопированного; --pool -- входная таблица пула
+    pool.tsv по id трека). Если у какого-то танца файл не получен (нет
+    исходника или подгонка не удалась), печатается причина, кредиты пишутся
+    только по полученным, код возврата 1; иначе 0.
 """
 import argparse
 import hashlib
@@ -109,8 +131,8 @@ import http.client
 import json
 import math
 import os
-import re
 import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -123,19 +145,35 @@ http.client._MAXLINE = 4 * 1024 * 1024
 
 import numpy as np
 from scipy import signal
+from scipy.interpolate import CubicSpline
 import soundfile as sf
 
 BONES = ['uArmL', 'uArmR', 'lArmL', 'lArmR', 'thighL', 'thighR', 'shinL', 'shinR']
 AUDIO_SR = 22050  # частота звука после пересчёта, Гц
 SPECTRUM_WINDOW = 1024  # окно спектра, отсчётов
 SPECTRUM_HOP = 256  # шаг спектра, отсчётов
+# сетка счёта темпа: сигнал пересчитывается в TEMPO_UPSAMPLE раз чаще
+# (кубический сплайн) -- точность лага выше целого отсчёта исходной сетки
+TEMPO_UPSAMPLE = 4
 BPM_MIN = 50.0
 BPM_MAX = 250.0
 PRIOR_CENTER = 120.0  # центр приорa, ударов в минуту
 PRIOR_WIDTH_OCT = 1.0  # ширина приорa, октав
-MATCH_TOL = 0.04  # допуск совпадения темпов, 4 процента (S2)
-APPROX_TOL = 0.12  # допуск второго прохода для motion, 12 процентов (S5)
+CALIBRATE_TOL = 0.04  # допуск совпадения темпов в калибровке, 4 процента (S2)
+STRETCH_TOL = 0.10  # допуск подгонки темпа, 10 процентов (S5)
+STRETCH_COPY_TOL = 0.001  # не подгонять при |factor - 1| меньше 0,001 (apply)
+# допуск длительности в проверке «без изменений» (apply): 1 секунда --
+# длина mp3 в pool.tsv расходится с раскодированным звуком на десятые доли
+# секунды, а скопированный трек сохраняет длину исходника
+UNCHANGED_TOL_SEC = 1.0
 LEN_TOL_SEC = 1.0  # трек не короче танца (группы) минус 1 секунда (S5)
+OCTAVE_WINDOW = 0.015  # окно максимума счёта вокруг темпа, 1,5 процента
+# ярусы назначения (S5a): у трека бывает второй темп -- вдвое быстрее
+# основного; автокорреляция выбирает медленный счёт при сильных акцентах
+# через удар, поэтому неоднозначные треки идут младшими ярусами
+OCTAVE_MIN_RATIO = 0.8  # удвоенный темп -- кандидат (ярус 3) при octaveUp >= 0,8
+OCTAVE_AMBIG = 0.6  # основной темп -- ярус 2 при octaveUp >= 0,6 (неоднозначно)
+MIN_STRENGTH = 0.35  # трек с силой ниже 0,35 в расчёт не входит (темп недостоверен)
 JAZZ_NEIGHBOR = {'JZ': 'CH', 'CH': 'JZ'}  # соседняя группа раннего джаза (S4)
 SONG_SEC_TOL = 2.0  # длины в пределах 2 секунд внутри группы одной песни (S6)
 SONG_BPM_TOL = 0.03  # целевые темпы в пределах 3 процентов внутри группы (S6)
@@ -144,33 +182,65 @@ CREDITS_OUT = os.path.join('specs', 'player', 'music-pick.tsv')
 CATALOG_PATH = os.path.join('specs', 'player', 'game-catalog-motorica.txt')
 AUDIO_EXT = ('.wav', '.flac', '.ogg', '.mp3')
 COMMON_GROUPS = ('common', 'общая')  # значение group «общая» в pool.tsv
-# фильтр музыки (S9, поправки 17.12.2026): музыкальные площадки -- музыка;
-# Freesound не берётся; прочие площадки -- по словам в названии, метках,
-# жанрах (сравнение по началу слова без регистра); немузыкальные слова
-# ищутся и в строке автора (вторая поправка: начитанная статья прошла фильтр
-# по названию swing), музыкальные -- нет (строка автора только для
-# немузыкальных слов)
-MUSIC_HOSTS = ('jamendo.com', 'ccmixter.org', 'freemusicarchive.org',
-               'audiomack.com', 'musopen.org')
-FORBIDDEN_HOSTS = ('freesound.org',)
-MUSIC_WORDS = ('jazz', 'rag', 'ragtime', 'swing', 'blues', 'piano', 'band',
-               'orchestra', 'song', 'waltz', 'fox', 'march', 'music',
-               'instrumental', 'symphony', 'dance', 'hip hop', 'funk',
-               'house', 'techno', 'charleston', 'stomp', 'shimmy')
-NONMUSIC_WORDS = ('train', 'speech', 'spoken', 'article', 'voice', 'reading',
-                  'narration', 'bird', 'nature', 'noise', 'drone', 'effect',
-                  'ambience', 'speaker', 'wikipedia', 'wiki', 'librivox',
-                  'audiobook', 'encyclopedia')
-WORD_SPLIT_RE = re.compile(r'[^0-9a-zа-яё]+')
+# фильтр музыки (S9, изменение 17.12.2026): кандидаты берутся только с
+# музыкальных площадок Jamendo и ccMixter; адрес страницы (sourceUrl)
+# на одном из этих хостов -- музыка
+MUSIC_HOSTS = ('jamendo.com', 'ccmixter.org')
+STRETCH_PROGRAM = 'music_stretch.py'  # подгонка темпа, отдельный процесс
+
+# правило S10 (изменение 17.12.2026): кандидат Jamendo для групп JZ и CH --
+# инструментальная запись без вокала и спокойного настроя; метки сравниваются
+# по точной строке, слова названия -- по вхождению без учёта регистра
+S10_GROUPS = ('JZ', 'CH')
+S10_REQUIRED_TAG = 'instrumental'
+S10_VOCAL_TAGS = ('vocal', 'male', 'female')
+S10_CALM_TAGS = ('ballad', 'lounge', 'sad', 'sorrow', 'melancholic', 'calm',
+                 'peaceful', 'relaxing', 'ambient', 'atmospheric', 'dark',
+                 'sleep', 'meditation', 'nostalgic')
+S10_CALM_TITLE_WORDS = ('sad', 'sorrow', 'ballad', 'lounge', 'lullaby',
+                        'nocturne', 'elegy', 'ambient', 'drone', 'melanchol',
+                        'chill')
+
+# правило стиля (S11): трек групп JZ и CH -- джазовая запись (слово джазовой
+# семьи в жанрах, метках или названии), группы LO -- запись с funk, disco,
+# groove, soul, boogie или jazz; и ни одного чужого слова в жанрах и метках.
+# Слова ищутся подстрокой без учёта регистра. Для группы CA (и «общей»)
+# правило не действует.
+STYLE_GROUPS = ('JZ', 'CH', 'LO')
+STYLE_JAZZ_GROUPS = ('JZ', 'CH')
+STYLE_JAZZ_WORDS = (
+    'jazz', 'swing', 'bebop', 'manouche', 'gypsy', 'dixieland', 'blues',
+    'boogie', 'rag', 'brass', 'bigband', 'big-band', 'charleston', 'foxtrot',
+    'fox trot', 'tuba', 'clarinet', 'trumpet', 'trombone', 'saxophone',
+    'sousaphone', 'banjo')
+STYLE_FUNK_WORDS = ('funk', 'disco', 'groove', 'soul', 'boogie', 'jazz')
+STYLE_FOREIGN_WORDS = (
+    'metal', 'rock', 'folk', 'country', 'bluegrass', 'americana', 'ambient',
+    'ambience', 'soundscape', 'atmospher', 'filmscore', 'film', 'trailer',
+    'soundart', 'sound art', 'techno', 'drumnbass', 'drum and bass', 'jungle',
+    'breakbeat', 'breaks', 'hiphop', 'hip_hop', 'hip hop', 'rap', 'triphop',
+    'trip hop', 'house', 'trance', 'dubstep', 'classical', 'newage',
+    'new age', 'punk', 'lofi', 'lo-fi', 'chillout', 'downtempo', 'idm',
+    'dub', 'reggae', 'dancehall', 'darkwave', 'pop', 'rnb', 'r&b',
+    'bossanova', 'bossa nova', 'latin', 'world', 'experimental', 'avantgarde',
+    'avant-garde', 'industrial', 'grunge', 'corporate', 'advertis',
+    'commercial', 'christmas', 'holiday', 'field-recording', 'applause',
+    'crowd', 'cheering', 'talking', 'street', 'public-garden', 'public-park',
+    'fete', 'festival', 'watching', 'people', 'voice', 'vocal', 'singing',
+    'train', 'bahnhof', 'pipeorgan', 'videogame', 'game_music', '8bit',
+    '8-bit', 'ai_generated', 'singersongwriter', 'spokenword', 'christian',
+    'tribal', 'smoothjazz', 'orchestral', 'neoclassical')
 
 # пул кандидатов (разделы 3-4 контракта)
-OPENVERSE_LICENSES = ('cc0', 'pdm', 'by', 'by-sa')
-OPENVERSE_FORMATS = ('mp3', 'wav', 'flac', 'ogg')  # форматы запрашиваются по одному
+OPENVERSE_LICENSES = ('cc0', 'pdm', 'by', 'by-sa', 'by-nc', 'by-nc-sa',
+                      'by-nd', 'by-nc-nd')  # любые лицензии CC (S3)
+OPENVERSE_FORMATS = ('mp3',)  # только mp3 (изменение 17.12.2026)
 OPENVERSE_PAGE_SIZE = 20  # страниц по 20
+OPENVERSE_MAX_PAGES = 12  # глубина листания без регистрации -- 240 результатов
 AUDIO_FORMATS = ('mp3', 'wav', 'flac', 'ogg')
 POOL_HEADER = ['id', 'group', 'title', 'creator', 'license', 'licenseUrl',
                'sourceUrl', 'fileUrl', 'path', 'durationSec', 'bpm',
-               'strength', 'source']
+               'strength', 'source', 'octaveUp']
 API_PAUSE_SEC = 0.7  # пауза между запросами к API
 DOWNLOAD_TIMEOUT_SEC = 60  # таймаут скачивания
 DOWNLOAD_ATTEMPTS = 3  # всего попыток скачивания одного файла
@@ -186,21 +256,6 @@ CCMIXTER_LICENSE_URL = {
     'attribution sharealike': 'http://creativecommons.org/licenses/by-sa/',
     'attribution': 'http://creativecommons.org/licenses/by/',
 }
-# интернет-архив (раздел 4 контракта, дополнение 17.12.2026): оцифровки
-# пластинок 78 оборотов; запись не позже 1925 года -- общественное достояние (S3)
-ARCHIVE_YEAR_MAX = 1925  # записи до 1925 года включительно
-ARCHIVE_PAUSE_SEC = 0.5  # пауза между запросами к архиву
-ARCHIVE_MP3_FORMAT = 'VBR MP3'  # формат звукового файла в files
-ARCHIVE_LICENSE = 'pd'  # знака лицензии у элемента нет -- общественное достояние
-ARCHIVE_LICENSE_URL = 'https://creativecommons.org/publicdomain/mark/1.0/'
-# помеха вращения пластинки (раздел 2 контракта, дополнение 17.12.2026):
-# щелчок раз за оборот пластинки на 78 оборотов в минуту даёт максимум счёта
-# в полосе ARCHIVE_ARTIFACT_BAND; строка источника archive с таким счётом
-# остаётся без темпа (прочерк в bpm и strength, вариант C -- раздел
-# «Варианты» спеки) и в назначение не входит; повторный счёт с исключёнными
-# полосами испробован и надёжного темпа не даёт (измерение T101c5a: кратные
-# помехе полосы 115-120 и 50-55, сила ниже 0,2 у 34 из 40 сторон варианта A)
-ARCHIVE_ARTIFACT_BAND = (76.0, 80.5)  # полоса помехи вращения (первый счёт)
 
 
 # ---------- таблицы TSV ----------
@@ -287,15 +342,18 @@ def motion_signal(path):
 
 
 def audio_envelope(path):
-    """Огибающая звука через спектральный поток (раздел 2): (частота, сигнал)."""
+    """Огибающая звука через спектральный поток (раздел 2).
+
+    Возвращает (частота, сигнал): поток суммируется по всем частотам.
+    """
     x, sr = sf.read(path, dtype='float64')
     if x.ndim > 1:
         x = x.mean(axis=1)  # моно
     if sr != AUDIO_SR:
         g = math.gcd(int(sr), AUDIO_SR)
         x = signal.resample_poly(x, AUDIO_SR // g, int(sr) // g)
-    f, t, Z = signal.stft(x, fs=AUDIO_SR, nperseg=SPECTRUM_WINDOW,
-                          noverlap=SPECTRUM_WINDOW - SPECTRUM_HOP, boundary=None)
+    _f, _t, Z = signal.stft(x, fs=AUDIO_SR, nperseg=SPECTRUM_WINDOW,
+                            noverlap=SPECTRUM_WINDOW - SPECTRUM_HOP, boundary=None)
     logm = np.log1p(1000.0 * np.abs(Z))
     flux = np.diff(logm, axis=1)
     flux[flux < 0] = 0.0  # только положительные приращения
@@ -304,18 +362,39 @@ def audio_envelope(path):
 
 # ---------- темп ----------
 
-def tempo(env, fps):
-    """Темп сигнала по автокорреляции (раздел 2 контракта): (bpm, сила).
+def tempo_scores(env, fps):
+    """Счёт темпа по сетке лагов (раздел 2 контракта): два массива значений.
 
-    Для короткого или пустого сигнала возвращает (0.0, 0.0).
+    Перед сглаживанием сигнал пересчитывается на сетку в TEMPO_UPSAMPLE раз
+    чаще кубическим сплайном по времени (точность лага выше целого отсчёта
+    исходной сетки); все временные окна заданы в секундах, поэтому дальше
+    меняется только частота сетки. Возвращает (lags, bpms, sc, total, fps):
+    лаги, темпы лагов, счёт без приора (sc), счёт с приором (total = sc,
+    умноженный на логнормальный колокол с центром PRIOR_CENTER и шириной
+    PRIOR_WIDTH_OCT) и частоту сетки счёта. Для короткого или пустого
+    сигнала возвращает (None, None, None, None, fps). Внимание: частота
+    сетки счёта увеличена в TEMPO_UPSAMPLE раз -- сигналы и темпы с этой
+    частотой повторно в tempo_scores подавать нельзя (сетка пересчитается
+    снова и временные окна исказятся).
     """
-    e = env - np.convolve(env, np.ones(15) / 15.0, mode='same')
+    e = np.asarray(env, dtype=np.float64)
+    # пересчёт на сетку в TEMPO_UPSAMPLE раз чаще: кубический сплайн
+    # по времени в секундах, конец сигнала не выходит за исходный диапазон
+    if TEMPO_UPSAMPLE > 1 and e.shape[0] >= 4:
+        t_old = np.arange(e.shape[0], dtype=float) / fps
+        e = CubicSpline(t_old, e)(
+            np.arange((e.shape[0] - 1) * TEMPO_UPSAMPLE + 1, dtype=float) /
+            (fps * TEMPO_UPSAMPLE))
+        fps = fps * TEMPO_UPSAMPLE
+    # скользящее среднее -- те же секунды: было 15 отсчётов исходной сетки
+    e = e - np.convolve(e, np.ones(15 * TEMPO_UPSAMPLE) /
+                        (15.0 * TEMPO_UPSAMPLE), mode='same')
     e = np.maximum(e, 0.0)  # отрицательные значения отбрасываются
     e = e - e.mean()
     n = e.shape[0]
     lags = np.arange(int(60.0 * fps / BPM_MAX), int(60.0 * fps / BPM_MIN) + 1)
     if n < 4 * lags[-1] + 2 or np.max(np.abs(e)) <= 0.0:
-        return 0.0, 0.0
+        return None, None, None, None, fps
     ac = signal.correlate(e, e, mode='full')[n - 1:]
     ac = ac / (ac[0] + 1e-12)
     # нормировка на длину перекрытия (меньшая надёжность краёв)
@@ -324,6 +403,11 @@ def tempo(env, fps):
     bpms = 60.0 * fps / lags
     prior = np.exp(-0.5 * (np.log2(bpms / PRIOR_CENTER) / PRIOR_WIDTH_OCT) ** 2)
     total = sc * prior
+    return lags, bpms, sc, total, fps
+
+
+def tempo_peak(lags, bpms, sc, total, fps):
+    """Основной темп и сила по готовым массивам счёта: (bpm, сила)."""
     i = int(np.argmax(total))
     # максимум уточняется параболой по трём точкам
     shift = 0.0
@@ -339,6 +423,34 @@ def tempo(env, fps):
     if 0 < i < len(sc) - 1:
         strength = float(sc[i] - 0.25 * (sc[i - 1] - sc[i + 1]) * shift)
     return float(bpm), max(strength, 0.0)
+
+
+def tempo(env, fps):
+    """Темп сигнала по автокорреляции (раздел 2 контракта): (bpm, сила).
+
+    Для короткого или пустого сигнала возвращает (0.0, 0.0).
+    """
+    lags, bpms, sc, total, fps = tempo_scores(env, fps)
+    if lags is None:
+        return 0.0, 0.0
+    return tempo_peak(lags, bpms, sc, total, fps)
+
+
+def octave_up(sc, bpms, bpm, strength):
+    """Отношение счёта на удвоенном темпе к счёту на основном (S5a).
+
+    Максимум счёта без приора в окне плюс-минус OCTAVE_WINDOW (1,5 процента)
+    вокруг удвоенного основного темпа, делённый на счёт без приора в
+    основном темпе (сила из tempo); четыре знака. Прочерк, если удвоенный
+    темп выше BPM_MAX или значение не считается.
+    """
+    if bpm <= 0.0 or strength <= 0.0 or 2.0 * bpm > BPM_MAX:
+        return '--'
+    idx = [j for j in range(len(bpms))
+           if abs(bpms[j] / (2.0 * bpm) - 1.0) <= OCTAVE_WINDOW]
+    if not idx:
+        return '--'
+    return '%.4f' % (max(sc[j] for j in idx) / strength)
 
 
 # ---------- пул кандидатов (разделы 3-4 контракта) ----------
@@ -460,12 +572,11 @@ def openverse_candidate(item, min_sec, max_sec):
 
 
 def ccmixter_license_ok(name):
-    """Белый список по строке license_name: Attribution, Attribution
-    ShareAlike, CC0, Public Domain (любой версии); Noncommercial не берётся."""
+    """Лицензия ccMixter: строка license_name начинается с Attribution, CC0
+    или Public Domain (S3 -- любая лицензия Creative Commons)."""
     n = (name or '').lower()
-    if not n or 'noncommercial' in n:
-        return False
-    return ('attribution' in n or 'cc0' in n or 'public domain' in n)
+    return (n.startswith('attribution') or n.startswith('cc0') or
+            n.startswith('public domain'))
 
 
 def ccmixter_license_url(name):
@@ -507,61 +618,6 @@ def ccmixter_file(item):
     return best
 
 
-def ia_str_list(value):
-    """Строки поля метаданных архива, которое бывает строкой или массивом."""
-    if isinstance(value, list):
-        return [str(v).strip() for v in value if str(v).strip()]
-    s = str(value or '').strip()
-    return [s] if s else []
-
-
-def ia_year(value):
-    """Год выпуска: первые четыре цифры поля date (None, если года нет)."""
-    items = ia_str_list(value)
-    m = re.search(r'\d{4}', items[0]) if items else None
-    return int(m.group(0)) if m else None
-
-
-def ia_length_sec(value):
-    """Длительность файла из поля length в секундах (None, если не число);
-    archive.org пишет и секунды, и минуты:секунды."""
-    s = str(value or '').strip()
-    if not s:
-        return None
-    try:
-        parts = [float(p) for p in s.split(':')]
-    except ValueError:
-        return None
-    sec = 0.0
-    for p in parts:
-        sec = sec * 60.0 + p
-    return sec
-
-
-def archive_candidate(identifier, group, meta, fname, sec, year):
-    """Кандидат из элемента интернет-архива (раздел 4 контракта): лицензия
-    pd, страницы и файла от архива, метки -- темы записи (subject), год
-    выпуска отдельным полем date."""
-    return {
-        'id': 'ia-' + identifier,
-        'group': group,
-        'title': str(meta.get('title') or ''),
-        'creator': '; '.join(ia_str_list(meta.get('creator'))),
-        'license': ARCHIVE_LICENSE,
-        'licenseUrl': ARCHIVE_LICENSE_URL,
-        'sourceUrl': 'https://archive.org/details/' + identifier,
-        'fileUrl': 'https://archive.org/download/%s/%s' % (
-            identifier, urllib.parse.quote(fname)),
-        'ext': 'mp3',
-        'durationSec': sec,
-        'source': 'archive',
-        'genres': [],
-        'tags': ia_str_list(meta.get('subject')),
-        'bpm': '',
-        'date': year,
-    }
-
-
 def safe_id(cid):
     """Идентификатор как имя каталога/файла: только буквы, цифры, . _ -"""
     return ''.join(c if (c.isalnum() and c.isascii()) or c in '._-' else '_'
@@ -588,16 +644,12 @@ def write_source_json(ddir, cid, fname, sec, cand, group):
     }
     if cand.get('bpm') not in ('', None):
         doc['bpm'] = cand['bpm']
-    if cand.get('date') not in ('', None):
-        doc['date'] = cand['date']  # год выпуска (интернет-архив, S3)
     with open(os.path.join(ddir, 'source.json'), 'w', encoding='utf-8') as f:
         json.dump(doc, f, ensure_ascii=False, indent=2)
 
 
 def cmd_pool(args):
-    # «-» в --queries означает «в Openverse не искать» (только --archive-list)
-    queries = ([] if (args.queries or '').strip() == '-' else
-               [q.strip() for q in args.queries.split(';') if q.strip()])
+    queries = [q.strip() for q in args.queries.split(';') if q.strip()]
     ccmixter_queries = [q.strip() for q in (args.ccmixter or '').split(';')
                         if q.strip()]
     os.makedirs(args.out_dir, exist_ok=True)
@@ -651,7 +703,7 @@ def cmd_pool(args):
                                     cand['creator'], cand['license'],
                                     cand['licenseUrl'], cand['sourceUrl'],
                                     cand['fileUrl'], rel, '%.2f' % sec,
-                                    '', '', cand['source']])
+                                    '', '', cand['source'], ''])
         known_ids.add(cid)
         known_urls.add(cand['fileUrl'])
         stats['downloaded'] += 1
@@ -667,11 +719,11 @@ def cmd_pool(args):
             if stats['downloaded'] >= args.limit:
                 break
             page = 1
-            while stats['downloaded'] < args.limit:
+            while stats['downloaded'] < args.limit and page <= OPENVERSE_MAX_PAGES:
                 url = 'https://api.openverse.org/v1/audio/?' + urllib.parse.urlencode(
                     {'q': q, 'license': ','.join(OPENVERSE_LICENSES),
-                     'page_size': OPENVERSE_PAGE_SIZE, 'page': page,
-                     'filetype': fmt})
+                     'source': 'jamendo', 'filetype': fmt,
+                     'page_size': OPENVERSE_PAGE_SIZE, 'page': page})
                 try:
                     data = http_get_json(url)
                 except Exception as e:
@@ -689,6 +741,21 @@ def cmd_pool(args):
                     cand = openverse_candidate(item, args.min_sec, args.max_sec)
                     if isinstance(cand, str):
                         skip(cand)
+                        continue
+                    # правило S10: для групп JZ и CH кандидат, не прошедший
+                    # проверку по меткам и названию, не скачивается (S10)
+                    if (args.group in S10_GROUPS and
+                            not dance_fit({'tags': cand['tags'],
+                                           'title': cand['title']})):
+                        skip('s10')
+                        continue
+                    # правило стиля S11: для групп JZ, CH и LO кандидат без
+                    # слова своей семьи (или с чужим словом в жанрах и
+                    # метках) не скачивается (ccMixter не фильтруется)
+                    if not style_ok({'genres': cand['genres'],
+                                     'tags': cand['tags'],
+                                     'title': cand['title']}, args.group):
+                        skip('s11')
                         continue
                     try_candidate(cand, args.group)
                 page_count = int(data.get('page_count') or 0)
@@ -747,47 +814,6 @@ def cmd_pool(args):
             try_candidate(cand, args.group)
         time.sleep(API_PAUSE_SEC)
 
-    # стороны пластинок интернет-архива по готовому списку (раздел 4
-    # контракта); обрабатываются после Openverse и ccMixter
-    if args.archive_list:
-        for r in read_tsv(args.archive_list):
-            if stats['downloaded'] >= args.limit:
-                break
-            stats['seen'] += 1
-            identifier = str(r.get('identifier') or '').strip()
-            group = str(r.get('group') or '').strip() or args.group
-            if not identifier:
-                skip('identifier')
-                continue
-            time.sleep(ARCHIVE_PAUSE_SEC)
-            try:
-                data = http_get_json(
-                    'https://archive.org/metadata/' + identifier)
-            except Exception as e:
-                print('  нет метаданных архива %s: %s' % (identifier, e))
-                skip('metadata')
-                continue
-            meta = data.get('metadata') or {}
-            year = ia_year(meta.get('date'))
-            if year is None or year > ARCHIVE_YEAR_MAX:
-                skip('date')
-                continue
-            mp3 = [f for f in (data.get('files') or [])
-                   if str(f.get('format') or '').strip() == ARCHIVE_MP3_FORMAT]
-            if len(mp3) != 1:
-                skip('files')
-                continue
-            fname = str(mp3[0].get('name') or '').strip()
-            sec = ia_length_sec(mp3[0].get('length'))
-            if not fname or sec is None:
-                skip('duration')
-                continue
-            if sec < args.min_sec or sec > args.max_sec:
-                skip('duration')
-                continue
-            try_candidate(archive_candidate(identifier, group, meta, fname,
-                                            sec, year), group)
-
     print('итог: просмотрено %d, прошло фильтр %d, скачано %d (лимит %d)' %
           (stats['seen'], stats['passed'], stats['downloaded'], args.limit))
     print('пропущено по причинам: %s' %
@@ -827,31 +853,34 @@ def cmd_dance_tempo(args):
     return 0 if not missing else 1
 
 
-def audio_tempo_pool(pool_path, redo=None):
+def audio_tempo_pool(pool_path):
     """Второй вид audio-tempo (раздел 3 контракта): темп треков пула на месте.
 
-    Для строк pool.tsv с пустым bpm считает темп файла по столбцу path и
-    заполняет столбцы durationSec, bpm, strength в самом pool.tsv; строки с
-    темпом не трогает (строка с прочерком в bpm считается имеющей темп);
-    файл, который не читается, пропускает и называет.
-    redo -- значение source (аргумент --redo): строки, у которых source равен
-    ему, пересчитываются тоже (в том числе строки с прочерком).
-    Помеха вращения пластинки (раздел 2 контракта): строка источника archive,
-    у которой счёт попал в полосу ARCHIVE_ARTIFACT_BAND, остаётся без темпа
-    (прочерк в bpm и strength, durationSec заполняется) и в назначение не
-    входит; такие строки попадают в счётчик «помеха вращения».
+    Для строк pool.tsv, у которых пуст хотя бы один из столбцов bpm и
+    octaveUp, считает темп файла по столбцу path и заполняет столбцы
+    durationSec, bpm, strength, octaveUp в самом pool.tsv; строки, где оба
+    заполнены, не трогает (строка с прочерком в bpm считается имеющей
+    темп); файл, который не читается, пропускает и называет. Столбец
+    octaveUp -- последний в заголовке: у файла со старым заголовком
+    дописывается в конец, значения старых строк до пересчёта пустые.
+    octaveUp -- максимум счёта без приора в окне плюс-минус 1,5 процента
+    вокруг удвоенного основного темпа, делённый на счёт без приора в
+    основном темпе (четыре знака); прочерк, если удвоенный темп выше
+    BPM_MAX или значение не считается.
     """
     with open(pool_path, 'r', encoding='utf-8') as f:
         lines = [ln.rstrip('\n') for ln in f]
     data = [ln for ln in lines if ln.strip() and not ln.lstrip().startswith('#')]
-    header = data[0].split('\t')
-    rows = [dict(zip(header, ln.split('\t'))) for ln in data[1:]]
-    filled, artifact, bad = 0, 0, []
+    old_header = data[0].split('\t')
+    header = list(old_header)
+    if 'octaveUp' not in header:
+        header.append('octaveUp')  # старый заголовок: столбец в конец
+    rows = [dict(zip(old_header, ln.split('\t'))) for ln in data[1:]]
+    filled, bad = 0, []
     for r in rows:
-        has_bpm = bool(str(r.get('bpm', '') or '').strip())
-        source = str(r.get('source', '') or '').strip()
-        if has_bpm and source != redo:
-            continue  # строки с темпом не трогаются (кроме --redo <source>)
+        if all(bool(str(r.get(c, '') or '').strip())
+               for c in ('bpm', 'octaveUp')):
+            continue  # строки с заполненными столбцами темпа не трогаются
         path = r.get('path', '')
         try:
             info = sf.info(path)
@@ -860,26 +889,23 @@ def audio_tempo_pool(pool_path, redo=None):
             print('  не читается %s: %s' % (path, e))
             bad.append(path)
             continue
-        bpm, strength = tempo(sig, fps_env)
-        r['durationSec'] = '%.2f' % (info.frames / float(info.samplerate))
-        # помеха вращения пластинки: счёт в полосе помехи -- строка остаётся
-        # без темпа (вариант C, раздел 2 контракта)
-        if (source == 'archive' and
-                ARCHIVE_ARTIFACT_BAND[0] <= bpm <= ARCHIVE_ARTIFACT_BAND[1]):
-            r['bpm'] = '-'
-            r['strength'] = '-'
-            artifact += 1
+        lags, bpms, sc, total, fps_grid = tempo_scores(sig, fps_env)
+        if lags is None:
+            bpm, strength, oct_col = 0.0, 0.0, '--'
         else:
-            r['bpm'] = '%.2f' % bpm
-            r['strength'] = '%.4f' % strength
+            bpm, strength = tempo_peak(lags, bpms, sc, total, fps_grid)
+            oct_col = octave_up(sc, bpms, bpm, strength)
+        r['durationSec'] = '%.2f' % (info.frames / float(info.samplerate))
+        r['bpm'] = '%.2f' % bpm
+        r['strength'] = '%.4f' % strength
+        r['octaveUp'] = oct_col
         filled += 1
     with open(pool_path, 'w', encoding='utf-8', newline='') as f:
         f.write('\t'.join(header) + '\n')
         for r in rows:
             f.write('\t'.join(str(r.get(c, '')) for c in header) + '\n')
-    print('строк: %d, заполнено: %d, помеха вращения: %d, '
-          'не читается: %d -> %s' %
-          (len(rows), filled, artifact, len(bad), pool_path))
+    print('строк: %d, заполнено: %d, не читается: %d -> %s' %
+          (len(rows), filled, len(bad), pool_path))
     if bad:
         print('не читается (%d): %s' % (len(bad), ', '.join(bad)))
     return 0
@@ -887,10 +913,7 @@ def audio_tempo_pool(pool_path, redo=None):
 
 def cmd_audio_tempo(args):
     if args.pool:
-        return audio_tempo_pool(args.pool, redo=args.redo)
-    if args.redo:
-        print('audio-tempo: --redo работает только с --pool')
-        return 2
+        return audio_tempo_pool(args.pool)
     if not args.out:
         print('audio-tempo: в режиме --files нужен --out')
         return 2
@@ -910,7 +933,7 @@ def cmd_audio_tempo(args):
 
 def ratio_match(ratio):
     """S2: отношение в пределах 4 процентов от 1, 2 или 0,5."""
-    return any(abs(ratio / t - 1.0) <= MATCH_TOL for t in (1.0, 2.0, 0.5))
+    return any(abs(ratio / t - 1.0) <= CALIBRATE_TOL for t in (1.0, 2.0, 0.5))
 
 
 def url_host(url):
@@ -926,47 +949,51 @@ def host_is(host, base):
     return host == base or host.endswith('.' + base)
 
 
-def word_hits(words, strings):
-    """Найденные слова из списка: по началу слова без регистра; многословное
-    слово (например «hip hop») -- подряд идущие слова текста. Разделители --
-    любые символы, кроме цифр и латинских/русских букв."""
-    seq = []
-    for s in strings:
-        seq.extend(p for p in WORD_SPLIT_RE.split(str(s).lower()) if p)
-    hits = set()
-    for w in words:
-        parts = w.split()
-        n = len(parts)
-        for i in range(len(seq) - n + 1):
-            if all(seq[i + j].startswith(parts[j]) for j in range(n)):
-                hits.add(w)
-                break
-    return hits
-
-
 def is_music(source_json):
-    """Фильтр музыки (S9, поправки 17.12.2026) по source.json трека:
-    музыкальная площадка -- музыка; треки ccMixter -- музыка; Freesound не
-    берётся; прочие площадки -- музыка, только если в названии, метках или
-    жанрах есть музыкальное слово и нет ни одного немузыкального; немузыкальные
-    слова ищутся и в строке автора (вторая поправка), музыкальные -- нет
-    (строка автора служит только для немузыкальных слов). Без source.json
-    трек не берётся."""
+    """Фильтр музыки (S9, изменение 17.12.2026) по source.json трека:
+    адрес страницы (sourceUrl) -- на хосте из MUSIC_HOSTS (jamendo.com или
+    ccmixter.org). Без source.json трек не берётся."""
     if not source_json:
         return False
-    host = url_host(source_json.get('sourceUrl') or source_json.get('fileUrl'))
-    if any(host_is(host, b) for b in MUSIC_HOSTS):
+    host = url_host(source_json.get('sourceUrl') or '')
+    return any(host_is(host, b) for b in MUSIC_HOSTS)
+
+
+def dance_fit(source_json):
+    """Правило S10 (изменение 17.12.2026) по source.json кандидата Jamendo
+    (поле tags -- список строк, title -- название): есть метка instrumental,
+    нет меток вокала и меток спокойного настроя (сравнение по точной
+    строке), нет спокойных слов в названии (по вхождению без учёта
+    регистра)."""
+    if not source_json:
+        return False
+    tags = {str(t).strip() for t in (source_json.get('tags') or [])}
+    if S10_REQUIRED_TAG not in tags:
+        return False
+    if tags.intersection(S10_VOCAL_TAGS) or tags.intersection(S10_CALM_TAGS):
+        return False
+    title = str(source_json.get('title') or '').lower()
+    return not any(w in title for w in S10_CALM_TITLE_WORDS)
+
+
+def style_ok(source_json, group):
+    """Правило стиля (S11) по жанрам, меткам и названию трека: у групп JZ и CH
+    в жанрах, метках или названии есть слово джазовой семьи, у группы LO --
+    одно из funk, disco, groove, soul, boogie, jazz; и в жанрах и метках нет
+    ни одного чужого слова. Слова ищутся подстрокой без учёта регистра.
+    Для остальных групп (CA, «общая») правило не действует -- всегда истина.
+    """
+    if group not in STYLE_GROUPS:
         return True
-    if str(source_json.get('source') or '').strip().lower() == 'ccmixter':
-        return True  # треки ccMixter -- музыка
-    if any(host_is(host, b) for b in FORBIDDEN_HOSTS):
+    if not source_json:
         return False
-    strings = [str(source_json.get('title') or '')]
-    strings += [str(t) for t in (source_json.get('tags') or [])]
-    strings += [str(g) for g in (source_json.get('genres') or [])]
-    if word_hits(NONMUSIC_WORDS, strings + [str(source_json.get('creator') or '')]):
+    genres = ' '.join(str(g) for g in (source_json.get('genres') or [])).lower()
+    tags = ' '.join(str(x) for x in (source_json.get('tags') or [])).lower()
+    title = str(source_json.get('title') or '').lower()
+    words = STYLE_JAZZ_WORDS if group in STYLE_JAZZ_GROUPS else STYLE_FUNK_WORDS
+    if not any(w in genres or w in tags or w in title for w in words):
         return False
-    return bool(word_hits(MUSIC_WORDS, strings))
+    return not any(w in genres or w in tags for w in STYLE_FOREIGN_WORDS)
 
 
 def cmd_calibrate(args):
@@ -978,7 +1005,8 @@ def cmd_calibrate(args):
     matched = 0
     for seq in sorted(set(dances) & wavs):
         dance_bpm = float(dances[seq]['bpm'])
-        fps_env, env = audio_envelope(os.path.join(args.wav_dir, seq + '.wav'))
+        fps_env, env = audio_envelope(
+            os.path.join(args.wav_dir, seq + '.wav'))
         music_bpm, _ = tempo(env, fps_env)
         ratio = dance_bpm / music_bpm if music_bpm > 0 else 0.0
         m = 1 if (music_bpm > 0 and dance_bpm > 0 and ratio_match(ratio)) else 0
@@ -990,33 +1018,25 @@ def cmd_calibrate(args):
     return 0 if fraction >= GATE_FRACTION else 1
 
 
-def tempo_distance(track_bpm, dance_bpm, basis='motion'):
-    """Расстояние темпа в логарифмической шкале (октавы): до 1, 2, 0,5 (S5);
-    для цели с основанием original -- только до 1 (поправка 17.12.2026)."""
-    targets = (0.0,) if basis == 'original' else (0.0, 1.0, -1.0)
-    r = track_bpm / dance_bpm
-    return min(abs(math.log2(r) - t) for t in targets)
-
-
 def song_groups(targets):
     """Группы одной песни (S6): цели одного стиля, у которых длины отличаются
-    не больше чем на 2 секунды и целевые темпы не больше чем на 3 процента
-    друг от друга (попарно внутри группы); длина группы -- наибольшая из
-    длин. Возвращает список dict(style, members (цели), idx (индексы целей),
-    sec) в порядке первой цели каждой группы."""
+    не больше чем на 2 секунды и целевые темпы (danceBpm) не больше чем на
+    3 процента друг от друга (попарно внутри группы); длина группы --
+    наибольшая из длин. Возвращает список dict(style, members (цели),
+    idx (индексы целей), sec) в порядке первой цели каждой группы."""
     groups = []
     for idx, t in enumerate(targets):
         style = t.get('group', '') or t.get('style', '')
         sec = float(t['danceSec'])
-        bpm = float(t['targetBpm'])
+        bpm = float(t['danceBpm'])
         placed = False
         for g in groups:
             if g['style'] != style:
                 continue
             ok = all(
                 abs(sec - float(m['danceSec'])) <= SONG_SEC_TOL and
-                (max(bpm, float(m['targetBpm'])) /
-                 max(min(bpm, float(m['targetBpm'])), 1e-9) - 1.0) <= SONG_BPM_TOL
+                (max(bpm, float(m['danceBpm'])) /
+                 max(min(bpm, float(m['danceBpm'])), 1e-9) - 1.0) <= SONG_BPM_TOL
                 for m in g['members'])
             if ok:
                 g['members'].append(t)
@@ -1037,56 +1057,80 @@ def track_group_ok(track_group, style):
     return JAZZ_NEIGHBOR.get(style, '') == track_group
 
 
-def eligible_tracks(group, tracks, tol):
-    """Подходящие треки группы одной песни (S4, S5): группа пула -- своя,
-    «общая» или (для целей JZ и CH) соседняя группа раннего джаза; длина
-    не меньше длины группы минус 1 секунда (допуск длины S5); расстояние
-    темпа до 1, 2, 0,5 в логарифмической шкале не больше допуска для всех
-    членов группы (для члена с основанием original -- только до 1).
-    Список (максимальное расстояние, трек)."""
-    max_log = math.log2(1.0 + tol)
+def eligible_tracks(group, tracks):
+    """Подходящие треки группы одной песни (S4, S5, S9, S10, S11): группа
+    пула -- своя, «общая» или (для целей JZ и CH) соседняя группа раннего
+    джаза; фильтры музыки (S9) и стиля (S11) применены при построении
+    списка треков; для цели JZ или CH кандидат Jamendo проходит правило S10
+    по source.json (S10); кандидат (темп, октава, ярус S5a) подходит, если
+    для всех членов группы |factor - 1| <= STRETCH_TOL (только отношение 1)
+    и trackSec / factor >= длина группы минус 1 секунда (допуск длины S5);
+    из кандидатов трека берётся подходящий с меньшим ярусом, при равенстве
+    -- с меньшим отклонением (S5a: ярус раньше отклонения).
+    Список (максимальное |factor - 1|, трек, темп кандидата, октава, ярус)."""
     out = []
     for t in tracks:
         if not track_group_ok(t['group'], group['style']):
             continue
-        if t['sec'] < group['sec'] - LEN_TOL_SEC:
+        if (group['style'] in S10_GROUPS and t['jamendo'] and
+                not dance_fit(t['source_json'])):
             continue
-        d = max(tempo_distance(t['bpm'], float(m['targetBpm']),
-                               m.get('basis', ''))
-                for m in group['members'])
-        if d <= max_log:
-            out.append((d, t))
+        best = None  # (ярус, отклонение, темп, октава)
+        for bpm, octv, tier in t['cands']:
+            dev = 0.0
+            ok = True
+            for m in group['members']:
+                factor = float(m['danceBpm']) / bpm
+                if abs(factor - 1.0) > STRETCH_TOL:
+                    ok = False
+                    break
+                if t['sec'] / factor < group['sec'] - LEN_TOL_SEC:
+                    ok = False
+                    break
+                dev = max(dev, abs(factor - 1.0))
+            if ok and (best is None or (tier, dev) < (best[0], best[1])):
+                best = (tier, dev, bpm, octv)
+        if best is not None:
+            out.append((best[1], t, best[2], best[3], best[0]))
     return out
 
 
 def best_track(group, eligible):
-    """Лучший трек (S4, S5): сначала треки своей группы, затем соседней;
-    меньшее расстояние темпа, при равенстве меньший излишек длины, при
-    равенстве меньший идентификатор."""
+    """Лучший кандидат (S5a, S4, S5): сначала меньший ярус, затем треки
+    своей группы, затем соседней; меньшее |factor - 1|, при равенстве
+    меньший излишек длины, при равенстве меньший идентификатор. Возвращает
+    весь кортеж победителя."""
     own = lambda x: 0 if x[1]['group'] == group['style'] else 1
     return min(eligible,
-               key=lambda x: (own(x), x[0], x[1]['sec'] - group['sec'],
-                              x[1]['id']))[1]
+               key=lambda x: (x[4], own(x), x[0], x[1]['sec'] - group['sec'],
+                              x[1]['id']))
 
 
 def cmd_match(args):
     targets = read_tsv(args.targets)
     pool = read_tsv(args.pool)
     rejected = set(read_list_file(args.rejected)) if args.rejected else set()
-    # трек пула входит в расчёт, если у него есть темп и длина, он проходит
-    # фильтр музыки (S9) и не отклонён; не прошедший фильтр не берётся ни
-    # в одном проходе и ни как повтор
+    # трек пула входит в расчёт, если у него есть темп, длина и сила не ниже
+    # MIN_STRENGTH (S5a), он проходит фильтр музыки (S9: адрес страницы
+    # sourceUrl на jamendo.com или ccmixter.org), правило стиля (S11) и не
+    # отклонён; не прошедший фильтр не берётся ни в одном проходе и ни как
+    # повтор; строка с прочерком в bpm не входит в расчёт (float('-') даёт
+    # ValueError, строка пропускается)
     tracks = []
     filter_out = []
+    style_out = []
+    weak_out = []
     for t in pool:
-        # строка с прочерком в bpm (помеха вращения, раздел 2 контракта) не
-        # входит в расчёт: float('-') даёт ValueError, строка пропускается
         try:
-            bpm = float(t.get('bpm', ''))
+            bpm_main = float(t.get('bpm', ''))
             sec = float(t.get('durationSec', ''))
+            strength = float(t.get('strength', ''))
         except ValueError:
             continue
-        if bpm <= 0.0 or sec <= 0.0 or t.get('id', '') in rejected:
+        if bpm_main <= 0.0 or sec <= 0.0 or t.get('id', '') in rejected:
+            continue
+        if strength < MIN_STRENGTH:  # сила ниже MIN_STRENGTH -- темп недостоверен
+            weak_out.append(t.get('id', ''))
             continue
         source_json = None
         path = t.get('path', '')
@@ -1097,98 +1141,183 @@ def cmd_match(args):
                     source_json = json.load(f)
             except Exception:
                 source_json = None
+        host = url_host((source_json or {}).get('sourceUrl') or '')
         if not is_music(source_json):
             filter_out.append(t.get('id', ''))
             continue
-        tracks.append({'id': t['id'], 'group': t.get('group', ''),
-                       'bpm': bpm, 'sec': sec})
-    print('треков пула с темпом и длиной: %d, фильтр музыки отсёк: %d' %
-          (len(tracks), len(filter_out)))
+        group = t.get('group', '')
+        if not style_ok(source_json, group):  # правило стиля (S11)
+            style_out.append(t.get('id', ''))
+            continue
+        # кандидаты темпа (S5a): основной темп всегда, при octaveUp >=
+        # OCTAVE_MIN_RATIO ещё удвоенный. Ярус основного: 1 при
+        # octaveUp < OCTAVE_AMBIG, иначе 2; прочерк или пустой octaveUp при
+        # основном темпе ниже 125 -- тоже ярус 2 (двойной пульс мог бы быть
+        # измерен, но не был); при темпе 125 и выше удвоенный темп вне сетки
+        # 50-250, занижение на октаву невозможно -- основной темп достоверен
+        # (ярус 1). Удвоенный темп -- ярус 3 (octave в picks.tsv равен 1)
+        oct_s = str(t.get('octaveUp', '') or '').strip()
+        try:
+            oct_up = float(oct_s)
+        except ValueError:
+            oct_up = None
+        if oct_up is None:
+            cands = [(bpm_main, 0, 2 if bpm_main < 125.0 else 1)]
+        else:
+            cands = [(bpm_main, 0, 1 if oct_up < OCTAVE_AMBIG else 2)]
+            if oct_up >= OCTAVE_MIN_RATIO and 2.0 * bpm_main <= BPM_MAX:
+                cands.append((2.0 * bpm_main, 1, 3))
+        tracks.append({'id': t['id'], 'group': group,
+                       'sec': sec, 'source_json': source_json,
+                       'jamendo': host_is(host, 'jamendo.com'),
+                       'cands': cands})
+    print('треков пула с темпом и длиной: %d, фильтр музыки отсёк: %d, '
+          'правило стиля отсекло: %d, слабая сила (ниже %.2f): %d' %
+          (len(tracks), len(filter_out), len(style_out), MIN_STRENGTH,
+           len(weak_out)))
     if filter_out:
         print('не прошли фильтр (%d): %s' % (len(filter_out),
                                              ', '.join(filter_out)))
+    if style_out:
+        print('не прошли правило стиля (%d): %s' % (len(style_out),
+                                                    ', '.join(style_out)))
+    if weak_out:
+        print('слабая сила темпа (%d): %s' % (len(weak_out),
+                                              ', '.join(weak_out)))
     groups = song_groups(targets)
-    n_eligible = [len(eligible_tracks(g, tracks, MATCH_TOL)) for g in groups]
+    n_eligible = [len(eligible_tracks(g, tracks)) for g in groups]
     # цели идут в порядке роста числа подходящих треков (при равенстве --
     # порядок таблицы целей: сортировка стабильная)
     order = sorted(range(len(groups)), key=lambda gi: (n_eligible[gi], groups[gi]['idx'][0]))
     used = set()
-    assigned = {}  # индекс цели -> (трек, reused, approx, статус)
+    assigned = {}  # индекс цели -> (трек, reused, темп, октава, ярус)
 
-    def assign(gi, tol, approx):
+    def assign(gi):
         g = groups[gi]
-        elig = eligible_tracks(g, tracks, tol)
+        elig = eligible_tracks(g, tracks)
         if not elig:
             return False
         fresh = [x for x in elig if x[1]['id'] not in used]
         if fresh:
-            track = best_track(g, fresh)
+            _, track, cand_bpm, octv, tier = best_track(g, fresh)
             reused = 0
             used.add(track['id'])
         else:
             # треков меньше, чем песен: лучший занятый, пометка reused
-            track = best_track(g, elig)
+            _, track, cand_bpm, octv, tier = best_track(g, elig)
             reused = 1
         for idx in g['idx']:
             if idx not in assigned:
-                assigned[idx] = (track, reused, approx, 'approx' if approx else 'ok')
+                assigned[idx] = (track, reused, cand_bpm, octv, tier)
         return True
 
-    # первый проход: допуск 4 процента, все цели
     for gi in order:
-        assign(gi, MATCH_TOL, 0)
-    # второй проход: допуск 12 процентов, все цели, оставшиеся без трека
-    second = [gi for gi in order
-              if any(i not in assigned for i in groups[gi]['idx'])]
-    for gi in sorted(second, key=lambda gi: (n_eligible[gi], groups[gi]['idx'][0])):
-        assign(gi, APPROX_TOL, 1)
+        assign(gi)
 
     rows = []
     for idx, t in enumerate(targets):
         a = assigned.get(idx)
         if a is None:
-            rows.append((t['seq'], t['style'], t['targetBpm'], t['basis'],
-                         t['danceSec'], '', '', '', 0, 0, '', 'none'))
+            rows.append((t['seq'], t['style'], t['danceBpm'], t['danceSec'],
+                         '', '', 0, '', '', '', 0, '', 'none'))
         else:
-            track, reused, approx, status = a
+            track, reused, cand_bpm, octv, tier = a
+            factor = float(t['danceBpm']) / cand_bpm
             gnum = next(gi for gi, g in enumerate(groups, start=1)
                         if idx in g['idx'])
-            rows.append((t['seq'], t['style'], t['targetBpm'], t['basis'],
-                         t['danceSec'], track['id'], '%.2f' % track['bpm'],
-                         '%.2f' % track['sec'], reused, approx, gnum, status))
-    write_tsv(args.out, ['seq', 'style', 'targetBpm', 'basis', 'danceSec',
-                         'trackId', 'trackBpm', 'trackSec', 'reused', 'approx',
-                         'songGroup', 'status'], rows)
-    none_list = [r[0] for r in rows if r[11] == 'none']
-    print('целей: %d, назначено: %d, из них приблизительных: %d, повторно: %d, '
-          'без кандидата (%d): %s' %
-          (len(rows), sum(1 for r in rows if r[11] in ('ok', 'approx')),
-           sum(int(r[9]) for r in rows), sum(int(r[8]) for r in rows),
+            rows.append((t['seq'], t['style'], t['danceBpm'], t['danceSec'],
+                         track['id'], '%.2f' % cand_bpm, octv, tier,
+                         '%.2f' % track['sec'], '%.4f' % factor, reused,
+                         gnum, 'ok'))
+    write_tsv(args.out, ['seq', 'style', 'danceBpm', 'danceSec', 'trackId',
+                         'trackBpm', 'octave', 'tier', 'trackSec', 'factor',
+                         'reused', 'songGroup', 'status'], rows)
+    none_list = [r[0] for r in rows if r[12] == 'none']
+    ok_rows = [r for r in rows if r[12] == 'ok']
+    print('целей: %d, назначено: %d, из них ярус 1: %d, ярус 2: %d, '
+          'ярус 3: %d, повторно: %d, без кандидата (%d): %s' %
+          (len(rows), len(ok_rows),
+           sum(1 for r in ok_rows if r[7] == 1),
+           sum(1 for r in ok_rows if r[7] == 2),
+           sum(1 for r in ok_rows if r[7] == 3),
+           sum(int(r[10]) for r in rows),
            len(none_list), ', '.join(none_list)))
     return 0
 
 
 def cmd_apply(args):
-    """apply (раздел 3 контракта): файлы <имя танца>.wav и кредиты.
+    """apply (раздел 3 контракта изменения): файлы <имя танца>.wav и кредиты.
 
-    Берёт строки picks со статусом ok и approx; название, автор, лицензия и
-    адреса трека -- из строки пула --pool по trackId (входная таблица пула
-    pool.tsv); wav копируется без перекодировки, flac, ogg, mp3 читаются
-    soundfile и пишутся wav 16 бит.
+    Берёт строки picks со статусом ok. Если |factor - 1| < 0,001, трек
+    копируется как раньше (wav -- копия, flac, ogg, mp3 читаются soundfile
+    и пишутся wav 16 бит); иначе исходник приводится к темпу танца
+    программой music_stretch.py -- отдельный процесс тем же интерпретатором
+    (pedalboard, GPL-3.0), результат -- <music-dir>/<имя танца>.wav
+    (wav 16 бит, частота и число каналов исходника). Название, автор,
+    лицензия и адреса трека -- из строки пула --pool по trackId.
+    Если у какого-то танца файл не получен (нет исходника или подгонка не
+    удалась), причина печатается, кредиты пишутся только по танцам с
+    полученным файлом, код возврата 1; если всё получено -- код 0.
     Из <music-dir> удаляются файлы <имя>.wav, чьих танцев нет среди
     назначенных (только имена танцев каталога). Файл кредитов переписывается
     целиком: seq, title, creator, license, licenseUrl, sourceUrl, fileUrl,
-    basis, approx.
+    trackBpm, octave (1 у строки со счётом octave равным 1, иначе 0),
+    tier (ярус S5a: 1, 2 или 3; ярусы 2 и 3 -- «проверить на слух»),
+    danceBpm, stretch (процент изменения скорости со знаком и
+    одним знаком после запятая; 0.0 у скопированного). Файл кредитов --
+    аргумент --credits, по умолчанию specs/player/music-pick.tsv.
+    Танец не пересобирается («без изменений»), если в прежнем файле
+    кредитов есть строка с теми же seq, треком и stretch (в кредитах
+    отдельного столбца trackId нет, трек сопоставляется по sourceUrl
+    и fileUrl строки пула; сравнение строк, stretch в формате %.1f),
+    а файл <music-dir>/<seq>.wav существует с длительностью в пределах
+    0,1 секунды от trackSec / factor; прежние кредиты читаются до
+    перезаписи.
     """
     picks = read_tsv(args.picks)
     pool = {r['id']: r for r in read_tsv(args.pool)}
     os.makedirs(args.music_dir, exist_ok=True)
-    assigned = [p for p in picks if p.get('status') in ('ok', 'approx')]
+    assigned = [p for p in picks if p.get('status') == 'ok']
     assigned_names = {p['seq'] for p in assigned}
-    copied, no_file = 0, []
+    copied, stretched, unchanged, no_file, failed = 0, 0, 0, [], []
+    obtained = []  # танцы с полученным файлом (по ним пишутся кредиты)
+    # прежние кредиты -- до перезаписи: ключ (seq, sourceUrl, fileUrl)
+    prev_credits = {}
+    if os.path.isfile(args.credits):
+        for r in read_tsv(args.credits):
+            prev_credits[(r.get('seq', ''), r.get('sourceUrl', ''),
+                          r.get('fileUrl', ''))] = r.get('stretch', '')
+    stretch_script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                  STRETCH_PROGRAM)
     for p in assigned:
         track_id = p['trackId']
         c = pool.get(track_id, {})
+        dst = os.path.join(args.music_dir, p['seq'] + '.wav')
+        factor = float(p.get('factor') or 1.0)
+        stretch = 0.0 if abs(factor - 1.0) < STRETCH_COPY_TOL else \
+            (factor - 1.0) * 100.0
+        # без изменений: тот же танец, трек и stretch, файл на месте
+        # с длительностью в пределах UNCHANGED_TOL_SEC от ожидаемой
+        # (копия сохраняет длину исходника, подгонка даёт trackSec / factor)
+        if prev_credits.get((p['seq'], str(c.get('sourceUrl', '')),
+                             str(c.get('fileUrl', '')))) == \
+                '%.1f' % stretch and os.path.isfile(dst):
+            try:
+                info = sf.info(dst)
+            except Exception:
+                # повреждённый файл (нулевая длина, обрыв записи) --
+                # считаем изменённым и пересобираем обычным путём
+                print('  файл не читается, пересобирается: %s' % p['seq'])
+            else:
+                track_sec = float(p.get('trackSec') or 0.0)
+                expected_sec = track_sec \
+                    if abs(factor - 1.0) < STRETCH_COPY_TOL else track_sec / factor
+                if abs(info.frames / info.samplerate - expected_sec) \
+                        <= UNCHANGED_TOL_SEC:
+                    print('  без изменений: %s' % p['seq'])
+                    unchanged += 1
+                    obtained.append(p)
+                    continue
         src = None
         path_col = c.get('path', '')
         if path_col and os.path.isfile(path_col):
@@ -1204,14 +1333,31 @@ def cmd_apply(args):
             print('нет файла трека %s (танец %s)' % (track_id, p['seq']))
             no_file.append(p['seq'])
             continue
-        dst = os.path.join(args.music_dir, p['seq'] + '.wav')
-        if src.lower().endswith('.wav'):
-            shutil.copyfile(src, dst)  # окно играет wav -- копия без перекодировки
+        if abs(factor - 1.0) < STRETCH_COPY_TOL:
+            if src.lower().endswith('.wav'):
+                shutil.copyfile(src, dst)  # окно играет wav -- копия без перекодировки
+            else:
+                # flac, ogg, mp3 читаются soundfile и пишутся wav 16 бит
+                data, sr = sf.read(src, dtype='float64')
+                sf.write(dst, data, sr, subtype='PCM_16', format='WAV')
+            copied += 1
+            obtained.append(p)
         else:
-            # flac, ogg, mp3 читаются soundfile и пишутся wav 16 бит
-            data, sr = sf.read(src, dtype='float64')
-            sf.write(dst, data, sr, subtype='PCM_16', format='WAV')
-        copied += 1
+            # подгонка темпа -- отдельный процесс (pedalboard, GPL-3.0)
+            env = dict(os.environ)
+            env['PYTHONIOENCODING'] = 'utf-8'
+            r = subprocess.run(
+                [sys.executable, stretch_script, src, dst, '%.4f' % factor],
+                capture_output=True, text=True, encoding='utf-8', env=env)
+            if r.returncode != 0 or not os.path.isfile(dst):
+                print('подгонка не удалась %s (танец %s): %s' %
+                      (src, p['seq'], (r.stderr or r.stdout).strip()))
+                failed.append(p['seq'])
+                continue
+            print('  подогнан (factor %.4f): %s' %
+                  (factor, (r.stdout or '').strip()))
+            stretched += 1
+            obtained.append(p)
     # файлы танцев, которых нет среди назначенных: только имена танцев каталога
     removed = []
     catalog_names = set()
@@ -1226,20 +1372,27 @@ def cmd_apply(args):
         if name in catalog_names and name not in assigned_names:
             os.remove(os.path.join(args.music_dir, f))
             removed.append(f)
-    # кредиты переписываются целиком, по строке на каждый назначенный танец
+    # кредиты переписываются целиком, по строке на каждый танец с файлом
     rows = []
-    for p in assigned:
+    for p in obtained:
         c = pool.get(p['trackId'], {})
+        factor = float(p.get('factor') or 1.0)
+        stretch = 0.0 if abs(factor - 1.0) < STRETCH_COPY_TOL else \
+            (factor - 1.0) * 100.0
+        octv = '1' if str(p.get('octave', '') or '').strip() == '1' else '0'
         rows.append((p['seq'], c.get('title', ''), c.get('creator', ''),
                      c.get('license', ''), c.get('licenseUrl', ''),
                      c.get('sourceUrl', ''), c.get('fileUrl', ''),
-                     p.get('basis', ''), p.get('approx', '')))
-    write_tsv(CREDITS_OUT, ['seq', 'title', 'creator', 'license', 'licenseUrl',
-                            'sourceUrl', 'fileUrl', 'basis', 'approx'], rows)
-    print('назначено: %d, скопировано: %d, нет файла трека: %d, удалено: %d, '
-          'кредитов: %d -> %s' %
-          (len(assigned), copied, len(no_file), len(removed), len(rows), CREDITS_OUT))
-    return 0
+                     p.get('trackBpm', ''), octv, p.get('tier', ''),
+                     p.get('danceBpm', ''), '%.1f' % stretch))
+    write_tsv(args.credits, ['seq', 'title', 'creator', 'license', 'licenseUrl',
+                             'sourceUrl', 'fileUrl', 'trackBpm', 'octave',
+                             'tier', 'danceBpm', 'stretch'], rows)
+    print('назначено: %d, скопировано: %d, подогнано: %d, без изменений: %d, '
+          'нет файла трека: %d, не подогнано: %d, удалено: %d, кредитов: %d -> %s' %
+          (len(assigned), copied, stretched, unchanged, len(no_file), len(failed),
+           len(removed), len(rows), args.credits))
+    return 1 if (no_file or failed) else 0
 
 
 def main(argv=None):
@@ -1256,10 +1409,6 @@ def main(argv=None):
     p.add_argument('--pool', required=True)
     p.add_argument('--ccmixter', default=None,
                    help='добавить результаты ccMixter по запросу')
-    p.add_argument('--archive-list', default=None,
-                   help='tsv-список сторон пластинок интернет-архива '
-                        '(identifier, group; пустая группа -- из --group); '
-                        'со значением --queries "-" поиск в Openverse не ведётся')
     p.set_defaults(func=cmd_pool)
 
     p = sub.add_parser('dance-tempo', help='темп всех танцев каталога по эталонам')
@@ -1274,10 +1423,8 @@ def main(argv=None):
     g.add_argument('--files', nargs='+', default=None,
                    help='пути файлов (или файл-список путей)')
     g.add_argument('--pool', default=None,
-                   help='pool.tsv: заполнить durationSec/bpm/strength строк с пустым bpm')
-    p.add_argument('--redo', default=None,
-                   help='пересчитать также строки с заполненным темпом, '
-                        'у которых source равен значению (режим --pool)')
+                   help='pool.tsv: заполнить durationSec/bpm/strength/octaveUp '
+                        'строк с пустым bpm или octaveUp')
     p.add_argument('--out', default=None, help='файл результата (режим --files)')
     p.set_defaults(func=cmd_audio_tempo)
 
@@ -1301,6 +1448,8 @@ def main(argv=None):
     p.add_argument('--music-dir', required=True)
     p.add_argument('--pool', required=True,
                    help='входная таблица пула pool.tsv (поля трека по trackId)')
+    p.add_argument('--credits', default=CREDITS_OUT,
+                   help='выходной файл кредитов (по умолчанию specs/player/music-pick.tsv)')
     p.set_defaults(func=cmd_apply)
 
     args = ap.parse_args(argv)

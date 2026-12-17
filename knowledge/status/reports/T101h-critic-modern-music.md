@@ -1,0 +1,25 @@
+# T101h Критик: второй контур проверки подбора современной музыки
+
+Статус: завершено 17.12.2026. Все 16 пунктов чек-листа подтверждены, дефектов нет.
+
+| Пункт | Содержание | Статус | Чем проверено |
+|---|---|---|---|
+| 1 | music_stretch.py: float32, time_stretch, PCM_16, допуск 0,05 с | подтверждено | music_stretch.py:43 (float32), :55-56 (stretch_factor=factor), :69 (PCM_16), :26+63-67 (допуск 0,05), :73 (печать длительностей), :74 и все ветки ошибок возвращают 1 |
+| 2 | Алгоритм темпа: TEMPO_UPSAMPLE=4, сплайн, окно 60/15, лаги 50-250, счёт 1+0,5+0,25, приор 120; octave_up | подтверждено | music_pick.py:157 (UPSAMPLE=4), :383-388 (CubicSpline до сглаживания), :390-391 (окно 15*4=60), :158-159+395 (лаги 50-250), :402 (счёт), :160+404 (приор 120); octave_up :439-453 (окно 1,5% вокруг удвоенного, счёт без приора, прочерк при 2*bpm>250) |
+| 3 | pool: 8 лицензий CC, jamendo, mp3, <=12 страниц; S10/S11 до скачивания; ccMixter по лицензии | подтверждено | :235-236 (8 лицензий), :726 (source=jamendo), :237+718 (mp3), :239+722 (страницы<=12), :747-758 (S10 и S11 до try_candidate, LO — только S11), :574-579 (лицензия с начала строки Attribution/CC0/Public Domain), :768-814 (ccMixter без фильтров стиля) |
+| 4 | audio-tempo --pool: durationSec, bpm, strength, octaveUp | подтверждено | :880-883 (заполняет строки, где пуст хотя бы один из bpm/octaveUp), :898-901 (четыре столбца) |
+| 5 | match: MIN_STRENGTH, S9-S11, ярусы, factor, допуск, порядок, столбцы, итог | подтверждено | :176+1132 (MIN_STRENGTH=0,35), :952-959+1144-1146 (S9 по хосту sourceUrl), :1075-1077 (S10 Jamendo для целей JZ/CH), :979-996+1149 (S11 для JZ/CH/LO), :1112+1130 (--rejected), :1159-1169 (ярусы; прочерк при темпе <125 — ярус 2, от 125 — ярус 1), :1083+1225 (factor=%.4f), :163+1084 (допуск 10%), :1087 (trackSec/factor >= sec-1), :1103-1106 (порядок: ярус, своя группа, отклонение, излишек длины, id), :1188-1191 (цели по росту подходящих), :1232-1234 (13 столбцов), :1237-1244 (итог) |
+| 6 | apply: копия/подгонка, UTF-8, «без изменений», --credits, код 1, кредиты 12 столбцов | подтверждено | :164+1336 (копия при <0,001), :1346-1351 (подгонка процессом, PYTHONIOENCODING=utf-8, encoding='utf-8'), :1286-1289+1302-1304 («без изменений» по seq+sourceUrl+fileUrl+stretch), :168+1312-1316 (допуск 1 с; копия trackSec, подгонка trackSec/factor), :1306-1310 (повреждённый пересобирается), :181+1451-1452 (--credits по умолчанию), :1395 (код 1), :1377+obtained (кредиты только с файлом), :1388-1390 (12 столбцов) |
+| 7 | Удалённое отсутствует | подтверждено | grep -E "archive-list|ia_|archive_candidate|ARCHIVE_YEAR_MAX|ARCHIVE_ARTIFACT_BAND|--redo|redo|MATCH_TOL|APPROX_TOL|beat_resolve|grid_peak|basis|approx|targetBpm" tools/aist_import/{music_pick,music_stretch}.py — 0 вхождений |
+| 8 | Цели: 47 строк, столбцы, 4 удвоенных, A-Train 172 | подтверждено | 48 строк с заголовком (47 данных), заголовок seq/style/group/danceSec/danceBpm/note; строки 8/13/18/21/22: Sugar Foot Stomp 196.30, A-Train 172.00, Wabash 176.10, Glad Rag Doll 159.94, Kansas City Kitty 200.64 — у четырёх в note «цель удвоена» |
+| 9 | pool.tsv: 744 строки, 14 столбцов, последний octaveUp, нет archive | подтверждено | 745 строк с заголовком, у всех данных 14 полей, последние столбцы source/octaveUp, строк source=archive: 0 |
+| 10 | Кредиты 47: файлы, длины, stretch<=10, tier, хосты, метки, rejected | подтверждено | скрипт %TEMP%\pg_t101h\check10.py: 47 строк, 47 уникальных seq, все wav есть, длительности >= danceSec-1, |stretch|<=10, tier 1-3, хосты jamendo/ccmixter, у 19 треков JZ/CH Jamendo метка instrumental есть, вокальных нет, 5 id из rejected.txt не назначены; ошибок нет |
+| 11 | Точность подгонки 3 танцев, допуск 0,05 с | подтверждено | check11.py (soundfile из venv): boogiewonderland 166.689/166.686 (0.002), wabashblues 171.087/171.091 (0.004), sugarfootstomp 235.892/235.894 (0.002) |
+| 12 | Каталог: 121 строка, music= и названия, прочие по git | подтверждено | check12.py: 121 строка танцев (HEAD тоже 121), у 47 music=data/motorica/music_pick/<seq>.wav и названия совпадают, изменённых прочих строк 0, порядок и состав равны HEAD |
+| 13 | picks.tsv воспроизводится; итог 47/47, 35/5/7 | подтверждено | match из корня: diff picks-check.tsv против picks.tsv (после снятия \r) — IDENTICAL; stdout: целей 47, назначено 47, ярус 1: 35, ярус 2: 5, ярус 3: 7, повторно 0, без кандидата 0 |
+| 14 | dotnet build 0/0; dotnet test 275 | подтверждено | build: Предупреждений 0, Ошибок 0 (10,06 с); test --no-build: View 56, Core 167, Capture 45, Voice 7 = 275, не пройдено 0 |
+| 15 | Регрессия каталога 17 из 17 | подтверждено | tasklist чист; dotnet build-server shutdown; прогон 15:28: RESULT: PASS, 17 ASSERT / 17 PASS, FAIL нет, код 0, карточка dunhuang1 открыта за 1.49 с |
+| 16 | Нет скриптов вне tools/aist_import | подтверждено | git status --short: из скриптов только M tools/aist_import/music_pick.py и ?? tools/aist_import/music_stretch.py |
+
+Дефектов нет. Скрипты проверки: %TEMP%\pg_t101h\ (check10.py, check11.py,
+check12.py, picks-check.tsv, match-stdout.log); репозиторий не менялся.
