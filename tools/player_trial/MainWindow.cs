@@ -1323,13 +1323,15 @@ namespace PlayerTrial
         /// <summary>Новый профиль становится текущим, калибровка прежнего человека сбрасывается (S67);
         /// после ритуала на входе профиль получает мерки входа первой версией (S61). Если профиль
         /// создаётся для места входа вдвоём (T107c2): профиль попадает в список хранилища и
-        /// закрепляется за местом, окно возвращается на вход вдвоём; для правого места текущим
-        /// не становится, мерки правого в хранилище не пишутся.</summary>
+        /// закрепляется за местом, окно возвращается на вход вдвоём (туда же ведёт «Отмена»
+        /// карточки, T107c3); для правого места текущим не становится, мерки правого в
+        /// хранилище не пишутся.</summary>
         private void CreateProfile(string name, string colorHex)
         {
             if (duoSlotCreating is int slot)
             {
                 duoSlotCreating = null;
+                preGame.SetLoginDuoCreateMode(false);
                 var duoProfile = UserProfile.Create(name, colorHex, DateTime.UtcNow);
                 var duoList = new List<UserProfile>(profiles.Profiles) { duoProfile };
                 profiles = new ProfileStoreState(duoList, slot == 1 ? profiles.CurrentId : duoProfile.Id);
@@ -3136,6 +3138,7 @@ namespace PlayerTrial
             duoSlotProfiles[1] = null;
             duoSlotChoosing = null;
             duoSlotCreating = null;
+            preGame.SetLoginDuoCreateMode(false);
             duoLeaderAbsentSec = 0;
             preGame.SetLoginDuo(false);
         }
@@ -4235,13 +4238,16 @@ namespace PlayerTrial
 
         /// <summary>«Играть вдвоём» (trial-duel, раздел 4, T107c, T107c2): показывается только когда
         /// за обоими местами закреплены профили; duo истина, оба PlayerRun получают профиль и
-        /// мерки своего места, шапка называет обоих, левый игрок становится текущим в хранилище
-        /// и входит как сегодня — библиотека открывается.</summary>
+        /// мерки своего места, шапка называет обоих, мерки правого места дописываются версией
+        /// в его профиль — текущим правый не становится (T107c3), левый игрок становится текущим
+        /// в хранилище и входит как сегодня — библиотека открывается.</summary>
         private void EnterDuo()
         {
             // закрепления и мерки читаются до ResetDuoLogin: сброс входа их обнуляет
             var left = duoSlotProfiles[0];
             var leftMeasures = duoRitualMeasures[0];
+            var right = duoSlotProfiles[1];
+            var rightMeasures = duoRitualMeasures[1];
             duo = true;
             playersCount = 2;
             for (var i = 0; i < 2; i++)
@@ -4261,6 +4267,18 @@ namespace PlayerTrial
                 run.CoverageSum = 0;
                 run.CoverageCount = 0;
                 run.LostSinceSec = null;
+            }
+
+            // мерки правого места дописываются версией в его профиль, как вход одного
+            // (trial-duel, раздел 4, T107c3): без мерок его профиль не узнать в следующий раз;
+            // текущим правый не становится, список профилей обновляется
+            if (right != null && rightMeasures is { IsValid: true })
+            {
+                var updated = right.WithVersion(rightMeasures);
+                var list = profiles.Profiles.Select(p => p.Id == updated.Id ? updated : p).ToList();
+                profiles = new ProfileStoreState(list, profiles.CurrentId);
+                SaveProfiles();
+                preGame.SetProfiles(profiles);
             }
 
             ResetDuoLogin(); // часы и счёт входа — с чистого листа для возможного возврата на вход
@@ -4330,10 +4348,11 @@ namespace PlayerTrial
 
         /// <summary>«Новый профиль» под строкой места (trial-duel, раздел 4, T107c2): карточка
         /// нового профиля, как в одиночном входе; сохранённый профиль закрепляется за местом
-        /// (CreateProfile), возврат на вход вдвоём.</summary>
+        /// (CreateProfile), «Отмена» карточки и возврат — на вход вдвоём (T107c3).</summary>
         private void OpenDuoSlotNewProfile(PlayerSide side)
         {
             duoSlotCreating = side == PlayerSide.Left ? 0 : 1;
+            preGame.SetLoginDuoCreateMode(true);
             preGame.OpenNewProfileScreen();
         }
 
@@ -4443,13 +4462,15 @@ namespace PlayerTrial
 
         /// <summary>«Назад» на экране профиля и «Отмена» перезаписи мерок (S67): отмена возвращает на экран профиля
         /// без записи, «Назад» — на экран, откуда открыты профили (при выборе для места входа
-        /// вдвоём — на вход вдвоём без изменений, T107c2).</summary>
+        /// вдвоём — на вход вдвоём без изменений, T107c2); сюда же ведёт «Отмена» карточки
+        /// создания профиля для места входа вдвоём (T107c3).</summary>
         private void CloseProfiles()
         {
             var cancelled = remeasureProfileId != null;
             remeasureProfileId = null;
             duoSlotChoosing = null;
             duoSlotCreating = null;
+            preGame.SetLoginDuoCreateMode(false);
             preGame.Show(cancelled ? PreGameScreen.Profile : preGame.ProfileReturnScreen);
         }
 
@@ -7770,7 +7791,9 @@ namespace PlayerTrial
                 Assert(playVisible, "после двух завершённых счётов видна кнопка «Играть вдвоём»",
                     "left=" + preGame.LoginDuoLeftLine + ", right=" + preGame.LoginDuoRightLine);
 
-                // 3: «Играть вдвоём» входит в библиотеку с duo и двумя именами в шапке (S2)
+                // 3: «Играть вдвоём» входит в библиотеку с duo и двумя именами в шапке (S2);
+                // у «Гость» до входа одна версия мерок (T107c3)
+                var guestVersionsBefore = profiles.Profiles.First(p => p.Name == "Гость").Versions.Count;
                 preGame.LoginDuoPlayButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Say("шаг=играть-вдвоём duo=" + duo + " screen=" + preGame.CurrentScreen
                     + " plate=" + preGame.ProfilePlateText
@@ -7793,6 +7816,11 @@ namespace PlayerTrial
                     "current=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
                 Assert(preGame.ProfilePlateText == "Аня и Гость",
                     "шапка называет обоих", "plate=" + preGame.ProfilePlateText);
+                var guestAfter = profiles.Profiles.First(p => p.Name == "Гость");
+                Assert(guestAfter.Versions.Count == guestVersionsBefore + 1,
+                    "мерки правого места дописались версией в «Гость»",
+                    "версий у «Гость»=" + guestAfter.Versions.Count.ToString(inv)
+                    + " (до: " + guestVersionsBefore.ToString(inv) + ")");
 
                 // 4: карточка записи: переключатель игроков виден и меняет playersCount (S3)
                 OpenRecord(opts.Seq);
@@ -7863,16 +7891,31 @@ namespace PlayerTrial
                 Assert(preGame.LoginDuoSideButton(0, "Войти одному") != null,
                     "у левого места есть «Войти одному»", "left=" + preGame.LoginDuoLeftLine);
                 Assert(preGame.LoginDuoPlayButton == null,
-                    "«Играть вдовоём» без профиля правого места нет",
+                    "«Играть вдвоём» без профиля правого места нет",
                     "right=" + preGame.LoginDuoRightLine);
 
-                // 8: «Новый профиль» правого: профиль в списке хранилища, текущим не стал,
-                // место получает профиль, «Играть вдовоём» появилась (T107c2)
+                // 8: «Новый профиль» правого: «Отмена» карточки возвращает на вход вдвоём без
+                // изменений (T107c3), повторное открытие и «Сохранить» — профиль в списке
+                // хранилища, текущим не стал, место получает профиль, «Играть вдвоём» появилась (T107c2)
                 preGame.LoginDuoSideButton(1, "Новый профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 shell.UpdateLayout();
                 Say("шаг=новый-профиля screen=" + preGame.CurrentScreen);
                 Assert(preGame.CurrentScreen == PreGameScreen.Profile,
                     "«Новый профиль» правого открыл карточку создания", "screen=" + preGame.CurrentScreen);
+                var rightLineBeforeCard = preGame.LoginDuoRightLine;
+                (preGame.ProfileCancelButtonElement as Button)?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Say("шаг=отмена-карточки screen=" + preGame.CurrentScreen + " duoMode=" + preGame.LoginDuoMode
+                    + " right=" + preGame.LoginDuoRightLine);
+                Assert(preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoMode
+                        && preGame.LoginDuoRightLine == rightLineBeforeCard,
+                    "«Отмена» карточки создания вернула на вход вдвоём без изменений",
+                    "screen=" + preGame.CurrentScreen + ", duoMode=" + preGame.LoginDuoMode
+                    + ", right=" + preGame.LoginDuoRightLine + " (до: " + rightLineBeforeCard + ")");
+                preGame.LoginDuoSideButton(1, "Новый профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(preGame.CurrentScreen == PreGameScreen.Profile,
+                    "повторное «Новый профиль» снова открыло карточку создания", "screen=" + preGame.CurrentScreen);
                 CreateProfile("Тест", "#7FD3FF"); // как «Сохранить» карточки (образец — регрессия pregame)
                 shell.UpdateLayout();
                 Say("шаг=создан-тест current=" + (profiles.Current != null ? profiles.Current.Name : "нет")
@@ -7883,15 +7926,18 @@ namespace PlayerTrial
                     "«Новый профиль» правого попал в список, текущим не стал",
                     "тест=" + (profiles.Profiles.Any(p => p.Name == "Тест") ? "есть" : "нет")
                     + ", current=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+                Assert(preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoMode,
+                    "«Новый профиль» правого вернул на вход вдвоём",
+                    "screen=" + preGame.CurrentScreen + ", duoMode=" + preGame.LoginDuoMode);
                 Assert(preGame.LoginDuoRightLine == "Справа: Тест",
                     "созданный профиль закрепился за правым местом",
                     "right=" + preGame.LoginDuoRightLine);
                 Assert(preGame.LoginDuoPlayButton != null,
-                    "после закрепления профиля правого «Играть вдовоём» появилась",
+                    "после закрепления профиля правого «Играть вдвоём» появилась",
                     "right=" + preGame.LoginDuoRightLine);
 
                 // 9: правый с предложением (T107c2): строка «похоже, вы …», есть «Это я»,
-                // после нажатия «Играть вдовоём» появилась
+                // после нажатия «Играть вдвоём» появилась
                 duoDemoMatchKind = DuoDemoMatchKind.RightSuggest;
                 ShowLogin();
                 bothFinished = false;
@@ -7910,10 +7956,10 @@ namespace PlayerTrial
                 var me = preGame.LoginDuoSideButton(1, "Это я");
                 Assert(me != null, "у правого места есть «Это я»", "right=" + preGame.LoginDuoRightLine);
                 Assert(preGame.LoginDuoPlayButton == null,
-                    "до «Это я» кнопки «Играть вдовоём» нет", "right=" + preGame.LoginDuoRightLine);
+                    "до «Это я» кнопки «Играть вдвоём» нет", "right=" + preGame.LoginDuoRightLine);
                 me?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert(preGame.LoginDuoPlayButton != null,
-                    "после «Это я» кнопка «Играть вдовоём» появилась",
+                    "после «Это я» кнопка «Играть вдвоём» появилась",
                     "right=" + preGame.LoginDuoRightLine);
 
                 // 10: «Выбрать профиль» правого (T107c2): «Назад» с экрана профилей возвращает
@@ -7949,7 +7995,7 @@ namespace PlayerTrial
                     "выбранный «Гость» закрепился за правым местом",
                     "right=" + preGame.LoginDuoRightLine);
                 Assert(preGame.LoginDuoPlayButton != null,
-                    "с профилями обоих мест «Играть вдовоём» появилась",
+                    "с профилями обоих мест «Играть вдвоём» появилась",
                     "right=" + preGame.LoginDuoRightLine);
             }
             catch (Exception ex)

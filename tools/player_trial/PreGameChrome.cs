@@ -254,6 +254,8 @@ namespace PlayerTrial
         /// <summary>Кнопка «Назад» экрана профиля; проверка регрессии «панель выше кнопки» (T103d2b).</summary>
         private Button? profileBackButton;
 
+        private Button? profileCancelButton;
+
         /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
         private TextBox? editorNameField;
 
@@ -357,6 +359,10 @@ namespace PlayerTrial
 
         /// <summary>«Войти вдовоём» на одиночном входе: счёт окончен, в кадре два человека и больше (T107c2).</summary>
         private bool duoJoinOffer;
+
+        /// <summary>Карточка создания профиля открыта для места входа вдвоём (trial-duel, раздел 4,
+        /// T107c3): «Отмена» карточки ведёт на вход вдвоём, экран возврата решает окно.</summary>
+        private bool loginDuoCreateMode;
 
         // Переключатель числа игроков на карточке записи (specs/player/trial-duel.md, раздел 4, T107c):
         // «Игроки: 1 · 2», виден только при duo; выбор действует на запуск попытки.
@@ -654,6 +660,16 @@ namespace PlayerTrial
 
         /// <summary>Режим входа вдвоём: сцена и блок состояния на две строки (trial-duel, раздел 4, T107c2).</summary>
         public bool LoginDuoMode => duoLoginOn;
+
+        /// <summary>Карточка создания открыта для места входа вдвоём (trial-duel, раздел 4, T107c3).</summary>
+        public bool LoginDuoCreateMode => loginDuoCreateMode;
+
+        /// <summary>Ставит флаг «карточка создания для места входа вдвоём» (trial-duel, раздел 4,
+        /// T107c3); окно снимает его вместе с duoSlotCreating.</summary>
+        public void SetLoginDuoCreateMode(bool on)
+        {
+            loginDuoCreateMode = on;
+        }
 
         /// <summary>
         /// Видимая кнопка места входа вдвоём с таким текстом (trial-duel, раздел 4, T107c2):
@@ -1336,6 +1352,9 @@ namespace PlayerTrial
 
         /// <summary>Кнопка «Назад» экрана профиля; проверка регрессии «панель выше кнопки» (T103d2b).</summary>
         public FrameworkElement? ProfileBackButtonElement => profileBackButton;
+
+        /// <summary>Кнопка «Отмена» панели правки профиля — для проверок регрессии (trial-duel, раздел 4, T107c3).</summary>
+        public FrameworkElement? ProfileCancelButtonElement => profileCancelButton;
 
         /// <summary>Прокручиваемый контейнер панели сведений; проверка регрессии «разделы целиком
         /// в видимой части» (trial-history, раздел 7, T103d2d).</summary>
@@ -2942,9 +2961,18 @@ namespace PlayerTrial
             cancel.Margin = new Thickness(8, 0, 0, 0);
             cancel.Click += (s, e) =>
             {
+                if (loginDuoCreateMode)
+                {
+                    // карточка создания для места входа вдвоём (trial-duel, раздел 4, T107c3):
+                    // «Отмена» ведёт на вход вдвоём без изменений, экран возврата решает окно
+                    ProfileClosed?.Invoke();
+                    return;
+                }
+
                 profilePanelMode = ProfilePanelMode.Details;
                 RebuildProfilePanel();
             };
+            profileCancelButton = cancel; // проверка регрессии «отмена карточки места» (T107c3)
             buttons.Children.Add(cancel);
             panel.Children.Add(buttons);
             UpdateSaveAvailability();
