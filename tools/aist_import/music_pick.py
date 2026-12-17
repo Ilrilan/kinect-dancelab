@@ -77,6 +77,49 @@ funk/disco/groove/soul/boogie/jazz в жанрах, метках или назв
     danceBpm, musicBpm, ratio, match (0 или 1; S2: отношение в пределах 4
     процентов от 1, 2 или 0,5); печатает долю совпадений; код возврата 0 при
     доле не ниже 0,9, иначе 1.
+  python music_pick.py align-calibrate --catalog <файл> --calibration <tsv>
+    --trial <каталог> --wav-dir <каталог> --out <tsv>
+    таблица сдвигов семей стилей (specs/studio/music-pick-start.md, S4):
+    пары «танец, музыка датасета с тем же именем» -- строки калибровки
+    с match равным 1; у пары удары музыки по периоду 60/musicBpm (фаза --
+    как в разделе 2 music-pick-start.md), акценты движения эталона; сдвиг
+    акцента -- расстояние со знаком до ближайшего удара музыки в пределах
+    половины периода, сдвиг пары -- медиана сдвигов её акцентов. Семья --
+    код стиля танца из каталога; столбцы family, pairs, shiftSec (медиана
+    сдвигов пар семьи), spreadSec (межквартильный размах сдвигов пар),
+    within10 (доля акцентов семьи в пределах 10 процентов периода).
+    Печатает по строке на семью; код возврата 0, если таблица непустая,
+    иначе 1.
+  python music_pick.py align --targets <tsv> --trial <каталог> --shifts <tsv>
+    --music-dir <каталог> --out <tsv>
+    точка старта подобранной музыки (specs/studio/music-pick-start.md): для
+    каждой строки таблицы целей (семья -- столбец group, длительность и темп
+    -- danceSec и danceBpm) с файлом <music-dir>/<имя танца>.wav: удары по
+    периоду 60/danceBpm (music_beats), первый акцент движения -- самый
+    ранний максимум с высотой не ниже трети типичной (motion_accents),
+    сдвиг семьи -- из таблицы --shifts (нет строки -- ноль). Кандидат (j, f):
+    f = a - delta + k*T в пределах 0,5-1,5 секунды включительно, не
+    превышающее удар b_j; c = b_j - f >= 0; остаток sourceSec - c >=
+    danceSec - 1. Выбор: среди кандидатов с сильным ударом старта (сила не
+    ниже половины типичной) и со звуком во вступлении (средний квадрат
+    отсчётов первых 0,5 секунды нового файла выше минус 60 дБ полной шкалы
+    32768) -- наименьшее c, при равенстве -- наибольшее f; таких нет --
+    наименьшее c среди остальных. Статус: ok; выбор из остальных -- weak;
+    кандидатов нет или нет подходящего акцента -- none (файл не меняется). Файл переписывается с отсчёта
+    round(c*частота) до конца: первые 10 мс громкость линейно растёт от
+    нуля, wav 16 бит, частота и число каналов прежние. Отчёт --out
+    (заголовок раздела 1 контракта): прежнее содержимое сохраняется, новые
+    строки дописываются в порядке таблицы целей; строка с этим seq уже
+    есть: длительность файла отличается от fileSec строки не больше чем на
+    0,05 секунды -- танец пропускается (файл не трогается, строка
+    сохраняется), больше -- файл пересобран командой apply (она
+    восстанавливает файл целиком): точка старта считается заново, файл
+    переписывается, новая строка заменяет прежнюю на её месте в отчёте;
+    строки целей без файла в --music-dir пропускаются отдельным числом
+    (строка отчёта, если была, сохраняется; код возврата не влияет).
+    Итог на экран: танцев, ok, weak, none, пропущено, пересчитано, нет
+    файла. Код возврата 0, если каждый обработанный танец получил ok или
+    weak, иначе 1.
   python music_pick.py match --targets <tsv> --pool <tsv> --out <tsv> [--rejected <файл>]
     назначает треки пула по таблице целей (S5, S6, S9, S10, S11, S5a). Цель
     читается из danceBpm и danceSec. Кандидаты темпа трека (S5a): основной
@@ -187,6 +230,28 @@ COMMON_GROUPS = ('common', 'общая')  # значение group «общая�
 # на одном из этих хостов -- музыка
 MUSIC_HOSTS = ('jamendo.com', 'ccmixter.org')
 STRETCH_PROGRAM = 'music_stretch.py'  # подгонка темпа, отдельный процесс
+
+# точка старта подобранной музыки (specs/studio/music-pick-start.md)
+PHASE_STEPS = 200  # число равных шагов фазы удара на период (раздел 2)
+ACCENT_SMOOTH_SEC = 0.1  # скользящее среднее сигнала движения, секунд
+ACCENT_MIN_DIST_SEC = 0.15  # минимум расстояния между акцентами, секунд
+WITHIN10_FRACTION = 0.10  # граница доли акцентов «в пределах», долей периода
+ACCENT_MIN_FRACTION = 1.0 / 3.0  # первый акцент -- не ниже трети типичного
+INTRO_MIN_SEC = 0.5  # вступление f -- от (раздел 2 контракта music-pick-start)
+INTRO_MAX_SEC = 1.5  # вступление f -- до, включительно
+MOD_TOL_SEC = 0.02  # допуск кратности f - (a - delta) периоду T, секунд
+BEAT_HALF_FRACTION = 0.5  # удар старта силой не ниже половины типичного
+FADE_SEC = 0.01  # линейный рост громкости в начале нового файла, секунд
+INTRO_CHECK_SEC = 0.5  # длина фрагмента вступления для проверки звука, секунд
+INTRO_DB = -60.0  # граница звука во вступлении, дБ полной шкалы
+INTRO_SCALE = 32768.0  # полная шкала отсчётов (int16)
+REPORT_HEADER = ['seq', 'family', 'danceBpm', 'accentSec', 'shiftSec',
+                 'startSec', 'cutSec', 'startBeatSec', 'startBeatStrength',
+                 'beatTypical', 'sourceSec', 'fileSec', 'status']
+# align: длительность файла против fileSec строки отчёта в пределах допуска --
+# файл не пересобран (танец пропускается); больше -- файл пересобран командой
+# apply, точка старта считается заново
+REALIGN_TOL_SEC = 0.05
 
 # правило S10 (изменение 17.12.2026): кандидат Jamendo для групп JZ и CH --
 # инструментальная запись без вокала и спокойного настроя; метки сравниваются
@@ -451,6 +516,152 @@ def octave_up(sc, bpms, bpm, strength):
     if not idx:
         return '--'
     return '%.4f' % (max(sc[j] for j in idx) / strength)
+
+
+# ---------- точка старта (specs/studio/music-pick-start.md) ----------
+
+def music_beats(path, bpm):
+    """Удары музыки по известному периоду (раздел 2 контракта music-pick-start).
+
+    Файл читается как в audio_envelope (моно, 22050 Гц, окно 1024, шаг 256),
+    период T = 60 / bpm секунд. Возвращает (фаза p, период T, силы ударов):
+    фаза -- лучшая из PHASE_STEPS равных шагов на период по наибольшему
+    среднему огибающей (линейная интерполяция по времени) в точках p + i*T
+    по всем ударам внутри файла; сила удара -- огибающая в точке удара.
+    Время индекса огибающей j -- центр сегмента (j+1): спектральный поток
+    есть рост спектра сегмента (j+1) относительно сегмента j, поэтому
+    точка удара относится к сегменту, на который пришёлся рост (проверено
+    на синтетическом щелчке: фаза совпадает с сеткой щелчков в пределах
+    0,01 секунды). Ударов внутри файла нет -- возвращается (0.0, T, []).
+    """
+    _fps_env, env = audio_envelope(path)
+    T = 60.0 / bpm
+    t = (np.arange(env.shape[0], dtype=float) + 1.0) * SPECTRUM_HOP / AUDIO_SR \
+        + SPECTRUM_WINDOW / (2.0 * AUDIO_SR)
+    duration = t[-1] if t.size else 0.0
+    best_p, best_mean = 0.0, -1.0
+    for j in range(PHASE_STEPS):
+        p = j * T / PHASE_STEPS
+        n = int(math.floor((duration - p) / T)) + 1
+        if n <= 0:
+            continue
+        m = float(np.mean(np.interp(p + np.arange(n) * T, t, env)))
+        if m > best_mean:
+            best_mean, best_p = m, p
+    if best_mean < 0.0:
+        return 0.0, T, []
+    n = int(math.floor((duration - best_p) / T)) + 1
+    beats = best_p + np.arange(n) * T
+    return best_p, T, np.interp(beats, t, env).tolist()
+
+
+def motion_accents(trial_dir, seq):
+    """Акценты движения эталона (раздел 2 контракта music-pick-start).
+
+    Сигнал движения -- motion_signal по эталону
+    <trial_dir>/<seq>.canonical.json, сглаженный скользящим средним
+    ACCENT_SMOOTH_SEC (0,1) секунды; акценты -- локальные максимумы сигнала,
+    отстоящие друг от друга не меньше чем на ACCENT_MIN_DIST_SEC (0,15)
+    секунды (при конфликте остаётся более высокий максимум).
+    Возвращает (времена акцентов в секундах, высоты максимумов); акцентов
+    нет -- два пустых списка.
+    """
+    path = os.path.join(trial_dir, seq + '.canonical.json')
+    fps, sig = motion_signal(path)
+    win = max(1, int(round(ACCENT_SMOOTH_SEC * fps)))
+    sm = np.convolve(sig, np.ones(win) / win, mode='same')
+    dist = max(1, int(round(ACCENT_MIN_DIST_SEC * fps)))
+    peaks, _ = signal.find_peaks(sm, distance=dist)
+    return (peaks / float(fps)).tolist(), sm[peaks].tolist()
+
+
+def first_accent(trial_dir, seq):
+    """Первый акцент движения (раздел 2 контракта music-pick-start).
+
+    Самый ранний максимум сигнала движения (motion_accents) с высотой не
+    ниже трети типичной (типичный акцент -- медиана высот всех максимумов).
+    Возвращает время акцента в секундах или None, если максимумов нет или
+    нет подходящего.
+    """
+    times, heights = motion_accents(trial_dir, seq)
+    if not heights:
+        return None
+    typ = float(np.median(heights))
+    for t, h in zip(times, heights):
+        if h >= ACCENT_MIN_FRACTION * typ:
+            return float(t)
+    return None
+
+
+def family_shift(rows, family):
+    """Сдвиг семьи delta из таблицы сдвигов (раздел 2 контракта).
+
+    Возвращает (delta, True) для строки с равным family; нет строки --
+    (0.0, False) (статус танца тогда не выше weak).
+    """
+    for r in rows:
+        if r.get('family', '') == family:
+            try:
+                return float(r.get('shiftSec', '') or 0.0), True
+            except ValueError:
+                return 0.0, False
+    return 0.0, False
+
+
+def align_point(p, T, strengths, a, delta, source_sec, dance_sec,
+                intro_sound=None, typical=None):
+    """Точка старта без чтения файлов (раздел 2 контракта music-pick-start).
+
+    Чистая функция: удары b_j = p + j*T с силами strengths[j] (типичная
+    сила -- медиана strengths или typical), первый акцент движения a,
+    сдвиг семьи delta (семья без строки в таблице сдвигов -- ноль),
+    длительность исходника source_sec, длительность танца dance_sec,
+    intro_sound(c) -- есть ли звук в первых INTRO_CHECK_SEC секундах
+    нового файла при отрезании c (по умолчанию звук есть).
+
+    Кандидат (j, f): f = a - delta + k*T (кратно T с допуском MOD_TOL_SEC)
+    в пределах от INTRO_MIN_SEC до INTRO_MAX_SEC включительно и не
+    превышающее b_j; c = b_j - f >= 0; source_sec - c >= dance_sec - 1.
+    Для каждого j берётся наибольшее такое f. Выбор: среди кандидатов с
+    сильным ударом старта (e_j >= половины типичной) и со звуком во
+    вступлении -- наименьшее c, при равенстве c -- наибольшее f: статус
+    'ok' (наличие строки семьи в таблице сдвигов на статус не влияет);
+    таких кандидатов нет -- наименьшее c среди остальных: 'weak';
+    кандидатов нет -- 'none'.
+    Возвращает (j, f, c, status).
+    """
+    if T <= 0.0 or not strengths:
+        return None, None, None, 'none'
+    typ = float(np.median(strengths)) if typical is None else float(typical)
+    target = a - delta
+    good, rest = [], []
+    for j in range(len(strengths)):
+        b = p + j * T
+        upper = min(INTRO_MAX_SEC, b)
+        if upper < INTRO_MIN_SEC:
+            continue
+        k_lo = int(math.ceil((INTRO_MIN_SEC - target) / T)) - 1
+        k_hi = int(math.floor((upper - target) / T)) + 1
+        best_f = None
+        for k in range(k_lo, k_hi + 1):
+            f = target + k * T
+            if (INTRO_MIN_SEC <= f <= upper and
+                    abs(f - target - k * T) <= MOD_TOL_SEC and
+                    (best_f is None or f > best_f)):
+                best_f = f
+        if best_f is None:
+            continue
+        c = b - best_f
+        if c < 0.0 or source_sec - c < dance_sec - 1.0:
+            continue
+        strong = strengths[j] >= BEAT_HALF_FRACTION * typ
+        sound = True if intro_sound is None else bool(intro_sound(c))
+        (good if (strong and sound) else rest).append((j, best_f, c))
+    for pool, status in ((good, 'ok'), (rest, 'weak')):
+        if pool:
+            j, f, c = min(pool, key=lambda x: (round(x[2], 6), -x[1]))
+            return j, f, c, status
+    return None, None, None, 'none'
 
 
 # ---------- пул кандидатов (разделы 3-4 контракта) ----------
@@ -1018,6 +1229,228 @@ def cmd_calibrate(args):
     return 0 if fraction >= GATE_FRACTION else 1
 
 
+def cmd_align_calibrate(args):
+    """align-calibrate (раздел 3 контракта music-pick-start): таблица сдвигов семей.
+
+    Пары «танец, музыка датасета с тем же именем» -- строки таблицы
+    калибровки с match равным 1. У пары: удары музыки по периоду
+    60/musicBpm (music_beats), акценты движения эталона (motion_accents);
+    сдвиг акцента -- расстояние со знаком до ближайшего удара музыки
+    (в пределах половины периода), сдвиг пары -- медиана сдвигов её
+    акцентов. Семья -- код стиля танца из каталога. Выход -- таблица
+    family, pairs, shiftSec, spreadSec, within10: shiftSec -- медиана
+    сдвигов пар семьи, spreadSec -- межквартильный размах сдвигов пар,
+    within10 -- доля акцентов семьи в пределах WITHIN10_FRACTION (10
+    процентов) периода. Печатает по строке на семью; пары без семьи в
+    каталоге или без акцентов пропускаются и называются. Код возврата 0,
+    если таблица непустая, иначе 1.
+    """
+    catalog = {d['seq']: d['style'] for d in read_catalog(args.catalog)}
+    fam = {}
+    skipped = []
+    for r in read_tsv(args.calibration):
+        if str(r.get('match', '')).strip() != '1':
+            continue
+        seq = r.get('seq', '')
+        style = catalog.get(seq)
+        if style is None:
+            skipped.append(seq)
+            continue
+        music_bpm = float(r.get('musicBpm') or 0.0)
+        if music_bpm <= 0.0:
+            skipped.append(seq)
+            continue
+        p, T, _strengths = music_beats(
+            os.path.join(args.wav_dir, seq + '.wav'), music_bpm)
+        times, _heights = motion_accents(args.trial, seq)
+        if T <= 0.0 or not times:
+            skipped.append(seq)
+            continue
+        f = fam.setdefault(style, {'pairs': [], 'accent_in': 0,
+                                   'accent_total': 0})
+        shifts = [a - (p + round((a - p) / T) * T) for a in times]
+        f['pairs'].append(float(np.median(shifts)))
+        f['accent_total'] += len(shifts)
+        f['accent_in'] += sum(1 for s in shifts
+                              if abs(s) <= WITHIN10_FRACTION * T)
+    rows = []
+    for style in sorted(fam):
+        ps = np.array(fam[style]['pairs'])
+        shift = float(np.median(ps))
+        spread = float(np.percentile(ps, 75) - np.percentile(ps, 25))
+        within = fam[style]['accent_in'] / float(fam[style]['accent_total'])
+        rows.append((style, len(ps), '%.4f' % shift, '%.4f' % spread,
+                     '%.4f' % within))
+        print('%s: пар %d, сдвиг %.4f с, разброс %.4f с, '
+              'в пределах 10%% периода: %.4f' %
+              (style, len(ps), shift, spread, within))
+    write_tsv(args.out, ['family', 'pairs', 'shiftSec', 'spreadSec',
+                         'within10'], rows)
+    if skipped:
+        print('пары пропущены (%d): %s' % (len(skipped), ', '.join(skipped)))
+    print('семей: %d, пар: %d -> %s' %
+          (len(rows), sum(len(f['pairs']) for f in fam.values()), args.out))
+    return 0 if rows else 1
+
+
+def cmd_align(args):
+    """align (разделы 2-3 контракта music-pick-start): точка старта, файлы, отчёт.
+
+    Для каждой строки таблицы целей с файлом <music-dir>/<seq>.wav: удары
+    по периоду 60/danceBpm (music_beats), первый акцент движения
+    (first_accent), сдвиг семьи из --shifts (family_shift); кандидат и
+    выбор -- align_point, звук во вступлении -- по отсчётам int16
+    переписываемого файла. Файл переписывается с индекса round(c*частота)
+    до конца: первые FADE_SEC секунд громкость линейно растёт от нуля
+    (множитель (i+1)/число отсчётов окна: первый отсчёт почти нулевой,
+    полная громкость ровно на границе окна, без ступеньки на стыке), wav
+    16 бит с прежней частотой и числом каналов. Отчёт --out: прежнее
+    содержимое сохраняется как есть, новые строки дописываются в порядке
+    таблицы целей; строка с этим seq уже есть: длительность файла
+    (sf.info, кадры на частоту) отличается от fileSec строки не больше
+    чем на REALIGN_TOL_SEC (0,05) секунды -- файл не пересобран, танец
+    пропускается (файл не трогается, строка сохраняется); больше -- файл
+    пересобран командой apply (она восстанавливает файл целиком), точка
+    старта считается заново, файл переписывается, новая строка заменяет
+    прежнюю на её месте в отчёте; цель без файла в --music-dir
+    пропускается отдельным числом (строка отчёта, если была, сохраняется
+    как есть). Итог на экран и код возврата -- по разделу 3 контракта.
+    """
+    targets = read_tsv(args.targets)
+    shifts = read_tsv(args.shifts) if os.path.isfile(args.shifts) else []
+    existing_lines = []
+    have = {}  # seq -> (индекс строки в existing_lines, поля строки отчёта)
+    if os.path.isfile(args.out) and os.path.getsize(args.out) > 0:
+        with open(args.out, 'r', encoding='utf-8') as fh:
+            existing_lines = [ln.rstrip('\n') for ln in fh]
+        try:
+            parsed = {}
+            header = None
+            for idx, ln in enumerate(existing_lines):
+                if not ln.strip() or ln.lstrip().startswith('#'):
+                    continue
+                if header is None:
+                    header = ln.split('\t')
+                    continue
+                row = dict(zip(header, ln.split('\t')))
+                parsed[row.get('seq', '')] = (idx, row)
+            have = parsed
+        except Exception:
+            have = {}
+    lines = list(existing_lines) if existing_lines \
+        else ['\t'.join(REPORT_HEADER)]
+    counts = {'ok': 0, 'weak': 0, 'none': 0}
+    skipped = 0
+    recalced = 0
+    no_file = []
+    for t in targets:
+        seq = t.get('seq', '')
+        family = t.get('group', '') or t.get('style', '')
+        path = os.path.join(args.music_dir, seq + '.wav')
+        prev = have.get(seq)
+        if not os.path.isfile(path):
+            # файла в --music-dir нет: танец считается в «нет файла»
+            # (код возврата не влияет); строка отчёта, если была,
+            # сохраняется как есть
+            no_file.append(seq)
+            continue
+        info = sf.info(path)
+        source_sec = info.frames / float(info.samplerate)
+        if prev is not None:
+            # строка отчёта есть: длительность файла отличается от fileSec
+            # строки не больше чем на REALIGN_TOL_SEC -- файл не пересобран,
+            # танец пропускается; иначе файл пересобран командой apply (она
+            # восстанавливает файл целиком), точка старта считается заново
+            try:
+                prev_sec = float(prev[1].get('fileSec', ''))
+            except ValueError:
+                prev_sec = None
+            if prev_sec is not None and \
+                    abs(source_sec - prev_sec) <= REALIGN_TOL_SEC:
+                skipped += 1
+                continue
+            recalced += 1
+        dance_bpm = float(t['danceBpm'])
+        dance_sec = float(t['danceSec'])
+        data, sr = sf.read(path, dtype='int16')
+        fade_n = max(1, int(round(FADE_SEC * sr)))
+
+        def intro_sound(c, data=data, sr=sr, frames=info.frames,
+                        fade_n=fade_n):
+            """Звук во вступлении (раздел 2): средний квадрат отсчётов
+            первых INTRO_CHECK_SEC секунд нового файла (с учётом
+            нарастания громкости) выше INTRO_DB дБ полной шкалы."""
+            i0 = int(round(c * sr))
+            i1 = min(frames, i0 + int(round(INTRO_CHECK_SEC * sr)))
+            if i1 <= i0:
+                return False
+            seg = np.asarray(data[i0:i1], dtype=np.float64)
+            nf = min(fade_n, seg.shape[0])
+            ramp = (np.arange(nf, dtype=np.float64) + 1.0) / fade_n
+            if seg.ndim > 1:
+                seg[:nf] *= ramp.reshape(-1, 1)
+            else:
+                seg[:nf] *= ramp
+            ms = float(np.mean(seg * seg))
+            return ms > (INTRO_SCALE * 10.0 ** (INTRO_DB / 20.0)) ** 2
+
+        p, T, strengths = music_beats(path, dance_bpm)
+        beat_typ = float(np.median(strengths)) if strengths else 0.0
+        a = first_accent(args.trial, seq)
+        delta = family_shift(shifts, family)[0]
+        status = 'none'
+        j = f = c = None
+        if a is not None:
+            j, f, c, status = align_point(p, T, strengths, a, delta,
+                                          source_sec, dance_sec, intro_sound)
+        if status == 'none':
+            counts['none'] += 1
+            print('  none: %s' % seq)
+            row = (seq, family, t.get('danceBpm', ''),
+                   '%.4f' % a if a is not None else '',
+                   '%.4f' % delta,
+                   '', '', '',
+                   '%.4f' % beat_typ if strengths else '',
+                   '%.2f' % source_sec, '%.2f' % source_sec, 'none')
+        else:
+            # переписывание файла: отсчёты с индекса отрезания, первые 10 мс --
+            # громкость линейно растёт от нуля (множитель (i+1)/fade_n: на
+            # границе окна множитель ровно 1 -- стык без ступеньки)
+            cut_idx = int(round(c * sr))
+            new = data[cut_idx:].copy()
+            nf = min(fade_n, new.shape[0])
+            ramp = (np.arange(nf, dtype=np.float64) + 1.0) / fade_n
+            if new.ndim > 1:
+                new[:nf] = np.round(new[:nf] * ramp.reshape(-1, 1)).astype(np.int16)
+            else:
+                new[:nf] = np.round(new[:nf] * ramp).astype(np.int16)
+            sf.write(path, new, sr, subtype='PCM_16', format='WAV')
+            file_sec = new.shape[0] / float(sr)
+            counts[status] += 1
+            row = (seq, family, t.get('danceBpm', ''),
+                   '%.4f' % a, '%.4f' % delta,
+                   '%.4f' % (p + j * T), '%.4f' % (cut_idx / float(sr)),
+                   '%.4f' % f, '%.4f' % strengths[j], '%.4f' % beat_typ,
+                   '%.2f' % source_sec, '%.2f' % file_sec, status)
+            print('  %s: %s' % (status, seq))
+        text = '\t'.join(str(x) for x in row)
+        if prev is not None:
+            lines[prev[0]] = text  # пересборка apply: строка на прежнем месте
+        else:
+            lines.append(text)
+    d = os.path.dirname(os.path.abspath(args.out))
+    if d:
+        os.makedirs(d, exist_ok=True)
+    with open(args.out, 'w', encoding='utf-8', newline='') as fh:
+        fh.write('\n'.join(lines) + '\n')
+    print('танцев: %d, ok: %d, weak: %d, none: %d, пропущено: %d, '
+          'пересчитано: %d, нет файла: %d%s' %
+          (len(targets), counts['ok'], counts['weak'], counts['none'],
+           skipped, recalced, len(no_file),
+           '' if not no_file else ' (' + ', '.join(no_file) + ')'))
+    return 0 if counts['none'] == 0 else 1
+
+
 def song_groups(targets):
     """Группы одной песни (S6): цели одного стиля, у которых длины отличаются
     не больше чем на 2 секунды и целевые темпы (danceBpm) не больше чем на
@@ -1433,6 +1866,31 @@ def main(argv=None):
     p.add_argument('--wav-dir', required=True)
     p.add_argument('--out', required=True)
     p.set_defaults(func=cmd_calibrate)
+
+    p = sub.add_parser('align-calibrate',
+                       help='таблица сдвигов семей стилей по парам '
+                            '«танец -- музыка датасета» (music-pick-start, S4)')
+    p.add_argument('--catalog', required=True)
+    p.add_argument('--calibration', required=True)
+    p.add_argument('--trial', required=True)
+    p.add_argument('--wav-dir', required=True)
+    p.add_argument('--out', required=True)
+    p.set_defaults(func=cmd_align_calibrate)
+
+    p = sub.add_parser('align',
+                       help='точка старта подобранной музыки: отрезание '
+                            'вступления и отчёт (music-pick-start)')
+    p.add_argument('--targets', required=True,
+                   help='таблица целей specs/studio/music-pick-targets.tsv')
+    p.add_argument('--trial', required=True,
+                   help='каталог эталонов <seq>.canonical.json')
+    p.add_argument('--shifts', required=True,
+                   help='таблица сдвигов семей specs/studio/music-pick-start-shift.tsv')
+    p.add_argument('--music-dir', required=True,
+                   help='каталог готовых файлов <имя танца>.wav')
+    p.add_argument('--out', required=True,
+                   help='отчёт specs/studio/music-pick-start.tsv')
+    p.set_defaults(func=cmd_align)
 
     p = sub.add_parser('match', help='назначение треков пула по таблице целей (S5, S6)')
     p.add_argument('--targets', required=True, help='таблица целей specs/studio/music-pick-targets.tsv')
