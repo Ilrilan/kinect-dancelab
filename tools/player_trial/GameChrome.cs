@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -322,6 +323,12 @@ namespace PlayerTrial
         private readonly TextBlock[] _duoBigs = new TextBlock[2];
         private readonly TextBlock[] _duoStats = new TextBlock[2];
         private TextBlock _duoDuration = null!;
+
+        /// <summary>Строки «имя NN%» над зонами игрового экрана вдвоём (trial-duel, S5-S6,
+        /// T107e): имя цветом текста, процент цветом и начертанием процента шапки;
+        /// той же строкой, деталей («итог», «ошибки») нет; без оценки — прочерк.</summary>
+        private readonly TextBlock[] _zoneScores = new TextBlock[2];
+
         private Grid _cameraMenu = null!;
         private double _progressFraction;
         private bool _zoomUpdateGuard;
@@ -367,6 +374,17 @@ namespace PlayerTrial
                 Height = 120,
                 Margin = new Thickness(0, 12, 0, 0),
             };
+            for (var i = 0; i < _zoneScores.Length; i++)
+            {
+                _zoneScores[i] = new TextBlock
+                {
+                    FontSize = 20,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                SetZoneScore(i, string.Empty, false, 0);
+            }
+
             Top = BuildTop();
             Bottom = BuildBottom();
             Overlay = BuildOverlay();
@@ -799,6 +817,34 @@ namespace PlayerTrial
                 _scoreDetail.Text = "нужен сенсор";
             }
         }
+
+        /// <summary>Строка «имя NN%» над зоной игрового экрана вдвоём (trial-duel, S5-S6, T107e):
+        /// имя цветом текста, бегущий процент цветом и начертанием процента шапки, одной строкой;
+        /// без оценки — прочерк. Деталей («итог», «ошибки») у строки зоны нет.</summary>
+        public void SetZoneScore(int index, string name, bool hasScore, double running01)
+        {
+            var percent = hasScore
+                ? Math.Round(running01 * 100).ToString(CultureInfo.InvariantCulture) + "%"
+                : "—";
+            var block = _zoneScores[index];
+            block.Inlines.Clear();
+            block.Inlines.Add(new Run(name)
+            {
+                Foreground = GameStyle.Solid(GameStyle.TextColor),
+                FontWeight = FontWeights.SemiBold,
+            });
+            block.Inlines.Add(new Run(" " + percent)
+            {
+                Foreground = GameStyle.Solid(GameStyle.ScoreColor),
+                FontWeight = FontWeights.Bold,
+            });
+        }
+
+        /// <summary>Текст строки зоны «имя NN%» — для проверок регрессии (T107e).</summary>
+        public string ZoneScoreLine(int index) => _zoneScores[index].Text;
+
+        /// <summary>Элемент строки зоны для размещения над холстом зоны (T107e).</summary>
+        public FrameworkElement ZoneScoreElement(int index) => _zoneScores[index];
 
         /// <summary>Глиф play-кнопки: «⏸» при воспроизведении, иначе «▶»; подсказка меняется вместе с глифом.</summary>
         public void SetPlaying(bool playing)

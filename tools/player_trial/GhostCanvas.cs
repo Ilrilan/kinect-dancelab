@@ -285,6 +285,28 @@ namespace PlayerTrial
         /// <summary>Стрелка направления под призраком (S20): миниатюры и сцена входа рисуют без неё.</summary>
         public bool ShowDirectionArrow { get; set; } = true;
 
+        /// <summary>
+        /// Текущий масштаб сцены, пикселей на метр (зоны игрового экрана вдвоём,
+        /// trial-duel S5, T107e): тот же кадр сцены, что ведёт рендер; кадра нет —
+        /// запасной широкий вид, как в OnRender.
+        /// </summary>
+        public double ScalePxPerM
+        {
+            get
+            {
+                var scale = sceneFrame.ScalePxPerM;
+                return double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0
+                    ? ActualHeight / 3.2
+                    : scale;
+            }
+        }
+
+        /// <summary>Текущая линия пола сцены, пикселей от верха холста (зоны, trial-duel S5, T107e).</summary>
+        public double FloorScreenY => sceneFrame.FloorScreenY;
+
+        /// <summary>Непрозрачность призрака эталона (зоны рисуют бледный эталон, trial-duel S5, T107e): 1 — как в одиночной игре.</summary>
+        public double ReferenceOpacity { get; set; } = 1.0;
+
         /// <summary>Сдвиг головы призрака-эталона вбок, метры (specs/player/trial-gesture-menu.md, S81, T78): показ кивка и покачивания наставником.</summary>
         public double HeadShiftXM
         {
@@ -741,7 +763,7 @@ namespace PlayerTrial
             }
             if (reference != null)
             {
-                DrawGhost(dc, reference, ReferenceColor, ReferenceSkin, null, 1.0, cx, cy, scale, -groundShiftU, headShiftXM, headShiftYM);
+                DrawGhost(dc, reference, ReferenceColor, ReferenceSkin, null, ReferenceOpacity, cx, cy, scale, -groundShiftU, headShiftXM, headShiftYM);
             }
 
             if (user != null)
