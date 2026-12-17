@@ -65,12 +65,16 @@ namespace DanceLab.Core.Profiles
         }
 
         /// <summary>То же название по частям попытки или записи: название стиля, признаки
-        /// «продвинутая» и «полный танец», номер связки, название полного танца. Одну форму
+        /// «продвинутая» и «полный танец», номер связки, название полного танца. Пустая ссылка
+        /// вместо номера или названия читается как пустая строка, исключения нет; у связки
+        /// без номера названия «{стиль} · {ступень} связка» пробела на конце нет. Одну форму
         /// для всех экранов истории и советов строит только эта функция; окно название
         /// из частей само не составляет.</summary>
         public static string RecommendationName(string genreName, bool advanced, bool full,
-            string typeNo, string title)
+            string? typeNo, string? title)
         {
+            typeNo ??= "";
+            title ??= "";
             if (full)
             {
                 if (title.Length > 0)
@@ -81,7 +85,8 @@ namespace DanceLab.Core.Profiles
                 return typeNo.Length > 0 ? genreName + " · Танец " + typeNo : genreName + " · Танец";
             }
 
-            return genreName + " · " + (advanced ? "продвинутая связка " : "базовая связка ") + typeNo;
+            var kind = advanced ? "продвинутая связка" : "базовая связка";
+            return typeNo.Length > 0 ? genreName + " · " + kind + " " + typeNo : genreName + " · " + kind;
         }
 
         /// <summary>
@@ -145,21 +150,31 @@ namespace DanceLab.Core.Profiles
 
             text.Append('.');
 
-            // Танцы сегодняшнего местного дня: названия попыток без повторов, в порядке истории.
+            // Танцы сегодняшнего местного дня: то же полное название той же функцией, что у
+            // вариантов и списка истории (раздел 5, T103d2f); без повторов по полному
+            // названию, в порядке истории. Кода стиля в словаре нет — сам код, как в сводке.
             var today = DateTime.Now.Date;
             text.Append(" Сегодня танцевали:");
-            var seenTitles = new HashSet<string>(StringComparer.Ordinal);
+            var seenNames = new HashSet<string>(StringComparer.Ordinal);
             var dancedWritten = false;
             if (history != null)
             {
                 foreach (var attempt in history)
                 {
-                    if (attempt == null || attempt.T.ToLocalTime().Date != today || !seenTitles.Add(attempt.Title))
+                    if (attempt == null || attempt.T.ToLocalTime().Date != today)
                     {
                         continue;
                     }
 
-                    text.Append(dancedWritten ? ", " : " ").Append(attempt.Title);
+                    var genreName = genreNames.TryGetValue(attempt.Style, out var todayGenre) ? todayGenre : attempt.Style;
+                    var danceName = RecommendationName(genreName, attempt.Level == "advanced",
+                        attempt.Level == "full", attempt.TypeNo, attempt.Title);
+                    if (!seenNames.Add(danceName))
+                    {
+                        continue;
+                    }
+
+                    text.Append(dancedWritten ? ", " : " ").Append(danceName);
                     dancedWritten = true;
                 }
             }
