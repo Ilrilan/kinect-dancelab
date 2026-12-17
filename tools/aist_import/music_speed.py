@@ -22,31 +22,49 @@ Motorica -- имя файла подобранной музыки, равное 
 
 Результат (вне git): data/derived/music-speed/<ступень>/<имя>.wav --
 wav 16 бит, частота и число каналов как у исходника; <ступень> пишется
-как 0.5, 1.5, 2. Манифест data/derived/music-speed/manifest.tsv со
-столбцами speed, file, source, sourceBytes, sourceHash (sha256
-исходника), stretch, sec. Строка с теми же speed, source, sourceHash и
-stretch и целым файлом (длительность файла в пределах 0,05 секунды от
-sec) -- не пересобирается (S13). При записи манифеста прежние строки не
-теряются и не дублируются (ключ -- speed и source).
+как 0.5, 1.5, 2 (--data-dir команды render переносит каталог вариантов
+и манифеста, умолчание -- data/derived/music-speed). Манифест
+data/derived/music-speed/manifest.tsv со столбцами speed, file,
+source, sourceBytes, sourceHash (sha256 исходника), stretch, sec.
+Строка с теми же speed, source, sourceHash и stretch и целым файлом
+(длительность файла в пределах 0,05 секунды от sec) -- не
+пересобирается (S13). Манифест пишется по ходу: после каждого готового
+файла его строка дописывается или заменяется на своём месте, не одним
+куском в конце, поэтому партию можно останавливать в любой момент --
+сделанное сохраняется; файл манифеста заменяется целиком через
+временный файл, обрыв в любой момент (остановка партии, падение
+рабочего процесса) не портит его. При записи манифеста прежние строки
+не теряются и не дублируются (ключ -- speed и source).
 
 Команды. Запуск из корня репозитория (python =
 tools/aist_import/.venv/Scripts/python.exe, PYTHONIOENCODING=utf-8):
 
   python music_speed.py render [--catalog <файл>]... [--speeds 0.5,1.5,2]
-      [--jobs N] [--only <имя>,<имя>]
+      [--jobs N] [--only <имя>,<имя>] [--data-dir <каталог>]
     готовит недостающие варианты. Каталоги по умолчанию -- все
     specs/player/game-catalog*.txt по алфавиту; --catalog (можно
     несколько) заменяет их. --only оставляет записи с этими именами
     вариантов (манифест при этом дополняется, прежние строки
-    сохраняются). Растяжение -- множитель 1/ступень; каждый готовый
-    файл проверяется: длительность равна длительности исходника,
-    делённой на ступень, в пределах 0,05 секунды, частота и число
-    каналов как у исходника. Параллельность --jobs N процессов
-    (умолчание -- число процессоров). Итог на экран: исходников, готово
-    (уже лежали), пересобрано (сделано сейчас), пропущено записей (без
-    исходника), не удалось; счёт готово/пересобрано/не удалось ведётся
-    по файлам вариантов (пара «исходник, ступень»). Код возврата 0,
-    если нет неудач, иначе 1.
+    сохраняются). --data-dir переносит каталог вариантов и манифеста
+    (умолчание -- data/derived/music-speed). Растяжение -- множитель
+    1/ступень; каждый готовый файл проверяется: длительность равна
+    длительности исходника, делённой на ступень, в пределах 0,05
+    секунды, частота и число каналов как у исходника. Файл варианта,
+    которого нет в манифесте, но который уже лежит на диске (партия
+    была остановлена раньше записи строки), принимается без пересборки:
+    если его длительность равна длительности исходника, делённой на
+    ступень, в пределах 0,05 секунды, а частота и число каналов как у
+    исходника, строка манифеста дописывается с текущими исходником,
+    его размером, sha256 и ступенью (файл по этому пути мог появиться
+    только от этого инструмента с этим исходником и этой ступенью);
+    такие пары считаются в «готово». Строка манифеста пишется после
+    каждого готового файла, не одним куском в конце. Параллельность
+    --jobs N процессов (умолчание -- число процессоров). Итог на экран:
+    исходников, готово (уже лежали, включая принятые без пересборки),
+    пересобрано (сделано сейчас), пропущено записей (без исходника),
+    не удалось; счёт готово/пересобрано/не удалось ведётся по файлам
+    вариантов (пара «исходник, ступень»). Код возврата 0, если нет
+    неудач, иначе 1.
   python music_speed.py check [--catalog <файл>]... [--speeds 0.5,1.5,2]
     печатает, у скольких исходников есть файлы всех ступеней, и список
     недостающих файлов; готовность -- существование файла варианта.
@@ -67,8 +85,8 @@ import soundfile as sf
 from music_pick import tsv_field
 
 CATALOG_GLOB = os.path.join('specs', 'player', 'game-catalog*.txt')
-OUT_DIR = 'data/derived/music-speed'  # косые черты: путь и строка манифеста
-MANIFEST_PATH = OUT_DIR + '/manifest.tsv'
+OUT_DIR = 'data/derived/music-speed'  # умолчание --data-dir render; косые
+# черты: путь и строка манифеста
 MANIFEST_HEADER = ['speed', 'file', 'source', 'sourceBytes', 'sourceHash',
                    'stretch', 'sec']
 DEFAULT_SPEEDS = '0.5,1.5,2'  # игровые ступени (спека, решение по умолчанию)
@@ -155,9 +173,14 @@ def variant_name(source):
     return os.path.splitext(os.path.basename(source))[0]
 
 
-def variant_path(speed, name):
-    """Путь варианта: data/derived/music-speed/<ступень>/<имя>.wav."""
-    return '%s/%s/%s.wav' % (OUT_DIR, speed_tag(speed), name)
+def variant_path(data_dir, speed, name):
+    """Путь варианта: <каталог данных>/<ступень>/<имя>.wav."""
+    return '%s/%s/%s.wav' % (data_dir, speed_tag(speed), name)
+
+
+def manifest_path(data_dir):
+    """Путь манифеста: <каталог данных>/manifest.tsv."""
+    return data_dir + '/manifest.tsv'
 
 
 def collect_sources(records, only=None):
@@ -225,7 +248,13 @@ def update_manifest(path, new_rows):
     и не дублируются (ключ -- speed и source): строка с тем же ключом
     заменяется на своём месте, новая дописывается в конец, строки
     комментариев и пустые сохраняются как есть. new_rows -- тексты строк
-    (поля в порядке MANIFEST_HEADER)."""
+    (поля в порядке MANIFEST_HEADER); при пустом new_rows файл не
+    переписывается вовсе. Файл заменяется целиком через временный файл
+    и os.replace: обрыв в любой момент (остановка партии, падение
+    процесса) оставляет на месте либо прежний, либо новый целый файл --
+    манифест не портится."""
+    if not new_rows:
+        return
     lines, header, _rows = load_manifest(path)
     if header is None:
         body = ['\t'.join(MANIFEST_HEADER)] + list(new_rows)
@@ -255,9 +284,13 @@ def update_manifest(path, new_rows):
     d = os.path.dirname(os.path.abspath(path))
     if d:
         os.makedirs(d, exist_ok=True)
-    with open(path, 'w', encoding='utf-8', newline='') as f:
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8', newline='') as f:
         for ln in body:
             f.write(ln + '\n')
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
 
 def variant_is_ready(rows, speed, source, stretch, sha, out_path):
@@ -287,6 +320,33 @@ def variant_is_ready(rows, speed, source, stretch, sha, out_path):
             continue
         return True
     return False
+
+
+def manifest_has_key(rows, speed, source):
+    """Есть ли в манифесте строка с этой парой (speed, source) -- ключом
+    манифеста."""
+    for r in rows:
+        if r.get('source', '') != source:
+            continue
+        try:
+            if abs(float(r.get('speed', '')) - speed) <= 1e-9:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def existing_variant_sec(out_path, src_sr, src_ch):
+    """Готовый файл варианта без строки манифеста: длительность, если
+    файл читается и частота и число каналов как у исходника, иначе
+    None. Длительность против исходника проверяет вызывающий."""
+    try:
+        info = sf.info(out_path)
+    except Exception:
+        return None
+    if info.samplerate != src_sr or info.channels != src_ch:
+        return None
+    return info.frames / float(info.samplerate)
 
 
 # ---------- работа (процессы --jobs) ----------
@@ -369,6 +429,7 @@ def _build_one(job):
 def cmd_render(args):
     speeds = parse_speeds(args.speeds)
     only = parse_only(args.only) if args.only else None
+    data_dir = args.data_dir.replace('\\', '/').rstrip('/')
     files = catalog_files(args.catalog)
     if not files:
         print('каталоги не найдены: %s' % CATALOG_GLOB)
@@ -381,7 +442,8 @@ def cmd_render(args):
     for p in files:
         records.extend(read_catalog_rows(p))
     sources, skipped = collect_sources(records, only)
-    _lines, _header, man_rows = load_manifest(MANIFEST_PATH)
+    man_path = manifest_path(data_dir)
+    _lines, _header, man_rows = load_manifest(man_path)
     jobs = []
     ready = 0
     failed = 0
@@ -400,15 +462,33 @@ def cmd_render(args):
         src_sec = info.frames / float(info.samplerate)
         nbytes = os.path.getsize(src)
         for speed in speeds:
-            out_path = variant_path(speed, name)
+            out_path = variant_path(data_dir, speed, name)
             stretch = 1.0 / speed
             if variant_is_ready(man_rows, speed, src, stretch, sha, out_path):
                 ready += 1
                 continue
+            # Файл варианта есть, а строки в манифесте нет (партия была
+            # остановлена раньше записи строки): принять файл без
+            # пересборки, если он подходит, -- файл по этому пути мог
+            # появиться только от этого инструмента с этим исходником и
+            # этой ступенью.
+            accepted = False
+            if (os.path.isfile(out_path)
+                    and not manifest_has_key(man_rows, speed, src)):
+                sec = existing_variant_sec(out_path, info.samplerate,
+                                           info.channels)
+                if (sec is not None
+                        and abs(sec - src_sec / speed) <= DUR_TOL_SEC):
+                    ready += 1
+                    accepted = True
+                    print('принят без пересборки: %s' % out_path)
+                    update_manifest(man_path, [manifest_row_text(
+                        speed, out_path, src, nbytes, sha, stretch, sec)])
+            if accepted:
+                continue
             jobs.append((src, name, speed, out_path, sha, nbytes,
                          src_sec, info.samplerate, info.channels))
     rebuilt = 0
-    new_rows = []
     if jobs:
         ctx = multiprocessing.get_context('spawn')
         with ctx.Pool(processes=max(1, min(args.jobs, len(jobs))),
@@ -416,20 +496,22 @@ def cmd_render(args):
             done = 0
             for res in pool.imap_unordered(_build_one, jobs):
                 done += 1
-                mark = 'готово' if res['ok'] else 'НЕ УДАЛОСЬ'
+                # Строка манифеста -- сразу после каждого готового
+                # файла, не одним куском в конце: остановка партии в
+                # любой момент не теряет сделанное.
+                if res['ok']:
+                    rebuilt += 1
+                    update_manifest(man_path, [manifest_row_text(
+                        res['speed'], res['out'], res['source'],
+                        res['nbytes'], res['sha'], 1.0 / res['speed'],
+                        res['sec'])])
+                    mark = 'готово'
+                else:
+                    failed += 1
+                    mark = 'НЕ УДАЛОСЬ'
                 print('  [%d/%d] %s %s: %s -- %s' %
                       (done, len(jobs), speed_tag(res['speed']), res['name'],
                        res['msg'], mark))
-                if res['ok']:
-                    rebuilt += 1
-                    new_rows.append(manifest_row_text(
-                        res['speed'], res['out'], res['source'],
-                        res['nbytes'], res['sha'], 1.0 / res['speed'],
-                        res['sec']))
-                else:
-                    failed += 1
-    if new_rows:
-        update_manifest(MANIFEST_PATH, new_rows)
     print('итог: исходников %d, готово %d, пересобрано %d, '
           'пропущено записей %d, не удалось %d' %
           (len(sources), ready, rebuilt, skipped, failed))
@@ -455,7 +537,7 @@ def cmd_check(args):
     for src, name in sources:
         ok = True
         for speed in speeds:
-            p = variant_path(speed, name)
+            p = variant_path(OUT_DIR, speed, name)
             if not os.path.isfile(p):
                 missing.append('%s (исходник %s)' % (p, src))
                 ok = False
@@ -491,6 +573,9 @@ def main(argv=None):
                         'процессоров), приоритет ниже обычного')
     p.add_argument('--only', default=None,
                    help='имена вариантов через запятую: только эти записи')
+    p.add_argument('--data-dir', default=OUT_DIR,
+                   help='каталог вариантов и манифеста (умолчание '
+                        'data/derived/music-speed)')
     p.set_defaults(func=cmd_render)
 
     p = sub.add_parser('check', help='каких вариантов не хватает')
