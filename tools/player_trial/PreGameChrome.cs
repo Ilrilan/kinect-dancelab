@@ -227,12 +227,20 @@ namespace PlayerTrial
         /// показывает раздел на снимке profile-recommend (trial-history, раздел 7).</summary>
         private FrameworkElement? recommendSectionHead;
 
+        /// <summary>Строка роста выбранного танца последней сборки: по ней HistoryGrowthIntoView
+        /// показывает рост и рисунок итогов на снимке profile-history (trial-history, раздел 7, T103d2c).</summary>
+        private FrameworkElement? historyGrowthHead;
+
         /// <summary>Тексты строк рекомендаций последней сборки раздела; проверка регрессии (T103d2b).</summary>
         private readonly List<string> recommendRowTexts = new List<string>();
 
         /// <summary>Названия кнопок выбора танцев раздела «История» в порядке показа; проверка
         /// регрессии «первый танец самый недавно танцеванный» (T103d2b).</summary>
         private readonly List<string> historyDanceOrder = new List<string>();
+
+        /// <summary>Кнопки выбора танцев раздела «История» последней сборки («Все танцы» и танцы):
+        /// по ним регрессия проверяет, что название не обрезано шириной кнопки (T103d2c).</summary>
+        private readonly List<Button> historyDanceButtons = new List<Button>();
 
         /// <summary>Прокручиваемый контейнер панели сведений: высоту ограничивает SizeChanged
         /// экрана профиля, чтобы низ панели был выше кнопки «Назад» (trial-history, раздел 6, T103d2b).</summary>
@@ -932,10 +940,20 @@ namespace PlayerTrial
             && recommendations.Count > 0;
 
         /// <summary>Показывает раздел «Что потренировать дальше» в панели сведений (снимок
-        /// profile-recommend, trial-history, раздел 7): прокручивает контейнер к заголовку раздела.</summary>
+        /// profile-recommend, trial-history, раздел 7): прокручивает контейнер к заголовку раздела.
+        /// Вызывать после окончательной раскладки (диспетчер с приоритетом Loaded или перед снимком):
+        /// раньше панель сведений ещё не имела окончательной высоты и прокрутка не доезжала (T103d2c).</summary>
         public void RecommendIntoView()
         {
             recommendSectionHead?.BringIntoView();
+        }
+
+        /// <summary>Показывает рост выбранного танца и рисунок итогов (снимок profile-history,
+        /// trial-history, раздел 7, T103d2c): прокручивает контейнер к строке роста, рисунок идёт
+        /// сразу под ней. Вызывать после окончательной раскладки, как RecommendIntoView.</summary>
+        public void HistoryGrowthIntoView()
+        {
+            historyGrowthHead?.BringIntoView();
         }
 
         /// <summary>Тексты строк рекомендаций последней сборки раздела; проверка регрессии (T103d2b).</summary>
@@ -944,6 +962,10 @@ namespace PlayerTrial
         /// <summary>Названия кнопок выбора танцев раздела «История» в порядке показа (новые сверху);
         /// проверка регрессии порядка по времени (T103d2b).</summary>
         public IReadOnlyList<string> HistoryDanceOrder => historyDanceOrder;
+
+        /// <summary>Кнопки выбора танцев раздела «История» последней сборки («Все танцы» и танцы);
+        /// проверка регрессии «название не обрезано шириной кнопки» (T103d2c).</summary>
+        public IReadOnlyList<Button> HistoryDanceButtons => historyDanceButtons;
 
         /// <summary>Панель сведений экрана профиля; проверка регрессии «панель выше кнопки» (T103d2b).</summary>
         public FrameworkElement? ProfilePanelElement => profilePanel;
@@ -1959,6 +1981,10 @@ namespace PlayerTrial
         /// список попыток новыми сверху; пустая история — «Пока ни одной попытки».</summary>
         private FrameworkElement MakeHistorySection()
         {
+            // поля последней сборки сбрасываются: ссылка на строку роста и список кнопок —
+            // только от текущей сборки раздела (T103d2c)
+            historyGrowthHead = null;
+            historyDanceButtons.Clear();
             var panel = new StackPanel();
             var head = GameStyle.MakeText("История", 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             head.Margin = new Thickness(0, 24, 0, 0);
@@ -1975,10 +2001,10 @@ namespace PlayerTrial
             var dances = HistoryDances();
             historyDanceOrder.Clear();
             var picker = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-            picker.Children.Add(MakeHistoryDanceButton("Все танцы", null, historyDanceKey == null));
+            AddHistoryDanceButton(picker, MakeHistoryDanceButton("Все танцы", null, historyDanceKey == null));
             foreach (var dance in dances)
             {
-                picker.Children.Add(MakeHistoryDanceButton(dance.ButtonText, dance.Key, historyDanceKey == dance.Key));
+                AddHistoryDanceButton(picker, MakeHistoryDanceButton(dance.ButtonText, dance.Key, historyDanceKey == dance.Key));
                 historyDanceOrder.Add(dance.ButtonText);
             }
 
@@ -2002,6 +2028,7 @@ namespace PlayerTrial
                     var trendText = GameStyle.MakeText(trend, 15, GameStyle.Solid(GameStyle.TextColor));
                     trendText.Margin = new Thickness(0, 12, 0, 0);
                     panel.Children.Add(trendText);
+                    historyGrowthHead = trendText; // цель HistoryGrowthIntoView (T103d2c)
                     panel.Children.Add(MakeHistoryChart(dance.Attempts));
                 }
 
@@ -2030,11 +2057,28 @@ namespace PlayerTrial
             return panel;
         }
 
+        /// <summary>Добавляет кнопку выбора танца в ряд выбора и в список для регрессии (T103d2c).</summary>
+        private void AddHistoryDanceButton(WrapPanel picker, Button button)
+        {
+            picker.Children.Add(button);
+            historyDanceButtons.Add(button);
+        }
+
         /// <summary>Кнопка выбора танца раздела «История»: выбранный подсвечен видом главной
-        /// кнопки (как ступени ряда «Скорость»), клик и жест сужают список (trial-history, раздел 6).</summary>
+        /// кнопки (как ступени ряда «Скорость»), клик и жест сужают список (trial-history, раздел 6).
+        /// Ширина по тексту (поправка T103d2c): название целиком, отступы по 16 с боков — как у
+        /// соседних кнопок экрана профиля (жанры, вкладки класса); минимум 150, максимум 300.</summary>
         private Button MakeHistoryDanceButton(string text, string? key, bool selected)
         {
             var button = selected ? GameStyle.MakePrimaryButton(text, 260) : GameStyle.MakeSecondaryButton(text, 260);
+            if (button.Content is TextBlock label)
+            {
+                // отдельный замер текста: шаблон кнопки центрирует содержимое без отступов,
+                // поэтому ширина считается как текст плюс по 16 с каждой стороны
+                label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                button.Width = Math.Min(300, Math.Max(150, Math.Ceiling(label.DesiredSize.Width) + 32));
+            }
+
             button.Margin = new Thickness(0, 0, 8, 8);
             void Pick()
             {

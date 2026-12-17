@@ -1469,6 +1469,13 @@ namespace PlayerTrial
 
             advisorEverOpened = true;
             advisor.Open(); // повторный вызов безвреден: процесс не дублируется
+            if (!advisor.Installed)
+            {
+                // запрос не посылается (T103d2c): строка «Модель не установлена: совет составлен
+                // по правилам.» от RefreshRecommendations остаётся и не снимается ответом
+                return;
+            }
+
             if (advisorAskGen == recommendGen)
             {
                 return;
@@ -1543,13 +1550,23 @@ namespace PlayerTrial
             }
 
             SayDebug("Модель не ответила: " + answer.Reason);
-            preGame.SetAdvice(advisorFallback, null);
+            preGame.SetAdvice(advisorFallback, AdvisorFailNote(answer.Reason));
             advisorLast = new AdvisorAskOutcome
             {
                 Answered = false,
                 Seconds = sw.Elapsed.TotalSeconds,
                 Text = answer.Reason,
             };
+        }
+
+        /// <summary>Примечание под шаблонной фразой при отказе модели (T103d2c): причина «Модель
+        /// не установлена.» — строка «Модель не установлена: совет составлен по правилам.»,
+        /// любая другая причина — пустая строка (примечание снимается, причина в отладке).</summary>
+        private static string AdvisorFailNote(string reason)
+        {
+            return reason == "Модель не установлена."
+                ? "Модель не установлена: совет составлен по правилам."
+                : string.Empty;
         }
 
         /// <summary>Длительность танца по тому, что окно знает о записи: время последнего кадра
@@ -1986,11 +2003,24 @@ namespace PlayerTrial
                         preGame.SelectGrowingHistoryDance();
                     }
 
-                    if (preGameState == "profile-recommend")
+                    if (preGameState == "profile-history" || preGameState == "profile-recommend")
                     {
-                        // на снимке виден раздел «Что потренировать дальше» с вариантами (trial-history, раздел 7)
-                        shell.UpdateLayout();
-                        preGame.RecommendIntoView();
+                        // прокрутка к нужному разделу после разметки (T103d2c): сразу после сборки
+                        // панели панель сведений ещё не имела окончательной высоты и раздел на снимке
+                        // уходил вверх; диспетчер с приоритетом Loaded ждёт конца разметки
+                        var shotState = preGameState;
+                        _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+                        {
+                            shell.UpdateLayout();
+                            if (shotState == "profile-history")
+                            {
+                                preGame.HistoryGrowthIntoView(); // строка роста и рисунок итогов в кадре
+                            }
+                            else
+                            {
+                                preGame.RecommendIntoView(); // раздел «Что потренировать дальше» в кадре
+                            }
+                        }));
                     }
                 }
                 else
@@ -4595,6 +4625,18 @@ namespace PlayerTrial
                 case "camera":
                     SetCameraMenu(true);
                     break;
+                case "profile-recommend":
+                    // снимок: раздел «Что потренировать дальше» в видимой части (T103d2c): прокрутка
+                    // к заголовку прямо перед снимком, когда разметка панели окончательна; задержка
+                    // перед снимком в ShotIfRequested доигрывает прокрутку
+                    shell.UpdateLayout();
+                    preGame.RecommendIntoView();
+                    break;
+                case "profile-history":
+                    // снимок: строка роста и рисунок итогов в видимой части (T103d2c), танец уже выбран
+                    shell.UpdateLayout();
+                    preGame.HistoryGrowthIntoView();
+                    break;
             }
 
             UpdateGameChrome(ClockSeconds());
@@ -6537,6 +6579,23 @@ namespace PlayerTrial
                     Assert(HasText(preGame.GestureRoot!, "Продвинутая связка 3"),
                         "раздел «История» показывает демонстрационные танцы", "экран=" + preGame.CurrentScreen);
 
+                    // ширина кнопок выбора по тексту (trial-history, раздел 6, поправка T103d2c):
+                    // у каждой кнопки фактическая ширина не меньше ширины её текста — название
+                    // целиком, на демонстрационной истории есть длинные («Продвинутая связка 5 · Локинг»)
+                    var widthsOk = preGame.HistoryDanceButtons.Count > 0;
+                    var widthsDetail = string.Empty;
+                    foreach (var pickButton in preGame.HistoryDanceButtons)
+                    {
+                        var danceLabel = pickButton.Content as TextBlock;
+                        var textWidth = danceLabel?.DesiredSize.Width ?? 0.0;
+                        widthsOk &= pickButton.ActualWidth >= textWidth;
+                        widthsDetail += (danceLabel?.Text ?? "?") + " кнопка="
+                            + pickButton.ActualWidth.ToString("0.0", inv)
+                            + " текст=" + textWidth.ToString("0.0", inv) + "; ";
+                    }
+
+                    Assert(widthsOk, "кнопки выбора танцев не обрезают названия шириной", widthsDetail);
+
                     // 9k: раздел «Что потренировать дальше» по демонстрационной истории (trial-history,
                     // разделы 4 и 6, T103d2b): строк столько, сколько дали правила (не больше трёх),
                     // в строках названия вариантов, причины и числа; кнопка «Открыть» первого варианта
@@ -6573,6 +6632,15 @@ namespace PlayerTrial
                     Assert(advisor == null || (advisor.Status == AdvisorStatus.NotInstalled && !advisorEverOpened),
                         "в состоянии снимка клиент модели не запускался",
                         "статус=" + advisor?.Status.ToString() + ", запусков=" + advisorEverOpened);
+
+                    // примечание по причине отказа модели (trial-history, раздел 5, T103d2c):
+                    // «Модель не установлена.» оставляет строку «Модель не установлена: совет
+                    // составлен по правилам.», любая другая причина снимает примечание
+                    Assert(AdvisorFailNote("Модель не установлена.") == "Модель не установлена: совет составлен по правилам."
+                            && AdvisorFailNote("Готовность не достигнута.") == string.Empty,
+                        "примечание по причине отказа: не установлена остаётся, прочая снимается",
+                        "не установлена=«" + AdvisorFailNote("Модель не установлена.") + "», прочая=«"
+                            + AdvisorFailNote("Готовность не достигнута.") + "»");
                     var firstPickSeq = expectedPicks[0].Seq;
                     shell.UpdateLayout();
                     var openButton = FindButtonByText(preGame.GestureRoot!, "Открыть");
