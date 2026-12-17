@@ -354,10 +354,10 @@ namespace PlayerTrial
 
         private DuoSlotButtons duoRightButtons = DuoSlotButtons.None;
 
-        /// <summary>«Играть вдовоём» показана: за обоими местами закреплены профили (T107c2).</summary>
+        /// <summary>«Играть вдвоём» показана: за обоими местами закреплены профили (T107c2).</summary>
         private bool duoPlayVisible;
 
-        /// <summary>«Войти вдовоём» на одиночном входе: счёт окончен, в кадре два человека и больше (T107c2).</summary>
+        /// <summary>«Войти вдвоём» на одиночном входе: счёт окончен, в кадре два человека и больше (T107c2).</summary>
         private bool duoJoinOffer;
 
         /// <summary>Карточка создания профиля открыта для места входа вдвоём (trial-duel, раздел 4,
@@ -500,8 +500,8 @@ namespace PlayerTrial
         /// создания профиля, сохранённый профиль закрепляется за местом; сторона места.</summary>
         public event Action<PlayerSide>? DuoSlotNewProfile;
 
-        /// <summary>«Войти вдовоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
-        /// окончен, в кадре два человека и больше; вход вдовоём начинается с начала счёта.</summary>
+        /// <summary>«Войти вдвоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
+        /// окончен, в кадре два человека и больше; вход вдвоём начинается с начала счёта.</summary>
         public event Action? DuoJoinRequested;
 
         /// <summary>Кнопка переключателя игроков на карточке записи (trial-duel, раздел 4, T107c): 1 или 2.</summary>
@@ -1636,7 +1636,7 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>«Войти вдовоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
+        /// <summary>«Войти вдвоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
         /// окончен и в кадре два человека и больше — кнопка рядом с кнопками результата.</summary>
         public void SetDuoJoinOffer(bool on)
         {
@@ -1929,11 +1929,11 @@ namespace PlayerTrial
                 AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
             }
 
-            // «Войти вдовоём» (trial-duel, раздел 4, T107c2): счёт одного окончен, в кадре два
-            // человека и больше — режим входа не меняется, кнопка ведёт на вход вдовоём с начала
+            // «Войти вдвоём» (trial-duel, раздел 4, T107c2): счёт одного окончен, в кадре два
+            // человека и больше — режим входа не меняется, кнопка ведёт на вход вдвоём с начала
             if (duoJoinOffer && !remeasureMode)
             {
-                AddLoginButton(GameStyle.MakeSecondaryButton("Войти вдовоём", 200), () => DuoJoinRequested?.Invoke());
+                AddLoginButton(GameStyle.MakeSecondaryButton("Войти вдвоём", 200), () => DuoJoinRequested?.Invoke());
             }
 
             if (remeasureMode)
@@ -1950,7 +1950,7 @@ namespace PlayerTrial
             loginButtons.Children.Add(button);
         }
 
-        /// <summary>«Новый профиль» на входе и под строкой места входа вдовоём (S63, T72a;
+        /// <summary>«Новый профиль» на входе и под строкой места входа вдвоём (S63, T72a;
         /// trial-duel, раздел 4, T107c2): экран профиля с панелью правки в режиме создания;
         /// событие наружу не уходит (S67, T71).</summary>
         public void OpenNewProfileScreen()
