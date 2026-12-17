@@ -6596,6 +6596,56 @@ namespace PlayerTrial
 
                     Assert(widthsOk, "кнопки выбора танцев не обрезают названия шириной", widthsDetail);
 
+                    // 9j2: прокрутка панели сведений для снимков показывает разделы целиком
+                    // (trial-history, раздел 7, T103d2d): выбранный танец с ростом; после прокрутки
+                    // к низу блока роста строка роста и рисунок итогов целиком в видимой части
+                    // контейнера, после прокрутки к низу раздела рекомендаций в ней заголовок
+                    // и последний элемент раздела; границы в координатах окна, как в проверке
+                    // «низ панели выше кнопки»
+                    preGame.SelectGrowingHistoryDance();
+                    shell.UpdateLayout();
+                    preGame.HistoryGrowthIntoView();
+                    shell.UpdateLayout();
+                    var inViewScroll = preGame.DetailsScrollElement;
+                    var scrollBounds = inViewScroll != null ? BoundsOf(inViewScroll) : Rect.Empty;
+                    bool InsideVisiblePart(FrameworkElement? element)
+                    {
+                        if (element == null || scrollBounds == Rect.Empty)
+                        {
+                            return false;
+                        }
+
+                        var bounds = BoundsOf(element);
+                        return bounds.Top >= scrollBounds.Top - 1.0
+                            && bounds.Bottom <= scrollBounds.Bottom + 1.0;
+                    }
+
+                    string BoundsText(FrameworkElement? element)
+                    {
+                        if (element == null || scrollBounds == Rect.Empty)
+                        {
+                            return "нет";
+                        }
+
+                        var bounds = BoundsOf(element);
+                        return bounds.Top.ToString("0.0", inv) + "…" + bounds.Bottom.ToString("0.0", inv);
+                    }
+
+                    Assert(InsideVisiblePart(preGame.HistoryGrowthElement)
+                            && InsideVisiblePart(preGame.HistoryChartElement),
+                        "строка роста и рисунок итогов целиком в видимой части панели",
+                        "видимая часть=" + BoundsText(inViewScroll)
+                            + ", строка роста=" + BoundsText(preGame.HistoryGrowthElement)
+                            + ", рисунок=" + BoundsText(preGame.HistoryChartElement));
+                    preGame.RecommendIntoView();
+                    shell.UpdateLayout();
+                    Assert(InsideVisiblePart(preGame.RecommendHeadElement)
+                            && InsideVisiblePart(preGame.RecommendTailElement),
+                        "раздел «Что потренировать дальше» целиком в видимой части панели",
+                        "видимая часть=" + BoundsText(inViewScroll)
+                            + ", заголовок=" + BoundsText(preGame.RecommendHeadElement)
+                            + ", пояснение=" + BoundsText(preGame.RecommendTailElement));
+
                     // 9k: раздел «Что потренировать дальше» по демонстрационной истории (trial-history,
                     // разделы 4 и 6, T103d2b): строк столько, сколько дали правила (не больше трёх),
                     // в строках названия вариантов, причины и числа; кнопка «Открыть» первого варианта

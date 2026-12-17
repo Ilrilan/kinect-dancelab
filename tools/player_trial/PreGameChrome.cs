@@ -227,9 +227,13 @@ namespace PlayerTrial
         /// показывает раздел на снимке profile-recommend (trial-history, раздел 7).</summary>
         private FrameworkElement? recommendSectionHead;
 
-        /// <summary>Строка роста выбранного танца последней сборки: по ней HistoryGrowthIntoView
-        /// показывает рост и рисунок итогов на снимке profile-history (trial-history, раздел 7, T103d2c).</summary>
+        /// <summary>Строка роста выбранного танца последней сборки: верх блока роста на снимке
+        /// profile-history (trial-history, раздел 7, T103d2c); для регрессии прокрутки (T103d2d).</summary>
         private FrameworkElement? historyGrowthHead;
+
+        /// <summary>Рисунок итогов выбранного танца последней сборки: последний элемент блока
+        /// роста, по нему HistoryGrowthIntoView прокручивает панель (trial-history, раздел 7, T103d2d).</summary>
+        private FrameworkElement? historyGrowthTail;
 
         /// <summary>Тексты строк рекомендаций последней сборки раздела; проверка регрессии (T103d2b).</summary>
         private readonly List<string> recommendRowTexts = new List<string>();
@@ -939,21 +943,53 @@ namespace PlayerTrial
             && profilePanelMode == ProfilePanelMode.Details
             && recommendations.Count > 0;
 
+        /// <summary>Последний видимый элемент раздела рекомендаций последней сборки
+        /// (trial-history, раздел 7, T103d2d): строка-примечание, когда она показана, иначе
+        /// текст пояснения; раздел без вариантов — null.</summary>
+        private FrameworkElement? RecommendTail => adviceNoteText != null
+                && adviceNoteText.Visibility == Visibility.Visible
+            ? adviceNoteText
+            : adviceMainText;
+
         /// <summary>Показывает раздел «Что потренировать дальше» в панели сведений (снимок
-        /// profile-recommend, trial-history, раздел 7): прокручивает контейнер к заголовку раздела.
-        /// Вызывать после окончательной раскладки (диспетчер с приоритетом Loaded или перед снимком):
-        /// раньше панель сведений ещё не имела окончательной высоты и прокрутка не доезжала (T103d2c).</summary>
+        /// profile-recommend, trial-history, раздел 7, T103d2d): прокручивает контейнер так, чтобы
+        /// низ последнего элемента раздела (примечание, иначе текст пояснения) совпал с низом
+        /// видимой части — раздел ниже видимой части, поэтому вместе с ним в кадре заголовок,
+        /// строки вариантов и пояснение. Вызывать после окончательной раскладки (диспетчер
+        /// с приоритетом Loaded или перед снимком): раньше панель сведений ещё не имела
+        /// окончательной высоты и прокрутка не доезжала (T103d2c).</summary>
         public void RecommendIntoView()
         {
-            recommendSectionHead?.BringIntoView();
+            ScrollBottomIntoView(RecommendTail);
         }
 
         /// <summary>Показывает рост выбранного танца и рисунок итогов (снимок profile-history,
-        /// trial-history, раздел 7, T103d2c): прокручивает контейнер к строке роста, рисунок идёт
-        /// сразу под ней. Вызывать после окончательной раскладки, как RecommendIntoView.</summary>
+        /// trial-history, раздел 7, T103d2d): прокручивает контейнер по рисунку итогов — последнему
+        /// элементу блока роста, чтобы строка роста и рисунок были целиком в видимой части.
+        /// Рисунка нет — прокрутка к строке роста, как в T103d2c. Вызывать после окончательной
+        /// раскладки, как RecommendIntoView.</summary>
         public void HistoryGrowthIntoView()
         {
-            historyGrowthHead?.BringIntoView();
+            ScrollBottomIntoView(historyGrowthTail ?? historyGrowthHead);
+        }
+
+        /// <summary>Прокручивает панель сведений к низу элемента (trial-history, раздел 7, T103d2d):
+        /// смещение считается через TransformToAncestor от элемента к содержимому контейнера,
+        /// после прокрутки низ элемента совпадает с низом видимой части (контейнер целиком вмещает
+        /// содержимое — смещение ноль). Элемент из другой сборки панели или скрыт — прокрутки нет.
+        /// Смещение применяется раскладкой: после вызова нужен проход разметки (UpdateLayout).</summary>
+        private void ScrollBottomIntoView(FrameworkElement? element)
+        {
+            if (detailsScroll == null || element == null || element.Visibility != Visibility.Visible
+                || !(detailsScroll.Content is FrameworkElement scrollContent)
+                || !element.IsDescendantOf(scrollContent))
+            {
+                return;
+            }
+
+            var bottom = element.TransformToAncestor(scrollContent)
+                .TransformBounds(new Rect(element.RenderSize)).Bottom;
+            detailsScroll.ScrollToVerticalOffset(Math.Max(0, bottom - detailsScroll.ViewportHeight));
         }
 
         /// <summary>Тексты строк рекомендаций последней сборки раздела; проверка регрессии (T103d2b).</summary>
@@ -972,6 +1008,23 @@ namespace PlayerTrial
 
         /// <summary>Кнопка «Назад» экрана профиля; проверка регрессии «панель выше кнопки» (T103d2b).</summary>
         public FrameworkElement? ProfileBackButtonElement => profileBackButton;
+
+        /// <summary>Прокручиваемый контейнер панели сведений; проверка регрессии «разделы целиком
+        /// в видимой части» (trial-history, раздел 7, T103d2d).</summary>
+        public FrameworkElement? DetailsScrollElement => detailsScroll;
+
+        /// <summary>Строка роста выбранного танца; проверка регрессии прокрутки снимков (T103d2d).</summary>
+        public FrameworkElement? HistoryGrowthElement => historyGrowthHead;
+
+        /// <summary>Рисунок итогов выбранного танца; проверка регрессии прокрутки снимков (T103d2d).</summary>
+        public FrameworkElement? HistoryChartElement => historyGrowthTail;
+
+        /// <summary>Заголовок раздела рекомендаций; проверка регрессии прокрутки снимков (T103d2d).</summary>
+        public FrameworkElement? RecommendHeadElement => recommendSectionHead;
+
+        /// <summary>Последний видимый элемент раздела рекомендаций — тот же, по которому
+        /// прокручивает RecommendIntoView; проверка регрессии прокрутки снимков (T103d2d).</summary>
+        public FrameworkElement? RecommendTailElement => RecommendTail;
 
         /// <summary>Выбирает в разделе «История» первый танец со словом роста «растёт» — танцы идут
         /// от свежих попыток, поэтому это растущий танец с самой свежей попыткой (снимок
@@ -1981,9 +2034,10 @@ namespace PlayerTrial
         /// список попыток новыми сверху; пустая история — «Пока ни одной попытки».</summary>
         private FrameworkElement MakeHistorySection()
         {
-            // поля последней сборки сбрасываются: ссылка на строку роста и список кнопок —
-            // только от текущей сборки раздела (T103d2c)
+            // поля последней сборки сбрасываются: ссылки на строку роста, рисунок и список
+            // кнопок — только от текущей сборки раздела (T103d2c, T103d2d)
             historyGrowthHead = null;
+            historyGrowthTail = null;
             historyDanceButtons.Clear();
             var panel = new StackPanel();
             var head = GameStyle.MakeText("История", 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
@@ -2028,8 +2082,10 @@ namespace PlayerTrial
                     var trendText = GameStyle.MakeText(trend, 15, GameStyle.Solid(GameStyle.TextColor));
                     trendText.Margin = new Thickness(0, 12, 0, 0);
                     panel.Children.Add(trendText);
-                    historyGrowthHead = trendText; // цель HistoryGrowthIntoView (T103d2c)
-                    panel.Children.Add(MakeHistoryChart(dance.Attempts));
+                    historyGrowthHead = trendText; // верх блока роста: для регрессии (T103d2d)
+                    var chart = MakeHistoryChart(dance.Attempts);
+                    panel.Children.Add(chart);
+                    historyGrowthTail = chart; // низ блока роста: цель HistoryGrowthIntoView (T103d2d)
                 }
 
                 rows = dance?.Attempts ?? new List<TrialAttempt>();
@@ -2149,6 +2205,10 @@ namespace PlayerTrial
             recommendSectionHead = head;
 
             recommendRowTexts.Clear();
+            // пояснение последней сборки сбрасывается: ссылки на тексты — только от текущей
+            // сборки раздела; без вариантов текстов пояснения нет (T103d2d)
+            adviceMainText = null;
+            adviceNoteText = null;
             if (recommendations.Count == 0)
             {
                 var empty = GameStyle.MakeText("Пока нечего посоветовать: станцуйте любой танец", 15, GameStyle.Solid(GameStyle.DimColor));
