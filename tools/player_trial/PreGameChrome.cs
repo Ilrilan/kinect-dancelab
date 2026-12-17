@@ -15,6 +15,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
+using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
 
 namespace PlayerTrial
@@ -280,6 +281,72 @@ namespace PlayerTrial
         /// <summary>Ряд кнопок входа: перестраивает UpdateLoginState (S63, T72a).</summary>
         private readonly StackPanel loginButtons;
 
+        // Вход вдвоём (specs/player/trial-duel.md, раздел 4, T107c): вторая сцена — человек слева,
+        // призрак-руководитель в центре, человек справа; блок состояния на две строки «Слева/Справа»,
+        // полосы прогресса мест и кнопки «Играть вдвоём»/«Войти одному».
+        private readonly Border loginSceneFrame;
+
+        private readonly Border loginDuoSceneFrame;
+
+        private readonly GhostCanvas loginDuoLeft;
+
+        private readonly GhostCanvas loginDuoCenter;
+
+        private readonly GhostCanvas loginDuoRight;
+
+        private readonly StackPanel loginDuoPanel = new StackPanel { Visibility = Visibility.Collapsed };
+
+        private readonly TextBlock duoLeftLine = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+
+        private readonly TextBlock duoRightLine = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+
+        private readonly Border duoLeftBar;
+
+        private readonly Border duoRightBar;
+
+        private readonly Button duoPlayButton;
+
+        private readonly Button duoLeftSoloButton;
+
+        private readonly Button duoRightSoloButton;
+
+        /// <summary>Вход вдвоём показан: сцена и блок состояния на две строки.</summary>
+        private bool duoLoginOn;
+
+        private string duoHeading = string.Empty;
+
+        private string duoNote = string.Empty;
+
+        private string duoLeftLineText = string.Empty;
+
+        private string duoRightLineText = string.Empty;
+
+        private double duoLeftProgress01;
+
+        private double duoRightProgress01;
+
+        private bool duoBothDone;
+
+        // Переключатель числа игроков на карточке записи (specs/player/trial-duel.md, раздел 4, T107c):
+        // «Игроки: 1 · 2», виден только при duo; выбор действует на запуск попытки.
+        private bool duoCardOn;
+
+        private int playersCountShown = 2;
+
+        private StackPanel? playersRow;
+
+        private Button? playersOneButton;
+
+        private Button? playersTwoButton;
+
+        // Шапка называет обоих игроков (specs/player/trial-duel.md, S2, T107c): текст плашки
+        // профиля — «Аня и Михаил» вместо имени текущего профиля.
+        private bool duoHeaderOn;
+
+        private string duoHeaderText = string.Empty;
+
+        private string profilePlateText = string.Empty;
+
         /// <summary>Состояние ритуала из последнего SetRitual (S63, T72a).</summary>
         private RitualState ritualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
 
@@ -377,6 +444,15 @@ namespace PlayerTrial
         /// <summary>Показан экран до трека: окно ведёт модель — запуск при показе профиля,
         /// отложенная выгрузка при уходе с него (trial-history, раздел 5, T103d2b).</summary>
         public event Action<PreGameScreen>? ScreenShown;
+
+        /// <summary>«Играть вдвоём» на входе (trial-duel, раздел 4, T107c): входит с обоими профилями.</summary>
+        public event Action? DuoPlayRequested;
+
+        /// <summary>«Войти одному» под именем места (trial-duel, раздел 4, T107c): сторона места.</summary>
+        public event Action<PlayerSide>? DuoSoloRequested;
+
+        /// <summary>Кнопка переключателя игроков на карточке записи (trial-duel, раздел 4, T107c): 1 или 2.</summary>
+        public event Action<int>? PlayersCountSelected;
 
         /// <summary>Экран обучения жестам (S80-S82, T78): слева сцена с наставником, справа шаг.</summary>
         private readonly Grid tutorialScreen = new Grid { Visibility = Visibility.Collapsed };
@@ -516,6 +592,30 @@ namespace PlayerTrial
 
         /// <summary>Кнопка «›» ряда листания (T98, пункт 10); ряда листания нет — null.</summary>
         public Button? PageNextButton => pageNextButton;
+
+        /// <summary>Строка «Слева: …» входа вдвоём — для проверок регрессии (T107c); входа вдвоём нет — пусто.</summary>
+        public string LoginDuoLeftLine => duoLeftLine.Text;
+
+        /// <summary>Строка «Справа: …» входа вдвоём — для проверок регрессии (T107c).</summary>
+        public string LoginDuoRightLine => duoRightLine.Text;
+
+        /// <summary>Кнопка «Играть вдвоём» входа вдвоём; не показана — null (T107c).</summary>
+        public Button? LoginDuoPlayButton => duoLoginOn && duoPlayButton.Visibility == Visibility.Visible ? duoPlayButton : null;
+
+        /// <summary>Кнопка «Войти одному» левого места; входа вдвоём нет — null (T107c).</summary>
+        public Button? LoginDuoLeftSoloButton => duoLoginOn ? duoLeftSoloButton : null;
+
+        /// <summary>Кнопка «1» переключателя игроков карточки записи (T107c); карточки нет — null.</summary>
+        public Button? PlayersOneButton => playersOneButton;
+
+        /// <summary>Кнопка «2» переключателя игроков карточки записи (T107c); карточки нет — null.</summary>
+        public Button? PlayersTwoButton => playersTwoButton;
+
+        /// <summary>Видимость ряда переключателя игроков на карточке записи (T107c); карточки нет — Collapsed.</summary>
+        public Visibility PlayersRowVisibility => playersRow?.Visibility ?? Visibility.Collapsed;
+
+        /// <summary>Текст плашки профиля в шапке (T107c): при duo — имена обоих, иначе имя текущего профиля.</summary>
+        public string ProfilePlateText => profilePlateText;
 
         public PreGameChrome()
         {
@@ -681,7 +781,7 @@ namespace PlayerTrial
             };
             loginScene.SetLengths(GhostLengths.FromLeg(0.85));
             loginScene.SetGroundShift(0);
-            var sceneFrame = new Border
+            loginSceneFrame = new Border
             {
                 // рамка по размеру сцены, а не на всю высоту колонки (T72b): слева, по центру высоты
                 BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
@@ -692,8 +792,73 @@ namespace PlayerTrial
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Child = loginScene,
             };
-            Grid.SetColumn(sceneFrame, 0);
-            loginScreen.Children.Add(sceneFrame);
+            Grid.SetColumn(loginSceneFrame, 0);
+            loginScreen.Children.Add(loginSceneFrame);
+
+            // сцена входа вдвоём (specs/player/trial-duel.md, раздел 4, T107c): силуэт человека слева,
+            // призрак-руководитель в центре, силуэт человека справа; вид задаёт SetRitualSceneDuo
+            loginDuoLeft = new GhostCanvas
+            {
+                Width = 190,
+                Height = 520,
+                ShowLabels = false,
+                ShowFloor = false,
+                ShowDirectionArrow = false,
+                CameraYawRad = 0,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            loginDuoCenter = new GhostCanvas
+            {
+                Width = 260,
+                Height = 520,
+                ShowLabels = false,
+                ShowFloor = false,
+                ShowDirectionArrow = false,
+                CameraYawRad = 0,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            loginDuoRight = new GhostCanvas
+            {
+                Width = 190,
+                Height = 520,
+                ShowLabels = false,
+                ShowFloor = false,
+                ShowDirectionArrow = false,
+                CameraYawRad = 0,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            loginDuoLeft.SetLengths(GhostLengths.FromLeg(0.85));
+            loginDuoLeft.SetGroundShift(0);
+            loginDuoCenter.SetLengths(GhostLengths.FromLeg(0.85));
+            loginDuoCenter.SetGroundShift(0);
+            loginDuoRight.SetLengths(GhostLengths.FromLeg(0.85));
+            loginDuoRight.SetGroundShift(0);
+            var duoSceneRow = new Grid { Width = 640, Height = 520 };
+            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
+            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+            Grid.SetColumn(loginDuoLeft, 0);
+            duoSceneRow.Children.Add(loginDuoLeft);
+            Grid.SetColumn(loginDuoCenter, 1);
+            duoSceneRow.Children.Add(loginDuoCenter);
+            Grid.SetColumn(loginDuoRight, 2);
+            duoSceneRow.Children.Add(loginDuoRight);
+            loginDuoSceneFrame = new Border
+            {
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Margin = new Thickness(12),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = duoSceneRow,
+                Visibility = Visibility.Collapsed,
+            };
+            Grid.SetColumn(loginDuoSceneFrame, 0);
+            loginScreen.Children.Add(loginDuoSceneFrame);
 
             var loginState = new StackPanel { Margin = new Thickness(24) };
             loginHeading = GameStyle.MakeText(string.Empty, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
@@ -738,6 +903,25 @@ namespace PlayerTrial
 
             loginButtons = new StackPanel { Orientation = Orientation.Horizontal };
             loginState.Children.Add(loginButtons);
+
+            // блок входа вдвоём (trial-duel, раздел 4, T107c): строки «Слева/Справа» с полосами
+            // прогресса мест, под каждой строкой «Войти одному», ниже «Играть вдвоём» — только
+            // когда оба закончили счёт; панель показывается в UpdateLoginDuo
+            duoLeftSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
+            duoLeftSoloButton.Click += (s, e) => DuoSoloRequested?.Invoke(PlayerSide.Left);
+            duoRightSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
+            duoRightSoloButton.Click += (s, e) => DuoSoloRequested?.Invoke(PlayerSide.Right);
+            duoPlayButton = GameStyle.MakePrimaryButton("Играть вдвоём", 240);
+            duoPlayButton.Margin = new Thickness(0, 16, 0, 0);
+            duoPlayButton.Click += (s, e) => DuoPlayRequested?.Invoke();
+            duoLeftBar = MakeDuoBar();
+            duoRightBar = MakeDuoBar();
+            loginDuoPanel.Children.Add(MakeDuoSideRow(duoLeftLine, duoLeftSoloButton));
+            loginDuoPanel.Children.Add(duoLeftBar);
+            loginDuoPanel.Children.Add(MakeDuoSideRow(duoRightLine, duoRightSoloButton));
+            loginDuoPanel.Children.Add(duoRightBar);
+            loginDuoPanel.Children.Add(duoPlayButton);
+            loginState.Children.Add(loginDuoPanel);
             Grid.SetColumn(loginState, 1);
             loginScreen.Children.Add(loginState);
 
@@ -835,39 +1019,73 @@ namespace PlayerTrial
 
             RebuildProfileList();
             RebuildProfilePanel();
+            RebuildProfilePlate();
+            SetBreadcrumbs();
+        }
 
-            var current = state.Current;
+        /// <summary>Плашка профиля в шапке (S67, T68; T107c): при duo — имена обоих игроков
+        /// («Аня и Михаил»), иначе имя текущего профиля или приглашение выбрать.</summary>
+        private void RebuildProfilePlate()
+        {
+            if (duoHeaderOn)
+            {
+                profileButton.Content = GameStyle.MakeText(duoHeaderText, 15, GameStyle.Solid(GameStyle.TextColor));
+                profilePlateText = duoHeaderText;
+                return;
+            }
+
+            var current = profileState.Current;
             if (current == null)
             {
                 profileButton.Content = GameStyle.MakeText("Выбрать профиль", 15, GameStyle.Solid(GameStyle.DimColor));
+                profilePlateText = "Выбрать профиль";
+                return;
             }
-            else
+
+            var circle = new Border
             {
-                var circle = new Border
-                {
-                    Width = 26,
-                    Height = 26,
-                    CornerRadius = new CornerRadius(13),
-                    Background = ColorBrush(current.ColorHex),
-                };
-                var letter = GameStyle.MakeText(
-                        current.Name.Length > 0 ? current.Name.Substring(0, 1) : "?",
-                        13,
-                        GameStyle.Solid(GameStyle.AccentTextColor));
-                letter.HorizontalAlignment = HorizontalAlignment.Center;
-                letter.VerticalAlignment = VerticalAlignment.Center;
-                circle.Child = letter;
+                Width = 26,
+                Height = 26,
+                CornerRadius = new CornerRadius(13),
+                Background = ColorBrush(current.ColorHex),
+            };
+            var letter = GameStyle.MakeText(
+                    current.Name.Length > 0 ? current.Name.Substring(0, 1) : "?",
+                    13,
+                    GameStyle.Solid(GameStyle.AccentTextColor));
+            letter.HorizontalAlignment = HorizontalAlignment.Center;
+            letter.VerticalAlignment = VerticalAlignment.Center;
+            circle.Child = letter;
 
-                var plate = new StackPanel { Orientation = Orientation.Horizontal };
-                plate.Children.Add(circle);
-                var name = GameStyle.MakeText(current.Name, 15, GameStyle.Solid(GameStyle.TextColor));
-                name.Margin = new Thickness(8, 0, 0, 0);
-                name.VerticalAlignment = VerticalAlignment.Center;
-                plate.Children.Add(name);
-                profileButton.Content = plate;
+            var plate = new StackPanel { Orientation = Orientation.Horizontal };
+            plate.Children.Add(circle);
+            var name = GameStyle.MakeText(current.Name, 15, GameStyle.Solid(GameStyle.TextColor));
+            name.Margin = new Thickness(8, 0, 0, 0);
+            name.VerticalAlignment = VerticalAlignment.Center;
+            plate.Children.Add(name);
+            profileButton.Content = plate;
+            profilePlateText = current.Name;
+        }
+
+        /// <summary>Шапка называет обоих игроков (trial-duel, S2, T107c): плашка профиля показывает
+        /// «Аня и Михаил»; выключение возвращает имя текущего профиля.</summary>
+        public void SetDuoHeader(bool on, string text)
+        {
+            duoHeaderOn = on;
+            duoHeaderText = text;
+            RebuildProfilePlate();
+        }
+
+        /// <summary>Число игроков для запуска попытки (trial-duel, раздел 4, T107c): ряд
+        /// «Игроки: 1 · 2» на карточке записи виден только при duo; карточка перестраивается.</summary>
+        public void SetPlayersSwitch(bool duo, int playersCount)
+        {
+            duoCardOn = duo;
+            playersCountShown = playersCount == 2 ? 2 : 1;
+            if (CurrentScreen == PreGameScreen.Record)
+            {
+                RebuildRecord();
             }
-
-            SetBreadcrumbs();
         }
 
         /// <summary>Принимает историю попыток профиля от окна (trial-history, раздел 6, T103d2a):
@@ -1156,6 +1374,21 @@ namespace PlayerTrial
             return button;
         }
 
+        /// <summary>Кнопка числа игроков (trial-duel, раздел 4, T107c): вид ступени ряда
+        /// «Скорость», выбранная на акценте; клик и жест зовут PlayersCountSelected.</summary>
+        private Button MakePlayersSegment(string title, bool selected, int count)
+        {
+            var button = MakeSpeedSegment(title, selected);
+            void Pick()
+            {
+                PlayersCountSelected?.Invoke(count);
+            }
+
+            button.Click += (s, e) => Pick();
+            Gesture.SetAction(button, Pick); // цель жеста (S74, T76), как у соседних кнопок
+            return button;
+        }
+
         /// <summary>Сенсор запущен: кнопка «Перезаписать мерки» доступна у существующего профиля (S67, T71).</summary>
         public void SetSensor(bool running)
         {
@@ -1167,7 +1400,7 @@ namespace PlayerTrial
 
             if (CurrentScreen == PreGameScreen.Login)
             {
-                UpdateLoginState();
+                UpdateLogin();
             }
         }
 
@@ -1185,7 +1418,7 @@ namespace PlayerTrial
             leaderCaption = caption;
             if (CurrentScreen == PreGameScreen.Login)
             {
-                UpdateLoginState();
+                UpdateLogin();
             }
         }
 
@@ -1197,14 +1430,181 @@ namespace PlayerTrial
             ritualHint = hint;
             if (CurrentScreen == PreGameScreen.Login)
             {
+                UpdateLogin();
+            }
+        }
+
+        /// <summary>Вход вдвоём включён или выключен (trial-duel, раздел 4, T107c): сцена и блок
+        /// состояния переключаются; при выключении строки мест очищаются. Повторный вызов с тем же
+        /// значением ничего не меняет.</summary>
+        public void SetLoginDuo(bool on)
+        {
+            if (duoLoginOn == on)
+            {
+                return;
+            }
+
+            duoLoginOn = on;
+            loginDuoSceneFrame.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            loginSceneFrame.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            if (on)
+            {
+                if (CurrentScreen == PreGameScreen.Login)
+                {
+                    UpdateLoginDuo();
+                }
+
+                return;
+            }
+
+            duoLeftLine.Text = string.Empty;
+            duoRightLine.Text = string.Empty;
+            duoBothDone = false;
+            duoHeading = string.Empty;
+            duoNote = string.Empty;
+            if (CurrentScreen == PreGameScreen.Login)
+            {
                 UpdateLoginState();
             }
+        }
+
+        /// <summary>Сцена входа вдвоём (trial-duel, раздел 4, T107c): призрак-руководитель в центре,
+        /// силуэты мест слева и справа; счёт руководителя общий с одиночным входом.</summary>
+        public void SetRitualSceneDuo(CanonicalFrame leader, CanonicalFrame? left, CanonicalFrame? right, int count, string caption)
+        {
+            SetDuoSilhouette(loginDuoCenter, leader);
+            SetDuoSilhouette(loginDuoLeft, left);
+            SetDuoSilhouette(loginDuoRight, right);
+            leaderCount = count;
+            leaderCaption = caption;
+            if (CurrentScreen == PreGameScreen.Login)
+            {
+                UpdateLogin();
+            }
+        }
+
+        /// <summary>Состояние входа вдвоём (trial-duel, раздел 4, T107c): заголовок, пояснение,
+        /// строки мест, прогресс мест и признак «оба закончили счёт» (показывает «Играть вдвоём»).</summary>
+        public void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01,
+            string rightLine, double rightProgress01, bool bothDone)
+        {
+            duoHeading = heading;
+            duoNote = note;
+            duoLeftLineText = leftLine;
+            duoRightLineText = rightLine;
+            duoLeftProgress01 = leftProgress01;
+            duoRightProgress01 = rightProgress01;
+            duoBothDone = bothDone;
+            if (CurrentScreen == PreGameScreen.Login)
+            {
+                UpdateLoginDuo();
+            }
+        }
+
+        /// <summary>Силуэт места на сцене входа вдвоём (T107c): копия призрака руководителя,
+        /// масштаб вписывает позу в колонку силуэта; человека на месте нет — силуэт прячется.</summary>
+        private void SetDuoSilhouette(GhostCanvas canvas, CanonicalFrame? frame)
+        {
+            if (frame == null)
+            {
+                canvas.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            canvas.Visibility = Visibility.Visible;
+            canvas.SetReference(frame);
+            var hScale = (520 * 0.84) / 1.9;
+            var widthM = canvas.ReferencePoseWidthM();
+            var scale = widthM > 0.3 ? Math.Min(hScale, (canvas.Width * 0.88) / widthM) : hScale;
+            canvas.SetStaticView(scale, 520 * 0.92, canvas.Width / 2);
+        }
+
+        /// <summary>Вид блока состояния входа по режиму (T107c): duo — две строки, иначе одиночный.</summary>
+        private void UpdateLogin()
+        {
+            if (duoLoginOn)
+            {
+                UpdateLoginDuo();
+            }
+            else
+            {
+                UpdateLoginState();
+            }
+        }
+
+        /// <summary>Блок состояния входа вдвоём (trial-duel, раздел 4, T107c): заголовок и пояснение
+        /// от окна, цифра счёта руководителя общая, две строки мест с полосами прогресса и кнопки.</summary>
+        private void UpdateLoginDuo()
+        {
+            loginHeading.Text = duoHeading;
+            loginNote.Text = duoNote;
+            var showDigit = leaderCount > 0 && !duoBothDone;
+            loginDigit.Text = showDigit
+                ? leaderCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+            loginDigitCaption.Text = showDigit ? leaderCaption : string.Empty;
+            loginProgress.Visibility = Visibility.Collapsed;
+            loginButtons.Visibility = Visibility.Collapsed;
+            loginDuoPanel.Visibility = Visibility.Visible;
+            duoLeftLine.Text = duoLeftLineText;
+            duoRightLine.Text = duoRightLineText;
+            if (duoLeftBar.Child is Border leftFill)
+            {
+                leftFill.Width = Math.Max(0.0, Math.Min(1.0, duoLeftProgress01)) * 320;
+            }
+
+            if (duoRightBar.Child is Border rightFill)
+            {
+                rightFill.Width = Math.Max(0.0, Math.Min(1.0, duoRightProgress01)) * 320;
+            }
+
+            duoPlayButton.Visibility = duoBothDone ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Ряд строки места входа вдвоём: текст строки и «Войти одному» на одной строке (T107c).</summary>
+        private static StackPanel MakeDuoSideRow(TextBlock line, Button solo)
+        {
+            line.VerticalAlignment = VerticalAlignment.Center;
+            line.Width = 380;
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(line);
+            solo.Margin = new Thickness(12, 0, 0, 0);
+            solo.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(solo);
+            return row;
+        }
+
+        /// <summary>Полоса прогресса места входа вдвоём — как полоса одиночного входа (T107c).</summary>
+        private static Border MakeDuoBar()
+        {
+            var fillBrush = new LinearGradientBrush(GameStyle.AccentColor, GameStyle.ScoreColor, 0.0);
+            fillBrush.Freeze();
+            return new Border
+            {
+                Width = 320,
+                Height = 8,
+                Margin = new Thickness(0, 8, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                CornerRadius = new CornerRadius(4),
+                Background = GameStyle.Solid(GameStyle.TrackColor),
+                Child = new Border
+                {
+                    CornerRadius = new CornerRadius(4),
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Background = fillBrush,
+                },
+            };
         }
 
         /// <summary>Обновляет блок состояния входа (S63, T72a): заголовок, пояснение, цифру счёта,
         /// полосу прогресса и кнопки по состоянию ритуала, совпадению и режиму перезаписи.</summary>
         private void UpdateLoginState()
         {
+            // блок входа вдвоём виден только в режиме duo (его ведёт UpdateLoginDuo)
+            loginDuoPanel.Visibility = Visibility.Collapsed;
+            loginProgress.Visibility = Visibility.Visible;
+            loginButtons.Visibility = Visibility.Visible;
             var phase = ritualState.Phase;
             var profile = ritualMatch.Profile;
             // итог ритуала: Done (мерки «в стороны») или TimedOut с мерками стойки (S63); в перезаписи узнавания нет
@@ -1603,7 +2003,7 @@ namespace PlayerTrial
 
             if (screen == PreGameScreen.Login)
             {
-                UpdateLoginState();
+                UpdateLogin();
             }
 
             SetBreadcrumbs();
@@ -2576,6 +2976,21 @@ namespace PlayerTrial
             RebuildSpeedRow();
             speedLine.Children.Add(speedRow);
             buttons.Children.Add(speedLine);
+
+            // переключатель игроков (trial-duel, раздел 4, T107c): строка «Игроки: 1 · 2» —
+            // подпись и две кнопки-ступени, как у ряда «Скорость»; виден только при duo,
+            // выбор действует на запуск попытки; кнопки с прикреплённым действием жеста
+            playersRow = new StackPanel { Orientation = Orientation.Horizontal };
+            playersRow.Margin = new Thickness(0, 6, 0, 0);
+            playersRow.Visibility = duoCardOn ? Visibility.Visible : Visibility.Collapsed;
+            var playersLabel = GameStyle.MakeText("Игроки:", 13, GameStyle.Solid(GameStyle.DimColor));
+            playersLabel.VerticalAlignment = VerticalAlignment.Center;
+            playersRow.Children.Add(playersLabel);
+            playersOneButton = MakePlayersSegment("1", playersCountShown == 1, 1);
+            playersRow.Children.Add(playersOneButton);
+            playersTwoButton = MakePlayersSegment("2", playersCountShown == 2, 2);
+            playersRow.Children.Add(playersTwoButton);
+            buttons.Children.Add(playersRow);
 
             // строка попыток после ряда «Скорость» (trial-history, раздел 6, T103d2a): размер 13 —
             // как подпись ряда «Скорость», перенос по словам в пределах колонки 240, чтобы строка

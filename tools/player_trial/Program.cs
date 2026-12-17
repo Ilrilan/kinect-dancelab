@@ -316,6 +316,10 @@ namespace PlayerTrial
         /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71): play, pause, countdown, final, camera, library, record, profile, profile-history или profile-recommend.</summary>
         public string? GameState { get; private set; }
 
+        /// <summary>Число игроков (specs/player/trial-duel.md, S12, T107c): 2 включает игру вдвоём
+        /// с демонстрационными профилями без сенсора и без входа; 1 или без аргумента — как сегодня.</summary>
+        public int Players { get; private set; } = 1;
+
         /// <summary>Хранилище профилей запуска из --profiles <файл> (S68/T71); относительный путь от корня репозитория; без аргумента ProfileStore.DefaultPath.</summary>
         public string? Profiles { get; private set; }
 
@@ -335,7 +339,7 @@ namespace PlayerTrial
 
         public string? ShotPath { get; private set; }
 
-        /// <summary>Регрессионный сценарий за один запуск окна (T23, аудит P2.13, S57): media, ui, pregame (S66, T70) или music (specs/player/trial-sound.md, T91).</summary>
+        /// <summary>Регрессионный сценарий за один запуск окна (T23, аудит P2.13, S57): media, ui, pregame (S66, T70), music (specs/player/trial-sound.md, T91), catalog (T96) или duo (specs/player/trial-duel.md, T107c).</summary>
         public string? Regress { get; private set; }
 
         /// <summary>Тур (S34): каталог листов и отчётов из --tour; относительный путь — от корня репозитория.</summary>
@@ -399,6 +403,37 @@ namespace PlayerTrial
             LiveAdvisor = LiveAdvisor,
             ScanWindowW = ScanWindowW,
             ScanWindowH = ScanWindowH,
+            Players = Players,
+        };
+
+        /// <summary>Копия Options с другим числом игроков (T107c): шаг регрессии duo имитирует запуск --players 1.</summary>
+        public Options WithPlayers(int players) => new Options
+        {
+            Seq = Seq,
+            Tracker = Tracker,
+            Mode = Mode,
+            Ui = Ui,
+            GameState = GameState,
+            Camera = Camera,
+            Zoom = Zoom,
+            NoSensor = NoSensor,
+            RitualDemo = RitualDemo,
+            FullScreen = FullScreen,
+            ShotPath = ShotPath,
+            Regress = Regress,
+            Tour = Tour,
+            TourTimes = TourTimes,
+            TourZooms = TourZooms,
+            ShotAfterSec = ShotAfterSec,
+            TourSet = TourSet,
+            Scan = Scan,
+            Stats = Stats,
+            Profiles = Profiles,
+            AdvisorCheck = AdvisorCheck,
+            LiveAdvisor = LiveAdvisor,
+            ScanWindowW = ScanWindowW,
+            ScanWindowH = ScanWindowH,
+            Players = players,
         };
 
         public static Options Parse(string[] args)
@@ -438,6 +473,7 @@ namespace PlayerTrial
             // profile-recommend (trial-history S12, T103d2b),
             // login (S58, T72a), login-count|login-known|login-new (S71, T72b),
             // login-timeout|login-timeout-new (S63, S71), login-remeasure (S67),
+            // login-duo|record-duo (trial-duel S12, T107c),
             // gesture-point|gesture-dwell|gesture-pause (trial-gesture-menu S83, T76, T77):
             // состояние игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
@@ -448,12 +484,21 @@ namespace PlayerTrial
                 || gameState == "profile-recommend"
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
-                || gameState == "login-remeasure" || gameState == "gesture-point" || gameState == "gesture-dwell"
+                || gameState == "login-remeasure" || gameState == "login-duo" || gameState == "record-duo"
+                || gameState == "gesture-point" || gameState == "gesture-dwell"
                 || gameState == "gesture-pause" || gameState == "voice-heard"
                 || gameState == "tutorial-point" || gameState == "tutorial-dwell"
                 || gameState == "tutorial-nod" || gameState == "tutorial-shake")
             {
                 o.GameState = gameState;
+            }
+
+            // --players 1|2 (trial-duel S12, T107c): 2 включает игру вдвоём с демонстрационными
+            // профилями без сенсора и без входа; 1 или без аргумента — как сегодня
+            if (int.TryParse(Opt("--players"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var players)
+                && players >= 1 && players <= 2)
+            {
+                o.Players = players;
             }
 
             // --camera cXX (или просто номер): стартовый ракурс видео и 3D-сцены
@@ -482,12 +527,14 @@ namespace PlayerTrial
                 o.ShotAfterSec = after;
             }
 
-            // --regress media|ui|pregame|music|catalog (T23, S57; S66/T70; trial-sound T91; T96): сценарий за один
-            // запуск окна (лог + скриншот в data/preview); media — медиа-quirks MediaElement, ui — переключение
-            // оформлений по F4, pregame — ступени PreGame/Play и запуск из карточки, music — музыка
-            // записи без видео, catalog — библиотека, карточка связки и ряд исполнений
+            // --regress media|ui|pregame|music|catalog|duo (T23, S57; S66/T70; trial-sound T91; T96;
+            // trial-duel T107c): сценарий за один запуск окна (лог + скриншот в data/preview); media —
+            // медиа-quirks MediaElement, ui — переключение оформлений по F4, pregame — ступени
+            // PreGame/Play и запуск из карточки, music — музыка записи без видео, catalog — библиотека,
+            // карточка связки и ряд исполнений, duo — вход вдвоём, переключатель игроков, solo-вход
             var regress = Opt("--regress");
-            if (regress == "media" || regress == "ui" || regress == "pregame" || regress == "music" || regress == "catalog")
+            if (regress == "media" || regress == "ui" || regress == "pregame" || regress == "music"
+                || regress == "catalog" || regress == "duo")
             {
                 o.Regress = regress;
             }
