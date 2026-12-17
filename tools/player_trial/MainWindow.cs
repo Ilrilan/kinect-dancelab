@@ -6500,9 +6500,14 @@ namespace PlayerTrial
                         "раздел «История» есть на экране профиля", "экран=" + preGame.CurrentScreen);
                     Assert(HasText(preGame.GestureRoot!, "Все танцы"),
                         "выбор танца содержит «Все танцы»", "экран=" + preGame.CurrentScreen);
-                    Assert(CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·") == 2,
+                    Assert(CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·") == 2,
                         "в списке истории строк столько же, сколько попыток",
-                        "строк=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·") + " из 2");
+                        "строк=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·") + " из 2");
+                    // стиль первым в названии строки (trial-labels, раздел 3, T103d2e):
+                    // между временем и ступенью стоит название стиля (« · Локинг · базовая связка 5 · »)
+                    Assert(CountText(preGame.GestureRoot!, " · Локинг · базовая связка 5 · ") == 2,
+                        "в строке списка стиль стоит первым в названии",
+                        "строк=" + CountText(preGame.GestureRoot!, " · Локинг · базовая связка 5 · ") + " из 2");
 
                     // 9h: попытка другой связки дополняет файл и список в памяти; выбор танца сужает список
                     var savedSeq9 = opts.Seq;
@@ -6517,20 +6522,26 @@ namespace PlayerTrial
                         "третья попытка дописана в файл и в список в памяти",
                         "файл=" + TrialHistory.Load(historyPath).Count + ", память=" + history.Count);
                     shell.UpdateLayout();
-                    Assert(CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·") == 1
-                            && CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·") == 2,
+                    Assert(CountText(preGame.GestureRoot!, "Локинг · базовая связка 2 ·") == 1
+                            && CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·") == 2,
                         "раздел «История» дополнился строкой новой попытки",
-                        "св5=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·")
-                        + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·"));
-                    var danceButton = FindButtonByText(preGame.GestureRoot!, "Базовая связка 5 · Локинг");
+                        "св5=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·")
+                        + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 2 ·"));
+                    var danceButton = FindButtonByText(preGame.GestureRoot!, "Локинг · базовая связка 5");
                     Assert(danceButton != null, "кнопка танца найдена в выборе", "экран=" + preGame.CurrentScreen);
+                    // стиль первым в названии кнопки (trial-labels, раздел 3, T103d2e):
+                    // текст кнопки начинается с названия стиля и « · »
+                    var danceLabel9 = danceButton?.Content as TextBlock;
+                    Assert(danceLabel9 != null && danceLabel9.Text.StartsWith("Локинг · ", StringComparison.Ordinal),
+                        "в кнопке выбора стиль стоит первым в названии",
+                        "текст=" + danceLabel9?.Text);
                     danceButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     shell.UpdateLayout();
-                    Assert(CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·") == 2
-                            && CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·") == 0,
+                    Assert(CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·") == 2
+                            && CountText(preGame.GestureRoot!, "Локинг · базовая связка 2 ·") == 0,
                         "выбранный танец сужает список до его попыток",
-                        "св5=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 5 ·")
-                        + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · Базовая связка 2 ·"));
+                        "св5=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·")
+                        + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 2 ·"));
                     Assert(HasText(preGame.GestureRoot!, "Лучшая 72 % · последняя 72 %"),
                         "выбранный танец показывает рост", "экран=" + preGame.CurrentScreen);
 
@@ -6539,11 +6550,11 @@ namespace PlayerTrial
                     // последней танцевали базовую связку 2 (шаг 9h), значит она первая в выборе
                     shell.UpdateLayout();
                     Assert(preGame.HistoryDanceOrder.Count >= 2
-                            && preGame.HistoryDanceOrder[0] == "Базовая связка 2 · Локинг",
+                            && preGame.HistoryDanceOrder[0] == "Локинг · базовая связка 2",
                         "первый танец в выборе — самый недавно танцеванный",
                         "первый=" + (preGame.HistoryDanceOrder.Count > 0 ? preGame.HistoryDanceOrder[0] : "нет")
                         + ", второй=" + (preGame.HistoryDanceOrder.Count > 1 ? preGame.HistoryDanceOrder[1] : "нет"));
-                    Assert(HasText(preGame.GestureRoot!, "Базовая связка 2 · Локинг"),
+                    Assert(HasText(preGame.GestureRoot!, "Локинг · базовая связка 2"),
                         "в названии кнопки выбора есть стиль", "первая=" + preGame.HistoryDanceOrder[0]);
                     var panelBounds = BoundsOf(preGame.ProfilePanelElement!);
                     var backBounds = BoundsOf(preGame.ProfileBackButtonElement!);
@@ -6576,12 +6587,12 @@ namespace PlayerTrial
                         "демонстрационная история не читает и не меняет файл истории",
                         "файл=" + historyPath);
                     shell.UpdateLayout(); // шаблоны новых кнопок применяются раскладкой
-                    Assert(HasText(preGame.GestureRoot!, "Продвинутая связка 3"),
+                    Assert(HasText(preGame.GestureRoot!, "Брейк · продвинутая связка 3"),
                         "раздел «История» показывает демонстрационные танцы", "экран=" + preGame.CurrentScreen);
 
                     // ширина кнопок выбора по тексту (trial-history, раздел 6, поправка T103d2c):
                     // у каждой кнопки фактическая ширина не меньше ширины её текста — название
-                    // целиком, на демонстрационной истории есть длинные («Продвинутая связка 5 · Локинг»)
+                    // целиком, на демонстрационной истории есть длинные («Локинг · продвинутая связка 5»)
                     var widthsOk = preGame.HistoryDanceButtons.Count > 0;
                     var widthsDetail = string.Empty;
                     foreach (var pickButton in preGame.HistoryDanceButtons)
@@ -6657,6 +6668,7 @@ namespace PlayerTrial
                         "раздел «Что потренировать дальше» показывает столько строк, сколько дали правила",
                         "строк=" + preGame.RecommendRowTexts.Count + ", правилами=" + expectedPicks.Count);
                     var recommendRowsOk = true;
+                    var recommendStyleFirst = true;
                     var recommendDetail = string.Empty;
                     foreach (var pick in expectedPicks)
                     {
@@ -6672,11 +6684,16 @@ namespace PlayerTrial
                         var rowOk = rowText != null
                             && rowText.IndexOf(pickReason, StringComparison.Ordinal) >= 0
                             && rowText.IndexOf(pickNumbers, StringComparison.Ordinal) >= 0;
+                        // стиль первым в названии (trial-labels, раздел 3, T103d2e):
+                        // строка начинается с названия стиля и « · »
+                        recommendStyleFirst &= pickDance == null || (rowText != null
+                            && rowText.StartsWith(pickDance.GenreName + " · ", StringComparison.Ordinal));
                         recommendRowsOk &= rowOk;
                         recommendDetail += (rowOk ? "+" : "-") + pickTitle + "; ";
                     }
 
                     Assert(recommendRowsOk, "в строках рекомендаций есть названия, причины и числа", recommendDetail);
+                    Assert(recommendStyleFirst, "в строках рекомендаций название начинается со стиля", recommendDetail);
                     Assert(HasText(preGame.GestureRoot!, "Что потренировать дальше"),
                         "раздел «Что потренировать дальше» есть на экране профиля", "экран=" + preGame.CurrentScreen);
                     Assert(advisor == null || (advisor.Status == AdvisorStatus.NotInstalled && !advisorEverOpened),

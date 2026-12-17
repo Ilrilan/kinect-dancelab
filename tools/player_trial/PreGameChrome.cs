@@ -1943,15 +1943,13 @@ namespace PlayerTrial
         }
 
         /// <summary>Танец раздела «История»: связки одного стиля, класса и номера — один танец
-        /// (как ряд «Исполнение» карточки), полные танцы — по записи. Key отличает танец, Name —
-        /// имя попыток (trial-history, раздел 6, T103d2a: у связок «Базовая/Продвинутая связка N»
-        /// по level и typeNo попытки, у полного танца — title), ButtonText — имя кнопки выбора со
-        /// стилем, LastT — время последней попытки (по нему танцы идут от свежих).</summary>
+        /// (как ряд «Исполнение» карточки), полные танцы — по записи. Key отличает танец,
+        /// ButtonText — полное название по словарю со стилем первым («Локинг · базовая связка 5»,
+        /// «Брейк · AlphaTeam», trial-labels, раздел 3, T103d2e), LastT — время последней попытки
+        /// (по нему танцы идут от свежих).</summary>
         private sealed class HistoryDance
         {
             public string Key = string.Empty;
-
-            public string Name = string.Empty;
 
             public string ButtonText = string.Empty;
 
@@ -1979,7 +1977,7 @@ namespace PlayerTrial
                     dance = new HistoryDance
                     {
                         Key = key,
-                        Name = DanceName(attempt),
+                        ButtonText = DanceLabel(attempt),
                         GenreCode = attempt.Style,
                     };
                     byKey.Add(key, dance);
@@ -1994,33 +1992,20 @@ namespace PlayerTrial
             }
 
             dances.Sort((left, right) => right.LastT.CompareTo(left.LastT)); // свежие сверху
-            foreach (var dance in dances)
-            {
-                dance.ButtonText = HistoryDanceButtonText(dance);
-            }
-
             return dances;
         }
 
-        /// <summary>Название кнопки выбора танца и строки рекомендации (trial-history, раздел 6,
-        /// поправка T103d2b): стиль в названии всегда — «Базовая связка 3 · Локинг», у полного
-        /// танца «{название} · {стиль}».</summary>
-        private static string HistoryDanceButtonText(HistoryDance dance)
+        /// <summary>Полное название танца по попытке (trial-history, раздел 6, T103d2e): форму
+        /// («Локинг · базовая связка 5», «Брейк · AlphaTeam») даёт одна функция ядра
+        /// AdvisorPrompts.RecommendationName — окно название из частей само не составляет.</summary>
+        private static string DanceLabel(TrialAttempt attempt)
         {
-            return dance.Name + " · " + RecordCatalog.GenreName(dance.GenreCode);
-        }
-
-        /// <summary>Имя танца по попытке (trial-history, раздел 6, T103d2a): у связок —
-        /// «Базовая/Продвинутая связка N» по level и typeNo попытки, у полного танца — title.</summary>
-        private static string DanceName(TrialAttempt attempt)
-        {
-            if (attempt.Level == "full")
-            {
-                return attempt.Title.Length > 0 ? attempt.Title : "Танец";
-            }
-
-            return (attempt.Level == "advanced" ? "Продвинутая связка " : "Базовая связка ")
-                + attempt.TypeNo;
+            return AdvisorPrompts.RecommendationName(
+                RecordCatalog.GenreName(attempt.Style),
+                attempt.Level == "advanced",
+                attempt.Level == "full",
+                attempt.TypeNo,
+                attempt.Title);
         }
 
         /// <summary>Доля итога в целых процентах, как в карточке результата («72 %»).</summary>
@@ -2099,8 +2084,7 @@ namespace PlayerTrial
                 var result = attempt.Done ? Pct(attempt.Total01) : "не окончена";
                 var row = GameStyle.MakeText(
                         attempt.T.ToLocalTime().ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture)
-                        + " · " + RecordCatalog.GenreName(attempt.Style)
-                        + " · " + DanceName(attempt)
+                        + " · " + DanceLabel(attempt) // «Локинг · базовая связка 5», T103d2e
                         + " · " + result
                         + " · грубых ошибок " + attempt.Errors.ToString("0", System.Globalization.CultureInfo.InvariantCulture),
                         13,
@@ -2192,7 +2176,7 @@ namespace PlayerTrial
         }
 
         /// <summary>Раздел «Что потренировать дальше» экрана профиля (trial-history, разделы 4 и 6,
-        /// T103d2b): до трёх строк «Базовая связка 3 · Локинг: есть прогресс, стоит закрепить.
+        /// T103d2b): до трёх строк «Локинг · базовая связка 3: есть прогресс, стоит закрепить.
         /// Последняя оценка 64 %, попыток 5» с кнопкой «Открыть», под ними пояснение — текст модели
         /// или шаблонная фраза (строка-примечание под ним, пока модель идёт или не установлена).
         /// Вариантов нет — «Пока нечего посоветовать: станцуйте любой танец» без кнопок.</summary>
@@ -2258,9 +2242,9 @@ namespace PlayerTrial
             return panel;
         }
 
-        /// <summary>Строка варианта (trial-history, раздел 6, T103d2b): «Базовая связка 3 · Локинг:
-        /// есть прогресс, стоит закрепить. Последняя оценка 64 %, попыток 5»; у варианта без
-        /// попыток вместо второго предложения «ещё не танцевали».</summary>
+        /// <summary>Строка варианта (trial-history, раздел 6, T103d2b, T103d2e): «Локинг · базовая
+        /// связка 3: есть прогресс, стоит закрепить. Последняя оценка 64 %, попыток 5»; у варианта
+        /// без попыток вместо второго предложения «ещё не танцевали».</summary>
         private string RecommendRowText(Recommendation pick)
         {
             var dance = FindDanceRef(pick.Seq);
@@ -2273,18 +2257,12 @@ namespace PlayerTrial
             return title + ": " + reason + ". " + numbers;
         }
 
-        /// <summary>Название танца с добавкой стиля (trial-history, раздел 6, T103d2b): «Базовая
-        /// связка 3 · Локинг», у полного танца «{название} · {стиль}».</summary>
+        /// <summary>Полное название танца каталога (trial-history, раздел 6, T103d2e): форму со
+        /// стилем первым («Локинг · базовая связка 3», «Брейк · AlphaTeam») даёт одна функция
+        /// ядра AdvisorPrompts.RecommendationName, как в списке истории и образце модели.</summary>
         internal static string DanceRefTitle(DanceRef dance)
         {
-            if (dance.Full)
-            {
-                var danceTitle = dance.Title.Length > 0 ? dance.Title : "Танец " + dance.TypeNo;
-                return danceTitle + " · " + dance.GenreName;
-            }
-
-            return (dance.Advanced ? "Продвинутая связка " : "Базовая связка ")
-                + dance.TypeNo + " · " + dance.GenreName;
+            return AdvisorPrompts.RecommendationName(dance);
         }
 
         /// <summary>Танец каталога рекомендаций с заданным seq; нет — null.</summary>

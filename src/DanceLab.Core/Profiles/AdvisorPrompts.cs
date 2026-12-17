@@ -52,18 +52,36 @@ namespace DanceLab.Core.Profiles
         private const int MinNameWordLength = 4;
 
         /// <summary>
-        /// Название варианта в образце (раздел 5): «Полный танец, {стиль}» у полного танца,
-        /// у связок «{ступень} {номер}, {стиль}» — «Базовая связка 3, Локинг».
+        /// Полное название танца для экранов истории и советов (specs/player/trial-labels.md,
+        /// раздел 3; specs/player/trial-history.md, раздел 5, Revision 3): стиль первым, та же
+        /// форма, что заголовок игрового экрана. У связок «{стиль} · {ступень} связка {номер}» —
+        /// «Локинг · базовая связка 5», «Локинг · продвинутая связка 3»; у полного танца
+        /// с названием «{стиль} · {название}» — «Брейк · AlphaTeam», без названия
+        /// «{стиль} · Танец {номер}» — «Локинг · Танец 3», без номера «{стиль} · Танец».
         /// </summary>
         public static string RecommendationName(DanceRef dance)
         {
-            if (dance.Full)
+            return RecommendationName(dance.GenreName, dance.Advanced, dance.Full, dance.TypeNo, dance.Title);
+        }
+
+        /// <summary>То же название по частям попытки или записи: название стиля, признаки
+        /// «продвинутая» и «полный танец», номер связки, название полного танца. Одну форму
+        /// для всех экранов истории и советов строит только эта функция; окно название
+        /// из частей само не составляет.</summary>
+        public static string RecommendationName(string genreName, bool advanced, bool full,
+            string typeNo, string title)
+        {
+            if (full)
             {
-                return "Полный танец, " + dance.GenreName;
+                if (title.Length > 0)
+                {
+                    return genreName + " · " + title;
+                }
+
+                return typeNo.Length > 0 ? genreName + " · Танец " + typeNo : genreName + " · Танец";
             }
 
-            return (dance.Advanced ? "Продвинутая связка " : "Базовая связка ")
-                + dance.TypeNo + ", " + dance.GenreName;
+            return genreName + " · " + (advanced ? "продвинутая связка " : "базовая связка ") + typeNo;
         }
 
         /// <summary>

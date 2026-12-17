@@ -100,12 +100,42 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void RecommendationName_ThreeLevels()
         {
-            Assert.Equal("Базовая связка 3, Локинг",
+            Assert.Equal("Локинг · базовая связка 3",
                 AdvisorPrompts.RecommendationName(new DanceRef("b3", "LO", "Локинг", false, false, "3", 120.0, "X")));
-            Assert.Equal("Продвинутая связка 3, Локинг",
+            Assert.Equal("Локинг · продвинутая связка 3",
                 AdvisorPrompts.RecommendationName(new DanceRef("a3", "LO", "Локинг", true, false, "3", 120.0, "X")));
-            Assert.Equal("Полный танец, Локинг",
-                AdvisorPrompts.RecommendationName(new DanceRef("f1", "LO", "Локинг", false, true, "", 120.0, "X")));
+            Assert.Equal("Брейк · AlphaTeam",
+                AdvisorPrompts.RecommendationName(new DanceRef("f1", "BR", "Брейк", false, true, "", 120.0, "AlphaTeam")));
+        }
+
+        /// <summary>Полный танец без названия: с номером «Танец N», без номера просто «Танец».</summary>
+        [Fact]
+        public void RecommendationName_FullWithoutTitle()
+        {
+            Assert.Equal("Локинг · Танец 3",
+                AdvisorPrompts.RecommendationName(new DanceRef("f1", "LO", "Локинг", false, true, "3", 120.0, "")));
+            Assert.Equal("Локинг · Танец",
+                AdvisorPrompts.RecommendationName(new DanceRef("f2", "LO", "Локинг", false, true, "", 120.0, "")));
+        }
+
+        /// <summary>Перегрузка по частям даёт тот же текст, что перегрузка по DanceRef.</summary>
+        [Fact]
+        public void RecommendationName_PartsOverload_MatchesDanceRef()
+        {
+            var dances = new[]
+            {
+                new DanceRef("b3", "LO", "Локинг", false, false, "3", 120.0, "Metallic Funk"),
+                new DanceRef("a3", "LO", "Локинг", true, false, "3", 120.0, "Lock It Up"),
+                new DanceRef("f1", "BR", "Брейк", false, true, "", 120.0, "AlphaTeam"),
+                new DanceRef("f2", "LO", "Локинг", false, true, "3", 120.0, ""),
+                new DanceRef("f3", "LO", "Локинг", false, true, "", 120.0, "")
+            };
+            foreach (var dance in dances)
+            {
+                Assert.Equal(AdvisorPrompts.RecommendationName(dance),
+                    AdvisorPrompts.RecommendationName(dance.GenreName, dance.Advanced, dance.Full,
+                        dance.TypeNo, dance.Title));
+            }
         }
 
         /// <summary>Пользовательский образец на фикстуре — буквальный текст целиком, со всеми переводами строк.</summary>
@@ -118,21 +148,35 @@ namespace DanceLab.Core.Tests
                 "Сводка игрока: попыток 8. Стили: Джаз — средний итог 57, последний 54; " +
                 "Локинг — средний итог 75, последний 50. Сегодня танцевали: Lock It Up.\n" +
                 "Варианты на следующую тренировку (порядок уже выбран):\n" +
-                "1. Базовая связка 3, Локинг — есть прогресс, стоит закрепить (последняя оценка 70 %, попыток 2).\n" +
-                "2. Полный танец, Локинг — связка получилась, попробуйте следующую ступень (ещё не танцевали).\n" +
-                "3. Базовая связка 1, Чарльстон — стиль ещё не пробовали (ещё не танцевали).\n" +
+                "1. Локинг · базовая связка 3 — есть прогресс, стоит закрепить (последняя оценка 70 %, попыток 2).\n" +
+                "2. Локинг · Locking Encore — связка получилась, попробуйте следующую ступень (ещё не танцевали).\n" +
+                "3. Чарльстон · базовая связка 1 — стиль ещё не пробовали (ещё не танцевали).\n" +
                 "Совет: назови вариант, с которого начать, и почему; можно добавить один следующий вариант.";
 
             Assert.Equal(expected, userPrompt);
         }
 
-        /// <summary>Годный ответ образца: два предложения, названия вариантов, числа из образца.</summary>
+        /// <summary>Годный ответ образца: два предложения, названия вариантов нового вида, числа из образца.</summary>
         [Fact]
         public void ValidateAnswer_GoodAnswer_Passes()
         {
             var (userPrompt, names) = Fixture();
-            var answer = "Начните с базовой связки 3, Локинг: там есть прогресс, стоит закрепить. " +
-                "Потом можно взять базовую связку 1, Чарльстон — этот стиль ещё не пробовали.";
+            var answer = "Начните с танца „Локинг · базовая связка 3“: там есть прогресс, стоит закрепить. " +
+                "Потом можно взять „Чарльстон · базовая связка 1“ — этот стиль ещё не пробовали.";
+
+            var check = AdvisorPrompts.ValidateAnswer(answer, userPrompt, names);
+
+            Assert.True(check.Ok);
+            Assert.Equal("", check.Reason);
+        }
+
+        /// <summary>Ответ с названием нового вида (со «·» и строчной ступенью) принимается проверкой.</summary>
+        [Fact]
+        public void ValidateAnswer_NewNameForm_Accepted()
+        {
+            var (userPrompt, names) = Fixture();
+            var answer = "Советую „Локинг · базовая связка 3“ — есть прогресс, стоит закрепить. " +
+                "Следующим можно взять „Чарльстон · базовая связка 1“.";
 
             var check = AdvisorPrompts.ValidateAnswer(answer, userPrompt, names);
 
@@ -144,7 +188,7 @@ namespace DanceLab.Core.Tests
         public void ValidateAnswer_OneSentence_Rejected()
         {
             var (userPrompt, names) = Fixture();
-            var answer = "Начните с базовой связки 3, Локинг: там есть прогресс, стоит закрепить.";
+            var answer = "Начните с танца „Локинг · базовая связка 3“: там есть прогресс, стоит закрепить.";
 
             Assert.False(AdvisorPrompts.ValidateAnswer(answer, userPrompt, names).Ok);
         }
@@ -162,7 +206,7 @@ namespace DanceLab.Core.Tests
         public void ValidateAnswer_ForeignNumber_Rejected()
         {
             var (userPrompt, names) = Fixture();
-            var answer = "Начните с базовой связки 3, Локинг: там есть прогресс, стоит закрепить. " +
+            var answer = "Начните с танца „Локинг · базовая связка 3“: там есть прогресс, стоит закрепить. " +
                 "Оценка 99 говорит сама за себя.";
 
             Assert.False(AdvisorPrompts.ValidateAnswer(answer, userPrompt, names).Ok);
@@ -181,8 +225,8 @@ namespace DanceLab.Core.Tests
         public void ValidateAnswer_ThinkTag_Rejected()
         {
             var (userPrompt, names) = Fixture();
-            var answer = "<think>Модель размышляет</think> Начните с базовой связки 3, Локинг: там есть прогресс, стоит закрепить. " +
-                "Потом можно взять базовую связку 1, Чарльстон.";
+            var answer = "<think>Модель размышляет</think> Начните с танца „Локинг · базовая связка 3“: там есть прогресс, стоит закрепить. " +
+                "Потом можно взять „Чарльстон · базовая связка 1“.";
 
             Assert.False(AdvisorPrompts.ValidateAnswer(answer, userPrompt, names).Ok);
         }
@@ -191,7 +235,7 @@ namespace DanceLab.Core.Tests
         public void ValidateAnswer_LatinLetters_Rejected()
         {
             var (userPrompt, names) = Fixture();
-            var answer = "Начните с базовой связки 3, Локинг: там есть прогресс, стоит закрепить. " +
+            var answer = "Начните с танца „Локинг · базовая связка 3“: там есть прогресс, стоит закрепить. " +
                 "Потом станцуйте Locking шаг за шагом.";
 
             Assert.False(AdvisorPrompts.ValidateAnswer(answer, userPrompt, names).Ok);
@@ -212,8 +256,8 @@ namespace DanceLab.Core.Tests
         public void ValidateAnswer_TooLong_Rejected()
         {
             var (userPrompt, names) = Fixture();
-            var answer = "Начните с базовой связки 3, Локинг: там есть прогресс, стоит закрепить. " +
-                new string('х', 600) + ". Потом можно взять базовую связку 1, Чарльстон и продолжить.";
+            var answer = "Начните с танца „Локинг · базовая связка 3“: там есть прогресс, стоит закрепить. " +
+                new string('х', 600) + ". Потом можно взять „Чарльстон · базовая связка 1“ и продолжить.";
 
             Assert.True(answer.Length > 600);
             Assert.False(AdvisorPrompts.ValidateAnswer(answer, userPrompt, names).Ok);
@@ -227,7 +271,7 @@ namespace DanceLab.Core.Tests
 
             var text = AdvisorPrompts.FallbackText(picks, Catalog());
 
-            Assert.Equal("Начните с танца \u201EБазовая связка 3, Локинг\u201C — есть прогресс, стоит закрепить.", text);
+            Assert.Equal("Начните с танца \u201EЛокинг · базовая связка 3\u201C — есть прогресс, стоит закрепить.", text);
         }
 
         /// <summary>Шаблонная фраза для двух вариантов — буквальный текст; третий не входит.</summary>
@@ -243,8 +287,8 @@ namespace DanceLab.Core.Tests
 
             var text = AdvisorPrompts.FallbackText(picks, Catalog());
 
-            Assert.Equal("Начните с танца \u201EБазовая связка 3, Локинг\u201C — есть прогресс, стоит закрепить. " +
-                "Потом возьмите \u201EБазовая связка 1, Чарльстон\u201C — стиль ещё не пробовали.", text);
+            Assert.Equal("Начните с танца \u201EЛокинг · базовая связка 3\u201C — есть прогресс, стоит закрепить. " +
+                "Потом возьмите \u201EЧарльстон · базовая связка 1\u201C — стиль ещё не пробовали.", text);
         }
 
         /// <summary>Ответ, оборванный по лимиту токенов (в конце нет знака конца предложения), не принят с причиной «Текст оборван.».</summary>
@@ -252,8 +296,8 @@ namespace DanceLab.Core.Tests
         public void ValidateAnswer_TruncatedText_Rejected()
         {
             var (userPrompt, names) = Fixture();
-            var answer = "Начните с базовой связки 3, Локинг: там есть прогресс, стоит закрепить. " +
-                "Потом можно взять базовую связку 1, Чарльстон";
+            var answer = "Начните с танца „Локинг · базовая связка 3“: там есть прогресс, стоит закрепить. " +
+                "Потом можно взять „Чарльстон · базовая связка 1“";
 
             var check = AdvisorPrompts.ValidateAnswer(answer, userPrompt, names);
 
