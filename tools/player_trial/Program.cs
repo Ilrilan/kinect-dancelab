@@ -465,7 +465,9 @@ namespace PlayerTrial
             }
 
             // --game-state play|pause|countdown|final|camera (S57), main-menu|styles|records
-            // (specs/player/trial-layout-gesture.md, контракт, T109lb), library* — записи стиля
+            // (specs/player/trial-layout-gesture.md, контракт, T109lb), record-card|camera-view
+            // (specs/player/trial-layout-gesture.md, S145-S146, T109lc: карточка записи и «Ракурс»),
+            // library* — записи стиля
             // (прежняя «Библиотека» разделена на «Стиль» и «Записи», S143-S144) или record (S64, S65/T68/T69),
             // library-advanced -- записи с открытой вкладкой «Продвинутые»,
             // library-full|library-full-last -- записи с открытой вкладкой «Полные»,
@@ -484,7 +486,8 @@ namespace PlayerTrial
                 || gameState == "camera" || gameState == "main-menu" || gameState == "styles" || gameState == "records"
                 || gameState == "library" || gameState == "library-advanced"
                 || gameState == "library-full" || gameState == "library-full-last"
-                || gameState == "record" || gameState == "profile" || gameState == "profile-history"
+                || gameState == "record" || gameState == "record-card" || gameState == "camera-view"
+                || gameState == "profile" || gameState == "profile-history"
                 || gameState == "profile-recommend"
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
