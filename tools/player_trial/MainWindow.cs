@@ -123,6 +123,11 @@ namespace PlayerTrial
         private readonly Slider speedSlider = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
         private readonly TextBlock speedValue = new TextBlock { Foreground = Text, Text = "x1.0", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
 
+        // Подпись звука в отладочной полосе рядом со значением скорости (specs/player/trial-sound-change.md,
+        // T106b, S10): «Звук: подготовленный файл, 0,5×» или «Звук носителя, тон изменён»; на ступени 1
+        // пустая. Отдельная от строки SetStatus (её перезаписывают сообщения); полоса bars в игре скрыта
+        private readonly TextBlock soundValue = new TextBlock { Foreground = Text, Text = string.Empty, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 8, 12, 8) };
+
         // регулятор кадра (S21, T11): множитель поверх авто-зума видео (T12: авто-кадр по bbox танцора)
         // и зума сцены призраков; умолчание 1.0 (чистый авто-кадр); один слайдер меняет оба сразу (S19)
         private readonly TextBlock zoomLabel = new TextBlock { Foreground = Text, Text = "Кадр", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
@@ -220,6 +225,28 @@ namespace PlayerTrial
         private readonly ScaleTransform videoZoom = new ScaleTransform(1.0, 1.0); // зум кадра видео (S21), ведёт авто-кадр × слайдер на тике
         private readonly TranslateTransform videoPan = new TranslateTransform(); // авто-панорама видео (S21, T12), ведёт следящий кадр
         private readonly MediaElement media = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true };
+
+        // Подготовленный звук игровых ступеней скорости (specs/player/trial-sound-change.md, T106b):
+        // второй элемент воспроизведения играет файл вариантов data/derived/music-speed/<ступень>/<имя>.wav
+        // всегда со скоростью 1. Свёрнутый (Collapsed) внутри videoPanel: WPF MediaElement открывает
+        // файл только в визуальном дереве (прогон T106b 05:41: вне дерева MediaOpened не приходит
+        // вовсе); в shell не добавляется, ничего не рисует и не меняет раскладку. Применяет и снимает
+        // его один метод ApplySpeedSound (чтобы состояния не разошлись), за временем трека ведёт
+        // тик окна — TrackSpeedSound
+        private readonly MediaElement speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, Visibility = Visibility.Collapsed };
+        private string? speedSoundFile;        // открытый файл вариантов; null — подготовленный звук не активен
+        private double speedSoundStep = 1.0;   // ступень, на которой открыт файл вариантов
+        private bool speedSoundOpened;         // speedMedia сообщил открытие текущего файла
+        private string? speedSoundFailedFile;  // цель, чьё открытие не удалось: MediaFailed или таймаут (S10);
+        private double speedSoundFailedStep;   // повторное применение той же цели не предпринимается
+        private string? speedSoundFailMessage; // причина последней неудачи открытия (диагностика регрессий)
+        private DateTime speedSoundAppliedUtc; // момент начала открытия текущей цели (для таймаута)
+        private string? speedSoundPendingSource; // файл, чьё открытие отложено до следующего тика (квирк смены носителя)
+        private int speedMediaOpenedCount;     // счётчик MediaOpened speedMedia (диагностика регрессий)
+        private int speedMediaFailedCount;     // счётчик MediaFailed speedMedia (диагностика регрессий)
+        private int speedSoundRetries;         // переоткрытия текущей цели без события открытия
+        private const double SpeedSoundOpenTimeoutSec = 3.0; // как шаг сторожа музыки
+        private const int SpeedSoundOpenRetries = 5;         // как лимит сторожа музыки
 
         /// <summary>Панель видео: видимое окно следящего кадра (высота окна для клампа и центра панорамы).</summary>
         private readonly Grid videoPanel = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)), Margin = new Thickness(10, 0, 5, 10), ClipToBounds = true };
@@ -923,6 +950,7 @@ namespace PlayerTrial
             controls.Children.Add(speedLabel);
             controls.Children.Add(speedSlider);
             controls.Children.Add(speedValue);
+            controls.Children.Add(soundValue); // подпись звука рядом со значением скорости (T106b, S10)
             controls.Children.Add(zoomLabel);
             controls.Children.Add(zoomSlider);
             controls.Children.Add(zoomValue);
@@ -990,6 +1018,38 @@ namespace PlayerTrial
                 FinishPlayback(); // конец носителя: пауза и итог (T20, S28) — только у видео
             };
 
+            // подготовленный звук (T106b): открытие ставит позицию на время трека (файл открывается
+            // асинхронно, трек мог уйти), скорость файла вариантов всегда 1; неудача открытия
+            // снимает подготовленный звук тем же методом ApplySpeedSound — носитель снова звучит
+            speedMedia.MediaOpened += (s, e) =>
+            {
+                speedSoundOpened = true;
+                speedSoundRetries = 0;
+                speedMediaOpenedCount++;
+                speedSoundFailMessage = null;
+                var openedPath = speedMedia.Source?.LocalPath ?? speedMedia.Source?.ToString();
+                if (speedSoundFailedFile != null && openedPath != null && speedSoundFailedFile == openedPath)
+                {
+                    speedSoundFailedFile = null; // открылось после отметки неудачи: цель реабилитирована
+                }
+
+                if (speedSoundFile != null)
+                {
+                    speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, ClockSeconds() / speedSoundStep));
+                }
+            };
+            speedMedia.MediaFailed += (s, e) =>
+            {
+                speedMediaFailedCount++;
+                // файл вариантов не открылся (S10): цель помечается неудачей, тот же метод
+                // ApplySpeedSound снимает подготовленный звук — носитель снова звучит
+                speedSoundFailedFile = speedSoundFile;
+                speedSoundFailedStep = speedSoundStep;
+                speedSoundFailMessage = e.ErrorException.Message;
+                SetStatus("Файл вариантов не открылся: " + e.ErrorException.Message);
+                ApplySpeedSound();
+            };
+
             // зум кадра видео (S21, T12) + следящая панорама videoPan (горизонталь и вертикаль,
             // ведётся на тике по root2d из cams.json): центр трансформа (0.5, 0.5), панорама
             // доминирует над якорем. Вылезшие края срезает панель — у Grid ClipToBounds по
@@ -1000,6 +1060,10 @@ namespace PlayerTrial
             videoTransform.Children.Add(videoPan);
             media.RenderTransform = videoTransform;
             videoPanel.Children.Add(media);
+
+            // второй элемент воспроизведения (T106b): свёрнутый сосед носителя в той же панели —
+            // вне визуального дерева MediaElement файл не открывает (проверено прогоном 18.12.2026)
+            videoPanel.Children.Add(speedMedia);
 
             ghostPanel.Children.Add(ghost);
 
@@ -1566,6 +1630,7 @@ namespace PlayerTrial
         {
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (trial-duel, T107d)
             if (mediaOk && !paused) { media.Pause(); paused = true; }
+            if (speedSoundFile != null) { speedMedia.Pause(); } // носитель стоит — и второй стоит (T106b)
             // сторож музыки останавливается, музыка не должна заиграть в библиотеке после ухода с карточки записи
             mediaGeneration++;
             game.HideAllOverlays();
@@ -2150,6 +2215,7 @@ namespace PlayerTrial
         {
             // сброс состояния прежней записи (S66): часы, оценка, следящий кадр и оверлеи — с чистого листа
             media.Close();
+            RemoveSpeedSound(); // запись сменилась: второй элемент останавливается и закрывается (T106b)
             mediaOk = false;
             videoOk = false;
             musicEnded = false; // новая запись: часы трека от носителя, а не от конца прежней музыки (S4, T98c)
@@ -2262,6 +2328,8 @@ namespace PlayerTrial
             {
                 _ = EnsureMusicOpenedAsync(mediaGeneration, musicPath);
             }
+
+            ApplySpeedSound(); // подготовленный звук новой записи: имя считает уже по её музыке (T106b)
             UpdatePlayButton();
         }
 
@@ -2705,6 +2773,8 @@ namespace PlayerTrial
             {
                 RecalcFloor(); // пол по лодыжкам (S15, fallback): не чаще раза в секунду
             }
+
+            TrackSpeedSound(); // подготовленный звук за часами трека (T106b): позиция, пуск и пауза
 
             if (mode == AppMode.Scene)
             {
@@ -5456,11 +5526,22 @@ namespace PlayerTrial
 
                 media.Play();
                 paused = false;
+                if (speedSoundFile != null && speedSoundOpened)
+                {
+                    // продолжение действует на оба (T106b): второй сразу на время трека и играется
+                    speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, ClockSeconds() / speedSoundStep));
+                    speedMedia.Play();
+                }
             }
             else
             {
                 media.Pause();
                 paused = true;
+                if (speedSoundFile != null)
+                {
+                    speedMedia.Pause(); // пауза действует на оба (T106b)
+                }
+
                 if (musicEnded)
                 {
                     musicTailClock.SetRate(0); // пауза останавливает и часы после конца файла (S4, T98c)
@@ -5492,6 +5573,11 @@ namespace PlayerTrial
                 media.Pause();
             }
 
+            if (speedSoundFile != null)
+            {
+                speedMedia.Pause(); // конец: носитель стоит — второй на паузе (T106b)
+            }
+
             if (musicEnded)
             {
                 musicTailClock.SetRate(0); // итог: часы трека стоят, как у видео на паузе (S4, T98c)
@@ -5520,6 +5606,11 @@ namespace PlayerTrial
                 media.Pause();
                 paused = true;
                 UpdatePlayButton();
+            }
+
+            if (speedSoundFile != null)
+            {
+                speedMedia.Pause(); // старт попытки: носитель на паузе — и второй (T106b)
             }
 
             // повторный клик во время отсчёта перезапускает отсчёт
@@ -5823,6 +5914,10 @@ namespace PlayerTrial
                 // часы после конца файла: скорость действует и на них (S4, T98c); на паузе часы стоят
                 musicTailClock.SetRate(paused ? 0 : v);
             }
+
+            ApplySpeedSound(); // смена скорости: применить или снять подготовленный звук (T106b);
+                               // при смене ступени файл вариантов открывается заново, его позиция
+                               // ставится на время трека с новой ступенью в MediaOpened и тиком
         }
 
         /// <summary>
@@ -5873,10 +5968,36 @@ namespace PlayerTrial
 
             if (mediaOk)
             {
-                // WPF MediaElement: после MediaEnded рестарт требует Stop перед сбросом позиции, иначе Play() не начинает заново
-                media.Stop();
-                media.Position = TimeSpan.Zero;
-                media.Play();
+                if (videoOk)
+                {
+                    // Видео: Stop+Play (квирк T23: после MediaEnded рестарт требует Stop перед
+                    // сбросом позиции). Переоткрытие у видео нестабильно (прогон media 06:00:
+                    // носитель замирал на 0,021 с) и пере-вызывает MediaOpened, который снимает
+                    // паузу гонкой с управлением; у видео Stop+Play стабилен месяцами регрессий
+                    media.Stop();
+                    media.Position = TimeSpan.Zero;
+                    media.Play();
+                }
+                else
+                {
+                    // Музыка: Stop+Play нестабилен сам по себе (прогоны T106b 05:44-05:57: носитель
+                    // иногда оставался на нуле при «Сначала» с подготовленным звуком и на ступени) —
+                    // надёжный путь тот же, что у сторожа музыки (T91): закрыть и открыть заново
+                    var restartSource = media.Source;
+                    media.Close();
+                    media.Source = restartSource;
+                    media.Play();
+                }
+
+                if (speedSoundFile != null && speedSoundOpened)
+                {
+                    // «Сначала» действует на оба (T106b): второй тоже с нуля — тем же надёжным
+                    // переоткрытием (Stop+Play у играющего элемента нестабилен, прогоны T106b)
+                    speedMedia.Close();
+                    speedSoundOpened = false;
+                    speedSoundAppliedUtc = DateTime.UtcNow;
+                    speedSoundPendingSource = speedSoundFile;
+                }
             }
             else
             {
@@ -5893,6 +6014,221 @@ namespace PlayerTrial
             }
 
             UpdatePlayButton();
+        }
+
+        // --- Подготовленный звук игровых ступеней скорости (specs/player/trial-sound-change.md,
+        // S7-S12, T106b): на ступени не 1 звучит заранее подготовленный файл вариантов с тем же
+        // тоном, носитель беззвучен, второй элемент воспроизведения ведётся за временем трека ---
+
+        /// <summary>Применить или снять подготовленный звук — один метод на признак и все переходы,
+        /// чтобы состояния не разошлись (T106b). Подготовленный звук активен, когда скорость равна
+        /// игровой ступени не 1 (в пределах 0,001 против GameChrome.SpeedSteps) и файл вариантов
+        /// существует: носитель беззвучен (IsMuted), speedMedia открывает файл вариантов со
+        /// скоростью 1. Ступень 1 или скорость вне ступеней, файла нет, запись сменилась, второй
+        /// элемент не открылся (MediaFailed или таймаут) — второй останавливается и закрывается,
+        /// носитель снова звучит (S10, S12). Повторный вызов с той же целью (та же запись и та же
+        /// ступень) ничего не переоткрывает, поэтому безопасен на каждом тике.</summary>
+        private void ApplySpeedSound()
+        {
+            var step = SpeedSoundStep();
+            string? file = null;
+            if (step.HasValue)
+            {
+                var name = SpeedSoundName();
+                if (name != null)
+                {
+                    var candidate = Path.Combine(RepoRoot(), "data", "derived", "music-speed",
+                        SpeedStepDir(step.Value), name + ".wav");
+                    if (File.Exists(candidate))
+                    {
+                        file = candidate;
+                    }
+                }
+            }
+
+            var applied = speedSoundFile != null && file != null
+                && speedSoundFile == file
+                && Math.Abs(speedSoundStep - step!.Value) <= 0.001;
+            var failedTarget = file != null && speedSoundFailedFile == file
+                && Math.Abs(speedSoundFailedStep - step!.Value) <= 0.001;
+            if (file == null || failedTarget)
+            {
+                RemoveSpeedSound(); // не ступень, нет файла, запись сменилась, не открылся (S10, S12)
+                return;
+            }
+
+            if (!applied)
+            {
+                // новая цель (запись, ступень или файл вариантов): открыть заново со скоростью 1
+                // (скорость не трогаем: у нового элемента она и так 1, а установка до открытия
+                // уводит загрузку в MediaFailed — найдено прогоном T106b 18.12.2026)
+                speedSoundRetries = 0;
+                speedSoundOpened = false;
+                speedSoundAppliedUtc = DateTime.UtcNow;
+                speedSoundFailMessage = null;
+                speedSoundFile = file;
+                speedSoundStep = step!.Value;
+                // Close сейчас, Source — на следующем тике: смена носителя без паузы не открывает
+                // файл (квирк MediaElement, находка T106b 18.12.2026); тик доведёт открытие
+                speedMedia.Close();
+                speedSoundPendingSource = file;
+            }
+            else if (!speedSoundOpened
+                && (DateTime.UtcNow - speedSoundAppliedUtc).TotalSeconds > SpeedSoundOpenTimeoutSec)
+            {
+                if (speedSoundRetries < SpeedSoundOpenRetries)
+                {
+                    // события открытия нет — переоткрываем, как сторож музыки (T91): Close,
+                    // Source следующим тиком; после лимита цель помечается неудачей
+                    speedSoundRetries++;
+                    speedSoundAppliedUtc = DateTime.UtcNow;
+                    speedSoundFailMessage = "нет события открытия за 3 с, переоткрываю " + speedSoundRetries.ToString(CultureInfo.InvariantCulture);
+                    speedMedia.Close();
+                    speedSoundPendingSource = file;
+                }
+                else
+                {
+                    // открытие не случилось за таймаут и лимит: носитель звучит (S10),
+                    // та же цель больше не переоткрывается, чтобы не зациклить тик
+                    speedSoundFailedFile = file;
+                    speedSoundFailedStep = step!.Value;
+                    speedSoundFailMessage = "нет события открытия за 3 с ×" + SpeedSoundOpenRetries.ToString(CultureInfo.InvariantCulture);
+                    RemoveSpeedSound();
+                    return;
+                }
+            }
+
+            media.IsMuted = true; // носитель беззвучен, звучит подготовленный файл (S9)
+            UpdateSoundStatusLine();
+        }
+
+        /// <summary>Снять подготовленный звук (T106b, S10, S12): второй элемент останавливается
+        /// и закрывается, носитель снова звучит. Идемпотентен: без активного подготовленного
+        /// звука ничего не трогает.</summary>
+        private void RemoveSpeedSound()
+        {
+            if (speedSoundFile == null && speedMedia.Source == null && !media.IsMuted)
+            {
+                UpdateSoundStatusLine();
+                return;
+            }
+
+            speedSoundFile = null;
+            speedSoundStep = 1.0;
+            speedSoundOpened = false;
+            speedSoundRetries = 0;
+            speedSoundPendingSource = null;
+            speedMedia.Stop();
+            speedMedia.Close();
+            speedMedia.Source = null;
+            media.IsMuted = false; // носитель снова звучит
+            UpdateSoundStatusLine();
+        }
+
+        /// <summary>Тик ведения подготовленного звука (T106b, S9): сначала ApplySpeedSound —
+        /// признак и переходы одним методом (запись сменилась, ступень сменилась, файл исчез);
+        /// дальше второй элемент следует за временем трека. Его позиция равна времени трека,
+        /// делённому на ступень: файл вариантов ступени s растянут 1/s (длится srcDur/s), его
+        /// позиция v содержит исходник в точке v·s, поэтому слышимый момент совпадает с треком
+        /// при v = t/s; расхождение больше 0,1 секунды — позиция устанавливается. Носитель
+        /// играет, а второй стоит — второй запускается; носитель стоит (пауза, конец, ветка
+        /// хвоста часов после MediaEnded музыки, носитель не открылся) — второй на паузе.
+        /// Программные установки позиции носителя (тур, состояния снимков) подхватываются тем
+        /// же исправлением на тике.</summary>
+        private void TrackSpeedSound()
+        {
+            // отложенное открытие (квирк смены носителя) — до ApplySpeedSound: Source ставится
+            // тиком, следующим за закрытием, чтобы конвейер успел освободиться
+            if (speedSoundPendingSource != null)
+            {
+                var pending = speedSoundPendingSource;
+                speedSoundPendingSource = null;
+                speedMedia.Source = new Uri(pending);
+                speedMedia.Play();
+            }
+
+            ApplySpeedSound();
+            if (speedSoundFile == null || !speedSoundOpened)
+            {
+                return; // не активен или ещё открывается
+            }
+
+            if (!mediaOk || paused || musicEnded)
+            {
+                speedMedia.Pause(); // носитель стоит — второй стоит (у хвоста часов файл уже закончился)
+                return;
+            }
+
+            var expected = ClockSeconds() / speedSoundStep;
+            if (Math.Abs(speedMedia.Position.TotalSeconds - expected) > 0.1)
+            {
+                speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, expected));
+            }
+
+            // носитель играет: второй играет тоже; у конца своего файла стоит (дальше тишина, S4)
+            if (!MediaQuirks.IsAtEnd(speedMedia.Position, speedMedia.NaturalDuration))
+            {
+                speedMedia.Play();
+            }
+        }
+
+        /// <summary>Игровая ступень текущей скорости (T106b): совпадение с GameChrome.SpeedSteps
+        /// в пределах 0,001; ступень 1 и скорости отладочного ползунка вне ступеней — null
+        /// (подготовленный звук не активен, звук носителя с изменением тона, S10).</summary>
+        private double? SpeedSoundStep()
+        {
+            foreach (var (_, step) in GameChrome.SpeedSteps)
+            {
+                if (Math.Abs(speedFactor - step) <= 0.001)
+                {
+                    return Math.Abs(step - 1.0) <= 0.001 ? null : step;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Каталог ступени (T106b): имена каталогов с точкой (0.5), инвариантно к
+        /// культуре и без хвостового нуля: 0.5 -> «0.5», 1.5 -> «1.5», 2 -> «2».</summary>
+        private static string SpeedStepDir(double step) => step.ToString("0.##", CultureInfo.InvariantCulture);
+
+        /// <summary>Имя файла вариантов записи (T106b, контракт 1): запись с музыкой файлом —
+        /// имя файла музыки без каталога и расширения; запись с видео — имя пьесы mXXN из имени
+        /// записи тем же регулярным выражением, что в FindMusic. Имени нет — null.</summary>
+        private string? SpeedSoundName()
+        {
+            if (currentMusicFile != null)
+            {
+                return Path.GetFileNameWithoutExtension(currentMusicFile);
+            }
+
+            var m = Regex.Match(opts.Seq, "(?:^|_)(m[A-Z]{2}\\d)(?:_|$)");
+            return m.Success ? m.Groups[1].Value : null;
+        }
+
+        /// <summary>Подпись звука в отладочной полосе (T106b, S10): «Звук: подготовленный файл,
+        /// 0,5×» при активном подготовленном звуке, «Звук носителя, тон изменён» на скорости
+        /// не 1 без файла, на ступени 1 подписи нет.</summary>
+        private void UpdateSoundStatusLine()
+        {
+            string text;
+            if (speedSoundFile != null)
+            {
+                text = "Звук: подготовленный файл, " + SpeedStepDir(speedSoundStep).Replace('.', ',') + "×";
+            }
+            else if (Math.Abs(speedFactor - 1.0) > 0.001)
+            {
+                text = "Звук носителя, тон изменён";
+            }
+            else
+            {
+                text = string.Empty; // ступень 1: подписи нет
+            }
+
+            if (soundValue.Text != text)
+            {
+                soundValue.Text = text;
+            }
         }
 
         private static int NearestUserId(SkeletonFrame frame, string trackerId)
@@ -6180,6 +6516,7 @@ namespace PlayerTrial
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // прерванная попытка до остановки сенсора (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             timer.Stop();
             countdownTimer.Stop();
+            RemoveSpeedSound(); // закрытие окна: второй элемент останавливается и закрывается (T106b)
             StopRecorder();
             advisor?.StopNow(); // модель останавливается с окном (trial-history, раздел 5, T103d2b)
             advisor?.Dispose();
@@ -6423,6 +6760,10 @@ namespace PlayerTrial
                 media.Pause();
                 paused = true;
                 UpdatePlayButton();
+                if (speedSoundFile != null)
+                {
+                    speedMedia.Pause(); // тур ставит носитель на паузу — и второй (T106b); тиков нет
+                }
 
                 var canonicalPath = Path.Combine(RepoRoot(), "data", "derived", "trial", opts.Seq + ".canonical.json");
                 var source = ReadCanonicalSource(canonicalPath);
@@ -7097,6 +7438,60 @@ namespace PlayerTrial
                 await Task.Delay(200);
                 Say("шаг=пауза-после-рестарта(Space) pos=" + Pos() + "s paused=" + paused);
                 Assert(paused, "финальный Space ставит паузу", "paused=" + paused);
+
+                // подготовленный звук (T106b, S9, S12): на ступени 0.5 видео беззвучно, второй
+                // элемент играет 0.5/mLO5.wav и следует за временем трека; возврат на ступень 1
+                // возвращает звук видео. Позиция v файла вариантов ступени s содержит исходник
+                // в точке v·s (вариант растянут 1/s и играет со скоростью 1), поэтому следование —
+                // это v = t/s; эквивалентная проверка S9: |v·s − t| ≤ 0,1 с. Файл готовит
+                // music_speed.py (render --only mLO1,mLO5)
+                var v05Media = Path.Combine(RepoRoot(), "data", "derived", "music-speed", "0.5", "mLO5.wav");
+                var variantReady = File.Exists(v05Media);
+                Assert(variantReady, "файл вариантов готов",
+                    variantReady
+                        ? "0.5/mLO5.wav на месте"
+                        : "нет data/derived/music-speed/0.5/mLO5.wav; подготовка из корня репозитория: "
+                          + "PYTHONIOENCODING=utf-8 tools/aist_import/.venv/Scripts/python.exe tools/aist_import/music_speed.py render --only mLO1,mLO5 --jobs 4");
+                if (variantReady)
+                {
+                    // известное исходное состояние: рестарт с нуля на скорости 1, затем смена
+                    // скорости на лету — тот же путь, что в шаге «скорость 2.0» выше
+                    SendKey(Key.R);
+                    await Task.Delay(300);
+                    speedSlider.Value = 0.5;
+                    var appliedM = await WaitFor(() => speedSoundFile == v05Media && speedSoundOpened, TimeSpan.FromSeconds(5));
+                    Say("шаг=ступень0.5 файл=" + (speedSoundFile ?? "нет") + " muted=" + media.IsMuted
+                        + " отказ=" + (speedSoundFailMessage ?? "нет"));
+                    Assert(appliedM && speedSoundFile == v05Media, "ступень 0.5: открыт файл 0.5/mLO5.wav",
+                        appliedM ? "speedSound=" + speedSoundFile : "таймаут 5 с, speedSound=" + (speedSoundFile ?? "нет")
+                            + ", отказ=" + (speedSoundFailMessage ?? "нет"));
+                    Assert(media.IsMuted, "ступень 0.5: видео беззвучно", "IsMuted=" + media.IsMuted);
+
+                    await Task.Delay(700);
+                    var rowM = new List<string>();
+                    var driftM = double.NaN;
+                    for (var i = 0; i < 10; i++)
+                    {
+                        await Task.Delay(100);
+                        var v = speedMedia.Position.TotalSeconds;
+                        var t = ClockSeconds();
+                        driftM = Math.Abs(v - t / 0.5);
+                        rowM.Add("v=" + v.ToString("0.000", inv) + " t=" + t.ToString("0.000", inv)
+                            + " расх=" + driftM.ToString("0.000", inv));
+                    }
+
+                    Say("шаг=ступень0.5-ряд " + string.Join(" | ", rowM));
+                    Assert(driftM <= 0.1, "ступень 0.5: второй следует за временем трека",
+                        "расхождение v и t/0.5=" + driftM.ToString("0.000", inv) + "s (допуск 0.1)");
+
+                    speedSlider.Value = 1.0;
+                    await Task.Delay(300);
+                    Say("шаг=ступень1 speedSound=" + (speedSoundFile ?? "нет") + " muted=" + media.IsMuted);
+                    Assert(speedSoundFile == null && speedMedia.Source == null, "ступень 1: второй закрыт",
+                        "speedSound=" + (speedSoundFile ?? "нет") + ", source="
+                        + (speedMedia.Source == null ? "нет" : speedMedia.Source.ToString()));
+                    Assert(!media.IsMuted, "ступень 1: звук видео вернулся", "IsMuted=" + media.IsMuted);
+                }
             }
             catch (Exception ex)
             {
@@ -7260,6 +7655,142 @@ namespace PlayerTrial
                         ? "итог показан, paused=True, clock=" + Clock() + "s, эталон=" + lastT.ToString("0.00", inv) + "s"
                         : "таймаут 10 с, finalShown=" + finalShown + ", paused=" + paused + ", pos=" + Pos() + "s");
 
+                // 10+: подготовленный звук игровых ступеней (specs/player/trial-sound-change.md,
+                // контракт 3-4, T106b): на ступени 0.5 звучит файл вариантов 0.5/mLO1.wav, носитель
+                // беззвучен и идёт со скоростью ступени, второй элемент следует за временем трека
+                // (S9); пауза, продолжение и «Сначала» действуют на оба; на ступени 2 — файл
+                // 2/mLO1.wav; на отладочном ползунке 0.7 и на ступени 1 второй закрыт, носитель
+                // звучит. Позиция v файла вариантов ступени s содержит исходник в точке v·s
+                // (вариант растянут 1/s и играет со скоростью 1), поэтому следование — это
+                // v = t/s; эквивалентная проверка S9: |v·s − t| ≤ 0,1 с. Файлы готовит
+                // music_speed.py (render --only mLO1,mLO5)
+                var v05Path = Path.Combine(RepoRoot(), "data", "derived", "music-speed", "0.5", "mLO1.wav");
+                var v2Path = Path.Combine(RepoRoot(), "data", "derived", "music-speed", "2", "mLO1.wav");
+                var variantsReady = File.Exists(v05Path) && File.Exists(v2Path);
+                Assert(variantsReady, "файл вариантов готов",
+                    variantsReady
+                        ? "0.5/mLO1.wav и 2/mLO1.wav на месте"
+                        : "нет data/derived/music-speed/{0.5,2}/mLO1.wav; подготовка из корня репозитория: "
+                          + "PYTHONIOENCODING=utf-8 tools/aist_import/.venv/Scripts/python.exe tools/aist_import/music_speed.py render --only mLO1,mLO5 --jobs 4");
+                if (variantsReady)
+                {
+                    // известное исходное состояние: рестарт с нуля на скорости 1 (носитель идёт),
+                    // затем смена скорости на лету — тот же путь, что в шаге «скорость 0.5» выше
+                    HideFinalOverlay();
+                    SendKey(Key.R);
+                    await Task.Delay(300);
+                    speedSlider.Value = 0.5;
+                    var applied05 = await WaitFor(() => speedSoundFile == v05Path && speedSoundOpened, TimeSpan.FromSeconds(5));
+                    Say("шаг=ступень0.5 файл=" + (speedSoundFile ?? "нет") + " muted=" + media.IsMuted
+                        + " speedRatio=" + media.SpeedRatio.ToString("0.00", inv)
+                        + " speedMediaRatio=" + speedMedia.SpeedRatio.ToString("0.00", inv)
+                        + " отказ=" + (speedSoundFailMessage ?? "нет"));
+                    Assert(applied05 && speedSoundFile == v05Path, "ступень 0.5: открыт файл 0.5/mLO1.wav",
+                        applied05 ? "speedSound=" + speedSoundFile : "таймаут 5 с, speedSound=" + (speedSoundFile ?? "нет")
+                            + ", отказ=" + (speedSoundFailMessage ?? "нет")
+                            + ", openEvents=" + speedMediaOpenedCount.ToString(inv) + ", failEvents=" + speedMediaFailedCount.ToString(inv));
+                    Assert(Math.Abs(media.SpeedRatio - 0.5) <= 0.001, "ступень 0.5: скорость носителя 0.5",
+                        "SpeedRatio=" + media.SpeedRatio.ToString("0.000", inv));
+                    Assert(media.IsMuted, "ступень 0.5: носитель беззвучен", "IsMuted=" + media.IsMuted);
+                    Assert(Math.Abs(speedMedia.SpeedRatio - 1.0) <= 0.001, "ступень 0.5: второй играет со скоростью 1",
+                        "SpeedRatio=" + speedMedia.SpeedRatio.ToString("0.000", inv));
+
+                    // следование за временем трека: выдержка 0,7 с, как в шаге про скорость
+                    // (применение SpeedRatio звуковым трактом запаздывает), затем ряд по 100 мс;
+                    // расхождение v с t/0,5 не больше 0,1 с
+                    await Task.Delay(700);
+                    var row05 = new List<string>();
+                    var drift05 = double.NaN;
+                    for (var i = 0; i < 10; i++)
+                    {
+                        await Task.Delay(100);
+                        var v = speedMedia.Position.TotalSeconds;
+                        var t = ClockSeconds();
+                        drift05 = Math.Abs(v - t / 0.5);
+                        row05.Add("v=" + v.ToString("0.000", inv) + " t=" + t.ToString("0.000", inv)
+                            + " расх=" + drift05.ToString("0.000", inv));
+                    }
+
+                    Say("шаг=ступень0.5-ряд " + string.Join(" | ", row05));
+                    Assert(drift05 <= 0.1, "ступень 0.5: второй следует за временем трека",
+                        "расхождение v и t/0.5=" + drift05.ToString("0.000", inv) + "s (допуск 0.1)");
+
+                    // пауза: второй на паузе — позиция не растёт за 0,5 с
+                    SendKey(Key.Space);
+                    await Task.Delay(200);
+                    var vPause05 = speedMedia.Position.TotalSeconds;
+                    await Task.Delay(500);
+                    Say("шаг=ступень0.5-пауза v=" + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + " paused=" + paused);
+                    Assert(paused && Math.Abs(speedMedia.Position.TotalSeconds - vPause05) < 0.02,
+                        "ступень 0.5: пауза ставит второй элемент на паузу",
+                        "v на паузе=" + vPause05.ToString("0.000", inv) + "s через 0.5с="
+                        + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + "s");
+
+                    // продолжение: второй снова играет и следует за временем трека
+                    SendKey(Key.Space);
+                    await Task.Delay(300);
+                    var vResume05 = speedMedia.Position.TotalSeconds;
+                    await Task.Delay(500);
+                    var vAfter05 = speedMedia.Position.TotalSeconds;
+                    var tAfter05 = ClockSeconds();
+                    Say("шаг=ступень0.5-плей v=" + vAfter05.ToString("0.000", inv) + " t=" + tAfter05.ToString("0.000", inv) + " paused=" + paused);
+                    Assert(!paused && vAfter05 > vResume05 && Math.Abs(vAfter05 - tAfter05 / 0.5) <= 0.1,
+                        "ступень 0.5: продолжение пускает второй за временем трека",
+                        "v=" + vAfter05.ToString("0.000", inv) + "s было на паузе=" + vResume05.ToString("0.000", inv)
+                        + "s, расхождение с t/0.5=" + Math.Abs(vAfter05 - tAfter05 / 0.5).ToString("0.000", inv) + "s");
+
+                    // «Сначала»: второй с нуля и играет
+                    SendKey(Key.R);
+                    await Task.Delay(300);
+                    Say("шаг=ступень0.5-R v=" + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + " paused=" + paused);
+                    Assert(!paused && speedMedia.Position.TotalSeconds < 0.3, "ступень 0.5: «Сначала» возвращает второй на ноль",
+                        "v=" + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + "s, paused=" + paused);
+
+                    // ступень 2: то же с файлом 2/mLO1.wav (файл и следование за временем трека);
+                    // смена ступени на лету, без рестарта — носитель продолжает с того же места
+                    speedSlider.Value = 2.0;
+                    var applied2 = await WaitFor(() => speedSoundFile == v2Path && speedSoundOpened, TimeSpan.FromSeconds(5));
+                    Say("шаг=ступень2 файл=" + (speedSoundFile ?? "нет") + " отказ=" + (speedSoundFailMessage ?? "нет"));
+                    Assert(applied2 && speedSoundFile == v2Path, "ступень 2: открыт файл 2/mLO1.wav",
+                        applied2 ? "speedSound=" + speedSoundFile : "таймаут 5 с, speedSound=" + (speedSoundFile ?? "нет")
+                            + ", отказ=" + (speedSoundFailMessage ?? "нет")
+                            + ", openEvents=" + speedMediaOpenedCount.ToString(inv) + ", failEvents=" + speedMediaFailedCount.ToString(inv));
+                    await Task.Delay(700);
+                    var row2 = new List<string>();
+                    var drift2 = double.NaN;
+                    for (var i = 0; i < 10; i++)
+                    {
+                        await Task.Delay(100);
+                        var v = speedMedia.Position.TotalSeconds;
+                        var t = ClockSeconds();
+                        drift2 = Math.Abs(v - t / 2.0);
+                        row2.Add("v=" + v.ToString("0.000", inv) + " t=" + t.ToString("0.000", inv)
+                            + " расх=" + drift2.ToString("0.000", inv));
+                    }
+
+                    Say("шаг=ступень2-ряд " + string.Join(" | ", row2));
+                    Assert(drift2 <= 0.1, "ступень 2: второй следует за временем трека",
+                        "расхождение v и t/2=" + drift2.ToString("0.000", inv) + "s (допуск 0.1)");
+
+                    // отладочный ползунок 0.7 (не ступень): второй закрыт, носитель звучит (S10)
+                    speedSlider.Value = 0.7;
+                    await Task.Delay(300);
+                    Say("шаг=ползунок0.7 speedSound=" + (speedSoundFile ?? "нет") + " muted=" + media.IsMuted);
+                    Assert(speedSoundFile == null && speedMedia.Source == null, "ползунок 0.7: второй закрыт",
+                        "speedSound=" + (speedSoundFile ?? "нет") + ", source="
+                        + (speedMedia.Source == null ? "нет" : speedMedia.Source.ToString()));
+                    Assert(!media.IsMuted, "ползунок 0.7: носитель звучит", "IsMuted=" + media.IsMuted);
+
+                    // ступень 1: второй закрыт, носитель звучит (S12)
+                    speedSlider.Value = 1.0;
+                    await Task.Delay(300);
+                    Say("шаг=ступень1 speedSound=" + (speedSoundFile ?? "нет") + " muted=" + media.IsMuted);
+                    Assert(speedSoundFile == null && speedMedia.Source == null, "ступень 1: второй закрыт",
+                        "speedSound=" + (speedSoundFile ?? "нет") + ", source="
+                        + (speedMedia.Source == null ? "нет" : speedMedia.Source.ToString()));
+                    Assert(!media.IsMuted, "ступень 1: носитель звучит", "IsMuted=" + media.IsMuted);
+                }
+
                 // 9: музыка короче движения (S4, T98c, specs/player/trial-sound.md, раздел 6, девятая
                 // проверка): регрессия готовит data/preview/music-short.wav (первые 3 секунды пьесы
                 // записи) и открывает носитель заново с этим файлом; после конца файла итог не показан,
@@ -7303,33 +7834,47 @@ namespace PlayerTrial
                         "mediaEnded=" + mediaEndedCount.ToString(inv) + ", было=" + endedBefore9.ToString(inv));
                     Check9(ended9 && !finalShown && musicEnded, "итога после конца файла нет",
                         "finalShown=" + finalShown + ", musicEnded=" + musicEnded);
-                    var t0_9 = ClockSeconds();
-                    var mark0_9 = FrameMark();
-                    await Task.Delay(500);
-                    var t1_9 = ClockSeconds();
-                    var mark1_9 = FrameMark();
-                    var lastT9 = track!.Frames[track.Frames.Count - 1].TSec;
-                    Check9(t1_9 > 3.0, "время трека переросло файл",
-                        "clock=" + t1_9.ToString("0.000", inv) + "s, файл=3.000s");
-                    Check9(t1_9 > t0_9, "время трека растёт",
-                        "прирост=" + (t1_9 - t0_9).ToString("0.000", inv) + "s за 0.5с");
-                    Check9(Math.Abs(mark1_9 - mark0_9) > 0.0001, "призрак идёт",
-                        "mark0=" + mark0_9.ToString("0.0000", inv) + ", mark1=" + mark1_9.ToString("0.0000", inv));
-                    Check9(!finalShown && t1_9 < lastT9, "итога до конца движения нет",
-                        "finalShown=" + finalShown + ", clock=" + t1_9.ToString("0.000", inv)
-                        + "s, эталон=" + lastT9.ToString("0.00", inv) + "s");
-                    SendKey(Key.Space);
-                    await Task.Delay(300);
-                    var tPause9 = ClockSeconds();
-                    await Task.Delay(500);
-                    Check9(paused && Math.Abs(ClockSeconds() - tPause9) < 0.05, "пауза остановила часы",
-                        "clock на паузе=" + tPause9.ToString("0.000", inv) + "s, через 0.5с="
-                        + ClockSeconds().ToString("0.000", inv) + "s");
-                    SendKey(Key.Space);
-                    await Task.Delay(300);
-                    Check9(!paused && ClockSeconds() > tPause9, "продолжение пустило часы",
-                        "clock=" + ClockSeconds().ToString("0.000", inv) + "s, было на паузе="
-                        + tPause9.ToString("0.000", inv) + "s");
+                    // часы трека должны перерости длину файла до измерений: конец файла мог прийти
+                    // раньше, чем часы дошли до 3 с (квирк чтения длительности, находка 18.12.2026:
+                    // MediaEnded при часах 0,611 с), — ждём условие до 12 с и только потом
+                    // измеряем рост часов и призрака; не дождались — отказ с числами
+                    var grew9 = ended9 && await WaitFor(() => ClockSeconds() > 3.0, TimeSpan.FromSeconds(12));
+                    Check9(grew9, "время трека переросло файл",
+                        "clock=" + ClockSeconds().ToString("0.000", inv) + "s, файл=3.000s"
+                        + (grew9 ? string.Empty : ": не перерос за 12 с"));
+                    if (grew9)
+                    {
+                        var t0_9 = ClockSeconds();
+                        var mark0_9 = FrameMark();
+                        await Task.Delay(500);
+                        var t1_9 = ClockSeconds();
+                        var mark1_9 = FrameMark();
+                        var lastT9 = track!.Frames[track.Frames.Count - 1].TSec;
+                        Check9(t1_9 > t0_9, "время трека растёт",
+                            "прирост=" + (t1_9 - t0_9).ToString("0.000", inv) + "s за 0.5с");
+                        Check9(Math.Abs(mark1_9 - mark0_9) > 0.0001, "призрак идёт",
+                            "mark0=" + mark0_9.ToString("0.0000", inv) + ", mark1=" + mark1_9.ToString("0.0000", inv));
+                        Check9(!finalShown && t1_9 < lastT9, "итога до конца движения нет",
+                            "finalShown=" + finalShown + ", clock=" + t1_9.ToString("0.000", inv)
+                            + "s, эталон=" + lastT9.ToString("0.00", inv) + "s");
+                        SendKey(Key.Space);
+                        await Task.Delay(300);
+                        var tPause9 = ClockSeconds();
+                        await Task.Delay(500);
+                        Check9(paused && Math.Abs(ClockSeconds() - tPause9) < 0.05, "пауза остановила часы",
+                            "clock на паузе=" + tPause9.ToString("0.000", inv) + "s, через 0.5с="
+                            + ClockSeconds().ToString("0.000", inv) + "s");
+                        SendKey(Key.Space);
+                        await Task.Delay(300);
+                        Check9(!paused && ClockSeconds() > tPause9, "продолжение пустило часы",
+                            "clock=" + ClockSeconds().ToString("0.000", inv) + "s, было на паузе="
+                            + tPause9.ToString("0.000", inv) + "s");
+                    }
+                    else
+                    {
+                        Say("шаг=короткаяМузыка: часы трека не переросли файл за 12 с, измерения пропущены");
+                    }
+
                     Say("шаг=короткаяМузыка-итог clock=" + Clock() + "s finalShown=" + finalShown
                         + ": " + string.Join("; ", step9));
                 }
