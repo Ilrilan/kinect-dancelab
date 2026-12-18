@@ -1280,6 +1280,9 @@ namespace PlayerTrial
             shell.Children.Add(preGame.Root);
             shell.Children.Add(gestureOverlay.Root); // слой жестов поверх обеих ступеней (S74, T76)
             Content = shell;
+            // размеры меню паузы от окна (S148, T109m5): оверлей между полосами HUD окну по
+            // высоте не равен — окно передаёт размеры так же, как PreGameChrome.UpdateGridMetrics
+            shell.SizeChanged += (s, e) => game.SetWindowSize(shell.ActualWidth, shell.ActualHeight);
             preGame.DebugRequested += () => SetUiMode(UiMode.Debug);
             gestures.Shake += OnGestureShake; // покачивание головой: «нет, назад» (S76, T76)
             preGame.TutorialRequested += OpenTutorialFromHeader; // «✋ Обучение» в шапке (S80, T78)
@@ -6065,6 +6068,19 @@ namespace PlayerTrial
             UpdatePlayButton();
         }
 
+        /// <summary>Полный отсчёт попытки заново (S14, T109m5): число секунд из «Отсчёт», текст и
+        /// кольцо с полного значения, таймер перезапускается — тики прежнего отсчёта не долетают.</summary>
+        private void RestartAttemptCountdown()
+        {
+            var idx = countdownBox.SelectedIndex;
+            countdownRemaining = idx == 0 ? 3 : idx == 1 ? 4 : 5;
+            countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
+            countdownText.Visibility = uiMode == UiMode.Game ? Visibility.Collapsed : Visibility.Visible; // в игре отсчёт рисует игровой слой
+            game.ShowCountdown(countdownRemaining);
+            countdownTimer.Stop(); // старые тики прежнего отсчёта не долетают (T109m5)
+            countdownTimer.Start();
+        }
+
         /// <summary>Попытка (S14): пауза видео и обратный отсчёт 3-5 с поверх сцены; по нулю рестарт с нуля (скорер тоже сбрасывается).
         /// Кнопка «Старт» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.</summary>
         private void StartAttempt()
@@ -6074,12 +6090,6 @@ namespace PlayerTrial
             stopPoseRollback = false; // попытка начнётся с нуля: отметка отката не нужна (S102)
             resumeCountdown = false; // старт попытки перебивает отсчёт «Приготовиться», если шёл
             game.ShowPrepare(null);
-            var idx = countdownBox.SelectedIndex;
-            countdownRemaining = idx == 0 ? 3 : idx == 1 ? 4 : 5;
-            countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
-            countdownText.Visibility = Visibility.Visible;
-            if (uiMode == UiMode.Game) { countdownText.Visibility = Visibility.Collapsed; } // в игре отсчёт рисует игровой слой
-            game.ShowCountdown(countdownRemaining);
             if (mediaOk && !paused)
             {
                 media.Pause();
@@ -6092,9 +6102,7 @@ namespace PlayerTrial
                 speedMedia.Pause(); // старт попытки: носитель на паузе — и второй (T106b)
             }
 
-            // повторный клик во время отсчёта перезапускает отсчёт
-            countdownTimer.Stop();
-            countdownTimer.Start();
+            RestartAttemptCountdown(); // повторный клик во время отсчёта перезапускает отсчёт
         }
 
         private void CountdownTick()
@@ -6588,6 +6596,10 @@ namespace PlayerTrial
 
         private void RestartFromZero()
         {
+            // «Сначала» во время отсчёта (T109m5): перезапускает отсчёт попытки с полного значения —
+            // трек стоит на нуле, тики прежнего отсчёта не долетают, по конце отсчёта пуск с нуля
+            // ровно один; до правки устаревший тик звал RestartFromZero повторно посреди танца
+            var duringCountdown = countdownTimer.IsEnabled;
             if (opts.Regress != null)
             {
                 // T106h: старт окна диагностики «Сначала» — состояние до каких-либо изменений
@@ -6609,7 +6621,15 @@ namespace PlayerTrial
             game.ShowPrepare(null);
             ResetStopPoseTrackers(); // удержание позы начинается заново на новой попытке (S101)
             musicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
-            paused = false;
+            if (duringCountdown)
+            {
+                paused = true; // трек стоит на нуле до конца перезапущенного отсчёта (T109m5)
+            }
+            else
+            {
+                paused = false;
+            }
+
             lastScore = null;
             lastScoredT = double.NaN;
             coverageSum = 0;
@@ -6630,7 +6650,21 @@ namespace PlayerTrial
 
             if (mediaOk)
             {
-                if (videoOk)
+                if (duringCountdown)
+                {
+                    // Отсчёт перезапущен (T109m5): носитель на нуле и стоит, пуск одним вызовом
+                    // сделает рестарт по концу отсчёта. Stop перед сбросом позиции — тот же квирк
+                    // T23, что у рестарта после MediaEnded (отсчёт попытки может идти с конца)
+                    media.Stop();
+                    media.Position = TimeSpan.Zero;
+                    if (!videoOk)
+                    {
+                        // установка позиции закрывает окно защиты часов (trial-sound.md,
+                        // раздел 4) — как пользовательская перемотка в ResumeFromPause
+                        restartClockGuardUtc = DateTime.MinValue;
+                    }
+                }
+                else if (videoOk)
                 {
                     // Видео: Stop+Play (квирк T23: после MediaEnded рестарт требует Stop перед
                     // сбросом позиции). Переоткрытие у видео нестабильно (прогон media 06:00:
@@ -6682,6 +6716,13 @@ namespace PlayerTrial
                 }
 
                 fallbackClock.Restart();
+            }
+
+            if (duringCountdown)
+            {
+                // Полный отсчёт попытки заново (T109m5): по его конце CountdownTick зовёт
+                // RestartFromZero ещё раз — уже вне отсчёта, тот даёт единственный пуск с нуля
+                RestartAttemptCountdown();
             }
 
             UpdatePlayButton();
@@ -8961,6 +9002,104 @@ namespace PlayerTrial
                 Assert(stopPoseIntervals.Count == 0,
                     "интервалы записи восстановлены",
                     "интервалов=" + stopPoseIntervals.Count.ToString(inv));
+
+                // T109m5: «Сначала» (R) во время отсчёта «Приготовиться» перезапускает отсчёт
+                // попытки: трек стоит на нуле, идёт полный отсчёт 3-2-1 (ступень «Отсчёт» — 3),
+                // по конце — пуск с нуля ровно один; тики прежнего отсчёта не долетают, попытка
+                // в истории дописывается одной строкой. Профиль и оценка временные — как в
+                // шаге 9 pregame (T103c): без сенсора попытку в ходу поднимает только регрессия
+                var savedProfilesPathUi = profilesPath;
+                var savedProfilesUi = profiles;
+                var savedAppliedProfileIdUi = appliedProfileId;
+                var uiHistoryDir = Path.Combine(Path.GetTempPath(), "player_trial_regress_ui_history");
+                var uiProfilesPath = Path.Combine(uiHistoryDir, "profiles.json");
+                if (Directory.Exists(uiHistoryDir))
+                {
+                    Directory.Delete(uiHistoryDir, true);
+                }
+
+                var uiProfile = UserProfile.Create("ИсторияUi", "#7FD3FF", DateTime.UtcNow);
+                ProfileStore.Save(uiProfilesPath, new ProfileStoreState(new List<UserProfile> { uiProfile }, uiProfile.Id));
+                profilesPath = uiProfilesPath;
+                profiles = ProfileStore.Load(uiProfilesPath);
+                appliedProfileId = profiles.CurrentId;
+                preGame.SetProfiles(profiles);
+                var uiHistoryPath = Path.Combine(uiHistoryDir, "history", profiles.CurrentId + ".jsonl");
+                countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1
+                var uiSeek = TrackDurationSec() / 2.0;
+                media.Position = TimeSpan.FromSeconds(uiSeek); // попытка дотянет треть танца и запишется
+                var seekedUi = await WaitFor(() => ClockSeconds() >= uiSeek - 0.1, TimeSpan.FromSeconds(3));
+                Assert(seekedUi, "носитель перемотан на половину танца перед R в отсчёте",
+                    "clock=" + ClockSeconds().ToString("0.000", inv) + ", половина=" + uiSeek.ToString("0.000", inv));
+                attemptOpen = true;
+                lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0); // оценка задана руками (--no-sensor)
+                coverageSum = 24.0;
+                coverageCount = 30;
+                stopPoseDemoFrame = StopPoseDemo.Pose();
+                var uiPoseFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
+                Assert(uiPoseFired, "поза остановки ставит паузу с откатом перед R в отсчёте",
+                    "paused=" + paused + ", откат=" + stopPoseRollback);
+                var uiPoseClock = stopPoseStartClock;
+                var resumeButtonUi = FindButtonByText(game.PauseMenuRoot!, "Продолжить");
+                resumeButtonUi!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // отсчёт «Приготовиться»
+                await Task.Delay(300);
+                Assert(resumeCountdown && countdownRemaining > 0,
+                    "идёт отсчёт «Приготовиться» перед R",
+                    "осталось=" + countdownRemaining.ToString(inv) + ", пригот=" + resumeCountdown);
+                SendKey(Key.R); // «Сначала» во время отсчёта «Приготовиться» (T109m5)
+                stopPoseDemoFrame = null;
+                await Task.Delay(300);
+                Assert(!resumeCountdown && countdownRemaining == 3,
+                    "R во время отсчёта «Приготовиться» даёт отсчёт попытки с трёх",
+                    "осталось=" + countdownRemaining.ToString(inv) + ", пригот=" + resumeCountdown);
+                Assert(game.PrepareTextElement.Visibility == Visibility.Collapsed,
+                    "надпись «Приготовиться» снята после R",
+                    "видимость=" + game.PrepareTextElement.Visibility);
+                Assert(paused && media.Position.TotalSeconds <= 0.5,
+                    "трек стоит на нуле во время перезапущенного отсчёта",
+                    "paused=" + paused + ", pos=" + Pos() + "s");
+                var uiRestarted = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(uiRestarted, "после перезапущенного отсчёта попытка стартовала", "paused=" + paused);
+                Assert(media.Position.TotalSeconds < 1.0, "попытка стартовала с нуля", "pos=" + Pos() + "s");
+                await Task.Delay(1500);
+                var uiPosAfterStart = media.Position.TotalSeconds;
+                Assert(uiPosAfterStart > 0.5,
+                    "повторного рестарта нет: носитель ушёл с нуля за 1,5 с",
+                    "pos=" + uiPosAfterStart.ToString("0.000", inv));
+                var uiHistoryLines = TrialHistory.Load(uiHistoryPath).Count;
+                Assert(uiHistoryLines == 1,
+                    "в истории одна новая попытка (устаревший тик не дописал вторую)",
+                    "строк=" + uiHistoryLines.ToString(inv)
+                    + ", clock прерванной=" + uiPoseClock.ToString("0.000", inv));
+
+                // T109m5: R во время отсчёта попытки перезапускает отсчёт с трёх
+                var startButtonUi = FindButtonByText(game.Bottom, "Старт");
+                Assert(startButtonUi != null, "кнопка «Старт» попытки в нижней полосе найдена",
+                    "кнопка=" + (startButtonUi != null));
+                startButtonUi!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // отсчёт попытки (S14)
+                await Task.Delay(300);
+                Assert(paused && countdownRemaining == 3 && !resumeCountdown,
+                    "«Старт» дал отсчёт попытки с трёх",
+                    "paused=" + paused + ", осталось=" + countdownRemaining.ToString(inv));
+                SendKey(Key.R); // «Сначала» во время отсчёта попытки (T109m5)
+                await Task.Delay(300);
+                Assert(countdownRemaining == 3 && !resumeCountdown,
+                    "R во время отсчёта попытки перезапускает отсчёт с трёх",
+                    "осталось=" + countdownRemaining.ToString(inv) + ", пригот=" + resumeCountdown);
+                var uiRestarted2 = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(uiRestarted2, "после R в отсчёте попытки попытка стартовала с нуля", "paused=" + paused);
+                await Task.Delay(1500);
+                Assert(media.Position.TotalSeconds > 0.5,
+                    "после R в отсчёте попытки повторного рестарта нет",
+                    "pos=" + Pos() + "s");
+                Assert(TrialHistory.Load(uiHistoryPath).Count == 1,
+                    "история не дополнена рестартом в отсчёте попытки",
+                    "строк=" + TrialHistory.Load(uiHistoryPath).Count.ToString(inv));
+                profilesPath = savedProfilesPathUi; // восстановление профиля и ступени «Отсчёт»
+                profiles = savedProfilesUi;
+                appliedProfileId = savedAppliedProfileIdUi;
+                preGame.SetProfiles(profiles);
+                countdownBox.SelectedIndex = 2;
 
                 // F4 возвращает отладку
                 var p1 = media.Position.TotalSeconds;

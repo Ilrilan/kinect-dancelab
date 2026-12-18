@@ -347,6 +347,12 @@ namespace PlayerTrial
         /// планшет с заголовком «Пауза» и четырьмя главными кнопками в ряд по центру.</summary>
         private Grid _pauseMenu = null!;
 
+        /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): окно передаёт по своему
+        /// SizeChanged, как PreGameChrome.UpdateGridMetrics, — оверлей лежит между полосами HUD
+        /// и по высоте окну не равен (592 из 780 при высоте окна 780).</summary>
+        private double _windowWidth;
+        private double _windowHeight;
+
         /// <summary>Кнопки меню паузы в порядке «Продолжить», «Сначала», «Ракурс», «К трекам»;
         /// размеры ведёт UpdatePauseMenuLayout по размеру окна.</summary>
         private readonly Button[] _pauseMenuButtons = new Button[4];
@@ -812,7 +818,8 @@ namespace PlayerTrial
             // «Ракурс», «К трекам». Цели жестов на паузе — эти кнопки (ореолы рисует слой жестов,
             // S95), полосы HUD вне жестов. Кнопки доступны мышью; голос ведут прежние команды.
             // Размеры — в долях высоты окна (высота кнопки 0,25 H, зазор 0,10 H), их считает
-            // UpdatePauseMenuLayout по SizeChanged. Панель без затемнения: полосы остаются видны
+            // UpdatePauseMenuLayout от размера окна, который окно передаёт через SetWindowSize
+            // (T109m5). Панель без затемнения: полосы остаются видны
             // и кликаются мышью. Панель добавлена до меню ракурса: экран положений поверх.
             var pauseMenuGrid = new Grid();
             PauseMenuRoot = pauseMenuGrid;
@@ -853,7 +860,6 @@ namespace PlayerTrial
             _pauseMenu = pauseMenuGrid;
             _pauseMenu.Children.Add(pausePlate);
             _pauseMenu.Visibility = Visibility.Collapsed;
-            _pauseMenu.SizeChanged += (sender, e) => UpdatePauseMenuLayout();
             overlay.Children.Add(_pauseMenu);
 
             // Меню ракурса: затемнение на всю площадь (клик закрывает) и планшет с кольцом ракурсов.
@@ -1044,16 +1050,28 @@ namespace PlayerTrial
             _prepareText.Visibility = text != null && text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        /// <summary>Размеры кнопок меню паузы в долях высоты окна (S148 trial-layout-gesture.md):
-        /// высота кнопки 0,25 H, зазор между зонами 0,10 H (S96), ширина — колонка ряда из четырёх
-        /// (W − 3·0,10 H) / 4, но не меньше 0,25 H (короткое окно). Минус поля планшета по бокам.</summary>
+        /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): тот же путь, что
+        /// PreGameChrome.UpdateGridMetrics — окно сообщает свои размеры по SizeChanged.
+        /// Оверлей меню лежит между полосами HUD и по высоте окну не равен, поэтому мерить
+        /// кнопки по нему нельзя (дефект T109m-critic п.13).</summary>
+        public void SetWindowSize(double width, double height)
+        {
+            _windowWidth = width;
+            _windowHeight = height;
+            UpdatePauseMenuLayout();
+        }
+
+        /// <summary>Размеры кнопок меню паузы в долях высоты окна (S148 trial-layout-gesture.md,
+        /// T109m5): высота кнопки 0,25 H, зазор между зонами 0,10 H (S96), ширина — колонка ряда
+        /// из четырёх (W − 3·0,10 H − поля планшета) / 4, но не меньше 0,25 H. Один ряд из четырёх:
+        /// узких окон не будет, игровая площадь всегда не уже 1,65 к 1 (T109lf).</summary>
         private void UpdatePauseMenuLayout()
         {
-            var width = _pauseMenu.ActualWidth;
-            var height = _pauseMenu.ActualHeight;
+            var width = _windowWidth;
+            var height = _windowHeight;
             if (width <= 0 || height <= 0)
             {
-                return;
+                return; // окно ещё не передало размер
             }
 
             var platePadding = 48.0; // поля планшета 24 с каждой стороны
