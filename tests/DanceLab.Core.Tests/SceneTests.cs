@@ -17,6 +17,9 @@ namespace DanceLab.Core.Tests
         private const double TruePitchDeg = 3.0;
         private const double ShoulderHeightM = 1.4;
 
+        /// <summary>Высота плеча в реальном случае владельца (T109q2): сенсор на штативе сбоку от телевизора и на другой высоте.</summary>
+        private const double OwnerShoulderHeightM = 1.45;
+
         private static readonly Vec3 TrueCenter = new Vec3(-0.4, 1.1, 0.2);
         private static readonly Vec3 LeftGround = new Vec3(-1.2, 0.0, 2.7);
         private static readonly Vec3 RightGround = new Vec3(0.9, 0.0, 2.6);
@@ -174,6 +177,46 @@ namespace DanceLab.Core.Tests
             Assert.False(result.Ok);
             Assert.True(result.MeanResidualM > ScreenSolver.MaxResidualM,
                 $"средняя ошибка {result.MeanResidualM} не больше {ScreenSolver.MaxResidualM}");
+        }
+
+        // Случаи владельца (T109q2): сенсор на штативе сбоку от телевизора и на другой высоте;
+        // экран 65 дюймов, плечо 1,45 м, точные лучи с двух позиций — ошибка центра меньше 0,01 м,
+        // ошибки азимута и наклона меньше 0,5 градуса, Ok истинно.
+
+        /// <summary>Случай (а): центр (−0,8; 0,9; 0,3), азимут 20°, наклон 5° — низкий экран левее игрока.</summary>
+        [Fact]
+        public void ScreenSolver_OwnerTripodCaseA_LowScreenLeft_RecoversPlane()
+        {
+            OwnerTripodCase_RecoversPlane(new Vec3(-0.8, 0.9, 0.3), 20.0, 5.0);
+        }
+
+        /// <summary>Случай (б): центр (−1,5; 1,0; 0,5), азимут 35°, наклон 0° — экран заметно повёрнут.</summary>
+        [Fact]
+        public void ScreenSolver_OwnerTripodCaseB_StrongYaw_RecoversPlane()
+        {
+            OwnerTripodCase_RecoversPlane(new Vec3(-1.5, 1.0, 0.5), 35.0, 0.0);
+        }
+
+        /// <summary>Случай (в): центр (0,6; 1,6; −0,2), азимут −15°, наклон 8° — экран выше плеча и правее.</summary>
+        [Fact]
+        public void ScreenSolver_OwnerTripodCaseC_HighScreenRight_RecoversPlane()
+        {
+            OwnerTripodCase_RecoversPlane(new Vec3(0.6, 1.6, -0.2), -15.0, 8.0);
+        }
+
+        /// <summary>Общая проверка случая владельца: точные лучи восстанавливают экран в пределах допусков.</summary>
+        private static void OwnerTripodCase_RecoversPlane(Vec3 center, double yawDeg, double pitchDeg)
+        {
+            var truth = Truth(center, yawDeg, pitchDeg);
+
+            var result = ScreenSolver.Solve(ExactAims(truth, OwnerShoulderHeightM), TrueDiagonalIn);
+
+            Assert.True(result.Ok, $"Ok ложно: средняя ошибка {result.MeanResidualM}");
+            Assert.NotNull(result.Plane);
+            var centerError = (result.Plane!.Center - center).Length;
+            Assert.True(centerError < 0.01, $"ошибка центра {centerError} не меньше 0,01");
+            AssertNear(yawDeg, result.Plane.YawDeg, 0.5, "азимут");
+            AssertNear(pitchDeg, result.Plane.PitchDeg, 0.5, "наклон");
         }
 
         [Fact]
@@ -364,20 +407,32 @@ namespace DanceLab.Core.Tests
         /// <summary>Эталонный экран из теста решателя: 65 дюймов, центр, азимут и наклон из спеки.</summary>
         private static ScreenPlane Truth()
         {
+            return Truth(TrueCenter, TrueYawDeg, TruePitchDeg);
+        }
+
+        /// <summary>Эталонный экран 65 дюймов с заданными центром, азимутом и наклоном (T109q2).</summary>
+        private static ScreenPlane Truth(Vec3 center, double yawDeg, double pitchDeg)
+        {
             var diagonalM = TrueDiagonalIn * 0.0254;
             var heightM = diagonalM / Math.Sqrt((ScreenSolver.Aspect * ScreenSolver.Aspect) + 1.0);
             var widthM = ScreenSolver.Aspect * heightM;
-            return new ScreenPlane(TrueCenter, TrueYawDeg, TruePitchDeg, widthM, heightM);
+            return new ScreenPlane(center, yawDeg, pitchDeg, widthM, heightM);
         }
 
         /// <summary>Точные лучи из плеча на четыре угла с двух позиций (левый и правый край зоны сенсора).</summary>
         private static List<(ScreenCorner Corner, AimRay Ray)> ExactAims(ScreenPlane screen)
         {
+            return ExactAims(screen, ShoulderHeightM);
+        }
+
+        /// <summary>Те же лучи с заданной высотой плеча (T109q2: сенсор на штативе на другой высоте).</summary>
+        private static List<(ScreenCorner Corner, AimRay Ray)> ExactAims(ScreenPlane screen, double shoulderHeightM)
+        {
             var corners = new[] { ScreenCorner.TopLeft, ScreenCorner.TopRight, ScreenCorner.BottomRight, ScreenCorner.BottomLeft };
             var aims = new List<(ScreenCorner Corner, AimRay Ray)>();
             foreach (var ground in new[] { LeftGround, RightGround })
             {
-                var origin = new Vec3(ground.X, ShoulderHeightM, ground.Z);
+                var origin = new Vec3(ground.X, shoulderHeightM, ground.Z);
                 foreach (var corner in corners)
                 {
                     var target = CornerPoint(screen, corner);
