@@ -281,6 +281,10 @@ namespace PlayerTrial
         // эталона под углом второй камеры (secondGhost); ведение за основным носителем —
         // UpdateSecondView на тике, часы трека остаются media.Position ---
         private int viewCount = 1;                // 1 или 2 ракурса эталона (S130): appearance.json, --views перекрывает
+
+        /// <summary>Путь файла настройки вида (T109zc): обычный запуск — AppearanceStore.DefaultPath,
+        /// регрессия и снимки состояний — data/preview/appearance-demo.json (рабочий файл не пишется).</summary>
+        private string appearancePath;
         private string secondViewCamera = "c03";  // камера второго вида (S132): appearance.json, --camera2 перекрывает
         private bool media2Ok;                    // носитель второго вида открыл свой файл
         private int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131)
@@ -953,8 +957,13 @@ namespace PlayerTrial
         {
             opts = options;
             // настройка вида «Ракурсы эталона» (S130, T109za): appearance.json читается при старте,
-            // путь как у профилей (AppearanceStore.DefaultPath); --views и --camera2 перекрывают файл
-            var appearance = AppearanceStore.Load(AppearanceStore.DefaultPath);
+            // путь как у профилей (AppearanceStore.DefaultPath); --views и --camera2 перекрывают файл.
+            // В регрессиях и снимках состояний файл настройки демонстрационный (T109zc): рабочий
+            // data/settings/appearance.json не читается и не пишется
+            appearancePath = opts.Regress != null || opts.GameState != null
+                ? Path.Combine(RepoRoot(), "data", "preview", "appearance-demo.json")
+                : AppearanceStore.DefaultPath;
+            var appearance = AppearanceStore.Load(appearancePath);
             viewCount = appearance.ViewCount;
             secondViewCamera = appearance.SecondCamera;
             if (opts.Views.HasValue)
@@ -1417,6 +1426,8 @@ namespace PlayerTrial
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
             preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
             preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc)
+            preGame.ViewsCountSelected += SetViewsCount; // сегменты «1»/«2» строки «Ракурсы эталона» (S130, T109zc)
+            preGame.SecondViewSelected += PickSecondView; // положения строки «Второй» (S132, T109zc)
 
             // экран профиля и вход (S67, T71, T72); хранилище --profiles (S68)
             profilesPath = opts.Profiles == null
@@ -4703,6 +4714,12 @@ namespace PlayerTrial
                 case VoiceAction.ViewAngle when command.TypeNumber != null && (record || onPause): // ракурс голосом (S93, T108c)
                     VoiceViewAngle(command.TypeNumber.Value, onPause);
                     break;
+                case VoiceAction.ViewsTwo when record || onPause: // «два ракурса» (S134, T109zc)
+                    SetViewsCount(2);
+                    break;
+                case VoiceAction.ViewsOne when record || onPause: // «один ракурс» (S134, T109zc)
+                    SetViewsCount(1);
+                    break;
                 case VoiceAction.Back when profile:
                     CloseProfiles();
                     break;
@@ -6870,6 +6887,7 @@ namespace PlayerTrial
 
             preGame.SetCameraPositions(available); // экран «Ракурс» показывает положения с файлом (S146)
             preGame.SetViewCamera("c" + number.ToString("00", CultureInfo.InvariantCulture), available.Count, uiMode == UiMode.Game);
+            preGame.SetViewsState(viewCount, secondViewCamera); // строка «Ракурсы эталона» из хранилища (S130, T109zc)
         }
 
         /// <summary>Выбор положения на экране «Ракурс» (S146, T109lc): запоминает ракурс попытки;
@@ -6879,6 +6897,49 @@ namespace PlayerTrial
         {
             viewCamera = "c" + number.ToString("00", CultureInfo.InvariantCulture);
             UpdateCardViewCamera();
+        }
+
+        /// <summary>Сегменты «1»/«2» строки «Ракурсы эталона» и голос «два ракурса»/«один ракурс»
+        /// (S130, S134, T109zc): число ракурсов ведёт панель и носитель второго вида (SetViewCount),
+        /// выбор сохраняется в хранилище сразу и переживает перезапуск; карточке записи и экрану
+        /// «Ракурс» состояние отдаёт SetViewsState внутри UpdateCardViewCamera.</summary>
+        private void SetViewsCount(int count)
+        {
+            SetViewCount(count);
+            SaveAppearance();
+            UpdateCardViewCamera();
+        }
+
+        /// <summary>Положение в строке «Второй» (S132, S134, T109zc): второй ракурс запоминается,
+        /// сохраняется сразу и источник второго вида подменяется тем же методом, что при загрузке
+        /// записи; экран «Ракурс» остаётся открытым.</summary>
+        private void PickSecondView(int number)
+        {
+            if (number < 1 || number > 9)
+            {
+                return;
+            }
+
+            secondViewCamera = "c" + number.ToString("00", CultureInfo.InvariantCulture);
+            SaveAppearance();
+            ApplySecondViewSource(); // файл второй камеры или призрак текущей записи
+            UpdateCardViewCamera();
+        }
+
+        /// <summary>Сохранение настройки ракурсов (S130, T109zc): сразу в хранилище, переживает
+        /// перезапуск. Неудача записи не мешает работе — сообщается в строке состояния отладки.</summary>
+        private void SaveAppearance()
+        {
+            try
+            {
+                AppearanceStore.Save(appearancePath, new AppearanceSettings(viewCount, secondViewCamera));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                SetStatus(uiMode == UiMode.Game
+                    ? "Настройку ракурсов сохранить не удалось."
+                    : "Настройку ракурсов сохранить не удалось: " + appearancePath + " (" + e.Message + ")");
+            }
         }
 
         /// <summary>Ракурс голосом (S93, specs/player/trial-voice-menu.md, T108c): на карточке записи
@@ -9468,6 +9529,51 @@ namespace PlayerTrial
                     "paused=" + paused + ", menu=" + pauseMenuOpen);
                 OnGestureShake();
                 Assert(!paused && !pauseMenuOpen, "покачивание в меню паузы продолжает танец (S76)",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen);
+
+                // Голос числа ракурсов на паузе (S134, T109zc): «один ракурс» и «два ракурса» идут
+                // тем же путём OnVoiceCommand, что сегменты строки «Ракурсы эталона» на карточке;
+                // настройка сохраняется сразу (в регрессиях демонстрационный файл
+                // data/preview/appearance-demo.json, рабочий appearance.json не пишется), панель и
+                // носитель второго вида закрываются и открываются (S131, S136)
+                var viewsCountBeforeUi = viewCount;
+                SendKey(Key.Space);
+                await Task.Delay(300);
+                Assert(paused && pauseMenuOpen, "пауза перед голосом числа ракурсов",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen);
+                OnVoiceCommand(new VoiceCommand("один ракурс", 1.0, 0.0, VoiceAction.ViewsOne, null, null));
+                await Task.Delay(300);
+                var voiceOneSaved = AppearanceStore.Load(appearancePath);
+                Assert(viewCount == 1 && voiceOneSaved.ViewCount == 1
+                    && secondViewPanel.Visibility == Visibility.Collapsed
+                    && currentVideoFile2 == null && media2.Source == null,
+                    "голос «один ракурс» на паузе прячет второй вид (S136) и сохраняет настройку",
+                    "viewCount=" + viewCount.ToString(inv) + ", файл=" + voiceOneSaved.ViewCount.ToString(inv)
+                    + ", панель=" + secondViewPanel.Visibility
+                    + ", source=" + (media2.Source == null ? "нет" : "есть"));
+                OnVoiceCommand(new VoiceCommand("два ракурса", 1.0, 0.0, VoiceAction.ViewsTwo, null, null));
+                await Task.Delay(300);
+                var voiceTwoSaved = AppearanceStore.Load(appearancePath);
+                var voiceTwoOpened = await WaitFor(() => viewCount == 2 && media2Ok, TimeSpan.FromSeconds(15));
+                Assert(viewCount == 2 && voiceTwoSaved.ViewCount == 2
+                    && secondViewPanel.Visibility == Visibility.Visible && voiceTwoOpened,
+                    "голос «два ракурса» на паузе показывает второй вид с носителем (S131) и сохраняет настройку",
+                    "viewCount=" + viewCount.ToString(inv) + ", файл=" + voiceTwoSaved.ViewCount.ToString(inv)
+                    + ", панель=" + secondViewPanel.Visibility + ", media2Ok=" + media2Ok);
+                if (viewsCountBeforeUi == 1)
+                {
+                    SetViewsCount(1); // шаги ниже рассчитаны на исходное число видов
+                    await Task.Delay(300);
+                }
+
+                Assert(viewCount == viewsCountBeforeUi, "число видов возвращено к исходному",
+                    "viewCount=" + viewCount.ToString(inv) + ", было=" + viewsCountBeforeUi.ToString(inv));
+                // демонстрационный файл настройки оставляем с одним ракурсом: известное исходное
+                // состояние для следующих регрессий (pregame и catalog идут без --views и читают файл)
+                AppearanceStore.Save(appearancePath, new AppearanceSettings(1, secondViewCamera));
+                SendKey(Key.Space); // продолжить после проверки: трек идёт, как до раздела
+                var voiceResumed = await WaitFor(() => !paused && !pauseMenuOpen, TimeSpan.FromSeconds(8));
+                Assert(voiceResumed, "после голоса числа ракурсов танец продолжился",
                     "paused=" + paused + ", menu=" + pauseMenuOpen);
 
                 // Эталонный интервал позы (контракт «Замер по каталогу», trial-dance-flow.md): на
@@ -12326,6 +12432,94 @@ namespace PlayerTrial
                     "после первого ›: cardSeq=gLO_sFM_cAll_d13_mLO1_ch02 (" + afterFirstStep.ToString(inv) + ")"
                     + ", теперь cardSeq=" + cardSeq
                     + ", состояние=" + preGame.RecordStatusText);
+
+                // 6b: строки «Ракурсы эталона» на экране «Ракурс» (S130, S134, T109zc): сегменты «1»/«2»
+                // переключают число видов, выбор второго ракурса сохраняется в файл настройки сразу
+                // (в регрессиях файл демонстрационный data/preview/appearance-demo.json, рабочий
+                // appearance.json не пишется); выбор положения второго вида экран не закрывает,
+                // «Основной ›» возвращает основные положения, выбор положения закрывает экран (S146)
+                FindButtonByText(preGame.Root, "Ракурс ›")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                var viewsOneSegment = FindButtonByText(preGame.Root, "1");
+                var viewsTwoSegment = FindButtonByText(preGame.Root, "2");
+                if (viewCount != 1)
+                {
+                    // прежний запуск (например, ui с --views 2) мог оставить в демо-файле два ракурса:
+                    // сегмент «1» возвращает известное исходное состояние
+                    viewsOneSegment!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await Task.Delay(200);
+                    shell.UpdateLayout();
+                }
+
+                Say("шаг=ракурс-строки screen=" + preGame.CurrentScreen
+                    + " положений=" + preGame.CameraButtonCount.ToString(inv)
+                    + " сегменты=" + (viewsOneSegment != null) + "/" + (viewsTwoSegment != null)
+                    + " состояние=" + preGame.RecordStatusText);
+                Assert(preGame.CurrentScreen == PreGameScreen.Camera
+                    && preGame.CameraButtonCount == 9
+                    && viewsOneSegment != null && viewsTwoSegment != null
+                    && IsSelected(viewsOneSegment) && !IsSelected(viewsTwoSegment),
+                    "на «Ракурсе» девять положений и сегменты «1»/«2» строки «Ракурсы эталона», выбран «1»",
+                    "screen=" + preGame.CurrentScreen + ", положений=" + preGame.CameraButtonCount.ToString(inv)
+                    + ", сегменты=" + (viewsOneSegment != null) + "/" + (viewsTwoSegment != null)
+                    + ", 1=" + IsSelected(viewsOneSegment) + ", 2=" + IsSelected(viewsTwoSegment));
+
+                viewsTwoSegment!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                var savedViews = AppearanceStore.Load(appearancePath);
+                var mainCollapsed = FindButtonByText(preGame.Root, "Основной ›");
+                Say("шаг=сегмент-2 viewCount=" + viewCount.ToString(inv)
+                    + " файл=" + savedViews.ViewCount.ToString(inv) + "/" + savedViews.SecondCamera
+                    + " основной=" + (mainCollapsed != null)
+                    + " состояние=" + preGame.RecordStatusText);
+                Assert(viewCount == 2 && savedViews.ViewCount == 2
+                    && savedViews.SecondCamera == secondViewCamera
+                    && mainCollapsed != null
+                    && preGame.CameraButtonCount == 9
+                    && preGame.CurrentScreen == PreGameScreen.Camera,
+                    "сегмент «2» включает два ракурса, настройка сразу в файле, основной ряд свёрнут в «Основной ›»",
+                    "viewCount=" + viewCount.ToString(inv) + ", файл=" + savedViews.ViewCount.ToString(inv)
+                    + "/" + savedViews.SecondCamera + ", второй=" + secondViewCamera
+                    + ", основной=" + (mainCollapsed != null)
+                    + ", положений=" + preGame.CameraButtonCount.ToString(inv));
+
+                FindButtonByText(preGame.Root, "7 Слева")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                savedViews = AppearanceStore.Load(appearancePath);
+                Assert(preGame.CurrentScreen == PreGameScreen.Camera
+                    && secondViewCamera == "c07" && savedViews.SecondCamera == "c07" && savedViews.ViewCount == 2,
+                    "положение второго вида сохранено в файл настройки сразу, экран не закрыт",
+                    "screen=" + preGame.CurrentScreen + ", второй=" + secondViewCamera
+                    + ", файл=" + savedViews.ViewCount.ToString(inv) + "/" + savedViews.SecondCamera);
+
+                mainCollapsed!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                Assert(preGame.CurrentScreen == PreGameScreen.Camera
+                    && viewCount == 2 && FindButtonByText(preGame.Root, "Второй ›") != null
+                    && preGame.CameraButtonCount == 9,
+                    "«Основной ›» возвращает основные положения и кнопку «Второй ›»",
+                    "screen=" + preGame.CurrentScreen + ", viewCount=" + viewCount.ToString(inv)
+                    + ", положений=" + preGame.CameraButtonCount.ToString(inv));
+
+                FindButtonByText(preGame.Root, "1")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                savedViews = AppearanceStore.Load(appearancePath);
+                Assert(viewCount == 1 && savedViews.ViewCount == 1
+                    && preGame.CurrentScreen == PreGameScreen.Camera,
+                    "сегмент «1» возвращает один ракурс, настройка сразу в файле",
+                    "viewCount=" + viewCount.ToString(inv) + ", файл=" + savedViews.ViewCount.ToString(inv)
+                    + ", screen=" + preGame.CurrentScreen);
+
+                FindButtonByText(preGame.Root, "1 Спереди")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                Assert(preGame.CurrentScreen == PreGameScreen.Record,
+                    "выбор положения закрыл экран «Ракурс» на карточку записи (S146)",
+                    "screen=" + preGame.CurrentScreen);
 
                 // 7: «Старт» запускает выбранное исполнение — запись танцора 14 на ступени Play
                 FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

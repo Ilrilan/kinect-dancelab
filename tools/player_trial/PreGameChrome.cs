@@ -427,6 +427,43 @@ namespace PlayerTrial
         /// <summary>Экран «Ракурс» (S146, T109lc): кнопки положений; ключ — номер положения 1-9.</summary>
         private readonly Dictionary<int, Button> cameraButtons = new Dictionary<int, Button>();
 
+        /// <summary>Строка «Ракурсы эталона» (S130, S134, T109zc): подпись, сегменты «1»/«2» и
+        /// подпись «Второй» в правой части строки состояния; видна только на экране «Ракурс».</summary>
+        private readonly StackPanel viewsRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 0, 16, 0),
+            Visibility = Visibility.Collapsed,
+        };
+
+        /// <summary>Сегмент «1» строки «Ракурсы эталона»: один ракурс эталона (S130, T109zc).</summary>
+        private readonly Button viewsOneButton = MakeViewsSegmentButton("1");
+
+        /// <summary>Сегмент «2» строки «Ракурсы эталона»: два ракурса эталона (S130, T109zc).</summary>
+        private readonly Button viewsTwoButton = MakeViewsSegmentButton("2");
+
+        /// <summary>Подпись «Второй» (словарь trial-labels.md): имя строки положений второго вида;
+        /// видна при двух ракурсах (T109zc).</summary>
+        private readonly TextBlock viewsSecondLabel = GameStyle.MakeText("Второй", 15, GameStyle.Solid(GameStyle.DimColor));
+
+        /// <summary>Число ракурсов эталона из последнего SetViewsState (S130, T109zc): 1 или 2.</summary>
+        private int shownViewCount = 1;
+
+        /// <summary>Второй ракурс из последнего SetViewsState (S132, T109zc): код камеры «c01»..«c09».</summary>
+        private string shownSecondCamera = "c03";
+
+        /// <summary>Открыта строка «Второй» (T109zc): ряды положений показывают второй вид, основной
+        /// ряд свёрнут в «Основной ›». Открывается выбором сегмента «2», закрывается «Основным ›».</summary>
+        private bool secondRowOpen;
+
+        /// <summary>Кнопка «Основной ›» (T109zc): свёрнутый ряд основных положений при открытой строке «Второй».</summary>
+        private Button? cameraMainButton;
+
+        /// <summary>Кнопка «Второй ›» (T109zc): открывает строку «Второй» при двух ракурсах со свёрнутой строкой.</summary>
+        private Button? cameraSecondButton;
+
         /// <summary>Доступные положения ракурса из последнего SetCameraPositions (S146, T109lc):
         /// с видео только положения с файлом; без списка — все девять.</summary>
         private IReadOnlyList<int> cameraPositions = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
@@ -581,6 +618,14 @@ namespace PlayerTrial
         /// <summary>Выбор положения на экране «Ракурс» (S146, T109lc): номер положения 1-9;
         /// выбор запоминает окно, экран закрывает панель сама.</summary>
         public event Action<int>? ViewCameraSelected;
+
+        /// <summary>Сегмент «1»/«2» строки «Ракурсы эталона» (S130, S134, T109zc): число ракурсов
+        /// 1 или 2; сохранение в хранилище делает окно.</summary>
+        public event Action<int>? ViewsCountSelected;
+
+        /// <summary>Положение в строке «Второй» (S132, S134, T109zc): номер положения 1-9 второго
+        /// ракурса; сохранение и подмену источника второго вида делает окно, экран не закрывается.</summary>
+        public event Action<int>? SecondViewSelected;
 
         /// <summary>Экран обучения жестам (S80-S82, T78): слева сцена с наставником, справа шаг.</summary>
         private readonly Grid tutorialScreen = new Grid { Visibility = Visibility.Collapsed };
@@ -861,6 +906,23 @@ namespace PlayerTrial
             statusHint.Margin = new Thickness(16, 8, 16, 8);
             Grid.SetRow(statusHint, 5);
             root.Children.Add(statusHint);
+
+            // строка «Ракурсы эталона» (S130, S134, T109zc): подпись, сегменты «1»/«2» и подпись
+            // «Второй» справа в строке состояния; видна только на экране «Ракурс» (Show)
+            var viewsCaption = GameStyle.MakeText("Ракурсы эталона", 15, GameStyle.Solid(GameStyle.DimColor));
+            viewsCaption.VerticalAlignment = VerticalAlignment.Center;
+            viewsCaption.Margin = new Thickness(0, 0, 10, 0);
+            viewsRow.Children.Add(viewsCaption);
+            viewsOneButton.Click += (s, e) => ViewsCountSelected?.Invoke(1);
+            viewsTwoButton.Click += (s, e) => ViewsCountSelected?.Invoke(2);
+            viewsRow.Children.Add(viewsOneButton);
+            viewsRow.Children.Add(viewsTwoButton);
+            viewsSecondLabel.VerticalAlignment = VerticalAlignment.Center;
+            viewsSecondLabel.Margin = new Thickness(12, 0, 0, 0);
+            viewsSecondLabel.Visibility = Visibility.Collapsed;
+            viewsRow.Children.Add(viewsSecondLabel);
+            Grid.SetRow(viewsRow, 5);
+            root.Children.Add(viewsRow);
 
             // шапка (S142): слева «‹ Назад» (текст по уровню), по центру заголовок экрана, справа
             // индикатор голоса, кнопка звука обучения и плашка профиля; плашки-цели стоят наверху:
@@ -1646,12 +1708,42 @@ namespace PlayerTrial
             ApplyViewCamera();
         }
 
-        /// <summary>Подсветка экрана «Ракурс» и строка состояния карточки из запомненного (S146).</summary>
+        /// <summary>Строка «Ракурсы эталона» (S130, S134, T109zc): окно зовёт при старте, выборе
+        /// сегмента, положения второго вида, голосе; помнит число ракурсов и второй ракурс,
+        /// подсвечивает сегменты и подпись «Второй», переход на «2» открывает строку «Второй»,
+        /// на «1» закрывает; показанный экран «Ракурс» перестраивается.</summary>
+        public void SetViewsState(int viewCount, string secondCamera)
+        {
+            var count = viewCount == 2 ? 2 : 1;
+            if (count == 1)
+            {
+                secondRowOpen = false; // один ракурс: строки «Второй» нет
+            }
+            else if (shownViewCount != 2)
+            {
+                secondRowOpen = true; // переход на два ракурса открывает строку «Второй»
+            }
+
+            shownViewCount = count;
+            shownSecondCamera = secondCamera;
+            MarkTargetSelected(viewsOneButton, count == 1);
+            MarkTargetSelected(viewsTwoButton, count == 2);
+            viewsSecondLabel.Visibility = count == 2 ? Visibility.Visible : Visibility.Collapsed;
+            if (CurrentScreen == PreGameScreen.Camera)
+            {
+                BuildCameraPositionRows();
+                UpdateRecordStatusLine();
+            }
+        }
+
+        /// <summary>Подсветка экрана «Ракурс» и строка состояния карточки из запомненного (S146).
+        /// При открытой строке «Второй» подсвечивается положение второго вида (T109zc).</summary>
         private void ApplyViewCamera()
         {
             if (CurrentScreen == PreGameScreen.Camera)
             {
-                var number = ViewCameraNumber(shownViewCamera);
+                var number = ViewCameraNumber(
+                    shownViewCount == 2 && secondRowOpen ? shownSecondCamera : shownViewCamera);
                 foreach (var pair in cameraButtons)
                 {
                     MarkTargetSelected(pair.Value, pair.Key == number);
@@ -2328,6 +2420,7 @@ namespace PlayerTrial
             profileScreen.Visibility = screen == PreGameScreen.Profile ? Visibility.Visible : Visibility.Collapsed;
             tutorialScreen.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
             stubScreen.Visibility = screen == PreGameScreen.Stub ? Visibility.Visible : Visibility.Collapsed;
+            viewsRow.Visibility = screen == PreGameScreen.Camera ? Visibility.Visible : Visibility.Collapsed; // T109zc
             switch (screen)
             {
                 case PreGameScreen.Menu:
@@ -2842,6 +2935,20 @@ namespace PlayerTrial
             label.TextWrapping = TextWrapping.Wrap;
             label.TextAlignment = TextAlignment.Center;
             label.VerticalAlignment = VerticalAlignment.Center;
+            button.Content = label;
+            return button;
+        }
+
+        /// <summary>Сегмент строки «Ракурсы эталона» (S130, T109zc): кнопка 120 на 56 со шрифтом 22,
+        /// та же форма, что у целей сетки; подсветка выбранного — MarkTargetSelected.</summary>
+        private static Button MakeViewsSegmentButton(string text)
+        {
+            var button = MakeTemplatedButton(10.0, new Thickness(6), true);
+            button.Width = 120;
+            button.Height = 56;
+            button.Margin = new Thickness(4, 0, 0, 0);
+            var label = GameStyle.MakeText(text, 22, GameStyle.Solid(GameStyle.TextColor));
+            label.TextAlignment = TextAlignment.Center;
             button.Content = label;
             return button;
         }
@@ -3809,14 +3916,39 @@ namespace PlayerTrial
             return -1;
         }
 
-        /// <summary>Экран «Ракурс» (S146, T109lc): ряд 1 — положения 1-5, ряд 2 — 6-9; с видео
-        /// показаны только положения с файлом, выбранное подсвечено; выбор закрывает экран.</summary>
+        /// <summary>Экран «Ракурс» (S146, T109lc; строки ракурсов S130, S134, T109zc): ряды
+        /// положений строит BuildCameraPositionRows, строка «Ракурсы эталона» видна в строке
+        /// состояния (Show).</summary>
         private void RebuildCamera()
+        {
+            BuildCameraPositionRows();
+            UpdateRecordStatusLine();
+        }
+
+        /// <summary>
+        /// Построитель строк экрана положений (S146, T109lc; строки «Ракурсы эталона» S130, S134,
+        /// T109zc). Один ракурс или свёрнутая строка «Второй»: ряд 1 — положения 1-5, ряд 2 — 6-9;
+        /// с видео только положения с файлом, выбранное подсвечено, выбор закрывает экран. При двух
+        /// ракурсах с открытой строкой «Второй»: ряд 1 — свёртка основных положений «Основной ›» и
+        /// положения второго вида 1-4, ряд 2 — положения второго вида 5-9 теми же крупными кнопками
+        /// (итого в рядах десять кнопок, не больше двенадцати с сегментами); выбор положения второго
+        /// вида экран не закрывает. При двух ракурсах со свёрнутой строкой в последней клетке ряда 2
+        /// кнопка «Второй ›» снова открывает строку. Отдельный метод для T109le: экран положений на
+        /// паузе показывает те же строки. Что понадобится T109le: поля shownViewCount/shownSecondCamera/
+        /// secondRowOpen и их значения из SetViewsState, список доступных положений cameraPositions,
+        /// события ViewCameraSelected/ViewsCountSelected/SecondViewSelected, хелперы MakeTargetButton,
+        /// MarkTargetSelected, PositionLabel, ViewCameraNumber; вызов при смене состояния —
+        /// SetViewsState и SetCameraPositions уже перестраивают экран через RebuildCamera.
+        /// </summary>
+        private void BuildCameraPositionRows()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
             cameraButtons.Clear();
-            var current = ViewCameraNumber(shownViewCamera);
+            cameraMainButton = null;
+            cameraSecondButton = null;
+            var secondRow = shownViewCount == 2 && secondRowOpen;
+            var current = ViewCameraNumber(secondRow ? shownSecondCamera : shownViewCamera);
             foreach (var position in cameraPositions)
             {
                 if (position < 1 || position > 9)
@@ -3829,22 +3961,72 @@ namespace PlayerTrial
                 int chosen = position;
                 void Pick()
                 {
-                    ViewCameraSelected?.Invoke(chosen); // выбор запоминает окно (S146)
-                    Show(PreGameScreen.Record); // выбор закрывает экран (S146)
+                    if (secondRow)
+                    {
+                        SecondViewSelected?.Invoke(chosen); // второй ракурс, экран остаётся открытым (T109zc)
+                    }
+                    else
+                    {
+                        ViewCameraSelected?.Invoke(chosen); // выбор запоминает окно (S146)
+                        Show(PreGameScreen.Record); // выбор закрывает экран (S146)
+                    }
                 }
 
                 button.Click += (s, e) => Pick();
                 Gesture.SetAction(button, Pick);
-                // ряд 1 положения 1-5, ряд 2 положения 6-9; при четырёх колонках пятая кнопка
-                // ряда уходит в последнюю колонку, как пятая карточка «Записей» («Считалка»)
-                var grid = position <= 5 ? row1Grid : row2Grid;
-                var indexInRow = position <= 5 ? position - 1 : position - 6;
+                // один ракурс: ряд 1 положения 1-5, ряд 2 положения 6-9; открытая строка «Второй»:
+                // «Основной ›» стоит в первой клетке ряда 1, положения 1-4 рядом, 5-9 в ряду 2
+                var grid = secondRow
+                    ? (position <= 4 ? row1Grid : row2Grid)
+                    : (position <= 5 ? row1Grid : row2Grid);
+                var indexInRow = secondRow
+                    ? (position <= 4 ? position : position - 5)
+                    : (position <= 5 ? position - 1 : position - 6);
+                // при четырёх колонках пятая кнопка ряда уходит в последнюю колонку, как пятая
+                // карточка «Записей» («Считалка»); при открытой строке «Второй» свёртка занимает
+                // первую клетку, поэтому положения 1-4 идут со второй клетки
                 Grid.SetColumn(button, Math.Min(indexInRow, gridColumns - 1) * 2);
                 grid.Children.Add(button);
                 cameraButtons.Add(position, button);
             }
 
-            UpdateRecordStatusLine();
+            if (shownViewCount == 2)
+            {
+                if (secondRowOpen)
+                {
+                    // свёртка основных положений (T109zc): одна кнопка вместо девяти, экран остаётся
+                    cameraMainButton = MakeTargetButton("Основной ›");
+                    cameraMainButton.ToolTip = "Положения основного ракурса";
+                    void OpenMain()
+                    {
+                        secondRowOpen = false; // строка «Второй» сворачивается, число ракурсов не меняется
+                        BuildCameraPositionRows();
+                        UpdateRecordStatusLine();
+                    }
+
+                    cameraMainButton.Click += (s, e) => OpenMain();
+                    Gesture.SetAction(cameraMainButton, OpenMain);
+                    Grid.SetColumn(cameraMainButton, 0);
+                    row1Grid.Children.Add(cameraMainButton);
+                }
+                else
+                {
+                    // строка «Второй» свёрнута: кнопка в последней клетке ряда 2 открывает её снова (T109zc)
+                    cameraSecondButton = MakeTargetButton("Второй ›");
+                    cameraSecondButton.ToolTip = "Положения второго ракурса";
+                    void OpenSecond()
+                    {
+                        secondRowOpen = true;
+                        BuildCameraPositionRows();
+                        UpdateRecordStatusLine();
+                    }
+
+                    cameraSecondButton.Click += (s, e) => OpenSecond();
+                    Gesture.SetAction(cameraSecondButton, OpenSecond);
+                    Grid.SetColumn(cameraSecondButton, Math.Min(4, gridColumns - 1) * 2);
+                    row2Grid.Children.Add(cameraSecondButton);
+                }
+            }
         }
 
         /// <summary>Подпись кнопки положения (S146): «1 Спереди», «3 Справа», «5 Сзади», «7 Слева»,
@@ -3868,8 +4050,12 @@ namespace PlayerTrial
         {
             if (CurrentScreen == PreGameScreen.Camera)
             {
+                // при открытой строке «Второй» в рядах положения второго вида, «выбран» — основной (T109zc)
                 recordStatusText = "Ракурс: положений " + cameraButtons.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " · выбран " + ViewLabelText(shownViewCamera, shownViewGameForm);
+                    + " · выбран " + ViewLabelText(shownViewCamera, shownViewGameForm)
+                    + (shownViewCount == 2
+                        ? " · второй " + ViewLabelText(shownSecondCamera, shownViewGameForm)
+                        : string.Empty);
                 statusHint.Text = recordStatusText;
                 return;
             }
