@@ -400,7 +400,7 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71): play, pause, countdown, final, camera, library, record, profile, profile-history или profile-recommend.</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1): play, pause, countdown, final, camera, library*, record, record-card, camera-view, main-menu, styles, records, profiles, profile, profile-edit, profile-colours, profile-delete, history, next-up, scene-params, scene-params-empty, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-.</summary>
         public string? GameState { get; private set; }
 
         /// <summary>Число игроков (specs/player/trial-duel.md, S12, T107c): 2 включает игру вдвоём
@@ -548,13 +548,15 @@ namespace PlayerTrial
             // --game-state play|pause|countdown|final|camera (S57), main-menu|styles|records
             // (specs/player/trial-layout-gesture.md, контракт, T109lb), record-card|camera-view
             // (specs/player/trial-layout-gesture.md, S145-S146, T109lc: карточка записи и «Ракурс»),
+            // profiles|profile|profile-edit|profile-colours|profile-delete|history|next-up
+            // (specs/player/trial-layout-gesture.md, S147, T109ld: экраны профилей),
+            // scene-params|scene-params-empty (specs/player/trial-scene.md, S119, T109t1:
+            // параметры сцены с известной сценой или «Сцена не настроена»),
             // library* — записи стиля
             // (прежняя «Библиотека» разделена на «Стиль» и «Записи», S143-S144) или record (S64, S65/T68/T69),
             // library-advanced -- записи с открытой вкладкой «Продвинутые»,
             // library-full|library-full-last -- записи с открытой вкладкой «Полные»,
             // у last открыта последняя страница листания (trial-catalog S12, T98),
-            // profile (S67/T71), profile-history (trial-history S12, T103d2a),
-            // profile-recommend (trial-history S12, T103d2b),
             // login (S58, T72a), login-count|login-known|login-new (S71, T72b),
             // login-timeout|login-timeout-new (S63, S71), ritual-timeout (trial-scene S111, T109s:
             // таймаут с подсказкой и автоперезапуском, кнопки «Повторить» нет), scene-check
@@ -570,8 +572,10 @@ namespace PlayerTrial
                 || gameState == "library" || gameState == "library-advanced"
                 || gameState == "library-full" || gameState == "library-full-last"
                 || gameState == "record" || gameState == "record-card" || gameState == "camera-view"
-                || gameState == "profile" || gameState == "profile-history"
-                || gameState == "profile-recommend"
+                || gameState == "profiles" || gameState == "profile" || gameState == "profile-edit"
+                || gameState == "profile-colours" || gameState == "profile-delete"
+                || gameState == "history" || gameState == "next-up"
+                || gameState == "scene-params" || gameState == "scene-params-empty"
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
                 || gameState == "ritual-timeout" || gameState == "scene-check"

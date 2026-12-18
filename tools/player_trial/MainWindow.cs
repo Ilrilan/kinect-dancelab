@@ -754,13 +754,13 @@ namespace PlayerTrial
         private string historyOwner = string.Empty;
 
         /// <summary>Признак демонстрационной истории (trial-history, раздел 7, S12): в состояниях
-        /// снимков profile-history и profile-recommend список берётся из DemoHistory.Build(),
-        /// рабочий файл истории не читается и не меняется.</summary>
+        /// снимков history и next-up список берётся из DemoHistory.Build(), рабочий файл истории
+        /// не читается и не меняется.</summary>
         private bool demoHistory;
 
         /// <summary>Клиент локальной модели для советов (trial-history, раздел 5, T103d2b): живёт
-        /// с окном, запуск при показе раздела «Что потренировать дальше», отложенная выгрузка при
-        /// уходе с экрана профиля, остановка при закрытии окна.</summary>
+        /// с окном, запуск при показе экрана «Что потренировать», отложенная выгрузка при уходе
+        /// с него, остановка при закрытии окна.</summary>
         private AdvisorClient? advisor;
 
         /// <summary>Танцы каталога для правил рекомендаций (DanceRef, trial-history, раздел 4,
@@ -1363,6 +1363,12 @@ namespace PlayerTrial
             preGame.DuoSlotProfile += OpenDuoSlotProfiles; // «Выбрать профиль» места (T107c2)
             preGame.DuoSlotNewProfile += OpenDuoSlotNewProfile; // «Новый профиль» места (T107c2)
             preGame.DuoJoinRequested += () => SwitchLoginMode(toDuo: true); // «Войти вдвоём» с одиночного входа (T107c2)
+            preGame.SceneParamsRequested += () => // «Параметры сцены» главного меню (S116, S117, T109t1)
+            {
+                preGame.SetScene(scene); // таблица строится по свежей сцене
+                preGame.Show(PreGameScreen.SceneParams);
+            };
+            preGame.SceneParamsSaveRequested += ApplySceneParamsSave; // «Сохранить» диагональ (S117, T109t1)
             preGame.PlayersCountSelected += SetPlayersCount; // «Игроки: 1 · 2» на карточке записи (trial-duel, раздел 4)
             preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
@@ -1755,12 +1761,13 @@ namespace PlayerTrial
         }
 
         /// <summary>Профили открываются с того экрана, где их позвали (S67); история читается
-        /// при первом показе экрана профиля (trial-history, раздел 6, T103d2a).</summary>
+        /// при первом показе экрана профиля (trial-history, раздел 6, T103d2a); открыт экран
+        /// «Кто играет» (S147, T109ld).</summary>
         private void OpenProfiles()
         {
             preGame.SetProfiles(profiles);
             EnsureHistory();
-            preGame.Show(PreGameScreen.Profile);
+            preGame.Show(PreGameScreen.Profiles);
         }
 
         /// <summary>Новый профиль становится текущим, калибровка прежнего человека сбрасывается (S67);
@@ -2030,10 +2037,11 @@ namespace PlayerTrial
         }
 
         /// <summary>Переход между экранами до трека (trial-history, раздел 5, T103d2b): при показе
-        /// экрана профиля модель запускается, при уходе с него — отложенная выгрузка через пять минут.</summary>
+        /// экрана «Что потренировать» модель запускается, при уходе с него — отложенная выгрузка
+        /// через пять минут.</summary>
         private void OnPreGameScreenShown(PreGameScreen screen)
         {
-            if (screen == PreGameScreen.Profile)
+            if (screen == PreGameScreen.NextUp)
             {
                 AdvisorOnSectionShown();
                 return;
@@ -2529,6 +2537,7 @@ namespace PlayerTrial
                 ? Path.Combine(RepoRoot(), "data", "preview", "scene-demo.json")
                 : Path.Combine(RepoRoot(), "data", "scene", "scene.json");
             scene = SceneStore.Load(scenePath).Current;
+            preGame.SetScene(scene); // таблица «Параметров сцены» строится по сцене запуска (S117, T109t1)
 
             // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70, T71, T72a): в игре без аргументов
             // снимков, регрессий (кроме pregame, catalog и duo) и туров окно стартует на ступени PreGame без записи
@@ -2543,8 +2552,11 @@ namespace PlayerTrial
                 || opts.GameState == "login-duo" || opts.GameState == "login-duo-result" || opts.GameState == "record-duo"
                 || opts.GameState == "game-duo" || opts.GameState == "game-duo-lost"
                 || opts.GameState == "gesture-point"
-                || opts.GameState == "profile" || opts.GameState == "profile-history"
-                || opts.GameState == "profile-recommend" || opts.GameState == "voice-heard"
+                || opts.GameState == "profile" || opts.GameState == "profiles"
+                || opts.GameState == "profile-edit" || opts.GameState == "profile-colours"
+                || opts.GameState == "profile-delete" || opts.GameState == "history"
+                || opts.GameState == "scene-params" || opts.GameState == "scene-params-empty"
+                || opts.GameState == "next-up" || opts.GameState == "voice-heard"
                 || opts.GameState == "tutorial-point"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
                 ? opts.GameState
@@ -2576,7 +2588,7 @@ namespace PlayerTrial
                 // (trial-duel, S12, T107c): в нём есть «Аня» и «Гость», игроки демонстрации вдвоём
                 // демонстрационная история снимков (trial-history, раздел 7, T103d2a): вместо файла
                 // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
-                demoHistory = preGameState == "profile-history" || preGameState == "profile-recommend"
+                demoHistory = preGameState == "history" || preGameState == "next-up"
                     || preGameState == "game-duo" || preGameState == "game-duo-lost";
                 profiles = preGameState == null
                     ? opts.Regress == "duo" || opts.Players == 2
@@ -2758,35 +2770,39 @@ namespace PlayerTrial
                 {
                     preGame.Show(PreGameScreen.Tutorial);
                 }
-                else if (preGameState == "profile" || preGameState == "profile-history"
-                    || preGameState == "profile-recommend")
+                else if (preGameState == "profile" || preGameState == "history"
+                    || preGameState == "next-up")
                 {
-                    preGame.Show(PreGameScreen.Profile);
+                    preGame.Show(preGameState == "profile" ? PreGameScreen.Profile
+                        : preGameState == "history" ? PreGameScreen.History
+                        : PreGameScreen.NextUp); // экраны профилей по S147 (T109ld)
                     EnsureHistory(); // история читается при первом показе экрана профиля (trial-history, раздел 6)
-                    if (preGameState == "profile-history")
+                }
+                else if (preGameState == "profiles" || preGameState == "profile-edit"
+                    || preGameState == "profile-colours" || preGameState == "profile-delete")
+                {
+                    // экраны профилей по S147 (S57, T109ld): «Кто играет», «Изменить» текущего,
+                    // «Цвет» и «Удалить»; история не нужна, список демо-хранилища
+                    if (preGameState == "profiles")
                     {
-                        // на снимке выбран растущий танец с самой свежей попыткой (trial-history, раздел 7)
-                        preGame.SelectGrowingHistoryDance();
+                        preGame.Show(PreGameScreen.Profiles);
                     }
-
-                    if (preGameState == "profile-history" || preGameState == "profile-recommend")
+                    else
                     {
-                        // прокрутка к нужному разделу после разметки (T103d2c): сразу после сборки
-                        // панели панель сведений ещё не имела окончательной высоты и раздел на снимке
-                        // уходил вверх; диспетчер с приоритетом Loaded ждёт конца разметки
-                        var shotState = preGameState;
-                        _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+                        preGame.Show(PreGameScreen.Profile); // выбран текущий профиль (S67, T72a)
+                        if (preGameState == "profile-edit")
                         {
-                            shell.UpdateLayout();
-                            if (shotState == "profile-history")
-                            {
-                                preGame.HistoryGrowthIntoView(); // строка роста и рисунок итогов в кадре
-                            }
-                            else
-                            {
-                                preGame.RecommendIntoView(); // раздел «Что потренировать дальше» в кадре
-                            }
-                        }));
+                            preGame.OpenProfileEdit();
+                        }
+                        else if (preGameState == "profile-colours")
+                        {
+                            preGame.OpenProfileEdit();
+                            preGame.OpenProfileColours();
+                        }
+                        else
+                        {
+                            preGame.OpenProfileDelete();
+                        }
                     }
                 }
                 else
@@ -2813,6 +2829,24 @@ namespace PlayerTrial
                             break;
                         case "main-menu":
                             preGame.Show(PreGameScreen.Menu);
+                            break;
+                        case "scene-params":
+                            // снимок параметров сцены (trial-scene S119, T109t1): у файла демо-сцены
+                            // экрана может не быть — для снимка подставляется известная сцена
+                            if (scene.Screen == null)
+                            {
+                                scene = DemoSceneParams();
+                            }
+
+                            preGame.SetScene(scene);
+                            preGame.Show(PreGameScreen.SceneParams);
+                            break;
+                        case "scene-params-empty":
+                            // снимок параметров сцены без сцены (trial-scene S119, T109t1):
+                            // пустое состояние хранилища, «Сцена не настроена»
+                            scene = SceneSettings.Empty;
+                            preGame.SetScene(scene);
+                            preGame.Show(PreGameScreen.SceneParams);
                             break;
                         case "styles":
                         case "gesture-point":
@@ -4134,13 +4168,14 @@ namespace PlayerTrial
                 preGame.Show(PreGameScreen.Styles); // покачивание на «Записях» ведёт к «Стилю» (T109lb)
             }
             else if (preGame.CurrentScreen == PreGameScreen.Styles
+                || preGame.CurrentScreen == PreGameScreen.SceneParams // «нет» с параметров сцены ведёт в меню (S117, T109t1)
                 || preGame.CurrentScreen == PreGameScreen.Stub)
             {
                 preGame.Show(PreGameScreen.Menu); // покачивание = «‹ Назад» (S142)
             }
-            else if (preGame.CurrentScreen == PreGameScreen.Profile)
+            else if (PreGameChrome.IsProfileScreen(preGame.CurrentScreen))
             {
-                CloseProfiles();
+                preGame.GoBack(); // покачивание = «‹ Назад» шапки (S142, S147, T109ld)
             }
             else if (preGame.CurrentScreen == PreGameScreen.Tutorial && tutorialOn && tutorialStep == TutorialStep.Shake)
             {
@@ -4335,7 +4370,7 @@ namespace PlayerTrial
                 && (stage == Stage.PreGame
                     ? preGame.CurrentScreen == PreGameScreen.Records || preGame.CurrentScreen == PreGameScreen.Styles
                         || preGame.CurrentScreen == PreGameScreen.Record
-                        || preGame.CurrentScreen == PreGameScreen.Profile
+                        || PreGameChrome.IsProfileScreen(preGame.CurrentScreen)
                     : paused && countdownRemaining <= 0 && !finalShown);
             voice.SetAllowed(allowed);
             if (voice.Status == VoiceStatus.Listening)
@@ -4369,7 +4404,7 @@ namespace PlayerTrial
 
             var records = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Records;
             var record = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Record;
-            var profile = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Profile;
+            var profile = stage == Stage.PreGame && PreGameChrome.IsProfileScreen(preGame.CurrentScreen);
             var onPause = stage == Stage.Play && paused && countdownRemaining <= 0 && !finalShown;
             switch (command.Action)
             {
@@ -4415,7 +4450,7 @@ namespace PlayerTrial
                     VoiceViewAngle(command.TypeNumber.Value, onPause);
                     break;
                 case VoiceAction.Back when profile:
-                    CloseProfiles();
+                    preGame.GoBack(); // «назад» голосом ведёт, куда ведёт «‹ Назад» шапки (S142, S147)
                     break;
                 case VoiceAction.Resume when onPause:
                     TogglePlay();
@@ -5825,11 +5860,38 @@ namespace PlayerTrial
                 var previous = SceneStore.Load(scenePath);
                 var versions = new List<SceneSettings>(previous.Versions) { previous.Current };
                 SceneStore.Save(scenePath, new SceneStoreState(scene, versions));
+                preGame.SetScene(scene); // экран «Параметры сцены» показывает свежую сцену (S117, T109t1)
             }
             catch (Exception ex)
             {
                 SayDebug("Сцена не сохранена (" + scenePath + "): " + ex.Message);
             }
+        }
+
+        /// <summary>«Сохранить» на параметрах сцены (S117, T109t1): выбранная ступень диагонали
+        /// пишется в сцену и в хранилище; ступень не выбрана — кнопка ничего не меняет.</summary>
+        private void ApplySceneParamsSave()
+        {
+            if (preGame.SelectedDiagonalStep is not { } diagonal)
+            {
+                return;
+            }
+
+            scene = scene.WithDiagonal(diagonal);
+            SaveScene();
+        }
+
+        /// <summary>Известная сцена для снимка «Параметров сцены» (trial-scene S119, T109t1):
+        /// демо-экран 65 дюймов из GestureDemo.Scene, пол 1,2 метра, ритуал дал направление 0 и
+        /// точку (0; 0,95; 0), проверка 0,05 метра.</summary>
+        private static SceneSettings DemoSceneParams()
+        {
+            var utc = DateTime.UtcNow;
+            return SceneSettings.Empty
+                .WithScreen(GestureDemo.Scene, utc)
+                .WithFloor(new FloorInfo(1.2, 0.0, 0.0))
+                .WithFacing(0.0, new DanceLab.Core.Scene.Vec3(0.0, 0.95, 0.0))
+                .WithCheck(0.05, utc);
         }
 
         /// <summary>
@@ -7504,18 +7566,6 @@ namespace PlayerTrial
                 case "camera":
                     SetCameraMenu(true);
                     break;
-                case "profile-recommend":
-                    // снимок: раздел «Что потренировать дальше» в видимой части (T103d2c): прокрутка
-                    // к заголовку прямо перед снимком, когда разметка панели окончательна; задержка
-                    // перед снимком в ShotIfRequested доигрывает прокрутку
-                    shell.UpdateLayout();
-                    preGame.RecommendIntoView();
-                    break;
-                case "profile-history":
-                    // снимок: строка роста и рисунок итогов в видимой части (T103d2c), танец уже выбран
-                    shell.UpdateLayout();
-                    preGame.HistoryGrowthIntoView();
-                    break;
             }
 
             UpdateGameChrome(ClockSeconds());
@@ -9097,11 +9147,6 @@ namespace PlayerTrial
                 return button != null && button.Background is SolidColorBrush brush && brush.Color == GameStyle.AccentColor;
             }
 
-            // границы элемента в координатах корня экранов до трека — для проверок
-            // «панель выше кнопки» и прокрутки истории (trial-history, раздел 6)
-            Rect BoundsOf(FrameworkElement element) => element.TransformToAncestor(preGame.Root)
-                .TransformBounds(new Rect(element.RenderSize));
-
             Say("regress pregame: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
 
             // хранилище для сценария временное (S71, T72b): файл в data/preview, рабочий файл профилей не трогается;
@@ -9261,6 +9306,90 @@ namespace PlayerTrial
                     "«Позже» не пишет результат проверки",
                     "checkErrorM=" + scene.CheckErrorM.ToString("0.0000", inv));
 
+                // 1c-параметры (specs/player/trial-scene.md, S116, S117, T109t1): главное меню
+                // предлагает пять кнопок-целей; «Параметры сцены» открывает экран параметров;
+                // таблица показывает величины из файла с известными числами; выбор ступени
+                // подсвечивается, «Сохранить» пишет диагональ в файл сцены; «‹ Назад» — в меню
+                AssertScreenFits("главное меню");
+                var menuTargets = CollectGestureTargets(preGame.GestureRoot!);
+                foreach (var title in new[] { "Танцевать", "Обучение", "Настройка сцены", "Параметры сцены", "3D сцена" })
+                {
+                    Assert(menuTargets.Any(t => t.Element is Button menuButton
+                            && menuButton.Content is TextBlock menuLabel && menuLabel.Text == title),
+                        "в главном меню пять кнопок-целей", "цели не содержат «" + title + "»");
+                }
+
+                // файл с известными числами (S117, T109t1): в регрессии это data/preview/scene-demo.json,
+                // как у быстрой проверки; известная сцена — демо-экран 65 дюймов, пол 1,2 метра,
+                // направление 0, точка игрока (0; 0,95; 0), проверка 0,05 метра
+                scene = SceneSettings.Empty
+                    .WithScreen(GestureDemo.Scene, DateTime.UtcNow)
+                    .WithFloor(new FloorInfo(1.2, 0.0, 0.0))
+                    .WithFacing(0.0, new DanceLab.Core.Scene.Vec3(0.0, 0.95, 0.0))
+                    .WithCheck(0.05, DateTime.UtcNow);
+                SaveScene();
+                preGame.SetScene(scene);
+                var paramsButton = FindButtonByText(preGame.Root, "Параметры сцены");
+                Assert(paramsButton != null, "кнопка «Параметры сцены» главного меню найдена",
+                    "screen=" + preGame.CurrentScreen);
+                paramsButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneParams,
+                    "кнопка «Параметры сцены» открывает экран параметров",
+                    "screen=" + preGame.CurrentScreen);
+                shell.UpdateLayout();
+                AssertScreenFits("параметры сцены");
+                Assert(preGame.SceneParamsText.Contains("65") && preGame.SceneParamsText.Contains("1.44")
+                        && preGame.SceneParamsText.Contains("0.81") && preGame.SceneParamsText.Contains("1.20")
+                        && preGame.SceneParamsText.Contains("0.95")
+                        && preGame.SceneParamsText.Contains("измерено") && preGame.SceneParamsText.Contains("внесено"),
+                    "параметры сцены показывают величины из файла",
+                    "таблица=" + preGame.SceneParamsText);
+                Assert(preGame.DiagonalButtonTitles.SequenceEqual(new[] { "43", "50", "55", "65" }),
+                    "ряд 2 называет ступени диагонали",
+                    "ступени=" + string.Join(",", preGame.DiagonalButtonTitles));
+                Assert(preGame.SelectedDiagonalButtonTitle == "65",
+                    "ступень текущей диагонали подсвечена",
+                    "подсвечена=" + (preGame.SelectedDiagonalButtonTitle ?? "нет"));
+                var step50 = FindButtonByText(preGame.Root, "50");
+                Assert(step50 != null, "кнопка ступени «50» найдена", "screen=" + preGame.CurrentScreen);
+                step50!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SelectedDiagonalButtonTitle == "50",
+                    "выбор ступени переносит подсветку",
+                    "подсвечена=" + (preGame.SelectedDiagonalButtonTitle ?? "нет"));
+                Assert(Math.Abs(SceneStore.Load(scenePath).Current.DiagonalIn - 65.0) < 1e-9,
+                    "выбор ступени сам файл сцены не пишет",
+                    "diagonalIn=" + SceneStore.Load(scenePath).Current.DiagonalIn.ToString("0.0", inv));
+                var saveDiagonal = FindButtonByText(preGame.Root, "Сохранить");
+                Assert(saveDiagonal != null, "кнопка «Сохранить» на параметрах сцены найдена",
+                    "screen=" + preGame.CurrentScreen);
+                saveDiagonal!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(Math.Abs(SceneStore.Load(scenePath).Current.DiagonalIn - 50.0) < 1e-9,
+                    "«Сохранить» пишет диагональ в файл сцены",
+                    "diagonalIn=" + SceneStore.Load(scenePath).Current.DiagonalIn.ToString("0.0", inv));
+                Assert(preGame.SelectedDiagonalButtonTitle == "50",
+                    "после сохранения подсвечена сохранённая ступень",
+                    "подсвечена=" + (preGame.SelectedDiagonalButtonTitle ?? "нет"));
+                preGame.GoBack();
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "«‹ Назад» с параметров сцены ведёт в главное меню",
+                    "screen=" + preGame.CurrentScreen);
+
+                // 1c-пусто (specs/player/trial-scene.md, S117, T109t1): сцены нет — «Сцена не
+                // настроена», целей ряда 2 нет, кроме шапки; сцена возвращается после проверки
+                scene = SceneSettings.Empty;
+                preGame.SetScene(scene);
+                preGame.Show(PreGameScreen.SceneParams);
+                shell.UpdateLayout();
+                AssertScreenFits("параметры сцены без сцены");
+                Assert(preGame.SceneParamsText == "Сцена не настроена",
+                    "без сцены таблица называет «Сцена не настроена»",
+                    "таблица=" + preGame.SceneParamsText);
+                Assert(preGame.DiagonalButtonTitles.Count == 0 && FindButtonByText(preGame.Root, "Сохранить") == null,
+                    "без сцены в ряду 2 целей нет",
+                    "ступеней=" + preGame.DiagonalButtonTitles.Count.ToString(inv));
+                preGame.SetScene(scene = SceneStore.Load(scenePath).Current);
+                preGame.Show(PreGameScreen.Menu); // продолжение регрессии — из главного меню
+
                 // 1d: человек стоит и не поднимает руки: таймаут, узнавание по стойке (S63)
                 ritualDemo = true;
                 ritualDemoStand = true;
@@ -9383,18 +9512,20 @@ namespace PlayerTrial
                     "после перезаписи «Назад» возвращает туда, откуда открыты профили", "screen=" + preGame.CurrentScreen);
                 ritualDemo = false;
 
-                // 1f-фокус: клавиатурный фокус-гард в редакторе профиля (specs/player/trial-pre-game.md,
-                // S100): при фокусе в поле имени буквы и пробел доходят до поля, окно не переключает
-                // голос и не дёргает носитель и паузу (T109a)
+                // 1f-фокус: клавиатурный фокус-гард на экране «Изменить» (specs/player/trial-layout-gesture.md,
+                // S147, T109ld; specs/player/trial-pre-game.md, S100): при фокусе в поле имени буквы
+                // и пробел доходят до поля, окно не переключает голос и не дёргает носитель и паузу (T109a)
                 preGame.Show(PreGameScreen.Profile);
                 shell.UpdateLayout();
-                var newProfileButton = preGame.GestureRoot == null ? null : FindButtonByText(preGame.GestureRoot, "Новый профиль");
-                Assert(newProfileButton != null, "кнопка «Новый профиль» на экране профиля найдена",
+                var editTile = preGame.GestureRoot == null ? null : FindButtonByText(preGame.GestureRoot, "Изменить");
+                Assert(editTile != null, "кнопка «Изменить» на «Профиле» найдена",
                     "screen=" + preGame.CurrentScreen);
-                newProfileButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                editTile!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 shell.UpdateLayout();
+                Assert(preGame.CurrentScreen == PreGameScreen.ProfileEdit,
+                    "«Изменить» открывает экран правки", "screen=" + preGame.CurrentScreen);
                 var nameBox = preGame.GestureRoot == null ? null : FindTextBox(preGame.GestureRoot);
-                Assert(nameBox != null, "поле имени редактора профиля найдено",
+                Assert(nameBox != null, "поле имени на «Изменить» найдено в строке состояния",
                     "screen=" + preGame.CurrentScreen);
                 Assert(nameBox != null && nameBox.Focus() && ReferenceEquals(Keyboard.FocusedElement, nameBox),
                     "фокус клавиатуры в поле имени",
@@ -9417,13 +9548,36 @@ namespace PlayerTrial
                     "в поле имени пробел вводится и не ставит паузу",
                     "последний=" + (nameBox.Text.Length == 0 ? "пусто" : "«" + nameBox.Text[nameBox.Text.Length - 1] + "»")
                     + ", пауза было=" + pausedBeforeKey + ", стало=" + paused);
+
+                // «Цвет ›» открывает экран шести пятен; выбор пятна подсвечен и возвращает на «Изменить» (S147)
+                var colourTile = FindButtonByText(preGame.GestureRoot!, "Цвет ›");
+                Assert(colourTile != null, "кнопка «Цвет ›» на «Изменить» найдена",
+                    "screen=" + preGame.CurrentScreen);
+                colourTile!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(preGame.CurrentScreen == PreGameScreen.ProfileColours,
+                    "«Цвет ›» открывает экран цвета", "screen=" + preGame.CurrentScreen);
+                AssertScreenFits("цвет");
+                var colourSpot = FindButtonByText(preGame.GestureRoot!, "Выбран");
+                Assert(colourSpot != null, "выбранный цвет подсвечен словом «Выбран»",
+                    "screen=" + preGame.CurrentScreen);
+                colourSpot!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(preGame.CurrentScreen == PreGameScreen.ProfileEdit,
+                    "выбор цвета возвращает на «Изменить»", "screen=" + preGame.CurrentScreen);
                 var editorCancel = preGame.ProfileCancelButtonElement as Button;
-                Assert(editorCancel != null, "кнопка «Отмена» редактора профиля найдена",
+                Assert(editorCancel != null, "кнопка «Отмена» на «Изменить» найдена",
                     "screen=" + preGame.CurrentScreen);
                 editorCancel!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert(preGame.CurrentScreen == PreGameScreen.Profile, "«Отмена» возвращает панель к сведениям",
+                Assert(preGame.CurrentScreen == PreGameScreen.Profile, "«Отмена» возвращает на «Профиль»",
                     "screen=" + preGame.CurrentScreen);
-                CloseProfiles(); // «Назад» в главное меню — 1new ждёт главное меню
+                var hubBackButton = FindButtonByText(preGame.GestureRoot!, "‹ Кто играет");
+                Assert(hubBackButton != null, "«‹ Кто играет» шапки найдена на «Профиле»",
+                    "screen=" + preGame.CurrentScreen);
+                hubBackButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.Profiles,
+                    "«‹ Кто играет» ведёт на «Кто играет»", "screen=" + preGame.CurrentScreen);
+                CloseProfiles(); // «‹ Главное»: экран возврата — главное меню — 1new ждёт главное меню
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu,
                     "после редактора «Назад» возвращает в главное меню", "screen=" + preGame.CurrentScreen);
 
@@ -9544,13 +9698,33 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu, "покачивание на «Стиле» ведёт в главное меню",
                     "screen=" + preGame.CurrentScreen);
 
-                // экран профиля в путь дерева входит; карточку и профили перестраивают T109lc и T109ld,
-                // поэтому число целей и зоны экрана профиля идут в лог без утверждения
+                // «Кто играет» и «Профиль» (S147, T109ld): карточки игроков, текущий отмечен,
+                // выбор открывает «Профиль», «Танцевать» делает игрока текущим и открывает меню
                 OpenProfiles();
-                AssertScreenFits("профиль", assert: false);
-                CloseProfiles();
-                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "«Назад» профиля вернул в главное меню",
+                AssertScreenFits("кто играет");
+                Assert(preGame.ProfileCardNames.Count == profiles.Profiles.Count,
+                    "карточки игроков показаны все", "карточек=" + preGame.ProfileCardNames.Count.ToString(inv)
+                    + ", профилей=" + profiles.Profiles.Count.ToString(inv));
+                Assert(preGame.MarkedProfileCard == profiles.Current?.Name,
+                    "текущий игрок отмечен", "отмечен=" + (preGame.MarkedProfileCard ?? "нет")
+                    + ", текущий=" + (profiles.Current?.Name ?? "нет"));
+                var anyaCard = preGame.ProfileCardButton("Аня");
+                Assert(anyaCard != null, "карточка «Аня» найдена на «Кто играет»",
                     "screen=" + preGame.CurrentScreen);
+                (Gesture.GetAction(anyaCard!) as Action)?.Invoke(); // тот же путь, что клик мышью и жест
+                shell.UpdateLayout();
+                Assert(preGame.CurrentScreen == PreGameScreen.Profile && preGame.ProfileStatusText.Contains("Аня"),
+                    "выбор карточки открывает «Профиль» со сводкой игрока",
+                    "screen=" + preGame.CurrentScreen + ", сводка=" + preGame.ProfileStatusText);
+                AssertScreenFits("профиль");
+                var danceTile = FindButtonByText(preGame.GestureRoot!, "Танцевать");
+                Assert(danceTile != null, "кнопка «Танцевать» на «Профиле» найдена",
+                    "screen=" + preGame.CurrentScreen);
+                danceTile!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(profiles.Current != null && profiles.Current.Name == "Аня"
+                        && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "«Танцевать» делает игрока текущим и открывает главное меню",
+                    "current=" + (profiles.Current?.Name ?? "нет") + ", screen=" + preGame.CurrentScreen);
 
                 // 1g: жесты на экране стиля (trial-gesture-menu, редакция 2, S73-S75, S95): ореолы всех
                 // целей показаны, курсор идёт строго за рукой, цель выбирается по ореолу; 2 секунды
@@ -10309,13 +10483,34 @@ namespace PlayerTrial
                         "карточка записи показывает строку попыток",
                         "строк истории=" + history.Count);
 
-                    // 9g: раздел «История» экрана профиля: строк списка — столько же, сколько попыток
+                    // 9g: экран «История» (S147, T109ld): строки-карточки попыток, строк столько же,
+                    // сколько попыток; «История» открывается плиткой «Профиля»; по дороге проверяется
+                    // «Мерки»: таблица мерок, целей нет, кроме шапки
                     preGame.Show(PreGameScreen.Profile);
                     shell.UpdateLayout();
-                    Assert(HasText(preGame.GestureRoot!, "История"),
-                        "раздел «История» есть на экране профиля", "экран=" + preGame.CurrentScreen);
-                    Assert(HasText(preGame.GestureRoot!, "Все танцы"),
-                        "выбор танца содержит «Все танцы»", "экран=" + preGame.CurrentScreen);
+                    AssertScreenFits("профиль");
+                    var measuresTile = FindButtonByText(preGame.GestureRoot!, "Мерки");
+                    Assert(measuresTile != null, "кнопка «Мерки» на «Профиле» найдена",
+                        "screen=" + preGame.CurrentScreen);
+                    measuresTile!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.Measures,
+                        "«Мерки» открывает таблицу мерок", "screen=" + preGame.CurrentScreen);
+                    AssertScreenFits("мерки");
+                    var measuresBack = FindButtonByText(preGame.GestureRoot!, "‹ Профиль");
+                    Assert(measuresBack != null, "«‹ Профиль» шапки найдена на «Мерках»",
+                        "screen=" + preGame.CurrentScreen);
+                    measuresBack!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(preGame.CurrentScreen == PreGameScreen.Profile,
+                        "«‹ Профиль» возвращается на «Профиль»", "screen=" + preGame.CurrentScreen);
+                    var historyTile = FindButtonByText(preGame.GestureRoot!, "История");
+                    Assert(historyTile != null, "кнопка «История» на «Профиле» найдена",
+                        "screen=" + preGame.CurrentScreen);
+                    historyTile!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.History,
+                        "«История» открывает список попыток", "экран=" + preGame.CurrentScreen);
+                    AssertScreenFits("история");
                     Assert(CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·") == 2,
                         "в списке истории строк столько же, сколько попыток",
                         "строк=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·") + " из 2");
@@ -10325,7 +10520,8 @@ namespace PlayerTrial
                         "в строке списка стиль стоит первым в названии",
                         "строк=" + CountText(preGame.GestureRoot!, " · Локинг · базовая связка 5 · ") + " из 2");
 
-                    // 9h: попытка другой связки дополняет файл и список в памяти; выбор танца сужает список
+                    // 9h: попытка другой связки дополняет файл и список в памяти, экран «История»
+                    // дополняется строкой; строка-карточка открывает карточку записи попытки (S147)
                     var savedSeq9 = opts.Seq;
                     opts = opts.WithSeq("gLO_sBM_cAll_d13_mLO2_ch01"); // базовая связка 2 есть в наборе регрессии
                     attemptOpen = true;
@@ -10340,44 +10536,34 @@ namespace PlayerTrial
                     shell.UpdateLayout();
                     Assert(CountText(preGame.GestureRoot!, "Локинг · базовая связка 2 ·") == 1
                             && CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·") == 2,
-                        "раздел «История» дополнился строкой новой попытки",
+                        "экран «История» дополнился строкой новой попытки",
                         "св5=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·")
                         + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 2 ·"));
-                    var danceButton = FindButtonByText(preGame.GestureRoot!, "Локинг · базовая связка 5");
-                    Assert(danceButton != null, "кнопка танца найдена в выборе", "экран=" + preGame.CurrentScreen);
-                    // стиль первым в названии кнопки (trial-labels, раздел 3, T103d2e):
-                    // текст кнопки начинается с названия стиля и « · »
-                    var danceLabel9 = danceButton?.Content as TextBlock;
-                    Assert(danceLabel9 != null && danceLabel9.Text.StartsWith("Локинг · ", StringComparison.Ordinal),
-                        "в кнопке выбора стиль стоит первым в названии",
-                        "текст=" + danceLabel9?.Text);
-                    danceButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    shell.UpdateLayout();
-                    Assert(CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·") == 2
-                            && CountText(preGame.GestureRoot!, "Локинг · базовая связка 2 ·") == 0,
-                        "выбранный танец сужает список до его попыток",
-                        "св5=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 5 ·")
-                        + ", св2=" + CountText(preGame.GestureRoot!, "Локинг · базовая связка 2 ·"));
-                    Assert(HasText(preGame.GestureRoot!, "Лучшая 72 % · последняя 72 %"),
-                        "выбранный танец показывает рост", "экран=" + preGame.CurrentScreen);
+                    // новые попытки сверху (S5, T103d2b): первая строка — самая свежая попытка
+                    Assert(preGame.HistoryRowTexts.Count > 0
+                            && preGame.HistoryRowTexts[0].IndexOf("Локинг · базовая связка 2", StringComparison.Ordinal) >= 0,
+                        "первая строка истории — самая свежая попытка",
+                        "первая=" + (preGame.HistoryRowTexts.Count > 0 ? preGame.HistoryRowTexts[0] : "нет"));
+                    var combo5RowIndex = -1;
+                    for (var i = 0; i < preGame.HistoryRowTexts.Count; i++)
+                    {
+                        if (preGame.HistoryRowTexts[i].IndexOf("Локинг · базовая связка 5", StringComparison.Ordinal) >= 0)
+                        {
+                            combo5RowIndex = i;
+                            break;
+                        }
+                    }
 
-                    // 9j: порядок выбора танцев по времени последней попытки и названия со стилем,
-                    // панель сведений не заходит под кнопку «Назад» (trial-history, раздел 6, T103d2b):
-                    // последней танцевали базовую связку 2 (шаг 9h), значит она первая в выборе
+                    Assert(combo5RowIndex >= 0 && combo5RowIndex < preGame.HistoryRowButtons.Count,
+                        "строка-карточка связки 5 найдена на «Истории»",
+                        "строк=" + preGame.HistoryRowTexts.Count.ToString(inv));
+                    preGame.HistoryRowButtons[combo5RowIndex].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     shell.UpdateLayout();
-                    Assert(preGame.HistoryDanceOrder.Count >= 2
-                            && preGame.HistoryDanceOrder[0] == "Локинг · базовая связка 2",
-                        "первый танец в выборе — самый недавно танцеванный",
-                        "первый=" + (preGame.HistoryDanceOrder.Count > 0 ? preGame.HistoryDanceOrder[0] : "нет")
-                        + ", второй=" + (preGame.HistoryDanceOrder.Count > 1 ? preGame.HistoryDanceOrder[1] : "нет"));
-                    Assert(HasText(preGame.GestureRoot!, "Локинг · базовая связка 2"),
-                        "в названии кнопки выбора есть стиль", "первая=" + preGame.HistoryDanceOrder[0]);
-                    var panelBounds = BoundsOf(preGame.ProfilePanelElement!);
-                    var backBounds = BoundsOf(preGame.ProfileBackButtonElement!);
-                    Assert(panelBounds.Bottom <= backBounds.Top,
-                        "низ панели сведений выше верха кнопки «Назад»",
-                        "низ панели=" + panelBounds.Bottom.ToString("0.0", inv)
-                        + ", верх кнопки=" + backBounds.Top.ToString("0.0", inv));
+                    Assert(preGame.CurrentScreen == PreGameScreen.Record && cardSeq == opts.Seq,
+                        "строка-карточка истории открывает карточку записи",
+                        "экран=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq);
+                    preGame.Show(PreGameScreen.History); // назад к списку попыток
+                    shell.UpdateLayout();
 
                     // 9i: демонстрационная история (S12, T103d2a): файл истории не читается и не
                     // меняется; файл временного хранилища — вместо рабочего, регрессия рабочий
@@ -10402,82 +10588,25 @@ namespace PlayerTrial
                             && File.GetLastWriteTimeUtc(historyPath) == historyModified9,
                         "демонстрационная история не читает и не меняет файл истории",
                         "файл=" + historyPath);
-                    shell.UpdateLayout(); // шаблоны новых кнопок применяются раскладкой
+                    shell.UpdateLayout(); // строки-карточки демо-истории применяются раскладкой
                     Assert(HasText(preGame.GestureRoot!, "Брейк · продвинутая связка 3"),
-                        "раздел «История» показывает демонстрационные танцы", "экран=" + preGame.CurrentScreen);
+                        "экран «История» показывает демонстрационные попытки", "экран=" + preGame.CurrentScreen);
 
-                    // ширина кнопок выбора по тексту (trial-history, раздел 6, поправка T103d2c):
-                    // у каждой кнопки фактическая ширина не меньше ширины её текста — название
-                    // целиком, на демонстрационной истории есть длинные («Локинг · продвинутая связка 5»)
-                    var widthsOk = preGame.HistoryDanceButtons.Count > 0;
-                    var widthsDetail = string.Empty;
-                    foreach (var pickButton in preGame.HistoryDanceButtons)
-                    {
-                        var danceLabel = pickButton.Content as TextBlock;
-                        var textWidth = danceLabel?.DesiredSize.Width ?? 0.0;
-                        widthsOk &= pickButton.ActualWidth >= textWidth;
-                        widthsDetail += (danceLabel?.Text ?? "?") + " кнопка="
-                            + pickButton.ActualWidth.ToString("0.0", inv)
-                            + " текст=" + textWidth.ToString("0.0", inv) + "; ";
-                    }
-
-                    Assert(widthsOk, "кнопки выбора танцев не обрезают названия шириной", widthsDetail);
-
-                    // 9j2: прокрутка панели сведений для снимков показывает разделы целиком
-                    // (trial-history, раздел 7, T103d2d): выбранный танец с ростом; после прокрутки
-                    // к низу блока роста строка роста и рисунок итогов целиком в видимой части
-                    // контейнера, после прокрутки к низу раздела рекомендаций в ней заголовок
-                    // и последний элемент раздела; границы в координатах окна, как в проверке
-                    // «низ панели выше кнопки»
-                    preGame.SelectGrowingHistoryDance();
+                    // 9k: экран «Что потренировать» по демонстрационной истории (trial-history,
+                    // разделы 4 и 6, T103d2b; S147, T109ld): строк столько, сколько дали правила
+                    // (не больше трёх), в строках названия вариантов, причины и числа; строка-карточка
+                    // первого варианта открывает карточку записи; в состоянии снимка клиент модели
+                    // не запускался
+                    preGame.Show(PreGameScreen.Profile);
                     shell.UpdateLayout();
-                    preGame.HistoryGrowthIntoView();
+                    var nextUpTile = FindButtonByText(preGame.GestureRoot!, "Что потренировать");
+                    Assert(nextUpTile != null, "кнопка «Что потренировать» на «Профиле» найдена",
+                        "screen=" + preGame.CurrentScreen);
+                    nextUpTile!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     shell.UpdateLayout();
-                    var inViewScroll = preGame.DetailsScrollElement;
-                    var scrollBounds = inViewScroll != null ? BoundsOf(inViewScroll) : Rect.Empty;
-                    bool InsideVisiblePart(FrameworkElement? element)
-                    {
-                        if (element == null || scrollBounds == Rect.Empty)
-                        {
-                            return false;
-                        }
-
-                        var bounds = BoundsOf(element);
-                        return bounds.Top >= scrollBounds.Top - 1.0
-                            && bounds.Bottom <= scrollBounds.Bottom + 1.0;
-                    }
-
-                    string BoundsText(FrameworkElement? element)
-                    {
-                        if (element == null || scrollBounds == Rect.Empty)
-                        {
-                            return "нет";
-                        }
-
-                        var bounds = BoundsOf(element);
-                        return bounds.Top.ToString("0.0", inv) + "…" + bounds.Bottom.ToString("0.0", inv);
-                    }
-
-                    Assert(InsideVisiblePart(preGame.HistoryGrowthElement)
-                            && InsideVisiblePart(preGame.HistoryChartElement),
-                        "строка роста и рисунок итогов целиком в видимой части панели",
-                        "видимая часть=" + BoundsText(inViewScroll)
-                            + ", строка роста=" + BoundsText(preGame.HistoryGrowthElement)
-                            + ", рисунок=" + BoundsText(preGame.HistoryChartElement));
-                    preGame.RecommendIntoView();
-                    shell.UpdateLayout();
-                    Assert(InsideVisiblePart(preGame.RecommendHeadElement)
-                            && InsideVisiblePart(preGame.RecommendTailElement),
-                        "раздел «Что потренировать дальше» целиком в видимой части панели",
-                        "видимая часть=" + BoundsText(inViewScroll)
-                            + ", заголовок=" + BoundsText(preGame.RecommendHeadElement)
-                            + ", пояснение=" + BoundsText(preGame.RecommendTailElement));
-
-                    // 9k: раздел «Что потренировать дальше» по демонстрационной истории (trial-history,
-                    // разделы 4 и 6, T103d2b): строк столько, сколько дали правила (не больше трёх),
-                    // в строках названия вариантов, причины и числа; кнопка «Открыть» первого варианта
-                    // показывает карточку записи тем же путём, что выбор карточки в библиотеке;
-                    // в состоянии снимка клиент модели не запускался
+                    Assert(preGame.CurrentScreen == PreGameScreen.NextUp,
+                        "«Что потренировать» открывает список вариантов", "экран=" + preGame.CurrentScreen);
+                    AssertScreenFits("что потренировать");
                     var expectedPicks = Recommendations.Build(history, danceRefs!, DateTime.Now);
                     Assert(preGame.RecommendRowTexts.Count == expectedPicks.Count
                             && expectedPicks.Count > 0 && expectedPicks.Count <= 3,
@@ -10510,8 +10639,8 @@ namespace PlayerTrial
 
                     Assert(recommendRowsOk, "в строках рекомендаций есть названия, причины и числа", recommendDetail);
                     Assert(recommendStyleFirst, "в строках рекомендаций название начинается со стиля", recommendDetail);
-                    Assert(HasText(preGame.GestureRoot!, "Что потренировать дальше"),
-                        "раздел «Что потренировать дальше» есть на экране профиля", "экран=" + preGame.CurrentScreen);
+                    Assert(preGame.HeaderText == "Что потренировать",
+                        "заголовок шапки называет экран", "header=" + preGame.HeaderText);
                     Assert(advisor == null || (advisor.Status == AdvisorStatus.NotInstalled && !advisorEverOpened),
                         "в состоянии снимка клиент модели не запускался",
                         "статус=" + advisor?.Status.ToString() + ", запусков=" + advisorEverOpened);
@@ -10526,14 +10655,13 @@ namespace PlayerTrial
                             + AdvisorFailNote("Готовность не достигнута.") + "»");
                     var firstPickSeq = expectedPicks[0].Seq;
                     shell.UpdateLayout();
-                    var openButton = FindButtonByText(preGame.GestureRoot!, "Открыть");
-                    Assert(openButton != null, "кнопка «Открыть» варианта найдена",
-                        "кнопок=" + CountText(preGame.GestureRoot!, "Открыть"));
-                    openButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(preGame.NextUpRowButtons.Count > 0,
+                        "строка-карточка первого варианта найдена", "строк=" + preGame.NextUpRowButtons.Count.ToString(inv));
+                    preGame.NextUpRowButtons[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     Assert(preGame.CurrentScreen == PreGameScreen.Record && cardSeq == firstPickSeq,
-                        "«Открыть» показывает карточку записи варианта",
+                        "строка-карточка варианта открывает карточку записи",
                         "экран=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq + ", вариант=" + firstPickSeq);
-                    preGame.Show(PreGameScreen.Profile); // назад к разделам профиля
+                    preGame.Show(PreGameScreen.NextUp); // назад к вариантам
 
                     demoHistory = false;
                     historyOwner = string.Empty;
@@ -10595,7 +10723,7 @@ namespace PlayerTrial
                     // это результат замера, в вердикт регрессии он не входит; без флага шаг пропущен
                     if (opts.LiveAdvisor)
                     {
-                        preGame.Show(PreGameScreen.Profile);
+                        preGame.Show(PreGameScreen.NextUp); // варианты показаны на «Что потренировать» (S147, T109ld)
                         shell.UpdateLayout();
                         advisorLast = null;
                         AdvisorOpenAndAsk(); // один запрос на текущие варианты (раздел 5)
@@ -10638,6 +10766,9 @@ namespace PlayerTrial
                         "screen=" + preGame.CurrentScreen);
                     detailsDelete!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.ProfileDelete,
+                        "«Удалить» открывает подтверждение удаления", "screen=" + preGame.CurrentScreen);
+                    AssertScreenFits("удалить");
                     Assert(HasText(preGame.GestureRoot!, "История попыток профиля будет удалена."),
                         "подтверждение удаления говорит про историю попыток", "screen=" + preGame.CurrentScreen);
                     Assert(File.Exists(historyPath), "файл истории есть перед удалением профиля", "path=" + historyPath);
@@ -10924,8 +11055,8 @@ namespace PlayerTrial
                 preGame.LoginDuoSideButton(1, "Новый профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 shell.UpdateLayout();
                 Say("шаг=новый-профиля screen=" + preGame.CurrentScreen);
-                Assert(preGame.CurrentScreen == PreGameScreen.Profile,
-                    "«Новый профиль» правого открыл карточку создания", "screen=" + preGame.CurrentScreen);
+                Assert(preGame.CurrentScreen == PreGameScreen.ProfileEdit,
+                    "«Новый профиль» правого открыл экран «Изменить»", "screen=" + preGame.CurrentScreen);
                 var rightLineBeforeCard = preGame.LoginDuoRightLine;
                 (preGame.ProfileCancelButtonElement as Button)?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 shell.UpdateLayout();
@@ -10938,8 +11069,8 @@ namespace PlayerTrial
                     + ", right=" + preGame.LoginDuoRightLine + " (до: " + rightLineBeforeCard + ")");
                 preGame.LoginDuoSideButton(1, "Новый профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 shell.UpdateLayout();
-                Assert(preGame.CurrentScreen == PreGameScreen.Profile,
-                    "повторное «Новый профиль» снова открыло карточку создания", "screen=" + preGame.CurrentScreen);
+                Assert(preGame.CurrentScreen == PreGameScreen.ProfileEdit,
+                    "повторное «Новый профиль» снова открыло «Изменить»", "screen=" + preGame.CurrentScreen);
                 CreateProfile("Тест", "#7FD3FF"); // как «Сохранить» карточки (образец — регрессия pregame)
                 shell.UpdateLayout();
                 Say("шаг=создан-тест current=" + (profiles.Current != null ? profiles.Current.Name : "нет")
@@ -11000,10 +11131,13 @@ namespace PlayerTrial
                 shell.UpdateLayout();
                 preGame.LoginDuoSideButton(1, "Выбрать профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 shell.UpdateLayout();
-                Assert(preGame.CurrentScreen == PreGameScreen.Profile,
-                    "«Выбрать профиль» правого открыл экран профилей", "screen=" + preGame.CurrentScreen);
+                Assert(preGame.CurrentScreen == PreGameScreen.Profiles,
+                    "«Выбрать профиль» правого открыл «Кто играет»", "screen=" + preGame.CurrentScreen);
                 var rightLineBefore = preGame.LoginDuoRightLine;
-                (preGame.ProfileBackButtonElement as Button)?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var profilesBack = FindButtonByText(preGame.GestureRoot!, "‹ Назад"); // шапка, экран возврата вход
+                Assert(profilesBack != null, "«‹ Назад» шапки найдена на «Кто играет»",
+                    "screen=" + preGame.CurrentScreen);
+                profilesBack!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Say("шаг=назад screen=" + preGame.CurrentScreen + " right=" + preGame.LoginDuoRightLine);
                 Assert(preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoMode
                         && preGame.LoginDuoRightLine == rightLineBefore,
