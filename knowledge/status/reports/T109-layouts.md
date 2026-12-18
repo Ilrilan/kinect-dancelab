@@ -167,3 +167,46 @@ Fits построен из тех же целей сетки, что у «Сти
 - «Два ряда кнопок» карточки в catalog проверяется присутствием кнопок рядов («1×», «Ракурс ›», «Старт»), геометрию рядов целиком проверяет проверка 1new в pregame.
 - Поле имени предзаполняется именем выбранного профиля, а при этом прогоне выбранный был «Аня», текущий «Тест» (создан со входа). Соответствие S147 (правка выбранного игрока) не проверял, это вне задачи.
 
+
+## T109ze
+
+Ход работы
+- 23:47 начал: читаю спеки trial-gesture-menu и trial-layout-gesture, код player_trial (MainWindow, PreGameChrome, GhostCanvas, Program), ядро StopPoseTracker/StopPoseParams/StopPoseDemo.
+- 23:56 прочитал спеки (S137, S138, «Считалка», S141, S142) и код: GestureLeader/StopPoseTracker/StopPoseDemo в ядре, экран обучения в PreGameChrome (вне сетки), поток обучения и регрессия pregame в MainWindow. План: Stop в TutorialStep + тексты наставника; экран обучения в сетку (наставник в панели сцены слева, текст в колонках 3-5 ряда 1, кнопки в ряду 2 колонки 4-5); шаг Stop в StepTutorial с трекером HoldSec 2.0; tutorial-stop в Program.cs и снимках; тесты LayoutFits на четыре шага; регрессия.
+- 00:08 правки готовы: ядро (Stop в TutorialStep, Title «Остановка танца», Caption), PreGameChrome (наставник в панели корневой сетки колонки 1-2 ряды 1-2, масштаб сцены, текст в колонках 3-5 ряда 1, «Пропустить» колонка 4 и «Нажмите жестом» колонка 5 ряда 2 размером в ячейку, счёт «Держите 2 секунды»), MainWindow (шаг Stop с трекером HoldSec 2.0 на кадре игрока, после него TutorialDoneUtc и главное меню; tutorial-stop в снимках), Program.cs (tutorial-stop). Сборка 0 предупреждений 0 ошибок; тесты: Core 297/297, View 130 из 131 (1 Skip до T109lf, все 4 новых теста шагов обучения прошли), Capture 45/45, Voice 7 из 8 (1 Skip). Дальше: проверка хвостов regression-кода чтением и финальный полный прогон тестов.
+
+Итог
+
+Сделано (копия C:\work\dancelab-wt\t109u, файлы изменены только там):
+- src/DanceLab.Core/Gestures/GestureLeader.cs: TutorialStep получил значение Stop (S137, редакция 3); Title(Stop) = «Остановка танца», Caption(Stop) = «Встаньте прямо и поднимите правую руку в сторону: держите позу две секунды — так останавливается танец.» (слова «Удержите»/«удержива» из проверки текстов не содержит); PoseAt(Stop) и HeadShift(Stop) идут веткой по умолчанию (стойка, сдвиг головы нулевой) — наставник на этом шаге рисуется кадром StopPoseDemo.Pose(), как и сказано в задаче.
+- tools/player_trial/MainWindow.cs: поле tutorialStopTracker = new StopPoseTracker(new StopPoseParams { HoldSec = 2.0 }) и часы реального времени tutorialStopWallSec; StartTutorialStep сбрасывает их; StepTutorial на шаге Stop кормит трекер кадром игрока (TutorialUserFrame) и по Fired зовёт NextTutorialStep; NextTutorialStep после Stop завершает обучение (FinishTutorial: TutorialDoneUtc, сохранение, главное меню); ShowTutorialStep на шаге Stop подаёт наставнику StopPoseDemo.Pose(); поле tutorialDemoFrame — канонический кадр игрока вместо сенсора, им регрессия подаёт StopPoseDemo.Pose() (его видят и сцена, и трекер); ApplyTutorialShot принимает tutorial-stop (наставник в позе остановки, часы стоят); tutorial-stop добавлен во все три списка game-state.
+- tools/player_trial/PreGameChrome.cs: экран обучения переведён в сетку жестов. Наставник с призраком — панель tutorialMentorPanel в корневой сетке (колонки 1-2, строки 2-4: от ряда 1 до ряда 2), сцена осталась 420x520 и вписывается в панель целым ScaleTransform (курсор и поза остаются согласованными, высота кисти 151/центр 210/взмах 90 — в системе сцены); счёт времени «Держите 2 секунды» — TextBlock внизу панели, виден только на шаге Stop. Колонка текста (заголовок 28, подсказка 18 с переносом, точки шагов — теперь четыре) ставится в ряд 1, колонки 3-5; «Пропустить» (колонка 4) и «Нажмите жестом» (колонка 5, видима только на шаге кивка) — MakeTargetButton размером в ячейку ряда 2. RebuildTutorial вызывается из Show и при смене числа колонок (как у прочих экранов), шапка общая: «‹ Главное», заголовок «Обучение», плашка профиля. Свойства для регрессии: TutorialHoldText, TutorialHoldVisibility.
+- tools/player_trial/Program.cs: --game-state принимает tutorial-stop.
+- tests/DanceLab.View.Tests/LayoutFitsTests.cs: факт старой раскладки (TutorialScreen_OldLayout_Fact) перевёрнут в правило сетки — четыре теста, по одному на каждый шаг обучения (Point, Nod, Shake, Stop): Fits поля, до 12 целей, одна цель в ячейке, плашки шапки, заголовок «Обучение»; на шаге кивка учебная кнопка видима и является целью поля, на шаге Stop счёт «Держите 2 секунды» виден, курсора нет, наставник строится кадром StopPoseDemo.Pose(). Помощник AssertFact удалён (звонивших не осталось).
+
+Новые проверки регрессии pregame (в коде, запускает ПМ):
+- обучение открыто с шага наведения, Fits экрана, шапка «Обучение»;
+- учебная кнопка «Нажмите жестом» найдена в корне жестов как TutorialPracticeButton и стоит в полосе ряда 2 (центр в 0,62-0,87 высоты окна);
+- после покачивания открыт шаг остановки танца: курсора нет, заголовок «Остановка танца», счёт «Держите 2 секунды» виден, Fits экрана («обучение-остановка»);
+- в трекер обучения подаётся StopPoseDemo.Pose(): 80 тиков StepTutorial по 1/30 с — Fired при 2,0 с удержания, обучение пройдено, открыто главное меню, TutorialDoneUtc заполнено и записано в хранилище;
+- «Пропустить» (кнопка найдена в корне жестов, теперь в ряду 2) отмечает обучение и открывает главное меню; уход иначе обучение не отмечает — прежние проверки сохранены.
+
+Прогонено (числа настоящие):
+- dotnet build C:/work/dancelab-wt/t109u/DanceLab.sln -v q -nologo -p:NuitrackNet=C:/work/dancelab/data/third_party/nuitrack-sdk/Nuitrack/lib/csharp/nuitrack.net.dll — Сборка успешно завершена: предупреждений 0, ошибок 0.
+- dotnet test C:/work/dancelab-wt/t109u/DanceLab.sln -p:NuitrackNet=... — DanceLab.Core.Tests 297/297 (0 пропущено), DanceLab.Capture.Tests 45/45, DanceLab.View.Tests 130 из 131 (1 Skip: узкий корень 990x780 — ожидаемо до T109lf, среди Skip до задачи), DanceLab.Voice.Tests 7 из 8 (1 Skip: голосовые фикстуры). Итого 479 пройдено, 0 не пройдено, 2 пропущено.
+- Регрессии pregame/ui и снимки не запускались: в копии окна запрещены (бриф).
+
+Команды для ПМ (из корня репозитория; сборка с ключом -p:NuitrackNet=C:/work/dancelab/data/third_party/nuitrack-sdk/Nuitrack/lib/csharp/nuitrack.net.dll):
+- Регрессии:
+  tools/player_trial/bin/x64/Debug/net48/player_trial.exe --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --regress pregame --no-sensor
+  tools/player_trial/bin/x64/Debug/net48/player_trial.exe --seq gLO_sBM_cAll_d14_mLO5_ch01 --no-sensor --regress ui
+- Снимки (обновлённая раскладка и новый шаг):
+  tools/player_trial/bin/x64/Debug/net48/player_trial.exe --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --no-sensor --game-state tutorial-point --shot data/preview/pre-game/t109z-tutorial-point.png
+  ... --game-state tutorial-nod --shot data/preview/pre-game/t109z-tutorial-nod.png
+  ... --game-state tutorial-shake --shot data/preview/pre-game/t109z-tutorial-shake.png
+  ... --game-state tutorial-stop --shot data/preview/pre-game/t109z-tutorial-stop.png
+
+Не подтвердил / расхождения:
+- Регрессии pregame/ui и снимки не прогонялись (окна только в основной папке): прохождение четырёх шагов, зачёт шага Stop трекером и ряд 2 учебной кнопки проверены только чтением кода и безоконными тестами раскладки; подтверждение — прогоном ПМ (итог по последней строке RESULT:).
+- Размер панели наставника: спека задаёт панель «колонки 1-2, от ряда 1 до ряда 2», но не размер сцены внутри; сцена 420x520 вписана целым масштабом (при окне 1320x780 масштаб 0,85 — 357x442, призрак меньше прежнего). Если ПМ по снимкам захочет крупнее — поднять максимум, например обрезать сцену снизу, отдельной правкой.
+- Счёт времени сделан статичным текстом «Держите 2 секунды» (текст из задачи, S137); живые секунды удержания на экран не выведены — сигнатура ShowTutorial в контракте спеки не менялась. Если нужен живой счёт — отдельная правка контракта и экрана.
