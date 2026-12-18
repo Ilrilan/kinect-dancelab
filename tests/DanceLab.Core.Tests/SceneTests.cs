@@ -1,0 +1,453 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using DanceLab.Core.Scene;
+using Xunit;
+
+namespace DanceLab.Core.Tests
+{
+    /// <summary>
+    /// Ядро геометрии комнаты (specs/player/trial-scene.md, раздел Contract, «Тесты», T109q): пол,
+    /// плоскость экрана, решатель ScreenSolver по восьми лучам, хранилище сцены.
+    /// </summary>
+    public class SceneTests : IDisposable
+    {
+        private const double TrueDiagonalIn = 65.0;
+        private const double TrueYawDeg = 10.0;
+        private const double TruePitchDeg = 3.0;
+        private const double ShoulderHeightM = 1.4;
+
+        private static readonly Vec3 TrueCenter = new Vec3(-0.4, 1.1, 0.2);
+        private static readonly Vec3 LeftGround = new Vec3(-1.2, 0.0, 2.7);
+        private static readonly Vec3 RightGround = new Vec3(0.9, 0.0, 2.6);
+
+        /// <summary>Временный каталог под файлы теста, удаляется в Dispose.</summary>
+        private readonly string _dir;
+
+        public SceneTests()
+        {
+            _dir = Path.Combine(Path.GetTempPath(), "dancelab-scene-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(_dir, true);
+            }
+            catch
+            {
+                // каталог во временной папке: мгновенная занятость Windows не должна ломать тест
+            }
+        }
+
+        [Fact]
+        public void FloorGeometry_FromPlane_GivesHeightAndZeroTilts()
+        {
+            var floor = FloorGeometry.FromPlane(0, -1, 0, 1.2);
+
+            AssertNear(1.2, floor.SensorHeightM, 1e-9, "высота");
+            AssertNear(0.0, floor.PitchDeg, 1e-9, "тангаж");
+            AssertNear(0.0, floor.RollDeg, 1e-9, "крен");
+        }
+
+        /// <summary>Нормаль, повёрнутая вокруг X на 5 градусов, даёт тангаж 5 и крен 0; вокруг Z — наоборот.</summary>
+        [Fact]
+        public void FloorGeometry_FromPlane_FiveDegreeTilts()
+        {
+            var angle = 5.0 * Math.PI / 180.0;
+            var sin = Math.Sin(angle);
+            var cos = Math.Cos(angle);
+
+            var pitched = FloorGeometry.FromPlane(0, cos, sin, -1.5);
+            AssertNear(5.0, pitched.PitchDeg, 1e-6, "тангаж");
+            AssertNear(0.0, pitched.RollDeg, 1e-6, "крен");
+            AssertNear(1.5, pitched.SensorHeightM, 1e-9, "высота");
+
+            var rolled = FloorGeometry.FromPlane(-sin, cos, 0, 0.8);
+            AssertNear(0.0, rolled.PitchDeg, 1e-6, "тангаж");
+            AssertNear(5.0, rolled.RollDeg, 1e-6, "крен");
+        }
+
+        [Fact]
+        public void ScreenPlane_Point_GivesEdgesFromSpec()
+        {
+            var screen = new ScreenPlane(new Vec3(0, 1.2, 0), 0, 0, 1.439, 0.809);
+
+            var bottomLeft = screen.Point(0, 0);
+            AssertNear(-0.7195, bottomLeft.X, 1e-9, "левый край X");
+            AssertNear(0.7955, bottomLeft.Y, 1e-9, "низ Y");
+            AssertNear(0.0, bottomLeft.Z, 1e-9, "низ Z");
+
+            var topRight = screen.Point(1, 1);
+            AssertNear(0.7195, topRight.X, 1e-9, "правый край X");
+            AssertNear(1.6045, topRight.Y, 1e-9, "верх Y");
+            AssertNear(0.0, topRight.Z, 1e-9, "верх Z");
+        }
+
+        [Fact]
+        public void ScreenPlane_Intersect_CrossingGivesPointAwayGivesNull()
+        {
+            var screen = new ScreenPlane(new Vec3(0, 1.2, 0), 0, 0, 1.439, 0.809);
+
+            var hit = screen.Intersect(new Vec3(0, 1.2, 2.5), new Vec3(0, 0, -1));
+            Assert.NotNull(hit);
+            AssertNear(0.5, hit!.Value.U, 1e-9, "пересечение U");
+            AssertNear(0.5, hit!.Value.V, 1e-9, "пересечение V");
+
+            Assert.Null(screen.Intersect(new Vec3(0, 1.2, 2.5), new Vec3(0, 0, 1)));
+        }
+
+        /// <summary>Восемь точных лучей с двух позиций восстанавливают экран: центр меньше 0,01 м, углы меньше 0,5 градуса.</summary>
+        [Fact]
+        public void ScreenSolver_ExactRays_RecoversPlane()
+        {
+            var truth = Truth();
+
+            var result = ScreenSolver.Solve(ExactAims(truth), TrueDiagonalIn);
+
+            Assert.True(result.Ok, $"Ok ложно: средняя ошибка {result.MeanResidualM}");
+            Assert.NotNull(result.Plane);
+            var centerError = (result.Plane!.Center - TrueCenter).Length;
+            Assert.True(centerError < 0.01, $"ошибка центра {centerError} не меньше 0,01");
+            AssertNear(TrueYawDeg, result.Plane.YawDeg, 0.5, "азимут");
+            AssertNear(TruePitchDeg, result.Plane.PitchDeg, 0.5, "наклон");
+        }
+
+        /// <summary>Те же лучи с шумом направления 1 градус (фиксированное зерно): центр меньше 0,15 м, Ok истинно.</summary>
+        [Fact]
+        public void ScreenSolver_NoisyRays_WithinTolerance()
+        {
+            var truth = Truth();
+            var random = new Random(20261218);
+            var noisy = new List<(ScreenCorner Corner, AimRay Ray)>();
+            foreach (var aim in ExactAims(truth))
+            {
+                noisy.Add((aim.Corner, Noised(aim.Ray, random)));
+            }
+
+            var result = ScreenSolver.Solve(noisy, TrueDiagonalIn);
+
+            Assert.True(result.Ok, $"Ok ложно: средняя ошибка {result.MeanResidualM}");
+            Assert.NotNull(result.Plane);
+            var centerError = (result.Plane!.Center - TrueCenter).Length;
+            Assert.True(centerError < 0.15, $"ошибка центра {centerError} не меньше 0,15");
+        }
+
+        /// <summary>Один угол без лучей: решение не принимается.</summary>
+        [Fact]
+        public void ScreenSolver_MissingCorner_Fails()
+        {
+            var truth = Truth();
+            var incomplete = new List<(ScreenCorner Corner, AimRay Ray)>();
+            foreach (var aim in ExactAims(truth))
+            {
+                if (aim.Corner != ScreenCorner.BottomRight)
+                {
+                    incomplete.Add(aim);
+                }
+            }
+
+            var result = ScreenSolver.Solve(incomplete, TrueDiagonalIn);
+
+            Assert.False(result.Ok);
+            Assert.Null(result.Plane);
+        }
+
+        /// <summary>Лучи на два перепутанных угла: средняя ошибка больше MaxResidualM, Ok ложно.</summary>
+        [Fact]
+        public void ScreenSolver_SwappedCorners_FailsWithBigResidual()
+        {
+            var truth = Truth();
+            var swapped = new List<(ScreenCorner Corner, AimRay Ray)>();
+            foreach (var aim in ExactAims(truth))
+            {
+                var label = aim.Corner == ScreenCorner.TopLeft ? ScreenCorner.TopRight
+                    : aim.Corner == ScreenCorner.TopRight ? ScreenCorner.TopLeft
+                    : aim.Corner;
+                swapped.Add((label, aim.Ray));
+            }
+
+            var result = ScreenSolver.Solve(swapped, TrueDiagonalIn);
+
+            Assert.False(result.Ok);
+            Assert.True(result.MeanResidualM > ScreenSolver.MaxResidualM,
+                $"средняя ошибка {result.MeanResidualM} не больше {ScreenSolver.MaxResidualM}");
+        }
+
+        [Fact]
+        public void WithMethods_ReplaceFieldsAndDates()
+        {
+            var calibrated = Utc(2026, 12, 18, 9, 0, 0);
+            var checkedUtc = Utc(2026, 12, 18, 10, 0, 0);
+            var screen = new ScreenPlane(new Vec3(0, 1.2, 0), 0, 0, 1.439, 0.809);
+
+            var updated = SceneSettings.Empty
+                .WithDiagonal(70.0)
+                .WithScreen(screen, calibrated)
+                .WithFloor(new FloorInfo(1.1, 1.0, -1.0))
+                .WithFacing(8.0, new Vec3(0, 0, 2.6))
+                .WithCheck(0.05, checkedUtc);
+
+            Assert.Equal(70.0, updated.DiagonalIn);
+            Assert.Equal(utcSeconds(calibrated), utcSeconds(updated.CalibratedUtc!.Value));
+            Assert.Equal(1.439, updated.Screen!.WidthM);
+            Assert.Equal(1.1, updated.Floor!.SensorHeightM);
+            Assert.Equal(-1.0, updated.Floor.RollDeg);
+            Assert.Equal(8.0, updated.FacingDeg);
+            Assert.Equal(new Vec3(0, 0, 2.6), updated.PlayerStart);
+            Assert.Equal(0.05, updated.CheckErrorM);
+            Assert.Equal(utcSeconds(checkedUtc), utcSeconds(updated.CheckedUtc!.Value));
+            Assert.Single(updated.Sensors);
+            Assert.Equal("kinect", updated.Sensors[0]);
+        }
+
+        /// <summary>Полный набор полем пишется и читается обратно (specs/player/trial-scene.md, «Тесты»).</summary>
+        [Fact]
+        public void Store_FullSettings_RoundTrip()
+        {
+            var screen = new ScreenPlane(new Vec3(-0.4, 1.1, 0.2), 10.0, 3.0, 1.439, 0.809);
+            var floor = new FloorInfo(1.15, 2.5, -1.5);
+            var settings = new SceneSettings(
+                70.0, screen, floor, 12.5, new Vec3(0.1, 0.0, 2.5), 0.08,
+                Utc(2026, 12, 18, 10, 0, 0), Utc(2026, 12, 18, 10, 5, 0),
+                new[] { "kinect", "nuitrack" });
+            var previous = SceneSettings.Empty.WithDiagonal(65.0);
+            var path = Path.Combine(_dir, "scene.json");
+
+            SceneStore.Save(path, new SceneStoreState(settings, new[] { previous }));
+            var loaded = SceneStore.Load(path);
+
+            Assert.Equal(70.0, loaded.Current.DiagonalIn);
+            Assert.NotNull(loaded.Current.Screen);
+            var loadedScreen = loaded.Current.Screen!;
+            AssertNear(-0.4, loadedScreen.Center.X, 1e-9, "центр экрана X");
+            AssertNear(1.1, loadedScreen.Center.Y, 1e-9, "центр экрана Y");
+            AssertNear(0.2, loadedScreen.Center.Z, 1e-9, "центр экрана Z");
+            AssertNear(10.0, loadedScreen.YawDeg, 1e-9, "азимут экрана");
+            AssertNear(3.0, loadedScreen.PitchDeg, 1e-9, "наклон экрана");
+            AssertNear(1.439, loadedScreen.WidthM, 1e-9, "ширина экрана");
+            AssertNear(0.809, loadedScreen.HeightM, 1e-9, "высота экрана");
+            // Диагональ выводится из сторон: 1.439 и 0.809 из примера спеки дают 64.993 дюйма, не ровно 65.
+            var diagonalOfSpec = Math.Sqrt((1.439 * 1.439) + (0.809 * 0.809)) / 0.0254;
+            AssertNear(diagonalOfSpec, loadedScreen.DiagonalIn, 1e-6, "диагональ экрана");
+            Assert.NotNull(loaded.Current.Floor);
+            AssertNear(1.15, loaded.Current.Floor!.SensorHeightM, 1e-9, "высота сенсора");
+            AssertNear(2.5, loaded.Current.Floor.PitchDeg, 1e-9, "тангаж пола");
+            AssertNear(-1.5, loaded.Current.Floor.RollDeg, 1e-9, "крен пола");
+            Assert.Equal(12.5, loaded.Current.FacingDeg);
+            Assert.Equal(new Vec3(0.1, 0.0, 2.5), loaded.Current.PlayerStart);
+            Assert.Equal(0.08, loaded.Current.CheckErrorM);
+            AssertDate(Utc(2026, 12, 18, 10, 0, 0), loaded.Current.CalibratedUtc);
+            AssertDate(Utc(2026, 12, 18, 10, 5, 0), loaded.Current.CheckedUtc);
+            Assert.Equal(2, loaded.Current.Sensors.Count);
+            Assert.Equal("kinect", loaded.Current.Sensors[0]);
+            Assert.Equal("nuitrack", loaded.Current.Sensors[1]);
+            Assert.Single(loaded.Versions);
+            Assert.Equal(65.0, loaded.Versions[0].DiagonalIn);
+        }
+
+        /// <summary>Screen null и FacingDeg NaN читаются как null и NaN; NaN пишется как null.</summary>
+        [Fact]
+        public void Store_ScreenNullAndNan_WrittenAsNull()
+        {
+            var path = Path.Combine(_dir, "scene.json");
+
+            SceneStore.Save(path, new SceneStoreState(SceneSettings.Empty, new SceneSettings[0]));
+            var text = File.ReadAllText(path);
+            Assert.Contains("\"facingDeg\": null", text, StringComparison.Ordinal);
+            Assert.Contains("\"checkErrorM\": null", text, StringComparison.Ordinal);
+
+            var loaded = SceneStore.Load(path);
+
+            Assert.Null(loaded.Current.Screen);
+            Assert.Null(loaded.Current.Floor);
+            Assert.Null(loaded.Current.PlayerStart);
+            Assert.Null(loaded.Current.CalibratedUtc);
+            Assert.Null(loaded.Current.CheckedUtc);
+            Assert.True(double.IsNaN(loaded.Current.FacingDeg), "FacingDeg не NaN");
+            Assert.True(double.IsNaN(loaded.Current.CheckErrorM), "CheckErrorM не NaN");
+            Assert.Equal(SceneSettings.DefaultDiagonalIn, loaded.Current.DiagonalIn);
+            Assert.Single(loaded.Current.Sensors);
+            Assert.Equal("kinect", loaded.Current.Sensors[0]);
+            Assert.Empty(loaded.Versions);
+        }
+
+        [Fact]
+        public void Store_UnknownField_IsIgnored()
+        {
+            var path = Path.Combine(_dir, "scene.json");
+            File.WriteAllText(path, @"{
+  ""formatVersion"": 1,
+  ""extra"": true,
+  ""current"": {
+    ""diagonalIn"": 72,
+    ""extraField"": 5
+  },
+  ""versions"": []
+}");
+
+            var loaded = SceneStore.Load(path);
+
+            Assert.Equal(72.0, loaded.Current.DiagonalIn);
+            Assert.Null(loaded.Current.Screen);
+            Assert.Null(loaded.Current.Floor);
+            Assert.True(double.IsNaN(loaded.Current.FacingDeg));
+            Assert.Empty(loaded.Versions);
+        }
+
+        [Fact]
+        public void Store_DamagedFile_GivesEmpty()
+        {
+            var empty = Path.Combine(_dir, "empty.json");
+            var broken = Path.Combine(_dir, "broken.json");
+            var otherVersion = Path.Combine(_dir, "version99.json");
+            var currentNotObject = Path.Combine(_dir, "current-not-object.json");
+            File.WriteAllText(empty, "");
+            File.WriteAllText(broken, "{ это не json");
+            File.WriteAllText(otherVersion, "{\"formatVersion\": 99, \"current\": null, \"versions\": []}");
+            File.WriteAllText(currentNotObject, "{\"formatVersion\": 1, \"current\": 5, \"versions\": []}");
+
+            foreach (var path in new[] { empty, broken, otherVersion, currentNotObject })
+            {
+                var loaded = SceneStore.Load(path);
+                Assert.Null(loaded.Current.Screen);
+                Assert.True(double.IsNaN(loaded.Current.FacingDeg));
+                Assert.Empty(loaded.Versions);
+            }
+        }
+
+        [Fact]
+        public void Load_MissingFile_ReturnsEmpty()
+        {
+            var loaded = SceneStore.Load(Path.Combine(_dir, "missing.json"));
+
+            Assert.Null(loaded.Current.Screen);
+            Assert.True(double.IsNaN(loaded.Current.FacingDeg));
+            Assert.Empty(loaded.Versions);
+        }
+
+        /// <summary>Версии копятся: каждая новая калибровка дописывает прежний Current (specs/player/trial-scene.md, S110).</summary>
+        [Fact]
+        public void Store_Versions_AccumulateOnNewCurrent()
+        {
+            var path = Path.Combine(_dir, "scene.json");
+            var first = SceneSettings.Empty.WithDiagonal(65.0).WithFloor(new FloorInfo(1.0, 0.0, 0.0));
+            var second = first.WithDiagonal(70.0);
+            var third = second.WithDiagonal(75.0);
+
+            SceneStore.Save(path, new SceneStoreState(first, new SceneSettings[0]));
+            var loaded = SceneStore.Load(path);
+            Assert.Empty(loaded.Versions);
+            Assert.Equal(65.0, loaded.Current.DiagonalIn);
+
+            var withSecond = loaded.WithCurrent(second);
+            Assert.Single(withSecond.Versions);
+            SceneStore.Save(path, withSecond);
+            loaded = SceneStore.Load(path);
+            Assert.Single(loaded.Versions);
+            Assert.Equal(65.0, loaded.Versions[0].DiagonalIn);
+            Assert.NotNull(loaded.Versions[0].Floor);
+            Assert.Equal(70.0, loaded.Current.DiagonalIn);
+
+            var withThird = loaded.WithCurrent(third);
+            Assert.Equal(2, withThird.Versions.Count);
+            SceneStore.Save(path, withThird);
+            loaded = SceneStore.Load(path);
+            Assert.Equal(2, loaded.Versions.Count);
+            Assert.Equal(65.0, loaded.Versions[0].DiagonalIn);
+            Assert.Equal(70.0, loaded.Versions[1].DiagonalIn);
+            Assert.Equal(75.0, loaded.Current.DiagonalIn);
+        }
+
+        /// <summary>Эталонный экран из теста решателя: 65 дюймов, центр, азимут и наклон из спеки.</summary>
+        private static ScreenPlane Truth()
+        {
+            var diagonalM = TrueDiagonalIn * 0.0254;
+            var heightM = diagonalM / Math.Sqrt((ScreenSolver.Aspect * ScreenSolver.Aspect) + 1.0);
+            var widthM = ScreenSolver.Aspect * heightM;
+            return new ScreenPlane(TrueCenter, TrueYawDeg, TruePitchDeg, widthM, heightM);
+        }
+
+        /// <summary>Точные лучи из плеча на четыре угла с двух позиций (левый и правый край зоны сенсора).</summary>
+        private static List<(ScreenCorner Corner, AimRay Ray)> ExactAims(ScreenPlane screen)
+        {
+            var corners = new[] { ScreenCorner.TopLeft, ScreenCorner.TopRight, ScreenCorner.BottomRight, ScreenCorner.BottomLeft };
+            var aims = new List<(ScreenCorner Corner, AimRay Ray)>();
+            foreach (var ground in new[] { LeftGround, RightGround })
+            {
+                var origin = new Vec3(ground.X, ShoulderHeightM, ground.Z);
+                foreach (var corner in corners)
+                {
+                    var target = CornerPoint(screen, corner);
+                    aims.Add((corner, new AimRay(origin, (target - origin).Normalized())));
+                }
+            }
+
+            return aims;
+        }
+
+        /// <summary>Точка угла экрана в координатах (u, v), с точки зрения зрителя.</summary>
+        private static Vec3 CornerPoint(ScreenPlane screen, ScreenCorner corner)
+        {
+            switch (corner)
+            {
+                case ScreenCorner.TopLeft:
+                    return screen.Point(0.0, 1.0);
+                case ScreenCorner.TopRight:
+                    return screen.Point(1.0, 1.0);
+                case ScreenCorner.BottomRight:
+                    return screen.Point(1.0, 0.0);
+                case ScreenCorner.BottomLeft:
+                    return screen.Point(0.0, 0.0);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(corner));
+            }
+        }
+
+        /// <summary>Поворот направления на 1 градус вокруг случайной оси (поворот Родрига).</summary>
+        private static AimRay Noised(AimRay ray, Random random)
+        {
+            Vec3 axis;
+            do
+            {
+                axis = new Vec3((random.NextDouble() * 2.0) - 1.0, (random.NextDouble() * 2.0) - 1.0, (random.NextDouble() * 2.0) - 1.0);
+            }
+            while (axis.Length < 0.1);
+
+            axis = axis.Normalized();
+            var angleRad = Math.PI / 180.0;
+            var cos = Math.Cos(angleRad);
+            var sin = Math.Sin(angleRad);
+            var rotated = (ray.Direction * cos)
+                + (Vec3.Cross(axis, ray.Direction) * sin)
+                + (axis * (Vec3.Dot(axis, ray.Direction) * (1.0 - cos)));
+            return new AimRay(ray.Origin, rotated.Normalized());
+        }
+
+        private static void AssertNear(double expected, double actual, double tolerance, string name)
+        {
+            Assert.True(Math.Abs(expected - actual) <= tolerance,
+                $"{name}: ожидалось {expected}, получено {actual}, допуск {tolerance}");
+        }
+
+        private static DateTime Utc(int year, int month, int day, int hour, int minute, int second)
+        {
+            return new DateTime(year, month, day, hour, minute, second, DateTimeKind.Utc);
+        }
+
+        /// <summary>Дата с точностью до секунды, как она хранится в scene.json, плюс проверка UTC.</summary>
+        private static void AssertDate(DateTime expected, DateTime? actual)
+        {
+            Assert.NotNull(actual);
+            Assert.Equal(utcSeconds(expected), utcSeconds(actual!.Value));
+            Assert.Equal(DateTimeKind.Utc, actual.Value.Kind);
+        }
+
+        private static DateTime utcSeconds(DateTime utc)
+        {
+            return new DateTime(utc.Ticks - (utc.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);
+        }
+    }
+}
