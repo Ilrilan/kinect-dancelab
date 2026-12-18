@@ -364,8 +364,9 @@ namespace PlayerTrial
         /// T107c3): «Отмена» карточки ведёт на вход вдвоём, экран возврата решает окно.</summary>
         private bool loginDuoCreateMode;
 
-        // Переключатель числа игроков на карточке записи (specs/player/trial-duel.md, раздел 4, T107c):
-        // «Игроки: 1 · 2», виден только при duo; выбор действует на запуск попытки.
+        // Переключатель числа игроков на карточке записи (specs/player/trial-duel.md, раздел 4, T107c;
+        // specs/player/trial-catalog.md, раздел 13, T108c): «Игроки: 1 · 2» при duo, затем строка
+        // «Ракурс»; ряд общий и виден всегда, выбор действуют на запуск попытки.
         private bool duoCardOn;
 
         private int playersCountShown = 2;
@@ -375,6 +376,26 @@ namespace PlayerTrial
         private Button? playersOneButton;
 
         private Button? playersTwoButton;
+
+        // Строка «Ракурс» карточки записи (specs/player/trial-catalog.md, раздел 13, T108c):
+        // подпись положения и кнопки «‹»/«›»; панель строит RebuildRecord, состояние ведёт SetViewCamera.
+        private TextBlock? viewLabel;
+
+        private Button? viewPrevButton;
+
+        private Button? viewNextButton;
+
+        /// <summary>Положение ракурса из последнего SetViewCamera (раздел 13, T108c); применяет
+        /// RebuildRecord, как shownSpeed у ряда «Скорость».</summary>
+        private string shownViewCamera = "c05";
+
+        /// <summary>Число доступных положений из последнего SetViewCamera (T108c): меньше двух —
+        /// обе кнопки выключены.</summary>
+        private int shownViewAvailable = 9;
+
+        /// <summary>Оформление из последнего SetViewCamera (T108c): игра — «Ракурс 5», отладка —
+        /// «Ракурс c05».</summary>
+        private bool shownViewGameForm;
 
         // Шапка называет обоих игроков (specs/player/trial-duel.md, S2, T107c): текст плашки
         // профиля — «Аня и Михаил» вместо имени текущего профиля.
@@ -506,6 +527,11 @@ namespace PlayerTrial
 
         /// <summary>Кнопка переключателя игроков на карточке записи (trial-duel, раздел 4, T107c): 1 или 2.</summary>
         public event Action<int>? PlayersCountSelected;
+
+        /// <summary>Кнопки «‹»/«›» строки «Ракурс» на карточке записи (specs/player/trial-catalog.md,
+        /// раздел 13, T108c): +1 — «›» (следующее), −1 — «‹» (предыдущее); направление шага по кругу
+        /// доступных положений считает окно (CameraRing.Step).</summary>
+        public event Action<int>? ViewStepSelected;
 
         /// <summary>Экран обучения жестам (S80-S82, T78): слева сцена с наставником, справа шаг.</summary>
         private readonly Grid tutorialScreen = new Grid { Visibility = Visibility.Collapsed };
@@ -731,6 +757,20 @@ namespace PlayerTrial
 
         /// <summary>Видимость ряда переключателя игроков на карточке записи (T107c); карточки нет — Collapsed.</summary>
         public Visibility PlayersRowVisibility => playersRow?.Visibility ?? Visibility.Collapsed;
+
+        /// <summary>Ряд «Игроки и ракурс» карточки записи (раздел 13, T108c) — для проверок
+        /// регрессии; карточки нет — null.</summary>
+        public FrameworkElement? ViewRowElement => playersRow;
+
+        /// <summary>Подпись положения в строке «Ракурс» (T108c) — для проверок регрессии;
+        /// карточки нет — null.</summary>
+        public FrameworkElement? ViewLabelElement => viewLabel;
+
+        /// <summary>Кнопка «‹» строки «Ракурс» (T108c); карточки нет — null.</summary>
+        public Button? ViewPrevElement => viewPrevButton;
+
+        /// <summary>Кнопка «›» строки «Ракурс» (T108c); карточки нет — null.</summary>
+        public Button? ViewNextElement => viewNextButton;
 
         /// <summary>Текст плашки профиля в шапке (T107c): при duo — имена обоих, иначе имя текущего профиля.</summary>
         public string ProfilePlateText => profilePlateText;
@@ -1516,6 +1556,58 @@ namespace PlayerTrial
             button.Click += (s, e) => Pick();
             Gesture.SetAction(button, Pick); // цель жеста (S74, T76), как у соседних кнопок
             return button;
+        }
+
+        /// <summary>Кнопка «‹»/«›» строки «Ракурс» (specs/player/trial-catalog.md, раздел 13, T108c):
+        /// вид невыбранной ступени ряда «Скорость», подсказка «Предыдущий/Следующий ракурс»; клик
+        /// и жест зовут ViewStepSelected с направлением.</summary>
+        private Button MakeViewStepButton(string title, string tooltip, int direction)
+        {
+            var button = MakeSpeedSegment(title, selected: false);
+            button.ToolTip = tooltip;
+            void Step()
+            {
+                ViewStepSelected?.Invoke(direction);
+            }
+
+            button.Click += (s, e) => Step();
+            Gesture.SetAction(button, Step); // цель жеста (S74, T76), как у ступеней скорости
+            return button;
+        }
+
+        /// <summary>Строка «Ракурс» карточки записи (раздел 13, T108c): окно зовёт при открытии
+        /// карточки, смене исполнения, кнопках «‹»/«›», голосе и смене оформления; карточки нет —
+        /// только запоминает значения для следующей сборки, как SetSpeed. Меньше двух доступных
+        /// положений — обе кнопки выключены.</summary>
+        public void SetViewCamera(string camera, int availableCount, bool gameForm)
+        {
+            shownViewCamera = camera;
+            shownViewAvailable = availableCount;
+            shownViewGameForm = gameForm;
+            ApplyViewCamera();
+        }
+
+        /// <summary>Подпись и доступность кнопок строки «Ракурс» из запомненного (T108c).</summary>
+        private void ApplyViewCamera()
+        {
+            if (viewLabel == null || viewPrevButton == null || viewNextButton == null)
+            {
+                return; // карточки нет: значения применит RebuildRecord при сборке
+            }
+
+            viewLabel.Text = ViewLabelText(shownViewCamera, shownViewGameForm);
+            var enabled = shownViewAvailable >= 2;
+            viewPrevButton.IsEnabled = enabled;
+            viewNextButton.IsEnabled = enabled;
+        }
+
+        /// <summary>Подпись положения (specs/player/trial-labels.md, раздел 1): «Ракурс 5» в игре
+        /// (число без ведущего нуля, как GameChrome.SetCamera), «Ракурс c05» в отладке.</summary>
+        private static string ViewLabelText(string camera, bool gameForm)
+        {
+            return "Ракурс " + (gameForm && int.TryParse(camera.TrimStart('c'), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number)
+                ? number.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : camera);
         }
 
         /// <summary>Сенсор запущен: кнопка «Перезаписать мерки» доступна у существующего профиля (S67, T71).</summary>
@@ -3186,12 +3278,16 @@ namespace PlayerTrial
             speedLine.Children.Add(speedRow);
             buttons.Children.Add(speedLine);
 
-            // переключатель игроков (trial-duel, раздел 4, T107c): строка «Игроки: 1 · 2» —
-            // подпись и две кнопки-ступени, как у ряда «Скорость»; виден только при duo,
-            // выбор действует на запуск попытки; кнопки с прикреплённым действием жеста
+            // ряд «Игроки и ракурс» (trial-duel, раздел 4, T107c; specs/player/trial-catalog.md,
+            // раздел 13, T108c): строка «Игроки: 1 · 2» при duo, затем подпись положения ракурса
+            // и кнопки «‹»/«›» вида ступеней ряда «Скорость»; ряд общий и виден всегда (без видео
+            // тоже), суммарная ширина не больше 240; выбор действуют на запуск попытки; кнопки
+            // с прикреплённым действием жеста
             playersRow = new StackPanel { Orientation = Orientation.Horizontal };
             playersRow.Margin = new Thickness(0, 6, 0, 0);
-            playersRow.Visibility = duoCardOn ? Visibility.Visible : Visibility.Collapsed;
+            // выравнивание влево: ширина ряда равна содержимому, а не колонке — проверка регрессии
+            // «суммарная ширина не больше 240» меряет фактические кнопки (раздел 13, T108c)
+            playersRow.HorizontalAlignment = HorizontalAlignment.Left;
             var playersLabel = GameStyle.MakeText("Игроки:", 13, GameStyle.Solid(GameStyle.DimColor));
             playersLabel.VerticalAlignment = VerticalAlignment.Center;
             playersRow.Children.Add(playersLabel);
@@ -3199,6 +3295,24 @@ namespace PlayerTrial
             playersRow.Children.Add(playersOneButton);
             playersTwoButton = MakePlayersSegment("2", playersCountShown == 2, 2);
             playersRow.Children.Add(playersTwoButton);
+            if (!duoCardOn)
+            {
+                // вне duo части «Игроки» нет: скрыты, ряд остаётся ради строки «Ракурс» (раздел 13, T108c)
+                playersLabel.Visibility = Visibility.Collapsed;
+                playersOneButton.Visibility = Visibility.Collapsed;
+                playersTwoButton.Visibility = Visibility.Collapsed;
+            }
+
+            var viewGap = new FrameworkElement { Width = 6, Visibility = duoCardOn ? Visibility.Visible : Visibility.Collapsed };
+            playersRow.Children.Add(viewGap); // отступ между частями ряда
+            viewLabel = GameStyle.MakeText(string.Empty, 13, GameStyle.Solid(GameStyle.DimColor));
+            viewLabel.VerticalAlignment = VerticalAlignment.Center;
+            playersRow.Children.Add(viewLabel);
+            viewPrevButton = MakeViewStepButton("‹", "Предыдущий ракурс", -1);
+            playersRow.Children.Add(viewPrevButton);
+            viewNextButton = MakeViewStepButton("›", "Следующий ракурс", 1);
+            playersRow.Children.Add(viewNextButton);
+            ApplyViewCamera(); // подпись и доступность кнопок из запомненного SetViewCamera
             buttons.Children.Add(playersRow);
 
             // строка попыток после ряда «Скорость» (trial-history, раздел 6, T103d2a): размер 13 —

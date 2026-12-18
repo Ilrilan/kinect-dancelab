@@ -1242,6 +1242,7 @@ namespace PlayerTrial
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Library);
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
             preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
+            preGame.ViewStepSelected += StepCardView; // кнопки «‹»/«›» строки «Ракурс» (раздел 13, T108c)
 
             // экран профиля и вход (S67, T71, T72); хранилище --profiles (S68)
             profilesPath = opts.Profiles == null
@@ -1586,6 +1587,7 @@ namespace PlayerTrial
             preGame.SetTakes(TakesOf(entry), entry);
             preGame.Show(PreGameScreen.Record);
             preGame.SetSpeed(speedFactor); // подсветка ряда «Скорость» на карточке (S92, T93)
+            UpdateCardViewCamera(); // строка «Ракурс» карточки по исполнению cardSeq (раздел 13, T108c); смена исполнения (TakeSelected) идёт тем же путём
         }
 
         /// <summary>Исполнения связки записи (T95, раздел 5): тот же стиль, класс и номер,
@@ -4161,6 +4163,9 @@ namespace PlayerTrial
                 case VoiceAction.SpeedNormal when record:
                     speedSlider.Value = 1.0;
                     break;
+                case VoiceAction.ViewAngle when command.TypeNumber != null && (record || onPause): // ракурс голосом (S93, T108c)
+                    VoiceViewAngle(command.TypeNumber.Value, onPause);
+                    break;
                 case VoiceAction.Back when profile:
                     CloseProfiles();
                     break;
@@ -5485,6 +5490,7 @@ namespace PlayerTrial
             }
 
             game.SetSpeed(speedFactor);
+            UpdateCardViewCamera(); // подпись ракурса карточки в двух формах (specs/player/trial-labels.md, раздел 1, T108c)
             game.SetZoom(Math.Round(zoomSlider.Value, 1));
             UpdatePlayButton();
             follower?.Reset(Math.Round(zoomSlider.Value, 1));
@@ -5899,6 +5905,9 @@ namespace PlayerTrial
                 // скорость и попытка не трогаются
                 if (cam == currentCamera)
                 {
+                    // замечание первого контура T108b: выбор текущего положения кнопкой кольца
+                    // закрывает меню ракурса (S55), как и выбор другого
+                    SetCameraMenu(false);
                     return;
                 }
 
@@ -5922,8 +5931,15 @@ namespace PlayerTrial
 
             var name = Path.GetFileName(currentVideoFile);
             var m = Regex.Match(name, "c\\d\\d");
-            if (!m.Success || m.Value == cam)
+            if (!m.Success)
             {
+                return;
+            }
+
+            if (m.Value == cam) // код открытого файла равен currentCamera (PopulateAngles)
+            {
+                // замечание первого контура T108b: выбор текущего положения закрывает меню (S55)
+                SetCameraMenu(false);
                 return;
             }
 
@@ -5960,6 +5976,114 @@ namespace PlayerTrial
             }
 
             SetStatus("Ракурс " + cam + ", позиция " + pendingRestore.Value.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " с сохраняется...");
+        }
+
+        /// <summary>
+        /// Доступные положения ракурса исполнения cardSeq для карточки записи (specs/player/trial-catalog.md,
+        /// раздел 13, T108c): с видео — камеры с файлами, правило то же, что у признака HasVideo модели
+        /// каталога (имя data/aist/video/10M/&lt;Seq с заменой cAll→c0N&gt;.mp4, файл проверяется на диске);
+        /// без видео — все девять.
+        /// </summary>
+        private List<int> CardViewCameras()
+        {
+            var cameras = new List<int>();
+            var entry = catalog.FirstOrDefault(e => e.Seq == cardSeq);
+            if (entry == null || !entry.HasVideo)
+            {
+                for (var i = 1; i <= 9; i++)
+                {
+                    cameras.Add(i);
+                }
+
+                return cameras;
+            }
+
+            var m = Regex.Match(entry.Seq, "^g.._s.._cAll_");
+            if (!m.Success)
+            {
+                for (var i = 1; i <= 9; i++)
+                {
+                    cameras.Add(i);
+                }
+
+                return cameras;
+            }
+
+            var start = m.Length - 5; // позиция cAll в имени, как в RecordEntry.HasVideo
+            for (var cam = 1; cam <= 9; cam++)
+            {
+                var name = entry.Seq.Substring(0, start)
+                    + "c0" + cam.ToString(CultureInfo.InvariantCulture)
+                    + entry.Seq.Substring(start + 4);
+                if (File.Exists(Path.Combine(entry.Root, "data", "aist", "video", "10M", name + ".mp4")))
+                {
+                    cameras.Add(cam);
+                }
+            }
+
+            return cameras;
+        }
+
+        /// <summary>Номер положения из кода «c0N»; чужой код — 5 (T108c).</summary>
+        private static int CameraNumber(string? camera)
+        {
+            return camera != null && camera.Length >= 2
+                && int.TryParse(camera.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)
+                && n >= 1 && n <= 9 ? n : 5;
+        }
+
+        /// <summary>Подпись и кнопки строки «Ракурс» карточки (раздел 13, T108c): выбранный игроком
+        /// ракурс вне доступных положений — показывается и запоминается c05; зовётся при открытии
+        /// карточки, смене исполнения, смене оформления.</summary>
+        private void UpdateCardViewCamera()
+        {
+            var available = CardViewCameras();
+            var number = CameraNumber(viewCamera);
+            if (!available.Contains(number))
+            {
+                number = 5;
+                viewCamera = "c05";
+            }
+
+            preGame.SetViewCamera("c" + number.ToString("00", CultureInfo.InvariantCulture), available.Count, uiMode == UiMode.Game);
+        }
+
+        /// <summary>Кнопки «‹»/«›» строки «Ракурс» карточки (раздел 13, T108c): шаг по кругу
+        /// доступных положений (CameraRing.Step); ничего не грузит — выбор сработает при «Старте»
+        /// через загрузку записи.</summary>
+        private void StepCardView(int direction)
+        {
+            var available = CardViewCameras();
+            var next = CameraRing.Step(CameraNumber(viewCamera), direction, available);
+            viewCamera = "c" + next.ToString("00", CultureInfo.InvariantCulture);
+            preGame.SetViewCamera(viewCamera, available.Count, uiMode == UiMode.Game);
+        }
+
+        /// <summary>Ракурс голосом (S93, specs/player/trial-voice-menu.md, T108c): на карточке записи
+        /// запоминает выбор и обновляет подпись (положение недоступно — без действия), на паузе
+        /// переключает сразу тем же путём, что кнопка кольца (меню при этом закрывается).</summary>
+        private void VoiceViewAngle(int number, bool onPause)
+        {
+            if (number < 1 || number > 9)
+            {
+                return;
+            }
+
+            var cam = "c" + number.ToString("00", CultureInfo.InvariantCulture);
+            if (onPause)
+            {
+                SwitchAngle(cam); // недоступное положение SwitchAngle молча пропускает
+                return;
+            }
+
+            var available = CardViewCameras();
+            if (!available.Contains(number))
+            {
+                return;
+            }
+
+            viewCamera = cam;
+            preGame.SetViewCamera(cam, available.Count, uiMode == UiMode.Game);
         }
 
         /// <summary>Скорость (S17): SpeedRatio видео и коэффициент резервных часов, действует и во время воспроизведения.</summary>
@@ -8551,6 +8675,86 @@ namespace PlayerTrial
                     Say("шаг=скорость-голосом пропущен: нет модели, фикстур или карточки записи");
                 }
 
+                // 1g-ракурс: строка «Ракурс» на карточке записи (specs/player/trial-catalog.md,
+                // раздел 13, T108c): показывает текущее положение, кнопки «›»/«‹» идут по кругу,
+                // голос «ракурс сзади» ставит положение 1, «Старт» открывает файл этой камеры,
+                // повторная карточка помнит выбор; ширина ряда не больше 240. Карточки нет (не
+                // открылась от «связка пять») — шаг пропущен; нет фикстуры «ракурс сзади» —
+                // пропущены голос и «Старт» после него, ряд возвращается к положению по умолчанию
+                if (preGame.CurrentScreen == PreGameScreen.Record)
+                {
+                    string CardViewText() => preGame.ViewLabelElement is TextBlock viewText ? viewText.Text : string.Empty;
+                    shell.UpdateLayout();
+                    Say("шаг=ракурс текст=" + CardViewText()
+                        + " ряд=" + (preGame.ViewRowElement?.ActualWidth.ToString("0.0", inv) ?? "нет"));
+                    Assert(CardViewText() == "Ракурс 5", "строка «Ракурс» карточки показывает положение 5",
+                        "текст=" + CardViewText());
+                    Assert(preGame.ViewRowElement != null && preGame.ViewRowElement.ActualWidth <= 240.0,
+                        "ряд «Игроки и ракурс» не шире 240",
+                        "ширина=" + (preGame.ViewRowElement?.ActualWidth.ToString("0.0", inv) ?? "нет"));
+
+                    preGame.ViewNextElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(CardViewText() == "Ракурс 6", "«›» ставит следующее положение 6",
+                        "текст=" + CardViewText());
+                    preGame.ViewPrevElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    preGame.ViewPrevElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(CardViewText() == "Ракурс 4", "два «‹» возвращают к положению 4",
+                        "текст=" + CardViewText());
+
+                    var viewBackFixture = VoiceFixturePath("ракурс сзади");
+                    if (voice.ModelPresent && viewBackFixture != null && File.Exists(viewBackFixture))
+                    {
+                        var viewBack = ReadWavPcm16(viewBackFixture);
+                        voice.FeedFixture(viewBack, viewBack.Length);
+                        var voiced = await WaitFor(() => CardViewText() == "Ракурс 1", TimeSpan.FromSeconds(3));
+                        Assert(voiced, "«ракурс сзади» голосом ставит положение 1", "текст=" + CardViewText());
+
+                        var viewStart = FindButtonByText(preGame.GestureRoot!, "Старт");
+                        Assert(viewStart != null, "кнопка «Старт» найдена для проверки ракурса",
+                            "screen=" + preGame.CurrentScreen);
+                        viewStart!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        var viewOpened = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
+                        Assert(viewOpened && stage == Stage.Play, "«Старт» с карточки открывает игру после выбора ракурса",
+                            "opened=" + viewOpened + ", stage=" + stage);
+                        Say("шаг=старт-ракурс camera=" + currentCamera
+                            + " файл=" + Path.GetFileName(currentVideoFile ?? string.Empty)
+                            + " подпись=" + ((TextBlock)game.CameraTextElement).Text);
+                        Assert(currentCamera == "c01", "открыта камера положения 1", "camera=" + (currentCamera ?? "нет"));
+                        Assert(((TextBlock)game.CameraTextElement).Text == "Ракурс 1",
+                            "подпись ракурса на игровом экране — положение 1",
+                            "текст=" + ((TextBlock)game.CameraTextElement).Text);
+                        Assert(currentVideoFile != null && currentVideoFile.Contains("c01"),
+                            "открыт файл видео камеры 1", "файл=" + Path.GetFileName(currentVideoFile ?? "нет"));
+
+                        BackToLibrary();
+                        OpenRecord(opts.Seq);
+                        Assert(preGame.CurrentScreen == PreGameScreen.Record && CardViewText() == "Ракурс 1",
+                            "повторная карточка записи помнит выбранное положение",
+                            "screen=" + preGame.CurrentScreen + ", текст=" + CardViewText());
+
+                        // возврат к положению по умолчанию: четыре «›» от 1 до 5 — дальнейшие шаги
+                        // ждут файл c05, как до выбора ракурса
+                        for (var viewStep = 0; viewStep < 4; viewStep++)
+                        {
+                            preGame.ViewNextElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        }
+
+                        Assert(CardViewText() == "Ракурс 5", "ряд «Ракурс» возвращён к положению по умолчанию",
+                            "текст=" + CardViewText());
+                    }
+                    else
+                    {
+                        Say("шаг=ракурс-голосом пропущен: нет модели или фикстуры");
+                        preGame.ViewNextElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // с 4 обратно к 5
+                        Assert(CardViewText() == "Ракурс 5", "ряд «Ракурс» возвращён к положению по умолчанию",
+                            "текст=" + CardViewText());
+                    }
+                }
+                else
+                {
+                    Say("шаг=ракурс пропущен: нет карточки записи");
+                }
+
                 // 2: карточка записи запоминает seq
                 var sessionBefore = session;
                 OpenRecord(opts.Seq);
@@ -9386,7 +9590,16 @@ namespace PlayerTrial
                 preGame.PlayersTwoButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert(playersCount == 2, "«2» возвращает playersCount 2", "playersCount=" + playersCount.ToString(inv));
 
-                // 5: «Войти одному» — одиночный вход, переключателя на карточке нет (S11)
+                // 4a: ряд «Игроки и ракурс» вдвоём умещается в колонку 240 (раздел 13, T108c);
+                // кнопки «1»/«2» выше перестроили карточку — перед замером снова разметка
+                shell.UpdateLayout();
+                Say("шаг=карточка-ракурс ширина=" + (preGame.ViewRowElement?.ActualWidth.ToString(inv) ?? "нет"));
+                Assert(preGame.ViewRowElement != null && preGame.ViewRowElement.ActualWidth <= 240.0,
+                    "ряд «Игроки и ракурс» вдвоём не шире 240",
+                    "ширина=" + (preGame.ViewRowElement?.ActualWidth.ToString(inv) ?? "нет"));
+
+                // 5: «Войти одному» — одиночный вход, кнопок переключателя игроков на карточке нет (S11;
+                // ряд общий со строкой «Ракурс» и остаётся видимым, раздел 13, T108c)
                 ShowLogin();
                 for (var spent = 0.0; spent < 1.0; spent += step)
                 {
@@ -9402,9 +9615,13 @@ namespace PlayerTrial
                     + ", screen=" + preGame.CurrentScreen);
                 OpenRecord(opts.Seq);
                 shell.UpdateLayout();
-                Assert(preGame.PlayersRowVisibility == Visibility.Collapsed,
-                    "после входа одного переключателя на карточке нет",
-                    "row=" + preGame.PlayersRowVisibility);
+                Assert(preGame.PlayersRowVisibility == Visibility.Visible
+                        && preGame.PlayersOneButton != null && preGame.PlayersOneButton.Visibility == Visibility.Collapsed
+                        && preGame.PlayersTwoButton != null && preGame.PlayersTwoButton.Visibility == Visibility.Collapsed,
+                    "после входа одного кнопок переключателя игроков на карточке нет",
+                    "row=" + preGame.PlayersRowVisibility
+                    + ", кнопка1=" + (preGame.PlayersOneButton?.Visibility.ToString() ?? "нет")
+                    + ", кнопка2=" + (preGame.PlayersTwoButton?.Visibility.ToString() ?? "нет"));
 
                 // 6: одиночный демо-вход (ritualDemo без duoLoginDemo): строки «Слева» пустые,
                 // duo ложно, вход ведёт одиночный путь (S11, T107c2)
