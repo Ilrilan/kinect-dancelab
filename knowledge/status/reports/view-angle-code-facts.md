@@ -1,0 +1,74 @@
+# Разведка: вращение ракурса в игровом режиме (факты по коду)
+
+Дата: 18.12.2026, 08:40 МСК. Только чтение; сборка, тесты, player_trial.exe и git не трогались.
+Пути от корня C:\work\dancelab. Кириллица в файлах читалась скриптом как UTF-8.
+
+## 1. Жесты
+
+Как контроллер находит цели:
+- GestureController.Step (tools/player_trial/GestureController.cs:85) — цель: ближайшая к курсору по центру границ, не дальше SnapRadiusPx = 150.0 (GestureController.cs:31, выбор цели 122-138). Нажатие задержкой DwellSec = 1.0 (GestureController.cs:32, 148-158), кивок сразу (161-166).
+- Активация GestureController.Activate (GestureController.cs:169-180): кнопке — RaiseEvent(Button.ClickEvent), остальным — вызов прикреплённого действия.
+- Сбор целей окна: MainWindow.CollectGestureTargets (tools/player_trial/MainWindow.cs:3828-3864, рекурсия по VisualTreeHelper). Элемент — цель, если element.IsVisible и (element.Tag as string) != "no-gesture" (MainWindow.cs:3841-3842), и это включённый Button либо элемент с Gesture.GetAction(element) != null (MainWindow.cs:3843). Прикреплённое свойство — Gesture.ActionProperty, тип Action (tools/player_trial/Gesture.cs:12-23).
+- До трека корень поиска — preGame.GestureRoot (MainWindow.cs:3721, 3730). На паузе — CollectPauseGestureTargets (MainWindow.cs:3750-3756): game.Top + game.Bottom (верхняя и нижняя полосы HUD).
+- Метка no-gesture: GameChrome.cs:471 (кнопка отладки), GameChrome.cs:614 (кнопка ракурса «◉», комментарий «меню ракурса жестом не выбирается (S72, S77)»), PreGameChrome.cs:761 (микрофон), PreGameChrome.cs:772 (звук обучения), PreGameChrome.cs:785 (шестерёнка отладки).
+- Слой Overlay игрового экрана (меню ракурса) в дерево целей НЕ входит: CollectPauseGestureTargets собирает только game.Top и game.Bottom (MainWindow.cs:3753-3754); game.Overlay добавлен в другую панель — main.Children.Add(game.Overlay) (MainWindow.cs:1205), Top и Bottom — в playRoot (MainWindow.cs:1213, 1216). Кнопки карточки итога «Старт»/«К трекам» лежат в Overlay (GameChrome.cs:688-697, 761-767) — жестом они тоже не достижимы.
+- «Назад» покачиванием головы: gestures.Shake += OnGestureShake (MainWindow.cs:1226). OnGestureShake (MainWindow.cs:3868-3887) работает только при uiMode == UiMode.Game && stage == Stage.PreGame (3870-3873): экран Record — BackToLibrary() (3875-3878); Profile — CloseProfiles() (3879-3882); шаг обучения Shake — NextTutorialStep() (3883-3886). На паузе покачивание ничего не делает (и спека trial-gesture-menu.md:21: «в библиотеке и на паузе ничего не делает»).
+- Включение/выключение слоя: тик UpdateGestures (MainWindow.cs:3707-3748), зовётся из тика окна (MainWindow.cs:2795). Условия: не gesturesFrozen (3709-3712, снимки состояний), gestures.Enabled (клавиша G — MainWindow.cs:1323-1327), uiMode == UiMode.Game, и либо ступень PreGame с GestureRoot, либо onPause = stage == Stage.Play && paused && countdownRemaining <= 0 && !finalShown (MainWindow.cs:3722-3728). Отсчёт попытки, итоговая карточка и обычное воспроизведение жесты выключают. Проверка «во время отсчёта жесты не читаются» — MainWindow.cs:8520-8524.
+- Поза для жестов: NearestPoseForGestures (MainWindow.cs:3766-3790); при duo с двумя людьми — тело левого места (3775-3781, выбор GestureBodyIdForDuo 3795-3809).
+- Слой курсора gestureOverlay.Root добавлен в shell (MainWindow.cs:1223), IsHitTestVisible = false (GestureOverlay.cs:58).
+
+## 2. Голос
+
+- Фразы: src/DanceLab.Voice/VoicePhraseTable.cs, конструктор _entries (VoicePhraseTable.cs:140-197). Сейчас 37 команд (комментарий :93): 19 стилей (:144-164), 3 фильтра (:165-167), 6 связок (:169-174), выбрать профиль/старт/назад/продолжить/сначала/к трекам (:175-180), 3 скорости (:181-184). Вариантов произношения 39 (комментарий :205-207). Скорости: «медленнее» («замедли», «в два раза медленнее»), «быстрее» («ускорь», «в два раза быстрее»), «обычная скорость» («обычный темп», «нормальная скорость») — VoicePhraseTable.cs:182-184. Разбор Parse (:215-232), нормализация (:234-238).
+- Окно получает команду: события слушателя — в поток окна через диспетчер (VoiceController.cs:214-224, Post = dispatcher.BeginInvoke, :226-229); подписка окна voice.Command += OnVoiceCommand (MainWindow.cs:1233).
+- Маршрутизация OnVoiceCommand (MainWindow.cs:4098-4165): guard uiMode != UiMode.Game (4100-4103). Скорости — только на экране карточки записи: SpeedDown when record — StepSpeedVoice(-1) (4140-4142), SpeedUp (4143-4145), SpeedNormal — speedSlider.Value = 1.0 (4146-4148). На паузе скорость не маршрутизируется (в switch 4152-4163 веток Speed нет); регрессия «на паузе быстрее скорость не меняет» — MainWindow.cs:8536-8551.
+- До игрового экрана команды скорости НЕ доходят: на самом игровом экране скорость меняют только кнопки (game.SpeedSelected — MainWindow.cs:1292); StepSpeedVoice (MainWindow.cs:4171-4194) идёт через speedSlider и работает лишь когда voice-команда пришла на экране Record.
+- Где голос слушает: UpdateVoice (MainWindow.cs:4063-4083): voiceFrozen — выход (4065-4068); allowed = uiMode == UiMode.Game и (экраны Library/Record/Profile либо paused && countdownRemaining <= 0 && !finalShown) (4070-4074); voice.SetAllowed(allowed) (4075). Выключение: клавиша V (MainWindow.cs:1328-1332, ToggleVoice 4092-4095) и кнопка микрофона. Состояния VoiceStatus (VoiceController.cs:11-27), пересчёт UpdateState (VoiceController.cs:142-173).
+- Тест фикстур: tests/DanceLab.Voice.Tests/VoiceTests.cs:186-224 Fixtures_RecognizedAsTheirPhrases — один слушатель на все фикстуры (:206); для каждой записи manifest.json файл подаётся Feed + Stop, ждётся ровно одна команда (:210-222). В data/voice-fixtures/manifest.json 37 записей (посчитано grep по полю phrase). Синтез: tools/voice_probe, ключ --tts (tools/voice_probe/Program.cs:99-100, 123, 146-183) — System.Speech, голос ru-RU, WAV 16 кГц моно 16 бит + manifest.json.
+- Подача без микрофона в регрессии pregame: VoiceController.FeedFixture (VoiceController.cs:117-134). Шаги: «связка пять» (MainWindow.cs:8406-8415), скорости «быстрее/медленнее/обычная скорость» (MainWindow.cs:8424-8457), пауза «быстрее» (8538-8551), библиотека «связка три/базовые/продвинутые» (10233-10261). Путь фикстуры — VoiceFixturePath по манифесту (MainWindow.cs:4223-4242).
+
+## 3. Карточка записи (tools/player_trial/PreGameChrome.cs)
+
+- Ряд «Скорость» строится в RebuildRecord: подпись «Скорость» 13 DimColor + speedRow с четырьмя кнопками ступеней из GameChrome.SpeedSteps (значения «0.5×»0.5, «1×»1.0, «1.5×»1.5, «2×»2.0 — GameChrome.cs:287-293), суммарно не шире 240 (PreGameChrome.cs:3175-3187).
+- Кнопки: RebuildSpeedRow (PreGameChrome.cs:1469-1491) — клик и жест (Gesture.SetAction) зовут SpeedSelected (:1484, 1488); вид MakeSpeedSegment: высота 32, радиус 16, боковые поля 6, правое поле 4, выбранная на акценте (PreGameChrome.cs:1495-1504). Подсветку ведёт SetSpeed (PreGameChrome.cs:1460-1464). speedLine отдаётся регрессии (PreGameChrome.cs:168, 629).
+- Ряд «Игроки»: подпись «Игроки:» 13 + две кнопки MakePlayersSegment «1»/«2» (PreGameChrome.cs:3189-3202), отступ сверху 6 (:3193); виден только при duoCardOn (:3194). MakePlayersSegment (PreGameChrome.cs:1508-1519) — та же MakeSpeedSegment; клик и жест зовут PlayersCountSelected.
+- Правая колонка карточки: rightColumn = new Grid { Width = 240 } (PreGameChrome.cs:3221), две строки Auto (:3225-3226): сведения сверху (3122-3167), кнопки снизу (3172-3230). «Старт» — MakePrimaryButton(240), Click зовёт StartRequested (3212-3215); «Назад» — MakeSecondaryButton(240), Click зовёт LibraryRequested (3216-3219).
+- События карточки: StartRequested (PreGameChrome.cs:438), SpeedSelected Action<double> (:441), LibraryRequested (:444), PlayersCountSelected Action<int> (:508).
+- Обработчики окна: MainWindow.cs:1238 StartRequested += () => StartFromCard(); 1239 SpeedSelected += v => speedSlider.Value = v («тот же путь, что кнопки игрового экрана»); 1270 PlayersCountSelected += SetPlayersCount.
+- Открывание игры: StartFromCard (MainWindow.cs:1626-1633): opts = opts.WithSeq(cardSeq); LoadRecord(opts.Seq); ShowPreGame(false); StartAttempt().
+
+## 4. Состояние ракурса
+
+- Присваивания currentCamera (поле MainWindow.cs:121): PopulateAngles — MainWindow.cs:5796; SwitchAngle — MainWindow.cs:5879; тур ракурсов — MainWindow.cs:6835. Чтение с дефолтом: game.SetCamera(currentCamera ?? "c05", isGame) (MainWindow.cs:5466, внутри SetUiMode).
+- PopulateAngles (MainWindow.cs:5780-5829) зовётся только из LoadRecord — MainWindow.cs:2298 (после videoOk = true, :2296). Кольцо: кнопки c01..c09 только с существующим файлом (:5799-5806), позиция CameraRing.Layout (:5810), клик — SwitchAngle(cam) (:5823), ghost.CameraYawRad = YawRad(currentCamera) (:5828).
+- Выбор файла видео при загрузке: FindVideo(track?.Video) (MainWindow.cs:2277; поиск в data/aist/video/10M, затем рекурсивно — MainWindow.cs:6555-6579). Код камеры живёт в имени файла: Regex "c\d\d" (PopulateAngles :5790, SwitchAngle :5857, тур :6797); замена кода — name.Remove(m.Index, m.Length).Insert(m.Index, cam) (:5802, :5869, :6801).
+- --camera: разбор в tools/player_trial/Program.cs:483-489 (Regex "c?(\d{1,2})", диапазон 1..9, нормализация в c0N); применение при загрузке — MainWindow.cs:2278-2291 (подмена кода в имени файла, если файл-кандидат существует).
+- ghost.CameraYawRad пишут: MainWindow.cs:5828 (PopulateAngles), 5882 (SwitchAngle, «сцена поворачивается вместе с видео»), 6836 (тур). Свойство — GhostCanvas.cs:269-277 (InvalidateVisual при смене); мир поворачивается на -CameraYawRad (GhostCanvas.cs:106). YawRad = CameraYawSign * ((n - 5) * CameraYawStepDeg) * pi/180, CameraYawStepDeg = 40.0 (MainWindow.cs:110), CameraYawSign = -1.0 (MainWindow.cs:118) — MainWindow.cs:5839-5843.
+- В игре вдвоём: в центре тот же ghost — панель ghostPanel переносится в duoCenter (MainWindow.cs:5155-5156), видео ложится поверх при наличии (:5156, 5163). Зоны zoneGhostLeft/zoneGhostRight (MainWindow.cs:399-400) получают вид через SetStaticView(scale, floor, centerScreenX) (MainWindow.cs:5291); у SetStaticView НЕТ параметра азимута (GhostCanvas.cs:413-420) — зоны рисуют фронтальный вид со сдвигом оси, своего азимута у них нет, CameraYawRad зонам никто не присваивает.
+- Кнопка ракурса вдвоём без видео: видимость задаёт только game.SetVideoAvailable(videoOk) из ApplyVideoLayout (MainWindow.cs:2372); LoadRecord зовёт ApplyVideoLayout всегда (MainWindow.cs:2331); ветка duo-on (MainWindow.cs:5149-5164) SetVideoAvailable не трогает — вдвоём без видео кнопка скрыта так же, как в одиночной игре.
+
+## 5. Регрессии и снимки
+
+- Регрессия catalog, шаг 8 «запись без видео» (MainWindow.cs:10146-10161): проверяется ghostPanel в колонке 0 с протяжением 2 и Visible, videoPanel Collapsed, game.CameraButtonElement.Visibility Collapsed, game.CameraTextElement.Visibility Collapsed; текст «у записи без видео призрак занимает обе колонки, видео и ракурсы скрыты».
+- Шаг 9 «запись с видео (танцор 15)» (MainWindow.cs:10163-10185): старт из карточки через ряд исполнений; videoPanel в колонке 0 Visible, ghostPanel в колонке 1 Visible, CameraButtonElement и CameraTextElement Visible; текст «запись с видео: две колонки, панель видео и ракурсы видны».
+- Регрессия ui (F4 в игру): MainWindow.cs:8064 Assert(angleRing.Parent == game.CameraHost, «кольцо камер в меню ракурса»); сохранение ракурса — 8054 var cam = currentCamera и 8077 Assert(currentCamera == cam, «ракурс сохранён»); возврат кольца в отладку — 8092-8095 (parent == controls, индекс 5).
+- Регрессия duo: упоминаний кнопки ракурса нет (grep «CameraButton|ракурс» по MainWindow.cs — только catalog и ui). Проверка duo без видео — MainWindow.cs:9698-9747: в центре призрак эталона (ghost.ReferenceBounds(), :9714, 9721-9722), обе зоны на месте, videoPanel Collapsed (:9723-9731); видимое подтверждение отдаётся снимку game-duo-no-video.png (комментарий :9700).
+- Состояние снимка camera: разрешено в Program.cs:458-470 (--game-state camera); обработка — MainWindow.cs:6688-6690: case "camera": SetCameraMenu(true); — просто открывает меню ракурса поверх игры; комментарий сценария — MainWindow.cs:6640.
+
+## 6. Документы
+
+- specs/player/trial-labels.md, строки про ракурс: 15 (S3: в игре нет кодов c05), 141 (таблица: «Ракурс 5» в игре / «Ракурс c05» в отладке, в меню числа без буквы c), 190 (заголовок и ракурс в двух формах при SetUiMode), 203 (T89 принято; ведущий ноль в подписях кольца ракурсов), 212 (Drill-down на trial.md, «меню ракурса»).
+- specs/player/trial-voice-menu.md: заголовок :1; сценарии S84-S89 :13-30; контракт библиотеки с :71; таблица фраз — :121 (25 команд по T87) и :123 (после T98c: словарь 37 основных фраз, 39 вариантов); распознаватель :124; модель :125; тест фикстур :131; инструмент пробы :133-135; маршрутизация :155; команды скорости — сценарий S92 :36 и раздел окна :159 («только карточка записи»; «на паузе команды скорости не действуют», решение владельца 2026-12-16); Tasks :163-174 (T92 :172, T93 :173, T98b/c :174).
+- specs/player/trial-gesture-menu.md: сценарии :13-35 (S72 где работают жесты :13; S76 кивок и покачивание :21); контракт слоя жестов :177-222 (цели и no-gesture — :215, кнопка ракурса перечислена с Tag no-gesture «меню ракурса жестом не выбирается»; где работают — :219); состояния снимков :257; Tasks :261-269 (T76 :265, T77 пауза :266). Отдельного сценария про меню ракурса в спеке нет — ракурс упомянут только в списке no-gesture (:215).
+- specs/player/trial-catalog.md: заголовок «Каталог записей окна пробы» :1; Scenarios с :9; S5 :19 («Без видео … меню ракурса недоступно, его кнопка скрыта»); раздел 8 «Раскладка без видео» :118-120; раздел 9 «Голос» :122-125; раздел 10 «Регрессия --regress catalog» :127-141 (пункт 7 про кнопку ракурса :137); раздел 11 «Снимки» :143; раздел 12 «Полные танцы» :147; Tasks :161-169 (T96 :165); Drill-down :172.
+
+## Неверное и неточное (против предположений брифа)
+
+- Номера из брифа подтверждены: ApplyVideoLayout — MainWindow.cs:2351; SetCameraMenu — MainWindow.cs:3533 (guard open && !videoOk — :3535-3538); PopulateAngles — 5780; SwitchAngle — 5849; YawRad — 5839; GameChrome.SetVideoAvailable — 811 (прячет и кнопку, и текст «Ракурс» — :813-814); Tag no-gesture кнопки ракурса — GameChrome.cs:614.
+- trial-voice-menu.md:121 внутри Contract всё ещё говорит «Словарь (25 команд…)» — это неактуальный после T98c текст; актуальные числа (37 фраз, 39 вариантов) в :123. Внутреннее противоречие спеки, не кода.
+
+## Пропущено и где искал
+
+- Про выбор ракурса в меню «между танцами» ничего нет ни в коде, ни в спеках: меню ракурса открывается только с кнопки нижней полосы игрового экрана (CameraMenuClick — MainWindow.cs:1291, SetCameraMenu(!cameraMenuOpen)), кнопка скрыта без видео, жестом и голосом меню недоступно (нет ни VoiceAction про ракурс в VoicePhraseTable.cs:10-56, ни цели жеста — Overlay вне дерева целей).
+- В specs/player/trial-duel.md слова «ракурс» нет (grep 0) — в duo ракурс не специфицирован.
+- Картинки не открывались, data/ не читалась кроме счётчика записей manifest.json, credentials.json не трогался.
