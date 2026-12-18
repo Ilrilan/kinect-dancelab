@@ -66,7 +66,7 @@ namespace DanceLab.Core.Canonical
         public double TorsoLeanMaxDeg = 15.0;     // наклон торса от вертикали не больше (на глаз)
         public double LegsMaxDeg = 25.0;          // бедро и голень от вертикали не больше (на глаз)
         public double StillDeg = 8.0;             // размах угла любой кости за время удержания не больше (на глаз)
-        public double StillRootM = 0.15;          // перемещение корня за время удержания не больше, метры (на глаз)
+        public double StillRootM = 0.18;          // перемещение корня за время удержания не больше, доли длины ноги (около 0,15 метра; корень канонического кадра хранится в долях длины ноги, CanonicalFrame; на глаз; правка 18.12.2026 по критику ядра)
     }
 
     public enum StopPoseState { None, Holding, Fired }
