@@ -13,40 +13,48 @@ namespace DanceLab.Core.Tests
         /// <summary>Кадры подаются шагом 1/30 с.</summary>
         private const double Step = 1.0 / 30.0;
 
+        /// <summary>Точка наведения справа-сверху центра окна, пиксели (луч вправо и вверх).</summary>
+        private const double AimRightX = 950.0;
+
+        private const double AimRightY = 280.0;
+
         [Fact]
         public void PointAt_HoldOnShowsCursor_HoldOffKeepsThenDrops()
         {
             var tracker = new GestureTracker();
+            var pose = GestureDemo.PointAt(AimRightX, AimRightY, WindowW, WindowH);
             GestureFrame frame = default!;
 
             // До HoldOnSec курсора нет.
             for (var i = 0; i < 6; i++)
             {
-                frame = tracker.Update(i * Step, GestureDemo.PointAt(0.35, 0.10));
+                frame = tracker.Update(i * Step, pose);
             }
 
             Assert.Equal(PointingHand.None, frame.Pointing.Hand);
 
-            // После HoldOnSec: правая рука и углы наведения равны аргументам PointAt.
+            // После HoldOnSec: правая рука и курсор по лучу в точке наведения.
             for (var i = 6; i < 9; i++)
             {
-                frame = tracker.Update(i * Step, GestureDemo.PointAt(0.35, 0.10));
+                frame = tracker.Update(i * Step, pose);
             }
 
             Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
-            Assert.True(Math.Abs(frame.Pointing.YawRad - 0.35) <= 0.02, "yaw " + frame.Pointing.YawRad);
-            Assert.True(Math.Abs(frame.Pointing.PitchRad - 0.10) <= 0.02, "pitch " + frame.Pointing.PitchRad);
+            var cursor = Cursor(frame.Pointing);
+            Assert.True(Math.Abs(cursor.X - AimRightX) <= 3.0, "x " + cursor.X);
+            Assert.True(Math.Abs(cursor.Y - AimRightY) <= 3.0, "y " + cursor.Y);
             Assert.True(frame.Pointing.PersonVisible);
 
-            // Рука опущена: курсор держится HoldOffSec с последними значениями.
+            // Рука опущена: курсор держится HoldOffSec с последним лучом (та же точка).
             for (var i = 9; i < 18; i++)
             {
                 frame = tracker.Update(i * Step, GestureDemo.Stance());
             }
 
             Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
-            Assert.True(Math.Abs(frame.Pointing.YawRad - 0.35) <= 0.02, "yaw при удержании " + frame.Pointing.YawRad);
-            Assert.True(Math.Abs(frame.Pointing.PitchRad - 0.10) <= 0.02, "pitch при удержании " + frame.Pointing.PitchRad);
+            var held = Cursor(frame.Pointing);
+            Assert.True(Math.Abs(held.X - AimRightX) <= 3.0, "x при удержании " + held.X);
+            Assert.True(Math.Abs(held.Y - AimRightY) <= 3.0, "y при удержании " + held.Y);
 
             // После HoldOffSec курсор пропал.
             for (var i = 18; i < 33; i++)
@@ -58,18 +66,19 @@ namespace DanceLab.Core.Tests
         }
 
         [Fact]
-        public void PointAt_NegativeAngles_GivesNegativeYawAndPitch()
+        public void PointAtScene_LeftLowerPoint_LandsOnPoint()
         {
             var tracker = new GestureTracker();
             GestureFrame frame = default!;
             for (var i = 0; i < 9; i++)
             {
-                frame = tracker.Update(i * Step, GestureDemo.PointAt(-0.30, -0.15));
+                frame = tracker.Update(i * Step, GestureDemo.PointAt(120.0, 650.0, WindowW, WindowH));
             }
 
             Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
-            Assert.True(frame.Pointing.YawRad < -0.28, "yaw " + frame.Pointing.YawRad);
-            Assert.True(frame.Pointing.PitchRad < -0.13, "pitch " + frame.Pointing.PitchRad);
+            var cursor = Cursor(frame.Pointing);
+            Assert.True(Math.Abs(cursor.X - 120.0) <= 3.0, "x " + cursor.X);
+            Assert.True(Math.Abs(cursor.Y - 650.0) <= 3.0, "y " + cursor.Y);
         }
 
         [Fact]
@@ -85,35 +94,6 @@ namespace DanceLab.Core.Tests
 
             Assert.Equal(PointingHand.None, frame.Pointing.Hand);
             Assert.True(frame.Pointing.PersonVisible);
-        }
-
-        [Fact]
-        public void ToScreen_MapsCenterAndEdges()
-        {
-            var center = GestureMath.ToScreen(0.0, 0.0, 1265.0, 714.0);
-            AssertClose(632.5, center.X);
-            AssertClose(357.0, center.Y);
-
-            var right = GestureMath.ToScreen(GestureTracker.YawHalfRad, 0.0, 1265.0, 714.0);
-            AssertClose(1265.0, right.X);
-            AssertClose(357.0, right.Y);
-
-            var bottom = GestureMath.ToScreen(0.0, -GestureTracker.PitchDownRad, 1265.0, 714.0);
-            AssertClose(632.5, bottom.X);
-            AssertClose(714.0, bottom.Y);
-
-            var clamped = GestureMath.ToScreen(2.0, 2.0, 1265.0, 714.0);
-            AssertClose(1265.0, clamped.X);
-            AssertClose(0.0, clamped.Y);
-        }
-
-        [Fact]
-        public void FromScreen_ToScreen_RoundTrip()
-        {
-            var angles = GestureMath.FromScreen(900.0, 200.0, 1265.0, 714.0);
-            var back = GestureMath.ToScreen(angles.YawRad, angles.PitchRad, 1265.0, 714.0);
-            AssertClose(900.0, back.X);
-            AssertClose(200.0, back.Y);
         }
 
         /// <summary>Окно регрессий, пиксели (specs/player/trial-scene.md, тесты курсора по сцене).</summary>
@@ -354,7 +334,7 @@ namespace DanceLab.Core.Tests
         public void NoPose_GivesEmptyFramesAndResets()
         {
             var tracker = new GestureTracker();
-            var pose = GestureDemo.PointAt(0.0, 0.0);
+            var pose = GestureDemo.PointAt(WindowW / 2.0, WindowH / 2.0, WindowW, WindowH);
             GestureFrame frame = default!;
             for (var i = 0; i < 10; i++)
             {
@@ -514,7 +494,7 @@ namespace DanceLab.Core.Tests
         /// <summary>PointAt с правой рукой, зеркально перенесённой на левую сторону: обе руки к экрану.</summary>
         private static ReconstructedPose BothArmsPointing()
         {
-            var source = GestureDemo.PointAt(-0.30, -0.15);
+            var source = GestureDemo.PointAt(120.0, 650.0, WindowW, WindowH);
             var joints = new List<ReconstructedJoint>(source.Joints.Count);
             foreach (var joint in source.Joints)
             {

@@ -12,8 +12,11 @@
 // с шестью действиями, «История» и «Что потренировать» строками-карточками с листанием, «Мерки»
 // таблицей, «Изменить» с полем имени в строке состояния, «Цвет», «Удаление»; старый экран профиля
 // списком и панелью сведений убран.
+// T109t1: «Параметры сцены» (S117): таблица величин сцены в ряду 1 и строке состояния без целей
+// жеста, ступени диагонали и «Сохранить» в ряду 2; кнопка главного меню ведёт на экран, не в заглушку.
 // Спека: specs/player/trial-pre-game.md (S58, S59, S63, S64, S65, S67, S70),
-// specs/player/trial-layout-gesture.md (S140-S146, «Считалка», контракт «Проба: экраны»).
+// specs/player/trial-layout-gesture.md (S140-S146, «Считалка», контракт «Проба: экраны»),
+// specs/player/trial-scene.md (S114, S116, S117).
 
 using System;
 using System.Collections.Generic;
@@ -28,6 +31,7 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
+using DanceLab.Core.Scene;
 
 namespace PlayerTrial
 {
@@ -72,6 +76,12 @@ namespace PlayerTrial
         Measures,
         /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80).</summary>
         Tutorial,
+        /// <summary>Быстрая проверка сцены (specs/player/trial-scene.md, S114, T109s):
+        /// подсвеченная точка, счётчик, результат и «Позже».</summary>
+        SceneCheck,
+        /// <summary>Параметры сцены (specs/player/trial-scene.md, S117, T109t1): таблица величин
+        /// сцены в ряду 1 и строке состояния, ступени диагонали и «Сохранить» в ряду 2.</summary>
+        SceneParams,
         /// <summary>Заглушка экранов сцены («В разработке»); наполнит блок сцены (trial-scene.md).</summary>
         Stub,
     }
@@ -83,7 +93,7 @@ namespace PlayerTrial
     /// «Записи» с крупными целями и листанием, карточка записи двумя рядами целей со сведениями
     /// в строке состояния (S145), экран «Ракурс» с девятью кнопками положений (S146), экраны
     /// профилей по S147 (T109ld): «Кто играет», «Профиль», «Изменить», «Цвет», «Удалить»,
-    /// «История», «Что потренировать», «Мерки».
+    /// «История», «Что потренировать», «Мерки»; «Параметры сцены» по S117 (T109t1).
     /// Кодом, без XAML, в стиле GameStyle.
     /// </summary>
     internal sealed class PreGameChrome
@@ -107,6 +117,58 @@ namespace PlayerTrial
 
         /// <summary>Заглушка экранов сцены из главного меню: «В разработке», целей нет, кроме шапки.</summary>
         private readonly Grid stubScreen = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s):
+        /// заголовок, счётчик точек, макет экрана с подсвеченной точкой, результат и «Позже».</summary>
+        private readonly Grid sceneCheckScreen = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Счётчик точек быстрой проверки: «1 из 3»; вне проверки пусто.</summary>
+        private TextBlock sceneCheckCounter;
+
+        /// <summary>Строка результата быстрой проверки: средняя ошибка и вердикт.</summary>
+        private TextBlock sceneCheckResult;
+
+        /// <summary>Макет экрана телевизора 16:9 с подсвеченной точкой (S114, T109s).</summary>
+        private Canvas sceneCheckView;
+
+        /// <summary>Подсвеченная точка на макете экрана: круг 24 пикселя акцентного цвета (S114).</summary>
+        private Ellipse sceneCheckPoint;
+
+        /// <summary>Таблица «Параметров сцены» (specs/player/trial-scene.md, S117, T109t1):
+        /// стоит в ряду 1 (текст, целей жеста там нет), содержимое строит RebuildSceneParams.</summary>
+        private readonly Grid sceneParamsTable = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Хвост таблицы «Параметров сцены» в строке состояния (S117, T109t1):
+        /// направление и точка игрока, даты калибровки и проверки.</summary>
+        private readonly Grid sceneParamsStatus = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Сцена из последнего SetScene (S110, T109t1): значения таблицы; её ведёт окно.</summary>
+        private SceneSettings sceneData = SceneSettings.Empty;
+
+        /// <summary>Ступени диагонали ряда 2 (S117, T109t1). Бриф ведущего проекта называет пять
+        /// ступеней 43/50/55/65/75 в четырёх колонках и «Сохранить» в пятой: шесть целей ряда не
+        /// помещаются (зоны 0,25 H с зазором 0,10 H — Fits ложь), поэтому ступеней четыре, «75»
+        /// отложено до решения ведущего проекта (расхождение — в отчёте T109t1).</summary>
+        private static readonly double[] DiagonalSteps = { 43, 50, 55, 65 };
+
+        /// <summary>Кнопки ступеней диагонали показанного экрана; перестраивает RebuildSceneParams.</summary>
+        private readonly List<Button> diagonalButtons = new List<Button>();
+
+        /// <summary>Подписи ступеней диагонали показанного экрана («43», «50», …) — для проверок регрессии.</summary>
+        private readonly List<string> diagonalButtonTitles = new List<string>();
+
+        /// <summary>Подпись подсвеченной ступени из последнего RebuildSceneParams; нет — null.</summary>
+        private string? selectedDiagonalButtonTitle;
+
+        /// <summary>Выбранная ступень диагонали в дюймах; до выбора — null: «Сохранить» ничего не пишет.</summary>
+        private double? selectedDiagonal;
+
+        /// <summary>Кнопка «Сохранить» ряда 2 (S117, T109t1); экрана нет — null.</summary>
+        private Button? sceneParamsSaveButton;
+
+        /// <summary>Текст таблицы «Параметров сцены» из последнего RebuildSceneParams — для
+        /// проверок регрессии; сцены нет — «Сцена не настроена».</summary>
+        private string sceneParamsText = string.Empty;
 
         /// <summary>Заголовок заглушки: пункт главного меню, которым она открыта.</summary>
         private string stubTitle = string.Empty;
@@ -742,6 +804,46 @@ namespace PlayerTrial
         /// <summary>«Пропустить» на экране обучения (S80, T78).</summary>
         public event Action? TutorialSkipRequested;
 
+        /// <summary>«Позже» на быстрой проверке сцены (specs/player/trial-scene.md, S114, T109s):
+        /// пропуск проверки без записи результата.</summary>
+        public event Action? SceneCheckSkipped;
+
+        /// <summary>Кнопка «Параметры сцены» главного меню (S116, T109t1): окно подаёт свежую
+        /// сцену (SetScene) и открывает экран.</summary>
+        public event Action? SceneParamsRequested;
+
+        /// <summary>«Сохранить» на параметрах сцены (S117, T109t1): окно пишет выбранную ступень
+        /// (SelectedDiagonalStep) в хранилище сцены и возвращает сцену через SetScene.</summary>
+        public event Action? SceneParamsSaveRequested;
+
+        /// <summary>Сцена из последнего SetScene (S110, T109t1): таблицу параметров строит окно.</summary>
+        public void SetScene(SceneSettings scene)
+        {
+            sceneData = scene ?? SceneSettings.Empty;
+            if (CurrentScreen == PreGameScreen.SceneParams)
+            {
+                RebuildSceneParams(); // сцена изменилась при открытом экране — перестроить
+            }
+        }
+
+        /// <summary>Текст таблицы «Параметров сцены» — для проверок регрессии (S117, T109t1);
+        /// сцены нет — «Сцена не настроена».</summary>
+        public string SceneParamsText => sceneParamsText;
+
+        /// <summary>Подписи ступеней диагонали показанного экрана в порядке колонок — для
+        /// проверок регрессии (S117, T109t1).</summary>
+        public IReadOnlyList<string> DiagonalButtonTitles => diagonalButtonTitles;
+
+        /// <summary>Подпись подсвеченной ступени диагонали — для проверок регрессии; нет — null.</summary>
+        public string? SelectedDiagonalButtonTitle => selectedDiagonalButtonTitle;
+
+        /// <summary>Выбранная ступень диагонали в дюймах (S117, T109t1); не выбрана — null:
+        /// «Сохранить» тогда ничего не пишет.</summary>
+        public double? SelectedDiagonalStep => selectedDiagonal;
+
+        /// <summary>Кнопка «Сохранить» ряда 2 параметров сцены (S117, T109t1); экрана нет — null.</summary>
+        public Button? SceneParamsSaveButton => sceneParamsSaveButton;
+
         /// <summary>Кнопка звука на экране обучения (S81, T78).</summary>
         public event Action? TutorialSpeakerToggled;
 
@@ -763,6 +865,37 @@ namespace PlayerTrial
 
         /// <summary>Текст пояснения блока состояния входа — для проверок регрессии (T89b).</summary>
         public string LoginNoteText => loginNote.Text;
+
+        /// <summary>Корень экрана быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s) —
+        /// для проверок регрессии.</summary>
+        public Grid SceneCheckRoot => sceneCheckScreen;
+
+        /// <summary>Счётчик точек быстрой проверки («1 из 3») — для проверок регрессии (T109s).</summary>
+        public string SceneCheckCounterText => sceneCheckCounter.Text;
+
+        /// <summary>Строка результата быстрой проверки — для проверок регрессии (T109s).</summary>
+        public string SceneCheckResultText => sceneCheckResult.Text;
+
+        /// <summary>Ход быстрой проверки (specs/player/trial-scene.md, S114, T109s): показанная точка
+        /// с единицы (итог — 0, счётчик пуст), всего точек и строка результата.</summary>
+        public void SetSceneCheck(int shown, int total, string result)
+        {
+            sceneCheckCounter.Text = shown > 0
+                ? shown.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " из " + total.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+            sceneCheckResult.Text = result;
+        }
+
+        /// <summary>Подсвеченная точка на макете экрана (S114, T109s): доли u (0 левый край,
+        /// 1 правый) и v (0 низ, 1 верх), как на настоящем экране.</summary>
+        public void SetSceneCheckPoint(double u, double v)
+        {
+            var x = Math.Max(12.0, Math.Min(sceneCheckView.Width - 12.0, u * sceneCheckView.Width));
+            var y = Math.Max(12.0, Math.Min(sceneCheckView.Height - 12.0, (1.0 - v) * sceneCheckView.Height));
+            Canvas.SetLeft(sceneCheckPoint, x - 12.0);
+            Canvas.SetTop(sceneCheckPoint, y - 12.0);
+        }
 
         /// <summary>Названия кнопок стилей показанной страницы в порядке — для проверок регрессии
         /// (S143); перестраивает RebuildStyles.</summary>
@@ -991,6 +1124,13 @@ namespace PlayerTrial
             Grid.SetRow(stubScreen, 2);
             Grid.SetRowSpan(stubScreen, 3);
             root.Children.Add(stubScreen);
+
+            // «Параметры сцены» (S117, T109t1): таблица величин в ряду 1 и хвост в строке
+            // состояния — текст без целей жеста; цели ряда 2 строит RebuildSceneParams
+            Grid.SetRow(sceneParamsTable, 2);
+            root.Children.Add(sceneParamsTable);
+            Grid.SetRow(sceneParamsStatus, 5);
+            root.Children.Add(sceneParamsStatus);
 
             // размеры плашек шапки, колонок сетки и высоты целей ведёт размер окна
             root.SizeChanged += (s, e) => UpdateGridMetrics();
@@ -1279,6 +1419,43 @@ namespace PlayerTrial
             tutorialScreen.Children.Add(tutorialPanel);
 
             content.Children.Add(tutorialScreen);
+
+            // экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s): заголовок,
+            // счётчик «1 из 3», макет экрана 16:9 с подсвеченной точкой — круг 24 пикселя акцентного
+            // цвета, строка результата и «Позже», ведущая в главное меню без записи
+            sceneCheckCounter = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
+            sceneCheckCounter.Margin = new Thickness(0, 8, 0, 0);
+            sceneCheckResult = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+            sceneCheckResult.TextWrapping = TextWrapping.Wrap;
+            sceneCheckResult.Margin = new Thickness(0, 16, 0, 0);
+            sceneCheckView = new Canvas { Width = 480, Height = 270, Background = GameStyle.Solid(GameStyle.TrackColor) };
+            sceneCheckPoint = new Ellipse { Width = 24, Height = 24, Fill = GameStyle.Solid(GameStyle.AccentColor) };
+            sceneCheckView.Children.Add(sceneCheckPoint);
+            var sceneCheckFrame = new Border
+            {
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Margin = new Thickness(0, 24, 0, 0),
+                Child = sceneCheckView,
+            };
+            var sceneCheckLater = GameStyle.MakeSecondaryButton("Позже", 160);
+            sceneCheckLater.Margin = new Thickness(0, 24, 0, 0);
+            sceneCheckLater.Click += (s, e) => SceneCheckSkipped?.Invoke();
+            var sceneCheckPanel = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Width = 480,
+            };
+            sceneCheckPanel.Children.Add(GameStyle.MakeText(
+                "Покажите рукой на точки", 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
+            sceneCheckPanel.Children.Add(sceneCheckCounter);
+            sceneCheckPanel.Children.Add(sceneCheckFrame);
+            sceneCheckPanel.Children.Add(sceneCheckResult);
+            sceneCheckPanel.Children.Add(sceneCheckLater);
+            sceneCheckScreen.Children.Add(sceneCheckPanel);
+            content.Children.Add(sceneCheckScreen);
 
             // прежние экраны (карточка, профиль, обучение) строятся ниже шапки: в строках 2-5
             Grid.SetRow(content, 2);
@@ -2046,6 +2223,13 @@ namespace PlayerTrial
                     ? string.Empty
                     : "Выберите профиль, чтобы смотреть треки без оценки. Для оценки подключите сенсор и запустите окно заново";
             }
+            else if (phase == RitualPhase.TimedOut)
+            {
+                // таймаут (specs/player/trial-scene.md, S111, T109s): ритуал перезапустится сам через
+                // 1,5 секунды, подсказка зовёт встать в кадр и повторить — и при узнавании по стойке тоже;
+                // кнопки «Повторить» больше нет
+                loginNote.Text = ritualHint.Length > 0 ? ritualHint : "Встаньте в кадр и повторите";
+            }
             else if (known || suggest)
             {
                 loginNote.Text = string.Empty;
@@ -2101,28 +2285,15 @@ namespace PlayerTrial
             }
             else if (phase == RitualPhase.TimedOut)
             {
-                if (known)
-                {
-                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
-                }
-                else if (suggest)
+                // «Повторить» больше нет (specs/player/trial-scene.md, S111, T109s): через 1,5 секунды
+                // ритуал начинается сам; «Это я» и «Выбрать профиль» остаются — выбор, кем входить,
+                // после выбора нужен пройденный ритуал (узнавание по меркам, как раньше)
+                if (known || suggest)
                 {
                     AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
                 }
 
-                // без узнавания «Повторить» главное действие, с узнаванием по стойке — второстепенное
-                var repeat = known || suggest
-                    ? GameStyle.MakeSecondaryButton("Повторить", 180)
-                    : GameStyle.MakePrimaryButton("Повторить", 180);
-                AddLoginButton(repeat, () => RitualRequested?.Invoke(null));
-                if (known || suggest)
-                {
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
-                }
-                else
-                {
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
-                }
+                AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
             }
             else if (!sensorRunning)
             {
@@ -2408,9 +2579,14 @@ namespace PlayerTrial
             loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
             measuresScreen.Visibility = screen == PreGameScreen.Measures ? Visibility.Visible : Visibility.Collapsed;
             nameFieldHost.Visibility = screen == PreGameScreen.ProfileEdit ? Visibility.Visible : Visibility.Collapsed;
-            statusHint.Visibility = screen == PreGameScreen.ProfileEdit ? Visibility.Collapsed : Visibility.Visible;
+            statusHint.Visibility = screen == PreGameScreen.ProfileEdit || screen == PreGameScreen.SceneParams
+                ? Visibility.Collapsed // «Параметры сцены»: в строке состояния хвост таблицы (S117, T109t1)
+                : Visibility.Visible;
             tutorialScreen.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
+            sceneCheckScreen.Visibility = screen == PreGameScreen.SceneCheck ? Visibility.Visible : Visibility.Collapsed;
             stubScreen.Visibility = screen == PreGameScreen.Stub ? Visibility.Visible : Visibility.Collapsed;
+            sceneParamsTable.Visibility = screen == PreGameScreen.SceneParams ? Visibility.Visible : Visibility.Collapsed;
+            sceneParamsStatus.Visibility = screen == PreGameScreen.SceneParams ? Visibility.Visible : Visibility.Collapsed;
             if (screen == PreGameScreen.Profile
                 && selectedProfileId == null && profileState.CurrentId != null)
             {
@@ -2462,6 +2638,9 @@ namespace PlayerTrial
                 case PreGameScreen.Measures:
                     RebuildMeasures();
                     break;
+                case PreGameScreen.SceneParams:
+                    RebuildSceneParams(); // параметры сцены (S117, T109t1)
+                    break;
                 default:
                     row1Grid.Children.Clear(); // вход и обучение цели в рядах сетки не занимают
                     row2Grid.Children.Clear();
@@ -2494,6 +2673,7 @@ namespace PlayerTrial
             switch (CurrentScreen)
             {
                 case PreGameScreen.Styles:
+                case PreGameScreen.SceneParams: // «‹ Главное»: параметры открыты из меню (S117, T109t1)
                 case PreGameScreen.Stub:
                     Show(PreGameScreen.Menu);
                     break;
@@ -2542,7 +2722,7 @@ namespace PlayerTrial
             AddMenuButton(0, "Танцевать", () => Show(PreGameScreen.Styles));
             AddMenuButton(1, "Обучение", () => TutorialRequested?.Invoke());
             AddMenuButton(2, "Настройка сцены", () => OpenStub("Настройка сцены"));
-            AddMenuButton(3, "Параметры сцены", () => OpenStub("Параметры сцены"));
+            AddMenuButton(3, "Параметры сцены", () => SceneParamsRequested?.Invoke()); // экран параметров (S117, T109t1)
             AddMenuButton(4, "3D сцена", () => OpenStub("3D сцена"));
         }
 
@@ -2561,6 +2741,227 @@ namespace PlayerTrial
         {
             stubTitle = title;
             Show(PreGameScreen.Stub);
+        }
+
+        /// <summary>Экран «Параметры сцены» (S117, T109t1): таблица величин сцены по строке на
+        /// величину с пометкой «измерено»/«внесено» — ряд 1 и строка состояния, текст без целей
+        /// жеста; ряд 2: ступени диагонали в колонках 1-4 и «Сохранить» в колонке 5. Сцены нет:
+        /// «Сцена не настроена», целей ряда 2 нет, кроме шапки.</summary>
+        private void RebuildSceneParams()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            diagonalButtons.Clear();
+            diagonalButtonTitles.Clear();
+            selectedDiagonalButtonTitle = null;
+            sceneParamsSaveButton = null;
+            sceneParamsTable.Children.Clear();
+            sceneParamsStatus.Children.Clear();
+
+            if (!SceneKnown)
+            {
+                // сцены нет (S117, T109t1): заголовок вместо таблицы, целей ряда 2 нет
+                var empty = GameStyle.MakeText("Сцена не настроена", 20, GameStyle.Solid(GameStyle.DimColor));
+                empty.HorizontalAlignment = HorizontalAlignment.Center;
+                empty.VerticalAlignment = VerticalAlignment.Center;
+                sceneParamsTable.Children.Add(empty);
+                sceneParamsText = "Сцена не настроена";
+                selectedDiagonal = null;
+                return;
+            }
+
+            var rows = SceneParamRows();
+            var textParts = new List<string>();
+            foreach (var row in rows)
+            {
+                textParts.Add(row.Name + " " + row.Value + " " + row.Mark);
+            }
+
+            sceneParamsText = string.Join(" | ", textParts);
+            var top = new (string Name, string Value, string Mark)[8];
+            rows.CopyTo(0, top, 0, top.Length);
+            sceneParamsTable.Children.Add(BuildSceneParamsTable(top));
+            var bottom = new (string Name, string Value, string Mark)[rows.Count - 8];
+            rows.CopyTo(8, bottom, 0, bottom.Length);
+            sceneParamsStatus.Children.Add(BuildSceneParamsTable(bottom));
+
+            // подсветка: выбранная ступень, иначе ступень текущей диагонали; не совпала ни одна —
+            // подсвеченных нет (S117, T109t1)
+            var highlightStep = selectedDiagonal ?? StepOfDiagonal(sceneData.DiagonalIn);
+            selectedDiagonal = null;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            for (var i = 0; i < DiagonalSteps.Length; i++)
+            {
+                var step = DiagonalSteps[i];
+                var title = step.ToString("0", inv);
+                var button = MakeTargetButton(title);
+                void Pick()
+                {
+                    selectedDiagonal = step; // выбор ступени пишется только кнопкой «Сохранить» (S117)
+                    ApplyDiagonalHighlight(title);
+                }
+
+                button.Click += (s, e) => Pick();
+                Gesture.SetAction(button, Pick);
+                Grid.SetColumn(button, i * 2); // колонки 1-4 ряда 2 (S117, T109t1)
+                row2Grid.Children.Add(button);
+                diagonalButtons.Add(button);
+                diagonalButtonTitles.Add(title);
+            }
+
+            var save = MakeTargetButton("Сохранить");
+            void Save()
+            {
+                if (selectedDiagonal != null)
+                {
+                    SceneParamsSaveRequested?.Invoke(); // диагональ пишет окно в хранилище сцены (S117)
+                }
+            }
+
+            save.Click += (s, e) => Save();
+            Gesture.SetAction(save, Save);
+            Grid.SetColumn(save, 8); // колонка 5 ряда 2 (S117, T109t1)
+            row2Grid.Children.Add(save);
+            sceneParamsSaveButton = save;
+            ApplyDiagonalHighlight(highlightStep == null
+                ? null
+                : highlightStep.Value.ToString("0", inv));
+        }
+
+        /// <summary>Есть ли у сцены хоть одно измеренное или внесённое значение (S117, T109t1):
+        /// пустое состояние хранилища таблицы не имеет.</summary>
+        private bool SceneKnown =>
+            sceneData.Screen != null
+            || sceneData.Floor != null
+            || sceneData.PlayerStart != null
+            || !double.IsNaN(sceneData.FacingDeg)
+            || !double.IsNaN(sceneData.CheckErrorM)
+            || sceneData.CalibratedUtc != null
+            || sceneData.CheckedUtc != null;
+
+        /// <summary>Ступень диагонали, совпадающая с внесённой (S117, T109t1); не совпала — null.</summary>
+        private static double? StepOfDiagonal(double diagonalIn)
+        {
+            foreach (var step in DiagonalSteps)
+            {
+                if (Math.Abs(diagonalIn - step) < 0.05)
+                {
+                    return step;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Подсветка ступени диагонали по подписи; чужие гасятся.</summary>
+        private void ApplyDiagonalHighlight(string? title)
+        {
+            selectedDiagonalButtonTitle = title;
+            for (var i = 0; i < diagonalButtons.Count; i++)
+            {
+                MarkTargetSelected(diagonalButtons[i], diagonalButtonTitles[i] == title);
+            }
+        }
+
+        /// <summary>Строки таблицы параметров (S117): диагональ внесена, остальные величины
+        /// измерены игрой; чего нет — прочерк.</summary>
+        private List<(string Name, string Value, string Mark)> SceneParamRows()
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var rows = new List<(string Name, string Value, string Mark)>();
+            void Add(string name, string value, string mark)
+            {
+                rows.Add((name, value, mark));
+            }
+
+            Add("Диагональ", sceneData.DiagonalIn.ToString("0.#", inv) + "″", "внесено");
+            if (sceneData.Screen is { } screen)
+            {
+                Add("Центр экрана", PointM(screen.Center), "измерено");
+                Add("Азимут экрана", screen.YawDeg.ToString("0", inv) + "°", "измерено");
+                Add("Наклон экрана", screen.PitchDeg.ToString("0", inv) + "°", "измерено");
+                Add("Ширина экрана", screen.WidthM.ToString("0.00", inv) + " м", "измерено");
+                Add("Высота экрана", screen.HeightM.ToString("0.00", inv) + " м", "измерено");
+            }
+            else
+            {
+                Add("Центр экрана", "—", "—");
+                Add("Азимут экрана", "—", "—");
+                Add("Наклон экрана", "—", "—");
+                Add("Ширина экрана", "—", "—");
+                Add("Высота экрана", "—", "—");
+            }
+
+            if (sceneData.Floor is { } floor)
+            {
+                Add("Высота сенсора над полом", floor.SensorHeightM.ToString("0.00", inv) + " м", "измерено");
+                Add("Наклон сенсора", "тангаж " + floor.PitchDeg.ToString("0", inv) + "°, крен "
+                    + floor.RollDeg.ToString("0", inv) + "°", "измерено");
+            }
+            else
+            {
+                Add("Высота сенсора над полом", "—", "—");
+                Add("Наклон сенсора", "—", "—");
+            }
+
+            Add("Направление игрока", double.IsNaN(sceneData.FacingDeg)
+                ? "—" : sceneData.FacingDeg.ToString("0", inv) + "°",
+                double.IsNaN(sceneData.FacingDeg) ? "—" : "измерено");
+            Add("Точка игрока", sceneData.PlayerStart is { } start ? PointM(start) : "—",
+                sceneData.PlayerStart == null ? "—" : "измерено");
+            Add("Дата калибровки", sceneData.CalibratedUtc is { } calibrated
+                ? calibrated.ToLocalTime().ToString("dd.MM.yyyy HH:mm", inv) : "—",
+                sceneData.CalibratedUtc == null ? "—" : "измерено");
+            Add("Дата проверки", sceneData.CheckedUtc is { } checkedUtc
+                ? checkedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm", inv) : "—",
+                sceneData.CheckedUtc == null ? "—" : "измерено");
+            return rows;
+        }
+
+        /// <summary>Точка в метрах для таблицы параметров: «(0.00; 0.95; 0.00) м».</summary>
+        private static string PointM(DanceLab.Core.Scene.Vec3 point)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return "(" + point.X.ToString("0.00", inv) + "; "
+                + point.Y.ToString("0.00", inv) + "; "
+                + point.Z.ToString("0.00", inv) + ") м";
+        }
+
+        /// <summary>Таблица величин: колонки «величина / значение / пометка», по строке на
+        /// величину (S117, T109t1); цели жеста в таблице нет.</summary>
+        private static Grid BuildSceneParamsTable((string Name, string Value, string Mark)[] rows)
+        {
+            var table = new Grid
+            {
+                Margin = new Thickness(28, 8, 28, 4),
+                VerticalAlignment = VerticalAlignment.Top,
+                IsHitTestVisible = false, // таблица текстовая: целей жеста и нажатий в ней нет
+            };
+            table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star) });
+            table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.6, GridUnitType.Star) });
+            for (var i = 0; i < rows.Length; i++)
+            {
+                table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var name = GameStyle.MakeText(rows[i].Name, 14, GameStyle.Solid(GameStyle.DimColor));
+                name.Margin = new Thickness(0, 2, 12, 2);
+                Grid.SetRow(name, i);
+                Grid.SetColumn(name, 0);
+                table.Children.Add(name);
+                var value = GameStyle.MakeText(rows[i].Value, 14, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+                value.Margin = new Thickness(0, 2, 12, 2);
+                Grid.SetRow(value, i);
+                Grid.SetColumn(value, 1);
+                table.Children.Add(value);
+                var mark = GameStyle.MakeText(rows[i].Mark, 13, GameStyle.Solid(GameStyle.DimColor));
+                mark.Margin = new Thickness(0, 2, 0, 2);
+                mark.HorizontalAlignment = HorizontalAlignment.Right;
+                Grid.SetRow(mark, i);
+                Grid.SetColumn(mark, 2);
+                table.Children.Add(mark);
+            }
+
+            return table;
         }
 
         /// <summary>Экран «Стиль» (S143): все стили в порядке GenreOrder страницами по восемь;
@@ -2873,8 +3274,10 @@ namespace PlayerTrial
                 || IsProfileScreen(CurrentScreen);
             voiceButton.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             voiceBox.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
-            // «‹ Назад» (S142): на входе и в главном меню кнопки нет, на остальных текст по уровню
+            // «‹ Назад» (S142): на входе, в главном меню и на быстрой проверке кнопки нет,
+            // на остальных текст по уровню; с проверки выходят «Позже» или успехом (S114)
             backButton.Visibility = CurrentScreen == PreGameScreen.Login || CurrentScreen == PreGameScreen.Menu
+                || CurrentScreen == PreGameScreen.SceneCheck
                 ? Visibility.Collapsed
                 : Visibility.Visible;
             backButton.Content = GameStyle.MakeText(BackButtonText(), 15, GameStyle.Solid(GameStyle.TextColor));
@@ -2905,6 +3308,12 @@ namespace PlayerTrial
                     break;
                 case PreGameScreen.Tutorial:
                     breadcrumbs.Text = "Обучение";
+                    break;
+                case PreGameScreen.SceneCheck:
+                    breadcrumbs.Text = "Проверка сцены";
+                    break;
+                case PreGameScreen.SceneParams:
+                    breadcrumbs.Text = "Параметры сцены"; // S117, T109t1
                     break;
                 case PreGameScreen.Profiles:
                     breadcrumbs.Text = "Кто играет"; // S147, T109ld
@@ -2946,6 +3355,7 @@ namespace PlayerTrial
             {
                 case PreGameScreen.Styles:
                 case PreGameScreen.Tutorial:
+                case PreGameScreen.SceneParams: // параметры сцены открыты из главного меню (S117, T109t1)
                 case PreGameScreen.Stub:
                     return "‹ Главное";
                 case PreGameScreen.Records:
@@ -3102,6 +3512,9 @@ namespace PlayerTrial
                     break;
                 case PreGameScreen.NextUp:
                     RebuildNextUp();
+                    break;
+                case PreGameScreen.SceneParams:
+                    RebuildSceneParams(); // «Сохранить» стоит в колонке 5, у четырёх колонок её нельзя терять (S117, T109t1)
                     break;
             }
         }

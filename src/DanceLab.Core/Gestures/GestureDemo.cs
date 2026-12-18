@@ -8,8 +8,7 @@ namespace DanceLab.Core.Gestures
     /// <summary>
     /// Синтетический человек без сенсора (specs/player/trial-gesture-menu.md, T74): скелет в
     /// пропорциях демо-человека ритуала, все суставы на расстоянии DepthM от сенсора. PointAt
-    /// строит правую руку так, чтобы GestureTracker на её кадрах дал ровно аргументы углов,
-    /// либо лучом из плеча в точку экрана демо-сцены (specs/player/trial-scene.md,
+    /// строит правую руку лучом из плеча в точку экрана демо-сцены (specs/player/trial-scene.md,
     /// «Ядро: луч руки и курсор по сцене»).
     /// </summary>
     public static class GestureDemo
@@ -51,63 +50,6 @@ namespace DanceLab.Core.Gestures
         public static ReconstructedPose Stance()
         {
             return new ReconstructedPose(0, StanceJoints());
-        }
-
-        /// <summary>
-        /// Правая рука длиной ArmM направлена так, чтобы GestureTracker дал YawRad и PitchRad,
-        /// равные аргументам: кисть смещается к сенсору и в сторону правой руки человека.
-        /// Левые суставы как в стойке.
-        /// </summary>
-        public static ReconstructedPose PointAt(double yawRad, double pitchRad)
-        {
-            var joints = StanceJoints();
-            var sX = -ShoulderXM;
-            var sY = ShoulderYm;
-            var sZ = DepthM;
-            var dX = 0.0 - sX;
-            var dY = GestureTracker.ScreenCenterHeightM - sY;
-            var dZ = 0.0 - sZ;
-            var dhLen = Math.Sqrt((dX * dX) + (dZ * dZ));
-
-            // Горизонтальная единица в сторону правой руки человека: l минус проекция на dh.
-            var sideX = -2.0 * ShoulderXM;
-            var dotSide = (sideX * dX) + (0.0 * dZ);
-            var rX = sideX - (dX * (dotSide / (dhLen * dhLen)));
-            var rZ = 0.0 - (dZ * (dotSide / (dhLen * dhLen)));
-            var rLen = Math.Sqrt((rX * rX) + (rZ * rZ));
-            rX /= rLen;
-            rZ /= rLen;
-
-            var cosYaw = Math.Cos(yawRad);
-            var sinYaw = Math.Sin(yawRad);
-            var vhX = dhLen * (((dX / dhLen) * cosYaw) + (rX * sinYaw));
-            var vhZ = dhLen * (((dZ / dhLen) * cosYaw) + (rZ * sinYaw));
-            var hLen = Math.Sqrt((vhX * vhX) + (vhZ * vhZ));
-            var hX = vhX / hLen;
-            var hZ = vhZ / hLen;
-
-            var elev = Math.Atan2(dY, dhLen) + pitchRad;
-            var cosElev = Math.Cos(elev);
-            var sinElev = Math.Sin(elev);
-            var vX = ArmM * hX * cosElev;
-            var vY = ArmM * sinElev;
-            var vZ = ArmM * hZ * cosElev;
-            var uX = hX * cosElev;
-            var uY = sinElev;
-            var uZ = hZ * cosElev;
-
-            foreach (var name in RightArmJoints)
-            {
-                joints.RemoveAll(j => j.Name == name);
-            }
-
-            joints.Add(J("ShoulderRight", sX, sY, sZ));
-            joints.Add(J("ElbowRight", sX + (vX * (UpperArmM / ArmM)), sY + (vY * (UpperArmM / ArmM)), sZ + (vZ * (UpperArmM / ArmM))));
-            joints.Add(J("WristRight", sX + vX, sY + vY, sZ + vZ));
-            joints.Add(J("HandRight", sX + vX + (0.08 * uX), sY + vY + (0.08 * uY), sZ + vZ + (0.08 * uZ)));
-            joints.Add(J("HandTipRight", sX + vX + (0.14 * uX), sY + vY + (0.14 * uY), sZ + vZ + (0.14 * uZ)));
-            joints.Add(J("ThumbRight", sX + vX + (0.05 * uX), sY + vY + (0.05 * uY), sZ + vZ + (0.05 * uZ)));
-            return new ReconstructedPose(0, joints);
         }
 
         /// <summary>

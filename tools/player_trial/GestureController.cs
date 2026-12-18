@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Reconstruction;
+using DanceLab.Core.Scene;
 
 namespace PlayerTrial
 {
@@ -26,7 +27,9 @@ namespace PlayerTrial
     /// Слой жестов окна (specs/player/trial-gesture-menu.md, редакция 2, S73-S77): часы трекера, курсор
     /// строго за рукой со сглаживанием, ореолы всех целей (GestureTargetsMath.Build), выбранный элемент
     /// по ореолу под курсором с отпуском по HystFrac, нажатие кивком по переднему фронту сигнала,
-    /// событие покачивания. Прилипания к кнопкам и нажатия задержкой нет, кольца задержки нет.
+    /// событие покачивания. Курсор идёт по лучу руки на плоскость экрана сцены
+    /// (specs/player/trial-scene.md, S115); пересечения нет — последняя точка, где оно было,
+    /// или центр окна. Прилипания к кнопкам и нажатия задержкой нет, кольца задержки нет.
     /// </summary>
     internal sealed class GestureController
     {
@@ -38,6 +41,9 @@ namespace PlayerTrial
         private bool cursorVisible;
         private double cursorX;
         private double cursorY;
+        private bool rayHitSeen;                                // пересечение луча с экраном уже было (S115)
+        private double rayHitX;                                 // последняя точка пересечения, пиксели окна
+        private double rayHitY;
         private int selectedIndex;
         private FrameworkElement? activeElement;
         private bool nodWasOn;                                 // сигнал Nod на прошлом кадре: нажатие по переднему фронту (строка 228)
@@ -79,13 +85,16 @@ namespace PlayerTrial
             cursorVisible = false;
             cursorX = 0.0;
             cursorY = 0.0;
+            rayHitSeen = false;
+            rayHitX = 0.0;
+            rayHitY = 0.0;
             nodWasOn = false;
             Select(-1, Array.Empty<GestureTarget>());
             haloBounds.Clear();
         }
 
-        /// <summary>Один тик: поза человека (null: человека нет), цели видимого экрана, размер окна.</summary>
-        public void Step(double dtSec, ReconstructedPose? pose, IReadOnlyList<GestureTarget> targets, double width, double height)
+        /// <summary>Один тик: поза человека (null: человека нет), цели видимого экрана, размер окна, экран сцены (сцены нет — Step не вызывается, S115).</summary>
+        public void Step(double dtSec, ReconstructedPose? pose, IReadOnlyList<GestureTarget> targets, double width, double height, ScreenPlane screen)
         {
             StepCount++;
             if (!Enabled)
@@ -115,7 +124,7 @@ namespace PlayerTrial
                 return;
             }
 
-            var (x, y) = GestureMath.ToScreen(frame.Pointing.YawRad, frame.Pointing.PitchRad, width, height);
+            var (x, y) = CursorFromRay(frame.Pointing, screen, width, height);
             if (!cursorVisible)
             {
                 cursorVisible = true;
@@ -190,6 +199,24 @@ namespace PlayerTrial
             selectedIndex = index;
             activeElement = index >= 0 && index < targets.Count ? targets[index].Element : null;
             activeBounds = index >= 0 && index < haloBounds.Count ? haloBounds[index] : default;
+        }
+
+        /// <summary>
+        /// Курсор по лучу руки (specs/player/trial-scene.md, S115): пересечение луча плечо → запястье
+        /// с плоскостью экрана сцены; пересечения нет — последняя точка, где оно было, или центр окна.
+        /// </summary>
+        private (double X, double Y) CursorFromRay(PointingState pointing, ScreenPlane screen, double width, double height)
+        {
+            var ray = new AimRay(pointing.Shoulder, (pointing.Wrist - pointing.Shoulder).Normalized());
+            var hit = GestureMath.ToScreen(ray, screen, width, height);
+            if (hit.HasValue)
+            {
+                rayHitSeen = true;
+                rayHitX = hit.Value.X;
+                rayHitY = hit.Value.Y;
+            }
+
+            return rayHitSeen ? (rayHitX, rayHitY) : (width / 2.0, height / 2.0);
         }
 
         private void Activate(FrameworkElement element)
