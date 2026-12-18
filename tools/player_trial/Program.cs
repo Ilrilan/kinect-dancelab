@@ -326,7 +326,7 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld): play, pause, countdown, final, camera, library*, record, record-card, camera-view, main-menu, styles, records, profiles, profile, profile-edit, profile-colours, profile-delete, history, next-up, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-.</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld): play, pause, countdown, final, camera, library*, record, record-card, camera-view, main-menu, styles, records, profiles, profile, profile-edit, profile-colours, profile-delete, history, next-up, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-, два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb).</summary>
         public string? GameState { get; private set; }
 
         /// <summary>Число игроков (specs/player/trial-duel.md, S12, T107c): 2 включает игру вдвоём
@@ -339,6 +339,15 @@ namespace PlayerTrial
         /// <summary>Стартовый ракурс (S13): c01..c09, null — ракурс видео эталона, без видео — умолчание
         /// c01 «актёр лицом в камеру» (раздел 13, T109b).</summary>
         public string? Camera { get; private set; }
+
+        /// <summary>Число ракурсов эталона (--views, specs/player/trial-reference-views.md, S130, T109zb):
+        /// 1 или 2; null — настройка из appearance.json (AppearanceStore.Load при старте окна).
+        /// Для регрессий и снимков: перекрывает файл настройки.</summary>
+        public int? Views { get; private set; }
+
+        /// <summary>Код камеры второго вида (--camera2, specs/player/trial-reference-views.md, S132, T109zb):
+        /// c01..c09; null — настройка из appearance.json. Для регрессий и снимков: перекрывает файл настройки.</summary>
+        public string? Camera2 { get; private set; }
 
         /// <summary>Стартовый зум кадра (S21): 1.0..3.0, null — умолчание слайдера 1.6.</summary>
         public double? Zoom { get; private set; }
@@ -411,6 +420,8 @@ namespace PlayerTrial
             Ui = Ui,
             GameState = GameState,
             Camera = Camera,
+            Views = Views,
+            Camera2 = Camera2,
             Zoom = Zoom,
             Speed = Speed,
             NoSensor = NoSensor,
@@ -467,6 +478,8 @@ namespace PlayerTrial
             // --game-state play|pause|countdown|final|camera (S57), main-menu|styles|records
             // (specs/player/trial-layout-gesture.md, контракт, T109lb), record-card|camera-view
             // (specs/player/trial-layout-gesture.md, S145-S146, T109lc: карточка записи и «Ракурс»),
+            // camera-view-second — ряд второго ракурса «Ракурса», views — экран «Ракурсы эталона»
+            // (trial-reference-views S146, T109zc2),
             // profiles|profile|profile-edit|profile-colours|profile-delete|history|next-up
             // (specs/player/trial-layout-gesture.md, S147, T109ld: экраны профилей),
             // library* — записи стиля
@@ -479,6 +492,8 @@ namespace PlayerTrial
             // login-duo|record-duo (trial-duel S12, T107c), login-duo-result (trial-duel раздел 5, T107c2),
             // game-duo — игровой экран вдвоём (trial-duel S12, T107e), game-duo-lost — то же с убранным
             // правым демонстрационным телом, подсказка «игрока не видно» (trial-duel S8, T107f),
+            // two-views — игра с двумя ракурсами эталона и пауза, two-views-duo — то же вдвоём,
+            // two-views-no-video — два ракурса у записи без видео (trial-reference-views S131-S133, T109zb),
             // gesture-point|gesture-pause (trial-gesture-menu S83, T76, T77): состояние
             // игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
@@ -487,6 +502,7 @@ namespace PlayerTrial
                 || gameState == "library" || gameState == "library-advanced"
                 || gameState == "library-full" || gameState == "library-full-last"
                 || gameState == "record" || gameState == "record-card" || gameState == "camera-view"
+                || gameState == "camera-view-second" || gameState == "views"
                 || gameState == "profiles" || gameState == "profile" || gameState == "profile-edit"
                 || gameState == "profile-colours" || gameState == "profile-delete"
                 || gameState == "history" || gameState == "next-up"
@@ -494,6 +510,7 @@ namespace PlayerTrial
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
                 || gameState == "login-remeasure" || gameState == "login-duo" || gameState == "login-duo-result"
                 || gameState == "record-duo" || gameState == "game-duo" || gameState == "game-duo-lost"
+                || gameState == "two-views" || gameState == "two-views-duo" || gameState == "two-views-no-video"
                 || gameState == "gesture-point"
                 || gameState == "gesture-pause" || gameState == "voice-heard"
                 || gameState == "tutorial-point"
@@ -516,6 +533,23 @@ namespace PlayerTrial
             if (cm != null && cm.Success && int.TryParse(cm.Groups[1].Value, out var camN) && camN >= 1 && camN <= 9)
             {
                 o.Camera = "c" + camN.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            // --views 1|2 (specs/player/trial-reference-views.md, S130, T109zb): число ракурсов эталона
+            // поверх appearance.json, для регрессий и снимков; другое значение — игнор
+            if (int.TryParse(Opt("--views"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var views)
+                && views >= 1 && views <= 2)
+            {
+                o.Views = views;
+            }
+
+            // --camera2 cXX (или просто номер): камера второго вида эталона поверх appearance.json
+            // (S132, T109zb), для регрессий и снимков; вне диапазона — игнор
+            var camera2 = Opt("--camera2");
+            var c2m = string.IsNullOrEmpty(camera2) ? null : Regex.Match(camera2, "c?(\\d{1,2})");
+            if (c2m != null && c2m.Success && int.TryParse(c2m.Groups[1].Value, out var cam2N) && cam2N >= 1 && cam2N <= 9)
+            {
+                o.Camera2 = "c" + cam2N.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
             }
 
             o.NoSensor = Array.IndexOf(args, "--no-sensor") >= 0;

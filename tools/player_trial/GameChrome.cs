@@ -343,6 +343,23 @@ namespace PlayerTrial
         private Border _voicePill = null!;
         private TextBlock _voicePillText = null!;
 
+        /// <summary>Меню паузы (S103, trial-dance-flow.md; раскладка S148 trial-layout-gesture.md):
+        /// планшет с заголовком «Пауза» и четырьмя главными кнопками в ряд по центру.</summary>
+        private Grid _pauseMenu = null!;
+
+        /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): окно передаёт по своему
+        /// SizeChanged, как PreGameChrome.UpdateGridMetrics, — оверлей лежит между полосами HUD
+        /// и по высоте окну не равен (592 из 780 при высоте окна 780).</summary>
+        private double _windowWidth;
+        private double _windowHeight;
+
+        /// <summary>Кнопки меню паузы в порядке «Продолжить», «Сначала», «Ракурс», «К трекам»;
+        /// размеры ведёт UpdatePauseMenuLayout по размеру окна.</summary>
+        private readonly Button[] _pauseMenuButtons = new Button[4];
+
+        /// <summary>Надпись «Приготовиться» под кольцом отсчёта: короткий отсчёт после отката (S102).</summary>
+        private TextBlock _prepareText = null!;
+
         /// <summary>Верхняя полоса HUD (S52).</summary>
         public FrameworkElement Top { get; }
 
@@ -359,8 +376,15 @@ namespace PlayerTrial
         /// T108b): при открытом меню цели жестов на паузе — только её потомки.</summary>
         public Panel CameraMenuRoot { get; private set; } = null!;
 
+        /// <summary>Панель меню паузы (S103, S148): корень целей жестов на паузе — кнопки меню;
+        /// полосы HUD целей жеста не имеют (их Tag «no-gesture» целиком).</summary>
+        public Panel PauseMenuRoot { get; private set; } = null!;
+
         /// <summary>Кнопка ракурса «◉» нижней полосы — для проверок регрессии (T96).</summary>
         public FrameworkElement CameraButtonElement => _cameraButton;
+
+        /// <summary>Надпись «Приготовиться» под кольцом отсчёта — для проверок регрессии (T109m).</summary>
+        public FrameworkElement PrepareTextElement => _prepareText;
 
         /// <summary>Текст «Ракурс —» верхней полосы — для проверок регрессии (T96).</summary>
         public FrameworkElement CameraTextElement => _camera;
@@ -372,6 +396,10 @@ namespace PlayerTrial
 
         /// <summary>Кнопка «К трекам» в шапке (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке.</summary>
         public event EventHandler? BackClick;
+
+        /// <summary>Кнопки меню паузы (S103): «Продолжить» (с откатом к началу позы, если пауза
+        /// пришла от неё), «Сначала», «Ракурс», «К трекам». Проводку ведёт окно.</summary>
+        public event EventHandler? PauseResumeClick, PauseRestartClick, PauseCameraClick, PauseBackClick;
 
         public event EventHandler? FinalRetryClick, FinalCloseClick;
 
@@ -424,6 +452,10 @@ namespace PlayerTrial
                 Height = 64,
                 Margin = new Thickness(16, 12, 16, 6),
             };
+            // Полосы HUD вне жестов (S148 trial-layout-gesture.md, trial-dance-flow.md): остаются
+            // видимыми и кликаются мышью и клавиатурой, целей жеста в них нет — жест на паузе
+            // работает только с кнопками меню паузы.
+            top.Tag = "no-gesture";
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -497,6 +529,7 @@ namespace PlayerTrial
                 Height = 88,
                 Margin = new Thickness(16, 6, 16, 12),
             };
+            bottom.Tag = "no-gesture"; // полосы HUD вне жестов (S148 trial-layout-gesture.md) — см. BuildTop
             bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -615,7 +648,7 @@ namespace PlayerTrial
             cameraButton.Margin = new Thickness(8, 0, 0, 0);
             cameraButton.VerticalAlignment = VerticalAlignment.Center;
             cameraButton.Click += (sender, e) => CameraMenuClick?.Invoke(this, EventArgs.Empty);
-            // без метки no-gesture: на паузе кнопка ракурса — цель жеста (S94, T108b)
+            cameraButton.Tag = "no-gesture"; // полосы HUD вне жестов (S148): ракурс на паузе — кнопка меню паузы
 
             var rightStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             rightStack.Children.Add(segmentPlate);
@@ -679,6 +712,16 @@ namespace PlayerTrial
             _countdown.Children.Add(ring);
             _countdown.Children.Add(_countdownText);
             overlay.Children.Add(_countdown);
+
+            // Надпись «Приготовиться» под кольцом отсчёта (S102, trial-dance-flow.md): короткий
+            // отсчёт 3 секунды после отката к началу позы остановки.
+            _prepareText = GameStyle.MakeText(string.Empty, 26, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
+            _prepareText.HorizontalAlignment = HorizontalAlignment.Center;
+            _prepareText.VerticalAlignment = VerticalAlignment.Center;
+            _prepareText.Margin = new Thickness(0, 160, 0, 0); // ниже кольца отсчёта (радиус 130)
+            _prepareText.IsHitTestVisible = false;
+            _prepareText.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_prepareText);
 
             // Карточка результатов по центру: заголовок, число, статистика и кнопки «Старт»/«К трекам».
             _finalTitle = GameStyle.MakeText(string.Empty, 32, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
@@ -769,6 +812,55 @@ namespace PlayerTrial
             _finalCard.Child = finalStack;
             _finalCard.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_finalCard);
+
+            // Меню паузы (S103, trial-dance-flow.md; раскладка S148 trial-layout-gesture.md):
+            // заголовок «Пауза» и четыре главные кнопки в ряд по центру — «Продолжить», «Сначала»,
+            // «Ракурс», «К трекам». Цели жестов на паузе — эти кнопки (ореолы рисует слой жестов,
+            // S95), полосы HUD вне жестов. Кнопки доступны мышью; голос ведут прежние команды.
+            // Размеры — в долях высоты окна (высота кнопки 0,25 H, зазор 0,10 H), их считает
+            // UpdatePauseMenuLayout от размера окна, который окно передаёт через SetWindowSize
+            // (T109m5). Панель без затемнения: полосы остаются видны
+            // и кликаются мышью. Панель добавлена до меню ракурса: экран положений поверх.
+            var pauseMenuGrid = new Grid();
+            PauseMenuRoot = pauseMenuGrid;
+            var pauseStack = new StackPanel();
+            var pauseTitle = GameStyle.MakeText("Пауза", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            pauseTitle.HorizontalAlignment = HorizontalAlignment.Center;
+            pauseStack.Children.Add(pauseTitle);
+
+            var pauseRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 16, 0, 0) };
+            var pauseHandlers = new[]
+            {
+                (Text: "Продолжить", Event: (RoutedEventHandler)((s, e) => PauseResumeClick?.Invoke(this, EventArgs.Empty))),
+                (Text: "Сначала", Event: (RoutedEventHandler)((s, e) => PauseRestartClick?.Invoke(this, EventArgs.Empty))),
+                (Text: "Ракурс", Event: (RoutedEventHandler)((s, e) => PauseCameraClick?.Invoke(this, EventArgs.Empty))),
+                (Text: "К трекам", Event: (RoutedEventHandler)((s, e) => PauseBackClick?.Invoke(this, EventArgs.Empty))),
+            };
+            for (var i = 0; i < pauseHandlers.Length; i++)
+            {
+                var button = GameStyle.MakePrimaryButton(pauseHandlers[i].Text, 220);
+                if (button.Content is TextBlock label)
+                {
+                    label.FontSize = 22; // крупные цели жеста (S147 trial-layout-gesture.md)
+                }
+
+                button.Click += pauseHandlers[i].Event;
+                _pauseMenuButtons[i] = button;
+                pauseRow.Children.Add(button);
+            }
+
+            pauseStack.Children.Add(pauseRow);
+
+            var pausePlate = GameStyle.MakePlate();
+            pausePlate.Padding = new Thickness(24);
+            pausePlate.HorizontalAlignment = HorizontalAlignment.Center;
+            pausePlate.VerticalAlignment = VerticalAlignment.Center;
+            pausePlate.Child = pauseStack;
+
+            _pauseMenu = pauseMenuGrid;
+            _pauseMenu.Children.Add(pausePlate);
+            _pauseMenu.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_pauseMenu);
 
             // Меню ракурса: затемнение на всю площадь (клик закрывает) и планшет с кольцом ракурсов.
             var menuDim = new Border
@@ -931,14 +1023,68 @@ namespace PlayerTrial
             UpdatePausePill();
         }
 
-        /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта и без карточки результатов.</summary>
+        /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта, без карточки
+        /// результатов и без меню паузы — у открытого меню свой заголовок «Пауза» (S103).</summary>
         private void UpdatePausePill()
         {
             _pausePill.Visibility = _pausePaused
                 && _countdown.Visibility != Visibility.Visible
                 && _finalCard.Visibility != Visibility.Visible
+                && _pauseMenu.Visibility != Visibility.Visible
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+        }
+
+        /// <summary>Меню паузы (S103, S148): открыть или закрыть; открывается на любой паузе
+        /// трека — позой остановки, клавишей или кнопкой.</summary>
+        public void SetPauseMenu(bool open)
+        {
+            _pauseMenu.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            UpdatePausePill();
+        }
+
+        /// <summary>Надпись «Приготовиться» под кольцом отсчёта (S102): пусто или null — скрыта.</summary>
+        public void ShowPrepare(string? text)
+        {
+            _prepareText.Text = text ?? string.Empty;
+            _prepareText.Visibility = text != null && text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): тот же путь, что
+        /// PreGameChrome.UpdateGridMetrics — окно сообщает свои размеры по SizeChanged.
+        /// Оверлей меню лежит между полосами HUD и по высоте окну не равен, поэтому мерить
+        /// кнопки по нему нельзя (дефект T109m-critic п.13).</summary>
+        public void SetWindowSize(double width, double height)
+        {
+            _windowWidth = width;
+            _windowHeight = height;
+            UpdatePauseMenuLayout();
+        }
+
+        /// <summary>Размеры кнопок меню паузы в долях высоты окна (S148 trial-layout-gesture.md,
+        /// T109m5): высота кнопки 0,25 H, зазор между зонами 0,10 H (S96), ширина — колонка ряда
+        /// из четырёх (W − 3·0,10 H − поля планшета) / 4, но не меньше 0,25 H. Один ряд из четырёх:
+        /// узких окон не будет, игровая площадь всегда не уже 1,65 к 1 (T109lf).</summary>
+        private void UpdatePauseMenuLayout()
+        {
+            var width = _windowWidth;
+            var height = _windowHeight;
+            if (width <= 0 || height <= 0)
+            {
+                return; // окно ещё не передало размер
+            }
+
+            var platePadding = 48.0; // поля планшета 24 с каждой стороны
+            var gap = 0.10 * height;
+            var buttonWidth = Math.Max(0.25 * height, (width - platePadding - (3 * gap)) / 4.0);
+            var buttonHeight = 0.25 * height;
+            for (var i = 0; i < _pauseMenuButtons.Length; i++)
+            {
+                var button = _pauseMenuButtons[i];
+                button.Width = buttonWidth;
+                button.Height = buttonHeight;
+                button.Margin = new Thickness(0, 0, i < _pauseMenuButtons.Length - 1 ? gap : 0, 0);
+            }
         }
 
         /// <summary>Последняя голосовая фраза на паузе (S88, T82): пусто или null: пластина скрыта.</summary>
@@ -1043,12 +1189,15 @@ namespace PlayerTrial
             _cameraMenu.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню ракурса закрыто.</summary>
+        /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы
+        /// и меню ракурса закрыты.</summary>
         public void HideAllOverlays()
         {
             SetPaused(false);
             ShowCountdown(null);
+            ShowPrepare(null);
             ShowFinal(null, null, null);
+            SetPauseMenu(false);
             SetCameraMenu(false);
         }
 

@@ -10,9 +10,9 @@ namespace DanceLab.Voice.Tests
 {
     public class VoiceTests
     {
-        /// <summary>Все 50 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
+        /// <summary>Все 52 фразы словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
         /// скорость — trial-voice-menu.md, S92; полные танцы — trial-catalog.md, раздел 12;
-        /// ракурс — trial-voice-menu.md, S93).</summary>
+        /// ракурс — trial-voice-menu.md, S93; число ракурсов — trial-reference-views.md, S134, T109zc).</summary>
         private static readonly (string Phrase, VoiceAction Action, string? Genre, int? Type)[] DictionaryCases =
         {
             ("балетный джаз", VoiceAction.Style, "JB", null),
@@ -67,12 +67,15 @@ namespace DanceLab.Voice.Tests
             ("ракурс сзади", VoiceAction.ViewAngle, null, 5),
             ("ракурс слева", VoiceAction.ViewAngle, null, 7),
             ("ракурс справа", VoiceAction.ViewAngle, null, 3),
+            // число ракурсов эталона (S134, T109zc): переключение на карточке записи и на паузе
+            ("два ракурса", VoiceAction.ViewsTwo, null, null),
+            ("один ракурс", VoiceAction.ViewsOne, null, null),
         };
 
         [Fact]
         public void PhraseTable_EachPhraseMapsToItsAction()
         {
-            Assert.Equal(50, DictionaryCases.Length);
+            Assert.Equal(52, DictionaryCases.Length);
             foreach (var (phrase, action, genre, type) in DictionaryCases)
             {
                 var command = VoicePhraseTable.Default.Parse(phrase, 0.9, 1.5);
@@ -87,9 +90,30 @@ namespace DanceLab.Voice.Tests
         }
 
         [Fact]
-        public void PhraseTable_CountIs50()
+        public void PhraseTable_CountIs52()
         {
-            Assert.Equal(50, VoicePhraseTable.Default.Phrases.Count);
+            Assert.Equal(52, VoicePhraseTable.Default.Phrases.Count);
+        }
+
+        [Fact]
+        public void PhraseTable_ViewsCountPhrasesGiveTheirActions()
+        {
+            // число ракурсов эталона голосом (S134, T109zc): «два ракурса» и «один ракурс»
+            // разбираются своими действиями; «ракурс два» остаётся положением, а не числом видов
+            var two = VoicePhraseTable.Default.Parse("Два  ракурса", 0.8, 2.0);
+            Assert.NotNull(two);
+            Assert.Equal(VoiceAction.ViewsTwo, two!.Action);
+            Assert.Equal("два ракурса", two.Text);
+            Assert.Null(two.GenreCode);
+            Assert.Null(two.TypeNumber);
+            var one = VoicePhraseTable.Default.Parse("один ракурс", 0.8, 2.0);
+            Assert.NotNull(one);
+            Assert.Equal(VoiceAction.ViewsOne, one!.Action);
+            Assert.Equal("один ракурс", one.Text);
+            var positionTwo = VoicePhraseTable.Default.Parse("ракурс два", 0.8, 2.0);
+            Assert.NotNull(positionTwo);
+            Assert.Equal(VoiceAction.ViewAngle, positionTwo!.Action); // «ракурс два» — положение, не число видов
+            Assert.Equal(2, positionTwo.TypeNumber);
         }
 
         [Fact]

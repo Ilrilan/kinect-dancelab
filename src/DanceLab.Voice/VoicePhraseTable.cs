@@ -56,6 +56,12 @@ namespace DanceLab.Voice
 
         /// <summary>Выбрать положение ракурса, номер положения в TypeNumber (specs/player/trial-voice-menu.md, S93).</summary>
         ViewAngle,
+
+        /// <summary>Два ракурса эталона (specs/player/trial-reference-views.md, S130, S134, T109zc).</summary>
+        ViewsTwo,
+
+        /// <summary>Один ракурс эталона (specs/player/trial-reference-views.md, S130, S134, T109zc).</summary>
+        ViewsOne,
     }
 
     /// <summary>Распознанная команда: фраза словаря с действием и метками распознавания (specs/player/trial-voice-menu.md, T80).</summary>
@@ -93,8 +99,9 @@ namespace DanceLab.Voice
     /// <summary>
     /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, S92, S93, T80; единый словарь действий —
     /// specs/player/trial-labels.md, T87; полные танцы — specs/player/trial-catalog.md, раздел 12;
-    /// ракурс — trial-catalog.md, раздел 13):
-    /// 50 команд, у каждой основной
+    /// ракурс — trial-catalog.md, раздел 13; «два ракурса», «один ракурс» — trial-reference-views.md,
+    /// S134, T109zc):
+    /// 52 команды, у каждой основной
     /// фразы (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
     /// синтезированных русским голосом, большой моделью без переразбора (T85); фразы «полные» и девяти новых
     /// стилей измерены синтезом 16.12.2026, искажённые формы («полная», «корейский по», «китайские
@@ -203,6 +210,10 @@ namespace DanceLab.Voice
                 new Entry("ракурс сзади", VoiceAction.ViewAngle, null, 5, "ракурсы сзади"),
                 new Entry("ракурс слева", VoiceAction.ViewAngle, null, 7),
                 new Entry("ракурс справа", VoiceAction.ViewAngle, null, 3),
+                // число ракурсов эталона голосом (S134, T109zc): на карточке записи и на паузе;
+                // измеренных вариантов нет — фразы в словаре без вариантов
+                new Entry("два ракурса", VoiceAction.ViewsTwo, null, null),
+                new Entry("один ракурс", VoiceAction.ViewsOne, null, null),
             };
             _phrases = new ReadOnlyCollection<string>(_entries.Select(e => e.Phrase).ToList());
             var variants = new List<(string Phrase, string Variant)>();
