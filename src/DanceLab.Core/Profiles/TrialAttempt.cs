@@ -44,8 +44,12 @@ namespace DanceLab.Core.Profiles
         /// <summary>true — попытка окончена; false — прервана игроком (в показатели танца не входит).</summary>
         public bool Done { get; }
 
+        /// <summary>true — показ записи (specs/player/trial-dance-flow.md, S106), не попытка:
+        /// строку истории помечает, но в показатели танца и сводки не входит.</summary>
+        public bool Preview { get; }
+
         public TrialAttempt(DateTime t, string seq, string style, string level, string typeNo, string title,
-            double total01, int errors, double coverage01, double sec, double speed, bool done)
+            double total01, int errors, double coverage01, double sec, double speed, bool done, bool preview = false)
         {
             T = t;
             Seq = seq ?? "";
@@ -59,6 +63,7 @@ namespace DanceLab.Core.Profiles
             Sec = sec;
             Speed = speed;
             Done = done;
+            Preview = preview;
         }
     }
 }

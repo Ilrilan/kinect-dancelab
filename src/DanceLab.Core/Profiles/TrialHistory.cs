@@ -82,7 +82,7 @@ namespace DanceLab.Core.Profiles
     {
         private readonly List<TrialAttempt> _attempts;
 
-        /// <summary>Всего попыток в истории, включая неоконченные.</summary>
+        /// <summary>Всего попыток в истории, включая неоконченные; показы (preview) не считаются.</summary>
         public int TotalCount { get; }
 
         /// <summary>Стили истории по алфавиту; по каждому — оконченные попытки, средний и последний итог.</summary>
@@ -206,8 +206,30 @@ namespace DanceLab.Core.Profiles
         }
 
         /// <summary>
-        /// Показатели танца (раздел 3): из попыток остаются оконченные, порядок входа — порядок
-        /// времени, как возвращает Load.
+        /// Есть ли в истории строка с этим seq — попытка или показ (specs/player/trial-dance-flow.md,
+        /// S106: предложение показа открывается, пока в истории нет ни одной строки с этим seq).
+        /// Порядок строк не важен; seq пустой или attempts null — false.
+        /// </summary>
+        public static bool HasRowWithSeq(IEnumerable<TrialAttempt> attempts, string seq)
+        {
+            var wanted = seq ?? "";
+            if (attempts != null)
+            {
+                foreach (var attempt in attempts)
+                {
+                    if (attempt != null && string.Equals(attempt.Seq, wanted, StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Показатели танца (раздел 3): из попыток остаются оконченные непоказы (строки с preview
+        /// не входят, S106), порядок входа — порядок времени, как возвращает Load.
         /// </summary>
         public static DanceHistory DanceMetrics(IEnumerable<TrialAttempt> attempts)
         {
@@ -216,7 +238,7 @@ namespace DanceLab.Core.Profiles
             {
                 foreach (var attempt in attempts)
                 {
-                    if (attempt != null && attempt.Done)
+                    if (attempt != null && attempt.Done && !attempt.Preview)
                     {
                         finished.Add(attempt);
                     }
@@ -271,7 +293,8 @@ namespace DanceLab.Core.Profiles
 
         /// <summary>
         /// Сводка по стилям для модели (раздел 3): по каждому стилю оконченные попытки, средний
-        /// и последний итог; всего попыток; порядок входа — порядок времени, как возвращает Load.
+        /// и последний итог; всего попыток; показы (preview) не входят никуда, включая
+        /// StylesDancedOn (S106); порядок входа — порядок времени, как возвращает Load.
         /// </summary>
         public static HistorySummary Summary(IEnumerable<TrialAttempt> attempts)
         {
@@ -280,7 +303,7 @@ namespace DanceLab.Core.Profiles
             {
                 foreach (var attempt in attempts)
                 {
-                    if (attempt != null)
+                    if (attempt != null && !attempt.Preview)
                     {
                         all.Add(attempt);
                     }
@@ -360,7 +383,9 @@ namespace DanceLab.Core.Profiles
                 var sec = TryNumber(root, "sec", out var secValue) ? secValue : 0.0;
                 var speed = TryNumber(root, "speed", out var speedValue) ? speedValue : 0.0;
                 var done = TryBool(root, "done", out var doneValue) && doneValue;
-                return new TrialAttempt(t, seq, style, level, typeNo, title, total, errors, coverage, sec, speed, done);
+                // Поле необязательное (specs/player/trial-dance-flow.md, S106): нет поля или false — попытка.
+                var preview = TryBool(root, "preview", out var previewValue) && previewValue;
+                return new TrialAttempt(t, seq, style, level, typeNo, title, total, errors, coverage, sec, speed, done, preview);
             }
             catch
             {
@@ -385,7 +410,8 @@ namespace DanceLab.Core.Profiles
                 Coverage = Math.Round(attempt.Coverage01, 4),
                 Sec = Math.Round(attempt.Sec, 4),
                 Speed = Math.Round(attempt.Speed, 4),
-                Done = attempt.Done
+                Done = attempt.Done,
+                Preview = attempt.Preview
             };
         }
 
@@ -494,6 +520,11 @@ namespace DanceLab.Core.Profiles
             public double Speed { get; set; }
 
             public bool Done { get; set; }
+
+            /// <summary>Поле необязательное (S106): false означает попытку, как и отсутствие поля,
+            /// поэтому false не пишется — строки, записанные до показов, остаются без него.</summary>
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+            public bool Preview { get; set; }
         }
 
         /// <summary>Даты в виде yyyy-MM-ddTHH:mm:ssZ (UTC), как в хранилище профилей.</summary>
