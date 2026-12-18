@@ -497,10 +497,9 @@ namespace PlayerTrial
             /// возврате тела.</summary>
             public double? LostSinceSec;
 
-            // Результат последнего тика для зоны игрока (trial-duel, S5, T107e): канонический кадр
-            // и сравнение из StepUserBody; места нет — кадр сбрасывается, призрак в зоне не рисуется
-            public CanonicalFrame? LastFrame;
-
+            // Результат последнего тика для зоны игрока (trial-duel, S5, T107e): сравнение из
+            // StepUserBody; места нет — сравнение сбрасывается, призрак в зоне не рисуется.
+            // Канонический кадр того же тика — унаследованный UserBody.LastFrame.
             public TrialComparison? LastComparison;
         }
 
@@ -682,6 +681,11 @@ namespace PlayerTrial
             public double CoverageSum;
 
             public int CoverageCount;
+
+            /// <summary>Канонический кадр последнего тика кода игрока (StepUserBody): тот же кадр,
+            /// что идёт в оценку; им кормится распознавание позы остановки (trial-dance-flow.md).
+            /// Места нет или кадра не было — null (сбрасывается, чтобы застывший кадр не держал позу).</summary>
+            public CanonicalFrame? LastFrame;
         }
 
         /// <summary>Личное состояние одиночной игры (T107d): окно даёт к нему прежние имена полей.</summary>
@@ -840,6 +844,18 @@ namespace PlayerTrial
         private bool finalShown;                              // итоговая карточка показана: жесты на паузе не читаются (S72, T77)
         private bool switchingCamera;
         private double lastVideoSeconds;
+
+        // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
+        // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
+        private readonly StopPoseTracker[] stopPoseTrackers = { new StopPoseTracker(), new StopPoseTracker() };
+        private IReadOnlyList<(double FromSec, double ToSec)> stopPoseIntervals = Array.Empty<(double FromSec, double ToSec)>();
+        private CanonicalFrame? stopPoseDemoFrame;  // синтетический кадр позы остановки вместо сенсора (регрессия, снимки состояний)
+        private bool pauseMenuOpen;                 // меню паузы открыто (S103): открыто на любой паузе трека
+        private bool stopPoseRollback;              // отметка отката: пауза пришла от позы остановки (S102)
+        private double stopPoseStartClock;          // часы трека на начало позы (HoldStartTrackSec сработавшего трекера)
+        private bool resumeCountdown;               // идёт отсчёт «Приготовиться» после отката, а не старт попытки
+        private double stopPoseWallSec;             // реальное время тиков: удержание позы не зависит от скорости трека
+        private DateTime stopPoseLastTickUtc = DateTime.MinValue;
 
         /// <summary>Режимы одного окна (S16): проба с видео и оценкой либо сцена сенсора без видео.</summary>
         private enum AppMode
@@ -1334,6 +1350,13 @@ namespace PlayerTrial
             game.CameraMenuClick += (s, e) => SetCameraMenu(!cameraMenuOpen);
             game.SpeedSelected += (s, v) => speedSlider.Value = v;
             game.ZoomSelected += (s, v) => zoomSlider.Value = v;
+            // Меню паузы (S103): «Продолжить» — с откатом к началу позы, если пауза пришла от неё
+            // (S102); «Сначала» — рестарт с нуля (S104 — ожидание начальной позы, отдельная задача);
+            // «Ракурс» — прежнее меню ракурса с кольцом (крупные кнопки — задача T109le); «К трекам»
+            game.PauseResumeClick += (s, e) => ResumeFromPause();
+            game.PauseRestartClick += (s, e) => RestartFromZero();
+            game.PauseCameraClick += (s, e) => SetCameraMenu(true);
+            game.PauseBackClick += (s, e) => BackToLibrary();
 
             if (opts.Mode == "scene")
             {
@@ -1691,6 +1714,9 @@ namespace PlayerTrial
         private void BackToLibrary()
         {
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (trial-duel, T107d)
+            SetPauseMenu(false); // уход в библиотеку закрывает меню паузы (S103)
+            stopPoseRollback = false;
+            resumeCountdown = false;
             if (mediaOk && !paused) { media.Pause(); paused = true; }
             if (speedSoundFile != null) { speedMedia.Pause(); } // носитель стоит — и второй стоит (T106b)
             // сторож музыки останавливается, музыка не должна заиграть в библиотеке после ухода с карточки записи
@@ -2295,6 +2321,10 @@ namespace PlayerTrial
             fallbackClock.Restart();
             lastVideoSeconds = 0;
             paused = false;
+            SetPauseMenu(false); // новая запись: меню паузы закрыто, отметка отката и отсчёт сброшены (S103)
+            stopPoseRollback = false;
+            resumeCountdown = false;
+            ResetStopPoseTrackers();
             ghost.SetUser(null, null);
             ghost.ResetFrame();
             HideFinalOverlay();
@@ -2326,6 +2356,10 @@ namespace PlayerTrial
             // словарь хранится отдельно — тур (S34) берёт из него рамки cur* и длительность
             camTracks = LoadCamRoot(Path.Combine(Path.GetDirectoryName(canonicalPath)!, seq + ".cams.json"));
             follower = new FrameFollower(camTracks);
+
+            // Интервалы эталона, где позу остановки держит сам танцор записи (контракт «Замер
+            // по каталогу», trial-dance-flow.md): на них распознавание у игрока не работает
+            RecomputeStopPoseIntervals();
 
             var videoPath = FindVideo(track?.Video);
             var wanted = viewCamera ?? opts.Camera; // выбор игрока сильнее --camera (раздел 13, T108b)
@@ -2871,6 +2905,7 @@ namespace PlayerTrial
             UpdateVideoFrame(t);
             ghost.SetReference(track.Sample(t));
             UpdateLive(t);
+            UpdateStopPoseTick(t); // поза остановки (S101): каждый тик идущего трека, кадр игрока — из UpdateLive
             UpdateZones(t); // зоны игрового экрана вдвоём (trial-duel, S5, T107e)
             if (tick % 6 == 0)
             {
@@ -3032,6 +3067,7 @@ namespace PlayerTrial
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame)
         {
             userFrame = null;
+            body.LastFrame = null; // кадра в этом тике может не быть: поза остановки не держится на застывшем кадре
             if (readyFrame != null)
             {
                 // демонстрация: готовый канонический кадр напрямую в код игрока, калибровка и пол не нужны
@@ -3050,6 +3086,8 @@ namespace PlayerTrial
                 userFrame = Canonicalizer.ToCanonical(pose, body.Bones, legM, floorYm, body.Heading);
             }
 
+            body.LastFrame = userFrame; // кадр последнего тика — распознаванию позы остановки
+
             // скоринг по часам видео, раз на новый момент времени (пауза не копит историю)
             if (body.Scorer != null && !paused && !(Math.Abs(t - body.LastScoredT) < 1e-9))
             {
@@ -3067,10 +3105,12 @@ namespace PlayerTrial
         }
 
         /// <summary>Пользователя нет: без призрака и без процента позы в HUD паузы; разворот
-        /// направления взгляда сбрасывается — при новом появлении направление начинается заново.</summary>
+        /// направления взгляда сбрасывается — при новом появлении направление начинается заново;
+        /// кадр игрока сбрасывается, чтобы поза остановки не держалась на застывшем кадре.</summary>
         private void ResetUserDisplay()
         {
             ghost.SetUser(null, null);
+            soloBody.LastFrame = null;
             livePose01 = 0;
             livePoseValid = false;
             userHeading.Reset();
@@ -3827,8 +3867,10 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Цели жестов на паузе (S94, T108b): открытое меню ракурса — только потомки панели
-        /// меню (кнопки кольца); иначе верхняя и нижняя полосы игрового экрана (S74, T77).</summary>
+        /// <summary>Цели жестов на паузе (S103, S148 trial-layout-gesture.md): открытое меню ракурса —
+        /// только потомки его панели (кнопки кольца); иначе открытое меню паузы — четыре главные
+        /// кнопки по центру. Полосы HUD целей жеста не имеют (Tag «no-gesture» целиком): остаются
+        /// видимыми и кликаются мышью и клавиатурой, жест с ними не работает.</summary>
         private List<GestureTarget> CollectPauseGestureTargets()
         {
             if (cameraMenuOpen)
@@ -3836,9 +3878,12 @@ namespace PlayerTrial
                 return CollectGestureTargets(game.CameraMenuRoot);
             }
 
-            var list = CollectGestureTargets(game.Top);
-            list.AddRange(CollectGestureTargets(game.Bottom));
-            return list;
+            if (pauseMenuOpen)
+            {
+                return CollectGestureTargets(game.PauseMenuRoot);
+            }
+
+            return new List<GestureTarget>(); // без меню паузы целей жеста нет (S148)
         }
 
         /// <summary>
@@ -3950,8 +3995,9 @@ namespace PlayerTrial
         }
 
         /// <summary>Покачивание головой: «нет, назад» (S76, редакция 2): открытое меню ракурса закрывается
-        /// без выбора (S94, T108b), пауза без меню продолжает танец, карточка записи ведёт в библиотеку,
-        /// профиль закрывается, шаг «Отмена» обучения засчитывается.</summary>
+        /// без выбора (S94, T108b), пауза — в том числе с открытым меню паузы — продолжает танец
+        /// (S76, S148), карточка записи ведёт в библиотеку, профиль закрывается, шаг «Отмена»
+        /// обучения засчитывается.</summary>
         private void OnGestureShake()
         {
             if (uiMode == UiMode.Game && stage == Stage.Play && cameraMenuOpen)
@@ -4253,7 +4299,7 @@ namespace PlayerTrial
                     CloseProfiles();
                     break;
                 case VoiceAction.Resume when onPause:
-                    TogglePlay();
+                    ResumeFromPause(); // «продолжить» — тот же путь, что кнопка меню паузы (S102, S103)
                     break;
                 case VoiceAction.Restart when onPause:
                     RestartFromZero();
@@ -5692,15 +5738,171 @@ namespace PlayerTrial
             }
         }
 
-        private void TogglePlay()
+        // --- Поза остановки (specs/player/trial-dance-flow.md, S101-S103) ---
+
+        /// <summary>
+        /// Тик распознавания позы остановки (S101): пока трек идёт (не пауза, не отсчёт, не итоговая
+        /// карточка), каждый тик кормит StopPoseTracker кадром игрока — тем же каноническим кадром,
+        /// что идёт в оценку (UserBody.LastFrame из StepUserBody); реальное время тика копится здесь
+        /// (удержание не зависит от скорости трека). В игре вдвоём по трекеру на игрока, срабатывание
+        /// любого ставит паузу. На отрезках, где позу держит сам эталон (интервалы StopPoseSearch.Find,
+        /// пересчитываются при загрузке записи и смене скорости, контракт «Замер по каталогу»), Update
+        /// не зовётся: игрок, верно повторяющий эталон, не прерывает танец. Вне идущего трека
+        /// распознавание стоит и трекеры сбрасываются: пауза, отсчёт и итог позу не держат.
+        /// </summary>
+        private void UpdateStopPoseTick(double t)
+        {
+            var now = DateTime.UtcNow;
+            var dt = stopPoseLastTickUtc == DateTime.MinValue ? 0.0 : (now - stopPoseLastTickUtc).TotalSeconds;
+            stopPoseLastTickUtc = now;
+            stopPoseWallSec += Math.Max(0.0, Math.Min(0.1, dt)); // как TutorialDt: тик не больше 0,1 с
+
+            if (track == null || paused || countdownRemaining > 0 || finalShown)
+            {
+                ResetStopPoseTrackers(); // поза ничего не делает вне идущего трека (S101)
+                return;
+            }
+
+            if (InReferenceStopPose(t))
+            {
+                ResetStopPoseTrackers(); // позу держит сам эталон: распознавание на отрезке не работает
+                return;
+            }
+
+            var demo = stopPoseDemoFrame;
+            if (DuoAttemptOn())
+            {
+                for (var i = 0; i < stopPoseTrackers.Length && i < duoPlayers.Length; i++)
+                {
+                    if (stopPoseTrackers[i].Update(stopPoseWallSec, t, demo ?? duoPlayers[i].LastFrame) == StopPoseState.Fired)
+                    {
+                        FireStopPose(i); // срабатывание любого игрока ставит паузу (S101)
+                        return;
+                    }
+                }
+            }
+            else if (stopPoseTrackers[0].Update(stopPoseWallSec, t, demo ?? soloBody.LastFrame) == StopPoseState.Fired)
+            {
+                FireStopPose(0);
+            }
+        }
+
+        /// <summary>Срабатывание позы остановки (S101, S102): часы трека на начало позы запоминаются
+        /// в отметку отката, трек ставится на паузу с меню паузы тем же путём, что клавиша и кнопка.</summary>
+        private void FireStopPose(int playerIndex)
+        {
+            var tracker = stopPoseTrackers[playerIndex];
+            stopPoseStartClock = double.IsNaN(tracker.HoldStartTrackSec) ? ClockSeconds() : tracker.HoldStartTrackSec;
+            stopPoseRollback = true;
+            ResetStopPoseTrackers(); // Fired держится до Reset: пауза уже поставлена, удержание начинается заново
+            RestartDiag("поза-остановки", "clock=" + Pos() + "s начало_позы="
+                + stopPoseStartClock.ToString("0.000", CultureInfo.InvariantCulture));
+            TogglePlay(fromStopPose: true);
+        }
+
+        /// <summary>Сброс всех трекеров позы остановки: удержание и срабатывание начинаются заново.</summary>
+        private void ResetStopPoseTrackers()
+        {
+            for (var i = 0; i < stopPoseTrackers.Length; i++)
+            {
+                stopPoseTrackers[i].Reset();
+            }
+        }
+
+        /// <summary>Интервалы эталона, где позу остановки держит сам танцор записи: считаются при
+        /// загрузке записи и при смене скорости (контракт «Замер по каталогу»); порог удержания
+        /// масштабируется скоростью внутри Find.</summary>
+        private void RecomputeStopPoseIntervals()
+        {
+            stopPoseIntervals = track == null
+                ? Array.Empty<(double FromSec, double ToSec)>()
+                : StopPoseSearch.Find(track, new StopPoseParams(), speedFactor);
+        }
+
+        /// <summary>Часы трека внутри эталонного интервала позы: распознавание на отрезке не работает.</summary>
+        private bool InReferenceStopPose(double t)
+        {
+            for (var i = 0; i < stopPoseIntervals.Count; i++)
+            {
+                if (t >= stopPoseIntervals[i].FromSec && t <= stopPoseIntervals[i].ToSec)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Меню паузы (S103): открыть или закрыть. Открывается на любой паузе трека;
+        /// отметка отката задаётся отдельно (только у паузы позой остановки, S102).</summary>
+        private void SetPauseMenu(bool open)
+        {
+            pauseMenuOpen = open;
+            game.SetPauseMenu(open);
+        }
+
+        /// <summary>
+        /// «Продолжить» в меню паузы (S102, S103): с отметкой отката — носитель ставится на момент
+        /// начала позы (для видео media.Position; для музыки тем же путём, что перемотка, с
+        /// закрытием окна защиты часов, specs/player/trial-sound.md, раздел 4), затем короткий
+        /// отсчёт 3 секунды «Приготовиться» и продолжение; отметка снимается. Без отметки —
+        /// продолжение с места паузы, как раньше.
+        /// </summary>
+        private void ResumeFromPause()
+        {
+            if (!paused || finalShown || countdownRemaining > 0)
+            {
+                return; // продолжение — только с паузы трека без отсчёта и без итога
+            }
+
+            if (!stopPoseRollback)
+            {
+                TogglePlay();
+                return;
+            }
+
+            stopPoseRollback = false; // отметка снимается (S102)
+            var target = Math.Max(0.0, stopPoseStartClock);
+            if (mediaOk)
+            {
+                media.Position = TimeSpan.FromSeconds(target);
+                if (!videoOk)
+                {
+                    // пользовательская перемотка обязана закрывать окно защиты часов (trial-sound.md,
+                    // раздел 4): иначе защита вернёт носитель с точки отката на линию от нуля
+                    restartClockGuardUtc = DateTime.MinValue;
+                }
+            }
+
+            RestartDiag("продолжить-откат", "clock=" + Pos() + "s");
+            SetPauseMenu(false); // меню уходит, идёт отсчёт «Приготовиться»
+            resumeCountdown = true;
+            countdownRemaining = 3;
+            countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
+            countdownText.Visibility = uiMode == UiMode.Game ? Visibility.Collapsed : Visibility.Visible; // в игре отсчёт рисует игровой слой
+            game.ShowCountdown(countdownRemaining);
+            game.ShowPrepare("Приготовиться");
+            countdownTimer.Stop(); // повторное «Продолжить» во время отсчёта перезапускает отсчёт
+            countdownTimer.Start();
+        }
+
+        private void TogglePlay(bool fromStopPose = false)
         {
             if (!mediaOk)
             {
                 return;
             }
 
+            if (paused && resumeCountdown)
+            {
+                return; // отсчёт «Приготовиться» не перебивается паузой-продолжением (S102): по его конце TogglePlay сам продолжит
+            }
+
             if (paused)
             {
+                stopPoseRollback = false; // продолжение без «Продолжить» с отката: отметку снимает любой пуск
+                SetPauseMenu(false);
+
                 // конец файла музыки (S4, T98c): продолжение пускает часы трека с места конца файла;
                 // сам носитель остаётся на конце — Play() с конца сразу даёт MediaEnded и сбросил бы часы.
                 // Итоговый экран не трогаем: Space на итоге ведёт в ветку IsAtEnd (рестарт с нуля)
@@ -5733,6 +5935,7 @@ namespace PlayerTrial
             }
             else
             {
+                stopPoseRollback = fromStopPose; // отметка отката только у паузы позой остановки (S102)
                 media.Pause();
                 paused = true;
                 if (speedSoundFile != null)
@@ -5744,6 +5947,8 @@ namespace PlayerTrial
                 {
                     musicTailClock.SetRate(0); // пауза останавливает и часы после конца файла (S4, T98c)
                 }
+
+                SetPauseMenu(true); // меню паузы открывается на любой паузе трека (S103)
             }
 
             UpdatePlayButton();
@@ -5793,6 +5998,10 @@ namespace PlayerTrial
         private void StartAttempt()
         {
             HideFinalOverlay(); // T20: новый заход — финального экрана быть не должно
+            SetPauseMenu(false); // старт попытки закрывает меню паузы (S103)
+            stopPoseRollback = false; // попытка начнётся с нуля: отметка отката не нужна (S102)
+            resumeCountdown = false; // старт попытки перебивает отсчёт «Приготовиться», если шёл
+            game.ShowPrepare(null);
             var idx = countdownBox.SelectedIndex;
             countdownRemaining = idx == 0 ? 3 : idx == 1 ? 4 : 5;
             countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
@@ -5829,6 +6038,14 @@ namespace PlayerTrial
             countdownTimer.Stop();
             countdownText.Visibility = Visibility.Collapsed;
             game.ShowCountdown(null);
+            if (resumeCountdown)
+            {
+                resumeCountdown = false;
+                game.ShowPrepare(null);
+                TogglePlay(); // конец отсчёта «Приготовиться»: продолжение с места отката (S102)
+                return;
+            }
+
             RestartFromZero();
         }
 
@@ -6269,6 +6486,7 @@ namespace PlayerTrial
                                // за всё время от нуля и ложно вернула бы позицию назад при уменьшении
                                // скорости; скачок переоткрытия живёт в первых долях секунды, поэтому
                                // окно после смены скорости не нужно
+            RecomputeStopPoseIntervals(); // порог интервалов позы масштабируется скоростью (контракт «Замер по каталогу»)
             ApplySpeedSound(); // смена скорости: применить или снять подготовленный звук (T106b);
                                // при смене ступени файл вариантов открывается заново, его позиция
                                // ставится на время трека с новой ступенью в MediaOpened и тиком
@@ -6313,6 +6531,11 @@ namespace PlayerTrial
 
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // прерванная попытка до сброса оценки (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             HideFinalOverlay(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт
+            SetPauseMenu(false); // рестарт закрывает меню паузы (S103): паузы больше нет
+            stopPoseRollback = false; // отметка отката живёт до «Продолжить»: рестарт её снимает
+            resumeCountdown = false; // рестарт перебивает отсчёт «Приготовиться», если шёл
+            game.ShowPrepare(null);
+            ResetStopPoseTrackers(); // удержание позы начинается заново на новой попытке (S101)
             musicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
             paused = false;
             lastScore = null;
@@ -8420,9 +8643,15 @@ namespace PlayerTrial
         /// Регрессионный сценарий переключения оформлений (--regress ui, S50-S51, S57), один запуск окна
         /// без сенсора: старт (R с нуля — известное исходное состояние) → скорость 1.5 и «Кадр» x2
         /// слайдерами → F4 включает игру: панели отладки скрыты, полосы HUD и слой показаны, кольцо
-        /// камер в меню ракурса, кнопка ракурса — цель жеста, при открытом меню цели — только кнопки
-        /// кольца, покачивание закрывает меню (S94, T108b), HUD отладки и подписи сцены скрыты, за 1.2 с видео прошло дальше,
+        /// камер в меню ракурса, полосы HUD вне жестов (Tag no-gesture, S148), без меню паузы целей
+        /// жеста нет, при открытом меню ракурса цели — только кнопки кольца, покачивание закрывает
+        /// меню (S94, T108b), HUD отладки и подписи сцены скрыты, за 1.2 с видео прошло дальше,
         /// скорость, «Кадр» и ракурс сохранены → снимок игрового оформления data/preview/trial-regress-ui.png
+        /// → T109m: поза остановки (StopPoseDemo.Pose() вместо сенсора) через HoldSec ставит паузу
+        /// с меню паузы из четырёх кнопок-целей жеста и отметкой отката, «Продолжить» ставит носитель
+        /// на время начала позы (±0,1 с) и идёт отсчёт «Приготовиться», пауза клавишей открывает меню
+        /// без отката и «Продолжить» не перематывает, покачивание в меню продолжает танец (S76),
+        /// на синтетическом эталонном интервале позы распознавание не срабатывает («Замер по каталогу»)
         /// → F4 возвращает отладку: всё на месте (кольцо камер в панели управления на прежнем месте,
         /// 5-й ребёнок), видео идёт дальше, скорость и «Кадр» сохранены. Каждый шаг пишет в лог
         /// data/preview/trial-regress-ui.log позицию, оформление и скорость; утверждения дают PASS/FAIL
@@ -8483,16 +8712,23 @@ namespace PlayerTrial
                 Assert(game.Overlay.Visibility == Visibility.Visible, "слой оверлеев показан", "Overlay=" + game.Overlay.Visibility);
                 Assert(angleRing.Parent == game.CameraHost, "кольцо камер в меню ракурса", "parent=" + (angleRing.Parent?.GetType().Name ?? "null"));
 
-                // кнопка ракурса — цель жеста на паузе; открытое меню заменяет цели кнопками
-                // кольца, покачивание закрывает меню без выбора (S94, T108b); у записи регрессии
-                // все девять файлов камер есть (data/aist/video/10M, gLO_sBM_d14_mLO5_ch01)
-                Assert((game.CameraButtonElement.Tag as string) != "no-gesture",
-                    "у кнопки ракурса нет метки no-gesture",
+                // Полосы HUD вне жестов (S148 trial-layout-gesture.md, T109m): цели паузы — только
+                // кнопки меню паузы; открытое меню ракурса заменяет цели кнопками кольца, покачивание
+                // закрывает его без выбора (S94, T108b); у записи регрессии все девять файлов камер
+                // есть (data/aist/video/10M, gLO_sBM_d14_mLO5_ch01)
+                Assert((game.Top.Tag as string) == "no-gesture",
+                    "верхняя полоса HUD помечена no-gesture",
+                    "tag=" + (game.Top.Tag ?? "null"));
+                Assert((game.Bottom.Tag as string) == "no-gesture",
+                    "нижняя полоса HUD помечена no-gesture",
+                    "tag=" + (game.Bottom.Tag ?? "null"));
+                Assert((game.CameraButtonElement.Tag as string) == "no-gesture",
+                    "кнопка ракурса в полосе — не цель жеста",
                     "tag=" + (game.CameraButtonElement.Tag ?? "null"));
-                var pauseTargets = CollectPauseGestureTargets();
-                Assert(pauseTargets.Any(t => t.Element == game.CameraButtonElement),
-                    "при закрытом меню цели паузы содержат кнопку ракурса",
-                    "целей=" + pauseTargets.Count.ToString(inv));
+                var playingTargets = CollectPauseGestureTargets();
+                Assert(playingTargets.Count == 0,
+                    "без меню паузы целей жеста нет (трек идёт)",
+                    "целей=" + playingTargets.Count.ToString(inv));
                 SetCameraMenu(true);
                 shell.UpdateLayout();
                 var menuTargets = CollectPauseGestureTargets();
@@ -8522,6 +8758,98 @@ namespace PlayerTrial
 
                 // снимок игрового оформления
                 SavePng(RepoPath("data/preview/trial-regress-ui.png"));
+
+                // T109m: поза остановки ведёт в паузу с меню паузы и откатом (S101-S103):
+                // синтетический кадр StopPoseDemo.Pose() вместо сенсора. У записи регрессии
+                // эталонных интервалов позы нет (T109l: поза остановки встречается только в fd095)
+                var stopClock0 = ClockSeconds();
+                Assert(stopPoseIntervals.Count == 0,
+                    "у записи регрессии нет эталонных интервалов позы (T109l)",
+                    "интервалов=" + stopPoseIntervals.Count.ToString(inv) + ", clock=" + stopClock0.ToString("0.000", inv));
+                stopPoseDemoFrame = StopPoseDemo.Pose();
+                var stopFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
+                Assert(stopFired, "поза остановки через HoldSec ставит паузу с откатом",
+                    "paused=" + paused + ", откат=" + stopPoseRollback
+                    + ", начало=" + stopPoseStartClock.ToString("0.000", inv));
+                Assert(pauseMenuOpen && game.PauseMenuRoot.Visibility == Visibility.Visible,
+                    "меню паузы открыто", "pauseMenuOpen=" + pauseMenuOpen
+                    + ", Root=" + game.PauseMenuRoot.Visibility);
+                shell.UpdateLayout();
+                var pauseMenuTargets = CollectPauseGestureTargets();
+                Assert(pauseMenuTargets.Count == 4 && pauseMenuTargets.All(t => t.Element is Button),
+                    "в меню паузы четыре кнопки-цели жеста",
+                    "целей=" + pauseMenuTargets.Count.ToString(inv));
+                Assert(FindButtonByText(game.PauseMenuRoot!, "Продолжить") != null
+                    && FindButtonByText(game.PauseMenuRoot!, "Сначала") != null
+                    && FindButtonByText(game.PauseMenuRoot!, "Ракурс") != null
+                    && FindButtonByText(game.PauseMenuRoot!, "К трекам") != null,
+                    "кнопки меню паузы: Продолжить, Сначала, Ракурс, К трекам",
+                    "тексты сверены по словарю (trial-labels.md)");
+                Assert(Math.Abs(stopPoseStartClock - stopClock0) <= 0.5,
+                    "отметка отката — часы трека на начало позы",
+                    "начало=" + stopPoseStartClock.ToString("0.000", inv) + ", старт=" + stopClock0.ToString("0.000", inv));
+
+                // «Продолжить» с отметкой: носитель на время начала позы, отсчёт «Приготовиться» (S102)
+                var stopResumeButton = FindButtonByText(game.PauseMenuRoot!, "Продолжить");
+                stopResumeButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // тот же путь, что клик мышью
+                await Task.Delay(300);
+                Say("шаг=продолжить-откат pos=" + Pos() + "s отметка=" + stopPoseStartClock.ToString("0.000", inv)
+                    + " отсчёт=" + countdownRemaining.ToString(inv) + "s");
+                Assert(Math.Abs(media.Position.TotalSeconds - stopPoseStartClock) <= 0.1,
+                    "«Продолжить» ставит носитель на время начала позы",
+                    "pos=" + Pos() + "s, отметка=" + stopPoseStartClock.ToString("0.000", inv));
+                Assert(resumeCountdown && countdownRemaining > 0,
+                    "после отката идёт отсчёт «Приготовиться»",
+                    "осталось=" + countdownRemaining.ToString(inv)
+                    + "s, надпись=" + game.PrepareTextElement.Visibility);
+                Assert(game.PauseMenuRoot.Visibility == Visibility.Collapsed,
+                    "меню паузы закрыто на время отсчёта", "Root=" + game.PauseMenuRoot.Visibility);
+                var stopResumed = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(stopResumed, "после отсчёта «Приготовиться» трек продолжился", "paused=" + paused);
+                Assert(!stopPoseRollback, "отметка отката снята после продолжения", "откат=" + stopPoseRollback);
+                stopPoseDemoFrame = null;
+
+                // Пауза клавишей без позы: то же меню паузы, но без отметки отката (S103)
+                var posBeforeKeyPause = media.Position.TotalSeconds;
+                SendKey(Key.Space);
+                await Task.Delay(300);
+                Assert(paused && pauseMenuOpen && !stopPoseRollback,
+                    "пауза клавишей открывает меню без отметки отката",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen + ", откат=" + stopPoseRollback);
+                var plainResumeButton = FindButtonByText(game.PauseMenuRoot!, "Продолжить");
+                plainResumeButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(300);
+                Assert(Math.Abs(media.Position.TotalSeconds - posBeforeKeyPause) <= 0.1,
+                    "«Продолжить» без отметки не перематывает",
+                    "pos=" + Pos() + "s, было=" + posBeforeKeyPause.ToString("0.000", inv));
+                var plainResumed = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(plainResumed, "продолжение без отката идёт с места паузы", "paused=" + paused);
+
+                // Покачивание головой в меню паузы продолжает танец (S76, S148)
+                SendKey(Key.Space);
+                await Task.Delay(300);
+                Assert(paused && pauseMenuOpen, "меню паузы снова открыто",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen);
+                OnGestureShake();
+                Assert(!paused && !pauseMenuOpen, "покачивание в меню паузы продолжает танец (S76)",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen);
+
+                // Эталонный интервал позы (контракт «Замер по каталогу», trial-dance-flow.md): на
+                // отрезке, где позу держит сам эталон, распознавание не срабатывает. Интервалы записи
+                // подменяются синтетическим (у записи регрессии их нет — T109l) вокруг текущих часов
+                stopPoseIntervals = new List<(double FromSec, double ToSec)> { (0.0, ClockSeconds() + 30.0) };
+                stopPoseDemoFrame = StopPoseDemo.Pose();
+                await Task.Delay(5500); // дольше HoldSec (4 с реального времени)
+                Say("шаг=эталонный-интервал clock=" + Pos() + "s paused=" + paused);
+                Assert(!paused && !pauseMenuOpen,
+                    "на эталонном интервале позы распознавание не срабатывает",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen + ", clock=" + Pos() + "s");
+                stopPoseDemoFrame = null;
+                ResetStopPoseTrackers();
+                RecomputeStopPoseIntervals(); // вернуть интервалы записи
+                Assert(stopPoseIntervals.Count == 0,
+                    "интервалы записи восстановлены",
+                    "интервалов=" + stopPoseIntervals.Count.ToString(inv));
 
                 // F4 возвращает отладку
                 var p1 = media.Position.TotalSeconds;
@@ -9321,10 +9649,22 @@ namespace PlayerTrial
                     UpdatePlayButton();
                 }
 
-                // 5c: кивок на «К трекам» при выбранном ореоле возвращает к экранам до трека (S72, редакция 2)
+                // 5c: кивок на «К трекам» меню паузы при выбранном ореоле возвращает к экранам до
+                // трека (S72, редакция 2; S103, S148 trial-layout-gesture.md): пауза клавишей
+                // открывает меню паузы, его кнопки — цели жеста, полосы HUD целей не имеют
                 shell.UpdateLayout();
-                var tracksButton = FindButtonByText(game.Top, "К трекам");
-                Assert(tracksButton != null, "кнопка «К трекам» найдена для жеста",
+                if (mediaOk && paused)
+                {
+                    TogglePlay(); // снять прямую паузу шага 5a: продолжение с места
+                }
+
+                await Task.Delay(200);
+                SendKey(Key.Space); // пауза клавишей: меню паузы открыто (S103)
+                await Task.Delay(300);
+                Assert(paused && pauseMenuOpen, "меню паузы открыто для жеста",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen);
+                var tracksButton = FindButtonByText(game.PauseMenuRoot!, "К трекам");
+                Assert(tracksButton != null, "кнопка «К трекам» меню паузы найдена для жеста",
                     "paused=" + paused + ", countdown=" + countdownRemaining);
                 var tracksAimPoint = ZoneAim(CollectPauseGestureTargets(), tracksButton!, "жесты-пауза");
                 var tracksAim = GestureMath.FromScreen(tracksAimPoint.X, tracksAimPoint.Y, shell.ActualWidth, shell.ActualHeight);
