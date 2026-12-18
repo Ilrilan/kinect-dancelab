@@ -235,6 +235,31 @@ namespace DanceLab.Core.Tests
             Assert.Equal(2.6, holdStartSec, 1);
         }
 
+        /// <summary>Перемещение корня 0,16 доли длины ноги (меньше StillRootM) неподвижность не нарушает:
+        /// счёт идёт, Fired приходит через HoldSec ровно одним кадром.</summary>
+        [Fact]
+        public void RootShiftWithinStillRootMKeepsHold()
+        {
+            var tracker = new StopPoseTracker();
+            var firedCount = 0;
+            var firedAtSec = -1.0;
+            for (var k = 0; k <= 24; k++) // 0..6 с
+            {
+                var t = k * Step;
+                // Корень уходит в сторону 0,04 доли длины ноги в секунду: 0,16 к моменту HoldSec,
+                // меньше StillRootM, попытка не перезапускается.
+                var frame = PoseFrame(t, 8.0, StopPoseDemo.ArmDeg, 0.0, 0.04 * t);
+                if (tracker.Update(t, t, frame) == StopPoseState.Fired)
+                {
+                    firedCount++;
+                    firedAtSec = t;
+                }
+            }
+
+            Assert.Equal(1, firedCount);
+            Assert.Equal(4.0, firedAtSec, 9);
+        }
+
         /// <summary>Перемещение корня больше StillRootM нарушает неподвижность: попытка перезапускается, Fired нет.</summary>
         [Fact]
         public void RootShiftBeyondStillRootMPreventsFiring()
@@ -243,8 +268,8 @@ namespace DanceLab.Core.Tests
             for (var k = 0; k <= 28; k++) // 0..7 с
             {
                 var t = k * Step;
-                // Корень уходит в сторону 0,05 доли длины ноги в секунду: 0,15 набирается за 3 с,
-                // раньше HoldSec, и снова после перезапуска.
+                // Корень уходит в сторону 0,05 доли длины ноги в секунду: 0,20 набирается за 4 с,
+                // порог StillRootM 0,18 проходится за 3,6 с, раньше HoldSec, и снова после перезапуска.
                 var frame = PoseFrame(t, 8.0, StopPoseDemo.ArmDeg, 0.0, 0.05 * t);
                 Assert.NotEqual(StopPoseState.Fired, tracker.Update(t, t, frame));
             }

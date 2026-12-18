@@ -10,9 +10,6 @@ namespace DanceLab.Core.Gestures
         /// <summary>Наведение: рука поднимается в сторону экрана, появляется курсор.</summary>
         Point,
 
-        /// <summary>Нажатие: курсор удерживается на кнопке.</summary>
-        Dwell,
-
         /// <summary>Кивок: быстрое нажатие.</summary>
         Nod,
 
@@ -23,7 +20,7 @@ namespace DanceLab.Core.Gestures
     /// <summary>
     /// Призрак-наставник обучения жестам (specs/player/trial-gesture-menu.md, T74): синтетические
     /// кадры в системе торса, как у руководителя ритуала. Наставник стоит в три четверти, правым боком к
-    /// зрителю (направление взгляда π + TurnRad); в Point и Dwell правая рука в мире направлена к зрителю
+    /// зрителю (направление взгляда π + TurnRad); в Point и Nod правая рука направлена к зрителю
     /// с отклонением: в системе торса её направление повёрнуто на −TurnRad (S81, T84).
     /// </summary>
     public static class GestureLeader
@@ -120,9 +117,6 @@ namespace DanceLab.Core.Gestures
                 case TutorialStep.Point:
                     return "Наведение";
 
-                case TutorialStep.Dwell:
-                    return "Нажатие";
-
                 case TutorialStep.Nod:
                     return "Кивок";
 
@@ -137,20 +131,17 @@ namespace DanceLab.Core.Gestures
             switch (step)
             {
                 case TutorialStep.Point:
-                    return "Поднимите руку в сторону экрана: появится курсор. Ведите рукой, чтобы выбрать кнопку.";
-
-                case TutorialStep.Dwell:
-                    return "Удержите курсор на кнопке одну секунду: кольцо заполнится, и кнопка нажмётся.";
+                    return "Поднимите руку в сторону экрана: появится курсор. Ведите рукой: курсор идёт за рукой, кнопка под курсором подсвечивается.";
 
                 case TutorialStep.Nod:
-                    return "Кивните, не дожидаясь кольца: кивок сразу нажимает выделенную кнопку.";
+                    return "Доведите курсор до кнопки и кивните: кивок нажимает выбранную кнопку.";
 
                 default:
                     return "Покачайте головой в стороны: это „нет“ и „назад“.";
             }
         }
 
-        /// <summary>Направление правой руки: Point и Dwell — к зрителю с отклонением, иначе стойка.</summary>
+        /// <summary>Направление правой руки: Point — к зрителю с отклонением, Nod — на учебную кнопку, иначе стойка.</summary>
         private static (double X, double Y, double Z) RightArmDir(TutorialStep step, double tSec)
         {
             switch (step)
@@ -159,7 +150,8 @@ namespace DanceLab.Core.Gestures
                     // тело повёрнуто на TurnRad: в системе торса рука уходит на −TurnRad, в мире она смотрит на зрителя
                     return Dir((PointLateralRad * Math.Sin(2.0 * Math.PI * tSec / PointPeriodSec)) - TurnRad, ArmUpRad);
 
-                case TutorialStep.Dwell:
+                case TutorialStep.Nod:
+                    // рука на учебную кнопку: то же построение с боковым отклонением 0.05 радиана
                     return Dir(0.05 - TurnRad, ArmUpRad);
 
                 default:

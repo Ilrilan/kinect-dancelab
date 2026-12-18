@@ -93,9 +93,6 @@ namespace DanceLab.Core.Scene
             return (u, v);
         }
 
-        /// <summary>Единичная нормаль плоскости, смотрит на игрока; для решателя и тестов.</summary>
-        internal Vec3 Normal => _n;
-
         private static bool IsPositive(double value) =>
             !double.IsNaN(value) && !double.IsInfinity(value) && value > 0.0;
     }

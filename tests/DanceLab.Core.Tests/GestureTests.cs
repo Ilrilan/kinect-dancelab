@@ -437,7 +437,7 @@ namespace DanceLab.Core.Tests
         {
             // наставник повёрнут в три четверти, но правая рука в мире всё равно смотрит на зрителя:
             // ось зрителя равна направлению π, то есть (0, 0, −1); кость переводится в мир системой торса
-            foreach (var step in new[] { TutorialStep.Point, TutorialStep.Dwell })
+            foreach (var step in new[] { TutorialStep.Point, TutorialStep.Nod })
             {
                 var frame = GestureLeader.PoseAt(step, 1.0);
                 var torso = frame.TorsoFrame();
@@ -447,6 +447,34 @@ namespace DanceLab.Core.Tests
                     var world = (torso.Left * local.X) + (torso.Up * local.Y) + (torso.Forward * local.Z);
                     Assert.True(-world.Z >= 0.9, step + " " + bone + " к зрителю " + (-world.Z));
                 }
+            }
+        }
+
+        /// <summary>Тексты наставника по спеке (specs/player/trial-gesture-menu.md): три заголовка и три
+        /// подсказки — без кольца задержки и удержания, шага задержки в обучении нет.</summary>
+        [Fact]
+        public void Leader_TitlesAndCaptions_MatchSpec()
+        {
+            Assert.Equal("Наведение", GestureLeader.Title(TutorialStep.Point));
+            Assert.Equal("Кивок", GestureLeader.Title(TutorialStep.Nod));
+            Assert.Equal("Отмена", GestureLeader.Title(TutorialStep.Shake));
+
+            Assert.Equal(
+                "Поднимите руку в сторону экрана: появится курсор. Ведите рукой: курсор идёт за рукой, кнопка под курсором подсвечивается.",
+                GestureLeader.Caption(TutorialStep.Point));
+            Assert.Equal(
+                "Доведите курсор до кнопки и кивните: кивок нажимает выбранную кнопку.",
+                GestureLeader.Caption(TutorialStep.Nod));
+            Assert.Equal(
+                "Покачайте головой в стороны: это „нет“ и „назад“.",
+                GestureLeader.Caption(TutorialStep.Shake));
+
+            // кольцо и удержание из подписей убраны
+            foreach (TutorialStep step in Enum.GetValues(typeof(TutorialStep)))
+            {
+                Assert.DoesNotContain("кольц", GestureLeader.Caption(step));
+                Assert.DoesNotContain("Удержите", GestureLeader.Caption(step));
+                Assert.DoesNotContain("удержива", GestureLeader.Caption(step));
             }
         }
 
