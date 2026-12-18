@@ -6,6 +6,10 @@
 // и плашкой профиля, главное меню, экраны «Стиль» и «Записи» с листанием; «Библиотека» разделена.
 // T109lc: карточка записи двумя рядами целей (S145), экран «Ракурс» с девятью кнопками (S146),
 // сведения записи в строке состояния; полоса поз, показатели и ряд исполнений карточки убраны.
+// T109ld: экраны профилей по сетке (S147): «Кто играет» страницами по девять карточек, «Профиль»
+// с шестью действиями, «История» и «Что потренировать» строками-карточками с листанием, «Мерки»
+// таблицей, «Изменить» с полем имени в строке состояния, «Цвет», «Удаление»; старый экран профиля
+// списком и панелью сведений убран.
 // Спека: specs/player/trial-pre-game.md (S58, S59, S63, S64, S65, S67, S70),
 // specs/player/trial-layout-gesture.md (S140-S146, «Считалка», контракт «Проба: экраны»).
 
@@ -42,7 +46,23 @@ namespace PlayerTrial
         Record,
         /// <summary>Ракурс (S146, T109lc): девять крупных кнопок положений, выбор закрывает экран.</summary>
         Camera,
+        /// <summary>Кто играет (S147, T109ld): карточки игроков страницами по девять, «Новый профиль»
+        /// в последней колонке ряда 2; выбор карточки открывает «Профиль».</summary>
+        Profiles,
+        /// <summary>Профиль (S147, T109ld): шесть действий вокруг выбранного игрока, сводка в строке состояния.</summary>
         Profile,
+        /// <summary>Изменить (S147, T109ld): поле имени в строке состояния, «Цвет ›», мерки, сохранение.</summary>
+        ProfileEdit,
+        /// <summary>Цвет (S147, T109ld): шесть крупных пятен палитры, по три в ряду; выбор возвращает на «Изменить».</summary>
+        ProfileColours,
+        /// <summary>Удалить (S147, T109ld): подтверждение удаления профиля, «Удалить» и «Отмена».</summary>
+        ProfileDelete,
+        /// <summary>История (S147, T109ld): попытки строками-карточками, до восьми на страницу.</summary>
+        History,
+        /// <summary>Что потренировать (S147, T109ld): варианты строками-карточками, до восьми на страницу.</summary>
+        NextUp,
+        /// <summary>Мерки (S147, T109ld): таблица мерок выбранного игрока, целей нет, кроме шапки.</summary>
+        Measures,
         /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80).</summary>
         Tutorial,
         /// <summary>Заглушка экранов сцены («В разработке»); наполнит блок сцены (trial-scene.md).</summary>
@@ -51,11 +71,12 @@ namespace PlayerTrial
 
     /// <summary>
     /// Экраны до трека в игровом оформлении (specs/player/trial-pre-game.md, S64, S65, S67, S70, T68-T71;
-    /// specs/player/trial-layout-gesture.md, «Считалка», контракт, T109lb-T109lc): корневая сетка строк
+    /// specs/player/trial-layout-gesture.md, «Считалка», контракт, T109lb-T109ld): корневая сетка строк
     /// 17/10/25/10/25/13, шапка с «‹ Назад» и плашкой профиля, главное меню, экраны «Стиль» и
     /// «Записи» с крупными целями и листанием, карточка записи двумя рядами целей со сведениями
-    /// в строке состояния (S145), экран «Ракурс» с девятью кнопками положений (S146), экран
-    /// профиля — список, создание, правка и удаление.
+    /// в строке состояния (S145), экран «Ракурс» с девятью кнопками положений (S146), экраны
+    /// профилей по S147 (T109ld): «Кто играет», «Профиль», «Изменить», «Цвет», «Удалить»,
+    /// «История», «Что потренировать», «Мерки».
     /// Кодом, без XAML, в стиле GameStyle.
     /// </summary>
     internal sealed class PreGameChrome
@@ -97,17 +118,15 @@ namespace PlayerTrial
         /// занимает всё окно, шапки на входе нет.</summary>
         private readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Экран профиля (S67, T71): слева столбец списка 440, справа панель 640, внизу справа «Назад»;
-        /// раскладку под сетку делает T109ld.</summary>
-        private readonly Grid profileScreen = new Grid { Visibility = Visibility.Collapsed };
+        /// <summary>Экран «Мерки» (S147, T109ld): таблица мерок выбранного игрока, целей нет,
+        /// кроме шапки; содержимое перестраивает RebuildMeasures.</summary>
+        private readonly Grid measuresScreen = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Список профилей слева: строки перестраивает SetProfiles (S67, T71).</summary>
-        private readonly StackPanel profileListPanel = new StackPanel();
+        /// <summary>Хозяин поля имени в строке состояния (S147, T109ld): показан только на «Изменить»,
+        /// ниже целей жеста (строка состояния, «Считалка»), поле доступно мышью и клавиатурой (S100, T109a).</summary>
+        private readonly Grid nameFieldHost = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Панель справа: содержимое перестраивает RebuildProfilePanel (S67, T71).</summary>
-        private readonly Border profilePanel = GameStyle.MakePlate();
-
-        /// <summary>Кнопка «Перезаписать мерки» в панели правки; доступность ведёт SetSensor (S67, T71).</summary>
+        /// <summary>Кнопка «Перезаписать мерки» экрана «Изменить»; доступность ведёт SetSensor (S67, T71).</summary>
         private Button? remeasureButton;
 
         /// <summary>Заголовок экрана в центре шапки (S142): между «‹ Назад» и плашкой профиля.</summary>
@@ -218,11 +237,8 @@ namespace PlayerTrial
         /// <summary>Хранилище профилей из последнего SetProfiles (S67, T71).</summary>
         private ProfileStoreState profileState = ProfileStoreState.Empty;
 
-        /// <summary>Выбранная в списке строка профиля; хранится, пока такой профиль есть (S67, T71).</summary>
+        /// <summary>Выбранный игрок экранов профилей; хранится, пока такой профиль есть (S67, T71).</summary>
         private string? selectedProfileId;
-
-        /// <summary>Вид правой панели экрана профиля (S67, T71).</summary>
-        private ProfilePanelMode profilePanelMode = ProfilePanelMode.Nothing;
 
         /// <summary>Профиль в режиме правки; null — создаётся новый профиль (S67, T71).</summary>
         private string? editingProfileId;
@@ -230,21 +246,68 @@ namespace PlayerTrial
         /// <summary>Профиль, для которого открыто подтверждение удаления (S67, T71).</summary>
         private string? deleteProfileId;
 
-        /// <summary>Имя в поле правки: переживает перестроение панели при выборе цвета (S67, T71).</summary>
+        /// <summary>Имя в поле правки: переживает перестроение экрана при выборе цвета (S67, T71).</summary>
         private string editorName = string.Empty;
 
-        /// <summary>Цвет в панели правки: индекс палитры ProfilePalette (S67, T71).</summary>
+        /// <summary>Цвет в правке: индекс палитры ProfilePalette (S67, T71).</summary>
         private int editorColorIndex;
 
         /// <summary>Сенсор запущен из последнего SetSensor: доступна кнопка «Перезаписать мерки» (S67, T71).</summary>
         private bool sensorRunning;
 
-        /// <summary>История попыток профиля из последнего SetHistory (trial-history, раздел 6, T103d2a):
-        /// раздел «История» и строка карточки записи; порядок времени — как прислало окно.</summary>
-        private IReadOnlyList<TrialAttempt> history = Array.Empty<TrialAttempt>();
+        /// <summary>Куда ведёт «‹ Назад» с экрана «Изменить» (S147, T109ld): «Профиль» у правки
+        /// существующего, «Кто играет» у создания со списка, у создания со входа закрытие экрана.</summary>
+        private PreGameScreen editBack = PreGameScreen.Profile;
 
-        /// <summary>Выбранный в разделе «История» танец; null — «Все танцы» (trial-history, раздел 6).</summary>
-        private string? historyDanceKey;
+        /// <summary>Правка открыта со входа или карточки места входа вдвоём (T107c3): «Отмена» и
+        /// «‹ Назад» закрывают экраны профилей, куда ведёт окно (ProfileClosed).</summary>
+        private bool editBackCloses;
+
+        /// <summary>Игроков на полной странице «Кто играет» (S147): ряд 1 пять, ряд 2 четыре.</summary>
+        private const int ProfilesFullPage = 9;
+
+        /// <summary>Игроков на странице с листанием (T109ld): предел 12 целей принуждает семь карточек,
+        /// «‹»/«›» в колонках 3 и 4 ряда 2, «Новый профиль» остаётся в последней колонке.</summary>
+        private const int ProfilesPagedPage = 7;
+
+        /// <summary>Показанная страница «Кто играет» с нуля (S147): входу на экран открывает первую.</summary>
+        private int profilesPage;
+
+        /// <summary>Показанная страница «Истории» с нуля (S147): входу на экран открывает первую.</summary>
+        private int historyPage;
+
+        /// <summary>Показанная страница «Что потренировать» с нуля (S147): входу на экран открывает первую.</summary>
+        private int nextUpPage;
+
+        /// <summary>Строк-карточек на странице «Истории» и «Что потренировать» (S147): восемь
+        /// и кнопки листания в двух последних колонках ряда 2.</summary>
+        private const int ListRowsPerPage = 8;
+
+        /// <summary>Имена карточек игроков показанной страницы в порядке показа (S147); перестраивает RebuildProfiles.</summary>
+        private readonly List<string> profileCardNames = new List<string>();
+
+        /// <summary>Кнопки-карточки игроков показанной страницы по имени профиля (S147); для регрессии.</summary>
+        private readonly Dictionary<string, Button> profileCardButtons = new Dictionary<string, Button>();
+
+        /// <summary>Имя карточки текущего игрока из последнего RebuildProfiles (S147): текущий отмечен; нет — null.</summary>
+        private string? markedProfileCard;
+
+        /// <summary>Сводка игрока в строке состояния «Профиля» из последнего RebuildProfile (S147).</summary>
+        private string profileStatusText = string.Empty;
+
+        /// <summary>Тексты строк-карточек «Истории» показанной страницы в порядке показа (S147);
+        /// перестраивает RebuildHistory.</summary>
+        private readonly List<string> historyRowTexts = new List<string>();
+
+        /// <summary>Кнопки-строки «Истории» показанной страницы в порядке показа (S147); для регрессии.</summary>
+        private readonly List<Button> historyRowButtons = new List<Button>();
+
+        /// <summary>Кнопки-строки «Что потренировать» показанной страницы в порядке показа (S147); для регрессии.</summary>
+        private readonly List<Button> nextUpRowButtons = new List<Button>();
+
+        /// <summary>История попыток профиля из последнего SetHistory (trial-history, раздел 6, T103d2a):
+        /// экран «История» и строка карточки записи; порядок времени — как прислало окно.</summary>
+        private IReadOnlyList<TrialAttempt> history = Array.Empty<TrialAttempt>();
 
         /// <summary>Варианты «Что потренировать дальше» из последнего SetRecommendations (trial-history,
         /// раздел 6, T103d2b) и каталог танцев для названий строк.</summary>
@@ -253,45 +316,14 @@ namespace PlayerTrial
         private readonly List<DanceRef> recommendCatalog = new List<DanceRef>();
 
         /// <summary>Пояснение под вариантами (trial-history, разделы 5-6, T103d2b): шаблонная фраза или
-        /// текст модели и строка-примечание («Модель загружается…»); держится между сборками панели,
-        /// чтобы ответ модели пережил перестройку раздела.</summary>
+        /// текст модели и строка-примечание («Модель загружается…»); держится между сборками экрана,
+        /// чтобы ответ модели пережил перестройку; читает строка состояния «Что потренировать».</summary>
         private string adviceMain = string.Empty;
 
         private string? adviceNote;
 
-        private TextBlock? adviceMainText;
-
-        private TextBlock? adviceNoteText;
-
-        /// <summary>Заголовок раздела рекомендаций последней сборки: по нему RecommendIntoView
-        /// показывает раздел на снимке profile-recommend (trial-history, раздел 7).</summary>
-        private FrameworkElement? recommendSectionHead;
-
-        /// <summary>Строка роста выбранного танца последней сборки: верх блока роста на снимке
-        /// profile-history (trial-history, раздел 7, T103d2c); для регрессии прокрутки (T103d2d).</summary>
-        private FrameworkElement? historyGrowthHead;
-
-        /// <summary>Рисунок итогов выбранного танца последней сборки: последний элемент блока
-        /// роста, по нему HistoryGrowthIntoView прокручивает панель (trial-history, раздел 7, T103d2d).</summary>
-        private FrameworkElement? historyGrowthTail;
-
-        /// <summary>Тексты строк рекомендаций последней сборки раздела; проверка регрессии (T103d2b).</summary>
+        /// <summary>Тексты строк-карточек «Что потренировать» последней сборки; проверка регрессии (T103d2b).</summary>
         private readonly List<string> recommendRowTexts = new List<string>();
-
-        /// <summary>Названия кнопок выбора танцев раздела «История» в порядке показа; проверка
-        /// регрессии «первый танец самый недавно танцеванный» (T103d2b).</summary>
-        private readonly List<string> historyDanceOrder = new List<string>();
-
-        /// <summary>Кнопки выбора танцев раздела «История» последней сборки («Все танцы» и танцы):
-        /// по ним регрессия проверяет, что название не обрезано шириной кнопки (T103d2c).</summary>
-        private readonly List<Button> historyDanceButtons = new List<Button>();
-
-        /// <summary>Прокручиваемый контейнер панели сведений: высоту ограничивает SizeChanged
-        /// экрана профиля, чтобы низ панели был выше кнопки «Назад» (trial-history, раздел 6, T103d2b).</summary>
-        private ScrollViewer? detailsScroll;
-
-        /// <summary>Кнопка «Назад» экрана профиля; проверка регрессии «панель выше кнопки» (T103d2b).</summary>
-        private Button? profileBackButton;
 
         private Button? profileCancelButton;
 
@@ -475,15 +507,6 @@ namespace PlayerTrial
 
         /// <summary>Имя профиля перезаписи для заголовка входа (S67); пусто, если профиль не найден.</summary>
         private string remeasureName = string.Empty;
-
-        /// <summary>Вид правой панели экрана профиля (S67, T71).</summary>
-        private enum ProfilePanelMode
-        {
-            Nothing,
-            Details,
-            Edit,
-            Delete,
-        }
 
         /// <summary>Палитра цветов профиля (S67, T71).</summary>
         private static readonly string[] ProfilePalette = { "#7FD3FF", "#FFC24A", "#9BDA8A", "#F28BB4", "#C6A9F5", "#F2F3F5" };
@@ -923,53 +946,44 @@ namespace PlayerTrial
             // размеры плашек шапки, колонок сетки и высоты целей ведёт размер окна
             root.SizeChanged += (s, e) => UpdateGridMetrics();
 
-            // экран профиля (S67, T71): слева столбец списка 440, справа панель 640 в трёх видах
-            profileScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(440) });
-            profileScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            // экран «Мерки» (S147, T109ld): таблица мерок поверх строк 2-4, целей нет, кроме шапки
+            Grid.SetRow(measuresScreen, 2);
+            Grid.SetRowSpan(measuresScreen, 3);
+            root.Children.Add(measuresScreen);
 
-            var profileLeft = new StackPanel { Margin = new Thickness(16) };
-            var profileHead = GameStyle.MakeText("Профили", 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            profileHead.Margin = new Thickness(0, 0, 0, 12);
-            profileLeft.Children.Add(profileHead);
-            profileLeft.Children.Add(profileListPanel);
-            var newProfileButton = GameStyle.MakeSecondaryButton("Новый профиль", 200);
-            newProfileButton.Margin = new Thickness(0, 12, 0, 0);
-            newProfileButton.HorizontalAlignment = HorizontalAlignment.Left; // по левому краю столбца (S67, T72a)
-            newProfileButton.Click += (s, e) => OpenProfileEditor(null); // режим создания, событие наружу не идёт (S67)
-            profileLeft.Children.Add(newProfileButton);
-            Grid.SetColumn(profileLeft, 0);
-            profileScreen.Children.Add(profileLeft);
-
-            profilePanel.Width = 640;
-            profilePanel.Margin = new Thickness(16);
-            profilePanel.Padding = new Thickness(24);
-            profilePanel.HorizontalAlignment = HorizontalAlignment.Center;
-            profilePanel.VerticalAlignment = VerticalAlignment.Center;
-            profilePanel.Child = GameStyle.MakeText("Выберите профиль или создайте новый", 15, GameStyle.Solid(GameStyle.DimColor));
-            Grid.SetColumn(profilePanel, 1);
-            profileScreen.Children.Add(profilePanel);
-
-            var profileBodyBackButton = GameStyle.MakePrimaryButton("Назад", 180);
-            profileBodyBackButton.Margin = new Thickness(24);
-            profileBodyBackButton.HorizontalAlignment = HorizontalAlignment.Right;
-            profileBodyBackButton.VerticalAlignment = VerticalAlignment.Bottom;
-            profileBodyBackButton.Click += (s, e) => ProfileClosed?.Invoke();
-            Grid.SetColumn(profileBodyBackButton, 1);
-            profileScreen.Children.Add(profileBodyBackButton);
-            profileBackButton = profileBodyBackButton; // проверка регрессии «панель выше кнопки» (T103d2b)
-
-            // высота прокручиваемой части панели сведений ограничена высотой окна (trial-history,
-            // раздел 6, T103d2b): низ панели выше кнопки «Назад» — при высоте окна 720 низ панели
-            // не ниже 640 пикселей от верха окна, на большом окне панель выше
-            profileScreen.SizeChanged += (s, e) =>
+            // поле имени «Изменить» в строке состояния (S147, T109ld): подпись и TextBox ниже целей
+            var nameRow = new StackPanel
             {
-                if (detailsScroll != null)
-                {
-                    detailsScroll.MaxHeight = Math.Max(320, profileScreen.ActualHeight - 208);
-                }
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(16, 4, 16, 4),
             };
-
-            content.Children.Add(profileScreen);
+            var nameLabel = GameStyle.MakeText("Имя", 15, GameStyle.Solid(GameStyle.DimColor));
+            nameLabel.VerticalAlignment = VerticalAlignment.Center;
+            nameLabel.Margin = new Thickness(0, 0, 12, 0);
+            nameRow.Children.Add(nameLabel);
+            var nameField = new TextBox
+            {
+                Height = 36,
+                MinWidth = 280,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Background = GameStyle.Solid(GameStyle.ButtonColor),
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+                Foreground = GameStyle.Solid(GameStyle.TextColor),
+                Padding = new Thickness(12, 0, 12, 0),
+                FontSize = 16,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            nameField.TextChanged += (s, e) =>
+            {
+                editorName = nameField.Text;
+                UpdateSaveAvailability();
+            };
+            editorNameField = nameField;
+            nameRow.Children.Add(nameField);
+            nameFieldHost.Children.Add(nameRow);
+            Grid.SetRow(nameFieldHost, 5);
+            root.Children.Add(nameFieldHost);
 
             // экран входа (specs/player/trial-pre-game.md, S58, S59, S63, T72a): слева сцена 420 на 520,
             // справа блок состояния — заголовок, пояснение, цифра счёта, полоса прогресса и кнопки
@@ -1231,7 +1245,7 @@ namespace PlayerTrial
         /// <summary>Корень экранов до трека: окно показывает его вместо игрового экрана (S69, T68).</summary>
         public FrameworkElement Root => root;
 
-        /// <summary>Обновляет плашку профиля, хлебные крошки и экран профиля: список и панель (S67, T68, T71).</summary>
+        /// <summary>Обновляет плашку профиля и видимый экран профилей (S67, T68, T71; S147, T109ld).</summary>
         public void SetProfiles(ProfileStoreState state)
         {
             profileState = state;
@@ -1241,9 +1255,26 @@ namespace PlayerTrial
                 selectedProfileId = state.CurrentId;
             }
 
-            RebuildProfileList();
-            RebuildProfilePanel();
             RebuildProfilePlate();
+            switch (CurrentScreen)
+            {
+                case PreGameScreen.Profiles:
+                    RebuildProfiles();
+                    break;
+                case PreGameScreen.Profile:
+                    RebuildProfile();
+                    break;
+                case PreGameScreen.ProfileEdit:
+                    RebuildProfileEdit();
+                    break;
+                case PreGameScreen.ProfileColours:
+                    RebuildProfileColours();
+                    break;
+                case PreGameScreen.ProfileDelete:
+                    RebuildProfileDelete();
+                    break;
+            }
+
             SetBreadcrumbs();
         }
 
@@ -1313,18 +1344,15 @@ namespace PlayerTrial
         }
 
         /// <summary>Принимает историю попыток профиля от окна (trial-history, раздел 6, T103d2a):
-        /// экран профиля в режиме сведений и карточка записи перестраиваются по новому списку.
-        /// Окно присылает список при первом показе экрана профиля или карточки, после каждой
-        /// записанной попытки и при смене профиля.</summary>
+        /// экран «История» и карточка записи перестраиваются по новому списку. Окно присылает
+        /// список при первом показе экрана профиля или карточки, после каждой записанной
+        /// попытки и при смене профиля.</summary>
         public void SetHistory(IReadOnlyList<TrialAttempt> attempts)
         {
             history = attempts;
-            // сведения профиля перестраиваются и при скрытом экране: Show(Profile) не перестраивает
-            // панель в режиме Details, и без этого раздел остался бы со старым списком (нашлось
-            // шагом регрессии 9g, T103d2a)
-            if (profilePanelMode == ProfilePanelMode.Details)
+            if (CurrentScreen == PreGameScreen.History)
             {
-                RebuildProfilePanel();
+                RebuildHistory();
             }
 
             if (CurrentScreen == PreGameScreen.Record)
@@ -1351,9 +1379,9 @@ namespace PlayerTrial
                 }
             }
 
-            if (profilePanelMode == ProfilePanelMode.Details)
+            if (CurrentScreen == PreGameScreen.NextUp)
             {
-                RebuildProfilePanel();
+                RebuildNextUp();
             }
         }
 
@@ -1365,132 +1393,46 @@ namespace PlayerTrial
         {
             adviceMain = main ?? string.Empty;
             adviceNote = note;
-            if (adviceMainText != null)
+            if (CurrentScreen == PreGameScreen.NextUp)
             {
-                adviceMainText.Text = adviceMain;
-            }
-
-            if (adviceNoteText != null)
-            {
-                adviceNoteText.Text = adviceNote ?? string.Empty;
-                adviceNoteText.Visibility = string.IsNullOrEmpty(adviceNote)
-                    ? Visibility.Collapsed
-                    : Visibility.Visible;
+                UpdateNextUpStatusLine();
             }
         }
 
-        /// <summary>Показан ли сейчас раздел «Что потренировать дальше» (экран профиля, сведения,
-        /// варианты есть): по нему окно применяет ответ модели и решает, запускать ли её (T103d2b).</summary>
-        public bool RecommendVisible => CurrentScreen == PreGameScreen.Profile
-            && profilePanelMode == ProfilePanelMode.Details
+        /// <summary>Показан ли сейчас экран «Что потренировать» с вариантами (S147, T109ld):
+        /// по нему окно применяет ответ модели и решает, запускать ли её (T103d2b).</summary>
+        public bool RecommendVisible => CurrentScreen == PreGameScreen.NextUp
             && recommendations.Count > 0;
 
-        /// <summary>Последний видимый элемент раздела рекомендаций последней сборки
-        /// (trial-history, раздел 7, T103d2d): строка-примечание, когда она показана, иначе
-        /// текст пояснения; раздел без вариантов — null.</summary>
-        private FrameworkElement? RecommendTail => adviceNoteText != null
-                && adviceNoteText.Visibility == Visibility.Visible
-            ? adviceNoteText
-            : adviceMainText;
-
-        /// <summary>Показывает раздел «Что потренировать дальше» в панели сведений (снимок
-        /// profile-recommend, trial-history, раздел 7, T103d2d): прокручивает контейнер так, чтобы
-        /// низ последнего элемента раздела (примечание, иначе текст пояснения) совпал с низом
-        /// видимой части — раздел ниже видимой части, поэтому вместе с ним в кадре заголовок,
-        /// строки вариантов и пояснение. Вызывать после окончательной раскладки (диспетчер
-        /// с приоритетом Loaded или перед снимком): раньше панель сведений ещё не имела
-        /// окончательной высоты и прокрутка не доезжала (T103d2c).</summary>
-        public void RecommendIntoView()
-        {
-            ScrollBottomIntoView(RecommendTail);
-        }
-
-        /// <summary>Показывает рост выбранного танца и рисунок итогов (снимок profile-history,
-        /// trial-history, раздел 7, T103d2d): прокручивает контейнер по рисунку итогов — последнему
-        /// элементу блока роста, чтобы строка роста и рисунок были целиком в видимой части.
-        /// Рисунка нет — прокрутка к строке роста, как в T103d2c. Вызывать после окончательной
-        /// раскладки, как RecommendIntoView.</summary>
-        public void HistoryGrowthIntoView()
-        {
-            ScrollBottomIntoView(historyGrowthTail ?? historyGrowthHead);
-        }
-
-        /// <summary>Прокручивает панель сведений к низу элемента (trial-history, раздел 7, T103d2d):
-        /// смещение считается через TransformToAncestor от элемента к содержимому контейнера,
-        /// после прокрутки низ элемента совпадает с низом видимой части (контейнер целиком вмещает
-        /// содержимое — смещение ноль). Элемент из другой сборки панели или скрыт — прокрутки нет.
-        /// Смещение применяется раскладкой: после вызова нужен проход разметки (UpdateLayout).</summary>
-        private void ScrollBottomIntoView(FrameworkElement? element)
-        {
-            if (detailsScroll == null || element == null || element.Visibility != Visibility.Visible
-                || !(detailsScroll.Content is FrameworkElement scrollContent)
-                || !element.IsDescendantOf(scrollContent))
-            {
-                return;
-            }
-
-            var bottom = element.TransformToAncestor(scrollContent)
-                .TransformBounds(new Rect(element.RenderSize)).Bottom;
-            detailsScroll.ScrollToVerticalOffset(Math.Max(0, bottom - detailsScroll.ViewportHeight));
-        }
-
-        /// <summary>Тексты строк рекомендаций последней сборки раздела; проверка регрессии (T103d2b).</summary>
+        /// <summary>Тексты строк-карточек «Что потренировать» последней сборки; проверка регрессии (T103d2b).</summary>
         public IReadOnlyList<string> RecommendRowTexts => recommendRowTexts;
 
-        /// <summary>Названия кнопок выбора танцев раздела «История» в порядке показа (новые сверху);
-        /// проверка регрессии порядка по времени (T103d2b).</summary>
-        public IReadOnlyList<string> HistoryDanceOrder => historyDanceOrder;
+        /// <summary>Кнопки-строки «Что потренировать» показанной страницы в порядке показа (S147); для регрессии.</summary>
+        public IReadOnlyList<Button> NextUpRowButtons => nextUpRowButtons;
 
-        /// <summary>Кнопки выбора танцев раздела «История» последней сборки («Все танцы» и танцы);
-        /// проверка регрессии «название не обрезано шириной кнопки» (T103d2c).</summary>
-        public IReadOnlyList<Button> HistoryDanceButtons => historyDanceButtons;
+        /// <summary>Тексты строк-карточек «Истории» показанной страницы в порядке показа, новые сверху (S147); для регрессии.</summary>
+        public IReadOnlyList<string> HistoryRowTexts => historyRowTexts;
 
-        /// <summary>Панель сведений экрана профиля; проверка регрессии «панель выше кнопки» (T103d2b).</summary>
-        public FrameworkElement? ProfilePanelElement => profilePanel;
+        /// <summary>Кнопки-строки «Истории» показанной страницы в порядке показа (S147); для регрессии.</summary>
+        public IReadOnlyList<Button> HistoryRowButtons => historyRowButtons;
 
-        /// <summary>Кнопка «Назад» экрана профиля; проверка регрессии «панель выше кнопки» (T103d2b).</summary>
-        public FrameworkElement? ProfileBackButtonElement => profileBackButton;
+        /// <summary>Имена карточек игроков показанной страницы «Кто играет» в порядке показа (S147); для регрессии.</summary>
+        public IReadOnlyList<string> ProfileCardNames => profileCardNames;
 
-        /// <summary>Кнопка «Отмена» панели правки профиля — для проверок регрессии (trial-duel, раздел 4, T107c3).</summary>
-        public FrameworkElement? ProfileCancelButtonElement => profileCancelButton;
+        /// <summary>Имя отмеченной карточки текущего игрока из последнего RebuildProfiles (S147); нет — null.</summary>
+        public string? MarkedProfileCard => markedProfileCard;
 
-        /// <summary>Прокручиваемый контейнер панели сведений; проверка регрессии «разделы целиком
-        /// в видимой части» (trial-history, раздел 7, T103d2d).</summary>
-        public FrameworkElement? DetailsScrollElement => detailsScroll;
+        /// <summary>Сводка игрока в строке состояния «Профиля» из последнего RebuildProfile (S147); для регрессии.</summary>
+        public string ProfileStatusText => profileStatusText;
 
-        /// <summary>Строка роста выбранного танца; проверка регрессии прокрутки снимков (T103d2d).</summary>
-        public FrameworkElement? HistoryGrowthElement => historyGrowthHead;
-
-        /// <summary>Рисунок итогов выбранного танца; проверка регрессии прокрутки снимков (T103d2d).</summary>
-        public FrameworkElement? HistoryChartElement => historyGrowthTail;
-
-        /// <summary>Заголовок раздела рекомендаций; проверка регрессии прокрутки снимков (T103d2d).</summary>
-        public FrameworkElement? RecommendHeadElement => recommendSectionHead;
-
-        /// <summary>Последний видимый элемент раздела рекомендаций — тот же, по которому
-        /// прокручивает RecommendIntoView; проверка регрессии прокрутки снимков (T103d2d).</summary>
-        public FrameworkElement? RecommendTailElement => RecommendTail;
-
-        /// <summary>Выбирает в разделе «История» первый танец со словом роста «растёт» — танцы идут
-        /// от свежих попыток, поэтому это растущий танец с самой свежей попыткой (снимок
-        /// profile-history, trial-history, раздел 7, поправка T103d2b); подходящего танца нет —
-        /// остаётся «Все танцы».</summary>
-        public void SelectGrowingHistoryDance()
+        /// <summary>Кнопка-карточка игрока с таким именем на «Кто играет» (S147); нет — null.</summary>
+        public Button? ProfileCardButton(string name)
         {
-            foreach (var dance in HistoryDances())
-            {
-                if (TrialHistory.DanceMetrics(dance.Attempts).TrendWord == "растёт")
-                {
-                    historyDanceKey = dance.Key;
-                    if (CurrentScreen == PreGameScreen.Profile && profilePanelMode == ProfilePanelMode.Details)
-                    {
-                        RebuildProfilePanel();
-                    }
-
-                    return;
-                }
-            }
+            return profileCardButtons.TryGetValue(name, out var button) ? button : null;
         }
+
+        /// <summary>Кнопка «Отмена» экрана «Изменить» — для проверок регрессии (trial-duel, раздел 4, T107c3).</summary>
+        public FrameworkElement? ProfileCancelButtonElement => profileCancelButton;
 
         /// <summary>Запоминает записи, стиль и вкладку класса, перестраивает записи (S144, T68;
         /// T95, разделы 3, 6): при входе открыты базовые — от простого к сложному (S3).</summary>
@@ -2106,12 +2048,12 @@ namespace PlayerTrial
         }
 
         /// <summary>«Новый профиль» на входе и под строкой места входа вдвоём (S63, T72a;
-        /// trial-duel, раздел 4, T107c2): экран профиля с панелью правки в режиме создания;
-        /// событие наружу не уходит (S67, T71).</summary>
+        /// trial-duel, раздел 4, T107c2): экран «Изменить» в режиме создания; «Отмена» и
+        /// «‹ Назад» закрывают экраны профилей (окно ведёт на вход), событие наружу не уходит (S67, T71).</summary>
         public void OpenNewProfileScreen()
         {
-            OpenProfileEditor(null);
-            Show(PreGameScreen.Profile);
+            OpenProfileEditor(null, PreGameScreen.Profile, closes: true);
+            Show(PreGameScreen.ProfileEdit);
         }
 
         /// <summary>
@@ -2300,13 +2242,34 @@ namespace PlayerTrial
             voiceLevelFill.Width = Math.Max(0.0, Math.Min(1.0, level01)) * 60.0;
         }
 
+        /// <summary>Профильные экраны поддерева (S147, T109ld): «Кто играет», «Профиль», «Изменить»,
+        /// «Цвет», «Удалить», «История», «Что потренировать», «Мерки».</summary>
+        public static bool IsProfileScreen(PreGameScreen screen)
+        {
+            switch (screen)
+            {
+                case PreGameScreen.Profiles:
+                case PreGameScreen.Profile:
+                case PreGameScreen.ProfileEdit:
+                case PreGameScreen.ProfileColours:
+                case PreGameScreen.ProfileDelete:
+                case PreGameScreen.History:
+                case PreGameScreen.NextUp:
+                case PreGameScreen.Measures:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         /// <summary>Показывает экран до трека (S140, T68, T71, T72a): вход, главное меню, стиль,
-        /// записи, карточка записи, профиль, обучение, заглушка сцены.</summary>
+        /// записи, карточка записи, экраны профилей, обучение, заглушка сцены.</summary>
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
-            // возврат с входа на профили в режиме перезаписи экран возврата не меняет: «Назад» ведёт туда,
+            // вход в поддерево профилей с чужого экрана запоминает, куда ведёт «‹ Назад» (S67, S142);
+            // возврат с входа в режиме перезаписи экран возврата не меняет: «Назад» ведёт туда,
             // откуда профили были открыты до перезаписи (S67)
-            if (screen == PreGameScreen.Profile && CurrentScreen != PreGameScreen.Profile && !remeasureMode)
+            if (IsProfileScreen(screen) && !IsProfileScreen(CurrentScreen) && !remeasureMode)
             {
                 ProfileReturnScreen = CurrentScreen;
             }
@@ -2324,10 +2287,34 @@ namespace PlayerTrial
                 recordsPage = 0; // вход на экран — первая страница (S142, контракт «Листание»)
             }
 
+            if (screen == PreGameScreen.Profiles)
+            {
+                profilesPage = 0; // вход на экран — первая страница (S147, контракт «Листание»)
+            }
+
+            if (screen == PreGameScreen.History)
+            {
+                historyPage = 0;
+            }
+
+            if (screen == PreGameScreen.NextUp)
+            {
+                nextUpPage = 0;
+            }
+
             loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
-            profileScreen.Visibility = screen == PreGameScreen.Profile ? Visibility.Visible : Visibility.Collapsed;
+            measuresScreen.Visibility = screen == PreGameScreen.Measures ? Visibility.Visible : Visibility.Collapsed;
+            nameFieldHost.Visibility = screen == PreGameScreen.ProfileEdit ? Visibility.Visible : Visibility.Collapsed;
+            statusHint.Visibility = screen == PreGameScreen.ProfileEdit ? Visibility.Collapsed : Visibility.Visible;
             tutorialScreen.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
             stubScreen.Visibility = screen == PreGameScreen.Stub ? Visibility.Visible : Visibility.Collapsed;
+            if (screen == PreGameScreen.Profile
+                && selectedProfileId == null && profileState.CurrentId != null)
+            {
+                // на «Профиле» без выбора показан текущий профиль (S67, T72a)
+                selectedProfileId = profileState.CurrentId;
+            }
+
             switch (screen)
             {
                 case PreGameScreen.Menu:
@@ -2345,33 +2332,45 @@ namespace PlayerTrial
                 case PreGameScreen.Camera:
                     RebuildCamera(); // экран положений ракурса (S146, T109lc)
                     break;
+                case PreGameScreen.Profiles:
+                    RebuildProfiles(); // «Кто играет» (S147, T109ld)
+                    break;
+                case PreGameScreen.Profile:
+                    RebuildProfile();
+                    break;
+                case PreGameScreen.ProfileEdit:
+                    RebuildProfileEdit();
+                    break;
+                case PreGameScreen.ProfileColours:
+                    RebuildProfileColours();
+                    break;
+                case PreGameScreen.ProfileDelete:
+                    RebuildProfileDelete();
+                    break;
+                case PreGameScreen.History:
+                    RebuildHistory();
+                    break;
+                case PreGameScreen.NextUp:
+                    RebuildNextUp();
+                    break;
+                case PreGameScreen.Measures:
+                    RebuildMeasures();
+                    break;
                 default:
-                    row1Grid.Children.Clear(); // прежние экраны цели в рядах сетки не занимают
+                    row1Grid.Children.Clear(); // вход и обучение цели в рядах сетки не занимают
                     row2Grid.Children.Clear();
                     break;
             }
 
-            if (screen != PreGameScreen.Record && screen != PreGameScreen.Camera)
+            if (screen == PreGameScreen.Record || screen == PreGameScreen.Camera)
             {
-                UpdateRecordStatusLine(); // прочие экраны: строка состояния пуста (S145, S146)
+                UpdateRecordStatusLine(); // сведения записи и «Ракурса» (S145, S146)
             }
-
-            if (screen == PreGameScreen.Profile)
+            else if (!IsProfileScreen(screen))
             {
-                // ничего не выбрано и есть текущий профиль: выбран он (S67, T72a)
-                if (selectedProfileId == null && profileState.CurrentId != null)
-                {
-                    selectedProfileId = profileState.CurrentId;
-                }
-
-                if (profilePanelMode == ProfilePanelMode.Nothing
-                    && selectedProfileId != null
-                    && ProfileById(selectedProfileId) != null)
-                {
-                    profilePanelMode = ProfilePanelMode.Details;
-                    RebuildProfileList();
-                    RebuildProfilePanel();
-                }
+                // профильные экраны ведут строку состояния сами (S147), прочим она пуста
+                recordStatusText = string.Empty;
+                statusHint.Text = string.Empty;
             }
 
             if (screen == PreGameScreen.Login)
@@ -2384,7 +2383,7 @@ namespace PlayerTrial
         }
 
         /// <summary>«‹ Назад» шапки (S142): текст уровня решает, куда вести, и там же «нет» головой.</summary>
-        private void GoBack()
+        public void GoBack()
         {
             switch (CurrentScreen)
             {
@@ -2404,8 +2403,23 @@ namespace PlayerTrial
                 case PreGameScreen.Tutorial:
                     Show(PreGameScreen.Menu); // уход из обучения иначе, чем по шагам: не отмечается (S80)
                     break;
+                case PreGameScreen.Profiles:
+                    ProfileClosed?.Invoke(); // «‹ Главное» и «нет» головой: туда, откуда открыты (S142)
+                    break;
                 case PreGameScreen.Profile:
-                    ProfileClosed?.Invoke(); // «‹ Назад» на экране профиля (S67)
+                    Show(PreGameScreen.Profiles); // «‹ Кто играет» (S147, T109ld)
+                    break;
+                case PreGameScreen.ProfileEdit:
+                    CancelEditor(); // «‹ Профиль», у создания со входа закрытие экранов (S147, T109ld)
+                    break;
+                case PreGameScreen.ProfileColours:
+                    Show(PreGameScreen.ProfileEdit); // выбор цвета возвращает на «Изменить» (S147)
+                    break;
+                case PreGameScreen.ProfileDelete:
+                case PreGameScreen.History:
+                case PreGameScreen.NextUp:
+                case PreGameScreen.Measures:
+                    Show(PreGameScreen.Profile); // «‹ Профиль» (S147, T109ld)
                     break;
             }
         }
@@ -2742,10 +2756,11 @@ namespace PlayerTrial
         {
             // кнопка звука обучения (S81): только на обучении
             tutorialSoundButton.Visibility = CurrentScreen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
-            // индикатор голоса (S86): виден на экранах стиля, записей, карточки записи, профиля и обучения
+            // индикатор голоса (S86): виден на экранах стиля, записей, карточки записи, экранах
+            // профилей и обучения
             var voiceScreen = CurrentScreen == PreGameScreen.Styles || CurrentScreen == PreGameScreen.Records
-                || CurrentScreen == PreGameScreen.Record || CurrentScreen == PreGameScreen.Profile
-                || CurrentScreen == PreGameScreen.Tutorial;
+                || CurrentScreen == PreGameScreen.Record || CurrentScreen == PreGameScreen.Tutorial
+                || IsProfileScreen(CurrentScreen);
             voiceButton.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             voiceBox.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             // «‹ Назад» (S142): на входе и в главном меню кнопки нет, на остальных текст по уровню
@@ -2778,8 +2793,29 @@ namespace PlayerTrial
                 case PreGameScreen.Tutorial:
                     breadcrumbs.Text = "Обучение";
                     break;
+                case PreGameScreen.Profiles:
+                    breadcrumbs.Text = "Кто играет"; // S147, T109ld
+                    break;
                 case PreGameScreen.Profile:
                     breadcrumbs.Text = "Профиль";
+                    break;
+                case PreGameScreen.ProfileEdit:
+                    breadcrumbs.Text = "Изменить"; // S147, T109ld
+                    break;
+                case PreGameScreen.ProfileColours:
+                    breadcrumbs.Text = "Цвет";
+                    break;
+                case PreGameScreen.ProfileDelete:
+                    breadcrumbs.Text = "Удалить";
+                    break;
+                case PreGameScreen.History:
+                    breadcrumbs.Text = "История";
+                    break;
+                case PreGameScreen.NextUp:
+                    breadcrumbs.Text = "Что потренировать";
+                    break;
+                case PreGameScreen.Measures:
+                    breadcrumbs.Text = "Мерки";
                     break;
                 case PreGameScreen.Stub:
                     breadcrumbs.Text = stubTitle;
@@ -2803,11 +2839,26 @@ namespace PlayerTrial
                     return "‹ Стили";
                 case PreGameScreen.Record:
                     return "‹ Записи";
-                case PreGameScreen.Profile:
+                case PreGameScreen.Profiles:
                     return ProfileReturnScreen == PreGameScreen.Menu
                         ? "‹ Главное"
                         : ProfileReturnScreen == PreGameScreen.Login ? "‹ Назад"
                         : ProfileReturnScreen == PreGameScreen.Styles ? "‹ Стили" : "‹ Записи";
+                case PreGameScreen.Profile:
+                    return "‹ Кто играет"; // S147, T109ld
+                case PreGameScreen.ProfileEdit:
+                    if (editBackCloses)
+                    {
+                        return "‹ Назад"; // создание со входа: закрытие экранов профилей (S67, T107c3)
+                    }
+
+                    return editBack == PreGameScreen.Profiles ? "‹ Кто играет" : "‹ Профиль";
+                case PreGameScreen.ProfileColours:
+                case PreGameScreen.ProfileDelete:
+                case PreGameScreen.History:
+                case PreGameScreen.NextUp:
+                case PreGameScreen.Measures:
+                    return "‹ Профиль"; // S147, T109ld
                 default:
                     return "‹ Назад";
             }
@@ -2915,76 +2966,203 @@ namespace PlayerTrial
                 case PreGameScreen.Records:
                     RebuildRecords();
                     break;
+                case PreGameScreen.Profiles:
+                    RebuildProfiles();
+                    break;
+                case PreGameScreen.Profile:
+                    RebuildProfile();
+                    break;
+                case PreGameScreen.ProfileEdit:
+                    RebuildProfileEdit();
+                    break;
+                case PreGameScreen.ProfileColours:
+                    RebuildProfileColours();
+                    break;
+                case PreGameScreen.ProfileDelete:
+                    RebuildProfileDelete();
+                    break;
+                case PreGameScreen.History:
+                    RebuildHistory();
+                    break;
+                case PreGameScreen.NextUp:
+                    RebuildNextUp();
+                    break;
             }
         }
 
-        /// <summary>Открывает панель правки: id null — режим создания нового профиля (S67, T71).</summary>
-        private void OpenProfileEditor(string? id)
+        /// <summary>Открывает экран «Изменить» для профиля id; null — режим создания нового профиля
+        /// (S67, T71). back — куда ведёт «‹ Назад» и «Отмена» (S147, T109ld): «Профиль» у правки,
+        /// «Кто играет» у создания со списка; closes — закрытие экранов профилей (создание со входа).</summary>
+        private void OpenProfileEditor(string? id, PreGameScreen back, bool closes)
         {
             editingProfileId = id;
-            profilePanelMode = ProfilePanelMode.Edit;
+            editBack = back;
+            editBackCloses = closes;
             var profile = id == null ? null : ProfileById(id);
             editorName = profile == null ? string.Empty : profile.Name;
             // цвет профиля, если он есть в палитре, иначе первый (S67, T71)
             editorColorIndex = profile != null && Array.IndexOf(ProfilePalette, profile.ColorHex) >= 0
                 ? Array.IndexOf(ProfilePalette, profile.ColorHex)
                 : 0;
-            RebuildProfilePanel();
         }
 
-        /// <summary>Клик по строке списка: выбирает профиль и показывает сведения (S67, T71).</summary>
+        /// <summary>«Изменить» на «Профиле» (S147, T109ld): правка выбранного игрока, «‹ Назад» на «Профиль».
+        /// Для состояний снимков (S57, T109ld).</summary>
+        public void OpenProfileEdit()
+        {
+            OpenProfileEditor(selectedProfileId, PreGameScreen.Profile, closes: false);
+            Show(PreGameScreen.ProfileEdit);
+        }
+
+        /// <summary>«Цвет ›» на «Изменить» (S147, T109ld): экран шести пятен палитры. Для состояний снимков.</summary>
+        public void OpenProfileColours()
+        {
+            Show(PreGameScreen.ProfileColours);
+        }
+
+        /// <summary>«Удалить» на «Профиле» (S147, T109ld): подтверждение удаления выбранного. Для состояний снимков.</summary>
+        public void OpenProfileDelete()
+        {
+            if (selectedProfileId != null)
+            {
+                deleteProfileId = selectedProfileId;
+            }
+
+            Show(PreGameScreen.ProfileDelete);
+        }
+
+        /// <summary>Клик по карточке игрока на «Кто играет» (S147, T109ld): выбор открывает «Профиль».</summary>
         private void SelectProfileRow(string id)
         {
             selectedProfileId = id;
-            profilePanelMode = ProfilePanelMode.Details;
-            RebuildProfileList();
-            RebuildProfilePanel();
+            Show(PreGameScreen.Profile);
         }
 
-        /// <summary>Перестраивает список профилей: строки 64, текущий с рамкой акцента (S67, T71).</summary>
-        private void RebuildProfileList()
+        /// <summary>Экран «Кто играет» (S147, T109ld): карточки игроков страницами по девять
+        /// (ряд 1 пять, ряд 2 четыре) и «Новый профиль» в последней колонке ряда 2; текущий игрок
+        /// отмечен; выбор карточки открывает «Профиль». Предел сетки в двенадцать целей принуждает:
+        /// когда игроков больше девяти и нужно листание, страница несёт семь карточек, «‹»/«›»
+        /// стоят в колонках 3 и 4 ряда 2, «Новый профиль» остаётся в последней колонке.</summary>
+        private void RebuildProfiles()
         {
-            profileListPanel.Children.Clear();
-            if (profileState.Profiles.Count == 0)
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            profileCardNames.Clear();
+            profileCardButtons.Clear();
+            markedProfileCard = null;
+            var all = profileState.Profiles;
+            var paged = all.Count > ProfilesFullPage;
+            var perPage = paged ? ProfilesPagedPage : ProfilesFullPage;
+            var pageCount = (all.Count + perPage - 1) / perPage;
+            if (profilesPage >= pageCount)
             {
-                profileListPanel.Children.Add(GameStyle.MakeText("Профилей пока нет", 15, GameStyle.Solid(GameStyle.DimColor)));
+                profilesPage = Math.Max(0, pageCount - 1);
+            }
+
+            var start = profilesPage * perPage;
+            var end = Math.Min(all.Count, start + perPage);
+            for (var i = start; i < end; i++)
+            {
+                var profile = all[i];
+                var position = i - start;
+                var row = position < gridColumns ? row1Grid : row2Grid;
+                var columnInRow = position < gridColumns ? position : position - gridColumns;
+                var card = MakePlayerCard(profile, profile.Id == profileState.CurrentId);
+                Grid.SetColumn(card, Math.Min(columnInRow, gridColumns - 1) * 2);
+                row.Children.Add(card);
+                profileCardNames.Add(profile.Name);
+                profileCardButtons[profile.Name] = card;
+                if (profile.Id == profileState.CurrentId)
+                {
+                    markedProfileCard = profile.Name;
+                }
+            }
+
+            // «Новый профиль» в последней колонке ряда 2 (S147): карточка создания, событие
+            // наружу не уходит (S67), «‹ Назад» с «Изменить» ведёт обратно на «Кто играет»
+            var newButton = MakeTargetButton("Новый профиль");
+            void Create()
+            {
+                OpenProfileEditor(null, PreGameScreen.Profiles, closes: false);
+                Show(PreGameScreen.ProfileEdit);
+            }
+
+            newButton.Click += (s, e) => Create();
+            Gesture.SetAction(newButton, Create); // цель жеста (S74)
+            Grid.SetColumn(newButton, (gridColumns - 1) * 2);
+            row2Grid.Children.Add(newButton);
+
+            // листание (S147, T109ld): одна страница — кнопок нет; «‹»/«›» в колонках 3 и 4 ряда 2,
+            // на первой странице «‹» и на последней «›» выключены и приглушены, как листание стилей
+            if (pageCount > 1)
+            {
+                var prev = MakePageButton("‹", "Предыдущая страница игроков", profilesPage > 0);
+                prev.Click += (s, e) => TurnProfilesPage(-1);
+                Grid.SetColumn(prev, (gridColumns - 3) * 2);
+                row2Grid.Children.Add(prev);
+                var next = MakePageButton("›", "Следующая страница игроков", profilesPage < pageCount - 1);
+                next.Click += (s, e) => TurnProfilesPage(1);
+                Grid.SetColumn(next, (gridColumns - 2) * 2);
+                row2Grid.Children.Add(next);
+            }
+
+            SetStatusLine("Игроков " + all.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + (profileState.Current != null ? " · текущий: " + profileState.Current.Name : string.Empty));
+        }
+
+        /// <summary>Листание страницы «Кто играет» (S147, T109ld): шаг −1 или +1, за границей — ничего.</summary>
+        private void TurnProfilesPage(int step)
+        {
+            var paged = profileState.Profiles.Count > ProfilesFullPage;
+            var perPage = paged ? ProfilesPagedPage : ProfilesFullPage;
+            var pageCount = (profileState.Profiles.Count + perPage - 1) / perPage;
+            var page = profilesPage + step;
+            if (page < 0 || page >= pageCount)
+            {
                 return;
             }
 
-            foreach (var profile in profileState.Profiles)
-            {
-                profileListPanel.Children.Add(MakeProfileRow(profile));
-            }
+            profilesPage = page;
+            RebuildProfiles();
         }
 
-        /// <summary>Строка профиля (S67, T71): круг 32 с первой буквой, имя 16, «заходил …» по времени
-        /// Москвы; текущий профиль с рамкой акцента; клик выбирает строку.</summary>
-        private FrameworkElement MakeProfileRow(UserProfile profile)
+        /// <summary>Карточка игрока на «Кто играет» (S147, T109ld): круг аватара, имя и «заходил …»
+        /// по времени Москвы; текущий игрок отмечен акцентом (S147); клик и жест открывают «Профиль».</summary>
+        private Button MakePlayerCard(UserProfile profile, bool isCurrent)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            row.Children.Add(MakeAvatar(profile, 32));
+            var row = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            row.Children.Add(MakeAvatar(profile, 44));
             var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
-            column.Children.Add(GameStyle.MakeText(profile.Name, 16, GameStyle.Solid(GameStyle.TextColor)));
+            var name = GameStyle.MakeText(profile.Name, 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            name.TextAlignment = TextAlignment.Left;
+            column.Children.Add(name);
             var used = GameStyle.MakeText("заходил " + FormatLastUsed(profile.LastUsedUtc), 13, GameStyle.Solid(GameStyle.DimColor));
             used.Margin = new Thickness(0, 2, 0, 0);
             column.Children.Add(used);
             row.Children.Add(column);
 
-            var border = new Border
+            var button = MakeTemplatedButton(10.0, new Thickness(6), true);
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            button.VerticalAlignment = VerticalAlignment.Stretch;
+            button.Content = row;
+            MarkTargetSelected(button, isCurrent); // текущий игрок отмечен (S147)
+            if (isCurrent)
             {
-                Height = 64,
-                Margin = new Thickness(0, 0, 0, 8),
-                Padding = new Thickness(12, 0, 12, 0),
-                Background = GameStyle.Solid(profile.Id == selectedProfileId ? GameStyle.ButtonHover : GameStyle.ButtonColor),
-                BorderBrush = GameStyle.Solid(profile.Id == profileState.CurrentId ? GameStyle.AccentColor : GameStyle.PanelBorder),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10),
-                Cursor = Cursors.Hand,
-                Child = row,
-            };
-            border.MouseLeftButtonDown += (s, e) => SelectProfileRow(profile.Id);
-            Gesture.SetAction(border, () => SelectProfileRow(profile.Id)); // цель жеста (S74, T76)
-            return border;
+                name.Foreground = GameStyle.Solid(GameStyle.AccentTextColor); // имя читается на акценте
+            }
+            void Pick()
+            {
+                SelectProfileRow(profile.Id); // выбор открывает «Профиль» (S147)
+            }
+
+            button.Click += (s, e) => Pick();
+            Gesture.SetAction(button, Pick); // цель жеста (S74)
+            return button;
         }
 
         /// <summary>Круг аватара профиля с первой буквой имени (S67, T71).</summary>
@@ -3021,25 +3199,57 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Перестраивает правую панель по режиму: ничего, сведения, правка или удаление (S67, T71).</summary>
-        private void RebuildProfilePanel()
+        /// <summary>Строка состояния профильных экранов (S147, T109ld): сводка игрока, вопрос
+        /// удаления, совет модели; на «Изменить» строку занимает поле имени.</summary>
+        private void SetStatusLine(string text)
         {
+            statusHint.Text = text;
+        }
+
+        /// <summary>Экран «Профиль» (S147, T109ld): ряд 1 «Танцевать», «Изменить», «Удалить»;
+        /// ряд 2 «История», «Что потренировать», «Мерки»; сводка игрока читает строка состояния.
+        /// Игрок не выбран — целей нет, строка состояния зовёт выбрать.</summary>
+        private void RebuildProfile()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
             var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);
-            switch (profilePanelMode)
+            if (selected == null)
             {
-                case ProfilePanelMode.Details when selected != null:
-                    profilePanel.Child = MakeProfileDetails(selected);
-                    break;
-                case ProfilePanelMode.Edit:
-                    profilePanel.Child = MakeProfileEditor();
-                    break;
-                case ProfilePanelMode.Delete when deleteProfileId != null:
-                    profilePanel.Child = MakeDeleteConfirm();
-                    break;
-                default:
-                    profilePanel.Child = GameStyle.MakeText("Выберите профиль или создайте новый", 15, GameStyle.Solid(GameStyle.DimColor));
-                    break;
+                profileStatusText = "Выберите профиль или создайте новый";
+                SetStatusLine(profileStatusText);
+                return;
             }
+
+            var profile = selected;
+            AddProfileTile(row1Grid, 0, "Танцевать", true, () => ProfileSelected?.Invoke(profile.Id));
+            AddProfileTile(row1Grid, 1, "Изменить", false, () =>
+            {
+                OpenProfileEditor(profile.Id, PreGameScreen.Profile, closes: false);
+                Show(PreGameScreen.ProfileEdit);
+            });
+            AddProfileTile(row1Grid, 2, "Удалить", false, () =>
+            {
+                deleteProfileId = profile.Id;
+                Show(PreGameScreen.ProfileDelete);
+            });
+            AddProfileTile(row2Grid, 0, "История", false, () => Show(PreGameScreen.History));
+            AddProfileTile(row2Grid, 1, "Что потренировать", false, () => Show(PreGameScreen.NextUp));
+            AddProfileTile(row2Grid, 2, "Мерки", false, () => Show(PreGameScreen.Measures));
+            profileStatusText = profile.Name + " · " + MeasuresText(profile); // сводка игрока (S147)
+            SetStatusLine(profileStatusText);
+        }
+
+        /// <summary>Плитка действия «Профиля» (S147, T109ld): колонка ряда, главная на акценте;
+        /// клик и жест зовут одно действие.</summary>
+        private void AddProfileTile(Grid rowGrid, int column, string text, bool primary, Action onClick)
+        {
+            var button = MakeTargetButton(text);
+            MarkTargetSelected(button, primary);
+            button.Click += (s, e) => onClick();
+            Gesture.SetAction(button, onClick); // цель жеста (S74)
+            Grid.SetColumn(button, column * 2);
+            rowGrid.Children.Add(button);
         }
 
         /// <summary>Профиль по идентификатору из текущего состояния или null (S67, T71).</summary>
@@ -3081,107 +3291,177 @@ namespace PlayerTrial
             return Math.Round(meters * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Сведения о выбранном профиле (S67, T71): имя, мерки, «Выбрать», «Изменить»,
-        /// «Удалить» и раздел «История» (trial-history, раздел 6, T103d2a) в общем прокручиваемом
-        /// контейнере.</summary>
-        private FrameworkElement MakeProfileDetails(UserProfile profile)
+        /// <summary>Экран «История» (S147, T109ld): попытки строками-карточками, до восьми на
+        /// страницу (ряд 1 пять, ряд 2 три) и листание в двух последних колонках ряда 2; новые
+        /// попытки сверху; строка-карточка — цель жеста, открывает карточку записи попытки.</summary>
+        private void RebuildHistory()
         {
-            var panel = new StackPanel();
-            var name = GameStyle.MakeText(profile.Name, 26, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            name.TextWrapping = TextWrapping.Wrap;
-            name.Margin = new Thickness(0, 0, 0, 10);
-            panel.Children.Add(name);
-            var measures = GameStyle.MakeText(MeasuresText(profile), 15, GameStyle.Solid(GameStyle.TextColor));
-            measures.TextWrapping = TextWrapping.Wrap;
-            panel.Children.Add(measures);
-
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
-            var select = GameStyle.MakePrimaryButton("Выбрать", 180);
-            select.IsEnabled = profile.Id != profileState.CurrentId; // у текущего профиля выключена (S67, T71)
-            select.Click += (s, e) => ProfileSelected?.Invoke(profile.Id);
-            buttons.Children.Add(select);
-            var edit = GameStyle.MakeSecondaryButton("Изменить", 180);
-            edit.Margin = new Thickness(8, 0, 0, 0);
-            edit.Click += (s, e) => OpenProfileEditor(profile.Id);
-            buttons.Children.Add(edit);
-            var delete = GameStyle.MakeSecondaryButton("Удалить", 180);
-            delete.Margin = new Thickness(8, 0, 0, 0);
-            delete.Click += (s, e) =>
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            historyRowTexts.Clear();
+            historyRowButtons.Clear();
+            var rows = new List<TrialAttempt>(history);
+            rows.Sort((left, right) => right.T.CompareTo(left.T)); // новые сверху (S5, T103d2b)
+            var pageCount = (rows.Count + ListRowsPerPage - 1) / ListRowsPerPage;
+            if (historyPage >= pageCount)
             {
-                deleteProfileId = profile.Id;
-                profilePanelMode = ProfilePanelMode.Delete;
-                RebuildProfilePanel();
-            };
-            buttons.Children.Add(delete);
-            panel.Children.Add(buttons);
-
-            // раздел «История» после сведений (trial-history, раздел 6, T103d2a), за ним раздел
-            // «Что потренировать дальше» (T103d2b); сведения и разделы идут в общем вертикальном
-            // прокручиваемом контейнере, шапка экрана профиля остаётся на месте
-            panel.Children.Add(MakeHistorySection());
-            panel.Children.Add(MakeRecommendSection());
-            detailsScroll = new ScrollViewer
-            {
-                Content = panel,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                // высота ограничена размером экрана профиля в SizeChanged конструктора (T103d2b):
-                // низ панели выше кнопки «Назад»; 448 — значение для окна высотой 720
-                MaxHeight = 448,
-            };
-            return detailsScroll;
-        }
-
-        /// <summary>Танец раздела «История»: связки одного стиля, класса и номера — один танец
-        /// (как ряд «Исполнение» карточки), полные танцы — по записи. Key отличает танец,
-        /// ButtonText — полное название по словарю со стилем первым («Локинг · базовая связка 5»,
-        /// «Брейк · AlphaTeam», trial-labels, раздел 3, T103d2e), LastT — время последней попытки
-        /// (по нему танцы идут от свежих).</summary>
-        private sealed class HistoryDance
-        {
-            public string Key = string.Empty;
-
-            public string ButtonText = string.Empty;
-
-            public string GenreCode = string.Empty;
-
-            public DateTime LastT = DateTime.MinValue;
-
-            public readonly List<TrialAttempt> Attempts = new List<TrialAttempt>();
-        }
-
-        /// <summary>Танцы истории от недавно танцеванных к давно — по времени последней попытки
-        /// (trial-history, раздел 6, поправка T103d2b): список истории не обязан идти по времени,
-        /// поэтому порядок задаётся явной сортировкой.</summary>
-        private List<HistoryDance> HistoryDances()
-        {
-            var dances = new List<HistoryDance>();
-            var byKey = new Dictionary<string, HistoryDance>();
-            foreach (var attempt in history)
-            {
-                var key = attempt.Level == "full"
-                    ? "full|" + attempt.Seq
-                    : "combo|" + attempt.Style + "|" + attempt.Level + "|" + attempt.TypeNo;
-                if (!byKey.TryGetValue(key, out var dance))
-                {
-                    dance = new HistoryDance
-                    {
-                        Key = key,
-                        ButtonText = DanceLabel(attempt),
-                        GenreCode = attempt.Style,
-                    };
-                    byKey.Add(key, dance);
-                    dances.Add(dance);
-                }
-
-                dance.Attempts.Add(attempt);
-                if (attempt.T > dance.LastT)
-                {
-                    dance.LastT = attempt.T;
-                }
+                historyPage = Math.Max(0, pageCount - 1);
             }
 
-            dances.Sort((left, right) => right.LastT.CompareTo(left.LastT)); // свежие сверху
-            return dances;
+            var start = historyPage * ListRowsPerPage;
+            var end = Math.Min(rows.Count, start + ListRowsPerPage);
+            for (var i = start; i < end; i++)
+            {
+                var attempt = rows[i];
+                var text = HistoryRowText(attempt);
+                var position = i - start;
+                var rowGrid = position < gridColumns ? row1Grid : row2Grid;
+                var columnInRow = position < gridColumns ? position : position - gridColumns;
+                var card = MakeRowCard(text, "Открыть карточку записи попытки", () => RecordOpened?.Invoke(attempt.Seq));
+                Grid.SetColumn(card, Math.Min(columnInRow, gridColumns - 1) * 2);
+                rowGrid.Children.Add(card);
+                historyRowTexts.Add(text);
+                historyRowButtons.Add(card);
+            }
+
+            AddListPaging(row2Grid, pageCount, historyPage, "страница истории", TurnHistoryPage);
+            SetStatusLine("Попыток " + history.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + (pageCount > 1 ? " · страница " + (historyPage + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " из " + pageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty));
+        }
+
+        /// <summary>Текст строки-карточки попытки (trial-history, раздел 6, T103d2e): время, название
+        /// со стилем первым, итог и грубые ошибки; неоконченная — «не окончена».</summary>
+        private static string HistoryRowText(TrialAttempt attempt)
+        {
+            var result = attempt.Done ? Pct(attempt.Total01) : "не окончена";
+            return attempt.T.ToLocalTime().ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+                + " · " + DanceLabel(attempt)
+                + " · " + result
+                + " · грубых ошибок " + attempt.Errors.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Листание страницы «Истории» (S147, T109ld): шаг −1 или +1, за границей — ничего.</summary>
+        private void TurnHistoryPage(int step)
+        {
+            var page = historyPage + step;
+            if (page < 0 || page >= (history.Count + ListRowsPerPage - 1) / ListRowsPerPage)
+            {
+                return;
+            }
+
+            historyPage = page;
+            RebuildHistory();
+        }
+
+        /// <summary>Экран «Что потренировать» (S147, T109ld): варианты строками-карточками, до
+        /// восьми на страницу и листание в двух последних колонках ряда 2; строка-карточка — цель
+        /// жеста, открывает карточку записи варианта. Вариантов нет — целей нет, совет модели
+        /// или «Пока нечего посоветовать» читает строка состояния.</summary>
+        private void RebuildNextUp()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            nextUpRowButtons.Clear();
+            recommendRowTexts.Clear();
+            var pageCount = (recommendations.Count + ListRowsPerPage - 1) / ListRowsPerPage;
+            if (nextUpPage >= pageCount)
+            {
+                nextUpPage = Math.Max(0, pageCount - 1);
+            }
+
+            var start = nextUpPage * ListRowsPerPage;
+            var end = Math.Min(recommendations.Count, start + ListRowsPerPage);
+            for (var i = start; i < end; i++)
+            {
+                var pick = recommendations[i];
+                var rowText = RecommendRowText(pick);
+                var position = i - start;
+                var rowGrid = position < gridColumns ? row1Grid : row2Grid;
+                var columnInRow = position < gridColumns ? position : position - gridColumns;
+                var card = MakeRowCard(rowText, "Открыть карточку записи танца", () => RecommendationOpened?.Invoke(pick.Seq));
+                Grid.SetColumn(card, Math.Min(columnInRow, gridColumns - 1) * 2);
+                rowGrid.Children.Add(card);
+                recommendRowTexts.Add(rowText);
+                nextUpRowButtons.Add(card);
+            }
+
+            AddListPaging(row2Grid, pageCount, nextUpPage, "страница вариантов", TurnNextUpPage);
+            if (recommendations.Count > 0)
+            {
+                RecommendSectionShown?.Invoke(); // окно ведёт модель: запуск и ответ на советы (раздел 5, T103d2b)
+            }
+
+            UpdateNextUpStatusLine();
+        }
+
+        /// <summary>Листание страницы «Что потренировать» (S147, T109ld): шаг −1 или +1, за границей — ничего.</summary>
+        private void TurnNextUpPage(int step)
+        {
+            var page = nextUpPage + step;
+            if (page < 0 || page >= (recommendations.Count + ListRowsPerPage - 1) / ListRowsPerPage)
+            {
+                return;
+            }
+
+            nextUpPage = page;
+            RebuildNextUp();
+        }
+
+        /// <summary>Строка состояния «Что потренировать» (trial-history, разделы 5-6, T103d2b):
+        /// совет модели или шаблонная фраза, под ним строка-примечание; вариантов нет —
+        /// «Пока нечего посоветовать: станцуйте любой танец».</summary>
+        private void UpdateNextUpStatusLine()
+        {
+            if (CurrentScreen != PreGameScreen.NextUp)
+            {
+                return;
+            }
+
+            if (recommendations.Count == 0)
+            {
+                SetStatusLine("Пока нечего посоветовать: станцуйте любой танец");
+                return;
+            }
+
+            SetStatusLine(adviceMain + (string.IsNullOrEmpty(adviceNote) ? string.Empty : " · " + adviceNote));
+        }
+
+        /// <summary>Кнопки листания списков-строк (S147, T109ld): «‹» и «›» в двух последних
+        /// колонках ряда 2, одной страницы нет — кнопок нет; на краях выключены и приглушены.</summary>
+        private void AddListPaging(Grid rowGrid, int pageCount, int page, string what, Action<int> turn)
+        {
+            if (pageCount <= 1)
+            {
+                return;
+            }
+
+            var prev = MakePageButton("‹", "Предыдущая " + what, page > 0);
+            prev.Click += (s, e) => turn(-1);
+            Grid.SetColumn(prev, (gridColumns - 2) * 2);
+            rowGrid.Children.Add(prev);
+            var next = MakePageButton("›", "Следующая " + what, page < pageCount - 1);
+            next.Click += (s, e) => turn(1);
+            Grid.SetColumn(next, (gridColumns - 1) * 2);
+            rowGrid.Children.Add(next);
+        }
+
+        /// <summary>Строка-карточка списка (S147, T109ld): вид цели сетки, текст меньшим шрифтом
+        /// с переносом; клик и жест зовут одно действие — карточка записи (S147).</summary>
+        private Button MakeRowCard(string text, string tooltip, Action onClick)
+        {
+            var button = MakeTemplatedButton(10.0, new Thickness(10), true);
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            button.VerticalAlignment = VerticalAlignment.Stretch;
+            button.ToolTip = tooltip + ": " + text;
+            var label = GameStyle.MakeText(text, 15, GameStyle.Solid(GameStyle.TextColor));
+            label.TextWrapping = TextWrapping.Wrap;
+            label.TextAlignment = TextAlignment.Left;
+            label.VerticalAlignment = VerticalAlignment.Center;
+            button.Content = label;
+            button.Click += (s, e) => onClick();
+            Gesture.SetAction(button, onClick); // цель жеста: строка-карточка открывает карточку записи (S147)
+            return button;
         }
 
         /// <summary>Полное название танца по попытке (trial-history, раздел 6, T103d2e): форму
@@ -3203,232 +3483,243 @@ namespace PlayerTrial
             return (total01 * 100.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
         }
 
-        /// <summary>Раздел «История» экрана профиля (trial-history, раздел 6, T103d2a): заголовок,
-        /// выбор танца («Все танцы» и танцы с попытками), рост и рисунок итогов выбранного танца,
-        /// список попыток новыми сверху; пустая история — «Пока ни одной попытки».</summary>
-        private FrameworkElement MakeHistorySection()
+        /// <summary>Экран «Мерки» (S147, T109ld): таблица мерок выбранного игрока, целей нет,
+        /// кроме шапки; мерок нет — как они измеряются.</summary>
+        private void RebuildMeasures()
         {
-            // поля последней сборки сбрасываются: ссылки на строку роста, рисунок и список
-            // кнопок — только от текущей сборки раздела (T103d2c, T103d2d)
-            historyGrowthHead = null;
-            historyGrowthTail = null;
-            historyDanceButtons.Clear();
-            var panel = new StackPanel();
-            var head = GameStyle.MakeText("История", 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            head.Margin = new Thickness(0, 24, 0, 0);
-            panel.Children.Add(head);
-
-            if (history.Count == 0)
+            measuresScreen.Children.Clear();
+            var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);
+            if (selected == null)
             {
-                var empty = GameStyle.MakeText("Пока ни одной попытки", 15, GameStyle.Solid(GameStyle.DimColor));
-                empty.Margin = new Thickness(0, 8, 0, 0);
-                panel.Children.Add(empty);
-                return panel;
+                measuresScreen.Children.Add(CenteredText("Выберите профиль или создайте новый", GameStyle.DimColor));
+                return;
             }
 
-            var dances = HistoryDances();
-            historyDanceOrder.Clear();
-            var picker = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-            AddHistoryDanceButton(picker, MakeHistoryDanceButton("Все танцы", null, historyDanceKey == null));
-            foreach (var dance in dances)
+            var table = new StackPanel
             {
-                AddHistoryDanceButton(picker, MakeHistoryDanceButton(dance.ButtonText, dance.Key, historyDanceKey == dance.Key));
-                historyDanceOrder.Add(dance.ButtonText);
-            }
-
-            panel.Children.Add(picker);
-
-            var rows = new List<TrialAttempt>(history);
-            if (historyDanceKey != null)
-            {
-                var dance = dances.Find(d => d.Key == historyDanceKey);
-                if (dance != null)
-                {
-                    // рост выбранного танца (S6): лучшая, последняя и слово роста, когда оно есть
-                    var metrics = TrialHistory.DanceMetrics(dance.Attempts);
-                    var trend = "Лучшая " + Pct(metrics.Best01 ?? 0.0)
-                        + " · последняя " + Pct(metrics.Last01 ?? 0.0);
-                    if (metrics.TrendWord.Length > 0)
-                    {
-                        trend += " · " + metrics.TrendWord;
-                    }
-
-                    var trendText = GameStyle.MakeText(trend, 15, GameStyle.Solid(GameStyle.TextColor));
-                    trendText.Margin = new Thickness(0, 12, 0, 0);
-                    panel.Children.Add(trendText);
-                    historyGrowthHead = trendText; // верх блока роста: для регрессии (T103d2d)
-                    var chart = MakeHistoryChart(dance.Attempts);
-                    panel.Children.Add(chart);
-                    historyGrowthTail = chart; // низ блока роста: цель HistoryGrowthIntoView (T103d2d)
-                }
-
-                rows = dance?.Attempts ?? new List<TrialAttempt>();
-            }
-
-            // новые попытки сверху (S5, поправка T103d2b): порядок задаётся сортировкой по
-            // времени явно — список истории не обязан идти по времени (демонстрационный не идёт)
-            rows.Sort((left, right) => right.T.CompareTo(left.T));
-            foreach (var attempt in rows)
-            {
-                var result = attempt.Done ? Pct(attempt.Total01) : "не окончена";
-                var row = GameStyle.MakeText(
-                        attempt.T.ToLocalTime().ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture)
-                        + " · " + DanceLabel(attempt) // «Локинг · базовая связка 5», T103d2e
-                        + " · " + result
-                        + " · грубых ошибок " + attempt.Errors.ToString("0", System.Globalization.CultureInfo.InvariantCulture),
-                        13,
-                        GameStyle.Solid(GameStyle.DimColor));
-                row.Margin = new Thickness(0, 6, 0, 0);
-                row.TextWrapping = TextWrapping.Wrap;
-                panel.Children.Add(row);
-            }
-
-            return panel;
-        }
-
-        /// <summary>Добавляет кнопку выбора танца в ряд выбора и в список для регрессии (T103d2c).</summary>
-        private void AddHistoryDanceButton(WrapPanel picker, Button button)
-        {
-            picker.Children.Add(button);
-            historyDanceButtons.Add(button);
-        }
-
-        /// <summary>Кнопка выбора танца раздела «История»: выбранный подсвечен видом главной
-        /// кнопки (как ступени ряда «Скорость»), клик и жест сужают список (trial-history, раздел 6).
-        /// Ширина по тексту (поправка T103d2c): название целиком, отступы по 16 с боков — как у
-        /// соседних кнопок экрана профиля (жанры, вкладки класса); минимум 150, максимум 300.</summary>
-        private Button MakeHistoryDanceButton(string text, string? key, bool selected)
-        {
-            var button = selected ? GameStyle.MakePrimaryButton(text, 260) : GameStyle.MakeSecondaryButton(text, 260);
-            if (button.Content is TextBlock label)
-            {
-                // отдельный замер текста: шаблон кнопки центрирует содержимое без отступов,
-                // поэтому ширина считается как текст плюс по 16 с каждой стороны
-                label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                button.Width = Math.Min(300, Math.Max(150, Math.Ceiling(label.DesiredSize.Width) + 32));
-            }
-
-            button.Margin = new Thickness(0, 0, 8, 8);
-            void Pick()
-            {
-                historyDanceKey = key;
-                RebuildProfilePanel();
-            }
-
-            button.Click += (s, e) => Pick();
-            Gesture.SetAction(button, Pick); // цель жеста (S74, T76)
-            return button;
-        }
-
-        /// <summary>Рисунок итогов выбранного танца (S6): по столбику на попытку в порядке времени,
-        /// высота пропорциональна итогу, неоконченные серым; не больше последних 20 попыток — длинный
-        /// ряд не уходит за край панели; у столбика подсказка с датой, временем и итогом (поправка
-        /// T103d2b).</summary>
-        private static FrameworkElement MakeHistoryChart(List<TrialAttempt> attempts)
-        {
-            const double ChartHeight = 110.0;
-            const int MaxBars = 20;
-            var row = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Height = ChartHeight,
-                Margin = new Thickness(0, 8, 0, 0),
-                VerticalAlignment = VerticalAlignment.Bottom,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Width = 420,
             };
-            var start = Math.Max(0, attempts.Count - MaxBars); // последние 20 попыток
-            for (var i = start; i < attempts.Count; i++)
+            if (selected.Reference.IsValid)
             {
-                var attempt = attempts[i];
-                var total = Math.Max(0.0, Math.Min(1.0, attempt.Total01));
-                var bar = new Border
-                {
-                    Width = 18,
-                    Height = Math.Max(4.0, total * ChartHeight),
-                    Margin = new Thickness(2, 0, 2, 0),
-                    VerticalAlignment = VerticalAlignment.Bottom,
-                    CornerRadius = new CornerRadius(2),
-                    Background = GameStyle.Solid(attempt.Done ? GameStyle.AccentColor : GameStyle.DimColor),
-                    ToolTip = HistoryChartTip(attempt),
-                };
-                row.Children.Add(bar);
+                var reference = selected.Reference;
+                AddMeasureRow(table, "Рост", Cm(reference.HeightM));
+                AddMeasureRow(table, "Плечи", Cm(reference.ShoulderM));
+                AddMeasureRow(table, "Таз", Cm(reference.HipM));
+                AddMeasureRow(table, "Руки", Cm(reference.ArmM));
+                AddMeasureRow(table, "Ноги", Cm(reference.LegM));
+                AddMeasureRow(table, "Торс", Cm(reference.TorsoM));
+            }
+            else
+            {
+                var empty = CenteredText(
+                    "Мерки измеряются при входе: встаньте перед сенсором и повторите три движения за призраком",
+                    GameStyle.DimColor);
+                empty.HorizontalAlignment = HorizontalAlignment.Center;
+                table.Children.Add(empty);
             }
 
-            return row;
+            measuresScreen.Children.Add(table);
         }
 
-        /// <summary>Подсказка столбика рисунка итогов (trial-history, раздел 6, T103d2b):
-        /// «17.12 20:00 · 64 %», у неоконченной «17.12 20:00 · не окончена».</summary>
-        private static string HistoryChartTip(TrialAttempt attempt)
+        /// <summary>Строка таблицы мерок (S147, T109ld): название и значение в сантиметрах.</summary>
+        private static void AddMeasureRow(StackPanel table, string label, string cmValue)
         {
-            var local = attempt.T.ToLocalTime().ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-            return attempt.Done ? local + " · " + Pct(attempt.Total01) : local + " · не окончена";
+            var row = new Grid { Margin = new Thickness(0, 6, 0, 0) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var name = GameStyle.MakeText(label, 17, GameStyle.Solid(GameStyle.TextColor));
+            Grid.SetColumn(name, 0);
+            row.Children.Add(name);
+            var value = GameStyle.MakeText(cmValue + " см", 17, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            Grid.SetColumn(value, 1);
+            row.Children.Add(value);
+            table.Children.Add(row);
         }
 
-        /// <summary>Раздел «Что потренировать дальше» экрана профиля (trial-history, разделы 4 и 6,
-        /// T103d2b): до трёх строк «Локинг · базовая связка 3: есть прогресс, стоит закрепить.
-        /// Последняя оценка 64 %, попыток 5» с кнопкой «Открыть», под ними пояснение — текст модели
-        /// или шаблонная фраза (строка-примечание под ним, пока модель идёт или не установлена).
-        /// Вариантов нет — «Пока нечего посоветовать: станцуйте любой танец» без кнопок.</summary>
-        private FrameworkElement MakeRecommendSection()
+        /// <summary>Текст по центру строки (S147, T109ld).</summary>
+        private static TextBlock CenteredText(string text, Color color)
         {
-            var panel = new StackPanel();
-            var head = GameStyle.MakeText("Что потренировать дальше", 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            head.Margin = new Thickness(0, 24, 0, 0);
-            panel.Children.Add(head);
-            recommendSectionHead = head;
+            var label = GameStyle.MakeText(text, 15, GameStyle.Solid(color));
+            label.TextWrapping = TextWrapping.Wrap;
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            label.VerticalAlignment = VerticalAlignment.Center;
+            return label;
+        }
 
-            recommendRowTexts.Clear();
-            // пояснение последней сборки сбрасывается: ссылки на тексты — только от текущей
-            // сборки раздела; без вариантов текстов пояснения нет (T103d2d)
-            adviceMainText = null;
-            adviceNoteText = null;
-            if (recommendations.Count == 0)
+        /// <summary>Экран «Изменить» (S147, T109ld): поле имени в строке состояния (мышь и
+        /// клавиатура, S100), ряд 1 «Цвет ›» и строка мерок вне целей, ряд 2 «Перезаписать мерки»,
+        /// «Сохранить», «Отмена». «Сохранить» доступна, пока имя не пустое (S67, T71).</summary>
+        private void RebuildProfileEdit()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
+
+            // ряд 1 (S147): «Цвет ›» и вне целей строка мерок профиля
+            var colourTile = MakeTargetButton("Цвет ›");
+            void OpenColours()
             {
-                var empty = GameStyle.MakeText("Пока нечего посоветовать: станцуйте любой танец", 15, GameStyle.Solid(GameStyle.DimColor));
-                empty.Margin = new Thickness(0, 8, 0, 0);
-                panel.Children.Add(empty);
-                return panel;
+                Show(PreGameScreen.ProfileColours); // выбор цвета — на отдельном экране (S147)
             }
 
-            foreach (var pick in recommendations)
+            colourTile.Click += (s, e) => OpenColours();
+            Gesture.SetAction(colourTile, OpenColours);
+            Grid.SetColumn(colourTile, 0);
+            row1Grid.Children.Add(colourTile);
+            var measuresText = profile == null ? "Мерок появятся после входа" : MeasuresText(profile);
+            var measures = GameStyle.MakeText(measuresText, 15, GameStyle.Solid(GameStyle.DimColor));
+            measures.TextWrapping = TextWrapping.Wrap;
+            measures.VerticalAlignment = VerticalAlignment.Center;
+            measures.Margin = new Thickness(16, 0, 0, 0);
+            Grid.SetColumn(measures, 2);
+            Grid.SetColumnSpan(measures, 7); // колонки 2-5 ряда, вне целей жеста
+            row1Grid.Children.Add(measures);
+
+            // ряд 2 (S147): «Перезаписать мерки», «Сохранить», «Отмена»
+            remeasureButton = MakeTargetButton("Перезаписать мерки");
+            remeasureButton.IsEnabled = profile != null && sensorRunning; // (S67, T71)
+            remeasureButton.Opacity = remeasureButton.IsEnabled ? 1.0 : 0.4;
+            void Remeasure()
             {
-                var rowText = RecommendRowText(pick);
-                var row = new Grid { Margin = new Thickness(0, 8, 0, 0) };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                var text = GameStyle.MakeText(rowText, 15, GameStyle.Solid(GameStyle.TextColor));
-                text.TextWrapping = TextWrapping.Wrap;
-                text.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetColumn(text, 0);
-                row.Children.Add(text);
-                var seq = pick.Seq;
-                void Open()
+                RitualRequested?.Invoke(editingProfileId); // вход в режиме перезаписи (S67, T72b)
+            }
+
+            remeasureButton.Click += (s, e) => Remeasure();
+            Gesture.SetAction(remeasureButton, Remeasure);
+            Grid.SetColumn(remeasureButton, 0);
+            row2Grid.Children.Add(remeasureButton);
+
+            var save = MakeTargetButton("Сохранить");
+            void Save()
+            {
+                SaveEditor(profile);
+            }
+
+            save.Click += (s, e) => Save();
+            Gesture.SetAction(save, Save);
+            Grid.SetColumn(save, 2);
+            row2Grid.Children.Add(save);
+            editorSaveButton = save;
+
+            var cancel = MakeTargetButton("Отмена");
+            void Cancel()
+            {
+                CancelEditor();
+            }
+
+            cancel.Click += (s, e) => Cancel();
+            Gesture.SetAction(cancel, Cancel);
+            Grid.SetColumn(cancel, 4);
+            row2Grid.Children.Add(cancel);
+            profileCancelButton = cancel; // проверка регрессии «отмена карточки места» (T107c3)
+
+            // поле имени в строке состояния (S147): текст из правки переживает перестройки
+            if (editorNameField != null)
+            {
+                editorNameField.Text = editorName;
+            }
+
+            UpdateSaveAvailability();
+        }
+
+        /// <summary>Экран «Цвет» (S147, T109ld): шесть крупных пятен палитры, по три в ряду;
+        /// выбор подсвечен и возвращает на «Изменить» (S147).</summary>
+        private void RebuildProfileColours()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            for (var i = 0; i < ProfilePalette.Length; i++)
+            {
+                var index = i;
+                // без триггеров наведения: пятном остаётся цвет палитры, а не фон кнопки
+                var spot = MakeTemplatedButton(16.0, new Thickness(6), false);
+                spot.HorizontalAlignment = HorizontalAlignment.Stretch;
+                spot.VerticalAlignment = VerticalAlignment.Stretch;
+                spot.Background = ColorBrush(ProfilePalette[i]);
+                var label = GameStyle.MakeText(
+                    index == editorColorIndex ? "Выбран" : string.Empty, // выбор подсвечен (S147)
+                    18,
+                    GameStyle.Solid(GameStyle.AccentTextColor),
+                    semiBold: true);
+                label.TextAlignment = TextAlignment.Center;
+                label.VerticalAlignment = VerticalAlignment.Center;
+                spot.Content = label;
+                void Pick()
                 {
-                    RecommendationOpened?.Invoke(seq);
+                    editorColorIndex = index;
+                    Show(PreGameScreen.ProfileEdit); // выбор возвращает на «Изменить» (S147)
                 }
 
-                var open = GameStyle.MakeSecondaryButton("Открыть", 110);
-                open.Margin = new Thickness(12, 0, 0, 0);
-                open.VerticalAlignment = VerticalAlignment.Center;
-                open.Click += (s, e) => Open();
-                Gesture.SetAction(open, Open); // цель жеста (S74, T76), как у соседних кнопок
-                Grid.SetColumn(open, 1);
-                row.Children.Add(open);
-                panel.Children.Add(row);
-                recommendRowTexts.Add(rowText);
+                spot.Click += (s, e) => Pick();
+                Gesture.SetAction(spot, Pick);
+                var rowGrid = i < 3 ? row1Grid : row2Grid;
+                Grid.SetColumn(spot, (i % 3) * 2);
+                rowGrid.Children.Add(spot);
             }
 
-            adviceMainText = GameStyle.MakeText(adviceMain, 15, GameStyle.Solid(GameStyle.TextColor));
-            adviceMainText.TextWrapping = TextWrapping.Wrap;
-            adviceMainText.Margin = new Thickness(0, 12, 0, 0);
-            panel.Children.Add(adviceMainText);
-            adviceNoteText = GameStyle.MakeText(adviceNote ?? string.Empty, 13, GameStyle.Solid(GameStyle.DimColor));
-            adviceNoteText.Margin = new Thickness(0, 6, 0, 0);
-            adviceNoteText.Visibility = string.IsNullOrEmpty(adviceNote) ? Visibility.Collapsed : Visibility.Visible;
-            panel.Children.Add(adviceNoteText);
+            var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
+            SetStatusLine(profile == null ? "Цвет профиля" : "Цвет профиля " + profile.Name);
+        }
 
-            RecommendSectionShown?.Invoke(); // окно запускает модель и спрашивает совет (раздел 5)
-            return panel;
+        /// <summary>Экран «Удалить» (S147, T109ld): подтверждение удаления — «Удалить» и «Отмена»;
+        /// вопрос и строка про историю попыток читает строка состояния (trial-history, S4).</summary>
+        private void RebuildProfileDelete()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            var profile = deleteProfileId == null ? null : ProfileById(deleteProfileId);
+            var delete = MakeTargetButton("Удалить");
+            if (delete.Content is TextBlock label)
+            {
+                label.Foreground = GameStyle.Solid(Color.FromRgb(0xE5, 0x39, 0x35)); // красная кнопка, как прежде (S67, T71)
+            }
+
+            void Delete()
+            {
+                if (deleteProfileId != null)
+                {
+                    ProfileDeleted?.Invoke(deleteProfileId); // окно удаляет профиль и его историю (trial-history, S4)
+                }
+
+                deleteProfileId = null;
+                Show(PreGameScreen.Profiles); // список перестроен SetProfiles: профиль удалён
+            }
+
+            delete.Click += (s, e) => Delete();
+            Gesture.SetAction(delete, Delete);
+            Grid.SetColumn(delete, 0);
+            row1Grid.Children.Add(delete);
+
+            var cancel = MakeTargetButton("Отмена");
+            void Cancel()
+            {
+                deleteProfileId = null;
+                Show(PreGameScreen.Profile);
+            }
+
+            cancel.Click += (s, e) => Cancel();
+            Gesture.SetAction(cancel, Cancel);
+            Grid.SetColumn(cancel, 2);
+            row1Grid.Children.Add(cancel);
+            SetStatusLine("Удалить профиль " + (profile == null ? string.Empty : profile.Name)
+                + "? История попыток профиля будет удалена.");
+        }
+
+        /// <summary>«Отмена» и «‹ Назад» экрана «Изменить» (S147, T109ld): правка и создание со
+        /// списка возвращают на свой уровень, создание со входа закрывает экраны профилей,
+        /// карточка места входа вдвоём ведёт на вход вдвоём (trial-duel, раздел 4, T107c3).</summary>
+        private void CancelEditor()
+        {
+            if (editBackCloses || loginDuoCreateMode)
+            {
+                ProfileClosed?.Invoke(); // окно ведёт на вход или вход вдвоём (S67, T107c3)
+                return;
+            }
+
+            editingProfileId = null;
+            Show(editBack);
         }
 
         /// <summary>Строка варианта (trial-history, раздел 6, T103d2b, T103d2e): «Локинг · базовая
@@ -3468,109 +3759,10 @@ namespace PlayerTrial
             return null;
         }
 
-        /// <summary>Панель правки нового или существующего профиля (S67, T71): поле имени, шесть цветов
-        /// палитры, строка мерок, «Перезаписать мерки» (только у существующего при запущенном сенсоре),
-        /// «Сохранить» (выключена при пустом имени) и «Отмена».</summary>
-        private FrameworkElement MakeProfileEditor()
-        {
-            var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
-            var panel = new StackPanel();
-
-            var nameField = new TextBox
-            {
-                Height = 44,
-                Background = GameStyle.Solid(GameStyle.ButtonColor),
-                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
-                Foreground = GameStyle.Solid(GameStyle.TextColor),
-                Padding = new Thickness(14),
-                FontSize = 16,
-                VerticalContentAlignment = VerticalAlignment.Center,
-                Text = editorName,
-            };
-            nameField.TextChanged += (s, e) =>
-            {
-                editorName = nameField.Text;
-                UpdateSaveAvailability();
-            };
-            editorNameField = nameField;
-            panel.Children.Add(nameField);
-
-            var colorLabel = GameStyle.MakeText("Цвет", 15, GameStyle.Solid(GameStyle.DimColor));
-            colorLabel.Margin = new Thickness(0, 16, 0, 8);
-            panel.Children.Add(colorLabel);
-
-            var colors = new StackPanel { Orientation = Orientation.Horizontal };
-            for (var i = 0; i < ProfilePalette.Length; i++)
-            {
-                var index = i;
-                var circle = new Border
-                {
-                    Width = 32,
-                    Height = 32,
-                    CornerRadius = new CornerRadius(16),
-                    Background = ColorBrush(ProfilePalette[i]),
-                    BorderThickness = new Thickness(2),
-                    BorderBrush = GameStyle.Solid(i == editorColorIndex ? Colors.White : Colors.Transparent),
-                    Cursor = Cursors.Hand,
-                    Margin = new Thickness(0, 0, 8, 0),
-                };
-                void Pick()
-                {
-                    editorColorIndex = index;
-                    RebuildProfilePanel();
-                }
-
-                circle.MouseLeftButtonDown += (s, e) => Pick();
-                Gesture.SetAction(circle, Pick); // цель жеста (S74, T76)
-                colors.Children.Add(circle);
-            }
-
-            panel.Children.Add(colors);
-
-            var measures = GameStyle.MakeText(
-                profile == null ? "Мерок появятся после входа" : MeasuresText(profile),
-                15,
-                GameStyle.Solid(GameStyle.TextColor));
-            measures.TextWrapping = TextWrapping.Wrap;
-            measures.Margin = new Thickness(0, 16, 0, 0);
-            panel.Children.Add(measures);
-
-            remeasureButton = GameStyle.MakeSecondaryButton("Перезаписать мерки", 240);
-            remeasureButton.Margin = new Thickness(0, 16, 0, 0);
-            remeasureButton.IsEnabled = profile != null && sensorRunning;
-            remeasureButton.Click += (s, e) => RitualRequested?.Invoke(editingProfileId);
-            panel.Children.Add(remeasureButton);
-
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
-            var save = GameStyle.MakePrimaryButton("Сохранить", 180);
-            save.Click += (s, e) => SaveEditor(profile);
-            buttons.Children.Add(save);
-            editorSaveButton = save;
-            var cancel = GameStyle.MakeSecondaryButton("Отмена", 180);
-            cancel.Margin = new Thickness(8, 0, 0, 0);
-            cancel.Click += (s, e) =>
-            {
-                if (loginDuoCreateMode)
-                {
-                    // карточка создания для места входа вдвоём (trial-duel, раздел 4, T107c3):
-                    // «Отмена» ведёт на вход вдвоём без изменений, экран возврата решает окно
-                    ProfileClosed?.Invoke();
-                    return;
-                }
-
-                profilePanelMode = ProfilePanelMode.Details;
-                RebuildProfilePanel();
-            };
-            profileCancelButton = cancel; // проверка регрессии «отмена карточки места» (T107c3)
-            buttons.Children.Add(cancel);
-            panel.Children.Add(buttons);
-            UpdateSaveAvailability();
-            return panel;
-        }
-
-        /// <summary>«Сохранить»: наружу уходит имя с обрезанными краями и выбранный цвет; панель
-        /// возвращается к сведениям (S67, T71) — пока окно не прислало новый список, у нового
-        /// профиля показывается вид «ничего не выбрано».</summary>
+        /// <summary>«Сохранить» экрана «Изменить» (S67, T71; S147, T109ld): наружу уходят имя с
+        /// обрезанными краями и выбранный цвет. У правки окно возвращает на «Профиль»; новый
+        /// профиль окно ведёт само — после входа главное меню или обучение, карточка места
+        /// входа вдвоём возвращает на вход вдвоём (T107c3).</summary>
         private void SaveEditor(UserProfile? profile)
         {
             var name = editorNameField == null ? string.Empty : editorNameField.Text.Trim();
@@ -3580,17 +3772,16 @@ namespace PlayerTrial
             }
 
             var colorHex = ProfilePalette[editorColorIndex];
+            editingProfileId = null;
             if (profile != null)
             {
                 ProfileEdited?.Invoke(profile.Id, name, colorHex);
+                Show(PreGameScreen.Profile); // правка сохранена, сводка обновлена (S147, T109ld)
             }
             else
             {
-                ProfileCreated?.Invoke(name, colorHex);
+                ProfileCreated?.Invoke(name, colorHex); // экран ведёт окно: меню, обучение или вход вдвоём
             }
-
-            profilePanelMode = ProfilePanelMode.Details;
-            RebuildProfilePanel();
         }
 
         /// <summary>«Сохранить» доступна, пока имя не пустое и не из одних пробелов (S67, T71).</summary>
@@ -3601,52 +3792,6 @@ namespace PlayerTrial
                 var name = editorNameField == null ? string.Empty : editorNameField.Text;
                 editorSaveButton.IsEnabled = name.Trim().Length > 0;
             }
-        }
-
-        /// <summary>Подтверждение удаления (S67, T71): «Удалить профиль Имя?» и строка про историю
-        /// попыток (trial-history, S4), удаление с красным текстом кнопки и «Отмена»; оба возвращают
-        /// панель к сведениям.</summary>
-        private FrameworkElement MakeDeleteConfirm()
-        {
-            var profile = deleteProfileId == null ? null : ProfileById(deleteProfileId);
-            var panel = new StackPanel();
-            var question = GameStyle.MakeText("Удалить профиль " + (profile == null ? string.Empty : profile.Name) + "?", 18, GameStyle.Solid(GameStyle.TextColor));
-            question.TextWrapping = TextWrapping.Wrap;
-            panel.Children.Add(question);
-            // история принадлежит профилю и удаляется вместе с ним (specs/player/trial-history.md, S4, раздел 2)
-            var historyNote = GameStyle.MakeText("История попыток профиля будет удалена.", 15, GameStyle.Solid(GameStyle.DimColor));
-            historyNote.TextWrapping = TextWrapping.Wrap;
-            historyNote.Margin = new Thickness(0, 10, 0, 0);
-            panel.Children.Add(historyNote);
-
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
-            var delete = GameStyle.MakeSecondaryButton("Удалить", 180);
-            if (delete.Content is TextBlock label)
-            {
-                label.Foreground = GameStyle.Solid(Color.FromRgb(0xE5, 0x39, 0x35));
-            }
-
-            delete.Click += (s, e) =>
-            {
-                if (deleteProfileId != null)
-                {
-                    ProfileDeleted?.Invoke(deleteProfileId);
-                }
-
-                profilePanelMode = ProfilePanelMode.Details;
-                RebuildProfilePanel();
-            };
-            buttons.Children.Add(delete);
-            var cancel = GameStyle.MakeSecondaryButton("Отмена", 180);
-            cancel.Margin = new Thickness(8, 0, 0, 0);
-            cancel.Click += (s, e) =>
-            {
-                profilePanelMode = ProfilePanelMode.Details;
-                RebuildProfilePanel();
-            };
-            buttons.Children.Add(cancel);
-            panel.Children.Add(buttons);
-            return panel;
         }
 
         /// <summary>Строит карточку записи двумя рядами целей (S145, T109lc): ряд 1 — четыре
