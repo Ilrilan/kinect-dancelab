@@ -119,6 +119,11 @@ namespace PlayerTrial
         private readonly Canvas angleRing = new Canvas { Width = CameraRing.CanvasW, Height = CameraRing.CanvasH, Margin = new Thickness(10, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly List<Button> ringButtons = new List<Button>();
         private string? currentCamera;
+
+        /// <summary>Выбранный игроком ракурс (c01…c09, specs/player/trial-catalog.md, раздел 13, T108b):
+        /// null — не выбран. Пишут кнопки кольца игрового экрана (далее — карточка записи и голос),
+        /// учитывается при загрузке записи: wanted = viewCamera ?? opts.Camera.</summary>
+        private string? viewCamera;
         private readonly TextBlock speedLabel = new TextBlock { Foreground = Text, Text = "Скорость", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
         private readonly Slider speedSlider = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
         private readonly TextBlock speedValue = new TextBlock { Foreground = Text, Text = "x1.0", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
@@ -751,7 +756,7 @@ namespace PlayerTrial
         private bool trialRestartLimitHit;                // лимит достигнут, ждём ручного включения
         private bool paused;
         private bool mediaOk;  // в средстве воспроизведения открыт файл: видео или музыка (specs/player/trial-sound.md, раздел 2)
-        private bool videoOk;  // есть видео танцора: рисование видео, размер кадра, кольцо ракурсов, следящий кадр
+        private bool videoOk;  // есть видео танцора: рисование видео, размер кадра, следящий кадр (кольцо ракурсов есть и без видео, T108b)
         private int tick;
 
         // время трека последней оценки одного игрока (пауза и повторный кадр оценку не повторяют, T107d):
@@ -2275,14 +2280,16 @@ namespace PlayerTrial
             follower = new FrameFollower(camTracks);
 
             var videoPath = FindVideo(track?.Video);
-            if (videoPath != null && opts.Camera != null)
+            var wanted = viewCamera ?? opts.Camera; // выбор игрока сильнее --camera (раздел 13, T108b)
+            if (videoPath != null && wanted != null)
             {
-                // стартовый ракурс (--camera cXX, S13): сразу нужный файл, кольцо и сцена стартуют согласованно
+                // стартовый ракурс (--camera cXX, S13; выбор игрока, раздел 13): сразу нужный файл,
+                // кольцо и сцена стартуют согласованно
                 var name = Path.GetFileName(videoPath);
                 var m = Regex.Match(name, "c\\d\\d");
-                if (m.Success && m.Value != opts.Camera)
+                if (m.Success && m.Value != wanted)
                 {
-                    var candidate = Path.Combine(Path.GetDirectoryName(videoPath)!, name.Remove(m.Index, m.Length).Insert(m.Index, opts.Camera));
+                    var candidate = Path.Combine(Path.GetDirectoryName(videoPath)!, name.Remove(m.Index, m.Length).Insert(m.Index, wanted));
                     if (File.Exists(candidate))
                     {
                         videoPath = candidate;
@@ -2302,6 +2309,8 @@ namespace PlayerTrial
             else
             {
                 videoOk = false;
+                currentCamera = wanted ?? "c05"; // ракурс записи без видео: выбор игрока, --camera или c05 (раздел 13, T108b)
+                PopulateAngles(null);
                 fallbackClock.Restart();
                 // музыка записи без видео (specs/player/trial-sound.md, раздел 1, T91): часть имени
                 // вида mXXN даёт data/aist/audio/wav/mXXN.wav от корня репозитория; файла нет —
@@ -2345,8 +2354,8 @@ namespace PlayerTrial
         /// <summary>
         /// Раскладка игровой сцены по наличию видео (T96, specs/player/trial-catalog.md, раздел 8):
         /// есть видео — видео в колонке 0, призрак в колонке 1, обе панели видимы; нет видео — призрак
-        /// занимает обе колонки views (колонка 0, протяжение 2), панель видео скрыта. Один метод на
-        /// обе стороны; там же видимость ракурсов игрового экрана (T96, раздел 9).
+        /// занимает обе колонки views (колонка 0, протяжение 2), панель видео скрыта. Кнопка ракурса
+        /// и подпись «Ракурс» видны у любой записи (T108b, раздел 13).
         /// </summary>
         private void ApplyVideoLayout()
         {
@@ -2368,8 +2377,6 @@ namespace PlayerTrial
                 videoPanel.Visibility = Visibility.Collapsed;
                 ghostPanel.Visibility = Visibility.Visible;
             }
-
-            game.SetVideoAvailable(videoOk);
         }
 
         /// <summary>
@@ -3528,15 +3535,10 @@ namespace PlayerTrial
                 + (parts[1] == "sBM" ? "базовая связка " : "продвинутая связка ") + number.Value;
         }
 
-        /// <summary>Меню ракурса игрового экрана (S55); у записи без видео не открывается (T96,
-        /// specs/player/trial-catalog.md, раздел 9): open при отсутствии видео — выход.</summary>
+        /// <summary>Меню ракурса игрового экрана (S55): открывается у любой записи — с видео и без
+        /// (T108b, specs/player/trial-catalog.md, раздел 13).</summary>
         private void SetCameraMenu(bool open)
         {
-            if (open && !videoOk)
-            {
-                return;
-            }
-
             cameraMenuOpen = open;
             game.SetCameraMenu(open);
         }
@@ -3747,9 +3749,15 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Цели жестов на паузе: верхняя и нижняя полосы игрового экрана (S74, T77).</summary>
+        /// <summary>Цели жестов на паузе (S94, T108b): открытое меню ракурса — только потомки панели
+        /// меню (кнопки кольца); иначе верхняя и нижняя полосы игрового экрана (S74, T77).</summary>
         private List<GestureTarget> CollectPauseGestureTargets()
         {
+            if (cameraMenuOpen)
+            {
+                return CollectGestureTargets(game.CameraMenuRoot);
+            }
+
             var list = CollectGestureTargets(game.Top);
             list.AddRange(CollectGestureTargets(game.Bottom));
             return list;
@@ -3863,10 +3871,17 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Покачивание головой: «нет, назад» (S76): карточка записи ведёт в библиотеку, профиль закрывается,
+        /// <summary>Покачивание головой: «нет, назад» (S76): открытое меню ракурса закрывается без
+        /// выбора (S94, T108b), карточка записи ведёт в библиотеку, профиль закрывается,
         /// шаг «Отмена» обучения засчитывается.</summary>
         private void OnGestureShake()
         {
+            if (uiMode == UiMode.Game && stage == Stage.Play && cameraMenuOpen)
+            {
+                SetCameraMenu(false); // покачивание закрывает меню ракурса, ничего не выбирая (S94)
+                return;
+            }
+
             if (uiMode != UiMode.Game || stage != Stage.PreGame)
             {
                 return;
@@ -5776,8 +5791,10 @@ namespace PlayerTrial
                 : cam;
         }
 
-        /// <summary>Ракурсы (S13): кольцо кнопок c01..c09 вокруг «танцора», только камеры с существующим файлом; подпись кнопки — по оформлению.</summary>
-        private void PopulateAngles(string videoPath)
+        /// <summary>Ракурсы (S13): кольцо кнопок c01..c09 вокруг «танцора», подпись кнопки — по оформлению.
+        /// С видео — только камеры с существующим файлом; без видео (videoPath == null, T108b,
+        /// specs/player/trial-catalog.md, раздел 13) — все девять положений, наличие файлов не проверяется.</summary>
+        private void PopulateAngles(string? videoPath)
         {
             foreach (var b in ringButtons)
             {
@@ -5785,6 +5802,22 @@ namespace PlayerTrial
             }
 
             ringButtons.Clear();
+
+            if (videoPath == null)
+            {
+                // запись без видео: currentCamera задал вызывающий (LoadRecord: выбор игрока, --camera или c05)
+                currentCamera ??= "c05";
+                game.SetCamera(currentCamera, uiMode == UiMode.Game);
+                SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
+                for (var i = 1; i <= 9; i++)
+                {
+                    AddRingButton("c" + i.ToString("00", CultureInfo.InvariantCulture));
+                }
+
+                ghost.CameraYawRad = YawRad(currentCamera);
+                return;
+            }
+
             var name = Path.GetFileName(videoPath);
             var dir = Path.GetDirectoryName(videoPath);
             var m = Regex.Match(name, "c\\d\\d");
@@ -5805,27 +5838,33 @@ namespace PlayerTrial
                     continue; // недоступная камера не рисуется вовсе
                 }
 
-                // позиция на кольце = ракурс (S24): раскладка из CameraRing.Layout — c05 внизу
-                // (фронтальный), кнопки не перекрываются, между соседними зазор
-                var (left, top) = CameraRing.Layout(i);
-                var button = new Button
-                {
-                    Content = AngleButtonLabel(cam),
-                    Width = CameraRing.ButtonW,
-                    Height = CameraRing.ButtonH,
-                    FontSize = 11,
-                    Padding = new Thickness(0),
-                    Tag = cam,
-                };
-                StyleRingButton(button, cam == currentCamera);
-                Canvas.SetLeft(button, left);
-                Canvas.SetTop(button, top);
-                button.Click += (s, e) => SwitchAngle(cam);
-                angleRing.Children.Add(button);
-                ringButtons.Add(button);
+                AddRingButton(cam);
             }
 
             ghost.CameraYawRad = YawRad(currentCamera);
+            viewCamera = currentCamera; // выбор игрока следует за камерой открытого файла (раздел 13, T108b)
+        }
+
+        /// <summary>Кнопка ракурса на кольце: позиция = ракурс (S24), раскладка из CameraRing.Layout —
+        /// c05 внизу (фронтальный), кнопки не перекрываются, между соседними зазор.</summary>
+        private void AddRingButton(string cam)
+        {
+            var (left, top) = CameraRing.Layout(int.Parse(cam.Substring(1), CultureInfo.InvariantCulture));
+            var button = new Button
+            {
+                Content = AngleButtonLabel(cam),
+                Width = CameraRing.ButtonW,
+                Height = CameraRing.ButtonH,
+                FontSize = 11,
+                Padding = new Thickness(0),
+                Tag = cam,
+            };
+            StyleRingButton(button, cam == currentCamera);
+            Canvas.SetLeft(button, left);
+            Canvas.SetTop(button, top);
+            button.Click += (s, e) => SwitchAngle(cam);
+            angleRing.Children.Add(button);
+            ringButtons.Add(button);
         }
 
         /// <summary>Цвета кнопки камеры (S24): выбранная — RingActive с тёмной подписью, остальная — RingIdle со светлой.</summary>
@@ -5848,7 +5887,35 @@ namespace PlayerTrial
         /// </summary>
         private void SwitchAngle(string cam)
         {
-            if (!videoOk || currentVideoFile == null || string.IsNullOrEmpty(cam))
+            if (string.IsNullOrEmpty(cam))
+            {
+                return;
+            }
+
+            if (!videoOk)
+            {
+                // запись без видео (T108b, specs/player/trial-catalog.md, раздел 13): меняются только
+                // ракурс, подпись, подсветка кольца и азимут сцены; носитель (музыка файлом), часы,
+                // скорость и попытка не трогаются
+                if (cam == currentCamera)
+                {
+                    return;
+                }
+
+                currentCamera = cam;
+                viewCamera = cam;
+                game.SetCamera(currentCamera, uiMode == UiMode.Game);
+                SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
+                ghost.CameraYawRad = YawRad(cam);
+                foreach (var b in ringButtons)
+                {
+                    StyleRingButton(b, (string)b.Tag == cam);
+                }
+
+                return;
+            }
+
+            if (currentVideoFile == null)
             {
                 return;
             }
@@ -5877,6 +5944,7 @@ namespace PlayerTrial
             switchingCamera = true;
             currentVideoFile = newPath;
             currentCamera = cam;
+            viewCamera = cam; // выбор игрока следует за камерой открытого файла (раздел 13, T108b)
             game.SetCamera(currentCamera, uiMode == UiMode.Game);
             SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
             ghost.CameraYawRad = YawRad(cam); // сцена поворачивается вместе с видео
@@ -8001,7 +8069,8 @@ namespace PlayerTrial
         /// Регрессионный сценарий переключения оформлений (--regress ui, S50-S51, S57), один запуск окна
         /// без сенсора: старт (R с нуля — известное исходное состояние) → скорость 1.5 и «Кадр» x2
         /// слайдерами → F4 включает игру: панели отладки скрыты, полосы HUD и слой показаны, кольцо
-        /// камер в меню ракурса, HUD отладки и подписи сцены скрыты, за 1.2 с видео прошло дальше,
+        /// камер в меню ракурса, кнопка ракурса — цель жеста, при открытом меню цели — только кнопки
+        /// кольца, покачивание закрывает меню (S94, T108b), HUD отладки и подписи сцены скрыты, за 1.2 с видео прошло дальше,
         /// скорость, «Кадр» и ракурс сохранены → снимок игрового оформления data/preview/trial-regress-ui.png
         /// → F4 возвращает отладку: всё на месте (кольцо камер в панели управления на прежнем месте,
         /// 5-й ребёнок), видео идёт дальше, скорость и «Кадр» сохранены. Каждый шаг пишет в лог
@@ -8062,6 +8131,27 @@ namespace PlayerTrial
                 Assert(game.Bottom.Visibility == Visibility.Visible, "полоса HUD снизу показана", "Bottom=" + game.Bottom.Visibility);
                 Assert(game.Overlay.Visibility == Visibility.Visible, "слой оверлеев показан", "Overlay=" + game.Overlay.Visibility);
                 Assert(angleRing.Parent == game.CameraHost, "кольцо камер в меню ракурса", "parent=" + (angleRing.Parent?.GetType().Name ?? "null"));
+
+                // кнопка ракурса — цель жеста на паузе; открытое меню заменяет цели кнопками
+                // кольца, покачивание закрывает меню без выбора (S94, T108b); у записи регрессии
+                // все девять файлов камер есть (data/aist/video/10M, gLO_sBM_d14_mLO5_ch01)
+                Assert((game.CameraButtonElement.Tag as string) != "no-gesture",
+                    "у кнопки ракурса нет метки no-gesture",
+                    "tag=" + (game.CameraButtonElement.Tag ?? "null"));
+                var pauseTargets = CollectPauseGestureTargets();
+                Assert(pauseTargets.Any(t => t.Element == game.CameraButtonElement),
+                    "при закрытом меню цели паузы содержат кнопку ракурса",
+                    "целей=" + pauseTargets.Count.ToString(inv));
+                SetCameraMenu(true);
+                shell.UpdateLayout();
+                var menuTargets = CollectPauseGestureTargets();
+                Assert(menuTargets.Count == 9 && menuTargets.All(t => t.Element is Button ringButton && ringButtons.Contains(ringButton)),
+                    "при открытом меню цели паузы — только кнопки кольца (девять положений)",
+                    "целей=" + menuTargets.Count.ToString(inv)
+                    + ", кольцо=" + ringButtons.Count.ToString(inv)
+                    + ", кнопка-ракурса-среди-целей=" + menuTargets.Any(t => t.Element == game.CameraButtonElement).ToString(inv));
+                OnGestureShake();
+                Assert(!cameraMenuOpen, "покачивание закрывает меню ракурса", "cameraMenuOpen=" + cameraMenuOpen);
                 Assert(hudPlate.Visibility == Visibility.Collapsed, "HUD отладки скрыт", "hudPlate=" + hudPlate.Visibility);
                 Assert(ghost.ShowLabels == false, "подписи сцены скрыты", "ShowLabels=" + ghost.ShowLabels);
                 Assert(!paused, "видео не на паузе", "paused=" + paused);
@@ -9734,6 +9824,27 @@ namespace PlayerTrial
                     "метки зон называют игроков", "left=" + game.ZoneScoreLine(0)
                     + ", right=" + game.ZoneScoreLine(1));
 
+                // ракурсы без видео в игре вдвоём (T108b, specs/player/trial-catalog.md, раздел 13):
+                // кнопка ракурса видна, выбор положения 1 поворачивает центральный эталон,
+                // зоны игроков остаются фронтальными
+                Assert(game.CameraButtonElement.Visibility == Visibility.Visible,
+                    "кнопка ракурса видна у записи без видео", "кнопка=" + game.CameraButtonElement.Visibility);
+                var zoneLeftYawBefore = zoneGhostLeft.CameraYawRad;
+                var zoneRightYawBefore = zoneGhostRight.CameraYawRad;
+                SwitchAngle("c01");
+                shell.UpdateLayout();
+                Say("шаг=ракурс-без-видео yaw=" + ghost.CameraYawRad.ToString("0.000", inv)
+                    + " подпись=" + ((TextBlock)game.CameraTextElement).Text
+                    + " зоны=" + zoneGhostLeft.CameraYawRad.ToString("0.000", inv)
+                    + "/" + zoneGhostRight.CameraYawRad.ToString("0.000", inv));
+                Assert(ghost.CameraYawRad == YawRad("c01"),
+                    "выбор положения 1 поворачивает центральный эталон",
+                    "yaw=" + ghost.CameraYawRad.ToString("0.000", inv) + " против " + YawRad("c01").ToString("0.000", inv));
+                Assert(zoneGhostLeft.CameraYawRad == zoneLeftYawBefore && zoneGhostRight.CameraYawRad == zoneRightYawBefore,
+                    "зоны игроков остались фронтальными",
+                    "left=" + zoneGhostLeft.CameraYawRad.ToString("0.000", inv) + " против " + zoneLeftYawBefore.ToString("0.000", inv)
+                    + ", right=" + zoneGhostRight.CameraYawRad.ToString("0.000", inv) + " против " + zoneRightYawBefore.ToString("0.000", inv));
+
                 // часть 4, T107f: верх призрака эталона в зоне — и на записи без видео
                 var noVideoZoneLeftBounds = zoneGhostLeft.ReferenceBounds();
                 var noVideoZoneRightBounds = zoneGhostRight.ReferenceBounds();
@@ -9943,8 +10054,9 @@ namespace PlayerTrial
         /// --regress catalog), один запуск окна: окно стартует сразу на библиотеке, вкладка «Базовые»
         /// (сетка из шести карточек, колонка стилей, шапка), вкладка «Продвинутые», карточка «Связка 1»
         /// с рядом из трёх исполнений, смена исполнения на запись без видео (раскладка сцены без
-        /// видео, ракурсы скрыты), запуск, запись с видео (раскладка в две колонки, ракурсы видны),
-        /// карточка связки по строке таблицы показателей, голос («связка N» и вкладки класса).
+        /// видео, кнопка и подпись ракурса видны, кольцо из девяти положений, выбор положения 1
+        /// поворачивает сцену — T108b), запуск, запись с видео (раскладка в две колонки, ракурсы
+        /// видны), карточка связки по строке таблицы показателей, голос («связка N» и вкладки класса).
         /// Каждый шаг пишет в лог data/preview/trial-regress-catalog.log; клики идут по реальным
         /// событиям кнопок и карточек, звук — FeedFixture по manifest.json. Выход: окно закрывается,
         /// вердикт — в логе и статусе.
@@ -10143,22 +10255,49 @@ namespace PlayerTrial
                     "«Старт» запускает выбранное исполнение",
                     "stage=" + stage + ", seq=" + opts.Seq + ", cardSeq=" + cardSeq + ", track=" + Tr());
 
-                // 8: запись без видео — призрак на всю ширину, панель видео и ракурсы скрыты
+                // 8: запись без видео — призрак на всю ширину, панель видео скрыта, кнопка и подпись
+                // ракурса видны, кольцо из девяти положений (T108b, specs/player/trial-catalog.md,
+                // раздел 13); выбор положения 1 поворачивает сцену и не трогает носитель
                 shell.UpdateLayout();
+                var sourceBefore8 = media.Source;
+                var musicFileBefore8 = currentMusicFile;
                 Say("шаг=без-видео videoPanel=" + videoPanel.Visibility + " ghost="
                     + Grid.GetColumn(ghostPanel) + "+" + Grid.GetColumnSpan(ghostPanel)
                     + " кнопка-ракурса=" + game.CameraButtonElement.Visibility
-                    + " текст-ракурса=" + game.CameraTextElement.Visibility);
+                    + " текст-ракурса=" + game.CameraTextElement.Visibility
+                    + " кольцо=" + ringButtons.Count
+                    + " подпись=" + ((TextBlock)game.CameraTextElement).Text);
                 Assert(Grid.GetColumn(ghostPanel) == 0 && Grid.GetColumnSpan(ghostPanel) == 2
                     && ghostPanel.Visibility == Visibility.Visible
                     && videoPanel.Visibility == Visibility.Collapsed
-                    && game.CameraButtonElement.Visibility == Visibility.Collapsed
-                    && game.CameraTextElement.Visibility == Visibility.Collapsed,
-                    "у записи без видео призрак занимает обе колонки, видео и ракурсы скрыты",
+                    && game.CameraButtonElement.Visibility == Visibility.Visible
+                    && game.CameraTextElement.Visibility == Visibility.Visible
+                    && ((TextBlock)game.CameraTextElement).Text == "Ракурс 5"
+                    && ringButtons.Count == 9,
+                    "у записи без видео призрак занимает обе колонки, видео скрыто, кнопка и подпись ракурса видны («Ракурс 5»), кольцо из девяти положений",
                     "ghost=" + Grid.GetColumn(ghostPanel) + "+" + Grid.GetColumnSpan(ghostPanel)
                     + ", videoPanel=" + videoPanel.Visibility
                     + ", кнопка=" + game.CameraButtonElement.Visibility
-                    + ", текст=" + game.CameraTextElement.Visibility);
+                    + ", текст=" + ((TextBlock)game.CameraTextElement).Text
+                    + ", кольцо=" + ringButtons.Count);
+                SwitchAngle("c01");
+                shell.UpdateLayout();
+                Say("шаг=без-видео-ракурс1 yaw=" + ghost.CameraYawRad.ToString("0.000", inv)
+                    + " подпись=" + ((TextBlock)game.CameraTextElement).Text
+                    + " source=" + (media.Source == sourceBefore8).ToString(inv)
+                    + " музыка=" + (currentMusicFile == musicFileBefore8).ToString(inv)
+                    + " videoPanel=" + videoPanel.Visibility);
+                Assert(ghost.CameraYawRad == YawRad("c01")
+                    && ((TextBlock)game.CameraTextElement).Text == "Ракурс 1"
+                    && videoPanel.Visibility == Visibility.Collapsed
+                    && media.Source == sourceBefore8
+                    && currentMusicFile == musicFileBefore8,
+                    "выбор положения 1 поворачивает сцену, подпись «Ракурс 1», видео по-прежнему скрыто, источник и путь музыки не изменились",
+                    "yaw=" + ghost.CameraYawRad.ToString("0.000", inv) + " против " + YawRad("c01").ToString("0.000", inv)
+                    + ", текст=" + ((TextBlock)game.CameraTextElement).Text
+                    + ", videoPanel=" + videoPanel.Visibility
+                    + ", source=" + (media.Source == sourceBefore8).ToString(inv)
+                    + ", музыка=" + (currentMusicFile == musicFileBefore8).ToString(inv));
 
                 // 9: запись с видео (танцор 15) через ряд исполнений: раскладка в две колонки, ракурсы видны
                 BackToLibrary();

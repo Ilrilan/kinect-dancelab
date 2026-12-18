@@ -355,6 +355,10 @@ namespace PlayerTrial
         /// <summary>Хост кольца ракурсов в меню ракурса (160 на 120); окно переносит в него кольцо камер.</summary>
         public Panel CameraHost { get; }
 
+        /// <summary>Панель меню ракурса — заголовок «Ракурс» и CameraHost, без затемнения (S94,
+        /// T108b): при открытом меню цели жестов на паузе — только её потомки.</summary>
+        public Panel CameraMenuRoot { get; private set; } = null!;
+
         /// <summary>Кнопка ракурса «◉» нижней полосы — для проверок регрессии (T96).</summary>
         public FrameworkElement CameraButtonElement => _cameraButton;
 
@@ -611,7 +615,7 @@ namespace PlayerTrial
             cameraButton.Margin = new Thickness(8, 0, 0, 0);
             cameraButton.VerticalAlignment = VerticalAlignment.Center;
             cameraButton.Click += (sender, e) => CameraMenuClick?.Invoke(this, EventArgs.Empty);
-            cameraButton.Tag = "no-gesture"; // меню ракурса жестом не выбирается (S72, S77)
+            // без метки no-gesture: на паузе кнопка ракурса — цель жеста (S94, T108b)
 
             var rightStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             rightStack.Children.Add(segmentPlate);
@@ -776,6 +780,7 @@ namespace PlayerTrial
             var menuStack = new StackPanel();
             menuStack.Children.Add(GameStyle.MakeText("Ракурс", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
             menuStack.Children.Add(CameraHost);
+            CameraMenuRoot = menuStack; // панель без затемнения — корень целей жестов при открытом меню (S94)
 
             var menuPlate = GameStyle.MakePlate();
             menuPlate.Padding = new Thickness(24);
@@ -804,14 +809,6 @@ namespace PlayerTrial
             _camera.Text = "Ракурс " + (gameForm && int.TryParse(camera.TrimStart('c'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
                 ? number.ToString(CultureInfo.InvariantCulture)
                 : camera);
-        }
-
-        /// <summary>Видимость ракурсов (T96, specs/player/trial-catalog.md, раздел 8): у записи без
-        /// видео кнопка ракурса и текст «Ракурс» скрыты, у записи с видео — показаны.</summary>
-        public void SetVideoAvailable(bool available)
-        {
-            _cameraButton.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
-            _camera.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>Время «m:ss / m:ss» и заполнение дорожки; duration ≤ 0 → «--:--».</summary>
