@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using DanceLab.Core.Gestures;
+using Xunit;
+
+namespace DanceLab.Core.Tests
+{
+    /// <summary>
+    /// Зоны целей жеста (specs/player/trial-gesture-targets.md, «Ядро: размеры целей»):
+    /// построение зон, зазор, обрезка краями, выбор курсором, допустимость экрана.
+    /// </summary>
+    public class GestureTargetsTests
+    {
+        /// <summary>Окно из спеки: 1320 на 780; минимальная сторона зоны 0.25 · 780 = 195.</summary>
+        private const double Width = 1320.0;
+
+        private const double Height = 780.0;
+        private const double MinSide = 195.0;
+        private const double Gap = 78.0;
+        private const double Eps = 1e-9;
+
+        private static void AssertZone(Zone zone, double x, double y, double width, double height, string message)
+        {
+            Assert.True(Math.Abs(zone.X - x) <= Eps, message + ": X " + zone.X);
+            Assert.True(Math.Abs(zone.Y - y) <= Eps, message + ": Y " + zone.Y);
+            Assert.True(Math.Abs(zone.Width - width) <= Eps, message + ": ширина " + zone.Width);
+            Assert.True(Math.Abs(zone.Height - height) <= Eps, message + ": высота " + zone.Height);
+        }
+
+        [Fact]
+        public void Contract_NumbersMatchSpec()
+        {
+            Assert.Equal(0.25, GestureTargetsMath.MinZoneFrac);
+            Assert.Equal(0.10, GestureTargetsMath.GapFrac);
+            Assert.Equal(0.015, GestureTargetsMath.HystFrac);
+            Assert.Equal(10, GestureTargetsMath.MaxTargets);
+        }
+
+        [Fact]
+        public void Build_OneButton_GivesMinimalZoneCenteredOnButton()
+        {
+            // Кнопка 100 на 50 с центром (660, 390).
+            var bounds = new[] { new Zone(610.0, 365.0, 100.0, 50.0) };
+
+            var zones = GestureTargetsMath.Build(bounds, Width, Height);
+
+            Assert.Single(zones);
+            AssertZone(zones[0], 660.0 - MinSide / 2.0, 390.0 - MinSide / 2.0, MinSide, MinSide, "одна кнопка");
+        }
+
+        [Fact]
+        public void Build_LargeButton_KeepsButtonSize()
+        {
+            // Кнопка 300 на 400 больше минимальной зоны: ширина и высота не меньше кнопки.
+            var bounds = new[] { new Zone(510.0, 190.0, 300.0, 400.0) };
+
+            var zones = GestureTargetsMath.Build(bounds, Width, Height);
+
+            Assert.Single(zones);
+            AssertZone(zones[0], 510.0, 190.0, 300.0, 400.0, "крупная кнопка");
+        }
+
+        [Fact]
+        public void Build_TwoButtonsInRow100Apart_Gap78BetweenZones()
+        {
+            // Кнопки 100 на 50 в ряд, центры (610, 390) и (710, 390): 100 между центрами.
+            var bounds = new[]
+            {
+                new Zone(560.0, 365.0, 100.0, 50.0),
+                new Zone(660.0, 365.0, 100.0, 50.0)
+            };
+
+            var zones = GestureTargetsMath.Build(bounds, Width, Height);
+
+            Assert.Equal(2, zones.Count);
+            var gapBetween = zones[1].X - zones[0].Right;
+            Assert.True(Math.Abs(gapBetween - Gap) <= Eps, "зазор " + gapBetween);
+        }
+
+        [Fact]
+        public void Build_ZoneAtWindowEdge_ClippedByEdge()
+        {
+            // Кнопка 100 на 50 с центром (30, 390): зона 195 шириной выходит за левый край.
+            var bounds = new[] { new Zone(-20.0, 365.0, 100.0, 50.0) };
+
+            var zones = GestureTargetsMath.Build(bounds, Width, Height);
+
+            Assert.Single(zones);
+            AssertZone(zones[0], 0.0, 390.0 - MinSide / 2.0, 30.0 + MinSide / 2.0, MinSide, "обрезка краем");
+        }
+
+        [Fact]
+        public void Pick_PointInZoneAndOnBorder_NearestCenterWins()
+        {
+            // Зоны [0..100] и [100..300] по ширине, центры (50, 50) и (200, 50).
+            var zones = new[]
+            {
+                new Zone(0.0, 0.0, 100.0, 100.0),
+                new Zone(100.0, 0.0, 200.0, 100.0)
+            };
+
+            // Центр первой зоны.
+            Assert.Equal(0, GestureTargetsMath.Pick(zones, 50.0, 50.0));
+
+            // Граница двух зон: до центра первой 50, до центра второй 100 — первая.
+            Assert.Equal(0, GestureTargetsMath.Pick(zones, 100.0, 50.0));
+
+            // Внутри второй зоны.
+            Assert.Equal(1, GestureTargetsMath.Pick(zones, 250.0, 50.0));
+
+            // Обратный случай: на границе ближе центр второй зоны.
+            var reversed = new[]
+            {
+                new Zone(0.0, 0.0, 200.0, 100.0),
+                new Zone(200.0, 0.0, 100.0, 100.0)
+            };
+            Assert.Equal(1, GestureTargetsMath.Pick(reversed, 200.0, 50.0));
+        }
+
+        [Fact]
+        public void Pick_PointOutsideAllZones_ReturnsMinusOne()
+        {
+            var zones = new[]
+            {
+                new Zone(0.0, 0.0, 100.0, 100.0),
+                new Zone(100.0, 0.0, 200.0, 100.0)
+            };
+
+            Assert.Equal(-1, GestureTargetsMath.Pick(zones, 350.0, 50.0));
+            Assert.Equal(-1, GestureTargetsMath.Pick(zones, 50.0, 150.0));
+            Assert.Equal(-1, GestureTargetsMath.Pick(new Zone[0], 50.0, 50.0));
+        }
+
+        [Fact]
+        public void Pick_PointInGapBetweenBuiltZones_ReturnsMinusOne()
+        {
+            // Две кнопки в ряд с центрами в 100: между зонами зазор 78, точка в зазоре вне зон.
+            var bounds = new[]
+            {
+                new Zone(560.0, 365.0, 100.0, 50.0),
+                new Zone(660.0, 365.0, 100.0, 50.0)
+            };
+
+            var zones = GestureTargetsMath.Build(bounds, Width, Height);
+
+            Assert.Equal(-1, GestureTargetsMath.Pick(zones, 660.0, 390.0));
+        }
+
+        [Fact]
+        public void Fits_NineZonesOfGrid3x3_True()
+        {
+            // Девять зон 195 на 195 с шагом 273 (зона плюс зазор), центры в окне 1320 на 780.
+            var zones = new List<Zone>();
+            double[] xs = { 387.0, 660.0, 933.0 };
+            double[] ys = { 117.0, 390.0, 663.0 };
+            foreach (var y in ys)
+            {
+                foreach (var x in xs)
+                {
+                    zones.Add(new Zone(x - MinSide / 2.0, y - MinSide / 2.0, MinSide, MinSide));
+                }
+            }
+
+            Assert.True(GestureTargetsMath.Fits(zones, Height));
+        }
+
+        [Fact]
+        public void Build_Grid3x3OfButtons_FitsTrue()
+        {
+            // Кнопки 100 на 50 на сетке с шагом 273: зазор между зонами ровно 78, зоны не подрезаются.
+            var bounds = new List<Zone>();
+            double[] xs = { 387.0, 660.0, 933.0 };
+            double[] ys = { 117.0, 390.0, 663.0 };
+            foreach (var y in ys)
+            {
+                foreach (var x in xs)
+                {
+                    bounds.Add(new Zone(x - 50.0, y - 25.0, 100.0, 50.0));
+                }
+            }
+
+            var zones = GestureTargetsMath.Build(bounds, Width, Height);
+
+            Assert.Equal(9, zones.Count);
+            foreach (var zone in zones)
+            {
+                Assert.True(Math.Abs(zone.Width - MinSide) <= Eps, "ширина зоны сетки " + zone.Width);
+                Assert.True(Math.Abs(zone.Height - MinSide) <= Eps, "высота зоны сетки " + zone.Height);
+            }
+
+            Assert.True(GestureTargetsMath.Fits(zones, Height));
+        }
+
+        [Fact]
+        public void Fits_TwelveZones_FalseByCount()
+        {
+            // Двенадцать зон 195 на 195: больше MaxTargets.
+            var zones = new List<Zone>();
+            double[] xs = { 387.0, 660.0, 933.0, 1206.0 };
+            double[] ys = { 117.0, 390.0, 663.0 };
+            foreach (var y in ys)
+            {
+                foreach (var x in xs)
+                {
+                    zones.Add(new Zone(x - MinSide / 2.0, y - MinSide / 2.0, MinSide, MinSide));
+                }
+            }
+
+            Assert.Equal(12, zones.Count);
+            Assert.False(GestureTargetsMath.Fits(zones, Height));
+        }
+
+        [Fact]
+        public void Fits_RowOfButtonsWithStep40_False()
+        {
+            // Десять кнопок 100 на 50 с шагом 40: зоны подрезаются зазором ниже минимальной стороны.
+            var bounds = new List<Zone>();
+            for (var i = 0; i < 10; i++)
+            {
+                bounds.Add(new Zone(100.0 + i * 40.0, 365.0, 100.0, 50.0));
+            }
+
+            var zones = GestureTargetsMath.Build(bounds, Width, Height);
+
+            Assert.False(GestureTargetsMath.Fits(zones, Height));
+        }
+    }
+}
