@@ -1319,6 +1319,7 @@ namespace PlayerTrial
             media.MediaFailed += (s, e) =>
             {
                 switchingCamera = false;
+                ClosePauseCameraScreens(); // отказ носителя: экраны ракурсов не остаются поверх (S103, T109le3)
                 SetStatus("Видео не открылось: " + e.ErrorException.Message);
             };
             media2.MediaOpened += (s, e) =>
@@ -4443,12 +4444,29 @@ namespace PlayerTrial
         /// <summary>Экраны ракурсов на паузе (S146, S148, T109le): окно отдаёт состояние
         /// ракурсов карточки (доступные положения, выбранное, число ракурсов, второй) и
         /// открывает экран положений — те же ряды, что на карточке записи. Зовут меню паузы
-        /// («Ракурс») и кнопка ракурса «◉» нижней полосы.</summary>
+        /// («Ракурс») и кнопка ракурса «◉» нижней полосы. Экраны живут только на паузе
+        /// (S103, T109le3): во время танца «◉» сначала ставит паузу с меню тем же путём,
+        /// что клавиша паузы (без отката позы остановки), в ожидании начальной позы и во
+        /// время отсчётов экран не открывается.</summary>
         private void OpenPauseCameraScreens()
         {
             if (uiMode != UiMode.Game || stage != Stage.Play)
             {
                 return; // экраны ракурсов паузы существуют только в игре (S148)
+            }
+
+            if (startGate || countdownRemaining > 0)
+            {
+                return; // ожидание начальной позы (S104) и отсчёты: экраны только на паузе (S103, T109le3)
+            }
+
+            if (!paused)
+            {
+                TogglePlay(); // «◉» во время танца ставит паузу с меню, как клавиша паузы, без отката (S103, T109le3)
+                if (!paused)
+                {
+                    return; // пауза не встала (носитель не открыт): экраны открываются только на паузе (S103, T109le3)
+                }
             }
 
             game.SetPauseCameraScreens(CardViewCameras(), CameraNumber(currentCamera), viewCount, CameraNumber(secondViewCamera));
@@ -7919,6 +7937,7 @@ namespace PlayerTrial
                 }
 
                 SetPauseMenu(true); // меню паузы открывается на любой паузе трека (S103)
+                ClosePauseCameraScreens(); // постановка паузы закрывает экраны ракурсов, если были открыты (S103, T109le3: клавиша, кнопка и поза остановки при открытом экране)
             }
 
             UpdatePlayButton();
@@ -7970,6 +7989,7 @@ namespace PlayerTrial
             paused = true;
             finalDurationSec = ClockSeconds(); // длительность трека на конец (T20)
             AppendAttemptsForAll(done: true, sec: finalDurationSec); // оконченная попытка в историю (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
+            ClosePauseCameraScreens(); // конец трека закрывает экраны ракурсов: итог не остаётся под ними (S103, T109le3)
             ShowFinalOverlay(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28)
             UpdatePlayButton();
         }
@@ -11020,6 +11040,9 @@ namespace PlayerTrial
         /// на время начала позы (±0,1 с) и идёт отсчёт «Приготовиться», пауза клавишей открывает меню
         /// без отката и «Продолжить» не перематывает, покачивание в меню продолжает танец (S76),
         /// на синтетическом эталонном интервале позы распознавание не срабатывает («Замер по каталогу»)
+        /// → T109le3: «◉» во время танца ставит паузу с меню и открывает экран положений (S103),
+        /// экраны живут на паузе: поза остановки при открытом экране закрывает экраны и показывает
+        /// меню паузы, после экранов продолжение с места паузы (S103)
         /// → T109n: блок ожидания начальной позы идёт на записи без видео и музыки
         /// (gLO_sFM_cAll_d14_mLO1_ch09, T109zg): «Старт» при суррогате сессии (startGateSessionDemo,
         /// кадра нет) открывает ожидание начальной позы (часы трека на нуле, отсчёта нет, «Войдите
@@ -11131,15 +11154,17 @@ namespace PlayerTrial
                     "без меню паузы целей жеста нет (трек идёт)",
                     "целей=" + playingTargets.Count.ToString(inv));
 
-                // T109le: «Ракурс» меню паузы открывает экран положений — крупные кнопки вместо
+                // T109le/T109le3: «◉» нижней полосы во время танца ставит паузу с меню и открывает
+                // экран положений тем же путём, что «Ракурс» меню паузы (S103) — крупные кнопки вместо
                 // прежнего кольца (S148); при открытом экране цели жеста — только его кнопки
                 var camBeforeScreens = currentCamera;
-                OpenPauseCameraScreens();
+                ((Button)game.CameraButtonElement).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // тот же путь, что клик мышью
                 shell.UpdateLayout();
-                Assert(game.PauseCameraOpen && !game.PauseViewsOpen
+                Assert(paused && pauseMenuOpen && game.PauseCameraOpen && !game.PauseViewsOpen
                         && game.PauseMenuRoot.Visibility == Visibility.Collapsed,
-                    "«Ракурс» меню паузы открыл экран положений и спрятал планшет меню",
-                    "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen
+                    "«◉» во время танца поставил паузу с меню и открыл экран положений",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen
+                    + ", camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen
                     + ", Root=" + game.PauseMenuRoot.Visibility);
                 var pauseCamTargets = CollectPauseGestureTargets();
                 Assert(pauseCamTargets.Count == 10 && pauseCamTargets.All(t => t.Element is Button),
@@ -11227,6 +11252,14 @@ namespace PlayerTrial
                 Assert(!game.PauseCameraOpen && !game.PauseViewsOpen,
                     "«нет» закрывает экран положений",
                     "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen);
+                // T109le3: экраны открывались на паузе — продолжаем танец, дальнейшие шаги
+                // рассчитаны на идущий трек (S103: продолжение убирает меню и экраны)
+                SendKey(Key.Space); // продолжение с места паузы, пауза от «◉» без отката (S102)
+                await Task.Delay(300);
+                Assert(!paused && !pauseMenuOpen && !game.PauseCameraOpen && !game.PauseViewsOpen,
+                    "после экранов продолжение с места паузы убрало меню и экраны",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen
+                    + ", camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen);
                 Assert(hudPlate.Visibility == Visibility.Collapsed, "HUD отладки скрыт", "hudPlate=" + hudPlate.Visibility);
                 Assert(ghost.ShowLabels == false, "подписи сцены скрыты", "ShowLabels=" + ghost.ShowLabels);
                 Assert(!paused, "видео не на паузе", "paused=" + paused);
@@ -11243,6 +11276,37 @@ namespace PlayerTrial
 
                 // снимок игрового оформления
                 SavePng(RepoPath("data/preview/trial-regress-ui.png"));
+
+                // T109le3: при открытом экране положений поза остановки ставит паузу с меню
+                // и закрывает экраны (S103): экран открыт поверх идущего трека — состояние
+                // дефекта второго контура T109le, постановка паузы обязана его убрать
+                await StopPoseRunwayAsync("позой при открытом экране", 0.0);
+                game.OpenPauseCamera(); // хром-состояние дефекта: экран при идущем треке
+                shell.UpdateLayout();
+                Assert(game.PauseCameraOpen && !game.PauseViewsOpen && !paused,
+                    "экран положений открыт при идущем треке (состояние дефекта T109le)",
+                    "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen
+                    + ", paused=" + paused);
+                stopPoseDemoFrame = StopPoseDemo.Pose();
+                var poseScreensFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
+                speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
+                Assert(poseScreensFired, "поза остановки при открытом экране ставит паузу с откатом",
+                    "paused=" + paused + ", откат=" + stopPoseRollback);
+                Assert(!game.PauseCameraOpen && !game.PauseViewsOpen,
+                    "поза остановки при открытом экране закрыла экраны ракурсов (S103)",
+                    "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen);
+                Assert(pauseMenuOpen && game.PauseMenuRoot.Visibility == Visibility.Visible,
+                    "поза остановки при открытом экране оставила меню паузы видимым",
+                    "menu=" + pauseMenuOpen + ", Root=" + game.PauseMenuRoot.Visibility);
+                stopPoseDemoFrame = null;
+                SendKey(Key.Space); // продолжение с откатом — тот же путь, что «Продолжить» (S102)
+                await Task.Delay(300);
+                Assert(resumeCountdown && countdownRemaining > 0,
+                    "после позы при открытом экране идёт отсчёт «Приготовиться»",
+                    "осталось=" + countdownRemaining.ToString(inv) + "s");
+                var poseScreensResumed = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(poseScreensResumed, "после отсчёта трек продолжился (поза при открытом экране)",
+                    "paused=" + paused);
 
                 // T109m: поза остановки ведёт в паузу с меню паузы и откатом (S101-S103):
                 // синтетический кадр StopPoseDemo.Pose() вместо сенсора. У записи регрессии
