@@ -57,6 +57,13 @@ namespace DanceLab.View.Tests
     /// и несколько), «Мерки» (таблица без целей, кроме шапки). Узкий корень 990 на 780
     /// дополнен четырнадцатью состояниями экранов профилей (26 всего) — числа пересечений
     /// в Skip.
+    /// Правка T109zc2 (экран «Ракурсы эталона» и ряд второго ракурса, S146): на «Ракурсе»
+    /// в пятой колонке ряда 2 кнопка «Ракурсы ›» (основной ряд) или «Основной ›» (ряд
+    /// второго ракурса), строк-сегментов под кнопками больше нет; новый экран «Ракурсы
+    /// эталона» — ряд 1 «Один ракурс», «Два ракурса», «Второй ›» (только при двух ракурсах),
+    /// ряд 2 пуст. Числа целей: «Ракурс» девять положений 2+9+1=12 (граница MaxTargets),
+    /// «Ракурсы эталона» при двух ракурсах 2+3=5, при одном 2+2=4. Узкий корень 990 на 780
+    /// для новых состояний не замерялся (тест остался Skip до T109lf).
     /// </summary>
     public class LayoutFitsTests
     {
@@ -339,9 +346,9 @@ namespace DanceLab.View.Tests
             AssertPlates(layout, "Карточка записи: одно исполнение, вне парного");
         }
 
-        /// <summary>Экран «Ракурс» без видео (S146, T109lc): девять положений — окно зовёт
-        /// SetCameraPositions со списком положений без файлов (CardViewCameras даёт 1-9).
-        /// Ряд 1 положения 1-5, ряд 2 положения 6-9.</summary>
+        /// <summary>Экран «Ракурс» без видео (S146, T109lc; T109zc2): девять положений — окно
+        /// зовёт SetCameraPositions со списком положений без файлов (CardViewCameras даёт 1-9).
+        /// Ряд 1 положения 1-5, ряд 2 положения 6-9 и «Ракурсы ›» пятой колонки.</summary>
         [Fact]
         public void CameraScreen_NoVideo_NinePositions_MainFieldFits()
         {
@@ -350,18 +357,20 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурс: девять положений (без видео)");
             Assert.Equal(9, layout.CameraButtonCount);
             Assert.Equal(5, layout.RowCount(2));
-            Assert.Equal(4, layout.RowCount(4));
-            Assert.Equal(11, layout.TotalCount);
+            Assert.Equal(5, layout.RowCount(4)); // положения 6-9 и «Ракурсы ›»
+            Assert.Equal(12, layout.TotalCount);
             Assert.True(layout.FieldNames.Any(n => n.Contains("1 Спереди")), "подпись «1 Спереди» не найдена: "
                 + string.Join(", ", layout.FieldNames));
             Assert.True(layout.FieldNames.Any(n => n.Contains("7 Слева")), "подпись «7 Слева» не найдена: "
+                + string.Join(", ", layout.FieldNames));
+            Assert.True(layout.FieldNames.Any(n => n.Contains("Ракурсы ›")), "кнопка «Ракурсы ›» не найдена: "
                 + string.Join(", ", layout.FieldNames));
             AssertPlates(layout, "Ракурс: девять положений (без видео)");
         }
 
         /// <summary>Экран «Ракурс» с видео (S146, T109lc): положений столько, сколько файлов
         /// камер — список окно передаёт через SetCameraPositions (MainWindow, CardViewCameras).
-        /// Проба: файлы положений 1, 3, 5, 7.</summary>
+        /// Проба: файлы положений 1, 3, 5, 7; «Ракурсы ›» всегда в ряду 2.</summary>
         [Fact]
         public void CameraScreen_WithVideo_AvailablePositions_MainFieldFits()
         {
@@ -370,9 +379,73 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурс: положения 1, 3, 5, 7 (с видео)");
             Assert.Equal(4, layout.CameraButtonCount);
             Assert.Equal(3, layout.RowCount(2)); // положения 1, 3, 5
-            Assert.Equal(1, layout.RowCount(4)); // положение 7
-            Assert.Equal(6, layout.TotalCount);
+            Assert.Equal(2, layout.RowCount(4)); // положение 7 и «Ракурсы ›»
+            Assert.Equal(7, layout.TotalCount);
             AssertPlates(layout, "Ракурс: положения 1, 3, 5, 7 (с видео)");
+        }
+
+        /// <summary>Ряд второго ракурса экрана «Ракурс» (S146, T109zc2): те же девять положений
+        /// второго вида и «Основной ›» в пятой колонке ряда 2; всего целей двенадцать —
+        /// верхняя граница MaxTargets.</summary>
+        [Fact]
+        public void CameraScreen_SecondRow_NinePositions_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                CameraScreenInto(chrome, AllNinePositions());
+                chrome.SetViewsState(2, "c03");
+                chrome.OpenSecondRow();
+            });
+
+            AssertFieldFits(layout, "Ракурс: ряд второго ракурса, девять положений");
+            Assert.Equal(9, layout.CameraButtonCount);
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(5, layout.RowCount(4)); // положения 6-9 и «Основной ›»
+            Assert.Equal(12, layout.TotalCount);
+            Assert.True(layout.FieldNames.Any(n => n.Contains("Основной ›")), "кнопка «Основной ›» не найдена: "
+                + string.Join(", ", layout.FieldNames));
+            Assert.True(layout.FieldNames.Any(n => n.Contains("3 Справа")), "подсвеченное положение второго вида «3 Справа» не найдено: "
+                + string.Join(", ", layout.FieldNames));
+            AssertPlates(layout, "Ракурс: ряд второго ракурса, девять положений");
+        }
+
+        /// <summary>Экран «Ракурсы эталона» при двух ракурсах (S146, T109zc2): ряд 1 — «Один
+        /// ракурс», «Два ракурса» (выбрано) и «Второй ›»; ряд 2 пуст; целей пять с шапкой.</summary>
+        [Fact]
+        public void ViewsScreen_TwoViews_ThreeButtons_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => ViewsScreenInto(chrome, viewCount: 2));
+
+            AssertFieldFits(layout, "Ракурсы эталона: два ракурса");
+            Assert.Equal(3, layout.RowCount(2));
+            Assert.Equal(0, layout.RowCount(4));
+            Assert.Equal(3, layout.FieldCount);
+            Assert.Equal(5, layout.TotalCount);
+            Assert.True(layout.FieldNames.Any(n => n.Contains("Один ракурс")), "кнопка «Один ракурс» не найдена: "
+                + string.Join(", ", layout.FieldNames));
+            Assert.True(layout.FieldNames.Any(n => n.Contains("Два ракурса")), "кнопка «Два ракурса» не найдена: "
+                + string.Join(", ", layout.FieldNames));
+            Assert.True(layout.FieldNames.Any(n => n.Contains("Второй ›")), "кнопка «Второй ›» не найдена: "
+                + string.Join(", ", layout.FieldNames));
+            Assert.Equal("Ракурсы эталона", layout.HeaderText);
+            AssertPlates(layout, "Ракурсы эталона: два ракурса");
+        }
+
+        /// <summary>Экран «Ракурсы эталона» при одном ракурсе (S146, T109zc2): «Второй ›» скрыта,
+        /// ряд 1 — две кнопки, целей четыре с шапкой.</summary>
+        [Fact]
+        public void ViewsScreen_OneView_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => ViewsScreenInto(chrome, viewCount: 1));
+
+            AssertFieldFits(layout, "Ракурсы эталона: один ракурс");
+            Assert.Equal(2, layout.RowCount(2));
+            Assert.Equal(0, layout.RowCount(4));
+            Assert.Equal(2, layout.FieldCount);
+            Assert.Equal(4, layout.TotalCount);
+            Assert.True(layout.FieldNames.All(n => !n.Contains("Второй ›")), "«Второй ›» видна при одном ракурсе: "
+                + string.Join(", ", layout.FieldNames));
+            AssertPlates(layout, "Ракурсы эталона: один ракурс");
         }
 
         // ------------------------------------------------------------------
@@ -951,6 +1024,15 @@ namespace DanceLab.View.Tests
             chrome.Show(PreGameScreen.Camera);
         }
 
+        /// <summary>Экран «Ракурсы эталона» (S146, T109zc2): путь окна — карточка, «Ракурс ›»,
+        /// затем «Ракурсы ›»; число ракурсов окно задаёт SetViewsState.</summary>
+        private static void ViewsScreenInto(PreGameChrome chrome, int viewCount)
+        {
+            CameraScreenInto(chrome, AllNinePositions());
+            chrome.SetViewsState(viewCount, "c03");
+            chrome.Show(PreGameScreen.Views);
+        }
+
         /// <summary>Девять положений ракурса 1-9 (без видео, S146).</summary>
         private static List<int> AllNinePositions()
         {
@@ -1170,6 +1252,10 @@ namespace DanceLab.View.Tests
             /// снимается внутри STA-потока).</summary>
             public int CameraButtonCount;
 
+            /// <summary>Заголовок экрана в шапке (chrome.HeaderText, снимается внутри
+            /// STA-потока: TextBlock чужого потока читать нельзя).</summary>
+            public string HeaderText = string.Empty;
+
             /// <summary>Есть ли в дереве текст «В разработке» (снимается внутри STA-потока).</summary>
             public bool StubTextFound { get; set; }
 
@@ -1229,6 +1315,7 @@ namespace DanceLab.View.Tests
                 Arrange(root, width);
                 result = MeasureTargets(chrome, chromeRoot, root, width);
                 result.CameraButtonCount = chrome.CameraButtonCount; // внутри STA: WPF-объект
+                result.HeaderText = chrome.HeaderText; // внутри STA: TextBlock чужого потока читать нельзя
             });
             return result!;
         }
