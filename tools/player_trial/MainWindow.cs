@@ -262,6 +262,12 @@ namespace PlayerTrial
         private int speedSoundRetries;         // переоткрытия текущей цели без события открытия
         private const double SpeedSoundOpenTimeoutSec = 3.0; // как шаг сторожа музыки
         private const int SpeedSoundOpenRetries = 5;         // как лимит сторожа музыки
+        private readonly System.Diagnostics.Stopwatch restartDiagClock = new System.Diagnostics.Stopwatch(); // T106h: время от «Сначала»
+        private readonly List<string> restartDiagLines = new(); // T106h: таймлайн после «Сначала», сливается в лог регрессии
+        private int restartDiagRun;            // T106h: номер «Сначала» в сеансе окна
+        private DateTime restartClockGuardUtc; // T106h: момент «Сначала» у музыки — окно защиты часов от скачка переоткрытия
+        private DateTime restartClockStartUtc = DateTime.MinValue; // T106h: когда часы трека пошли с нуля после «Сначала»
+        private int restartClockFixes;         // T106h: сколько возвратов позиции за окно (диагностика)
 
         /// <summary>Панель видео: видимое окно следящего кадра (высота окна для клампа и центра панорамы).</summary>
         private readonly Grid videoPanel = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)), Margin = new Thickness(10, 0, 5, 10), ClipToBounds = true };
@@ -1031,6 +1037,7 @@ namespace PlayerTrial
                     paused = false;
                 }
 
+                RestartDiag("музыка-открыта", string.Empty);
                 UpdatePlayButton();
             };
             media.MediaFailed += (s, e) =>
@@ -1073,7 +1080,11 @@ namespace PlayerTrial
 
                 if (speedSoundFile != null)
                 {
-                    speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, ClockSeconds() / speedSoundStep));
+                    var expectedOpen = ClockSeconds() / speedSoundStep;
+                    speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, expectedOpen));
+                    RestartDiag("второй-открыт", "clock=" + ClockSeconds().ToString("0.000", CultureInfo.InvariantCulture)
+                        + " ожидаемая=" + expectedOpen.ToString("0.000", CultureInfo.InvariantCulture)
+                        + " speedStep=" + speedSoundStep.ToString("0.0", CultureInfo.InvariantCulture));
                 }
             };
             speedMedia.MediaFailed += (s, e) =>
@@ -2809,6 +2820,7 @@ namespace PlayerTrial
         private void OnTick()
         {
             tick++;
+            GuardRestartClock(); // часы трека не прыгают после «Сначала» (T106h), до всех потребителей ClockSeconds
             WatchTrialSession(); // сторож сессии nuitrack-триала (T19), работает в обоих режимах окна
             UpdateFloor(); // пол сцены (T17): FloorY Kinect приоритетен, сглаживание 0.3 на тик
             if (tick % FloorRecalcTicks == 0)
@@ -5522,6 +5534,27 @@ namespace PlayerTrial
             SetStatus(isGame ? "Игровое оформление: F4 или шестерёнка возвращают отладку." : "Режим пробы: " + opts.Seq + ".");
         }
 
+        // --- Диагностика «Сначала» (T106h): только в режиме регрессии (--regress ...), в обычной
+        // игре окно ничего не печатает. Строки копятся в буфер, регрессия сливает их в свой лог. ---
+        private bool RestartDiagActive => opts.Regress != null && restartDiagClock.IsRunning
+            && restartDiagClock.Elapsed.TotalSeconds <= 2.0;
+
+        /// <summary>Строка таймлайна после «Сначала»: время от нажатия и событие-источник.
+        /// Значения передаёт вызывающий код — метод сам не читает media.Position и
+        /// speedMedia.Position: лишнее чтение в паузе переоткрытия меняет гонку (T106h).</summary>
+        private void RestartDiag(string who, string extra)
+        {
+            if (!RestartDiagActive)
+            {
+                return;
+            }
+
+            restartDiagLines.Add("диаг R#" + restartDiagRun.ToString(CultureInfo.InvariantCulture)
+                + " dt=" + restartDiagClock.Elapsed.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture)
+                + " " + who
+                + (extra.Length > 0 ? " " + extra : string.Empty));
+        }
+
         /// <summary>
         /// Мастер-часы (S1): позиция носителя — видео или музыки (specs/player/trial-sound.md, раздел 2);
         /// при переключении ракурса (S19) позиция держится на последнем значении, чтобы призраки не
@@ -5548,6 +5581,52 @@ namespace PlayerTrial
 
             lastVideoSeconds = media.Position.TotalSeconds;
             return lastVideoSeconds;
+        }
+
+        /// <summary>Защита часов трека после «Сначала» у записи с музыкой (T106h): после
+        /// переоткрытия на ступени не 1 носитель в первые доли секунды уводит позицию вперёд
+        /// (скорость звукового тракта — обратная ступени, пока не применится SpeedRatio),
+        /// часы прыгают к 0.5-0.8 с и все потребители времени трека — второй элемент, призрак,
+        /// HUD — прыгают вместе с ними. В окне 2 с после «Сначала» позиция, опережающая линию
+        /// «время с нуля часов × ступень» больше допуска 0.12 с, возвращается на линию.
+        /// Отставание (мёртвое время до хода часов, ступень 2) не трогается: часы сами
+        /// догоняют линию, когда носитель начинает играть. У видео путь Stop+Play стабилен —
+        /// защита не нужна и не включается.</summary>
+        private void GuardRestartClock()
+        {
+            if (!mediaOk || videoOk || switchingCamera || musicEnded)
+            {
+                return;
+            }
+
+            var sinceRestart = (DateTime.UtcNow - restartClockGuardUtc).TotalSeconds;
+            if (sinceRestart < 0 || sinceRestart > 2.0)
+            {
+                return;
+            }
+
+            var pos = media.Position.TotalSeconds;
+            if (restartClockStartUtc == DateTime.MinValue)
+            {
+                // часы ещё не пошли с нуля: запомнить момент первого хода (молчание до этого — норма)
+                if (pos > 0.001)
+                {
+                    restartClockStartUtc = DateTime.UtcNow;
+                }
+
+                return;
+            }
+
+            var bound = (DateTime.UtcNow - restartClockStartUtc).TotalSeconds * Math.Abs(speedFactor) + 0.12;
+            if (pos > bound)
+            {
+                var wasPos = pos;
+                media.Position = TimeSpan.FromSeconds(bound - 0.12); // на линию: скачок переоткрытия
+                restartClockFixes++;
+                RestartDiag("защита-часов", "clock_было=" + wasPos.ToString("0.000", CultureInfo.InvariantCulture)
+                    + " clock_стало=" + (bound - 0.12).ToString("0.000", CultureInfo.InvariantCulture)
+                    + " от_нуля=" + (DateTime.UtcNow - restartClockStartUtc).TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture));
+            }
         }
 
         private void TogglePlay()
@@ -5583,7 +5662,9 @@ namespace PlayerTrial
                 if (speedSoundFile != null && speedSoundOpened)
                 {
                     // продолжение действует на оба (T106b): второй сразу на время трека и играется
-                    speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, ClockSeconds() / speedSoundStep));
+                    var expectedResume = ClockSeconds() / speedSoundStep;
+                    speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, expectedResume));
+                    RestartDiag("продолжение", "ожидаемая=" + expectedResume.ToString("0.000", CultureInfo.InvariantCulture));
                     speedMedia.Play();
                 }
             }
@@ -5982,6 +6063,7 @@ namespace PlayerTrial
             pendingRestore = mediaOk ? media.Position : TimeSpan.Zero;
             pendingResume = !paused;
             switchingCamera = true;
+            restartClockGuardUtc = DateTime.MinValue; // смена ракурса после «Сначала» (T106h): её восстановление позиции — не скачок переоткрытия
             currentVideoFile = newPath;
             currentCamera = cam;
             viewCamera = cam; // выбор игрока следует за камерой открытого файла (раздел 13, T108b)
@@ -6118,6 +6200,10 @@ namespace PlayerTrial
                 musicTailClock.SetRate(paused ? 0 : v);
             }
 
+            restartClockGuardUtc = DateTime.MinValue; // T106h2: линия защиты часов считается с новой скоростью
+                               // за всё время от нуля и ложно вернула бы позицию назад при уменьшении
+                               // скорости; скачок переоткрытия живёт в первых долях секунды, поэтому
+                               // окно после смены скорости не нужно
             ApplySpeedSound(); // смена скорости: применить или снять подготовленный звук (T106b);
                                // при смене ступени файл вариантов открывается заново, его позиция
                                // ставится на время трека с новой ступенью в MediaOpened и тиком
@@ -6147,6 +6233,19 @@ namespace PlayerTrial
 
         private void RestartFromZero()
         {
+            if (opts.Regress != null)
+            {
+                // T106h: старт окна диагностики «Сначала» — состояние до каких-либо изменений
+                restartDiagClock.Restart();
+                restartDiagRun++;
+                var dinv = CultureInfo.InvariantCulture;
+                restartDiagLines.Add("диаг R#" + restartDiagRun.ToString(dinv) + " нажатие clock="
+                    + ClockSeconds().ToString("0.000", dinv) + " mediaOk=" + mediaOk + " videoOk=" + videoOk
+                    + " paused=" + paused + " musicEnded=" + musicEnded
+                    + " speedOpened=" + speedSoundOpened + " speedStep=" + speedSoundStep.ToString("0.0", dinv)
+                    + " mediaRatio=" + media.SpeedRatio.ToString("0.00", dinv));
+            }
+
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // прерванная попытка до сброса оценки (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             HideFinalOverlay(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт
             musicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
@@ -6188,8 +6287,16 @@ namespace PlayerTrial
                     // надёжный путь тот же, что у сторожа музыки (T91): закрыть и открыть заново
                     var restartSource = media.Source;
                     media.Close();
+                    RestartDiag("музыка-закрыта", string.Empty);
                     media.Source = restartSource;
                     media.Play();
+                    // Защита часов трека (T106h): после переоткрытия на ступени не 1 носитель в
+                    // первые доли секунды уводит позицию вперёд до ~ступени секунд (скорость
+                    // звукового тракта — обратная ступени, пока не применится SpeedRatio).
+                    // Окно защиты 2 с: позиция не должна опережать линию от нуля больше допуска.
+                    restartClockGuardUtc = DateTime.UtcNow;
+                    restartClockStartUtc = DateTime.MinValue;
+                    restartClockFixes = 0;
                 }
 
                 if (speedSoundFile != null && speedSoundOpened)
@@ -6197,6 +6304,7 @@ namespace PlayerTrial
                     // «Сначала» действует на оба (T106b): второй тоже с нуля — тем же надёжным
                     // переоткрытием (Stop+Play у играющего элемента нестабилен, прогоны T106b)
                     speedMedia.Close();
+                    RestartDiag("второй-закрыт", string.Empty);
                     speedSoundOpened = false;
                     speedSoundAppliedUtc = DateTime.UtcNow;
                     speedSoundPendingSource = speedSoundFile;
@@ -6348,6 +6456,7 @@ namespace PlayerTrial
                 speedSoundPendingSource = null;
                 speedMedia.Source = new Uri(pending);
                 speedMedia.Play();
+                RestartDiag("тик-пуск-второго", "файл=" + Path.GetFileName(pending));
             }
 
             ApplySpeedSound();
@@ -6358,6 +6467,7 @@ namespace PlayerTrial
 
             if (!mediaOk || paused || musicEnded)
             {
+                RestartDiag("тик-пауза-второго", string.Empty);
                 speedMedia.Pause(); // носитель стоит — второй стоит (у хвоста часов файл уже закончился)
                 return;
             }
@@ -6365,6 +6475,11 @@ namespace PlayerTrial
             var expected = ClockSeconds() / speedSoundStep;
             if (Math.Abs(speedMedia.Position.TotalSeconds - expected) > 0.1)
             {
+                var wasPos = speedMedia.Position.TotalSeconds;
+                RestartDiag("тик-поправка", "clock=" + ClockSeconds().ToString("0.000", CultureInfo.InvariantCulture)
+                    + " ожидаемая=" + expected.ToString("0.000", CultureInfo.InvariantCulture)
+                    + " была=" + wasPos.ToString("0.000", CultureInfo.InvariantCulture)
+                    + " станет=" + Math.Max(0.0, expected).ToString("0.000", CultureInfo.InvariantCulture));
                 speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, expected));
             }
 
@@ -7943,11 +8058,31 @@ namespace PlayerTrial
                         + "s, расхождение с t/0.5=" + Math.Abs(vAfter05 - tAfter05 / 0.5).ToString("0.000", inv) + "s");
 
                     // «Сначала»: второй с нуля и играет
+                    void DrainDiag() // таймлайн «Сначала» (T106h): строки окна — в лог регрессии
+                    {
+                        foreach (var line in restartDiagLines)
+                        {
+                            Say(line);
+                        }
+
+                        restartDiagLines.Clear();
+                    }
+
                     SendKey(Key.R);
                     await Task.Delay(300);
-                    Say("шаг=ступень0.5-R v=" + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + " paused=" + paused);
+                    Say("шаг=ступень0.5-R v=" + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + " paused=" + paused
+                        + " clock=" + ClockSeconds().ToString("0.000", inv)
+                        + " mediaPos=" + media.Position.TotalSeconds.ToString("0.000", inv)
+                        + " mediaOk=" + mediaOk
+                        + " mediaRatio=" + media.SpeedRatio.ToString("0.00", inv)
+                        + " speedOpened=" + speedSoundOpened
+                        + " speedStep=" + speedSoundStep.ToString("0.0", inv)
+                        + " speedRatio=" + speedMedia.SpeedRatio.ToString("0.00", inv)
+                        + " защита=" + restartClockFixes.ToString(inv)
+                        + " dt=" + (opts.Regress != null ? restartDiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-"));
                     Assert(!paused && speedMedia.Position.TotalSeconds < 0.3, "ступень 0.5: «Сначала» возвращает второй на ноль",
                         "v=" + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + "s, paused=" + paused);
+                    DrainDiag();
 
                     // ступень 2: то же с файлом 2/mLO1.wav (файл и следование за временем трека);
                     // смена ступени на лету, без рестарта — носитель продолжает с того же места
@@ -7972,6 +8107,7 @@ namespace PlayerTrial
                     }
 
                     Say("шаг=ступень2-ряд " + string.Join(" | ", row2));
+                    DrainDiag();
                     Assert(drift2 <= 0.1, "ступень 2: второй следует за временем трека",
                         "расхождение v и t/2=" + drift2.ToString("0.000", inv) + "s (допуск 0.1)");
 
@@ -7992,6 +8128,29 @@ namespace PlayerTrial
                         "speedSound=" + (speedSoundFile ?? "нет") + ", source="
                         + (speedMedia.Source == null ? "нет" : speedMedia.Source.ToString()));
                     Assert(!media.IsMuted, "ступень 1: носитель звучит", "IsMuted=" + media.IsMuted);
+                    DrainDiag(); // хвост двухсекундного окна «Сначала» (T106h)
+
+                    // T106h2: смена скорости внутри окна защиты «Сначала» — линия GuardRestartClock
+                    // считается с новой скоростью за всё время от нуля часов; при уменьшении скорости
+                    // линия становится ниже уже набранной позиции, и защита ложно возвращает носитель
+                    // назад (слышимый скачок музыки назад). R на ступени 1, через 1,0 с переход на
+                    // 0.5, ещё через 0,6 с замер: часы не прыгают назад и идут со скоростью 0.5
+                    SendKey(Key.R);
+                    await Task.Delay(1000);
+                    var t1h2 = ClockSeconds();
+                    speedSlider.Value = 0.5;
+                    await Task.Delay(600);
+                    var t2h2 = ClockSeconds();
+                    Say("шаг=ступень1-R-скорость0.5 t1=" + t1h2.ToString("0.000", inv)
+                        + " t2=" + t2h2.ToString("0.000", inv)
+                        + " защита=" + restartClockFixes.ToString(inv));
+                    Assert(t2h2 >= t1h2 - 0.05, "часы трека не прыгают назад после смены скорости вслед за «Сначала»",
+                        "t1=" + t1h2.ToString("0.000", inv) + "s, t2=" + t2h2.ToString("0.000", inv) + "s (допуск назад 0.05)");
+                    Assert(t2h2 <= t1h2 + 0.5 * 0.6 + 0.3, "часы трека идут вперёд с новой скоростью",
+                        "t2=" + t2h2.ToString("0.000", inv) + "s, граница=" + (t1h2 + 0.5 * 0.6 + 0.3).ToString("0.000", inv) + "s");
+                    speedSlider.Value = 1.0;
+                    await WaitFor(() => !media.IsMuted, TimeSpan.FromSeconds(5));
+                    Say("шаг=возврат-ступень1 muted=" + media.IsMuted + " (ожидалось False)");
                 }
 
                 // 9: музыка короче движения (S4, T98c, specs/player/trial-sound.md, раздел 6, девятая
