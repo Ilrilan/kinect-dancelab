@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DanceLab.View
 {
@@ -32,6 +34,44 @@ namespace DanceLab.View
             var cx = CenterX + RadiusX * Math.Cos(a); // центр кнопки на эллипсе
             var cy = CenterY + RadiusY * Math.Sin(a);
             return (cx - ButtonW / 2, cy - ButtonH / 2);
+        }
+
+        /// <summary>
+        /// Следующее доступное положение по кругу (раздел 13 trial-catalog.md, T108a): от соседней позиции
+        /// в направлении direction (+1 — по возрастанию номера, 9→1; −1 — по убыванию, 1→9), не больше
+        /// восьми шагов, возвращается первая камера из available; не нашлась, available пуст или null —
+        /// camera. Чистая математика без WPF-типов.
+        /// </summary>
+        public static int Step(int camera, int direction, IReadOnlyCollection<int>? available)
+        {
+            if (camera < 1 || camera > 9)
+            {
+                throw new ArgumentOutOfRangeException(nameof(camera), camera, "камера вне 1..9");
+            }
+
+            if (direction != 1 && direction != -1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(direction), direction, "направление не ±1");
+            }
+
+            if (available == null || available.Count == 0)
+            {
+                return camera;
+            }
+
+            var position = camera;
+            for (var i = 0; i < 8; i++)
+            {
+                position = position == 9 && direction == 1 ? 1
+                    : position == 1 && direction == -1 ? 9
+                    : position + direction;
+                if (available.Contains(position))
+                {
+                    return position;
+                }
+            }
+
+            return camera;
         }
     }
 }

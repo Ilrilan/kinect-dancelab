@@ -71,5 +71,38 @@ namespace DanceLab.View.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => CameraRing.Layout(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => CameraRing.Layout(10));
         }
+
+        private static readonly int[] AllNine = { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+
+        [Fact]
+        public void Step_NeighborPosition_OnFullRing()
+        {
+            Assert.Equal(6, CameraRing.Step(5, 1, AllNine));
+            Assert.Equal(1, CameraRing.Step(9, 1, AllNine)); // по возрастанию через край: 9 → 1
+            Assert.Equal(9, CameraRing.Step(1, -1, AllNine)); // по убыванию через край: 1 → 9
+        }
+
+        [Fact]
+        public void Step_SkipsUnavailablePositions()
+        {
+            Assert.Equal(9, CameraRing.Step(5, 1, new[] { 1, 2, 3, 4, 5, 9 })); // 6, 7, 8 недоступны
+            Assert.Equal(3, CameraRing.Step(5, -1, new[] { 2, 3, 5 })); // 4 недоступна
+            Assert.Equal(7, CameraRing.Step(5, 1, new[] { 2, 7 }));
+        }
+
+        [Fact]
+        public void Step_NoAvailableNeighbor_ReturnsCameraItself()
+        {
+            Assert.Equal(5, CameraRing.Step(5, 1, new[] { 5 })); // соседей нет, восемь шагов мимо
+            Assert.Equal(5, CameraRing.Step(5, 1, new int[0])); // пустой список
+            Assert.Equal(5, CameraRing.Step(5, 1, null)); // null
+        }
+
+        [Fact]
+        public void Step_ThrowsForCameraOutside1To9_AndDirectionNotPlusMinus1()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => CameraRing.Step(0, 1, AllNine));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CameraRing.Step(5, 0, AllNine));
+        }
     }
 }

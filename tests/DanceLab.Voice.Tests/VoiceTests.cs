@@ -10,8 +10,9 @@ namespace DanceLab.Voice.Tests
 {
     public class VoiceTests
     {
-        /// <summary>Все 37 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
-        /// скорость — trial-voice-menu.md, S92; полные танцы — trial-catalog.md, раздел 12).</summary>
+        /// <summary>Все 50 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
+        /// скорость — trial-voice-menu.md, S92; полные танцы — trial-catalog.md, раздел 12;
+        /// ракурс — trial-voice-menu.md, S93).</summary>
         private static readonly (string Phrase, VoiceAction Action, string? Genre, int? Type)[] DictionaryCases =
         {
             ("балетный джаз", VoiceAction.Style, "JB", null),
@@ -51,12 +52,26 @@ namespace DanceLab.Voice.Tests
             ("медленнее", VoiceAction.SpeedDown, null, null),
             ("быстрее", VoiceAction.SpeedUp, null, null),
             ("обычная скорость", VoiceAction.SpeedNormal, null, null),
+            // ракурс голосом (S93, T108a): номер положения в TypeNumber
+            ("ракурс один", VoiceAction.ViewAngle, null, 1),
+            ("ракурс два", VoiceAction.ViewAngle, null, 2),
+            ("ракурс три", VoiceAction.ViewAngle, null, 3),
+            ("ракурс четыре", VoiceAction.ViewAngle, null, 4),
+            ("ракурс пять", VoiceAction.ViewAngle, null, 5),
+            ("ракурс шесть", VoiceAction.ViewAngle, null, 6),
+            ("ракурс семь", VoiceAction.ViewAngle, null, 7),
+            ("ракурс восемь", VoiceAction.ViewAngle, null, 8),
+            ("ракурс девять", VoiceAction.ViewAngle, null, 9),
+            ("ракурс спереди", VoiceAction.ViewAngle, null, 5),
+            ("ракурс сзади", VoiceAction.ViewAngle, null, 1),
+            ("ракурс слева", VoiceAction.ViewAngle, null, 3),
+            ("ракурс справа", VoiceAction.ViewAngle, null, 7),
         };
 
         [Fact]
         public void PhraseTable_EachPhraseMapsToItsAction()
         {
-            Assert.Equal(37, DictionaryCases.Length);
+            Assert.Equal(50, DictionaryCases.Length);
             foreach (var (phrase, action, genre, type) in DictionaryCases)
             {
                 var command = VoicePhraseTable.Default.Parse(phrase, 0.9, 1.5);
@@ -71,9 +86,9 @@ namespace DanceLab.Voice.Tests
         }
 
         [Fact]
-        public void PhraseTable_CountIs37()
+        public void PhraseTable_CountIs50()
         {
-            Assert.Equal(37, VoicePhraseTable.Default.Phrases.Count);
+            Assert.Equal(50, VoicePhraseTable.Default.Phrases.Count);
         }
 
         [Fact]
@@ -104,8 +119,9 @@ namespace DanceLab.Voice.Tests
             // варианты произношения: прежние основные фразы и измеренные 16.12.2026 на синтезированных
             // фразах большой моделью без переразбора (specs/player/trial-labels.md, T87); услышанные
             // формы «полная», «корейский по», «китайские классический», «китайские народной» —
-            // варианты своих команд (T98c)
-            Assert.Equal(39, VoicePhraseTable.Default.Variants.Count);
+            // варианты своих команд (T98c); «ракурсы восемь», «ракурсы сзади» — по синтезу
+            // 18.12.2026 (T108a)
+            Assert.Equal(41, VoicePhraseTable.Default.Variants.Count);
             foreach (var (variant, canonical) in new[]
             {
                 ("джаз", "балетный джаз"),
@@ -118,6 +134,8 @@ namespace DanceLab.Voice.Tests
                 ("полный танец", "полные"), ("полные танцы", "полные"), ("полная", "полные"),
                 ("китайские классический", "китайский классический"),
                 ("китайские народной", "китайский народный"),
+                ("ракурсы восемь", "ракурс восемь"),
+                ("ракурсы сзади", "ракурс сзади"),
                 ("к треком", "к трекам"), ("к списку", "к трекам"), ("треки", "к трекам"),
                 ("тип ноль", "связка ноль"), ("тип один", "связка один"), ("типа один", "связка один"),
                 ("тип два", "связка два"), ("тип три", "связка три"), ("тип четыре", "связка четыре"),

@@ -53,6 +53,9 @@ namespace DanceLab.Voice
 
         /// <summary>Обычная скорость 1× на карточке записи, до запуска трека (specs/player/trial-voice-menu.md, S92).</summary>
         SpeedNormal,
+
+        /// <summary>Выбрать положение ракурса, номер положения в TypeNumber (specs/player/trial-voice-menu.md, S93).</summary>
+        ViewAngle,
     }
 
     /// <summary>Распознанная команда: фраза словаря с действием и метками распознавания (specs/player/trial-voice-menu.md, T80).</summary>
@@ -83,18 +86,20 @@ namespace DanceLab.Voice
         /// <summary>Код жанра, только Style: JB, BR, WA, JS, KR, LH, LO, PO, MH, HO.</summary>
         public string? GenreCode { get; }
 
-        /// <summary>Номер типа записи, только OpenType: 0..5.</summary>
+        /// <summary>Номер: тип записи для OpenType 0..5, положение ракурса для ViewAngle 1..9 (S93).</summary>
         public int? TypeNumber { get; }
     }
 
     /// <summary>
-    /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, S92, T80; единый словарь действий —
-    /// specs/player/trial-labels.md, T87; полные танцы — specs/player/trial-catalog.md, раздел 12):
-    /// 37 команд, у каждой основной
+    /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, S92, S93, T80; единый словарь действий —
+    /// specs/player/trial-labels.md, T87; полные танцы — specs/player/trial-catalog.md, раздел 12;
+    /// ракурс — trial-catalog.md, раздел 13):
+    /// 50 команд, у каждой основной
     /// фразы (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
     /// синтезированных русским голосом, большой моделью без переразбора (T85); фразы «полные» и девяти новых
     /// стилей измерены синтезом 16.12.2026, искажённые формы («полная», «корейский по», «китайские
-    /// классический», «китайские народной») стали вариантами (T98c).
+    /// классический», «китайские народной») стали вариантами (T98c); «ракурсы восемь», «ракурсы сзади» —
+    /// по синтезу 18.12.2026 (T108a).
     /// Разбор итогового текста распознавателя без регистра, с дефисом как пробелом и без лишних пробелов.
     /// </summary>
     public sealed class VoicePhraseTable
@@ -182,6 +187,21 @@ namespace DanceLab.Voice
                 new Entry("медленнее", VoiceAction.SpeedDown, null, null, "замедли", "в два раза медленнее"),
                 new Entry("быстрее", VoiceAction.SpeedUp, null, null, "ускорь", "в два раза быстрее"),
                 new Entry("обычная скорость", VoiceAction.SpeedNormal, null, null, "обычный темп", "нормальная скорость"),
+                // ракурс голосом (S93, T108a): номер положения в TypeNumber; «спереди» 5, «сзади» 1,
+                // «слева» 3, «справа» 7 — положение кнопки на кольце
+                new Entry("ракурс один", VoiceAction.ViewAngle, null, 1),
+                new Entry("ракурс два", VoiceAction.ViewAngle, null, 2),
+                new Entry("ракурс три", VoiceAction.ViewAngle, null, 3),
+                new Entry("ракурс четыре", VoiceAction.ViewAngle, null, 4),
+                new Entry("ракурс пять", VoiceAction.ViewAngle, null, 5),
+                new Entry("ракурс шесть", VoiceAction.ViewAngle, null, 6),
+                new Entry("ракурс семь", VoiceAction.ViewAngle, null, 7),
+                new Entry("ракурс восемь", VoiceAction.ViewAngle, null, 8, "ракурсы восемь"),
+                new Entry("ракурс девять", VoiceAction.ViewAngle, null, 9),
+                new Entry("ракурс спереди", VoiceAction.ViewAngle, null, 5),
+                new Entry("ракурс сзади", VoiceAction.ViewAngle, null, 1, "ракурсы сзади"),
+                new Entry("ракурс слева", VoiceAction.ViewAngle, null, 3),
+                new Entry("ракурс справа", VoiceAction.ViewAngle, null, 7),
             };
             _phrases = new ReadOnlyCollection<string>(_entries.Select(e => e.Phrase).ToList());
             var variants = new List<(string Phrase, string Variant)>();
@@ -202,9 +222,10 @@ namespace DanceLab.Voice
         /// <summary>Основные фразы команд в порядке словаря, только для чтения (тесты, инструмент пробы).</summary>
         public IReadOnlyList<string> Phrases => _phrases;
 
-        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (39 измеренных;
+        /// <summary>Варианты произношения: основная фраза команды и вариант в нормальной форме (41 измеренная;
         /// формы «полная», «корейский по», «китайские классический», «китайские народной» — как их слышит
-        /// большая модель на синтезе 16.12.2026, T98c).</summary>
+        /// большая модель на синтезе 16.12.2026, T98c; «ракурсы восемь», «ракурсы сзади» — как она слышит
+        /// синтез 18.12.2026, T108a).</summary>
         public IReadOnlyList<(string Phrase, string Variant)> Variants => _variants;
 
         /// <summary>
