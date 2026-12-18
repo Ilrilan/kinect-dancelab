@@ -581,6 +581,9 @@ namespace PlayerTrial
             // правым демонстрационным телом, подсказка «игрока не видно» (trial-duel S8, T107f),
             // two-views — игра с двумя ракурсами эталона и пауза, two-views-duo — то же вдвоём,
             // two-views-no-video — два ракурса у записи без видео (trial-reference-views S131-S133, T109zb),
+            // start-gate — ожидание начальной позы с подсказкой (trial-dance-flow S104-S105, T109n),
+            // preview-offer|preview|preview-done — предложение показа, режим показа и «Показ
+            // закончен» (trial-dance-flow S106, T109o2),
             // gesture-point|gesture-pause (trial-gesture-menu S83, T76, T77): состояние
             // игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
@@ -603,6 +606,10 @@ namespace PlayerTrial
                 || gameState == "two-views" || gameState == "two-views-duo" || gameState == "two-views-no-video"
                 || gameState == "gesture-point"
                 || gameState == "gesture-pause" || gameState == "voice-heard"
+                || gameState == "start-gate" // ожидание начальной позы (S104, T109n)
+                || gameState == "preview-offer" // предложение показа (S106, T109o2)
+                || gameState == "preview" // режим показа (S106, T109o2)
+                || gameState == "preview-done" // «Показ закончен» (S106, T109o2)
                 || gameState == "tutorial-point"
                 || gameState == "tutorial-nod" || gameState == "tutorial-shake"
                 || gameState == "tutorial-stop")
