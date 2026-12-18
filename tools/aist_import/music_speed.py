@@ -1,6 +1,6 @@
 """Подготовка вариантов звука записей на игровых ступенях скорости с
-сохранением высоты тона (specs/player/trial-sound-change.md, Contract,
-пункты 1-2; сценарии S7, S13).
+сохранением высоты тона (specs/player/trial-sound.md, раздел 9;
+сценарии S7, S13).
 
 На игровых ступенях 0,5; 1,5; 2 окно пробы играет заранее подготовленный
 файл: исходник звука записи, растянутый в 1/ступень раз с сохранением
@@ -558,7 +558,7 @@ def cmd_check(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description='Варианты звука записей на игровых ступенях скорости '
-                    '(specs/player/trial-sound-change.md)')
+                    '(specs/player/trial-sound.md, раздел 9)')
     sub = ap.add_subparsers(dest='command', required=True)
 
     p = sub.add_parser('render', help='готовит недостающие варианты звука')

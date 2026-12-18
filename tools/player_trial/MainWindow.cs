@@ -123,7 +123,7 @@ namespace PlayerTrial
         private readonly Slider speedSlider = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
         private readonly TextBlock speedValue = new TextBlock { Foreground = Text, Text = "x1.0", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
 
-        // Подпись звука в отладочной полосе рядом со значением скорости (specs/player/trial-sound-change.md,
+        // Подпись звука в отладочной полосе рядом со значением скорости (specs/player/trial-sound.md, раздел 5,
         // T106b, S10): «Звук: подготовленный файл, 0,5×» или «Звук носителя, тон изменён»; на ступени 1
         // пустая. Отдельная от строки SetStatus (её перезаписывают сообщения); полоса bars в игре скрыта
         private readonly TextBlock soundValue = new TextBlock { Foreground = Text, Text = string.Empty, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 8, 12, 8) };
@@ -226,7 +226,7 @@ namespace PlayerTrial
         private readonly TranslateTransform videoPan = new TranslateTransform(); // авто-панорама видео (S21, T12), ведёт следящий кадр
         private readonly MediaElement media = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true };
 
-        // Подготовленный звук игровых ступеней скорости (specs/player/trial-sound-change.md, T106b):
+        // Подготовленный звук игровых ступеней скорости (specs/player/trial-sound.md, раздел 4, T106b):
         // второй элемент воспроизведения играет файл вариантов data/derived/music-speed/<ступень>/<имя>.wav
         // всегда со скоростью 1. Свёрнутый (Collapsed) внутри videoPanel: WPF MediaElement открывает
         // файл только в визуальном дереве (прогон T106b 05:41: вне дерева MediaOpened не приходит
@@ -918,7 +918,7 @@ namespace PlayerTrial
 
             OnZoomChanged();
 
-            // стартовая скорость (--speed, Contract п.7 specs/player/trial-sound-change.md, T106e):
+            // стартовая скорость (--speed, раздел 2 specs/player/trial-sound.md, T106e):
             // скорость задана до открытия записи (LoadRecord идёт позже, по Loaded), как выбор
             // ступени в ряду «Скорость» карточки записи: OnSpeedChanged ведёт speedFactor и
             // подсветку ступени на карточке и на игровом экране; запись грузится уже с ней
@@ -6025,7 +6025,7 @@ namespace PlayerTrial
             UpdatePlayButton();
         }
 
-        // --- Подготовленный звук игровых ступеней скорости (specs/player/trial-sound-change.md,
+        // --- Подготовленный звук игровых ступеней скорости (specs/player/trial-sound.md, раздел 4,
         // S7-S12, T106b): на ступени не 1 звучит заранее подготовленный файл вариантов с тем же
         // тоном, носитель беззвучен, второй элемент воспроизведения ведётся за временем трека ---
 
@@ -7664,8 +7664,8 @@ namespace PlayerTrial
                         ? "итог показан, paused=True, clock=" + Clock() + "s, эталон=" + lastT.ToString("0.00", inv) + "s"
                         : "таймаут 10 с, finalShown=" + finalShown + ", paused=" + paused + ", pos=" + Pos() + "s");
 
-                // 10+: подготовленный звук игровых ступеней (specs/player/trial-sound-change.md,
-                // контракт 3-4, T106b): на ступени 0.5 звучит файл вариантов 0.5/mLO1.wav, носитель
+                // 10+: подготовленный звук игровых ступеней (specs/player/trial-sound.md, раздел 6,
+                // T106b): на ступени 0.5 звучит файл вариантов 0.5/mLO1.wav, носитель
                 // беззвучен и идёт со скоростью ступени, второй элемент следует за временем трека
                 // (S9); пауза, продолжение и «Сначала» действуют на оба; на ступени 2 — файл
                 // 2/mLO1.wav; на отладочном ползунке 0.7 и на ступени 1 второй закрыт, носитель
