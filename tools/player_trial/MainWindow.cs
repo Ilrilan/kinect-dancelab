@@ -413,6 +413,11 @@ namespace PlayerTrial
         /// потери (S8, T107f): сенсор мог выдать вернувшемуся человеку новый идентификатор.</summary>
         private const int DuoDemoReturnId = 9003;
 
+        /// <summary>Поправка пола эталона (S32, T107f2): считается в LoadRecord, опускает призрак
+        /// эталона на пол (SetGroundShift) и вычитается из высоты корня демонстрационных кадров
+        /// игроков (DemoFrameOnFloor) — демонстрационный игрок стоит на том же полу.</summary>
+        private double referenceGroundShift;
+
         /// <summary>Места для жестов на экранах до трека (trial-duel, S10, T107f): тела кадра идут
         /// через тот же PlayerSlots.Update на тиках меню; попытка ещё не идёт, attemptSlots не тикает.</summary>
         private readonly PlayerSlots gestureMenuSlots = new PlayerSlots();
@@ -438,6 +443,10 @@ namespace PlayerTrial
 
             public double LegM;
 
+            /// <summary>Время трека первого пустого тика игрока (S8, T107f2): подсказка «игрока
+            /// не видно» считается по нему, не по времени пустоты места EmptySinceSec — то
+            /// переживает «Сначала». null — тело в кадре; обнуляется в StartDuoAttempt и при
+            /// возврате тела.</summary>
             public double? LostSinceSec;
 
             // Результат последнего тика для зоны игрока (trial-duel, S5, T107e): канонический кадр
@@ -2175,6 +2184,7 @@ namespace PlayerTrial
                 // поправка высоты корня эталона (S32): в долях длины ноги — остаётся верной при калибровке костей;
                 // та же поправка зонам, чтобы бледный эталон стоял на той же высоте ног, что в центре (T107e)
                 var groundShift = GhostCanvas.ComputeGroundShift(track);
+                referenceGroundShift = groundShift; // демонстрационным кадрам игроков (DemoFrameOnFloor, T107f2)
                 ghost.SetGroundShift(groundShift);
                 zoneGhostLeft.SetGroundShift(groundShift);
                 zoneGhostRight.SetGroundShift(groundShift);
@@ -2581,7 +2591,9 @@ namespace PlayerTrial
                     preGame.Show(PreGameScreen.Library);
                 }
 
-                ShowPreGame(preGameState != "game-duo"); // game-duo уже в игре: попытка стартовала по R (T107e)
+                // game-duo и game-duo-lost уже в игре: попытка стартовала по R (T107e); карточку
+                // записи поверх игры не показываем — game-duo-lost тоже игровой экран (T107f2)
+                ShowPreGame(preGameState != "game-duo" && preGameState != "game-duo-lost");
                 if (preGameState == "gesture-point" || preGameState == "gesture-dwell")
                 {
                     // снимки жестов (S83, T76): демо-человек ведёт руку на кнопку, потом часы жестов стоят
@@ -4872,6 +4884,20 @@ namespace PlayerTrial
             duoDemoRightBodyId = bodyId;
         }
 
+        /// <summary>Кадр демонстрационного игрока на полу (trial-duel, раздел 4 «Демонстрация без
+        /// сенсора», T107f2): копия кадра эталона, у корня высота минус поправка пола — призрак
+        /// эталона в зоне опущен той же поправкой (SetGroundShift, S32); без неё демонстрационный
+        /// игрок висел над полом примерно на полдлины ноги. Конструктор CanonicalFrame клонирует
+        /// массивы — исходный кадр не меняется; высота корня в метрику не входит, оценка от
+        /// поправки не меняется.</summary>
+        private static CanonicalFrame DemoFrameOnFloor(CanonicalFrame frame, double groundShift)
+        {
+            return new CanonicalFrame(frame.TSec, frame.Bones, frame.BoneValid,
+                frame.TorsoLeanRad, frame.TorsoTurnRad, frame.HeadTiltRad,
+                frame.RootForward, frame.RootSide, frame.RootHeight - groundShift, frame.HeadingRad,
+                frame.TorsoRollRad, frame.TorsoBasis);
+        }
+
         /// <summary>Игрок, чьё тело стоит в данном месте (trial-duel, раздел 4 «Ход попытки», T107d):
         /// совпадение по BodyId из входа; не найден — null.</summary>
         private PlayerRun? FindPlayerByBody(int? bodyId)
@@ -4989,20 +5015,26 @@ namespace PlayerTrial
                 {
                     // пустое место: игрок не оценивается, призрак в зоне не рисуется (T107e);
                     // разворот взгляда начнётся заново при возврате тела (S8, T107f) — как
-                    // ResetUserDisplay делает в одиночной игре
+                    // ResetUserDisplay делает в одиночной игре; потеря — время трека первого
+                    // пустого тика (LostSinceSec, T107f2), «Сначала» его обнуляет
                     run.LastFrame = null;
                     run.LastComparison = null;
                     run.Heading.Reset();
+                    run.LostSinceSec ??= t;
                     continue;
                 }
+
+                run.LostSinceSec = null; // тело места в кадре: потеря закончилась (S8, T107f2)
 
                 if (demo)
                 {
                     // демонстрация (S12): левый — кадр эталона в текущий момент, правый — на 2 с
                     // раньше (T107e, контракт уточнён по T107d: при 0,3 с скорер почти догонял и
                     // разница процентов была 1-2 %), так что проценты игроков заметно различаются;
+                    // кадр стоит на полу — из высоты корня вычтена поправка пола эталона (T107f2);
                     // готовые канонические кадры напрямую в код игрока
-                    var ready = i == 0 ? track!.Sample(t) : track!.Sample(t - DuoDemoLagSec);
+                    var ready = DemoFrameOnFloor(i == 0 ? track!.Sample(t) : track!.Sample(t - DuoDemoLagSec),
+                        referenceGroundShift);
                     var comparison = StepUserBody(run, t, null, null, ready, 0, run.LegM, out var userFrame);
                     run.LastFrame = userFrame;         // результат тика — зоне игрока (trial-duel, S5, T107e)
                     run.LastComparison = comparison;
@@ -5128,8 +5160,8 @@ namespace PlayerTrial
         /// вид и строка «имя NN%» над зоной; кадра игрока нет — призрак игрока не рисуется,
         /// ось замирает (до первого кадра — корень эталона). Ось и масштаб зоны — только через
         /// ZoneProjection слоя вида (trial-duel, Contract 2, T107f); масштаб — ZoneScale по
-        /// высотам холстов зоны и центра, линия пола — центра со сдвигом. Тела места нет дольше
-        /// секунды — подсказка «игрока не видно» (S8, T107f).</summary>
+        /// высотам холстов зоны и центра, линия пола — центра со сдвигом. Тела игрока нет дольше
+        /// секунды — подсказка «игрока не видно» по LostSinceSec игрока (S8, T107f2).</summary>
         private void UpdateZoneSide(GhostCanvas zoneGhost, int index, PlayerSide side,
             GhostVec refRoot, double scale, double floorScreenY, double dt, double t)
         {
@@ -5189,10 +5221,10 @@ namespace PlayerTrial
                 zoneGhost.SetStaticView(zoneScale, floor, centerScreenX);
             }
 
-            // подсказка «игрока не видно»: место пустеет дольше секунды (S8, T107f);
-            // EmptySinceSec — момент потери по часам трека, как t этого тика
-            var slot = attemptSlots.Slots[(int)side];
-            game.SetZoneLost(index, slot.EmptySinceSec != null && (t - slot.EmptySinceSec.Value) > DuoLostHintSec);
+            // подсказка «игрока не видно»: тело игрока отсутствует дольше секунды (S8, T107f2);
+            // LostSinceSec — время трека первого пустого тика с начала попытки: время пустоты
+            // места EmptySinceSec переживает «Сначала», по нему подсказка запаздывала
+            game.SetZoneLost(index, run.LostSinceSec != null && (t - run.LostSinceSec.Value) > DuoLostHintSec);
 
             var score = run.LastScore;
             game.SetZoneScore(index, run.Name, score != null, score?.Running01 ?? 0);
@@ -9186,6 +9218,40 @@ namespace PlayerTrial
                     + ", лев-пуст=" + GestureBodyIdForDuo(viewsLeftEmpty)?.ToString(inv)
                     + ", оба-пуст=" + (GestureBodyIdForDuo(viewsBothEmpty)?.ToString(inv) ?? "null"));
 
+                // демонстрационный кадр на полу (S12, T107f2): DemoFrameOnFloor опускает высоту
+                // корня на поправку, остальные поля те же, исходный кадр не изменён (клон массивов)
+                var floorBones = new double[CanonicalFrame.BoneCount * 3];
+                for (var b = 0; b < floorBones.Length; b++)
+                {
+                    floorBones[b] = 0.01 * b - 0.12;
+                }
+
+                var floorValid = new bool[CanonicalFrame.BoneCount];
+                floorValid[2] = true;
+                var floorFrame = new CanonicalFrame(1.25, floorBones, floorValid,
+                    0.1, 0.2, 0.3, -0.4, 0.5, 0.9, 0.7, 0.05, new double[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 });
+                var onFloor = DemoFrameOnFloor(floorFrame, 0.4);
+                var onFloorBonesSame = onFloor.Bones.SequenceEqual(floorFrame.Bones)
+                    && onFloor.BoneValid.SequenceEqual(floorFrame.BoneValid);
+                onFloor.Bones[0] += 5; // правка копии не должна задеть исходный кадр
+                Say("шаг=демо-пол корень=" + onFloor.RootHeight.ToString("0.000", inv)
+                    + " исходник=" + floorFrame.RootHeight.ToString("0.000", inv)
+                    + " кости-те-же=" + onFloorBonesSame.ToString(inv)
+                    + " исходник-цел=" + (floorFrame.Bones[0] == floorBones[0]).ToString(inv));
+                Assert(Math.Abs(onFloor.RootHeight - (floorFrame.RootHeight - 0.4)) < 1e-9
+                        && onFloor.TSec == floorFrame.TSec
+                        && onFloor.RootForward == floorFrame.RootForward
+                        && onFloor.RootSide == floorFrame.RootSide
+                        && onFloor.HeadingRad == floorFrame.HeadingRad
+                        && onFloor.TorsoLeanRad == floorFrame.TorsoLeanRad
+                        && onFloorBonesSame
+                        && floorFrame.Bones[0] == floorBones[0],
+                    "DemoFrameOnFloor: высота корня минус поправка, остальные поля те же, исходный кадр не изменён",
+                    "корень=" + onFloor.RootHeight.ToString("0.000", inv)
+                    + ", исходник=" + floorFrame.RootHeight.ToString("0.000", inv)
+                    + ", кости-те-же=" + onFloorBonesSame.ToString(inv)
+                    + ", исходник-цел=" + (floorFrame.Bones[0] == floorBones[0]).ToString(inv));
+
                 // 15: потеря и возврат игрока (S8, T107f, часть 4): новая попытка вдвоём, оба
                 // с оценкой, правое демонстрационное тело убирается — сразу подсказки нет,
                 // через полторы секунды подсказка видна, процент и накопитель правого заморожены,
@@ -9200,6 +9266,18 @@ namespace PlayerTrial
                 SendKey(Key.R);
                 await Task.Delay(2500); // оба игрока с оценкой
                 var lossPrepared = duoPlayers[0].LastScore != null && duoPlayers[1].LastScore != null;
+                // поправка пола на демонстрационном кадре (T107f2): поза левого игрока — эталон
+                // в текущий момент, его кадр — тот же кадр с корнем минус referenceGroundShift;
+                // замер на начале шага потери, когда оба игрока уже с оценкой
+                var floorShiftMeasured = track!.Sample(duoPlayers[0].LastScoredT).RootHeight
+                    - duoPlayers[0].LastFrame!.RootHeight;
+                Say("шаг=поправка-пола поле=" + referenceGroundShift.ToString("0.000000", inv)
+                    + " замер=" + floorShiftMeasured.ToString("0.000000", inv)
+                    + " t=" + duoPlayers[0].LastScoredT.ToString("0.00", inv));
+                Assert(Math.Abs(floorShiftMeasured - referenceGroundShift) < 1e-6,
+                    "демонстрационный кадр игрока на полу: высота корня меньше эталона на поправку пола",
+                    "замер=" + floorShiftMeasured.ToString("0.000000", inv)
+                    + ", поле=" + referenceGroundShift.ToString("0.000000", inv));
                 var rightScoreFrozen = duoPlayers[1].LastScore;
                 var rightCovFrozen = duoPlayers[1].CoverageCount;
                 var leftCovBeforeLoss = duoPlayers[0].CoverageCount;
@@ -9262,6 +9340,32 @@ namespace PlayerTrial
                     + " (на возврате: " + leftCovAtReturn.ToString(inv) + ")"
                     + ", clock=" + ClockSeconds().ToString("0.00", inv)
                     + " (на возврате: " + clockAtReturn.ToString("0.00", inv) + ")");
+
+                // 16: «Сначала» при отсутствующем игроке (S8, T107f2): StartDuoAttempt обнуляет
+                // LostSinceSec, поэтому сразу после перезапуска подсказки нет, через полторы
+                // секунды она видна; время пустоты места EmptySinceSec переживает «Сначала» —
+                // по нему подсказка горела бы сразу или не успевала за короткий трек.
+                // Часы трека после R идут с нуля, запись 7 с — проверки успевают
+                SendKey(Key.R); // попытка с начала
+                SetDuoDemoRightBody(null); // правый игрок отсутствует с самого начала попытки
+                await Task.Delay(300); // сразу после «Сначала»: потери меньше секунды
+                shell.UpdateLayout();
+                Say("шаг=сначала-сразу clock=" + ClockSeconds().ToString("0.00", inv)
+                    + " подсказка-п=" + game.ZoneHintElement(1).Visibility
+                    + " потеря-п=" + (duoPlayers[1].LostSinceSec?.ToString("0.00", inv) ?? "null"));
+                Assert(game.ZoneHintElement(1).Visibility == Visibility.Collapsed,
+                    "сразу после «Сначала» при отсутствующем игроке подсказка правого скрыта",
+                    "подсказка=" + game.ZoneHintElement(1).Visibility
+                    + ", потеря-п=" + (duoPlayers[1].LostSinceSec?.ToString("0.00", inv) ?? "null"));
+                await Task.Delay(1500); // потеря правого игрока дольше секунды
+                shell.UpdateLayout();
+                Say("шаг=сначала-через-1.5с clock=" + ClockSeconds().ToString("0.00", inv)
+                    + " подсказка-п=" + game.ZoneHintElement(1).Visibility
+                    + " потеря-п=" + (duoPlayers[1].LostSinceSec?.ToString("0.00", inv) ?? "null"));
+                Assert(game.ZoneHintElement(1).Visibility == Visibility.Visible,
+                    "через полторы секунды после «Сначала» подсказка правого видна",
+                    "подсказка=" + game.ZoneHintElement(1).Visibility
+                    + ", потеря-п=" + (duoPlayers[1].LostSinceSec?.ToString("0.00", inv) ?? "null"));
                 SetDuoDemoRightBody(DuoDemoRightId); // демонстрация возвращается к исходным телам
             }
             catch (Exception ex)
