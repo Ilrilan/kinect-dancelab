@@ -32,3 +32,62 @@
 
 Не подтвердил: поведение OpenSceneCheckAfterLogin на живом сенсоре (сессия с ритуалом) не проверялось: сенсорных прогонов в брифе нет, проверка открывается только там по условию session != null. Машинные margins удержания позы: ступень 1.0 даёт запас 3 с на секциях от нуля и 0,5-0,6 с на секции от трети танка; нестабильность не проявилась в двух прогонах, но остаётся зависимой от скорости машины.
 
+## T109lj
+
+### Ход работы
+
+00:20. Старт. Копия `C:/work/dancelab-wt/t109u`, ветка `wt/t109u`, рабочее дерево чистое (status пуст). Читаю смежные отчёты (T109-dance-flow T109n/T109o2, T109-layouts T109ze, T109-scene) и далее слияние `main`.
+
+00:21. Слияние `main` прошло автослиянием без конфликтов (MainWindow.cs слился сам; отчёты и спеки добавлены).
+
+00:23. Слияние `wt/t109b`: два конфликта.
+1. `tools/player_trial/MainWindow.cs`, одна позиция — список состояний снимков в preGameState: HEAD добавил `tutorial-stop`, wt/t109b — `preview-offer`/`preview-done`. Объединено: обе строки остались в списке.
+2. `tools/player_trial/PreGameChrome.cs`, позиция 1 — switch перестроения в Show: HEAD добавил case SceneParams/SceneSetup/Scene3d/Tutorial, wt/t109b — PreviewOffer/PreviewDone. Объединено: все шесть case с собственными break.
+3. `tools/player_trial/PreGameChrome.cs`, позиция 2 — switch перестроения в UpdateGridMetrics: те же стороны. Объединено: все пять case (Scene3d здесь HEAD не добавлял — так и осталось).
+Остальное автослияние. Сверка сопряжения после слияния: в `RunUiRegression` блоки позы с правками main (StopPoseRunwayAsync, чтение точки паузы после паузы) идут раньше, блок T109n (ожидание позы) и блок показа T109o2 после; в `RunPreGameRegression` остались помощник `HandlePreviewOffer` (T109o2, два вызова) и проверки обучения с шагом остановки T109ze (1g-обучение, «обучение-остановка», StopPoseDemo.Pose() в трекер); Program.cs содержит состояния обеих сторон (start-gate, preview-offer/preview/preview-done, tutorial-stop); PreGameScreen содержит все значения обеих веток; LayoutFitsTests содержит тесты обеих сторон (PreviewOffer/PreviewDone, TutorialScreen_Point/Nod/Shake/StopStep, SceneSetup/Scene3d, NarrowRoot990 Skip); FireStopPose/FinishPlayback ведут ветки показа перед общим путём; UpdateGestures держит и плоскость T109t3/main, и гашение зон в показе. Завершено `git commit --no-edit`, коммит fbab1a7.
+
+00:24. Сборка решения `dotnet build C:/work/dancelab-wt/t109u/DanceLab.sln -v q -nologo -p:NuitrackNet=...` — 0 предупреждений, 0 ошибок (инкрементальная, 3,4 с; пересборку не делал). Тесты решения `dotnet test C:/work/dancelab-wt/t109u/DanceLab.sln -p:NuitrackNet=...` — не пройдено 0 по всем проектам:
+- DanceLab.Core.Tests: 299 пройдено, 0 не пройдено, 0 пропущено (HEAD 297 + 2 теста T109y2 из TrialScorerInvariantTests — числа сходятся);
+- DanceLab.View.Tests: 132 пройдено, 0 не пройдено, 1 пропуск (NarrowRoot990 — ожидаемый, узкий корень; HEAD 130+1 + 2 теста показа T109o2 = 133 всего — сходится);
+- DanceLab.Capture.Tests: 45 пройдено, 0 не пройдено;
+- DanceLab.Voice.Tests: 7 пройдено, 0 не пройдено, 1 пропуск (голосовые фикстуры — штатный).
+Итого 483 пройдено, 0 не пройдено, 2 ожидаемых пропуска.
+
+00:25. Пошлины после слияния (повторное объявление, потерянный вызов, устаревшее имя) — не обнаружены: сборка и тесты прошли без правок кода сверх разрешения трёх конфликтов. Контрольный поиск маркеров `<<<<<<<`/`>>>>>>>` по tools/src/tests копии — 0 находок. Регрессии и снимки не запускались (окна разрешены только в основной папке). Команды прогонов и снимков для ПМ — в «Итоге».
+
+### Итог
+
+Слияния выполнены в копии `C:/work/dancelab-wt/t109u` (ветка `wt/t109u`): `merge main --no-edit` — без конфликтов; `merge wt/t109b --no-edit` — три конфликтные позиции в двух файлах, все разрешены объединением обеих сторон, слияние завершено `git commit --no-edit` (коммит fbab1a7).
+
+Конфликты:
+1. `tools/player_trial/MainWindow.cs`, список состояний снимков (preGameState): HEAD добавил `tutorial-stop` (T109ze), wt/t109b — `preview-offer`/`preview-done` (T109o2). Разрешено: обе строки в списке.
+2. `tools/player_trial/PreGameChrome.cs`, switch перестроения экранов в Show: HEAD — case SceneParams/SceneSetup/Scene3d/Tutorial, wt/t109b — case PreviewOffer/PreviewDone. Разрешено: все шесть case, каждый со своим break.
+3. `tools/player_trial/PreGameChrome.cs`, switch в UpdateGridMetrics: те же стороны (HEAD здесь без Scene3d — так и осталось). Разрешено: все пять case.
+
+Сопряжение веток проверено чтением кода после слияния: в `RunUiRegression` — блоки позы остановки с правками main (StopPoseRunwayAsync, чтение точки паузы после паузы, допустим 0,2) раньше, затем T109m5, T109n (ожидание начальной позы) и блок показа T109o2; шаг «1g-без-сцены» — версия main (повторный Show(Styles) не вернулся). В `RunPreGameRegression` — сброс файла демо-сцены на старте (main), помощник `HandlePreviewOffer` с двумя вызовами (T109o2) и проверки обучения с шагом остановки («обучение-остановка», StopPoseDemo.Pose() в трекер, «Держите 2 секунды») T109ze. Program.cs, PreGameScreen, ApplyGameStateForShot и LayoutFitsTests несут обе стороны. Чинить после слияния не пришлось.
+
+Сборка решения: 0 предупреждений, 0 ошибок. Тесты решения: 483 пройдено, 0 не пройдено, 2 ожидаемых пропуска (View NarrowRoot990, Voice фикстуры). По проектам: Core 299, View 132 (+1 пропуск), Capture 45, Voice 7 (+1 пропуск).
+
+Не подтвердил: поведение объединённого кода в регрессиях живым прогоном — регрессии `ui`/`pregame`/`catalog` и снимки в копии не запускались (окна только в основной папке); порядок блоков в объединённой ui-регрессии (позы main → T109n → показ T109o2) и совместное прохождение проверок подтверждены только чтением кода, сборкой и юнит-тестами. Сборка инкрементальная: чистая пересборка не выполнялась.
+
+Команды прогонов и снимков для ПМ (из отчётов T109o2, T109ze, T109t2, T109t3; основная папка, где есть data/):
+
+Регрессии:
+- `C:\work\dancelab\tools\player_trial\bin\x64\Debug\net48\player_trial.exe --seq gLO_sBM_cAll_d14_mLO5_ch01 --no-sensor --regress ui` (T109o2, T109ze)
+- `C:\work\dancelab\tools\player_trial\bin\x64\Debug\net48\player_trial.exe --seq gLO_sBM_cAll_d14_mLO5_ch01 --no-sensor --regress pregame` (T109o2)
+- `C:\work\dancelab\tools\player_trial\bin\x64\Debug\net48\player_trial.exe --no-sensor --regress catalog` (T109o2)
+- `C:\work\dancelab\tools\player_trial\bin\x64\Debug\net48\player_trial.exe --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --regress pregame --no-sensor` (T109ze)
+- `dotnet run --project tools/player_trial -- --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --regress pregame --no-sensor` (T109t2, T109t3)
+- `dotnet run --project tools/player_trial -- --ui game --regress catalog --no-sensor` (T109t3)
+
+Снимки:
+- `C:\work\dancelab\tools\player_trial\bin\x64\Debug\net48\player_trial.exe --ui game --no-sensor --game-state preview-offer --shot data/preview/pre-game/t109o-preview-offer.png` (T109o2)
+- `... --game-state preview --shot data/preview/pre-game/t109o-preview.png` (T109o2; носитель идёт примерно 8 с от нуля — стандартный --shot-after)
+- `... --game-state preview-done --shot data/preview/pre-game/t109o-preview-done.png` (T109o2)
+- `C:\work\dancelab\tools\player_trial\bin\x64\Debug\net48\player_trial.exe --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --no-sensor --game-state tutorial-point --shot data/preview/pre-game/t109z-tutorial-point.png` (T109ze)
+- `... --game-state tutorial-nod --shot data/preview/pre-game/t109z-tutorial-nod.png` (T109ze)
+- `... --game-state tutorial-shake --shot data/preview/pre-game/t109z-tutorial-shake.png` (T109ze)
+- `... --game-state tutorial-stop --shot data/preview/pre-game/t109z-tutorial-stop.png` (T109ze)
+- `dotnet run --project tools/player_trial -- --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --no-sensor --game-state scene-setup --shot data/preview/pre-game/t109t-scene-setup.png` (T109t2)
+- `dotnet run --project tools/player_trial -- --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --no-sensor --game-state scene-3d --shot data/preview/pre-game/t109t-scene-3d.png` (T109t2)
+
