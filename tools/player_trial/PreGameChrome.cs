@@ -800,8 +800,14 @@ namespace PlayerTrial
         /// ракурса; сохранение и подмену источника второго вида делает окно, экран не закрывается.</summary>
         public event Action<int>? SecondViewSelected;
 
-        /// <summary>Экран обучения жестам (S80-S82, T78): слева сцена с наставником, справа шаг.</summary>
-        private readonly Grid tutorialScreen = new Grid { Visibility = Visibility.Collapsed };
+        /// <summary>Панель наставника экрана обучения (S80-S82, T78; раскладка trial-layout-gesture,
+        /// «Обучение», T109ze): стоит в корневой сетке слева (колонки 1-2, от ряда 1 до ряда 2),
+        /// цели жеста не даёт; сцену 420x520 масштабирует в панель целиком.</summary>
+        private readonly Border tutorialMentorPanel = new Border { Visibility = Visibility.Collapsed };
+
+        /// <summary>Масштаб сцены наставника в панели обучения (T109ze): сцена остаётся 420x520,
+        /// целым масштабом вписывается в панель, чтобы курсор и поза не расходились.</summary>
+        private readonly ScaleTransform tutorialStageScale = new ScaleTransform();
 
         /// <summary>Сцена обучения (S81): призрак-наставник и силуэт человека, как на входе.</summary>
         private readonly GhostCanvas tutorialScene;
@@ -832,21 +838,31 @@ namespace PlayerTrial
         /// <summary>Текущий шаг обучения: панель шага перестраивается только при смене шага; null: панель ещё не построена.</summary>
         private TutorialStep? tutorialStep;
 
-        /// <summary>Шаги обучения по порядку (S80, редакция 2): Point, Nod, Shake; шага задержки больше нет.
+        /// <summary>Шаги обучения по порядку (S80, редакция 2; редакция 3, S137: добавлен шаг
+        /// «Остановка танца»): Point, Nod, Shake, Stop.
         /// Номера значений перечисления больше не идут подряд: позиции шагов берутся из этого списка.</summary>
         private static readonly TutorialStep[] TutorialOrder =
         {
             TutorialStep.Point,
             TutorialStep.Nod,
             TutorialStep.Shake,
+            TutorialStep.Stop,
         };
 
         private readonly TextBlock tutorialTitle = GameStyle.MakeText(string.Empty, 28, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
 
         private readonly TextBlock tutorialCaption = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
 
-        /// <summary>Точки шагов (S80): пройденные, текущая, будущие; по числу шагов TutorialOrder.</summary>
-        private readonly Ellipse[] tutorialDots = new Ellipse[3];
+        /// <summary>Колонка текста шага обучения (раскладка «Обучение», T109ze): заголовок,
+        /// подсказка и точки шагов в колонках 3-5 ряда 1; в ряды сетки ставит RebuildTutorial.</summary>
+        private readonly StackPanel tutorialInfoPanel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+
+        /// <summary>Точки шагов (S80, редакция 3: четыре): пройденные, текущая, будущие; по числу шагов TutorialOrder.</summary>
+        private readonly Ellipse[] tutorialDots = new Ellipse[4];
+
+        /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): «Держите 2 секунды»
+        /// под сценой наставника; виден только на этом шаге.</summary>
+        private readonly TextBlock tutorialHoldText = GameStyle.MakeText("Держите 2 секунды", 20, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
 
         private readonly Button tutorialSoundButton = GameStyle.MakeRoundButton("🔊", 40);
 
@@ -1089,11 +1105,17 @@ namespace PlayerTrial
         public TutorialStep CurrentTutorialStep => tutorialStep ?? TutorialStep.Point;
 
         /// <summary>Видимость слоя учебного курсора обучения (S81): показан на шагах Point и Nod,
-        /// скрыт на Shake — для проверок регрессии (редакция 2).</summary>
+        /// скрыт на Shake и Stop — для проверок регрессии (редакция 2).</summary>
         public Visibility TutorialCursorVisibility => tutorialCursorLayer.Visibility;
 
         /// <summary>Заголовок шага обучения — для проверок регрессии (S80, редакция 2).</summary>
         public string TutorialTitleText => tutorialTitle.Text;
+
+        /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze) — для проверок регрессии.</summary>
+        public string TutorialHoldText => tutorialHoldText.Text;
+
+        /// <summary>Видимость счёта времени шага остановки — для проверок регрессии (T109ze).</summary>
+        public Visibility TutorialHoldVisibility => tutorialHoldText.Visibility;
 
         /// <summary>Корень жестов: шапка с кнопками и видимый экран до трека; вход: null (S72, S74, S80, T76, T78).</summary>
         public FrameworkElement? GestureRoot => CurrentScreen == PreGameScreen.Login ? null : root;
@@ -1635,11 +1657,12 @@ namespace PlayerTrial
             Grid.SetColumn(loginState, 1);
             loginScreen.Children.Add(loginState);
 
-            // экран обучения жестам (specs/player/trial-gesture-menu.md, S80-S82, T78): слева та же сцена,
-            // что на входе, с учебным курсором над ней; справа заголовок шага, пояснение, точки шагов и кнопки
-            tutorialScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            tutorialScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
+            // экран обучения жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; раскладка
+            // specs/player/trial-layout-gesture.md, «Обучение», T109ze): та же сетка и шапка, что у
+            // прочих экранов (текст шага и кнопки в рядах ставит RebuildTutorial), наставник с
+            // призраком — в панели сцены слева (колонки 1-2, от ряда 1 до ряда 2). Сцена остаётся
+            // 420x520 и вписывается в панель целым масштабом: учебный курсор и поза наставника
+            // остаются согласованными (высота кисти 151, центр 210, взмах 90 — в системе сцены)
             tutorialScene = new GhostCanvas
             {
                 Width = 420,
@@ -1651,36 +1674,43 @@ namespace PlayerTrial
             };
             tutorialScene.SetLengths(GhostLengths.FromLeg(0.85));
             tutorialScene.SetGroundShift(0);
-            var tutorialStage = new Grid { Width = 420, Height = 520 };
+            var tutorialStage = new Grid
+            {
+                Width = 420,
+                Height = 520,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                RenderTransform = tutorialStageScale,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+            };
             tutorialStage.Children.Add(tutorialScene);
             tutorialCursorLayer.Children.Add(tutorialCursorLine);
             tutorialCursorLayer.Children.Add(tutorialCursorRing);
             tutorialStage.Children.Add(tutorialCursorLayer);
-            var tutorialFrame = new Border
-            {
-                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(14),
-                Margin = new Thickness(12),
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Child = tutorialStage,
-            };
-            Grid.SetColumn(tutorialFrame, 0);
-            tutorialScreen.Children.Add(tutorialFrame);
+            tutorialHoldText.HorizontalAlignment = HorizontalAlignment.Center;
+            tutorialHoldText.VerticalAlignment = VerticalAlignment.Bottom;
+            tutorialHoldText.Margin = new Thickness(0, 0, 0, 14);
+            tutorialHoldText.Visibility = Visibility.Collapsed; // показывается только на шаге Stop (S137, T109ze)
+            var tutorialMentorHost = new Grid();
+            tutorialMentorHost.Children.Add(tutorialStage);
+            tutorialMentorHost.Children.Add(tutorialHoldText);
+            tutorialMentorPanel.BorderBrush = GameStyle.Solid(GameStyle.PanelBorder);
+            tutorialMentorPanel.BorderThickness = new Thickness(1);
+            tutorialMentorPanel.CornerRadius = new CornerRadius(14);
+            tutorialMentorPanel.Margin = new Thickness(0, 12, 12, 12); // левый край по колонке 1 ряда, ширину ведёт UpdateGridMetrics
+            tutorialMentorPanel.HorizontalAlignment = HorizontalAlignment.Left;
+            tutorialMentorPanel.VerticalAlignment = VerticalAlignment.Stretch;
+            tutorialMentorPanel.Child = tutorialMentorHost;
+            Grid.SetRow(tutorialMentorPanel, 2); // от ряда 1 до ряда 2: строки 2-4 корневой сетки
+            Grid.SetRowSpan(tutorialMentorPanel, 3);
+            root.Children.Add(tutorialMentorPanel);
 
-            // правая колонка от 656 пикселя шириной 584
-            var tutorialPanel = new StackPanel
-            {
-                Width = 584,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(212, 24, 0, 24),
-            };
-            tutorialPanel.Children.Add(tutorialTitle);
+            // колонка текста шага (раскладка «Обучение», T109ze): заголовок, подсказка, точки шагов;
+            // в ряд 1 (колонки 3-5) ставит RebuildTutorial
+            tutorialInfoPanel.Children.Add(tutorialTitle);
             tutorialCaption.TextWrapping = TextWrapping.Wrap;
-            tutorialCaption.Width = 540;
-            tutorialCaption.Margin = new Thickness(0, 16, 0, 0);
-            tutorialPanel.Children.Add(tutorialCaption);
+            tutorialCaption.Margin = new Thickness(0, 16, 24, 0);
+            tutorialInfoPanel.Children.Add(tutorialCaption);
 
             var dots = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 32, 0, 0) };
             for (var i = 0; i < tutorialDots.Length; i++)
@@ -1690,23 +1720,16 @@ namespace PlayerTrial
                 dots.Children.Add(dot);
             }
 
-            tutorialPanel.Children.Add(dots);
+            tutorialInfoPanel.Children.Add(dots);
 
-            var tutorialButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 32, 0, 0) };
-            var skip = GameStyle.MakeSecondaryButton("Пропустить", 180);
-            skip.Margin = new Thickness(0, 0, 12, 0);
+            // кнопки ряда 2 (раскладка «Обучение», T109ze): «Пропустить» в колонке 4, учебная
+            // кнопка «Нажмите жестом» в колонке 5; обе размером в ячейку, как цели сетки
+            var skip = MakeTargetButton("Пропустить");
             skip.Click += (s, e) => TutorialSkipRequested?.Invoke();
-            tutorialButtons.Children.Add(skip);
             tutorialSkipButton = skip;
-            var practice = GameStyle.MakePrimaryButton("Нажмите жестом", 280);
-            tutorialButtons.Children.Add(practice);
+            var practice = MakeTargetButton("Нажмите жестом");
             tutorialPracticeButton = practice;
             practice.Visibility = Visibility.Collapsed; // до первой перестройки панели шага
-            tutorialPanel.Children.Add(tutorialButtons);
-            Grid.SetColumn(tutorialPanel, 1);
-            tutorialScreen.Children.Add(tutorialPanel);
-
-            content.Children.Add(tutorialScreen);
 
             // экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s): заголовок,
             // счётчик «1 из 3», макет экрана 16:9 с подсвеченной точкой — круг 24 пикселя акцентного
@@ -2638,6 +2661,9 @@ namespace PlayerTrial
             tutorialScene.SetUser(user, null);
             tutorialScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, 210);
 
+            // счёт времени шага «Остановка танца» (S137, T109ze): виден только на этом шаге
+            tutorialHoldText.Visibility = step == TutorialStep.Stop ? Visibility.Visible : Visibility.Collapsed;
+
             // учебный курсор (S81): на шагах наведения и кивка кольцо на высоте кисти наставника, 151 пиксель
             // от верха сцены, с отступом от центра; на остальных шагах курсора нет (редакция 2)
             var cursorStep = step == TutorialStep.Point || step == TutorialStep.Nod;
@@ -2661,6 +2687,25 @@ namespace PlayerTrial
         public void SetTutorialSpeaker(bool on)
         {
             tutorialSoundButton.Content = on ? "🔊" : "🔇";
+        }
+
+        /// <summary>Экран обучения в сетке жестов (раскладка trial-layout-gesture.md, «Обучение»,
+        /// T109ze): колонка текста шага в колонках 3-5 ряда 1, «Пропустить» в колонке 4 и учебная
+        /// кнопка «Нажмите жестом» (шаг кивка, S82) в колонке 5 ряда 2; наставник уже стоит в
+        /// панели сцены корневой сетки (колонки 1-2, от ряда 1 до ряда 2), целей не даёт.</summary>
+        private void RebuildTutorial()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            var infoColumn = (gridColumns - 3) * 2; // колонки 3-5 цели: от колонки сетки 4 до конца ряда
+            Grid.SetColumn(tutorialInfoPanel, infoColumn);
+            Grid.SetColumnSpan(tutorialInfoPanel, (gridColumns * 2 - 1) - infoColumn);
+            row1Grid.Children.Add(tutorialInfoPanel);
+            Grid.SetColumn(tutorialSkipButton!, (gridColumns - 2) * 2); // колонка 4 цели
+            row2Grid.Children.Add(tutorialSkipButton!);
+            Grid.SetColumn(tutorialPracticeButton!, (gridColumns - 1) * 2); // колонка 5 цели
+            row2Grid.Children.Add(tutorialPracticeButton!); // видимость ведёт RebuildTutorialPanel (шаг кивка)
+            RebuildTutorialPanel();
         }
 
         /// <summary>Панель шага обучения (S80, S82): заголовок, пояснение, точки и кнопки; вызывается при смене шага.</summary>
@@ -2870,7 +2915,7 @@ namespace PlayerTrial
             statusHint.Visibility = screen == PreGameScreen.ProfileEdit || screen == PreGameScreen.SceneParams
                 ? Visibility.Collapsed // «Параметры сцены»: в строке состояния хвост таблицы (S117, T109t1)
                 : Visibility.Visible;
-            tutorialScreen.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
+            tutorialMentorPanel.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
             sceneCheckScreen.Visibility = screen == PreGameScreen.SceneCheck ? Visibility.Visible : Visibility.Collapsed;
             sceneSetupScreen.Visibility = screen == PreGameScreen.SceneSetup ? Visibility.Visible : Visibility.Collapsed;
             scene3dScreen.Visibility = screen == PreGameScreen.Scene3d ? Visibility.Visible : Visibility.Collapsed;
@@ -2939,8 +2984,11 @@ namespace PlayerTrial
                 case PreGameScreen.Scene3d:
                     RebuildScene3d(); // 3D сцена (S118, T109t2)
                     break;
+                case PreGameScreen.Tutorial:
+                    RebuildTutorial(); // обучение в сетке жестов (раскладка «Обучение», T109ze)
+                    break;
                 default:
-                    row1Grid.Children.Clear(); // вход и обучение цели в рядах сетки не занимают
+                    row1Grid.Children.Clear(); // вход цели в рядах сетки не занимает
                     row2Grid.Children.Clear();
                     break;
             }
@@ -3921,6 +3969,17 @@ namespace PlayerTrial
             ApplyGridGaps(row1Grid);
             ApplyGridGaps(row2Grid);
             var columns = (width - 4 * 0.10 * height) / 5 >= 0.25 * height ? 5 : 4;
+            // панель наставника обучения (раскладка «Обучение», T109ze): колонки 1-2 ряда
+            // (две колонки и зазор между ними), от ряда 1 до ряда 2 (0,60 высоты); сцена
+            // 420x520 вписывается в панель целым масштабом, поля рамки 12 и линия 1 учтены
+            var gap = 0.10 * height;
+            var star = (width - ((columns - 1) * gap)) / columns;
+            tutorialMentorPanel.Width = Math.Max(50.0, (2 * star) + gap);
+            var innerW = Math.Max(1.0, tutorialMentorPanel.Width - 26.0);
+            var innerH = Math.Max(1.0, (0.60 * height) - 26.0);
+            var stageScale = Math.Min(innerW / 420.0, innerH / 520.0);
+            tutorialStageScale.ScaleX = stageScale;
+            tutorialStageScale.ScaleY = stageScale;
             if (columns == gridColumns)
             {
                 return;
@@ -3974,6 +4033,9 @@ namespace PlayerTrial
                     break;
                 case PreGameScreen.SceneParams:
                     RebuildSceneParams(); // «Сохранить» стоит в колонке 5, у четырёх колонок её нельзя терять (S117, T109t1)
+                    break;
+                case PreGameScreen.Tutorial:
+                    RebuildTutorial(); // обучение в сетке: при смене числа колонок перестроить (T109ze)
                     break;
                 case PreGameScreen.SceneSetup:
                     RebuildSceneSetup(); // кнопки шагов в ряду 2 (S112, T109t2)

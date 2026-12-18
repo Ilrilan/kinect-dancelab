@@ -57,6 +57,10 @@ namespace DanceLab.View.Tests
     /// и несколько), «Мерки» (таблица без целей, кроме шапки). Узкий корень 990 на 780
     /// дополнен четырнадцатью состояниями экранов профилей (26 всего) — числа пересечений
     /// в Skip.
+    /// Экран обучения в сетке жестов (T109ze, раскладка trial-layout-gesture «Обучение»):
+    /// факт старой раскладки перевёрнут — все четыре шага обучения (редакция 3, S137)
+    /// проходят правило сетки; наставник в панели сцены целей не даёт, счёт времени
+    /// «Держите 2 секунды» показан только на шаге остановки.
     /// Правка T109zc2 (экран «Ракурсы эталона» и ряд второго ракурса, S146): на «Ракурсе»
     /// в пятой колонке ряда 2 кнопка «Ракурсы ›» (основной ряд) или «Основной ›» (ряд
     /// второго ракурса), строк-сегментов под кнопками больше нет; новый экран «Ракурсы
@@ -838,21 +842,76 @@ namespace DanceLab.View.Tests
             AssertPlates(layout, "Мерки: таблица");
         }
 
+        /// <summary>Экран обучения в сетке жестов (раскладка trial-layout-gesture.md, «Обучение»,
+        /// T109ze; прежний факт старой раскладки перевёрнут: экран перестроен в сетку). Наставник
+        /// с призраком стоит в панели сцены слева (колонки 1-2, от ряда 1 до ряда 2) и целей жеста
+        /// не даёт; колонка текста шага (заголовок, подсказка, точки) и счёт времени — не цели;
+        /// целей: шапка («‹ Главное», плашка профиля) и «Пропустить» ряда 2, на шаге кивка ещё
+        /// учебная кнопка «Нажмите жестом» (колонка 5, S82).</summary>
         [Fact]
-        public void TutorialScreen_OldLayout_Fact()
+        public void TutorialScreen_PointStep_GridFits()
+        {
+            AssertTutorialStepFits(TutorialStep.Point);
+        }
+
+        [Fact]
+        public void TutorialScreen_NodStep_GridFits_PracticeInRow2()
+        {
+            var layout = AssertTutorialStepFits(TutorialStep.Nod);
+            // учебная кнопка видима только на шаге кивка (S82) и является целью поля
+            Assert.Equal(Visibility.Visible, layout.TutorialPracticeVisibility);
+            Assert.Equal(2, layout.FieldCount);
+            Assert.Equal(4, layout.TotalCount);
+        }
+
+        [Fact]
+        public void TutorialScreen_ShakeStep_GridFits()
+        {
+            var layout = AssertTutorialStepFits(TutorialStep.Shake);
+            Assert.Equal(Visibility.Collapsed, layout.TutorialPracticeVisibility);
+        }
+
+        /// <summary>Шаг «Остановка танца» (редакция 3, S137, T109ze): счёт времени
+        /// «Держите 2 секунды» виден, учебного курсора нет, наставник в позе остановки
+        /// (кадр StopPoseDemo.Pose(), как у окна).</summary>
+        [Fact]
+        public void TutorialScreen_StopStep_GridFits_HoldCounterShown()
+        {
+            var layout = AssertTutorialStepFits(TutorialStep.Stop);
+            Assert.Equal(Visibility.Collapsed, layout.TutorialPracticeVisibility);
+            Assert.Equal(Visibility.Visible, layout.TutorialHoldVisibility);
+            Assert.Equal("Держите 2 секунды", layout.TutorialHoldText);
+        }
+
+        /// <summary>Общий прогон шага обучения по правилу сетки: Fits поля, до 12 целей,
+        /// одна цель в ячейке, плашки шапки; заголовок шапки «Обучение» (S142).</summary>
+        private static Layout AssertTutorialStepFits(TutorialStep step)
         {
             var layout = BuildScreen(chrome =>
             {
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.Tutorial);
                 chrome.SetTutorialSpeaker(true);
-                var step = TutorialStep.Point;
-                var shift = GestureLeader.HeadShift(step, 0.3);
-                chrome.ShowTutorial(step, GestureLeader.PoseAt(step, 0.3), null, shift.XM, shift.YM, 0.3);
+                ShowTutorialStep(chrome, step);
             });
 
-            AssertFact(layout, "Обучение");
-            AssertPlateCenters(layout, "Обучение"); // шапка общая, правило T109lb2 действует и здесь
+            var label = "Обучение: " + GestureLeader.Title(step);
+            AssertFieldFits(layout, label);
+            AssertPlates(layout, label);
+            Assert.Equal("Обучение", layout.HeaderText);
+            Assert.Equal(step == TutorialStep.Nod ? 4 : 3, layout.TotalCount);
+            return layout;
+        }
+
+        /// <summary>Показ шага обучения, как у окна (MainWindow.ShowTutorialStep): на шаге
+        /// «Остановка танца» наставник стоит в позе остановки StopPoseDemo.Pose().</summary>
+        private static void ShowTutorialStep(PreGameChrome chrome, TutorialStep step)
+        {
+            var shift = GestureLeader.HeadShift(step, 0.3);
+            var leader = step == TutorialStep.Stop
+                ? DanceLab.Core.Canonical.StopPoseDemo.Pose()
+                : GestureLeader.PoseAt(step, 0.3);
+            chrome.ShowTutorial(step, leader, null, shift.XM, shift.YM, 0.3);
         }
 
         // ------------------------------------------------------------------
@@ -1256,6 +1315,15 @@ namespace DanceLab.View.Tests
             /// STA-потока: TextBlock чужого потока читать нельзя).</summary>
             public string HeaderText = string.Empty;
 
+            /// <summary>Счёт времени шага «Остановка танца» (T109ze): текст и видимость,
+            /// сняты внутри STA-потока (свойства TextBlock чужого потока).</summary>
+            public string TutorialHoldText = string.Empty;
+            public Visibility TutorialHoldVisibility;
+
+            /// <summary>Видимость учебной кнопки «Нажмите жестом» на показанном шаге
+            /// (T109ze), снята внутри STA-потока.</summary>
+            public Visibility TutorialPracticeVisibility;
+
             /// <summary>Есть ли в дереве текст «В разработке» (снимается внутри STA-потока).</summary>
             public bool StubTextFound { get; set; }
 
@@ -1316,6 +1384,9 @@ namespace DanceLab.View.Tests
                 result = MeasureTargets(chrome, chromeRoot, root, width);
                 result.CameraButtonCount = chrome.CameraButtonCount; // внутри STA: WPF-объект
                 result.HeaderText = chrome.HeaderText; // внутри STA: TextBlock чужого потока читать нельзя
+                result.TutorialHoldText = chrome.TutorialHoldText; // внутри STA: свойство TextBlock чужого потока
+                result.TutorialHoldVisibility = chrome.TutorialHoldVisibility;
+                result.TutorialPracticeVisibility = chrome.TutorialPracticeButton.Visibility;
             });
             return result!;
         }
@@ -1576,16 +1647,6 @@ namespace DanceLab.View.Tests
                         + FormatNumber(minCenter));
                 }
             }
-        }
-
-        /// <summary>Пункт 3 брифа T109lt2: факт первого прогона по всем целям экрана (числа
-        /// сняты прогоном 18.12.2026: обучение 3 цели и 153x121 — «не помещается»; карточка
-        /// записи перестроена T109lc, «Профиль» — T109ld, оба проверяются правилом сетки).
-        /// После перестройки обучения другая задача перевернёт ожидание на правило сетки.</summary>
-        private static void AssertFact(Layout layout, string screen)
-        {
-            Assert.False(layout.AllFits, "«" + screen + "» помещается по факту первого прогона — факт изменился: целей="
-                + layout.TotalCount + ", самая сжатая " + layout.Tightest);
         }
 
         // ------------------------------------------------------------------

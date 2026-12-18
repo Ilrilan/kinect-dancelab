@@ -713,7 +713,7 @@ namespace PlayerTrial
         private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
         private string gestureFitsNote = string.Empty;           // последняя заметка о непомещающихся зонах (регрессия, S99)
 
-        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78): шаг, часы наставника, голос.</summary>
+        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; редакция 3, S137: шаг «Остановка танца»): шаг, часы наставника, голос.</summary>
         private bool tutorialOn;                               // обучение идёт (открыто потоком, а не снимком)
         private TutorialStep tutorialStep = TutorialStep.Point;
         private double tutorialT;                              // часы наставника внутри шага, секунды
@@ -721,6 +721,17 @@ namespace PlayerTrial
         private bool tutorialFrozen;                           // часы наставника стоят (снимки состояний)
         private DateTime tutorialLastTickUtc = DateTime.MinValue;
         private readonly TutorialSpeaker tutorialSpeaker = new TutorialSpeaker();
+
+        /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока с HoldSec
+        /// 2.0 (на глаз); сработал — шаг засчитан.</summary>
+        private readonly StopPoseTracker tutorialStopTracker =
+            new StopPoseTracker(new StopPoseParams { HoldSec = 2.0 });
+
+        private double tutorialStopWallSec;                    // реальное время шага остановки, секунды
+
+        /// <summary>Канонический кадр игрока вместо сенсора на шаге остановки (регрессия подаёт
+        /// StopPoseDemo.Pose(), T109ze): его видят сцена обучения и трекер шага; null — как обычно.</summary>
+        private CanonicalFrame? tutorialDemoFrame;
 
         /// <summary>Голосовые команды (specs/player/trial-voice-menu.md, S84-S90, T82).</summary>
         private readonly VoiceController voice;
@@ -3019,6 +3030,7 @@ namespace PlayerTrial
                 || opts.GameState == "next-up" || opts.GameState == "voice-heard"
                 || opts.GameState == "tutorial-point"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
+                || opts.GameState == "tutorial-stop"
                 ? opts.GameState
                 : null;
             var playDirectly = opts.Tour != null
@@ -3248,7 +3260,7 @@ namespace PlayerTrial
                     ritualFrozen = true;
                 }
                 else if (preGameState == "tutorial-point" || preGameState == "tutorial-nod"
-                    || preGameState == "tutorial-shake")
+                    || preGameState == "tutorial-shake" || preGameState == "tutorial-stop")
                 {
                     preGame.Show(PreGameScreen.Tutorial);
                 }
@@ -3396,9 +3408,9 @@ namespace PlayerTrial
                 }
 
                 if (preGameState == "tutorial-point" || preGameState == "tutorial-nod"
-                    || preGameState == "tutorial-shake")
+                    || preGameState == "tutorial-shake" || preGameState == "tutorial-stop")
                 {
-                    // снимки обучения (S83, T78): экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
+                    // снимки обучения (S83, T78; T109ze): экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
                     ApplyTutorialShot(preGameState);
                 }
 
@@ -4763,6 +4775,8 @@ namespace PlayerTrial
             tutorialStep = step;
             tutorialT = 0.0;
             tutorialPointSec = 0.0;
+            tutorialStopTracker.Reset(); // счёт позы остановки начинается заново (S137, T109ze)
+            tutorialStopWallSec = 0.0;
             gestures.Reset(); // на каждом шаге курсор и выбор начинаются заново (S80)
             preGame.Show(PreGameScreen.Tutorial);
             preGame.SetTutorialSpeaker(tutorialSpeaker.Enabled);
@@ -4773,18 +4787,25 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Показ текущего шага: наставник в момент часов шага, силуэт человека и сдвиг головы наставника (S81).</summary>
+        /// <summary>Показ текущего шага: наставник в момент часов шага (на шаге остановки — в позе
+        /// остановки, S137, T109ze), силуэт человека и сдвиг головы наставника (S81).</summary>
         private void ShowTutorialStep()
         {
             var shift = GestureLeader.HeadShift(tutorialStep, tutorialT);
-            preGame.ShowTutorial(
-                tutorialStep, GestureLeader.PoseAt(tutorialStep, tutorialT), TutorialUserFrame(),
-                shift.XM, shift.YM, tutorialT);
+            var leader = tutorialStep == TutorialStep.Stop
+                ? StopPoseDemo.Pose() // наставник стоит в позе остановки (S137, T109ze)
+                : GestureLeader.PoseAt(tutorialStep, tutorialT);
+            preGame.ShowTutorial(tutorialStep, leader, TutorialUserFrame(), shift.XM, shift.YM, tutorialT);
         }
 
         /// <summary>Силуэт человека в сцене обучения (S81): кадр ближайшего человека сессии; нет человека или сессии: null.</summary>
         private CanonicalFrame? TutorialUserFrame()
         {
+            if (tutorialDemoFrame != null)
+            {
+                return tutorialDemoFrame; // регрессия шага остановки подаёт StopPoseDemo.Pose() (T109ze)
+            }
+
             var pose = NearestPoseForGestures();
             if (pose == null)
             {
@@ -4833,6 +4854,17 @@ namespace PlayerTrial
                     NextTutorialStep();
                 }
             }
+            else if (tutorialStep == TutorialStep.Stop)
+            {
+                // «Остановка танца» (S137, T109ze): трекер позы с HoldSec 2.0 ведёт счёт по
+                // реальному времени на кадре игрока; сработал — шаг засчитан
+                tutorialStopWallSec += dt;
+                if (tutorialStopTracker.Update(tutorialStopWallSec, tutorialT, TutorialUserFrame())
+                    == StopPoseState.Fired)
+                {
+                    NextTutorialStep();
+                }
+            }
         }
 
         /// <summary>Нажатие жестом (S82, редакция 2): кивок на учебной кнопке в шаге кивка засчитывает шаг.</summary>
@@ -4849,11 +4881,11 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Шаг засчитан (S80): следующий; после третьего обучение закончено (редакция 2:
-        /// шаги Point, Nod, Shake, шага задержки нет).</summary>
+        /// <summary>Шаг засчитан (S80): следующий; после четвёртого обучение закончено (редакция 3,
+        /// S137-S138: шаги Point, Nod, Shake, Stop).</summary>
         private void NextTutorialStep()
         {
-            if (tutorialStep == TutorialStep.Shake)
+            if (tutorialStep == TutorialStep.Stop)
             {
                 FinishTutorial();
                 return;
@@ -4862,7 +4894,7 @@ namespace PlayerTrial
             StartTutorialStep(tutorialStep == TutorialStep.Point ? TutorialStep.Nod : TutorialStep.Shake);
         }
 
-        /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется, открывается библиотека.</summary>
+        /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется, открывается главное меню (S138).</summary>
         private void FinishTutorial()
         {
             if (!tutorialOn)
@@ -5226,17 +5258,21 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Снимок шага обучения (specs/player/trial-gesture-menu.md, S83, редакция 2): шаг по имени
-        /// состояния, наставник на 0.3 секунде показа, часы потом стоят.
+        /// Снимок шага обучения (specs/player/trial-gesture-menu.md, S83, редакция 2; редакция 3,
+        /// T109ze: добавлен tutorial-stop): шаг по имени состояния, наставник на 0.3 секунде
+        /// показа, часы потом стоят.
         /// </summary>
         private void ApplyTutorialShot(string state)
         {
             var step = state == "tutorial-point" ? TutorialStep.Point
                 : state == "tutorial-nod" ? TutorialStep.Nod
-                : TutorialStep.Shake;
+                : state == "tutorial-shake" ? TutorialStep.Shake
+                : TutorialStep.Stop;
             var shift = GestureLeader.HeadShift(step, 0.3);
+            // наставник шага остановки стоит в позе остановки, как в потоке обучения (S137, T109ze)
+            var leader = step == TutorialStep.Stop ? StopPoseDemo.Pose() : GestureLeader.PoseAt(step, 0.3);
             preGame.Show(PreGameScreen.Tutorial);
-            preGame.ShowTutorial(step, GestureLeader.PoseAt(step, 0.3), null, shift.XM, shift.YM, 0.3);
+            preGame.ShowTutorial(step, leader, null, shift.XM, shift.YM, 0.3);
             gesturesFrozen = true;
             tutorialFrozen = true;
         }
@@ -11816,8 +11852,8 @@ namespace PlayerTrial
                 Assert(!gestures.CursorVisible && !gestures.HasTarget, "опущенная рука прячет курсор",
                     "cursor=" + gestures.CursorVisible + ", target=" + gestures.HasTarget);
 
-                // 1g-обучение: три шага подряд жестами демо-человека (trial-gesture-menu S80, S82,
-                // редакция 2): Point, Nod, Shake, шага задержки нет; на каждом шаге учебный курсор
+                // 1g-обучение: четыре шага подряд жестами демо-человека (trial-gesture-menu S80, S82,
+                // редакция 3, S137-S138): Point, Nod, Shake, Stop; на каждом шаге учебный курсор
                 // (на Point и Nod) и текст своего шага; после обучения профиль помнит, что оно
                 // пройдено, отметка записана, открыто главное меню
                 Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc == null, "до обучения оно не пройдено",
@@ -11844,6 +11880,20 @@ namespace PlayerTrial
                     "шаг кивка: учебный курсор показан и текст своего шага",
                     "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText);
                 shell.UpdateLayout();
+                // учебная кнопка — цель жеста ряда 2 (раскладка «Обучение», T109ze): найдена в корне
+                // жестов и стоит в полосе ряда 2 (0,62-0,87 высоты окна)
+                var practiceRowButton = FindButtonByText(preGame.GestureRoot!, "Нажмите жестом");
+                Assert(practiceRowButton != null && ReferenceEquals(practiceRowButton, preGame.TutorialPracticeButton),
+                    "учебная кнопка «Нажмите жестом» найдена в корне жестов",
+                    "кнопка=" + (practiceRowButton != null ? "есть" : "нет"));
+                var practiceRowBounds = practiceRowButton!.TransformToAncestor(shell)
+                    .TransformBounds(new Rect(practiceRowButton.RenderSize));
+                var practiceRowCenterY = (practiceRowBounds.Top + practiceRowBounds.Bottom) / 2.0;
+                Assert(practiceRowCenterY >= 0.62 * shell.ActualHeight && practiceRowCenterY <= 0.87 * shell.ActualHeight,
+                    "учебная кнопка «Нажмите жестом» стоит в ряду 2",
+                    "центр=" + practiceRowCenterY.ToString("0", inv)
+                    + ", полоса=" + (0.62 * shell.ActualHeight).ToString("0", inv) + "-"
+                    + (0.87 * shell.ActualHeight).ToString("0", inv));
                 var practiceAim = GestureAimAt(preGame.TutorialPracticeButton);
                 var practicePointing = GesturePointAt(practiceAim.X, practiceAim.Y);
                 DriveGestures(practicePointing, 12); // после смены шага курсор появляется заново на учебной кнопке
@@ -11857,10 +11907,31 @@ namespace PlayerTrial
                 DriveGestures(GestureDemo.Stance(), 3);
                 DriveGestures(GestureDemo.Shake(0.10), 5);
                 DriveGestures(GestureDemo.Shake(-0.10), 15);
-                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "покачивание засчитано: после обучения открыто главное меню",
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Stop, "покачивание засчитано: открыт шаг остановки танца",
+                    "step=" + preGame.CurrentTutorialStep);
+                Assert(preGame.TutorialCursorVisibility == Visibility.Collapsed
+                        && preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Stop)
+                        && preGame.TutorialHoldText == "Держите 2 секунды"
+                        && preGame.TutorialHoldVisibility == Visibility.Visible,
+                    "шаг остановки: наставник в позе, счёт времени «Держите 2 секунды», курсора нет",
+                    "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText
+                    + ", счёт=" + preGame.TutorialHoldText + ", виден=" + preGame.TutorialHoldVisibility);
+                AssertScreenFits("обучение-остановка");
+
+                // четвёртый шаг (S137, T109ze): в трекер обучения подаётся StopPoseDemo.Pose();
+                // HoldSec 2.0 реальных секунд — шаг засчитан, обучение пройдено
+                tutorialDemoFrame = StopPoseDemo.Pose();
+                for (var i = 0; i < 80 && preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
+                {
+                    StepTutorial(1.0 / 30.0); // 80 тиков по 1/30 с: 2,67 с удержания против 2,0 нужных
+                }
+
+                tutorialDemoFrame = null;
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "поза остановки держится две секунды: обучение пройдено, открыто главное меню",
                     "screen=" + preGame.CurrentScreen);
                 Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc != null, "после обучения профиль помнит, что оно пройдено",
                     "profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+                Say("шаг=обучение-остановка экран=" + preGame.CurrentScreen);
 
                 var savedProfiles = ProfileStore.Load(profilesPath);
                 Assert(savedProfiles.Current != null && savedProfiles.Current.TutorialDoneUtc != null,

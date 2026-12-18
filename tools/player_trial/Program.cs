@@ -604,7 +604,8 @@ namespace PlayerTrial
                 || gameState == "gesture-point"
                 || gameState == "gesture-pause" || gameState == "voice-heard"
                 || gameState == "tutorial-point"
-                || gameState == "tutorial-nod" || gameState == "tutorial-shake")
+                || gameState == "tutorial-nod" || gameState == "tutorial-shake"
+                || gameState == "tutorial-stop")
             {
                 o.GameState = gameState;
             }
