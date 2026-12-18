@@ -940,7 +940,7 @@ namespace PlayerTrial
             countdownBox.Items.Add("4");
             countdownBox.Items.Add("5");
             countdownBox.SelectedIndex = 2;
-            playButton.Click += (s, e) => TogglePlay();
+            playButton.Click += (s, e) => PlayOrResume(); // пауза позой откатывает и тут (S102)
             restartButton.Click += (s, e) => RestartFromZero();
             attemptButton.Click += (s, e) => StartAttempt();
             finalRetryButton.Click += (s, e) => StartAttempt(); // «Старт» с финала (T20) = попытка
@@ -1340,7 +1340,7 @@ namespace PlayerTrial
             preGame.ScreenShown += OnPreGameScreenShown;
 
             // события игрового экрана зовут те же методы, что кнопки отладки (S55)
-            game.PlayClick += (s, e) => TogglePlay();
+            game.PlayClick += (s, e) => PlayOrResume(); // кнопка нижней полосы: пауза позой откатывает (S102)
             game.RestartClick += (s, e) => RestartFromZero();
             game.AttemptClick += (s, e) => StartAttempt();
             game.FinalRetryClick += (s, e) => StartAttempt();
@@ -1378,7 +1378,7 @@ namespace PlayerTrial
                 if (e.Key == Key.Space)
                 {
                     e.Handled = true;
-                    TogglePlay();
+                    PlayOrResume(); // продолжение одним путём с «Продолжить» меню (S102)
                 }
                 else if (e.Key == Key.R)
                 {
@@ -1717,6 +1717,7 @@ namespace PlayerTrial
             SetPauseMenu(false); // уход в библиотеку закрывает меню паузы (S103)
             stopPoseRollback = false;
             resumeCountdown = false;
+            countdownTimer.Stop(); // уход во время отсчёта «Приготовиться»: его конец не должен пустить трек в библиотеке (S102)
             if (mediaOk && !paused) { media.Pause(); paused = true; }
             if (speedSoundFile != null) { speedMedia.Pause(); } // носитель стоит — и второй стоит (T106b)
             // сторож музыки останавливается, музыка не должна заиграть после ухода с карточки записи
@@ -2324,6 +2325,7 @@ namespace PlayerTrial
             SetPauseMenu(false); // новая запись: меню паузы закрыто, отметка отката и отсчёт сброшены (S103)
             stopPoseRollback = false;
             resumeCountdown = false;
+            countdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
             ResetStopPoseTrackers();
             ghost.SetUser(null, null);
             ghost.ResetFrame();
@@ -4050,7 +4052,7 @@ namespace PlayerTrial
 
             if (uiMode == UiMode.Game && stage == Stage.Play && paused && !finalShown)
             {
-                TogglePlay(); // покачивание на паузе без меню продолжает танец (S76)
+                ResumeFromPause(); // покачивание продолжает танец; пауза позой — с откатом и отсчётом (S102, S76)
                 return;
             }
 
@@ -5884,6 +5886,23 @@ namespace PlayerTrial
             }
 
             return false;
+        }
+
+        /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем
+        /// треке — пауза. Продолжение идёт одним путём с «Продолжить» меню (S102): пауза,
+        /// поставленная позой остановки, — откат на момент начала позы и отсчёт «Приготовиться»
+        /// (ResumeFromPause); пауза без позы — с места, без отката и без отсчёта. На финале и
+        /// на конце трека прежний путь TogglePlay: Space там рестартует с нуля (T20).</summary>
+        private void PlayOrResume()
+        {
+            if (paused && !finalShown)
+            {
+                ResumeFromPause();
+            }
+            else
+            {
+                TogglePlay();
+            }
         }
 
         /// <summary>Меню паузы (S103): открыть или закрыть. Открывается на любой паузе трека;
@@ -8861,6 +8880,45 @@ namespace PlayerTrial
                 Assert(stopResumed, "после отсчёта «Приготовиться» трек продолжился", "paused=" + paused);
                 Assert(!stopPoseRollback, "отметка отката снята после продолжения", "откат=" + stopPoseRollback);
                 stopPoseDemoFrame = null;
+
+                // Покачивание головой после паузы позой идёт тем же путём (S102): откат на
+                // момент начала позы и отсчёт «Приготовиться»
+                stopPoseDemoFrame = StopPoseDemo.Pose();
+                var shakePoseFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
+                Assert(shakePoseFired, "поза остановки снова ставит паузу с откатом",
+                    "paused=" + paused + ", откат=" + stopPoseRollback
+                    + ", начало=" + stopPoseStartClock.ToString("0.000", inv));
+                var shakePoseClock = stopPoseStartClock;
+                OnGestureShake(); // продолжение покачиванием — тот же путь, что «Продолжить» (S102)
+                await Task.Delay(300);
+                Assert(Math.Abs(media.Position.TotalSeconds - shakePoseClock) <= 0.1,
+                    "покачивание после паузы позой откатывает носитель на момент начала позы",
+                    "pos=" + Pos() + "s, начало=" + shakePoseClock.ToString("0.000", inv));
+                Assert(resumeCountdown && countdownRemaining > 0,
+                    "покачивание после паузы позой даёт отсчёт «Приготовиться»",
+                    "осталось=" + countdownRemaining.ToString(inv) + "s");
+                stopPoseDemoFrame = null;
+                var shakeResumed = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(shakeResumed, "после отсчёта трек продолжился после покачивания", "paused=" + paused);
+
+                // Клавиша продолжения после паузы позой делает то же (S102)
+                stopPoseDemoFrame = StopPoseDemo.Pose();
+                var keyPoseFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
+                Assert(keyPoseFired, "поза остановки ставит паузу с откатом перед клавишей",
+                    "paused=" + paused + ", откат=" + stopPoseRollback
+                    + ", начало=" + stopPoseStartClock.ToString("0.000", inv));
+                var keyPoseClock = stopPoseStartClock;
+                SendKey(Key.Space); // клавиша продолжения — тот же путь, что «Продолжить» (S102)
+                await Task.Delay(300);
+                Assert(Math.Abs(media.Position.TotalSeconds - keyPoseClock) <= 0.1,
+                    "клавиша продолжения после паузы позой откатывает носитель на момент начала позы",
+                    "pos=" + Pos() + "s, начало=" + keyPoseClock.ToString("0.000", inv));
+                Assert(resumeCountdown && countdownRemaining > 0,
+                    "клавиша продолжения после паузы позой даёт отсчёт «Приготовиться»",
+                    "осталось=" + countdownRemaining.ToString(inv) + "s");
+                stopPoseDemoFrame = null;
+                var keyResumed = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(keyResumed, "после отсчёта трек продолжился после клавиши", "paused=" + paused);
 
                 // Пауза клавишей без позы: то же меню паузы, но без отметки отката (S103)
                 var posBeforeKeyPause = media.Position.TotalSeconds;
