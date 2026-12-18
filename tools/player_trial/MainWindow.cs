@@ -2076,6 +2076,28 @@ namespace PlayerTrial
             return !TrialHistory.HasRowWithSeq(history, opts.Seq);
         }
 
+        /// <summary>Общий помощник регрессий (S106, T109o2, T109lk): у профиля запуска истории записи
+        /// нет — первый «Старт» карточки открывает предложение показа вместо попытки. Помощник
+        /// закрывает его кнопкой «Сразу танцевать»: попытка идёт тем же путём, что «Старт».
+        /// true — экран предложения был открыт и закрыт.</summary>
+        private bool DismissPreviewOffer()
+        {
+            shell.UpdateLayout();
+            if (preGame.CurrentScreen != PreGameScreen.PreviewOffer)
+            {
+                return false;
+            }
+
+            var danceNow = FindButtonByText(preGame.GestureRoot!, "Сразу танцевать");
+            if (danceNow == null)
+            {
+                return false;
+            }
+
+            danceNow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            return true;
+        }
+
         /// <summary>«К трекам» (S66, S140): носитель на паузу и назад в главное меню (T109lb);
         /// сенсор не трогается. Уход прерывает попытку: неоконченная пишется в историю, если
         /// протанцована треть танца (trial-history, раздел 2).</summary>
@@ -5022,7 +5044,13 @@ namespace PlayerTrial
                 return;
             }
 
-            StartTutorialStep(tutorialStep == TutorialStep.Point ? TutorialStep.Nod : TutorialStep.Shake);
+            // редакция 3 (S137, T109ze): четыре шага; покачивание на шаге «Отмена» открывает
+            // шаг остановки танца. Прежний тернарник Point ? Nod : Shake возвращал шаг «Отмена»
+            // на себя самого: четвёртый шаг был недостижим жестом, обучение не завершалось
+            // (находка T109lk: покачивание засчитано, step остаётся Shake)
+            StartTutorialStep(tutorialStep == TutorialStep.Point ? TutorialStep.Nod
+                : tutorialStep == TutorialStep.Nod ? TutorialStep.Shake
+                : TutorialStep.Stop);
         }
 
         /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется, открывается главное меню (S138).</summary>
@@ -11303,7 +11331,9 @@ namespace PlayerTrial
                 var gateStartButton = FindButtonByText(game.Bottom, "Старт");
                 Assert(gateStartButton != null, "кнопка «Старт» найдена перед ожиданием позы",
                     "кнопка=" + (gateStartButton != null));
-                startGateDemoFrame = null; // человека в кадре нет
+                // суррогат сессии — непустой кадр: StartGateWanted ложно при startGateDemoFrame = null
+                // и без сенсора, «Старт» дал бы отсчёт попытки вместо ожидания (находка T109lk)
+                startGateDemoFrame = StopPoseDemo.Pose(); // человек в кадре, но не в начальной позе
                 gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(300);
                 Assert(startGate && paused && media.Position.TotalSeconds <= 0.5,
@@ -11311,17 +11341,23 @@ namespace PlayerTrial
                     "gate=" + startGate + ", paused=" + paused + ", pos=" + Pos() + "s");
                 Assert(game.StartGateRoot.Visibility == Visibility.Visible,
                     "экран ожидания начальной позы показан", "Root=" + game.StartGateRoot.Visibility);
+                startGateDemoFrame = null; // человека в кадре нет: подсказку ставит тик ожидания
+                await Task.Delay(300);
                 Assert(game.StartGateHintText == "Войдите в кадр целиком",
                     "без человека в кадре подсказка «Войдите в кадр целиком»",
                     "подсказка=" + game.StartGateHintText);
                 Assert(countdownRemaining == 0,
                     "отсчёт во время ожидания не идёт", "осталось=" + countdownRemaining.ToString(inv));
 
-                // стойка StopPoseDemo — не начальная поза: за 2 секунды отсчёт не запускается
-                startGateDemoFrame = StopPoseDemo.Pose();
+                // поза из середины танца — не начальная: среднее отклонение больше мёртвой зоны,
+                // за 2 секунды отсчёт не запускается. Стойка StopPoseDemo не годится: её среднее
+                // в мёртвой зоне, правило «встал» (S104: среднее и покрытие) честно закрывает
+                // ожидание отсчётом, несовпадение подсказкой отдельной конечности не мешает
+                // (находка T109lk: gate=False, осталось=2 на прогоне 03:03)
+                startGateDemoFrame = track!.Sample(TrackDurationSec() * 0.5);
                 await Task.Delay(2000);
                 Assert(startGate && countdownRemaining == 0,
-                    "стойка за 2 секунды не запускает отсчёт",
+                    "поза не в начальной стойке за 2 секунды не запускает отсчёт",
                     "gate=" + startGate + ", осталось=" + countdownRemaining.ToString(inv));
                 Assert(game.StartGateHintText.Length > 0 && game.StartGateHintText != "Войдите в кадр целиком",
                     "подсказка ожидания называет несовпадающие конечности",
@@ -11398,6 +11434,12 @@ namespace PlayerTrial
                 preGame.SetProfiles(profiles);
                 historyOwner = string.Empty; // EnsureHistory при показе карточки читает историю нового профиля
                 previewOfferShownSeq = null; // предложение ещё не показывали (поля окна от прежних шагов)
+                if (catalog.Count == 0)
+                {
+                    // регрессия ui идёт без --ui game: каталог игры при старте окна не загружался,
+                    // OpenRecord по пустому каталогу молча не открывает карточку (находка T109lk)
+                    catalog = RecordCatalog.LoadGame(Path.Combine(RepoRoot(), "specs", "player"));
+                }
                 var previewHistoryPath = Path.Combine(previewHistoryDir, "history", profiles.CurrentId + ".jsonl");
                 try
                 {
@@ -11409,7 +11451,10 @@ namespace PlayerTrial
                     var offerStartButton = FindButtonByText(preGame.GestureRoot!, "Старт");
                     Assert(offerStartButton != null, "«Старт» карточки найден перед предложением показа",
                         "кнопка=" + (offerStartButton != null));
-                    offerStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (offerStartButton != null) // без кнопки сценарий падал NullReferenceException (T109lk)
+                    {
+                        offerStartButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
                     shell.UpdateLayout();
                     Assert(preGame.CurrentScreen == PreGameScreen.PreviewOffer && preGame.PreviewOfferRoot != null,
                         "первый «Старт» карточки открывает предложение показа",
@@ -11983,12 +12028,15 @@ namespace PlayerTrial
                 Assert(preGame.SelectedSetupDiagonalStep == 50.0,
                     "по умолчанию подсвечена ступень текущей диагонали сцены (50 записана «Сохранить» параметров)",
                     "выбрана=" + (preGame.SelectedSetupDiagonalStep?.ToString("0", inv) ?? "нет"));
-                var setupStep55 = FindButtonByText(preGame.Root, "55");
-                Assert(setupStep55 != null, "кнопка ступени «55» найдена", "screen=" + preGame.CurrentScreen);
-                setupStep55!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert(preGame.SelectedSetupDiagonalStep == 55.0,
+                var setupStep65 = FindButtonByText(preGame.Root, "65");
+                Assert(setupStep65 != null, "кнопка ступени «65» найдена", "screen=" + preGame.CurrentScreen);
+                setupStep65!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SelectedSetupDiagonalStep == 65.0,
                     "выбор ступени диагонали переносит подсветку",
                     "выбрана=" + (preGame.SelectedSetupDiagonalStep?.ToString("0", inv) ?? "нет"));
+                // ступень 65: демо-лучи целятся в углы демо-сцены (65″, GestureDemo.Scene), решателю
+                // нужна та же диагональ; ступень 55 давала остаток 0,092 м и отказ решателя
+                // (лучей 8, остаток 0.092 м, решатель не сошёлся; нахождение T109lk)
                 var setupNext = FindButtonByText(preGame.Root, "Дальше ›");
                 Assert(setupNext != null, "кнопка «Дальше ›» шага диагонали найдена", "screen=" + preGame.CurrentScreen);
                 setupNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -12050,7 +12098,11 @@ namespace PlayerTrial
                     "восемь лучей запускают проверку в центре",
                     "stage=" + sceneSetupStage + ", лучей=" + sceneSetupAims.Count.ToString(inv)
                     + ", solved=" + (sceneSetupSolved != null ? "есть" : "нет"));
-                var solvedCenter = sceneSetupSolved!.Center;
+                // решённого экрана при отказе решателя нет: чтение центра защищено, проверка
+                // ошибки ниже честно отказывает (NaN) вместо NullReferenceException (T109lk)
+                var solvedCenter = sceneSetupSolved != null
+                    ? sceneSetupSolved.Center
+                    : new DanceLab.Core.Scene.Vec3(double.NaN, double.NaN, double.NaN);
                 var demoCenter = GestureDemo.Scene.Center;
                 var centerError = Math.Sqrt(
                     Math.Pow(solvedCenter.X - demoCenter.X, 2)
@@ -12088,7 +12140,7 @@ namespace PlayerTrial
                 Assert(setupSavedScene.Screen != null && savedCenterError < 0.05,
                     "решённый экран записан в файл сцены",
                     "ошибка центра=" + savedCenterError.ToString("0.0000", inv) + " м");
-                Assert(Math.Abs(setupSavedScene.DiagonalIn - 55.0) < 1e-9,
+                Assert(Math.Abs(setupSavedScene.DiagonalIn - 65.0) < 1e-9,
                     "выбранная диагональ записана в сцену",
                     "diagonalIn=" + setupSavedScene.DiagonalIn.ToString("0.0", inv));
                 Assert(!double.IsNaN(setupSavedScene.CheckErrorM) && setupSavedScene.CheckErrorM <= SceneCheckTolM,
@@ -15051,9 +15103,11 @@ namespace PlayerTrial
                 Say("шаг=с-видео-карточка cardSeq=" + cardSeq + " состояние=" + preGame.RecordStatusText
                     + " карточка=" + cardWithVideo.ToString(inv));
                 FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var offerShown9 = DismissPreviewOffer(); // первый «Старт» записи без строк истории открывает предложение показа (S106, T109o2)
                 var opened15 = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
                 shell.UpdateLayout();
-                Say("шаг=с-видео opened=" + opened15 + " mediaOk=" + mediaOk + " videoOk=" + videoOk
+                Say("шаг=с-видео предложение=" + offerShown9.ToString(inv)
+                    + " opened=" + opened15 + " mediaOk=" + mediaOk + " videoOk=" + videoOk
                     + " cardSeq=" + cardSeq + " videoPanel=" + videoPanel.Visibility + "@" + Grid.GetColumn(videoPanel)
                     + " ghost=" + Grid.GetColumn(ghostPanel) + " кнопка=" + game.CameraButtonElement.Visibility);
                 Assert(cardWithVideo && opened15 && cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16" && stage == Stage.Play
@@ -15230,10 +15284,12 @@ namespace PlayerTrial
                 var takesHidden14 = preGame.TakesCount <= 1 && preGame.TakePrevButton == null && preGame.TakeNextButton == null;
                 var breakCardSeq14 = cardSeq;
                 FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var offerShown14 = DismissPreviewOffer(); // первый «Старт» танца без строк истории открывает предложение показа (S106, T109o2)
                 var loaded14 = await WaitFor(() => track != null && currentMusicFile != null, TimeSpan.FromSeconds(6));
                 shell.UpdateLayout();
                 var expectedMusic14 = RepoPath("data/finedance/extracted/finedance/music_wav/052.wav");
-                Say("шаг=музыка-токен карточка=" + breakTitle14 + " cardSeq=" + breakCardSeq14
+                Say("шаг=музыка-токен предложение=" + offerShown14.ToString(inv)
+                    + " карточка=" + breakTitle14 + " cardSeq=" + breakCardSeq14
                     + " исполнений=" + preGame.TakesCount.ToString(inv) + " loaded=" + loaded14
                     + " музыка=" + currentMusicFile + " videoOk=" + videoOk + " stage=" + stage);
                 Assert(recordOpened14 && takesHidden14 && breakCardSeq14 == "fd052"
@@ -15316,10 +15372,12 @@ namespace PlayerTrial
                     shell.UpdateLayout();
                     var pickCardSeq17 = cardSeq;
                     FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var offerShown17 = DismissPreviewOffer(); // первый «Старт» танца без строк истории открывает предложение показа (S106, T109o2)
                     var loaded17 = await WaitFor(() => track != null && currentMusicFile != null, TimeSpan.FromSeconds(6));
                     shell.UpdateLayout();
                     var trackTitle17 = (game.TrackTextElement as TextBlock)?.Text;
-                    Say("шаг=подобранная-музыка-старт cardSeq=" + cardSeq + " opened=" + opened17
+                    Say("шаг=подобранная-музыка-старт предложение=" + offerShown17.ToString(inv)
+                        + " cardSeq=" + cardSeq + " opened=" + opened17
                         + " loaded=" + loaded17 + " музыка=" + currentMusicFile + " ожидание=" + expectedMusic17
                         + " файл-есть=" + (currentMusicFile != null && File.Exists(currentMusicFile))
                         + " заголовок=" + trackTitle17 + " videoOk=" + videoOk + " stage=" + stage);
