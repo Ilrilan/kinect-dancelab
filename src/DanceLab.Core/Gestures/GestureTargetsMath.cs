@@ -22,7 +22,7 @@ namespace DanceLab.Core.Gestures
         public const double HystFrac = 0.015;
 
         /// <summary>Наибольшее число целей жеста на одном экране (S98).</summary>
-        public const int MaxTargets = 10;
+        public const int MaxTargets = 12;
 
         /// <summary>Допуск сравнений: страхует вычитания, равные зазору с точностью double.</summary>
         private const double Eps = 1e-9;

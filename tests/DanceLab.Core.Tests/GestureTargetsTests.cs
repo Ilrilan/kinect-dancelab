@@ -33,7 +33,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal(0.25, GestureTargetsMath.MinZoneFrac);
             Assert.Equal(0.10, GestureTargetsMath.GapFrac);
             Assert.Equal(0.015, GestureTargetsMath.HystFrac);
-            Assert.Equal(10, GestureTargetsMath.MaxTargets);
+            Assert.Equal(12, GestureTargetsMath.MaxTargets);
         }
 
         [Fact]
@@ -192,21 +192,31 @@ namespace DanceLab.Core.Tests
         }
 
         [Fact]
-        public void Fits_TwelveZones_FalseByCount()
+        public void Fits_TwelveZones_TrueByCount()
         {
-            // Двенадцать зон 195 на 195: больше MaxTargets.
+            // Двенадцать зон 195 на 195, разнесённые шире любого окна: ровно MaxTargets (S98),
+            // по числу проходят; ширина окна в Fits не входит.
             var zones = new List<Zone>();
-            double[] xs = { 387.0, 660.0, 933.0, 1206.0 };
-            double[] ys = { 117.0, 390.0, 663.0 };
-            foreach (var y in ys)
+            for (var i = 0; i < 12; i++)
             {
-                foreach (var x in xs)
-                {
-                    zones.Add(new Zone(x - MinSide / 2.0, y - MinSide / 2.0, MinSide, MinSide));
-                }
+                zones.Add(new Zone(i * 1000.0, 0.0, MinSide, MinSide));
             }
 
             Assert.Equal(12, zones.Count);
+            Assert.True(GestureTargetsMath.Fits(zones, Height));
+        }
+
+        [Fact]
+        public void Fits_ThirteenZones_FalseByCount()
+        {
+            // Тринадцать зон 195 на 195: больше MaxTargets.
+            var zones = new List<Zone>();
+            for (var i = 0; i < 13; i++)
+            {
+                zones.Add(new Zone(i * 1000.0, 0.0, MinSide, MinSide));
+            }
+
+            Assert.Equal(13, zones.Count);
             Assert.False(GestureTargetsMath.Fits(zones, Height));
         }
 
