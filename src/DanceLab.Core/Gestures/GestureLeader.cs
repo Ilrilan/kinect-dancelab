@@ -15,6 +15,9 @@ namespace DanceLab.Core.Gestures
 
         /// <summary>Покачивание: «нет» и «назад».</summary>
         Shake,
+
+        /// <summary>Остановка танца: поза остановки держится две секунды (S137, редакция 3).</summary>
+        Stop,
     }
 
     /// <summary>
@@ -120,6 +123,12 @@ namespace DanceLab.Core.Gestures
                 case TutorialStep.Nod:
                     return "Кивок";
 
+                case TutorialStep.Shake:
+                    return "Отмена";
+
+                case TutorialStep.Stop:
+                    return "Остановка танца"; // S137, редакция 3
+
                 default:
                     return "Отмена";
             }
@@ -135,6 +144,13 @@ namespace DanceLab.Core.Gestures
 
                 case TutorialStep.Nod:
                     return "Доведите курсор до кнопки и кивните: кивок нажимает выбранную кнопку.";
+
+                case TutorialStep.Shake:
+                    return "Покачайте головой в стороны: это „нет“ и „назад“.";
+
+                case TutorialStep.Stop:
+                    // S137, редакция 3: слова «Удержите» и «удержива» запрещены проверкой текстов (GestureTests)
+                    return "Встаньте прямо и поднимите правую руку в сторону: держите позу две секунды — так останавливается танец.";
 
                 default:
                     return "Покачайте головой в стороны: это „нет“ и „назад“.";

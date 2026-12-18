@@ -620,6 +620,88 @@ namespace PlayerTrial
         /// <summary>Ошибки зафиксированных точек, м (S114).</summary>
         private readonly double[] sceneCheckErrors = new double[SceneCheckPoints.Length];
 
+        // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T109t2): диагональ,
+        // четыре угла с двух краёв зоны сенсора, решатель, проверка в центре пятью точками. ---
+
+        /// <summary>Луч удержан столько, прежде чем угол принят, секунды (S112, на глаз).</summary>
+        private const double SceneSetupRayHoldSec = 1.0;
+
+        /// <summary>Размах направления луча за удержание не больше, градусов (S112, на глаз).</summary>
+        private const double SceneSetupRaySpreadDegMax = 3.0;
+
+        /// <summary>Точек проверки в центре полной настройки (S113, на глаз).</summary>
+        private const int SceneSetupCheckPointsCount = 5;
+
+        /// <summary>Этапы полной настройки сцены (S112, S113, T109t2).</summary>
+        private enum SceneSetupStage
+        {
+            Diagonal,
+
+            ReadyLeft,
+
+            CornersLeft,
+
+            ReadyRight,
+
+            CornersRight,
+
+            Retry,
+
+            Check,
+
+            AccuracyLow,
+        }
+
+        /// <summary>Полная настройка идёт (S112, T109t2).</summary>
+        private bool sceneSetupActive;
+
+        private SceneSetupStage sceneSetupStage = SceneSetupStage.Diagonal;
+
+        /// <summary>Диагональ выбранного шага полной настройки, дюймы; до «Дальше ›» — null.</summary>
+        private double? sceneSetupDiagonal;
+
+        /// <summary>Показ углов идёт с правого края зоны сенсора (S112).</summary>
+        private bool sceneSetupRightSide;
+
+        /// <summary>Номер угла в стороне, 0..3 по часовой от левого верхнего (S112).</summary>
+        private int sceneSetupCorner;
+
+        /// <summary>Лучи углов текущего показа в порядке принятия (S112).</summary>
+        private readonly List<(ScreenCorner Corner, AimRay Ray)> sceneSetupAims = new();
+
+        /// <summary>Экран, решённый по лучам последнего показа; null — решателя ещё не было (S112).</summary>
+        private ScreenPlane? sceneSetupSolved;
+
+        /// <summary>Номер попытки проверки в центре: точки детерминированы по нему (S113).</summary>
+        private int sceneSetupAttempt;
+
+        /// <summary>Точки проверки текущей попытки (S113).</summary>
+        private (double U, double V)[] sceneSetupCheckPoints = new (double U, double V)[SceneSetupCheckPointsCount];
+
+        /// <summary>Номер подсвеченной точки проверки, 0..4.</summary>
+        private int sceneSetupCheckIndex;
+
+        /// <summary>Сколько секунд курсор держится на текущей точке проверки непрерывно (S113).</summary>
+        private double sceneSetupCheckHoldSec;
+
+        /// <summary>Ошибки зафиксированных точек проверки, м (S113).</summary>
+        private readonly double[] sceneSetupCheckErrors = new double[SceneSetupCheckPointsCount];
+
+        /// <summary>Свой отслеживатель луча руки полной настройки: независим от часов слоя жестов.</summary>
+        private readonly GestureTracker sceneSetupTracker = new GestureTracker();
+
+        /// <summary>Часы полной настройки для трекера луча и удержаний, секунды.</summary>
+        private double sceneSetupClock;
+
+        /// <summary>Начало удержания луча на часах настройки; удержания нет — −1 (S112).</summary>
+        private double sceneSetupHoldStart = -1.0;
+
+        /// <summary>Направление луча в начале удержания: размах считается от него (S112).</summary>
+        private DanceLab.Core.Scene.Vec3 sceneSetupHoldDir;
+
+        /// <summary>До каких часов настройки показывается «Принято» (S112, на глаз: 1,2 с).</summary>
+        private double sceneSetupAcceptedUntil = -1.0;
+
         /// <summary>Отладочная строка, когда сцены нет и курсор жеста не показывается (S115).</summary>
         private const string GestureSceneMissingText = "жесты: сцена не настроена";
 
@@ -631,14 +713,26 @@ namespace PlayerTrial
         private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
         private string gestureFitsNote = string.Empty;           // последняя заметка о непомещающихся зонах (регрессия, S99)
 
-        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78): шаг, часы наставника, голос.</summary>
+        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; редакция 3, S137: шаг «Остановка танца»): шаг, часы наставника, голос.</summary>
         private bool tutorialOn;                               // обучение идёт (открыто потоком, а не снимком)
         private TutorialStep tutorialStep = TutorialStep.Point;
         private double tutorialT;                              // часы наставника внутри шага, секунды
         private double tutorialPointSec;                       // шаг наведения: курсор показан непрерывно столько
         private bool tutorialFrozen;                           // часы наставника стоят (снимки состояний)
         private DateTime tutorialLastTickUtc = DateTime.MinValue;
+        private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
         private readonly TutorialSpeaker tutorialSpeaker = new TutorialSpeaker();
+
+        /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока с HoldSec
+        /// 2.0 (на глаз); сработал — шаг засчитан.</summary>
+        private readonly StopPoseTracker tutorialStopTracker =
+            new StopPoseTracker(new StopPoseParams { HoldSec = 2.0 });
+
+        private double tutorialStopWallSec;                    // реальное время шага остановки, секунды
+
+        /// <summary>Канонический кадр игрока вместо сенсора на шаге остановки (регрессия подаёт
+        /// StopPoseDemo.Pose(), T109ze): его видят сцена обучения и трекер шага; null — как обычно.</summary>
+        private CanonicalFrame? tutorialDemoFrame;
 
         /// <summary>Голосовые команды (specs/player/trial-voice-menu.md, S84-S90, T82).</summary>
         private readonly VoiceController voice;
@@ -964,6 +1058,15 @@ namespace PlayerTrial
         private double stopPoseWallSec;             // реальное время тиков: удержание позы не зависит от скорости трека
         private DateTime stopPoseLastTickUtc = DateTime.MinValue;
 
+        // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
+        // «Сначала» трек стоит на нуле, отсчёт начинается, когда поза игрока совпала с track.Sample(0)
+        // и держалась полсекунды у каждого игрока
+        private bool startGate;                     // идёт ожидание начальной позы (S104)
+        private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
+        private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
+        private bool previewMode;                   // идёт показ записи (S106, T109o2): без оценки и призрака игрока
+        private string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2)
+
         /// <summary>Режимы одного окна (S16): проба с видео и оценкой либо сцена сенсора без видео.</summary>
         private enum AppMode
         {
@@ -1068,7 +1171,7 @@ namespace PlayerTrial
             countdownBox.Items.Add("5");
             countdownBox.SelectedIndex = 2;
             playButton.Click += (s, e) => PlayOrResume(); // пауза позой откатывает и тут (S102)
-            restartButton.Click += (s, e) => RestartFromZero();
+            restartButton.Click += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
             attemptButton.Click += (s, e) => StartAttempt();
             finalRetryButton.Click += (s, e) => StartAttempt(); // «Старт» с финала (T20) = попытка
             finalCloseButton.Click += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // тот же путь, что у игрового оформления
@@ -1179,7 +1282,20 @@ namespace PlayerTrial
                 }
                 else
                 {
-                    paused = false;
+                    // Ожидание начальной позы (S104, T109n) и экраны показа (S106, T109o2):
+                    // носитель, открывшийся во время ожидания или за экраном предложения и
+                    // «Показа закончен», стоит на нуле — автоплей разорвал бы ожидание и звучал
+                    // бы за экраном показа (пауза после «Старта» при mediaOk=false носитель не ставит)
+                    var holdAtZero = startGate
+                        || (stage == Stage.PreGame
+                            && (preGame.CurrentScreen == PreGameScreen.PreviewOffer
+                                || preGame.CurrentScreen == PreGameScreen.PreviewDone));
+                    paused = holdAtZero;
+                    if (holdAtZero)
+                    {
+                        media.Pause();
+                        media.Position = TimeSpan.Zero;
+                    }
                 }
 
                 if (viewCount == 2 && media2Ok && videoOk)
@@ -1477,6 +1593,14 @@ namespace PlayerTrial
             preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7)
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Records); // «Назад» карточки и шапки ведут к записям стиля (S145)
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
+
+            // Экраны показа (S106, trial-dance-flow.md, T109o2): «Посмотреть» — режим показа,
+            // «Сразу танцевать» и «Танцевать» — попытка (через ожидание начальной позы при
+            // сенсоре), «К трекам» экрана «Показ закончен» — в главное меню
+            preGame.PreviewWatchSelected += StartPreview;
+            preGame.PreviewDanceSelected += () => { ShowPreGame(false); StartAttempt(); };
+            preGame.PreviewDoneDanceSelected += () => { ShowPreGame(false); StartAttempt(); };
+            preGame.PreviewDoneLibrarySelected += () => BackToLibrary();
             preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
             preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc)
             preGame.ViewsCountSelected += SetViewsCount; // кнопки «Один ракурс»/«Два ракурса» экрана «Ракурсы эталона» (S130, S134, T109zc2)
@@ -1517,6 +1641,13 @@ namespace PlayerTrial
                 preGame.Show(PreGameScreen.SceneParams);
             };
             preGame.SceneParamsSaveRequested += ApplySceneParamsSave; // «Сохранить» диагональ (S117, T109t1)
+            preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2)
+            preGame.Scene3dRequested += OpenScene3d; // «3D сцена» главного меню (S116, T109t2)
+            preGame.SceneSetupNext += GoSceneSetupNext; // «Дальше ›» диагонали (S112, T109t2)
+            preGame.SceneSetupReady += GoSceneSetupReady; // «Готов» края зоны сенсора (S112, T109t2)
+            preGame.SceneSetupRetry += RestartSceneSetupShow; // «Повторить показ» (S112, T109t2)
+            preGame.SceneSetupRestart += RestartSceneSetupShow; // «Повторить настройку» (S113, T109t2)
+            preGame.SceneSetupKeep += KeepSceneSetupAsIs; // «Сохранить как есть» (S113, T109t2)
             preGame.PlayersCountSelected += SetPlayersCount; // «Игроки: 1 · 2» на карточке записи (trial-duel, раздел 4)
             preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
@@ -1532,7 +1663,7 @@ namespace PlayerTrial
 
             // события игрового экрана зовут те же методы, что кнопки отладки (S55)
             game.PlayClick += (s, e) => PlayOrResume(); // кнопка нижней полосы: пауза позой откатывает (S102)
-            game.RestartClick += (s, e) => RestartFromZero();
+            game.RestartClick += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
             game.AttemptClick += (s, e) => StartAttempt();
             game.FinalRetryClick += (s, e) => StartAttempt();
             game.FinalCloseClick += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // «К трекам» финала: тот же путь в библиотеку (S66, T70)
@@ -1545,9 +1676,10 @@ namespace PlayerTrial
             // (S102); «Сначала» — рестарт с нуля (S104 — ожидание начальной позы, отдельная задача);
             // «Ракурс» — прежнее меню ракурса с кольцом (крупные кнопки — задача T109le); «К трекам»
             game.PauseResumeClick += (s, e) => ResumeFromPause();
-            game.PauseRestartClick += (s, e) => RestartFromZero();
+            game.PauseRestartClick += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
             game.PauseCameraClick += (s, e) => SetCameraMenu(true);
             game.PauseBackClick += (s, e) => BackToLibrary();
+            game.PreviewStopClick += (s, e) => StopPreviewByButton(); // «Остановить показ» (S106, T109o2)
 
             if (opts.Mode == "scene")
             {
@@ -1574,7 +1706,7 @@ namespace PlayerTrial
                 else if (e.Key == Key.R)
                 {
                     e.Handled = true;
-                    RestartFromZero();
+                    RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
                 }
                 else if (e.Key == Key.F4)
                 {
@@ -1889,14 +2021,59 @@ namespace PlayerTrial
             return seq;
         }
 
-        /// <summary>«Старт» на карточке записи (S66): грузится запись карточки, открывается игровой экран с отсчётом попытки.</summary>
+        /// <summary>«Старт» на карточке записи (S66): грузится запись карточки; при первом
+        /// прохождении (S106, T109o2) открывается предложение показа, иначе игровой экран
+        /// с отсчётом попытки.</summary>
         private void StartFromCard()
         {
             if (cardSeq.Length == 0) { return; }
             opts = opts.WithSeq(cardSeq);
             LoadRecord(opts.Seq);
+            if (PreviewOfferWanted())
+            {
+                // Предложение показа (S106, T109o2): экран предложения вместо попытки; носитель,
+                // открывшийся за экраном, ставится на нуль и стоит (ветка MediaOpened держит и
+                // более позднее открытие). Предложение один раз на запись за запуск окна.
+                previewOfferShownSeq = opts.Seq;
+                if (mediaOk && !paused) { media.Pause(); paused = true; }
+                if (viewCount == 2 && media2Ok) { media2.Pause(); }
+                if (speedSoundFile != null) { speedMedia.Pause(); }
+                UpdatePlayButton();
+                preGame.Show(PreGameScreen.PreviewOffer);
+                return;
+            }
+
             ShowPreGame(false);
             StartAttempt();
+        }
+
+        /// <summary>Предложение показа (S106, trial-dance-flow.md, T109o2): в истории профиля нет
+        /// ни строки попытки, ни показа с этой записью; предложение за запуск окна для записи
+        /// показывают один раз (уход с экрана или «Сразу танцевать» его больше не открывают).
+        /// Вдвоём — у обоих игроков.</summary>
+        private bool PreviewOfferWanted()
+        {
+            if (previewOfferShownSeq == opts.Seq)
+            {
+                return false;
+            }
+
+            if (DuoAttemptOn())
+            {
+                foreach (var run in duoPlayers)
+                {
+                    var profileId = run.ProfileId;
+                    if (string.IsNullOrEmpty(profileId)
+                        || TrialHistory.HasRowWithSeq(TrialHistory.Load(HistoryPath(profileId!)), opts.Seq))
+                    {
+                        return false; // пусто или строка с этим seq есть: предложение не нужно
+                    }
+                }
+
+                return true;
+            }
+
+            return !TrialHistory.HasRowWithSeq(history, opts.Seq);
         }
 
         /// <summary>«К трекам» (S66, S140): носитель на паузу и назад в главное меню (T109lb);
@@ -1905,6 +2082,10 @@ namespace PlayerTrial
         private void BackToLibrary()
         {
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (trial-duel, T107d)
+            startGate = false; // «К трекам» — выход из ожидания начальной позы (S104)
+            ResetStartGateHold();
+            previewMode = false; // «К трекам» закрывает и режим показа (S106, T109o2)
+            game.SetPreview(false);
             SetPauseMenu(false); // уход в библиотеку закрывает меню паузы (S103)
             stopPoseRollback = false;
             resumeCountdown = false;
@@ -2201,6 +2382,11 @@ namespace PlayerTrial
         /// через пять минут.</summary>
         private void OnPreGameScreenShown(PreGameScreen screen)
         {
+            if (sceneSetupActive && screen != PreGameScreen.SceneSetup)
+            {
+                AbandonSceneSetup(); // «‹ Назад» с полной настройки — выход без сохранения (S112, T109t3); шапка ведёт сама
+            }
+
             if (screen == PreGameScreen.NextUp)
             {
                 AdvisorOnSectionShown();
@@ -2396,6 +2582,42 @@ namespace PlayerTrial
             AppendAttempt(done, sec);
         }
 
+        /// <summary>Стиль, класс, номер и название записи для строки истории (trial-history,
+        /// раздел 2, T103c): из каталога, название — как показывает карточка записи; записи нет
+        /// ни в одном каталоге — разбор имени seq, как в GameTrackTitle. Общий путь попыток
+        /// (AppendAttemptCore) и показов (WritePreviewRow, S106, T109o2).</summary>
+        private void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
+        {
+            var entry = TitleEntry(opts.Seq);
+            if (entry != null)
+            {
+                style = entry.GenreCode;
+                level = entry.Full ? "full" : entry.Advanced ? "advanced" : "basic";
+                typeNo = entry.Full ? string.Empty : entry.TypeNo;
+                // название — вторая строка правой колонки карточки записи, без заголовка уровня
+                title = entry.Full
+                    ? (entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo)
+                    : entry.GenreName;
+            }
+            else
+            {
+                // записи нет ни в одном каталоге: стиль, класс и номер из имени, как в GameTrackTitle
+                var parts = opts.Seq.Split('_');
+                style = parts.Length > 0 ? parts[0].TrimStart('g') : string.Empty;
+                level = parts.Length > 1 && parts[1] == "sFM" ? "advanced" : "basic";
+                typeNo = string.Empty;
+                title = string.Empty;
+                if (parts.Length > 4)
+                {
+                    var number = Regex.Match(parts[4], @"\d+");
+                    if (number.Success)
+                    {
+                        typeNo = number.Value;
+                    }
+                }
+            }
+        }
+
         /// <summary>
         /// Ядро записи попытки в историю профиля (specs/player/trial-history.md, раздел 2, T103c).
         /// Оконченная — из FinishPlayback (sec — длительность на конец), прерванная — из
@@ -2433,39 +2655,7 @@ namespace PlayerTrial
             var historyFile = HistoryPath(profileId!); // не пусто: проверено выше
             try
             {
-                var entry = TitleEntry(opts.Seq);
-                string style;
-                string level;
-                string typeNo;
-                string title;
-                if (entry != null)
-                {
-                    style = entry.GenreCode;
-                    level = entry.Full ? "full" : entry.Advanced ? "advanced" : "basic";
-                    typeNo = entry.Full ? string.Empty : entry.TypeNo;
-                    // название — вторая строка правой колонки карточки записи, без заголовка уровня
-                    title = entry.Full
-                        ? (entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo)
-                        : entry.GenreName;
-                }
-                else
-                {
-                    // записи нет ни в одном каталоге: стиль, класс и номер из имени, как в GameTrackTitle
-                    var parts = opts.Seq.Split('_');
-                    style = parts.Length > 0 ? parts[0].TrimStart('g') : string.Empty;
-                    level = parts.Length > 1 && parts[1] == "sFM" ? "advanced" : "basic";
-                    typeNo = string.Empty;
-                    title = string.Empty;
-                    if (parts.Length > 4)
-                    {
-                        var number = Regex.Match(parts[4], @"\d+");
-                        if (number.Success)
-                        {
-                            typeNo = number.Value;
-                        }
-                    }
-                }
-
+                CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
                 var coverage = covCount > 0 ? covSum / covCount : 0.0;
                 var attempt = new TrialAttempt(
                     DateTime.UtcNow, opts.Seq, style, level, typeNo, title,
@@ -2925,9 +3115,12 @@ namespace PlayerTrial
                 || opts.GameState == "profile-edit" || opts.GameState == "profile-colours"
                 || opts.GameState == "profile-delete" || opts.GameState == "history"
                 || opts.GameState == "scene-params" || opts.GameState == "scene-params-empty"
+                || opts.GameState == "scene-setup" || opts.GameState == "scene-3d"
                 || opts.GameState == "next-up" || opts.GameState == "voice-heard"
                 || opts.GameState == "tutorial-point"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
+                || opts.GameState == "tutorial-stop"
+                || opts.GameState == "preview-offer" || opts.GameState == "preview-done"
                 ? opts.GameState
                 : null;
             var playDirectly = opts.Tour != null
@@ -2959,7 +3152,8 @@ namespace PlayerTrial
                 // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
                 demoHistory = preGameState == "history" || preGameState == "next-up"
                     || preGameState == "game-duo" || preGameState == "game-duo-lost"
-                    || preGameState == "two-views-duo";
+                    || preGameState == "two-views-duo"
+                    || preGameState == "preview-offer" || preGameState == "preview-done"; // снимки показа: демо-история, файлы не читаются (T109o2)
                 profiles = preGameState == null
                     ? opts.Regress == "duo" || opts.Players == 2
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
@@ -3080,6 +3274,16 @@ namespace PlayerTrial
                     OpenRecord(entry.Seq); // экран «Ракурсы эталона» поверх открытой карточки (S146, T109zc2)
                     preGame.Show(PreGameScreen.Views);
                 }
+                else if (preGameState == "preview-offer" && entry != null)
+                {
+                    OpenRecord(entry.Seq); // карточка под предложением: «‹ Записи» ведёт на неё (S106, T109o2)
+                    preGame.Show(PreGameScreen.PreviewOffer);
+                }
+                else if (preGameState == "preview-done" && entry != null)
+                {
+                    OpenRecord(entry.Seq); // карточка под экраном «Показ закончен» (S106, T109o2)
+                    preGame.Show(PreGameScreen.PreviewDone);
+                }
                 else if (preGameState == "record-duo" && entry != null)
                 {
                     // снимок карточки записи вдвоём (trial-duel, S12, T107c): duo включён, игроки
@@ -3157,7 +3361,7 @@ namespace PlayerTrial
                     ritualFrozen = true;
                 }
                 else if (preGameState == "tutorial-point" || preGameState == "tutorial-nod"
-                    || preGameState == "tutorial-shake")
+                    || preGameState == "tutorial-shake" || preGameState == "tutorial-stop")
                 {
                     preGame.Show(PreGameScreen.Tutorial);
                 }
@@ -3239,6 +3443,25 @@ namespace PlayerTrial
                             preGame.SetScene(scene);
                             preGame.Show(PreGameScreen.SceneParams);
                             break;
+                        case "scene-setup":
+                            // снимок полной настройки (trial-scene S119, T109t2): показ углов левого
+                            // края, подсвечен первый угол; демо-луч наводится ниже, после ShowPreGame
+                            StartSceneSetup();
+                            GoSceneSetupNext();
+                            GoSceneSetupReady();
+                            break;
+                        case "scene-3d":
+                            // снимок 3D сцены (trial-scene S119, T109t2): телевизор, сенсоры, пол
+                            // и игрок; у файла демо-сцены экрана может не быть — подставляется
+                            // известная сцена, как у «Параметров сцены»
+                            if (scene.Screen == null)
+                            {
+                                scene = DemoSceneParams();
+                            }
+
+                            preGame.SetScene(scene);
+                            preGame.Show(PreGameScreen.Scene3d);
+                            break;
                         case "styles":
                         case "gesture-point":
                             preGame.Show(PreGameScreen.Styles);
@@ -3269,6 +3492,15 @@ namespace PlayerTrial
                     gesturesFrozen = true;
                 }
 
+                if (preGameState == "scene-setup")
+                {
+                    // снимок полной настройки (trial-scene S119, T109t2): рука демо-человека на
+                    // подсвеченном угле (макет в левом верхнем углу ряда 1), потом часы жестов стоят
+                    shell.UpdateLayout();
+                    DriveGestures(GesturePointAt(shell.ActualWidth * 0.22, shell.ActualHeight * 0.22), 9);
+                    gesturesFrozen = true;
+                }
+
                 if (preGameState == "voice-heard")
                 {
                     // снимок индикатора голоса (specs/player/trial-voice-menu.md, S88, T82): фраза услышана, уровень 0.4
@@ -3277,9 +3509,9 @@ namespace PlayerTrial
                 }
 
                 if (preGameState == "tutorial-point" || preGameState == "tutorial-nod"
-                    || preGameState == "tutorial-shake")
+                    || preGameState == "tutorial-shake" || preGameState == "tutorial-stop")
                 {
-                    // снимки обучения (S83, T78): экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
+                    // снимки обучения (S83, T78; T109ze): экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
                     ApplyTutorialShot(preGameState);
                 }
 
@@ -3386,7 +3618,10 @@ namespace PlayerTrial
 
             UpdateRitual(); // ритуал входа (S58-S63): на экране входа записи нет, поэтому до проверки track
             UpdateGestures(); // тик жестов (S72-S77, T76)
-            StepSceneCheck(1.0 / 30.0); // тик быстрой проверки сцены (S114, T109s)
+            var sceneDt = SceneDt(); // реальное время между тиками, не больше 0.1 секунды (T109t3): один раз за тик
+            StepSceneCheck(sceneDt); // тик быстрой проверки сцены (S114, T109s)
+            StepSceneSetup(sceneDt); // тик полной настройки сцены (S112, S113, T109t2)
+            UpdateScene3d(); // живые люди на 3D сцене (S118, T109t2)
             StepTutorial(TutorialDt()); // тик обучения (S80, S81, T78)
             UpdateVoice(); // голос слушает только там, где разрешено (S84, T82)
             UpdateDuoLayout(); // игровой экран вдвоём: сетка трёх колонок вместо views (trial-duel, T107e)
@@ -3417,7 +3652,11 @@ namespace PlayerTrial
             }
             UpdateLive(t);
             UpdateStopPoseTick(t); // поза остановки (S101): каждый тик идущего трека, кадр игрока — из UpdateLive
-            UpdateZones(t); // зоны игрового экрана вдвоём (trial-duel, S5, T107e)
+            UpdateStartGateTick(); // ожидание начальной позы (S104): каждый тик, кадр игрока — из UpdateLive
+            if (!previewMode)
+            {
+                UpdateZones(t); // зоны игрового экрана вдвоём (trial-duel, S5, T107e); в показе призраков зон нет (S106, T109o2)
+            }
             if (tick % 6 == 0)
             {
                 UpdateHud(t);
@@ -3538,8 +3777,16 @@ namespace PlayerTrial
             }
 
             // поза человека: калибровка, пол, канонизация, оценка, покрытие, сравнение — код одного
-            // игрока (T107d); соло подаёт личное состояние окна soloBody и ногу профиля
-            var comparison = StepUserBody(soloBody, t, pose, lengths, null, frame.DeviceTimeUs, ProfileLegM(), out var userFrame);
+            // игрока (T107d); соло подаёт личное состояние окна soloBody и ногу профиля; в показе
+            // (S106, T109o2) оценка не ведётся — кадр нужен только позе остановки
+            var comparison = StepUserBody(soloBody, t, pose, lengths, null, frame.DeviceTimeUs, ProfileLegM(),
+                out var userFrame, score: !previewMode);
+            if (previewMode)
+            {
+                ghost.SetUser(null, null); // призрак игрока в показе отключён (S106)
+                return;
+            }
+
             if (comparison == null || userFrame == null)
             {
                 ResetUserDisplay();
@@ -3575,7 +3822,7 @@ namespace PlayerTrial
         /// </summary>
         private TrialComparison? StepUserBody(UserBody body, double t, ReconstructedPose? pose,
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
-            long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame)
+            long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score = true)
         {
             userFrame = null;
             body.LastFrame = null; // кадра в этом тике может не быть: поза остановки не держится на застывшем кадре
@@ -3599,8 +3846,9 @@ namespace PlayerTrial
 
             body.LastFrame = userFrame; // кадр последнего тика — распознаванию позы остановки
 
-            // скоринг по часам видео, раз на новый момент времени (пауза не копит историю)
-            if (body.Scorer != null && !paused && !(Math.Abs(t - body.LastScoredT) < 1e-9))
+            // скоринг по часам видео, раз на новый момент времени (пауза не копит историю);
+            // score false — показ (S106, T109o2): подсчёт отключён, попытка в ходу не поднимается
+            if (score && body.Scorer != null && !paused && !(Math.Abs(t - body.LastScoredT) < 1e-9))
             {
                 body.LastScore = body.Scorer.Update(t, userFrame);
                 body.LastScoredT = t;
@@ -4329,7 +4577,9 @@ namespace PlayerTrial
                 return;
             }
 
-            var screenPlane = GestureScreenPlane();
+            var screenPlane = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.SceneSetup
+                ? sceneSetupSolved ?? scene.Screen ?? GestureDemo.Scene // решённый экран приоритетен: проверка в центре меряет метры по нему (T109t3)
+                : GestureScreenPlane();
             if (screenPlane == null)
             {
                 // Сцены нет (S115): Step не вызывается, курсор не показывается, причина — в отладочной строке
@@ -4583,8 +4833,14 @@ namespace PlayerTrial
             {
                 preGame.Show(PreGameScreen.Styles); // покачивание на «Записях» ведёт к «Стилю» (T109lb)
             }
+            else if (preGame.CurrentScreen == PreGameScreen.SceneSetup)
+            {
+                AbandonSceneSetup(); // «нет» с полной настройки — выход без сохранения (S112, T109t3)
+                preGame.Show(PreGameScreen.Menu); // покачивание = «‹ Назад» (S142)
+            }
             else if (preGame.CurrentScreen == PreGameScreen.Styles
                 || preGame.CurrentScreen == PreGameScreen.SceneParams // «нет» с параметров сцены ведёт в меню (S117, T109t1)
+                || preGame.CurrentScreen == PreGameScreen.Scene3d // «нет» с 3D сцены ведёт в меню (S118, T109t2)
                 || preGame.CurrentScreen == PreGameScreen.Stub)
             {
                 preGame.Show(PreGameScreen.Menu); // покачивание = «‹ Назад» (S142)
@@ -4615,6 +4871,18 @@ namespace PlayerTrial
             return Math.Max(0.0, Math.Min(0.1, dt));
         }
 
+        /// <summary>Реальное время между тиками сцены — быстрой проверки (S114) и полной настройки
+        /// (S112, S113), не больше 0.1 секунды на тик (T109t3): удержания считаются в секундах
+        /// настенных, а не в тиках таймера. По образцу TutorialDt; зовётся один раз за тик OnTick,
+        /// часы «от прошлого вызова» дважды за тик звать нельзя.</summary>
+        private double SceneDt()
+        {
+            var now = DateTime.UtcNow;
+            var dt = sceneLastTickUtc == DateTime.MinValue ? 0.0 : (now - sceneLastTickUtc).TotalSeconds;
+            sceneLastTickUtc = now;
+            return Math.Max(0.0, Math.Min(0.1, dt));
+        }
+
         /// <summary>Обучение жестам с первого шага (S80, T78): кнопка шапки открывает его с любого экрана до трека.</summary>
         private void OpenTutorial()
         {
@@ -4638,6 +4906,8 @@ namespace PlayerTrial
             tutorialStep = step;
             tutorialT = 0.0;
             tutorialPointSec = 0.0;
+            tutorialStopTracker.Reset(); // счёт позы остановки начинается заново (S137, T109ze)
+            tutorialStopWallSec = 0.0;
             gestures.Reset(); // на каждом шаге курсор и выбор начинаются заново (S80)
             preGame.Show(PreGameScreen.Tutorial);
             preGame.SetTutorialSpeaker(tutorialSpeaker.Enabled);
@@ -4648,18 +4918,25 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Показ текущего шага: наставник в момент часов шага, силуэт человека и сдвиг головы наставника (S81).</summary>
+        /// <summary>Показ текущего шага: наставник в момент часов шага (на шаге остановки — в позе
+        /// остановки, S137, T109ze), силуэт человека и сдвиг головы наставника (S81).</summary>
         private void ShowTutorialStep()
         {
             var shift = GestureLeader.HeadShift(tutorialStep, tutorialT);
-            preGame.ShowTutorial(
-                tutorialStep, GestureLeader.PoseAt(tutorialStep, tutorialT), TutorialUserFrame(),
-                shift.XM, shift.YM, tutorialT);
+            var leader = tutorialStep == TutorialStep.Stop
+                ? StopPoseDemo.Pose() // наставник стоит в позе остановки (S137, T109ze)
+                : GestureLeader.PoseAt(tutorialStep, tutorialT);
+            preGame.ShowTutorial(tutorialStep, leader, TutorialUserFrame(), shift.XM, shift.YM, tutorialT);
         }
 
         /// <summary>Силуэт человека в сцене обучения (S81): кадр ближайшего человека сессии; нет человека или сессии: null.</summary>
         private CanonicalFrame? TutorialUserFrame()
         {
+            if (tutorialDemoFrame != null)
+            {
+                return tutorialDemoFrame; // регрессия шага остановки подаёт StopPoseDemo.Pose() (T109ze)
+            }
+
             var pose = NearestPoseForGestures();
             if (pose == null)
             {
@@ -4708,6 +4985,17 @@ namespace PlayerTrial
                     NextTutorialStep();
                 }
             }
+            else if (tutorialStep == TutorialStep.Stop)
+            {
+                // «Остановка танца» (S137, T109ze): трекер позы с HoldSec 2.0 ведёт счёт по
+                // реальному времени на кадре игрока; сработал — шаг засчитан
+                tutorialStopWallSec += dt;
+                if (tutorialStopTracker.Update(tutorialStopWallSec, tutorialT, TutorialUserFrame())
+                    == StopPoseState.Fired)
+                {
+                    NextTutorialStep();
+                }
+            }
         }
 
         /// <summary>Нажатие жестом (S82, редакция 2): кивок на учебной кнопке в шаге кивка засчитывает шаг.</summary>
@@ -4724,11 +5012,11 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Шаг засчитан (S80): следующий; после третьего обучение закончено (редакция 2:
-        /// шаги Point, Nod, Shake, шага задержки нет).</summary>
+        /// <summary>Шаг засчитан (S80): следующий; после четвёртого обучение закончено (редакция 3,
+        /// S137-S138: шаги Point, Nod, Shake, Stop).</summary>
         private void NextTutorialStep()
         {
-            if (tutorialStep == TutorialStep.Shake)
+            if (tutorialStep == TutorialStep.Stop)
             {
                 FinishTutorial();
                 return;
@@ -4737,7 +5025,7 @@ namespace PlayerTrial
             StartTutorialStep(tutorialStep == TutorialStep.Point ? TutorialStep.Nod : TutorialStep.Shake);
         }
 
-        /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется, открывается библиотека.</summary>
+        /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется, открывается главное меню (S138).</summary>
         private void FinishTutorial()
         {
             if (!tutorialOn)
@@ -4878,7 +5166,7 @@ namespace PlayerTrial
                     ResumeFromPause(); // «продолжить» — тот же путь, что кнопка меню паузы (S102, S103)
                     break;
                 case VoiceAction.Restart when onPause:
-                    RestartFromZero();
+                    RestartFromZero(viaStartGate: true); // «сначала» через ожидание позы (S104)
                     break;
                 case VoiceAction.Start when onPause:
                     StartAttempt();
@@ -5110,17 +5398,21 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Снимок шага обучения (specs/player/trial-gesture-menu.md, S83, редакция 2): шаг по имени
-        /// состояния, наставник на 0.3 секунде показа, часы потом стоят.
+        /// Снимок шага обучения (specs/player/trial-gesture-menu.md, S83, редакция 2; редакция 3,
+        /// T109ze: добавлен tutorial-stop): шаг по имени состояния, наставник на 0.3 секунде
+        /// показа, часы потом стоят.
         /// </summary>
         private void ApplyTutorialShot(string state)
         {
             var step = state == "tutorial-point" ? TutorialStep.Point
                 : state == "tutorial-nod" ? TutorialStep.Nod
-                : TutorialStep.Shake;
+                : state == "tutorial-shake" ? TutorialStep.Shake
+                : TutorialStep.Stop;
             var shift = GestureLeader.HeadShift(step, 0.3);
+            // наставник шага остановки стоит в позе остановки, как в потоке обучения (S137, T109ze)
+            var leader = step == TutorialStep.Stop ? StopPoseDemo.Pose() : GestureLeader.PoseAt(step, 0.3);
             preGame.Show(PreGameScreen.Tutorial);
-            preGame.ShowTutorial(step, GestureLeader.PoseAt(step, 0.3), null, shift.XM, shift.YM, 0.3);
+            preGame.ShowTutorial(step, leader, null, shift.XM, shift.YM, 0.3);
             gesturesFrozen = true;
             tutorialFrozen = true;
         }
@@ -5929,13 +6221,15 @@ namespace PlayerTrial
                     // готовые канонические кадры напрямую в код игрока
                     var ready = DemoFrameOnFloor(i == 0 ? track!.Sample(t) : track!.Sample(t - DuoDemoLagSec),
                         referenceGroundShift);
-                    var comparison = StepUserBody(run, t, null, null, ready, 0, run.LegM, out var userFrame);
+                    var comparison = StepUserBody(run, t, null, null, ready, 0, run.LegM, out var userFrame,
+                        score: !previewMode); // в показе (S106, T109o2) оценка не ведётся
                     run.LastFrame = userFrame;         // результат тика — зоне игрока (trial-duel, S5, T107e)
                     run.LastComparison = comparison;
                 }
                 else if (s!.TryGetUser(view.Id!.Value, out var pose, out var lengths))
                 {
-                    var comparison = StepUserBody(run, t, pose, lengths, null, deviceTimeUs, run.LegM, out var userFrame);
+                    var comparison = StepUserBody(run, t, pose, lengths, null, deviceTimeUs, run.LegM, out var userFrame,
+                        score: !previewMode); // в показе (S106, T109o2) оценка не ведётся
                     run.LastFrame = userFrame;
                     run.LastComparison = comparison;
                 }
@@ -6452,6 +6746,457 @@ namespace PlayerTrial
             preGame.SetSceneCheck(sceneCheckIndex + 1, SceneCheckPoints.Length, string.Empty);
         }
 
+        // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T109t2). ---
+
+        /// <summary>Подсказки шагов полной настройки (specs/player/trial-labels.md, раздел 5; S112, T109t2).</summary>
+        private const string SceneSetupHintDiagonal = "Выберите диагональ телевизора";
+
+        private const string SceneSetupHintLeftEdge = "Встаньте в левый край зоны сенсора, лицом к телевизору";
+
+        private const string SceneSetupHintRightEdge = "Встаньте в правый край зоны сенсора, лицом к телевизору";
+
+        private const string SceneSetupHintCorners = "Покажите рукой на подсвеченный угол";
+
+        private const string SceneSetupHintCheck = "Покажите рукой на подсвеченные точки";
+
+        private const string SceneSetupHintRetry = "Не получилось, покажите на углы ещё раз";
+
+        /// <summary>Полная настройка открыта с шага диагонали (S112, T109t2): прежняя ступень
+        /// сцены или 65 подсвечена, цели — ступени и «Дальше ›»; выход без сохранения — «‹ Назад».</summary>
+        private void StartSceneSetup()
+        {
+            sceneSetupActive = true;
+            sceneSetupStage = SceneSetupStage.Diagonal;
+            sceneSetupDiagonal = null;
+            preGame.ResetSetupDiagonal(); // по умолчанию — ступень текущей сцены, не выбор прошлых входов
+            sceneSetupRightSide = false;
+            sceneSetupCorner = 0;
+            sceneSetupAims.Clear();
+            sceneSetupSolved = null;
+            sceneSetupHoldStart = -1.0;
+            sceneSetupAcceptedUntil = -1.0;
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Diagonal);
+            preGame.SetSceneSetupHint(SceneSetupHintDiagonal);
+            preGame.SetSceneSetupCorner(-1);
+            preGame.SetSceneSetupCounter(0, 4);
+            preGame.SetSceneSetupResult(string.Empty);
+            preGame.SetSceneSetupStatus("Диагональ: подсвечена ступень текущей сцены или 65");
+            preGame.Show(PreGameScreen.SceneSetup);
+        }
+
+        /// <summary>«3D сцена» главного меню (S116, T109t2): экран строится по свежей сцене.</summary>
+        private void OpenScene3d()
+        {
+            preGame.SetScene(scene);
+            preGame.Show(PreGameScreen.Scene3d);
+        }
+
+        /// <summary>«Дальше ›» шага диагонали (S112, T109t2): выбранная ступень или ступень
+        /// текущей сцены, иначе 65; подсказка встать в левый край зоны сенсора.</summary>
+        private void GoSceneSetupNext()
+        {
+            if (!sceneSetupActive || sceneSetupStage != SceneSetupStage.Diagonal)
+            {
+                return;
+            }
+
+            sceneSetupDiagonal = preGame.SelectedSetupDiagonalStep
+                ?? StepOfCurrentSceneDiagonal();
+            sceneSetupStage = SceneSetupStage.ReadyLeft;
+            sceneSetupRightSide = false;
+            sceneSetupCorner = 0;
+            sceneSetupAims.Clear();
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+            preGame.SetSceneSetupHint(SceneSetupHintLeftEdge);
+            preGame.SetSceneSetupCorner(-1);
+            preGame.SetSceneSetupCounter(0, 4);
+            preGame.SetSceneSetupStatus("Диагональ " + sceneSetupDiagonal.Value.ToString("0", CultureInfo.InvariantCulture)
+                + "″ · встаньте в край и нажмите «Готов»");
+        }
+
+        /// <summary>Ступень, совпадающая с внесённой диагональю сцены; не совпала — 65 (S112).</summary>
+        private double StepOfCurrentSceneDiagonal()
+        {
+            foreach (var step in new[] { 43.0, 50.0, 55.0, 65.0 })
+            {
+                if (Math.Abs(scene.DiagonalIn - step) < 0.05)
+                {
+                    return step;
+                }
+            }
+
+            return SceneSettings.DefaultDiagonalIn;
+        }
+
+        /// <summary>«Готов» шага готовности (S112, T109t2): игрок встал в край зоны сенсора;
+        /// сторона — по текущему этапу, начинается показ четырёх углов по часовой. Лучи левого
+        /// края переживают переход к правому: решателю нужны все восемь (S112).</summary>
+        private void GoSceneSetupReady()
+        {
+            if (sceneSetupActive && sceneSetupStage == SceneSetupStage.ReadyLeft)
+            {
+                sceneSetupStage = SceneSetupStage.CornersLeft;
+                sceneSetupCorner = 0;
+                sceneSetupAims.Clear(); // новый показ: лучи прошлой попытки не мешают
+                sceneSetupHoldStart = -1.0;
+            }
+            else if (sceneSetupActive && sceneSetupStage == SceneSetupStage.ReadyRight)
+            {
+                sceneSetupStage = SceneSetupStage.CornersRight;
+                sceneSetupCorner = 0;
+                sceneSetupHoldStart = -1.0; // sceneSetupAims не трогаем: восемь лучей решателю (S112)
+            }
+            else
+            {
+                return;
+            }
+
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Corners);
+            preGame.SetSceneSetupHint(SceneSetupHintCorners);
+            UpdateSceneSetupUi();
+        }
+
+        /// <summary>Подсветка угла и счётчик показа (S112, T109t2).</summary>
+        private void UpdateSceneSetupUi()
+        {
+            preGame.SetSceneSetupCorner(sceneSetupCorner);
+            preGame.SetSceneSetupCounter(sceneSetupCorner + 1, 4);
+            preGame.SetSceneSetupStatus((sceneSetupRightSide ? "Правый край" : "Левый край") + " · угол "
+                + (sceneSetupCorner + 1).ToString(CultureInfo.InvariantCulture) + " из 4");
+        }
+
+        /// <summary>«Повторить показ» и «Повторить настройку» (S112, S113, T109t2): показ углов
+        /// заново с левого края; решённый экран прошлой попытки сбрасывается.</summary>
+        private void RestartSceneSetupShow()
+        {
+            if (!sceneSetupActive)
+            {
+                return;
+            }
+
+            sceneSetupStage = SceneSetupStage.ReadyLeft;
+            sceneSetupRightSide = false;
+            sceneSetupCorner = 0;
+            sceneSetupAims.Clear();
+            sceneSetupSolved = null;
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+            preGame.SetSceneSetupHint(SceneSetupHintLeftEdge);
+            preGame.SetSceneSetupCorner(-1);
+            preGame.SetSceneSetupCounter(0, 4);
+            preGame.SetSceneSetupStatus("Показ углов заново");
+        }
+
+        /// <summary>«Сохранить как есть» при низкой точности (S113, T109t2): решённый экран
+        /// пишется в сцену без результата проверки, главное меню.</summary>
+        private void KeepSceneSetupAsIs()
+        {
+            if (!sceneSetupActive || sceneSetupStage != SceneSetupStage.AccuracyLow || sceneSetupSolved == null)
+            {
+                return;
+            }
+
+            scene = scene.WithDiagonal(sceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn)
+                .WithScreen(sceneSetupSolved, DateTime.UtcNow);
+            SaveScene();
+            FinishSceneSetup();
+        }
+
+        /// <summary>Тик полной настройки (S112, S113, T109t2): показ углов и проверка в центре;
+        /// на шагах диагонали и готовности делать нечего.</summary>
+        private void StepSceneSetup(double dt)
+        {
+            if (gesturesFrozen || !sceneSetupActive || stage != Stage.PreGame
+                || preGame.CurrentScreen != PreGameScreen.SceneSetup)
+            {
+                return;
+            }
+
+            sceneSetupClock += dt;
+            if (sceneSetupAcceptedUntil > 0 && sceneSetupClock > sceneSetupAcceptedUntil
+                && preGame.SceneSetupResultText == "Принято")
+            {
+                preGame.SetSceneSetupResult(string.Empty); // «Принято» гаснет (S112)
+                sceneSetupAcceptedUntil = -1.0;
+            }
+
+            if (sceneSetupStage == SceneSetupStage.CornersLeft || sceneSetupStage == SceneSetupStage.CornersRight)
+            {
+                StepSceneSetupCorners();
+            }
+            else if (sceneSetupStage == SceneSetupStage.Check)
+            {
+                StepSceneSetupCheck(dt);
+            }
+        }
+
+        /// <summary>
+        /// Показ угла (S112, T109t2): луч руки от плеча к запястью удержан — размах направления
+        /// не больше 3 градусов за 1,0 секунды; угол принят сигналам «Принято» (акцент и звук),
+        /// луч запомнен, следующий угол. Четыре угла стороны — переход к другому краю, восемь —
+        /// решатель.
+        /// </summary>
+        private void StepSceneSetupCorners()
+        {
+            var pose = gestureDemoPose ?? NearestPoseForGestures();
+            var frame = sceneSetupTracker.Update(sceneSetupClock, pose);
+            if (frame.Pointing.Hand == PointingHand.None)
+            {
+                sceneSetupHoldStart = -1.0; // указывающей руки нет: удержание не копится
+                return;
+            }
+
+            var dir = (frame.Pointing.Wrist - frame.Pointing.Shoulder).Normalized();
+            var deviation = SceneSetupAngleDeg(sceneSetupHoldDir, dir);
+            if (sceneSetupHoldStart < 0.0 || deviation > SceneSetupRaySpreadDegMax)
+            {
+                // новое направление: окно удержания начинается заново (S112)
+                sceneSetupHoldStart = sceneSetupClock;
+                sceneSetupHoldDir = dir;
+                return;
+            }
+
+            if (sceneSetupClock - sceneSetupHoldStart < SceneSetupRayHoldSec)
+            {
+                return;
+            }
+
+            // угол принят (S112): луч запомнен, сигнал «Принято» акцентом и звуком
+            sceneSetupAims.Add((SceneSetupCornerOf(sceneSetupCorner), new AimRay(frame.Pointing.Shoulder, dir)));
+            sceneSetupHoldStart = -1.0;
+            preGame.SetSceneSetupResult("Принято");
+            sceneSetupAcceptedUntil = sceneSetupClock + 1.2;
+            System.Media.SystemSounds.Asterisk.Play();
+            sceneSetupCorner++;
+            if (sceneSetupCorner < 4)
+            {
+                UpdateSceneSetupUi();
+                return;
+            }
+
+            if (!sceneSetupRightSide)
+            {
+                sceneSetupStage = SceneSetupStage.ReadyRight;
+                sceneSetupRightSide = true;
+                sceneSetupCorner = 0;
+                preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+                preGame.SetSceneSetupHint(SceneSetupHintRightEdge);
+                preGame.SetSceneSetupCorner(-1);
+                preGame.SetSceneSetupCounter(0, 4);
+                preGame.SetSceneSetupStatus("Левый край готов · встаньте в правый край и нажмите «Готов»");
+                return;
+            }
+
+            SolveSceneSetup();
+        }
+
+        /// <summary>Угол экрана по номеру показа: по часовой от левого верхнего (S112).</summary>
+        private static ScreenCorner SceneSetupCornerOf(int index)
+        {
+            switch (index)
+            {
+                case 0: return ScreenCorner.TopLeft;
+                case 1: return ScreenCorner.TopRight;
+                case 2: return ScreenCorner.BottomRight;
+                default: return ScreenCorner.BottomLeft;
+            }
+        }
+
+        /// <summary>Угол между направлениями в градусах (S112).</summary>
+        private static double SceneSetupAngleDeg(DanceLab.Core.Scene.Vec3 a, DanceLab.Core.Scene.Vec3 b)
+        {
+            var dot = Math.Max(-1.0, Math.Min(1.0, DanceLab.Core.Scene.Vec3.Dot(a, b)));
+            return Math.Acos(dot) * 180.0 / Math.PI;
+        }
+
+        /// <summary>Решатель по восьми лучам (S112, T109t2): не сошёлся — «Не получилось, покажите
+        /// на углы ещё раз»; сошёлся — проверка в центре пятью точками попытки.</summary>
+        private void SolveSceneSetup()
+        {
+            var result = ScreenSolver.Solve(sceneSetupAims, sceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn);
+            SayDebug("Настройка сцены: лучей " + sceneSetupAims.Count.ToString(CultureInfo.InvariantCulture)
+                + ", остаток " + result.MeanResidualM.ToString("0.000", CultureInfo.InvariantCulture)
+                + " м, решатель " + (result.Ok ? "сошёлся" : "не сошёлся"));
+            if (!result.Ok || result.Plane == null)
+            {
+                sceneSetupStage = SceneSetupStage.Retry;
+                preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
+                preGame.SetSceneSetupHint(SceneSetupHintRetry);
+                preGame.SetSceneSetupCorner(-1);
+                preGame.SetSceneSetupCounter(0, 4);
+                preGame.SetSceneSetupStatus("Среднее отклонение углов от лучей "
+                    + (double.IsNaN(result.MeanResidualM) ? "—" : (result.MeanResidualM * 100.0).ToString("0", CultureInfo.InvariantCulture) + " см"));
+                return;
+            }
+
+            sceneSetupSolved = result.Plane;
+            sceneSetupStage = SceneSetupStage.Check;
+            sceneSetupAttempt++;
+            sceneSetupCheckPoints = SceneSetupCheckPointsOf(sceneSetupAttempt);
+            sceneSetupCheckIndex = 0;
+            sceneSetupCheckHoldSec = 0.0;
+            Array.Clear(sceneSetupCheckErrors, 0, sceneSetupCheckErrors.Length);
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Check);
+            preGame.SetSceneSetupHint(SceneSetupHintCheck);
+            preGame.SetSceneSetupResult(string.Empty);
+            UpdateSceneSetupCheckUi();
+        }
+
+        /// <summary>
+        /// Точки проверки попытки (S113): пять «случайных» точек экрана, детерминированных по
+        /// номеру попытки — попытки проверяются одинаково. Целочисленный генератор (LCG) с зерном
+        /// из номера попытки, точки в пределах 0,15..0,85 по каждой оси.
+        /// </summary>
+        private static (double U, double V)[] SceneSetupCheckPointsOf(int attempt)
+        {
+            var points = new (double U, double V)[SceneSetupCheckPointsCount];
+            var seed = (uint)(attempt * 747796405) + 2891336453u;
+            for (var i = 0; i < points.Length; i++)
+            {
+                seed = (seed * 747796405u) + 2891336453u;
+                var u = 0.15 + (0.7 * ((seed >> 8) & 1023u) / 1023.0);
+                seed = (seed * 747796405u) + 2891336453u;
+                var v = 0.15 + (0.7 * ((seed >> 8) & 1023u) / 1023.0);
+                points[i] = (u, v);
+            }
+
+            return points;
+        }
+
+        /// <summary>
+        /// Тик проверки в центре (S113, T109t2): курсор от луча в пределах допуска быстрой проверки
+        /// удерживается на точке 0,5 секунды — точка зафиксирована; ошибка точки — расстояние на
+        /// экране между точкой и пересечением луча, в метрах по физическим сторонам решённого экрана.
+        /// После пятой точки средняя ошибка решает (FinishSceneSetupCheck).
+        /// </summary>
+        private void StepSceneSetupCheck(double dt)
+        {
+            var plane = sceneSetupSolved;
+            if (plane == null || !gestures.CursorVisible)
+            {
+                sceneSetupCheckHoldSec = 0.0; // курсора нет: ничего не фиксируется
+                return;
+            }
+
+            var (targetU, targetV) = sceneSetupCheckPoints[sceneSetupCheckIndex];
+            var targetX = targetU * shell.ActualWidth;
+            var targetY = (1.0 - targetV) * shell.ActualHeight;
+            var dx = gestures.CursorX - targetX;
+            var dy = gestures.CursorY - targetY;
+            if ((dx * dx) + (dy * dy) > (SceneCheckAimTolPx * SceneCheckAimTolPx))
+            {
+                sceneSetupCheckHoldSec = 0.0; // вне допуска: удержание не засчитывается
+                return;
+            }
+
+            sceneSetupCheckHoldSec += dt;
+            if (sceneSetupCheckHoldSec < SceneCheckHoldSec)
+            {
+                return;
+            }
+
+            // фиксация: пересечение луча — курсор окна, обратно в доли решённого экрана
+            var hitU = gestures.CursorX / shell.ActualWidth;
+            var hitV = 1.0 - (gestures.CursorY / shell.ActualHeight);
+            var dw = (hitU - targetU) * plane.WidthM;
+            var dh = (hitV - targetV) * plane.HeightM;
+            sceneSetupCheckErrors[sceneSetupCheckIndex] = Math.Sqrt((dw * dw) + (dh * dh));
+            sceneSetupCheckIndex++;
+            sceneSetupCheckHoldSec = 0.0;
+            if (sceneSetupCheckIndex < sceneSetupCheckPoints.Length)
+            {
+                UpdateSceneSetupCheckUi();
+                return;
+            }
+
+            FinishSceneSetupCheck();
+        }
+
+        /// <summary>Подсветка точки проверки и счётчик (S113, T109t2).</summary>
+        private void UpdateSceneSetupCheckUi()
+        {
+            var (u, v) = sceneSetupCheckPoints[sceneSetupCheckIndex];
+            preGame.SetSceneSetupPoint(u, v);
+            preGame.SetSceneSetupStatus("Точка " + (sceneSetupCheckIndex + 1).ToString(CultureInfo.InvariantCulture)
+                + " из " + sceneSetupCheckPoints.Length.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Итог проверки в центре (S113, T109t2): средняя ошибка не больше допуска быстрой
+        /// проверки — «Сцена настроена», диагональ и экран пишутся в сцену, главное меню; иначе
+        /// «Точность низка (N см)» и выбор «Повторить настройку» или «Сохранить как есть».</summary>
+        private void FinishSceneSetupCheck()
+        {
+            var mean = 0.0;
+            foreach (var error in sceneSetupCheckErrors)
+            {
+                mean += error;
+            }
+
+            mean /= sceneSetupCheckErrors.Length;
+            if (mean <= SceneCheckTolM)
+            {
+                scene = scene.WithDiagonal(sceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn)
+                    .WithScreen(sceneSetupSolved!, DateTime.UtcNow)
+                    .WithCheck(mean, DateTime.UtcNow);
+                SaveScene();
+                preGame.SetSceneSetupResult("Сцена настроена");
+                FinishSceneSetup();
+                return;
+            }
+
+            sceneSetupStage = SceneSetupStage.AccuracyLow;
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+            preGame.SetSceneSetupResult("Точность низка ("
+                + (mean * 100.0).ToString("0", CultureInfo.InvariantCulture) + " см)");
+            preGame.SetSceneSetupStatus("Средняя ошибка " + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
+                + " см · повторите настройку или сохраните как есть");
+        }
+
+        /// <summary>Полная настройка закончена (успех или выход): экран закрывается, главное меню.</summary>
+        private void FinishSceneSetup()
+        {
+            sceneSetupActive = false;
+            if (preGame.CurrentScreen == PreGameScreen.SceneSetup)
+            {
+                preGame.Show(PreGameScreen.Menu);
+            }
+        }
+
+        /// <summary>Выход с полной настройки без сохранения (T109t3): флаг вниз, начало удержания
+        /// луча сброшено. Ничего не решает и в меню не ведёт — ведёт тот, кто зовёт
+        /// («нет» головой; «‹ Назад» шапки — через хук OnPreGameScreenShown).</summary>
+        private void AbandonSceneSetup()
+        {
+            sceneSetupActive = false;
+            sceneSetupHoldStart = -1.0;
+        }
+
+        /// <summary>3D сцена (S118, T109t2): живых людей из кадра холст получает на каждом тике,
+        /// пока экран показан; сцена (телевизор, сенсоры, пол, игрок) уже стоит через RebuildScene3d.</summary>
+        private void UpdateScene3d()
+        {
+            if (stage != Stage.PreGame || preGame.CurrentScreen != PreGameScreen.Scene3d)
+            {
+                return;
+            }
+
+            var s = session;
+            var users = new List<(int id, ReconstructedPose pose)>();
+            var frame = s?.Latest;
+            if (s != null && frame != null)
+            {
+                foreach (var u in frame.Users)
+                {
+                    if (s.TryGetUser(u.Id, out var pose, out _))
+                    {
+                        users.Add((u.Id, pose));
+                    }
+                }
+            }
+
+            preGame.Scene3dCanvas.TrackerId = s?.TrackerId ?? Topology.Kinect;
+            preGame.Scene3dCanvas.SetUsers(users);
+        }
+
         /// <summary>
         /// Переключение оформления (S50, S51). В «Игре» скрыты панели отладки и подложка HUD, показаны полосы HUD,
         /// у панелей видео и сцены поля игрового экрана, кольцо камер перенесено в меню ракурса,
@@ -6681,6 +7426,12 @@ namespace PlayerTrial
         /// в отметку отката, трек ставится на паузу с меню паузы тем же путём, что клавиша и кнопка.</summary>
         private void FireStopPose(int playerIndex)
         {
+            if (previewMode)
+            {
+                EndPreview(done: false, sec: ClockSeconds()); // поза остановки останавливает показ (S106, T109o2)
+                return;
+            }
+
             var tracker = stopPoseTrackers[playerIndex];
             stopPoseStartClock = double.IsNaN(tracker.HoldStartTrackSec) ? ClockSeconds() : tracker.HoldStartTrackSec;
             stopPoseRollback = true;
@@ -6723,6 +7474,156 @@ namespace PlayerTrial
             return false;
         }
 
+        // --- Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105, T109n) ---
+
+        /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
+        /// кадр startGateDemoFrame — её суррогат для регрессии и снимков (как stopPoseDemoFrame).</summary>
+        private bool StartGateWanted() => session != null || startGateDemoFrame != null;
+
+        /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>
+        private void ResetStartGateHold()
+        {
+            for (var i = 0; i < startGateReadySince.Length; i++)
+            {
+                startGateReadySince[i] = null;
+            }
+        }
+
+        /// <summary>Имена конечностей для подсказки (specs/player/trial-labels.md): плечо и
+        /// предплечье одной руки, бедро и голень одной ноги — одно имя; индексы — порядок
+        /// CanonicalFrame.BoneNames.</summary>
+        private static readonly (string Name, int[] Bones)[] StartGateLimbs =
+        {
+            ("правая рука", new[] { 1, 3 }), // uArmR, lArmR
+            ("левая рука", new[] { 0, 2 }), // uArmL, lArmL
+            ("правая нога", new[] { 5, 7 }), // thighR, shinR
+            ("левая нога", new[] { 4, 6 }), // thighL, shinL
+        };
+
+        /// <summary>Что не совпадает у кадра игрока с начальной позой (S105): конечности, у которых
+        /// хоть одна кость отклоняется больше мёртвой зоны, не больше трёх имён, в порядке словаря.</summary>
+        private List<string> StartGateMismatchedLimbs(TrialComparison comparison)
+        {
+            var names = new List<string>();
+            foreach (var (name, bones) in StartGateLimbs)
+            {
+                foreach (var bone in bones)
+                {
+                    if (comparison.BoneDeviationRad[bone] > trialParams.DeadZone)
+                    {
+                        names.Add(name);
+                        break;
+                    }
+                }
+
+                if (names.Count >= 3)
+                {
+                    break;
+                }
+            }
+
+            return names;
+        }
+
+        /// <summary>
+        /// Тик ожидания начальной позы (S104-S105): на каждом тике окно сравнивает кадр каждого
+        /// игрока (UserBody.LastFrame из UpdateLive; без сенсора — синтетический кадр
+        /// startGateDemoFrame) с позой track.Sample(0). «Встал»: MeanDeviationRad не больше
+        /// мёртвой зоны TrialParams.DeadZone и покрытие не меньше минимума (CoverageOk),
+        /// непрерывно полсекунды, у каждого игрока; тогда ожидание закрывается и идёт обычный
+        /// отсчёт попытки (по его конце RestartFromZero пускает трек с нуля). Человека нет в
+        /// кадре — надпись «Войдите в кадр целиком»; иначе — имена конечностей с отклонением
+        /// больше мёртвой зоны, не больше трёх. Экран ожидания рисует GameChrome (надпись,
+        /// подсказка), целей жеста он не создаёт.
+        /// </summary>
+        private void UpdateStartGateTick()
+        {
+            if (!startGate || track == null)
+            {
+                return;
+            }
+
+            var start = track.Sample(0);
+            var now = DateTime.UtcNow;
+            var demo = startGateDemoFrame;
+            var hints = new List<string>();
+            var allReady = true;
+            if (DuoAttemptOn())
+            {
+                for (var i = 0; i < duoPlayers.Length; i++)
+                {
+                    allReady &= StartGatePlayerReady(demo ?? duoPlayers[i].LastFrame, start, now, i, duoPlayers[i].Name, hints);
+                }
+            }
+            else
+            {
+                allReady = StartGatePlayerReady(demo ?? soloBody.LastFrame, start, now, 0, null, hints);
+            }
+
+            game.SetStartGateHint(string.Join(Environment.NewLine, hints));
+            game.ShowStartGate(true); // надпись и подсказка живут, пока идёт ожидание
+            if (!allReady)
+            {
+                return;
+            }
+
+            // условие держится у всех: отсчитываем от самого позднего начала удержания
+            var heldSec = (now - startGateReadySince.Where(s => s.HasValue).Max()!.Value).TotalSeconds;
+            if (heldSec >= StartGateHoldSec)
+            {
+                startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
+                game.ShowStartGate(false);
+                ResetStartGateHold();
+                RestartAttemptCountdown();
+            }
+        }
+
+        /// <summary>Сколько реального времени поза должна держаться непрерывно, чтобы засчитаться (S104, на глаз).</summary>
+        private const double StartGateHoldSec = 0.5;
+
+        /// <summary>Надпись, когда человека нет в кадре или его костей меньше минимума (S104, словарь).</summary>
+        private const string StartGateNoPersonHint = "Войдите в кадр целиком";
+
+        /// <summary>Состояние одного игрока в ожидании (S104-S105): сравнение с Sample(0), счёт
+        /// непрерывного удержания с нуля; строка подсказки игрока идёт в hints. false — ещё не встал.
+        /// Условие «встал» — только среднее и покрытие (S104); несовпадение отдельной конечности
+        /// подсказкой не мешает удержанию, если среднее в мёртвой зоне.</summary>
+        private bool StartGatePlayerReady(CanonicalFrame? frame, CanonicalFrame start, DateTime now,
+            int index, string? name, List<string> hints)
+        {
+            string Prefix() => name == null ? string.Empty : name + ": ";
+            if (frame == null)
+            {
+                startGateReadySince[index] = null;
+                hints.Add(Prefix() + StartGateNoPersonHint);
+                return false;
+            }
+
+            var comparison = TrialComparer.Compare(start, frame);
+            if (!CoverageOk(comparison))
+            {
+                // валидных костей меньше минимума: игрока видно не целиком (S105)
+                startGateReadySince[index] = null;
+                hints.Add(Prefix() + StartGateNoPersonHint);
+                return false;
+            }
+
+            var limbs = StartGateMismatchedLimbs(comparison);
+            if (limbs.Count > 0)
+            {
+                hints.Add(Prefix() + string.Join(", ", limbs)); // подсказка костью за костью (S105)
+            }
+
+            if (comparison.MeanDeviationRad > trialParams.DeadZone)
+            {
+                startGateReadySince[index] = null; // условие нарушено: удержание с нуля (S104)
+                return false;
+            }
+
+            startGateReadySince[index] ??= now; // непрерывное удержание: нарушение выше сбрасывает
+            return true;
+        }
+
         /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем
         /// треке — пауза. Продолжение идёт одним путём с «Продолжить» меню (S102): пауза,
         /// поставленная позой остановки, — откат на момент начала позы и отсчёт «Приготовиться»
@@ -6757,6 +7658,10 @@ namespace PlayerTrial
         /// </summary>
         private void ResumeFromPause()
         {
+            if (startGate)
+            {
+                return; // ожидание начальной позы (S104): «продолжить» не работает, трек ждёт позу
+            }
             if (!paused || finalShown || countdownRemaining > 0)
             {
                 return; // продолжение — только с паузы трека без отсчёта и без итога
@@ -6803,6 +7708,11 @@ namespace PlayerTrial
             if (!mediaOk)
             {
                 return;
+            }
+
+            if (startGate || previewMode)
+            {
+                return; // ожидание начальной позы (S104) и показ (S106): пуск и пауза не работают
             }
 
             if (paused && resumeCountdown)
@@ -6894,6 +7804,12 @@ namespace PlayerTrial
         /// </summary>
         private void FinishPlayback()
         {
+            if (previewMode)
+            {
+                EndPreview(done: true, sec: ClockSeconds()); // конец носителя останавливает показ (S106, T109o2)
+                return;
+            }
+
             if (mediaOk && !paused)
             {
                 media.Pause();
@@ -6960,6 +7876,15 @@ namespace PlayerTrial
                 speedMedia.Pause(); // старт попытки: носитель на паузе — и второй (T106b)
             }
 
+            if (StartGateWanted())
+            {
+                // Начало через ожидание начальной позы (S104, T109n): носитель на нуле и стоит,
+                // отсчёт попытки начнётся после того, как поза track.Sample(0) удержана;
+                // без сенсора ожидания нет — обычный отсчёт, как раньше (S105)
+                RestartFromZero(viaStartGate: true);
+                return;
+            }
+
             RestartAttemptCountdown(); // повторный клик во время отсчёта перезапускает отсчёт
         }
 
@@ -6985,6 +7910,141 @@ namespace PlayerTrial
             }
 
             RestartFromZero();
+        }
+
+        // --- Показ перед первым прохождением (specs/player/trial-dance-flow.md, S106, T109o2) ---
+
+        /// <summary>
+        /// Режим показа (S106): «Посмотреть» открывает ступень Play без отсчёта и без ожидания
+        /// начальной позы — носитель идёт с нуля (RestartFromZero), оценка, подсчёт и призрак
+        /// игрока отключены (UpdateLive/UpdateLiveDuo с score: false), курсор жеста не
+        /// показывается (трек идёт, целей нет), на игровом экране надпись «Показ» и кнопка
+        /// «Остановить показ». Распознаётся только поза остановки. Конец показа — поза, кнопка
+        /// или конец носителя: EndPreview с экраном «Показ закончен» и строкой истории preview.
+        /// </summary>
+        private void StartPreview()
+        {
+            HideFinalOverlay();
+            SetPauseMenu(false);
+            stopPoseRollback = false;
+            resumeCountdown = false; // показ перебивает отсчёт «Приготовиться», если шёл
+            countdownTimer.Stop();
+            countdownRemaining = 0;
+            countdownText.Visibility = Visibility.Collapsed;
+            game.ShowCountdown(null);
+            game.ShowPrepare(null);
+            ResetStopPoseTrackers();
+            RestartFromZero(); // носитель с нуля и играет; счётчик и оценка сброшены, «Сначала» в показе не работает
+            previewMode = true;
+            game.SetPreview(true);
+            ShowPreGame(false);
+        }
+
+        /// <summary>Кнопка «Остановить показ» (S106): тот же конец показа, что поза остановки.</summary>
+        private void StopPreviewByButton()
+        {
+            if (previewMode)
+            {
+                EndPreview(done: false, sec: ClockSeconds());
+            }
+        }
+
+        /// <summary>
+        /// Конец показа (S106): носитель ставится на паузу, пишется строка истории с Preview true
+        /// и итогом 0 (просмотренный и прерванный показ попыткой не считаются), открывается экран
+        /// «Показ закончен» — «Танцевать» начинает попытку через ожидание начальной позы,
+        /// «К трекам» ведёт в главное меню.
+        /// </summary>
+        private void EndPreview(bool done, double sec)
+        {
+            previewMode = false;
+            game.SetPreview(false);
+            WritePreviewRows(sec, done);
+            if (mediaOk && !paused)
+            {
+                media.Pause();
+                paused = true;
+            }
+
+            if (viewCount == 2 && media2Ok)
+            {
+                media2.Pause(); // конец показа: носитель стоит — второй вид на паузе (S131)
+            }
+
+            if (speedSoundFile != null)
+            {
+                speedMedia.Pause(); // конец показа: и второй стоит (T106b)
+            }
+
+            if (musicEnded)
+            {
+                musicTailClock.SetRate(0); // часы после конца файла музыки останавливаются (S4, T98c)
+            }
+
+            UpdatePlayButton();
+            game.HideAllOverlays();
+            ShowPreGame(true);
+            preGame.Show(PreGameScreen.PreviewDone);
+        }
+
+        /// <summary>Запись показа в историю (S106, T109o2): строка попытки с Preview true и
+        /// итогом 0; в показатели танца и сводки она не входит (ядро T109o1), но отмечает запись
+        /// показанной — предложение показа для этой записи больше не открывается. Вдвоём — по
+        /// строке каждому игроку, как попытки (trial-duel, T107d). Состояния снимков с
+        /// демо-историей файл не пишут.</summary>
+        private void WritePreviewRows(double sec, bool done)
+        {
+            if (demoHistory)
+            {
+                return; // состояния снимков: демо-история в памяти, файл не читается и не меняется (S12)
+            }
+
+            if (DuoAttemptOn())
+            {
+                foreach (var run in duoPlayers)
+                {
+                    WritePreviewRow(run.ProfileId, sec, done);
+                }
+
+                return;
+            }
+
+            WritePreviewRow(profiles.CurrentId, sec, done);
+        }
+
+        /// <summary>Строка показа одного профиля (S106, T109o2): тот же разбор полей, что у
+        /// попытки (CatalogHistoryFields), итог 0, попытка в ходу не поднимается. Ошибка записи
+        /// (диск, права) игру не прерывает — отладочная печать, как у попытки.</summary>
+        private void WritePreviewRow(string? profileId, double sec, bool done)
+        {
+            if (demoHistory || string.IsNullOrEmpty(profileId))
+            {
+                return;
+            }
+
+            var owner = profileId!; // не пусто: проверено выше, как в AppendAttemptCore
+            try
+            {
+                CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
+                var attempt = new TrialAttempt(
+                    DateTime.UtcNow, opts.Seq, style, level, typeNo, title,
+                    0.0, 0, 0.0, sec, speedFactor, done, preview: true);
+                TrialHistory.Append(HistoryPath(owner), attempt);
+                // строка дописывается и в список в памяти окна (trial-history, раздел 6):
+                // карточка записи и предложение показа видят её без перечитывания файла
+                if (historyOwner == owner)
+                {
+                    var updated = new List<TrialAttempt>(history) { attempt };
+                    history = updated;
+                    preGame.SetHistory(history);
+                }
+            }
+            catch (Exception ex)
+            {
+                SayDebug(uiMode == UiMode.Game
+                    ? "История показа не сохранилась."
+                    : "История показа не сохранилась. " + ex.Message);
+            }
         }
 
         /// <summary>
@@ -7501,12 +8561,27 @@ namespace PlayerTrial
             // видео-зум здесь не ставится: итог z = zAuto * слайдер применяется на тике
         }
 
-        private void RestartFromZero()
+        /// <summary>«Сначала» (значок ⟳, клавиша R, кнопка меню паузы, голос «сначала») и путь пуска
+        /// по концу отсчёта попытки. Через ожидание начальной позы (S104): вызовы пользователя идут
+        /// с <paramref name="viaStartGate"/> = true — при сенсорной сессии трек остаётся стоять на
+        /// нуле, идёт ожидание позы track.Sample(0), отсчёт попытки начнётся после него; без сенсора
+        /// ожидания нет, поведение прежнее (S105). Внутренний вызов по концу отсчёта (CountdownTick)
+        /// идёт без гейта: он и есть пуск после ожидания.</summary>
+        private void RestartFromZero(bool viaStartGate = false)
         {
+            if (previewMode)
+            {
+                return; // показ (S106, T109o2): «Сначала» в режиме показа не работает
+            }
+
             // «Сначала» во время отсчёта (T109m5): перезапускает отсчёт попытки с полного значения —
             // трек стоит на нуле, тики прежнего отсчёта не долетают, по конце отсчёта пуск с нуля
             // ровно один; до правки устаревший тик звал RestartFromZero повторно посреди танца
             var duringCountdown = countdownTimer.IsEnabled;
+            // Ожидание начальной позы (S104, T109n): носитель ставится на нуль и стоит, как в ветке
+            // перезапущенного отсчёта, но вместо отсчёта — ожидание позы track.Sample(0)
+            var gateHere = viaStartGate && StartGateWanted();
+            var stoppedAtZero = duringCountdown || gateHere;
             if (opts.Regress != null)
             {
                 // T106h: старт окна диагностики «Сначала» — состояние до каких-либо изменений
@@ -7528,9 +8603,11 @@ namespace PlayerTrial
             game.ShowPrepare(null);
             ResetStopPoseTrackers(); // удержание позы начинается заново на новой попытке (S101)
             musicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
-            if (duringCountdown)
+            ResetStartGateHold(); // удержание позы ожидания начинается заново (S104)
+            startGate = gateHere; // рестарт и пуск по концу отсчёта гейт закрывают
+            if (stoppedAtZero)
             {
-                paused = true; // трек стоит на нуле до конца перезапущенного отсчёта (T109m5)
+                paused = true; // трек стоит на нуле до конца отсчёта (T109m5) или выхода из ожидания позы (T109n)
             }
             else
             {
@@ -7557,11 +8634,12 @@ namespace PlayerTrial
 
             if (mediaOk)
             {
-                if (duringCountdown)
+                if (stoppedAtZero)
                 {
-                    // Отсчёт перезапущен (T109m5): носитель на нуле и стоит, пуск одним вызовом
-                    // сделает рестарт по концу отсчёта. Stop перед сбросом позиции — тот же квирк
-                    // T23, что у рестарта после MediaEnded (отсчёт попытки может идти с конца)
+                    // Отсчёт перезапущен (T109m5) или началось ожидание позы (T109n): носитель
+                    // на нуле и стоит, пуск одним вызовом сделает рестарт по концу отсчёта.
+                    // Stop перед сбросом позиции — тот же квирк T23, что у рестарта после
+                    // MediaEnded (отсчёт попытки может идти с конца)
                     media.Stop();
                     media.Position = TimeSpan.Zero;
                     if (viewCount == 2 && media2Ok)
@@ -7637,7 +8715,16 @@ namespace PlayerTrial
                 fallbackClock.Restart();
             }
 
-            if (duringCountdown)
+            if (gateHere)
+            {
+                // Отсчёт отменён: ожидание начальной позы (S104) — отсчёт попытки начнётся,
+                // когда поза будет удержана (UpdateStartGateTick), тики прежнего не долетают
+                countdownTimer.Stop();
+                countdownRemaining = 0;
+                countdownText.Visibility = Visibility.Collapsed;
+                game.ShowCountdown(null);
+            }
+            else if (duringCountdown)
             {
                 // Полный отсчёт попытки заново (T109m5): по его конце CountdownTick зовёт
                 // RestartFromZero ещё раз — уже вне отсчёта, тот даёт единственный пуск с нуля
@@ -8332,6 +9419,21 @@ namespace PlayerTrial
                 }
                 case "camera":
                     SetCameraMenu(true);
+                    break;
+                case "start-gate":
+                    // Ожидание начальной позы (S104, T109n): синтетический кадр вместо сенсора
+                    // (стойка StopPoseDemo — подсказка по костям на снимке), носитель на нуле и
+                    // стоит, отсчёта нет; подсказку на каждом тике ставит UpdateStartGateTick
+                    startGateDemoFrame = StopPoseDemo.Pose();
+                    RestartFromZero(viaStartGate: true);
+                    UpdatePlayButton();
+                    break;
+                case "preview":
+                    // Режим показа (S106, T109o2): носитель уже играет с нуля (прямой пуск без
+                    // состояния — запись грузится при старте окна), надпись «Показ» и кнопка
+                    // «Остановить показ»; оценка не считается (сенсора на снимке нет)
+                    previewMode = true;
+                    game.SetPreview(true);
                     break;
             }
 
@@ -9746,6 +10848,11 @@ namespace PlayerTrial
         /// на время начала позы (±0,1 с) и идёт отсчёт «Приготовиться», пауза клавишей открывает меню
         /// без отката и «Продолжить» не перематывает, покачивание в меню продолжает танец (S76),
         /// на синтетическом эталонном интервале позы распознавание не срабатывает («Замер по каталогу»)
+        /// → T109n: «Старт» при суррогате сессии startGateDemoFrame открывает ожидание начальной позы
+        /// (носитель на нуле, отсчёта нет, «Войдите в кадр целиком»), стойка StopPoseDemo за 2 секунды
+        /// не запускает отсчёт и даёт подсказку по конечностям, кадр track.Sample(0), удержанный 0,5 с,
+        /// запускает отсчёт и пуск с нуля, «Сначала» (R) открывает ожидание заново, «К трекам» выходит
+        /// из ожидания, повторный «Старт» снова идёт через ожидание
         /// → F4 возвращает отладку: всё на месте (кольцо камер в панели управления на прежнем месте,
         /// 5-й ребёнок), видео идёт дальше, скорость и «Кадр» сохранены. Каждый шаг пишет в лог
         /// data/preview/trial-regress-ui.log позицию, оформление и скорость; утверждения дают PASS/FAIL
@@ -10187,6 +11294,253 @@ namespace PlayerTrial
                 preGame.SetProfiles(profiles);
                 countdownBox.SelectedIndex = 2;
 
+                // T109n: ожидание начальной позы (S104, S105): «Старт» при сенсорной сессии
+                // открывает ожидание вместо отсчёта; кадр, равный track.Sample(0), удержанный
+                // 0,5 с, запускает отсчёт; стойка за 2 секунды не запускает; «К трекам» выходит
+                // из ожидания. Сенсора в регрессии нет: суррогат сессии и кадр игрока —
+                // startGateDemoFrame, как stopPoseDemoFrame у позы остановки
+                countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после выхода из ожидания
+                var gateStartButton = FindButtonByText(game.Bottom, "Старт");
+                Assert(gateStartButton != null, "кнопка «Старт» найдена перед ожиданием позы",
+                    "кнопка=" + (gateStartButton != null));
+                startGateDemoFrame = null; // человека в кадре нет
+                gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(300);
+                Assert(startGate && paused && media.Position.TotalSeconds <= 0.5,
+                    "«Старт» при суррогате сессии открывает ожидание начальной позы",
+                    "gate=" + startGate + ", paused=" + paused + ", pos=" + Pos() + "s");
+                Assert(game.StartGateRoot.Visibility == Visibility.Visible,
+                    "экран ожидания начальной позы показан", "Root=" + game.StartGateRoot.Visibility);
+                Assert(game.StartGateHintText == "Войдите в кадр целиком",
+                    "без человека в кадре подсказка «Войдите в кадр целиком»",
+                    "подсказка=" + game.StartGateHintText);
+                Assert(countdownRemaining == 0,
+                    "отсчёт во время ожидания не идёт", "осталось=" + countdownRemaining.ToString(inv));
+
+                // стойка StopPoseDemo — не начальная поза: за 2 секунды отсчёт не запускается
+                startGateDemoFrame = StopPoseDemo.Pose();
+                await Task.Delay(2000);
+                Assert(startGate && countdownRemaining == 0,
+                    "стойка за 2 секунды не запускает отсчёт",
+                    "gate=" + startGate + ", осталось=" + countdownRemaining.ToString(inv));
+                Assert(game.StartGateHintText.Length > 0 && game.StartGateHintText != "Войдите в кадр целиком",
+                    "подсказка ожидания называет несовпадающие конечности",
+                    "подсказка=" + game.StartGateHintText);
+
+                // кадр, равный track.Sample(0), удержанный 0,5 с, запускает обычный отсчёт попытки
+                startGateDemoFrame = track!.Sample(0);
+                var gateCountdown = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(5));
+                Assert(gateCountdown && !startGate,
+                    "кадр Sample(0), удержанный 0,5 с, запускает отсчёт",
+                    "осталось=" + countdownRemaining.ToString(inv) + ", gate=" + startGate);
+                Assert(game.StartGateRoot.Visibility == Visibility.Collapsed,
+                    "экран ожидания закрыт с началом отсчёта", "Root=" + game.StartGateRoot.Visibility);
+                var gateStarted = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(gateStarted && media.Position.TotalSeconds < 1.0,
+                    "после отсчёта попытка стартовала с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
+
+                // «Сначала» (R) посреди танца открывает ожидание заново: носитель на нуле,
+                // отсчёта нет (S104: ожидание и отсчёт идут с начала)
+                startGateDemoFrame = StopPoseDemo.Pose();
+                SendKey(Key.R);
+                await Task.Delay(300);
+                Assert(startGate && paused && media.Position.TotalSeconds <= 0.5 && countdownRemaining == 0,
+                    "«Сначала» посреди танца открывает ожидание начальной позы",
+                    "gate=" + startGate + ", paused=" + paused + ", pos=" + Pos()
+                    + "s, осталось=" + countdownRemaining.ToString(inv));
+
+                // «К трекам» (кнопка шапки) — выход из ожидания (S104)
+                var gateTracksButton = FindButtonByText(game.Top, "К трекам");
+                Assert(gateTracksButton != null, "кнопка «К трекам» в шапке найдена",
+                    "кнопка=" + (gateTracksButton != null));
+                gateTracksButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(300);
+                Assert(!startGate && stage == Stage.PreGame && game.StartGateRoot.Visibility == Visibility.Collapsed,
+                    "«К трекам» выходит из ожидания начальной позы",
+                    "gate=" + startGate + ", stage=" + stage + ", Root=" + game.StartGateRoot.Visibility);
+
+                // возврат в игру тем же путём, что карточка записи: «Старт» → ожидание → отсчёт → пуск
+                ShowPreGame(false);
+                startGateDemoFrame = track!.Sample(0);
+                gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var gateCountdown2 = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(5));
+                Assert(gateCountdown2 && !startGate,
+                    "после «К трекам» «Старт» снова идёт через ожидание",
+                    "осталось=" + countdownRemaining.ToString(inv) + ", gate=" + startGate);
+                var gateStarted2 = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(gateStarted2 && media.Position.TotalSeconds < 1.0,
+                    "повторный пуск после ожидания идёт с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
+                startGateDemoFrame = null; // суррогат сессии снят: дальше ожидания нет
+                Assert(!startGate, "ожидание закрыто после пуска", "gate=" + startGate);
+                countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
+
+                // T109o2: предложение показа и режим показа (S106, trial-dance-flow.md): временный
+                // профиль с пустой историей — первый «Старт» карточки открывает предложение;
+                // «Посмотреть» играет носитель без оценки; показ останавливают кнопка и поза
+                // остановки; «Показ закончен»: «Танцевать» без сенсора даёт отсчёт; показ записан
+                // строкой с preview и итогом 0; повторный «Старт» предложения не открывает
+                countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после «Танцевать»
+                var savedProfilesPathO2 = profilesPath;
+                var savedProfilesO2 = profiles;
+                var savedAppliedProfileIdO2 = appliedProfileId;
+                var previewHistoryDir = Path.Combine(Path.GetTempPath(), "player_trial_regress_preview_history");
+                var previewProfilesPath = Path.Combine(previewHistoryDir, "profiles.json");
+                if (Directory.Exists(previewHistoryDir))
+                {
+                    Directory.Delete(previewHistoryDir, true);
+                }
+
+                var previewProfile = UserProfile.Create("ПоказUi", "#7FD3FF", DateTime.UtcNow);
+                ProfileStore.Save(previewProfilesPath, new ProfileStoreState(new List<UserProfile> { previewProfile }, previewProfile.Id));
+                profilesPath = previewProfilesPath;
+                profiles = ProfileStore.Load(previewProfilesPath);
+                appliedProfileId = profiles.CurrentId;
+                preGame.SetProfiles(profiles);
+                historyOwner = string.Empty; // EnsureHistory при показе карточки читает историю нового профиля
+                previewOfferShownSeq = null; // предложение ещё не показывали (поля окна от прежних шагов)
+                var previewHistoryPath = Path.Combine(previewHistoryDir, "history", profiles.CurrentId + ".jsonl");
+                try
+                {
+                    BackToLibrary(); // из игры на экраны до трека: главное меню (прерванной попытки нет — скоринга не было)
+                    OpenRecord(opts.Seq);
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.Record, "карточка записи открыта для показа",
+                        "screen=" + preGame.CurrentScreen);
+                    var offerStartButton = FindButtonByText(preGame.GestureRoot!, "Старт");
+                    Assert(offerStartButton != null, "«Старт» карточки найден перед предложением показа",
+                        "кнопка=" + (offerStartButton != null));
+                    offerStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.PreviewOffer && preGame.PreviewOfferRoot != null,
+                        "первый «Старт» карточки открывает предложение показа",
+                        "screen=" + preGame.CurrentScreen + ", Root=" + (preGame.PreviewOfferRoot != null));
+                    Assert(FindButtonByText(preGame.GestureRoot!, "Посмотреть") != null
+                            && FindButtonByText(preGame.GestureRoot!, "Сразу танцевать") != null,
+                        "ряд 2 предложения: «Посмотреть» и «Сразу танцевать»",
+                        "screen=" + preGame.CurrentScreen);
+                    Assert(preGame.HeaderText == "Показ", "шапка предложения называет экран",
+                        "header=" + preGame.HeaderText);
+
+                    // «Посмотреть»: ступень Play в режиме показа — носитель с нуля, надпись и кнопка
+                    var watchButton = FindButtonByText(preGame.GestureRoot!, "Посмотреть");
+                    Assert(watchButton != null, "кнопка «Посмотреть» найдена на предложении",
+                        "кнопка=" + (watchButton != null));
+                    watchButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var previewPlaying = await WaitFor(() => stage == Stage.Play && previewMode && !paused, TimeSpan.FromSeconds(8));
+                    Assert(previewPlaying, "«Посмотреть» открыл режим показа: носитель идёт",
+                        "stage=" + stage + ", показ=" + previewMode + ", paused=" + paused);
+                    Assert(game.PreviewRoot.Visibility == Visibility.Visible, "надпись «Показ» показана",
+                        "Root=" + game.PreviewRoot.Visibility);
+                    var previewStopButton = FindButtonByText(game.Bottom, "Остановить показ");
+                    Assert(previewStopButton != null, "кнопка «Остановить показ» в нижней полосе HUD",
+                        "кнопка=" + (previewStopButton != null));
+                    Assert(lastScore == null, "оценка в показе не считается", "score=" + (lastScore != null));
+                    await Task.Delay(1200);
+                    Assert(!paused && media.Position.TotalSeconds > 0.5,
+                        "показ идёт с нуля и уходит с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
+
+                    // кнопка «Остановить показ» — конец показа
+                    previewStopButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(!previewMode && preGame.CurrentScreen == PreGameScreen.PreviewDone && stage == Stage.PreGame,
+                        "кнопка остановила показ: открыт экран «Показ закончен»",
+                        "показ=" + previewMode + ", screen=" + preGame.CurrentScreen + ", stage=" + stage);
+                    Assert(game.PreviewRoot.Visibility == Visibility.Collapsed, "надпись «Показ» скрыта после конца показа",
+                        "Root=" + game.PreviewRoot.Visibility);
+                    Assert(FindButtonByText(preGame.GestureRoot!, "Танцевать") != null
+                            && FindButtonByText(preGame.GestureRoot!, "К трекам") != null,
+                        "ряд 2 «Показа закончен»: «Танцевать» и «К трекам»",
+                        "screen=" + preGame.CurrentScreen);
+                    var previewRows = TrialHistory.Load(previewHistoryPath);
+                    Assert(previewRows.Count == 1 && previewRows[0].Preview && previewRows[0].Total01 == 0.0,
+                        "показ записан строкой preview с итогом 0",
+                        "строк=" + previewRows.Count + (previewRows.Count > 0
+                            ? ", preview=" + previewRows[0].Preview
+                                + ", total=" + previewRows[0].Total01.ToString("0.###", inv)
+                            : string.Empty));
+
+                    // «Танцевать» с «Показа закончен»: без сенсора — сразу отсчёт попытки (S106)
+                    var danceNowButton = FindButtonByText(preGame.GestureRoot!, "Танцевать");
+                    Assert(danceNowButton != null, "кнопка «Танцевать» найдена на «Показе закончен»",
+                        "кнопка=" + (danceNowButton != null));
+                    danceNowButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(stage == Stage.Play && countdownRemaining > 0 && !previewMode,
+                        "«Танцевать» начал попытку с отсчётом (без сенсора ожидания нет)",
+                        "stage=" + stage + ", осталось=" + countdownRemaining.ToString(inv)
+                        + ", показ=" + previewMode);
+                    var attemptStarted = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                    Assert(attemptStarted && media.Position.TotalSeconds < 1.0,
+                        "попытка после «Танцевать» стартовала с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
+
+                    // уход до трети танца строки попытки не пишет: история только с показом
+                    BackToLibrary();
+                    Assert(TrialHistory.Load(previewHistoryPath).Count == 1,
+                        "прерванная до трети попытка строки не добавила",
+                        "строк=" + TrialHistory.Load(previewHistoryPath).Count);
+
+                    // повторный «Старт» предложения не открывает (строка с preview в истории)
+                    OpenRecord(opts.Seq);
+                    var repeatStartButton = FindButtonByText(preGame.GestureRoot!, "Старт");
+                    Assert(repeatStartButton != null, "«Старт» карточки найден для повтора",
+                        "кнопка=" + (repeatStartButton != null));
+                    repeatStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await Task.Delay(300);
+                    Assert(preGame.CurrentScreen != PreGameScreen.PreviewOffer && stage == Stage.Play && countdownRemaining > 0,
+                        "повторный «Старт» предложения не открывает",
+                        "screen=" + preGame.CurrentScreen + ", осталось=" + countdownRemaining.ToString(inv));
+
+                    // поза остановки останавливает показ: фикстура — файл истории временного
+                    // профиля очищается и отметка предложения снимается, показ доступен снова
+                    File.Delete(previewHistoryPath);
+                    historyOwner = string.Empty;
+                    previewOfferShownSeq = null;
+                    BackToLibrary();
+                    OpenRecord(opts.Seq);
+                    shell.UpdateLayout();
+                    var offerStartButton2 = FindButtonByText(preGame.GestureRoot!, "Старт");
+                    Assert(offerStartButton2 != null, "«Старт» карточки найден перед вторым показом",
+                        "кнопка=" + (offerStartButton2 != null));
+                    offerStartButton2!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.PreviewOffer,
+                        "после очистки фикстуры предложение снова открыто", "screen=" + preGame.CurrentScreen);
+                    FindButtonByText(preGame.GestureRoot!, "Посмотреть")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var previewPlaying2 = await WaitFor(() => stage == Stage.Play && previewMode && !paused, TimeSpan.FromSeconds(8));
+                    Assert(previewPlaying2, "второй показ пошёл", "stage=" + stage + ", paused=" + paused);
+                    stopPoseDemoFrame = StopPoseDemo.Pose();
+                    var poseEndedPreview = await WaitFor(() => !previewMode && preGame.CurrentScreen == PreGameScreen.PreviewDone,
+                        TimeSpan.FromSeconds(12)); // HoldSec позы 4 с (S101)
+                    Assert(poseEndedPreview, "поза остановки остановила показ: «Показ закончен»",
+                        "показ=" + previewMode + ", screen=" + preGame.CurrentScreen);
+                    stopPoseDemoFrame = null;
+                    var previewRows2 = TrialHistory.Load(previewHistoryPath);
+                    Assert(previewRows2.Count == 1 && previewRows2[0].Preview,
+                        "показ, остановленный позой, записан строкой preview",
+                        "строк=" + previewRows2.Count);
+
+                    // «К трекам» с «Показа закончен» ведёт в главное меню
+                    FindButtonByText(preGame.GestureRoot!, "К трекам")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(preGame.CurrentScreen == PreGameScreen.Menu && stage == Stage.PreGame,
+                        "«К трекам» с «Показа закончен» ведёт в главное меню",
+                        "screen=" + preGame.CurrentScreen + ", stage=" + stage);
+                    Assert(TrialHistory.Load(previewHistoryPath).Count == 1,
+                        "уход с «Показа закончен» новых строк не пишет",
+                        "строк=" + TrialHistory.Load(previewHistoryPath).Count);
+                }
+                finally
+                {
+                    profilesPath = savedProfilesPathO2;
+                    profiles = savedProfilesO2;
+                    appliedProfileId = savedAppliedProfileIdO2;
+                    preGame.SetProfiles(profiles);
+                    historyOwner = string.Empty;
+                    countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
+                    if (mediaOk && paused)
+                    {
+                        TogglePlay(); // блок ушёл с паузой («К трекам» и концы показа): вернуть игру для шага F4
+                    }
+                }
+
                 // F4 возвращает отладку
                 var p1 = media.Position.TotalSeconds;
                 SendKey(Key.F4);
@@ -10319,6 +11673,36 @@ namespace PlayerTrial
                     Assert(fits, "экран «" + label + "» помещается в сетку",
                         "целей=" + screenTargets.Count.ToString(inv));
                 }
+            }
+
+            // T109o2 (S106, trial-dance-flow.md): у профиля запуска истории этой записи нет —
+            // первый «Старт» карточки открывает предложение показа; «Сразу танцевать» начинает
+            // попытку тем же путём, что «Старт» (без сенсора — сразу отсчёт). Помечает, что
+            // предложение было показано: дальше по сценарию его больше не видно (отметка
+            // показа за запуск окна)
+            bool previewOfferSeen = false;
+            bool HandlePreviewOffer(string step)
+            {
+                shell.UpdateLayout();
+                if (preGame.CurrentScreen != PreGameScreen.PreviewOffer)
+                {
+                    return false;
+                }
+
+                previewOfferSeen = true;
+                Assert(preGame.PreviewOfferRoot != null, "экран предложения показа показан («" + step + "»)",
+                    "Root=" + (preGame.PreviewOfferRoot != null));
+                Assert(FindButtonByText(preGame.GestureRoot!, "Посмотреть") != null
+                        && FindButtonByText(preGame.GestureRoot!, "Сразу танцевать") != null,
+                    "ряд 2 предложения: «Посмотреть» и «Сразу танцевать» («" + step + "»)",
+                    "screen=" + preGame.CurrentScreen);
+                AssertScreenFits("предложение показа");
+                var danceNow = FindButtonByText(preGame.GestureRoot!, "Сразу танцевать");
+                Assert(danceNow != null, "кнопка «Сразу танцевать» найдена («" + step + "»)",
+                    "кнопка=" + (danceNow != null));
+                danceNow!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Say("шаг=" + step + " предложение-показа: «Сразу танцевать», stage=" + stage);
+                return true;
             }
 
             // подсветка вкладки класса на «Записях»: выбранный фон акцента (S144)
@@ -10525,6 +11909,12 @@ namespace PlayerTrial
                         && preGame.SceneParamsText.Contains("измерено") && preGame.SceneParamsText.Contains("внесено"),
                     "параметры сцены показывают величины из файла",
                     "таблица=" + preGame.SceneParamsText);
+                Assert(preGame.SceneParamsText.Contains("Расстояние от игрока до экрана")
+                        && preGame.SceneParamsText.Contains("2.50")
+                        && preGame.SceneParamsText.Contains("Средняя ошибка последней проверки")
+                        && preGame.SceneParamsText.Contains("5.0 см"),
+                    "таблица показывает расстояние от игрока до экрана и ошибку последней проверки (S117, T109t2)",
+                    "таблица=" + preGame.SceneParamsText);
                 Assert(preGame.DiagonalButtonTitles.SequenceEqual(new[] { "43", "50", "55", "65" }),
                     "ряд 2 называет ступени диагонали",
                     "ступени=" + string.Join(",", preGame.DiagonalButtonTitles));
@@ -10568,6 +11958,217 @@ namespace PlayerTrial
                 Assert(preGame.DiagonalButtonTitles.Count == 0 && FindButtonByText(preGame.Root, "Сохранить") == null,
                     "без сцены в ряду 2 целей нет",
                     "ступеней=" + preGame.DiagonalButtonTitles.Count.ToString(inv));
+                preGame.SetScene(scene = SceneStore.Load(scenePath).Current);
+                preGame.Show(PreGameScreen.Menu); // продолжение регрессии — из главного меню
+
+                // 1c-настройка (specs/player/trial-scene.md, S112, S113, T109t2): «Настройка сцены»
+                // главного меню открывает полную настройку, не заглушку; восемь демо-лучей на углы
+                // экрана из двух краёв зоны сенсора решают демо-сцену, проверка в центре проходит
+                // и пишет решённый экран в файл сцены
+                AssertScreenFits("главное меню");
+                var setupButton = FindButtonByText(preGame.Root, "Настройка сцены");
+                Assert(setupButton != null, "кнопка «Настройка сцены» главного меню найдена",
+                    "screen=" + preGame.CurrentScreen);
+                setupButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneSetup,
+                    "«Настройка сцены» открывает полную настройку, не заглушку",
+                    "screen=" + preGame.CurrentScreen);
+                shell.UpdateLayout();
+                AssertScreenFits("полная настройка: диагональ");
+                Assert(preGame.HeaderText == "Настройка сцены", "заголовок экрана — «Настройка сцены»",
+                    "header=" + preGame.HeaderText);
+                Assert(preGame.SceneSetupHintText == SceneSetupHintDiagonal,
+                    "шаг диагонали показывает подсказку",
+                    "hint=" + (preGame.SceneSetupHintText.Length == 0 ? "пусто" : "«" + preGame.SceneSetupHintText + "»"));
+                Assert(preGame.SelectedSetupDiagonalStep == 50.0,
+                    "по умолчанию подсвечена ступень текущей диагонали сцены (50 записана «Сохранить» параметров)",
+                    "выбрана=" + (preGame.SelectedSetupDiagonalStep?.ToString("0", inv) ?? "нет"));
+                var setupStep55 = FindButtonByText(preGame.Root, "55");
+                Assert(setupStep55 != null, "кнопка ступени «55» найдена", "screen=" + preGame.CurrentScreen);
+                setupStep55!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SelectedSetupDiagonalStep == 55.0,
+                    "выбор ступени диагонали переносит подсветку",
+                    "выбрана=" + (preGame.SelectedSetupDiagonalStep?.ToString("0", inv) ?? "нет"));
+                var setupNext = FindButtonByText(preGame.Root, "Дальше ›");
+                Assert(setupNext != null, "кнопка «Дальше ›» шага диагонали найдена", "screen=" + preGame.CurrentScreen);
+                setupNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
+                        && preGame.SceneSetupHintText == SceneSetupHintLeftEdge,
+                    "«Дальше ›» открывает шаг левого края",
+                    "hint=" + preGame.SceneSetupHintText);
+                var setupReady = FindButtonByText(preGame.Root, "Готов");
+                Assert(setupReady != null, "кнопка «Готов» шага готовности найдена", "screen=" + preGame.CurrentScreen);
+                setupReady!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Corners
+                        && preGame.SceneSetupCounterText == "1 из 4"
+                        && preGame.SceneSetupHighlightedCorner == 0,
+                    "«Готов» открывает показ углов: подсвечен первый угол",
+                    "счётчик=" + preGame.SceneSetupCounterText
+                    + ", угол=" + preGame.SceneSetupHighlightedCorner.ToString(inv));
+
+                // восемь демо-лучей (S112): плечо игрока в левом краю (−1,2; 1,42; 2,7) и правом
+                // (0,9; 1,42; 2,6) зоны сенсора, луч из плеча в угол экрана демо-сцены
+                var setupCornerUv = new (double U, double V)[] { (0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0) };
+                for (var side = 0; side < 2; side++)
+                {
+                    if (side == 1)
+                    {
+                        Assert(preGame.SceneSetupHintText == SceneSetupHintRightEdge
+                                && preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready,
+                            "после четырёх углов окно зовёт в правый край",
+                            "hint=" + preGame.SceneSetupHintText);
+                        var readyRight = FindButtonByText(preGame.Root, "Готов");
+                        Assert(readyRight != null, "кнопка «Готов» правого края найдена", "screen=" + preGame.CurrentScreen);
+                        readyRight!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+
+                    var shoulderShift = side == 0
+                        ? new DanceLab.Core.Scene.Vec3(-1.0, 0.0, 0.2)
+                        : new DanceLab.Core.Scene.Vec3(1.1, 0.0, 0.1);
+                    for (var corner = 0; corner < 4; corner++)
+                    {
+                        var (cornerU, cornerV) = setupCornerUv[corner];
+                        var raysBefore = sceneSetupAims.Count; // новый край начинает список лучей заново
+                        gestureDemoPose = GestureDemo.PointAt(
+                            cornerU * shell.ActualWidth, (1.0 - cornerV) * shell.ActualHeight,
+                            shell.ActualWidth, shell.ActualHeight, shoulderShift);
+                        for (var ticks = 0; ticks < 60 && sceneSetupAims.Count == raysBefore; ticks++)
+                        {
+                            StepSceneSetup(1.0 / 30.0);
+                        }
+
+                        gestureDemoPose = null;
+                        Assert(sceneSetupAims.Count == raysBefore + 1,
+                            "угол " + (corner + 1).ToString(inv) + " из 4 "
+                                + (side == 0 ? "левого" : "правого") + " края принят удержанием луча",
+                            "лучей=" + sceneSetupAims.Count.ToString(inv));
+                    }
+                }
+
+                Assert(sceneSetupStage == SceneSetupStage.Check && sceneSetupSolved != null
+                        && sceneSetupAims.Count == 8,
+                    "восемь лучей запускают проверку в центре",
+                    "stage=" + sceneSetupStage + ", лучей=" + sceneSetupAims.Count.ToString(inv)
+                    + ", solved=" + (sceneSetupSolved != null ? "есть" : "нет"));
+                var solvedCenter = sceneSetupSolved!.Center;
+                var demoCenter = GestureDemo.Scene.Center;
+                var centerError = Math.Sqrt(
+                    Math.Pow(solvedCenter.X - demoCenter.X, 2)
+                    + Math.Pow(solvedCenter.Y - demoCenter.Y, 2)
+                    + Math.Pow(solvedCenter.Z - demoCenter.Z, 2));
+                Assert(centerError < 0.05, "решатель по демо-лучам восстановил экран демо-сцены",
+                    "ошибка центра=" + centerError.ToString("0.0000", inv) + " м");
+                for (var i = 0; i < sceneSetupCheckPoints.Length && sceneSetupStage == SceneSetupStage.Check; i++)
+                {
+                    var (aimU, aimV) = sceneSetupCheckPoints[i];
+                    gestureDemoPose = GesturePointAt(aimU * shell.ActualWidth, (1.0 - aimV) * shell.ActualHeight);
+                    for (var ticks = 0; ticks < 40 && sceneSetupCheckIndex == i; ticks++)
+                    {
+                        UpdateGestures();
+                        StepSceneSetup(1.0 / 30.0);
+                    }
+
+                    gestureDemoPose = null;
+                    Assert(sceneSetupCheckIndex == i + 1,
+                        "точка проверки " + (i + 1).ToString(inv) + " из 5 зафиксирована",
+                        "index=" + sceneSetupCheckIndex.ToString(inv)
+                        + ", ошибка=" + sceneSetupCheckErrors[i].ToString("0.0000", inv) + " м");
+                }
+
+                Assert(!sceneSetupActive && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "«Сцена настроена»: открыто главное меню", "screen=" + preGame.CurrentScreen);
+                Assert(preGame.SceneSetupResultText == "Сцена настроена",
+                    "итог полной настройки — «Сцена настроена»",
+                    "result=" + (preGame.SceneSetupResultText.Length == 0 ? "пусто" : "«" + preGame.SceneSetupResultText + "»"));
+                var setupSavedScene = SceneStore.Load(scenePath).Current;
+                var savedCenterError = setupSavedScene.Screen == null ? double.MaxValue : Math.Sqrt(
+                    Math.Pow(setupSavedScene.Screen.Center.X - demoCenter.X, 2)
+                    + Math.Pow(setupSavedScene.Screen.Center.Y - demoCenter.Y, 2)
+                    + Math.Pow(setupSavedScene.Screen.Center.Z - demoCenter.Z, 2));
+                Assert(setupSavedScene.Screen != null && savedCenterError < 0.05,
+                    "решённый экран записан в файл сцены",
+                    "ошибка центра=" + savedCenterError.ToString("0.0000", inv) + " м");
+                Assert(Math.Abs(setupSavedScene.DiagonalIn - 55.0) < 1e-9,
+                    "выбранная диагональ записана в сцену",
+                    "diagonalIn=" + setupSavedScene.DiagonalIn.ToString("0.0", inv));
+                Assert(!double.IsNaN(setupSavedScene.CheckErrorM) && setupSavedScene.CheckErrorM <= SceneCheckTolM,
+                    "средняя ошибка проверки записана в сцену",
+                    "checkErrorM=" + setupSavedScene.CheckErrorM.ToString("0.0000", inv)
+                    + ", допуск=" + SceneCheckTolM.ToString("0.00", inv));
+
+                // 1c-назад (S112, T109t2): «‹ Назад» полной настройки ведёт в главное меню
+                // без сохранения — файл сцены и число версий не меняются
+                var sceneBeforeBack = SceneStore.Load(scenePath);
+                StartSceneSetup();
+                var backNext = FindButtonByText(preGame.Root, "Дальше ›");
+                Assert(backNext != null, "«Дальше ›» повторного входа найдена", "screen=" + preGame.CurrentScreen);
+                backNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var backReady = FindButtonByText(preGame.Root, "Готов");
+                Assert(backReady != null, "«Готов» повторного входа найдена", "screen=" + preGame.CurrentScreen);
+                backReady!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                gestureDemoPose = GesturePointAt(shell.ActualWidth * 0.1, shell.ActualHeight * 0.1);
+                for (var ticks = 0; ticks < 10; ticks++)
+                {
+                    StepSceneSetup(1.0 / 30.0); // меньше 1,0 с удержания: угол не принимается
+                }
+
+                gestureDemoPose = null;
+                Assert(sceneSetupAims.Count == 0, "угол без удержания секунды не принят",
+                    "лучей=" + sceneSetupAims.Count.ToString(inv));
+                preGame.GoBack();
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "«‹ Назад» полной настройки ведёт в главное меню", "screen=" + preGame.CurrentScreen);
+                var sceneAfterBack = SceneStore.Load(scenePath);
+                Assert(sceneAfterBack.Versions.Count == sceneBeforeBack.Versions.Count
+                        && Math.Abs(sceneAfterBack.Current.DiagonalIn - sceneBeforeBack.Current.DiagonalIn) < 1e-9,
+                    "«‹ Назад» полной настройки не пишет сцену",
+                    "версий было=" + sceneBeforeBack.Versions.Count.ToString(inv)
+                    + ", стало=" + sceneAfterBack.Versions.Count.ToString(inv));
+
+                // 1c-3d (specs/player/trial-scene.md, S118, T109t2): «3D сцена» главного меню
+                // открывает аксонометрию, не заглушку; с сценой рисуются телевизор, сенсор, пол
+                // и игрок; без сцены — только пол и скелеты с подписью «Сцена не настроена»
+                var scene3dButton = FindButtonByText(preGame.Root, "3D сцена");
+                Assert(scene3dButton != null, "кнопка «3D сцена» главного меню найдена",
+                    "screen=" + preGame.CurrentScreen);
+                scene3dButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.Scene3d,
+                    "«3D сцена» открывает аксонометрию, не заглушку", "screen=" + preGame.CurrentScreen);
+                shell.UpdateLayout();
+                AssertScreenFits("3D сцена");
+                var scene3dSummary = preGame.Scene3dCanvas.AxonSummary();
+                Assert(scene3dSummary.Screen && scene3dSummary.Sensors && scene3dSummary.Floor
+                        && scene3dSummary.Player && scene3dSummary.Shapes >= 20,
+                    "3D сцена рисует экран, сенсор, пол и игрока",
+                    "фигур=" + scene3dSummary.Shapes.ToString(inv)
+                    + ", экран=" + scene3dSummary.Screen
+                    + ", сенсор=" + scene3dSummary.Sensors
+                    + ", пол=" + scene3dSummary.Floor
+                    + ", игрок=" + scene3dSummary.Player);
+                Assert(Math.Abs(preGame.Scene3dCanvas.AxonViewYawDegrees() - 32.0) < 1e-9,
+                    "вид аксонометрии стоит на начальном азимуте",
+                    "yaw=" + preGame.Scene3dCanvas.AxonViewYawDegrees().ToString("0.0", inv));
+                preGame.Scene3dCanvas.RotateAxon(20.0, -8.0);
+                Assert(Math.Abs(preGame.Scene3dCanvas.AxonViewYawDegrees() - 52.0) < 1e-9
+                        && Math.Abs(preGame.Scene3dCanvas.AxonViewPitchDegrees() - 14.0) < 1e-9,
+                    "вид аксонометрии вращается",
+                    "yaw=" + preGame.Scene3dCanvas.AxonViewYawDegrees().ToString("0.0", inv)
+                    + ", pitch=" + preGame.Scene3dCanvas.AxonViewPitchDegrees().ToString("0.0", inv));
+                preGame.Scene3dCanvas.RotateAxon(-20.0, 8.0);
+                preGame.GoBack();
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "«‹ Назад» с 3D сцены ведёт в главное меню", "screen=" + preGame.CurrentScreen);
+                preGame.SetScene(SceneSettings.Empty);
+                preGame.Show(PreGameScreen.Scene3d);
+                shell.UpdateLayout();
+                var scene3dEmpty = preGame.Scene3dCanvas.AxonSummary();
+                Assert(!scene3dEmpty.Screen && !scene3dEmpty.Player && scene3dEmpty.Shapes > 0,
+                    "без сцены 3D рисует только пол и скелеты",
+                    "фигур=" + scene3dEmpty.Shapes.ToString(inv)
+                    + ", экран=" + scene3dEmpty.Screen + ", игрок=" + scene3dEmpty.Player);
+                Assert(preGame.Scene3dCaptionVisibility == Visibility.Visible,
+                    "без сцены подпись «Сцена не настроена» видна",
+                    "caption=" + preGame.Scene3dCaptionVisibility);
                 preGame.SetScene(scene = SceneStore.Load(scenePath).Current);
                 preGame.Show(PreGameScreen.Menu); // продолжение регрессии — из главного меню
 
@@ -11080,8 +12681,8 @@ namespace PlayerTrial
                 Assert(!gestures.CursorVisible && !gestures.HasTarget, "опущенная рука прячет курсор",
                     "cursor=" + gestures.CursorVisible + ", target=" + gestures.HasTarget);
 
-                // 1g-обучение: три шага подряд жестами демо-человека (trial-gesture-menu S80, S82,
-                // редакция 2): Point, Nod, Shake, шага задержки нет; на каждом шаге учебный курсор
+                // 1g-обучение: четыре шага подряд жестами демо-человека (trial-gesture-menu S80, S82,
+                // редакция 3, S137-S138): Point, Nod, Shake, Stop; на каждом шаге учебный курсор
                 // (на Point и Nod) и текст своего шага; после обучения профиль помнит, что оно
                 // пройдено, отметка записана, открыто главное меню
                 Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc == null, "до обучения оно не пройдено",
@@ -11108,6 +12709,20 @@ namespace PlayerTrial
                     "шаг кивка: учебный курсор показан и текст своего шага",
                     "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText);
                 shell.UpdateLayout();
+                // учебная кнопка — цель жеста ряда 2 (раскладка «Обучение», T109ze): найдена в корне
+                // жестов и стоит в полосе ряда 2 (0,62-0,87 высоты окна)
+                var practiceRowButton = FindButtonByText(preGame.GestureRoot!, "Нажмите жестом");
+                Assert(practiceRowButton != null && ReferenceEquals(practiceRowButton, preGame.TutorialPracticeButton),
+                    "учебная кнопка «Нажмите жестом» найдена в корне жестов",
+                    "кнопка=" + (practiceRowButton != null ? "есть" : "нет"));
+                var practiceRowBounds = practiceRowButton!.TransformToAncestor(shell)
+                    .TransformBounds(new Rect(practiceRowButton.RenderSize));
+                var practiceRowCenterY = (practiceRowBounds.Top + practiceRowBounds.Bottom) / 2.0;
+                Assert(practiceRowCenterY >= 0.62 * shell.ActualHeight && practiceRowCenterY <= 0.87 * shell.ActualHeight,
+                    "учебная кнопка «Нажмите жестом» стоит в ряду 2",
+                    "центр=" + practiceRowCenterY.ToString("0", inv)
+                    + ", полоса=" + (0.62 * shell.ActualHeight).ToString("0", inv) + "-"
+                    + (0.87 * shell.ActualHeight).ToString("0", inv));
                 var practiceAim = GestureAimAt(preGame.TutorialPracticeButton);
                 var practicePointing = GesturePointAt(practiceAim.X, practiceAim.Y);
                 DriveGestures(practicePointing, 12); // после смены шага курсор появляется заново на учебной кнопке
@@ -11121,10 +12736,31 @@ namespace PlayerTrial
                 DriveGestures(GestureDemo.Stance(), 3);
                 DriveGestures(GestureDemo.Shake(0.10), 5);
                 DriveGestures(GestureDemo.Shake(-0.10), 15);
-                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "покачивание засчитано: после обучения открыто главное меню",
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Stop, "покачивание засчитано: открыт шаг остановки танца",
+                    "step=" + preGame.CurrentTutorialStep);
+                Assert(preGame.TutorialCursorVisibility == Visibility.Collapsed
+                        && preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Stop)
+                        && preGame.TutorialHoldText == "Держите 2 секунды"
+                        && preGame.TutorialHoldVisibility == Visibility.Visible,
+                    "шаг остановки: наставник в позе, счёт времени «Держите 2 секунды», курсора нет",
+                    "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText
+                    + ", счёт=" + preGame.TutorialHoldText + ", виден=" + preGame.TutorialHoldVisibility);
+                AssertScreenFits("обучение-остановка");
+
+                // четвёртый шаг (S137, T109ze): в трекер обучения подаётся StopPoseDemo.Pose();
+                // HoldSec 2.0 реальных секунд — шаг засчитан, обучение пройдено
+                tutorialDemoFrame = StopPoseDemo.Pose();
+                for (var i = 0; i < 80 && preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
+                {
+                    StepTutorial(1.0 / 30.0); // 80 тиков по 1/30 с: 2,67 с удержания против 2,0 нужных
+                }
+
+                tutorialDemoFrame = null;
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "поза остановки держится две секунды: обучение пройдено, открыто главное меню",
                     "screen=" + preGame.CurrentScreen);
                 Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc != null, "после обучения профиль помнит, что оно пройдено",
                     "profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+                Say("шаг=обучение-остановка экран=" + preGame.CurrentScreen);
 
                 var savedProfiles = ProfileStore.Load(profilesPath);
                 Assert(savedProfiles.Current != null && savedProfiles.Current.TutorialDoneUtc != null,
@@ -11328,6 +12964,7 @@ namespace PlayerTrial
                         Assert(viewStart != null, "кнопка «Старт» найдена для проверки ракурса",
                             "screen=" + preGame.CurrentScreen);
                         viewStart!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        HandlePreviewOffer("старт-ракурс"); // первый «Старт» запуска открывает предложение показа (S106, T109o2)
                         var viewOpened = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
                         Assert(viewOpened && stage == Stage.Play, "«Старт» с карточки открывает игру после выбора ракурса",
                             "opened=" + viewOpened + ", stage=" + stage);
@@ -11393,6 +13030,9 @@ namespace PlayerTrial
                     "наведение на «Старт» выбирает кнопку и не нажимает её",
                     "hasTarget=" + gestures.HasTarget + ", нажатий=" + gestureActivations.Count.ToString(inv));
                 DriveGestures(WithHeadShift(startPointing, 0.0, -0.10), 3);
+                previewOfferSeen |= HandlePreviewOffer("первый-старт"); // предложение показа у первого «Старта» запуска (S106, T109o2)
+                Assert(previewOfferSeen, "первый «Старт» карточки открыл предложение показа",
+                    "экран=" + preGame.CurrentScreen);
                 Assert(stage == Stage.Play, "кивок на «Старт» открывает игровой экран",
                     "stage=" + stage + ", screen=" + preGame.CurrentScreen);
                 var opened = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
@@ -13285,8 +14925,22 @@ namespace PlayerTrial
                     "выбор положения закрыл экран «Ракурс» на карточку записи (S146)",
                     "screen=" + preGame.CurrentScreen);
 
-                // 7: «Старт» запускает выбранное исполнение — запись танцора 14 на ступени Play
+                // 7: «Старт» запускает выбранное исполнение — запись танцора 14 на ступени Play.
+                // T109o2 (S106): если в истории профиля запуска этой записи нет, «Старт» сначала
+                // открывает предложение показа — «Сразу танцевать» продолжает сценарий той же попыткой
                 FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                if (preGame.CurrentScreen == PreGameScreen.PreviewOffer)
+                {
+                    Assert(preGame.PreviewOfferRoot != null
+                            && FindButtonByText(preGame.Root, "Посмотреть") != null
+                            && FindButtonByText(preGame.Root, "Сразу танцевать") != null,
+                        "первый «Старт» карточки открыл предложение показа (S106)",
+                        "экран=" + preGame.CurrentScreen);
+                    FindButtonByText(preGame.Root, "Сразу танцевать")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Say("шаг=предложение-показа: «Сразу танцевать»");
+                }
+
                 Say("шаг=старт stage=" + stage + " seq=" + opts.Seq + " cardSeq=" + cardSeq + " track=" + Tr());
                 Assert(stage == Stage.Play && opts.Seq == "gLO_sFM_cAll_d14_mLO1_ch09"
                     && cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09" && track != null,

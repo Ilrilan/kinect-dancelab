@@ -400,7 +400,7 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1): play, pause, countdown, final, camera, library*, record, record-card, camera-view, main-menu, styles, records, profiles, profile, profile-edit, profile-colours, profile-delete, history, next-up, scene-params, scene-params-empty, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-, два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2).</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1, S119/T109t2): play, pause, countdown, final, camera, library*, record, record-card, camera-view, main-menu, styles, records, profiles, profile, profile-edit, profile-colours, profile-delete, history, next-up, scene-params, scene-params-empty, scene-setup, scene-3d, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-., два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2).</summary>
         public string? GameState { get; private set; }
 
         /// <summary>Число игроков (specs/player/trial-duel.md, S12, T107c): 2 включает игру вдвоём
@@ -565,6 +565,8 @@ namespace PlayerTrial
             // (specs/player/trial-layout-gesture.md, S147, T109ld: экраны профилей),
             // scene-params|scene-params-empty (specs/player/trial-scene.md, S119, T109t1:
             // параметры сцены с известной сценой или «Сцена не настроена»),
+            // scene-setup|scene-3d (specs/player/trial-scene.md, S119, T109t2: шаг полной
+            // настройки с подсвеченным углом и аксонометрия комнаты),
             // library* — записи стиля
             // (прежняя «Библиотека» разделена на «Стиль» и «Записи», S143-S144) или record (S64, S65/T68/T69),
             // library-advanced -- записи с открытой вкладкой «Продвинутые»,
@@ -579,6 +581,9 @@ namespace PlayerTrial
             // правым демонстрационным телом, подсказка «игрока не видно» (trial-duel S8, T107f),
             // two-views — игра с двумя ракурсами эталона и пауза, two-views-duo — то же вдвоём,
             // two-views-no-video — два ракурса у записи без видео (trial-reference-views S131-S133, T109zb),
+            // start-gate — ожидание начальной позы с подсказкой (trial-dance-flow S104-S105, T109n),
+            // preview-offer|preview|preview-done — предложение показа, режим показа и «Показ
+            // закончен» (trial-dance-flow S106, T109o2),
             // gesture-point|gesture-pause (trial-gesture-menu S83, T76, T77): состояние
             // игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
@@ -592,6 +597,7 @@ namespace PlayerTrial
                 || gameState == "profile-colours" || gameState == "profile-delete"
                 || gameState == "history" || gameState == "next-up"
                 || gameState == "scene-params" || gameState == "scene-params-empty"
+                || gameState == "scene-setup" || gameState == "scene-3d"
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
                 || gameState == "ritual-timeout" || gameState == "scene-check"
@@ -600,8 +606,13 @@ namespace PlayerTrial
                 || gameState == "two-views" || gameState == "two-views-duo" || gameState == "two-views-no-video"
                 || gameState == "gesture-point"
                 || gameState == "gesture-pause" || gameState == "voice-heard"
+                || gameState == "start-gate" // ожидание начальной позы (S104, T109n)
+                || gameState == "preview-offer" // предложение показа (S106, T109o2)
+                || gameState == "preview" // режим показа (S106, T109o2)
+                || gameState == "preview-done" // «Показ закончен» (S106, T109o2)
                 || gameState == "tutorial-point"
-                || gameState == "tutorial-nod" || gameState == "tutorial-shake")
+                || gameState == "tutorial-nod" || gameState == "tutorial-shake"
+                || gameState == "tutorial-stop")
             {
                 o.GameState = gameState;
             }
