@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using DanceLab.Core.Profiles;
+using DanceLab.Core.Scene;
 
 namespace PlayerTrial
 {
@@ -47,6 +48,13 @@ namespace PlayerTrial
             if (opts.ScanStill)
             {
                 return StillScan.Run();
+            }
+
+            // печать параметров сцены из файла (--scene-check, specs/player/trial-scene.md, контракт,
+            // T109s): без окна, до создания Application
+            if (opts.SceneCheck)
+            {
+                return RunSceneCheck(opts);
             }
 
             var app = new Application();
@@ -160,6 +168,72 @@ namespace PlayerTrial
 
             var zooms = opts.TourZooms ?? new double[] { 1.0 };
             return FrameScan.Run(root, outDir, seqs, zooms, opts.ScanWindowW, opts.ScanWindowH);
+        }
+
+        /// <summary>
+        /// Печать параметров сцены из файла в консоль (--scene-check, specs/player/trial-scene.md,
+        /// контракт, T109s): без окна; файл из аргумента или data/scene/scene.json от корня
+        /// репозитория. Код возврата 0 — файл прочитан, 1 — файла нет (не создаётся).
+        /// </summary>
+        private static int RunSceneCheck(Options opts)
+        {
+            try
+            {
+                Console.OutputEncoding = System.Text.Encoding.UTF8; // кириллица в перенаправленный вывод
+            }
+            catch (IOException)
+            {
+                // нет консольного дескриптора: вывод остаётся в кодировке по умолчанию
+            }
+
+            var root = RepoRoot();
+            var raw = opts.SceneCheckPath ?? Path.Combine(root, "data", "scene", "scene.json");
+            var path = Path.IsPathRooted(raw) ? raw : Path.Combine(root, raw);
+            var inv = CultureInfo.InvariantCulture;
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("scene: файла нет: " + path);
+                return 1;
+            }
+
+            var state = SceneStore.Load(path);
+            var s = state.Current;
+            Console.WriteLine("scene: " + path);
+            Console.WriteLine("versions: " + state.Versions.Count.ToString(inv));
+            Console.WriteLine("diagonalIn: " + s.DiagonalIn.ToString("0.0", inv));
+            Console.WriteLine(s.Screen == null
+                ? "screen: нет (полная настройка не сделана)"
+                : "screen: центр ("
+                    + s.Screen.Center.X.ToString("0.000", inv) + "; "
+                    + s.Screen.Center.Y.ToString("0.000", inv) + "; "
+                    + s.Screen.Center.Z.ToString("0.000", inv) + ") м, азимут "
+                    + s.Screen.YawDeg.ToString("0.0", inv) + " град, наклон "
+                    + s.Screen.PitchDeg.ToString("0.0", inv) + " град, стороны "
+                    + s.Screen.WidthM.ToString("0.000", inv) + " x "
+                    + s.Screen.HeightM.ToString("0.000", inv) + " м");
+            Console.WriteLine(s.Floor == null
+                ? "floor: нет (сенсор пола не дал)"
+                : "floor: высота сенсора " + s.Floor.SensorHeightM.ToString("0.000", inv)
+                    + " м, тангаж " + s.Floor.PitchDeg.ToString("0.0", inv)
+                    + " град, крен " + s.Floor.RollDeg.ToString("0.0", inv) + " град");
+            Console.WriteLine(double.IsNaN(s.FacingDeg)
+                ? "facingDeg: нет (ритуал не калибровал)"
+                : "facingDeg: " + s.FacingDeg.ToString("0.0", inv));
+            Console.WriteLine(s.PlayerStart == null
+                ? "playerStart: нет (ритуал не калибровал)"
+                : "playerStart: ("
+                    + s.PlayerStart.Value.X.ToString("0.000", inv) + "; "
+                    + s.PlayerStart.Value.Y.ToString("0.000", inv) + "; "
+                    + s.PlayerStart.Value.Z.ToString("0.000", inv) + ") м");
+            Console.WriteLine(double.IsNaN(s.CheckErrorM)
+                ? "checkErrorM: нет (проверки не было)"
+                : "checkErrorM: " + s.CheckErrorM.ToString("0.0000", inv) + " м");
+            Console.WriteLine("calibratedUtc: "
+                + (s.CalibratedUtc?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", inv) ?? "нет"));
+            Console.WriteLine("checkedUtc: "
+                + (s.CheckedUtc?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", inv) ?? "нет"));
+            Console.WriteLine("sensors: " + string.Join(", ", s.Sensors));
+            return 0;
         }
 
         /// <summary>
@@ -383,6 +457,13 @@ namespace PlayerTrial
         /// specs/player/trial-scoring-motion.md): без окна, лог в %TEMP%\pg_longdance\scan-still.log.</summary>
         public bool ScanStill { get; private set; }
 
+        /// <summary>Печать параметров сцены из файла в консоль без окна (--scene-check, T109s).</summary>
+        public bool SceneCheck { get; private set; }
+
+        /// <summary>Файл сцены для --scene-check (T109s); относительный путь — от корня репозитория;
+        /// без значения — data/scene/scene.json.</summary>
+        public string? SceneCheckPath { get; private set; }
+
         /// <summary>Живая проверка модели советов в регрессии pregame (--live-advisor, T103d2b):
         /// раздел «Что потренировать дальше» делает один запрос к модели, исход — строкой журнала;
         /// без флага регрессия и снимки модель не запускают.</summary>
@@ -475,7 +556,9 @@ namespace PlayerTrial
             // profile (S67/T71), profile-history (trial-history S12, T103d2a),
             // profile-recommend (trial-history S12, T103d2b),
             // login (S58, T72a), login-count|login-known|login-new (S71, T72b),
-            // login-timeout|login-timeout-new (S63, S71), login-remeasure (S67),
+            // login-timeout|login-timeout-new (S63, S71), ritual-timeout (trial-scene S111, T109s:
+            // таймаут с подсказкой и автоперезапуском, кнопки «Повторить» нет), scene-check
+            // (trial-scene S119, T109s: быстрая проверка, точка на экране), login-remeasure (S67),
             // login-duo|record-duo (trial-duel S12, T107c), login-duo-result (trial-duel раздел 5, T107c2),
             // game-duo — игровой экран вдвоём (trial-duel S12, T107e), game-duo-lost — то же с убранным
             // правым демонстрационным телом, подсказка «игрока не видно» (trial-duel S8, T107f),
@@ -491,6 +574,7 @@ namespace PlayerTrial
                 || gameState == "profile-recommend"
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
+                || gameState == "ritual-timeout" || gameState == "scene-check"
                 || gameState == "login-remeasure" || gameState == "login-duo" || gameState == "login-duo-result"
                 || gameState == "record-duo" || gameState == "game-duo" || gameState == "game-duo-lost"
                 || gameState == "gesture-point"
@@ -586,6 +670,19 @@ namespace PlayerTrial
             // --scan-still (specs/player/trial-scoring-motion.md, T109x): измерение неподвижного
             // игрока по всему игровому каталогу без окна
             o.ScanStill = Array.IndexOf(args, "--scan-still") >= 0;
+
+            // --scene-check [путь] (specs/player/trial-scene.md, контракт, T109s): печать параметров
+            // сцены из файла в консоль без окна; путь относительный считается от корня репозитория,
+            // без значения — data/scene/scene.json
+            var sceneCheckAt = Array.IndexOf(args, "--scene-check");
+            if (sceneCheckAt >= 0)
+            {
+                o.SceneCheck = true;
+                if (sceneCheckAt + 1 < args.Length && !args[sceneCheckAt + 1].StartsWith("--", StringComparison.Ordinal))
+                {
+                    o.SceneCheckPath = args[sceneCheckAt + 1];
+                }
+            }
 
             // --live-advisor (T103d2b): живая проверка модели советом в регрессии pregame
             o.LiveAdvisor = Array.IndexOf(args, "--live-advisor") >= 0;

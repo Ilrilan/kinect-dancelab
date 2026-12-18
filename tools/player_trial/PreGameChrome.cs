@@ -45,6 +45,9 @@ namespace PlayerTrial
         Profile,
         /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80).</summary>
         Tutorial,
+        /// <summary>Быстрая проверка сцены (specs/player/trial-scene.md, S114, T109s):
+        /// подсвеченная точка, счётчик, результат и «Позже».</summary>
+        SceneCheck,
         /// <summary>Заглушка экранов сцены («В разработке»); наполнит блок сцены (trial-scene.md).</summary>
         Stub,
     }
@@ -79,6 +82,22 @@ namespace PlayerTrial
 
         /// <summary>Заглушка экранов сцены из главного меню: «В разработке», целей нет, кроме шапки.</summary>
         private readonly Grid stubScreen = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s):
+        /// заголовок, счётчик точек, макет экрана с подсвеченной точкой, результат и «Позже».</summary>
+        private readonly Grid sceneCheckScreen = new Grid { Visibility = Visibility.Collapsed };
+
+        /// <summary>Счётчик точек быстрой проверки: «1 из 3»; вне проверки пусто.</summary>
+        private TextBlock sceneCheckCounter;
+
+        /// <summary>Строка результата быстрой проверки: средняя ошибка и вердикт.</summary>
+        private TextBlock sceneCheckResult;
+
+        /// <summary>Макет экрана телевизора 16:9 с подсвеченной точкой (S114, T109s).</summary>
+        private Canvas sceneCheckView;
+
+        /// <summary>Подсвеченная точка на макете экрана: круг 24 пикселя акцентного цвета (S114).</summary>
+        private Ellipse sceneCheckPoint;
 
         /// <summary>Заголовок заглушки: пункт главного меню, которым она открыта.</summary>
         private string stubTitle = string.Empty;
@@ -677,6 +696,10 @@ namespace PlayerTrial
         /// <summary>«Пропустить» на экране обучения (S80, T78).</summary>
         public event Action? TutorialSkipRequested;
 
+        /// <summary>«Позже» на быстрой проверке сцены (specs/player/trial-scene.md, S114, T109s):
+        /// пропуск проверки без записи результата.</summary>
+        public event Action? SceneCheckSkipped;
+
         /// <summary>Кнопка звука на экране обучения (S81, T78).</summary>
         public event Action? TutorialSpeakerToggled;
 
@@ -698,6 +721,37 @@ namespace PlayerTrial
 
         /// <summary>Текст пояснения блока состояния входа — для проверок регрессии (T89b).</summary>
         public string LoginNoteText => loginNote.Text;
+
+        /// <summary>Корень экрана быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s) —
+        /// для проверок регрессии.</summary>
+        public Grid SceneCheckRoot => sceneCheckScreen;
+
+        /// <summary>Счётчик точек быстрой проверки («1 из 3») — для проверок регрессии (T109s).</summary>
+        public string SceneCheckCounterText => sceneCheckCounter.Text;
+
+        /// <summary>Строка результата быстрой проверки — для проверок регрессии (T109s).</summary>
+        public string SceneCheckResultText => sceneCheckResult.Text;
+
+        /// <summary>Ход быстрой проверки (specs/player/trial-scene.md, S114, T109s): показанная точка
+        /// с единицы (итог — 0, счётчик пуст), всего точек и строка результата.</summary>
+        public void SetSceneCheck(int shown, int total, string result)
+        {
+            sceneCheckCounter.Text = shown > 0
+                ? shown.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " из " + total.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+            sceneCheckResult.Text = result;
+        }
+
+        /// <summary>Подсвеченная точка на макете экрана (S114, T109s): доли u (0 левый край,
+        /// 1 правый) и v (0 низ, 1 верх), как на настоящем экране.</summary>
+        public void SetSceneCheckPoint(double u, double v)
+        {
+            var x = Math.Max(12.0, Math.Min(sceneCheckView.Width - 12.0, u * sceneCheckView.Width));
+            var y = Math.Max(12.0, Math.Min(sceneCheckView.Height - 12.0, (1.0 - v) * sceneCheckView.Height));
+            Canvas.SetLeft(sceneCheckPoint, x - 12.0);
+            Canvas.SetTop(sceneCheckPoint, y - 12.0);
+        }
 
         /// <summary>Названия кнопок стилей показанной страницы в порядке — для проверок регрессии
         /// (S143); перестраивает RebuildStyles.</summary>
@@ -1216,6 +1270,43 @@ namespace PlayerTrial
             tutorialScreen.Children.Add(tutorialPanel);
 
             content.Children.Add(tutorialScreen);
+
+            // экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s): заголовок,
+            // счётчик «1 из 3», макет экрана 16:9 с подсвеченной точкой — круг 24 пикселя акцентного
+            // цвета, строка результата и «Позже», ведущая в главное меню без записи
+            sceneCheckCounter = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
+            sceneCheckCounter.Margin = new Thickness(0, 8, 0, 0);
+            sceneCheckResult = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+            sceneCheckResult.TextWrapping = TextWrapping.Wrap;
+            sceneCheckResult.Margin = new Thickness(0, 16, 0, 0);
+            sceneCheckView = new Canvas { Width = 480, Height = 270, Background = GameStyle.Solid(GameStyle.TrackColor) };
+            sceneCheckPoint = new Ellipse { Width = 24, Height = 24, Fill = GameStyle.Solid(GameStyle.AccentColor) };
+            sceneCheckView.Children.Add(sceneCheckPoint);
+            var sceneCheckFrame = new Border
+            {
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Margin = new Thickness(0, 24, 0, 0),
+                Child = sceneCheckView,
+            };
+            var sceneCheckLater = GameStyle.MakeSecondaryButton("Позже", 160);
+            sceneCheckLater.Margin = new Thickness(0, 24, 0, 0);
+            sceneCheckLater.Click += (s, e) => SceneCheckSkipped?.Invoke();
+            var sceneCheckPanel = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Width = 480,
+            };
+            sceneCheckPanel.Children.Add(GameStyle.MakeText(
+                "Покажите рукой на точки", 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
+            sceneCheckPanel.Children.Add(sceneCheckCounter);
+            sceneCheckPanel.Children.Add(sceneCheckFrame);
+            sceneCheckPanel.Children.Add(sceneCheckResult);
+            sceneCheckPanel.Children.Add(sceneCheckLater);
+            sceneCheckScreen.Children.Add(sceneCheckPanel);
+            content.Children.Add(sceneCheckScreen);
 
             // прежние экраны (карточка, профиль, обучение) строятся ниже шапки: в строках 2-5
             Grid.SetRow(content, 2);
@@ -2001,6 +2092,13 @@ namespace PlayerTrial
                     ? string.Empty
                     : "Выберите профиль, чтобы смотреть треки без оценки. Для оценки подключите сенсор и запустите окно заново";
             }
+            else if (phase == RitualPhase.TimedOut)
+            {
+                // таймаут (specs/player/trial-scene.md, S111, T109s): ритуал перезапустится сам через
+                // 1,5 секунды, подсказка зовёт встать в кадр и повторить — и при узнавании по стойке тоже;
+                // кнопки «Повторить» больше нет
+                loginNote.Text = ritualHint.Length > 0 ? ritualHint : "Встаньте в кадр и повторите";
+            }
             else if (known || suggest)
             {
                 loginNote.Text = string.Empty;
@@ -2056,28 +2154,15 @@ namespace PlayerTrial
             }
             else if (phase == RitualPhase.TimedOut)
             {
-                if (known)
-                {
-                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
-                }
-                else if (suggest)
+                // «Повторить» больше нет (specs/player/trial-scene.md, S111, T109s): через 1,5 секунды
+                // ритуал начинается сам; «Это я» и «Выбрать профиль» остаются — выбор, кем входить,
+                // после выбора нужен пройденный ритуал (узнавание по меркам, как раньше)
+                if (known || suggest)
                 {
                     AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
                 }
 
-                // без узнавания «Повторить» главное действие, с узнаванием по стойке — второстепенное
-                var repeat = known || suggest
-                    ? GameStyle.MakeSecondaryButton("Повторить", 180)
-                    : GameStyle.MakePrimaryButton("Повторить", 180);
-                AddLoginButton(repeat, () => RitualRequested?.Invoke(null));
-                if (known || suggest)
-                {
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
-                }
-                else
-                {
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
-                }
+                AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
             }
             else if (!sensorRunning)
             {
@@ -2327,6 +2412,7 @@ namespace PlayerTrial
             loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
             profileScreen.Visibility = screen == PreGameScreen.Profile ? Visibility.Visible : Visibility.Collapsed;
             tutorialScreen.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
+            sceneCheckScreen.Visibility = screen == PreGameScreen.SceneCheck ? Visibility.Visible : Visibility.Collapsed;
             stubScreen.Visibility = screen == PreGameScreen.Stub ? Visibility.Visible : Visibility.Collapsed;
             switch (screen)
             {
@@ -2748,8 +2834,10 @@ namespace PlayerTrial
                 || CurrentScreen == PreGameScreen.Tutorial;
             voiceButton.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             voiceBox.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
-            // «‹ Назад» (S142): на входе и в главном меню кнопки нет, на остальных текст по уровню
+            // «‹ Назад» (S142): на входе, в главном меню и на быстрой проверке кнопки нет,
+            // на остальных текст по уровню; с проверки выходят «Позже» или успехом (S114)
             backButton.Visibility = CurrentScreen == PreGameScreen.Login || CurrentScreen == PreGameScreen.Menu
+                || CurrentScreen == PreGameScreen.SceneCheck
                 ? Visibility.Collapsed
                 : Visibility.Visible;
             backButton.Content = GameStyle.MakeText(BackButtonText(), 15, GameStyle.Solid(GameStyle.TextColor));
@@ -2777,6 +2865,9 @@ namespace PlayerTrial
                     break;
                 case PreGameScreen.Tutorial:
                     breadcrumbs.Text = "Обучение";
+                    break;
+                case PreGameScreen.SceneCheck:
+                    breadcrumbs.Text = "Проверка сцены";
                     break;
                 case PreGameScreen.Profile:
                     breadcrumbs.Text = "Профиль";
