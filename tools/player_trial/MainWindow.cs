@@ -2379,7 +2379,8 @@ namespace PlayerTrial
                 // (trial-duel, S12, T107c): в нём есть «Аня» и «Гость», игроки демонстрации вдвоём
                 // демонстрационная история снимков (trial-history, раздел 7, T103d2a): вместо файла
                 // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
-                demoHistory = preGameState == "profile-history" || preGameState == "profile-recommend";
+                demoHistory = preGameState == "profile-history" || preGameState == "profile-recommend"
+                    || preGameState == "game-duo" || preGameState == "game-duo-lost";
                 profiles = preGameState == null
                     ? opts.Regress == "duo" || opts.Players == 2
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
@@ -4887,7 +4888,8 @@ namespace PlayerTrial
         /// <summary>Кадр демонстрационного игрока на полу (trial-duel, раздел 4 «Демонстрация без
         /// сенсора», T107f2): копия кадра эталона, у корня высота минус поправка пола — призрак
         /// эталона в зоне опущен той же поправкой (SetGroundShift, S32); без неё демонстрационный
-        /// игрок висел над полом примерно на полдлины ноги. Конструктор CanonicalFrame клонирует
+        /// игрок висел над полом на 0,156 длины ноги (замер регрессии duo на связке mLO5).
+        /// Конструктор CanonicalFrame клонирует
         /// массивы — исходный кадр не меняется; высота корня в метрику не входит, оценка от
         /// поправки не меняется.</summary>
         private static CanonicalFrame DemoFrameOnFloor(CanonicalFrame frame, double groundShift)
