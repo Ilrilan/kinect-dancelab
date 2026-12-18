@@ -1298,7 +1298,7 @@ namespace PlayerTrial
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Records); // «Назад» карточки и шапки ведут к записям стиля (S145)
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
             preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
-            preGame.ViewStepSelected += StepCardView; // кнопки «‹»/«›» строки «Ракурс» (раздел 13, T108c)
+            preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc)
 
             // экран профиля и вход (S67, T71, T72); хранилище --profiles (S68)
             profilesPath = opts.Profiles == null
@@ -2515,6 +2515,7 @@ namespace PlayerTrial
                 || opts.GameState == "library-full" || opts.GameState == "library-full-last"
                 || opts.GameState == "main-menu" || opts.GameState == "styles" || opts.GameState == "records"
                 || opts.GameState == "record"
+                || opts.GameState == "record-card" || opts.GameState == "camera-view"
                 || opts.GameState == "login-duo" || opts.GameState == "login-duo-result" || opts.GameState == "record-duo"
                 || opts.GameState == "game-duo" || opts.GameState == "game-duo-lost"
                 || opts.GameState == "gesture-point"
@@ -2639,6 +2640,15 @@ namespace PlayerTrial
                 else if (preGameState == "record" && entry != null)
                 {
                     OpenRecord(entry.Seq); // карточка записи вместе с рядом исполнений связки (T95, раздел 9)
+                }
+                else if (preGameState == "record-card" && entry != null)
+                {
+                    OpenRecord(entry.Seq); // карточка записи двумя рядами целей (S145, T109lc)
+                }
+                else if (preGameState == "camera-view" && entry != null)
+                {
+                    OpenRecord(entry.Seq); // экран «Ракурс» поверх открытой карточки (S146, T109lc)
+                    preGame.Show(PreGameScreen.Camera);
                 }
                 else if (preGameState == "record-duo" && entry != null)
                 {
@@ -4067,6 +4077,10 @@ namespace PlayerTrial
             if (preGame.CurrentScreen == PreGameScreen.Record)
             {
                 preGame.Show(PreGameScreen.Records); // покачивание на карточке ведёт к записям стиля (S145)
+            }
+            else if (preGame.CurrentScreen == PreGameScreen.Camera)
+            {
+                preGame.Show(PreGameScreen.Record); // покачивание с «Ракурса» ведёт на карточку записи (S146)
             }
             else if (preGame.CurrentScreen == PreGameScreen.Records)
             {
@@ -6478,9 +6492,10 @@ namespace PlayerTrial
                 && n >= 1 && n <= 9 ? n : 1;
         }
 
-        /// <summary>Подпись и кнопки строки «Ракурс» карточки (раздел 13, T108c): выбранный игроком
-        /// ракурс вне доступных положений — показывается и запоминается умолчание c01 «актёр лицом
-        /// в камеру» (T109b); зовётся при открытии карточки, смене исполнения, смене оформления.</summary>
+        /// <summary>Подпись и положения «Ракурса» карточки (раздел 13, T108c; S145, S146, T109lc):
+        /// выбранный игроком ракурс вне доступных положений — показывается и запоминается
+        /// умолчание c01 «актёр лицом в камеру» (T109b); зовётся при открытии карточки, смене
+        /// исполнения, выборе на экране «Ракурс», голосе и смене оформления.</summary>
         private void UpdateCardViewCamera()
         {
             var available = CardViewCameras();
@@ -6491,18 +6506,17 @@ namespace PlayerTrial
                 viewCamera = "c01";
             }
 
+            preGame.SetCameraPositions(available); // экран «Ракурс» показывает положения с файлом (S146)
             preGame.SetViewCamera("c" + number.ToString("00", CultureInfo.InvariantCulture), available.Count, uiMode == UiMode.Game);
         }
 
-        /// <summary>Кнопки «‹»/«›» строки «Ракурс» карточки (раздел 13, T108c): шаг по кругу
-        /// доступных положений (CameraRing.Step); ничего не грузит — выбор сработает при «Старте»
-        /// через загрузку записи.</summary>
-        private void StepCardView(int direction)
+        /// <summary>Выбор положения на экране «Ракурс» (S146, T109lc): запоминает ракурс попытки;
+        /// ничего не грузит — выбор сработает при «Старте» через загрузку записи. Экран закрывает
+        /// сама панель.</summary>
+        private void PickCardView(int number)
         {
-            var available = CardViewCameras();
-            var next = CameraRing.Step(CameraNumber(viewCamera), direction, available);
-            viewCamera = "c" + next.ToString("00", CultureInfo.InvariantCulture);
-            preGame.SetViewCamera(viewCamera, available.Count, uiMode == UiMode.Game);
+            viewCamera = "c" + number.ToString("00", CultureInfo.InvariantCulture);
+            UpdateCardViewCamera();
         }
 
         /// <summary>Ракурс голосом (S93, specs/player/trial-voice-menu.md, T108c): на карточке записи
@@ -9234,6 +9248,11 @@ namespace PlayerTrial
                 return button != null && button.Background is SolidColorBrush brush && brush.Color == GameStyle.AccentColor;
             }
 
+            // границы элемента в координатах корня экранов до трека — для проверок
+            // «панель выше кнопки» и прокрутки истории (trial-history, раздел 6)
+            Rect BoundsOf(FrameworkElement element) => element.TransformToAncestor(preGame.Root)
+                .TransformBounds(new Rect(element.RenderSize));
+
             Say("regress pregame: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
 
             // хранилище для сценария временное (S71, T72b): файл в data/preview, рабочий файл профилей не трогается;
@@ -9520,8 +9539,8 @@ namespace PlayerTrial
                     + ", карточек=" + preGame.CardTitles.Count.ToString(inv));
                 AssertScreenFits("записи");
 
-                // карточка записи: связка 5 набора регрессии; карточку под сетку перестраивает T109lc,
-                // её цели и зоны идут в лог без утверждения (список экранов на переразбивку, T109g)
+                // карточка записи (S145, T109lc): связка 5 набора регрессии; два ряда целей,
+                // сведения в строке состояния, «Назад» стала шапкой «‹ Записи»
                 var comboCard = FindCardByTitle(preGame.Root, "Связка 5");
                 Assert(comboCard != null, "карточка «Связка 5» найдена на «Записях»",
                     "карточек=" + preGame.CardTitles.Count.ToString(inv));
@@ -9531,11 +9550,30 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Record && cardSeq == (firstTakeOfCombo5?.Seq ?? string.Empty),
                     "карточка «Связка 5» открыта с записи первого исполнения",
                     "screen=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq);
-                AssertScreenFits("карточка записи", assert: false);
-                var cardBackButton = FindButtonByText(preGame.GestureRoot!, "Назад");
-                Assert(cardBackButton != null, "кнопка «Назад» карточки найдена", "screen=" + preGame.CurrentScreen);
+                AssertScreenFits("карточка записи");
+                Say("шаг=карточка-состояние текст=" + preGame.RecordStatusText
+                    + " исполнений=" + preGame.TakesCount.ToString(inv));
+                Assert(preGame.RecordStatusText.Contains("Связка 5") && preGame.RecordStatusText.Contains("Сложность"),
+                    "строка состояния карточки называет запись и сложность",
+                    "текст=" + preGame.RecordStatusText);
+                Assert(FindButtonByText(preGame.GestureRoot!, "Ракурс ›") != null
+                        && FindButtonByText(preGame.GestureRoot!, "Старт") != null
+                        && FindButtonByText(preGame.GestureRoot!, "0,5×") != null,
+                    "ряд 1 несёт ступени скорости и «Ракурс ›», «Старт» на карточке",
+                    "screen=" + preGame.CurrentScreen);
+                Assert((preGame.TakesCount > 1) == (preGame.TakePrevButton != null && preGame.TakeNextButton != null)
+                        && preGame.PlayersOneButton != null && preGame.PlayersOneButton.Visibility == Visibility.Collapsed
+                        && preGame.PlayersTwoButton != null && preGame.PlayersTwoButton.Visibility == Visibility.Collapsed,
+                    "кнопки исполнений только при больше одного исполнения, «Один»/«Вдвоём» вне duo скрыты",
+                    "исполнений=" + preGame.TakesCount.ToString(inv)
+                    + ", ‹=" + (preGame.TakePrevButton != null).ToString(inv)
+                    + ", ›=" + (preGame.TakeNextButton != null).ToString(inv)
+                    + ", один=" + (preGame.PlayersOneButton?.Visibility.ToString() ?? "нет")
+                    + ", двое=" + (preGame.PlayersTwoButton?.Visibility.ToString() ?? "нет"));
+                var cardBackButton = FindButtonByText(preGame.GestureRoot!, "‹ Записи");
+                Assert(cardBackButton != null, "«‹ Записи» шапки найдена на карточке", "screen=" + preGame.CurrentScreen);
                 cardBackButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert(preGame.CurrentScreen == PreGameScreen.Records, "«Назад» карточки ведёт к записям стиля",
+                Assert(preGame.CurrentScreen == PreGameScreen.Records, "«‹ Записи» ведёт к записям стиля",
                     "screen=" + preGame.CurrentScreen);
 
                 // «‹ Стили» шапки ведёт к стилю, «‹ Главное» шапки ведёт в главное меню (S142)
@@ -9799,7 +9837,13 @@ namespace PlayerTrial
 
                 // 1g-скорость: голос меняет скорость на карточке записи (S92, T93): «быстрее» 1.5 с
                 // подсвеченной кнопкой 1.5×, «медленнее» 1.0, ещё «медленнее» 0.5, «обычная скорость» 1.0.
-                // Нет модели, фикстур или карточки от «связка пять»: шаг пропущен
+                // Нет модели или фикстур: шаг пропущен; карточку открывает сценарий (S145, T109lc)
+                if (preGame.CurrentScreen != PreGameScreen.Record)
+                {
+                    OpenRecord(opts.Seq);
+                    shell.UpdateLayout();
+                }
+
                 var fasterFixture = VoiceFixturePath("быстрее");
                 var slowerFixture = VoiceFixturePath("медленнее");
                 var normalFixture = VoiceFixturePath("обычная скорость");
@@ -9812,7 +9856,7 @@ namespace PlayerTrial
                     voice.FeedFixture(faster, faster.Length);
                     var spedUp = await WaitFor(() => Math.Abs(speedFactor - 1.5) <= 0.01, TimeSpan.FromSeconds(3));
                     shell.UpdateLayout();
-                    var upButton = FindButtonByText(preGame.GestureRoot!, "1.5×");
+                    var upButton = FindButtonByText(preGame.GestureRoot!, "1,5×");
                     Assert(spedUp && upButton != null
                             && upButton.Background is SolidColorBrush upBg && upBg.Color == GameStyle.AccentColor,
                         "«быстрее» даёт скорость 1.5 и подсвечивает 1.5×",
@@ -9840,31 +9884,95 @@ namespace PlayerTrial
                     Say("шаг=скорость-голосом пропущен: нет модели, фикстур или карточки записи");
                 }
 
-                // 1g-ракурс: строка «Ракурс» на карточке записи (specs/player/trial-catalog.md,
-                // раздел 13, T108c; соответствие голоса T108e): показывает текущее положение,
-                // кнопки «›»/«‹» идут по кругу, голос «ракурс сзади» ставит положение 5 (спина),
-                // «ракурс спереди» — 1 (лицо), «Старт» открывает файл камеры 1, повторная карточка
-                // помнит выбор; ширина ряда не больше 240. Карточки нет (не открылась от «связка
-                // пять») — шаг пропущен; нет фикстур «ракурс сзади»/«ракурс спереди» — пропущены
-                // голос и «Старт» после него, ряд возвращается к положению по умолчанию
+                // 1g-ракурс: карточка записи и экран «Ракурс» (S145, S146, T109lc; соответствие
+                // голоса T108e): строка состояния показывает положение, «Ракурс ›» открывает экран
+                // положений (девять кнопок или меньше, только положения с файлом, выбранное
+                // подсвечено), выбор закрывает экран и запоминает ракурс, «нет» головой ведёт на
+                // карточку, голос «ракурс сзади» ставит положение 5 (спина), «ракурс спереди» —
+                // 1 (лицо), «Старт» открывает файл камеры 1, повторная карточка помнит выбор.
+                // Карточки нет (не открылась от «связка пять») — шаг пропущен; нет фикстур
+                // «ракурс сзади»/«ракурс спереди» — пропущены голос и «Старт» после него, ракурс
+                // остаётся на выбранном с экрана положении
                 if (preGame.CurrentScreen == PreGameScreen.Record)
                 {
-                    string CardViewText() => preGame.ViewLabelElement is TextBlock viewText ? viewText.Text : string.Empty;
-                    shell.UpdateLayout();
-                    Say("шаг=ракурс текст=" + CardViewText()
-                        + " ряд=" + (preGame.ViewRowElement?.ActualWidth.ToString("0.0", inv) ?? "нет"));
-                    Assert(CardViewText() == "Ракурс 1", "строка «Ракурс» карточки показывает умолчание 1 «актёр лицом в камеру»",
-                        "текст=" + CardViewText());
-                    Assert(preGame.ViewRowElement != null && preGame.ViewRowElement.ActualWidth <= 240.0,
-                        "ряд «Игроки и ракурс» не шире 240",
-                        "ширина=" + (preGame.ViewRowElement?.ActualWidth.ToString("0.0", inv) ?? "нет"));
+                    string CardStatus() => preGame.RecordStatusText;
+                    static string PositionButtonLabel(int position, CultureInfo labelInv) => position switch
+                    {
+                        1 => "1 Спереди",
+                        3 => "3 Справа",
+                        5 => "5 Сзади",
+                        7 => "7 Слева",
+                        _ => position.ToString("0", labelInv),
+                    };
 
-                    preGame.ViewNextElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    Assert(CardViewText() == "Ракурс 2", "«›» ставит следующее положение 2",
-                        "текст=" + CardViewText());
-                    preGame.ViewPrevElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    Assert(CardViewText() == "Ракурс 1", "«‹» возвращает к положению 1",
-                        "текст=" + CardViewText());
+                    shell.UpdateLayout();
+                    Say("шаг=ракурс статус=" + CardStatus());
+                    Assert(CardStatus().Contains("Ракурс 1"),
+                        "строка состояния карточки показывает умолчание 1 «актёр лицом в камеру»",
+                        "текст=" + CardStatus());
+
+                    // ряды карточки (S145): ступени скорости в ряду 1, «Старт» всегда в последней колонке
+                    var speedStepButton = FindButtonByText(preGame.GestureRoot!, "1×");
+                    Assert(speedStepButton != null && speedStepButton.Background is SolidColorBrush speedBrush
+                            && speedBrush.Color == GameStyle.AccentColor,
+                        "ступень «1×» ряда скорости подсвечена",
+                        "кнопка=" + (speedStepButton == null ? "нет"
+                            : speedStepButton.Background is SolidColorBrush b ? b.Color.ToString() : "не акцент"));
+
+                    var cameraOpen = FindButtonByText(preGame.GestureRoot!, "Ракурс ›");
+                    Assert(cameraOpen != null, "кнопка «Ракурс ›» найдена на карточке",
+                        "screen=" + preGame.CurrentScreen);
+                    cameraOpen!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.Camera && preGame.HeaderText == "Ракурс",
+                        "«Ракурс ›» открывает экран положений",
+                        "screen=" + preGame.CurrentScreen + ", header=" + preGame.HeaderText);
+                    AssertScreenFits("экран ракурса");
+                    Assert(preGame.CameraButtonCount <= 9
+                            && preGame.CameraButtonCount == preGame.CameraPositions.Count,
+                        "на «Ракурсе» показаны только положения с файлом, девять или меньше",
+                        "кнопок=" + preGame.CameraButtonCount.ToString(inv)
+                        + ", положений=" + preGame.CameraPositions.Count.ToString(inv));
+                    var selectedCameraButton = FindButtonByText(preGame.GestureRoot!, "1 Спереди");
+                    Assert(selectedCameraButton != null && selectedCameraButton.Background is SolidColorBrush selectedBrush
+                            && selectedBrush.Color == GameStyle.AccentColor,
+                        "на «Ракурсе» выбранное положение подсвечено",
+                        "кнопка=" + (selectedCameraButton == null ? "нет"
+                            : selectedCameraButton.Background is SolidColorBrush sb ? sb.Color.ToString() : "не акцент"));
+
+                    // выбор закрывает экран и запоминает ракурс (S146): первое положение кроме
+                    // выбранного (с файлом); его нет — возврат по покачиванию
+                    var otherPosition = preGame.CameraPositions.FirstOrDefault(p => p != 1);
+                    var otherButton = otherPosition > 0
+                        ? FindButtonByText(preGame.GestureRoot!, PositionButtonLabel(otherPosition, inv))
+                        : null;
+                    if (otherButton != null)
+                    {
+                        otherButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        shell.UpdateLayout();
+                        Assert(preGame.CurrentScreen == PreGameScreen.Record
+                                && viewCamera == "c" + otherPosition.ToString("00", inv)
+                                && CardStatus().Contains("Ракурс " + otherPosition.ToString("0", inv)),
+                            "выбор положения закрывает экран «Ракурс» и запоминает ракурс",
+                            "screen=" + preGame.CurrentScreen + ", camera=" + viewCamera
+                            + ", статус=" + CardStatus());
+
+                        // «нет» головой с «Ракурса» ведёт на карточку записи (S146)
+                        cameraOpen = FindButtonByText(preGame.GestureRoot!, "Ракурс ›");
+                        cameraOpen!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        Assert(preGame.CurrentScreen == PreGameScreen.Camera, "«Ракурс ›» снова открыла экран положений",
+                            "screen=" + preGame.CurrentScreen);
+                        OnGestureShake();
+                        Assert(preGame.CurrentScreen == PreGameScreen.Record,
+                            "покачивание с «Ракурса» ведёт на карточку записи", "screen=" + preGame.CurrentScreen);
+                    }
+                    else
+                    {
+                        Say("шаг=ракурс-выбор пропущен: доступно только одно положение");
+                        OnGestureShake();
+                        Assert(preGame.CurrentScreen == PreGameScreen.Record,
+                            "покачивание с «Ракурса» ведёт на карточку записи", "screen=" + preGame.CurrentScreen);
+                    }
 
                     var viewBackFixture = VoiceFixturePath("ракурс сзади");
                     var viewFrontFixture = VoiceFixturePath("ракурс спереди");
@@ -9873,13 +9981,13 @@ namespace PlayerTrial
                     {
                         var viewBack = ReadWavPcm16(viewBackFixture);
                         voice.FeedFixture(viewBack, viewBack.Length);
-                        var voicedBack = await WaitFor(() => CardViewText() == "Ракурс 5", TimeSpan.FromSeconds(3));
-                        Assert(voicedBack, "«ракурс сзади» голосом ставит положение 5 (спина)", "текст=" + CardViewText());
+                        var voicedBack = await WaitFor(() => CardStatus().Contains("Ракурс 5"), TimeSpan.FromSeconds(3));
+                        Assert(voicedBack, "«ракурс сзади» голосом ставит положение 5 (спина)", "текст=" + CardStatus());
 
                         var viewFront = ReadWavPcm16(viewFrontFixture);
                         voice.FeedFixture(viewFront, viewFront.Length);
-                        var voicedFront = await WaitFor(() => CardViewText() == "Ракурс 1", TimeSpan.FromSeconds(3));
-                        Assert(voicedFront, "«ракурс спереди» голосом ставит положение 1 (лицо)", "текст=" + CardViewText());
+                        var voicedFront = await WaitFor(() => CardStatus().Contains("Ракурс 1"), TimeSpan.FromSeconds(3));
+                        Assert(voicedFront, "«ракурс спереди» голосом ставит положение 1 (лицо)", "текст=" + CardStatus());
 
                         var viewStart = FindButtonByText(preGame.GestureRoot!, "Старт");
                         Assert(viewStart != null, "кнопка «Старт» найдена для проверки ракурса",
@@ -9900,20 +10008,18 @@ namespace PlayerTrial
 
                         BackToLibrary();
                         OpenRecord(opts.Seq);
-                        Assert(preGame.CurrentScreen == PreGameScreen.Record && CardViewText() == "Ракурс 1",
+                        Assert(preGame.CurrentScreen == PreGameScreen.Record && CardStatus().Contains("Ракурс 1"),
                             "повторная карточка записи помнит выбранное положение",
-                            "screen=" + preGame.CurrentScreen + ", текст=" + CardViewText());
+                            "screen=" + preGame.CurrentScreen + ", текст=" + CardStatus());
 
-                        // «ракурс спереди» вернул ряд к умолчанию 1 «актёр лицом в камеру» (T109b):
+                        // «ракурс спереди» вернул ракурс к умолчанию 1 «актёр лицом в камеру» (T109b):
                         // дальнейшие шаги грузят файл камеры 1, как до выбора ракурса
-                        Assert(CardViewText() == "Ракурс 1", "ряд «Ракурс» на положении по умолчанию после выбора голосом",
-                            "текст=" + CardViewText());
+                        Assert(CardStatus().Contains("Ракурс 1"), "ракурс на положении по умолчанию после выбора голосом",
+                            "текст=" + CardStatus());
                     }
                     else
                     {
                         Say("шаг=ракурс-голосом пропущен: нет модели или фикстуры");
-                        Assert(CardViewText() == "Ракурс 1", "ряд «Ракурс» на положении по умолчанию",
-                            "текст=" + CardViewText());
                     }
                 }
                 else
@@ -9926,20 +10032,6 @@ namespace PlayerTrial
                 OpenRecord(opts.Seq);
                 Say("шаг=карточка cardSeq=" + cardSeq);
                 Assert(cardSeq == opts.Seq, "карточка запомнила запись", "cardSeq=" + cardSeq + ", seq=" + opts.Seq);
-
-                // 2a: ряд «Скорость» не наезжает на строку «Сложность» (T93b): низ строки «Сложность»
-                // выше верха ряда «Скорость» минимум на 6 пикселей; границы обоих элементов взяты
-                // через TransformToAncestor в координатах корня экранов до трека
-                shell.UpdateLayout();
-                var difficultyRow = preGame.DifficultyRowElement;
-                var speedLine = preGame.SpeedLineElement;
-                Rect BoundsOf(FrameworkElement element) => element.TransformToAncestor(preGame.Root)
-                    .TransformBounds(new Rect(element.RenderSize));
-                var speedClearance = difficultyRow != null && speedLine != null
-                    && BoundsOf(difficultyRow).Bottom + 6 <= BoundsOf(speedLine).Top;
-                Assert(speedClearance, "ряд «Скорость» не пересекается со строкой «Сложность»",
-                    "низ(Сложность)=" + (difficultyRow == null ? "нет" : BoundsOf(difficultyRow).Bottom.ToString("0.0", inv))
-                    + ", верх(Скорость)=" + (speedLine == null ? "нет" : BoundsOf(speedLine).Top.ToString("0.0", inv)));
 
                 // 2b: покачивание головой на карточке записи: к записям стиля (S145, trial-gesture-menu S76)
                 DriveGestures(GestureDemo.Stance(), 3);
@@ -10780,28 +10872,34 @@ namespace PlayerTrial
                     "версий у «Гость»=" + guestAfter.Versions.Count.ToString(inv)
                     + " (до: " + guestVersionsBefore.ToString(inv) + ")");
 
-                // 4: карточка записи: переключатель игроков виден и меняет playersCount (S3)
+                // 4: карточка записи: цели «Один»/«Вдвоём» видны при duo и меняют playersCount (S3;
+                // S145, T109lc)
                 OpenRecord(opts.Seq);
                 shell.UpdateLayout();
-                Say("шаг=карточка row=" + preGame.PlayersRowVisibility + " screen=" + preGame.CurrentScreen);
-                Assert(preGame.PlayersRowVisibility == Visibility.Visible,
-                    "при duo на карточке виден переключатель игроков",
-                    "row=" + preGame.PlayersRowVisibility + ", screen=" + preGame.CurrentScreen);
+                Say("шаг=карточка один=" + (preGame.PlayersOneButton?.Visibility.ToString() ?? "нет")
+                    + ", двое=" + (preGame.PlayersTwoButton?.Visibility.ToString() ?? "нет")
+                    + ", screen=" + preGame.CurrentScreen);
+                Assert(preGame.PlayersOneButton != null && preGame.PlayersOneButton.Visibility == Visibility.Visible
+                        && preGame.PlayersTwoButton != null && preGame.PlayersTwoButton.Visibility == Visibility.Visible,
+                    "при duo на карточке видны цели «Один» и «Вдвоём»",
+                    "кнопка1=" + (preGame.PlayersOneButton?.Visibility.ToString() ?? "нет")
+                    + ", кнопка2=" + (preGame.PlayersTwoButton?.Visibility.ToString() ?? "нет")
+                    + ", screen=" + preGame.CurrentScreen);
                 preGame.PlayersOneButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert(playersCount == 1, "«1» ставит playersCount 1", "playersCount=" + playersCount.ToString(inv));
+                Assert(playersCount == 1, "«Один» ставит playersCount 1", "playersCount=" + playersCount.ToString(inv));
                 preGame.PlayersTwoButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert(playersCount == 2, "«2» возвращает playersCount 2", "playersCount=" + playersCount.ToString(inv));
+                Assert(playersCount == 2, "«Вдвоём» возвращает playersCount 2", "playersCount=" + playersCount.ToString(inv));
 
-                // 4a: ряд «Игроки и ракурс» вдвоём умещается в колонку 240 (раздел 13, T108c);
-                // кнопки «1»/«2» выше перестроили карточку — перед замером снова разметка
+                // 4a: карточка при duo умещается в сетку и несёт «Ракурс ›» (S145, T109lc); проверка
+                // ширины ряда 240 ушла с прежним рядом «Игроки и ракурс» (раздел 13, T108c)
                 shell.UpdateLayout();
-                Say("шаг=карточка-ракурс ширина=" + (preGame.ViewRowElement?.ActualWidth.ToString(inv) ?? "нет"));
-                Assert(preGame.ViewRowElement != null && preGame.ViewRowElement.ActualWidth <= 240.0,
-                    "ряд «Игроки и ракурс» вдвоём не шире 240",
-                    "ширина=" + (preGame.ViewRowElement?.ActualWidth.ToString(inv) ?? "нет"));
+                Say("шаг=карточка-ракурс кнопка=" + (preGame.RecordCameraButton != null ? "есть" : "нет"));
+                Assert(preGame.RecordCameraButton != null && preGame.RecordCameraButton.Visibility == Visibility.Visible,
+                    "на карточке при duo есть кнопка «Ракурс ›»",
+                    "кнопка=" + (preGame.RecordCameraButton != null ? preGame.RecordCameraButton.Visibility.ToString() : "нет"));
 
-                // 5: «Войти одному» — одиночный вход, кнопок переключателя игроков на карточке нет (S11;
-                // ряд общий со строкой «Ракурс» и остаётся видимым, раздел 13, T108c)
+                // 5: «Войти одному» — одиночный вход, целей «Один»/«Вдвоём» на карточке нет (S11;
+                // содержание trial-duel остаётся: переключатель виден только при duo, S145, T109lc)
                 ShowLogin();
                 for (var spent = 0.0; spent < 1.0; spent += step)
                 {
@@ -10817,12 +10915,10 @@ namespace PlayerTrial
                     + ", screen=" + preGame.CurrentScreen);
                 OpenRecord(opts.Seq);
                 shell.UpdateLayout();
-                Assert(preGame.PlayersRowVisibility == Visibility.Visible
-                        && preGame.PlayersOneButton != null && preGame.PlayersOneButton.Visibility == Visibility.Collapsed
+                Assert(preGame.PlayersOneButton != null && preGame.PlayersOneButton.Visibility == Visibility.Collapsed
                         && preGame.PlayersTwoButton != null && preGame.PlayersTwoButton.Visibility == Visibility.Collapsed,
-                    "после входа одного кнопок переключателя игроков на карточке нет",
-                    "row=" + preGame.PlayersRowVisibility
-                    + ", кнопка1=" + (preGame.PlayersOneButton?.Visibility.ToString() ?? "нет")
+                    "после входа одного целей «Один»/«Вдвоём» на карточке нет",
+                    "кнопка1=" + (preGame.PlayersOneButton?.Visibility.ToString() ?? "нет")
                     + ", кнопка2=" + (preGame.PlayersTwoButton?.Visibility.ToString() ?? "нет"));
 
                 // 6: одиночный демо-вход (ritualDemo без duoLoginDemo): строки «Слева» пустые,
@@ -11160,9 +11256,8 @@ namespace PlayerTrial
                 OpenRecord(opts.Seq);
                 await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
                 preGame.PlayersOneButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Say("шаг=игроки-1 playersCount=" + playersCount.ToString(inv)
-                    + " row=" + preGame.PlayersRowVisibility);
-                Assert(playersCount == 1, "переключатель «1» ставит playersCount 1",
+                Say("шаг=игроки-1 playersCount=" + playersCount.ToString(inv));
+                Assert(playersCount == 1, "переключатель «Один» ставит playersCount 1",
                     "playersCount=" + playersCount.ToString(inv));
                 var leftScorerBefore = duoPlayers[0].Scorer;
                 var rightScorerBefore = duoPlayers[1].Scorer;
@@ -11667,38 +11762,50 @@ namespace PlayerTrial
                     + ", продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
                     + ", страница=" + preGame.PageText);
 
-                // 5: карточка «Связка 1» продвинутой вкладки: ряд из трёх исполнений в порядке
-                // CompareTakes, карточка показывает первое (танцор 15, есть видео)
+                // 5: карточка «Связка 1» продвинутой вкладки (S145, T109lc): три исполнения в порядке
+                // CompareTakes, кнопки «‹»/«›» в ряду 2, на первом «‹» выключена, карточка показывает
+                // первое (танцор 15, есть видео), строка состояния называет исполнение
                 OpenCard(FindCardByTitle(preGame.Root, "Связка 1"));
                 await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
                 shell.UpdateLayout();
-                var takes5 = preGame.TakeButtonTitles;
-                Say("шаг=карточка cardSeq=" + cardSeq + " исполнения=" + string.Join(" | ", takes5));
+                Say("шаг=карточка cardSeq=" + cardSeq + " исполнений=" + preGame.TakesCount.ToString(inv)
+                    + " состояние=" + preGame.RecordStatusText);
                 Assert(preGame.CurrentScreen == PreGameScreen.Record
                     && cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16"
-                    && takes5.Count == 3 && takes5[0] == "Танцор 15"
-                    && takes5[1] == "Танцор 13 · без видео" && takes5[2] == "Танцор 14 · без видео",
-                    "карточка «Связка 1» с рядом из трёх исполнений, показан танцор 15",
+                    && preGame.TakesCount == 3
+                    && preGame.TakePrevButton != null && preGame.TakeNextButton != null
+                    && !preGame.TakePrevButton.IsEnabled && preGame.TakeNextButton.IsEnabled
+                    && preGame.RecordStatusText.Contains("Танцор 15"),
+                    "карточка «Связка 1» с тремя исполнениями, показан танцор 15, «‹» на первом выключена",
                     "screen=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq
-                    + ", исполнения=" + string.Join(" | ", takes5));
+                    + ", исполнений=" + preGame.TakesCount.ToString(inv)
+                    + ", ‹ вкл=" + (preGame.TakePrevButton?.IsEnabled.ToString(inv) ?? "нет")
+                    + ", › вкл=" + (preGame.TakeNextButton?.IsEnabled.ToString(inv) ?? "нет")
+                    + ", состояние=" + preGame.RecordStatusText);
 
-                // 6: выбор исполнения танцора 14 меняет запись карточки: подсветка ряда и длительность
-                // по строке таблицы показателей
-                FindButtonByText(preGame.Root, "Танцор 14 · без видео")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                // 6: шаги «›» по исполнениям меняют запись карточки в порядке CompareTakes
+                // (танцор 15, 13, 14), выбранное исполнение в строке состояния, на последнем «›» выключена
+                preGame.TakeNextButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(200);
                 shell.UpdateLayout();
-                var duration14 = DurationFromStatsTable("gLO_sFM_cAll_d14_mLO1_ch09");
-                var durationText14 = FindTextBlockStartingWith(preGame.Root, "Длительность ");
-                Say("шаг=исполнение-14 cardSeq=" + cardSeq + " длительность-карточки="
-                    + (durationText14 == null ? "нет" : durationText14.Text) + " длительность-таблицы=" + duration14);
-                Assert(cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09"
-                    && IsSelected(FindButtonByText(preGame.Root, "Танцор 14 · без видео"))
-                    && durationText14 != null && durationText14.Text == "Длительность " + duration14,
-                    "выбор исполнения меняет запись карточки на танцора 14",
-                    "cardSeq=" + cardSeq
-                    + ", подсвечен=" + IsSelected(FindButtonByText(preGame.Root, "Танцор 14 · без видео"))
-                    + ", карточка=" + (durationText14 == null ? "нет" : durationText14.Text)
-                    + ", таблица=" + duration14);
+                var afterFirstStep = preGame.CurrentScreen == PreGameScreen.Record
+                    && cardSeq == "gLO_sFM_cAll_d13_mLO1_ch02"
+                    && preGame.RecordStatusText.Contains("Танцор 13");
+                preGame.TakeNextButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                Say("шаг=исполнение-14 cardSeq=" + cardSeq + " состояние=" + preGame.RecordStatusText
+                    + " ‹ вкл=" + (preGame.TakePrevButton?.IsEnabled.ToString(inv) ?? "нет")
+                    + " › вкл=" + (preGame.TakeNextButton?.IsEnabled.ToString(inv) ?? "нет"));
+                Assert(afterFirstStep
+                    && cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09"
+                    && preGame.RecordStatusText.Contains("Танцор 14")
+                    && preGame.TakePrevButton != null && preGame.TakePrevButton.IsEnabled
+                    && preGame.TakeNextButton != null && !preGame.TakeNextButton.IsEnabled,
+                    "шаги «›» идут по исполнениям связки, на последнем «›» выключена",
+                    "после первого ›: cardSeq=gLO_sFM_cAll_d13_mLO1_ch02 (" + afterFirstStep.ToString(inv) + ")"
+                    + ", теперь cardSeq=" + cardSeq
+                    + ", состояние=" + preGame.RecordStatusText);
 
                 // 7: «Старт» запускает выбранное исполнение — запись танцора 14 на ступени Play
                 FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -11971,21 +12078,21 @@ namespace PlayerTrial
                 OpenCard(breakTitle14 == null ? null : FindCardByTitle(preGame.Root, breakTitle14));
                 var recordOpened14 = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
                 shell.UpdateLayout();
-                var takesHidden14 = preGame.TakeButtonTitles.Count == 0;
+                var takesHidden14 = preGame.TakesCount <= 1 && preGame.TakePrevButton == null && preGame.TakeNextButton == null;
                 var breakCardSeq14 = cardSeq;
                 FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 var loaded14 = await WaitFor(() => track != null && currentMusicFile != null, TimeSpan.FromSeconds(6));
                 shell.UpdateLayout();
                 var expectedMusic14 = RepoPath("data/finedance/extracted/finedance/music_wav/052.wav");
                 Say("шаг=музыка-токен карточка=" + breakTitle14 + " cardSeq=" + breakCardSeq14
-                    + " исполнений=" + preGame.TakeButtonTitles.Count + " loaded=" + loaded14
+                    + " исполнений=" + preGame.TakesCount.ToString(inv) + " loaded=" + loaded14
                     + " музыка=" + currentMusicFile + " videoOk=" + videoOk + " stage=" + stage);
                 Assert(recordOpened14 && takesHidden14 && breakCardSeq14 == "fd052"
                     && loaded14 && stage == Stage.Play && cardSeq == "fd052"
                     && currentMusicFile == expectedMusic14 && !videoOk,
-                    "музыка полного танца берётся из токена music=, ряд исполнений у танца скрыт",
+                    "музыка полного танца берётся из токена music=, кнопок исполнений у танца нет",
                     "карточка=" + breakTitle14 + ", cardSeq=" + breakCardSeq14
-                    + ", исполнений=" + preGame.TakeButtonTitles.Count + ", loaded=" + loaded14
+                    + ", исполнений=" + preGame.TakesCount.ToString(inv) + ", loaded=" + loaded14
                     + ", музыка=" + currentMusicFile + ", ожидание=" + expectedMusic14
                     + ", videoOk=" + videoOk + ", stage=" + stage);
 
@@ -12138,31 +12245,6 @@ namespace PlayerTrial
                 if (child is Visual || child is Visual3D)
                 {
                     var nested = FindTextBlockByText(child, text);
-                    if (nested != null)
-                    {
-                        return nested;
-                    }
-                }
-            }
-
-            return null;
-        }
-
-        /// <summary>Первый TextBlock с текстом на таком начале под корнем — регрессия каталога (T96).</summary>
-        private static TextBlock? FindTextBlockStartingWith(DependencyObject root, string prefix)
-        {
-            var children = VisualTreeHelper.GetChildrenCount(root);
-            for (var i = 0; i < children; i++)
-            {
-                var child = VisualTreeHelper.GetChild(root, i);
-                if (child is TextBlock block && block.Text.StartsWith(prefix, StringComparison.Ordinal))
-                {
-                    return block;
-                }
-
-                if (child is Visual || child is Visual3D)
-                {
-                    var nested = FindTextBlockStartingWith(child, prefix);
                     if (nested != null)
                     {
                         return nested;
