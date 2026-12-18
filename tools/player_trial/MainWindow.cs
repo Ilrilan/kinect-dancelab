@@ -276,6 +276,57 @@ namespace PlayerTrial
         /// <summary>Панель сцены: призрак + HUD + оверлеи; её снимает тур (S34) вместе с HUD.</summary>
         private readonly Grid ghostPanel = new Grid { Margin = new Thickness(5, 0, 10, 10) };
 
+        // --- Второй вид эталона (specs/player/trial-reference-views.md, S131-S133, S135, S136, T109zb):
+        // окно поменьше в правом нижнем углу панели сцены — видео второй камеры (media2) или призрак
+        // эталона под углом второй камеры (secondGhost); ведение за основным носителем —
+        // UpdateSecondView на тике, часы трека остаются media.Position ---
+        private int viewCount = 1;                // 1 или 2 ракурса эталона (S130): appearance.json, --views перекрывает
+        private string secondViewCamera = "c03";  // камера второго вида (S132): appearance.json, --camera2 перекрывает
+        private bool media2Ok;                    // носитель второго вида открыл свой файл
+        private int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131)
+        private string? currentVideoFile2;        // открытый файл второй камеры; null — режим призрака (S133)
+
+        /// <summary>Носитель второго вида: без звука всегда (IsMuted и Volume 0), Manual, Uniform —
+        /// как основной, но никогда не источник времени и не звука.</summary>
+        private readonly MediaElement media2 = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, IsMuted = true, Volume = 0 };
+
+        /// <summary>Призрак второго вида (S133): только эталон под углом второй камеры — без пола,
+        /// подписей, стрелки направления и человека.</summary>
+        private readonly GhostCanvas secondGhost = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false };
+
+        /// <summary>Рамка окна второго вида: 2 пикселя PanelBorder, фон как у панели видео.</summary>
+        private readonly Border secondViewBorder = new Border
+        {
+            BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+            BorderThickness = new Thickness(2),
+            Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)),
+        };
+
+        /// <summary>Подпись окна второго вида («Ракурс N», словарь trial-labels.md): в игре число,
+        /// в отладке код камеры плюс расхождение видов в секундах.</summary>
+        private readonly TextBlock secondViewLabel = new TextBlock
+        {
+            Foreground = Text,
+            FontSize = 12,
+            Margin = new Thickness(4, 2, 0, 0),
+            Padding = new Thickness(4, 1, 4, 1),
+            Background = new SolidColorBrush(Color.FromArgb(0xb0, 0x10, 0x11, 0x14)),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            IsHitTestVisible = false,
+        };
+
+        /// <summary>Панель второго вида внутри ghostPanel: правый нижний угол, ширину и высоту
+        /// (16:9) ведёт UpdateSecondView; сквозные жесты не ловит. Прячется при одном ракурсе (S136).</summary>
+        private readonly Grid secondViewPanel = new Grid
+        {
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 8, 8),
+            IsHitTestVisible = false,
+            Visibility = Visibility.Collapsed,
+        };
+
         /// <summary>Игровое оформление (S50-S56): полосы HUD и слой над сценой; в отладке скрыты.</summary>
         private readonly GameChrome game = new GameChrome();
 
@@ -901,6 +952,21 @@ namespace PlayerTrial
         public MainWindow(Options options)
         {
             opts = options;
+            // настройка вида «Ракурсы эталона» (S130, T109za): appearance.json читается при старте,
+            // путь как у профилей (AppearanceStore.DefaultPath); --views и --camera2 перекрывают файл
+            var appearance = AppearanceStore.Load(AppearanceStore.DefaultPath);
+            viewCount = appearance.ViewCount;
+            secondViewCamera = appearance.SecondCamera;
+            if (opts.Views.HasValue)
+            {
+                viewCount = opts.Views.Value;
+            }
+
+            if (opts.Camera2 != null)
+            {
+                secondViewCamera = opts.Camera2;
+            }
+
             Title = "DanceLab: пробный плеер (" + opts.Seq + ")";
             // окно целиком помещается в рабочую область экрана (S31): при масштабе 150% окно 1320x780 шире и выше экрана,
             // правый край уходил за экран, низ оказывался под панелью задач
@@ -1055,6 +1121,21 @@ namespace PlayerTrial
                     paused = false;
                 }
 
+                if (viewCount == 2 && media2Ok && videoOk)
+                {
+                    // второй вид — на время трека (S131): главный носитель мог восстановить
+                    // позицию после смены ракурса (pendingRestore выше); состояние пуска и паузы общее
+                    media2.Position = media.Position;
+                    if (paused)
+                    {
+                        media2.Pause();
+                    }
+                    else
+                    {
+                        media2.Play();
+                    }
+                }
+
                 RestartDiag("музыка-открыта", string.Empty);
                 UpdatePlayButton();
             };
@@ -1062,6 +1143,32 @@ namespace PlayerTrial
             {
                 switchingCamera = false;
                 SetStatus("Видео не открылось: " + e.ErrorException.Message);
+            };
+            media2.MediaOpened += (s, e) =>
+            {
+                media2Ok = true;
+                media2.SpeedRatio = speedFactor;
+                // позиция на время трека (S131): главный носитель мог уже уйти или стоять
+                // на восстановленной после смены ракурса позиции
+                media2.Position = media.Position;
+                RestartDiag("второй-вид-открыт", "clock=" + ClockSeconds().ToString("0.000", CultureInfo.InvariantCulture)
+                    + " файл=" + Path.GetFileName(currentVideoFile2 ?? string.Empty));
+                if (paused)
+                {
+                    media2.Pause();
+                }
+                else
+                {
+                    media2.Play();
+                }
+            };
+            media2.MediaFailed += (s, e) =>
+            {
+                media2Ok = false;
+                SetStatus("Видео второго ракурса не открылось: " + e.ErrorException.Message);
+                // S133: без нужной камеры второй вид показывает призрак эталона под углом второй камеры
+                media2.Visibility = Visibility.Collapsed;
+                secondGhost.Visibility = Visibility.Visible;
             };
             media.MediaEnded += (s, e) =>
             {
@@ -1133,6 +1240,17 @@ namespace PlayerTrial
             videoPanel.Children.Add(speedMedia);
 
             ghostPanel.Children.Add(ghost);
+
+            // второй вид эталона (S131-S133, T109zb): окно в правом нижнем углу панели сцены —
+            // рамка с media2 и secondGhost друг на друге плюс подпись «Ракурс N»; до countdownText
+            // и finalCard, чтобы оверлеи отсчёта и итога остались поверх
+            var secondViewHost = new Grid { ClipToBounds = true };
+            secondViewHost.Children.Add(secondGhost);
+            secondViewHost.Children.Add(media2);
+            secondViewBorder.Child = secondViewHost;
+            secondViewPanel.Children.Add(secondViewBorder);
+            secondViewPanel.Children.Add(secondViewLabel);
+            ghostPanel.Children.Add(secondViewPanel);
 
             // подложка получает текст HUD здесь: инициализатор поля не может ссылаться
             // на поле экземпляра hud
@@ -1722,6 +1840,7 @@ namespace PlayerTrial
             resumeCountdown = false;
             countdownTimer.Stop(); // уход во время отсчёта «Приготовиться»: его конец не должен пустить трек в библиотеке (S102)
             if (mediaOk && !paused) { media.Pause(); paused = true; }
+            if (viewCount == 2 && media2Ok) { media2.Pause(); } // уход во время игры: оба вида стоят (S131)
             if (speedSoundFile != null) { speedMedia.Pause(); } // носитель стоит — и второй стоит (T106b)
             // сторож музыки останавливается, музыка не должна заиграть после ухода с карточки записи
             mediaGeneration++;
@@ -2308,6 +2427,12 @@ namespace PlayerTrial
             // сброс состояния прежней записи (S66): часы, оценка, следящий кадр и оверлеи — с чистого листа
             media.Close();
             RemoveSpeedSound(); // запись сменилась: второй элемент останавливается и закрывается (T106b)
+            media2Ok = false; // носитель второго вида: источник выбирает ApplySecondViewSource ниже (T109zb)
+            currentVideoFile2 = null;
+            secondViewCorrections = 0;
+            media2.Stop();
+            media2.Close();
+            media2.Source = null;
             mediaOk = false;
             videoOk = false;
             musicEnded = false; // новая запись: часы трека от носителя, а не от конца прежней музыки (S4, T98c)
@@ -2344,11 +2469,13 @@ namespace PlayerTrial
                 scorer = new TrialScorer(track, trialParams);
                 ghostLen = GhostLengths.FromLeg(track.LegLengthM);
                 ghost.SetLengths(ghostLen);
+                secondGhost.SetLengths(ghostLen); // призрак второго вида тех же пропорций (T109zb)
                 // поправка высоты корня эталона (S32): в долях длины ноги — остаётся верной при калибровке костей;
                 // та же поправка зонам, чтобы бледный эталон стоял на той же высоте ног, что в центре (T107e)
                 var groundShift = GhostCanvas.ComputeGroundShift(track);
                 referenceGroundShift = groundShift; // демонстрационным кадрам игроков (DemoFrameOnFloor, T107f2)
                 ghost.SetGroundShift(groundShift);
+                secondGhost.SetGroundShift(groundShift);
                 zoneGhostLeft.SetGroundShift(groundShift);
                 zoneGhostRight.SetGroundShift(groundShift);
             }
@@ -2424,6 +2551,7 @@ namespace PlayerTrial
 
             // RestartFromZero подходит для свежей записи: носитель не ставит на паузу (mediaOk ещё false,
             // ветка fallback-часов), сенсор не трогает, скорер пересоздаёт заново
+            ApplySecondViewSource(); // источник второго вида новой записи: файл камеры или призрак (S132, S133)
             ApplyVideoLayout();
             RestartFromZero();
             // путь музыки и сторож — после RestartFromZero (T91b): при загрузке currentMusicFile ещё
@@ -2464,6 +2592,196 @@ namespace PlayerTrial
                 videoPanel.Visibility = Visibility.Collapsed;
                 ghostPanel.Visibility = Visibility.Visible;
             }
+
+            // панель второго вида (S136): видна только при двух ракурсах, у любой записи —
+            // с видео (окно носителя) и без (второй призрак); в парной игре лежит в средней
+            // колонке вместе с перенесённым ghostPanel (UpdateDuoLayout)
+            secondViewPanel.Visibility = viewCount == 2 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>
+        /// Ведение второго вида (specs/player/trial-reference-views.md, контракт «Проба: второй вид»,
+        /// S131, T109zb): на каждом тике, когда панель видна. Размер окна — 45 процентов ширины
+        /// ghostPanel, высота по 16:9 (пересчитывается на каждом тике: в парной игре панель сцены
+        /// переезжает в среднюю колонку). Носитель второго вида следует за основным: Play, Pause
+        /// и SpeedRatio ставятся вместе с media (TogglePlay, FinishPlayback, StartAttempt, смена
+        /// скорости), позиция — здесь: расхождение больше 0,1 секунды ставит media2 на позицию
+        /// media и растит счётчик secondViewCorrections. Часы трека остаются media.Position —
+        /// второй вид никогда не источник времени (S131). При смене главного ракурса
+        /// (switchingCamera) часы держатся на месте — media2 стоит, восстановление доводит
+        /// MediaOpened главного носителя.
+        /// </summary>
+        private void UpdateSecondView()
+        {
+            if (viewCount != 2 || secondViewPanel.Visibility != Visibility.Visible
+                || (views.Visibility != Visibility.Visible && duoViews.Visibility != Visibility.Visible))
+            {
+                return; // один ракурс: панель скрыта, носитель не ведётся (S136); режим сцены: панели сцены скрыты
+            }
+
+            var w = ghostPanel.ActualWidth * 0.45;
+            if (!double.IsNaN(w) && !double.IsInfinity(w) && w > 0)
+            {
+                secondViewPanel.Width = w;
+                secondViewPanel.Height = w * 9.0 / 16.0; // видео 16:9 (на глаз, вариант A3 спеки)
+            }
+
+            UpdateSecondViewLabel();
+            if (!videoOk || currentVideoFile2 == null || !media2Ok)
+            {
+                return; // режим призрака (S133) или файл ещё открывается: вести нечего
+            }
+
+            if (!mediaOk || switchingCamera)
+            {
+                // главный носитель переоткрывается (смена ракурса, S19): его позиция держится
+                // на месте, значит второй вид стоит — пуск и позицию доводит MediaOpened media
+                if (!paused)
+                {
+                    media2.Pause();
+                }
+
+                return;
+            }
+
+            var drift = Math.Abs((media2.Position - media.Position).TotalSeconds);
+            if (drift > 0.1)
+            {
+                var wasPos = media2.Position.TotalSeconds;
+                media2.Position = media.Position;
+                secondViewCorrections++;
+                RestartDiag("второй-вид-поправка", "clock=" + media.Position.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture)
+                    + " была=" + wasPos.ToString("0.000", CultureInfo.InvariantCulture)
+                    + " расхождение=" + drift.ToString("0.000", CultureInfo.InvariantCulture));
+            }
+
+            if (paused || musicEnded)
+            {
+                media2.Pause(); // носитель стоит — второй стоит (та же схема, что у TrackSpeedSound)
+                return;
+            }
+
+            // носитель играет: второй играет тоже; у конца своего файла стоит (S4)
+            if (!MediaQuirks.IsAtEnd(media2.Position, media2.NaturalDuration))
+            {
+                media2.Play();
+            }
+        }
+
+        /// <summary>Подпись окна второго вида (словарь trial-labels.md): «Ракурс N» — в игре число
+        /// без ведущего нуля, в отладке код камеры; в отладке плюс расхождение видов в секундах.</summary>
+        private void UpdateSecondViewLabel()
+        {
+            var text = "Ракурс " + AngleButtonLabel(secondViewCamera);
+            if (uiMode != UiMode.Game && videoOk && currentVideoFile2 != null && media2Ok && mediaOk && !switchingCamera)
+            {
+                text += " · " + Math.Abs((media2.Position - media.Position).TotalSeconds).ToString("0.00", CultureInfo.InvariantCulture) + " с";
+            }
+
+            secondViewLabel.Text = text;
+        }
+
+        /// <summary>
+        /// Источник второго вида (S132, S133, T109zb): при одном ракурсе ничего не грузит (S136);
+        /// при записи с видео ищется файл второй камеры тем же правилом, что основной — замена кода
+        /// камеры в имени и поиск FindVideo; файла нет — призрак эталона под углом второй камеры.
+        /// При записи без видео — всегда призрак. Вызывается при загрузке записи и при смене числа
+        /// ракурсов на 2; смену второго ракурса тем же методом ведёт меню ракурса (T109zc).
+        /// </summary>
+        private void ApplySecondViewSource()
+        {
+            if (viewCount != 2)
+            {
+                // один ракурс (S136): второй вид скрыт, носитель второго вида не загружается
+                currentVideoFile2 = null;
+                media2Ok = false;
+                media2.Visibility = Visibility.Collapsed;
+                secondGhost.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            secondViewCorrections = 0;
+            secondGhost.CameraYawRad = YawRad(secondViewCamera); // угол второй камеры у обеих форм вида
+            string? file2 = null;
+            if (videoOk && currentVideoFile != null)
+            {
+                var name = Path.GetFileName(currentVideoFile);
+                var m = Regex.Match(name, "c\\d\\d");
+                if (m.Success)
+                {
+                    var name2 = name.Remove(m.Index, m.Length).Insert(m.Index, secondViewCamera);
+                    var candidate = Path.Combine(Path.GetDirectoryName(currentVideoFile)!, name2);
+                    if (File.Exists(candidate))
+                    {
+                        file2 = candidate;
+                    }
+                    else
+                    {
+                        file2 = FindVideo(name2); // то же правило поиска, что у основного файла
+                    }
+                }
+            }
+
+            if (file2 != null)
+            {
+                // новый файл второй камеры: пауза перед Close — смена носителя на лету без паузы
+                // не открывает файл (квирк MediaElement, находка T106b); MediaOpened ставит
+                // позицию на время трека и возвращает пуск/паузу
+                currentVideoFile2 = file2;
+                media2Ok = false;
+                media2.Pause();
+                media2.Stop();
+                media2.Close();
+                media2.Source = new Uri(file2);
+                if (!paused)
+                {
+                    media2.Play();
+                }
+
+                media2.Visibility = Visibility.Visible;
+                secondGhost.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                currentVideoFile2 = null;
+                media2Ok = false;
+                media2.Stop();
+                media2.Close();
+                media2.Source = null;
+                media2.Visibility = Visibility.Collapsed;
+                secondGhost.Visibility = Visibility.Visible;
+            }
+        }
+
+        /// <summary>
+        /// Число ракурсов эталона (S130, S136, T109zb): 2 показывает панель и подгружает источник
+        /// второго вида, 1 прячет панель, останавливает и закрывает второй носитель. Сохранение
+        /// выбора в хранилище делает меню ракурса (T109zc).
+        /// </summary>
+        private void SetViewCount(int count)
+        {
+            var next = count == 2 ? 2 : 1;
+            if (next == viewCount)
+            {
+                ApplyVideoLayout(); // видимость панели согласована с числом ракурсов
+                return;
+            }
+
+            viewCount = next;
+            if (next == 1)
+            {
+                media2Ok = false;
+                currentVideoFile2 = null;
+                media2.Stop();
+                media2.Close();
+                media2.Source = null; // второй носитель закрыт: не загружается, пока вид один (S136)
+            }
+            else
+            {
+                ApplySecondViewSource(); // файл второй камеры или призрак текущей записи
+            }
+
+            ApplyVideoLayout();
         }
 
         /// <summary>
@@ -2518,6 +2836,7 @@ namespace PlayerTrial
                 || opts.GameState == "record-card" || opts.GameState == "camera-view"
                 || opts.GameState == "login-duo" || opts.GameState == "login-duo-result" || opts.GameState == "record-duo"
                 || opts.GameState == "game-duo" || opts.GameState == "game-duo-lost"
+                || opts.GameState == "two-views-duo"
                 || opts.GameState == "gesture-point"
                 || opts.GameState == "profile" || opts.GameState == "profile-history"
                 || opts.GameState == "profile-recommend" || opts.GameState == "voice-heard"
@@ -2553,7 +2872,8 @@ namespace PlayerTrial
                 // демонстрационная история снимков (trial-history, раздел 7, T103d2a): вместо файла
                 // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
                 demoHistory = preGameState == "profile-history" || preGameState == "profile-recommend"
-                    || preGameState == "game-duo" || preGameState == "game-duo-lost";
+                    || preGameState == "game-duo" || preGameState == "game-duo-lost"
+                    || preGameState == "two-views-duo";
                 profiles = preGameState == null
                     ? opts.Regress == "duo" || opts.Players == 2
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
@@ -2561,7 +2881,7 @@ namespace PlayerTrial
                     : preGameState == "login" || preGameState == "login-count" || preGameState == "login-new"
                         || preGameState == "login-timeout-new" || preGameState == "login-duo"
                         || preGameState == "login-duo-result" || preGameState == "game-duo"
-                        || preGameState == "game-duo-lost"
+                        || preGameState == "game-duo-lost" || preGameState == "two-views-duo"
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
                         : preGameState == "login-known" || preGameState == "login-timeout" || preGameState == "login-remeasure"
                             ? DemoProfiles.Build(withDemo: true, demoCurrent: false)
@@ -2657,12 +2977,19 @@ namespace PlayerTrial
                     StartDuoDemo();
                     OpenRecord(entry.Seq);
                 }
-                else if ((preGameState == "game-duo" || preGameState == "game-duo-lost") && entry != null)
+                else if ((preGameState == "game-duo" || preGameState == "game-duo-lost" || preGameState == "two-views-duo") && entry != null)
                 {
                     // снимок игрового экрана вдвоём (trial-duel, S12, T107e): duo включён, игроки
                     // «Аня» и «Гость»; попытка стартует теми же шагами, что шаг 11 регрессии duo —
                     // карточка записи, LoadRecord, ShowPreGame(false), клавиша R; снимок делает
-                    // ShotIfRequested через --shot-after
+                    // ShotIfRequested через --shot-after. two-views-duo (S131, T109zb): то же с
+                    // панелью второго вида в средней колонке — число ракурсов задаётся до загрузки
+                    // записи, чтобы источник второго вида выбрался в LoadRecord
+                    if (preGameState == "two-views-duo")
+                    {
+                        SetViewCount(2);
+                    }
+
                     StartDuoDemo();
                     OpenRecord(entry.Seq);
                     LoadRecord(entry.Seq);
@@ -2792,7 +3119,8 @@ namespace PlayerTrial
 
                 // game-duo и game-duo-lost уже в игре: попытка стартовала по R (T107e); карточку
                 // записи поверх игры не показываем — game-duo-lost тоже игровой экран (T107f2)
-                ShowPreGame(preGameState != "game-duo" && preGameState != "game-duo-lost");
+                ShowPreGame(preGameState != "game-duo" && preGameState != "game-duo-lost"
+                    && preGameState != "two-views-duo");
                 if (preGameState == "gesture-point")
                 {
                     // снимок жеста (S83, редакция 2): демо-человек ведёт руку на кнопку, потом часы жестов стоят
@@ -2906,6 +3234,7 @@ namespace PlayerTrial
             }
 
             TrackSpeedSound(); // подготовленный звук за часами трека (T106b): позиция, пуск и пауза
+            UpdateSecondView(); // второй вид эталона за основным носителем (S131, T109zb): размер панели, позиция media2
 
             if (mode == AppMode.Scene)
             {
@@ -2936,6 +3265,13 @@ namespace PlayerTrial
 
             UpdateVideoFrame(t);
             ghost.SetReference(track.Sample(t));
+            if (secondGhost.Visibility == Visibility.Visible)
+            {
+                // призрак второго вида (S133): тот же кадр эталона, своя камера; перерисовка
+                // вручную — SetFrame основного призрака его не касается
+                secondGhost.SetReference(track.Sample(t));
+                secondGhost.InvalidateVisual();
+            }
             UpdateLive(t);
             UpdateStopPoseTick(t); // поза остановки (S101): каждый тик идущего трека, кадр игрока — из UpdateLive
             UpdateZones(t); // зоны игрового экрана вдвоём (trial-duel, S5, T107e)
@@ -5955,6 +6291,11 @@ namespace PlayerTrial
             if (mediaOk)
             {
                 media.Position = TimeSpan.FromSeconds(target);
+                if (viewCount == 2 && media2Ok)
+                {
+                    media2.Position = TimeSpan.FromSeconds(target); // откат действует на оба вида (S131, T109zb)
+                }
+
                 if (!videoOk)
                 {
                     // пользовательская перемотка обязана закрывать окно защиты часов (trial-sound.md,
@@ -6013,6 +6354,12 @@ namespace PlayerTrial
 
                 media.Play();
                 paused = false;
+                if (viewCount == 2 && media2Ok)
+                {
+                    media2.Position = media.Position; // продолжение с места паузы для обоих видов (S131)
+                    media2.Play();
+                }
+
                 if (speedSoundFile != null && speedSoundOpened)
                 {
                     // продолжение действует на оба (T106b): второй сразу на время трека и играется
@@ -6027,6 +6374,11 @@ namespace PlayerTrial
                 stopPoseRollback = fromStopPose; // отметка отката только у паузы позой остановки (S102)
                 media.Pause();
                 paused = true;
+                if (viewCount == 2 && media2Ok)
+                {
+                    media2.Pause(); // пауза действует на оба вида (S131, T109zb)
+                }
+
                 if (speedSoundFile != null)
                 {
                     speedMedia.Pause(); // пауза действует на оба (T106b)
@@ -6063,6 +6415,11 @@ namespace PlayerTrial
             if (mediaOk && !paused)
             {
                 media.Pause();
+            }
+
+            if (viewCount == 2 && media2Ok)
+            {
+                media2.Pause(); // конец: носитель стоит — второй вид на паузе (S131, T109zb)
             }
 
             if (speedSoundFile != null)
@@ -6109,6 +6466,11 @@ namespace PlayerTrial
                 media.Pause();
                 paused = true;
                 UpdatePlayButton();
+            }
+
+            if (viewCount == 2 && media2Ok)
+            {
+                media2.Pause(); // старт попытки: носитель на паузе — оба вида стоят (S131)
             }
 
             if (speedSoundFile != null)
@@ -6567,6 +6929,10 @@ namespace PlayerTrial
             if (mediaOk)
             {
                 media.SpeedRatio = v;
+                if (viewCount == 2 && media2Ok)
+                {
+                    media2.SpeedRatio = v; // скорость действует на оба вида сразу (S131, T109zb)
+                }
             }
 
             fallbackClock.SetRate(v);
@@ -6671,6 +7037,12 @@ namespace PlayerTrial
                     // T23, что у рестарта после MediaEnded (отсчёт попытки может идти с конца)
                     media.Stop();
                     media.Position = TimeSpan.Zero;
+                    if (viewCount == 2 && media2Ok)
+                    {
+                        media2.Stop(); // второй вид на нуле и стоит до конца отсчёта (T109zb, как media)
+                        media2.Position = TimeSpan.Zero;
+                    }
+
                     if (!videoOk)
                     {
                         // установка позиции закрывает окно защиты часов (trial-sound.md,
@@ -6687,6 +7059,12 @@ namespace PlayerTrial
                     media.Stop();
                     media.Position = TimeSpan.Zero;
                     media.Play();
+                    if (viewCount == 2 && media2Ok)
+                    {
+                        media2.Stop(); // «Сначала» действует на оба вида: тот же путь Stop+Play (S131, T109zb)
+                        media2.Position = TimeSpan.Zero;
+                        media2.Play();
+                    }
                 }
                 else
                 {
@@ -7250,6 +7628,7 @@ namespace PlayerTrial
             timer.Stop();
             countdownTimer.Stop();
             RemoveSpeedSound(); // закрытие окна: второй элемент останавливается и закрывается (T106b)
+            media2.Close(); // закрытие окна: носитель второго вида тоже закрывается (T109zb)
             StopRecorder();
             advisor?.StopNow(); // модель останавливается с окном (trial-history, раздел 5, T103d2b)
             advisor?.Dispose();
@@ -7372,6 +7751,20 @@ namespace PlayerTrial
                         media.Pause();
                         paused = true;
                     }
+                    UpdatePlayButton();
+                    break;
+                case "two-views":
+                case "two-views-no-video":
+                    // два ракурса эталона на снимке (S131-S133, T109zb): панель показывается даже
+                    // без --views 2; no-video отличается записью без файла видео — второй вид
+                    // сам уходит в призрак (ApplySecondViewSource), носитель на паузе для снимка
+                    SetViewCount(2);
+                    if (mediaOk && !paused)
+                    {
+                        media.Pause();
+                        paused = true;
+                    }
+
                     UpdatePlayButton();
                     break;
                 case "countdown":
@@ -8104,6 +8497,32 @@ namespace PlayerTrial
                 Assert(opened, "видео открылось", opened ? "mediaOk=True, duration=" + Dur() : "таймаут 15 с, mediaOk=False");
                 Assert(media.HasAudio, "у видео есть звуковая дорожка",
                     "HasAudio=" + media.HasAudio + ", HasVideo=" + media.HasVideo);
+
+                // два ракурса эталона (specs/player/trial-reference-views.md, S131, T109zb): при
+                // --views 2 загружены оба носителя, через 2 с расхождение позиций не больше 0,1 с
+                if (viewCount == 2)
+                {
+                    Assert(secondViewPanel.Visibility == Visibility.Visible,
+                        "панель второго вида показана при --views 2", "панель=" + secondViewPanel.Visibility);
+                    Assert(media2.Visibility == Visibility.Visible,
+                        "носитель второго вида видим у записи с видео", "media2=" + media2.Visibility);
+                    var opened2 = await WaitFor(() => media2Ok, TimeSpan.FromSeconds(15));
+                    Say("шаг=второй-вид media2=" + (currentVideoFile2 ?? "нет") + " media2Ok=" + media2Ok
+                        + " второй=" + secondViewCorrections.ToString(inv));
+                    Assert(opened2, "второй носитель открылся", opened2
+                        ? "media2Ok=True, файл=" + Path.GetFileName(currentVideoFile2 ?? string.Empty)
+                        : "таймаут 15 с, media2Ok=False, source=" + media2.Source);
+                    await Task.Delay(2000);
+                    var driftViews = Math.Abs((media2.Position - media.Position).TotalSeconds);
+                    Say("шаг=второй-вид-расхождение pos=" + media.Position.TotalSeconds.ToString("0.000", inv)
+                        + " pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv)
+                        + " расхождение=" + driftViews.ToString("0.000", inv)
+                        + " второй=" + secondViewCorrections.ToString(inv));
+                    Assert(driftViews <= 0.1, "расхождение видов не больше 0,1 с (S131)",
+                        "расхождение=" + driftViews.ToString("0.000", inv) + "s (допуск 0.1), второй="
+                        + secondViewCorrections.ToString(inv));
+                }
+
                 SendKey(Key.R);
                 await Task.Delay(300);
                 Say("шаг=старт(R) pos=" + Pos() + "s paused=" + paused + " duration=" + Dur());
@@ -8113,10 +8532,19 @@ namespace PlayerTrial
                 SendKey(Key.Space);
                 await Task.Delay(200);
                 var pausedBySpace = paused;
+                var pos2AtPause = viewCount == 2 && media2Ok ? media2.Position.TotalSeconds : double.NaN;
                 await Task.Delay(1500);
-                Say("шаг=пауза(Space) pos=" + Pos() + "s paused=" + paused);
+                Say("шаг=пауза(Space) pos=" + Pos() + "s paused=" + paused
+                    + (double.IsNaN(pos2AtPause) ? string.Empty : " pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv)));
                 Assert(pausedBySpace, "Space ставит паузу", "paused=" + pausedBySpace);
                 Assert(media.Position.TotalSeconds >= 0.0 && paused, "позиция на паузе зафиксирована", "pos=" + Pos() + "s paused=" + paused);
+                if (!double.IsNaN(pos2AtPause))
+                {
+                    Assert(paused && Math.Abs(media2.Position.TotalSeconds - pos2AtPause) < 0.02,
+                        "пауза останавливает оба вида (S131)",
+                        "pos2 на паузе=" + pos2AtPause.ToString("0.000", inv) + "s через 1.5с="
+                        + media2.Position.TotalSeconds.ToString("0.000", inv) + "s");
+                }
 
                 // плей
                 SendKey(Key.Space);
@@ -8153,8 +8581,15 @@ namespace PlayerTrial
                 // R-рестарт
                 SendKey(Key.R);
                 await Task.Delay(300);
-                Say("шаг=рестарт(R) pos=" + Pos() + "s paused=" + paused);
+                Say("шаг=рестарт(R) pos=" + Pos() + "s paused=" + paused
+                    + (viewCount == 2 && media2Ok ? " pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv) : string.Empty));
                 Assert(media.Position.TotalSeconds < 1.0, "после R-рестарта позиция<1с", "pos=" + Pos() + "s");
+                if (viewCount == 2 && media2Ok)
+                {
+                    Assert(!paused && media2.Position.TotalSeconds < 1.0,
+                        "«Сначала» ставит оба вида на ноль (S131)",
+                        "paused=" + paused + ", pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv) + "s");
+                }
 
                 // конец трека: MediaEnded ставит paused у конца
                 var ended = await WaitFor(() => paused && MediaQuirks.IsAtEnd(media.Position, media.NaturalDuration), TimeSpan.FromSeconds(20));
@@ -8225,6 +8660,23 @@ namespace PlayerTrial
                         "speedSound=" + (speedSoundFile ?? "нет") + ", source="
                         + (speedMedia.Source == null ? "нет" : speedMedia.Source.ToString()));
                     Assert(!media.IsMuted, "ступень 1: звук видео вернулся", "IsMuted=" + media.IsMuted);
+                }
+
+                // один ракурс (specs/player/trial-reference-views.md, S136, T109zb): панель скрыта,
+                // второй носитель закрыт и больше не ведётся; основной вид не меняется (S135)
+                if (viewCount == 2)
+                {
+                    SetViewCount(1);
+                    await Task.Delay(300);
+                    Say("шаг=один-ракурс панель=" + secondViewPanel.Visibility + " media2Ok=" + media2Ok
+                        + " source=" + (media2.Source == null ? "нет" : "есть") + " pos=" + Pos() + "s paused=" + paused);
+                    Assert(secondViewPanel.Visibility == Visibility.Collapsed,
+                        "1 ракурс: панель второго вида скрыта", "панель=" + secondViewPanel.Visibility);
+                    Assert(!media2Ok && media2.Source == null,
+                        "1 ракурс: второй носитель закрыт (S136)",
+                        "media2Ok=" + media2Ok + ", source=" + (media2.Source == null ? "нет" : media2.Source.ToString()));
+                    Assert(mediaOk && !paused, "1 ракурс: основной вид продолжает играть (S135)",
+                        "mediaOk=" + mediaOk + ", paused=" + paused);
                 }
             }
             catch (Exception ex)
@@ -8812,9 +9264,19 @@ namespace PlayerTrial
                 // старт: открыть видео и рестарт с нуля — известное исходное состояние (позиция 0, идёт)
                 var opened = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
                 Assert(opened, "видео открылось", opened ? "mediaOk=True, duration=" + Dur() : "таймаут 15 с, mediaOk=False");
+                if (viewCount == 2)
+                {
+                    // два ракурса (T109zb): носитель второго вида открыт до шагов отката и отсчёта
+                    var openedUi2 = await WaitFor(() => media2Ok, TimeSpan.FromSeconds(15));
+                    Assert(openedUi2, "второй носитель открылся (--views 2)", openedUi2
+                        ? "media2Ok=True, файл=" + Path.GetFileName(currentVideoFile2 ?? string.Empty)
+                        : "таймаут 15 с, media2Ok=False, source=" + media2.Source);
+                }
+
                 SendKey(Key.R);
                 await Task.Delay(300);
-                Say("шаг=старт(R) pos=" + Pos() + "s paused=" + paused);
+                Say("шаг=старт(R) pos=" + Pos() + "s paused=" + paused
+                    + (viewCount == 2 && media2Ok ? " pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv) : string.Empty));
                 Assert(media.Position.TotalSeconds < 1.0, "после старт-R позиция<1с", "pos=" + Pos() + "s");
 
                 // скорость 1.5 и «Кадр» x2 слайдерами
@@ -8925,6 +9387,14 @@ namespace PlayerTrial
                 Assert(Math.Abs(media.Position.TotalSeconds - stopPoseStartClock) <= 0.1,
                     "«Продолжить» ставит носитель на время начала позы",
                     "pos=" + Pos() + "s, отметка=" + stopPoseStartClock.ToString("0.000", inv));
+                if (viewCount == 2 && media2Ok)
+                {
+                    // откат носителя действует на оба вида (S131, T109zb): media2 тоже на момент позы
+                    Assert(Math.Abs(media2.Position.TotalSeconds - stopPoseStartClock) <= 0.1,
+                        "«Продолжить» откатывает оба вида на момент начала позы",
+                        "pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv)
+                        + "s, отметка=" + stopPoseStartClock.ToString("0.000", inv));
+                }
                 Assert(resumeCountdown && countdownRemaining > 0,
                     "после отката идёт отсчёт «Приготовиться»",
                     "осталось=" + countdownRemaining.ToString(inv)
@@ -9072,9 +9542,23 @@ namespace PlayerTrial
                 Assert(paused && media.Position.TotalSeconds <= 0.5,
                     "трек стоит на нуле во время перезапущенного отсчёта",
                     "paused=" + paused + ", pos=" + Pos() + "s");
+                if (viewCount == 2 && media2Ok)
+                {
+                    // «Сначала» во время отсчёта ведёт оба носителя (T109zb): второй тоже на нуле и стоит
+                    Assert(paused && media2.Position.TotalSeconds <= 0.5,
+                        "второй вид стоит на нуле во время перезапущенного отсчёта",
+                        "paused=" + paused + ", pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv) + "s");
+                }
+
                 var uiRestarted = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
                 Assert(uiRestarted, "после перезапущенного отсчёта попытка стартовала", "paused=" + paused);
                 Assert(media.Position.TotalSeconds < 1.0, "попытка стартовала с нуля", "pos=" + Pos() + "s");
+                if (viewCount == 2 && media2Ok)
+                {
+                    Assert(media2.Position.TotalSeconds < 1.0,
+                        "после отсчёта оба вида стартовали с нуля",
+                        "pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv) + "s");
+                }
                 await Task.Delay(1500);
                 var uiPosAfterStart = media.Position.TotalSeconds;
                 Assert(uiPosAfterStart > 0.5,
@@ -11157,6 +11641,25 @@ namespace PlayerTrial
                     "left=" + leftWidth.ToString("0.0", inv) + ", center=" + centerWidth.ToString("0.0", inv)
                     + ", right=" + rightWidth.ToString("0.0", inv)
                     + ", area=" + areaWidth.ToString("0.0", inv));
+                if (viewCount == 2)
+                {
+                    // второй вид в парной игре (S131, T109zb): панель лежит в средней колонке
+                    // поверх сцены, ширина — 45 процентов ширины средней колонки
+                    shell.UpdateLayout();
+                    Assert(ghostPanel.Parent == duoCenter && secondViewPanel.Visibility == Visibility.Visible,
+                        "в парной игре панель второго вида в средней колонке",
+                        "родитель-сцены=" + (ghostPanel.Parent == duoCenter ? "duoCenter" : "views")
+                        + ", панель=" + secondViewPanel.Visibility);
+                    var expectedPanelW = duoCenter.ActualWidth * 0.45;
+                    Assert(Math.Abs(secondViewPanel.Width - expectedPanelW) <= 1.0,
+                        "ширина панели второго вида — 45% ширины средней колонки",
+                        "ширина=" + secondViewPanel.Width.ToString("0.0", inv)
+                        + ", ожидалась=" + expectedPanelW.ToString("0.0", inv));
+                    Say("шаг=второй-вид-вдуо панель=" + secondViewPanel.Visibility
+                        + " ширина=" + secondViewPanel.Width.ToString("0.0", inv)
+                        + " центр=" + duoCenter.ActualWidth.ToString("0.0", inv)
+                        + " media2Ok=" + media2Ok + " второй=" + secondViewCorrections.ToString(inv));
+                }
                 var leftPct = Math.Round((duoPlayers[0].LastScore?.Running01 ?? 0) * 100);
                 var rightPct = Math.Round((duoPlayers[1].LastScore?.Running01 ?? 0) * 100);
                 Assert(game.ZoneScoreLine(0).Contains("Аня")
@@ -11333,6 +11836,23 @@ namespace PlayerTrial
                     "duoViews=" + duoViews.Visibility
                     + ", зоны=" + duoLeftZone.Visibility + "/" + duoRightZone.Visibility
                     + ", центр=" + ghostPanel.Visibility + "/" + videoPanel.Visibility);
+                if (viewCount == 2)
+                {
+                    // второй вид у записи без видео (S133, T109zb): второй призрак под углом
+                    // второй камеры, носитель второго вида не открывается
+                    Assert(secondViewPanel.Visibility == Visibility.Visible
+                            && media2.Visibility == Visibility.Collapsed
+                            && secondGhost.Visibility == Visibility.Visible
+                            && !media2Ok && currentVideoFile2 == null,
+                        "у записи без видео второй вид — призрак второй камеры",
+                        "панель=" + secondViewPanel.Visibility + ", media2=" + media2.Visibility
+                        + ", призрак=" + secondGhost.Visibility + ", media2Ok=" + media2Ok);
+                    Assert(Math.Abs(secondGhost.CameraYawRad - YawRad(secondViewCamera)) < 1e-9,
+                        "второй призрак повёрнут на камеру второго вида",
+                        "yaw=" + secondGhost.CameraYawRad.ToString("0.000", inv)
+                        + ", ожидался=" + YawRad(secondViewCamera).ToString("0.000", inv)
+                        + ", камера=" + secondViewCamera);
+                }
                 Assert(game.ZoneScoreLine(0).Contains("Аня")
                         && game.ZoneScoreLine(1).Contains("Гость"),
                     "метки зон называют игроков", "left=" + game.ZoneScoreLine(0)
