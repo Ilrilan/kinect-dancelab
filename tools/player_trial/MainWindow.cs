@@ -720,6 +720,7 @@ namespace PlayerTrial
         private double tutorialPointSec;                       // шаг наведения: курсор показан непрерывно столько
         private bool tutorialFrozen;                           // часы наставника стоят (снимки состояний)
         private DateTime tutorialLastTickUtc = DateTime.MinValue;
+        private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
         private readonly TutorialSpeaker tutorialSpeaker = new TutorialSpeaker();
 
         /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока с HoldSec
@@ -2301,6 +2302,11 @@ namespace PlayerTrial
         /// через пять минут.</summary>
         private void OnPreGameScreenShown(PreGameScreen screen)
         {
+            if (sceneSetupActive && screen != PreGameScreen.SceneSetup)
+            {
+                AbandonSceneSetup(); // «‹ Назад» с полной настройки — выход без сохранения (S112, T109t3); шапка ведёт сама
+            }
+
             if (screen == PreGameScreen.NextUp)
             {
                 AdvisorOnSectionShown();
@@ -3517,8 +3523,9 @@ namespace PlayerTrial
 
             UpdateRitual(); // ритуал входа (S58-S63): на экране входа записи нет, поэтому до проверки track
             UpdateGestures(); // тик жестов (S72-S77, T76)
-            StepSceneCheck(1.0 / 30.0); // тик быстрой проверки сцены (S114, T109s)
-            StepSceneSetup(1.0 / 30.0); // тик полной настройки сцены (S112, S113, T109t2)
+            var sceneDt = SceneDt(); // реальное время между тиками, не больше 0.1 секунды (T109t3): один раз за тик
+            StepSceneCheck(sceneDt); // тик быстрой проверки сцены (S114, T109s)
+            StepSceneSetup(sceneDt); // тик полной настройки сцены (S112, S113, T109t2)
             UpdateScene3d(); // живые люди на 3D сцене (S118, T109t2)
             StepTutorial(TutorialDt()); // тик обучения (S80, S81, T78)
             UpdateVoice(); // голос слушает только там, где разрешено (S84, T82)
@@ -4463,7 +4470,7 @@ namespace PlayerTrial
             }
 
             var screenPlane = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.SceneSetup
-                ? scene.Screen ?? sceneSetupSolved ?? GestureDemo.Scene
+                ? sceneSetupSolved ?? scene.Screen ?? GestureDemo.Scene // решённый экран приоритетен: проверка в центре меряет метры по нему (T109t3)
                 : GestureScreenPlane();
             if (screenPlane == null)
             {
@@ -4718,9 +4725,13 @@ namespace PlayerTrial
             {
                 preGame.Show(PreGameScreen.Styles); // покачивание на «Записях» ведёт к «Стилю» (T109lb)
             }
+            else if (preGame.CurrentScreen == PreGameScreen.SceneSetup)
+            {
+                AbandonSceneSetup(); // «нет» с полной настройки — выход без сохранения (S112, T109t3)
+                preGame.Show(PreGameScreen.Menu); // покачивание = «‹ Назад» (S142)
+            }
             else if (preGame.CurrentScreen == PreGameScreen.Styles
                 || preGame.CurrentScreen == PreGameScreen.SceneParams // «нет» с параметров сцены ведёт в меню (S117, T109t1)
-                || preGame.CurrentScreen == PreGameScreen.SceneSetup // «нет» с полной настройки — в меню без сохранения (S112, T109t2)
                 || preGame.CurrentScreen == PreGameScreen.Scene3d // «нет» с 3D сцены ведёт в меню (S118, T109t2)
                 || preGame.CurrentScreen == PreGameScreen.Stub)
             {
@@ -4749,6 +4760,18 @@ namespace PlayerTrial
             var now = DateTime.UtcNow;
             var dt = tutorialLastTickUtc == DateTime.MinValue ? 0.0 : (now - tutorialLastTickUtc).TotalSeconds;
             tutorialLastTickUtc = now;
+            return Math.Max(0.0, Math.Min(0.1, dt));
+        }
+
+        /// <summary>Реальное время между тиками сцены — быстрой проверки (S114) и полной настройки
+        /// (S112, S113), не больше 0.1 секунды на тик (T109t3): удержания считаются в секундах
+        /// настенных, а не в тиках таймера. По образцу TutorialDt; зовётся один раз за тик OnTick,
+        /// часы «от прошлого вызова» дважды за тик звать нельзя.</summary>
+        private double SceneDt()
+        {
+            var now = DateTime.UtcNow;
+            var dt = sceneLastTickUtc == DateTime.MinValue ? 0.0 : (now - sceneLastTickUtc).TotalSeconds;
+            sceneLastTickUtc = now;
             return Math.Max(0.0, Math.Min(0.1, dt));
         }
 
@@ -7015,6 +7038,15 @@ namespace PlayerTrial
             {
                 preGame.Show(PreGameScreen.Menu);
             }
+        }
+
+        /// <summary>Выход с полной настройки без сохранения (T109t3): флаг вниз, начало удержания
+        /// луча сброшено. Ничего не решает и в меню не ведёт — ведёт тот, кто зовёт
+        /// («нет» головой; «‹ Назад» шапки — через хук OnPreGameScreenShown).</summary>
+        private void AbandonSceneSetup()
+        {
+            sceneSetupActive = false;
+            sceneSetupHoldStart = -1.0;
         }
 
         /// <summary>3D сцена (S118, T109t2): живых людей из кадра холст получает на каждом тике,
