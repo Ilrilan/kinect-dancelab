@@ -36,6 +36,12 @@ namespace PlayerTrial
                 return RunAdvisorCheck();
             }
 
+            // измерение позы остановки в эталонах (--scan-stop-pose, T109l): без окна, до создания Application
+            if (opts.ScanStopPose)
+            {
+                return StopPoseScan.Run(RepoRoot(), Console.WriteLine);
+            }
+
             var app = new Application();
 
             // тур по списку записей (--tour-set, T42): окна записей по очереди в одном процессе
@@ -363,6 +369,9 @@ namespace PlayerTrial
         /// <summary>Проверка локальной модели для советов без окна (--advisor-check, T103d1, S9-S10).</summary>
         public bool AdvisorCheck { get; private set; }
 
+        /// <summary>Измерение позы остановки в эталонах без окна (--scan-stop-pose, T109l).</summary>
+        public bool ScanStopPose { get; private set; }
+
         /// <summary>Живая проверка модели советов в регрессии pregame (--live-advisor, T103d2b):
         /// раздел «Что потренировать дальше» делает один запрос к модели, исход — строкой журнала;
         /// без флага регрессия и снимки модель не запускают.</summary>
@@ -407,6 +416,7 @@ namespace PlayerTrial
             Stats = Stats,
             Profiles = Profiles,
             AdvisorCheck = AdvisorCheck,
+            ScanStopPose = ScanStopPose,
             LiveAdvisor = LiveAdvisor,
             ScanWindowW = ScanWindowW,
             ScanWindowH = ScanWindowH,
@@ -551,6 +561,9 @@ namespace PlayerTrial
 
             // --advisor-check (T103d1, S9-S10): проверка локальной модели для советов без окна
             o.AdvisorCheck = Array.IndexOf(args, "--advisor-check") >= 0;
+
+            // --scan-stop-pose (T109l): измерение позы остановки в эталонах без окна
+            o.ScanStopPose = Array.IndexOf(args, "--scan-stop-pose") >= 0;
 
             // --live-advisor (T103d2b): живая проверка модели советом в регрессии pregame
             o.LiveAdvisor = Array.IndexOf(args, "--live-advisor") >= 0;
