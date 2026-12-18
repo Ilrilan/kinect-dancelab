@@ -52,3 +52,36 @@ fd005   96.0   0.863   0.311   0.000
 2. Поля `MotionWeight` в `TrialParams` копии нет (бриф говорил, что ядро готово; спека поле требует). Ядро не правил по брифу: «Total01_теперь» — `TrialScorer` как есть (движение применяется), «Total01_прежде» (эквивалент MotionWeight 0) посчитан в `StillScan.cs` повторением `TrialScorer.Update` без множителя движения (та же сетка сдвига 14 шагов, то же ограничение скорости сдвига, мёртвая зона/насыщение, покрытие).
 
 Сделано: `tools/player_trial/StillScan.cs` (новый), `tools/player_trial/Program.cs` (флаг `--scan-still`: свойство Options, разбор, ветка Main до создания `Application`, WithSeq). Другие файлы не трогал, `git` не трогал, спеки не правил.
+
+## Правка T109x2
+
+### Ход работы
+
+- 20:40 — читаю бриф T109x2, осматриваю копию `C:\work\dancelab-wt\t109x2`: ядро `TrialScorer`, `StopPoseScan.cs`, `Program.cs`, спеку `specs/player/trial-scoring-motion.md`, патч и готовый `StillScan.cs` из Temp.
+- 20:45 — правки внесены, сборка PlayerTrial.csproj (x64): 0 ошибок, 0 предупреждений. Файлы: `src/DanceLab.Core/Canonical/TrialScorer.cs` (поле `MotionWeight = 1.0`, балл кадра `score * (1 − MotionWeight + MotionWeight·m)`), `tests/DanceLab.Core.Tests/TrialScorerMotionTests.cs` (тест MotionWeight 0/1 + умолчание), `tools/player_trial/CatalogScan.cs` (новый, общий обход каталога), `tools/player_trial/StillScan.cs` (перенесён, прежний итог теперь MotionWeight 0 тем же скорером, дубликат FormTotal удалён), `tools/player_trial/StopPoseScan.cs` (переведён на общий хелпер, строки лога без изменений), `tools/player_trial/Program.cs` (флаг `--scan-still`). Базовые логи прежних прогонов сохранены как `scan-still-baseline-T109x.log` и `scan-stop-pose-baseline-T109l.log` в Temp.
+- 20:50 — тесты: быстрый прогон Core.Tests 297 из 297 (было 296, +1 тест MotionWeight); полная сборка решения 0 ошибок/0 предупреждений; тесты решения 436 из 436 (Core 297, View 87, Capture 45, Voice 7). Оба замера запущены в фоне без окна (--scan-still и --scan-stop-pose из корня копии), маркер для контроля записи в data создан. Число нового теста на чисто движущейся синтетике: mw0 = 0.136 — ниже 0,3 из брифа; fixture заменена на «4 с движения + 12 с удержания позы стойки»: mw0 = 0.78 (порог пройден), mw1 = 0 ровно.
+
+### Итог
+
+Правки (все в копии `C:\work\dancelab-wt\t109x2`; git не тронут, спеки не тронуты, в `data` только чтение — `find data/derived/trial data/preview -newer <маркер>` пуст):
+
+- `src/DanceLab.Core/Canonical/TrialScorer.cs` — в `TrialParams` добавлено поле `MotionWeight = 1.0` (строка 38); балл кадра теперь `score * (1 − MotionWeight + MotionWeight·m)` (строка 209; при 1 — прежнее поведение, при 0 — балл формы без доли); дополнены док-комментарии (82-83).
+- `tests/DanceLab.Core.Tests/TrialScorerMotionTests.cs` — в `MotionParamsHaveSpecDefaults` добавлено умолчание `MotionWeight = 1.0`; новый тест `MotionWeightZeroKeepsFormScoreAndOneGivesZero` (строка 68): неподвижный игрок на эталоне «4 с движения + 12 с удержания позы стойки» при `MotionWeight` 0 даёт итог больше 0,3, при 1 — ровно 0.
+- `tools/player_trial/CatalogScan.cs` — новый общий хелпер обоих замеров: `Load` (RecordCatalog.LoadGame по specs/player) и `Walk` (ленивый эталон, строка «нет эталона», ReleaseTrack после обработки, прогресс каждые 50 записей).
+- `tools/player_trial/StillScan.cs` — перенесён из `C:\Users\ilril\AppData\Local\Temp\pg_longdance\StillScan.cs`; дубликат логики скорера (`FormTotal` и константа `ShiftSteps`) удалён: «Total01_прежде» — тот же `TrialScorer` с `MotionWeight` 0, «Total01_теперь» — с `MotionWeight` 1 (двойной прогон в `Measure`, строки 150-175); обход каталога через `CatalogScan` (строки 89-108).
+- `tools/player_trial/StopPoseScan.cs` — перевод на общий `CatalogScan` (строки 43, 60-115), тексты строк лога и порядок действий сохранены один в один.
+- `tools/player_trial/Program.cs` — флаг `--scan-still`: ветка в `Main` до создания `Application` (47-50), свойство `ScanStill` (384), перенос в `WithSeq` (431), разбор аргумента (582).
+
+Замер `--scan-still` (без окна, лог `C:\Users\ilril\AppData\Local\Temp\pg_longdance\scan-still.log`): 622 записи, все с эталоном, RESULT: OK. Дифф против базового лога T109x (копия `scan-still-baseline-T109x.log`): единственная строка различия — «корень: ...t109x2» вместо «...t109x»; все 622 строки таблицы и все итоги совпали байт в байт:
+
+- новый итог выше 0,05: 0 записей; все 622 нового итога ровно 0.000, максимум 0.000;
+- медиана прежнего итога 0.360, максимум 0.817;
+- запись владельца `gPO_sBM_cAll_d10_mPO0_ch01`: 12.0 с, MotionShare 0.989, прежде 0.747, теперь 0.000.
+
+Вывод: замена повторённой логики (`FormTotal`) на настоящий скорер с `MotionWeight` 0 числа не изменила (вес 0 даёт `score * 1.0` — побитово тот же балл).
+
+Замер `--scan-stop-pose` (без окна): 622 записи в каталоге, 622 с эталоном; интервал позы при HoldSec 4 (скорость 1) только в `fd095`: 0–9.52 с (9.52 с, «первые 9,5 секунды»); RESULT: PASS. Дифф против базового лога T109l (`scan-stop-pose-baseline-T109l.log`, у нового прогона вывод в CP1251 — без консоли git-bash `OutputEncoding=UTF8` не применяется; перед сравнением сконвертирован в UTF-8, различие концов строк CRLF/LF игнорировано): 0 различий.
+
+Сборки и тесты: `dotnet build PlayerTrial.csproj` (x64) — 0 ошибок, 0 предупреждений; `dotnet build DanceLab.sln` — 0 ошибок, 0 предупреждений; быстрый прогон `tests/DanceLab.Core.Tests` — 297 из 297 (было 296, +1 тест MotionWeight); тесты решения — 436 из 436 (Core 297, View 87, Capture 45, Voice 7). Окна не появлялись: оба замера — ветки до создания `Application`, процессы завершились сами с кодом 0 и строкой RESULT за ~5,5 минут (параллельно).
+
+Замечание к брифу (число теста): «неподвижный игрок на движущемся эталоне при MotionWeight 0 даёт итог больше 0,3» на чисто движущейся синтетике `CanonSynth.Track` не выполняется — там балл формы 0.136 (и 0.275 на «4 с движения + 4 с удержания» далёкой позы). Fixture теста сделана «4 с движения + 12 с удержания позы стойки»: при MotionWeight 0 итог 0.78 (>0,3), при 1 — ровно 0; механика ядра подтверждена, число из брифа достигнуто на fixture, где форма честно высока.
