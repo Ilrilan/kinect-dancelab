@@ -387,7 +387,7 @@ namespace PlayerTrial
 
         /// <summary>Положение ракурса из последнего SetViewCamera (раздел 13, T108c); применяет
         /// RebuildRecord, как shownSpeed у ряда «Скорость».</summary>
-        private string shownViewCamera = "c05";
+        private string shownViewCamera = "c01"; // умолчание «актёр лицом в камеру» (раздел 13, T109b)
 
         /// <summary>Число доступных положений из последнего SetViewCamera (T108c): меньше двух —
         /// обе кнопки выключены.</summary>

@@ -1341,6 +1341,15 @@ namespace PlayerTrial
             SetStatus("Загрузка...");
             PreviewKeyDown += (s, e) =>
             {
+                // клавиатурный фокус-гард (specs/player/trial-pre-game.md, S100, T109a): при фокусе
+                // в текстовом поле клавиша уходит полю, горячие клавиши окна молчат; Esc как раньше
+                if (e.Key != Key.Escape
+                    && (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase
+                        || Keyboard.FocusedElement is System.Windows.Controls.PasswordBox))
+                {
+                    return;
+                }
+
                 if (e.Key == Key.Space)
                 {
                     e.Handled = true;
@@ -2346,7 +2355,7 @@ namespace PlayerTrial
             else
             {
                 videoOk = false;
-                currentCamera = wanted ?? "c05"; // ракурс записи без видео: выбор игрока, --camera или c05 (раздел 13, T108b)
+                currentCamera = wanted ?? "c01"; // ракурс записи без видео: выбор игрока, --camera или умолчание «актёр лицом в камеру» c01 (раздел 13, T108b, T109b)
                 PopulateAngles(null);
                 fallbackClock.Restart();
                 // музыка записи без видео (specs/player/trial-sound.md, раздел 1, T91): часть имени
@@ -4323,6 +4332,31 @@ namespace PlayerTrial
             return null;
         }
 
+        /// <summary>Первое текстовое поле под корнем (поле имени редактора профиля, T109a).</summary>
+        private static TextBox? FindTextBox(DependencyObject root)
+        {
+            var count = VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is TextBox box)
+                {
+                    return box;
+                }
+
+                if (child is Visual || child is Visual3D)
+                {
+                    var nested = FindTextBox(child);
+                    if (nested != null)
+                    {
+                        return nested;
+                    }
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>Углы наведения демо-руки на центр элемента в координатах окна (T76).</summary>
         private (double YawRad, double PitchRad) GestureAimAt(FrameworkElement element)
         {
@@ -5519,7 +5553,7 @@ namespace PlayerTrial
             }
 
             game.SetTrack(GameTrackTitle(opts.Seq, isGame, TitleEntry(opts.Seq))); // заголовок и ракурс в двух формах (specs/player/trial-labels.md, раздел 3)
-            game.SetCamera(currentCamera ?? "c05", isGame);
+            game.SetCamera(currentCamera ?? "c01", isGame);
             foreach (var b in ringButtons)
             {
                 b.Content = AngleButtonLabel((string)b.Tag); // подписи кольца ракурсов по оформлению
@@ -5916,8 +5950,9 @@ namespace PlayerTrial
 
             if (videoPath == null)
             {
-                // запись без видео: currentCamera задал вызывающий (LoadRecord: выбор игрока, --camera или c05)
-                currentCamera ??= "c05";
+                // запись без видео: currentCamera задал вызывающий (LoadRecord: выбор игрока, --camera
+                // или умолчание «актёр лицом в камеру» c01, T109b)
+                currentCamera ??= "c01";
                 game.SetCamera(currentCamera, uiMode == UiMode.Game);
                 SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
                 for (var i = 1; i <= 9; i++)
@@ -6108,25 +6143,26 @@ namespace PlayerTrial
             return new List<int>(withVideo);
         }
 
-        /// <summary>Номер положения из кода «c0N»; чужой код — 5 (T108c).</summary>
+        /// <summary>Номер положения из кода «c0N»; чужой код — умолчание 1 «актёр лицом в камеру»
+        /// (T108c, T109b).</summary>
         private static int CameraNumber(string? camera)
         {
             return camera != null && camera.Length >= 2
                 && int.TryParse(camera.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)
-                && n >= 1 && n <= 9 ? n : 5;
+                && n >= 1 && n <= 9 ? n : 1;
         }
 
         /// <summary>Подпись и кнопки строки «Ракурс» карточки (раздел 13, T108c): выбранный игроком
-        /// ракурс вне доступных положений — показывается и запоминается c05; зовётся при открытии
-        /// карточки, смене исполнения, смене оформления.</summary>
+        /// ракурс вне доступных положений — показывается и запоминается умолчание c01 «актёр лицом
+        /// в камеру» (T109b); зовётся при открытии карточки, смене исполнения, смене оформления.</summary>
         private void UpdateCardViewCamera()
         {
             var available = CardViewCameras();
             var number = CameraNumber(viewCamera);
             if (!available.Contains(number))
             {
-                number = 5;
-                viewCamera = "c05";
+                number = 1;
+                viewCamera = "c01";
             }
 
             preGame.SetViewCamera("c" + number.ToString("00", CultureInfo.InvariantCulture), available.Count, uiMode == UiMode.Game);
@@ -8702,6 +8738,50 @@ namespace PlayerTrial
                     "после перезаписи «Назад» возвращает туда, откуда открыты профили", "screen=" + preGame.CurrentScreen);
                 ritualDemo = false;
 
+                // 1f-фокус: клавиатурный фокус-гард в редакторе профиля (specs/player/trial-pre-game.md,
+                // S100): при фокусе в поле имени буквы и пробел доходят до поля, окно не переключает
+                // голос и не дёргает носитель и паузу (T109a)
+                preGame.Show(PreGameScreen.Profile);
+                shell.UpdateLayout();
+                var newProfileButton = preGame.GestureRoot == null ? null : FindButtonByText(preGame.GestureRoot, "Новый профиль");
+                Assert(newProfileButton != null, "кнопка «Новый профиль» на экране профиля найдена",
+                    "screen=" + preGame.CurrentScreen);
+                newProfileButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                var nameBox = preGame.GestureRoot == null ? null : FindTextBox(preGame.GestureRoot);
+                Assert(nameBox != null, "поле имени редактора профиля найдено",
+                    "screen=" + preGame.CurrentScreen);
+                Assert(nameBox != null && nameBox.Focus() && ReferenceEquals(Keyboard.FocusedElement, nameBox),
+                    "фокус клавиатуры в поле имени",
+                    "focused=" + (Keyboard.FocusedElement?.GetType().Name ?? "нет"));
+                var voiceBeforeKey = voice.Enabled;
+                SendKey(Key.V);
+                Assert(nameBox!.Text.Length == 1 && voice.Enabled == voiceBeforeKey,
+                    "в поле имени клавиша V вводит символ и не переключает микрофон",
+                    "длина=" + nameBox.Text.Length.ToString(inv) + ", голос было=" + voiceBeforeKey + ", стало=" + voice.Enabled);
+                var positionBeforeKey = media.Position.TotalSeconds;
+                SendKey(Key.R);
+                Assert(nameBox.Text.Length == 2 && media.Position.TotalSeconds == positionBeforeKey,
+                    "в поле имени клавиша R вводит символ и не перезапускает носитель",
+                    "длина=" + nameBox.Text.Length.ToString(inv)
+                    + ", позиция было=" + positionBeforeKey.ToString("0.000", inv)
+                    + ", стало=" + media.Position.TotalSeconds.ToString("0.000", inv));
+                var pausedBeforeKey = paused;
+                SendKey(Key.Space);
+                Assert(nameBox.Text.EndsWith(" ") && paused == pausedBeforeKey,
+                    "в поле имени пробел вводится и не ставит паузу",
+                    "последний=" + (nameBox.Text.Length == 0 ? "пусто" : "«" + nameBox.Text[nameBox.Text.Length - 1] + "»")
+                    + ", пауза было=" + pausedBeforeKey + ", стало=" + paused);
+                var editorCancel = preGame.ProfileCancelButtonElement as Button;
+                Assert(editorCancel != null, "кнопка «Отмена» редактора профиля найдена",
+                    "screen=" + preGame.CurrentScreen);
+                editorCancel!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.Profile, "«Отмена» возвращает панель к сведениям",
+                    "screen=" + preGame.CurrentScreen);
+                CloseProfiles(); // «Назад» на библиотеку — 1g ждёт библиотеку
+                Assert(preGame.CurrentScreen == PreGameScreen.Library,
+                    "после редактора «Назад» возвращает на библиотеку", "screen=" + preGame.CurrentScreen);
+
                 // 1g: жесты в библиотеке (trial-gesture-menu S72-S75, T76): демо-человек ведёт руку на «Локинг»:
                 // кнопка становится активным элементом, удержание секунду нажимает её (стиль меняется),
                 // опущенная рука прячет курсор
@@ -8852,18 +8932,17 @@ namespace PlayerTrial
                     shell.UpdateLayout();
                     Say("шаг=ракурс текст=" + CardViewText()
                         + " ряд=" + (preGame.ViewRowElement?.ActualWidth.ToString("0.0", inv) ?? "нет"));
-                    Assert(CardViewText() == "Ракурс 5", "строка «Ракурс» карточки показывает положение 5",
+                    Assert(CardViewText() == "Ракурс 1", "строка «Ракурс» карточки показывает умолчание 1 «актёр лицом в камеру»",
                         "текст=" + CardViewText());
                     Assert(preGame.ViewRowElement != null && preGame.ViewRowElement.ActualWidth <= 240.0,
                         "ряд «Игроки и ракурс» не шире 240",
                         "ширина=" + (preGame.ViewRowElement?.ActualWidth.ToString("0.0", inv) ?? "нет"));
 
                     preGame.ViewNextElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    Assert(CardViewText() == "Ракурс 6", "«›» ставит следующее положение 6",
+                    Assert(CardViewText() == "Ракурс 2", "«›» ставит следующее положение 2",
                         "текст=" + CardViewText());
                     preGame.ViewPrevElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    preGame.ViewPrevElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    Assert(CardViewText() == "Ракурс 4", "два «‹» возвращают к положению 4",
+                    Assert(CardViewText() == "Ракурс 1", "«‹» возвращает к положению 1",
                         "текст=" + CardViewText());
 
                     var viewBackFixture = VoiceFixturePath("ракурс сзади");
@@ -8904,21 +8983,15 @@ namespace PlayerTrial
                             "повторная карточка записи помнит выбранное положение",
                             "screen=" + preGame.CurrentScreen + ", текст=" + CardViewText());
 
-                        // возврат к положению по умолчанию: четыре «›» от 1 до 5 — дальнейшие шаги
-                        // ждут файл c05, как до выбора ракурса
-                        for (var viewStep = 0; viewStep < 4; viewStep++)
-                        {
-                            preGame.ViewNextElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                        }
-
-                        Assert(CardViewText() == "Ракурс 5", "ряд «Ракурс» возвращён к положению по умолчанию",
+                        // «ракурс спереди» вернул ряд к умолчанию 1 «актёр лицом в камеру» (T109b):
+                        // дальнейшие шаги грузят файл камеры 1, как до выбора ракурса
+                        Assert(CardViewText() == "Ракурс 1", "ряд «Ракурс» на положении по умолчанию после выбора голосом",
                             "текст=" + CardViewText());
                     }
                     else
                     {
                         Say("шаг=ракурс-голосом пропущен: нет модели или фикстуры");
-                        preGame.ViewNextElement?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // с 4 обратно к 5
-                        Assert(CardViewText() == "Ракурс 5", "ряд «Ракурс» возвращён к положению по умолчанию",
+                        Assert(CardViewText() == "Ракурс 1", "ряд «Ракурс» на положении по умолчанию",
                             "текст=" + CardViewText());
                     }
                 }
@@ -10661,9 +10734,9 @@ namespace PlayerTrial
                     && videoPanel.Visibility == Visibility.Collapsed
                     && game.CameraButtonElement.Visibility == Visibility.Visible
                     && game.CameraTextElement.Visibility == Visibility.Visible
-                    && ((TextBlock)game.CameraTextElement).Text == "Ракурс 5"
+                    && ((TextBlock)game.CameraTextElement).Text == "Ракурс 1"
                     && ringButtons.Count == 9,
-                    "у записи без видео призрак занимает обе колонки, видео скрыто, кнопка и подпись ракурса видны («Ракурс 5»), кольцо из девяти положений",
+                    "у записи без видео призрак занимает обе колонки, видео скрыто, кнопка и подпись ракурса видны («Ракурс 1», умолчание «актёр лицом в камеру»), кольцо из девяти положений",
                     "ghost=" + Grid.GetColumn(ghostPanel) + "+" + Grid.GetColumnSpan(ghostPanel)
                     + ", videoPanel=" + videoPanel.Visibility
                     + ", кнопка=" + game.CameraButtonElement.Visibility
@@ -11162,12 +11235,47 @@ namespace PlayerTrial
             return condition();
         }
 
-        /// <summary>Клавиша окну по реальному пути обработки: RaiseEvent PreviewKeyDown (обработчик Space/R).</summary>
-        private void SendKey(Key key) =>
-            RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(this), 0, key)
+        /// <summary>
+        /// Клавиша по реальному пути ввода (T109a): PreviewKeyDown окну (обработчик Space/R и гард
+        /// текстового поля), если не обработана — KeyDown и TextInput на фокусе, буква доходит
+        /// до текстового поля. Обработанная окном клавиша дальше не идёт, как в настоящем вводе.
+        /// </summary>
+        private void SendKey(Key key)
+        {
+            var preview = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(this), 0, key)
             {
                 RoutedEvent = Keyboard.PreviewKeyDownEvent,
+            };
+            RaiseEvent(preview);
+            if (preview.Handled)
+            {
+                return;
+            }
+
+            var target = Keyboard.FocusedElement as IInputElement;
+            if (target == null || (key != Key.Space && key != Key.V && key != Key.R))
+            {
+                return;
+            }
+
+            var source = PresentationSource.FromVisual(this);
+            var down = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
+            {
+                RoutedEvent = Keyboard.KeyDownEvent,
+            };
+            target.RaiseEvent(down);
+            if (down.Handled)
+            {
+                return;
+            }
+
+            var text = key == Key.Space ? " " : key == Key.V ? "v" : "r";
+            target.RaiseEvent(new TextCompositionEventArgs(Keyboard.PrimaryDevice,
+                new TextComposition(InputManager.Current, target, text))
+            {
+                RoutedEvent = TextCompositionManager.TextInputEvent,
             });
+        }
 
         /// <summary>Позиция видео в секундах для лога.</summary>
         private string Pos() => media.Position.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture);

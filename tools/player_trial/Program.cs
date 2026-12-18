@@ -323,7 +323,8 @@ namespace PlayerTrial
         /// <summary>Хранилище профилей запуска из --profiles <файл> (S68/T71); относительный путь от корня репозитория; без аргумента ProfileStore.DefaultPath.</summary>
         public string? Profiles { get; private set; }
 
-        /// <summary>Стартовый ракурс (S13): c01..c09, null — ракурс видео эталона (c05).</summary>
+        /// <summary>Стартовый ракурс (S13): c01..c09, null — ракурс видео эталона, без видео — умолчание
+        /// c01 «актёр лицом в камеру» (раздел 13, T109b).</summary>
         public string? Camera { get; private set; }
 
         /// <summary>Стартовый зум кадра (S21): 1.0..3.0, null — умолчание слайдера 1.6.</summary>
