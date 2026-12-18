@@ -681,6 +681,41 @@ namespace DanceLab.Core.Tests
         private static CanonicalTrack StaticTrack() =>
             new CanonicalTrack(60, 0.7111, new List<CanonicalFrame> { CanonSynth.Tilted(0.0) }, "static", null);
 
+        /// <summary>
+        /// Кадр подвижного эталона (T109w2): все кости плавно разворачиваются вокруг X с постоянной
+        /// угловой скоростью 0.9 рад/с (52°/с — заведомо больше MotionMinRadPerSec 0.15). Постоянная
+        /// скорость делает окна сглаживания игрока и эталона строго симметричными: при равных кадрах
+        /// скорости равны точно и доля движения 1. У нижних validBones костей покрытие 0; extraTilt
+        /// добавляет отклонение от эталона (кадр игрока, отличного от эталона).
+        /// </summary>
+        private static CanonicalFrame Swinging(double t, int validBones = 8, double extraTilt = 0.0)
+        {
+            var v = CanonSynth.RotX(new[] { 0.0, -1.0, 0.0 }, (0.9 * t) + extraTilt);
+            var bones = new double[24];
+            var valid = new bool[8];
+            for (var i = 0; i < 8; i++)
+            {
+                bones[i * 3] = v[0];
+                bones[(i * 3) + 1] = v[1];
+                bones[(i * 3) + 2] = v[2];
+                valid[i] = i < validBones;
+            }
+
+            return new CanonicalFrame(t, bones, valid, 0, 0, 0, 0, 0, 0.9, 0);
+        }
+
+        /// <summary>Подвижный эталон 60 к/с, 1 с: кости качаются в фазе (T109w2).</summary>
+        private static CanonicalTrack SwingingTrack()
+        {
+            var list = new List<CanonicalFrame>();
+            for (var k = 0; k < 60; k++)
+            {
+                list.Add(Swinging(k / 60.0));
+            }
+
+            return new CanonicalTrack(60, 0.7111, list, "swing", null);
+        }
+
         [Fact]
         public void ErrorCounterCountsErrorEpisodesNotFrames()
         {
@@ -748,30 +783,35 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void FourValidBonesAtMinCoverageScoreAndCountErrors()
         {
-            var scorer = new TrialScorer(StaticTrack());
-            var bad = scorer.Update(1.0 / 30.0, CanonSynth.Tilted(1.0, 4));
+            // подвижный эталон (T109w2): кости качаются, игрок равен эталону, кроме кадра с отклонением
+            var scorer = new TrialScorer(SwingingTrack());
+            scorer.Update(1.0 / 30.0, Swinging(1.0 / 30.0)); // разгон: применённый сдвиг у нуля
+            var bad = scorer.Update(2.0 / 30.0, Swinging(2.0 / 30.0, 4, 1.0)); // отклонение 1 рад, 4 кости
             Assert.Equal(1, bad.Errors);
 
-            var mid = scorer.Update(2.0 / 30.0, CanonSynth.Tilted(0.55, 4));
-            Assert.Equal(1, mid.Errors);
-            Assert.True(mid.Total01 > 0.3, "Total01=" + mid.Total01.ToString("0.000"));
-            Assert.Equal(0.5, mid.Coverage, 12);
+            var mid = scorer.Update(3.0 / 30.0, Swinging(3.0 / 30.0, 4));
+            var mid2 = scorer.Update(4.0 / 30.0, Swinging(4.0 / 30.0, 4));
+            Assert.Equal(1, mid2.Errors);
+            Assert.True(mid2.Total01 > 0.3, "Total01=" + mid2.Total01.ToString("0.000"));
+            Assert.Equal(0.5, mid2.Coverage, 12);
         }
 
         [Fact]
         public void ZeroCoverageFramesDoNotScoreOrCountErrors()
         {
-            var scorer = new TrialScorer(StaticTrack());
-            var s = scorer.Update(1.0 / 30.0, CanonSynth.Tilted(1.0, 0));
+            // подвижный эталон (T109w2): игрок равен эталону, первый кадр без валидных костей
+            var scorer = new TrialScorer(SwingingTrack());
+            var s = scorer.Update(1.0 / 30.0, Swinging(1.0 / 30.0, 0));
             Assert.Equal(0, s.Errors);
             Assert.Equal(0.0, s.Total01, 12);
             Assert.Equal(0.0, s.Running01, 12);
             Assert.Equal(0.0, s.Coverage, 12);
 
-            // после восстановления видимости оценка появляется
-            var s2 = scorer.Update(2.0 / 30.0, CanonSynth.Tilted(0.0));
-            Assert.True(s2.Total01 > 0.99);
-            Assert.Equal(1.0, s2.Coverage, 12);
+            // после восстановления видимости оценка появляется (3 кости — ещё непокрыт, 8 — покрыт)
+            scorer.Update(2.0 / 30.0, Swinging(2.0 / 30.0, 3));
+            var s3 = scorer.Update(3.0 / 30.0, Swinging(3.0 / 30.0));
+            Assert.True(s3.Total01 > 0.99);
+            Assert.Equal(1.0, s3.Coverage, 12);
         }
 
         /// <summary>Инвариант «зеркальная перестановка сторон ухудшает»: у асимметричной позы подмена L/R даёт большое отклонение.</summary>
