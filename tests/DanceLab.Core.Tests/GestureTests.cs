@@ -116,6 +116,146 @@ namespace DanceLab.Core.Tests
             AssertClose(200.0, back.Y);
         }
 
+        /// <summary>Окно регрессий, пиксели (specs/player/trial-scene.md, тесты курсора по сцене).</summary>
+        private const double WindowW = 1320.0;
+
+        private const double WindowH = 780.0;
+
+        [Fact]
+        public void DemoScene_65InchInFrontOfDemoPerson()
+        {
+            var scene = GestureDemo.Scene;
+            AssertClose(0.0, scene.Center.X);
+            AssertClose(1.2, scene.Center.Y);
+            AssertClose(-2.5, scene.Center.Z);
+            AssertClose(0.0, scene.YawDeg);
+            AssertClose(0.0, scene.PitchDeg);
+            AssertClose(65.0, scene.DiagonalIn);
+        }
+
+        [Fact]
+        public void PointingState_HandNone_ShoulderAndWristZero()
+        {
+            var state = new PointingState(PointingHand.None, 0.0, 0.0, false);
+            Assert.Equal(default, state.Shoulder);
+            Assert.Equal(default, state.Wrist);
+
+            // Трекер на стойке (рука не указывает) тоже даёт нулевые плечо и запястье.
+            var frame = DriveToPointer(GestureDemo.Stance());
+            Assert.Equal(PointingHand.None, frame.Pointing.Hand);
+            Assert.Equal(default, frame.Pointing.Shoulder);
+            Assert.Equal(default, frame.Pointing.Wrist);
+        }
+
+        [Fact]
+        public void PointAtScene_Center_CursorWithinThreePixels()
+        {
+            var frame = DriveToPointer(GestureDemo.PointAt(660.0, 390.0, WindowW, WindowH));
+            Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
+            Assert.NotEqual(default, frame.Pointing.Shoulder);
+            Assert.NotEqual(default, frame.Pointing.Wrist);
+
+            var cursor = Cursor(frame.Pointing);
+            Assert.True(Math.Abs(cursor.X - 660.0) <= 3.0, "x центра " + cursor.X);
+            Assert.True(Math.Abs(cursor.Y - 390.0) <= 3.0, "y центра " + cursor.Y);
+        }
+
+        [Fact]
+        public void PointAtScene_OffCenterPoint_ReturnsSamePoint()
+        {
+            var frame = DriveToPointer(GestureDemo.PointAt(200.0, 600.0, WindowW, WindowH));
+            Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
+
+            var cursor = Cursor(frame.Pointing);
+            Assert.True(Math.Abs(cursor.X - 200.0) <= 3.0, "x точки " + cursor.X);
+            Assert.True(Math.Abs(cursor.Y - 600.0) <= 3.0, "y точки " + cursor.Y);
+        }
+
+        [Fact]
+        public void PointAtScene_PlayerShiftedSideways_SameScreenPoint()
+        {
+            // Игрок на метр правее демо-точки: луч строится из его плеча в ту же точку экрана.
+            var pose = GestureDemo.PointAt(200.0, 600.0, WindowW, WindowH, new DanceLab.Core.Scene.Vec3(1.0, 0.0, 0.0));
+            var frame = DriveToPointer(pose);
+            Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
+
+            var cursor = Cursor(frame.Pointing);
+            Assert.True(Math.Abs(cursor.X - 200.0) <= 3.0, "x точки при сдвиге " + cursor.X);
+            Assert.True(Math.Abs(cursor.Y - 600.0) <= 3.0, "y точки при сдвиге " + cursor.Y);
+        }
+
+        [Fact]
+        public void ToScreen_ClampsCursorInsideTenthMargin_MissGivesNull()
+        {
+            var scene = GestureDemo.Scene;
+            var shoulder = new DanceLab.Core.Scene.Vec3(-0.20, 1.42, 2.5);
+
+            // Далеко вбок и высоко над экраном: курсор прижат к границе доли 1,1 (и −0,1 по y).
+            var side = GestureMath.ToScreen(GestureMath.FromScreen(20.0, 0.5, scene, shoulder), scene, WindowW, WindowH)!.Value;
+            Assert.InRange(side.X / WindowW, -0.1 - 1e-9, 1.1 + 1e-9);
+            Assert.InRange(side.Y / WindowH, -0.1 - 1e-9, 1.1 + 1e-9);
+            Assert.True(side.X <= (1.1 * WindowW) + 1e-9, "x вбок " + side.X);
+            AssertClose(1.1 * WindowW, side.X);
+
+            var up = GestureMath.ToScreen(GestureMath.FromScreen(0.5, 30.0, scene, shoulder), scene, WindowW, WindowH)!.Value;
+            Assert.InRange(up.X / WindowW, -0.1 - 1e-9, 1.1 + 1e-9);
+            Assert.InRange(up.Y / WindowH, -0.1 - 1e-9, 1.1 + 1e-9);
+            Assert.True(up.Y >= (-0.1 * WindowH) - 1e-9, "y вверх " + up.Y);
+            AssertClose(-78.0, up.Y);
+
+            // Луч от экрана: пересечения нет, null.
+            var away = new DanceLab.Core.Scene.AimRay(shoulder, new DanceLab.Core.Scene.Vec3(0.0, 0.0, 1.0));
+            Assert.False(GestureMath.ToScreen(away, scene, WindowW, WindowH).HasValue);
+        }
+
+        [Fact]
+        public void FromScreen_ToScreen_SceneRoundTrip()
+        {
+            var scene = GestureDemo.Scene;
+            var shoulder = new DanceLab.Core.Scene.Vec3(-0.20, 1.42, 2.5);
+            var points = new[]
+            {
+                (0.5, 0.5), (0.0, 0.0), (1.0, 1.0), (200.0 / WindowW, 1.0 - (600.0 / WindowH)), (0.25, 0.75),
+            };
+            foreach (var (u, v) in points)
+            {
+                var ray = GestureMath.FromScreen(u, v, scene, shoulder);
+                AssertClose(shoulder.X, ray.Origin.X);
+                AssertClose(shoulder.Y, ray.Origin.Y);
+                AssertClose(shoulder.Z, ray.Origin.Z);
+                AssertClose(1.0, ray.Direction.Length);
+
+                var back = GestureMath.ToScreen(ray, scene, WindowW, WindowH);
+                Assert.True(back.HasValue, "луч на u=" + u + " не пересёк экран");
+                AssertClose(u * WindowW, back!.Value.X);
+                AssertClose((1.0 - v) * WindowH, back.Value.Y);
+            }
+        }
+
+        /// <summary>Девять кадров 1/30 с: больше HoldOnSec, курсор уже показан.</summary>
+        private static GestureFrame DriveToPointer(ReconstructedPose pose)
+        {
+            var tracker = new GestureTracker();
+            GestureFrame frame = default!;
+            for (var i = 0; i < 9; i++)
+            {
+                frame = tracker.Update(i * Step, pose);
+            }
+
+            return frame;
+        }
+
+        /// <summary>Курсор по лучу плечо → запястье из состояния наведения на экране демо-сцены.</summary>
+        private static (double X, double Y) Cursor(PointingState pointing)
+        {
+            var ray = new DanceLab.Core.Scene.AimRay(
+                pointing.Shoulder,
+                (pointing.Wrist - pointing.Shoulder).Normalized());
+            var cursor = GestureMath.ToScreen(ray, GestureDemo.Scene, WindowW, WindowH);
+            Assert.True(cursor.HasValue, "луч руки не пересёк экран");
+            return cursor!.Value;
+        }
+
         [Fact]
         public void Nod_FiresOncePerDrop_AgainAfterRecovery()
         {

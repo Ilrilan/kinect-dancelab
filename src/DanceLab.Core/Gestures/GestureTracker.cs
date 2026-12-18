@@ -1,5 +1,6 @@
 using System;
 using DanceLab.Core.Reconstruction;
+using DanceLab.Core.Scene;
 
 namespace DanceLab.Core.Gestures
 {
@@ -20,11 +21,23 @@ namespace DanceLab.Core.Gestures
     public sealed class PointingState
     {
         public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible)
+            : this(hand, yawRad, pitchRad, personVisible, default, default)
+        {
+        }
+
+        /// <summary>
+        /// Полный конструктор (specs/player/trial-scene.md, «Ядро: луч руки и курсор по сцене»):
+        /// shoulder и wrist — плечо и запястье указывающей руки в системе сенсора, метры;
+        /// рука не указывает — оба нулевые.
+        /// </summary>
+        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist)
         {
             Hand = hand;
             YawRad = yawRad;
             PitchRad = pitchRad;
             PersonVisible = personVisible;
+            Shoulder = shoulder;
+            Wrist = wrist;
         }
 
         /// <summary>Рука, указывающая на экран; None: курсор не показан.</summary>
@@ -38,6 +51,12 @@ namespace DanceLab.Core.Gestures
 
         /// <summary>Голова, оба плеча, оба локтя и оба запястья на месте.</summary>
         public bool PersonVisible { get; }
+
+        /// <summary>Плечо указывающей руки в системе сенсора, метры; рука не указывает — нулевое.</summary>
+        public Vec3 Shoulder { get; }
+
+        /// <summary>Запястье указывающей руки в системе сенсора, метры; рука не указывает — нулевое.</summary>
+        public Vec3 Wrist { get; }
     }
 
     /// <summary>Состояние жестов на одном кадре (specs/player/trial-gesture-menu.md, T74).</summary>
@@ -129,6 +148,8 @@ namespace DanceLab.Core.Gestures
         private double? _lastDirectedSec;
         private double _lastYaw;
         private double _lastPitch;
+        private Vec3 _lastShoulder;
+        private Vec3 _lastWrist;
         private double? _baseX;
         private double? _baseY;
         private bool _nodArmed = true;
@@ -148,6 +169,8 @@ namespace DanceLab.Core.Gestures
             _lastDirectedSec = null;
             _lastYaw = 0.0;
             _lastPitch = 0.0;
+            _lastShoulder = default;
+            _lastWrist = default;
             _baseX = null;
             _baseY = null;
             _nodArmed = true;
@@ -220,13 +243,17 @@ namespace DanceLab.Core.Gestures
                 var s = hand == PointingHand.Left ? shoulderLeft! : shoulderRight!;
                 var w = hand == PointingHand.Left ? wristLeft! : wristRight!;
                 (_lastYaw, _lastPitch) = Direction(s, w, shoulderLeft!, shoulderRight!);
+                _lastShoulder = new Vec3(s.X, s.Y, s.Z);
+                _lastWrist = new Vec3(w.X, w.Y, w.Z);
             }
 
             var pointing = new PointingState(
                 hand,
                 hand != PointingHand.None ? _lastYaw : 0.0,
                 hand != PointingHand.None ? _lastPitch : 0.0,
-                true);
+                true,
+                hand != PointingHand.None ? _lastShoulder : default,
+                hand != PointingHand.None ? _lastWrist : default);
 
             // 2. Кивок и покачивание: голова относительно середины плеч и скользящей базы.
             var midX = (shoulderLeft!.X + shoulderRight!.X) / 2.0;
