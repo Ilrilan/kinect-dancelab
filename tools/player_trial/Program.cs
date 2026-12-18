@@ -42,6 +42,13 @@ namespace PlayerTrial
                 return StopPoseScan.Run(RepoRoot(), Console.WriteLine);
             }
 
+            // измерение: неподвижный игрок по каталогу (--scan-still, specs/player/trial-scoring-motion.md):
+            // без окна, до создания Application
+            if (opts.ScanStill)
+            {
+                return StillScan.Run();
+            }
+
             var app = new Application();
 
             // тур по списку записей (--tour-set, T42): окна записей по очереди в одном процессе
@@ -372,6 +379,10 @@ namespace PlayerTrial
         /// <summary>Измерение позы остановки в эталонах без окна (--scan-stop-pose, T109l).</summary>
         public bool ScanStopPose { get; private set; }
 
+        /// <summary>Измерение: неподвижный игрок по всему каталогу (--scan-still,
+        /// specs/player/trial-scoring-motion.md): без окна, лог в %TEMP%\pg_longdance\scan-still.log.</summary>
+        public bool ScanStill { get; private set; }
+
         /// <summary>Живая проверка модели советов в регрессии pregame (--live-advisor, T103d2b):
         /// раздел «Что потренировать дальше» делает один запрос к модели, исход — строкой журнала;
         /// без флага регрессия и снимки модель не запускают.</summary>
@@ -417,6 +428,7 @@ namespace PlayerTrial
             Profiles = Profiles,
             AdvisorCheck = AdvisorCheck,
             ScanStopPose = ScanStopPose,
+            ScanStill = ScanStill,
             LiveAdvisor = LiveAdvisor,
             ScanWindowW = ScanWindowW,
             ScanWindowH = ScanWindowH,
@@ -564,6 +576,10 @@ namespace PlayerTrial
 
             // --scan-stop-pose (T109l): измерение позы остановки в эталонах без окна
             o.ScanStopPose = Array.IndexOf(args, "--scan-stop-pose") >= 0;
+
+            // --scan-still (specs/player/trial-scoring-motion.md, T109x): измерение неподвижного
+            // игрока по всему игровому каталогу без окна
+            o.ScanStill = Array.IndexOf(args, "--scan-still") >= 0;
 
             // --live-advisor (T103d2b): живая проверка модели советом в регрессии pregame
             o.LiveAdvisor = Array.IndexOf(args, "--live-advisor") >= 0;

@@ -32,6 +32,10 @@ namespace DanceLab.Core.Canonical
 
         /// <summary>Игрок двигался вместе с эталоном, если его скорость не меньше эталонной, делённой на это (на глаз).</summary>
         public double MotionHalfDivisor { get; set; } = 2.0;
+
+        /// <summary>Вес доли движения в балле кадра (player/trial-scoring-motion): 1 — доля движения
+        /// применяется; 0 — балл кадра равен баллу формы без доли (измерение --scan-still и отладка, T109x2).</summary>
+        public double MotionWeight { get; set; } = 1.0;
     }
 
     /// <summary>Снимок оценки на момент Update (player/trial S5).</summary>
@@ -75,7 +79,8 @@ namespace DanceLab.Core.Canonical
     /// считаются непокрытыми: ошибок не дают и в оценку не попадают. Ошибки дебаунсятся (T14/P0.3):
     /// +1 только при переходе в эпизод выше порога, эпизод закрывается падением среднего ниже ErrorThreshold
     /// или провалом покрытия.
-    /// Доля движения (player/trial-scoring-motion): балл кадра умножается на долю m. Скорость кадра —
+    /// Доля движения (player/trial-scoring-motion): балл кадра умножается на 1 − MotionWeight +
+    /// MotionWeight · m (по умолчанию MotionWeight 1 — умножается на долю m). Скорость кадра —
     /// средняя по костям угловая скорость в радианах в секунду, у игрока и эталона одинаково: направления
     /// костей сглаживаются скользящим средним пяти кадров (нормировка после усреднения), скорость — угол
     /// между сглаженными направлениями текущего и предыдущего кадров по их реальному времени; при кадрах
@@ -198,7 +203,10 @@ namespace DanceLab.Core.Canonical
                 motion = holdCredit ? 1.0 : 0.0;
             }
 
-            var frameScore = score * motion;
+            // балл кадра: балл формы, умноженный на 1 − MotionWeight + MotionWeight · m
+            // (player/trial-scoring-motion): при MotionWeight 1 это доля движения, при 0 —
+            // балл формы без доли (так --scan-still печатает оба числа одним скорером)
+            var frameScore = score * (1.0 - p.MotionWeight + (p.MotionWeight * motion));
 
             // порог покрытия (T14/P0.4): костей в сравнении меньше минимума — кадр непокрытый,
             // как при Coverage 0: без оценки и без ошибок; Coverage наружу отдаётся фактический

@@ -61,6 +61,36 @@ namespace DanceLab.Core.Tests
             var p = new TrialParams();
             Assert.Equal(0.15, p.MotionMinRadPerSec, 10);
             Assert.Equal(2.0, p.MotionHalfDivisor, 10);
+            Assert.Equal(1.0, p.MotionWeight, 10);
+        }
+
+        [Fact]
+        public void MotionWeightZeroKeepsFormScoreAndOneGivesZero()
+        {
+            // неподвижный игрок на движущемся эталоне (T109x2): эталон 4 секунды движется,
+            // затем 12 секунд держит позу стойки. MotionWeight 0 — итог равен баллу формы
+            // без доли движения (больше 0,3: удержание позы, в которой игрок и так стоит,
+            // форму засчитывает); MotionWeight 1 — баллы даёт только движение, а игрок
+            // двигался ни разу, итог ноль. Эталон движется четверть времени — больше
+            // пятой части из инварианта S22 (specs/core/scoring.md).
+            var list = new List<CanonicalFrame>();
+            for (var k = 0; k < 240; k++)
+            {
+                list.Add(CanonSynth.Motion(k / 60.0));
+            }
+
+            for (var k = 240; k < 961; k++)
+            {
+                list.Add(StanceFrame(k / 60.0));
+            }
+
+            var track = new CanonicalTrack(60, 0.7111, list, "synth-hold-stance", null);
+            var withMotion = Feed(track, StanceFrame, 16.0, new TrialParams { MotionWeight = 1.0 });
+            var formOnly = Feed(track, StanceFrame, 16.0, new TrialParams { MotionWeight = 0.0 });
+            _output.WriteLine("mw1: Total01=" + withMotion.Total01.ToString("0.000") + " MotionShare=" + withMotion.MotionShare.ToString("0.000")
+                + " | mw0: Total01=" + formOnly.Total01.ToString("0.000") + " MotionShare=" + formOnly.MotionShare.ToString("0.000"));
+            Assert.Equal(0.0, withMotion.Total01, 10);
+            Assert.True(formOnly.Total01 > 0.3, "Total01=" + formOnly.Total01.ToString("0.000"));
         }
 
         [Fact]

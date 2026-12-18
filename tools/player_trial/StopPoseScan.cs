@@ -9,16 +9,17 @@ namespace PlayerTrial
 {
     /// <summary>
     /// Измерение позы остановки в эталонах (--scan-stop-pose, specs/player/trial-dance-flow.md,
-    /// T109l), без окна и без сенсора. Обход записей игрового каталога (RecordCatalog.LoadGame,
-    /// как читает игра; эталоны data/derived/trial/&lt;seq&gt;.canonical.json через ленивое
-    /// RecordEntry.Track) и для каждой записи и каждой ступени скорости 1, 1.5 и 2 строка:
+    /// T109l), без окна и без сенсора. Обход записей игрового каталога — общий с --scan-still
+    /// хелпер CatalogScan (T109x2): LoadGame по specs/player, эталоны data/derived/trial/&lt;seq&gt;
+    /// .canonical.json лениво через RecordEntry.Track, ReleaseTrack после обработки. Для каждой
+    /// записи и каждой ступени скорости 1, 1.5 и 2 строка:
     /// seq, длительность, число интервалов позы при HoldSec 4, самый длинный интервал
     /// (от-до, секунды трека). Затем таблица ложных срабатываний: строки — порог 3..7 секунд
     /// реального времени, колонки — скорость 1, 1.5 и 2, в ячейке число записей, где есть хотя
     /// бы один интервал не короче порога (для порога Find с новым StopPoseParams, HoldSec
     /// которого равен порогу). В конце список десяти записей с самым длинным интервалом
     /// (HoldSec 4, скорость 1 — самый широкий фильтр, скорость интервал не сдвигает, только
-    /// отсекает по длине). Эталон записи освобождается после обработки (ReleaseTrack).
+    /// отсекает по длине).
     /// </summary>
     internal static class StopPoseScan
     {
@@ -39,14 +40,13 @@ namespace PlayerTrial
                 // нет консольного дескриптора: вывод остаётся в кодировке по умолчанию
             }
 
-            var entries = RecordCatalog.LoadGame(Path.Combine(root, "specs", "player"));
+            var entries = CatalogScan.Load(root);
             log("scan-stop-pose: записей в каталоге " + entries.Count.ToString(CultureInfo.InvariantCulture)
                     + ", HoldSec " + Num(HoldSec) + ", скорости " + NumList(Speeds)
                     + ", пороги " + NumList(Thresholds));
             log("формат строки: seq | длительность с трека | скорость | интервалов при HoldSec 4 | самый длинный интервал от-до (длина)");
 
             var rows = new List<Row>(entries.Count);
-            var noTrack = new List<string>();
             var withTrack = 0;
             var table = new Dictionary<(double Threshold, double Speed), int>();   // записи с хотя бы одним интервалом
             foreach (var threshold in Thresholds)
@@ -57,68 +57,55 @@ namespace PlayerTrial
                 }
             }
 
-            for (var i = 0; i < entries.Count; i++)
-            {
-                var entry = entries[i];
-                var track = entry.Track;                         // ленивое чтение canonical.json
-                if (track == null)
+            var noTrack = CatalogScan.Walk(entries, log,
+                e => e.Seq + " | нет эталона data/derived/trial/" + e.Seq + ".canonical.json",
+                (done, total) => "... обработано " + CatalogScan.Inv(done) + " из " + CatalogScan.Inv(total),
+                (entry, track) =>
                 {
-                    noTrack.Add(entry.Seq);
-                    log(entry.Seq + " | нет эталона data/derived/trial/" + entry.Seq + ".canonical.json");
-                    continue;
-                }
-
-                withTrack++;
-                var durationSec = track.Frames[track.Frames.Count - 1].TSec;
-                var longest = new Dictionary<double, (double FromSec, double ToSec)?>();   // по скорости
-                var counts = new Dictionary<double, int>();
-                foreach (var speed in Speeds)
-                {
-                    IReadOnlyList<(double FromSec, double ToSec)> holdIntervals = null!;
-                    foreach (var threshold in Thresholds)
+                    withTrack++;
+                    var durationSec = track.Frames[track.Frames.Count - 1].TSec;
+                    var longest = new Dictionary<double, (double FromSec, double ToSec)?>();   // по скорости
+                    var counts = new Dictionary<double, int>();
+                    foreach (var speed in Speeds)
                     {
-                        var found = StopPoseSearch.Find(track, new StopPoseParams { HoldSec = threshold }, speed);
-                        table[(threshold, speed)] += found.Count > 0 ? 1 : 0;
-                        if (threshold == HoldSec)
+                        IReadOnlyList<(double FromSec, double ToSec)> holdIntervals = null!;
+                        foreach (var threshold in Thresholds)
                         {
-                            holdIntervals = found;
+                            var found = StopPoseSearch.Find(track, new StopPoseParams { HoldSec = threshold }, speed);
+                            table[(threshold, speed)] += found.Count > 0 ? 1 : 0;
+                            if (threshold == HoldSec)
+                            {
+                                holdIntervals = found;
+                            }
                         }
+
+                        counts[speed] = holdIntervals!.Count;
+                        (double FromSec, double ToSec)? best = null;
+                        foreach (var interval in holdIntervals)
+                        {
+                            if (best == null || interval.ToSec - interval.FromSec > best.Value.ToSec - best.Value.FromSec)
+                            {
+                                best = interval;
+                            }
+                        }
+
+                        longest[speed] = best;
                     }
 
-                    counts[speed] = holdIntervals!.Count;
-                    (double FromSec, double ToSec)? best = null;
-                    foreach (var interval in holdIntervals)
+                    foreach (var speed in Speeds)
                     {
-                        if (best == null || interval.ToSec - interval.FromSec > best.Value.ToSec - best.Value.FromSec)
-                        {
-                            best = interval;
-                        }
+                        var best = longest[speed];
+                        var span = best == null ? "нет" : Range(best.Value);
+                        log(entry.Seq + " | " + Num(durationSec) + " | " + Num(speed) + " | "
+                                + counts[speed].ToString(CultureInfo.InvariantCulture) + " | " + span);
                     }
 
-                    longest[speed] = best;
-                }
-
-                foreach (var speed in Speeds)
-                {
-                    var best = longest[speed];
-                    var span = best == null ? "нет" : Range(best.Value);
-                    log(entry.Seq + " | " + Num(durationSec) + " | " + Num(speed) + " | "
-                            + counts[speed].ToString(CultureInfo.InvariantCulture) + " | " + span);
-                }
-
-                if (longest[1.0] != null)
-                {
-                    var best = longest[1.0]!.Value;
-                    rows.Add(new Row(entry.Seq, durationSec, best.FromSec, best.ToSec));
-                }
-
-                entry.ReleaseTrack();                            // эталон больше не нужен
-                if ((i + 1) % 50 == 0)
-                {
-                    log("... обработано " + (i + 1).ToString(CultureInfo.InvariantCulture) + " из "
-                            + entries.Count.ToString(CultureInfo.InvariantCulture));
-                }
-            }
+                    if (longest[1.0] != null)
+                    {
+                        var best = longest[1.0]!.Value;
+                        rows.Add(new Row(entry.Seq, durationSec, best.FromSec, best.ToSec));
+                    }
+                });
 
             log("");
             log("=== Таблица ложных срабатываний: число записей с хотя бы одним интервалом не короче порога ===");
