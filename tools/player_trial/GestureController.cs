@@ -23,23 +23,24 @@ namespace PlayerTrial
     }
 
     /// <summary>
-    /// Слой жестов окна (specs/player/trial-gesture-menu.md, S73-S76, T76): часы трекера, курсор со сглаживанием,
-    /// прилипание к ближайшей цели, кольцо задержки, нажатие задержкой и кивком, событие покачивания.
+    /// Слой жестов окна (specs/player/trial-gesture-menu.md, редакция 2, S73-S77): часы трекера, курсор
+    /// строго за рукой со сглаживанием, ореолы всех целей (GestureTargetsMath.Build), выбранный элемент
+    /// по ореолу под курсором с отпуском по HystFrac, нажатие кивком по переднему фронту сигнала,
+    /// событие покачивания. Прилипания к кнопкам и нажатия задержкой нет, кольца задержки нет.
     /// </summary>
     internal sealed class GestureController
     {
-        public const double SnapRadiusPx = 150.0;
-        public const double DwellSec = 1.0;
         public const double CursorSmooth = 0.3;
 
         private readonly GestureTracker tracker = new GestureTracker();
+        private readonly List<Rect> haloBounds = new List<Rect>();
         private double clockSec;
         private bool cursorVisible;
         private double cursorX;
         private double cursorY;
-        private double dwell01;
+        private int selectedIndex;
         private FrameworkElement? activeElement;
-        private FrameworkElement? firedElement;
+        private bool nodWasOn;                                 // сигнал Nod на прошлом кадре: нажатие по переднему фронту (строка 228)
         private Rect activeBounds;
 
         /// <summary>Клавиша G: жесты включены.</summary>
@@ -52,15 +53,17 @@ namespace PlayerTrial
         public double CursorX => cursorX;
         public double CursorY => cursorY;
 
-        /// <summary>Заполнение кольца задержки, 0..1.</summary>
-        public double Dwell01 => dwell01;
-
         public bool HasTarget => activeElement != null;
         public FrameworkElement? ActiveElement => activeElement;
+
+        /// <summary>Ореол выбранного элемента (S74).</summary>
         public Rect ActiveBounds => activeBounds;
 
-        /// <summary>Цель нажата жестом: true задержкой, false кивком.</summary>
-        public event Action<FrameworkElement, bool>? Activated;
+        /// <summary>Ореолы всех целей, в порядке targets (S95).</summary>
+        public IReadOnlyList<Rect> HaloBounds => haloBounds;
+
+        /// <summary>Цель нажата кивком.</summary>
+        public event Action<FrameworkElement>? Activated;
 
         /// <summary>Покачивание головой: «нет, назад».</summary>
         public event Action? Shake;
@@ -68,7 +71,7 @@ namespace PlayerTrial
         /// <summary>Курсор появился или пропал.</summary>
         public event Action? PointingChanged;
 
-        /// <summary>При смене экрана или выключении: курсор, кольцо и сглаживание начинаются заново.</summary>
+        /// <summary>При смене экрана или выключении: курсор, выбор и сглаживание начинаются заново.</summary>
         public void Reset()
         {
             tracker.Reset();
@@ -76,17 +79,24 @@ namespace PlayerTrial
             cursorVisible = false;
             cursorX = 0.0;
             cursorY = 0.0;
-            dwell01 = 0.0;
-            activeElement = null;
-            firedElement = null;
+            nodWasOn = false;
+            Select(-1, Array.Empty<GestureTarget>());
+            haloBounds.Clear();
         }
 
         /// <summary>Один тик: поза человека (null: человека нет), цели видимого экрана, размер окна.</summary>
         public void Step(double dtSec, ReconstructedPose? pose, IReadOnlyList<GestureTarget> targets, double width, double height)
         {
             StepCount++;
+            if (!Enabled)
+            {
+                return; // выключенные жесты: окно само очищает слой (S79)
+            }
+
             clockSec += dtSec;
             var frame = tracker.Update(clockSec, pose);
+            var nodPressed = frame.Nod && !nodWasOn; // передний фронт: сигнал Nod стал истиной (строка 228)
+            nodWasOn = frame.Nod;
             if (frame.Shake)
             {
                 Shake?.Invoke();
@@ -97,78 +107,94 @@ namespace PlayerTrial
                 if (cursorVisible)
                 {
                     cursorVisible = false;
-                    dwell01 = 0.0;
-                    activeElement = null;
-                    firedElement = null;
+                    Select(-1, Array.Empty<GestureTarget>()); // пропажа курсора сбрасывает выбор (строка 223)
+                    haloBounds.Clear(); // ореолы скрыты вместе с курсором (S95)
                     PointingChanged?.Invoke();
                 }
+
+                return;
+            }
+
+            var (x, y) = GestureMath.ToScreen(frame.Pointing.YawRad, frame.Pointing.PitchRad, width, height);
+            if (!cursorVisible)
+            {
+                cursorVisible = true;
+                cursorX = x;
+                cursorY = y;
+                PointingChanged?.Invoke();
             }
             else
             {
-                var (x, y) = GestureMath.ToScreen(frame.Pointing.YawRad, frame.Pointing.PitchRad, width, height);
-                if (!cursorVisible)
+                cursorX += (x - cursorX) * CursorSmooth;
+                cursorY += (y - cursorY) * CursorSmooth;
+            }
+
+            // ореолы всех целей считаются по границам целей и высоте окна (S95)
+            haloBounds.Clear();
+            var zones = new Zone[targets.Count];
+            for (var i = 0; i < targets.Count; i++)
+            {
+                var bounds = targets[i].Bounds;
+                zones[i] = new Zone(bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+            }
+
+            var built = GestureTargetsMath.Build(zones, width, height);
+            for (var i = 0; i < built.Count; i++)
+            {
+                haloBounds.Add(new Rect(built[i].X, built[i].Y, built[i].Width, built[i].Height));
+            }
+
+            // выбранный элемент: ореол, в котором стоит курсор; выбранный держится, пока курсор не
+            // вышел из его ореола снаружи больше чем на HystFrac, или внутри ореола не оказался
+            // центр другой цели (строка 223)
+            var keep = selectedIndex < built.Count ? selectedIndex : -1;
+            if (keep >= 0)
+            {
+                var zone = built[keep];
+                var hyst = GestureTargetsMath.HystFrac * height;
+                if (cursorX < zone.X - hyst || cursorX > zone.Right + hyst
+                    || cursorY < zone.Y - hyst || cursorY > zone.Bottom + hyst)
                 {
-                    cursorVisible = true;
-                    cursorX = x;
-                    cursorY = y;
-                    PointingChanged?.Invoke();
+                    keep = -1;
                 }
                 else
                 {
-                    cursorX += (x - cursorX) * CursorSmooth;
-                    cursorY += (y - cursorY) * CursorSmooth;
-                }
-
-                // цель: ближайшая к курсору по расстоянию до её центра, не дальше SnapRadiusPx
-                FrameworkElement? best = null;
-                var bestBounds = default(Rect);
-                var bestDistance = SnapRadiusPx;
-                for (var i = 0; i < targets.Count; i++)
-                {
-                    var bounds = targets[i].Bounds;
-                    var distance = Math.Sqrt(
-                        Math.Pow((bounds.Left + (bounds.Width / 2.0)) - cursorX, 2.0)
-                        + Math.Pow((bounds.Top + (bounds.Height / 2.0)) - cursorY, 2.0));
-                    if (distance <= bestDistance)
+                    var picked = GestureTargetsMath.Pick(built, cursorX, cursorY);
+                    if (picked >= 0 && picked != keep)
                     {
-                        bestDistance = distance;
-                        best = targets[i].Element;
-                        bestBounds = bounds;
-                    }
-                }
-
-                if (!ReferenceEquals(best, activeElement))
-                {
-                    activeElement = best;
-                    activeBounds = bestBounds;
-                    dwell01 = 0.0;
-                    firedElement = null;
-                }
-
-                // задержка копится, пока цель та же и ещё не нажата; после нажатия цель не нажимается снова
-                if (activeElement != null && !ReferenceEquals(activeElement, firedElement))
-                {
-                    dwell01 += dtSec / DwellSec;
-                    if (dwell01 >= 1.0)
-                    {
-                        dwell01 = 0.0;
-                        firedElement = activeElement;
-                        Activate(activeElement, true);
+                        keep = picked;
                     }
                 }
             }
 
-            if (frame.Nod && activeElement != null && !ReferenceEquals(activeElement, firedElement))
+            if (keep < 0)
             {
-                dwell01 = 0.0;
-                firedElement = activeElement;
-                Activate(activeElement, false);
+                keep = GestureTargetsMath.Pick(built, cursorX, cursorY);
+            }
+
+            Select(keep, targets);
+
+            // нажатие только кивком при выбранном элементе, по переднему фронту сигнала (строка 228):
+            // сигнал Nod держится ложью и становится истиной, тогда цель нажимается; если сигнал
+            // держится истиной несколько кадров, нажатие одно. Отдельный кивок после паузы трекера
+            // (0,8 секунды) нажимает ту же цель снова, отводить руку не нужно: так листают страницы
+            if (nodPressed && activeElement != null)
+            {
+                Activate(activeElement);
             }
         }
 
-        private void Activate(FrameworkElement element, bool byDwell)
+        /// <summary>Выбор цели по индексу ореола.</summary>
+        private void Select(int index, IReadOnlyList<GestureTarget> targets)
         {
-            Activated?.Invoke(element, byDwell);
+            selectedIndex = index;
+            activeElement = index >= 0 && index < targets.Count ? targets[index].Element : null;
+            activeBounds = index >= 0 && index < haloBounds.Count ? haloBounds[index] : default;
+        }
+
+        private void Activate(FrameworkElement element)
+        {
+            Activated?.Invoke(element);
             if (element is Button button)
             {
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

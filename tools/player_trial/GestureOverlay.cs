@@ -1,19 +1,26 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using DanceLab.Core.Gestures;
 
 namespace PlayerTrial
 {
     /// <summary>
-    /// Прозрачный слой жестов поверх обеих ступеней окна (specs/player/trial-gesture-menu.md, S74, S75, T76):
-    /// курсор (полупрозрачный тёмный диск 26 с белой обводкой), кольцо задержки (окружность 44 на тёмной дорожке, от вертикали
-    /// по часовой), рамка активного элемента (отступ 6, радиус 12). Мышь слой не перехватывает.
+    /// Прозрачный слой жестов поверх обеих ступеней окна (specs/player/trial-gesture-menu.md, редакция 2,
+    /// S73, S95): курсор строго под рукой (полупрозрачный тёмный диск 26 пикселей с белой обводкой) и
+    /// ореолы всех целей: прямоугольник с радиусом 12, линия 2 пикселя AccentColor с прозрачностью
+    /// 45 процентов, заливка 10 процентов; ореол выбранной цели: линия непрозрачная, заливка
+    /// 25 процентов. Кольца задержки нет. Мышь слой не перехватывает.
     /// </summary>
     internal sealed class GestureOverlay
     {
-        private const double RingDiameter = 44.0;
+        private const double HaloRadius = 12.0;
+        private const byte NormalStrokeAlpha = 115;   // 45 процентов
+        private const byte NormalFillAlpha = 26;      // 10 процентов
+        private const byte SelectedFillAlpha = 64;    // 25 процентов
 
         private readonly Ellipse cursor = new Ellipse
         {
@@ -24,83 +31,95 @@ namespace PlayerTrial
             Fill = new SolidColorBrush(Color.FromArgb(0xA6, 0x2A, 0x2C, 0x34)), // полупрозрачный тёмный диск: виден на светлой кнопке, надпись под ним читается
         };
 
-        private readonly Ellipse ring = new Ellipse
-        {
-            Width = RingDiameter,
-            Height = RingDiameter,
-            StrokeThickness = 4,
-            Stroke = GameStyle.Solid(GameStyle.ScoreColor),
-            StrokeStartLineCap = PenLineCap.Round,
-            StrokeEndLineCap = PenLineCap.Round,
-            RenderTransform = new RotateTransform(-90.0),
-            RenderTransformOrigin = new Point(0.5, 0.5),
-            Visibility = Visibility.Collapsed,
-        };
+        private readonly List<Rectangle> halos = new List<Rectangle>();
 
-        private readonly Ellipse ringTrack = new Ellipse
-        {
-            Width = RingDiameter,
-            Height = RingDiameter,
-            StrokeThickness = 4,
-            Stroke = new SolidColorBrush(Color.FromArgb(0xD8, 0x0B, 0x0C, 0x10)), // тёмная дорожка под кольцом: видна и на светлой кнопке
-            Visibility = Visibility.Collapsed,
-        };
-
-        private readonly Border frame = new Border
-        {
-            BorderThickness = new Thickness(2),
-            BorderBrush = GameStyle.Solid(GameStyle.AccentColor),
-            CornerRadius = new CornerRadius(12),
-            Visibility = Visibility.Collapsed,
-        };
-
-        /// <summary>Слой в корневой сетке окна; скрыт, пока жестов нет.</summary>
-        public Canvas Root { get; } = new Canvas { IsHitTestVisible = false, ClipToBounds = true, Visibility = Visibility.Collapsed };
+        /// <summary>Слой в корневой сетке окна; пустой слой ничего не рисует и мышь не перехватывает.
+        /// Root всегда видим: у свернутого Canvas размеры не считаются, и ShowHalos не смог бы
+        /// построить ореолы до первого прохода разметки.</summary>
+        public Canvas Root { get; } = new Canvas { IsHitTestVisible = false, ClipToBounds = true };
 
         public GestureOverlay()
         {
-            Root.Children.Add(frame);
-            Root.Children.Add(ringTrack);
-            Root.Children.Add(ring);
-            Root.Children.Add(cursor);
+            cursor.Visibility = Visibility.Collapsed;
+            Root.Children.Add(cursor); // ореолы вставляются перед курсором
         }
 
-        /// <summary>Курсор в координатах окна; dwell01 больше нуля показывает кольцо задержки; рамка активного элемента снимается.</summary>
-        public void SetCursor(double x, double y, double dwell01)
+        /// <summary>Курсор в координатах окна: строго под рукой, без переноса к кнопке (S73).</summary>
+        public void SetCursor(double x, double y)
         {
-            Root.Visibility = Visibility.Visible;
+            cursor.Visibility = Visibility.Visible;
             Canvas.SetLeft(cursor, x - 13.0);
             Canvas.SetTop(cursor, y - 13.0);
-
-            var circumference = Math.PI * RingDiameter;
-            var filled = Math.Max(0.0, Math.Min(1.0, dwell01)) * circumference;
-            ring.StrokeDashArray = new DoubleCollection { Math.Max(0.01, filled), circumference + 1.0 };
-            ring.Visibility = dwell01 > 0.0 ? Visibility.Visible : Visibility.Collapsed;
-            ringTrack.Visibility = ring.Visibility;
-            Canvas.SetLeft(ringTrack, x - (RingDiameter / 2.0));
-            Canvas.SetTop(ringTrack, y - (RingDiameter / 2.0));
-            Canvas.SetLeft(ring, x - (RingDiameter / 2.0));
-            Canvas.SetTop(ring, y - (RingDiameter / 2.0));
-            frame.Visibility = Visibility.Collapsed;
         }
 
-        /// <summary>Рамка активного элемента вокруг его границ с отступом 6.</summary>
-        public void Highlight(Rect bounds)
+        /// <summary>Ореолы всех целей текущего экрана; selected: индекс выбранной цели или −1 (S95).</summary>
+        public void ShowHalos(IReadOnlyList<GestureTarget> targets, int selected)
         {
-            frame.Visibility = Visibility.Visible;
-            Canvas.SetLeft(frame, bounds.Left - 6.0);
-            Canvas.SetTop(frame, bounds.Top - 6.0);
-            frame.Width = bounds.Width + 12.0;
-            frame.Height = bounds.Height + 12.0;
+            var width = Root.ActualWidth;
+            var height = Root.ActualHeight;
+            if (width <= 0.0 || height <= 0.0)
+            {
+                return; // слой ещё не разметлен: рисовать нечего
+            }
+
+            var zones = new Zone[targets.Count];
+            for (var i = 0; i < targets.Count; i++)
+            {
+                var bounds = targets[i].Bounds;
+                zones[i] = new Zone(bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+            }
+
+            var built = GestureTargetsMath.Build(zones, width, height);
+            for (var i = 0; i < built.Count; i++)
+            {
+                if (halos.Count <= i)
+                {
+                    var added = NewHalo();
+                    halos.Add(added);
+                    Root.Children.Insert(Root.Children.Count - 1, added); // ореолы под курсором
+                }
+
+                var halo = halos[i];
+                var isSelected = i == selected;
+                halo.Stroke = isSelected
+                    ? GameStyle.Solid(GameStyle.AccentColor)
+                    : new SolidColorBrush(Color.FromArgb(NormalStrokeAlpha, GameStyle.AccentColor.R, GameStyle.AccentColor.G, GameStyle.AccentColor.B));
+                halo.Fill = new SolidColorBrush(Color.FromArgb(
+                    isSelected ? SelectedFillAlpha : NormalFillAlpha,
+                    GameStyle.AccentColor.R, GameStyle.AccentColor.G, GameStyle.AccentColor.B));
+                halo.Visibility = Visibility.Visible;
+                Canvas.SetLeft(halo, built[i].X);
+                Canvas.SetTop(halo, built[i].Y);
+                halo.Width = built[i].Width;
+                halo.Height = built[i].Height;
+            }
+
+            for (var i = built.Count; i < halos.Count; i++)
+            {
+                halos[i].Visibility = Visibility.Collapsed;
+            }
         }
 
-        /// <summary>Слой пуст и скрыт.</summary>
+        /// <summary>Слой пуст: курсора и ореолов нет.</summary>
         public void Clear()
         {
-            frame.Visibility = Visibility.Collapsed;
-            ring.Visibility = Visibility.Collapsed;
-            ringTrack.Visibility = Visibility.Collapsed;
-            Root.Visibility = Visibility.Collapsed;
+            foreach (var halo in halos)
+            {
+                halo.Visibility = Visibility.Collapsed;
+            }
+
+            cursor.Visibility = Visibility.Collapsed;
+        }
+
+        private static Rectangle NewHalo()
+        {
+            return new Rectangle
+            {
+                StrokeThickness = 2,
+                RadiusX = HaloRadius,
+                RadiusY = HaloRadius,
+                Visibility = Visibility.Collapsed,
+            };
         }
     }
 }

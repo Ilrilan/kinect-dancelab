@@ -565,12 +565,21 @@ namespace PlayerTrial
         /// <summary>Текущий шаг обучения: панель шага перестраивается только при смене шага; null: панель ещё не построена.</summary>
         private TutorialStep? tutorialStep;
 
+        /// <summary>Шаги обучения по порядку (S80, редакция 2): Point, Nod, Shake; шага задержки больше нет.
+        /// Номера значений перечисления больше не идут подряд: позиции шагов берутся из этого списка.</summary>
+        private static readonly TutorialStep[] TutorialOrder =
+        {
+            TutorialStep.Point,
+            TutorialStep.Nod,
+            TutorialStep.Shake,
+        };
+
         private readonly TextBlock tutorialTitle = GameStyle.MakeText(string.Empty, 28, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
 
         private readonly TextBlock tutorialCaption = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
 
-        /// <summary>Точки шагов (S80): пройденные, текущая, будущие.</summary>
-        private readonly Ellipse[] tutorialDots = new Ellipse[4];
+        /// <summary>Точки шагов (S80): пройденные, текущая, будущие; по числу шагов TutorialOrder.</summary>
+        private readonly Ellipse[] tutorialDots = new Ellipse[3];
 
         private readonly Button tutorialHeaderButton = MakePlateButton();
 
@@ -629,6 +638,13 @@ namespace PlayerTrial
 
         /// <summary>Текущий шаг обучения из последнего ShowTutorial (S80).</summary>
         public TutorialStep CurrentTutorialStep => tutorialStep ?? TutorialStep.Point;
+
+        /// <summary>Видимость слоя учебного курсора обучения (S81): показан на шагах Point и Nod,
+        /// скрыт на Shake — для проверок регрессии (редакция 2).</summary>
+        public Visibility TutorialCursorVisibility => tutorialCursorLayer.Visibility;
+
+        /// <summary>Заголовок шага обучения — для проверок регрессии (S80, редакция 2).</summary>
+        public string TutorialTitleText => tutorialTitle.Text;
 
         /// <summary>Корень жестов: шапка с кнопками и видимый экран до трека; вход: null (S72, S74, S80, T76, T78).</summary>
         public FrameworkElement? GestureRoot => CurrentScreen == PreGameScreen.Login ? null : root;
@@ -2117,9 +2133,9 @@ namespace PlayerTrial
             tutorialScene.SetUser(user, null);
             tutorialScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, 210);
 
-            // учебный курсор (S81): на шагах наведения и нажатия кольцо на высоте кисти наставника, 151 пиксель
-            // от верха сцены, с отступом от центра; на остальных шагах курсора нет
-            var cursorStep = step == TutorialStep.Point || step == TutorialStep.Dwell;
+            // учебный курсор (S81): на шагах наведения и кивка кольцо на высоте кисти наставника, 151 пиксель
+            // от верха сцены, с отступом от центра; на остальных шагах курсора нет (редакция 2)
+            var cursorStep = step == TutorialStep.Point || step == TutorialStep.Nod;
             tutorialCursorLayer.Visibility = cursorStep ? Visibility.Visible : Visibility.Collapsed;
             if (cursorStep)
             {
@@ -2146,12 +2162,13 @@ namespace PlayerTrial
         private void RebuildTutorialPanel()
         {
             var step = tutorialStep ?? TutorialStep.Point;
+            var stepIndex = Array.IndexOf(TutorialOrder, step);
             tutorialTitle.Text = GestureLeader.Title(step);
             tutorialCaption.Text = GestureLeader.Caption(step);
             for (var i = 0; i < tutorialDots.Length; i++)
             {
                 // 0 пройдено, 1 текущая, 2 будущее
-                var state = i < (int)step ? 0 : i == (int)step ? 1 : 2;
+                var state = i < stepIndex ? 0 : i == stepIndex ? 1 : 2;
                 var dot = tutorialDots[i];
                 dot.Fill = state == 0 ? GameStyle.Solid(GameStyle.AccentColor) : null;
                 dot.StrokeThickness = state == 0 ? 0.0 : 2.0;
@@ -2160,8 +2177,8 @@ namespace PlayerTrial
                     : state == 2 ? GameStyle.Solid(GameStyle.PanelBorder) : null;
             }
 
-            // учебная кнопка только на шагах нажатия и кивка (S82)
-            tutorialPracticeButton!.Visibility = step == TutorialStep.Dwell || step == TutorialStep.Nod
+            // учебная кнопка только на шаге кивка (S82, редакция 2)
+            tutorialPracticeButton!.Visibility = step == TutorialStep.Nod
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         }

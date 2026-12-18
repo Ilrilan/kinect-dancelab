@@ -514,7 +514,8 @@ namespace PlayerTrial
         /// <summary>Приветствие узнанного держится столько секунд часов ритуала, затем вход выполняется сам (S60).</summary>
         private const double GreetHoldSec = 2.0;
 
-        /// <summary>Жесты (specs/player/trial-gesture-menu.md, S72-S77, T76): курсор, прилипание, задержка, кивок, покачивание.</summary>
+        /// <summary>Жесты (specs/player/trial-gesture-menu.md, редакция 2, S72-S77): курсор строго за рукой,
+        /// выбор по ореолу, нажатие кивком, покачивание.</summary>
         private readonly GestureController gestures = new GestureController();
 
         /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
@@ -522,6 +523,7 @@ namespace PlayerTrial
         private ReconstructedPose? gestureDemoPose = null;       // синтетический человек вместо сенсора (снимки, регрессия)
         private bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний)
         private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
+        private string gestureFitsNote = string.Empty;           // последняя заметка о непомещающихся зонах (регрессия, S99)
 
         /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78): шаг, часы наставника, голос.</summary>
         private bool tutorialOn;                               // обучение идёт (открыто потоком, а не снимком)
@@ -2475,10 +2477,10 @@ namespace PlayerTrial
                 || opts.GameState == "record"
                 || opts.GameState == "login-duo" || opts.GameState == "login-duo-result" || opts.GameState == "record-duo"
                 || opts.GameState == "game-duo" || opts.GameState == "game-duo-lost"
-                || opts.GameState == "gesture-point" || opts.GameState == "gesture-dwell"
+                || opts.GameState == "gesture-point"
                 || opts.GameState == "profile" || opts.GameState == "profile-history"
                 || opts.GameState == "profile-recommend" || opts.GameState == "voice-heard"
-                || opts.GameState == "tutorial-point" || opts.GameState == "tutorial-dwell"
+                || opts.GameState == "tutorial-point"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
                 ? opts.GameState
                 : null;
@@ -2594,7 +2596,7 @@ namespace PlayerTrial
 
                     ritualFrozen = true;
                 }
-                else if ((preGameState == "record" || preGameState == "gesture-dwell") && entry != null)
+                else if (preGameState == "record" && entry != null)
                 {
                     OpenRecord(entry.Seq); // карточка записи вместе с рядом исполнений связки (T95, раздел 9)
                 }
@@ -2667,8 +2669,8 @@ namespace PlayerTrial
 
                     ritualFrozen = true;
                 }
-                else if (preGameState == "tutorial-point" || preGameState == "tutorial-dwell"
-                    || preGameState == "tutorial-nod" || preGameState == "tutorial-shake")
+                else if (preGameState == "tutorial-point" || preGameState == "tutorial-nod"
+                    || preGameState == "tutorial-shake")
                 {
                     preGame.Show(PreGameScreen.Tutorial);
                 }
@@ -2725,10 +2727,10 @@ namespace PlayerTrial
                 // game-duo и game-duo-lost уже в игре: попытка стартовала по R (T107e); карточку
                 // записи поверх игры не показываем — game-duo-lost тоже игровой экран (T107f2)
                 ShowPreGame(preGameState != "game-duo" && preGameState != "game-duo-lost");
-                if (preGameState == "gesture-point" || preGameState == "gesture-dwell")
+                if (preGameState == "gesture-point")
                 {
-                    // снимки жестов (S83, T76): демо-человек ведёт руку на кнопку, потом часы жестов стоят
-                    ApplyGestureShot(preGameState == "gesture-dwell" ? "Старт" : "Локинг", preGameState == "gesture-dwell");
+                    // снимок жеста (S83, редакция 2): демо-человек ведёт руку на кнопку, потом часы жестов стоят
+                    ApplyGestureShot("Локинг");
                 }
 
                 if (preGameState == "voice-heard")
@@ -2738,8 +2740,8 @@ namespace PlayerTrial
                     preGame.SetVoice(VoiceStatus.Listening, 0.4, "услышал: старт");
                 }
 
-                if (preGameState == "tutorial-point" || preGameState == "tutorial-dwell"
-                    || preGameState == "tutorial-nod" || preGameState == "tutorial-shake")
+                if (preGameState == "tutorial-point" || preGameState == "tutorial-nod"
+                    || preGameState == "tutorial-shake")
                 {
                     // снимки обучения (S83, T78): экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
                     ApplyTutorialShot(preGameState);
@@ -3780,19 +3782,48 @@ namespace PlayerTrial
             gestures.Step(
                 1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(), targets,
                 shell.ActualWidth, shell.ActualHeight);
-            if (gestures.HasTarget)
+            if (gestures.CursorVisible)
             {
-                var bounds = gestures.ActiveBounds;
-                gestureOverlay.SetCursor(bounds.Left + (bounds.Width / 2.0), bounds.Top + (bounds.Height / 2.0), gestures.Dwell01);
-                gestureOverlay.Highlight(bounds); // курсор прилип к активному элементу (S74)
-            }
-            else if (gestures.CursorVisible)
-            {
-                gestureOverlay.SetCursor(gestures.CursorX, gestures.CursorY, 0.0);
+                gestureOverlay.SetCursor(gestures.CursorX, gestures.CursorY); // курсор строго под рукой (S73)
+                var selected = -1;
+                for (var i = 0; i < targets.Count; i++)
+                {
+                    if (ReferenceEquals(targets[i].Element, gestures.ActiveElement))
+                    {
+                        selected = i;
+                        break;
+                    }
+                }
+
+                gestureOverlay.ShowHalos(targets, selected); // ореолы всех целей, выбранный горит ярче (S95)
             }
             else
             {
                 gestureOverlay.Clear();
+            }
+
+            // список экранов на переразбивку (specs/player/trial-gesture-targets.md, S99, T109g):
+            // в регрессии окно пишет в строку состояния экраны, где зоны целей не помещаются;
+            // сам слой работает по подрезанным зонам (контракт целей, раздел «Проба: слой жестов»)
+            if (opts.Regress != null && gestures.CursorVisible && gestures.HaloBounds.Count > 0)
+            {
+                var zonesForFits = new Zone[gestures.HaloBounds.Count];
+                for (var i = 0; i < zonesForFits.Length; i++)
+                {
+                    var halo = gestures.HaloBounds[i];
+                    zonesForFits[i] = new Zone(halo.Left, halo.Top, halo.Width, halo.Height);
+                }
+
+                if (!GestureTargetsMath.Fits(zonesForFits, shell.ActualHeight) && gestureFitsNote.Length == 0)
+                {
+                    gestureFitsNote = "Жесты: целей " + targets.Count.ToString(CultureInfo.InvariantCulture)
+                        + ", зоны не помещаются: экран на переразбивку (S99)";
+                    SetStatus(gestureFitsNote);
+                }
+                else if (GestureTargetsMath.Fits(zonesForFits, shell.ActualHeight))
+                {
+                    gestureFitsNote = string.Empty;
+                }
             }
         }
 
@@ -3918,14 +3949,20 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Покачивание головой: «нет, назад» (S76): открытое меню ракурса закрывается без
-        /// выбора (S94, T108b), карточка записи ведёт в библиотеку, профиль закрывается,
-        /// шаг «Отмена» обучения засчитывается.</summary>
+        /// <summary>Покачивание головой: «нет, назад» (S76, редакция 2): открытое меню ракурса закрывается
+        /// без выбора (S94, T108b), пауза без меню продолжает танец, карточка записи ведёт в библиотеку,
+        /// профиль закрывается, шаг «Отмена» обучения засчитывается.</summary>
         private void OnGestureShake()
         {
             if (uiMode == UiMode.Game && stage == Stage.Play && cameraMenuOpen)
             {
                 SetCameraMenu(false); // покачивание закрывает меню ракурса, ничего не выбирая (S94)
+                return;
+            }
+
+            if (uiMode == UiMode.Game && stage == Stage.Play && paused && !finalShown)
+            {
+                TogglePlay(); // покачивание на паузе без меню продолжает танец (S76)
                 return;
             }
 
@@ -3987,7 +4024,7 @@ namespace PlayerTrial
             tutorialStep = step;
             tutorialT = 0.0;
             tutorialPointSec = 0.0;
-            gestures.Reset(); // учебная кнопка после нажатия задержкой нажимается кивком без ухода курсора
+            gestures.Reset(); // на каждом шаге курсор и выбор начинаются заново (S80)
             preGame.Show(PreGameScreen.Tutorial);
             preGame.SetTutorialSpeaker(tutorialSpeaker.Enabled);
             ShowTutorialStep();
@@ -4059,21 +4096,22 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Нажатие жестом (S82, T78): на учебной кнопке шаг нажатия засчитывается задержкой, шаг кивка кивком.</summary>
-        private void OnGestureActivated(FrameworkElement element, bool byDwell)
+        /// <summary>Нажатие жестом (S82, редакция 2): кивок на учебной кнопке в шаге кивка засчитывает шаг.</summary>
+        private void OnGestureActivated(FrameworkElement element)
         {
             if (!tutorialOn || !ReferenceEquals(element, preGame.TutorialPracticeButton))
             {
                 return;
             }
 
-            if ((tutorialStep == TutorialStep.Dwell && byDwell) || (tutorialStep == TutorialStep.Nod && !byDwell))
+            if (tutorialStep == TutorialStep.Nod)
             {
                 NextTutorialStep();
             }
         }
 
-        /// <summary>Шаг засчитан (S80): следующий шаг; после четвёртого обучение закончено.</summary>
+        /// <summary>Шаг засчитан (S80): следующий; после третьего обучение закончено (редакция 2:
+        /// шаги Point, Nod, Shake, шага задержки нет).</summary>
         private void NextTutorialStep()
         {
             if (tutorialStep == TutorialStep.Shake)
@@ -4082,7 +4120,7 @@ namespace PlayerTrial
                 return;
             }
 
-            StartTutorialStep(tutorialStep + 1);
+            StartTutorialStep(tutorialStep == TutorialStep.Point ? TutorialStep.Nod : TutorialStep.Shake);
         }
 
         /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется, открывается библиотека.</summary>
@@ -4395,12 +4433,11 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Снимок жеста (specs/player/trial-gesture-menu.md, S83, T76): демо-человек наводит руку на кнопку
-        /// с таким текстом. dwell false (gesture-point): курсор прилип к кнопке, кольцо почти пустое;
-        /// dwell true (gesture-dwell): кольцо заполнено на 0.6. Часы жестов останавливаются, чтобы слой
-        /// не менялся до снимка.
+        /// Снимок жеста (specs/player/trial-gesture-menu.md, редакция 2, S83): демо-человек наводит руку
+        /// на кнопку с таким текстом: курсор под рукой, ореолы всех целей показаны, ореол кнопки выбран.
+        /// Часы жестов останавливаются, чтобы слой не менялся до снимка.
         /// </summary>
-        private void ApplyGestureShot(string buttonText, bool dwell)
+        private void ApplyGestureShot(string buttonText)
         {
             var root = preGame.GestureRoot;
             shell.UpdateLayout();
@@ -4412,30 +4449,22 @@ namespace PlayerTrial
             }
 
             var aim = GestureAimAt(button);
-            DriveGestures(GestureDemo.PointAt(aim.YawRad, aim.PitchRad), dwell ? 26 : 9);
+            DriveGestures(GestureDemo.PointAt(aim.YawRad, aim.PitchRad), 9);
             gesturesFrozen = true;
         }
 
         /// <summary>
-        /// Снимок шага обучения (specs/player/trial-gesture-menu.md, S83, T78): наставник на 0.3 секунде показа;
-        /// в шаге нажатия демо-человек держит курсор на учебной кнопке, кольцо 60 процентов.
+        /// Снимок шага обучения (specs/player/trial-gesture-menu.md, S83, редакция 2): шаг по имени
+        /// состояния, наставник на 0.3 секунде показа, часы потом стоят.
         /// </summary>
         private void ApplyTutorialShot(string state)
         {
             var step = state == "tutorial-point" ? TutorialStep.Point
-                : state == "tutorial-dwell" ? TutorialStep.Dwell
                 : state == "tutorial-nod" ? TutorialStep.Nod
                 : TutorialStep.Shake;
             var shift = GestureLeader.HeadShift(step, 0.3);
             preGame.Show(PreGameScreen.Tutorial);
             preGame.ShowTutorial(step, GestureLeader.PoseAt(step, 0.3), null, shift.XM, shift.YM, 0.3);
-            if (step == TutorialStep.Dwell)
-            {
-                shell.UpdateLayout();
-                var aim = GestureAimAt(preGame.TutorialPracticeButton);
-                DriveGestures(GestureDemo.PointAt(aim.YawRad, aim.PitchRad), 26);
-            }
-
             gesturesFrozen = true;
             tutorialFrozen = true;
         }
@@ -7011,7 +7040,8 @@ namespace PlayerTrial
                     break;
                 case "gesture-pause":
                 {
-                    // снимок жеста на паузе (S83, T77): курсор прилип к «К трекам», часы жестов потом стоят
+                    // снимок жеста на паузе (S83, редакция 2): курсор под рукой на «К треках», ореолы целей показаны,
+                    // часы жестов потом стоят
                     if (mediaOk && !paused)
                     {
                         media.Pause();
@@ -8552,6 +8582,35 @@ namespace PlayerTrial
 
             saySink = line => Say(line); // строки ритуала («сходство N») идут в лог регрессии (specs/player/trial-labels.md, S3)
             string Tr() => track == null ? "null" : "загружен";
+
+            // точка наведения внутри зоны элемента: центр кнопки, сдвинутый к свободному краю его зоны.
+            // На плотных экранах зоны соседей подрезаны зазором, и центр кнопки может остаться в чужой
+            // зоне (S99); дамп зон пишется в лог регрессии (список экранов на переразбивку, T109g)
+            (double X, double Y) ZoneAim(List<GestureTarget> targets, FrameworkElement element, string label)
+            {
+                var bounds = new Zone[targets.Count];
+                for (var i = 0; i < targets.Count; i++)
+                {
+                    var itemBounds = targets[i].Bounds;
+                    bounds[i] = new Zone(itemBounds.Left, itemBounds.Top, itemBounds.Width, itemBounds.Height);
+                }
+
+                var zones = GestureTargetsMath.Build(bounds, shell.ActualWidth, shell.ActualHeight);
+                var index = targets.FindIndex(t => ReferenceEquals(t.Element, element));
+                var zone = index >= 0 ? zones[index] : default(Zone);
+                var marginX = Math.Min(15.0, zone.Width / 4.0);
+                var marginY = Math.Min(15.0, zone.Height / 4.0);
+                var offsetX = (zone.Right - zone.CenterX >= zone.CenterX - zone.X ? 1.0 : -1.0) * 30.0;
+                var offsetY = (zone.Bottom - zone.CenterY >= zone.CenterY - zone.Y ? 1.0 : -1.0) * 20.0;
+                var x = Math.Max(zone.X + marginX, Math.Min(zone.Right - marginX, zone.CenterX + offsetX));
+                var y = Math.Max(zone.Y + marginY, Math.Min(zone.Bottom - marginY, zone.CenterY + offsetY));
+                Say("шаг=" + label + " целей=" + targets.Count.ToString(inv)
+                    + " Fits=" + GestureTargetsMath.Fits(zones, shell.ActualHeight)
+                    + " зоны=" + string.Join(";", zones.Select((z, i) => i + ":" + z.Width.ToString("0", inv) + "x" + z.Height.ToString("0", inv)))
+                    + (index >= 0 ? " зона-цели=" + zone.Width.ToString("0", inv) + "x" + zone.Height.ToString("0", inv) : " цели-нет-в-списке"));
+                return (x, y);
+            }
+
             Say("regress pregame: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
 
             // хранилище для сценария временное (S71, T72b): файл в data/preview, рабочий файл профилей не трогается;
@@ -8782,50 +8841,205 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Library,
                     "после редактора «Назад» возвращает на библиотеку", "screen=" + preGame.CurrentScreen);
 
-                // 1g: жесты в библиотеке (trial-gesture-menu S72-S75, T76): демо-человек ведёт руку на «Локинг»:
-                // кнопка становится активным элементом, удержание секунду нажимает её (стиль меняется),
-                // опущенная рука прячет курсор
+                // 1g: жесты в библиотеке (trial-gesture-menu, редакция 2, S73-S75, S95): ореолы всех целей
+                // показаны, курсор идёт строго за рукой (точка наведения рядом с центром цели, внутри
+                // ореола), цель выбирается по ореолу; 2 секунды курсора на цели не нажимают её, кивок
+                // нажимает по переднему фронту сигнала, отдельный кивок через секунду нажимает ту же
+                // цель снова (листание); опущенная рука прячет курсор.
+                // Библиотека сейчас перегружена целями: Fits ложь, зоны табов подрезаны зазором, у «Локинг»
+                // зона сжата до нулевой высоты, поэтому курсором она не выбирается (S99: экран в списке на
+                // переразбивку, T109g/T109h); проверки ведутся на табе с уцелевшей зоной, дамп зон идёт в лог
                 preGame.SetGenre("PO");
                 shell.UpdateLayout();
                 var locButton = FindButtonByText(preGame.GestureRoot!, "Локинг");
                 Assert(locButton != null, "кнопка «Локинг» найдена для жеста", "screen=" + preGame.CurrentScreen);
-                var locAim = GestureAimAt(locButton!);
-                DriveGestures(GestureDemo.PointAt(locAim.YawRad, locAim.PitchRad), 10);
-                Assert(ReferenceEquals(gestures.ActiveElement, locButton) && gestures.HasTarget,
-                    "наведение на «Локинг» даёт активный элемент", "hasTarget=" + gestures.HasTarget);
-                Assert(preGame.CurrentGenre == "PO", "до секунды удержания кнопка не нажата", "genre=" + preGame.CurrentGenre);
-                DriveGestures(GestureDemo.PointAt(locAim.YawRad, locAim.PitchRad), 30);
-                Assert(preGame.CurrentGenre == "LO", "удержание секунду нажимает «Локинг»: стиль меняется",
-                    "genre=" + preGame.CurrentGenre);
+                var gestureActivations = new List<FrameworkElement>();
+                gestures.Activated += element => gestureActivations.Add(element); // счёт нажатий кивком (1g, 3, 5)
+                var libTargets = CollectGestureTargets(preGame.GestureRoot!);
+                var libBounds = new Zone[libTargets.Count];
+                for (var i = 0; i < libTargets.Count; i++)
+                {
+                    var targetBounds = libTargets[i].Bounds;
+                    libBounds[i] = new Zone(targetBounds.Left, targetBounds.Top, targetBounds.Width, targetBounds.Height);
+                }
+
+                var libZones = GestureTargetsMath.Build(libBounds, shell.ActualWidth, shell.ActualHeight);
+                var locIndex = libTargets.FindIndex(t => ReferenceEquals(t.Element, locButton));
+                var locZone = locIndex >= 0 ? libZones[locIndex] : default(Zone);
+                Say("шаг=жесты-библиотека целей=" + libTargets.Count.ToString(inv)
+                    + " Fits=" + GestureTargetsMath.Fits(libZones, shell.ActualHeight)
+                    + " зоны=" + string.Join(";", libZones.Select((zone, i) => i + ":" + zone.Width.ToString("0", inv) + "x" + zone.Height.ToString("0", inv)))
+                    + (locIndex >= 0 ? " зона-Локинг=" + locZone.Width.ToString("0", inv) + "x" + locZone.Height.ToString("0", inv) : string.Empty));
+
+                // цель проверок: таб жанра с наибольшей уцелевшей зоной (нажатие остаётся в библиотеке);
+                // у «Локинг» зона подрезана в ноль, до переразбивки курсором она не выбирается (S99)
+                FrameworkElement? aimElement = null;
+                var aimIndex = -1;
+                var aimTitle = string.Empty;
+                var aimBestArea = 0.0;
+                foreach (var tabTitle in preGame.GenreButtonTitles)
+                {
+                    var tabButton = FindButtonByText(preGame.GestureRoot!, tabTitle);
+                    if (tabButton == null)
+                    {
+                        continue;
+                    }
+
+                    var tabIndex = libTargets.FindIndex(t => ReferenceEquals(t.Element, tabButton));
+                    if (tabIndex < 0)
+                    {
+                        continue;
+                    }
+
+                    var area = libZones[tabIndex].Width * libZones[tabIndex].Height;
+                    if (area > aimBestArea)
+                    {
+                        aimBestArea = area;
+                        aimIndex = tabIndex;
+                        aimElement = tabButton;
+                        aimTitle = tabTitle;
+                    }
+                }
+
+                Assert(aimElement != null && aimIndex >= 0, "в библиотеке есть таб жанра с уцелевшей зоной",
+                    "целей=" + libTargets.Count.ToString(inv) + ", площадь=" + aimBestArea.ToString("0", inv));
+                var aimZone = libZones[aimIndex];
+                var aimMarginX = Math.Min(15.0, aimZone.Width / 4.0);
+                var aimMarginY = Math.Min(15.0, aimZone.Height / 4.0);
+                var aimOffsetX = (aimZone.Right - aimZone.CenterX >= aimZone.CenterX - aimZone.X ? 1.0 : -1.0) * 30.0;
+                var aimOffsetY = (aimZone.Bottom - aimZone.CenterY >= aimZone.CenterY - aimZone.Y ? 1.0 : -1.0) * 20.0;
+                var aimX = Math.Max(aimZone.X + aimMarginX, Math.Min(aimZone.Right - aimMarginX, aimZone.CenterX + aimOffsetX));
+                var aimY = Math.Max(aimZone.Y + aimMarginY, Math.Min(aimZone.Bottom - aimMarginY, aimZone.CenterY + aimOffsetY));
+                var aimAngles = GestureMath.FromScreen(aimX, aimY, shell.ActualWidth, shell.ActualHeight);
+                var aimPointing = GestureDemo.PointAt(aimAngles.YawRad, aimAngles.PitchRad);
+                DriveGestures(aimPointing, 10);
+                var visibleHalos = gestureOverlay.Root.Children.OfType<System.Windows.Shapes.Rectangle>()
+                    .Count(rectangle => rectangle.Visibility == Visibility.Visible);
+                Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTargets.Count,
+                    "в библиотеке показаны ореолы всех целей",
+                    "прямоугольников=" + visibleHalos.ToString(inv)
+                    + ", целей=" + libTargets.Count.ToString(inv)
+                    + ", зон=" + gestures.HaloBounds.Count.ToString(inv)
+                    + ", курсор=" + gestures.CursorVisible);
+                Assert(ReferenceEquals(gestures.ActiveElement, aimElement) && gestures.HasTarget,
+                    "наведение выбирает цель по её ореолу",
+                    "hasTarget=" + gestures.HasTarget
+                    + ", курсор=" + gestures.CursorVisible
+                    + ", x=" + gestures.CursorX.ToString("0.0", inv)
+                    + ", y=" + gestures.CursorY.ToString("0.0", inv)
+                    + ", pick=" + GestureTargetsMath.Pick(libZones, gestures.CursorX, gestures.CursorY).ToString(inv)
+                    + ", индекс=" + aimIndex.ToString(inv)
+                    + ", зона=" + aimZone.X.ToString("0.0", inv) + "," + aimZone.Y.ToString("0.0", inv)
+                    + " " + aimZone.Width.ToString("0.0", inv) + "x" + aimZone.Height.ToString("0.0", inv));
+                var cursorFromAim = Math.Sqrt(Math.Pow(gestures.CursorX - aimX, 2.0) + Math.Pow(gestures.CursorY - aimY, 2.0));
+                var cursorFromCenter = Math.Sqrt(Math.Pow(gestures.CursorX - aimZone.CenterX, 2.0) + Math.Pow(gestures.CursorY - aimZone.CenterY, 2.0));
+                Assert(cursorFromAim <= 3.0 && cursorFromCenter > 10.0,
+                    "курсор стоит под рукой, а не в центре кнопки",
+                    "от-точки-наведения=" + cursorFromAim.ToString("0.0", inv)
+                    + ", от-центра=" + cursorFromCenter.ToString("0.0", inv));
+                DriveGestures(aimPointing, 60); // две секунды курсора на цели
+                Assert(gestureActivations.Count == 0 && preGame.CurrentScreen == PreGameScreen.Library,
+                    "курсор держится на кнопке 2 секунды: кнопка не нажата",
+                    "нажатий=" + gestureActivations.Count.ToString(inv) + ", screen=" + preGame.CurrentScreen);
+                DriveGestures(WithHeadShift(aimPointing, 0.0, -0.10), 3); // поза кивка три кадра подряд
+                Assert(gestureActivations.Count == 1 && ReferenceEquals(gestureActivations[0], aimElement)
+                        && preGame.CurrentScreen == PreGameScreen.Library,
+                    "один кивок при выбранном ореоле нажимает цель один раз",
+                    "нажатий=" + gestureActivations.Count.ToString(inv) + ", screen=" + preGame.CurrentScreen);
+                shell.UpdateLayout(); // нажатый таб пересобрал библиотеку: кнопки стилей пересозданы, у новых
+                // кнопок границы считаются только после прохода разметки
+                var sameTab = FindButtonByText(preGame.GestureRoot!, aimTitle);
+                Assert(sameTab != null, "нажатая цель найдена в библиотеке после пересборки",
+                    "таб=" + aimTitle);
+                DriveGestures(aimPointing, 30); // секунда на той же цели: пауза трекера прошла, курсор не выходил из ореола
+                DriveGestures(WithHeadShift(aimPointing, 0.0, -0.10), 3);
+                Assert(gestureActivations.Count == 2 && ReferenceEquals(gestureActivations[1], sameTab)
+                        && preGame.CurrentScreen == PreGameScreen.Library,
+                    "второй кивок на той же цели через секунду нажимает её снова",
+                    "нажатий=" + gestureActivations.Count.ToString(inv) + ", screen=" + preGame.CurrentScreen);
+                preGame.SetGenre("LO"); // нажатый таб сменил стиль: возвращаем «Локинг» для следующих шагов
+                shell.UpdateLayout();
                 DriveGestures(GestureDemo.Stance(), 20);
                 Assert(!gestures.CursorVisible && !gestures.HasTarget, "опущенная рука прячет курсор",
                     "cursor=" + gestures.CursorVisible + ", target=" + gestures.HasTarget);
 
-                // 1g-обучение: четыре шага подряд жестами демо-человека (trial-gesture-menu S80, S82, T78):
-                // после обучения профиль помнит, что оно пройдено, отметка записана, открыта библиотека
+                // 1g-вне-ореолов: точка вне всех зон: выбранного элемента нет, кивок ничего не нажимает (S75);
+                // зоны пересобираются: после нажатия таба сетка карточек перестроена
+                libTargets = CollectGestureTargets(preGame.GestureRoot!);
+                libBounds = new Zone[libTargets.Count];
+                for (var i = 0; i < libTargets.Count; i++)
+                {
+                    var rebuiltBounds = libTargets[i].Bounds;
+                    libBounds[i] = new Zone(rebuiltBounds.Left, rebuiltBounds.Top, rebuiltBounds.Width, rebuiltBounds.Height);
+                }
+
+                libZones = GestureTargetsMath.Build(libBounds, shell.ActualWidth, shell.ActualHeight);
+                var freeX = -1.0;
+                var freeY = -1.0;
+                for (var gy = 20.0; gy < shell.ActualHeight && freeX < 0.0; gy += 40.0)
+                {
+                    for (var gx = 20.0; gx < shell.ActualWidth && freeX < 0.0; gx += 40.0)
+                    {
+                        if (GestureTargetsMath.Pick(libZones, gx, gy) < 0)
+                        {
+                            freeX = gx;
+                            freeY = gy;
+                        }
+                    }
+                }
+
+                Assert(freeX >= 0.0, "вне ореолов есть точка для проверки кивка без выбора",
+                    "окно=" + shell.ActualWidth.ToString("0", inv) + "x" + shell.ActualHeight.ToString("0", inv));
+                var freeAim = GestureMath.FromScreen(freeX, freeY, shell.ActualWidth, shell.ActualHeight);
+                var freePointing = GestureDemo.PointAt(freeAim.YawRad, freeAim.PitchRad);
+                DriveGestures(freePointing, 10);
+                Assert(gestures.CursorVisible && !gestures.HasTarget,
+                    "курсор вне ореолов: выбранного элемента нет", "hasTarget=" + gestures.HasTarget);
+                var activationsBeforeFreeNod = gestureActivations.Count;
+                DriveGestures(WithHeadShift(freePointing, 0.0, -0.10), 1);
+                Assert(gestureActivations.Count == activationsBeforeFreeNod
+                        && preGame.CurrentScreen == PreGameScreen.Library,
+                    "кивок без выбранного элемента ничего не нажимает",
+                    "нажатий=" + gestureActivations.Count.ToString(inv)
+                    + ", было=" + activationsBeforeFreeNod.ToString(inv)
+                    + ", screen=" + preGame.CurrentScreen);
+
+                // 1g-обучение: три шага подряд жестами демо-человека (trial-gesture-menu S80, S82,
+                // редакция 2): Point, Nod, Shake, шага задержки нет; на каждом шаге учебный курсор
+                // (на Point и Nod) и текст своего шага; после обучения профиль помнит, что оно
+                // пройдено, отметка записана, открыта библиотека
                 Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc == null, "до обучения оно не пройдено",
                     "profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
                 OpenTutorial();
                 Assert(preGame.CurrentScreen == PreGameScreen.Tutorial && preGame.CurrentTutorialStep == TutorialStep.Point,
                     "обучение открыто с шага наведения", "screen=" + preGame.CurrentScreen + ", step=" + preGame.CurrentTutorialStep);
+                Assert(preGame.TutorialCursorVisibility == Visibility.Visible
+                        && preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Point),
+                    "шаг наведения: учебный курсор показан и текст своего шага",
+                    "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText);
                 for (var i = 0; i < 40; i++)
                 {
                     DriveGestures(GestureDemo.PointAt(0.0, 0.0), 1); // рука поднята: курсор показан дольше секунды
                     StepTutorial(1.0 / 30.0);
                 }
 
-                Assert(preGame.CurrentTutorialStep == TutorialStep.Dwell, "наведение засчитано: открыт шаг нажатия",
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Nod, "наведение засчитано: открыт шаг кивка",
                     "step=" + preGame.CurrentTutorialStep);
+                Assert(preGame.TutorialCursorVisibility == Visibility.Visible
+                        && preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Nod),
+                    "шаг кивка: учебный курсор показан и текст своего шага",
+                    "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText);
                 shell.UpdateLayout();
                 var practiceAim = GestureAimAt(preGame.TutorialPracticeButton);
                 var practicePointing = GestureDemo.PointAt(practiceAim.YawRad, practiceAim.PitchRad);
-                DriveGestures(practicePointing, 40); // секунда удержания на учебной кнопке
-                Assert(preGame.CurrentTutorialStep == TutorialStep.Nod, "удержание на учебной кнопке засчитано: открыт шаг кивка",
-                    "step=" + preGame.CurrentTutorialStep);
-                DriveGestures(practicePointing, 12); // после смены шага курсор появляется заново и прилипает к кнопке
-                DriveGestures(WithHeadShift(practicePointing, 0.0, -0.10), 3);
+                DriveGestures(practicePointing, 12); // после смены шага курсор появляется заново на учебной кнопке
+                Say("шаг=обучение-кивок курсор=" + gestures.CursorVisible + ", цель=" + gestures.HasTarget
+                    + ", кнопка=" + (ReferenceEquals(gestures.ActiveElement, preGame.TutorialPracticeButton) ? "учебная" : "другая"));
+                DriveGestures(WithHeadShift(practicePointing, 0.0, -0.10), 1); // кивок одним тиком: голова сразу возвращена
                 Assert(preGame.CurrentTutorialStep == TutorialStep.Shake, "кивок на учебной кнопке засчитан: открыт шаг покачивания",
                     "step=" + preGame.CurrentTutorialStep);
+                Assert(preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Shake),
+                    "шаг покачивания: текст своего шага", "заголовок=" + preGame.TutorialTitleText);
                 DriveGestures(GestureDemo.Stance(), 3);
                 DriveGestures(GestureDemo.Shake(0.10), 5);
                 DriveGestures(GestureDemo.Shake(-0.10), 15);
@@ -9031,15 +9245,20 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Record && cardSeq == opts.Seq, "карточка записи открыта снова",
                     "screen=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq);
 
-                // 3: кивок на «Старт» нажимает кнопку: грузится запись и открывается игровой экран (S75, T76)
+                // 3: кивок на «Старт» при выбранном ореоле нажимает кнопку: грузится запись и открывается
+                // игровой экран (S75, редакция 2); без кивка наведение кнопку не нажимает
                 shell.UpdateLayout();
                 var startButton = FindButtonByText(preGame.GestureRoot!, "Старт");
                 Assert(startButton != null, "кнопка «Старт» найдена для жеста", "screen=" + preGame.CurrentScreen);
-                var startAim = GestureAimAt(startButton!);
+                var startAimPoint = ZoneAim(CollectGestureTargets(preGame.GestureRoot!), startButton!, "жесты-карточка");
+                var startAim = GestureMath.FromScreen(startAimPoint.X, startAimPoint.Y, shell.ActualWidth, shell.ActualHeight);
                 var startPointing = GestureDemo.PointAt(startAim.YawRad, startAim.PitchRad);
                 DriveGestures(startPointing, 10);
-                Assert(ReferenceEquals(gestures.ActiveElement, startButton) && gestures.Dwell01 < 1.0,
-                    "курсор прилип к «Старт» до кивка", "dwell=" + gestures.Dwell01.ToString("0.00", inv));
+                gestureActivations.Clear();
+                Assert(ReferenceEquals(gestures.ActiveElement, startButton) && gestures.HasTarget
+                        && gestureActivations.Count == 0,
+                    "наведение на «Старт» выбирает кнопку и не нажимает её",
+                    "hasTarget=" + gestures.HasTarget + ", нажатий=" + gestureActivations.Count.ToString(inv));
                 DriveGestures(WithHeadShift(startPointing, 0.0, -0.10), 3);
                 Assert(stage == Stage.Play, "кивок на «Старт» открывает игровой экран",
                     "stage=" + stage + ", screen=" + preGame.CurrentScreen);
@@ -9089,16 +9308,33 @@ namespace PlayerTrial
                     Say("шаг=пауза-скорость пропущен: нет модели или фикстуры");
                 }
 
+                // 5a: покачивание на паузе без открытого меню ракурса продолжает танец (S76, редакция 2)
+                DriveGestures(GestureDemo.Stance(), 3);
+                DriveGestures(GestureDemo.Shake(0.10), 5);
+                DriveGestures(GestureDemo.Shake(-0.10), 15);
+                Assert(!paused, "покачивание на паузе продолжает танец",
+                    "paused=" + paused + ", countdown=" + countdownRemaining);
+                if (mediaOk && !paused)
+                {
+                    media.Pause();
+                    paused = true;
+                    UpdatePlayButton();
+                }
+
+                // 5c: кивок на «К трекам» при выбранном ореоле возвращает к экранам до трека (S72, редакция 2)
                 shell.UpdateLayout();
                 var tracksButton = FindButtonByText(game.Top, "К трекам");
                 Assert(tracksButton != null, "кнопка «К трекам» найдена для жеста",
                     "paused=" + paused + ", countdown=" + countdownRemaining);
-                var tracksAim = GestureAimAt(tracksButton!);
-                DriveGestures(GestureDemo.PointAt(tracksAim.YawRad, tracksAim.PitchRad), 10);
-                Assert(ReferenceEquals(gestures.ActiveElement, tracksButton), "на паузе курсор прилип к «К трекам»",
-                    "target=" + gestures.HasTarget + ", dwell=" + gestures.Dwell01.ToString("0.00", inv));
-                DriveGestures(GestureDemo.PointAt(tracksAim.YawRad, tracksAim.PitchRad), 30);
-                Assert(stage == Stage.PreGame, "удержание на «К трекам» возвращает к экранам до трека", "stage=" + stage);
+                var tracksAimPoint = ZoneAim(CollectPauseGestureTargets(), tracksButton!, "жесты-пауза");
+                var tracksAim = GestureMath.FromScreen(tracksAimPoint.X, tracksAimPoint.Y, shell.ActualWidth, shell.ActualHeight);
+                var tracksPointing = GestureDemo.PointAt(tracksAim.YawRad, tracksAim.PitchRad);
+                DriveGestures(tracksPointing, 10);
+                Assert(ReferenceEquals(gestures.ActiveElement, tracksButton) && gestures.HasTarget,
+                    "на паузе наведение выбирает «К трекам»",
+                    "target=" + gestures.HasTarget);
+                DriveGestures(WithHeadShift(tracksPointing, 0.0, -0.10), 3);
+                Assert(stage == Stage.PreGame, "кивок на «К трекам» возвращает к экранам до трека", "stage=" + stage);
                 Say("шаг=к-трекам stage=" + stage + " paused=" + paused + " session=" + (ReferenceEquals(session, sessionBefore) ? "тот же" : "другой"));
                 Assert(stage == Stage.PreGame, "возврат на ступень PreGame", "stage=" + stage);
                 Assert(paused, "видео на паузе", "paused=" + paused);
