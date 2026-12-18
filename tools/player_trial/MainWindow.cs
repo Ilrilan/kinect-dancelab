@@ -723,10 +723,11 @@ namespace PlayerTrial
         private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
         private readonly TutorialSpeaker tutorialSpeaker = new TutorialSpeaker();
 
-        /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока с HoldSec
-        /// 2.0 (на глаз); сработал — шаг засчитан.</summary>
-        private readonly StopPoseTracker tutorialStopTracker =
-            new StopPoseTracker(new StopPoseParams { HoldSec = 2.0 });
+        /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока; выдержка
+        /// по умолчанию StopPoseParams.HoldSec (четыре секунды) — та же, что в танце, по правилу
+        /// владельца о задержках на неподвижное положение 3-5 секунд (T109zg); сработал — шаг
+        /// засчитан.</summary>
+        private readonly StopPoseTracker tutorialStopTracker = new StopPoseTracker();
 
         private double tutorialStopWallSec;                    // реальное время шага остановки, секунды
 
@@ -1061,6 +1062,8 @@ namespace PlayerTrial
         private bool startGate;                     // идёт ожидание начальной позы (S104)
         private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
+        private bool startGateSessionDemo;          // суррогат сенсорной сессии без человека в кадре: ожидание
+                                                    // открывается, подсказка «Войдите в кадр целиком» (регрессия ui, T109zg)
         private bool previewMode;                   // идёт показ записи (S106, T109o2): без оценки и призрака игрока
         private string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2)
 
@@ -2893,6 +2896,12 @@ namespace PlayerTrial
             }
 
             var w = ghostPanel.ActualWidth * 0.45;
+            if (secondViewPanel.Parent == duoCenter && duoCenter.ActualHeight > 0)
+            {
+                // в парной игре окно второго вида не выше трети высоты средней колонки (S131, T109zg)
+                w = Math.Min(w, duoCenter.ActualHeight / 3.0 * 16.0 / 9.0);
+            }
+
             if (!double.IsNaN(w) && !double.IsInfinity(w) && w > 0)
             {
                 secondViewPanel.Width = w;
@@ -3667,7 +3676,14 @@ namespace PlayerTrial
                 // призрак второго вида (S133): тот же кадр эталона, своя камера; перерисовка
                 // вручную — SetFrame основного призрака его не касается
                 secondGhost.SetReference(track.Sample(t));
-                secondGhost.InvalidateVisual();
+                // запасной широкий вид по текущему размеру холста на каждом тике (S133, T109zg):
+                // первый рендер холста случается до разметки окна, и кадр, посчитанный для панели
+                // 0x0 (framed=true в OnRender), рисует фигуру мимо холста — панель второго вида
+                // у записи без видео оставалась пустой; запасной вид без рамки танцора не
+                // сглаживается, поэтому пересчёт на каждом тике даёт тот же результат, что
+                // у основного призрака в ветке !videoOk (StepVideoFrame)
+                secondGhost.SetFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    secondGhost.ActualWidth, secondGhost.ActualHeight, 1.0);
             }
             UpdateLive(t);
             UpdateStopPoseTick(t); // поза остановки (S101): каждый тик идущего трека, кадр игрока — из UpdateLive
@@ -4877,6 +4893,11 @@ namespace PlayerTrial
             {
                 preGame.Show(PreGameScreen.Records); // покачивание на карточке ведёт к записям стиля (S145)
             }
+            else if (preGame.CurrentScreen == PreGameScreen.PreviewOffer
+                || preGame.CurrentScreen == PreGameScreen.PreviewDone)
+            {
+                preGame.GoBack(); // «нет» с экранов показа ведёт на карточку записи, как «‹ Назад» (S106, T109zg)
+            }
             else if (preGame.CurrentScreen == PreGameScreen.Views)
             {
                 preGame.Show(PreGameScreen.Camera); // покачивание с «Ракурсов эталона» ведёт в основной ряд (S146, T109zc2)
@@ -5043,8 +5064,8 @@ namespace PlayerTrial
             }
             else if (tutorialStep == TutorialStep.Stop)
             {
-                // «Остановка танца» (S137, T109ze): трекер позы с HoldSec 2.0 ведёт счёт по
-                // реальному времени на кадре игрока; сработал — шаг засчитан
+                // «Остановка танца» (S137, T109ze): трекер позы с HoldSec по умолчанию (4 с,
+                // T109zg) ведёт счёт по реальному времени на кадре игрока; сработал — шаг засчитан
                 tutorialStopWallSec += dt;
                 if (tutorialStopTracker.Update(tutorialStopWallSec, tutorialT, TutorialUserFrame())
                     == StopPoseState.Fired)
@@ -6321,6 +6342,15 @@ namespace PlayerTrial
                     duoCenter.Children.Add(videoPanel);  // видео поверх, когда запись с видео
                 }
 
+                if (secondViewPanel.Parent != duoCenter)
+                {
+                    // второй вид в парной игре (S131, S132, T109zg): отдельным ребёнком средней
+                    // колонки поверх панели видео — внутри ghostPanel его закрывает непрозрачное
+                    // видео; отсюда второй вид виден и у записей с видео, и без
+                    ghostPanel.Children.Remove(secondViewPanel);
+                    duoCenter.Children.Add(secondViewPanel);
+                }
+
                 views.Visibility = Visibility.Collapsed;
                 duoViews.Visibility = Visibility.Visible;
                 videoPanel.Margin = new Thickness(0); // колонки вплотную, разделитель рисуется поверх
@@ -6334,8 +6364,21 @@ namespace PlayerTrial
                 {
                     duoCenter.Children.Remove(videoPanel);
                     duoCenter.Children.Remove(ghostPanel);
+                    if (secondViewPanel.Parent == duoCenter)
+                    {
+                        duoCenter.Children.Remove(secondViewPanel);
+                    }
+
                     views.Children.Add(videoPanel);
                     views.Children.Add(ghostPanel);
+                }
+
+                if (secondViewPanel.Parent != ghostPanel)
+                {
+                    // возврат в панель сцены на прежнее место — перед подложкой HUD и оверлеями
+                    // отсчёта и итога, чтобы они остались поверх второго вида (T109zb, T109zg)
+                    duoCenter.Children.Remove(secondViewPanel); // без ребенка Remove безвреден
+                    ghostPanel.Children.Insert(Math.Max(0, ghostPanel.Children.IndexOf(hudPlate)), secondViewPanel);
                 }
 
                 duoViews.Visibility = Visibility.Collapsed;
@@ -7357,6 +7400,14 @@ namespace PlayerTrial
         /// </summary>
         private double ClockSeconds()
         {
+            if (startGate)
+            {
+                // Ожидание начальной позы (S104, T109zg): часы трека стоят на нуле при любом
+                // носителе — видео и музыка стоят на нуле сами, резервные часы маскируются,
+                // чтобы призрак не танцевал, пока игрок встаёт в позу первого движения
+                return 0;
+            }
+
             if (!mediaOk)
             {
                 return fallbackClock.TotalSeconds;
@@ -7526,8 +7577,10 @@ namespace PlayerTrial
         // --- Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105, T109n) ---
 
         /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
-        /// кадр startGateDemoFrame — её суррогат для регрессии и снимков (как stopPoseDemoFrame).</summary>
-        private bool StartGateWanted() => session != null || startGateDemoFrame != null;
+        /// кадр startGateDemoFrame — суррогат сенсора для регрессии и снимков (как
+        /// stopPoseDemoFrame), startGateSessionDemo — суррогат сессии без человека в кадре
+        /// (регрессия ui: ожидание открыто, подсказка «Войдите в кадр целиком», T109zg).</summary>
+        private bool StartGateWanted() => session != null || startGateSessionDemo || startGateDemoFrame != null;
 
         /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>
         private void ResetStartGateHold()
@@ -7543,10 +7596,10 @@ namespace PlayerTrial
         /// CanonicalFrame.BoneNames.</summary>
         private static readonly (string Name, int[] Bones)[] StartGateLimbs =
         {
-            ("правая рука", new[] { 1, 3 }), // uArmR, lArmR
-            ("левая рука", new[] { 0, 2 }), // uArmL, lArmL
-            ("правая нога", new[] { 5, 7 }), // thighR, shinR
-            ("левая нога", new[] { 4, 6 }), // thighL, shinL
+            ("Правая рука", new[] { 1, 3 }), // uArmR, lArmR
+            ("Левая рука", new[] { 0, 2 }), // uArmL, lArmL
+            ("Правая нога", new[] { 5, 7 }), // thighR, shinR
+            ("Левая нога", new[] { 4, 6 }), // thighL, shinL
         };
 
         /// <summary>Что не совпадает у кадра игрока с начальной позой (S105): конечности, у которых
@@ -7623,6 +7676,11 @@ namespace PlayerTrial
                 startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
                 game.ShowStartGate(false);
                 ResetStartGateHold();
+                if (!mediaOk)
+                {
+                    fallbackClock.Restart(); // часы резерва снова с нуля: отсчёт после ожидания без скачка времени (T109zg)
+                }
+
                 RestartAttemptCountdown();
             }
         }
@@ -10934,11 +10992,14 @@ namespace PlayerTrial
         /// на время начала позы (±0,1 с) и идёт отсчёт «Приготовиться», пауза клавишей открывает меню
         /// без отката и «Продолжить» не перематывает, покачивание в меню продолжает танец (S76),
         /// на синтетическом эталонном интервале позы распознавание не срабатывает («Замер по каталогу»)
-        /// → T109n: «Старт» при суррогате сессии startGateDemoFrame открывает ожидание начальной позы
-        /// (носитель на нуле, отсчёта нет, «Войдите в кадр целиком»), стойка StopPoseDemo за 2 секунды
-        /// не запускает отсчёт и даёт подсказку по конечностям, кадр track.Sample(0), удержанный 0,5 с,
-        /// запускает отсчёт и пуск с нуля, «Сначала» (R) открывает ожидание заново, «К трекам» выходит
-        /// из ожидания, повторный «Старт» снова идёт через ожидание
+        /// → T109n: блок ожидания начальной позы идёт на записи без видео и музыки
+        /// (gLO_sFM_cAll_d14_mLO1_ch09, T109zg): «Старт» при суррогате сессии (startGateSessionDemo,
+        /// кадра нет) открывает ожидание начальной позы (часы трека на нуле, отсчёта нет, «Войдите
+        /// в кадр целиком»), стойка StopPoseDemo за 2 секунды не запускает отсчёт, даёт подсказку
+        /// по конечностям и оставляет часы на нуле, кадр track.Sample(0), удержанный 0,5 с,
+        /// запускает отсчёт и пуск с нуля; при --views 2 призрак второго вида показан с кадрами
+        /// эталона и проецируется в панель (S133, T109zg); «Сначала» (R) открывает ожидание заново,
+        /// «К трекам» выходит из ожидания, повторный «Старт» снова идёт через ожидание
         /// → F4 возвращает отладку: всё на месте (кольцо камер в панели управления на прежнем месте,
         /// 5-й ребёнок), видео идёт дальше, скорость и «Кадр» сохранены. Каждый шаг пишет в лог
         /// data/preview/trial-regress-ui.log позицию, оформление и скорость; утверждения дают PASS/FAIL
@@ -11499,11 +11560,19 @@ namespace PlayerTrial
                 // открывает ожидание вместо отсчёта; кадр, равный track.Sample(0), удержанный
                 // 0,5 с, запускает отсчёт; стойка за 2 секунды не запускает; «К трекам» выходит
                 // из ожидания. Сенсора в регрессии нет: суррогат сессии и кадр игрока —
-                // startGateDemoFrame, как stopPoseDemoFrame у позы остановки
+                // startGateDemoFrame, как stopPoseDemoFrame у позы остановки.
+                // Блок идёт на записи без видео и музыки (T109zg): носитель — резервные часы,
+                // тот случай, где ожидание раньше позволяло часам идти и призраку танцевать;
+                // дальше по сценарию запись opts.Seq открывается заново (блок показа)
+                LoadRecord("gLO_sFM_cAll_d14_mLO1_ch09");
+                await Task.Delay(300);
+                Assert(!videoOk, "запись блока ожидания без видео",
+                    "videoOk=" + videoOk + ", mediaOk=" + mediaOk);
                 countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после выхода из ожидания
                 var gateStartButton = FindButtonByText(game.Bottom, "Старт");
                 Assert(gateStartButton != null, "кнопка «Старт» найдена перед ожиданием позы",
                     "кнопка=" + (gateStartButton != null));
+                startGateSessionDemo = true; // суррогат сессии: ожидание открывается без сенсора (T109zg)
                 startGateDemoFrame = null; // человека в кадре нет
                 gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(300);
@@ -11527,6 +11596,30 @@ namespace PlayerTrial
                 Assert(game.StartGateHintText.Length > 0 && game.StartGateHintText != "Войдите в кадр целиком",
                     "подсказка ожидания называет несовпадающие конечности",
                     "подсказка=" + game.StartGateHintText);
+                Assert(ClockSeconds() == 0,
+                    "часы трека в ожидании стоят на нуле при носителе-резерве (S104, T109zg)",
+                    "clock=" + ClockSeconds().ToString("0.000", inv) + ", gate=" + startGate);
+                if (viewCount == 2)
+                {
+                    // призрак второго вида у записи без видео (S133, T109zg): показан, кадры
+                    // эталона на месте, проекция внутри холста — раньше кадр замерал на запасном
+                    // виде, посчитанном для панели 0x0 первого рендера, и рисовал мимо холста
+                    shell.UpdateLayout();
+                    Assert(secondGhost.Visibility == Visibility.Visible
+                            && secondViewPanel.Visibility == Visibility.Visible
+                            && track != null && track.Frames.Count > 0,
+                        "без видео при двух ракурсах призрак второго вида показан с кадрами эталона",
+                        "призрак=" + secondGhost.Visibility + ", панель=" + secondViewPanel.Visibility
+                        + ", кадров=" + (track?.Frames.Count ?? 0).ToString(inv));
+                    var secondBounds = secondGhost.ReferenceBounds();
+                    Assert(!secondBounds.IsEmpty && secondBounds.Left >= -2.0 && secondBounds.Top >= -2.0
+                            && secondBounds.Right <= secondGhost.ActualWidth + 2.0
+                            && secondBounds.Bottom <= secondGhost.ActualHeight + 2.0,
+                        "призрак второго вида проецируется в панель, а не мимо холста",
+                        "bounds=" + secondBounds.ToString(inv) + ", холст="
+                        + secondGhost.ActualWidth.ToString("0", inv)
+                        + "x" + secondGhost.ActualHeight.ToString("0", inv));
+                }
 
                 // кадр, равный track.Sample(0), удержанный 0,5 с, запускает обычный отсчёт попытки
                 startGateDemoFrame = track!.Sample(0);
@@ -11572,6 +11665,7 @@ namespace PlayerTrial
                 Assert(gateStarted2 && media.Position.TotalSeconds < 1.0,
                     "повторный пуск после ожидания идёт с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
                 startGateDemoFrame = null; // суррогат сессии снят: дальше ожидания нет
+                startGateSessionDemo = false;
                 Assert(!startGate, "ожидание закрыто после пуска", "gate=" + startGate);
                 countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
 
@@ -11621,6 +11715,23 @@ namespace PlayerTrial
                         "screen=" + preGame.CurrentScreen);
                     Assert(preGame.HeaderText == "Показ", "шапка предложения называет экран",
                         "header=" + preGame.HeaderText);
+
+                    // покачивание головы («нет») с предложения ведёт на карточку записи, как
+                    // «‹ Назад» (S106, T109zg); уход с экрана закрывает предложение за запуск
+                    // окна — для «Посмотреть» ниже предложение открывают повторным «Стартом»
+                    OnGestureShake();
+                    Assert(preGame.CurrentScreen == PreGameScreen.Record && stage == Stage.PreGame,
+                        "покачивание на предложении ведёт на карточку записи",
+                        "screen=" + preGame.CurrentScreen + ", stage=" + stage);
+                    previewOfferShownSeq = null;
+                    var offerStartButtonAgain = FindButtonByText(preGame.GestureRoot!, "Старт");
+                    Assert(offerStartButtonAgain != null, "«Старт» карточки найден после возврата с предложения",
+                        "кнопка=" + (offerStartButtonAgain != null));
+                    offerStartButtonAgain!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.PreviewOffer,
+                        "повторный «Старт» после покачивания снова открывает предложение",
+                        "screen=" + preGame.CurrentScreen);
 
                     // «Посмотреть»: ступень Play в режиме показа — носитель с нуля, надпись и кнопка
                     var watchButton = FindButtonByText(preGame.GestureRoot!, "Посмотреть");
@@ -12940,23 +13051,24 @@ namespace PlayerTrial
                     "step=" + preGame.CurrentTutorialStep);
                 Assert(preGame.TutorialCursorVisibility == Visibility.Collapsed
                         && preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Stop)
-                        && preGame.TutorialHoldText == "Держите 2 секунды"
+                        && preGame.TutorialHoldText == "Держите 4 секунды"
                         && preGame.TutorialHoldVisibility == Visibility.Visible,
-                    "шаг остановки: наставник в позе, счёт времени «Держите 2 секунды», курсора нет",
+                    "шаг остановки: наставник в позе, счёт времени «Держите 4 секунды», курсора нет",
                     "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText
                     + ", счёт=" + preGame.TutorialHoldText + ", виден=" + preGame.TutorialHoldVisibility);
                 AssertScreenFits("обучение-остановка");
 
                 // четвёртый шаг (S137, T109ze): в трекер обучения подаётся StopPoseDemo.Pose();
-                // HoldSec 2.0 реальных секунд — шаг засчитан, обучение пройдено
+                // HoldSec по умолчанию StopPoseParams.HoldSec (4 секунды, как в танце — T109zg):
+                // шаг засчитан, обучение пройдено
                 tutorialDemoFrame = StopPoseDemo.Pose();
-                for (var i = 0; i < 80 && preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
+                for (var i = 0; i < 150 && preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
                 {
-                    StepTutorial(1.0 / 30.0); // 80 тиков по 1/30 с: 2,67 с удержания против 2,0 нужных
+                    StepTutorial(1.0 / 30.0); // 150 тиков по 1/30 с: 5 с удержания против 4 нужных
                 }
 
                 tutorialDemoFrame = null;
-                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "поза остановки держится две секунды: обучение пройдено, открыто главное меню",
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "поза остановки держится четыре секунды: обучение пройдено, открыто главное меню",
                     "screen=" + preGame.CurrentScreen);
                 Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc != null, "после обучения профиль помнит, что оно пройдено",
                     "profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
@@ -14308,6 +14420,24 @@ namespace PlayerTrial
                         "ширина панели второго вида — 45% ширины средней колонки",
                         "ширина=" + secondViewPanel.Width.ToString("0.0", inv)
                         + ", ожидалась=" + expectedPanelW.ToString("0.0", inv));
+                    // панель второго вида поверх видео (S131, S132, T109zg): отдельный ребёнок
+                    // средней колонки, по порядку наложения выше панели видео и видима; не выше
+                    // трети высоты колонки, в правом нижнем углу — призраков игроков боковых
+                    // зон не закрывает
+                    Assert(secondViewPanel.Parent == duoCenter
+                            && duoCenter.Children.IndexOf(secondViewPanel) > duoCenter.Children.IndexOf(videoPanel)
+                            && secondViewPanel.Visibility == Visibility.Visible,
+                        "в парной игре панель второго вида в средней колонке поверх панели видео",
+                        "родитель=" + (secondViewPanel.Parent == duoCenter
+                            ? "duoCenter"
+                            : secondViewPanel.Parent?.GetType().Name ?? "null")
+                        + ", порядок=" + duoCenter.Children.IndexOf(secondViewPanel).ToString(inv) + ">"
+                        + duoCenter.Children.IndexOf(videoPanel).ToString(inv)
+                        + ", панель=" + secondViewPanel.Visibility);
+                    Assert(secondViewPanel.Height <= duoCenter.ActualHeight / 3.0 + 1.0,
+                        "панель второго вида не выше трети высоты средней колонки",
+                        "высота=" + secondViewPanel.Height.ToString("0.0", inv) + ", треть="
+                        + (duoCenter.ActualHeight / 3.0).ToString("0.0", inv));
                     Say("шаг=второй-вид-вдуо панель=" + secondViewPanel.Visibility
                         + " ширина=" + secondViewPanel.Width.ToString("0.0", inv)
                         + " центр=" + duoCenter.ActualWidth.ToString("0.0", inv)

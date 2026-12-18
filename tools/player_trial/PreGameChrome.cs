@@ -879,9 +879,10 @@ namespace PlayerTrial
         /// <summary>Точки шагов (S80, редакция 3: четыре): пройденные, текущая, будущие; по числу шагов TutorialOrder.</summary>
         private readonly Ellipse[] tutorialDots = new Ellipse[4];
 
-        /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): «Держите 2 секунды»
-        /// под сценой наставника; виден только на этом шаге.</summary>
-        private readonly TextBlock tutorialHoldText = GameStyle.MakeText("Держите 2 секунды", 20, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
+        /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): «Держите 4 секунды»
+        /// под сценой наставника; виден только на этом шаге. Выдержка та же, что в танце —
+        /// StopPoseParams.HoldSec по умолчанию (T109zg).</summary>
+        private readonly TextBlock tutorialHoldText = GameStyle.MakeText("Держите 4 секунды", 20, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
 
         private readonly Button tutorialSoundButton = GameStyle.MakeRoundButton("🔊", 40);
 

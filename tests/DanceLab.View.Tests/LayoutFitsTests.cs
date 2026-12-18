@@ -60,7 +60,8 @@ namespace DanceLab.View.Tests
     /// Экран обучения в сетке жестов (T109ze, раскладка trial-layout-gesture «Обучение»):
     /// факт старой раскладки перевёрнут — все четыре шага обучения (редакция 3, S137)
     /// проходят правило сетки; наставник в панели сцены целей не даёт, счёт времени
-    /// «Держите 2 секунды» показан только на шаге остановки.
+    /// «Держите 4 секунды» показан только на шаге остановки (T109zg: выдержка та же,
+    /// что в танце — StopPoseParams.HoldSec по умолчанию).
     /// Правка T109zc2 (экран «Ракурсы эталона» и ряд второго ракурса, S146): на «Ракурсе»
     /// в пятой колонке ряда 2 кнопка «Ракурсы ›» (основной ряд) или «Основной ›» (ряд
     /// второго ракурса), строк-сегментов под кнопками больше нет; новый экран «Ракурсы
@@ -927,16 +928,16 @@ namespace DanceLab.View.Tests
             Assert.Equal(Visibility.Collapsed, layout.TutorialPracticeVisibility);
         }
 
-        /// <summary>Шаг «Остановка танца» (редакция 3, S137, T109ze): счёт времени
-        /// «Держите 2 секунды» виден, учебного курсора нет, наставник в позе остановки
-        /// (кадр StopPoseDemo.Pose(), как у окна).</summary>
+        /// <summary>Шаг «Остановка танца» (редакция 3, S137, T109ze; выдержка T109zg):
+        /// счёт времени «Держите 4 секунды» виден, учебного курсора нет, наставник в позе
+        /// остановки (кадр StopPoseDemo.Pose(), как у окна).</summary>
         [Fact]
         public void TutorialScreen_StopStep_GridFits_HoldCounterShown()
         {
             var layout = AssertTutorialStepFits(TutorialStep.Stop);
             Assert.Equal(Visibility.Collapsed, layout.TutorialPracticeVisibility);
             Assert.Equal(Visibility.Visible, layout.TutorialHoldVisibility);
-            Assert.Equal("Держите 2 секунды", layout.TutorialHoldText);
+            Assert.Equal("Держите 4 секунды", layout.TutorialHoldText);
         }
 
         /// <summary>Общий прогон шага обучения по правилу сетки: Fits поля, до 12 целей,
