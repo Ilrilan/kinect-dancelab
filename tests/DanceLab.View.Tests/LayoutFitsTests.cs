@@ -198,6 +198,83 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
+        // Экраны сцены (T109t2, specs/player/trial-scene.md S112-S118):
+        // «Полная настройка» — кнопки шагов в ряду 2 по правилу сетки, макет
+        // и подсказки в ряду 1; «3D сцена» — аксонометрия без целей, кроме шапки.
+        // ------------------------------------------------------------------
+
+        /// <summary>Полная настройка, шаг диагонали (S112): четыре ступени и «Дальше ›» в ряду 2,
+        /// шапка — «‹ Главное» и плашка профиля.</summary>
+        [Fact]
+        public void SceneSetupScreen_Diagonal_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneSetup);
+            });
+
+            AssertFieldFits(layout, "Полная настройка: диагональ");
+            Assert.Equal(5, layout.RowCount(4)); // четыре ступени и «Дальше ›»
+            Assert.Equal(7, layout.TotalCount); // шапка: «‹ Главное», плашка профиля
+            AssertPlates(layout, "Полная настройка: диагональ");
+        }
+
+        /// <summary>Полная настройка, шаг готовности (S112): одна кнопка «Готов» в ряду 2,
+        /// макет экрана и подсказки ряда 1 целей жеста не дают.</summary>
+        [Fact]
+        public void SceneSetupScreen_Ready_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneSetup);
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+            });
+
+            AssertFieldFits(layout, "Полная настройка: готовность");
+            Assert.Equal(1, layout.RowCount(4));
+            Assert.Equal(3, layout.TotalCount);
+            AssertPlates(layout, "Полная настройка: готовность");
+        }
+
+        /// <summary>Полная настройка, точность низка (S113): «Повторить настройку» и
+        /// «Сохранить как есть» в ряду 2.</summary>
+        [Fact]
+        public void SceneSetupScreen_AccuracyLow_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneSetup);
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+            });
+
+            AssertFieldFits(layout, "Полная настройка: точность низка");
+            Assert.Equal(2, layout.RowCount(4));
+            Assert.Equal(4, layout.TotalCount);
+            AssertPlates(layout, "Полная настройка: точность низка");
+        }
+
+        /// <summary>3D сцена (S118): аксонометрия на весь ряд, целей нет, кроме шапки.</summary>
+        [Fact]
+        public void Scene3dScreen_MainField_Fits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Scene3d);
+            });
+
+            AssertFieldFits(layout, "3D сцена");
+            Assert.Equal(0, layout.RowCount(2));
+            Assert.Equal(0, layout.RowCount(4));
+            Assert.Equal(0, layout.FieldCount);
+            Assert.Equal(2, layout.TotalCount); // только «‹ Главное» и плашка профиля
+            AssertPlates(layout, "3D сцена");
+        }
+
+        // ------------------------------------------------------------------
         // Карточка записи (S145, T109lc) и экран «Ракурс» (S146, T109lc):
         // пункт 1 брифа T109lt3 — на каждом состоянии Fits по зонам основного
         // поля истинно, целей не больше 12, в одной ячейке сетки не больше

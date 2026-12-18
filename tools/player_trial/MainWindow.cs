@@ -566,6 +566,88 @@ namespace PlayerTrial
         /// <summary>Ошибки зафиксированных точек, м (S114).</summary>
         private readonly double[] sceneCheckErrors = new double[SceneCheckPoints.Length];
 
+        // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T109t2): диагональ,
+        // четыре угла с двух краёв зоны сенсора, решатель, проверка в центре пятью точками. ---
+
+        /// <summary>Луч удержан столько, прежде чем угол принят, секунды (S112, на глаз).</summary>
+        private const double SceneSetupRayHoldSec = 1.0;
+
+        /// <summary>Размах направления луча за удержание не больше, градусов (S112, на глаз).</summary>
+        private const double SceneSetupRaySpreadDegMax = 3.0;
+
+        /// <summary>Точек проверки в центре полной настройки (S113, на глаз).</summary>
+        private const int SceneSetupCheckPointsCount = 5;
+
+        /// <summary>Этапы полной настройки сцены (S112, S113, T109t2).</summary>
+        private enum SceneSetupStage
+        {
+            Diagonal,
+
+            ReadyLeft,
+
+            CornersLeft,
+
+            ReadyRight,
+
+            CornersRight,
+
+            Retry,
+
+            Check,
+
+            AccuracyLow,
+        }
+
+        /// <summary>Полная настройка идёт (S112, T109t2).</summary>
+        private bool sceneSetupActive;
+
+        private SceneSetupStage sceneSetupStage = SceneSetupStage.Diagonal;
+
+        /// <summary>Диагональ выбранного шага полной настройки, дюймы; до «Дальше ›» — null.</summary>
+        private double? sceneSetupDiagonal;
+
+        /// <summary>Показ углов идёт с правого края зоны сенсора (S112).</summary>
+        private bool sceneSetupRightSide;
+
+        /// <summary>Номер угла в стороне, 0..3 по часовой от левого верхнего (S112).</summary>
+        private int sceneSetupCorner;
+
+        /// <summary>Лучи углов текущего показа в порядке принятия (S112).</summary>
+        private readonly List<(ScreenCorner Corner, AimRay Ray)> sceneSetupAims = new();
+
+        /// <summary>Экран, решённый по лучам последнего показа; null — решателя ещё не было (S112).</summary>
+        private ScreenPlane? sceneSetupSolved;
+
+        /// <summary>Номер попытки проверки в центре: точки детерминированы по нему (S113).</summary>
+        private int sceneSetupAttempt;
+
+        /// <summary>Точки проверки текущей попытки (S113).</summary>
+        private (double U, double V)[] sceneSetupCheckPoints = new (double U, double V)[SceneSetupCheckPointsCount];
+
+        /// <summary>Номер подсвеченной точки проверки, 0..4.</summary>
+        private int sceneSetupCheckIndex;
+
+        /// <summary>Сколько секунд курсор держится на текущей точке проверки непрерывно (S113).</summary>
+        private double sceneSetupCheckHoldSec;
+
+        /// <summary>Ошибки зафиксированных точек проверки, м (S113).</summary>
+        private readonly double[] sceneSetupCheckErrors = new double[SceneSetupCheckPointsCount];
+
+        /// <summary>Свой отслеживатель луча руки полной настройки: независим от часов слоя жестов.</summary>
+        private readonly GestureTracker sceneSetupTracker = new GestureTracker();
+
+        /// <summary>Часы полной настройки для трекера луча и удержаний, секунды.</summary>
+        private double sceneSetupClock;
+
+        /// <summary>Начало удержания луча на часах настройки; удержания нет — −1 (S112).</summary>
+        private double sceneSetupHoldStart = -1.0;
+
+        /// <summary>Направление луча в начале удержания: размах считается от него (S112).</summary>
+        private DanceLab.Core.Scene.Vec3 sceneSetupHoldDir;
+
+        /// <summary>До каких часов настройки показывается «Принято» (S112, на глаз: 1,2 с).</summary>
+        private double sceneSetupAcceptedUntil = -1.0;
+
         /// <summary>Отладочная строка, когда сцены нет и курсор жеста не показывается (S115).</summary>
         private const string GestureSceneMissingText = "жесты: сцена не настроена";
 
@@ -1369,6 +1451,13 @@ namespace PlayerTrial
                 preGame.Show(PreGameScreen.SceneParams);
             };
             preGame.SceneParamsSaveRequested += ApplySceneParamsSave; // «Сохранить» диагональ (S117, T109t1)
+            preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2)
+            preGame.Scene3dRequested += OpenScene3d; // «3D сцена» главного меню (S116, T109t2)
+            preGame.SceneSetupNext += GoSceneSetupNext; // «Дальше ›» диагонали (S112, T109t2)
+            preGame.SceneSetupReady += GoSceneSetupReady; // «Готов» края зоны сенсора (S112, T109t2)
+            preGame.SceneSetupRetry += RestartSceneSetupShow; // «Повторить показ» (S112, T109t2)
+            preGame.SceneSetupRestart += RestartSceneSetupShow; // «Повторить настройку» (S113, T109t2)
+            preGame.SceneSetupKeep += KeepSceneSetupAsIs; // «Сохранить как есть» (S113, T109t2)
             preGame.PlayersCountSelected += SetPlayersCount; // «Игроки: 1 · 2» на карточке записи (trial-duel, раздел 4)
             preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
@@ -2556,6 +2645,7 @@ namespace PlayerTrial
                 || opts.GameState == "profile-edit" || opts.GameState == "profile-colours"
                 || opts.GameState == "profile-delete" || opts.GameState == "history"
                 || opts.GameState == "scene-params" || opts.GameState == "scene-params-empty"
+                || opts.GameState == "scene-setup" || opts.GameState == "scene-3d"
                 || opts.GameState == "next-up" || opts.GameState == "voice-heard"
                 || opts.GameState == "tutorial-point"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
@@ -2848,6 +2938,25 @@ namespace PlayerTrial
                             preGame.SetScene(scene);
                             preGame.Show(PreGameScreen.SceneParams);
                             break;
+                        case "scene-setup":
+                            // снимок полной настройки (trial-scene S119, T109t2): показ углов левого
+                            // края, подсвечен первый угол; демо-луч наводится ниже, после ShowPreGame
+                            StartSceneSetup();
+                            GoSceneSetupNext();
+                            GoSceneSetupReady();
+                            break;
+                        case "scene-3d":
+                            // снимок 3D сцены (trial-scene S119, T109t2): телевизор, сенсоры, пол
+                            // и игрок; у файла демо-сцены экрана может не быть — подставляется
+                            // известная сцена, как у «Параметров сцены»
+                            if (scene.Screen == null)
+                            {
+                                scene = DemoSceneParams();
+                            }
+
+                            preGame.SetScene(scene);
+                            preGame.Show(PreGameScreen.Scene3d);
+                            break;
                         case "styles":
                         case "gesture-point":
                             preGame.Show(PreGameScreen.Styles);
@@ -2874,6 +2983,15 @@ namespace PlayerTrial
                     shell.UpdateLayout();
                     var (su, sv) = SceneCheckPoints[0];
                     DriveGestures(GesturePointAt(su * shell.ActualWidth, (1.0 - sv) * shell.ActualHeight), 9);
+                    gesturesFrozen = true;
+                }
+
+                if (preGameState == "scene-setup")
+                {
+                    // снимок полной настройки (trial-scene S119, T109t2): рука демо-человека на
+                    // подсвеченном угле (макет в левом верхнем углу ряда 1), потом часы жестов стоят
+                    shell.UpdateLayout();
+                    DriveGestures(GesturePointAt(shell.ActualWidth * 0.22, shell.ActualHeight * 0.22), 9);
                     gesturesFrozen = true;
                 }
 
@@ -2994,6 +3112,8 @@ namespace PlayerTrial
             UpdateRitual(); // ритуал входа (S58-S63): на экране входа записи нет, поэтому до проверки track
             UpdateGestures(); // тик жестов (S72-S77, T76)
             StepSceneCheck(1.0 / 30.0); // тик быстрой проверки сцены (S114, T109s)
+            StepSceneSetup(1.0 / 30.0); // тик полной настройки сцены (S112, S113, T109t2)
+            UpdateScene3d(); // живые люди на 3D сцене (S118, T109t2)
             StepTutorial(TutorialDt()); // тик обучения (S80, S81, T78)
             UpdateVoice(); // голос слушает только там, где разрешено (S84, T82)
             UpdateDuoLayout(); // игровой экран вдвоём: сетка трёх колонок вместо views (trial-duel, T107e)
@@ -3923,7 +4043,9 @@ namespace PlayerTrial
                 return;
             }
 
-            var screenPlane = GestureScreenPlane();
+            var screenPlane = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.SceneSetup
+                ? scene.Screen ?? sceneSetupSolved ?? GestureDemo.Scene
+                : GestureScreenPlane();
             if (screenPlane == null)
             {
                 // Сцены нет (S115): Step не вызывается, курсор не показывается, причина — в отладочной строке
@@ -4169,6 +4291,8 @@ namespace PlayerTrial
             }
             else if (preGame.CurrentScreen == PreGameScreen.Styles
                 || preGame.CurrentScreen == PreGameScreen.SceneParams // «нет» с параметров сцены ведёт в меню (S117, T109t1)
+                || preGame.CurrentScreen == PreGameScreen.SceneSetup // «нет» с полной настройки — в меню без сохранения (S112, T109t2)
+                || preGame.CurrentScreen == PreGameScreen.Scene3d // «нет» с 3D сцены ведёт в меню (S118, T109t2)
                 || preGame.CurrentScreen == PreGameScreen.Stub)
             {
                 preGame.Show(PreGameScreen.Menu); // покачивание = «‹ Назад» (S142)
@@ -6017,6 +6141,448 @@ namespace PlayerTrial
             var (u, v) = SceneCheckPoints[sceneCheckIndex];
             preGame.SetSceneCheckPoint(u, v);
             preGame.SetSceneCheck(sceneCheckIndex + 1, SceneCheckPoints.Length, string.Empty);
+        }
+
+        // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T109t2). ---
+
+        /// <summary>Подсказки шагов полной настройки (specs/player/trial-labels.md, раздел 5; S112, T109t2).</summary>
+        private const string SceneSetupHintDiagonal = "Выберите диагональ телевизора";
+
+        private const string SceneSetupHintLeftEdge = "Встаньте в левый край зоны сенсора, лицом к телевизору";
+
+        private const string SceneSetupHintRightEdge = "Встаньте в правый край зоны сенсора, лицом к телевизору";
+
+        private const string SceneSetupHintCorners = "Покажите рукой на подсвеченный угол";
+
+        private const string SceneSetupHintCheck = "Покажите рукой на подсвеченные точки";
+
+        private const string SceneSetupHintRetry = "Не получилось, покажите на углы ещё раз";
+
+        /// <summary>Полная настройка открыта с шага диагонали (S112, T109t2): прежняя ступень
+        /// сцены или 65 подсвечена, цели — ступени и «Дальше ›»; выход без сохранения — «‹ Назад».</summary>
+        private void StartSceneSetup()
+        {
+            sceneSetupActive = true;
+            sceneSetupStage = SceneSetupStage.Diagonal;
+            sceneSetupDiagonal = null;
+            preGame.ResetSetupDiagonal(); // по умолчанию — ступень текущей сцены, не выбор прошлых входов
+            sceneSetupRightSide = false;
+            sceneSetupCorner = 0;
+            sceneSetupAims.Clear();
+            sceneSetupSolved = null;
+            sceneSetupHoldStart = -1.0;
+            sceneSetupAcceptedUntil = -1.0;
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Diagonal);
+            preGame.SetSceneSetupHint(SceneSetupHintDiagonal);
+            preGame.SetSceneSetupCorner(-1);
+            preGame.SetSceneSetupCounter(0, 4);
+            preGame.SetSceneSetupResult(string.Empty);
+            preGame.SetSceneSetupStatus("Диагональ: подсвечена ступень текущей сцены или 65");
+            preGame.Show(PreGameScreen.SceneSetup);
+        }
+
+        /// <summary>«3D сцена» главного меню (S116, T109t2): экран строится по свежей сцене.</summary>
+        private void OpenScene3d()
+        {
+            preGame.SetScene(scene);
+            preGame.Show(PreGameScreen.Scene3d);
+        }
+
+        /// <summary>«Дальше ›» шага диагонали (S112, T109t2): выбранная ступень или ступень
+        /// текущей сцены, иначе 65; подсказка встать в левый край зоны сенсора.</summary>
+        private void GoSceneSetupNext()
+        {
+            if (!sceneSetupActive || sceneSetupStage != SceneSetupStage.Diagonal)
+            {
+                return;
+            }
+
+            sceneSetupDiagonal = preGame.SelectedSetupDiagonalStep
+                ?? StepOfCurrentSceneDiagonal();
+            sceneSetupStage = SceneSetupStage.ReadyLeft;
+            sceneSetupRightSide = false;
+            sceneSetupCorner = 0;
+            sceneSetupAims.Clear();
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+            preGame.SetSceneSetupHint(SceneSetupHintLeftEdge);
+            preGame.SetSceneSetupCorner(-1);
+            preGame.SetSceneSetupCounter(0, 4);
+            preGame.SetSceneSetupStatus("Диагональ " + sceneSetupDiagonal.Value.ToString("0", CultureInfo.InvariantCulture)
+                + "″ · встаньте в край и нажмите «Готов»");
+        }
+
+        /// <summary>Ступень, совпадающая с внесённой диагональю сцены; не совпала — 65 (S112).</summary>
+        private double StepOfCurrentSceneDiagonal()
+        {
+            foreach (var step in new[] { 43.0, 50.0, 55.0, 65.0 })
+            {
+                if (Math.Abs(scene.DiagonalIn - step) < 0.05)
+                {
+                    return step;
+                }
+            }
+
+            return SceneSettings.DefaultDiagonalIn;
+        }
+
+        /// <summary>«Готов» шага готовности (S112, T109t2): игрок встал в край зоны сенсора;
+        /// сторона — по текущему этапу, начинается показ четырёх углов по часовой. Лучи левого
+        /// края переживают переход к правому: решателю нужны все восемь (S112).</summary>
+        private void GoSceneSetupReady()
+        {
+            if (sceneSetupActive && sceneSetupStage == SceneSetupStage.ReadyLeft)
+            {
+                sceneSetupStage = SceneSetupStage.CornersLeft;
+                sceneSetupCorner = 0;
+                sceneSetupAims.Clear(); // новый показ: лучи прошлой попытки не мешают
+                sceneSetupHoldStart = -1.0;
+            }
+            else if (sceneSetupActive && sceneSetupStage == SceneSetupStage.ReadyRight)
+            {
+                sceneSetupStage = SceneSetupStage.CornersRight;
+                sceneSetupCorner = 0;
+                sceneSetupHoldStart = -1.0; // sceneSetupAims не трогаем: восемь лучей решателю (S112)
+            }
+            else
+            {
+                return;
+            }
+
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Corners);
+            preGame.SetSceneSetupHint(SceneSetupHintCorners);
+            UpdateSceneSetupUi();
+        }
+
+        /// <summary>Подсветка угла и счётчик показа (S112, T109t2).</summary>
+        private void UpdateSceneSetupUi()
+        {
+            preGame.SetSceneSetupCorner(sceneSetupCorner);
+            preGame.SetSceneSetupCounter(sceneSetupCorner + 1, 4);
+            preGame.SetSceneSetupStatus((sceneSetupRightSide ? "Правый край" : "Левый край") + " · угол "
+                + (sceneSetupCorner + 1).ToString(CultureInfo.InvariantCulture) + " из 4");
+        }
+
+        /// <summary>«Повторить показ» и «Повторить настройку» (S112, S113, T109t2): показ углов
+        /// заново с левого края; решённый экран прошлой попытки сбрасывается.</summary>
+        private void RestartSceneSetupShow()
+        {
+            if (!sceneSetupActive)
+            {
+                return;
+            }
+
+            sceneSetupStage = SceneSetupStage.ReadyLeft;
+            sceneSetupRightSide = false;
+            sceneSetupCorner = 0;
+            sceneSetupAims.Clear();
+            sceneSetupSolved = null;
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+            preGame.SetSceneSetupHint(SceneSetupHintLeftEdge);
+            preGame.SetSceneSetupCorner(-1);
+            preGame.SetSceneSetupCounter(0, 4);
+            preGame.SetSceneSetupStatus("Показ углов заново");
+        }
+
+        /// <summary>«Сохранить как есть» при низкой точности (S113, T109t2): решённый экран
+        /// пишется в сцену без результата проверки, главное меню.</summary>
+        private void KeepSceneSetupAsIs()
+        {
+            if (!sceneSetupActive || sceneSetupStage != SceneSetupStage.AccuracyLow || sceneSetupSolved == null)
+            {
+                return;
+            }
+
+            scene = scene.WithDiagonal(sceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn)
+                .WithScreen(sceneSetupSolved, DateTime.UtcNow);
+            SaveScene();
+            FinishSceneSetup();
+        }
+
+        /// <summary>Тик полной настройки (S112, S113, T109t2): показ углов и проверка в центре;
+        /// на шагах диагонали и готовности делать нечего.</summary>
+        private void StepSceneSetup(double dt)
+        {
+            if (gesturesFrozen || !sceneSetupActive || stage != Stage.PreGame
+                || preGame.CurrentScreen != PreGameScreen.SceneSetup)
+            {
+                return;
+            }
+
+            sceneSetupClock += dt;
+            if (sceneSetupAcceptedUntil > 0 && sceneSetupClock > sceneSetupAcceptedUntil
+                && preGame.SceneSetupResultText == "Принято")
+            {
+                preGame.SetSceneSetupResult(string.Empty); // «Принято» гаснет (S112)
+                sceneSetupAcceptedUntil = -1.0;
+            }
+
+            if (sceneSetupStage == SceneSetupStage.CornersLeft || sceneSetupStage == SceneSetupStage.CornersRight)
+            {
+                StepSceneSetupCorners();
+            }
+            else if (sceneSetupStage == SceneSetupStage.Check)
+            {
+                StepSceneSetupCheck(dt);
+            }
+        }
+
+        /// <summary>
+        /// Показ угла (S112, T109t2): луч руки от плеча к запястью удержан — размах направления
+        /// не больше 3 градусов за 1,0 секунды; угол принят сигналам «Принято» (акцент и звук),
+        /// луч запомнен, следующий угол. Четыре угла стороны — переход к другому краю, восемь —
+        /// решатель.
+        /// </summary>
+        private void StepSceneSetupCorners()
+        {
+            var pose = gestureDemoPose ?? NearestPoseForGestures();
+            var frame = sceneSetupTracker.Update(sceneSetupClock, pose);
+            if (frame.Pointing.Hand == PointingHand.None)
+            {
+                sceneSetupHoldStart = -1.0; // указывающей руки нет: удержание не копится
+                return;
+            }
+
+            var dir = (frame.Pointing.Wrist - frame.Pointing.Shoulder).Normalized();
+            var deviation = SceneSetupAngleDeg(sceneSetupHoldDir, dir);
+            if (sceneSetupHoldStart < 0.0 || deviation > SceneSetupRaySpreadDegMax)
+            {
+                // новое направление: окно удержания начинается заново (S112)
+                sceneSetupHoldStart = sceneSetupClock;
+                sceneSetupHoldDir = dir;
+                return;
+            }
+
+            if (sceneSetupClock - sceneSetupHoldStart < SceneSetupRayHoldSec)
+            {
+                return;
+            }
+
+            // угол принят (S112): луч запомнен, сигнал «Принято» акцентом и звуком
+            sceneSetupAims.Add((SceneSetupCornerOf(sceneSetupCorner), new AimRay(frame.Pointing.Shoulder, dir)));
+            sceneSetupHoldStart = -1.0;
+            preGame.SetSceneSetupResult("Принято");
+            sceneSetupAcceptedUntil = sceneSetupClock + 1.2;
+            System.Media.SystemSounds.Asterisk.Play();
+            sceneSetupCorner++;
+            if (sceneSetupCorner < 4)
+            {
+                UpdateSceneSetupUi();
+                return;
+            }
+
+            if (!sceneSetupRightSide)
+            {
+                sceneSetupStage = SceneSetupStage.ReadyRight;
+                sceneSetupRightSide = true;
+                sceneSetupCorner = 0;
+                preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+                preGame.SetSceneSetupHint(SceneSetupHintRightEdge);
+                preGame.SetSceneSetupCorner(-1);
+                preGame.SetSceneSetupCounter(0, 4);
+                preGame.SetSceneSetupStatus("Левый край готов · встаньте в правый край и нажмите «Готов»");
+                return;
+            }
+
+            SolveSceneSetup();
+        }
+
+        /// <summary>Угол экрана по номеру показа: по часовой от левого верхнего (S112).</summary>
+        private static ScreenCorner SceneSetupCornerOf(int index)
+        {
+            switch (index)
+            {
+                case 0: return ScreenCorner.TopLeft;
+                case 1: return ScreenCorner.TopRight;
+                case 2: return ScreenCorner.BottomRight;
+                default: return ScreenCorner.BottomLeft;
+            }
+        }
+
+        /// <summary>Угол между направлениями в градусах (S112).</summary>
+        private static double SceneSetupAngleDeg(DanceLab.Core.Scene.Vec3 a, DanceLab.Core.Scene.Vec3 b)
+        {
+            var dot = Math.Max(-1.0, Math.Min(1.0, DanceLab.Core.Scene.Vec3.Dot(a, b)));
+            return Math.Acos(dot) * 180.0 / Math.PI;
+        }
+
+        /// <summary>Решатель по восьми лучам (S112, T109t2): не сошёлся — «Не получилось, покажите
+        /// на углы ещё раз»; сошёлся — проверка в центре пятью точками попытки.</summary>
+        private void SolveSceneSetup()
+        {
+            var result = ScreenSolver.Solve(sceneSetupAims, sceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn);
+            SayDebug("Настройка сцены: лучей " + sceneSetupAims.Count.ToString(CultureInfo.InvariantCulture)
+                + ", остаток " + result.MeanResidualM.ToString("0.000", CultureInfo.InvariantCulture)
+                + " м, решатель " + (result.Ok ? "сошёлся" : "не сошёлся"));
+            if (!result.Ok || result.Plane == null)
+            {
+                sceneSetupStage = SceneSetupStage.Retry;
+                preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
+                preGame.SetSceneSetupHint(SceneSetupHintRetry);
+                preGame.SetSceneSetupCorner(-1);
+                preGame.SetSceneSetupCounter(0, 4);
+                preGame.SetSceneSetupStatus("Среднее отклонение углов от лучей "
+                    + (double.IsNaN(result.MeanResidualM) ? "—" : (result.MeanResidualM * 100.0).ToString("0", CultureInfo.InvariantCulture) + " см"));
+                return;
+            }
+
+            sceneSetupSolved = result.Plane;
+            sceneSetupStage = SceneSetupStage.Check;
+            sceneSetupAttempt++;
+            sceneSetupCheckPoints = SceneSetupCheckPointsOf(sceneSetupAttempt);
+            sceneSetupCheckIndex = 0;
+            sceneSetupCheckHoldSec = 0.0;
+            Array.Clear(sceneSetupCheckErrors, 0, sceneSetupCheckErrors.Length);
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Check);
+            preGame.SetSceneSetupHint(SceneSetupHintCheck);
+            preGame.SetSceneSetupResult(string.Empty);
+            UpdateSceneSetupCheckUi();
+        }
+
+        /// <summary>
+        /// Точки проверки попытки (S113): пять «случайных» точек экрана, детерминированных по
+        /// номеру попытки — попытки проверяются одинаково. Целочисленный генератор (LCG) с зерном
+        /// из номера попытки, точки в пределах 0,15..0,85 по каждой оси.
+        /// </summary>
+        private static (double U, double V)[] SceneSetupCheckPointsOf(int attempt)
+        {
+            var points = new (double U, double V)[SceneSetupCheckPointsCount];
+            var seed = (uint)(attempt * 747796405) + 2891336453u;
+            for (var i = 0; i < points.Length; i++)
+            {
+                seed = (seed * 747796405u) + 2891336453u;
+                var u = 0.15 + (0.7 * ((seed >> 8) & 1023u) / 1023.0);
+                seed = (seed * 747796405u) + 2891336453u;
+                var v = 0.15 + (0.7 * ((seed >> 8) & 1023u) / 1023.0);
+                points[i] = (u, v);
+            }
+
+            return points;
+        }
+
+        /// <summary>
+        /// Тик проверки в центре (S113, T109t2): курсор от луча в пределах допуска быстрой проверки
+        /// удерживается на точке 0,5 секунды — точка зафиксирована; ошибка точки — расстояние на
+        /// экране между точкой и пересечением луча, в метрах по физическим сторонам решённого экрана.
+        /// После пятой точки средняя ошибка решает (FinishSceneSetupCheck).
+        /// </summary>
+        private void StepSceneSetupCheck(double dt)
+        {
+            var plane = sceneSetupSolved;
+            if (plane == null || !gestures.CursorVisible)
+            {
+                sceneSetupCheckHoldSec = 0.0; // курсора нет: ничего не фиксируется
+                return;
+            }
+
+            var (targetU, targetV) = sceneSetupCheckPoints[sceneSetupCheckIndex];
+            var targetX = targetU * shell.ActualWidth;
+            var targetY = (1.0 - targetV) * shell.ActualHeight;
+            var dx = gestures.CursorX - targetX;
+            var dy = gestures.CursorY - targetY;
+            if ((dx * dx) + (dy * dy) > (SceneCheckAimTolPx * SceneCheckAimTolPx))
+            {
+                sceneSetupCheckHoldSec = 0.0; // вне допуска: удержание не засчитывается
+                return;
+            }
+
+            sceneSetupCheckHoldSec += dt;
+            if (sceneSetupCheckHoldSec < SceneCheckHoldSec)
+            {
+                return;
+            }
+
+            // фиксация: пересечение луча — курсор окна, обратно в доли решённого экрана
+            var hitU = gestures.CursorX / shell.ActualWidth;
+            var hitV = 1.0 - (gestures.CursorY / shell.ActualHeight);
+            var dw = (hitU - targetU) * plane.WidthM;
+            var dh = (hitV - targetV) * plane.HeightM;
+            sceneSetupCheckErrors[sceneSetupCheckIndex] = Math.Sqrt((dw * dw) + (dh * dh));
+            sceneSetupCheckIndex++;
+            sceneSetupCheckHoldSec = 0.0;
+            if (sceneSetupCheckIndex < sceneSetupCheckPoints.Length)
+            {
+                UpdateSceneSetupCheckUi();
+                return;
+            }
+
+            FinishSceneSetupCheck();
+        }
+
+        /// <summary>Подсветка точки проверки и счётчик (S113, T109t2).</summary>
+        private void UpdateSceneSetupCheckUi()
+        {
+            var (u, v) = sceneSetupCheckPoints[sceneSetupCheckIndex];
+            preGame.SetSceneSetupPoint(u, v);
+            preGame.SetSceneSetupStatus("Точка " + (sceneSetupCheckIndex + 1).ToString(CultureInfo.InvariantCulture)
+                + " из " + sceneSetupCheckPoints.Length.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Итог проверки в центре (S113, T109t2): средняя ошибка не больше допуска быстрой
+        /// проверки — «Сцена настроена», диагональ и экран пишутся в сцену, главное меню; иначе
+        /// «Точность низка (N см)» и выбор «Повторить настройку» или «Сохранить как есть».</summary>
+        private void FinishSceneSetupCheck()
+        {
+            var mean = 0.0;
+            foreach (var error in sceneSetupCheckErrors)
+            {
+                mean += error;
+            }
+
+            mean /= sceneSetupCheckErrors.Length;
+            if (mean <= SceneCheckTolM)
+            {
+                scene = scene.WithDiagonal(sceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn)
+                    .WithScreen(sceneSetupSolved!, DateTime.UtcNow)
+                    .WithCheck(mean, DateTime.UtcNow);
+                SaveScene();
+                preGame.SetSceneSetupResult("Сцена настроена");
+                FinishSceneSetup();
+                return;
+            }
+
+            sceneSetupStage = SceneSetupStage.AccuracyLow;
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+            preGame.SetSceneSetupResult("Точность низка ("
+                + (mean * 100.0).ToString("0", CultureInfo.InvariantCulture) + " см)");
+            preGame.SetSceneSetupStatus("Средняя ошибка " + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
+                + " см · повторите настройку или сохраните как есть");
+        }
+
+        /// <summary>Полная настройка закончена (успех или выход): экран закрывается, главное меню.</summary>
+        private void FinishSceneSetup()
+        {
+            sceneSetupActive = false;
+            if (preGame.CurrentScreen == PreGameScreen.SceneSetup)
+            {
+                preGame.Show(PreGameScreen.Menu);
+            }
+        }
+
+        /// <summary>3D сцена (S118, T109t2): живых людей из кадра холст получает на каждом тике,
+        /// пока экран показан; сцена (телевизор, сенсоры, пол, игрок) уже стоит через RebuildScene3d.</summary>
+        private void UpdateScene3d()
+        {
+            if (stage != Stage.PreGame || preGame.CurrentScreen != PreGameScreen.Scene3d)
+            {
+                return;
+            }
+
+            var s = session;
+            var users = new List<(int id, ReconstructedPose pose)>();
+            var frame = s?.Latest;
+            if (s != null && frame != null)
+            {
+                foreach (var u in frame.Users)
+                {
+                    if (s.TryGetUser(u.Id, out var pose, out _))
+                    {
+                        users.Add((u.Id, pose));
+                    }
+                }
+            }
+
+            preGame.Scene3dCanvas.TrackerId = s?.TrackerId ?? Topology.Kinect;
+            preGame.Scene3dCanvas.SetUsers(users);
         }
 
         /// <summary>
@@ -9344,6 +9910,12 @@ namespace PlayerTrial
                         && preGame.SceneParamsText.Contains("измерено") && preGame.SceneParamsText.Contains("внесено"),
                     "параметры сцены показывают величины из файла",
                     "таблица=" + preGame.SceneParamsText);
+                Assert(preGame.SceneParamsText.Contains("Расстояние от игрока до экрана")
+                        && preGame.SceneParamsText.Contains("2.50")
+                        && preGame.SceneParamsText.Contains("Средняя ошибка последней проверки")
+                        && preGame.SceneParamsText.Contains("5.0 см"),
+                    "таблица показывает расстояние от игрока до экрана и ошибку последней проверки (S117, T109t2)",
+                    "таблица=" + preGame.SceneParamsText);
                 Assert(preGame.DiagonalButtonTitles.SequenceEqual(new[] { "43", "50", "55", "65" }),
                     "ряд 2 называет ступени диагонали",
                     "ступени=" + string.Join(",", preGame.DiagonalButtonTitles));
@@ -9387,6 +9959,217 @@ namespace PlayerTrial
                 Assert(preGame.DiagonalButtonTitles.Count == 0 && FindButtonByText(preGame.Root, "Сохранить") == null,
                     "без сцены в ряду 2 целей нет",
                     "ступеней=" + preGame.DiagonalButtonTitles.Count.ToString(inv));
+                preGame.SetScene(scene = SceneStore.Load(scenePath).Current);
+                preGame.Show(PreGameScreen.Menu); // продолжение регрессии — из главного меню
+
+                // 1c-настройка (specs/player/trial-scene.md, S112, S113, T109t2): «Настройка сцены»
+                // главного меню открывает полную настройку, не заглушку; восемь демо-лучей на углы
+                // экрана из двух краёв зоны сенсора решают демо-сцену, проверка в центре проходит
+                // и пишет решённый экран в файл сцены
+                AssertScreenFits("главное меню");
+                var setupButton = FindButtonByText(preGame.Root, "Настройка сцены");
+                Assert(setupButton != null, "кнопка «Настройка сцены» главного меню найдена",
+                    "screen=" + preGame.CurrentScreen);
+                setupButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneSetup,
+                    "«Настройка сцены» открывает полную настройку, не заглушку",
+                    "screen=" + preGame.CurrentScreen);
+                shell.UpdateLayout();
+                AssertScreenFits("полная настройка: диагональ");
+                Assert(preGame.HeaderText == "Настройка сцены", "заголовок экрана — «Настройка сцены»",
+                    "header=" + preGame.HeaderText);
+                Assert(preGame.SceneSetupHintText == SceneSetupHintDiagonal,
+                    "шаг диагонали показывает подсказку",
+                    "hint=" + (preGame.SceneSetupHintText.Length == 0 ? "пусто" : "«" + preGame.SceneSetupHintText + "»"));
+                Assert(preGame.SelectedSetupDiagonalStep == 50.0,
+                    "по умолчанию подсвечена ступень текущей диагонали сцены (50 записана «Сохранить» параметров)",
+                    "выбрана=" + (preGame.SelectedSetupDiagonalStep?.ToString("0", inv) ?? "нет"));
+                var setupStep55 = FindButtonByText(preGame.Root, "55");
+                Assert(setupStep55 != null, "кнопка ступени «55» найдена", "screen=" + preGame.CurrentScreen);
+                setupStep55!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SelectedSetupDiagonalStep == 55.0,
+                    "выбор ступени диагонали переносит подсветку",
+                    "выбрана=" + (preGame.SelectedSetupDiagonalStep?.ToString("0", inv) ?? "нет"));
+                var setupNext = FindButtonByText(preGame.Root, "Дальше ›");
+                Assert(setupNext != null, "кнопка «Дальше ›» шага диагонали найдена", "screen=" + preGame.CurrentScreen);
+                setupNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
+                        && preGame.SceneSetupHintText == SceneSetupHintLeftEdge,
+                    "«Дальше ›» открывает шаг левого края",
+                    "hint=" + preGame.SceneSetupHintText);
+                var setupReady = FindButtonByText(preGame.Root, "Готов");
+                Assert(setupReady != null, "кнопка «Готов» шага готовности найдена", "screen=" + preGame.CurrentScreen);
+                setupReady!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Corners
+                        && preGame.SceneSetupCounterText == "1 из 4"
+                        && preGame.SceneSetupHighlightedCorner == 0,
+                    "«Готов» открывает показ углов: подсвечен первый угол",
+                    "счётчик=" + preGame.SceneSetupCounterText
+                    + ", угол=" + preGame.SceneSetupHighlightedCorner.ToString(inv));
+
+                // восемь демо-лучей (S112): плечо игрока в левом краю (−1,2; 1,42; 2,7) и правом
+                // (0,9; 1,42; 2,6) зоны сенсора, луч из плеча в угол экрана демо-сцены
+                var setupCornerUv = new (double U, double V)[] { (0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0) };
+                for (var side = 0; side < 2; side++)
+                {
+                    if (side == 1)
+                    {
+                        Assert(preGame.SceneSetupHintText == SceneSetupHintRightEdge
+                                && preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready,
+                            "после четырёх углов окно зовёт в правый край",
+                            "hint=" + preGame.SceneSetupHintText);
+                        var readyRight = FindButtonByText(preGame.Root, "Готов");
+                        Assert(readyRight != null, "кнопка «Готов» правого края найдена", "screen=" + preGame.CurrentScreen);
+                        readyRight!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+
+                    var shoulderShift = side == 0
+                        ? new DanceLab.Core.Scene.Vec3(-1.0, 0.0, 0.2)
+                        : new DanceLab.Core.Scene.Vec3(1.1, 0.0, 0.1);
+                    for (var corner = 0; corner < 4; corner++)
+                    {
+                        var (cornerU, cornerV) = setupCornerUv[corner];
+                        var raysBefore = sceneSetupAims.Count; // новый край начинает список лучей заново
+                        gestureDemoPose = GestureDemo.PointAt(
+                            cornerU * shell.ActualWidth, (1.0 - cornerV) * shell.ActualHeight,
+                            shell.ActualWidth, shell.ActualHeight, shoulderShift);
+                        for (var ticks = 0; ticks < 60 && sceneSetupAims.Count == raysBefore; ticks++)
+                        {
+                            StepSceneSetup(1.0 / 30.0);
+                        }
+
+                        gestureDemoPose = null;
+                        Assert(sceneSetupAims.Count == raysBefore + 1,
+                            "угол " + (corner + 1).ToString(inv) + " из 4 "
+                                + (side == 0 ? "левого" : "правого") + " края принят удержанием луча",
+                            "лучей=" + sceneSetupAims.Count.ToString(inv));
+                    }
+                }
+
+                Assert(sceneSetupStage == SceneSetupStage.Check && sceneSetupSolved != null
+                        && sceneSetupAims.Count == 8,
+                    "восемь лучей запускают проверку в центре",
+                    "stage=" + sceneSetupStage + ", лучей=" + sceneSetupAims.Count.ToString(inv)
+                    + ", solved=" + (sceneSetupSolved != null ? "есть" : "нет"));
+                var solvedCenter = sceneSetupSolved!.Center;
+                var demoCenter = GestureDemo.Scene.Center;
+                var centerError = Math.Sqrt(
+                    Math.Pow(solvedCenter.X - demoCenter.X, 2)
+                    + Math.Pow(solvedCenter.Y - demoCenter.Y, 2)
+                    + Math.Pow(solvedCenter.Z - demoCenter.Z, 2));
+                Assert(centerError < 0.05, "решатель по демо-лучам восстановил экран демо-сцены",
+                    "ошибка центра=" + centerError.ToString("0.0000", inv) + " м");
+                for (var i = 0; i < sceneSetupCheckPoints.Length && sceneSetupStage == SceneSetupStage.Check; i++)
+                {
+                    var (aimU, aimV) = sceneSetupCheckPoints[i];
+                    gestureDemoPose = GesturePointAt(aimU * shell.ActualWidth, (1.0 - aimV) * shell.ActualHeight);
+                    for (var ticks = 0; ticks < 40 && sceneSetupCheckIndex == i; ticks++)
+                    {
+                        UpdateGestures();
+                        StepSceneSetup(1.0 / 30.0);
+                    }
+
+                    gestureDemoPose = null;
+                    Assert(sceneSetupCheckIndex == i + 1,
+                        "точка проверки " + (i + 1).ToString(inv) + " из 5 зафиксирована",
+                        "index=" + sceneSetupCheckIndex.ToString(inv)
+                        + ", ошибка=" + sceneSetupCheckErrors[i].ToString("0.0000", inv) + " м");
+                }
+
+                Assert(!sceneSetupActive && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "«Сцена настроена»: открыто главное меню", "screen=" + preGame.CurrentScreen);
+                Assert(preGame.SceneSetupResultText == "Сцена настроена",
+                    "итог полной настройки — «Сцена настроена»",
+                    "result=" + (preGame.SceneSetupResultText.Length == 0 ? "пусто" : "«" + preGame.SceneSetupResultText + "»"));
+                var setupSavedScene = SceneStore.Load(scenePath).Current;
+                var savedCenterError = setupSavedScene.Screen == null ? double.MaxValue : Math.Sqrt(
+                    Math.Pow(setupSavedScene.Screen.Center.X - demoCenter.X, 2)
+                    + Math.Pow(setupSavedScene.Screen.Center.Y - demoCenter.Y, 2)
+                    + Math.Pow(setupSavedScene.Screen.Center.Z - demoCenter.Z, 2));
+                Assert(setupSavedScene.Screen != null && savedCenterError < 0.05,
+                    "решённый экран записан в файл сцены",
+                    "ошибка центра=" + savedCenterError.ToString("0.0000", inv) + " м");
+                Assert(Math.Abs(setupSavedScene.DiagonalIn - 55.0) < 1e-9,
+                    "выбранная диагональ записана в сцену",
+                    "diagonalIn=" + setupSavedScene.DiagonalIn.ToString("0.0", inv));
+                Assert(!double.IsNaN(setupSavedScene.CheckErrorM) && setupSavedScene.CheckErrorM <= SceneCheckTolM,
+                    "средняя ошибка проверки записана в сцену",
+                    "checkErrorM=" + setupSavedScene.CheckErrorM.ToString("0.0000", inv)
+                    + ", допуск=" + SceneCheckTolM.ToString("0.00", inv));
+
+                // 1c-назад (S112, T109t2): «‹ Назад» полной настройки ведёт в главное меню
+                // без сохранения — файл сцены и число версий не меняются
+                var sceneBeforeBack = SceneStore.Load(scenePath);
+                StartSceneSetup();
+                var backNext = FindButtonByText(preGame.Root, "Дальше ›");
+                Assert(backNext != null, "«Дальше ›» повторного входа найдена", "screen=" + preGame.CurrentScreen);
+                backNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var backReady = FindButtonByText(preGame.Root, "Готов");
+                Assert(backReady != null, "«Готов» повторного входа найдена", "screen=" + preGame.CurrentScreen);
+                backReady!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                gestureDemoPose = GesturePointAt(shell.ActualWidth * 0.1, shell.ActualHeight * 0.1);
+                for (var ticks = 0; ticks < 10; ticks++)
+                {
+                    StepSceneSetup(1.0 / 30.0); // меньше 1,0 с удержания: угол не принимается
+                }
+
+                gestureDemoPose = null;
+                Assert(sceneSetupAims.Count == 0, "угол без удержания секунды не принят",
+                    "лучей=" + sceneSetupAims.Count.ToString(inv));
+                preGame.GoBack();
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "«‹ Назад» полной настройки ведёт в главное меню", "screen=" + preGame.CurrentScreen);
+                var sceneAfterBack = SceneStore.Load(scenePath);
+                Assert(sceneAfterBack.Versions.Count == sceneBeforeBack.Versions.Count
+                        && Math.Abs(sceneAfterBack.Current.DiagonalIn - sceneBeforeBack.Current.DiagonalIn) < 1e-9,
+                    "«‹ Назад» полной настройки не пишет сцену",
+                    "версий было=" + sceneBeforeBack.Versions.Count.ToString(inv)
+                    + ", стало=" + sceneAfterBack.Versions.Count.ToString(inv));
+
+                // 1c-3d (specs/player/trial-scene.md, S118, T109t2): «3D сцена» главного меню
+                // открывает аксонометрию, не заглушку; с сценой рисуются телевизор, сенсор, пол
+                // и игрок; без сцены — только пол и скелеты с подписью «Сцена не настроена»
+                var scene3dButton = FindButtonByText(preGame.Root, "3D сцена");
+                Assert(scene3dButton != null, "кнопка «3D сцена» главного меню найдена",
+                    "screen=" + preGame.CurrentScreen);
+                scene3dButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.Scene3d,
+                    "«3D сцена» открывает аксонометрию, не заглушку", "screen=" + preGame.CurrentScreen);
+                shell.UpdateLayout();
+                AssertScreenFits("3D сцена");
+                var scene3dSummary = preGame.Scene3dCanvas.AxonSummary();
+                Assert(scene3dSummary.Screen && scene3dSummary.Sensors && scene3dSummary.Floor
+                        && scene3dSummary.Player && scene3dSummary.Shapes >= 20,
+                    "3D сцена рисует экран, сенсор, пол и игрока",
+                    "фигур=" + scene3dSummary.Shapes.ToString(inv)
+                    + ", экран=" + scene3dSummary.Screen
+                    + ", сенсор=" + scene3dSummary.Sensors
+                    + ", пол=" + scene3dSummary.Floor
+                    + ", игрок=" + scene3dSummary.Player);
+                Assert(Math.Abs(preGame.Scene3dCanvas.AxonViewYawDegrees() - 32.0) < 1e-9,
+                    "вид аксонометрии стоит на начальном азимуте",
+                    "yaw=" + preGame.Scene3dCanvas.AxonViewYawDegrees().ToString("0.0", inv));
+                preGame.Scene3dCanvas.RotateAxon(20.0, -8.0);
+                Assert(Math.Abs(preGame.Scene3dCanvas.AxonViewYawDegrees() - 52.0) < 1e-9
+                        && Math.Abs(preGame.Scene3dCanvas.AxonViewPitchDegrees() - 14.0) < 1e-9,
+                    "вид аксонометрии вращается",
+                    "yaw=" + preGame.Scene3dCanvas.AxonViewYawDegrees().ToString("0.0", inv)
+                    + ", pitch=" + preGame.Scene3dCanvas.AxonViewPitchDegrees().ToString("0.0", inv));
+                preGame.Scene3dCanvas.RotateAxon(-20.0, 8.0);
+                preGame.GoBack();
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "«‹ Назад» с 3D сцены ведёт в главное меню", "screen=" + preGame.CurrentScreen);
+                preGame.SetScene(SceneSettings.Empty);
+                preGame.Show(PreGameScreen.Scene3d);
+                shell.UpdateLayout();
+                var scene3dEmpty = preGame.Scene3dCanvas.AxonSummary();
+                Assert(!scene3dEmpty.Screen && !scene3dEmpty.Player && scene3dEmpty.Shapes > 0,
+                    "без сцены 3D рисует только пол и скелеты",
+                    "фигур=" + scene3dEmpty.Shapes.ToString(inv)
+                    + ", экран=" + scene3dEmpty.Screen + ", игрок=" + scene3dEmpty.Player);
+                Assert(preGame.Scene3dCaptionVisibility == Visibility.Visible,
+                    "без сцены подпись «Сцена не настроена» видна",
+                    "caption=" + preGame.Scene3dCaptionVisibility);
                 preGame.SetScene(scene = SceneStore.Load(scenePath).Current);
                 preGame.Show(PreGameScreen.Menu); // продолжение регрессии — из главного меню
 
