@@ -52,7 +52,8 @@ namespace DanceLab.Voice.Tests
             ("медленнее", VoiceAction.SpeedDown, null, null),
             ("быстрее", VoiceAction.SpeedUp, null, null),
             ("обычная скорость", VoiceAction.SpeedNormal, null, null),
-            // ракурс голосом (S93, T108a): номер положения в TypeNumber
+            // ракурс голосом (S93, T108a; ориентация по кадрам T108e): номер положения в TypeNumber,
+            // «спереди» 1 (лицо), «сзади» 5 (спина), «слева» 7, «справа» 3
             ("ракурс один", VoiceAction.ViewAngle, null, 1),
             ("ракурс два", VoiceAction.ViewAngle, null, 2),
             ("ракурс три", VoiceAction.ViewAngle, null, 3),
@@ -62,10 +63,10 @@ namespace DanceLab.Voice.Tests
             ("ракурс семь", VoiceAction.ViewAngle, null, 7),
             ("ракурс восемь", VoiceAction.ViewAngle, null, 8),
             ("ракурс девять", VoiceAction.ViewAngle, null, 9),
-            ("ракурс спереди", VoiceAction.ViewAngle, null, 5),
-            ("ракурс сзади", VoiceAction.ViewAngle, null, 1),
-            ("ракурс слева", VoiceAction.ViewAngle, null, 3),
-            ("ракурс справа", VoiceAction.ViewAngle, null, 7),
+            ("ракурс спереди", VoiceAction.ViewAngle, null, 1),
+            ("ракурс сзади", VoiceAction.ViewAngle, null, 5),
+            ("ракурс слева", VoiceAction.ViewAngle, null, 7),
+            ("ракурс справа", VoiceAction.ViewAngle, null, 3),
         };
 
         [Fact]

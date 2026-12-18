@@ -105,9 +105,14 @@ namespace PlayerTrial
         // S24: поле отсчёта — высота обычного поля, а не ряда тулбара
         private readonly ComboBox countdownBox = new ComboBox { Width = 70, Height = 40, FontSize = 18, VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
 
-        // кольцо камер (S13): кнопки ракурсов по окружности вокруг «танцора», c05 внизу (фронтальный), шаг 40°;
+        // кольцо камер (S13; ориентация T108e): кнопки ракурсов по окружности вокруг «танцора» —
+        // вид сверху, камера 1 вверху (лицо), камера 5 внизу (спина), шаг 40°;
         // позиция кнопки на кольце = ракурс камеры, недоступные камеры (нет файла) не рисуются
         private const double CameraYawStepDeg = 40.0;
+
+        /// <summary>Подсказка на стрелке танцора и её подписи (T108e, specs/player/trial-labels.md,
+        /// строка «Центр кольца ракурса»); регрессии сверяют её с подсказкой элемента.</summary>
+        private const string RingArrowToolTip = "Стрелка показывает, куда смотрит танцор: камера у острия видит лицо";
 
         /// <summary>
         /// Знак азимутов сцены: -1, подобран по данным. Реальные относительные азимуты AIST++ (setting7_1):
@@ -118,6 +123,11 @@ namespace PlayerTrial
         private const double CameraYawSign = -1.0;
         private readonly Canvas angleRing = new Canvas { Width = CameraRing.CanvasW, Height = CameraRing.CanvasH, Margin = new Thickness(10, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly List<Button> ringButtons = new List<Button>();
+
+        /// <summary>Стрелка танцора в центре кольца (T108e): не кнопка и не цель жеста — для
+        /// проверок регрессии.</summary>
+        public FrameworkElement RingArrowElement => ringArrow;
+        private System.Windows.Shapes.Path ringArrow = null!;
         private string? currentCamera;
 
         /// <summary>Выбранный игроком ракурс (c01…c09, specs/player/trial-catalog.md, раздел 13, T108b):
@@ -932,15 +942,29 @@ namespace PlayerTrial
                 speedSlider.Value = opts.Speed.Value;
             }
 
-            // метка танцора в центре кольца камер (S13, S24: позиции из CameraRing);
-            // Ellipse полным именем: Path из Shapes конфликтует с System.IO
-            var dancerDot = new System.Windows.Shapes.Ellipse { Width = 12, Height = 12, Fill = Text };
-            Canvas.SetLeft(dancerDot, CameraRing.CenterX - 6);
-            Canvas.SetTop(dancerDot, CameraRing.CenterY - 14);
-            var dancerLabel = new TextBlock { Text = "танцор", Foreground = Text, FontSize = 10, Width = CameraRing.CanvasW, TextAlignment = TextAlignment.Center };
+            // стрелка танцора в центре кольца камер (S13, S24: позиции из CameraRing; T108e —
+            // вместо кружка стрелка): остриё вверх, к камере 1 (CameraRing.DancerGazeDeg = 270,
+            // камера у острия видит лицо); Path полным именем: Path из Shapes конфликтует с
+            // System.IO; стрелка и подпись не кнопки и не цели жеста
+            ringArrow = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse("M 7,0 L 14,8 L 8.5,8 L 8.5,20 L 5.5,20 L 5.5,8 L 0,8 Z"),
+                Fill = Text,
+                Width = 14,
+                Height = 20,
+                ToolTip = RingArrowToolTip,
+                // направление стрелки берётся из CameraRing.DancerGazeDeg, чтобы стрелка
+                // следовала за раскладкой: геометрия нарисована остриём вверх (на угол 270),
+                // поворот добавляет разницу (сейчас DancerGazeDeg - 270 = 0)
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new RotateTransform(CameraRing.DancerGazeDeg - 270.0),
+            };
+            Canvas.SetLeft(ringArrow, CameraRing.CenterX - 7);
+            Canvas.SetTop(ringArrow, CameraRing.CenterY - 24);
+            var dancerLabel = new TextBlock { Text = "танцор", Foreground = Text, FontSize = 10, Width = CameraRing.CanvasW, TextAlignment = TextAlignment.Center, ToolTip = RingArrowToolTip };
             Canvas.SetLeft(dancerLabel, 0);
             Canvas.SetTop(dancerLabel, CameraRing.CenterY + 2);
-            angleRing.Children.Add(dancerDot);
+            angleRing.Children.Add(ringArrow);
             angleRing.Children.Add(dancerLabel);
 
             var bar = new DockPanel { Background = Panel, LastChildFill = false };
@@ -5852,7 +5876,7 @@ namespace PlayerTrial
         }
 
         /// <summary>Кнопка ракурса на кольце: позиция = ракурс (S24), раскладка из CameraRing.Layout —
-        /// c05 внизу (фронтальный), кнопки не перекрываются, между соседними зазор.</summary>
+        /// вид сверху (T108e), c05 внизу (спина), кнопки не перекрываются, между соседними зазор.</summary>
         private void AddRingButton(string cam)
         {
             var (left, top) = CameraRing.Layout(int.Parse(cam.Substring(1), CultureInfo.InvariantCulture));
@@ -8252,6 +8276,9 @@ namespace PlayerTrial
                     "целей=" + menuTargets.Count.ToString(inv)
                     + ", кольцо=" + ringButtons.Count.ToString(inv)
                     + ", кнопка-ракурса-среди-целей=" + menuTargets.Any(t => t.Element == game.CameraButtonElement).ToString(inv));
+                Assert(RingArrowElement.Visibility == Visibility.Visible && RingArrowElement.IsVisible,
+                    "стрелка танцора видна в открытом меню ракурса",
+                    "видимость=" + RingArrowElement.Visibility + ", IsVisible=" + RingArrowElement.IsVisible);
                 OnGestureShake();
                 Assert(!cameraMenuOpen, "покачивание закрывает меню ракурса", "cameraMenuOpen=" + cameraMenuOpen);
                 Assert(hudPlate.Visibility == Visibility.Collapsed, "HUD отладки скрыт", "hudPlate=" + hudPlate.Visibility);
@@ -8654,11 +8681,12 @@ namespace PlayerTrial
                 }
 
                 // 1g-ракурс: строка «Ракурс» на карточке записи (specs/player/trial-catalog.md,
-                // раздел 13, T108c): показывает текущее положение, кнопки «›»/«‹» идут по кругу,
-                // голос «ракурс сзади» ставит положение 1, «Старт» открывает файл этой камеры,
-                // повторная карточка помнит выбор; ширина ряда не больше 240. Карточки нет (не
-                // открылась от «связка пять») — шаг пропущен; нет фикстуры «ракурс сзади» —
-                // пропущены голос и «Старт» после него, ряд возвращается к положению по умолчанию
+                // раздел 13, T108c; соответствие голоса T108e): показывает текущее положение,
+                // кнопки «›»/«‹» идут по кругу, голос «ракурс сзади» ставит положение 5 (спина),
+                // «ракурс спереди» — 1 (лицо), «Старт» открывает файл камеры 1, повторная карточка
+                // помнит выбор; ширина ряда не больше 240. Карточки нет (не открылась от «связка
+                // пять») — шаг пропущен; нет фикстур «ракурс сзади»/«ракурс спереди» — пропущены
+                // голос и «Старт» после него, ряд возвращается к положению по умолчанию
                 if (preGame.CurrentScreen == PreGameScreen.Record)
                 {
                     string CardViewText() => preGame.ViewLabelElement is TextBlock viewText ? viewText.Text : string.Empty;
@@ -8680,12 +8708,19 @@ namespace PlayerTrial
                         "текст=" + CardViewText());
 
                     var viewBackFixture = VoiceFixturePath("ракурс сзади");
-                    if (voice.ModelPresent && viewBackFixture != null && File.Exists(viewBackFixture))
+                    var viewFrontFixture = VoiceFixturePath("ракурс спереди");
+                    if (voice.ModelPresent && viewBackFixture != null && File.Exists(viewBackFixture)
+                        && viewFrontFixture != null && File.Exists(viewFrontFixture))
                     {
                         var viewBack = ReadWavPcm16(viewBackFixture);
                         voice.FeedFixture(viewBack, viewBack.Length);
-                        var voiced = await WaitFor(() => CardViewText() == "Ракурс 1", TimeSpan.FromSeconds(3));
-                        Assert(voiced, "«ракурс сзади» голосом ставит положение 1", "текст=" + CardViewText());
+                        var voicedBack = await WaitFor(() => CardViewText() == "Ракурс 5", TimeSpan.FromSeconds(3));
+                        Assert(voicedBack, "«ракурс сзади» голосом ставит положение 5 (спина)", "текст=" + CardViewText());
+
+                        var viewFront = ReadWavPcm16(viewFrontFixture);
+                        voice.FeedFixture(viewFront, viewFront.Length);
+                        var voicedFront = await WaitFor(() => CardViewText() == "Ракурс 1", TimeSpan.FromSeconds(3));
+                        Assert(voicedFront, "«ракурс спереди» голосом ставит положение 1 (лицо)", "текст=" + CardViewText());
 
                         var viewStart = FindButtonByText(preGame.GestureRoot!, "Старт");
                         Assert(viewStart != null, "кнопка «Старт» найдена для проверки ракурса",
@@ -10475,6 +10510,38 @@ namespace PlayerTrial
                     + ", кнопка=" + game.CameraButtonElement.Visibility
                     + ", текст=" + ((TextBlock)game.CameraTextElement).Text
                     + ", кольцо=" + ringButtons.Count);
+
+                // стрелка танцора в центре кольца и ориентация кольца (T108e, specs/player/
+                // trial-labels.md): стрелка — не кнопка, подсказка — строка из словаря меток;
+                // кольцо — вид сверху: камера 3 правее центра (правый бок), 7 левее (левый бок),
+                // 1 выше центра (лицо), 5 ниже (спина)
+                var ringArrow = RingArrowElement;
+                Assert(ringArrow is System.Windows.Shapes.Path && ringArrow is not Button,
+                    "в кольце есть стрелка танцора, и она не кнопка", "тип=" + ringArrow.GetType().Name);
+                Assert(ringArrow.ToolTip as string == RingArrowToolTip,
+                    "подсказка стрелки равна строке из словаря меток", "подсказка=" + (ringArrow.ToolTip as string ?? "нет"));
+                // угол 0 — буквальное число: CameraRing.DancerGazeDeg = 270, геометрия нарисована
+                // остриём вверх (на 270), поворот добавляет разницу DancerGazeDeg - 270 = 0
+                var arrowRotation = ringArrow.RenderTransform as RotateTransform;
+                Assert(arrowRotation is not null && Math.Abs(arrowRotation.Angle - 0.0) < 1e-9,
+                    "стрелка направлена по константе взгляда танцора (0 градусов: остриё вверх)",
+                    "трансформация=" + ringArrow.RenderTransform.GetType().Name
+                    + ", угол=" + arrowRotation?.Angle.ToString("0.0", inv));
+                Button RingButton(string tag) => ringButtons.First(b => (string)b.Tag == tag);
+                double CenterXOf(Button button) => Canvas.GetLeft(button) + button.Width / 2;
+                double CenterYOf(Button button) => Canvas.GetTop(button) + button.Height / 2;
+                Assert(CenterXOf(RingButton("c03")) > CameraRing.CenterX + 1e-9,
+                    "камера 3 правее центра кольца (правый бок)",
+                    "центрX=" + CenterXOf(RingButton("c03")).ToString("0.0", inv) + ", центр=" + CameraRing.CenterX.ToString("0.0", inv));
+                Assert(CenterXOf(RingButton("c07")) < CameraRing.CenterX - 1e-9,
+                    "камера 7 левее центра кольца (левый бок)",
+                    "центрX=" + CenterXOf(RingButton("c07")).ToString("0.0", inv) + ", центр=" + CameraRing.CenterX.ToString("0.0", inv));
+                Assert(CenterYOf(RingButton("c01")) < CameraRing.CenterY - 1e-9,
+                    "камера 1 выше центра кольца (лицо)",
+                    "центрY=" + CenterYOf(RingButton("c01")).ToString("0.0", inv) + ", центр=" + CameraRing.CenterY.ToString("0.0", inv));
+                Assert(CenterYOf(RingButton("c05")) > CameraRing.CenterY + 1e-9,
+                    "камера 5 ниже центра кольца (спина)",
+                    "центрY=" + CenterYOf(RingButton("c05")).ToString("0.0", inv) + ", центр=" + CameraRing.CenterY.ToString("0.0", inv));
                 SwitchAngle("c01");
                 shell.UpdateLayout();
                 Say("шаг=без-видео-ракурс1 yaw=" + ghost.CameraYawRad.ToString("0.000", inv)

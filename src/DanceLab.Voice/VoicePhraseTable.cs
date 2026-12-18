@@ -187,8 +187,9 @@ namespace DanceLab.Voice
                 new Entry("медленнее", VoiceAction.SpeedDown, null, null, "замедли", "в два раза медленнее"),
                 new Entry("быстрее", VoiceAction.SpeedUp, null, null, "ускорь", "в два раза быстрее"),
                 new Entry("обычная скорость", VoiceAction.SpeedNormal, null, null, "обычный темп", "нормальная скорость"),
-                // ракурс голосом (S93, T108a): номер положения в TypeNumber; «спереди» 5, «сзади» 1,
-                // «слева» 3, «справа» 7 — положение кнопки на кольце
+                // ракурс голосом (S93, T108a; ориентация по кадрам T108e 18.12.2026): номер положения
+                // в TypeNumber; «спереди» 1 (лицо), «сзади» 5 (спина), «слева» 7 (левый бок),
+                // «справа» 3 (правый бок) — положение на кольце-виде-сверху
                 new Entry("ракурс один", VoiceAction.ViewAngle, null, 1),
                 new Entry("ракурс два", VoiceAction.ViewAngle, null, 2),
                 new Entry("ракурс три", VoiceAction.ViewAngle, null, 3),
@@ -198,10 +199,10 @@ namespace DanceLab.Voice
                 new Entry("ракурс семь", VoiceAction.ViewAngle, null, 7),
                 new Entry("ракурс восемь", VoiceAction.ViewAngle, null, 8, "ракурсы восемь"),
                 new Entry("ракурс девять", VoiceAction.ViewAngle, null, 9),
-                new Entry("ракурс спереди", VoiceAction.ViewAngle, null, 5),
-                new Entry("ракурс сзади", VoiceAction.ViewAngle, null, 1, "ракурсы сзади"),
-                new Entry("ракурс слева", VoiceAction.ViewAngle, null, 3),
-                new Entry("ракурс справа", VoiceAction.ViewAngle, null, 7),
+                new Entry("ракурс спереди", VoiceAction.ViewAngle, null, 1),
+                new Entry("ракурс сзади", VoiceAction.ViewAngle, null, 5, "ракурсы сзади"),
+                new Entry("ракурс слева", VoiceAction.ViewAngle, null, 7),
+                new Entry("ракурс справа", VoiceAction.ViewAngle, null, 3),
             };
             _phrases = new ReadOnlyCollection<string>(_entries.Select(e => e.Phrase).ToList());
             var variants = new List<(string Phrase, string Variant)>();
