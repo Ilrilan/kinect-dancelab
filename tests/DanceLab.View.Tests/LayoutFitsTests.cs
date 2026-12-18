@@ -14,7 +14,7 @@ using Xunit;
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка раскладки (T109lt2, specs/player/trial-layout-gesture.md, S141):
+    /// Безоконная проверка раскладки (T109lt2, T109lt3, specs/player/trial-layout-gesture.md, S141):
     /// экран PreGameChrome строится в корне Grid 1320 на 780 в потоке STA без создания окна,
     /// разметка Measure/Arrange/UpdateLayout, цели собираются по правилу окна
     /// CollectGestureTargets (MainWindow.cs): видимые и доступные кнопки без Tag «no-gesture»
@@ -24,35 +24,46 @@ namespace DanceLab.View.Tests
     /// продублировано здесь (метод окна не трогался); позже его стоит вынести в общий
     /// помощник, чтобы тест и окно не разошлись.
     ///
-    /// Проверки по брифу T109lt2:
-    /// - новые экраны (главное меню, «Стиль» страницами, «Записи» с вкладками и карточками,
-    ///   заглушка «В разработке»): по зонам основного поля GestureTargetsMath.Fits истинно и
-    ///   целей на экране не больше 12; зоны строит один общий вызов GestureTargetsMath.Build,
-    ///   цели классифицируются по строке корневой сетки (0 — шапка, 2 — ряд 1, 4 — ряд 2);
-    /// - плашки шапки («‹ Назад» и профиль): их зоны обрезаны верхним краем окна (высота
-    ///   меньше 0,25 H, это допустимо), поэтому Fits ядра по ним не проверяется; проверяются
-    ///   ширина зоны (не меньше 0,25 H или ширины кнопки, если кнопка шире), зазор между
-    ///   зоной плашки и любой зоной ряда 1 (не меньше 0,10 H) и правило T109lb2: центр
-    ///   плашки не ближе 0,125 H к боковому краю окна (зона не обрезана боком);
-    /// - экраны, которые ещё не перестроены (карточка записи, профиль, обучение): тесты
-    ///   фиксируют факт первого прогона «помещается» или «не помещается» с числом целей и
-    ///   самой сжатой зоной в сообщении; после разбивки этих экранов другие задачи перевернут
-    ///   ожидания на правило сетки.
-    /// Итог замера 18.12.2026: основное поле всех новых экранов проходит (меню 5 целей,
+    /// Проверки по брифу T109lt3:
+    /// - карточка записи (S145, T109lc): состояния «несколько исполнений / одно исполнение»
+    ///   и «парный режим / вне парного» (окно ставит SetPlayersSwitch: при duo видны «Один»
+    ///   и «Вдвоём», вне duo они скрыты);
+    /// - экран «Ракурс» (S146, T109lc): без видео — девять положений (окно зовёт
+    ///   SetCameraPositions со списком положений без файлов — CardViewCameras даёт 1-9),
+    ///   с видео — положений столько, сколько файлов камер (список через SetCameraPositions);
+    /// - на каждом состоянии: по зонам основного поля GestureTargetsMath.Fits истинно, целей
+    ///   на экране не больше 12, в одной ячейке сетки не больше одной цели (прямоугольники
+    ///   целей основного поля не пересекаются), плашки шапки («‹ …» и профиль) — ширина зоны
+    ///   не меньше 0,25 H, зазор до ряда 1 не меньше 0,10 H, центр не ближе 0,125 H к боковому
+    ///   краю (T109lb2); высота зоны плашки меньше 0,25 H — обрезка верхним краем, допустимо;
+    /// - узкий корень 990 на 780 (нынешний код даёт четыре колонки): факт «две цели в одной
+    ///   ячейке» зафиксирован ожидаемым отказом — по «Считалке» игровая площадь не уже 1,65 к 1,
+    ///   ветку четырёх колонок удаляет задача T109lf, тогда тест переворачивается.
+    /// Итог замера 18.12.2026 (T109lt2): основное поле новых экранов проходит (меню 5 целей,
     /// «Стиль» 9/10/4, «Записи» 9 на вкладках и страницах, заглушка 0; колонки 201.6x195);
     /// после сдвига плашек от краёв в PreGameChrome (T109lb2) плашки проходят ширину, зазор
     /// и центр от края на всех экранах с шапкой: зона «‹ …» 195x121 вместо обрезанных
     /// 152.9 и 145.3, у плашки профиля прежние 195x121.5.
+    /// Итог замера 18.12.2026 (T109lt3): карточка записи во всех четырёх состояниях (три
+    /// исполнения/одно x парный/вне парного) и «Ракурс» без видео и с видео проходят
+    /// правило сетки целиком (Fits поля, до 12 целей, одна цель в ячейке, плашки); узкий
+    /// корень 990 на 780 (четыре колонки) — пересечения целей поля на 9 экранах из 12,
+    /// тест зафиксирован ожидаемым отказом до задачи T109lf.
     /// </summary>
     public class LayoutFitsTests
     {
         private const double RootWidth = 1320.0;
         private const double RootHeight = 780.0;
 
+        /// <summary>Ширина узкого корня (пункт 3 брифа T109lt3): при 990 и высоте 780 нынешний
+        /// код оставляет четыре колонки ((990 − 4·0,10·780)/5 = 135,6 меньше 0,25 H = 195).</summary>
+        private const double NarrowRootWidth = 990.0;
+
         /// <summary>Допуск сравнений в пикселях: ширина/зазор сравниваются с запасом на double.</summary>
         private const double Eps = 1e-6;
 
-        /// <summary>Карточка записи с рядом исполнений: LO advanced m0 в каталоге игры — три исполнения.</summary>
+        /// <summary>Карточка записи с несколькими исполнениями (S145): LO advanced m0 в каталоге
+        /// игры — три исполнения, текущее среднее, листание «‹»/«›» включено.</summary>
         private const string CardSeq = "gLO_sFM_cAll_d13_mLO0_ch01";
 
         // ------------------------------------------------------------------
@@ -179,6 +190,156 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
+        // Карточка записи (S145, T109lc) и экран «Ракурс» (S146, T109lc):
+        // пункт 1 брифа T109lt3 — на каждом состоянии Fits по зонам основного
+        // поля истинно, целей не больше 12, в одной ячейке сетки не больше
+        // одной цели, плашки шапки проходят ширину, зазор и центр от края.
+        // ------------------------------------------------------------------
+
+        /// <summary>Карточка записи с несколькими исполнениями (LO advanced m0 — три) в парном
+        /// режиме: окно зовёт SetDuoHeader и SetPlayersSwitch(true, 2) — «Один» и «Вдвоём» видны;
+        /// исполнений больше одного — листание «‹» и «›» включено (текущее — среднее). Ряд 1:
+        /// четыре ступени скорости и «Ракурс ›»; ряд 2: «Один», «Вдвоём», «‹», «›», «Старт».</summary>
+        [Fact]
+        public void RecordCard_MultipleTakes_Duo_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => RecordCardInto(chrome, duo: true, multipleTakes: true));
+
+            AssertFieldFits(layout, "Карточка записи: три исполнения, парный режим");
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(5, layout.RowCount(4));
+            Assert.Equal(12, layout.TotalCount);
+            AssertPlates(layout, "Карточка записи: три исполнения, парный режим");
+        }
+
+        /// <summary>Карточка записи с несколькими исполнениями вне парного режима: «Один» и
+        /// «Вдвоём» скрыты, остаются листание исполнений и «Старт».</summary>
+        [Fact]
+        public void RecordCard_MultipleTakes_NoDuo_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => RecordCardInto(chrome, duo: false, multipleTakes: true));
+
+            AssertFieldFits(layout, "Карточка записи: три исполнения, вне парного");
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(3, layout.RowCount(4));
+            Assert.Equal(10, layout.TotalCount);
+            AssertPlates(layout, "Карточка записи: три исполнения, вне парного");
+        }
+
+        /// <summary>Карточка записи с одним исполнением (полный танец: исполнение одно) в парном
+        /// режиме: листания исполнений нет (S145: «‹» и «›» только когда исполнений больше
+        /// одного), ряд 2 — «Один», «Вдвоём», «Старт».</summary>
+        [Fact]
+        public void RecordCard_OneTake_Duo_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => RecordCardInto(chrome, duo: true, multipleTakes: false));
+
+            AssertFieldFits(layout, "Карточка записи: одно исполнение, парный режим");
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(3, layout.RowCount(4));
+            Assert.Equal(10, layout.TotalCount);
+            AssertPlates(layout, "Карточка записи: одно исполнение, парный режим");
+        }
+
+        /// <summary>Карточка записи с одним исполнением вне парного режима: ряд 2 — один «Старт».</summary>
+        [Fact]
+        public void RecordCard_OneTake_NoDuo_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => RecordCardInto(chrome, duo: false, multipleTakes: false));
+
+            AssertFieldFits(layout, "Карточка записи: одно исполнение, вне парного");
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(1, layout.RowCount(4));
+            Assert.Equal(8, layout.TotalCount);
+            AssertPlates(layout, "Карточка записи: одно исполнение, вне парного");
+        }
+
+        /// <summary>Экран «Ракурс» без видео (S146, T109lc): девять положений — окно зовёт
+        /// SetCameraPositions со списком положений без файлов (CardViewCameras даёт 1-9).
+        /// Ряд 1 положения 1-5, ряд 2 положения 6-9.</summary>
+        [Fact]
+        public void CameraScreen_NoVideo_NinePositions_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => CameraScreenInto(chrome, AllNinePositions()));
+
+            AssertFieldFits(layout, "Ракурс: девять положений (без видео)");
+            Assert.Equal(9, layout.CameraButtonCount);
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(4, layout.RowCount(4));
+            Assert.Equal(11, layout.TotalCount);
+            Assert.True(layout.FieldNames.Any(n => n.Contains("1 Спереди")), "подпись «1 Спереди» не найдена: "
+                + string.Join(", ", layout.FieldNames));
+            Assert.True(layout.FieldNames.Any(n => n.Contains("7 Слева")), "подпись «7 Слева» не найдена: "
+                + string.Join(", ", layout.FieldNames));
+            AssertPlates(layout, "Ракурс: девять положений (без видео)");
+        }
+
+        /// <summary>Экран «Ракурс» с видео (S146, T109lc): положений столько, сколько файлов
+        /// камер — список окно передаёт через SetCameraPositions (MainWindow, CardViewCameras).
+        /// Проба: файлы положений 1, 3, 5, 7.</summary>
+        [Fact]
+        public void CameraScreen_WithVideo_AvailablePositions_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => CameraScreenInto(chrome, new List<int> { 1, 3, 5, 7 }));
+
+            AssertFieldFits(layout, "Ракурс: положения 1, 3, 5, 7 (с видео)");
+            Assert.Equal(4, layout.CameraButtonCount);
+            Assert.Equal(3, layout.RowCount(2)); // положения 1, 3, 5
+            Assert.Equal(1, layout.RowCount(4)); // положение 7
+            Assert.Equal(6, layout.TotalCount);
+            AssertPlates(layout, "Ракурс: положения 1, 3, 5, 7 (с видео)");
+        }
+
+        // ------------------------------------------------------------------
+        // Узкий корень 990 на 780 (пункт 3 брифа T109lt3): по нынешнему коду
+        // это четыре колонки ((990 − 4·0,10·780)/5 = 135,6 меньше 0,25 H).
+        // ------------------------------------------------------------------
+
+        /// <summary>Правило сетки «одна цель в ячейке» на узком корне 990 на 780: по «Считалке»
+        /// игровая площадь не уже 1,65 к 1, пятой колонки нет; по нынешнему коду при 990
+        /// остаётся четыре колонки (UpdateGridMetrics: (990 − 4·0,10·780)/5 = 135,6 меньше
+        /// 0,25 H = 195), пятая цель ряда кладётся в последнюю колонку к четвёртой —
+        /// прямоугольники целей пересекаются. Ожидаемый отказ: ветку четырёх колонок удаляет
+        /// задача T109lf, тогда тест переворачивается (Skip снимается).
+        /// Замер 18.12.2026, колонка 189x195 (последняя начинается на 801), ряд 1 y=210.6,
+        /// ряд 2 y=483.6 — пересечения на 9 экранах из 12: главное меню «Параметры сцены» x
+        /// «3D сцена» (ряд 1, колонки 6 и 8); «Стиль» стр. 1 «Поп» x «›» (ряд 2, колонка 6);
+        /// «Стиль» стр. 2 «Китайский народный» x «‹» (колонка 4) и «Классический джаз» x «›»
+        /// (колонка 6); «Записи» базовые стр. 1 и полные стр. 1 — пятая карточка на четвёртой
+        /// (ряд 2, колонка 6); «Записи» последняя страница «Полные 9» x «‹» (ряд 1, колонка 4);
+        /// карточка записи «2×» x «Ракурс ›» (ряд 1, колонки 6 и 8, у состояния с тремя
+        /// исполнениями ещё «›» x «Старт» ряда 2); «Ракурс» девять положений «4» x «5 Сзади»
+        /// (ряд 1, колонки 6 и 8). Пересечений нет: «Стиль» стр. 3 (4 цели), «Ракурс» с
+        /// положениями 1, 3, 5, 7 (4 цели), заглушка (поле пусто).</summary>
+        [Fact(Skip = "Ожидаемый отказ: при 990 на 780 нынешний код оставляет четыре колонки " +
+            "(UpdateGridMetrics), пятая цель ряда попадает в ячейку четвёртой; по «Считалке» " +
+            "игровая площадь не уже 1,65 к 1, ветку четырёх колонок удаляет задача T109lf — " +
+            "тогда тест переворачивается. Замер 18.12.2026: пересечения целей поля на 9 экранах " +
+            "из 12 (меню: «Параметры сцены» x «3D сцена», ряд 1, колонки 6 и 8; «Стиль» стр. 1: " +
+            "«Поп» x «›», ряд 2, колонка 6; «Стиль» стр. 2: «Китайский народный» x «‹» колонка 4 " +
+            "и «Классический джаз» x «›» колонка 6; «Записи» базовые и полные стр. 1: пятая " +
+            "карточка на четвёртой, ряд 2, колонка 6; «Записи» последняя страница: «Полные 9» x " +
+            "«‹», ряд 1, колонка 4; карточка записи: «2×» x «Ракурс ›» ряд 1 и «›» x «Старт» ряд 2, " +
+            "колонки 6 и 8; «Ракурс» 9 положений: «4» x «5 Сзади», ряд 1, колонки 6 и 8); нет " +
+            "пересечений: «Стиль» стр. 3, «Ракурс» с положениями 1, 3, 5, 7, заглушка.")]
+        public void NarrowRoot990_OneTargetPerCell_Fact()
+        {
+            var lines = new List<string>();
+            foreach (var (label, feed, interact) in NarrowScreens())
+            {
+                var layout = BuildScreen(NarrowRootWidth, feed, interact);
+                var problems = new List<string>();
+                AppendFieldCollisionProblems(layout, problems);
+                lines.Add(label + ": целей поле=" + layout.FieldCount + ", всего=" + layout.TotalCount
+                    + (problems.Count == 0 ? ", пересечений нет" : ", пересечения: " + string.Join("; ", problems)));
+            }
+
+            Assert.True(lines.All(line => line.Contains("пересечений нет")),
+                "Узкий корень 990 на 780, правило «одна цель в ячейке» (S141): " + Environment.NewLine
+                + string.Join(Environment.NewLine, lines));
+        }
+
+        // ------------------------------------------------------------------
         // Плашки шапки (S142): пункт 2 брифа — ширина зоны плашки не меньше
         // 0,25 H (или ширины кнопки, если кнопка шире), зазор между зоной
         // плашки и любой зоной ряда 1 не меньше 0,10 H.
@@ -235,30 +396,14 @@ namespace DanceLab.View.Tests
 
         // ------------------------------------------------------------------
         // Экраны, которые ещё не перестроены (бриф T109lt2, пункт 3): тесты
-        // фиксируют факт первого прогона с числами в сообщении. Шапка после
-        // T109lb сама даёт зоны высотой меньше 0,25 H, поэтому «не помещается»
-        // ниже — в том числе из-за плашек шапки; после разбивки экранов другие
-        // задачи перевернут ожидания на правило сетки.
+        // фиксируют факт первого прогона с числами в сообщении. Карточка
+        // записи перестроена (T109lc) и проверяется правилом сетки выше.
+        // Экранов ProfileEdit, ProfileColours, ProfileDelete, History, NextUp
+        // и Measures в enum PreGameScreen пока нет (T109ld) — проверять нечего.
+        // Шапка после T109lb сама даёт зоны высотой меньше 0,25 H, поэтому
+        // «не помещается» ниже — в том числе из-за плашек шапки; после разбивки
+        // экранов другие задачи перевернут ожидания на правило сетки.
         // ------------------------------------------------------------------
-
-        [Fact]
-        public void RecordCardScreen_OldLayout_Fact()
-        {
-            var layout = BuildScreen(chrome =>
-            {
-                var catalog = GameCatalogInto(chrome);
-                var entry = catalog.First(e => e.Seq == CardSeq);
-                chrome.SetHistory(DemoHistory.Build()); // EnsureHistory у окна: демо-история снимков
-                chrome.SetRecord(entry);
-                chrome.SetTakes(TakesOf(catalog, entry), entry);
-                chrome.Show(PreGameScreen.Record);
-                chrome.SetSpeed(1.0);
-                chrome.SetViewCamera("c01", 0, true); // UpdateCardViewCamera: видео в копии нет
-            });
-
-            AssertFact(layout, "Карточка записи");
-            AssertPlateCenters(layout, "Карточка записи"); // шапка общая, правило T109lb2 действует и здесь
-        }
 
         [Fact]
         public void ProfileScreen_OldLayout_Fact()
@@ -299,6 +444,95 @@ namespace DanceLab.View.Tests
         private static void DemoProfilesInto(PreGameChrome chrome)
         {
             chrome.SetProfiles(DemoProfiles.Build(withDemo: true, demoCurrent: true));
+        }
+
+        /// <summary>Карточка записи в состояниях брифа T109lt3 (S145): несколько исполнений —
+        /// LO advanced m0 (три, текущее среднее, листание включено) или одно исполнение
+        /// (полный танец); duo — как окно в парном режиме: SetDuoHeader + SetPlayersSwitch.
+        /// Завершает как окно при открытии карточки: SetSpeed, SetCameraPositions (без видео —
+        /// все девять положений) и SetViewCamera.</summary>
+        private static void RecordCardInto(PreGameChrome chrome, bool duo, bool multipleTakes)
+        {
+            var catalog = GameCatalogInto(chrome);
+            chrome.SetHistory(DemoHistory.Build()); // EnsureHistory у окна: демо-история снимков
+            RecordEntry current;
+            List<RecordEntry> takes;
+            if (multipleTakes)
+            {
+                var entry = catalog.First(e => e.Seq == CardSeq);
+                takes = TakesOf(catalog, entry);
+                current = takes.Count > 2 ? takes[1] : entry; // среднее: включены «‹» и «›»
+            }
+            else
+            {
+                current = catalog.FirstOrDefault(e => e.Full && e.GenreCode == "LO") ?? catalog.First(e => e.Full);
+                takes = TakesOf(catalog, current);
+            }
+
+            chrome.SetRecord(current);
+            chrome.SetTakes(takes, current);
+            if (duo)
+            {
+                chrome.SetDuoHeader(true, "Аня и Михаил"); // как окно в парной записи (trial-duel)
+                chrome.SetPlayersSwitch(true, 2);
+            }
+            else
+            {
+                chrome.SetDuoHeader(false, string.Empty);
+                chrome.SetPlayersSwitch(false, 1);
+            }
+
+            chrome.Show(PreGameScreen.Record);
+            chrome.SetSpeed(1.0);
+            chrome.SetCameraPositions(AllNinePositions()); // без видео: CardViewCameras даёт 1-9
+            chrome.SetViewCamera("c01", 9, true);
+        }
+
+        /// <summary>Экран «Ракурс» в состояниях брифа T109lt3 (S146): путь окна — карточка,
+        /// затем «Ракурс ›»; список положений окно передаёт SetCameraPositions (CardViewCameras:
+        /// с видео только положения с файлом). Пустой список chrome заменяет на все девять.</summary>
+        private static void CameraScreenInto(PreGameChrome chrome, List<int> positions)
+        {
+            var catalog = GameCatalogInto(chrome);
+            chrome.SetHistory(DemoHistory.Build());
+            var entry = catalog.FirstOrDefault(e => e.Full && e.GenreCode == "LO") ?? catalog.First(e => e.Full);
+            chrome.SetRecord(entry);
+            chrome.SetTakes(TakesOf(catalog, entry), entry);
+            chrome.Show(PreGameScreen.Record);
+            chrome.SetSpeed(1.0);
+            chrome.SetCameraPositions(positions);
+            chrome.SetViewCamera("c01", Math.Max(positions.Count, 1), true);
+            chrome.Show(PreGameScreen.Camera);
+        }
+
+        /// <summary>Девять положений ракурса 1-9 (без видео, S146).</summary>
+        private static List<int> AllNinePositions()
+        {
+            var list = new List<int>();
+            for (var i = 1; i <= 9; i++)
+            {
+                list.Add(i);
+            }
+
+            return list;
+        }
+
+        /// <summary>Экраны прогона узкого корня 990 на 780 (пункт 3 брифа T109lt3): все экраны
+        /// новой раскладки, карточка записи и «Ракурс» в состояниях карточки.</summary>
+        private static IEnumerable<(string Label, Action<PreGameChrome> Feed, Action<PreGameChrome, Grid>? Interact)> NarrowScreens()
+        {
+            yield return ("Главное меню", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Menu); }, null);
+            yield return ("Стиль, страница 1", chrome => CatalogIntoStyles(chrome), null);
+            yield return ("Стиль, страница 2", chrome => CatalogIntoStyles(chrome), TurnStylesForward);
+            yield return ("Стиль, страница 3", chrome => CatalogIntoStyles(chrome), TurnStylesForwardTwice);
+            yield return ("Записи, базовые, страница 1", chrome => CatalogIntoRecords(chrome), null);
+            yield return ("Записи, базовые, последняя страница", chrome => CatalogIntoRecords(chrome), (chrome, root) => chrome.ShowLastPage());
+            yield return ("Записи, полные, страница 1", chrome => CatalogIntoRecords(chrome), (chrome, root) => chrome.SetClass(false, true));
+            yield return ("Карточка записи: три исполнения, парный режим", chrome => RecordCardInto(chrome, true, true), null);
+            yield return ("Карточка записи: одно исполнение, вне парного", chrome => RecordCardInto(chrome, false, false), null);
+            yield return ("Ракурс: девять положений", chrome => CameraScreenInto(chrome, AllNinePositions()), null);
+            yield return ("Ракурс: положения 1, 3, 5, 7", chrome => CameraScreenInto(chrome, new List<int> { 1, 3, 5, 7 }), null);
+            yield return ("Заглушка «В разработке»", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Stub); }, null);
         }
 
         /// <summary>Каталог игры по specs/player (RecordCatalog.LoadGame, как у снимков и обычного
@@ -438,6 +672,10 @@ namespace DanceLab.View.Tests
             /// <summary>Имя цели для сообщений: текст кнопки или тип элемента; снимается
             /// внутри STA-потока, без окна элементы с другого потока читать нельзя.</summary>
             public string Name = string.Empty;
+
+            /// <summary>Колонка ряда, в которой стоит цель (Grid.GetColumn); снимается
+            /// внутри STA-потока, как и Name.</summary>
+            public int Column;
             public int Row;
             public Zone Bound;
             public Zone Zone;
@@ -447,11 +685,24 @@ namespace DanceLab.View.Tests
         {
             public PreGameChrome Chrome = null!;
             public Grid ChromeRoot = null!;
+
+            /// <summary>Ширина корня, в котором строился экран (1320 или 990).</summary>
+            public double Width;
             public List<TargetInfo> Targets = new List<TargetInfo>();
             public List<Zone> FieldZones = new List<Zone>();
 
+            /// <summary>Число кнопок положений на «Ракурсе» (chrome.CameraButtonCount,
+            /// снимается внутри STA-потока).</summary>
+            public int CameraButtonCount;
+
             /// <summary>Есть ли в дереве текст «В разработке» (снимается внутри STA-потока).</summary>
             public bool StubTextFound { get; set; }
+
+            /// <summary>Подписи целей основного поля (для проверки меток «Ракурса», S146).</summary>
+            public List<string> FieldNames
+            {
+                get { return Targets.Where(t => t.Row == 2 || t.Row == 4).Select(t => t.Name).ToList(); }
+            }
 
             public int TotalCount
             {
@@ -480,26 +731,33 @@ namespace DanceLab.View.Tests
         /// целей и зон. Всё внутри потока STA.</summary>
         private static Layout BuildScreen(Action<PreGameChrome> feed, Action<PreGameChrome, Grid>? interact = null)
         {
+            return BuildScreen(RootWidth, feed, interact);
+        }
+
+        /// <summary>То же с явной шириной корня (узкий корень 990 на 780, пункт 3 брифа T109lt3).</summary>
+        private static Layout BuildScreen(double width, Action<PreGameChrome> feed, Action<PreGameChrome, Grid>? interact)
+        {
             Layout? result = null;
             StaRunner.Run(() =>
             {
                 var chrome = new PreGameChrome();
                 var chromeRoot = (Grid)chrome.Root;
-                var root = new Grid { Width = RootWidth, Height = RootHeight };
+                var root = new Grid { Width = width, Height = RootHeight };
                 root.Children.Add(chrome.Root);
                 feed(chrome);
-                Arrange(root);
+                Arrange(root, width);
                 interact?.Invoke(chrome, chromeRoot);
-                Arrange(root);
-                result = MeasureTargets(chrome, chromeRoot, root);
+                Arrange(root, width);
+                result = MeasureTargets(chrome, chromeRoot, root, width);
+                result.CameraButtonCount = chrome.CameraButtonCount; // внутри STA: WPF-объект
             });
             return result!;
         }
 
-        private static void Arrange(Grid root)
+        private static void Arrange(Grid root, double width)
         {
-            root.Measure(new Size(RootWidth, RootHeight));
-            root.Arrange(new Rect(0, 0, RootWidth, RootHeight));
+            root.Measure(new Size(width, RootHeight));
+            root.Arrange(new Rect(0, 0, width, RootHeight));
             root.UpdateLayout();
         }
 
@@ -508,9 +766,9 @@ namespace DanceLab.View.Tests
         /// Один общий вызов GestureTargetsMath.Build по всем целям, как у окна; цель
         /// классифицируется строкой прямого предка в корневой сетке chrome (0 — шапка,
         /// 2 — ряд 1, 4 — ряд 2, прочее — содержимое прежних экранов).</summary>
-        private static Layout MeasureTargets(PreGameChrome chrome, Grid chromeRoot, Grid root)
+        private static Layout MeasureTargets(PreGameChrome chrome, Grid chromeRoot, Grid root, double width)
         {
-            var layout = new Layout { Chrome = chrome, ChromeRoot = chromeRoot };
+            var layout = new Layout { Chrome = chrome, ChromeRoot = chromeRoot, Width = width };
             layout.RowHeights = chromeRoot.RowDefinitions.Select(r => r.ActualHeight).ToArray();
             layout.StubTextFound = ContainsText(chromeRoot, "В разработке");
             var gestureRoot = chrome.GestureRoot;
@@ -525,6 +783,7 @@ namespace DanceLab.View.Tests
                         {
                             Element = element,
                             Name = DescribeElement(element),
+                            Column = Grid.GetColumn(element), // внутри STA: WPF-объект
                             Row = RootRowOf(element, chromeRoot),
                             Bound = new Zone(rect.Left, rect.Top, rect.Width, rect.Height),
                             Zone = default,
@@ -534,7 +793,7 @@ namespace DanceLab.View.Tests
             }
 
             var bounds = layout.Targets.Select(t => t.Bound).ToList();
-            var zones = GestureTargetsMath.Build(bounds, RootWidth, RootHeight);
+            var zones = GestureTargetsMath.Build(bounds, width, RootHeight);
             for (var i = 0; i < layout.Targets.Count; i++)
             {
                 layout.Targets[i].Zone = zones[i];
@@ -628,14 +887,49 @@ namespace DanceLab.View.Tests
         // Проверки
         // ------------------------------------------------------------------
 
-        /// <summary>Пункт 1 брифа: Fits по зонам основного поля истинно и целей на экране
-        /// не больше 12; число целей и самая сжатая зона — в сообщении.</summary>
+        /// <summary>Пункт 1 брифов: Fits по зонам основного поля истинно, целей на экране
+        /// не больше 12, в одной ячейке сетки не больше одной цели (прямоугольники целей
+        /// основного поля не пересекаются, S141); число целей, самая сжатая зона и
+        /// пересечения — в сообщении.</summary>
         private static void AssertFieldFits(Layout layout, string screen)
         {
             Assert.True(layout.FieldFits, "«" + screen + "»: поле не помещается по правилу сетки: целей поле="
                 + layout.FieldCount + ", всего=" + layout.TotalCount + ", самая сжатая зона поля " + layout.TightestField);
             Assert.True(layout.TotalCount <= GestureTargetsMath.MaxTargets,
                 "«" + screen + "»: целей на экране " + layout.TotalCount + " больше " + GestureTargetsMath.MaxTargets);
+            var collisions = new List<string>();
+            AppendFieldCollisionProblems(layout, collisions);
+            Assert.True(collisions.Count == 0, "«" + screen + "»: в одной ячейке сетки больше одной цели ("
+                + layout.FieldCount + " целей поля, " + layout.TotalCount + " всего): " + string.Join("; ", collisions));
+        }
+
+        /// <summary>Пересечения прямоугольников целей основного поля (S141: в одной ячейке
+        /// сетки не больше одной цели): пары целей строк 2 и 4 корневой сетки, чьи
+        /// прямоугольники перекрываются (разнос отрицателен).</summary>
+        private static void AppendFieldCollisionProblems(Layout layout, List<string> problems)
+        {
+            var field = layout.Targets.Where(t => t.Row == 2 || t.Row == 4).ToList();
+            for (var i = 0; i < field.Count; i++)
+            {
+                for (var j = i + 1; j < field.Count; j++)
+                {
+                    if (Separation(field[i].Bound, field[j].Bound) < 0)
+                    {
+                        problems.Add(DescribeTarget(field[i]) + " × " + DescribeTarget(field[j])
+                            + ": прямоугольники пересекаются (" + Format(field[i].Bound) + " и "
+                            + Format(field[j].Bound) + ")");
+                    }
+                }
+            }
+        }
+
+        /// <summary>Имя цели с её ячейкой: подпись, ряд поля (1 или 2) и колонка ряда
+        /// (колонка снята внутри STA-потока, как и имя).</summary>
+        private static string DescribeTarget(TargetInfo target)
+        {
+            var rowLabel = target.Row == 2 ? "ряд 1" : "ряд 2";
+            return target.Name + " [" + rowLabel + ", колонка "
+                + target.Column.ToString(CultureInfo.InvariantCulture) + "]";
         }
 
         /// <summary>Пункт 2 брифа: у каждой плашки шапки ширина зоны не меньше 0,25 H (или
@@ -706,7 +1000,7 @@ namespace DanceLab.View.Tests
             foreach (var plate in layout.Targets.Where(t => t.Row == 0))
             {
                 var left = plate.Bound.CenterX;
-                var right = RootWidth - left;
+                var right = layout.Width - left;
                 if (Math.Min(left, right) < minCenter - Eps)
                 {
                     problems.Add("плашка " + plate.Name + ": центр в " + FormatNumber(left)
@@ -716,11 +1010,11 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Пункт 3 брифа: факт первого прогона по всем целям экрана (числа сняты
-        /// прогоном 18.12.2026, карточка 13 целей и зона 0x137, профиль 16 и 330x0, обучение
-        /// 3 и 153x121 — все «не помещаются», у карточки и профиля рамки старой раскладки, у
-        /// обучения и у остальных зона плашки шапки 153x121 после обрезки краями). После
-        /// разбивки этих экранов другие задачи перевернут ожидание на правило сетки.</summary>
+        /// <summary>Пункт 3 брифа T109lt2: факт первого прогона по всем целям экрана (числа
+        /// сняты прогоном 18.12.2026: профиль 16 целей и зона 330x0, обучение 3 цели и
+        /// 153x121 — «не помещаются»; карточка записи с тех пор перестроена T109lc и
+        /// проверяется правилом сетки). После разбивки этих экранов другие задачи перевернут
+        /// ожидание на правило сетки.</summary>
         private static void AssertFact(Layout layout, string screen)
         {
             Assert.False(layout.AllFits, "«" + screen + "» помещается по факту первого прогона — факт изменился: целей="
