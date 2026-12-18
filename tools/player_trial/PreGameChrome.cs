@@ -70,6 +70,12 @@ namespace PlayerTrial
         NextUp,
         /// <summary>Мерки (S147, T109ld): таблица мерок выбранного игрока, целей нет, кроме шапки.</summary>
         Measures,
+        /// <summary>Предложение показа (S106, trial-dance-flow.md, T109o2): первый «Старт» записи
+        /// по профилю — «Посмотреть» и «Сразу танцевать» в ряду 2.</summary>
+        PreviewOffer,
+        /// <summary>Показ закончен (S106, trial-dance-flow.md, T109o2): конец показа —
+        /// «Танцевать» и «К трекам» в ряду 2.</summary>
+        PreviewDone,
         /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80).</summary>
         Tutorial,
         /// <summary>Заглушка экранов сцены («В разработке»); наполнит блок сцены (trial-scene.md).</summary>
@@ -571,6 +577,19 @@ namespace PlayerTrial
         /// <summary>«Назад» с карточки записи (S66, T69).</summary>
         public event Action? LibraryRequested;
 
+        /// <summary>«Посмотреть» на экране предложения показа (S106, trial-dance-flow.md, T109o2).</summary>
+        public event Action? PreviewWatchSelected;
+
+        /// <summary>«Сразу танцевать» на экране предложения показа (S106, trial-dance-flow.md, T109o2).</summary>
+        public event Action? PreviewDanceSelected;
+
+        /// <summary>«Танцевать» на экране «Показ закончен»: попытка через ожидание начальной позы
+        /// (S106, trial-dance-flow.md, T109o2).</summary>
+        public event Action? PreviewDoneDanceSelected;
+
+        /// <summary>«К трекам» на экране «Показ закончен»: в главное меню (S106, T109o2).</summary>
+        public event Action? PreviewDoneLibrarySelected;
+
         /// <summary>Клик по плашке профиля в шапке (S67, T68).</summary>
         public event Action? ProfileOpened;
 
@@ -760,6 +779,10 @@ namespace PlayerTrial
 
         /// <summary>Корень жестов: шапка с кнопками и видимый экран до трека; вход: null (S72, S74, S80, T76, T78).</summary>
         public FrameworkElement? GestureRoot => CurrentScreen == PreGameScreen.Login ? null : root;
+
+        /// <summary>Корень экрана предложения показа (S106, trial-dance-flow.md, T109o2) — для
+        /// проверок регрессии; экран предложения не показан — null.</summary>
+        public FrameworkElement? PreviewOfferRoot => CurrentScreen == PreGameScreen.PreviewOffer ? root : null;
 
         /// <summary>Текст пояснения блока состояния входа — для проверок регрессии (T89b).</summary>
         public string LoginNoteText => loginNote.Text;
@@ -2462,6 +2485,12 @@ namespace PlayerTrial
                 case PreGameScreen.Measures:
                     RebuildMeasures();
                     break;
+                case PreGameScreen.PreviewOffer:
+                    RebuildPreviewOffer(); // предложение показа (S106, T109o2)
+                    break;
+                case PreGameScreen.PreviewDone:
+                    RebuildPreviewDone(); // «Показ закончен» (S106, T109o2)
+                    break;
                 default:
                     row1Grid.Children.Clear(); // вход и обучение цели в рядах сетки не занимают
                     row2Grid.Children.Clear();
@@ -2530,6 +2559,10 @@ namespace PlayerTrial
                 case PreGameScreen.NextUp:
                 case PreGameScreen.Measures:
                     Show(PreGameScreen.Profile); // «‹ Профиль» (S147, T109ld)
+                    break;
+                case PreGameScreen.PreviewOffer:
+                case PreGameScreen.PreviewDone:
+                    Show(PreGameScreen.Record); // «‹ Записи» шапки экранов показа ведёт на карточку (S106, T109o2)
                     break;
             }
         }
@@ -2930,6 +2963,12 @@ namespace PlayerTrial
                 case PreGameScreen.Measures:
                     breadcrumbs.Text = "Мерки";
                     break;
+                case PreGameScreen.PreviewOffer:
+                    breadcrumbs.Text = "Показ"; // предложение показа (S106, T109o2)
+                    break;
+                case PreGameScreen.PreviewDone:
+                    breadcrumbs.Text = "Показ закончен"; // конец показа (S106, T109o2)
+                    break;
                 case PreGameScreen.Stub:
                     breadcrumbs.Text = stubTitle;
                     break;
@@ -2974,6 +3013,9 @@ namespace PlayerTrial
                 case PreGameScreen.NextUp:
                 case PreGameScreen.Measures:
                     return "‹ Профиль"; // S147, T109ld
+                case PreGameScreen.PreviewOffer:
+                case PreGameScreen.PreviewDone:
+                    return "‹ Записи"; // шапка как у карточки записи: назад на карточку (S106, T109o2)
                 default:
                     return "‹ Назад";
             }
@@ -3102,6 +3144,12 @@ namespace PlayerTrial
                     break;
                 case PreGameScreen.NextUp:
                     RebuildNextUp();
+                    break;
+                case PreGameScreen.PreviewOffer:
+                    RebuildPreviewOffer(); // предложение показа перестраивается при смене числа колонок (T109o2)
+                    break;
+                case PreGameScreen.PreviewDone:
+                    RebuildPreviewDone(); // «Показ закончен» перестраивается при смене числа колонок (T109o2)
                     break;
             }
         }
@@ -4093,6 +4141,57 @@ namespace PlayerTrial
             }
 
             return -1;
+        }
+
+        /// <summary>Экран предложения показа (S106, trial-dance-flow.md, T109o2): шапка как у
+        /// карточки записи («‹ Записи» ведёт на карточку), в ряду 1 текст «Этот танец вы
+        /// танцуете впервые. Посмотреть показ?», в ряду 2 кнопки «Посмотреть» (колонка 4) и
+        /// «Сразу танцевать» (колонка 5), размером в ячейку — цели жеста с ореолами.</summary>
+        private void RebuildPreviewOffer()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            AddPreviewRowText("Этот танец вы танцуете впервые. Посмотреть показ?");
+            AddPreviewButton(4, "Посмотреть", () => PreviewWatchSelected?.Invoke(), selected: true);
+            AddPreviewButton(5, "Сразу танцевать", () => PreviewDanceSelected?.Invoke());
+        }
+
+        /// <summary>Экран «Показ закончен» (S106, trial-dance-flow.md, T109o2): в ряду 1 заголовок
+        /// «Показ закончен», в ряду 2 кнопки «Танцевать» (колонка 4; попытка через ожидание
+        /// начальной позы) и «К трекам» (колонка 5, в главное меню).</summary>
+        private void RebuildPreviewDone()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            AddPreviewRowText("Показ закончен");
+            AddPreviewButton(4, "Танцевать", () => PreviewDoneDanceSelected?.Invoke(), selected: true);
+            AddPreviewButton(5, "К трекам", () => PreviewDoneLibrarySelected?.Invoke());
+        }
+
+        /// <summary>Текст ряда 1 экранов показа (S106, T109o2): во всю строку ряда, по центру;
+        /// не цель жеста.</summary>
+        private void AddPreviewRowText(string text)
+        {
+            var block = GameStyle.MakeText(text, 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            block.TextAlignment = TextAlignment.Center;
+            block.TextWrapping = TextWrapping.Wrap;
+            block.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(block, 0);
+            Grid.SetColumnSpan(block, Math.Max(1, row1Grid.ColumnDefinitions.Count));
+            row1Grid.Children.Add(block);
+        }
+
+        /// <summary>Кнопка ряда 2 экранов показа (S106, T109o2): вид цели сетки в колонке ряда
+        /// (нумерация 1-5, как на карточке записи), размером в ячейку; клик и жест зовут одно
+        /// действие (S74). Главная кнопка подсвечена акцентом, обе — цели жеста с ореолами.</summary>
+        private void AddPreviewButton(int column, string text, Action onClick, bool selected = false)
+        {
+            var button = MakeTargetButton(text);
+            MarkTargetSelected(button, selected);
+            button.Click += (s, e) => onClick();
+            Gesture.SetAction(button, onClick); // цель жеста: кнопка сама и есть её зона (S74)
+            Grid.SetColumn(button, (column - 1) * 2);
+            row2Grid.Children.Add(button);
         }
 
         /// <summary>Экран «Ракурс» (S146, T109lc; T109zc2): ряды положений и кнопку пятой колонки

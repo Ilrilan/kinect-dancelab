@@ -372,6 +372,62 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
+        // Экраны показа (S106, trial-dance-flow.md, T109o2): предложение показа
+        // и «Показ закончен» — правило сетки, как у остальных экранов.
+        // ------------------------------------------------------------------
+
+        /// <summary>Предложение показа (S106, T109o2): ряд 1 — текст «Этот танец вы танцуете
+        /// впервые. Посмотреть показ?» (не цель), ряд 2 — «Посмотреть» в колонке 4 и «Сразу
+        /// танцевать» в колонке 5, обе размером в ячейку — цели жеста; целей четыре с шапкой.</summary>
+        [Fact]
+        public void PreviewOfferScreen_TwoButtons_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.PreviewOffer);
+            });
+
+            AssertFieldFits(layout, "Предложение показа");
+            Assert.Equal(0, layout.RowCount(2)); // ряд 1 — текст, целей нет
+            Assert.Equal(2, layout.RowCount(4)); // «Посмотреть» и «Сразу танцевать»
+            Assert.Equal(4, layout.TotalCount); // + две плашки шапки («‹ Записи», профиль)
+            var watch = layout.Targets.FirstOrDefault(t => t.Name.Contains("Посмотреть"));
+            var dance = layout.Targets.FirstOrDefault(t => t.Name.Contains("Сразу танцевать"));
+            Assert.True(watch != null, "кнопка «Посмотреть» не найдена: " + string.Join(", ", layout.FieldNames));
+            Assert.True(dance != null, "кнопка «Сразу танцевать» не найдена: " + string.Join(", ", layout.FieldNames));
+            Assert.Equal(6, watch!.Column); // колонка 4 ряда (Grid 6, как «‹» исполнений на карточке)
+            Assert.Equal(8, dance!.Column); // колонка 5 ряда (Grid 8, как «Старт» на карточке)
+            Assert.Equal("Показ", layout.HeaderText);
+            AssertPlates(layout, "Предложение показа");
+        }
+
+        /// <summary>«Показ закончен» (S106, T109o2): ряд 1 — заголовок (не цель), ряд 2 —
+        /// «Танцевать» в колонке 4 и «К трекам» в колонке 5; целей четыре с шапкой.</summary>
+        [Fact]
+        public void PreviewDoneScreen_TwoButtons_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.PreviewDone);
+            });
+
+            AssertFieldFits(layout, "Показ закончен");
+            Assert.Equal(0, layout.RowCount(2)); // ряд 1 — заголовок, целей нет
+            Assert.Equal(2, layout.RowCount(4)); // «Танцевать» и «К трекам»
+            Assert.Equal(4, layout.TotalCount); // + две плашки шапки
+            var danceTile = layout.Targets.FirstOrDefault(t => t.Name.Contains("Танцевать"));
+            var tracksTile = layout.Targets.FirstOrDefault(t => t.Name.Contains("К трекам"));
+            Assert.True(danceTile != null, "кнопка «Танцевать» не найдена: " + string.Join(", ", layout.FieldNames));
+            Assert.True(tracksTile != null, "кнопка «К трекам» не найдена: " + string.Join(", ", layout.FieldNames));
+            Assert.Equal(6, danceTile!.Column); // колонка 4 ряда
+            Assert.Equal(8, tracksTile!.Column); // колонка 5 ряда
+            Assert.Equal("Показ закончен", layout.HeaderText);
+            AssertPlates(layout, "Показ закончен");
+        }
+
+        // ------------------------------------------------------------------
         // Узкий корень 990 на 780 (пункт 3 брифа T109lt3): по нынешнему коду
         // это четыре колонки ((990 − 4·0,10·780)/5 = 135,6 меньше 0,25 H).
         // ------------------------------------------------------------------

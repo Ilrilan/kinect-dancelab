@@ -918,6 +918,8 @@ namespace PlayerTrial
         private bool startGate;                     // идёт ожидание начальной позы (S104)
         private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
+        private bool previewMode;                   // идёт показ записи (S106, T109o2): без оценки и призрака игрока
+        private string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2)
 
         /// <summary>Режимы одного окна (S16): проба с видео и оценкой либо сцена сенсора без видео.</summary>
         private enum AppMode
@@ -1134,11 +1136,16 @@ namespace PlayerTrial
                 }
                 else
                 {
-                    // ожидание начальной позы (S104, T109n): носитель, открывшийся во время
-                    // ожидания, стоит на нуле — автоплей разорвал бы ожидание (пауза после
-                    // «Старта» при mediaOk=false носитель не ставит)
-                    paused = startGate;
-                    if (startGate)
+                    // Ожидание начальной позы (S104, T109n) и экраны показа (S106, T109o2):
+                    // носитель, открывшийся во время ожидания или за экраном предложения и
+                    // «Показа закончен», стоит на нуле — автоплей разорвал бы ожидание и звучал
+                    // бы за экраном показа (пауза после «Старта» при mediaOk=false носитель не ставит)
+                    var holdAtZero = startGate
+                        || (stage == Stage.PreGame
+                            && (preGame.CurrentScreen == PreGameScreen.PreviewOffer
+                                || preGame.CurrentScreen == PreGameScreen.PreviewDone));
+                    paused = holdAtZero;
+                    if (holdAtZero)
                     {
                         media.Pause();
                         media.Position = TimeSpan.Zero;
@@ -1439,6 +1446,14 @@ namespace PlayerTrial
             preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7)
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Records); // «Назад» карточки и шапки ведут к записям стиля (S145)
             preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
+
+            // Экраны показа (S106, trial-dance-flow.md, T109o2): «Посмотреть» — режим показа,
+            // «Сразу танцевать» и «Танцевать» — попытка (через ожидание начальной позы при
+            // сенсоре), «К трекам» экрана «Показ закончен» — в главное меню
+            preGame.PreviewWatchSelected += StartPreview;
+            preGame.PreviewDanceSelected += () => { ShowPreGame(false); StartAttempt(); };
+            preGame.PreviewDoneDanceSelected += () => { ShowPreGame(false); StartAttempt(); };
+            preGame.PreviewDoneLibrarySelected += () => BackToLibrary();
             preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
             preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc)
             preGame.ViewsCountSelected += SetViewsCount; // кнопки «Один ракурс»/«Два ракурса» экрана «Ракурсы эталона» (S130, S134, T109zc2)
@@ -1504,6 +1519,7 @@ namespace PlayerTrial
             game.PauseRestartClick += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
             game.PauseCameraClick += (s, e) => SetCameraMenu(true);
             game.PauseBackClick += (s, e) => BackToLibrary();
+            game.PreviewStopClick += (s, e) => StopPreviewByButton(); // «Остановить показ» (S106, T109o2)
 
             if (opts.Mode == "scene")
             {
@@ -1845,14 +1861,59 @@ namespace PlayerTrial
             return seq;
         }
 
-        /// <summary>«Старт» на карточке записи (S66): грузится запись карточки, открывается игровой экран с отсчётом попытки.</summary>
+        /// <summary>«Старт» на карточке записи (S66): грузится запись карточки; при первом
+        /// прохождении (S106, T109o2) открывается предложение показа, иначе игровой экран
+        /// с отсчётом попытки.</summary>
         private void StartFromCard()
         {
             if (cardSeq.Length == 0) { return; }
             opts = opts.WithSeq(cardSeq);
             LoadRecord(opts.Seq);
+            if (PreviewOfferWanted())
+            {
+                // Предложение показа (S106, T109o2): экран предложения вместо попытки; носитель,
+                // открывшийся за экраном, ставится на нуль и стоит (ветка MediaOpened держит и
+                // более позднее открытие). Предложение один раз на запись за запуск окна.
+                previewOfferShownSeq = opts.Seq;
+                if (mediaOk && !paused) { media.Pause(); paused = true; }
+                if (viewCount == 2 && media2Ok) { media2.Pause(); }
+                if (speedSoundFile != null) { speedMedia.Pause(); }
+                UpdatePlayButton();
+                preGame.Show(PreGameScreen.PreviewOffer);
+                return;
+            }
+
             ShowPreGame(false);
             StartAttempt();
+        }
+
+        /// <summary>Предложение показа (S106, trial-dance-flow.md, T109o2): в истории профиля нет
+        /// ни строки попытки, ни показа с этой записью; предложение за запуск окна для записи
+        /// показывают один раз (уход с экрана или «Сразу танцевать» его больше не открывают).
+        /// Вдвоём — у обоих игроков.</summary>
+        private bool PreviewOfferWanted()
+        {
+            if (previewOfferShownSeq == opts.Seq)
+            {
+                return false;
+            }
+
+            if (DuoAttemptOn())
+            {
+                foreach (var run in duoPlayers)
+                {
+                    var profileId = run.ProfileId;
+                    if (string.IsNullOrEmpty(profileId)
+                        || TrialHistory.HasRowWithSeq(TrialHistory.Load(HistoryPath(profileId!)), opts.Seq))
+                    {
+                        return false; // пусто или строка с этим seq есть: предложение не нужно
+                    }
+                }
+
+                return true;
+            }
+
+            return !TrialHistory.HasRowWithSeq(history, opts.Seq);
         }
 
         /// <summary>«К трекам» (S66, S140): носитель на паузу и назад в главное меню (T109lb);
@@ -1863,6 +1924,8 @@ namespace PlayerTrial
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (trial-duel, T107d)
             startGate = false; // «К трекам» — выход из ожидания начальной позы (S104)
             ResetStartGateHold();
+            previewMode = false; // «К трекам» закрывает и режим показа (S106, T109o2)
+            game.SetPreview(false);
             SetPauseMenu(false); // уход в библиотеку закрывает меню паузы (S103)
             stopPoseRollback = false;
             resumeCountdown = false;
@@ -2354,6 +2417,42 @@ namespace PlayerTrial
             AppendAttempt(done, sec);
         }
 
+        /// <summary>Стиль, класс, номер и название записи для строки истории (trial-history,
+        /// раздел 2, T103c): из каталога, название — как показывает карточка записи; записи нет
+        /// ни в одном каталоге — разбор имени seq, как в GameTrackTitle. Общий путь попыток
+        /// (AppendAttemptCore) и показов (WritePreviewRow, S106, T109o2).</summary>
+        private void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
+        {
+            var entry = TitleEntry(opts.Seq);
+            if (entry != null)
+            {
+                style = entry.GenreCode;
+                level = entry.Full ? "full" : entry.Advanced ? "advanced" : "basic";
+                typeNo = entry.Full ? string.Empty : entry.TypeNo;
+                // название — вторая строка правой колонки карточки записи, без заголовка уровня
+                title = entry.Full
+                    ? (entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo)
+                    : entry.GenreName;
+            }
+            else
+            {
+                // записи нет ни в одном каталоге: стиль, класс и номер из имени, как в GameTrackTitle
+                var parts = opts.Seq.Split('_');
+                style = parts.Length > 0 ? parts[0].TrimStart('g') : string.Empty;
+                level = parts.Length > 1 && parts[1] == "sFM" ? "advanced" : "basic";
+                typeNo = string.Empty;
+                title = string.Empty;
+                if (parts.Length > 4)
+                {
+                    var number = Regex.Match(parts[4], @"\d+");
+                    if (number.Success)
+                    {
+                        typeNo = number.Value;
+                    }
+                }
+            }
+        }
+
         /// <summary>
         /// Ядро записи попытки в историю профиля (specs/player/trial-history.md, раздел 2, T103c).
         /// Оконченная — из FinishPlayback (sec — длительность на конец), прерванная — из
@@ -2391,39 +2490,7 @@ namespace PlayerTrial
             var historyFile = HistoryPath(profileId!); // не пусто: проверено выше
             try
             {
-                var entry = TitleEntry(opts.Seq);
-                string style;
-                string level;
-                string typeNo;
-                string title;
-                if (entry != null)
-                {
-                    style = entry.GenreCode;
-                    level = entry.Full ? "full" : entry.Advanced ? "advanced" : "basic";
-                    typeNo = entry.Full ? string.Empty : entry.TypeNo;
-                    // название — вторая строка правой колонки карточки записи, без заголовка уровня
-                    title = entry.Full
-                        ? (entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo)
-                        : entry.GenreName;
-                }
-                else
-                {
-                    // записи нет ни в одном каталоге: стиль, класс и номер из имени, как в GameTrackTitle
-                    var parts = opts.Seq.Split('_');
-                    style = parts.Length > 0 ? parts[0].TrimStart('g') : string.Empty;
-                    level = parts.Length > 1 && parts[1] == "sFM" ? "advanced" : "basic";
-                    typeNo = string.Empty;
-                    title = string.Empty;
-                    if (parts.Length > 4)
-                    {
-                        var number = Regex.Match(parts[4], @"\d+");
-                        if (number.Success)
-                        {
-                            typeNo = number.Value;
-                        }
-                    }
-                }
-
+                CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
                 var coverage = covCount > 0 ? covSum / covCount : 0.0;
                 var attempt = new TrialAttempt(
                     DateTime.UtcNow, opts.Seq, style, level, typeNo, title,
@@ -2875,6 +2942,7 @@ namespace PlayerTrial
                 || opts.GameState == "next-up" || opts.GameState == "voice-heard"
                 || opts.GameState == "tutorial-point"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
+                || opts.GameState == "preview-offer" || opts.GameState == "preview-done"
                 ? opts.GameState
                 : null;
             var playDirectly = opts.Tour != null
@@ -2906,7 +2974,8 @@ namespace PlayerTrial
                 // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
                 demoHistory = preGameState == "history" || preGameState == "next-up"
                     || preGameState == "game-duo" || preGameState == "game-duo-lost"
-                    || preGameState == "two-views-duo";
+                    || preGameState == "two-views-duo"
+                    || preGameState == "preview-offer" || preGameState == "preview-done"; // снимки показа: демо-история, файлы не читаются (T109o2)
                 profiles = preGameState == null
                     ? opts.Regress == "duo" || opts.Players == 2
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
@@ -3016,6 +3085,16 @@ namespace PlayerTrial
                 {
                     OpenRecord(entry.Seq); // экран «Ракурсы эталона» поверх открытой карточки (S146, T109zc2)
                     preGame.Show(PreGameScreen.Views);
+                }
+                else if (preGameState == "preview-offer" && entry != null)
+                {
+                    OpenRecord(entry.Seq); // карточка под предложением: «‹ Записи» ведёт на неё (S106, T109o2)
+                    preGame.Show(PreGameScreen.PreviewOffer);
+                }
+                else if (preGameState == "preview-done" && entry != null)
+                {
+                    OpenRecord(entry.Seq); // карточка под экраном «Показ закончен» (S106, T109o2)
+                    preGame.Show(PreGameScreen.PreviewDone);
                 }
                 else if (preGameState == "record-duo" && entry != null)
                 {
@@ -3326,7 +3405,10 @@ namespace PlayerTrial
             UpdateLive(t);
             UpdateStopPoseTick(t); // поза остановки (S101): каждый тик идущего трека, кадр игрока — из UpdateLive
             UpdateStartGateTick(); // ожидание начальной позы (S104): каждый тик, кадр игрока — из UpdateLive
-            UpdateZones(t); // зоны игрового экрана вдвоём (trial-duel, S5, T107e)
+            if (!previewMode)
+            {
+                UpdateZones(t); // зоны игрового экрана вдвоём (trial-duel, S5, T107e); в показе призраков зон нет (S106, T109o2)
+            }
             if (tick % 6 == 0)
             {
                 UpdateHud(t);
@@ -3447,8 +3529,16 @@ namespace PlayerTrial
             }
 
             // поза человека: калибровка, пол, канонизация, оценка, покрытие, сравнение — код одного
-            // игрока (T107d); соло подаёт личное состояние окна soloBody и ногу профиля
-            var comparison = StepUserBody(soloBody, t, pose, lengths, null, frame.DeviceTimeUs, ProfileLegM(), out var userFrame);
+            // игрока (T107d); соло подаёт личное состояние окна soloBody и ногу профиля; в показе
+            // (S106, T109o2) оценка не ведётся — кадр нужен только позе остановки
+            var comparison = StepUserBody(soloBody, t, pose, lengths, null, frame.DeviceTimeUs, ProfileLegM(),
+                out var userFrame, score: !previewMode);
+            if (previewMode)
+            {
+                ghost.SetUser(null, null); // призрак игрока в показе отключён (S106)
+                return;
+            }
+
             if (comparison == null || userFrame == null)
             {
                 ResetUserDisplay();
@@ -3484,7 +3574,7 @@ namespace PlayerTrial
         /// </summary>
         private TrialComparison? StepUserBody(UserBody body, double t, ReconstructedPose? pose,
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
-            long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame)
+            long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score = true)
         {
             userFrame = null;
             body.LastFrame = null; // кадра в этом тике может не быть: поза остановки не держится на застывшем кадре
@@ -3508,8 +3598,9 @@ namespace PlayerTrial
 
             body.LastFrame = userFrame; // кадр последнего тика — распознаванию позы остановки
 
-            // скоринг по часам видео, раз на новый момент времени (пауза не копит историю)
-            if (body.Scorer != null && !paused && !(Math.Abs(t - body.LastScoredT) < 1e-9))
+            // скоринг по часам видео, раз на новый момент времени (пауза не копит историю);
+            // score false — показ (S106, T109o2): подсчёт отключён, попытка в ходу не поднимается
+            if (score && body.Scorer != null && !paused && !(Math.Abs(t - body.LastScoredT) < 1e-9))
             {
                 body.LastScore = body.Scorer.Update(t, userFrame);
                 body.LastScoredT = t;
@@ -5751,13 +5842,15 @@ namespace PlayerTrial
                     // готовые канонические кадры напрямую в код игрока
                     var ready = DemoFrameOnFloor(i == 0 ? track!.Sample(t) : track!.Sample(t - DuoDemoLagSec),
                         referenceGroundShift);
-                    var comparison = StepUserBody(run, t, null, null, ready, 0, run.LegM, out var userFrame);
+                    var comparison = StepUserBody(run, t, null, null, ready, 0, run.LegM, out var userFrame,
+                        score: !previewMode); // в показе (S106, T109o2) оценка не ведётся
                     run.LastFrame = userFrame;         // результат тика — зоне игрока (trial-duel, S5, T107e)
                     run.LastComparison = comparison;
                 }
                 else if (s!.TryGetUser(view.Id!.Value, out var pose, out var lengths))
                 {
-                    var comparison = StepUserBody(run, t, pose, lengths, null, deviceTimeUs, run.LegM, out var userFrame);
+                    var comparison = StepUserBody(run, t, pose, lengths, null, deviceTimeUs, run.LegM, out var userFrame,
+                        score: !previewMode); // в показе (S106, T109o2) оценка не ведётся
                     run.LastFrame = userFrame;
                     run.LastComparison = comparison;
                 }
@@ -6261,6 +6354,12 @@ namespace PlayerTrial
         /// в отметку отката, трек ставится на паузу с меню паузы тем же путём, что клавиша и кнопка.</summary>
         private void FireStopPose(int playerIndex)
         {
+            if (previewMode)
+            {
+                EndPreview(done: false, sec: ClockSeconds()); // поза остановки останавливает показ (S106, T109o2)
+                return;
+            }
+
             var tracker = stopPoseTrackers[playerIndex];
             stopPoseStartClock = double.IsNaN(tracker.HoldStartTrackSec) ? ClockSeconds() : tracker.HoldStartTrackSec;
             stopPoseRollback = true;
@@ -6539,9 +6638,9 @@ namespace PlayerTrial
                 return;
             }
 
-            if (startGate)
+            if (startGate || previewMode)
             {
-                return; // ожидание начальной позы (S104): пуск и пауза не работают, трек ждёт позу
+                return; // ожидание начальной позы (S104) и показ (S106): пуск и пауза не работают
             }
 
             if (paused && resumeCountdown)
@@ -6633,6 +6732,12 @@ namespace PlayerTrial
         /// </summary>
         private void FinishPlayback()
         {
+            if (previewMode)
+            {
+                EndPreview(done: true, sec: ClockSeconds()); // конец носителя останавливает показ (S106, T109o2)
+                return;
+            }
+
             if (mediaOk && !paused)
             {
                 media.Pause();
@@ -6733,6 +6838,141 @@ namespace PlayerTrial
             }
 
             RestartFromZero();
+        }
+
+        // --- Показ перед первым прохождением (specs/player/trial-dance-flow.md, S106, T109o2) ---
+
+        /// <summary>
+        /// Режим показа (S106): «Посмотреть» открывает ступень Play без отсчёта и без ожидания
+        /// начальной позы — носитель идёт с нуля (RestartFromZero), оценка, подсчёт и призрак
+        /// игрока отключены (UpdateLive/UpdateLiveDuo с score: false), курсор жеста не
+        /// показывается (трек идёт, целей нет), на игровом экране надпись «Показ» и кнопка
+        /// «Остановить показ». Распознаётся только поза остановки. Конец показа — поза, кнопка
+        /// или конец носителя: EndPreview с экраном «Показ закончен» и строкой истории preview.
+        /// </summary>
+        private void StartPreview()
+        {
+            HideFinalOverlay();
+            SetPauseMenu(false);
+            stopPoseRollback = false;
+            resumeCountdown = false; // показ перебивает отсчёт «Приготовиться», если шёл
+            countdownTimer.Stop();
+            countdownRemaining = 0;
+            countdownText.Visibility = Visibility.Collapsed;
+            game.ShowCountdown(null);
+            game.ShowPrepare(null);
+            ResetStopPoseTrackers();
+            RestartFromZero(); // носитель с нуля и играет; счётчик и оценка сброшены, «Сначала» в показе не работает
+            previewMode = true;
+            game.SetPreview(true);
+            ShowPreGame(false);
+        }
+
+        /// <summary>Кнопка «Остановить показ» (S106): тот же конец показа, что поза остановки.</summary>
+        private void StopPreviewByButton()
+        {
+            if (previewMode)
+            {
+                EndPreview(done: false, sec: ClockSeconds());
+            }
+        }
+
+        /// <summary>
+        /// Конец показа (S106): носитель ставится на паузу, пишется строка истории с Preview true
+        /// и итогом 0 (просмотренный и прерванный показ попыткой не считаются), открывается экран
+        /// «Показ закончен» — «Танцевать» начинает попытку через ожидание начальной позы,
+        /// «К трекам» ведёт в главное меню.
+        /// </summary>
+        private void EndPreview(bool done, double sec)
+        {
+            previewMode = false;
+            game.SetPreview(false);
+            WritePreviewRows(sec, done);
+            if (mediaOk && !paused)
+            {
+                media.Pause();
+                paused = true;
+            }
+
+            if (viewCount == 2 && media2Ok)
+            {
+                media2.Pause(); // конец показа: носитель стоит — второй вид на паузе (S131)
+            }
+
+            if (speedSoundFile != null)
+            {
+                speedMedia.Pause(); // конец показа: и второй стоит (T106b)
+            }
+
+            if (musicEnded)
+            {
+                musicTailClock.SetRate(0); // часы после конца файла музыки останавливаются (S4, T98c)
+            }
+
+            UpdatePlayButton();
+            game.HideAllOverlays();
+            ShowPreGame(true);
+            preGame.Show(PreGameScreen.PreviewDone);
+        }
+
+        /// <summary>Запись показа в историю (S106, T109o2): строка попытки с Preview true и
+        /// итогом 0; в показатели танца и сводки она не входит (ядро T109o1), но отмечает запись
+        /// показанной — предложение показа для этой записи больше не открывается. Вдвоём — по
+        /// строке каждому игроку, как попытки (trial-duel, T107d). Состояния снимков с
+        /// демо-историей файл не пишут.</summary>
+        private void WritePreviewRows(double sec, bool done)
+        {
+            if (demoHistory)
+            {
+                return; // состояния снимков: демо-история в памяти, файл не читается и не меняется (S12)
+            }
+
+            if (DuoAttemptOn())
+            {
+                foreach (var run in duoPlayers)
+                {
+                    WritePreviewRow(run.ProfileId, sec, done);
+                }
+
+                return;
+            }
+
+            WritePreviewRow(profiles.CurrentId, sec, done);
+        }
+
+        /// <summary>Строка показа одного профиля (S106, T109o2): тот же разбор полей, что у
+        /// попытки (CatalogHistoryFields), итог 0, попытка в ходу не поднимается. Ошибка записи
+        /// (диск, права) игру не прерывает — отладочная печать, как у попытки.</summary>
+        private void WritePreviewRow(string? profileId, double sec, bool done)
+        {
+            if (demoHistory || string.IsNullOrEmpty(profileId))
+            {
+                return;
+            }
+
+            var owner = profileId!; // не пусто: проверено выше, как в AppendAttemptCore
+            try
+            {
+                CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
+                var attempt = new TrialAttempt(
+                    DateTime.UtcNow, opts.Seq, style, level, typeNo, title,
+                    0.0, 0, 0.0, sec, speedFactor, done, preview: true);
+                TrialHistory.Append(HistoryPath(owner), attempt);
+                // строка дописывается и в список в памяти окна (trial-history, раздел 6):
+                // карточка записи и предложение показа видят её без перечитывания файла
+                if (historyOwner == owner)
+                {
+                    var updated = new List<TrialAttempt>(history) { attempt };
+                    history = updated;
+                    preGame.SetHistory(history);
+                }
+            }
+            catch (Exception ex)
+            {
+                SayDebug(uiMode == UiMode.Game
+                    ? "История показа не сохранилась."
+                    : "История показа не сохранилась. " + ex.Message);
+            }
         }
 
         /// <summary>
@@ -7257,6 +7497,11 @@ namespace PlayerTrial
         /// идёт без гейта: он и есть пуск после ожидания.</summary>
         private void RestartFromZero(bool viaStartGate = false)
         {
+            if (previewMode)
+            {
+                return; // показ (S106, T109o2): «Сначала» в режиме показа не работает
+            }
+
             // «Сначала» во время отсчёта (T109m5): перезапускает отсчёт попытки с полного значения —
             // трек стоит на нуле, тики прежнего отсчёта не долетают, по конце отсчёта пуск с нуля
             // ровно один; до правки устаревший тик звал RestartFromZero повторно посреди танца
@@ -8110,6 +8355,13 @@ namespace PlayerTrial
                     startGateDemoFrame = StopPoseDemo.Pose();
                     RestartFromZero(viaStartGate: true);
                     UpdatePlayButton();
+                    break;
+                case "preview":
+                    // Режим показа (S106, T109o2): носитель уже играет с нуля (прямой пуск без
+                    // состояния — запись грузится при старте окна), надпись «Показ» и кнопка
+                    // «Остановить показ»; оценка не считается (сенсора на снимке нет)
+                    previewMode = true;
+                    game.SetPreview(true);
                     break;
             }
 
@@ -10022,6 +10274,173 @@ namespace PlayerTrial
                 Assert(!startGate, "ожидание закрыто после пуска", "gate=" + startGate);
                 countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
 
+                // T109o2: предложение показа и режим показа (S106, trial-dance-flow.md): временный
+                // профиль с пустой историей — первый «Старт» карточки открывает предложение;
+                // «Посмотреть» играет носитель без оценки; показ останавливают кнопка и поза
+                // остановки; «Показ закончен»: «Танцевать» без сенсора даёт отсчёт; показ записан
+                // строкой с preview и итогом 0; повторный «Старт» предложения не открывает
+                countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после «Танцевать»
+                var savedProfilesPathO2 = profilesPath;
+                var savedProfilesO2 = profiles;
+                var savedAppliedProfileIdO2 = appliedProfileId;
+                var previewHistoryDir = Path.Combine(Path.GetTempPath(), "player_trial_regress_preview_history");
+                var previewProfilesPath = Path.Combine(previewHistoryDir, "profiles.json");
+                if (Directory.Exists(previewHistoryDir))
+                {
+                    Directory.Delete(previewHistoryDir, true);
+                }
+
+                var previewProfile = UserProfile.Create("ПоказUi", "#7FD3FF", DateTime.UtcNow);
+                ProfileStore.Save(previewProfilesPath, new ProfileStoreState(new List<UserProfile> { previewProfile }, previewProfile.Id));
+                profilesPath = previewProfilesPath;
+                profiles = ProfileStore.Load(previewProfilesPath);
+                appliedProfileId = profiles.CurrentId;
+                preGame.SetProfiles(profiles);
+                historyOwner = string.Empty; // EnsureHistory при показе карточки читает историю нового профиля
+                previewOfferShownSeq = null; // предложение ещё не показывали (поля окна от прежних шагов)
+                var previewHistoryPath = Path.Combine(previewHistoryDir, "history", profiles.CurrentId + ".jsonl");
+                try
+                {
+                    BackToLibrary(); // из игры на экраны до трека: главное меню (прерванной попытки нет — скоринга не было)
+                    OpenRecord(opts.Seq);
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.Record, "карточка записи открыта для показа",
+                        "screen=" + preGame.CurrentScreen);
+                    var offerStartButton = FindButtonByText(preGame.GestureRoot!, "Старт");
+                    Assert(offerStartButton != null, "«Старт» карточки найден перед предложением показа",
+                        "кнопка=" + (offerStartButton != null));
+                    offerStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.PreviewOffer && preGame.PreviewOfferRoot != null,
+                        "первый «Старт» карточки открывает предложение показа",
+                        "screen=" + preGame.CurrentScreen + ", Root=" + (preGame.PreviewOfferRoot != null));
+                    Assert(FindButtonByText(preGame.GestureRoot!, "Посмотреть") != null
+                            && FindButtonByText(preGame.GestureRoot!, "Сразу танцевать") != null,
+                        "ряд 2 предложения: «Посмотреть» и «Сразу танцевать»",
+                        "screen=" + preGame.CurrentScreen);
+                    Assert(preGame.HeaderText == "Показ", "шапка предложения называет экран",
+                        "header=" + preGame.HeaderText);
+
+                    // «Посмотреть»: ступень Play в режиме показа — носитель с нуля, надпись и кнопка
+                    var watchButton = FindButtonByText(preGame.GestureRoot!, "Посмотреть");
+                    Assert(watchButton != null, "кнопка «Посмотреть» найдена на предложении",
+                        "кнопка=" + (watchButton != null));
+                    watchButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var previewPlaying = await WaitFor(() => stage == Stage.Play && previewMode && !paused, TimeSpan.FromSeconds(8));
+                    Assert(previewPlaying, "«Посмотреть» открыл режим показа: носитель идёт",
+                        "stage=" + stage + ", показ=" + previewMode + ", paused=" + paused);
+                    Assert(game.PreviewRoot.Visibility == Visibility.Visible, "надпись «Показ» показана",
+                        "Root=" + game.PreviewRoot.Visibility);
+                    var previewStopButton = FindButtonByText(game.Bottom, "Остановить показ");
+                    Assert(previewStopButton != null, "кнопка «Остановить показ» в нижней полосе HUD",
+                        "кнопка=" + (previewStopButton != null));
+                    Assert(lastScore == null, "оценка в показе не считается", "score=" + (lastScore != null));
+                    await Task.Delay(1200);
+                    Assert(!paused && media.Position.TotalSeconds > 0.5,
+                        "показ идёт с нуля и уходит с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
+
+                    // кнопка «Остановить показ» — конец показа
+                    previewStopButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(!previewMode && preGame.CurrentScreen == PreGameScreen.PreviewDone && stage == Stage.PreGame,
+                        "кнопка остановила показ: открыт экран «Показ закончен»",
+                        "показ=" + previewMode + ", screen=" + preGame.CurrentScreen + ", stage=" + stage);
+                    Assert(game.PreviewRoot.Visibility == Visibility.Collapsed, "надпись «Показ» скрыта после конца показа",
+                        "Root=" + game.PreviewRoot.Visibility);
+                    Assert(FindButtonByText(preGame.GestureRoot!, "Танцевать") != null
+                            && FindButtonByText(preGame.GestureRoot!, "К трекам") != null,
+                        "ряд 2 «Показа закончен»: «Танцевать» и «К трекам»",
+                        "screen=" + preGame.CurrentScreen);
+                    var previewRows = TrialHistory.Load(previewHistoryPath);
+                    Assert(previewRows.Count == 1 && previewRows[0].Preview && previewRows[0].Total01 == 0.0,
+                        "показ записан строкой preview с итогом 0",
+                        "строк=" + previewRows.Count + (previewRows.Count > 0
+                            ? ", preview=" + previewRows[0].Preview
+                                + ", total=" + previewRows[0].Total01.ToString("0.###", inv)
+                            : string.Empty));
+
+                    // «Танцевать» с «Показа закончен»: без сенсора — сразу отсчёт попытки (S106)
+                    var danceNowButton = FindButtonByText(preGame.GestureRoot!, "Танцевать");
+                    Assert(danceNowButton != null, "кнопка «Танцевать» найдена на «Показе закончен»",
+                        "кнопка=" + (danceNowButton != null));
+                    danceNowButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(stage == Stage.Play && countdownRemaining > 0 && !previewMode,
+                        "«Танцевать» начал попытку с отсчётом (без сенсора ожидания нет)",
+                        "stage=" + stage + ", осталось=" + countdownRemaining.ToString(inv)
+                        + ", показ=" + previewMode);
+                    var attemptStarted = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                    Assert(attemptStarted && media.Position.TotalSeconds < 1.0,
+                        "попытка после «Танцевать» стартовала с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
+
+                    // уход до трети танца строки попытки не пишет: история только с показом
+                    BackToLibrary();
+                    Assert(TrialHistory.Load(previewHistoryPath).Count == 1,
+                        "прерванная до трети попытка строки не добавила",
+                        "строк=" + TrialHistory.Load(previewHistoryPath).Count);
+
+                    // повторный «Старт» предложения не открывает (строка с preview в истории)
+                    OpenRecord(opts.Seq);
+                    var repeatStartButton = FindButtonByText(preGame.GestureRoot!, "Старт");
+                    Assert(repeatStartButton != null, "«Старт» карточки найден для повтора",
+                        "кнопка=" + (repeatStartButton != null));
+                    repeatStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await Task.Delay(300);
+                    Assert(preGame.CurrentScreen != PreGameScreen.PreviewOffer && stage == Stage.Play && countdownRemaining > 0,
+                        "повторный «Старт» предложения не открывает",
+                        "screen=" + preGame.CurrentScreen + ", осталось=" + countdownRemaining.ToString(inv));
+
+                    // поза остановки останавливает показ: фикстура — файл истории временного
+                    // профиля очищается и отметка предложения снимается, показ доступен снова
+                    File.Delete(previewHistoryPath);
+                    historyOwner = string.Empty;
+                    previewOfferShownSeq = null;
+                    BackToLibrary();
+                    OpenRecord(opts.Seq);
+                    shell.UpdateLayout();
+                    var offerStartButton2 = FindButtonByText(preGame.GestureRoot!, "Старт");
+                    Assert(offerStartButton2 != null, "«Старт» карточки найден перед вторым показом",
+                        "кнопка=" + (offerStartButton2 != null));
+                    offerStartButton2!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.PreviewOffer,
+                        "после очистки фикстуры предложение снова открыто", "screen=" + preGame.CurrentScreen);
+                    FindButtonByText(preGame.GestureRoot!, "Посмотреть")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var previewPlaying2 = await WaitFor(() => stage == Stage.Play && previewMode && !paused, TimeSpan.FromSeconds(8));
+                    Assert(previewPlaying2, "второй показ пошёл", "stage=" + stage + ", paused=" + paused);
+                    stopPoseDemoFrame = StopPoseDemo.Pose();
+                    var poseEndedPreview = await WaitFor(() => !previewMode && preGame.CurrentScreen == PreGameScreen.PreviewDone,
+                        TimeSpan.FromSeconds(12)); // HoldSec позы 4 с (S101)
+                    Assert(poseEndedPreview, "поза остановки остановила показ: «Показ закончен»",
+                        "показ=" + previewMode + ", screen=" + preGame.CurrentScreen);
+                    stopPoseDemoFrame = null;
+                    var previewRows2 = TrialHistory.Load(previewHistoryPath);
+                    Assert(previewRows2.Count == 1 && previewRows2[0].Preview,
+                        "показ, остановленный позой, записан строкой preview",
+                        "строк=" + previewRows2.Count);
+
+                    // «К трекам» с «Показа закончен» ведёт в главное меню
+                    FindButtonByText(preGame.GestureRoot!, "К трекам")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(preGame.CurrentScreen == PreGameScreen.Menu && stage == Stage.PreGame,
+                        "«К трекам» с «Показа закончен» ведёт в главное меню",
+                        "screen=" + preGame.CurrentScreen + ", stage=" + stage);
+                    Assert(TrialHistory.Load(previewHistoryPath).Count == 1,
+                        "уход с «Показа закончен» новых строк не пишет",
+                        "строк=" + TrialHistory.Load(previewHistoryPath).Count);
+                }
+                finally
+                {
+                    profilesPath = savedProfilesPathO2;
+                    profiles = savedProfilesO2;
+                    appliedProfileId = savedAppliedProfileIdO2;
+                    preGame.SetProfiles(profiles);
+                    historyOwner = string.Empty;
+                    countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
+                    if (mediaOk && paused)
+                    {
+                        TogglePlay(); // блок ушёл с паузой («К трекам» и концы показа): вернуть игру для шага F4
+                    }
+                }
+
                 // F4 возвращает отладку
                 var p1 = media.Position.TotalSeconds;
                 SendKey(Key.F4);
@@ -10146,6 +10565,36 @@ namespace PlayerTrial
                     Assert(fits, "экран «" + label + "» помещается в сетку",
                         "целей=" + screenTargets.Count.ToString(inv));
                 }
+            }
+
+            // T109o2 (S106, trial-dance-flow.md): у профиля запуска истории этой записи нет —
+            // первый «Старт» карточки открывает предложение показа; «Сразу танцевать» начинает
+            // попытку тем же путём, что «Старт» (без сенсора — сразу отсчёт). Помечает, что
+            // предложение было показано: дальше по сценарию его больше не видно (отметка
+            // показа за запуск окна)
+            bool previewOfferSeen = false;
+            bool HandlePreviewOffer(string step)
+            {
+                shell.UpdateLayout();
+                if (preGame.CurrentScreen != PreGameScreen.PreviewOffer)
+                {
+                    return false;
+                }
+
+                previewOfferSeen = true;
+                Assert(preGame.PreviewOfferRoot != null, "экран предложения показа показан («" + step + "»)",
+                    "Root=" + (preGame.PreviewOfferRoot != null));
+                Assert(FindButtonByText(preGame.GestureRoot!, "Посмотреть") != null
+                        && FindButtonByText(preGame.GestureRoot!, "Сразу танцевать") != null,
+                    "ряд 2 предложения: «Посмотреть» и «Сразу танцевать» («" + step + "»)",
+                    "screen=" + preGame.CurrentScreen);
+                AssertScreenFits("предложение показа");
+                var danceNow = FindButtonByText(preGame.GestureRoot!, "Сразу танцевать");
+                Assert(danceNow != null, "кнопка «Сразу танцевать» найдена («" + step + "»)",
+                    "кнопка=" + (danceNow != null));
+                danceNow!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Say("шаг=" + step + " предложение-показа: «Сразу танцевать», stage=" + stage);
+                return true;
             }
 
             // подсветка вкладки класса на «Записях»: выбранный фон акцента (S144)
@@ -10940,6 +11389,7 @@ namespace PlayerTrial
                         Assert(viewStart != null, "кнопка «Старт» найдена для проверки ракурса",
                             "screen=" + preGame.CurrentScreen);
                         viewStart!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        HandlePreviewOffer("старт-ракурс"); // первый «Старт» запуска открывает предложение показа (S106, T109o2)
                         var viewOpened = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
                         Assert(viewOpened && stage == Stage.Play, "«Старт» с карточки открывает игру после выбора ракурса",
                             "opened=" + viewOpened + ", stage=" + stage);
@@ -11006,6 +11456,9 @@ namespace PlayerTrial
                     "наведение на «Старт» выбирает кнопку и не нажимает её",
                     "hasTarget=" + gestures.HasTarget + ", нажатий=" + gestureActivations.Count.ToString(inv));
                 DriveGestures(WithHeadShift(startPointing, 0.0, -0.10), 3);
+                previewOfferSeen |= HandlePreviewOffer("первый-старт"); // предложение показа у первого «Старта» запуска (S106, T109o2)
+                Assert(previewOfferSeen, "первый «Старт» карточки открыл предложение показа",
+                    "экран=" + preGame.CurrentScreen);
                 Assert(stage == Stage.Play, "кивок на «Старт» открывает игровой экран",
                     "stage=" + stage + ", screen=" + preGame.CurrentScreen);
                 var opened = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
@@ -12895,8 +13348,22 @@ namespace PlayerTrial
                     "выбор положения закрыл экран «Ракурс» на карточку записи (S146)",
                     "screen=" + preGame.CurrentScreen);
 
-                // 7: «Старт» запускает выбранное исполнение — запись танцора 14 на ступени Play
+                // 7: «Старт» запускает выбранное исполнение — запись танцора 14 на ступени Play.
+                // T109o2 (S106): если в истории профиля запуска этой записи нет, «Старт» сначала
+                // открывает предложение показа — «Сразу танцевать» продолжает сценарий той же попыткой
                 FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                if (preGame.CurrentScreen == PreGameScreen.PreviewOffer)
+                {
+                    Assert(preGame.PreviewOfferRoot != null
+                            && FindButtonByText(preGame.Root, "Посмотреть") != null
+                            && FindButtonByText(preGame.Root, "Сразу танцевать") != null,
+                        "первый «Старт» карточки открыл предложение показа (S106)",
+                        "экран=" + preGame.CurrentScreen);
+                    FindButtonByText(preGame.Root, "Сразу танцевать")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Say("шаг=предложение-показа: «Сразу танцевать»");
+                }
+
                 Say("шаг=старт stage=" + stage + " seq=" + opts.Seq + " cardSeq=" + cardSeq + " track=" + Tr());
                 Assert(stage == Stage.Play && opts.Seq == "gLO_sFM_cAll_d14_mLO1_ch09"
                     && cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09" && track != null,

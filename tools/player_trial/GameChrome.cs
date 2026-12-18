@@ -363,6 +363,21 @@ namespace PlayerTrial
         private Grid _startGate = null!;
         private TextBlock _startGateHint = null!;
 
+        /// <summary>Режим показа (S106, trial-dance-flow.md, T109o2): надпись «Показ» вверху
+        /// по центру — носитель идёт без оценки, подсчёта, призрака игрока и курсора жеста;
+        /// показ останавливают поза остановки и кнопка «Остановить показ».</summary>
+        private Border _previewPill = null!;
+
+        /// <summary>Кнопка «Остановить показ» (S106, T109o2) в нижней полосе: мышь и клавиатура,
+        /// без цели жеста — полосы HUD вне жестов (S148 trial-layout-gesture.md).</summary>
+        private Button _previewStopButton = null!;
+
+        /// <summary>Идёт режим показа (S106, T109o2): ведёт надпись, кнопку и плашку «Совпадение».</summary>
+        private bool _previewOn;
+
+        /// <summary>Игровой экран вдвоём (trial-duel, S6, T107f): плашка «Совпадение» скрыта.</summary>
+        private bool _duoScreen;
+
         /// <summary>Надпись «Приготовиться» под кольцом отсчёта: короткий отсчёт после отката (S102).</summary>
         private TextBlock _prepareText = null!;
 
@@ -408,6 +423,10 @@ namespace PlayerTrial
         public event EventHandler? PauseResumeClick, PauseRestartClick, PauseCameraClick, PauseBackClick;
 
         public event EventHandler? FinalRetryClick, FinalCloseClick;
+
+        /// <summary>Кнопка «Остановить показ» (S106, trial-dance-flow.md, T109o2): конец показа,
+        /// как поза остановки. Проводку ведёт окно.</summary>
+        public event EventHandler? PreviewStopClick;
 
         public event EventHandler<double>? SpeedSelected, ZoomSelected;
 
@@ -554,10 +573,19 @@ namespace PlayerTrial
             attemptButton.Margin = new Thickness(16, 0, 0, 0);
             attemptButton.Click += (sender, e) => AttemptClick?.Invoke(this, EventArgs.Empty);
 
+            // «Остановить показ» (S106, trial-dance-flow.md, T109o2): кнопка нижней полосы —
+            // мышь и клавиатура, без цели жеста (полосы HUD вне жестов, S148 trial-layout-gesture.md);
+            // видна только в режиме показа (SetPreview)
+            _previewStopButton = GameStyle.MakeSecondaryButton("Остановить показ", 170);
+            _previewStopButton.Margin = new Thickness(16, 0, 0, 0);
+            _previewStopButton.Visibility = Visibility.Collapsed;
+            _previewStopButton.Click += (sender, e) => PreviewStopClick?.Invoke(this, EventArgs.Empty);
+
             var playStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             playStack.Children.Add(_playButton);
             playStack.Children.Add(restartButton);
             playStack.Children.Add(attemptButton);
+            playStack.Children.Add(_previewStopButton);
             Grid.SetColumn(playStack, 0);
             bottom.Children.Add(playStack);
 
@@ -681,6 +709,19 @@ namespace PlayerTrial
             _pausePill.Child = GameStyle.MakeText("Пауза", 16, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             _pausePill.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_pausePill);
+
+            // Надпись «Показ» (S106, trial-dance-flow.md, T109o2): таблетка на месте таблетки
+            // «Пауза» — в режиме показа паузы нет (поза остановки не ставит паузу, а останавливает
+            // показ); показывается только в режиме показа (SetPreview)
+            _previewPill = GameStyle.MakePlate();
+            _previewPill.Padding = new Thickness(16, 6, 16, 6);
+            _previewPill.HorizontalAlignment = HorizontalAlignment.Center;
+            _previewPill.VerticalAlignment = VerticalAlignment.Top;
+            _previewPill.Margin = new Thickness(0, 12, 0, 0);
+            _previewPill.IsHitTestVisible = false;
+            _previewPill.Child = GameStyle.MakeText("Показ", 16, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            _previewPill.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_previewPill);
 
             // последняя голосовая фраза на паузе (specs/player/trial-voice-menu.md, S88, T82): пластина под таблеткой «Пауза»
             _voicePillText = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
@@ -993,7 +1034,25 @@ namespace PlayerTrial
         /// Зовёт раскладка duo (UpdateDuoLayout) вместе с переключением сетки.</summary>
         public void SetDuoScreen(bool duoOn)
         {
-            _scorePlate.Visibility = duoOn ? Visibility.Collapsed : Visibility.Visible;
+            _duoScreen = duoOn;
+            UpdateScorePlate();
+        }
+
+        /// <summary>Режим показа (S106, trial-dance-flow.md, T109o2): надпись «Показ» и кнопка
+        /// «Остановить показ» показаны, плашка «Совпадение» скрыта — оценка в показе не
+        /// считается; вместе с вдвоём (SetDuoScreen) через UpdateScorePlate.</summary>
+        public void SetPreview(bool on)
+        {
+            _previewOn = on;
+            _previewPill.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            _previewStopButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            UpdateScorePlate();
+        }
+
+        /// <summary>Плашка «Совпадение» (S6, S106): скрыта вдвоём и в режиме показа.</summary>
+        private void UpdateScorePlate()
+        {
+            _scorePlate.Visibility = _duoScreen || _previewOn ? Visibility.Collapsed : Visibility.Visible;
         }
 
         /// <summary>Плашка «Совпадение» шапки — для проверок регрессии (T107f).</summary>
@@ -1101,6 +1160,12 @@ namespace PlayerTrial
 
         /// <summary>Текст подсказки ожидания — для проверок регрессии (T109n).</summary>
         public string StartGateHintText => _startGateHint.Text;
+
+        /// <summary>Надпись «Показ» — для проверок регрессии и снимков (T109o2).</summary>
+        public FrameworkElement PreviewRoot => _previewPill;
+
+        /// <summary>Кнопка «Остановить показ» нижней полосы — для проверок регрессии (T109o2).</summary>
+        public FrameworkElement PreviewStopButtonElement => _previewStopButton;
 
         /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): тот же путь, что
         /// PreGameChrome.UpdateGridMetrics — окно сообщает свои размеры по SizeChanged.
@@ -1242,7 +1307,7 @@ namespace PlayerTrial
         }
 
         /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы,
-        /// ожидание начальной позы и меню ракурса закрыты.</summary>
+        /// ожидание начальной позы и меню ракурса закрыты, режим показа выключен.</summary>
         public void HideAllOverlays()
         {
             SetPaused(false);
@@ -1252,6 +1317,7 @@ namespace PlayerTrial
             SetPauseMenu(false);
             ShowStartGate(false);
             SetCameraMenu(false);
+            SetPreview(false);
         }
 
         private void OnZoomValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
