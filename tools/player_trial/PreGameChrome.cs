@@ -6,8 +6,10 @@
 // и плашкой профиля, главное меню, экраны «Стиль» и «Записи» с листанием; «Библиотека» разделена.
 // T109lb2: плашки шапки сдвинуты от боковых краёв окна — центр зоны плашки не ближе
 // 0,125 высоты окна к краю, зоны не обрезаны боками (обрезка верхним краем осталась).
+// T109lc: карточка записи двумя рядами целей (S145), экран «Ракурс» с девятью кнопками (S146),
+// сведения записи в строке состояния; полоса поз, показатели и ряд исполнений карточки убраны.
 // Спека: specs/player/trial-pre-game.md (S58, S59, S63, S64, S65, S67, S70),
-// specs/player/trial-layout-gesture.md (S140-S144, «Считалка», контракт «Проба: экраны»).
+// specs/player/trial-layout-gesture.md (S140-S146, «Считалка», контракт «Проба: экраны»).
 
 using System;
 using System.Collections.Generic;
@@ -38,7 +40,10 @@ namespace PlayerTrial
         Styles,
         /// <summary>Записи стиля (S144, T109lb): вкладки класса и пять карточек; место «Библиотеки».</summary>
         Records,
+        /// <summary>Карточка записи (S145, T109lc): два ряда целей, сведения в строке состояния.</summary>
         Record,
+        /// <summary>Ракурс (S146, T109lc): девять крупных кнопок положений, выбор закрывает экран.</summary>
+        Camera,
         Profile,
         /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80).</summary>
         Tutorial,
@@ -48,10 +53,11 @@ namespace PlayerTrial
 
     /// <summary>
     /// Экраны до трека в игровом оформлении (specs/player/trial-pre-game.md, S64, S65, S67, S70, T68-T71;
-    /// specs/player/trial-layout-gesture.md, «Считалка», контракт, T109lb): корневая сетка строк
+    /// specs/player/trial-layout-gesture.md, «Считалка», контракт, T109lb-T109lc): корневая сетка строк
     /// 17/10/25/10/25/13, шапка с «‹ Назад» и плашкой профиля, главное меню, экраны «Стиль» и
-    /// «Записи» с крупными целями и листанием, карточка записи с полосой поз, рядом исполнений
-    /// и показателями, экран профиля — список, создание, правка и удаление.
+    /// «Записи» с крупными целями и листанием, карточка записи двумя рядами целей со сведениями
+    /// в строке состояния (S145), экран «Ракурс» с девятью кнопками положений (S146), экран
+    /// профиля — список, создание, правка и удаление.
     /// Кодом, без XAML, в стиле GameStyle.
     /// </summary>
     internal sealed class PreGameChrome
@@ -86,9 +92,8 @@ namespace PlayerTrial
         /// <summary>«‹ Назад» шапки (S142): плашка с текстом уровня; на входе и в главном меню скрыта.</summary>
         private readonly Button backButton = MakePlateButton();
 
-        /// <summary>Экран карточки записи: панель строит SetRecord (S65, T69); раскладку под сетку
-        /// делает T109lc.</summary>
-        private readonly Grid recordScreen = new Grid { Visibility = Visibility.Collapsed };
+        /// <summary>Экран карточки записи (S145, T109lc): два ряда целей в row1Grid/row2Grid,
+        /// сведения читает строка состояния; отдельной панели больше нет.</summary>
 
         /// <summary>Экран входа (S58, S63, T72a): слева сцена с призраком-руководителем, справа блок состояния;
         /// занимает всё окно, шапки на входе нет.</summary>
@@ -145,6 +150,17 @@ namespace PlayerTrial
         /// <summary>Число карточек записей на странице (S144): пять в ряду 2.</summary>
         private const int CardsPerPage = 5;
 
+        /// <summary>Ступени скорости карточки записи (S145, T109lc): ряд 1, подписи с запятой
+        /// по спеке раскладок (trial-labels.md раздел 1 пишет «0.5×» — на карточке «0,5×»).
+        /// Значения те же, что у ступеней GameChrome.SpeedSteps игрового экрана.</summary>
+        private static readonly (string Text, double Speed)[] RecordSpeedSteps =
+        {
+            ("0,5×", 0.5),
+            ("1×", 1.0),
+            ("1,5×", 1.5),
+            ("2×", 2.0),
+        };
+
         /// <summary>Стилей на странице экрана «Стиль» (S143): ряд 1 пять, ряд 2 три.</summary>
         private const int StylesPerPage = 8;
 
@@ -186,6 +202,14 @@ namespace PlayerTrial
         /// <summary>Код выбранного стиля библиотеки (S64, T76).</summary>
         public string CurrentGenre => genreCode;
 
+        /// <summary>Номер положения из кода «c0N»; чужой код — 1 «актёр лицом в камеру» (S146, T109lc).</summary>
+        private static int ViewCameraNumber(string camera)
+        {
+            return camera != null && camera.Length >= 2
+                && int.TryParse(camera.Substring(1), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number)
+                && number >= 1 && number <= 9 ? number : 1;
+        }
+
         /// <summary>Экран, с которого открыты профили: «Назад» возвращает на него (S67, T72a).</summary>
         public PreGameScreen ProfileReturnScreen { get; private set; } = PreGameScreen.Records;
 
@@ -197,25 +221,6 @@ namespace PlayerTrial
 
         /// <summary>Текущее исполнение из последнего SetTakes: подсветка ряда (T95, раздел 7).</summary>
         private RecordEntry? takeCurrent;
-
-        /// <summary>Подписи кнопок ряда «Исполнение» из последнего RebuildTakesRow (T96).</summary>
-        private readonly List<string> takeButtonTitles = new List<string>();
-
-        /// <summary>Ряд «Исполнение» карточки записи (T95, раздел 7): панель строит RebuildRecord,
-        /// содержимое перестраивает RebuildTakesRow; одно исполнение — ряд скрыт.</summary>
-        private StackPanel? takesRow;
-
-        /// <summary>Ряд «Скорость» карточки записи (S92, T93): панель строит RebuildRecord заново
-        /// при каждой сборке карточки, содержимое перестраивает RebuildSpeedRow.</summary>
-        private StackPanel? speedRow;
-
-        /// <summary>Ряд «Скорость» одной строкой — подпись и ступени вместе (S92, T93b): панель
-        /// строит RebuildRecord заново при каждой сборке карточки; для проверки регрессии.</summary>
-        private StackPanel? speedLine;
-
-        /// <summary>Строка «Сложность» карточки записи (S65, T93b): панель строит RebuildRecord
-        /// заново при каждой сборке карточки; для проверки регрессии.</summary>
-        private StackPanel? difficultyRow;
 
         /// <summary>Скорость из последнего SetSpeed; вне ступеней — null, ни одна кнопка не подсвечена (S92, T93).</summary>
         private double? shownSpeed;
@@ -409,25 +414,36 @@ namespace PlayerTrial
         private bool loginDuoCreateMode;
 
         // Переключатель числа игроков на карточке записи (specs/player/trial-duel.md, раздел 4, T107c;
-        // specs/player/trial-catalog.md, раздел 13, T108c): «Игроки: 1 · 2» при duo, затем строка
-        // «Ракурс»; ряд общий и виден всегда, выбор действуют на запуск попытки.
+        // S145, T109lc): цели «Один» и «Вдвоём» ряда 2; видны только при duo (содержание
+        // trial-duel остаётся в силе), выбор действуют на запуск попытки.
         private bool duoCardOn;
 
         private int playersCountShown = 2;
-
-        private StackPanel? playersRow;
 
         private Button? playersOneButton;
 
         private Button? playersTwoButton;
 
-        // Строка «Ракурс» карточки записи (specs/player/trial-catalog.md, раздел 13, T108c):
-        // подпись положения и кнопки «‹»/«›»; панель строит RebuildRecord, состояние ведёт SetViewCamera.
-        private TextBlock? viewLabel;
+        // Карточка записи (S145, T109lc): ряд 1 — четыре ступени скорости и «Ракурс ›»; ряд 2 —
+        // исполнения «‹»/«›» (больше одного исполнения); сведения читает строка состояния.
+        private readonly List<Button> recordSpeedButtons = new List<Button>();
 
-        private Button? viewPrevButton;
+        private Button? cameraCardButton;
 
-        private Button? viewNextButton;
+        private Button? takePrevButton;
+
+        private Button? takeNextButton;
+
+        /// <summary>Экран «Ракурс» (S146, T109lc): кнопки положений; ключ — номер положения 1-9.</summary>
+        private readonly Dictionary<int, Button> cameraButtons = new Dictionary<int, Button>();
+
+        /// <summary>Доступные положения ракурса из последнего SetCameraPositions (S146, T109lc):
+        /// с видео только положения с файлом; без списка — все девять.</summary>
+        private IReadOnlyList<int> cameraPositions = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+
+        /// <summary>Текст строки состояния карточки записи или экрана «Ракурс» (S145, S146, T109lc):
+        /// название, сложность по показателям, исполнение и ракурс; для проверок регрессии.</summary>
+        private string recordStatusText = string.Empty;
 
         /// <summary>Положение ракурса из последнего SetViewCamera (раздел 13, T108c); применяет
         /// RebuildRecord, как shownSpeed у ряда «Скорость».</summary>
@@ -572,10 +588,9 @@ namespace PlayerTrial
         /// <summary>Кнопка переключателя игроков на карточке записи (trial-duel, раздел 4, T107c): 1 или 2.</summary>
         public event Action<int>? PlayersCountSelected;
 
-        /// <summary>Кнопки «‹»/«›» строки «Ракурс» на карточке записи (specs/player/trial-catalog.md,
-        /// раздел 13, T108c): +1 — «›» (следующее), −1 — «‹» (предыдущее); направление шага по кругу
-        /// доступных положений считает окно (CameraRing.Step).</summary>
-        public event Action<int>? ViewStepSelected;
+        /// <summary>Выбор положения на экране «Ракурс» (S146, T109lc): номер положения 1-9;
+        /// выбор запоминает окно, экран закрывает панель сама.</summary>
+        public event Action<int>? ViewCameraSelected;
 
         /// <summary>Экран обучения жестам (S80-S82, T78): слева сцена с наставником, справа шаг.</summary>
         private readonly Grid tutorialScreen = new Grid { Visibility = Visibility.Collapsed };
@@ -710,17 +725,29 @@ namespace PlayerTrial
         /// <summary>Текст шапки (заголовок экрана) — для проверок регрессии (S142, T96).</summary>
         public string HeaderText => breadcrumbs.Text;
 
-        /// <summary>Подписи кнопок ряда «Исполнение» в порядке — для проверок регрессии (T96);
-        /// перестраивает RebuildTakesRow.</summary>
-        public IReadOnlyList<string> TakeButtonTitles => takeButtonTitles;
+        /// <summary>Число исполнений связки из последнего SetTakes (S145, T109lc): один — кнопок
+        /// исполнений нет.</summary>
+        public int TakesCount => takes.Count;
 
-        /// <summary>Ряд «Скорость» карточки записи одной строкой — для проверок регрессии (T93b);
-        /// карточки нет — null.</summary>
-        public FrameworkElement? SpeedLineElement => speedLine;
+        /// <summary>Текст строки состояния карточки записи или экрана «Ракурс» (S145, S146, T109lc):
+        /// название, сложность, исполнение и ракурс; для проверок регрессии.</summary>
+        public string RecordStatusText => recordStatusText;
 
-        /// <summary>Строка «Сложность» карточки записи — для проверок регрессии (T93b);
-        /// карточки нет — null.</summary>
-        public FrameworkElement? DifficultyRowElement => difficultyRow;
+        /// <summary>Кнопка «Ракурс ›» ряда 1 карточки записи (S145, T109lc); карточки нет — null.</summary>
+        public Button? RecordCameraButton => cameraCardButton;
+
+        /// <summary>Кнопка «‹» исполнений ряда 2 (S145, T109lc): первого исполнения нет — null.</summary>
+        public Button? TakePrevButton => takePrevButton;
+
+        /// <summary>Кнопка «›» исполнений ряда 2 (S145, T109lc): одного исполнения нет — null.</summary>
+        public Button? TakeNextButton => takeNextButton;
+
+        /// <summary>Доступные положения ракурса из последнего SetCameraPositions (S146, T109lc).</summary>
+        public IReadOnlyList<int> CameraPositions => cameraPositions;
+
+        /// <summary>Число кнопок положений на экране «Ракурс» (S146, T109lc): с видео — положения
+        /// с файлом, без видео — все девять.</summary>
+        public int CameraButtonCount => cameraButtons.Count;
 
         /// <summary>Заголовки карточек показанной страницы в порядке — для проверок регрессии
         /// (T98, пункт 10); перестраивает RebuildRecords.</summary>
@@ -813,28 +840,11 @@ namespace PlayerTrial
         /// «рамка внутри колонки» (trial-duel, раздел 4, T107c2).</summary>
         public double LoginSceneColumnWidth => loginScreen.ActualWidth / 2.0;
 
-        /// <summary>Кнопка «1» переключателя игроков карточки записи (T107c); карточки нет — null.</summary>
+        /// <summary>Кнопка «Один» ряда 2 карточки записи (S145, T109lc); при duo видна, вне duo скрыта.</summary>
         public Button? PlayersOneButton => playersOneButton;
 
-        /// <summary>Кнопка «2» переключателя игроков карточки записи (T107c); карточки нет — null.</summary>
+        /// <summary>Кнопка «Вдвоём» ряда 2 карточки записи (S145, T109lc); при duo видна, вне duo скрыта.</summary>
         public Button? PlayersTwoButton => playersTwoButton;
-
-        /// <summary>Видимость ряда переключателя игроков на карточке записи (T107c); карточки нет — Collapsed.</summary>
-        public Visibility PlayersRowVisibility => playersRow?.Visibility ?? Visibility.Collapsed;
-
-        /// <summary>Ряд «Игроки и ракурс» карточки записи (раздел 13, T108c) — для проверок
-        /// регрессии; карточки нет — null.</summary>
-        public FrameworkElement? ViewRowElement => playersRow;
-
-        /// <summary>Подпись положения в строке «Ракурс» (T108c) — для проверок регрессии;
-        /// карточки нет — null.</summary>
-        public FrameworkElement? ViewLabelElement => viewLabel;
-
-        /// <summary>Кнопка «‹» строки «Ракурс» (T108c); карточки нет — null.</summary>
-        public Button? ViewPrevElement => viewPrevButton;
-
-        /// <summary>Кнопка «›» строки «Ракурс» (T108c); карточки нет — null.</summary>
-        public Button? ViewNextElement => viewNextButton;
 
         /// <summary>Текст плашки профиля в шапке (T107c): при duo — имена обоих, иначе имя текущего профиля.</summary>
         public string ProfilePlateText => profilePlateText;
@@ -929,9 +939,6 @@ namespace PlayerTrial
 
             // размеры плашек шапки, колонок сетки и высоты целей ведёт размер окна
             root.SizeChanged += (s, e) => UpdateGridMetrics();
-
-            // экран карточки записи (S65, T69): содержимое строит SetRecord
-            content.Children.Add(recordScreen);
 
             // экран профиля (S67, T71): слева столбец списка 440, справа панель 640 в трёх видах
             profileScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(440) });
@@ -1555,108 +1562,99 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Готовит карточку записи: полосу поз строит сам по кадрам трека, показатели из Stats (S65, T69b).</summary>
+        /// <summary>Готовит карточку записи (S145, T109lc): два ряда целей строит RebuildRecord
+        /// при показе, сведения читает строка состояния.</summary>
         public void SetRecord(RecordEntry entry)
         {
             currentRecord = entry;
-            RebuildRecord();
+            if (CurrentScreen == PreGameScreen.Record)
+            {
+                RebuildRecord(); // карточка уже показана (смена исполнения): ряды перестраиваются
+            }
+
             SetBreadcrumbs();
         }
 
-        /// <summary>Ряд «Исполнение» карточки записи (T95, раздел 7): запоминает исполнения связки
-        /// и текущее, перестраивает ряд; одно исполнение — ряд скрыт. Зовётся после SetRecord.</summary>
+        /// <summary>Исполнения карточки записи (T95, раздел 7; S145, T109lc): запоминает исполнения
+        /// связки и текущее; больше одного — кнопки «‹»/«›» ряда 2. Зовётся после SetRecord.</summary>
         public void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current)
         {
             this.takes = takes;
             takeCurrent = current;
-            RebuildTakesRow();
+            if (CurrentScreen == PreGameScreen.Record)
+            {
+                RebuildRecord();
+            }
         }
 
-        /// <summary>Подсветка ряда «Скорость» (S92, T93): окно зовёт при построении карточки записи
-        /// и при любой смене скорости — кнопка ряда, голос, ползунок отладки. Карточки нет — только
-        /// запоминает скорость для следующей сборки.</summary>
+        /// <summary>Подсветка ступеней скорости карточки (S92, T93; S145, T109lc): окно зовёт при
+        /// построении карточки и при любой смене скорости — кнопка ряда, голос, ползунок отладки.
+        /// Карточки нет — только запоминает скорость для следующей сборки.</summary>
         public void SetSpeed(double speed)
         {
             shownSpeed = speed;
-            RebuildSpeedRow();
+            if (CurrentScreen == PreGameScreen.Record)
+            {
+                ApplySpeedHighlight();
+            }
         }
 
-        /// <summary>Кнопки ступеней ряда «Скорость» из GameChrome.SpeedSteps (specs/player/trial-labels.md,
-        /// раздел 1): текущая ступень — вид главной кнопки (фон акцента), остальные второстепенные;
-        /// скорость вне ступеней — не подсвечена ни одна. Кнопки доступны жесту.</summary>
-        private void RebuildSpeedRow()
+        /// <summary>Подсветка ступеней скорости из запомненного: выбранная на акценте, остальные
+        /// второстепенные; скорость вне ступеней — не подсвечена ни одна.</summary>
+        private void ApplySpeedHighlight()
         {
-            if (speedRow == null)
+            foreach (var button in recordSpeedButtons)
             {
-                return;
+                if (button.Content is TextBlock label && SpeedStepOf(label.Text) is double step)
+                {
+                    MarkTargetSelected(button, shownSpeed != null && Math.Abs(step - shownSpeed.Value) <= 0.01);
+                }
+            }
+        }
+
+        /// <summary>Скорость ступени по подписи кнопки («0,5×» — 0.5); чужой текст — null.</summary>
+        private static double? SpeedStepOf(string text)
+        {
+            foreach (var (stepText, stepSpeed) in RecordSpeedSteps)
+            {
+                if (stepText == text)
+                {
+                    return stepSpeed;
+                }
             }
 
-            speedRow.Children.Clear();
-            foreach (var (text, stepSpeed) in GameChrome.SpeedSteps)
+            return null;
+        }
+
+        /// <summary>Доступные положения ракурса карточки (S146, T109lc): окно зовёт при открытии
+        /// карточки и смене исполнения; с видео только положения с файлом. Экран «Ракурс»
+        /// перестраивается, если показан.</summary>
+        public void SetCameraPositions(IReadOnlyList<int> positions)
+        {
+            if (positions.Count > 0)
             {
-                var selected = shownSpeed != null && Math.Abs(stepSpeed - shownSpeed.Value) <= 0.01;
-                var button = MakeSpeedSegment(text, selected);
-                double segmentSpeed = stepSpeed;
-                void Pick()
+                cameraPositions = positions;
+            }
+            else
+            {
+                var all = new List<int>();
+                for (var i = 1; i <= 9; i++)
                 {
-                    SpeedSelected?.Invoke(segmentSpeed);
+                    all.Add(i);
                 }
 
-                button.Click += (s, e) => Pick();
-                Gesture.SetAction(button, Pick); // цель жеста (S74, T76)
-                speedRow.Children.Add(button);
+                cameraPositions = all; // список пуст: все девять положений доступны
             }
-        }
 
-        /// <summary>Кнопка ступени ряда «Скорость»: высота 32, радиус 16, боковые поля 6; выбранная
-        /// на акценте, как главная кнопка, остальные второстепенные (S92, T93b).</summary>
-        private static Button MakeSpeedSegment(string title, bool selected)
-        {
-            var button = MakeTemplatedButton(16.0, new Thickness(6, 0, 6, 0), true);
-            button.Height = 32;
-            button.Margin = new Thickness(0, 0, 4, 0);
-            button.Background = GameStyle.Solid(selected ? GameStyle.AccentColor : GameStyle.ButtonColor);
-            button.BorderBrush = GameStyle.Solid(GameStyle.PanelBorder);
-            button.Content = GameStyle.MakeText(title, 13, GameStyle.Solid(selected ? GameStyle.AccentTextColor : GameStyle.TextColor));
-            return button;
-        }
-
-        /// <summary>Кнопка числа игроков (trial-duel, раздел 4, T107c): вид ступени ряда
-        /// «Скорость», выбранная на акценте; клик и жест зовут PlayersCountSelected.</summary>
-        private Button MakePlayersSegment(string title, bool selected, int count)
-        {
-            var button = MakeSpeedSegment(title, selected);
-            void Pick()
+            if (CurrentScreen == PreGameScreen.Camera)
             {
-                PlayersCountSelected?.Invoke(count);
+                RebuildCamera();
             }
-
-            button.Click += (s, e) => Pick();
-            Gesture.SetAction(button, Pick); // цель жеста (S74, T76), как у соседних кнопок
-            return button;
         }
 
-        /// <summary>Кнопка «‹»/«›» строки «Ракурс» (specs/player/trial-catalog.md, раздел 13, T108c):
-        /// вид невыбранной ступени ряда «Скорость», подсказка «Предыдущий/Следующий ракурс»; клик
-        /// и жест зовут ViewStepSelected с направлением.</summary>
-        private Button MakeViewStepButton(string title, string tooltip, int direction)
-        {
-            var button = MakeSpeedSegment(title, selected: false);
-            button.ToolTip = tooltip;
-            void Step()
-            {
-                ViewStepSelected?.Invoke(direction);
-            }
-
-            button.Click += (s, e) => Step();
-            Gesture.SetAction(button, Step); // цель жеста (S74, T76), как у ступеней скорости
-            return button;
-        }
-
-        /// <summary>Строка «Ракурс» карточки записи (раздел 13, T108c): окно зовёт при открытии
-        /// карточки, смене исполнения, кнопках «‹»/«›», голосе и смене оформления; карточки нет —
-        /// только запоминает значения для следующей сборки, как SetSpeed. Меньше двух доступных
-        /// положений — обе кнопки выключены.</summary>
+        /// <summary>Ракурс карточки записи (раздел 13, T108c; S145, S146, T109lc): окно зовёт при
+        /// открытии карточки, смене исполнения, выборе на экране «Ракурс», голосе и смене
+        /// оформления; карточки нет — только запоминает значения для следующей сборки, как SetSpeed.</summary>
         public void SetViewCamera(string camera, int availableCount, bool gameForm)
         {
             shownViewCamera = camera;
@@ -1665,18 +1663,22 @@ namespace PlayerTrial
             ApplyViewCamera();
         }
 
-        /// <summary>Подпись и доступность кнопок строки «Ракурс» из запомненного (T108c).</summary>
+        /// <summary>Подсветка экрана «Ракурс» и строка состояния карточки из запомненного (S146).</summary>
         private void ApplyViewCamera()
         {
-            if (viewLabel == null || viewPrevButton == null || viewNextButton == null)
+            if (CurrentScreen == PreGameScreen.Camera)
             {
-                return; // карточки нет: значения применит RebuildRecord при сборке
+                var number = ViewCameraNumber(shownViewCamera);
+                foreach (var pair in cameraButtons)
+                {
+                    MarkTargetSelected(pair.Value, pair.Key == number);
+                }
             }
 
-            viewLabel.Text = ViewLabelText(shownViewCamera, shownViewGameForm);
-            var enabled = shownViewAvailable >= 2;
-            viewPrevButton.IsEnabled = enabled;
-            viewNextButton.IsEnabled = enabled;
+            if (CurrentScreen == PreGameScreen.Record || CurrentScreen == PreGameScreen.Camera)
+            {
+                UpdateRecordStatusLine();
+            }
         }
 
         /// <summary>Подпись положения (specs/player/trial-labels.md, раздел 1): «Ракурс 5» в игре
@@ -2130,52 +2132,6 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Кадр для миниатюры (specs/player/trial-pre-game.md, S65, T69b): кадры с меньшим числом
-        /// валидных костей заменяются ближайшим кадром с семью и более валидными костями из восьми
-        /// не дальше 5 секунд — сначала вперёд по времени шагом 0,1 с, потом назад; такого нет — null.
-        /// </summary>
-        internal static CanonicalFrame? PickPose(CanonicalTrack track, double tSec)
-        {
-            var frame = track.Sample(tSec);
-            if (ValidBoneCount(frame) >= 7)
-            {
-                return frame;
-            }
-
-            for (var offset = 0.1; offset <= 5.0 + 1e-9; offset += 0.1)
-            {
-                var ahead = track.Sample(tSec + offset);
-                if (ValidBoneCount(ahead) >= 7)
-                {
-                    return ahead;
-                }
-
-                var behind = track.Sample(tSec - offset);
-                if (ValidBoneCount(behind) >= 7)
-                {
-                    return behind;
-                }
-            }
-
-            return null;
-        }
-
-        /// <summary>Число валидных костей кадра.</summary>
-        private static int ValidBoneCount(CanonicalFrame frame)
-        {
-            var n = 0;
-            foreach (var valid in frame.BoneValid)
-            {
-                if (valid)
-                {
-                    n++;
-                }
-            }
-
-            return n;
-        }
-
-        /// <summary>
         /// Экран обучения (specs/player/trial-gesture-menu.md, S80-S82, T78): шаг, наставник, силуэт человека
         /// (null: человека нет), сдвиг головы наставника в метрах и часы наставника. Панель шага перестраивается
         /// только при смене шага; сцена и учебный курсор обновляются каждым вызовом (не реже 15 раз в секунду).
@@ -2386,7 +2342,6 @@ namespace PlayerTrial
             }
 
             loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
-            recordScreen.Visibility = screen == PreGameScreen.Record ? Visibility.Visible : Visibility.Collapsed;
             profileScreen.Visibility = screen == PreGameScreen.Profile ? Visibility.Visible : Visibility.Collapsed;
             tutorialScreen.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
             stubScreen.Visibility = screen == PreGameScreen.Stub ? Visibility.Visible : Visibility.Collapsed;
@@ -2401,10 +2356,21 @@ namespace PlayerTrial
                 case PreGameScreen.Records:
                     RebuildRecords();
                     break;
+                case PreGameScreen.Record:
+                    RebuildRecord(); // карточка записи двумя рядами целей (S145, T109lc)
+                    break;
+                case PreGameScreen.Camera:
+                    RebuildCamera(); // экран положений ракурса (S146, T109lc)
+                    break;
                 default:
                     row1Grid.Children.Clear(); // прежние экраны цели в рядах сетки не занимают
                     row2Grid.Children.Clear();
                     break;
+            }
+
+            if (screen != PreGameScreen.Record && screen != PreGameScreen.Camera)
+            {
+                UpdateRecordStatusLine(); // прочие экраны: строка состояния пуста (S145, S146)
             }
 
             if (screen == PreGameScreen.Profile)
@@ -2448,6 +2414,9 @@ namespace PlayerTrial
                     break;
                 case PreGameScreen.Record:
                     LibraryRequested?.Invoke(); // «‹ Записи»: тот же путь, что прежняя кнопка «Назад» карточки
+                    break;
+                case PreGameScreen.Camera:
+                    Show(PreGameScreen.Record); // «‹ Назад» с «Ракурса» ведёт на карточку записи (S146)
                     break;
                 case PreGameScreen.Tutorial:
                     Show(PreGameScreen.Menu); // уход из обучения иначе, чем по шагам: не отмечается (S80)
@@ -2819,6 +2788,9 @@ namespace PlayerTrial
                     breadcrumbs.Text = currentRecord == null
                         ? "Записи"
                         : "Записи: " + currentRecord.GenreName;
+                    break;
+                case PreGameScreen.Camera:
+                    breadcrumbs.Text = "Ракурс"; // экран положений (S146, T109lc)
                     break;
                 case PreGameScreen.Tutorial:
                     breadcrumbs.Text = "Обучение";
@@ -3720,351 +3692,272 @@ namespace PlayerTrial
             return panel;
         }
 
-        /// <summary>Строит карточку записи (specs/player/trial-pre-game.md, S65, S70, T69b):
-        /// две полосы — сверху сетка поз 4 на 2 и правая колонка 240 с заголовком, сложностью
-        /// и кнопками, снизу четыре строки показателей.</summary>
+        /// <summary>Строит карточку записи двумя рядами целей (S145, T109lc): ряд 1 — четыре
+        /// ступени скорости и «Ракурс ›»; ряд 2 — «Один», «Вдвоём» (только при duo), исполнения
+        /// «‹» и «›» (больше одного исполнения) и «Старт» в последней колонке. Сведения читает
+        /// строка состояния (UpdateRecordStatusLine); кнопка «Назад» стала шапкой «‹ Записи».</summary>
         private void RebuildRecord()
         {
-            recordScreen.Children.Clear();
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            recordSpeedButtons.Clear();
+            cameraCardButton = null;
+            playersOneButton = null;
+            playersTwoButton = null;
+            takePrevButton = null;
+            takeNextButton = null;
             if (currentRecord == null)
+            {
+                UpdateRecordStatusLine();
+                return;
+            }
+
+            // ряд 1 (S145): «0,5×», «1×», «1,5×», «2×» и «Ракурс ›»; текущая ступень подсвечена
+            var speedColumn = 0;
+            foreach (var (stepText, stepSpeed) in RecordSpeedSteps)
+            {
+                var button = MakeTargetButton(stepText);
+                MarkTargetSelected(button, shownSpeed != null && Math.Abs(stepSpeed - shownSpeed.Value) <= 0.01);
+                double speed = stepSpeed;
+                void Pick()
+                {
+                    SpeedSelected?.Invoke(speed);
+                }
+
+                button.Click += (s, e) => Pick();
+                Gesture.SetAction(button, Pick); // цель жеста (S74)
+                Grid.SetColumn(button, speedColumn * 2);
+                row1Grid.Children.Add(button);
+                recordSpeedButtons.Add(button);
+                speedColumn++;
+            }
+
+            cameraCardButton = MakeTargetButton("Ракурс ›");
+            void OpenCamera()
+            {
+                Show(PreGameScreen.Camera); // выбор положения — на отдельном экране (S146)
+            }
+
+            cameraCardButton.ToolTip = "Положения ракурса";
+            cameraCardButton.Click += (s, e) => OpenCamera();
+            Gesture.SetAction(cameraCardButton, OpenCamera);
+            Grid.SetColumn(cameraCardButton, 8);
+            row1Grid.Children.Add(cameraCardButton);
+
+            // ряд 2 (S145): «Один», «Вдвоём» (видны только при duo, содержание trial-duel остаётся),
+            // исполнения «‹»/«›» в колонках 3 и 4 (больше одного исполнения) и «Старт» в колонке 5
+            playersOneButton = MakePlayersTarget("Один", playersCountShown == 1, 1);
+            Grid.SetColumn(playersOneButton, 0);
+            playersOneButton.Visibility = duoCardOn ? Visibility.Visible : Visibility.Collapsed;
+            row2Grid.Children.Add(playersOneButton);
+            playersTwoButton = MakePlayersTarget("Вдвоём", playersCountShown == 2, 2);
+            Grid.SetColumn(playersTwoButton, 2);
+            playersTwoButton.Visibility = duoCardOn ? Visibility.Visible : Visibility.Collapsed;
+            row2Grid.Children.Add(playersTwoButton);
+
+            if (takes.Count > 1)
+            {
+                // листание исполнений (S145): как листание стилей и записей — выключенная на краю
+                // приглушена и целью жеста не является, включённая нажимается кнопкой (S74)
+                takePrevButton = MakePageButton("‹", "Предыдущее исполнение", false);
+                takePrevButton.Click += (s, e) => StepTake(-1);
+                Grid.SetColumn(takePrevButton, 4);
+                row2Grid.Children.Add(takePrevButton);
+                takeNextButton = MakePageButton("›", "Следующее исполнение", false);
+                takeNextButton.Click += (s, e) => StepTake(1);
+                Grid.SetColumn(takeNextButton, 6);
+                row2Grid.Children.Add(takeNextButton);
+                ApplyTakeSteps();
+            }
+
+            var start = MakeTargetButton("Старт");
+            MarkTargetSelected(start, true); // «Старт» — главная кнопка карточки: акцент всегда
+            void Begin()
+            {
+                StartRequested?.Invoke();
+            }
+
+            start.Click += (s, e) => Begin();
+            Gesture.SetAction(start, Begin);
+            Grid.SetColumn(start, 8);
+            row2Grid.Children.Add(start);
+
+            UpdateRecordStatusLine();
+        }
+
+        /// <summary>Кнопка числа игроков ряда 2 (S145, T109lc): вид цели сетки, выбранная на
+        /// акценте; клик и жест зовут PlayersCountSelected.</summary>
+        private Button MakePlayersTarget(string title, bool selected, int count)
+        {
+            var button = MakeTargetButton(title);
+            MarkTargetSelected(button, selected);
+            void Pick()
+            {
+                PlayersCountSelected?.Invoke(count);
+            }
+
+            button.Click += (s, e) => Pick();
+            Gesture.SetAction(button, Pick);
+            return button;
+        }
+
+        /// <summary>Кнопки исполнений «‹»/«›» (S145, T109lc): на первом исполнении «‹» выключена,
+        /// на последнем «›»; шаг зовёт TakeSelected с Seq соседнего исполнения — тот же путь, что
+        /// прежние кнопки ряда исполнений (T95, раздел 7).</summary>
+        private void ApplyTakeSteps()
+        {
+            var index = TakeIndex();
+            if (takePrevButton != null)
+            {
+                takePrevButton.IsEnabled = index > 0;
+                takePrevButton.Opacity = index > 0 ? 1.0 : 0.4;
+            }
+
+            if (takeNextButton != null)
+            {
+                takeNextButton.IsEnabled = index >= 0 && index < takes.Count - 1;
+                takeNextButton.Opacity = takeNextButton.IsEnabled ? 1.0 : 0.4;
+            }
+        }
+
+        /// <summary>Шаг по исполнениям: соседнее по порядку списка, за границей ничего.</summary>
+        private void StepTake(int direction)
+        {
+            var index = TakeIndex();
+            var next = index + direction;
+            if (index < 0 || next < 0 || next >= takes.Count)
             {
                 return;
             }
 
+            TakeSelected?.Invoke(takes[next].Seq); // карточку перестраивает окно (OpenRecord)
+        }
+
+        /// <summary>Номер текущего исполнения в списке; нет — −1.</summary>
+        private int TakeIndex()
+        {
+            if (takeCurrent == null)
+            {
+                return -1;
+            }
+
+            for (var i = 0; i < takes.Count; i++)
+            {
+                if (ReferenceEquals(takes[i], takeCurrent) || takes[i].Seq == takeCurrent.Seq)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>Экран «Ракурс» (S146, T109lc): ряд 1 — положения 1-5, ряд 2 — 6-9; с видео
+        /// показаны только положения с файлом, выбранное подсвечено; выбор закрывает экран.</summary>
+        private void RebuildCamera()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            cameraButtons.Clear();
+            var current = ViewCameraNumber(shownViewCamera);
+            foreach (var position in cameraPositions)
+            {
+                if (position < 1 || position > 9)
+                {
+                    continue;
+                }
+
+                var button = MakeTargetButton(PositionLabel(position));
+                MarkTargetSelected(button, position == current);
+                int chosen = position;
+                void Pick()
+                {
+                    ViewCameraSelected?.Invoke(chosen); // выбор запоминает окно (S146)
+                    Show(PreGameScreen.Record); // выбор закрывает экран (S146)
+                }
+
+                button.Click += (s, e) => Pick();
+                Gesture.SetAction(button, Pick);
+                // ряд 1 положения 1-5, ряд 2 положения 6-9; при четырёх колонках пятая кнопка
+                // ряда уходит в последнюю колонку, как пятая карточка «Записей» («Считалка»)
+                var grid = position <= 5 ? row1Grid : row2Grid;
+                var indexInRow = position <= 5 ? position - 1 : position - 6;
+                Grid.SetColumn(button, Math.Min(indexInRow, gridColumns - 1) * 2);
+                grid.Children.Add(button);
+                cameraButtons.Add(position, button);
+            }
+
+            UpdateRecordStatusLine();
+        }
+
+        /// <summary>Подпись кнопки положения (S146): «1 Спереди», «3 Справа», «5 Сзади», «7 Слева»,
+        /// остальные номером.</summary>
+        private static string PositionLabel(int position)
+        {
+            switch (position)
+            {
+                case 1: return "1 Спереди";
+                case 3: return "3 Справа";
+                case 5: return "5 Сзади";
+                case 7: return "7 Слева";
+                default: return position.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
+        /// <summary>Строка состояния (S145, S146, T109lc): на карточке — название, сложность по
+        /// показателям, выбранное исполнение (акцентом) и ракурс; на «Ракурсе» — число положений
+        /// и выбранное; на прочих экранах пусто.</summary>
+        private void UpdateRecordStatusLine()
+        {
+            if (CurrentScreen == PreGameScreen.Camera)
+            {
+                recordStatusText = "Ракурс: положений " + cameraButtons.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " · выбран " + ViewLabelText(shownViewCamera, shownViewGameForm);
+                statusHint.Text = recordStatusText;
+                return;
+            }
+
+            if (CurrentScreen != PreGameScreen.Record || currentRecord == null)
+            {
+                recordStatusText = string.Empty;
+                statusHint.Text = string.Empty;
+                return;
+            }
+
             var entry = currentRecord;
+            var title = entry.Full ? DanceTitle(entry) : "Связка " + entry.TypeNo;
+            var difficulty = entry.Stats == null
+                ? "Сложность —"
+                : "Сложность " + entry.Stats.Difficulty(DifficultyScale.Default).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/5";
+            var cameraText = ViewLabelText(shownViewCamera, shownViewGameForm);
+            var takeIndex = TakeIndex();
+            var takeText = takeCurrent == null
+                ? string.Empty
+                : (takes.Count > 1
+                    ? TakeTitle(takeCurrent, Math.Max(0, takeIndex)) + " (" + (takeIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        + " из " + takes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")"
+                    : TakeTitle(takeCurrent, Math.Max(0, takeIndex)));
 
-            // полоса поз (S65, T69b): сетка 4 на 2, под каждым кадром подпись времени «м:сс»;
-            // кадр ячейки k — PickPose на DurationSec * (k + 0.5) / 8, null — пустой кадрик
-            var strip = new UniformGrid
+            // части строки через « · », выбранное исполнение акцентом (S145: исполнение подсвечено)
+            var dimColor = GameStyle.Solid(GameStyle.DimColor);
+            var accentColor = GameStyle.Solid(GameStyle.AccentColor);
+            statusHint.Inlines.Clear();
+            statusHint.Inlines.Add(new Run(title + " · " + difficulty + (takeText.Length > 0 ? " · исполнение " : " · "))
             {
-                Columns = 4,
-                Rows = 2,
-                Margin = new Thickness(0, 0, 16, 0),
-                HorizontalAlignment = HorizontalAlignment.Left,
-            };
-            for (var k = 0; k < 8; k++)
+                Foreground = dimColor,
+            });
+            if (takeText.Length > 0)
             {
-                var stack = new StackPanel();
-                if (entry.Track != null && entry.Stats != null)
-                {
-                    var frame = PickPose(entry.Track, entry.Stats.DurationSec * (k + 0.5) / 8);
-                    if (frame != null)
-                    {
-                        stack.Children.Add(MakePoseThumb(entry.Track, frame, 130, 126));
-                        var caption = GameStyle.MakeText(
-                                FormatDuration(entry.Stats.DurationSec * (k + 0.5) / 8),
-                                12,
-                                GameStyle.Solid(GameStyle.DimColor));
-                        caption.HorizontalAlignment = HorizontalAlignment.Center;
-                        caption.Margin = new Thickness(0, 4, 0, 0);
-                        stack.Children.Add(caption);
-                        strip.Children.Add(stack);
-                        continue;
-                    }
-                }
-
-                // кадра нет: пустой тёмный прямоугольник; «—», когда показателей нет (S65, T69b)
-                stack.Children.Add(MakeEmptyThumb(130, 126));
-                if (entry.Stats == null)
-                {
-                    var dash = GameStyle.MakeText("—", 12, GameStyle.Solid(GameStyle.DimColor));
-                    dash.HorizontalAlignment = HorizontalAlignment.Center;
-                    dash.Margin = new Thickness(0, 4, 0, 0);
-                    stack.Children.Add(dash);
-                }
-
-                strip.Children.Add(stack);
-            }
-
-            // правая колонка 240 (S65, T69b; T98, раздел 12): «Полный танец · <стиль>» (поправка первого
-            // контура T98a: отдельная строка стиля налезала на ряд «Скорость») или «Базовая/Продвинутая
-            // связка N», название (у танца — песня или «Танец N»), длительность, сложность
-            var info = new StackPanel { Margin = new Thickness(16, 4, 0, 0) };
-            var head = GameStyle.MakeText(
-                    entry.Full ? "Полный танец · " + entry.GenreName
-                        : (entry.Advanced ? "Продвинутая связка " : "Базовая связка ") + entry.TypeNo,
-                    entry.Full ? 13 : 15,
-                    GameStyle.Solid(GameStyle.DimColor));
-            head.Margin = new Thickness(0, 0, 0, 6);
-            if (entry.Full)
-            {
-                // длинный стиль переносится по словам в пределах колонки 240, а не обрезается
-                // краем без многоточия (T105, раздел 12); у связок строка остаётся одной
-                head.TextWrapping = TextWrapping.Wrap;
-            }
-            info.Children.Add(head);
-            var genreName = GameStyle.MakeText(
-                    entry.Full ? DanceTitle(entry) : entry.GenreName,
-                    30,
-                    GameStyle.Solid(GameStyle.TextColor),
-                    semiBold: true);
-            // после переноса строки стиля верхний блок стал выше: у танца промежутки ужаты,
-            // чтобы ряд «Сложность» не упирался в «Скорость» (T105b, раздел 12); у связок — 10
-            genreName.Margin = new Thickness(0, 0, 0, entry.Full ? 6 : 10);
-            if (entry.Full)
-            {
-                // длинное название обрезается многоточием, целиком — в подсказке (T98, раздел 12,
-                // поправка первого контура T98a)
-                genreName.TextTrimming = TextTrimming.CharacterEllipsis;
-                genreName.ToolTip = DanceTitle(entry);
-            }
-
-            info.Children.Add(genreName);
-            var duration = GameStyle.MakeText(
-                    entry.Stats == null ? "—" : "Длительность " + FormatDuration(entry.Stats.DurationSec),
-                    15,
-                    GameStyle.Solid(GameStyle.DimColor));
-            duration.Margin = new Thickness(0, 0, 0, entry.Full ? 6 : 10);
-            info.Children.Add(duration);
-
-            difficultyRow = new StackPanel { Orientation = Orientation.Horizontal };
-            var difficultyLabel = GameStyle.MakeText("Сложность", 15, GameStyle.Solid(GameStyle.DimColor));
-            difficultyLabel.VerticalAlignment = VerticalAlignment.Center;
-            difficultyRow.Children.Add(difficultyLabel);
-            var stars = MakeStars(entry.Stats?.Difficulty(DifficultyScale.Default), 28);
-            stars.Margin = new Thickness(12, 0, 0, 0);
-            difficultyRow.Children.Add(stars);
-            info.Children.Add(difficultyRow);
-
-            // кнопки внизу правой колонки (S66, T69b): ряд «Скорость» над «Стартом» (S92, T93b),
-            // «Старт» сверху, «Назад» под ней, промежуток 10; отступ сверху 10 — зазор от строки
-            // «Сложность» (проверка T93b требует не меньше 6)
-            var buttons = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-            buttons.Margin = new Thickness(0, 10, 0, 0);
-
-            // ряд «Скорость» (specs/player/trial-labels.md, раздел 1, S92, T93b): одна строка —
-            // подпись «Скорость» 13 слева и четыре ступени из GameChrome.SpeedSteps в той же строке,
-            // суммарная ширина не больше 240; текущая подсвечена видом главной кнопки, скорость
-            // вне ступеней — не подсвечена ни одна; подсветку ведёт SetSpeed
-            speedLine = new StackPanel { Orientation = Orientation.Horizontal };
-            var speedLabel = GameStyle.MakeText("Скорость", 13, GameStyle.Solid(GameStyle.DimColor));
-            speedLabel.VerticalAlignment = VerticalAlignment.Center;
-            speedLine.Children.Add(speedLabel);
-            speedRow = new StackPanel { Orientation = Orientation.Horizontal };
-            speedRow.Margin = new Thickness(10, 0, 0, 0);
-            RebuildSpeedRow();
-            speedLine.Children.Add(speedRow);
-            buttons.Children.Add(speedLine);
-
-            // ряд «Игроки и ракурс» (trial-duel, раздел 4, T107c; specs/player/trial-catalog.md,
-            // раздел 13, T108c): строка «Игроки: 1 · 2» при duo, затем подпись положения ракурса
-            // и кнопки «‹»/«›» вида ступеней ряда «Скорость»; ряд общий и виден всегда (без видео
-            // тоже), суммарная ширина не больше 240; выбор действуют на запуск попытки; кнопки
-            // с прикреплённым действием жеста
-            playersRow = new StackPanel { Orientation = Orientation.Horizontal };
-            playersRow.Margin = new Thickness(0, 6, 0, 0);
-            // выравнивание влево: ширина ряда равна содержимому, а не колонке — проверка регрессии
-            // «суммарная ширина не больше 240» меряет фактические кнопки (раздел 13, T108c)
-            playersRow.HorizontalAlignment = HorizontalAlignment.Left;
-            var playersLabel = GameStyle.MakeText("Игроки:", 13, GameStyle.Solid(GameStyle.DimColor));
-            playersLabel.VerticalAlignment = VerticalAlignment.Center;
-            playersRow.Children.Add(playersLabel);
-            playersOneButton = MakePlayersSegment("1", playersCountShown == 1, 1);
-            playersRow.Children.Add(playersOneButton);
-            playersTwoButton = MakePlayersSegment("2", playersCountShown == 2, 2);
-            playersRow.Children.Add(playersTwoButton);
-            if (!duoCardOn)
-            {
-                // вне duo части «Игроки» нет: скрыты, ряд остаётся ради строки «Ракурс» (раздел 13, T108c)
-                playersLabel.Visibility = Visibility.Collapsed;
-                playersOneButton.Visibility = Visibility.Collapsed;
-                playersTwoButton.Visibility = Visibility.Collapsed;
-            }
-
-            var viewGap = new FrameworkElement { Width = 6, Visibility = duoCardOn ? Visibility.Visible : Visibility.Collapsed };
-            playersRow.Children.Add(viewGap); // отступ между частями ряда
-            viewLabel = GameStyle.MakeText(string.Empty, 13, GameStyle.Solid(GameStyle.DimColor));
-            viewLabel.VerticalAlignment = VerticalAlignment.Center;
-            playersRow.Children.Add(viewLabel);
-            viewPrevButton = MakeViewStepButton("‹", "Предыдущий ракурс", -1);
-            playersRow.Children.Add(viewPrevButton);
-            viewNextButton = MakeViewStepButton("›", "Следующий ракурс", 1);
-            playersRow.Children.Add(viewNextButton);
-            ApplyViewCamera(); // подпись и доступность кнопок из запомненного SetViewCamera
-            buttons.Children.Add(playersRow);
-
-            // строка попыток после ряда «Скорость» (trial-history, раздел 6, T103d2a): размер 13 —
-            // как подпись ряда «Скорость», перенос по словам в пределах колонки 240, чтобы строка
-            // не налезала на соседние (урок T105)
-            var attemptsLine = GameStyle.MakeText(AttemptsLineText(entry), 13, GameStyle.Solid(GameStyle.DimColor));
-            attemptsLine.Margin = new Thickness(0, 6, 0, 0);
-            attemptsLine.TextWrapping = TextWrapping.Wrap;
-            buttons.Children.Add(attemptsLine);
-
-            var start = GameStyle.MakePrimaryButton("Старт", 240);
-            start.Margin = new Thickness(0, 8, 0, 0);
-            start.Click += (s, e) => StartRequested?.Invoke();
-            buttons.Children.Add(start);
-            var back = GameStyle.MakeSecondaryButton("Назад", 240);
-            back.Margin = new Thickness(0, 10, 0, 0);
-            back.Click += (s, e) => LibraryRequested?.Invoke();
-            buttons.Children.Add(back);
-
-            var rightColumn = new Grid { Width = 240 };
-            // сведения и кнопки в двух строках (T103d2a): строка попыток сделала колонку выше,
-            // а наложение в одной ячейке (кнопки прижаты к низу поверх сведений) наезжало рядом
-            // «Скорость» на «Сложность» — тот же урок T105
-            rightColumn.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            rightColumn.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(info, 0);
-            rightColumn.Children.Add(info);
-            Grid.SetRow(buttons, 1);
-            rightColumn.Children.Add(buttons);
-
-            // показатели эталона (S65, T69b; specs/player/trial-labels.md, раздел 4): название, столбик
-            // «доля · 300», значение словом уровня; отступ сверху 16
-            var metrics = new StackPanel { Margin = new Thickness(10, 16, 0, 0) };
-            var titles = new[] { "Темп", "Низкие позы", "Повороты", "Руки выше плеч" };
-            if (entry.Stats != null)
-            {
-                var def = DifficultyScale.Default;
-                // слова уровней (specs/player/trial-labels.md, раздел 4): темп — спокойный/средний/быстрый,
-                // низкие позы и повороты — мало/умеренно/много, руки выше плеч — редко/иногда/часто
-                var words = new[]
-                {
-                    new[] { "спокойный", "средний", "быстрый" },
-                    new[] { "мало", "умеренно", "много" },
-                    new[] { "мало", "умеренно", "много" },
-                    new[] { "редко", "иногда", "часто" },
-                };
-                var values = new[] { entry.Stats.TempoRadPerSec, entry.Stats.LowPoseFrac, entry.Stats.TurnsPerMin, entry.Stats.ArmsUpFrac };
-                var references = new[] { def.TempoRef, def.LowPoseRef, def.TurnsRef, def.ArmsUpRef };
-                for (var i = 0; i < titles.Length; i++)
-                {
-                    var line = MakeMetricRow(titles[i], values[i], references[i], words[i][(int)def.Level(entry.Stats, i)]);
-                    line.Margin = new Thickness(0, 0, 0, 8);
-                    metrics.Children.Add(line);
-                }
+                statusHint.Inlines.Add(new Run(takeText) { Foreground = accentColor });
+                statusHint.Inlines.Add(new Run(" · " + cameraText) { Foreground = dimColor });
             }
             else
             {
-                // без показателей «—» (S65, T69)
-                foreach (var title in titles)
-                {
-                    var line = MakeMetricRow(title, 0, 0, "—", hasStats: false);
-                    line.Margin = new Thickness(0, 0, 0, 8);
-                    metrics.Children.Add(line);
-                }
+                statusHint.Inlines.Add(new Run(cameraText) { Foreground = dimColor });
             }
 
-            // верхняя полоса (S65, T69b): слева сетка поз, справа колонка 240 прижата к правому краю
-            var top = new Grid();
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
-            Grid.SetColumn(strip, 0);
-            top.Children.Add(strip);
-            Grid.SetColumn(rightColumn, 1);
-            top.Children.Add(rightColumn);
-
-            // ряд «Исполнение» (T95, раздел 7): под верхней полосой, над показателями;
-            // содержимое перестраивает RebuildTakesRow, одно исполнение — ряд скрыт
-            takesRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-            RebuildTakesRow();
-
-            var grid = new Grid { Margin = new Thickness(24) };
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.Children.Add(top);
-            Grid.SetRow(takesRow, 1);
-            grid.Children.Add(takesRow);
-            Grid.SetRow(metrics, 2);
-            grid.Children.Add(metrics);
-
-            // панель карточки (S65, T69b): шириной 860, по центру, отступ 24
-            var panel = GameStyle.MakePlate();
-            panel.Width = 860;
-            panel.Margin = new Thickness(24);
-            panel.HorizontalAlignment = HorizontalAlignment.Center;
-            panel.VerticalAlignment = VerticalAlignment.Center;
-            panel.Child = grid;
-            recordScreen.Children.Add(panel);
-        }
-
-        /// <summary>Строка попыток карточки записи (trial-history, раздел 6, T103d2a): «Попыток 5 ·
-        /// лучшая 82 % · последняя 72 % · растёт», считено по оконченным попыткам этой записи
-        /// (по seq); слово роста — только от двух оконченных попыток; попыток нет — «ещё не танцевали».</summary>
-        private string AttemptsLineText(RecordEntry entry)
-        {
-            var finished = new List<TrialAttempt>();
-            foreach (var attempt in history)
-            {
-                if (attempt.Done && attempt.Seq == entry.Seq)
-                {
-                    finished.Add(attempt);
-                }
-            }
-
-            if (finished.Count == 0)
-            {
-                return "ещё не танцевали";
-            }
-
-            var metrics = TrialHistory.DanceMetrics(finished);
-            var line = "Попыток " + finished.Count.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
-                + " · лучшая " + Pct(metrics.Best01 ?? 0.0)
-                + " · последняя " + Pct(metrics.Last01 ?? 0.0);
-            if (metrics.TrendWord.Length > 0)
-            {
-                line += " · " + metrics.TrendWord;
-            }
-
-            return line;
-        }
-
-        /// <summary>Строка показателя (S65, T69b): название 190, столбик 300 на 8 с заполнением слева,
-        /// значение 110; заполнение — доля показателя от опорного числа, градиент акцент → оценка.</summary>
-        private static FrameworkElement MakeMetricRow(string title, double value, double reference, string valueText, bool hasStats = true)
-        {
-            var row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-
-            var name = GameStyle.MakeText(title, 15, GameStyle.Solid(GameStyle.TextColor));
-            name.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(name, 0);
-            row.Children.Add(name);
-
-            if (!hasStats)
-            {
-                var dash = GameStyle.MakeText(valueText, 15, GameStyle.Solid(GameStyle.DimColor));
-                Grid.SetColumn(dash, 2);
-                row.Children.Add(dash);
-                return row;
-            }
-
-            // дорожка с заполнением слева (S65, T69): как дорожка прогресса в GameChrome
-            var fraction = reference > 0 ? Math.Min(1, value / reference) : 1;
-            var fillBrush = new LinearGradientBrush(GameStyle.AccentColor, GameStyle.ScoreColor, 0.0);
-            fillBrush.Freeze();
-            var bar = new Grid
-            {
-                Width = 300,
-                Height = 8,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            bar.Children.Add(new Border
-            {
-                Background = GameStyle.Solid(GameStyle.TrackColor),
-                CornerRadius = new CornerRadius(4),
-            });
-            bar.Children.Add(new Border
-            {
-                Background = fillBrush,
-                CornerRadius = new CornerRadius(4),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Width = fraction * 300,
-            });
-            Grid.SetColumn(bar, 1);
-            row.Children.Add(bar);
-
-            var label = GameStyle.MakeText(valueText, 15, GameStyle.Solid(GameStyle.TextColor));
-            label.VerticalAlignment = VerticalAlignment.Center;
-            label.Margin = new Thickness(8, 0, 0, 0);
-            Grid.SetColumn(label, 2);
-            row.Children.Add(label);
-            return row;
+            recordStatusText = title + " · " + difficulty
+                + (takeText.Length > 0 ? " · исполнение " + takeText : string.Empty) + " · " + cameraText;
         }
 
         /// <summary>Название танца (T98, раздел 12): песня; в каталоге прочерк — «Танец N» по номеру типа.</summary>
@@ -4073,42 +3966,7 @@ namespace PlayerTrial
             return entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo;
         }
 
-        /// <summary>Кнопки ряда «Исполнение» (T95, раздел 7): по одной на исполнение в порядке
-        /// списка, текущее подсвечено; клик и жест — TakeSelected с именем исполнения.</summary>
-        private void RebuildTakesRow()
-        {
-            if (takesRow == null)
-            {
-                return;
-            }
-
-            takesRow.Children.Clear();
-            takeButtonTitles.Clear();
-            takesRow.Visibility = takes.Count > 1 ? Visibility.Visible : Visibility.Collapsed; // одно исполнение — ряд скрыт
-            if (takesRow.Visibility == Visibility.Collapsed)
-            {
-                return; // ряд скрыт: кнопок нет и названий нет (T98, раздел 12, поправка первого контура T98a)
-            }
-
-            for (var i = 0; i < takes.Count; i++)
-            {
-                var take = takes[i];
-                var selected = takeCurrent != null && take.Seq == takeCurrent.Seq;
-                var title = TakeTitle(take, i);
-                takeButtonTitles.Add(title);
-                var button = MakeClassTab(title, selected);
-                void Pick()
-                {
-                    TakeSelected?.Invoke(take.Seq);
-                }
-
-                button.Click += (s, e) => Pick();
-                Gesture.SetAction(button, Pick); // цель жеста (S74, T76)
-                takesRow.Children.Add(button);
-            }
-        }
-
-        /// <summary>Подпись кнопки исполнения (T95, раздел 7): «Танцор N» — номер танцора без ведущих
+        /// <summary>Подпись исполнения (T95, раздел 7): «Танцор N» — номер танцора без ведущих
         /// нулей, у исполнения без видео через точку «без видео»; без номера танцора — «Исполнение k»
         /// по порядку.</summary>
         private static string TakeTitle(RecordEntry take, int index)
@@ -4154,49 +4012,6 @@ namespace PlayerTrial
                     "{0}:{1:00}",
                     total / 60,
                     total % 60);
-        }
-
-        /// <summary>
-        /// Миниатюра позы (specs/player/trial-pre-game.md, S65, T69b): GhostCanvas без пола и подписей,
-        /// вид спереди; в Loaded (размеры уже известны) фигура вписывается в кадрик целиком —
-        /// поля 8 процентов по высоте и 10 по ширине, пол — на 92 процентах высоты, корень — по центру.
-        /// </summary>
-        private static GhostCanvas MakePoseThumb(CanonicalTrack track, CanonicalFrame frame, double width, double height)
-        {
-            var canvas = new GhostCanvas
-            {
-                Width = width,
-                Height = height,
-                ShowLabels = false,
-                ShowFloor = false,
-                ShowDirectionArrow = false,
-                CameraYawRad = 0,
-            };
-            canvas.SetLengths(GhostLengths.FromLeg(track.LegLengthM));
-            canvas.SetGroundShift(GhostCanvas.ComputeGroundShift(track));
-            canvas.SetReference(frame);
-            canvas.Loaded += (s, e) =>
-            {
-                var wM = canvas.ReferencePoseWidthM();
-                var hM = canvas.ReferencePoseHeightM();
-                if (hM > 0 && wM > 0)
-                {
-                    var scale = Math.Min((height * 0.84) / hM, (width * 0.90) / wM);
-                    canvas.SetStaticView(scale, height * 0.92, width / 2);
-                }
-            };
-            return canvas;
-        }
-
-        /// <summary>Пустой кадрик миниатюры: тёмный прямоугольник цвета дорожки (S65, T69b).</summary>
-        private static FrameworkElement MakeEmptyThumb(double width, double height)
-        {
-            return new Border
-            {
-                Width = width,
-                Height = height,
-                Background = GameStyle.Solid(GameStyle.TrackColor),
-            };
         }
 
         /// <summary>Кисть цвета профиля из строки «#7FD3FF» (S67, T68).</summary>
@@ -4245,16 +4060,6 @@ namespace PlayerTrial
                 Cursor = Cursors.Hand,
                 Template = template,
             };
-        }
-        /// <summary>Кнопка исполнения ряда карточки: высота 36, радиус 18, текст с отступом 16; выбранная на акценте (T95, раздел 7).</summary>
-        private static Button MakeClassTab(string title, bool selected)
-        {
-            var button = MakeTemplatedButton(18.0, new Thickness(16, 0, 16, 0), false);
-            button.Height = 36;
-            button.Margin = new Thickness(0, 0, 8, 0);
-            button.Background = GameStyle.Solid(selected ? GameStyle.AccentColor : GameStyle.TrackColor);
-            button.Content = GameStyle.MakeText(title, 15, GameStyle.Solid(selected ? GameStyle.AccentTextColor : GameStyle.TextColor));
-            return button;
         }
     }
 }
