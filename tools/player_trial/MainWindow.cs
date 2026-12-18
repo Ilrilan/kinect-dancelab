@@ -723,10 +723,11 @@ namespace PlayerTrial
         private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
         private readonly TutorialSpeaker tutorialSpeaker = new TutorialSpeaker();
 
-        /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока с HoldSec
-        /// 2.0 (на глаз); сработал — шаг засчитан.</summary>
-        private readonly StopPoseTracker tutorialStopTracker =
-            new StopPoseTracker(new StopPoseParams { HoldSec = 2.0 });
+        /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока; выдержка
+        /// по умолчанию StopPoseParams.HoldSec (четыре секунды) — та же, что в танце, по правилу
+        /// владельца о задержках на неподвижное положение 3-5 секунд (T109zg); сработал — шаг
+        /// засчитан.</summary>
+        private readonly StopPoseTracker tutorialStopTracker = new StopPoseTracker();
 
         private double tutorialStopWallSec;                    // реальное время шага остановки, секунды
 
@@ -781,9 +782,6 @@ namespace PlayerTrial
         /// </summary>
         private double normalMaxWidth;
         private double normalMaxHeight;
-
-        /// <summary>Меню ракурса игрового экрана открыто (S55).</summary>
-        private bool cameraMenuOpen;
 
         /// <summary>Кнопка «Игровой экран» в строке режима отладки (S50).</summary>
         private readonly Button uiButton = new Button { Content = "Игровой экран", Width = 125 };
@@ -1064,6 +1062,8 @@ namespace PlayerTrial
         private bool startGate;                     // идёт ожидание начальной позы (S104)
         private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
+        private bool startGateSessionDemo;          // суррогат сенсорной сессии без человека в кадре: ожидание
+                                                    // открывается, подсказка «Войдите в кадр целиком» (регрессия ui, T109zg)
         private bool previewMode;                   // идёт показ записи (S106, T109o2): без оценки и призрака игрока
         private string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2)
 
@@ -1669,17 +1669,31 @@ namespace PlayerTrial
             game.FinalCloseClick += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // «К трекам» финала: тот же путь в библиотеку (S66, T70)
             game.DebugClick += (s, e) => SetUiMode(UiMode.Debug);
             game.BackClick += (s, e) => BackToLibrary(); // «К трекам» (S66, T70)
-            game.CameraMenuClick += (s, e) => SetCameraMenu(!cameraMenuOpen);
+            game.CameraMenuClick += (s, e) => OpenPauseCameraScreens(); // кнопка ракурса «◉» полосы: экраны положений (S55, T109le)
             game.SpeedSelected += (s, v) => speedSlider.Value = v;
             game.ZoomSelected += (s, v) => zoomSlider.Value = v;
             // Меню паузы (S103): «Продолжить» — с откатом к началу позы, если пауза пришла от неё
-            // (S102); «Сначала» — рестарт с нуля (S104 — ожидание начальной позы, отдельная задача);
-            // «Ракурс» — прежнее меню ракурса с кольцом (крупные кнопки — задача T109le); «К трекам»
+            // (S102); «Сначала» — рестарт с нуля (S104); «Ракурс» — экран положений, те же экраны,
+            // что на карточке записи (S148, T109le); «К трекам» — в библиотеку
             game.PauseResumeClick += (s, e) => ResumeFromPause();
             game.PauseRestartClick += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
-            game.PauseCameraClick += (s, e) => SetCameraMenu(true);
+            game.PauseCameraClick += (s, e) => OpenPauseCameraScreens();
             game.PauseBackClick += (s, e) => BackToLibrary();
             game.PreviewStopClick += (s, e) => StopPreviewByButton(); // «Остановить показ» (S106, T109o2)
+            // Экраны ракурсов на паузе (S146, S148, T109le): выбор положения меняет ракурс тем же
+            // путём, что кнопка ракурса (время трека сохраняется, S134); второй ракурс и число
+            // ракурсов — те же методы, что карточка и голос (применяются сразу и сохраняются)
+            game.PauseCameraPicked += number => SwitchAngle("c" + number.ToString("00", CultureInfo.InvariantCulture));
+            game.PauseSecondPicked += number =>
+            {
+                PickSecondView(number); // второй ракурс запоминается, сохраняется, второй вид сразу (S132, S134)
+                RefreshPauseCameraScreens(); // подсветка ряда второго ракурса
+            };
+            game.PauseViewsCountSelected += count =>
+            {
+                SetViewsCount(count); // число ракурсов сразу и с сохранением (S130, S134)
+                RefreshPauseCameraScreens(); // «Второй ›» и подсветка числа
+            };
 
             if (opts.Mode == "scene")
             {
@@ -2109,6 +2123,7 @@ namespace PlayerTrial
             previewMode = false; // «К трекам» закрывает и режим показа (S106, T109o2)
             game.SetPreview(false);
             SetPauseMenu(false); // уход в библиотеку закрывает меню паузы (S103)
+            ClosePauseCameraScreens(); // и экраны ракурсов паузы (T109le)
             stopPoseRollback = false;
             resumeCountdown = false;
             countdownTimer.Stop(); // уход во время отсчёта «Приготовиться»: его конец не должен пустить трек в библиотеке (S102)
@@ -2742,8 +2757,7 @@ namespace PlayerTrial
             ghost.SetUser(null, null);
             ghost.ResetFrame();
             HideFinalOverlay();
-            SetCameraMenu(false);
-            game.HideAllOverlays();
+            game.HideAllOverlays(); // меню паузы и экраны ракурсов закрыты (S103, S148, T109le)
 
             game.SetTrack(GameTrackTitle(seq, uiMode == UiMode.Game, TitleEntry(seq))); // форма текущего оформления (specs/player/trial-labels.md, раздел 3)
             var canonicalPath = Path.Combine(RepoRoot(), "data", "derived", "trial", seq + ".canonical.json");
@@ -2904,6 +2918,12 @@ namespace PlayerTrial
             }
 
             var w = ghostPanel.ActualWidth * 0.45;
+            if (secondViewPanel.Parent == duoCenter && duoCenter.ActualHeight > 0)
+            {
+                // в парной игре окно второго вида не выше трети высоты средней колонки (S131, T109zg)
+                w = Math.Min(w, duoCenter.ActualHeight / 3.0 * 16.0 / 9.0);
+            }
+
             if (!double.IsNaN(w) && !double.IsInfinity(w) && w > 0)
             {
                 secondViewPanel.Width = w;
@@ -3576,6 +3596,14 @@ namespace PlayerTrial
             if (opts.Ui == "game") { SetUiMode(UiMode.Game); } // игровое оформление, ступень Play: запись грузится сразу (S57)
             LoadRecord(opts.Seq);
 
+            if (opts.GameState == "stop-pose")
+            {
+                // снимок позы остановки (S101, T109le): синтетический кадр подан с самого
+                // старта окна — удержание идёт, пока играет носитель, и пауза с меню придёт
+                // через HoldSec; снимок с --shot-after ~3.5 ловит последние секунды удержания
+                stopPoseDemoFrame = StopPoseDemo.Pose();
+            }
+
             if (!opts.NoSensor)
             {
                 wantRunning = true;
@@ -3670,7 +3698,14 @@ namespace PlayerTrial
                 // призрак второго вида (S133): тот же кадр эталона, своя камера; перерисовка
                 // вручную — SetFrame основного призрака его не касается
                 secondGhost.SetReference(track.Sample(t));
-                secondGhost.InvalidateVisual();
+                // запасной широкий вид по текущему размеру холста на каждом тике (S133, T109zg):
+                // первый рендер холста случается до разметки окна, и кадр, посчитанный для панели
+                // 0x0 (framed=true в OnRender), рисует фигуру мимо холста — панель второго вида
+                // у записи без видео оставалась пустой; запасной вид без рамки танцора не
+                // сглаживается, поэтому пересчёт на каждом тике даёт тот же результат, что
+                // у основного призрака в ветке !videoOk (StepVideoFrame)
+                secondGhost.SetFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    secondGhost.ActualWidth, secondGhost.ActualHeight, 1.0);
             }
             UpdateLive(t);
             UpdateStopPoseTick(t); // поза остановки (S101): каждый тик идущего трека, кадр игрока — из UpdateLive
@@ -4405,12 +4440,36 @@ namespace PlayerTrial
                 + (parts[1] == "sBM" ? "базовая связка " : "продвинутая связка ") + number.Value;
         }
 
-        /// <summary>Меню ракурса игрового экрана (S55): открывается у любой записи — с видео и без
-        /// (T108b, specs/player/trial-catalog.md, раздел 13).</summary>
-        private void SetCameraMenu(bool open)
+        /// <summary>Экраны ракурсов на паузе (S146, S148, T109le): окно отдаёт состояние
+        /// ракурсов карточки (доступные положения, выбранное, число ракурсов, второй) и
+        /// открывает экран положений — те же ряды, что на карточке записи. Зовут меню паузы
+        /// («Ракурс») и кнопка ракурса «◉» нижней полосы.</summary>
+        private void OpenPauseCameraScreens()
         {
-            cameraMenuOpen = open;
-            game.SetCameraMenu(open);
+            if (uiMode != UiMode.Game || stage != Stage.Play)
+            {
+                return; // экраны ракурсов паузы существуют только в игре (S148)
+            }
+
+            game.SetPauseCameraScreens(CardViewCameras(), CameraNumber(currentCamera), viewCount, CameraNumber(secondViewCamera));
+            game.OpenPauseCamera();
+        }
+
+        /// <summary>Обновить состояние экранов ракурсов паузы (T109le): подсветка, «Второй ›»,
+        /// ряды после смены второго ракурса или числа ракурсов при открытом экране.</summary>
+        private void RefreshPauseCameraScreens()
+        {
+            if (game.PauseCameraOpen || game.PauseViewsOpen)
+            {
+                game.SetPauseCameraScreens(CardViewCameras(), CameraNumber(currentCamera), viewCount, CameraNumber(secondViewCamera));
+            }
+        }
+
+        /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): возврат в меню паузы,
+        /// если оно было открыто; зовут выбор положения, «нет» головой и уход из записи.</summary>
+        private void ClosePauseCameraScreens()
+        {
+            game.ClosePauseCameraScreens();
         }
 
         /// <summary>Ступень окна (specs/player/trial-pre-game.md, S69, T68): экраны до трека вместо игрового экрана.</summary>
@@ -4689,15 +4748,21 @@ namespace PlayerTrial
             return GestureTargetsMath.Fits(mainField, height);
         }
 
-        /// <summary>Цели жестов на паузе (S103, S148 trial-layout-gesture.md): открытое меню ракурса —
-        /// только потомки его панели (кнопки кольца); иначе открытое меню паузы — четыре главные
-        /// кнопки по центру. Полосы HUD целей жеста не имеют (Tag «no-gesture» целиком): остаются
-        /// видимыми и кликаются мышью и клавиатурой, жест с ними не работает.</summary>
+        /// <summary>Цели жестов на паузе (S103, S148 trial-layout-gesture.md, T109le): открытый
+        /// экран «Ракурсы эталона» — только его кнопки, открытый экран положений — только его
+        /// кнопки; иначе открытое меню паузы — четыре главные кнопки по центру. Полосы HUD целей
+        /// жеста не имеют (Tag «no-gesture» целиком): остаются видимыми и кликаются мышью и
+        /// клавиатурой, жест с ними не работает.</summary>
         private List<GestureTarget> CollectPauseGestureTargets()
         {
-            if (cameraMenuOpen)
+            if (game.PauseViewsOpen)
             {
-                return CollectGestureTargets(game.CameraMenuRoot);
+                return CollectGestureTargets(game.PauseViewsRoot);
+            }
+
+            if (game.PauseCameraOpen)
+            {
+                return CollectGestureTargets(game.PauseCameraRoot);
             }
 
             if (pauseMenuOpen)
@@ -4816,15 +4881,22 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Покачивание головой: «нет, назад» (S76, редакция 2): открытое меню ракурса закрывается
-        /// без выбора (S94, T108b), пауза — в том числе с открытым меню паузы — продолжает танец
-        /// (S76, S148), карточка записи ведёт в библиотеку, профиль закрывается, шаг «Отмена»
-        /// обучения засчитывается.</summary>
+        /// <summary>Покачивание головой: «нет, назад» (S76, редакция 2): открытый экран «Ракурсы
+        /// эталона» ведёт на экран положений (S146), открытый экран положений закрывается в меню
+        /// паузы без выбора (S148, T109le), пауза — в том числе с открытым меню паузы — продолжает
+        /// танец (S76, S148), карточка записи ведёт в библиотеку, профиль закрывается, шаг
+        /// «Отмена» обучения засчитывается.</summary>
         private void OnGestureShake()
         {
-            if (uiMode == UiMode.Game && stage == Stage.Play && cameraMenuOpen)
+            if (uiMode == UiMode.Game && stage == Stage.Play && game.PauseViewsOpen)
             {
-                SetCameraMenu(false); // покачивание закрывает меню ракурса, ничего не выбирая (S94)
+                game.ClosePauseViewsToCamera(); // «нет» с «Ракурсов эталона» ведёт на «Ракурс» (S146)
+                return;
+            }
+
+            if (uiMode == UiMode.Game && stage == Stage.Play && game.PauseCameraOpen)
+            {
+                ClosePauseCameraScreens(); // «нет» закрывает экран положений в меню паузы (S148)
                 return;
             }
 
@@ -4842,6 +4914,11 @@ namespace PlayerTrial
             if (preGame.CurrentScreen == PreGameScreen.Record)
             {
                 preGame.Show(PreGameScreen.Records); // покачивание на карточке ведёт к записям стиля (S145)
+            }
+            else if (preGame.CurrentScreen == PreGameScreen.PreviewOffer
+                || preGame.CurrentScreen == PreGameScreen.PreviewDone)
+            {
+                preGame.GoBack(); // «нет» с экранов показа ведёт на карточку записи, как «‹ Назад» (S106, T109zg)
             }
             else if (preGame.CurrentScreen == PreGameScreen.Views)
             {
@@ -5009,8 +5086,8 @@ namespace PlayerTrial
             }
             else if (tutorialStep == TutorialStep.Stop)
             {
-                // «Остановка танца» (S137, T109ze): трекер позы с HoldSec 2.0 ведёт счёт по
-                // реальному времени на кадре игрока; сработал — шаг засчитан
+                // «Остановка танца» (S137, T109ze): трекер позы с HoldSec по умолчанию (4 с,
+                // T109zg) ведёт счёт по реальному времени на кадре игрока; сработал — шаг засчитан
                 tutorialStopWallSec += dt;
                 if (tutorialStopTracker.Update(tutorialStopWallSec, tutorialT, TutorialUserFrame())
                     == StopPoseState.Fired)
@@ -5183,9 +5260,11 @@ namespace PlayerTrial
                     break;
                 case VoiceAction.ViewsTwo when record || onPause: // «два ракурса» (S134, T109zc)
                     SetViewsCount(2);
+                    RefreshPauseCameraScreens(); // открытый экран «Ракурсы эталона» паузы: «Второй ›» и подсветка (T109le)
                     break;
                 case VoiceAction.ViewsOne when record || onPause: // «один ракурс» (S134, T109zc)
                     SetViewsCount(1);
+                    RefreshPauseCameraScreens(); // открытый экран «Ракурсы эталона» паузы (T109le)
                     break;
                 case VoiceAction.Back when profile:
                     preGame.GoBack(); // «назад» голосом ведёт, куда ведёт «‹ Назад» шапки (S142, S147)
@@ -6291,6 +6370,15 @@ namespace PlayerTrial
                     duoCenter.Children.Add(videoPanel);  // видео поверх, когда запись с видео
                 }
 
+                if (secondViewPanel.Parent != duoCenter)
+                {
+                    // второй вид в парной игре (S131, S132, T109zg): отдельным ребёнком средней
+                    // колонки поверх панели видео — внутри ghostPanel его закрывает непрозрачное
+                    // видео; отсюда второй вид виден и у записей с видео, и без
+                    ghostPanel.Children.Remove(secondViewPanel);
+                    duoCenter.Children.Add(secondViewPanel);
+                }
+
                 views.Visibility = Visibility.Collapsed;
                 duoViews.Visibility = Visibility.Visible;
                 videoPanel.Margin = new Thickness(0); // колонки вплотную, разделитель рисуется поверх
@@ -6304,8 +6392,21 @@ namespace PlayerTrial
                 {
                     duoCenter.Children.Remove(videoPanel);
                     duoCenter.Children.Remove(ghostPanel);
+                    if (secondViewPanel.Parent == duoCenter)
+                    {
+                        duoCenter.Children.Remove(secondViewPanel);
+                    }
+
                     views.Children.Add(videoPanel);
                     views.Children.Add(ghostPanel);
+                }
+
+                if (secondViewPanel.Parent != ghostPanel)
+                {
+                    // возврат в панель сцены на прежнее место — перед подложкой HUD и оверлеями
+                    // отсчёта и итога, чтобы они остались поверх второго вида (T109zb, T109zg)
+                    duoCenter.Children.Remove(secondViewPanel); // без ребенка Remove безвреден
+                    ghostPanel.Children.Insert(Math.Max(0, ghostPanel.Children.IndexOf(hudPlate)), secondViewPanel);
                 }
 
                 duoViews.Visibility = Visibility.Collapsed;
@@ -7273,18 +7374,9 @@ namespace PlayerTrial
             videoPanel.Margin = new Thickness(isGame ? 0 : 10, 0, isGame ? 6 : 5, isGame ? 0 : 10);
             ghostPanel.Margin = new Thickness(isGame ? 6 : 5, 0, isGame ? 0 : 10, isGame ? 0 : 10);
             Background = isGame ? GameStyle.StageBrush() : new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
-            if (isGame)
-            {
-                controls.Children.Remove(angleRing);
-                game.CameraHost.Children.Add(angleRing);
-            }
-            else
-            {
-                game.CameraHost.Children.Remove(angleRing);
-                controls.Children.Insert(5, angleRing);
-            }
-
-            SetCameraMenu(false);
+            // кольцо камер осталось в отладочном оформлении (T109le): в игре ракурс меняют
+            // экраны крупных кнопок меню паузы и кнопки «◉» (S148)
+            ClosePauseCameraScreens();
             if (!isGame)
             {
                 game.HideAllOverlays();
@@ -7336,6 +7428,14 @@ namespace PlayerTrial
         /// </summary>
         private double ClockSeconds()
         {
+            if (startGate)
+            {
+                // Ожидание начальной позы (S104, T109zg): часы трека стоят на нуле при любом
+                // носителе — видео и музыка стоят на нуле сами, резервные часы маскируются,
+                // чтобы призрак не танцевал, пока игрок встаёт в позу первого движения
+                return 0;
+            }
+
             if (!mediaOk)
             {
                 return fallbackClock.TotalSeconds;
@@ -7505,8 +7605,10 @@ namespace PlayerTrial
         // --- Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105, T109n) ---
 
         /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
-        /// кадр startGateDemoFrame — её суррогат для регрессии и снимков (как stopPoseDemoFrame).</summary>
-        private bool StartGateWanted() => session != null || startGateDemoFrame != null;
+        /// кадр startGateDemoFrame — суррогат сенсора для регрессии и снимков (как
+        /// stopPoseDemoFrame), startGateSessionDemo — суррогат сессии без человека в кадре
+        /// (регрессия ui: ожидание открыто, подсказка «Войдите в кадр целиком», T109zg).</summary>
+        private bool StartGateWanted() => session != null || startGateSessionDemo || startGateDemoFrame != null;
 
         /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>
         private void ResetStartGateHold()
@@ -7522,10 +7624,10 @@ namespace PlayerTrial
         /// CanonicalFrame.BoneNames.</summary>
         private static readonly (string Name, int[] Bones)[] StartGateLimbs =
         {
-            ("правая рука", new[] { 1, 3 }), // uArmR, lArmR
-            ("левая рука", new[] { 0, 2 }), // uArmL, lArmL
-            ("правая нога", new[] { 5, 7 }), // thighR, shinR
-            ("левая нога", new[] { 4, 6 }), // thighL, shinL
+            ("Правая рука", new[] { 1, 3 }), // uArmR, lArmR
+            ("Левая рука", new[] { 0, 2 }), // uArmL, lArmL
+            ("Правая нога", new[] { 5, 7 }), // thighR, shinR
+            ("Левая нога", new[] { 4, 6 }), // thighL, shinL
         };
 
         /// <summary>Что не совпадает у кадра игрока с начальной позой (S105): конечности, у которых
@@ -7602,6 +7704,11 @@ namespace PlayerTrial
                 startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
                 game.ShowStartGate(false);
                 ResetStartGateHold();
+                if (!mediaOk)
+                {
+                    fallbackClock.Restart(); // часы резерва снова с нуля: отсчёт после ожидания без скачка времени (T109zg)
+                }
+
                 RestartAttemptCountdown();
             }
         }
@@ -7721,6 +7828,7 @@ namespace PlayerTrial
 
             RestartDiag("продолжить-откат", "clock=" + Pos() + "s");
             SetPauseMenu(false); // меню уходит, идёт отсчёт «Приготовиться»
+            ClosePauseCameraScreens(); // экраны ракурсов паузы тоже (T109le)
             resumeCountdown = true;
             countdownRemaining = 3;
             countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
@@ -7752,6 +7860,7 @@ namespace PlayerTrial
             {
                 stopPoseRollback = false; // продолжение без «Продолжить» с отката: отметку снимает любой пуск
                 SetPauseMenu(false);
+                ClosePauseCameraScreens(); // продолжение закрывает экраны ракурсов паузы (T109le)
 
                 // конец файла музыки (S4, T98c): продолжение пускает часы трека с места конца файла;
                 // сам носитель остаётся на конце — Play() с конца сразу даёт MediaEnded и сбросил бы часы.
@@ -7884,6 +7993,7 @@ namespace PlayerTrial
         {
             HideFinalOverlay(); // T20: новый заход — финального экрана быть не должно
             SetPauseMenu(false); // старт попытки закрывает меню паузы (S103)
+            ClosePauseCameraScreens(); // и экраны ракурсов паузы (T109le)
             stopPoseRollback = false; // попытка начнётся с нуля: отметка отката не нужна (S102)
             resumeCountdown = false; // старт попытки перебивает отсчёт «Приготовиться», если шёл
             game.ShowPrepare(null);
@@ -8226,7 +8336,6 @@ namespace PlayerTrial
                 // или умолчание «актёр лицом в камеру» c01, T109b)
                 currentCamera ??= "c01";
                 game.SetCamera(currentCamera, uiMode == UiMode.Game);
-                SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
                 for (var i = 1; i <= 9; i++)
                 {
                     AddRingButton("c" + i.ToString("00", CultureInfo.InvariantCulture));
@@ -8246,7 +8355,6 @@ namespace PlayerTrial
 
             currentCamera = m.Value;
             game.SetCamera(currentCamera, uiMode == UiMode.Game);
-            SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
             for (var i = 1; i <= 9; i++)
             {
                 var cam = "c" + i.ToString("00", CultureInfo.InvariantCulture);
@@ -8317,16 +8425,16 @@ namespace PlayerTrial
                 // скорость и попытка не трогаются
                 if (cam == currentCamera)
                 {
-                    // замечание первого контура T108b: выбор текущего положения кнопкой кольца
-                    // закрывает меню ракурса (S55), как и выбор другого
-                    SetCameraMenu(false);
+                    // замечание первого контура T108b: выбор текущего положения закрывает
+                    // экраны ракурсов, как и выбор другого (S55, T109le)
+                    ClosePauseCameraScreens();
                     return;
                 }
 
                 currentCamera = cam;
                 viewCamera = cam;
                 game.SetCamera(currentCamera, uiMode == UiMode.Game);
-                SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
+                ClosePauseCameraScreens(); // выбор ракурса закрывает экраны ракурсов (S55, T109le)
                 ghost.CameraYawRad = YawRad(cam);
                 foreach (var b in ringButtons)
                 {
@@ -8350,8 +8458,8 @@ namespace PlayerTrial
 
             if (m.Value == cam) // код открытого файла равен currentCamera (PopulateAngles)
             {
-                // замечание первого контура T108b: выбор текущего положения закрывает меню (S55)
-                SetCameraMenu(false);
+                // замечание первого контура T108b: выбор текущего положения закрывает экраны (S55, T109le)
+                ClosePauseCameraScreens();
                 return;
             }
 
@@ -8375,7 +8483,7 @@ namespace PlayerTrial
             currentCamera = cam;
             viewCamera = cam; // выбор игрока следует за камерой открытого файла (раздел 13, T108b)
             game.SetCamera(currentCamera, uiMode == UiMode.Game);
-            SetCameraMenu(false); // выбор ракурса закрывает меню ракурса игрового экрана (S55)
+            ClosePauseCameraScreens(); // выбор ракурса закрывает экраны ракурсов (S55, T109le)
             ghost.CameraYawRad = YawRad(cam); // сцена поворачивается вместе с видео
             foreach (var b in ringButtons)
             {
@@ -8626,6 +8734,7 @@ namespace PlayerTrial
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // прерванная попытка до сброса оценки (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             HideFinalOverlay(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт
             SetPauseMenu(false); // рестарт закрывает меню паузы (S103): паузы больше нет
+            ClosePauseCameraScreens(); // и экраны ракурсов паузы (T109le)
             stopPoseRollback = false; // отметка отката живёт до «Продолжить»: рестарт её снимает
             resumeCountdown = false; // рестарт перебивает отсчёт «Приготовиться», если шёл
             game.ShowPrepare(null);
@@ -9388,12 +9497,37 @@ namespace PlayerTrial
             switch (opts.GameState)
             {
                 case "pause":
+                    // пауза открывает меню паузы (S103, T109le): планшет с четырьмя кнопками
                     if (mediaOk && !paused)
                     {
                         media.Pause();
                         paused = true;
                     }
                     UpdatePlayButton();
+                    SetPauseMenu(true);
+                    break;
+                case "pause-menu":
+                    // то же состояние под явным именем (S103, T109le)
+                    if (mediaOk && !paused)
+                    {
+                        media.Pause();
+                        paused = true;
+                    }
+                    UpdatePlayButton();
+                    SetPauseMenu(true);
+                    break;
+                case "camera-view-pause":
+                case "camera":
+                    // экран положений на паузе (S148, T109le; прежнее имя camera — экран
+                    // положений вместо кольца): пауза с меню и поверх — экран «Ракурс»
+                    if (mediaOk && !paused)
+                    {
+                        media.Pause();
+                        paused = true;
+                    }
+                    UpdatePlayButton();
+                    SetPauseMenu(true);
+                    OpenPauseCameraScreens();
                     break;
                 case "two-views":
                 case "two-views-no-video":
@@ -9425,8 +9559,8 @@ namespace PlayerTrial
                     break;
                 case "gesture-pause":
                 {
-                    // снимок жеста на паузе (S83, редакция 2): курсор под рукой на «К треках», ореолы целей показаны,
-                    // часы жестов потом стоят
+                    // снимок жеста на паузе (S83, редакция 2; T109le): курсор под рукой на
+                    // «К треках» меню паузы, ореолы целей показаны, часы жестов потом стоят
                     if (mediaOk && !paused)
                     {
                         media.Pause();
@@ -9434,8 +9568,9 @@ namespace PlayerTrial
                     }
 
                     UpdatePlayButton();
+                    SetPauseMenu(true);
                     shell.UpdateLayout();
-                    var tracks = FindButtonByText(game.Top, "К трекам");
+                    var tracks = FindButtonByText(game.PauseMenuRoot!, "К трекам");
                     if (tracks != null)
                     {
                         var aim = GestureAimAt(tracks);
@@ -9445,8 +9580,17 @@ namespace PlayerTrial
 
                     break;
                 }
-                case "camera":
-                    SetCameraMenu(true);
+                case "stop-pose":
+                    // поза остановки на снимке (S101, T109le): трек идёт, синтетический кадр
+                    // StopPoseDemo.Pose() уже подан при старте окна (удержание идёт с открытия
+                    // носителя) — к моменту снимка до паузы остаётся мало; пауза с меню придёт
+                    // через HoldSec после старта удержания
+                    if (mediaOk && paused)
+                    {
+                        media.Play();
+                        paused = false;
+                    }
+                    UpdatePlayButton();
                     break;
                 case "start-gate":
                     // Ожидание начальной позы (S104, T109n): синтетический кадр вместо сенсора
@@ -10876,11 +11020,14 @@ namespace PlayerTrial
         /// на время начала позы (±0,1 с) и идёт отсчёт «Приготовиться», пауза клавишей открывает меню
         /// без отката и «Продолжить» не перематывает, покачивание в меню продолжает танец (S76),
         /// на синтетическом эталонном интервале позы распознавание не срабатывает («Замер по каталогу»)
-        /// → T109n: «Старт» при суррогате сессии startGateDemoFrame открывает ожидание начальной позы
-        /// (носитель на нуле, отсчёта нет, «Войдите в кадр целиком»), стойка StopPoseDemo за 2 секунды
-        /// не запускает отсчёт и даёт подсказку по конечностям, кадр track.Sample(0), удержанный 0,5 с,
-        /// запускает отсчёт и пуск с нуля, «Сначала» (R) открывает ожидание заново, «К трекам» выходит
-        /// из ожидания, повторный «Старт» снова идёт через ожидание
+        /// → T109n: блок ожидания начальной позы идёт на записи без видео и музыки
+        /// (gLO_sFM_cAll_d14_mLO1_ch09, T109zg): «Старт» при суррогате сессии (startGateSessionDemo,
+        /// кадра нет) открывает ожидание начальной позы (часы трека на нуле, отсчёта нет, «Войдите
+        /// в кадр целиком»), стойка StopPoseDemo за 2 секунды не запускает отсчёт, даёт подсказку
+        /// по конечностям и оставляет часы на нуле, кадр track.Sample(0), удержанный 0,5 с,
+        /// запускает отсчёт и пуск с нуля; при --views 2 призрак второго вида показан с кадрами
+        /// эталона и проецируется в панель (S133, T109zg); «Сначала» (R) открывает ожидание заново,
+        /// «К трекам» выходит из ожидания, повторный «Старт» снова идёт через ожидание
         /// → F4 возвращает отладку: всё на месте (кольцо камер в панели управления на прежнем месте,
         /// 5-й ребёнок), видео идёт дальше, скорость и «Кадр» сохранены. Каждый шаг пишет в лог
         /// data/preview/trial-regress-ui.log позицию, оформление и скорость; утверждения дают PASS/FAIL
@@ -10963,12 +11110,13 @@ namespace PlayerTrial
                 Assert(game.Top.Visibility == Visibility.Visible, "полоса HUD сверху показана", "Top=" + game.Top.Visibility);
                 Assert(game.Bottom.Visibility == Visibility.Visible, "полоса HUD снизу показана", "Bottom=" + game.Bottom.Visibility);
                 Assert(game.Overlay.Visibility == Visibility.Visible, "слой оверлеев показан", "Overlay=" + game.Overlay.Visibility);
-                Assert(angleRing.Parent == game.CameraHost, "кольцо камер в меню ракурса", "parent=" + (angleRing.Parent?.GetType().Name ?? "null"));
+                Assert(angleRing.Parent == controls,
+                    "кольцо камер осталось в панели отладки (T109le: в игре — экраны крупных кнопок)",
+                    "parent=" + (angleRing.Parent?.GetType().Name ?? "null"));
 
                 // Полосы HUD вне жестов (S148 trial-layout-gesture.md, T109m): цели паузы — только
-                // кнопки меню паузы; открытое меню ракурса заменяет цели кнопками кольца, покачивание
-                // закрывает его без выбора (S94, T108b); у записи регрессии все девять файлов камер
-                // есть (data/aist/video/10M, gLO_sBM_d14_mLO5_ch01)
+                // кнопки меню паузы и открытых экранов ракурсов; у записи регрессии все девять
+                // файлов камер есть (data/aist/video/10M, gLO_sBM_d14_mLO5_ch01)
                 Assert((game.Top.Tag as string) == "no-gesture",
                     "верхняя полоса HUD помечена no-gesture",
                     "tag=" + (game.Top.Tag ?? "null"));
@@ -10982,19 +11130,103 @@ namespace PlayerTrial
                 Assert(playingTargets.Count == 0,
                     "без меню паузы целей жеста нет (трек идёт)",
                     "целей=" + playingTargets.Count.ToString(inv));
-                SetCameraMenu(true);
+
+                // T109le: «Ракурс» меню паузы открывает экран положений — крупные кнопки вместо
+                // прежнего кольца (S148); при открытом экране цели жеста — только его кнопки
+                var camBeforeScreens = currentCamera;
+                OpenPauseCameraScreens();
                 shell.UpdateLayout();
-                var menuTargets = CollectPauseGestureTargets();
-                Assert(menuTargets.Count == 9 && menuTargets.All(t => t.Element is Button ringButton && ringButtons.Contains(ringButton)),
-                    "при открытом меню цели паузы — только кнопки кольца (девять положений)",
-                    "целей=" + menuTargets.Count.ToString(inv)
-                    + ", кольцо=" + ringButtons.Count.ToString(inv)
-                    + ", кнопка-ракурса-среди-целей=" + menuTargets.Any(t => t.Element == game.CameraButtonElement).ToString(inv));
-                Assert(RingArrowElement.Visibility == Visibility.Visible && RingArrowElement.IsVisible,
-                    "стрелка танцора видна в открытом меню ракурса",
-                    "видимость=" + RingArrowElement.Visibility + ", IsVisible=" + RingArrowElement.IsVisible);
+                Assert(game.PauseCameraOpen && !game.PauseViewsOpen
+                        && game.PauseMenuRoot.Visibility == Visibility.Collapsed,
+                    "«Ракурс» меню паузы открыл экран положений и спрятал планшет меню",
+                    "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen
+                    + ", Root=" + game.PauseMenuRoot.Visibility);
+                var pauseCamTargets = CollectPauseGestureTargets();
+                Assert(pauseCamTargets.Count == 10 && pauseCamTargets.All(t => t.Element is Button),
+                    "цели экрана положений — девять положений и «Ракурсы ›» (граница двенадцать)",
+                    "целей=" + pauseCamTargets.Count.ToString(inv));
+                Assert(FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›") != null
+                        && game.PauseCameraCornerButton != null
+                        && FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›") == game.PauseCameraCornerButton,
+                    "пятая колонка ряда 2 экрана положений — «Ракурсы ›»",
+                    "corner=" + (game.PauseCameraCornerButton != null));
+
+                // выбор положения тем же путём, что кнопка ракурса: экран закрывается, ракурс
+                // меняется с сохранением времени трека (S146, S148); положение берём не текущее
+                var camBefore = camBeforeScreens ?? "c01";
+                var pickNumber = camBefore == "c03" ? 5 : 3;
+                var pickButton = FindButtonByText(game.PauseCameraRoot!, pickNumber == 3 ? "3 Справа" : "5 Сзади");
+                Assert(pickButton != null, "кнопка положения на экране найдена",
+                    "положение=" + pickNumber.ToString(inv) + ", кнопка=" + (pickButton != null));
+                pickButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(300);
+                Assert(!game.PauseCameraOpen && !game.PauseViewsOpen,
+                    "выбор положения закрыл экран положений",
+                    "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen);
+                Assert(currentCamera == "c" + pickNumber.ToString("00", inv),
+                    "выбор положения сменил ракурс тем же путём, что кнопка ракурса",
+                    "cam=" + (currentCamera ?? "null") + ", было=" + camBefore);
+                SwitchAngle(camBefore); // прежний ракурс для шагов ниже (позиция сохраняется)
+                await Task.Delay(300);
+
+                // «Ракурсы ›» открывает экран «Ракурсы эталона» (S146): при открытом экране цели
+                // жеста — только его кнопки, не больше пяти
+                OpenPauseCameraScreens();
+                shell.UpdateLayout();
+                var cornerViews = FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›");
+                cornerViews!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(game.PauseViewsOpen && !game.PauseCameraOpen,
+                    "«Ракурсы ›» открыл экран «Ракурсы эталона»",
+                    "views=" + game.PauseViewsOpen + ", camera=" + game.PauseCameraOpen);
+                var viewsTargets = CollectPauseGestureTargets();
+                var expectedViewsButtons = viewCount == 2 ? 3 : 2; // «Второй ›» только при двух ракурсах (S146)
+                Assert(viewsTargets.Count <= 5 && viewsTargets.Count == expectedViewsButtons
+                        && FindButtonByText(game.PauseViewsRoot!, "Один ракурс") != null
+                        && FindButtonByText(game.PauseViewsRoot!, "Два ракурса") != null,
+                    "экран «Ракурсы эталона»: кнопки числа ракурсов (целей не больше пяти)",
+                    "целей=" + viewsTargets.Count.ToString(inv)
+                    + ", ожидалось=" + expectedViewsButtons.ToString(inv));
+
+                // выбор числа ракурсов применяется сразу: панель второго вида показывается или
+                // прячется (S130, S134); настройка сохраняется — этот путь проверяет раздел голоса
+                // ниже, здесь экран и возврат
+                var viewsBefore = viewCount;
+                var flipViewsButton = FindButtonByText(game.PauseViewsRoot!, viewsBefore == 2 ? "Один ракурс" : "Два ракурса");
+                flipViewsButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(300);
+                Assert(viewCount != viewsBefore
+                        && secondViewPanel.Visibility == (viewCount == 2 ? Visibility.Visible : Visibility.Collapsed),
+                    "число ракурсов с экрана «Ракурсы эталона» применяется сразу",
+                    "viewCount=" + viewCount.ToString(inv) + ", было=" + viewsBefore.ToString(inv)
+                    + ", панель=" + secondViewPanel.Visibility);
+                if (viewCount == 2)
+                {
+                    var openedFlip2 = await WaitFor(() => media2Ok, TimeSpan.FromSeconds(15));
+                    Assert(openedFlip2, "второй носитель открылся после «Два ракурса»", "media2Ok=" + media2Ok);
+                }
+
+                var restoreViewsButton = FindButtonByText(game.PauseViewsRoot!, viewsBefore == 2 ? "Два ракурса" : "Один ракурс");
+                restoreViewsButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(300);
+                Assert(viewCount == viewsBefore, "число видов возвращено к исходному",
+                    "viewCount=" + viewCount.ToString(inv) + ", было=" + viewsBefore.ToString(inv));
+                if (viewsBefore == 2)
+                {
+                    var openedRestore2 = await WaitFor(() => media2Ok, TimeSpan.FromSeconds(15));
+                    Assert(openedRestore2, "второй носитель открылся после возврата числа видов", "media2Ok=" + media2Ok);
+                }
+
+                // «нет» головой: с «Ракурсов эталона» — на «Ракурс» (S146), с экрана положений —
+                // закрытие в прежнее состояние (S148)
                 OnGestureShake();
-                Assert(!cameraMenuOpen, "покачивание закрывает меню ракурса", "cameraMenuOpen=" + cameraMenuOpen);
+                Assert(game.PauseCameraOpen && !game.PauseViewsOpen,
+                    "«нет» с «Ракурсов эталона» ведёт на экран положений (S146)",
+                    "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen);
+                OnGestureShake();
+                Assert(!game.PauseCameraOpen && !game.PauseViewsOpen,
+                    "«нет» закрывает экран положений",
+                    "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen);
                 Assert(hudPlate.Visibility == Visibility.Collapsed, "HUD отладки скрыт", "hudPlate=" + hudPlate.Visibility);
                 Assert(ghost.ShowLabels == false, "подписи сцены скрыты", "ShowLabels=" + ghost.ShowLabels);
                 Assert(!paused, "видео не на паузе", "paused=" + paused);
@@ -11043,6 +11275,36 @@ namespace PlayerTrial
                 Assert(Math.Abs(stopPoseStartClock - stopClock0) <= 0.5,
                     "отметка отката — часы трека на начало позы",
                     "начало=" + stopPoseStartClock.ToString("0.000", inv) + ", старт=" + stopClock0.ToString("0.000", inv));
+
+                // T109le: «Ракурс» меню паузы на паузе открывает экран положений (S148): планшет
+                // меню спрятан, цели жеста — только кнопки экрана; «нет» закрывает экран в меню
+                // паузы, танец остаётся на паузе
+                var menuCameraButton = FindButtonByText(game.PauseMenuRoot!, "Ракурс");
+                menuCameraButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // тот же путь, что клик мышью
+                shell.UpdateLayout();
+                Assert(game.PauseCameraOpen && !game.PauseViewsOpen
+                        && game.PauseMenuRoot.Visibility == Visibility.Collapsed,
+                    "«Ракурс» меню паузы открыл экран положений поверх паузы",
+                    "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen
+                    + ", Root=" + game.PauseMenuRoot.Visibility);
+                var pauseCamMenuTargets = CollectPauseGestureTargets();
+                Assert(pauseCamMenuTargets.Count <= 12 && pauseCamMenuTargets.All(t => t.Element is Button),
+                    "на экране положений целей жеста не больше двенадцати и только его кнопки",
+                    "целей=" + pauseCamMenuTargets.Count.ToString(inv));
+                Assert(!menuCameraButton.IsVisible,
+                    "кнопка «Ракурс» меню паузы вне целей открытого экрана",
+                    "видимость=" + menuCameraButton.Visibility + ", IsVisible=" + menuCameraButton.IsVisible);
+                OnGestureShake();
+                Assert(!game.PauseCameraOpen && pauseMenuOpen
+                        && game.PauseMenuRoot.Visibility == Visibility.Visible && paused,
+                    "«нет» закрывает экран положений в меню паузы, танец на паузе (S148)",
+                    "camera=" + game.PauseCameraOpen + ", menu=" + pauseMenuOpen
+                    + ", Root=" + game.PauseMenuRoot.Visibility + ", paused=" + paused);
+                shell.UpdateLayout();
+                var menuTargetsBack = CollectPauseGestureTargets();
+                Assert(menuTargetsBack.Count == 4,
+                    "после закрытия экрана цели паузы — снова четыре кнопки меню",
+                    "целей=" + menuTargetsBack.Count.ToString(inv));
 
                 // «Продолжить» с отметкой: носитель на время начала позы, отсчёт «Приготовиться» (S102)
                 var stopResumeButton = FindButtonByText(game.PauseMenuRoot!, "Продолжить");
@@ -11326,14 +11588,23 @@ namespace PlayerTrial
                 // открывает ожидание вместо отсчёта; кадр, равный track.Sample(0), удержанный
                 // 0,5 с, запускает отсчёт; стойка за 2 секунды не запускает; «К трекам» выходит
                 // из ожидания. Сенсора в регрессии нет: суррогат сессии и кадр игрока —
-                // startGateDemoFrame, как stopPoseDemoFrame у позы остановки
+                // startGateDemoFrame, как stopPoseDemoFrame у позы остановки.
+                // Блок идёт на записи без видео и музыки (T109zg): носитель — резервные часы,
+                // тот случай, где ожидание раньше позволяло часам идти и призраку танцевать;
+                // дальше по сценарию запись opts.Seq открывается заново (блок показа)
+                LoadRecord("gLO_sFM_cAll_d14_mLO1_ch09");
+                await Task.Delay(300);
+                Assert(!videoOk, "запись блока ожидания без видео",
+                    "videoOk=" + videoOk + ", mediaOk=" + mediaOk);
                 countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после выхода из ожидания
                 var gateStartButton = FindButtonByText(game.Bottom, "Старт");
                 Assert(gateStartButton != null, "кнопка «Старт» найдена перед ожиданием позы",
                     "кнопка=" + (gateStartButton != null));
-                // суррогат сессии — непустой кадр: StartGateWanted ложно при startGateDemoFrame = null
-                // и без сенсора, «Старт» дал бы отсчёт попытки вместо ожидания (находка T109lk)
-                startGateDemoFrame = StopPoseDemo.Pose(); // человек в кадре, но не в начальной позе
+                startGateSessionDemo = true; // суррогат сессии: ожидание открывается без сенсора (T109zg)
+                startGateDemoFrame = null; // человека в кадре нет: StartGateWanted держит суррогат сессии
+                                           // (основание ожидания), подсказку «Войдите в кадр целиком» ставит тик;
+                                           // фикстура «не начальной позы» ниже — кадр эталона из середины
+                                           // танца (T109lk), стойка StopPoseDemo в мёртвой зоне не годится
                 gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(300);
                 Assert(startGate && paused && media.Position.TotalSeconds <= 0.5,
@@ -11362,6 +11633,30 @@ namespace PlayerTrial
                 Assert(game.StartGateHintText.Length > 0 && game.StartGateHintText != "Войдите в кадр целиком",
                     "подсказка ожидания называет несовпадающие конечности",
                     "подсказка=" + game.StartGateHintText);
+                Assert(ClockSeconds() == 0,
+                    "часы трека в ожидании стоят на нуле при носителе-резерве (S104, T109zg)",
+                    "clock=" + ClockSeconds().ToString("0.000", inv) + ", gate=" + startGate);
+                if (viewCount == 2)
+                {
+                    // призрак второго вида у записи без видео (S133, T109zg): показан, кадры
+                    // эталона на месте, проекция внутри холста — раньше кадр замерал на запасном
+                    // виде, посчитанном для панели 0x0 первого рендера, и рисовал мимо холста
+                    shell.UpdateLayout();
+                    Assert(secondGhost.Visibility == Visibility.Visible
+                            && secondViewPanel.Visibility == Visibility.Visible
+                            && track != null && track.Frames.Count > 0,
+                        "без видео при двух ракурсах призрак второго вида показан с кадрами эталона",
+                        "призрак=" + secondGhost.Visibility + ", панель=" + secondViewPanel.Visibility
+                        + ", кадров=" + (track?.Frames.Count ?? 0).ToString(inv));
+                    var secondBounds = secondGhost.ReferenceBounds();
+                    Assert(!secondBounds.IsEmpty && secondBounds.Left >= -2.0 && secondBounds.Top >= -2.0
+                            && secondBounds.Right <= secondGhost.ActualWidth + 2.0
+                            && secondBounds.Bottom <= secondGhost.ActualHeight + 2.0,
+                        "призрак второго вида проецируется в панель, а не мимо холста",
+                        "bounds=" + secondBounds.ToString(inv) + ", холст="
+                        + secondGhost.ActualWidth.ToString("0", inv)
+                        + "x" + secondGhost.ActualHeight.ToString("0", inv));
+                }
 
                 // кадр, равный track.Sample(0), удержанный 0,5 с, запускает обычный отсчёт попытки
                 startGateDemoFrame = track!.Sample(0);
@@ -11407,6 +11702,7 @@ namespace PlayerTrial
                 Assert(gateStarted2 && media.Position.TotalSeconds < 1.0,
                     "повторный пуск после ожидания идёт с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
                 startGateDemoFrame = null; // суррогат сессии снят: дальше ожидания нет
+                startGateSessionDemo = false;
                 Assert(!startGate, "ожидание закрыто после пуска", "gate=" + startGate);
                 countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
 
@@ -11465,6 +11761,23 @@ namespace PlayerTrial
                         "screen=" + preGame.CurrentScreen);
                     Assert(preGame.HeaderText == "Показ", "шапка предложения называет экран",
                         "header=" + preGame.HeaderText);
+
+                    // покачивание головы («нет») с предложения ведёт на карточку записи, как
+                    // «‹ Назад» (S106, T109zg); уход с экрана закрывает предложение за запуск
+                    // окна — для «Посмотреть» ниже предложение открывают повторным «Стартом»
+                    OnGestureShake();
+                    Assert(preGame.CurrentScreen == PreGameScreen.Record && stage == Stage.PreGame,
+                        "покачивание на предложении ведёт на карточку записи",
+                        "screen=" + preGame.CurrentScreen + ", stage=" + stage);
+                    previewOfferShownSeq = null;
+                    var offerStartButtonAgain = FindButtonByText(preGame.GestureRoot!, "Старт");
+                    Assert(offerStartButtonAgain != null, "«Старт» карточки найден после возврата с предложения",
+                        "кнопка=" + (offerStartButtonAgain != null));
+                    offerStartButtonAgain!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    shell.UpdateLayout();
+                    Assert(preGame.CurrentScreen == PreGameScreen.PreviewOffer,
+                        "повторный «Старт» после покачивания снова открывает предложение",
+                        "screen=" + preGame.CurrentScreen);
 
                     // «Посмотреть»: ступень Play в режиме показа — носитель с нуля, надпись и кнопка
                     var watchButton = FindButtonByText(preGame.GestureRoot!, "Посмотреть");
@@ -11596,10 +11909,9 @@ namespace PlayerTrial
                 Assert(game.Top.Visibility == Visibility.Collapsed, "полоса HUD сверху скрыта", "Top=" + game.Top.Visibility);
                 Assert(game.Bottom.Visibility == Visibility.Collapsed, "полоса HUD снизу скрыта", "Bottom=" + game.Bottom.Visibility);
                 Assert(game.Overlay.Visibility == Visibility.Collapsed, "слой оверлеев скрыт", "Overlay=" + game.Overlay.Visibility);
-                Assert(angleRing.Parent == controls && controls.Children.IndexOf(angleRing) == 5,
-                    "кольцо камер вернулось в панель управления (5-й ребёнок)",
-                    "parent=" + (angleRing.Parent?.GetType().Name ?? "null")
-                    + ", index=" + (angleRing.Parent == controls ? controls.Children.IndexOf(angleRing).ToString(inv) : "нет"));
+                Assert(angleRing.Parent == controls,
+                    "кольцо камер в панели управления отладки (T109le: из игры не уходит)",
+                    "parent=" + (angleRing.Parent?.GetType().Name ?? "null"));
                 Assert(hudPlate.Visibility == Visibility.Visible, "HUD отладки показан", "hudPlate=" + hudPlate.Visibility);
                 Assert(ghost.ShowLabels == true, "подписи сцены показаны", "ShowLabels=" + ghost.ShowLabels);
                 Assert(!paused, "видео не на паузе", "paused=" + paused);
@@ -12792,23 +13104,24 @@ namespace PlayerTrial
                     "step=" + preGame.CurrentTutorialStep);
                 Assert(preGame.TutorialCursorVisibility == Visibility.Collapsed
                         && preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Stop)
-                        && preGame.TutorialHoldText == "Держите 2 секунды"
+                        && preGame.TutorialHoldText == "Держите 4 секунды"
                         && preGame.TutorialHoldVisibility == Visibility.Visible,
-                    "шаг остановки: наставник в позе, счёт времени «Держите 2 секунды», курсора нет",
+                    "шаг остановки: наставник в позе, счёт времени «Держите 4 секунды», курсора нет",
                     "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText
                     + ", счёт=" + preGame.TutorialHoldText + ", виден=" + preGame.TutorialHoldVisibility);
                 AssertScreenFits("обучение-остановка");
 
                 // четвёртый шаг (S137, T109ze): в трекер обучения подаётся StopPoseDemo.Pose();
-                // HoldSec 2.0 реальных секунд — шаг засчитан, обучение пройдено
+                // HoldSec по умолчанию StopPoseParams.HoldSec (4 секунды, как в танце — T109zg):
+                // шаг засчитан, обучение пройдено
                 tutorialDemoFrame = StopPoseDemo.Pose();
-                for (var i = 0; i < 80 && preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
+                for (var i = 0; i < 150 && preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
                 {
-                    StepTutorial(1.0 / 30.0); // 80 тиков по 1/30 с: 2,67 с удержания против 2,0 нужных
+                    StepTutorial(1.0 / 30.0); // 150 тиков по 1/30 с: 5 с удержания против 4 нужных
                 }
 
                 tutorialDemoFrame = null;
-                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "поза остановки держится две секунды: обучение пройдено, открыто главное меню",
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "поза остановки держится четыре секунды: обучение пройдено, открыто главное меню",
                     "screen=" + preGame.CurrentScreen);
                 Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc != null, "после обучения профиль помнит, что оно пройдено",
                     "profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
@@ -14160,6 +14473,24 @@ namespace PlayerTrial
                         "ширина панели второго вида — 45% ширины средней колонки",
                         "ширина=" + secondViewPanel.Width.ToString("0.0", inv)
                         + ", ожидалась=" + expectedPanelW.ToString("0.0", inv));
+                    // панель второго вида поверх видео (S131, S132, T109zg): отдельный ребёнок
+                    // средней колонки, по порядку наложения выше панели видео и видима; не выше
+                    // трети высоты колонки, в правом нижнем углу — призраков игроков боковых
+                    // зон не закрывает
+                    Assert(secondViewPanel.Parent == duoCenter
+                            && duoCenter.Children.IndexOf(secondViewPanel) > duoCenter.Children.IndexOf(videoPanel)
+                            && secondViewPanel.Visibility == Visibility.Visible,
+                        "в парной игре панель второго вида в средней колонке поверх панели видео",
+                        "родитель=" + (secondViewPanel.Parent == duoCenter
+                            ? "duoCenter"
+                            : secondViewPanel.Parent?.GetType().Name ?? "null")
+                        + ", порядок=" + duoCenter.Children.IndexOf(secondViewPanel).ToString(inv) + ">"
+                        + duoCenter.Children.IndexOf(videoPanel).ToString(inv)
+                        + ", панель=" + secondViewPanel.Visibility);
+                    Assert(secondViewPanel.Height <= duoCenter.ActualHeight / 3.0 + 1.0,
+                        "панель второго вида не выше трети высоты средней колонки",
+                        "высота=" + secondViewPanel.Height.ToString("0.0", inv) + ", треть="
+                        + (duoCenter.ActualHeight / 3.0).ToString("0.0", inv));
                     Say("шаг=второй-вид-вдуо панель=" + secondViewPanel.Visibility
                         + " ширина=" + secondViewPanel.Width.ToString("0.0", inv)
                         + " центр=" + duoCenter.ActualWidth.ToString("0.0", inv)
@@ -14395,6 +14726,39 @@ namespace PlayerTrial
                     "верх призрака эталона в зоне ниже верха холста не меньше чем на 4 пикселя (без видео)",
                     "left=" + (noVideoZoneLeftBounds.IsEmpty ? "нет" : noVideoZoneLeftBounds.Top.ToString("0.0", inv))
                     + ", right=" + (noVideoZoneRightBounds.IsEmpty ? "нет" : noVideoZoneRightBounds.Top.ToString("0.0", inv)));
+
+                // T109le: поза остановки игрока в игре вдвоём (S101, S103): синтетический кадр
+                // StopPoseDemo.Pose() в трекеры игроков — срабатывание любого ставит паузу
+                // с меню паузы; продолжение тем же путём, что и одному
+                Assert(mediaOk, "у записи без видео открыт носитель (музыка) для паузы позой",
+                    "mediaOk=" + mediaOk + ", media=" + (media.Source != null ? "есть" : "нет"));
+                Say("шаг=дуо-поза интервалов=" + stopPoseIntervals.Count.ToString(inv));
+                speedSlider.Value = 1.0;
+                media.Position = TimeSpan.Zero;
+                var duoRewound = await WaitFor(() => ClockSeconds() <= 0.3, TimeSpan.FromSeconds(3));
+                Assert(duoRewound, "носитель duo на нуле перед позой остановки",
+                    "clock=" + ClockSeconds().ToString("0.000", inv) + "s, paused=" + paused);
+                var duoStopClock = ClockSeconds();
+                stopPoseDemoFrame = StopPoseDemo.Pose();
+                var duoStopFired = await WaitFor(() => paused && stopPoseRollback && pauseMenuOpen, TimeSpan.FromSeconds(10));
+                Assert(duoStopFired, "поза остановки игрока вдвоём ставит паузу с меню паузы",
+                    "paused=" + paused + ", откат=" + stopPoseRollback + ", menu=" + pauseMenuOpen
+                    + ", интервалов=" + stopPoseIntervals.Count.ToString(inv));
+                Assert(Math.Abs(stopPoseStartClock - duoStopClock) <= 0.5,
+                    "отметка отката duo — часы трека на начало позы",
+                    "начало=" + stopPoseStartClock.ToString("0.000", inv) + ", старт=" + duoStopClock.ToString("0.000", inv));
+                shell.UpdateLayout();
+                var duoMenuTargets = CollectPauseGestureTargets();
+                Assert(duoMenuTargets.Count == 4 && duoMenuTargets.All(t => t.Element is Button),
+                    "в меню паузы вдвоём четыре кнопки-цели жеста",
+                    "целей=" + duoMenuTargets.Count.ToString(inv));
+                var duoResumeButton = FindButtonByText(game.PauseMenuRoot!, "Продолжить");
+                duoResumeButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // откат к началу позы (S102)
+                stopPoseDemoFrame = null;
+                await Task.Delay(300);
+                var duoResumed = await WaitFor(() => !paused && !pauseMenuOpen, TimeSpan.FromSeconds(8));
+                Assert(duoResumed, "после «Продолжить» попытка вдвоём продолжилась",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen);
 
                 // 14: выбор позы для жестов при duo (S10, T107f) — функция выбора напрямую:
                 // левое место занято — тело левого, левое пустое — тело правого, оба пусты — null

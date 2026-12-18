@@ -282,13 +282,14 @@ namespace PlayerTrial
     /// </summary>
     internal sealed class GameChrome
     {
-        /// <summary>Ступени скорости «0.5×», «1×», «1.5×», «2×» (specs/player/trial-labels.md, раздел 1):
+        /// <summary>Ступени скорости «0,5×», «1×», «1,5×», «2×» (specs/player/trial-labels.md, раздел 1,
+        /// запятая как десятичный разделитель — решение 18.12.2026, T109le):
         /// один источник текстов и значений для кнопок игрового экрана и ряда «Скорость» на карточке записи (T93).</summary>
         public static (string Text, double Speed)[] SpeedSteps { get; } = new[]
         {
-            ("0.5×", 0.5),
+            ("0,5×", 0.5),
             ("1×", 1.0),
-            ("1.5×", 1.5),
+            ("1,5×", 1.5),
             ("2×", 2.0),
         };
 
@@ -336,7 +337,6 @@ namespace PlayerTrial
         /// <summary>Подсказки «игрока не видно» в зонах (trial-duel, S8, T107f).</summary>
         private readonly Border[] _zoneHints = new Border[2];
 
-        private Grid _cameraMenu = null!;
         private double _progressFraction;
         private bool _zoomUpdateGuard;
         private bool _pausePaused;
@@ -356,6 +356,43 @@ namespace PlayerTrial
         /// <summary>Кнопки меню паузы в порядке «Продолжить», «Сначала», «Ракурс», «К трекам»;
         /// размеры ведёт UpdatePauseMenuLayout по размеру окна.</summary>
         private readonly Button[] _pauseMenuButtons = new Button[4];
+
+        // --- Экраны ракурсов на паузе (S148, T109le): те же экраны, что на карточке записи ---
+        // «Ракурс» (ряды положений через общий CameraRowsBuilder) и «Ракурсы эталона»
+        // (число ракурсов). Строит GameChrome по состоянию, которое передаёт окно
+        // (SetPauseCameraScreens); действия выбора уходят окну событиями.
+
+        /// <summary>Корень экрана положений на паузе (затемнение и планшет с рядами).</summary>
+        private Grid _pauseCameraMenu = null!;
+
+        /// <summary>Корень экрана «Ракурсы эталона» на паузе.</summary>
+        private Grid _pauseViewsMenu = null!;
+
+        private Grid _pauseCameraRow1 = null!;
+        private Grid _pauseCameraRow2 = null!;
+        private Grid _pauseViewsRow1 = null!;
+
+        /// <summary>Кнопки обоих экранов для раскладки по размеру окна (UpdatePauseCameraLayout).</summary>
+        private readonly List<Button> _pauseScreenButtons = new List<Button>();
+
+        /// <summary>Состояние экранов ракурсов паузы: доступные положения, выбранное, число
+        /// ракурсов, второй ракурс, ряд второго ракурса открыт.</summary>
+        private List<int> _pauseCameraPositions = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        private int _pauseCameraCurrent = 1;
+        private int _pauseViewCount = 1;
+        private int _pauseSecondCamera = 3;
+        private bool _pauseSecondRowOpen;
+
+        /// <summary>Число колонок рядов (5 или 4, как на карточке записи); 0 — ещё не считалось.</summary>
+        private int _pauseGridColumns;
+
+        /// <summary>Меню паузы открыто (SetPauseMenu): экран положений прячет его планшет,
+        /// закрытие экрана возвращает.</summary>
+        private bool _pauseMenuRequested;
+
+        /// <summary>Кнопка пятой колонки ряда 2 экрана положений («Ракурсы ›»/«Основной ›») —
+        /// для проверок регрессии.</summary>
+        private Button? _pauseCameraCorner;
 
         /// <summary>Ожидание начальной позы (S104, trial-dance-flow.md): планшет по центру с
         /// надписью «Встаньте, как призрак» и подсказкой по костям; кнопок нет — выход только
@@ -390,12 +427,23 @@ namespace PlayerTrial
         /// <summary>Слой поверх сцены (S54-S55): пауза, отсчёт, карточка результатов, меню ракурса.</summary>
         public FrameworkElement Overlay { get; }
 
-        /// <summary>Хост кольца ракурсов в меню ракурса (160 на 120); окно переносит в него кольцо камер.</summary>
-        public Panel CameraHost { get; }
+        /// <summary>Корень экрана положений на паузе (S148, T109le): цели жестов при открытом
+        /// экране — только его кнопки.</summary>
+        public Panel PauseCameraRoot => _pauseCameraMenu;
 
-        /// <summary>Панель меню ракурса — заголовок «Ракурс» и CameraHost, без затемнения (S94,
-        /// T108b): при открытом меню цели жестов на паузе — только её потомки.</summary>
-        public Panel CameraMenuRoot { get; private set; } = null!;
+        /// <summary>Корень экрана «Ракурсы эталона» на паузе (S134, S146, T109le).</summary>
+        public Panel PauseViewsRoot => _pauseViewsMenu;
+
+        /// <summary>Экран положений на паузе открыт (S148, T109le) — для проверок регрессии
+        /// и «нет» головой.</summary>
+        public bool PauseCameraOpen => _pauseCameraMenu.Visibility == Visibility.Visible;
+
+        /// <summary>Экран «Ракурсы эталона» на паузе открыт (S134, T109le).</summary>
+        public bool PauseViewsOpen => _pauseViewsMenu.Visibility == Visibility.Visible;
+
+        /// <summary>Кнопка пятой колонки ряда 2 экрана положений («Ракурсы ›»/«Основной ›») —
+        /// для проверок регрессии (T109le).</summary>
+        public FrameworkElement? PauseCameraCornerButton => _pauseCameraCorner;
 
         /// <summary>Панель меню паузы (S103, S148): корень целей жестов на паузе — кнопки меню;
         /// полосы HUD целей жеста не имеют (их Tag «no-gesture» целиком).</summary>
@@ -422,6 +470,18 @@ namespace PlayerTrial
         /// пришла от неё), «Сначала», «Ракурс», «К трекам». Проводку ведёт окно.</summary>
         public event EventHandler? PauseResumeClick, PauseRestartClick, PauseCameraClick, PauseBackClick;
 
+        /// <summary>Выбор положения основного ракурса на экране паузы (S146, S148, T109le):
+        /// экран уже закрыт в меню паузы, окно меняет ракурс с сохранением времени трека.</summary>
+        public event Action<int>? PauseCameraPicked;
+
+        /// <summary>Выбор положения второго ракурса на экране паузы (S132, S146, T109le):
+        /// экран остаётся открытым, окно запоминает и показывает второй вид.</summary>
+        public event Action<int>? PauseSecondPicked;
+
+        /// <summary>Число ракурсов на экране «Ракурсы эталона» паузы (S130, S134, T109le):
+        /// окно применяет сразу (панель второго вида) и сохраняет.</summary>
+        public event Action<int>? PauseViewsCountSelected;
+
         public event EventHandler? FinalRetryClick, FinalCloseClick;
 
         /// <summary>Кнопка «Остановить показ» (S106, trial-dance-flow.md, T109o2): конец показа,
@@ -432,12 +492,6 @@ namespace PlayerTrial
 
         public GameChrome()
         {
-            CameraHost = new Grid
-            {
-                Width = 160,
-                Height = 120,
-                Margin = new Thickness(0, 12, 0, 0),
-            };
             for (var i = 0; i < _zoneScores.Length; i++)
             {
                 _zoneScores[i] = new TextBlock
@@ -932,29 +986,59 @@ namespace PlayerTrial
             _startGate.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_startGate);
 
-            // Меню ракурса: затемнение на всю площадь (клик закрывает) и планшет с кольцом ракурсов.
-            var menuDim = new Border
+            // Экраны ракурсов на паузе (S146, S148, T109le): те же экраны, что на карточке
+            // записи, строит их CameraRowsBuilder; ряды положений — крупные кнопки вместо
+            // прежнего кольца камер. Затемнение на всю площадь (клик закрывает в меню паузы),
+            // поверх — планшет с заголовком и рядами. Добавлены последними: поверх меню паузы.
+            var pauseCameraDim = new Border
             {
                 Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(MenuDimColor)),
             };
-            menuDim.MouseLeftButtonDown += (sender, e) => SetCameraMenu(false);
+            pauseCameraDim.MouseLeftButtonDown += (sender, e) => ClosePauseCameraScreens();
 
-            var menuStack = new StackPanel();
-            menuStack.Children.Add(GameStyle.MakeText("Ракурс", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
-            menuStack.Children.Add(CameraHost);
-            CameraMenuRoot = menuStack; // панель без затемнения — корень целей жестов при открытом меню (S94)
+            var pauseCameraStack = new StackPanel();
+            var pauseCameraTitle = GameStyle.MakeText("Ракурс", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            pauseCameraTitle.HorizontalAlignment = HorizontalAlignment.Center;
+            pauseCameraStack.Children.Add(pauseCameraTitle);
+            _pauseCameraRow1 = new Grid { Margin = new Thickness(0, 16, 0, 0) };
+            _pauseCameraRow2 = new Grid();
+            pauseCameraStack.Children.Add(_pauseCameraRow1);
+            pauseCameraStack.Children.Add(_pauseCameraRow2);
 
-            var menuPlate = GameStyle.MakePlate();
-            menuPlate.Padding = new Thickness(24);
-            menuPlate.HorizontalAlignment = HorizontalAlignment.Center;
-            menuPlate.VerticalAlignment = VerticalAlignment.Center;
-            menuPlate.Child = menuStack;
+            var pauseCameraPlate = GameStyle.MakePlate();
+            pauseCameraPlate.Padding = new Thickness(16); // вся ширина: поля 32 дают колонке 0,25H при 1320x780
+            pauseCameraPlate.VerticalAlignment = VerticalAlignment.Center;
+            pauseCameraPlate.Child = pauseCameraStack;
 
-            _cameraMenu = new Grid();
-            _cameraMenu.Children.Add(menuDim);
-            _cameraMenu.Children.Add(menuPlate);
-            _cameraMenu.Visibility = Visibility.Collapsed;
-            overlay.Children.Add(_cameraMenu);
+            _pauseCameraMenu = new Grid { Tag = "pause-camera" };
+            _pauseCameraMenu.Children.Add(pauseCameraDim);
+            _pauseCameraMenu.Children.Add(pauseCameraPlate);
+            _pauseCameraMenu.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_pauseCameraMenu);
+
+            var pauseViewsDim = new Border
+            {
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(MenuDimColor)),
+            };
+            pauseViewsDim.MouseLeftButtonDown += (sender, e) => ClosePauseViewsToCamera();
+
+            var pauseViewsStack = new StackPanel();
+            var pauseViewsTitle = GameStyle.MakeText("Ракурсы эталона", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            pauseViewsTitle.HorizontalAlignment = HorizontalAlignment.Center;
+            pauseViewsStack.Children.Add(pauseViewsTitle);
+            _pauseViewsRow1 = new Grid { Margin = new Thickness(0, 16, 0, 0) };
+            pauseViewsStack.Children.Add(_pauseViewsRow1);
+
+            var pauseViewsPlate = GameStyle.MakePlate();
+            pauseViewsPlate.Padding = new Thickness(16);
+            pauseViewsPlate.VerticalAlignment = VerticalAlignment.Center;
+            pauseViewsPlate.Child = pauseViewsStack;
+
+            _pauseViewsMenu = new Grid { Tag = "pause-views" };
+            _pauseViewsMenu.Children.Add(pauseViewsDim);
+            _pauseViewsMenu.Children.Add(pauseViewsPlate);
+            _pauseViewsMenu.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_pauseViewsMenu);
 
             return overlay;
         }
@@ -1112,23 +1196,28 @@ namespace PlayerTrial
         }
 
         /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта, без карточки
-        /// результатов, без меню паузы — у открытого меню свой заголовок «Пауза» (S103) — и без
-        /// ожидания начальной позы: у него своя надпись «Встаньте, как призрак» (S104).</summary>
+        /// результатов, без меню паузы — у открытого меню свой заголовок «Пауза» (S103) —, без
+        /// экранов ракурсов паузы (S148, T109le: у экрана свой заголовок) и без ожидания
+        /// начальной позы: у него своя надпись «Встаньте, как призрак» (S104).</summary>
         private void UpdatePausePill()
         {
             _pausePill.Visibility = _pausePaused
                 && _countdown.Visibility != Visibility.Visible
                 && _finalCard.Visibility != Visibility.Visible
                 && _pauseMenu.Visibility != Visibility.Visible
+                && _pauseCameraMenu.Visibility != Visibility.Visible
+                && _pauseViewsMenu.Visibility != Visibility.Visible
                 && _startGate.Visibility != Visibility.Visible
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         }
 
         /// <summary>Меню паузы (S103, S148): открыть или закрыть; открывается на любой паузе
-        /// трека — позой остановки, клавишей или кнопкой.</summary>
+        /// трека — позой остановки, клавишей или кнопкой. Запрошенное состояние помнится:
+        /// экран положений прячет планшет меню, закрытие экрана возвращает (T109le).</summary>
         public void SetPauseMenu(bool open)
         {
+            _pauseMenuRequested = open;
             _pauseMenu.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             UpdatePausePill();
         }
@@ -1167,15 +1256,16 @@ namespace PlayerTrial
         /// <summary>Кнопка «Остановить показ» нижней полосы — для проверок регрессии (T109o2).</summary>
         public FrameworkElement PreviewStopButtonElement => _previewStopButton;
 
-        /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): тот же путь, что
-        /// PreGameChrome.UpdateGridMetrics — окно сообщает свои размеры по SizeChanged.
-        /// Оверлей меню лежит между полосами HUD и по высоте окну не равен, поэтому мерить
-        /// кнопки по нему нельзя (дефект T109m-critic п.13).</summary>
+        /// <summary>Размер окна для расчёта меню паузы (S148, T109m5) и экранов ракурсов
+        /// паузы (T109le): тот же путь, что PreGameChrome.UpdateGridMetrics — окно сообщает
+        /// свои размеры по SizeChanged. Оверлей меню лежит между полосами HUD и по высоте
+        /// окну не равен, поэтому мерить кнопки по нему нельзя (дефект T109m-critic п.13).</summary>
         public void SetWindowSize(double width, double height)
         {
             _windowWidth = width;
             _windowHeight = height;
             UpdatePauseMenuLayout();
+            UpdatePauseCameraLayout();
         }
 
         /// <summary>Размеры кнопок меню паузы в долях высоты окна (S148 trial-layout-gesture.md,
@@ -1300,14 +1390,214 @@ namespace PlayerTrial
             UpdatePausePill();
         }
 
-        /// <summary>Меню ракурса (S55): открыть или закрыть; клик по затемнению тоже закрывает.</summary>
-        public void SetCameraMenu(bool open)
+        /// <summary>
+        /// Состояние экранов ракурсов паузы (S146, S148, T109le): окно отдаёт доступные
+        /// положения, выбранное положение, число ракурсов и второй ракурс — экраны
+        /// перестраиваются. Зовёт окно при открытии и после каждой смены (выбор положения,
+        /// второй ракурс, число ракурсов, голос).
+        /// </summary>
+        public void SetPauseCameraScreens(IReadOnlyList<int> positions, int currentCamera, int viewCount, int secondCamera)
         {
-            _cameraMenu.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            _pauseCameraPositions = new List<int>(positions);
+            _pauseCameraCurrent = currentCamera;
+            _pauseViewCount = viewCount == 2 ? 2 : 1;
+            _pauseSecondCamera = secondCamera;
+            if (_pauseGridColumns == 0)
+            {
+                return; // окно ещё не передало размер: ряды построит UpdatePauseCameraLayout
+            }
+
+            RebuildPauseCameraRows();
+            RebuildPauseViewsRow();
+            RefreshPauseScreenButtons();
+            UpdatePauseCameraLayout();
+        }
+
+        /// <summary>Открыть экран положений на паузе (S148, T109le): основной ряд, планшет
+        /// меню паузы спрятан — цели жестов только у кнопок экрана.</summary>
+        public void OpenPauseCamera()
+        {
+            _pauseSecondRowOpen = false;
+            if (_pauseGridColumns == 0)
+            {
+                UpdatePauseCameraLayout(); // построить ряды до первого показа
+            }
+            else
+            {
+                RebuildPauseCameraRows();
+            }
+
+            RefreshPauseScreenButtons();
+            UpdatePauseCameraLayout();
+            _pauseViewsMenu.Visibility = Visibility.Collapsed;
+            _pauseCameraMenu.Visibility = Visibility.Visible;
+            _pauseMenu.Visibility = Visibility.Collapsed; // открытый экран заменяет меню (S148)
+            UpdatePausePill();
+        }
+
+        /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): возврат в меню паузы, если
+        /// оно было открыто; зовут окно («нет» головой, продолжение, уход из записи) и
+        /// затемнение экрана по клику.</summary>
+        public void ClosePauseCameraScreens()
+        {
+            _pauseCameraMenu.Visibility = Visibility.Collapsed;
+            _pauseViewsMenu.Visibility = Visibility.Collapsed;
+            _pauseMenu.Visibility = _pauseMenuRequested ? Visibility.Visible : Visibility.Collapsed;
+            UpdatePausePill();
+        }
+
+        /// <summary>С экрана «Ракурсы эталона» на экран положений (S146, T109le): ряд
+        /// второго ракурса не трогается — как «‹ Назад» и «нет» головой на карточке.</summary>
+        public void ClosePauseViewsToCamera()
+        {
+            _pauseViewsMenu.Visibility = Visibility.Collapsed;
+            _pauseCameraMenu.Visibility = Visibility.Visible;
+            UpdatePausePill();
+        }
+
+        /// <summary>Ряды положений экрана паузы: тот же построитель, что на карточке записи
+        /// (S146, T109le). Выбор основного положения закрывает экран в меню паузы и зовёт
+        /// PauseCameraPicked; второго — остаётся, зовёт PauseSecondPicked.</summary>
+        private void RebuildPauseCameraRows()
+        {
+            _pauseCameraRow1.Children.Clear();
+            _pauseCameraRow2.Children.Clear();
+            _pauseCameraCorner = null;
+            var secondRow = _pauseViewCount == 2 && _pauseSecondRowOpen;
+            CameraRowsBuilder.BuildRows(
+                _pauseCameraRow1, _pauseCameraRow2, _pauseGridColumns,
+                _pauseCameraPositions, secondRow ? _pauseSecondCamera : _pauseCameraCurrent, secondRow,
+                PreGameChrome.MakeTargetButton, PreGameChrome.MarkTargetSelected,
+                PickPauseMainCamera, position => PauseSecondPicked?.Invoke(position),
+                OpenPauseViewsScreen,
+                () =>
+                {
+                    _pauseSecondRowOpen = false; // «Основной ›»: возврат в основной ряд (S146)
+                    RebuildPauseCameraRows();
+                    UpdatePauseCameraLayout();
+                },
+                out var corner);
+            _pauseCameraCorner = corner;
+        }
+
+        /// <summary>Выбор основного положения (S146, S148): экран закрывается в меню паузы,
+        /// окно меняет ракурс с сохранением времени трека.</summary>
+        private void PickPauseMainCamera(int position)
+        {
+            ClosePauseCameraScreens();
+            PauseCameraPicked?.Invoke(position);
+        }
+
+        /// <summary>«Ракурсы ›» (S146): экран «Ракурсы эталона» поверх.</summary>
+        private void OpenPauseViewsScreen()
+        {
+            if (_pauseGridColumns > 0)
+            {
+                RebuildPauseViewsRow();
+                RefreshPauseScreenButtons();
+                UpdatePauseCameraLayout();
+            }
+
+            _pauseCameraMenu.Visibility = Visibility.Collapsed;
+            _pauseViewsMenu.Visibility = Visibility.Visible;
+            UpdatePausePill();
+        }
+
+        /// <summary>Ряд числа ракурсов экрана «Ракурсы эталона» паузы — тот же построитель,
+        /// что на карточке записи (S146, T109le).</summary>
+        private void RebuildPauseViewsRow()
+        {
+            _pauseViewsRow1.Children.Clear();
+            CameraRowsBuilder.BuildViewsRow(_pauseViewsRow1, _pauseGridColumns, _pauseViewCount,
+                PreGameChrome.MakeTargetButton, PreGameChrome.MarkTargetSelected,
+                count => PauseViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
+                () =>
+                {
+                    _pauseSecondRowOpen = true; // «Второй ›»: ряд второго ракурса (S146)
+                    RebuildPauseCameraRows();
+                    _pauseViewsMenu.Visibility = Visibility.Collapsed;
+                    _pauseCameraMenu.Visibility = Visibility.Visible;
+                    UpdatePauseCameraLayout();
+                });
+        }
+
+        /// <summary>Кнопки обоих экранов для раскладки — собираются заново после перестройки
+        /// рядов (UpdatePauseCameraLayout задаёт каждой ширину и высоту).</summary>
+        private void RefreshPauseScreenButtons()
+        {
+            _pauseScreenButtons.Clear();
+            CollectRowButtons(_pauseCameraRow1);
+            CollectRowButtons(_pauseCameraRow2);
+            CollectRowButtons(_pauseViewsRow1);
+        }
+
+        private void CollectRowButtons(Grid grid)
+        {
+            foreach (var child in grid.Children)
+            {
+                if (child is Button button)
+                {
+                    _pauseScreenButtons.Add(button);
+                }
+            }
+        }
+
+        /// <summary>Колонки рядов экранов паузы: колонка, зазор, колонка… как у сетки карточки.</summary>
+        private void EnsurePauseRowColumns(Grid grid, double gap)
+        {
+            grid.ColumnDefinitions.Clear();
+            for (var i = 0; i < 2 * _pauseGridColumns - 1; i++)
+            {
+                grid.ColumnDefinitions.Add(new ColumnDefinition
+                {
+                    Width = i % 2 == 0
+                        ? new GridLength(1, GridUnitType.Star)
+                        : new GridLength(gap),
+                });
+            }
+        }
+
+        /// <summary>Размеры экранов ракурсов паузы в долях высоты окна (S146, S148, T109le):
+        /// те же правила, что у карточки записи — колонка 0,25 H, зазор 0,10 H; число колонок
+        /// пять, или четыре, если колонка вышла меньше 0,25 H. Перестройка при смене числа
+        /// колонок, как UpdateGridMetrics карточки.</summary>
+        private void UpdatePauseCameraLayout()
+        {
+            var width = _windowWidth;
+            var height = _windowHeight;
+            if (width <= 0 || height <= 0)
+            {
+                return; // окно ещё не передало размер
+            }
+
+            var gap = 0.10 * height;
+            var plateInset = 32.0; // поля планшета 16 с каждой стороны
+            var columns = (width - plateInset - (4 * gap)) / 5 >= 0.25 * height ? 5 : 4;
+            var rebuild = columns != _pauseGridColumns;
+            _pauseGridColumns = columns;
+            if (rebuild)
+            {
+                RebuildPauseCameraRows();
+                RebuildPauseViewsRow();
+            }
+
+            RefreshPauseScreenButtons();
+            EnsurePauseRowColumns(_pauseCameraRow1, gap);
+            EnsurePauseRowColumns(_pauseCameraRow2, gap);
+            EnsurePauseRowColumns(_pauseViewsRow1, gap);
+            var star = Math.Max(50.0, (width - plateInset - ((_pauseGridColumns - 1) * gap)) / _pauseGridColumns);
+            var buttonHeight = 0.25 * height;
+            foreach (var button in _pauseScreenButtons)
+            {
+                button.Width = star;
+                button.Height = buttonHeight;
+            }
+
+            _pauseCameraRow2.Margin = new Thickness(0, gap, 0, 0); // зазор между рядами целей (S96)
         }
 
         /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы,
-        /// ожидание начальной позы и меню ракурса закрыты, режим показа выключен.</summary>
+        /// экраны ракурсов паузы и ожидание начальной позы закрыты, режим показа выключен.</summary>
         public void HideAllOverlays()
         {
             SetPaused(false);
@@ -1316,7 +1606,7 @@ namespace PlayerTrial
             ShowFinal(null, null, null);
             SetPauseMenu(false);
             ShowStartGate(false);
-            SetCameraMenu(false);
+            ClosePauseCameraScreens();
             SetPreview(false);
         }
 

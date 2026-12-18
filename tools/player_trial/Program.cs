@@ -400,7 +400,7 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1, S119/T109t2): play, pause, countdown, final, camera, library*, record, record-card, camera-view, main-menu, styles, records, profiles, profile, profile-edit, profile-colours, profile-delete, history, next-up, scene-params, scene-params-empty, scene-setup, scene-3d, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-., два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2).</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1, S119/T109t2): play, pause, pause-menu, countdown, final, camera, camera-view-pause, stop-pose, library*, record, record-card, camera-view, main-menu, styles, records, profiles, profile, profile-edit, profile-colours, profile-delete, history, next-up, scene-params, scene-params-empty, scene-setup, scene-3d, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-., два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2); меню паузы pause-menu, экран положений на паузе camera-view-pause и поза остановки stop-pose — T109le (S101, S103, S148).</summary>
         public string? GameState { get; private set; }
 
         /// <summary>Число игроков (specs/player/trial-duel.md, S12, T107c): 2 включает игру вдвоём
@@ -587,8 +587,9 @@ namespace PlayerTrial
             // gesture-point|gesture-pause (trial-gesture-menu S83, T76, T77): состояние
             // игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
             var gameState = Opt("--game-state");
-            if (gameState == "play" || gameState == "pause" || gameState == "countdown" || gameState == "final"
-                || gameState == "camera" || gameState == "main-menu" || gameState == "styles" || gameState == "records"
+            if (gameState == "play" || gameState == "pause" || gameState == "pause-menu" || gameState == "countdown" || gameState == "final"
+                || gameState == "camera" || gameState == "camera-view-pause" || gameState == "stop-pose"
+                || gameState == "main-menu" || gameState == "styles" || gameState == "records"
                 || gameState == "library" || gameState == "library-advanced"
                 || gameState == "library-full" || gameState == "library-full-last"
                 || gameState == "record" || gameState == "record-card" || gameState == "camera-view"

@@ -430,14 +430,16 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>Тексты наставника по спеке (specs/player/trial-gesture-menu.md): три заголовка и три
-        /// подсказки — без кольца задержки и удержания, шага задержки в обучении нет.</summary>
+        /// <summary>Тексты наставника по спеке (specs/player/trial-gesture-menu.md): четыре заголовка
+        /// и четыре подсказки — без кольца задержки и удержания, шага задержки в обучении нет;
+        /// шаг остановки держит позу четыре секунды (S137, редакция 19.12.2026).</summary>
         [Fact]
         public void Leader_TitlesAndCaptions_MatchSpec()
         {
             Assert.Equal("Наведение", GestureLeader.Title(TutorialStep.Point));
             Assert.Equal("Кивок", GestureLeader.Title(TutorialStep.Nod));
             Assert.Equal("Отмена", GestureLeader.Title(TutorialStep.Shake));
+            Assert.Equal("Остановка танца", GestureLeader.Title(TutorialStep.Stop));
 
             Assert.Equal(
                 "Поднимите руку в сторону экрана: появится курсор. Ведите рукой: курсор идёт за рукой, кнопка под курсором подсвечивается.",
@@ -448,6 +450,9 @@ namespace DanceLab.Core.Tests
             Assert.Equal(
                 "Покачайте головой в стороны: это „нет“ и „назад“.",
                 GestureLeader.Caption(TutorialStep.Shake));
+            Assert.Equal(
+                "Встаньте прямо и поднимите правую руку в сторону: держите позу четыре секунды — так останавливается танец.",
+                GestureLeader.Caption(TutorialStep.Stop));
 
             // кольцо и удержание из подписей убраны
             foreach (TutorialStep step in Enum.GetValues(typeof(TutorialStep)))
