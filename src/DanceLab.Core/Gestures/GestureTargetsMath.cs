@@ -157,15 +157,19 @@ namespace DanceLab.Core.Gestures
             var dy = b.CenterY - a.CenterY;
 
             var horizontal = Math.Abs(dx) >= Math.Abs(dy);
-            var currentGap = horizontal
-                ? (dx >= 0.0 ? b.X - a.Right : a.X - b.Right)
-                : (dy >= 0.0 ? b.Y - a.Bottom : a.Y - b.Bottom);
-            var deficit = gap - currentGap;
-            if (deficit <= Eps)
+
+            // Зазор по обеим осям со знаком: отрицательный — перекрытие по этой оси.
+            var gapX = dx >= 0.0 ? b.X - a.Right : a.X - b.Right;
+            var gapY = dy >= 0.0 ? b.Y - a.Bottom : a.Y - b.Bottom;
+
+            // Пара уже разведена: по одной из осей расстояние не меньше зазора — прямоугольники
+            // достаточно далеко друг от друга, отодвигать не нужно (specs/player/trial-gesture-menu.md).
+            if (gapX >= gap - Eps || gapY >= gap - Eps)
             {
                 return false;
             }
 
+            var deficit = gap - (horizontal ? gapX : gapY);
             var push = deficit / 2.0;
             if (horizontal)
             {
