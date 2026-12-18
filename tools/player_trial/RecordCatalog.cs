@@ -14,7 +14,7 @@ namespace PlayerTrial
         private CanonicalTrack? track;
         private TrackStats? stats;
         private bool trackRead;
-        private bool? hasVideo;
+        private IReadOnlyList<int>? videoCameras;
 
         public RecordEntry(string seq, string genreCode, bool advanced, string typeNo, string source,
             bool full = false, string dancer = "", string title = "", string music = "")
@@ -57,39 +57,44 @@ namespace PlayerTrial
         public string Music { get; }             // data/finedance/extracted/finedance/music_wav/059.wav
 
         /// <summary>
-        /// Есть видео (specs/player/trial-catalog.md, раздел 5): файл data/aist/video/10M/&lt;имя записи
-        /// с заменой cAll на c01…c09&gt;.mp4 хотя бы для одной из девяти камер; корень репозитория —
-        /// Root, как у ленивого эталона. Считается один раз при первом обращении; записи не из AIST++
-        /// (имя не вида gXX_sYY_cAll_…) — ложь.
+        /// Номера камер 1…9, у записи которых есть файл видео (specs/player/trial-catalog.md, раздел 5):
+        /// имя data/aist/video/10M/&lt;имя записи с заменой cAll на c01…c09&gt;.mp4 от Root, как у ленивого
+        /// эталона. Записи не из AIST++ (имя не вида gXX_sYY_cAll_…) — пустой список. Считается один
+        /// раз при первом обращении; HasVideo — «список не пуст».
         /// </summary>
-        public bool HasVideo
+        public IReadOnlyList<int> VideoCameras()
         {
-            get
+            if (videoCameras == null)
             {
-                if (hasVideo == null)
+                var cameras = new List<int>();
+                var m = Regex.Match(Seq, "^g.._s.._cAll_");
+                if (m.Success)
                 {
-                    hasVideo = false;
-                    var m = Regex.Match(Seq, "^g.._s.._cAll_");
-                    if (m.Success)
+                    var start = m.Length - 5;   // позиция cAll в имени (совпадение включает замыкающее _)
+                    for (var cam = 1; cam <= 9; cam++)
                     {
-                        var start = m.Length - 5;   // позиция cAll в имени (совпадение включает замыкающее _)
-                        for (var cam = 1; cam <= 9; cam++)
+                        var name = Seq.Substring(0, start)
+                            + "c0" + cam.ToString(CultureInfo.InvariantCulture)
+                            + Seq.Substring(start + 4);
+                        if (File.Exists(Path.Combine(Root, "data", "aist", "video", "10M", name + ".mp4")))
                         {
-                            var name = Seq.Substring(0, start)
-                                + "c0" + cam.ToString(CultureInfo.InvariantCulture)
-                                + Seq.Substring(start + 4);
-                            if (File.Exists(Path.Combine(Root, "data", "aist", "video", "10M", name + ".mp4")))
-                            {
-                                hasVideo = true;
-                                break;
-                            }
+                            cameras.Add(cam);
                         }
                     }
                 }
 
-                return hasVideo.Value;
+                videoCameras = cameras;
             }
+
+            return videoCameras;
         }
+
+        /// <summary>
+        /// Есть видео (specs/player/trial-catalog.md, раздел 5): файл data/aist/video/10M/&lt;имя записи
+        /// с заменой cAll на c01…c09&gt;.mp4 хотя бы для одной из девяти камер (VideoCameras не пуст).
+        /// Записи не из AIST++ (имя не вида gXX_sYY_cAll_…) — ложь.
+        /// </summary>
+        public bool HasVideo => VideoCameras().Count > 0;
 
         /// <summary>Корень репозитория на момент загрузки каталога: откуда ленивое чтение берёт эталон.</summary>
         internal string Root { get; }

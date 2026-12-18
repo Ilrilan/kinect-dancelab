@@ -5980,16 +5980,17 @@ namespace PlayerTrial
 
         /// <summary>
         /// Доступные положения ракурса исполнения cardSeq для карточки записи (specs/player/trial-catalog.md,
-        /// раздел 13, T108c): с видео — камеры с файлами, правило то же, что у признака HasVideo модели
-        /// каталога (имя data/aist/video/10M/&lt;Seq с заменой cAll→c0N&gt;.mp4, файл проверяется на диске);
-        /// без видео — все девять.
+        /// раздел 13, T108c): с видео — камеры с файлами, правило живёт в RecordEntry.VideoCameras
+        /// (имя data/aist/video/10M/&lt;Seq с заменой cAll→c0N&gt;.mp4); записи нет или видео нет —
+        /// все девять.
         /// </summary>
         private List<int> CardViewCameras()
         {
-            var cameras = new List<int>();
             var entry = catalog.FirstOrDefault(e => e.Seq == cardSeq);
-            if (entry == null || !entry.HasVideo)
+            var withVideo = entry?.VideoCameras();
+            if (withVideo == null || withVideo.Count == 0)
             {
+                var cameras = new List<int>();
                 for (var i = 1; i <= 9; i++)
                 {
                     cameras.Add(i);
@@ -5998,30 +5999,7 @@ namespace PlayerTrial
                 return cameras;
             }
 
-            var m = Regex.Match(entry.Seq, "^g.._s.._cAll_");
-            if (!m.Success)
-            {
-                for (var i = 1; i <= 9; i++)
-                {
-                    cameras.Add(i);
-                }
-
-                return cameras;
-            }
-
-            var start = m.Length - 5; // позиция cAll в имени, как в RecordEntry.HasVideo
-            for (var cam = 1; cam <= 9; cam++)
-            {
-                var name = entry.Seq.Substring(0, start)
-                    + "c0" + cam.ToString(CultureInfo.InvariantCulture)
-                    + entry.Seq.Substring(start + 4);
-                if (File.Exists(Path.Combine(entry.Root, "data", "aist", "video", "10M", name + ".mp4")))
-                {
-                    cameras.Add(cam);
-                }
-            }
-
-            return cameras;
+            return new List<int>(withVideo);
         }
 
         /// <summary>Номер положения из кода «c0N»; чужой код — 5 (T108c).</summary>
