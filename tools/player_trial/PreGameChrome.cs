@@ -2,7 +2,10 @@
 // T69: карточка записи с полосой поз, показателями и кнопками «Назад»/«Старт».
 // T71: экран профиля — список, создание, правка, удаление.
 // T72a: экран входа — сцена с призраком-руководителем и блок состояния ритуала.
-// Спека: specs/player/trial-pre-game.md (S58, S59, S63, S64, S65, S67, S70).
+// T109lb: сетка под жесты («Считалка» specs/player/trial-layout-gesture.md), шапка с «‹ Назад»
+// и плашкой профиля, главное меню, экраны «Стиль» и «Записи» с листанием; «Библиотека» разделена.
+// Спека: specs/player/trial-pre-game.md (S58, S59, S63, S64, S65, S67, S70),
+// specs/player/trial-layout-gesture.md (S140-S144, «Считалка», контракт «Проба: экраны»).
 
 using System;
 using System.Collections.Generic;
@@ -20,52 +23,77 @@ using DanceLab.Core.Profiles;
 
 namespace PlayerTrial
 {
-    /// <summary>Экраны до трека (S64): вход, библиотека, карточка записи и профиль.</summary>
+    /// <summary>
+    /// Экраны до трека (S64, S140): вход, главное меню, стиль, записи стиля, карточка записи,
+    /// профиль, обучение; заглушки экранов сцены из главного меню.
+    /// </summary>
     internal enum PreGameScreen
     {
         Login,
-        Library,
+        /// <summary>Главное меню (S140, T109lb): пять кнопок в ряд 1.</summary>
+        Menu,
+        /// <summary>Стиль (S143, T109lb): все стили страницами по восемь.</summary>
+        Styles,
+        /// <summary>Записи стиля (S144, T109lb): вкладки класса и пять карточек; место «Библиотеки».</summary>
+        Records,
         Record,
         Profile,
         /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80).</summary>
         Tutorial,
+        /// <summary>Заглушка экранов сцены («В разработке»); наполнит блок сцены (trial-scene.md).</summary>
+        Stub,
     }
 
     /// <summary>
     /// Экраны до трека в игровом оформлении (specs/player/trial-pre-game.md, S64, S65, S67, S70, T68-T71;
-    /// specs/player/trial-catalog.md, разделы 5-7, T95): шапка с плашкой профиля и шестерёнкой отладки,
-    /// экран библиотеки с вкладками класса, стилями и карточками связок, карточка записи с полосой поз,
-    /// рядом исполнений и показателями, экран профиля — список, создание, правка и удаление.
+    /// specs/player/trial-layout-gesture.md, «Считалка», контракт, T109lb): корневая сетка строк
+    /// 17/10/25/10/25/13, шапка с «‹ Назад» и плашкой профиля, главное меню, экраны «Стиль» и
+    /// «Записи» с крупными целями и листанием, карточка записи с полосой поз, рядом исполнений
+    /// и показателями, экран профиля — список, создание, правка и удаление.
     /// Кодом, без XAML, в стиле GameStyle.
     /// </summary>
     internal sealed class PreGameChrome
     {
-        /// <summary>Корень экранов до трека: шапка (строка 0) и содержание (строка 1).</summary>
+        /// <summary>Корень экранов до трека: сетка строк 17/10/25/10/25/13 (шапка, зазор, ряд 1,
+        /// зазор, ряд 2, строка состояния), «Считалка» specs/player/trial-layout-gesture.md.</summary>
         private readonly Grid root = new Grid { Background = GameStyle.StageBrush() };
 
-        /// <summary>Содержание окна: экраны библиотеки, карточки записи и профиля; вход добавит T72.</summary>
+        /// <summary>Содержание окна прежних экранов: карточка записи, профиль, обучение;
+        /// строится в строках 2-5 (ниже шапки).</summary>
         private readonly Grid content = new Grid();
 
-        /// <summary>Экран библиотеки: столбец стилей и основное поле (S64).</summary>
-        private readonly Grid libraryScreen;
+        /// <summary>Ряд 1 сетки (0,27-0,52 H): цели главного меню, стилей и вкладок записей.</summary>
+        private readonly Grid row1Grid;
 
-        /// <summary>Столбец кнопок стилей слева (S64).</summary>
-        private readonly StackPanel genreColumn;
+        /// <summary>Ряд 2 сетки (0,62-0,87 H): цели стилей, карточки записей.</summary>
+        private readonly Grid row2Grid;
 
-        /// <summary>Ряд вкладок класса над колонкой стилей и сеткой, на всю ширину экрана библиотеки
-        /// (T95, раздел 6): «Базовые N» и «Продвинутые N»; вместо ряда фильтра уровня (S64).</summary>
-        private readonly StackPanel classRow;
+        /// <summary>Строка состояния под рядами (ниже 0,87 H целей нет, «Считалка»); подсказки окна.</summary>
+        private readonly TextBlock statusHint = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
 
-        /// <summary>Место сетки карточек 3 на 2 (S64).</summary>
-        private readonly Grid cardsGrid = new Grid();
+        /// <summary>Заглушка экранов сцены из главного меню: «В разработке», целей нет, кроме шапки.</summary>
+        private readonly Grid stubScreen = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Экран карточки записи: панель строит SetRecord (S65, T69).</summary>
+        /// <summary>Заголовок заглушки: пункт главного меню, которым она открыта.</summary>
+        private string stubTitle = string.Empty;
+
+        /// <summary>Число колонок в ряду сетки: пять, или четыре, если колонка вышла меньше 0,25 H
+        /// (окно уже, чем 1,65 к 1, «Считалка»); пересчитывает UpdateGridMetrics.</summary>
+        private int gridColumns = 5;
+
+        /// <summary>«‹ Назад» шапки (S142): плашка с текстом уровня; на входе и в главном меню скрыта.</summary>
+        private readonly Button backButton = MakePlateButton();
+
+        /// <summary>Экран карточки записи: панель строит SetRecord (S65, T69); раскладку под сетку
+        /// делает T109lc.</summary>
         private readonly Grid recordScreen = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Экран входа (S58, S63, T72a): слева сцена с призраком-руководителем, справа блок состояния.</summary>
+        /// <summary>Экран входа (S58, S63, T72a): слева сцена с призраком-руководителем, справа блок состояния;
+        /// занимает всё окно, шапки на входе нет.</summary>
         private readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Экран профиля (S67, T71): слева столбец списка 440, справа панель 640, внизу справа «Назад».</summary>
+        /// <summary>Экран профиля (S67, T71): слева столбец списка 440, справа панель 640, внизу справа «Назад»;
+        /// раскладку под сетку делает T109ld.</summary>
         private readonly Grid profileScreen = new Grid { Visibility = Visibility.Collapsed };
 
         /// <summary>Список профилей слева: строки перестраивает SetProfiles (S67, T71).</summary>
@@ -77,11 +105,12 @@ namespace PlayerTrial
         /// <summary>Кнопка «Перезаписать мерки» в панели правки; доступность ведёт SetSensor (S67, T71).</summary>
         private Button? remeasureButton;
 
-        /// <summary>Хлебные крошки в центре шапки (S64).</summary>
+        /// <summary>Заголовок экрана в центре шапки (S142): между «‹ Назад» и плашкой профиля.</summary>
         private readonly TextBlock breadcrumbs = new TextBlock
         {
-            FontSize = 15,
-            Foreground = GameStyle.Solid(GameStyle.DimColor),
+            FontSize = 26,
+            Foreground = GameStyle.Solid(GameStyle.TextColor),
+            FontWeight = FontWeights.SemiBold,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -103,32 +132,43 @@ namespace PlayerTrial
         /// карточки танцев — по одной на запись Full.</summary>
         private bool classFull;
 
-        /// <summary>Число карточек на странице листания (T98, раздел 12): сетка три на два.</summary>
-        private const int CardsPerPage = 6;
+        /// <summary>Число карточек записей на странице (S144): пять в ряду 2.</summary>
+        private const int CardsPerPage = 5;
 
-        /// <summary>Показанная страница листания с нуля (T98, раздел 12): смене стиля и класса
-        /// открывает первую страницу.</summary>
-        private int libraryPage;
+        /// <summary>Стилей на странице экрана «Стиль» (S143): ряд 1 пять, ряд 2 три.</summary>
+        private const int StylesPerPage = 8;
 
-        /// <summary>Ряд листания под сеткой карточек (T98, раздел 12): «‹», надпись и «›»;
-        /// содержимое и вид перестраивает RebuildLibrary.</summary>
-        private readonly StackPanel pageRow = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
+        /// <summary>Показанная страница стилей с нуля (S143): входу на экран открывает первую.</summary>
+        private int stylesPage;
 
-        /// <summary>Заголовки карточек показанной страницы в порядке показа (T98, пункт 10).</summary>
+        /// <summary>Показанная страница карточек записей с нуля (S144, T98): входу на экран,
+        /// смене стиля и класса открывает первую страницу.</summary>
+        private int recordsPage;
+
+        /// <summary>Заголовки карточек показанной страницы в порядке показа (S144; T98, пункт 10).</summary>
         private readonly List<string> cardTitles = new List<string>();
 
-        /// <summary>Текст надписи «Страница k из m» из последнего RebuildLibrary (T98, пункт 10).</summary>
+        /// <summary>Текст «Страница k из m» карточек записей из последнего RebuildRecords;
+        /// для журнала регрессии, на экране не показывается.</summary>
         private string pageText = string.Empty;
 
-        /// <summary>Кнопка «‹» из последнего RebuildLibrary (T98, пункт 10).</summary>
+        /// <summary>Кнопка «‹» листания карточек записей (S144); одной страницы нет — null.</summary>
         private Button? pagePrevButton;
 
-        /// <summary>Кнопка «›» из последнего RebuildLibrary (T98, пункт 10).</summary>
+        /// <summary>Кнопка «›» листания карточек записей (S144); одной страницы нет — null.</summary>
         private Button? pageNextButton;
+
+        /// <summary>Кнопка «‹» листания стилей (S143); одной страницы нет — null.</summary>
+        private Button? stylesPrevButton;
+
+        /// <summary>Кнопка «›» листания стилей (S143); одной страницы нет — null.</summary>
+        private Button? stylesNextButton;
+
+        /// <summary>Названия кнопок стилей показанной страницы в порядке (S143); перестраивает RebuildStyles.</summary>
+        private readonly List<string> styleButtonTitles = new List<string>();
+
+        /// <summary>Название выбранной кнопки стиля из последнего RebuildStyles (S143); нет — null.</summary>
+        private string? selectedStyleButtonTitle;
 
         /// <summary>Текущий экран из последнего Show (S64, T72a): нужен тику окна.</summary>
         public PreGameScreen CurrentScreen { get; private set; } = PreGameScreen.Login;
@@ -137,7 +177,7 @@ namespace PlayerTrial
         public string CurrentGenre => genreCode;
 
         /// <summary>Экран, с которого открыты профили: «Назад» возвращает на него (S67, T72a).</summary>
-        public PreGameScreen ProfileReturnScreen { get; private set; } = PreGameScreen.Library;
+        public PreGameScreen ProfileReturnScreen { get; private set; } = PreGameScreen.Records;
 
         /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
         private RecordEntry? currentRecord;
@@ -147,12 +187,6 @@ namespace PlayerTrial
 
         /// <summary>Текущее исполнение из последнего SetTakes: подсветка ряда (T95, раздел 7).</summary>
         private RecordEntry? takeCurrent;
-
-        /// <summary>Названия кнопок колонки стилей из последнего RebuildLibrary (T96).</summary>
-        private readonly List<string> genreButtonTitles = new List<string>();
-
-        /// <summary>Название выбранной кнопки стиля из последнего RebuildLibrary (T96).</summary>
-        private string? selectedGenreButtonTitle;
 
         /// <summary>Подписи кнопок ряда «Исполнение» из последнего RebuildTakesRow (T96).</summary>
         private readonly List<string> takeButtonTitles = new List<string>();
@@ -581,8 +615,6 @@ namespace PlayerTrial
         /// <summary>Точки шагов (S80): пройденные, текущая, будущие; по числу шагов TutorialOrder.</summary>
         private readonly Ellipse[] tutorialDots = new Ellipse[3];
 
-        private readonly Button tutorialHeaderButton = MakePlateButton();
-
         private readonly Button tutorialSoundButton = GameStyle.MakeRoundButton("🔊", 40);
 
         private Button? tutorialSkipButton;
@@ -652,14 +684,20 @@ namespace PlayerTrial
         /// <summary>Текст пояснения блока состояния входа — для проверок регрессии (T89b).</summary>
         public string LoginNoteText => loginNote.Text;
 
-        /// <summary>Названия кнопок колонки стилей в порядке — для проверок регрессии (T96);
-        /// перестраивает RebuildLibrary.</summary>
-        public IReadOnlyList<string> GenreButtonTitles => genreButtonTitles;
+        /// <summary>Названия кнопок стилей показанной страницы в порядке — для проверок регрессии
+        /// (S143); перестраивает RebuildStyles.</summary>
+        public IReadOnlyList<string> StyleButtonTitles => styleButtonTitles;
 
-        /// <summary>Название выбранной кнопки стиля — для проверок регрессии (T96); нет — null.</summary>
-        public string? SelectedGenreButtonTitle => selectedGenreButtonTitle;
+        /// <summary>Название выбранной кнопки стиля — для проверок регрессии (S143); нет — null.</summary>
+        public string? SelectedStyleButtonTitle => selectedStyleButtonTitle;
 
-        /// <summary>Текст шапки (хлебные крошки) — для проверок регрессии (T96).</summary>
+        /// <summary>Кнопка «‹» листания стилей (S143); одной страницы нет — null.</summary>
+        public Button? StylesPrevButton => stylesPrevButton;
+
+        /// <summary>Кнопка «›» листания стилей (S143); одной страницы нет — null.</summary>
+        public Button? StylesNextButton => stylesNextButton;
+
+        /// <summary>Текст шапки (заголовок экрана) — для проверок регрессии (S142, T96).</summary>
         public string HeaderText => breadcrumbs.Text;
 
         /// <summary>Подписи кнопок ряда «Исполнение» в порядке — для проверок регрессии (T96);
@@ -675,7 +713,7 @@ namespace PlayerTrial
         public FrameworkElement? DifficultyRowElement => difficultyRow;
 
         /// <summary>Заголовки карточек показанной страницы в порядке — для проверок регрессии
-        /// (T98, пункт 10); перестраивает RebuildLibrary.</summary>
+        /// (T98, пункт 10); перестраивает RebuildRecords.</summary>
         public IReadOnlyList<string> CardTitles => cardTitles;
 
         /// <summary>Текст надписи «Страница k из m» — для проверок регрессии (T98, пункт 10);
@@ -793,27 +831,47 @@ namespace PlayerTrial
 
         public PreGameChrome()
         {
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(64) });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            // корневая сетка строк («Считалка», specs/player/trial-layout-gesture.md, контракт):
+            // шапка 17, зазор 10, ряд 1 25, зазор 10, ряд 2 25, строка состояния 13
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(17, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(13, GridUnitType.Star) });
 
-            // шапка (S64, T68): слева «DanceLab», по центру хлебные крошки, справа профиль и шестерёнка
+            row1Grid = MakeTargetGrid(5);
+            row2Grid = MakeTargetGrid(5);
+            Grid.SetRow(row1Grid, 2);
+            root.Children.Add(row1Grid);
+            Grid.SetRow(row2Grid, 4);
+            root.Children.Add(row2Grid);
+
+            // строка состояния («Считалка»): ниже 0,87 H целей жеста нет; подсказки окна
+            statusHint.Margin = new Thickness(16, 8, 16, 8);
+            Grid.SetRow(statusHint, 5);
+            root.Children.Add(statusHint);
+
+            // шапка (S142): слева «‹ Назад» (текст по уровню), по центру заголовок экрана, справа
+            // индикатор голоса, кнопка звука обучения и плашка профиля; плашки-цели стоят наверху:
+            // их зоны жестов обрезаны верхним краем окна (до 0,17 H, «Считалка»)
             var header = new Grid();
-            var brand = GameStyle.MakeText("DanceLab", 22, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            brand.HorizontalAlignment = HorizontalAlignment.Left;
-            brand.VerticalAlignment = VerticalAlignment.Center;
-            brand.Margin = new Thickness(24, 0, 0, 0);
-            header.Children.Add(brand);
+            backButton.HorizontalAlignment = HorizontalAlignment.Left;
+            backButton.VerticalAlignment = VerticalAlignment.Top;
+            backButton.Margin = new Thickness(8, 4, 0, 0);
+            backButton.Click += (s, e) => GoBack();
+            header.Children.Add(backButton);
             header.Children.Add(breadcrumbs);
 
             var right = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 16, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 4, 16, 0),
             };
             // индикатор голоса в шапке (specs/player/trial-voice-menu.md, S86, S88, S90, T82): кнопка микрофона,
-            // текст состояния и полоса уровня слева от кнопок обучения
+            // текст состояния и полоса уровня слева от плашки профиля
             voiceButton.Tag = "no-gesture";
             voiceButton.ToolTip = "Голосовые команды (V)";
             voiceButton.Visibility = Visibility.Collapsed; // до первого Show экранов
@@ -823,18 +881,13 @@ namespace PlayerTrial
             voiceBox.Children.Add(voiceText);
             voiceBox.Children.Add(voiceLevelTrack);
             right.Children.Add(voiceBox);
-            // кнопки шапки обучения (specs/player/trial-gesture-menu.md, S80, S81, T78): звук и «Обучение»
-            // слева от плашки профиля; звук виден только на обучении и не цель жеста
+            // кнопка звука обучения (specs/player/trial-gesture-menu.md, S81, T78): видна только на
+            // обучении и не цель жеста; плашки «Обучение» в шапке больше нет (S142, B1)
             tutorialSoundButton.Tag = "no-gesture";
             tutorialSoundButton.Margin = new Thickness(12, 0, 0, 0);
             tutorialSoundButton.Visibility = Visibility.Collapsed;
             tutorialSoundButton.Click += (s, e) => TutorialSpeakerToggled?.Invoke();
             right.Children.Add(tutorialSoundButton);
-            tutorialHeaderButton.Content = GameStyle.MakeText("✋ Обучение", 15, GameStyle.Solid(GameStyle.TextColor));
-            tutorialHeaderButton.Margin = new Thickness(12, 0, 0, 0);
-            tutorialHeaderButton.Visibility = Visibility.Collapsed; // до первого Show экранов
-            tutorialHeaderButton.Click += (s, e) => TutorialRequested?.Invoke();
-            right.Children.Add(tutorialHeaderButton);
             right.Children.Add(profileButton);
             profileButton.Click += (s, e) => ProfileOpened?.Invoke();
             var gear = GameStyle.MakeRoundButton("⚙", 40);
@@ -847,41 +900,18 @@ namespace PlayerTrial
             Grid.SetRow(header, 0);
             root.Children.Add(header);
 
-            // экран библиотеки (T95, разделы 4, 6): ряд вкладок класса общей верхней строкой на всю
-            // ширину, под ним слева столбец стилей 220, справа сетка карточек
-            libraryScreen = new Grid();
-            libraryScreen.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            libraryScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            libraryScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-            libraryScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            // заглушка экранов сцены (S140): пункт меню, «В разработке», целей нет, кроме шапки;
+            // наполнит блок сцены (trial-scene.md)
+            var stubText = GameStyle.MakeText("В разработке", 28, GameStyle.Solid(GameStyle.DimColor));
+            stubText.HorizontalAlignment = HorizontalAlignment.Center;
+            stubText.VerticalAlignment = VerticalAlignment.Center;
+            stubScreen.Children.Add(stubText);
+            Grid.SetRow(stubScreen, 2);
+            Grid.SetRowSpan(stubScreen, 3);
+            root.Children.Add(stubScreen);
 
-            classRow = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Margin = new Thickness(16, 16, 16, 8),
-            };
-            Grid.SetRow(classRow, 0);
-            Grid.SetColumnSpan(classRow, 2);
-            libraryScreen.Children.Add(classRow);
-
-            genreColumn = new StackPanel { Margin = new Thickness(16) };
-            Grid.SetRow(genreColumn, 1);
-            Grid.SetColumn(genreColumn, 0);
-            libraryScreen.Children.Add(genreColumn);
-
-            // основное поле (T98, раздел 12): сетка карточек сверху, под ней ряд листания
-            var mainField = new Grid { Margin = new Thickness(16, 0, 16, 16) };
-            mainField.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            mainField.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(cardsGrid, 0);
-            mainField.Children.Add(cardsGrid);
-            Grid.SetRow(pageRow, 1);
-            mainField.Children.Add(pageRow);
-            Grid.SetRow(mainField, 1);
-            Grid.SetColumn(mainField, 1);
-            libraryScreen.Children.Add(mainField);
-
-            content.Children.Add(libraryScreen);
+            // размеры плашек шапки, колонок сетки и высоты целей ведёт размер окна
+            root.SizeChanged += (s, e) => UpdateGridMetrics();
 
             // экран карточки записи (S65, T69): содержимое строит SetRecord
             content.Children.Add(recordScreen);
@@ -912,14 +942,14 @@ namespace PlayerTrial
             Grid.SetColumn(profilePanel, 1);
             profileScreen.Children.Add(profilePanel);
 
-            var backButton = GameStyle.MakePrimaryButton("Назад", 180);
-            backButton.Margin = new Thickness(24);
-            backButton.HorizontalAlignment = HorizontalAlignment.Right;
-            backButton.VerticalAlignment = VerticalAlignment.Bottom;
-            backButton.Click += (s, e) => ProfileClosed?.Invoke();
-            Grid.SetColumn(backButton, 1);
-            profileScreen.Children.Add(backButton);
-            profileBackButton = backButton; // проверка регрессии «панель выше кнопки» (T103d2b)
+            var profileBodyBackButton = GameStyle.MakePrimaryButton("Назад", 180);
+            profileBodyBackButton.Margin = new Thickness(24);
+            profileBodyBackButton.HorizontalAlignment = HorizontalAlignment.Right;
+            profileBodyBackButton.VerticalAlignment = VerticalAlignment.Bottom;
+            profileBodyBackButton.Click += (s, e) => ProfileClosed?.Invoke();
+            Grid.SetColumn(profileBodyBackButton, 1);
+            profileScreen.Children.Add(profileBodyBackButton);
+            profileBackButton = profileBodyBackButton; // проверка регрессии «панель выше кнопки» (T103d2b)
 
             // высота прокручиваемой части панели сведений ограничена высотой окна (trial-history,
             // раздел 6, T103d2b): низ панели выше кнопки «Назад» — при высоте окна 720 низ панели
@@ -1107,8 +1137,6 @@ namespace PlayerTrial
             Grid.SetColumn(loginState, 1);
             loginScreen.Children.Add(loginState);
 
-            content.Children.Add(loginScreen);
-
             // экран обучения жестам (specs/player/trial-gesture-menu.md, S80-S82, T78): слева та же сцена,
             // что на входе, с учебным курсором над ней; справа заголовок шага, пояснение, точки шагов и кнопки
             tutorialScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1182,8 +1210,15 @@ namespace PlayerTrial
 
             content.Children.Add(tutorialScreen);
 
-            Grid.SetRow(content, 1);
+            // прежние экраны (карточка, профиль, обучение) строятся ниже шапки: в строках 2-5
+            Grid.SetRow(content, 2);
+            Grid.SetRowSpan(content, 4);
             root.Children.Add(content);
+
+            // экран входа строится поверх всей сетки (строки 0-5): шапки на входе нет (S142)
+            Grid.SetRow(loginScreen, 0);
+            Grid.SetRowSpan(loginScreen, 6);
+            root.Children.Add(loginScreen);
         }
 
         /// <summary>Корень экранов до трека: окно показывает его вместо игрового экрана (S69, T68).</summary>
@@ -1450,7 +1485,7 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Запоминает записи, стиль и вкладку класса, перестраивает библиотеку (S64, T68;
+        /// <summary>Запоминает записи, стиль и вкладку класса, перестраивает записи (S144, T68;
         /// T95, разделы 3, 6): при входе открыты базовые — от простого к сложному (S3).</summary>
         public void SetRecords(List<RecordEntry> entries, string genreCode, bool advanced = false)
         {
@@ -1458,18 +1493,21 @@ namespace PlayerTrial
             this.genreCode = genreCode;
             classAdvanced = advanced;
             classFull = false;
-            libraryPage = 0;
-            RebuildLibrary();
-            SetBreadcrumbs();
+            recordsPage = 0;
+            if (CurrentScreen == PreGameScreen.Records)
+            {
+                RebuildRecords();
+                SetBreadcrumbs();
+            }
         }
 
-        /// <summary>Меняет выбранный стиль (S64, T68; T95, раздел 3): выбор класса сохраняется;
-        /// в новом стиле связок этого класса нет — открывается первый класс, в котором у стиля
-        /// есть связки (порядок: базовые, продвинутые, полные).</summary>
+        /// <summary>Меняет выбранный стиль и открывает его записи (S143, S144; T95, раздел 3):
+        /// выбор класса сохраняется; в новом стиле связок этого класса нет — открывается первый
+        /// класс, в котором у стиля есть связки (порядок: базовые, продвинутые, полные).</summary>
         public void SetGenre(string genreCode)
         {
             this.genreCode = genreCode;
-            libraryPage = 0;                        // смена стиля — первая страница (T98, раздел 12)
+            recordsPage = 0;                        // смена стиля — первая страница (S144)
             if (BuildCards(genreCode, classAdvanced, classFull).Count == 0)
             {
                 if (BuildCards(genreCode, false, false).Count > 0)
@@ -1489,8 +1527,15 @@ namespace PlayerTrial
                 }
             }
 
-            RebuildLibrary();
-            SetBreadcrumbs();
+            if (CurrentScreen == PreGameScreen.Records)
+            {
+                RebuildRecords();
+                SetBreadcrumbs();
+            }
+            else
+            {
+                Show(PreGameScreen.Records); // выбор стиля и голос «локинг» открывают записи (S143)
+            }
         }
 
         /// <summary>Готовит карточку записи: полосу поз строит сам по кадрам трека, показатели из Stats (S65, T69b).</summary>
@@ -2183,46 +2228,72 @@ namespace PlayerTrial
                 : Visibility.Collapsed;
         }
 
-        /// <summary>Вкладка класса библиотеки (T95, разделы 3, 6, 9; T98, раздел 12): вместо фильтра
-        /// уровня (S64, T82); «Полные» — карточки танцев, страница открывается первая.</summary>
+        /// <summary>Вкладка класса записей (S144; T95, разделы 3, 6, 9; T98, раздел 12):
+        /// страница открывается первая.</summary>
         public void SetClass(bool advanced, bool full = false)
         {
             classAdvanced = advanced;
             classFull = full;
-            libraryPage = 0;
-            RebuildLibrary();
+            recordsPage = 0;
+            if (CurrentScreen == PreGameScreen.Records)
+            {
+                RebuildRecords();
+            }
         }
 
-        /// <summary>Открывает последнюю страницу листания (T98, раздел 12): состояние снимка
-        /// library-full-last.</summary>
+        /// <summary>Открывает последнюю страницу листания карточек (T98, раздел 12): состояние
+        /// снимка library-full-last.</summary>
         public void ShowLastPage()
         {
             var pageCount = PageCount();
             if (pageCount > 0)
             {
-                libraryPage = pageCount - 1;
-                RebuildLibrary();
+                recordsPage = pageCount - 1;
+                if (CurrentScreen == PreGameScreen.Records)
+                {
+                    RebuildRecords();
+                }
             }
         }
 
-        /// <summary>Число страниц карточек открытой вкладки (T98, раздел 12).</summary>
+        /// <summary>Число страниц карточек открытой вкладки (S144; T98, раздел 12).</summary>
         private int PageCount()
         {
             var count = BuildCards(genreCode, classAdvanced, classFull).Count;
             return (count + CardsPerPage - 1) / CardsPerPage;
         }
 
-        /// <summary>Листание страницы (T98, раздел 12): шаг −1 или +1, за границей — ничего.</summary>
+        /// <summary>Число страниц стилей (S143).</summary>
+        private int StylesPageCount()
+        {
+            return (RecordCatalog.GenreOrder.Length + StylesPerPage - 1) / StylesPerPage;
+        }
+
+        /// <summary>Листание страницы карточек записей (S144; T98, раздел 12): шаг −1 или +1,
+        /// за границей — ничего.</summary>
         private void TurnPage(int step)
         {
-            var page = libraryPage + step;
+            var page = recordsPage + step;
             if (page < 0 || page >= PageCount())
             {
                 return;
             }
 
-            libraryPage = page;
-            RebuildLibrary();
+            recordsPage = page;
+            RebuildRecords();
+        }
+
+        /// <summary>Листание страницы стилей (S143): шаг −1 или +1, за границей — ничего.</summary>
+        private void TurnStylesPage(int step)
+        {
+            var page = stylesPage + step;
+            if (page < 0 || page >= StylesPageCount())
+            {
+                return;
+            }
+
+            stylesPage = page;
+            RebuildStyles();
         }
 
         /// <summary>Первая запись связки номера типа на открытой вкладке класса (T95, разделы 9-10;
@@ -2273,7 +2344,8 @@ namespace PlayerTrial
             voiceLevelFill.Width = Math.Max(0.0, Math.Min(1.0, level01)) * 60.0;
         }
 
-        /// <summary>Показывает экран до трека (S64, T68, T71, T72a): вход, библиотека, карточка записи и профиль.</summary>
+        /// <summary>Показывает экран до трека (S140, T68, T71, T72a): вход, главное меню, стиль,
+        /// записи, карточка записи, профиль, обучение, заглушка сцены.</summary>
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
             // возврат с входа на профили в режиме перезаписи экран возврата не меняет: «Назад» ведёт туда,
@@ -2286,11 +2358,37 @@ namespace PlayerTrial
             CurrentScreen = screen;
             remeasureMode = remeasureProfileId != null;
             remeasureName = remeasureMode ? ProfileById(remeasureProfileId!)?.Name ?? string.Empty : string.Empty;
+            if (screen == PreGameScreen.Styles)
+            {
+                stylesPage = 0; // вход на экран — первая страница (S142, контракт «Листание»)
+            }
+
+            if (screen == PreGameScreen.Records)
+            {
+                recordsPage = 0; // вход на экран — первая страница (S142, контракт «Листание»)
+            }
+
             loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
-            libraryScreen.Visibility = screen == PreGameScreen.Library ? Visibility.Visible : Visibility.Collapsed;
             recordScreen.Visibility = screen == PreGameScreen.Record ? Visibility.Visible : Visibility.Collapsed;
             profileScreen.Visibility = screen == PreGameScreen.Profile ? Visibility.Visible : Visibility.Collapsed;
             tutorialScreen.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
+            stubScreen.Visibility = screen == PreGameScreen.Stub ? Visibility.Visible : Visibility.Collapsed;
+            switch (screen)
+            {
+                case PreGameScreen.Menu:
+                    RebuildMenu();
+                    break;
+                case PreGameScreen.Styles:
+                    RebuildStyles();
+                    break;
+                case PreGameScreen.Records:
+                    RebuildRecords();
+                    break;
+                default:
+                    row1Grid.Children.Clear(); // прежние экраны цели в рядах сетки не занимают
+                    row2Grid.Children.Clear();
+                    break;
+            }
 
             if (screen == PreGameScreen.Profile)
             {
@@ -2317,6 +2415,274 @@ namespace PlayerTrial
 
             SetBreadcrumbs();
             ScreenShown?.Invoke(screen); // окно ведёт модель по переходам экрана профиля (T103d2b)
+        }
+
+        /// <summary>«‹ Назад» шапки (S142): текст уровня решает, куда вести, и там же «нет» головой.</summary>
+        private void GoBack()
+        {
+            switch (CurrentScreen)
+            {
+                case PreGameScreen.Styles:
+                case PreGameScreen.Stub:
+                    Show(PreGameScreen.Menu);
+                    break;
+                case PreGameScreen.Records:
+                    Show(PreGameScreen.Styles);
+                    break;
+                case PreGameScreen.Record:
+                    LibraryRequested?.Invoke(); // «‹ Записи»: тот же путь, что прежняя кнопка «Назад» карточки
+                    break;
+                case PreGameScreen.Tutorial:
+                    Show(PreGameScreen.Menu); // уход из обучения иначе, чем по шагам: не отмечается (S80)
+                    break;
+                case PreGameScreen.Profile:
+                    ProfileClosed?.Invoke(); // «‹ Назад» на экране профиля (S67)
+                    break;
+            }
+        }
+
+        /// <summary>Главное меню (S140, T109lb): пять кнопок в ряд 1, ряд 2 пуст.</summary>
+        private void RebuildMenu()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            AddMenuButton(0, "Танцевать", () => Show(PreGameScreen.Styles));
+            AddMenuButton(1, "Обучение", () => TutorialRequested?.Invoke());
+            AddMenuButton(2, "Настройка сцены", () => OpenStub("Настройка сцены"));
+            AddMenuButton(3, "Параметры сцены", () => OpenStub("Параметры сцены"));
+            AddMenuButton(4, "3D сцена", () => OpenStub("3D сцена"));
+        }
+
+        /// <summary>Кнопка главного меню в колонке ряда 1 (S140); клик и жест зовут одно действие.</summary>
+        private void AddMenuButton(int column, string text, Action onClick)
+        {
+            var button = MakeTargetButton(text);
+            Grid.SetColumn(button, column * 2);
+            button.Click += (s, e) => onClick();
+            Gesture.SetAction(button, onClick); // цель жеста: кнопка сама и есть её зона (S74)
+            row1Grid.Children.Add(button);
+        }
+
+        /// <summary>Заглушка экрана сцены (S140): заголовок пункта меню, целей нет, кроме шапки.</summary>
+        private void OpenStub(string title)
+        {
+            stubTitle = title;
+            Show(PreGameScreen.Stub);
+        }
+
+        /// <summary>Экран «Стиль» (S143): все стили в порядке GenreOrder страницами по восемь;
+        /// ряд 1 пять, ряд 2 три и листание «‹»/«›» в колонках 4 и 5, одной страницы нет — листания нет.</summary>
+        private void RebuildStyles()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+            styleButtonTitles.Clear();
+            selectedStyleButtonTitle = null;
+            var pageCount = StylesPageCount();
+            if (stylesPage >= pageCount)
+            {
+                stylesPage = Math.Max(0, pageCount - 1);
+            }
+
+            var start = stylesPage * StylesPerPage;
+            var codes = RecordCatalog.GenreOrder;
+            for (var i = 0; i < StylesPerPage && start + i < codes.Length; i++)
+            {
+                var code = codes[start + i];
+                var name = RecordCatalog.GenreName(code);
+                var selected = code == genreCode;
+                var button = MakeTargetButton(name);
+                MarkTargetSelected(button, selected);
+                styleButtonTitles.Add(name);
+                if (selected)
+                {
+                    selectedStyleButtonTitle = name;
+                }
+
+                void Pick()
+                {
+                    SetGenre(code); // выбор стиля открывает «Записи» (S143)
+                }
+
+                button.Click += (s, e) => Pick();
+                Gesture.SetAction(button, Pick); // цель жеста (S74)
+                // ряд 1 пять целей, ряд 2 три (при четырёх колонках: 4 и 4, «Считалка»)
+                var grid = i < gridColumns ? row1Grid : row2Grid;
+                Grid.SetColumn(button, (i % gridColumns) * 2);
+                grid.Children.Add(button);
+            }
+
+            // листание (S143): «‹» и «›» в колонках 4 и 5 ряда 2, одной страницы нет — кнопок нет;
+            // на первой странице «‹» и на последней «›» ничего не делают (выключены и приглушены)
+            stylesPrevButton = null;
+            stylesNextButton = null;
+            if (pageCount > 1)
+            {
+                stylesPrevButton = MakePageButton("‹", "Предыдущая страница стилей", stylesPage > 0);
+                stylesPrevButton.Click += (s, e) => TurnStylesPage(-1);
+                Grid.SetColumn(stylesPrevButton, (gridColumns - 2) * 2);
+                row2Grid.Children.Add(stylesPrevButton);
+                stylesNextButton = MakePageButton("›", "Следующая страница стилей", stylesPage < pageCount - 1);
+                stylesNextButton.Click += (s, e) => TurnStylesPage(1);
+                Grid.SetColumn(stylesNextButton, (gridColumns - 1) * 2);
+                row2Grid.Children.Add(stylesNextButton);
+            }
+        }
+
+        /// <summary>Кнопка листания ряда 2 (S143, S144): вид цели сетки, выключенная приглушена.</summary>
+        private Button MakePageButton(string glyph, string tooltip, bool enabled)
+        {
+            var button = MakeTargetButton(glyph);
+            button.ToolTip = tooltip;
+            button.IsEnabled = enabled;
+            button.Opacity = enabled ? 1.0 : 0.4;
+            return button;
+        }
+
+        /// <summary>Экран «Записи» (S144): ряд 1 вкладки класса в колонках 1-3 («Полные» скрыта,
+        /// если у стиля нет полных танцев) и листание в колонках 4 и 5; ряд 2 пять карточек
+        /// выбранного класса.</summary>
+        private void RebuildRecords()
+        {
+            row1Grid.Children.Clear();
+            row2Grid.Children.Clear();
+
+            // вкладки класса (S144; T95, разделы 4, 6): «Базовые N», «Продвинутые N» и «Полные N»,
+            // вкладка видна при N больше нуля, выбранная подсвечена; порядок всюду базовые,
+            // продвинутые, полные
+            var basicCards = BuildCards(genreCode, false, false);
+            var advancedCards = BuildCards(genreCode, true, false);
+            var fullCards = BuildCards(genreCode, false, true);
+            var tabIndex = 0;
+            if (basicCards.Count > 0)
+            {
+                AddClassTab(tabIndex++, "Базовые " + basicCards.Count, !classAdvanced && !classFull, () => SetClass(false));
+            }
+
+            if (advancedCards.Count > 0)
+            {
+                AddClassTab(tabIndex++, "Продвинутые " + advancedCards.Count, classAdvanced && !classFull, () => SetClass(true));
+            }
+
+            if (fullCards.Count > 0)
+            {
+                AddClassTab(tabIndex, "Полные " + fullCards.Count, classFull, () => SetClass(false, true));
+            }
+
+            // листание карточек (S144): колонки 4 и 5 ряда 1, одной страницы нет — кнопок нет
+            var allCards = BuildCards(genreCode, classAdvanced, classFull);
+            var pageCount = (allCards.Count + CardsPerPage - 1) / CardsPerPage;
+            if (recordsPage >= pageCount)
+            {
+                recordsPage = Math.Max(0, pageCount - 1);
+            }
+
+            pagePrevButton = null;
+            pageNextButton = null;
+            pageText = string.Empty;
+            if (pageCount > 1)
+            {
+                pageText = "Страница " + (recordsPage + 1) + " из " + pageCount;
+                pagePrevButton = MakePageButton("‹", "Предыдущая страница", recordsPage > 0);
+                pagePrevButton.Click += (s, e) => TurnPage(-1);
+                Grid.SetColumn(pagePrevButton, (gridColumns - 2) * 2);
+                row1Grid.Children.Add(pagePrevButton);
+                pageNextButton = MakePageButton("›", "Следующая страница", recordsPage < pageCount - 1);
+                pageNextButton.Click += (s, e) => TurnPage(1);
+                Grid.SetColumn(pageNextButton, (gridColumns - 1) * 2);
+                row1Grid.Children.Add(pageNextButton);
+            }
+
+            // карточки выбранного класса (S144): пять в ряду 2, память: эталоны вне страницы освобождаются
+            cardTitles.Clear();
+            var shown = new HashSet<RecordEntry>();
+            var start = recordsPage * CardsPerPage;
+            var end = Math.Min(allCards.Count, start + CardsPerPage);
+            for (var i = start; i < end; i++)
+            {
+                var card = allCards[i];
+                var title = card.Full ? DanceTitle(card.Takes[0]) : "Связка " + card.TypeNo;
+                cardTitles.Add(title);
+                // при четырёх колонках пятая карточка страницы кладётся в последнюю колонку (на глаз:
+                // узкое окно, карточки перцептивные); при пяти каждая в своей колонке (S144)
+                var cardColumn = Math.Min(i - start, gridColumns - 1);
+                row2Grid.Children.Add(MakeRecordsCard(card, title, cardColumn));
+                foreach (var take in card.Takes)
+                {
+                    shown.Add(take);
+                }
+            }
+
+            foreach (var entry in records)
+            {
+                if (entry.TrackRead && !shown.Contains(entry) && !ReferenceEquals(entry, currentRecord))
+                {
+                    entry.ReleaseTrack();
+                }
+            }
+        }
+
+        /// <summary>Вкладка класса на «Записях» (S144): колонка tabIndex ряда 1, выбранная подсвечена.</summary>
+        private void AddClassTab(int tabIndex, string title, bool selected, Action onClick)
+        {
+            var button = MakeTargetButton(title);
+            MarkTargetSelected(button, selected);
+            button.Click += (s, e) => onClick();
+            Gesture.SetAction(button, onClick); // цель жеста (S74)
+            Grid.SetColumn(button, tabIndex * 2);
+            row1Grid.Children.Add(button);
+        }
+
+        /// <summary>Карточка записи на «Записях» (S144): название в две строки, длительность и
+        /// шкала сложности; клик и жест открывают карточку записи по Seq.</summary>
+        private FrameworkElement MakeRecordsCard(RecordCard card, string title, int column)
+        {
+            var first = card.Takes[0];
+            var body = new StackPanel
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(10),
+            };
+            var titleLabel = GameStyle.MakeText(title, 22, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            titleLabel.TextWrapping = TextWrapping.Wrap; // название в две строки (S144)
+            titleLabel.TextAlignment = TextAlignment.Center;
+            titleLabel.MaxHeight = 70; // две строки шрифта 22: длинные названия обрезаются, целиком в подсказке
+            titleLabel.TextTrimming = TextTrimming.CharacterEllipsis;
+            titleLabel.ToolTip = title;
+            body.Children.Add(titleLabel);
+            var duration = GameStyle.MakeText(
+                    first.Stats == null ? "—" : FormatDuration(first.Stats.DurationSec),
+                    15,
+                    GameStyle.Solid(GameStyle.DimColor));
+            duration.HorizontalAlignment = HorizontalAlignment.Center;
+            duration.Margin = new Thickness(0, 6, 0, 0);
+            body.Children.Add(duration);
+            var stars = MakeStars(first.Stats?.Difficulty(DifficultyScale.Default));
+            stars.HorizontalAlignment = HorizontalAlignment.Center;
+            stars.Margin = new Thickness(0, 6, 0, 0);
+            body.Children.Add(stars);
+
+            var cardBorder = new Border
+            {
+                Background = GameStyle.Solid(GameStyle.PanelColor),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(GameStyle.Radius),
+                Cursor = Cursors.Hand,
+                Child = body,
+            };
+
+            // при наведении рамка акцента: триггер свойства можно задать только стилем (S70, T68)
+            var style = new Style(typeof(Border));
+            style.Setters.Add(new Setter(Border.BorderBrushProperty, GameStyle.Solid(GameStyle.PanelBorder)));
+            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+            hover.Setters.Add(new Setter(Border.BorderBrushProperty, GameStyle.Solid(GameStyle.AccentColor)));
+            style.Triggers.Add(hover);
+            cardBorder.Style = style;
+
+            cardBorder.MouseLeftButtonDown += (s, e) => RecordOpened?.Invoke(first.Seq);
+            Gesture.SetAction(cardBorder, () => RecordOpened?.Invoke(first.Seq)); // цель жеста (S74)
+            Grid.SetColumn(cardBorder, column * 2);
+            return cardBorder;
         }
 
         /// <summary>
@@ -2401,30 +2767,41 @@ namespace PlayerTrial
             return string.CompareOrdinal(a.Seq, b.Seq);
         }
 
-        /// <summary>Хлебные крошки по текущему экрану (S64): «Стиль: Локинг» на библиотеке, «Локинг › Связка 5» на карточке записи, «Профиль» на профиле.</summary>
+        /// <summary>Шапка по текущему экрану (S142): слева «‹ Назад» с текстом уровня, по центру
+        /// заголовок экрана, справа индикатор голоса; на входе и в главном меню «Назад» нет.</summary>
         private void SetBreadcrumbs()
         {
-            // кнопки шапки по экрану (S80, S81, T78): «Обучение» везде, кроме входа; звук только на обучении
-            tutorialHeaderButton.Visibility = CurrentScreen == PreGameScreen.Login ? Visibility.Collapsed : Visibility.Visible;
+            // кнопка звука обучения (S81): только на обучении
             tutorialSoundButton.Visibility = CurrentScreen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
-            // индикатор голоса (S86): виден на экранах библиотеки, карточки записи, профиля и обучения
-            var voiceScreen = CurrentScreen == PreGameScreen.Library || CurrentScreen == PreGameScreen.Record
-                || CurrentScreen == PreGameScreen.Profile || CurrentScreen == PreGameScreen.Tutorial;
+            // индикатор голоса (S86): виден на экранах стиля, записей, карточки записи, профиля и обучения
+            var voiceScreen = CurrentScreen == PreGameScreen.Styles || CurrentScreen == PreGameScreen.Records
+                || CurrentScreen == PreGameScreen.Record || CurrentScreen == PreGameScreen.Profile
+                || CurrentScreen == PreGameScreen.Tutorial;
             voiceButton.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             voiceBox.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
+            // «‹ Назад» (S142): на входе и в главном меню кнопки нет, на остальных текст по уровню
+            backButton.Visibility = CurrentScreen == PreGameScreen.Login || CurrentScreen == PreGameScreen.Menu
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+            backButton.Content = GameStyle.MakeText(BackButtonText(), 15, GameStyle.Solid(GameStyle.TextColor));
             switch (CurrentScreen)
             {
                 case PreGameScreen.Login:
                     breadcrumbs.Text = "Вход";
                     break;
-                case PreGameScreen.Library:
-                    breadcrumbs.Text = "Стиль: " + RecordCatalog.GenreName(genreCode);
+                case PreGameScreen.Menu:
+                    breadcrumbs.Text = "Главное меню";
+                    break;
+                case PreGameScreen.Styles:
+                    breadcrumbs.Text = "Стиль";
+                    break;
+                case PreGameScreen.Records:
+                    breadcrumbs.Text = "Записи: " + RecordCatalog.GenreName(genreCode);
                     break;
                 case PreGameScreen.Record:
                     breadcrumbs.Text = currentRecord == null
-                        ? string.Empty
-                        : currentRecord.GenreName + " › "
-                            + (currentRecord.Full ? "Танец " : "Связка ") + currentRecord.TypeNo;
+                        ? "Записи"
+                        : "Записи: " + currentRecord.GenreName;
                     break;
                 case PreGameScreen.Tutorial:
                     breadcrumbs.Text = "Обучение";
@@ -2432,8 +2809,139 @@ namespace PlayerTrial
                 case PreGameScreen.Profile:
                     breadcrumbs.Text = "Профиль";
                     break;
+                case PreGameScreen.Stub:
+                    breadcrumbs.Text = stubTitle;
+                    break;
                 default:
                     breadcrumbs.Text = string.Empty;
+                    break;
+            }
+        }
+
+        /// <summary>Текст «‹ Назад» по уровню (S142, словарь меток): куда ведёт кнопка шапки.</summary>
+        private string BackButtonText()
+        {
+            switch (CurrentScreen)
+            {
+                case PreGameScreen.Styles:
+                case PreGameScreen.Tutorial:
+                case PreGameScreen.Stub:
+                    return "‹ Главное";
+                case PreGameScreen.Records:
+                    return "‹ Стили";
+                case PreGameScreen.Record:
+                    return "‹ Записи";
+                case PreGameScreen.Profile:
+                    return ProfileReturnScreen == PreGameScreen.Menu
+                        ? "‹ Главное"
+                        : ProfileReturnScreen == PreGameScreen.Login ? "‹ Назад"
+                        : ProfileReturnScreen == PreGameScreen.Styles ? "‹ Стили" : "‹ Записи";
+                default:
+                    return "‹ Назад";
+            }
+        }
+
+        /// <summary>Сетка ряда с колонками и зазорами: колонки звёздами через колонки зазоров
+        /// 0,10 высоты окна (ширину зазоров ставит UpdateGridMetrics).</summary>
+        private Grid MakeTargetGrid(int columns)
+        {
+            var grid = new Grid();
+            for (var i = 0; i < columns; i++)
+            {
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                if (i < columns - 1)
+                {
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+                }
+            }
+
+            ApplyGridGaps(grid);
+            return grid;
+        }
+
+        /// <summary>Цель жеста сетки («Считалка», контракт): кнопка шириной в колонку и высотой
+        /// 0,25 высоты окна (высоту даёт строка сетки 25), шрифт 22, текст в две строки.</summary>
+        private Button MakeTargetButton(string text)
+        {
+            var button = MakeTemplatedButton(10.0, new Thickness(6), true);
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            button.VerticalAlignment = VerticalAlignment.Stretch;
+            var label = GameStyle.MakeText(text, 22, GameStyle.Solid(GameStyle.TextColor));
+            label.TextWrapping = TextWrapping.Wrap;
+            label.TextAlignment = TextAlignment.Center;
+            label.VerticalAlignment = VerticalAlignment.Center;
+            button.Content = label;
+            return button;
+        }
+
+        /// <summary>Подсветка выбранной цели: фон акцента и тёмный текст, как у прежних кнопок стиля.</summary>
+        private static void MarkTargetSelected(Button button, bool selected)
+        {
+            button.Background = GameStyle.Solid(selected ? GameStyle.AccentColor : GameStyle.ButtonColor);
+            button.BorderBrush = GameStyle.Solid(GameStyle.PanelBorder);
+            if (button.Content is TextBlock label)
+            {
+                label.Foreground = GameStyle.Solid(selected ? GameStyle.AccentTextColor : GameStyle.TextColor);
+            }
+        }
+
+        /// <summary>Зазоры колонок сетки: 0,10 высоты окна между соседними колонками («Считалка»).</summary>
+        private void ApplyGridGaps(Grid grid)
+        {
+            var gap = root.ActualHeight > 0 ? 0.10 * root.ActualHeight : 0.0;
+            for (var i = 1; i < grid.ColumnDefinitions.Count; i += 2)
+            {
+                grid.ColumnDefinitions[i].Width = new GridLength(gap);
+            }
+        }
+
+        /// <summary>Размеры по окну: плашки шапки 0,05 H, зазоры сетки 0,10 H, число колонок ряда —
+        /// пять, или четыре, если колонка вышла меньше 0,25 H («Считалка»); при смене числа колонок
+        /// экран перестраивается.</summary>
+        private void UpdateGridMetrics()
+        {
+            var height = root.ActualHeight;
+            var width = root.ActualWidth;
+            if (height <= 0 || width <= 0)
+            {
+                return; // окно ещё не разметлено
+            }
+
+            var plateHeight = 0.05 * height;
+            backButton.Height = plateHeight;
+            profileButton.Height = plateHeight;
+            ApplyGridGaps(row1Grid);
+            ApplyGridGaps(row2Grid);
+            var columns = (width - 4 * 0.10 * height) / 5 >= 0.25 * height ? 5 : 4;
+            if (columns == gridColumns)
+            {
+                return;
+            }
+
+            gridColumns = columns;
+            row1Grid.ColumnDefinitions.Clear();
+            row2Grid.ColumnDefinitions.Clear();
+            for (var i = 0; i < columns; i++)
+            {
+                row1Grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row2Grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                if (i < columns - 1)
+                {
+                    row1Grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.10 * height) });
+                    row2Grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.10 * height) });
+                }
+            }
+
+            switch (CurrentScreen)
+            {
+                case PreGameScreen.Menu:
+                    RebuildMenu();
+                    break;
+                case PreGameScreen.Styles:
+                    RebuildStyles();
+                    break;
+                case PreGameScreen.Records:
+                    RebuildRecords();
                     break;
             }
         }
@@ -3516,253 +4024,6 @@ namespace PlayerTrial
             return row;
         }
 
-        /// <summary>Перестраивает ряд вкладок класса, кнопки стилей, страницу карточек и ряд листания
-        /// (S64, T68; T95, разделы 4-7; T98, раздел 12); освобождает эталоны записей вне показанной
-        /// страницы (раздел 7, T98).</summary>
-        private void RebuildLibrary()
-        {
-            // вкладки класса (T95, раздел 4; T98, раздел 12): «Базовые N», «Продвинутые N» и «Полные N»,
-            // N — число связок или танцев выбранного стиля; вкладка видна при N больше нуля,
-            // выбранная подсвечена; порядок всюду базовые, продвинутые, полные
-            classRow.Children.Clear();
-            var basicCards = BuildCards(genreCode, false, false);
-            var advancedCards = BuildCards(genreCode, true, false);
-            var fullCards = BuildCards(genreCode, false, true);
-            if (basicCards.Count > 0)
-            {
-                var basicButton = MakeClassTab("Базовые " + basicCards.Count, !classAdvanced && !classFull);
-                basicButton.Click += (s, e) => SetClass(false);
-                Gesture.SetAction(basicButton, () => SetClass(false)); // цель жеста (S74, T76)
-                classRow.Children.Add(basicButton);
-            }
-
-            if (advancedCards.Count > 0)
-            {
-                var advancedButton = MakeClassTab("Продвинутые " + advancedCards.Count, classAdvanced && !classFull);
-                advancedButton.Click += (s, e) => SetClass(true);
-                Gesture.SetAction(advancedButton, () => SetClass(true)); // цель жеста (S74, T76)
-                classRow.Children.Add(advancedButton);
-            }
-
-            if (fullCards.Count > 0)
-            {
-                var fullButton = MakeClassTab("Полные " + fullCards.Count, classFull);
-                fullButton.Click += (s, e) => SetClass(false, true);
-                Gesture.SetAction(fullButton, () => SetClass(false, true)); // цель жеста (S74, T76)
-                classRow.Children.Add(fullButton);
-            }
-
-            // колонка стилей (T95, раздел 5; T98, раздел 12): только стили, у которых есть связки
-            // или танцы выбранного класса, порядок прежний (S64); больше десяти стилей — две колонки
-            // (сначала сверху вниз первая, затем вторая), колонка расширяется под самые широкие кнопки
-            var genreCodes = new List<string>();
-            foreach (var code in RecordCatalog.GenreOrder)
-            {
-                if (BuildCards(code, classAdvanced, classFull).Count > 0)
-                {
-                    genreCodes.Add(code);
-                }
-            }
-
-            genreColumn.Children.Clear();
-            genreButtonTitles.Clear();
-            selectedGenreButtonTitle = null;
-            var twoColumns = genreCodes.Count > 10;
-            // обе колонки стоят рядом, а не друг под другом (T98, раздел 12, поправка первого контура T98a:
-            // вторая колонка внутри вертикальной панели уезжала вниз, кнопки обрезало краем окна)
-            genreColumn.Orientation = twoColumns ? Orientation.Horizontal : Orientation.Vertical;
-            libraryScreen.ColumnDefinitions[0].Width = twoColumns
-                ? new GridLength(1, GridUnitType.Auto)
-                : new GridLength(220);
-            var firstColumn = new StackPanel();
-            var secondColumn = twoColumns ? new StackPanel { Margin = new Thickness(8, 0, 0, 0) } : null;
-            var half = (genreCodes.Count + 1) / 2;
-            for (var i = 0; i < genreCodes.Count; i++)
-            {
-                var current = genreCodes[i];
-                var name = RecordCatalog.GenreName(current);
-                var selected = current == genreCode;
-                var button = MakeGenreButton(name, selected);
-                genreButtonTitles.Add(name);
-                if (selected)
-                {
-                    selectedGenreButtonTitle = name;
-                }
-
-                button.Click += (s, e) => SetGenre(current);
-                (i < half || secondColumn == null ? firstColumn : secondColumn).Children.Add(button);
-            }
-
-            genreColumn.Children.Add(firstColumn);
-            if (secondColumn != null)
-            {
-                genreColumn.Children.Add(secondColumn);
-            }
-
-            // страница карточек 3 на 2 (S64; T95, раздел 6; T98, раздел 12): шесть карточек,
-            // под сеткой ряд листания, когда страниц больше одной
-            var allCards = BuildCards(genreCode, classAdvanced, classFull);
-            var pageCount = (allCards.Count + CardsPerPage - 1) / CardsPerPage;
-            if (libraryPage >= pageCount)
-            {
-                libraryPage = Math.Max(0, pageCount - 1);
-            }
-
-            cardTitles.Clear();
-            var shown = new HashSet<RecordEntry>();
-            cardsGrid.Children.Clear();
-            var grid = new UniformGrid { Columns = 3, Rows = 2 };
-            var start = libraryPage * CardsPerPage;
-            var end = Math.Min(allCards.Count, start + CardsPerPage);
-            for (var i = start; i < end; i++)
-            {
-                var card = allCards[i];
-                grid.Children.Add(MakeRecordCard(card));
-                cardTitles.Add(card.Full ? DanceTitle(card.Takes[0]) : "Связка " + card.TypeNo);
-                foreach (var take in card.Takes)
-                {
-                    shown.Add(take);
-                }
-            }
-
-            cardsGrid.Children.Add(grid);
-
-            // ряд листания (T98, раздел 12): «‹», надпись «Страница k из m» и «›»; на первой
-            // странице выключена «‹», на последней «›»; кнопки — обычные кнопки, жест жмёт их сам
-            pageRow.Children.Clear();
-            pagePrevButton = null;
-            pageNextButton = null;
-            pageText = string.Empty;
-            pageRow.Visibility = pageCount > 1 ? Visibility.Visible : Visibility.Collapsed;
-            if (pageCount > 1)
-            {
-                pageText = "Страница " + (libraryPage + 1) + " из " + pageCount;
-                var label = GameStyle.MakeText(pageText, 15, GameStyle.Solid(GameStyle.DimColor));
-                label.VerticalAlignment = VerticalAlignment.Center;
-                var prev = GameStyle.MakeRoundButton("‹", 40);
-                prev.ToolTip = "Предыдущая страница";
-                prev.IsEnabled = libraryPage > 0;
-                // выключенная кнопка приглушена (T98, раздел 12, поправка первого контура T98a):
-                // непрозрачность 0,4 у выключенной, 1,0 у включённой
-                prev.Opacity = prev.IsEnabled ? 1.0 : 0.4;
-                prev.Margin = new Thickness(0, 8, 12, 0);
-                prev.Click += (s, e) => TurnPage(-1);
-                var next = GameStyle.MakeRoundButton("›", 40);
-                next.ToolTip = "Следующая страница";
-                next.IsEnabled = libraryPage < pageCount - 1;
-                next.Opacity = next.IsEnabled ? 1.0 : 0.4;
-                next.Margin = new Thickness(12, 8, 0, 0);
-                next.Click += (s, e) => TurnPage(1);
-                pagePrevButton = prev;
-                pageNextButton = next;
-                pageRow.Children.Add(prev);
-                pageRow.Children.Add(label);
-                pageRow.Children.Add(next);
-            }
-
-            // память (T95, раздел 7, T98): эталоны записей вне показанной страницы освобождаются —
-            // при следующем обращении читаются заново; текущая запись карточки не трогается
-            foreach (var entry in records)
-            {
-                if (entry.TrackRead && !shown.Contains(entry) && !ReferenceEquals(entry, currentRecord))
-                {
-                    entry.ReleaseTrack();
-                }
-            }
-        }
-
-        /// <summary>Карточка в сетке библиотеки (S64, T68; T95, раздел 6; T98, раздел 12): связка —
-        /// заголовок «Связка N», миниатюра первого исполнения, длительность и звёзды; танец — название
-        /// песни или «Танец N», второй строкой длительность и звёзды, без миниатюры (эталон длинный,
-        /// карточка его не читает). Клик и жест открывают запись.</summary>
-        private FrameworkElement MakeRecordCard(RecordCard card)
-        {
-            var first = card.Takes[0];
-            var column = new StackPanel { Margin = new Thickness(18), VerticalAlignment = VerticalAlignment.Center };
-            if (card.Full)
-            {
-                // длинное название обрезается многоточием, целиком — в подсказке (T98, раздел 12,
-                // поправка первого контура T98a: подобранные названия треков бывают длинными)
-                var danceCardTitle = GameStyle.MakeText(DanceTitle(first), 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-                danceCardTitle.TextTrimming = TextTrimming.CharacterEllipsis;
-                danceCardTitle.ToolTip = DanceTitle(first);
-                column.Children.Add(danceCardTitle);
-                // второй строкой длительность «м:сс» и звёзды (T98, раздел 12)
-                var line = new StackPanel { Orientation = Orientation.Horizontal };
-                var duration = GameStyle.MakeText(
-                        first.Stats == null ? "—" : FormatDuration(first.Stats.DurationSec),
-                        15,
-                        GameStyle.Solid(GameStyle.DimColor));
-                duration.VerticalAlignment = VerticalAlignment.Center;
-                line.Children.Add(duration);
-                var stars = MakeStars(first.Stats?.Difficulty(DifficultyScale.Default));
-                stars.Margin = new Thickness(12, 0, 0, 0);
-                stars.VerticalAlignment = VerticalAlignment.Center;
-                line.Children.Add(stars);
-                column.Children.Add(line);
-                return MakeCardShell(column, first.Seq);
-            }
-
-            column.Children.Add(GameStyle.MakeText("Связка " + card.TypeNo, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
-            column.Children.Add(GameStyle.MakeText(
-                    first.Stats == null ? "—" : FormatDuration(first.Stats.DurationSec),
-                    15,
-                    GameStyle.Solid(GameStyle.DimColor)));
-            column.Children.Add(MakeStars(first.Stats?.Difficulty(DifficultyScale.Default)));
-
-            // миниатюра позы справа от текста (S65, T69b): кадр на середине первого исполнения,
-            // PickPose вернул null или трека нет — пустой тёмный кадрик
-            FrameworkElement thumb;
-            if (first.Track != null && first.Stats != null)
-            {
-                var frame = PickPose(first.Track, first.Stats.DurationSec / 2);
-                thumb = frame != null ? MakePoseThumb(first.Track, frame, 96, 120) : MakeEmptyThumb(96, 120);
-            }
-            else
-            {
-                thumb = MakeEmptyThumb(96, 120);
-            }
-
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(column, 0);
-            grid.Children.Add(column);
-            thumb.Margin = new Thickness(8, 0, 12, 0);
-            thumb.HorizontalAlignment = HorizontalAlignment.Right;
-            thumb.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(thumb, 1);
-            grid.Children.Add(thumb);
-            return MakeCardShell(grid, first.Seq);
-        }
-
-        /// <summary>Рамка карточки библиотеки (S70, T68): при наведении рамка акцента, клик и жест —
-        /// открыть запись по Seq.</summary>
-        private FrameworkElement MakeCardShell(FrameworkElement body, string seq)
-        {
-            var cardBorder = new Border
-            {
-                Background = GameStyle.Solid(GameStyle.PanelColor),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(GameStyle.Radius),
-                Margin = new Thickness(8),
-                Cursor = Cursors.Hand,
-                Child = body,
-            };
-
-            // при наведении рамка акцента: триггер свойства можно задать только стилем (S70, T68)
-            var style = new Style(typeof(Border));
-            style.Setters.Add(new Setter(Border.BorderBrushProperty, GameStyle.Solid(GameStyle.PanelBorder)));
-            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-            hover.Setters.Add(new Setter(Border.BorderBrushProperty, GameStyle.Solid(GameStyle.AccentColor)));
-            style.Triggers.Add(hover);
-            cardBorder.Style = style;
-
-            cardBorder.MouseLeftButtonDown += (s, e) => RecordOpened?.Invoke(seq);
-            Gesture.SetAction(cardBorder, () => RecordOpened?.Invoke(seq)); // цель жеста (S74, T76)
-            return cardBorder;
-        }
-
         /// <summary>Название танца (T98, раздел 12): песня; в каталоге прочерк — «Танец N» по номеру типа.</summary>
         private static string DanceTitle(RecordEntry entry)
         {
@@ -3942,21 +4203,7 @@ namespace PlayerTrial
                 Template = template,
             };
         }
-
-        /// <summary>Кнопка стиля слева: высота 44, радиус 10, текст слева с отступом 16; выбранная на акценте (S64, T68).</summary>
-        private static Button MakeGenreButton(string title, bool selected)
-        {
-            var button = MakeTemplatedButton(10.0, new Thickness(16, 0, 16, 0), !selected);
-            button.Height = 44;
-            button.Margin = new Thickness(0, 0, 0, 8);
-            button.Background = GameStyle.Solid(selected ? GameStyle.AccentColor : GameStyle.ButtonColor);
-            button.BorderBrush = GameStyle.Solid(GameStyle.PanelBorder);
-            button.Content = GameStyle.MakeText(title, 15, GameStyle.Solid(selected ? GameStyle.AccentTextColor : GameStyle.TextColor));
-            return button;
-        }
-
-        /// <summary>Вкладка класса или кнопка исполнения: высота 36, радиус 18, текст с отступом 16;
-        /// выбранная на акценте (S64, T68; T95, разделы 4, 7).</summary>
+        /// <summary>Кнопка исполнения ряда карточки: высота 36, радиус 18, текст с отступом 16; выбранная на акценте (T95, раздел 7).</summary>
         private static Button MakeClassTab(string title, bool selected)
         {
             var button = MakeTemplatedButton(18.0, new Thickness(16, 0, 16, 0), false);
