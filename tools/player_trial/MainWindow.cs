@@ -2904,17 +2904,16 @@ namespace PlayerTrial
             {
                 // новый файл второй камеры: пауза перед Close — смена носителя на лету без паузы
                 // не открывает файл (квирк MediaElement, находка T106b); MediaOpened ставит
-                // позицию на время трека и возвращает пуск/паузу
+                // позицию на время трека и возвращает пуск/паузу. Пуск обязателен и на паузе
+                // трека (T109li): без Play событие открытия не приходит вовсе, носитель не
+                // открывается; MediaOpened сам ставит паузу, если трек стоит
                 currentVideoFile2 = file2;
                 media2Ok = false;
                 media2.Pause();
                 media2.Stop();
                 media2.Close();
                 media2.Source = new Uri(file2);
-                if (!paused)
-                {
-                    media2.Play();
-                }
+                media2.Play();
 
                 media2.Visibility = Visibility.Visible;
                 secondGhost.Visibility = Visibility.Collapsed;
@@ -5209,6 +5208,15 @@ namespace PlayerTrial
                 return null;
             }
 
+            if (opts.NoSensor && (opts.Regress != null || opts.GameState != null))
+            {
+                // детерминированность (решение по T109li): в регрессиях и снимках состояний без
+                // сенсора курсор жеста всегда по демо-сцене, не по файлу сцены — файл
+                // data/preview/scene-demo.json пишут шаги T109s и T109t1, и его экран не должен
+                // менять наведение демо-лучей в остальных шагах
+                return GestureDemo.Scene;
+            }
+
             if (scene.Screen != null)
             {
                 return scene.Screen;
@@ -6503,11 +6511,13 @@ namespace PlayerTrial
         /// <summary>
         /// Быстрая проверка сцены открывается после входа с пройденным ритуалом, когда у сцены есть
         /// экран (specs/player/trial-scene.md, S114, T109s); экрана нет — проверки нет, и если после
-        /// входа открылось обучение, проверка его не перебивает.
+        /// входа открылось обучение, проверка его не перебивает. Без сенсорной сессии проверки нет
+        /// (S114: проверка после ритуала, а ритуал есть только с сенсором; без сенсора нет и
+        /// ожидания начальной позы, S105): EnterAs из регрессий и входа без сенсора её не открывает.
         /// </summary>
         private void OpenSceneCheckAfterLogin()
         {
-            if (scene.Screen == null || preGame.CurrentScreen != PreGameScreen.Menu)
+            if (session == null || scene.Screen == null || preGame.CurrentScreen != PreGameScreen.Menu)
             {
                 return;
             }
@@ -10391,6 +10401,20 @@ namespace PlayerTrial
                 }
             }
 
+            // HoldSec (4 секунды реального времени) должен уложиться до конца видео: при ступени 1.5
+            // видео 7 с кончается через 4,7 с, распознавание на конце трека сбрасывается (S101) и
+            // пауза приходит от конца записи, а не от позы (находка T109li). Перед каждой позой:
+            // ступень 1.0 и носитель на targetSec дают запас не меньше 4,5 с; после срабатывания
+            // ступень 1.5 возвращают (шаги после позы рассчитаны на неё)
+            async Task StopPoseRunwayAsync(string label, double targetSec)
+            {
+                speedSlider.Value = 1.0;
+                media.Position = TimeSpan.FromSeconds(targetSec);
+                var rewound = await WaitFor(() => ClockSeconds() <= targetSec + 0.3, TimeSpan.FromSeconds(3));
+                Assert(rewound, "носитель на " + targetSec.ToString("0.00", inv) + " с перед " + label,
+                    "clock=" + ClockSeconds().ToString("0.000", inv) + "s, paused=" + paused);
+            }
+
             Say("regress ui: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
             // сценарий написан из отладки (первое F4 включает игру): оформление старта от --ui сбрасывается
             if (uiMode != UiMode.Debug)
@@ -10490,12 +10514,14 @@ namespace PlayerTrial
                 // T109m: поза остановки ведёт в паузу с меню паузы и откатом (S101-S103):
                 // синтетический кадр StopPoseDemo.Pose() вместо сенсора. У записи регрессии
                 // эталонных интервалов позы нет (T109l: поза остановки встречается только в fd095)
+                await StopPoseRunwayAsync("позой остановки", 0.0);
                 var stopClock0 = ClockSeconds();
                 Assert(stopPoseIntervals.Count == 0,
                     "у записи регрессии нет эталонных интервалов позы (T109l)",
                     "интервалов=" + stopPoseIntervals.Count.ToString(inv) + ", clock=" + stopClock0.ToString("0.000", inv));
                 stopPoseDemoFrame = StopPoseDemo.Pose();
                 var stopFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
+                speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
                 Assert(stopFired, "поза остановки через HoldSec ставит паузу с откатом",
                     "paused=" + paused + ", откат=" + stopPoseRollback
                     + ", начало=" + stopPoseStartClock.ToString("0.000", inv));
@@ -10547,8 +10573,10 @@ namespace PlayerTrial
 
                 // Покачивание головой после паузы позой идёт тем же путём (S102): откат на
                 // момент начала позы и отсчёт «Приготовиться»
+                await StopPoseRunwayAsync("повторной позой остановки", 0.0);
                 stopPoseDemoFrame = StopPoseDemo.Pose();
                 var shakePoseFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
+                speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
                 Assert(shakePoseFired, "поза остановки снова ставит паузу с откатом",
                     "paused=" + paused + ", откат=" + stopPoseRollback
                     + ", начало=" + stopPoseStartClock.ToString("0.000", inv));
@@ -10566,8 +10594,10 @@ namespace PlayerTrial
                 Assert(shakeResumed, "после отсчёта трек продолжился после покачивания", "paused=" + paused);
 
                 // Клавиша продолжения после паузы позой делает то же (S102)
+                await StopPoseRunwayAsync("позой перед клавишей", 0.0);
                 stopPoseDemoFrame = StopPoseDemo.Pose();
                 var keyPoseFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
+                speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
                 Assert(keyPoseFired, "поза остановки ставит паузу с откатом перед клавишей",
                     "paused=" + paused + ", откат=" + stopPoseRollback
                     + ", начало=" + stopPoseStartClock.ToString("0.000", inv));
@@ -10584,17 +10614,20 @@ namespace PlayerTrial
                 var keyResumed = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
                 Assert(keyResumed, "после отсчёта трек продолжился после клавиши", "paused=" + paused);
 
-                // Пауза клавишей без позы: то же меню паузы, но без отметки отката (S103)
-                var posBeforeKeyPause = media.Position.TotalSeconds;
+                // Пауза клавишей без позы: то же меню паузы, но без отметки отката (S103).
+                // Точку паузы читаем ПОСЛЕ паузы (T109li): чтение позиции у играющего носителя
+                // сразу после продолжения отдаёт устаревший ноль, на паузе позиция достоверна
                 SendKey(Key.Space);
                 await Task.Delay(300);
                 Assert(paused && pauseMenuOpen && !stopPoseRollback,
                     "пауза клавишей открывает меню без отметки отката",
                     "paused=" + paused + ", menu=" + pauseMenuOpen + ", откат=" + stopPoseRollback);
+                var posBeforeKeyPause = media.Position.TotalSeconds;
                 var plainResumeButton = FindButtonByText(game.PauseMenuRoot!, "Продолжить");
                 plainResumeButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(300);
-                Assert(Math.Abs(media.Position.TotalSeconds - posBeforeKeyPause) <= 0.1,
+                await Task.Delay(50); // положение сразу после продолжения (T109li): трек уже идёт,
+                // за 300 мс при 1.5 он уходит на полсекунды и допуск 0,1 с ловит не перемотку, а дрейф
+                Assert(Math.Abs(media.Position.TotalSeconds - posBeforeKeyPause) <= 0.2,
                     "«Продолжить» без отметки не перематывает",
                     "pos=" + Pos() + "s, было=" + posBeforeKeyPause.ToString("0.000", inv));
                 var plainResumed = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
@@ -10656,7 +10689,11 @@ namespace PlayerTrial
 
                 // Эталонный интервал позы (контракт «Замер по каталогу», trial-dance-flow.md): на
                 // отрезке, где позу держит сам эталон, распознавание не срабатывает. Интервалы записи
-                // подменяются синтетическим (у записи регрессии их нет — T109l) вокруг текущих часов
+                // подменяются синтетическим (у записи регрессии их нет — T109l) вокруг текущих часов.
+                // Задержка 5,5 с требует идущего носителя: ступень 1.0 и носитель с нуля дают 7 с
+                // (при 1.5 видео кончается через 4,7 с и пауза приходит от конца записи, находка T109li);
+                // интервалы задаются ПОСЛЕ смены скорости: смена скорости пересчитывает интервалы записи
+                await StopPoseRunwayAsync("эталонным интервалом позы", 0.0);
                 stopPoseIntervals = new List<(double FromSec, double ToSec)> { (0.0, ClockSeconds() + 30.0) };
                 stopPoseDemoFrame = StopPoseDemo.Pose();
                 await Task.Delay(5500); // дольше HoldSec (4 с реального времени)
@@ -10666,6 +10703,7 @@ namespace PlayerTrial
                     "paused=" + paused + ", menu=" + pauseMenuOpen + ", clock=" + Pos() + "s");
                 stopPoseDemoFrame = null;
                 ResetStopPoseTrackers();
+                speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
                 RecomputeStopPoseIntervals(); // вернуть интервалы записи
                 Assert(stopPoseIntervals.Count == 0,
                     "интервалы записи восстановлены",
@@ -10694,17 +10732,17 @@ namespace PlayerTrial
                 preGame.SetProfiles(profiles);
                 var uiHistoryPath = Path.Combine(uiHistoryDir, "history", profiles.CurrentId + ".jsonl");
                 countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1
-                var uiSeek = TrackDurationSec() / 2.0;
-                media.Position = TimeSpan.FromSeconds(uiSeek); // попытка дотянет треть танца и запишется
-                var seekedUi = await WaitFor(() => ClockSeconds() >= uiSeek - 0.1, TimeSpan.FromSeconds(3));
-                Assert(seekedUi, "носитель перемотан на половину танца перед R в отсчёте",
-                    "clock=" + ClockSeconds().ToString("0.000", inv) + ", половина=" + uiSeek.ToString("0.000", inv));
+                // попытка с трети танка плюс 0,1 (T109li): прерванная пишется только с трети танца
+                // (trial-history, раздел 2), а с половины при 1.5 у HoldSec нет запаса до конца видео;
+                // на ступени 1.0 от трети поза срабатывает к 6,4 с — до конца записи 7 с
+                await StopPoseRunwayAsync("R в отсчёте", TrackDurationSec() / 3.0 + 0.1);
                 attemptOpen = true;
                 lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0); // оценка задана руками (--no-sensor)
                 coverageSum = 24.0;
                 coverageCount = 30;
                 stopPoseDemoFrame = StopPoseDemo.Pose();
                 var uiPoseFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
+                speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
                 Assert(uiPoseFired, "поза остановки ставит паузу с откатом перед R в отсчёте",
                     "paused=" + paused + ", откат=" + stopPoseRollback);
                 var uiPoseClock = stopPoseStartClock;
@@ -10842,6 +10880,14 @@ namespace PlayerTrial
 
             saySink = line => Say(line); // строки ритуала («сходство N») идут в лог регрессии (specs/player/trial-labels.md, S3)
             string Tr() => track == null ? "null" : "загружен";
+
+            // файл сцены запуска — известное исходное состояние (T109li): прежние прогоны T109t1
+            // оставляют в нём экран и пол, а шаг ритуала ниже проверяет, что демо-прогон пол из
+            // кадра не пишет. Курсору жеста это не мешает: в регрессии без сенсора он всегда по
+            // демо-сцене (GestureScreenPlane), а шаги T109s и T109t1 дают файлу своё сами
+            scene = SceneSettings.Empty;
+            preGame.SetScene(scene);
+            SceneStore.Save(scenePath, new SceneStoreState(scene, new List<SceneSettings>()));
 
             // точка наведения внутри зоны элемента: центр кнопки, сдвинутый к свободному краю его зоны.
             // На плотных экранах зоны соседей подрезаны зазором, и центр кнопки может остаться в чужой
@@ -11733,9 +11779,10 @@ namespace PlayerTrial
                 gestures.Activated += element => gestureActivations.Add(element); // счёт нажатий кивком (1g, 3, 5)
 
                 // 1g-без-сцены (specs/player/trial-scene.md, S115, T109u): сцены нет и демо-подмены нет —
-                // Step не вызывается, курсор не показывается, отладочная строка знает причину
-                preGame.Show(PreGameScreen.Styles);
-                shell.UpdateLayout();
+                // Step не вызывается, курсор не показывается, отладочная строка знает причину.
+                // Экран стиля уже показан выше; повторный Show пересобирает цели и отвязывает
+                // найденную «Локинг» от дерева (T109li: после него ZoneAim давал точку (0;0), а
+                // GestureAimAt бросал «элемент Visual не является предком»)
                 gestureSceneSuppressed = true;
                 gestures.Reset();
                 var noSceneSteps = gestures.StepCount;
