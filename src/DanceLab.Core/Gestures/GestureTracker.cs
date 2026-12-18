@@ -87,8 +87,11 @@ namespace DanceLab.Core.Gestures
     /// </summary>
     public sealed class GestureTracker
     {
-        /// <summary>Центр экрана: там же, где сенсор, на этой высоте.</summary>
-        public const double ScreenCenterHeightM = 1.20;
+        /// <summary>
+        /// Высота центра экрана в системе сенсора для углов наведения (specs/player/trial-gesture-menu.md,
+        /// направление d); курсор считается по лучу руки на экран сцены (specs/player/trial-scene.md, S115).
+        /// </summary>
+        private const double CenterHeightM = 1.20;
 
         /// <summary>Рука к экрану: угол плечо → запястье над горизонтом не ниже.</summary>
         public const double PointElevMinRad = -0.40;
@@ -107,15 +110,6 @@ namespace DanceLab.Core.Gestures
 
         /// <summary>Рука опущена столько, прежде чем курсор пропадёт, секунды.</summary>
         public const double HoldOffSec = 0.40;
-
-        /// <summary>Вбок: такой угол ведёт курсор до края окна.</summary>
-        public const double YawHalfRad = 0.70;
-
-        /// <summary>Вверх: такой угол ведёт курсор до края окна.</summary>
-        public const double PitchUpRad = 0.44;
-
-        /// <summary>Вниз: такой угол ведёт курсор до края окна.</summary>
-        public const double PitchDownRad = 0.35;
 
         /// <summary>Кивок: голова относительно базы опускается не меньше чем, метры.</summary>
         public const double NodMinM = 0.07;
@@ -360,7 +354,7 @@ namespace DanceLab.Core.Gestures
             ReconstructedJoint s, ReconstructedJoint w, ReconstructedJoint shoulderLeft, ReconstructedJoint shoulderRight)
         {
             var dX = 0.0 - s.X;
-            var dY = ScreenCenterHeightM - s.Y;
+            var dY = CenterHeightM - s.Y;
             var dZ = 0.0 - s.Z;
             var vX = w.X - s.X;
             var vY = w.Y - s.Y;

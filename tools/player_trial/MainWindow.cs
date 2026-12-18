@@ -20,6 +20,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
+using DanceLab.Core.Scene;
 using DanceLab.View;
 using DanceLab.Voice;
 using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
@@ -520,6 +521,16 @@ namespace PlayerTrial
 
         /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
         private readonly GestureOverlay gestureOverlay = new GestureOverlay();
+
+        /// <summary>Сцена комнаты (specs/player/trial-scene.md, S110): загружена при старте окна; экран сцены ведёт курсор жеста (S115). В регрессиях и на снимках читается data/preview/scene-demo.json, иначе data/scene/scene.json.</summary>
+        private SceneSettings scene = SceneSettings.Empty;
+
+        /// <summary>Отладочная строка, когда сцены нет и курсор жеста не показывается (S115).</summary>
+        private const string GestureSceneMissingText = "жесты: сцена не настроена";
+
+        /// <summary>Проверка регрессии «без сцены и без демо-режима курсор не показывается» (T109u): временно прячет и демо-подмену сцены.</summary>
+        private bool gestureSceneSuppressed;
+
         private ReconstructedPose? gestureDemoPose = null;       // синтетический человек вместо сенсора (снимки, регрессия)
         private bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний)
         private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
@@ -2468,6 +2479,14 @@ namespace PlayerTrial
         /// <summary>Пуск: эталон, видео, сенсор (--no-sensor пропускает), затем снимок --shot.</summary>
         private async Task ApplyStartup()
         {
+            // сцена комнаты (specs/player/trial-scene.md, S110, окно T109u): загружается при старте;
+            // в регрессиях и на снимках файл демо-сцены data/preview/scene-demo.json, настоящий
+            // data/scene/scene.json не читается; файла нет — пустое состояние (демо-подмена в отладке)
+            var scenePath = opts.Regress != null || opts.GameState != null
+                ? Path.Combine(RepoRoot(), "data", "preview", "scene-demo.json")
+                : Path.Combine(RepoRoot(), "data", "scene", "scene.json");
+            scene = SceneStore.Load(scenePath).Current;
+
             // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70, T71, T72a): в игре без аргументов
             // снимков, регрессий (кроме pregame, catalog и duo) и туров окно стартует на ступени PreGame без записи
             var preGameState = opts.GameState == "login" || opts.GameState == "login-count" || opts.GameState == "login-known"
@@ -3805,10 +3824,24 @@ namespace PlayerTrial
                 return;
             }
 
+            var screenPlane = GestureScreenPlane();
+            if (screenPlane == null)
+            {
+                // Сцены нет (S115): Step не вызывается, курсор не показывается, причина — в отладочной строке
+                gestures.Reset();
+                gestureOverlay.Clear();
+                if (status.Text != GestureSceneMissingText)
+                {
+                    SetStatus(GestureSceneMissingText);
+                }
+
+                return;
+            }
+
             var targets = preGameRoot != null ? CollectGestureTargets(preGameRoot) : CollectPauseGestureTargets();
             gestures.Step(
                 1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(), targets,
-                shell.ActualWidth, shell.ActualHeight);
+                shell.ActualWidth, shell.ActualHeight, screenPlane);
             if (gestures.CursorVisible)
             {
                 gestureOverlay.SetCursor(gestures.CursorX, gestures.CursorY); // курсор строго под рукой (S73)
@@ -4462,12 +4495,37 @@ namespace PlayerTrial
             return null;
         }
 
-        /// <summary>Углы наведения демо-руки на центр элемента в координатах окна (T76).</summary>
-        private (double YawRad, double PitchRad) GestureAimAt(FrameworkElement element)
+        /// <summary>
+        /// Экран сцены для курсора жеста (S115): экран из загруженной сцены; в отладке без сенсора
+        /// и в регрессиях, если у сцены нет экрана, — демо-сцена; null — сцены нет, курсор жеста
+        /// не показывается. gestureSceneSuppressed прячет и демо-подмену (проверка регрессии T109u).
+        /// </summary>
+        private ScreenPlane? GestureScreenPlane()
+        {
+            if (gestureSceneSuppressed)
+            {
+                return null;
+            }
+
+            if (scene.Screen != null)
+            {
+                return scene.Screen;
+            }
+
+            return opts.NoSensor || opts.Regress != null ? GestureDemo.Scene : null;
+        }
+
+        /// <summary>Точка центра элемента в координатах окна (T76); позу наведения по ней строит GesturePointAt.</summary>
+        private (double X, double Y) GestureAimAt(FrameworkElement element)
         {
             var bounds = element.TransformToAncestor(shell).TransformBounds(new Rect(element.RenderSize));
-            return GestureMath.FromScreen(
-                bounds.Left + (bounds.Width / 2.0), bounds.Top + (bounds.Height / 2.0), shell.ActualWidth, shell.ActualHeight);
+            return (bounds.Left + (bounds.Width / 2.0), bounds.Top + (bounds.Height / 2.0));
+        }
+
+        /// <summary>Демо-поза наведения на точку окна (S115): луч из плеча в точку экрана демо-сцены.</summary>
+        private ReconstructedPose GesturePointAt(double x, double y)
+        {
+            return GestureDemo.PointAt(x, y, shell.ActualWidth, shell.ActualHeight);
         }
 
         /// <summary>
@@ -4516,7 +4574,7 @@ namespace PlayerTrial
             }
 
             var aim = GestureAimAt(button);
-            DriveGestures(GestureDemo.PointAt(aim.YawRad, aim.PitchRad), 9);
+            DriveGestures(GesturePointAt(aim.X, aim.Y), 9);
             gesturesFrozen = true;
         }
 
@@ -7121,7 +7179,7 @@ namespace PlayerTrial
                     if (tracks != null)
                     {
                         var aim = GestureAimAt(tracks);
-                        DriveGestures(GestureDemo.PointAt(aim.YawRad, aim.PitchRad), 9);
+                        DriveGestures(GesturePointAt(aim.X, aim.Y), 9);
                         gesturesFrozen = true;
                     }
 
@@ -8832,7 +8890,7 @@ namespace PlayerTrial
 
                 // 1d-жесты: на входе жесты не читаются (trial-gesture-menu S72, T76): Step не вызывается
                 var gestureSteps = gestures.StepCount;
-                DriveGestures(GestureDemo.PointAt(0.0, 0.0), 5);
+                DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 5);
                 Assert(gestures.StepCount == gestureSteps && !gestures.CursorVisible, "на входе жесты не читаются",
                     "StepCount+" + (gestures.StepCount - gestureSteps).ToString(inv) + ", cursor=" + gestures.CursorVisible);
                 ritualDemoStand = false;
@@ -9094,10 +9152,26 @@ namespace PlayerTrial
                 Assert(locButton != null, "кнопка «Локинг» найдена для жеста", "screen=" + preGame.CurrentScreen);
                 var gestureActivations = new List<FrameworkElement>();
                 gestures.Activated += element => gestureActivations.Add(element); // счёт нажатий кивком (1g, 3, 5)
+
+                // 1g-без-сцены (specs/player/trial-scene.md, S115, T109u): сцены нет и демо-подмены нет —
+                // Step не вызывается, курсор не показывается, отладочная строка знает причину
+                preGame.Show(PreGameScreen.Styles);
+                shell.UpdateLayout();
+                gestureSceneSuppressed = true;
+                gestures.Reset();
+                var noSceneSteps = gestures.StepCount;
+                DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 6);
+                Assert(gestures.StepCount == noSceneSteps && !gestures.CursorVisible && !gestures.HasTarget,
+                    "без сцены и без демо-режима курсор жеста не показывается",
+                    "StepCount+" + (gestures.StepCount - noSceneSteps).ToString(inv)
+                    + ", cursor=" + gestures.CursorVisible + ", target=" + gestures.HasTarget);
+                Assert(status.Text == GestureSceneMissingText, "без сцены отладочная строка называет причину",
+                    "status=" + status.Text);
+                gestureSceneSuppressed = false;
+
                 var libTargets = CollectGestureTargets(preGame.GestureRoot!);
                 var aimPoint = ZoneAim(libTargets, locButton!, "жесты-стиль");
-                var aimAngles = GestureMath.FromScreen(aimPoint.X, aimPoint.Y, shell.ActualWidth, shell.ActualHeight);
-                var aimPointing = GestureDemo.PointAt(aimAngles.YawRad, aimAngles.PitchRad);
+                var aimPointing = GesturePointAt(aimPoint.X, aimPoint.Y);
                 DriveGestures(aimPointing, 10);
                 var visibleHalos = gestureOverlay.Root.Children.OfType<System.Windows.Shapes.Rectangle>()
                     .Count(rectangle => rectangle.Visibility == Visibility.Visible);
@@ -9116,6 +9190,19 @@ namespace PlayerTrial
                 var cursorFromAim = Math.Sqrt(Math.Pow(gestures.CursorX - aimPoint.X, 2.0) + Math.Pow(gestures.CursorY - aimPoint.Y, 2.0));
                 Assert(cursorFromAim <= 3.0, "курсор стоит под рукой, а не в центре кнопки",
                     "от-точки-наведения=" + cursorFromAim.ToString("0.0", inv));
+
+                // 1g-луч (specs/player/trial-scene.md, S115, T109u): с демо-сценой курсор идёт по лучу
+                // руки: наведение ровно в центр «Локинг» даёт курсор в её центре, погрешность не больше 3 пикселей
+                var locCenter = GestureAimAt(locButton!);
+                var locPointing = GesturePointAt(locCenter.X, locCenter.Y);
+                DriveGestures(locPointing, 10);
+                var cursorFromCenter = Math.Sqrt(Math.Pow(gestures.CursorX - locCenter.X, 2.0) + Math.Pow(gestures.CursorY - locCenter.Y, 2.0));
+                Assert(gestures.CursorVisible && cursorFromCenter <= 3.0,
+                    "наведение на «Локинг» по лучу даёт курсор в её центре с погрешностью не больше 3 пикселей",
+                    "от-центра=" + cursorFromCenter.ToString("0.0", inv)
+                    + ", курсор=" + gestures.CursorVisible
+                    + ", центр=" + locCenter.X.ToString("0.0", inv) + "x" + locCenter.Y.ToString("0.0", inv));
+
                 DriveGestures(aimPointing, 60); // две секунды курсора на цели
                 Assert(gestureActivations.Count == 0 && preGame.CurrentScreen == PreGameScreen.Styles,
                     "курсор держится на кнопке 2 секунды: кнопка не нажата",
@@ -9151,8 +9238,7 @@ namespace PlayerTrial
                     "кнопка «›» листания стилей найдена на первой странице", "screen=" + preGame.CurrentScreen);
                 var pageTargets = CollectGestureTargets(preGame.GestureRoot!);
                 var pageAimPoint = ZoneAim(pageTargets, nextPageButton!, "жесты-листание-стилей");
-                var pageAim = GestureMath.FromScreen(pageAimPoint.X, pageAimPoint.Y, shell.ActualWidth, shell.ActualHeight);
-                var pagePointing = GestureDemo.PointAt(pageAim.YawRad, pageAim.PitchRad);
+                var pagePointing = GesturePointAt(pageAimPoint.X, pageAimPoint.Y);
                 DriveGestures(pagePointing, 10);
                 DriveGestures(WithHeadShift(pagePointing, 0.0, -0.10), 3);
                 Assert(gestureActivations.Count == 3 && preGame.CurrentScreen == PreGameScreen.Styles
@@ -9200,8 +9286,7 @@ namespace PlayerTrial
 
                 Assert(freeX >= 0.0, "вне ореолов есть точка для проверки кивка без выбора",
                     "окно=" + shell.ActualWidth.ToString("0", inv) + "x" + shell.ActualHeight.ToString("0", inv));
-                var freeAim = GestureMath.FromScreen(freeX, freeY, shell.ActualWidth, shell.ActualHeight);
-                var freePointing = GestureDemo.PointAt(freeAim.YawRad, freeAim.PitchRad);
+                var freePointing = GesturePointAt(freeX, freeY);
                 DriveGestures(freePointing, 10);
                 Assert(gestures.CursorVisible && !gestures.HasTarget,
                     "курсор вне ореолов: выбранного элемента нет", "hasTarget=" + gestures.HasTarget);
@@ -9237,7 +9322,7 @@ namespace PlayerTrial
                     "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText);
                 for (var i = 0; i < 40; i++)
                 {
-                    DriveGestures(GestureDemo.PointAt(0.0, 0.0), 1); // рука поднята: курсор показан дольше секунды
+                    DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 1); // рука поднята: курсор показан дольше секунды
                     StepTutorial(1.0 / 30.0);
                 }
 
@@ -9249,7 +9334,7 @@ namespace PlayerTrial
                     "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText);
                 shell.UpdateLayout();
                 var practiceAim = GestureAimAt(preGame.TutorialPracticeButton);
-                var practicePointing = GestureDemo.PointAt(practiceAim.YawRad, practiceAim.PitchRad);
+                var practicePointing = GesturePointAt(practiceAim.X, practiceAim.Y);
                 DriveGestures(practicePointing, 12); // после смены шага курсор появляется заново на учебной кнопке
                 Say("шаг=обучение-кивок курсор=" + gestures.CursorVisible + ", цель=" + gestures.HasTarget
                     + ", кнопка=" + (ReferenceEquals(gestures.ActiveElement, preGame.TutorialPracticeButton) ? "учебная" : "другая"));
@@ -9525,8 +9610,7 @@ namespace PlayerTrial
                 var startButton = FindButtonByText(preGame.GestureRoot!, "Старт");
                 Assert(startButton != null, "кнопка «Старт» найдена для жеста", "screen=" + preGame.CurrentScreen);
                 var startAimPoint = ZoneAim(CollectGestureTargets(preGame.GestureRoot!), startButton!, "жесты-карточка");
-                var startAim = GestureMath.FromScreen(startAimPoint.X, startAimPoint.Y, shell.ActualWidth, shell.ActualHeight);
-                var startPointing = GestureDemo.PointAt(startAim.YawRad, startAim.PitchRad);
+                var startPointing = GesturePointAt(startAimPoint.X, startAimPoint.Y);
                 DriveGestures(startPointing, 10);
                 gestureActivations.Clear();
                 Assert(ReferenceEquals(gestures.ActiveElement, startButton) && gestures.HasTarget
@@ -9551,7 +9635,7 @@ namespace PlayerTrial
 
                 // 4b: во время отсчёта попытки и трека жесты не читаются (S72)
                 var playSteps = gestures.StepCount;
-                DriveGestures(GestureDemo.PointAt(0.0, 0.0), 5);
+                DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 5);
                 Assert(gestures.StepCount == playSteps, "во время отсчёта попытки и трека жесты не читаются",
                     "paused=" + paused + ", countdown=" + countdownRemaining + ", StepCount+" + (gestures.StepCount - playSteps).ToString(inv));
 
@@ -9601,8 +9685,7 @@ namespace PlayerTrial
                 Assert(tracksButton != null, "кнопка «К трекам» найдена для жеста",
                     "paused=" + paused + ", countdown=" + countdownRemaining);
                 var tracksAimPoint = ZoneAim(CollectPauseGestureTargets(), tracksButton!, "жесты-пауза");
-                var tracksAim = GestureMath.FromScreen(tracksAimPoint.X, tracksAimPoint.Y, shell.ActualWidth, shell.ActualHeight);
-                var tracksPointing = GestureDemo.PointAt(tracksAim.YawRad, tracksAim.PitchRad);
+                var tracksPointing = GesturePointAt(tracksAimPoint.X, tracksAimPoint.Y);
                 DriveGestures(tracksPointing, 10);
                 Assert(ReferenceEquals(gestures.ActiveElement, tracksButton) && gestures.HasTarget,
                     "на паузе наведение выбирает «К трекам»",
