@@ -329,6 +329,11 @@ namespace PlayerTrial
         /// <summary>Стартовый зум кадра (S21): 1.0..3.0, null — умолчание слайдера 1.6.</summary>
         public double? Zoom { get; private set; }
 
+        /// <summary>Стартовая скорость (--speed, Contract п.7 specs/player/trial-sound-change.md, T106e):
+        /// задаёт скорость до открытия записи, как выбор ступени в ряду «Скорость» карточки записи
+        /// (та же величина, подсветка ступени на карточке и на игровом экране); null — как без аргумента.</summary>
+        public double? Speed { get; private set; }
+
         public bool NoSensor { get; private set; }
 
         /// <summary>Полный экран при любом запуске со снимком (--fullscreen, specs/player/trial-fullscreen.md, S3); без значения.</summary>
@@ -386,6 +391,7 @@ namespace PlayerTrial
             GameState = GameState,
             Camera = Camera,
             Zoom = Zoom,
+            Speed = Speed,
             NoSensor = NoSensor,
             RitualDemo = RitualDemo,
             FullScreen = FullScreen,
@@ -492,6 +498,14 @@ namespace PlayerTrial
             if (double.TryParse(Opt("--zoom"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom) && zoom >= 1.0 && zoom <= 3.0)
             {
                 o.Zoom = zoom;
+            }
+
+            // --speed число (Contract п.7 specs/player/trial-sound-change.md, T106e): стартовая скорость
+            // до открытия записи, как выбор ступени в ряду «Скорость» карточки записи; нечисловое и
+            // неположительное значение — игнор (диапазон зажмёт слайдер, как у ручного выбора)
+            if (double.TryParse(Opt("--speed"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var speed) && speed > 0)
+            {
+                o.Speed = speed;
             }
 
             o.ShotPath = Opt("--shot");

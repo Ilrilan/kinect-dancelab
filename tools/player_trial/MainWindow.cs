@@ -918,6 +918,15 @@ namespace PlayerTrial
 
             OnZoomChanged();
 
+            // стартовая скорость (--speed, Contract п.7 specs/player/trial-sound-change.md, T106e):
+            // скорость задана до открытия записи (LoadRecord идёт позже, по Loaded), как выбор
+            // ступени в ряду «Скорость» карточки записи: OnSpeedChanged ведёт speedFactor и
+            // подсветку ступени на карточке и на игровом экране; запись грузится уже с ней
+            if (opts.Speed.HasValue)
+            {
+                speedSlider.Value = opts.Speed.Value;
+            }
+
             // метка танцора в центре кольца камер (S13, S24: позиции из CameraRing);
             // Ellipse полным именем: Path из Shapes конфликтует с System.IO
             var dancerDot = new System.Windows.Shapes.Ellipse { Width = 12, Height = 12, Fill = Text };
