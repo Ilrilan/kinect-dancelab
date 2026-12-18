@@ -4,6 +4,8 @@
 // T72a: экран входа — сцена с призраком-руководителем и блок состояния ритуала.
 // T109lb: сетка под жесты («Считалка» specs/player/trial-layout-gesture.md), шапка с «‹ Назад»
 // и плашкой профиля, главное меню, экраны «Стиль» и «Записи» с листанием; «Библиотека» разделена.
+// T109lb2: плашки шапки сдвинуты от боковых краёв окна — центр зоны плашки не ближе
+// 0,125 высоты окна к краю, зоны не обрезаны боками (обрезка верхним краем осталась).
 // Спека: specs/player/trial-pre-game.md (S58, S59, S63, S64, S65, S67, S70),
 // specs/player/trial-layout-gesture.md (S140-S144, «Считалка», контракт «Проба: экраны»).
 
@@ -117,6 +119,14 @@ namespace PlayerTrial
 
         /// <summary>Плашка профиля в шапке; содержимое строит SetProfiles (S64).</summary>
         private readonly Button profileButton = MakePlateButton();
+
+        /// <summary>Правый ряд шапки: голос, звук обучения, плашка профиля, отладка; отступ
+        /// от правого края ведёт UpdatePlateOffsets (T109lb2).</summary>
+        private readonly StackPanel headerRightPanel;
+
+        /// <summary>Кнопка отладки «⚙» шапки: стоит правее плашки профиля, её ширина и отступ
+        /// входят в подсчёт отступа плашки от края (T109lb2).</summary>
+        private readonly Button headerGearButton;
 
         /// <summary>Записи каталога из последнего SetRecords (S64).</summary>
         private List<RecordEntry> records = new List<RecordEntry>();
@@ -860,6 +870,9 @@ namespace PlayerTrial
             backButton.VerticalAlignment = VerticalAlignment.Top;
             backButton.Margin = new Thickness(8, 4, 0, 0);
             backButton.Click += (s, e) => GoBack();
+            // сдвиг «‹ …» от левого края зависит от ширины плашки, а она своя на каждом
+            // экране (текст уровня); SizeChanged переигрывает UpdatePlateOffsets (T109lb2)
+            backButton.SizeChanged += (s, e) => UpdatePlateOffsets();
             header.Children.Add(backButton);
             header.Children.Add(breadcrumbs);
 
@@ -870,6 +883,7 @@ namespace PlayerTrial
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 4, 16, 0),
             };
+            headerRightPanel = right;
             // индикатор голоса в шапке (specs/player/trial-voice-menu.md, S86, S88, S90, T82): кнопка микрофона,
             // текст состояния и полоса уровня слева от плашки профиля
             voiceButton.Tag = "no-gesture";
@@ -890,11 +904,14 @@ namespace PlayerTrial
             right.Children.Add(tutorialSoundButton);
             right.Children.Add(profileButton);
             profileButton.Click += (s, e) => ProfileOpened?.Invoke();
-            var gear = GameStyle.MakeRoundButton("⚙", 40);
-            gear.Tag = "no-gesture"; // отладка жестом не открывается (S78)
-            gear.Margin = new Thickness(12, 0, 0, 0);
-            gear.Click += (s, e) => DebugRequested?.Invoke();
-            right.Children.Add(gear);
+            // ширина плашки профиля меняется с содержимым (имя профиля, «Выбрать профиль»,
+            // имена вдвоём); SizeChanged переигрывает UpdatePlateOffsets (T109lb2)
+            profileButton.SizeChanged += (s, e) => UpdatePlateOffsets();
+            headerGearButton = GameStyle.MakeRoundButton("⚙", 40);
+            headerGearButton.Tag = "no-gesture"; // отладка жестом не открывается (S78)
+            headerGearButton.Margin = new Thickness(12, 0, 0, 0);
+            headerGearButton.Click += (s, e) => DebugRequested?.Invoke();
+            right.Children.Add(headerGearButton);
             header.Children.Add(right);
 
             Grid.SetRow(header, 0);
@@ -2897,7 +2914,7 @@ namespace PlayerTrial
 
         /// <summary>Размеры по окну: плашки шапки 0,05 H, зазоры сетки 0,10 H, число колонок ряда —
         /// пять, или четыре, если колонка вышла меньше 0,25 H («Считалка»); при смене числа колонок
-        /// экран перестраивается.</summary>
+        /// экран перестраивается. Сдвиг плашек от краёв ведёт UpdatePlateOffsets (T109lb2).</summary>
         private void UpdateGridMetrics()
         {
             var height = root.ActualHeight;
@@ -2910,6 +2927,7 @@ namespace PlayerTrial
             var plateHeight = 0.05 * height;
             backButton.Height = plateHeight;
             profileButton.Height = plateHeight;
+            UpdatePlateOffsets();
             ApplyGridGaps(row1Grid);
             ApplyGridGaps(row2Grid);
             var columns = (width - 4 * 0.10 * height) / 5 >= 0.25 * height ? 5 : 4;
@@ -2944,6 +2962,31 @@ namespace PlayerTrial
                     RebuildRecords();
                     break;
             }
+        }
+
+        /// <summary>Сдвиг плашек шапки от боковых краёв (T109lb2, «Считалка»
+        /// specs/player/trial-layout-gesture.md): центр зоны плашки не ближе 0,125 высоты окна
+        /// к боковому краю (зона строится центрированием на кнопке, ширина 0,25 H), поэтому
+        /// отступ плашки от края — 0,125 высоты окна минус половина ширины плашки, но не
+        /// меньше прежнего. Слева прежний отступ 8; справа плашку от края отделяет правый
+        /// ряд (прежний отступ ряда 16, правее плашки кнопка отладки 40 + 12). Обрезка зон
+        /// верхним краем окна остаётся: плашки прижаты к верху шапки. Ширины плашек зависят
+        /// от содержимого, поэтому пересчёт также ведут SizeChanged самих кнопок.</summary>
+        private void UpdatePlateOffsets()
+        {
+            if (root.ActualHeight <= 0 || headerGearButton == null)
+            {
+                return; // окно ещё не разметлено или шапка не собрана
+            }
+
+            var minCenter = 0.125 * root.ActualHeight;
+            var backOffset = Math.Max(minCenter - backButton.ActualWidth / 2.0, 8.0);
+            backButton.Margin = new Thickness(backOffset, 4, 0, 0);
+            // правее плашки профиля кнопка отладки (40 + 12): панель отодвигается, только
+            // когда половине зоны плашки не хватает прежнего отступа ряда
+            var gearStack = headerGearButton.ActualWidth + headerGearButton.Margin.Left;
+            var rightMargin = Math.Max(minCenter - profileButton.ActualWidth / 2.0 - gearStack, 16.0);
+            headerRightPanel.Margin = new Thickness(0, 4, rightMargin, 0);
         }
 
         /// <summary>Открывает панель правки: id null — режим создания нового профиля (S67, T71).</summary>
