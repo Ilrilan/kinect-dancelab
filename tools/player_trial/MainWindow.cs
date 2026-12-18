@@ -912,6 +912,13 @@ namespace PlayerTrial
         private double stopPoseWallSec;             // реальное время тиков: удержание позы не зависит от скорости трека
         private DateTime stopPoseLastTickUtc = DateTime.MinValue;
 
+        // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
+        // «Сначала» трек стоит на нуле, отсчёт начинается, когда поза игрока совпала с track.Sample(0)
+        // и держалась полсекунды у каждого игрока
+        private bool startGate;                     // идёт ожидание начальной позы (S104)
+        private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
+        private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
+
         /// <summary>Режимы одного окна (S16): проба с видео и оценкой либо сцена сенсора без видео.</summary>
         private enum AppMode
         {
@@ -1016,7 +1023,7 @@ namespace PlayerTrial
             countdownBox.Items.Add("5");
             countdownBox.SelectedIndex = 2;
             playButton.Click += (s, e) => PlayOrResume(); // пауза позой откатывает и тут (S102)
-            restartButton.Click += (s, e) => RestartFromZero();
+            restartButton.Click += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
             attemptButton.Click += (s, e) => StartAttempt();
             finalRetryButton.Click += (s, e) => StartAttempt(); // «Старт» с финала (T20) = попытка
             finalCloseButton.Click += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // тот же путь, что у игрового оформления
@@ -1127,7 +1134,15 @@ namespace PlayerTrial
                 }
                 else
                 {
-                    paused = false;
+                    // ожидание начальной позы (S104, T109n): носитель, открывшийся во время
+                    // ожидания, стоит на нуле — автоплей разорвал бы ожидание (пауза после
+                    // «Старта» при mediaOk=false носитель не ставит)
+                    paused = startGate;
+                    if (startGate)
+                    {
+                        media.Pause();
+                        media.Position = TimeSpan.Zero;
+                    }
                 }
 
                 if (viewCount == 2 && media2Ok && videoOk)
@@ -1473,7 +1488,7 @@ namespace PlayerTrial
 
             // события игрового экрана зовут те же методы, что кнопки отладки (S55)
             game.PlayClick += (s, e) => PlayOrResume(); // кнопка нижней полосы: пауза позой откатывает (S102)
-            game.RestartClick += (s, e) => RestartFromZero();
+            game.RestartClick += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
             game.AttemptClick += (s, e) => StartAttempt();
             game.FinalRetryClick += (s, e) => StartAttempt();
             game.FinalCloseClick += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // «К трекам» финала: тот же путь в библиотеку (S66, T70)
@@ -1486,7 +1501,7 @@ namespace PlayerTrial
             // (S102); «Сначала» — рестарт с нуля (S104 — ожидание начальной позы, отдельная задача);
             // «Ракурс» — прежнее меню ракурса с кольцом (крупные кнопки — задача T109le); «К трекам»
             game.PauseResumeClick += (s, e) => ResumeFromPause();
-            game.PauseRestartClick += (s, e) => RestartFromZero();
+            game.PauseRestartClick += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
             game.PauseCameraClick += (s, e) => SetCameraMenu(true);
             game.PauseBackClick += (s, e) => BackToLibrary();
 
@@ -1515,7 +1530,7 @@ namespace PlayerTrial
                 else if (e.Key == Key.R)
                 {
                     e.Handled = true;
-                    RestartFromZero();
+                    RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
                 }
                 else if (e.Key == Key.F4)
                 {
@@ -1846,6 +1861,8 @@ namespace PlayerTrial
         private void BackToLibrary()
         {
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (trial-duel, T107d)
+            startGate = false; // «К трекам» — выход из ожидания начальной позы (S104)
+            ResetStartGateHold();
             SetPauseMenu(false); // уход в библиотеку закрывает меню паузы (S103)
             stopPoseRollback = false;
             resumeCountdown = false;
@@ -3308,6 +3325,7 @@ namespace PlayerTrial
             }
             UpdateLive(t);
             UpdateStopPoseTick(t); // поза остановки (S101): каждый тик идущего трека, кадр игрока — из UpdateLive
+            UpdateStartGateTick(); // ожидание начальной позы (S104): каждый тик, кадр игрока — из UpdateLive
             UpdateZones(t); // зоны игрового экрана вдвоём (trial-duel, S5, T107e)
             if (tick % 6 == 0)
             {
@@ -4754,7 +4772,7 @@ namespace PlayerTrial
                     ResumeFromPause(); // «продолжить» — тот же путь, что кнопка меню паузы (S102, S103)
                     break;
                 case VoiceAction.Restart when onPause:
-                    RestartFromZero();
+                    RestartFromZero(viaStartGate: true); // «сначала» через ожидание позы (S104)
                     break;
                 case VoiceAction.Start when onPause:
                     StartAttempt();
@@ -6285,6 +6303,156 @@ namespace PlayerTrial
             return false;
         }
 
+        // --- Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105, T109n) ---
+
+        /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
+        /// кадр startGateDemoFrame — её суррогат для регрессии и снимков (как stopPoseDemoFrame).</summary>
+        private bool StartGateWanted() => session != null || startGateDemoFrame != null;
+
+        /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>
+        private void ResetStartGateHold()
+        {
+            for (var i = 0; i < startGateReadySince.Length; i++)
+            {
+                startGateReadySince[i] = null;
+            }
+        }
+
+        /// <summary>Имена конечностей для подсказки (specs/player/trial-labels.md): плечо и
+        /// предплечье одной руки, бедро и голень одной ноги — одно имя; индексы — порядок
+        /// CanonicalFrame.BoneNames.</summary>
+        private static readonly (string Name, int[] Bones)[] StartGateLimbs =
+        {
+            ("правая рука", new[] { 1, 3 }), // uArmR, lArmR
+            ("левая рука", new[] { 0, 2 }), // uArmL, lArmL
+            ("правая нога", new[] { 5, 7 }), // thighR, shinR
+            ("левая нога", new[] { 4, 6 }), // thighL, shinL
+        };
+
+        /// <summary>Что не совпадает у кадра игрока с начальной позой (S105): конечности, у которых
+        /// хоть одна кость отклоняется больше мёртвой зоны, не больше трёх имён, в порядке словаря.</summary>
+        private List<string> StartGateMismatchedLimbs(TrialComparison comparison)
+        {
+            var names = new List<string>();
+            foreach (var (name, bones) in StartGateLimbs)
+            {
+                foreach (var bone in bones)
+                {
+                    if (comparison.BoneDeviationRad[bone] > trialParams.DeadZone)
+                    {
+                        names.Add(name);
+                        break;
+                    }
+                }
+
+                if (names.Count >= 3)
+                {
+                    break;
+                }
+            }
+
+            return names;
+        }
+
+        /// <summary>
+        /// Тик ожидания начальной позы (S104-S105): на каждом тике окно сравнивает кадр каждого
+        /// игрока (UserBody.LastFrame из UpdateLive; без сенсора — синтетический кадр
+        /// startGateDemoFrame) с позой track.Sample(0). «Встал»: MeanDeviationRad не больше
+        /// мёртвой зоны TrialParams.DeadZone и покрытие не меньше минимума (CoverageOk),
+        /// непрерывно полсекунды, у каждого игрока; тогда ожидание закрывается и идёт обычный
+        /// отсчёт попытки (по его конце RestartFromZero пускает трек с нуля). Человека нет в
+        /// кадре — надпись «Войдите в кадр целиком»; иначе — имена конечностей с отклонением
+        /// больше мёртвой зоны, не больше трёх. Экран ожидания рисует GameChrome (надпись,
+        /// подсказка), целей жеста он не создаёт.
+        /// </summary>
+        private void UpdateStartGateTick()
+        {
+            if (!startGate || track == null)
+            {
+                return;
+            }
+
+            var start = track.Sample(0);
+            var now = DateTime.UtcNow;
+            var demo = startGateDemoFrame;
+            var hints = new List<string>();
+            var allReady = true;
+            if (DuoAttemptOn())
+            {
+                for (var i = 0; i < duoPlayers.Length; i++)
+                {
+                    allReady &= StartGatePlayerReady(demo ?? duoPlayers[i].LastFrame, start, now, i, duoPlayers[i].Name, hints);
+                }
+            }
+            else
+            {
+                allReady = StartGatePlayerReady(demo ?? soloBody.LastFrame, start, now, 0, null, hints);
+            }
+
+            game.SetStartGateHint(string.Join(Environment.NewLine, hints));
+            game.ShowStartGate(true); // надпись и подсказка живут, пока идёт ожидание
+            if (!allReady)
+            {
+                return;
+            }
+
+            // условие держится у всех: отсчитываем от самого позднего начала удержания
+            var heldSec = (now - startGateReadySince.Where(s => s.HasValue).Max()!.Value).TotalSeconds;
+            if (heldSec >= StartGateHoldSec)
+            {
+                startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
+                game.ShowStartGate(false);
+                ResetStartGateHold();
+                RestartAttemptCountdown();
+            }
+        }
+
+        /// <summary>Сколько реального времени поза должна держаться непрерывно, чтобы засчитаться (S104, на глаз).</summary>
+        private const double StartGateHoldSec = 0.5;
+
+        /// <summary>Надпись, когда человека нет в кадре или его костей меньше минимума (S104, словарь).</summary>
+        private const string StartGateNoPersonHint = "Войдите в кадр целиком";
+
+        /// <summary>Состояние одного игрока в ожидании (S104-S105): сравнение с Sample(0), счёт
+        /// непрерывного удержания с нуля; строка подсказки игрока идёт в hints. false — ещё не встал.
+        /// Условие «встал» — только среднее и покрытие (S104); несовпадение отдельной конечности
+        /// подсказкой не мешает удержанию, если среднее в мёртвой зоне.</summary>
+        private bool StartGatePlayerReady(CanonicalFrame? frame, CanonicalFrame start, DateTime now,
+            int index, string? name, List<string> hints)
+        {
+            string Prefix() => name == null ? string.Empty : name + ": ";
+            if (frame == null)
+            {
+                startGateReadySince[index] = null;
+                hints.Add(Prefix() + StartGateNoPersonHint);
+                return false;
+            }
+
+            var comparison = TrialComparer.Compare(start, frame);
+            if (!CoverageOk(comparison))
+            {
+                // валидных костей меньше минимума: игрока видно не целиком (S105)
+                startGateReadySince[index] = null;
+                hints.Add(Prefix() + StartGateNoPersonHint);
+                return false;
+            }
+
+            var limbs = StartGateMismatchedLimbs(comparison);
+            if (limbs.Count > 0)
+            {
+                hints.Add(Prefix() + string.Join(", ", limbs)); // подсказка костью за костью (S105)
+            }
+
+            if (comparison.MeanDeviationRad > trialParams.DeadZone)
+            {
+                startGateReadySince[index] = null; // условие нарушено: удержание с нуля (S104)
+                return false;
+            }
+
+            startGateReadySince[index] ??= now; // непрерывное удержание: нарушение выше сбрасывает
+            return true;
+        }
+
         /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем
         /// треке — пауза. Продолжение идёт одним путём с «Продолжить» меню (S102): пауза,
         /// поставленная позой остановки, — откат на момент начала позы и отсчёт «Приготовиться»
@@ -6319,6 +6487,10 @@ namespace PlayerTrial
         /// </summary>
         private void ResumeFromPause()
         {
+            if (startGate)
+            {
+                return; // ожидание начальной позы (S104): «продолжить» не работает, трек ждёт позу
+            }
             if (!paused || finalShown || countdownRemaining > 0)
             {
                 return; // продолжение — только с паузы трека без отсчёта и без итога
@@ -6365,6 +6537,11 @@ namespace PlayerTrial
             if (!mediaOk)
             {
                 return;
+            }
+
+            if (startGate)
+            {
+                return; // ожидание начальной позы (S104): пуск и пауза не работают, трек ждёт позу
             }
 
             if (paused && resumeCountdown)
@@ -6520,6 +6697,15 @@ namespace PlayerTrial
             if (speedSoundFile != null)
             {
                 speedMedia.Pause(); // старт попытки: носитель на паузе — и второй (T106b)
+            }
+
+            if (StartGateWanted())
+            {
+                // Начало через ожидание начальной позы (S104, T109n): носитель на нуле и стоит,
+                // отсчёт попытки начнётся после того, как поза track.Sample(0) удержана;
+                // без сенсора ожидания нет — обычный отсчёт, как раньше (S105)
+                RestartFromZero(viaStartGate: true);
+                return;
             }
 
             RestartAttemptCountdown(); // повторный клик во время отсчёта перезапускает отсчёт
@@ -7063,12 +7249,22 @@ namespace PlayerTrial
             // видео-зум здесь не ставится: итог z = zAuto * слайдер применяется на тике
         }
 
-        private void RestartFromZero()
+        /// <summary>«Сначала» (значок ⟳, клавиша R, кнопка меню паузы, голос «сначала») и путь пуска
+        /// по концу отсчёта попытки. Через ожидание начальной позы (S104): вызовы пользователя идут
+        /// с <paramref name="viaStartGate"/> = true — при сенсорной сессии трек остаётся стоять на
+        /// нуле, идёт ожидание позы track.Sample(0), отсчёт попытки начнётся после него; без сенсора
+        /// ожидания нет, поведение прежнее (S105). Внутренний вызов по концу отсчёта (CountdownTick)
+        /// идёт без гейта: он и есть пуск после ожидания.</summary>
+        private void RestartFromZero(bool viaStartGate = false)
         {
             // «Сначала» во время отсчёта (T109m5): перезапускает отсчёт попытки с полного значения —
             // трек стоит на нуле, тики прежнего отсчёта не долетают, по конце отсчёта пуск с нуля
             // ровно один; до правки устаревший тик звал RestartFromZero повторно посреди танца
             var duringCountdown = countdownTimer.IsEnabled;
+            // Ожидание начальной позы (S104, T109n): носитель ставится на нуль и стоит, как в ветке
+            // перезапущенного отсчёта, но вместо отсчёта — ожидание позы track.Sample(0)
+            var gateHere = viaStartGate && StartGateWanted();
+            var stoppedAtZero = duringCountdown || gateHere;
             if (opts.Regress != null)
             {
                 // T106h: старт окна диагностики «Сначала» — состояние до каких-либо изменений
@@ -7090,9 +7286,11 @@ namespace PlayerTrial
             game.ShowPrepare(null);
             ResetStopPoseTrackers(); // удержание позы начинается заново на новой попытке (S101)
             musicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
-            if (duringCountdown)
+            ResetStartGateHold(); // удержание позы ожидания начинается заново (S104)
+            startGate = gateHere; // рестарт и пуск по концу отсчёта гейт закрывают
+            if (stoppedAtZero)
             {
-                paused = true; // трек стоит на нуле до конца перезапущенного отсчёта (T109m5)
+                paused = true; // трек стоит на нуле до конца отсчёта (T109m5) или выхода из ожидания позы (T109n)
             }
             else
             {
@@ -7119,11 +7317,12 @@ namespace PlayerTrial
 
             if (mediaOk)
             {
-                if (duringCountdown)
+                if (stoppedAtZero)
                 {
-                    // Отсчёт перезапущен (T109m5): носитель на нуле и стоит, пуск одним вызовом
-                    // сделает рестарт по концу отсчёта. Stop перед сбросом позиции — тот же квирк
-                    // T23, что у рестарта после MediaEnded (отсчёт попытки может идти с конца)
+                    // Отсчёт перезапущен (T109m5) или началось ожидание позы (T109n): носитель
+                    // на нуле и стоит, пуск одним вызовом сделает рестарт по концу отсчёта.
+                    // Stop перед сбросом позиции — тот же квирк T23, что у рестарта после
+                    // MediaEnded (отсчёт попытки может идти с конца)
                     media.Stop();
                     media.Position = TimeSpan.Zero;
                     if (viewCount == 2 && media2Ok)
@@ -7199,7 +7398,16 @@ namespace PlayerTrial
                 fallbackClock.Restart();
             }
 
-            if (duringCountdown)
+            if (gateHere)
+            {
+                // Отсчёт отменён: ожидание начальной позы (S104) — отсчёт попытки начнётся,
+                // когда поза будет удержана (UpdateStartGateTick), тики прежнего не долетают
+                countdownTimer.Stop();
+                countdownRemaining = 0;
+                countdownText.Visibility = Visibility.Collapsed;
+                game.ShowCountdown(null);
+            }
+            else if (duringCountdown)
             {
                 // Полный отсчёт попытки заново (T109m5): по его конце CountdownTick зовёт
                 // RestartFromZero ещё раз — уже вне отсчёта, тот даёт единственный пуск с нуля
@@ -7894,6 +8102,14 @@ namespace PlayerTrial
                 }
                 case "camera":
                     SetCameraMenu(true);
+                    break;
+                case "start-gate":
+                    // Ожидание начальной позы (S104, T109n): синтетический кадр вместо сенсора
+                    // (стойка StopPoseDemo — подсказка по костям на снимке), носитель на нуле и
+                    // стоит, отсчёта нет; подсказку на каждом тике ставит UpdateStartGateTick
+                    startGateDemoFrame = StopPoseDemo.Pose();
+                    RestartFromZero(viaStartGate: true);
+                    UpdatePlayButton();
                     break;
             }
 
@@ -9308,6 +9524,11 @@ namespace PlayerTrial
         /// на время начала позы (±0,1 с) и идёт отсчёт «Приготовиться», пауза клавишей открывает меню
         /// без отката и «Продолжить» не перематывает, покачивание в меню продолжает танец (S76),
         /// на синтетическом эталонном интервале позы распознавание не срабатывает («Замер по каталогу»)
+        /// → T109n: «Старт» при суррогате сессии startGateDemoFrame открывает ожидание начальной позы
+        /// (носитель на нуле, отсчёта нет, «Войдите в кадр целиком»), стойка StopPoseDemo за 2 секунды
+        /// не запускает отсчёт и даёт подсказку по конечностям, кадр track.Sample(0), удержанный 0,5 с,
+        /// запускает отсчёт и пуск с нуля, «Сначала» (R) открывает ожидание заново, «К трекам» выходит
+        /// из ожидания, повторный «Старт» снова идёт через ожидание
         /// → F4 возвращает отладку: всё на месте (кольцо камер в панели управления на прежнем месте,
         /// 5-й ребёнок), видео идёт дальше, скорость и «Кадр» сохранены. Каждый шаг пишет в лог
         /// data/preview/trial-regress-ui.log позицию, оформление и скорость; утверждения дают PASS/FAIL
@@ -9720,6 +9941,86 @@ namespace PlayerTrial
                 appliedProfileId = savedAppliedProfileIdUi;
                 preGame.SetProfiles(profiles);
                 countdownBox.SelectedIndex = 2;
+
+                // T109n: ожидание начальной позы (S104, S105): «Старт» при сенсорной сессии
+                // открывает ожидание вместо отсчёта; кадр, равный track.Sample(0), удержанный
+                // 0,5 с, запускает отсчёт; стойка за 2 секунды не запускает; «К трекам» выходит
+                // из ожидания. Сенсора в регрессии нет: суррогат сессии и кадр игрока —
+                // startGateDemoFrame, как stopPoseDemoFrame у позы остановки
+                countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после выхода из ожидания
+                var gateStartButton = FindButtonByText(game.Bottom, "Старт");
+                Assert(gateStartButton != null, "кнопка «Старт» найдена перед ожиданием позы",
+                    "кнопка=" + (gateStartButton != null));
+                startGateDemoFrame = null; // человека в кадре нет
+                gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(300);
+                Assert(startGate && paused && media.Position.TotalSeconds <= 0.5,
+                    "«Старт» при суррогате сессии открывает ожидание начальной позы",
+                    "gate=" + startGate + ", paused=" + paused + ", pos=" + Pos() + "s");
+                Assert(game.StartGateRoot.Visibility == Visibility.Visible,
+                    "экран ожидания начальной позы показан", "Root=" + game.StartGateRoot.Visibility);
+                Assert(game.StartGateHintText == "Войдите в кадр целиком",
+                    "без человека в кадре подсказка «Войдите в кадр целиком»",
+                    "подсказка=" + game.StartGateHintText);
+                Assert(countdownRemaining == 0,
+                    "отсчёт во время ожидания не идёт", "осталось=" + countdownRemaining.ToString(inv));
+
+                // стойка StopPoseDemo — не начальная поза: за 2 секунды отсчёт не запускается
+                startGateDemoFrame = StopPoseDemo.Pose();
+                await Task.Delay(2000);
+                Assert(startGate && countdownRemaining == 0,
+                    "стойка за 2 секунды не запускает отсчёт",
+                    "gate=" + startGate + ", осталось=" + countdownRemaining.ToString(inv));
+                Assert(game.StartGateHintText.Length > 0 && game.StartGateHintText != "Войдите в кадр целиком",
+                    "подсказка ожидания называет несовпадающие конечности",
+                    "подсказка=" + game.StartGateHintText);
+
+                // кадр, равный track.Sample(0), удержанный 0,5 с, запускает обычный отсчёт попытки
+                startGateDemoFrame = track!.Sample(0);
+                var gateCountdown = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(5));
+                Assert(gateCountdown && !startGate,
+                    "кадр Sample(0), удержанный 0,5 с, запускает отсчёт",
+                    "осталось=" + countdownRemaining.ToString(inv) + ", gate=" + startGate);
+                Assert(game.StartGateRoot.Visibility == Visibility.Collapsed,
+                    "экран ожидания закрыт с началом отсчёта", "Root=" + game.StartGateRoot.Visibility);
+                var gateStarted = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(gateStarted && media.Position.TotalSeconds < 1.0,
+                    "после отсчёта попытка стартовала с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
+
+                // «Сначала» (R) посреди танца открывает ожидание заново: носитель на нуле,
+                // отсчёта нет (S104: ожидание и отсчёт идут с начала)
+                startGateDemoFrame = StopPoseDemo.Pose();
+                SendKey(Key.R);
+                await Task.Delay(300);
+                Assert(startGate && paused && media.Position.TotalSeconds <= 0.5 && countdownRemaining == 0,
+                    "«Сначала» посреди танца открывает ожидание начальной позы",
+                    "gate=" + startGate + ", paused=" + paused + ", pos=" + Pos()
+                    + "s, осталось=" + countdownRemaining.ToString(inv));
+
+                // «К трекам» (кнопка шапки) — выход из ожидания (S104)
+                var gateTracksButton = FindButtonByText(game.Top, "К трекам");
+                Assert(gateTracksButton != null, "кнопка «К трекам» в шапке найдена",
+                    "кнопка=" + (gateTracksButton != null));
+                gateTracksButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(300);
+                Assert(!startGate && stage == Stage.PreGame && game.StartGateRoot.Visibility == Visibility.Collapsed,
+                    "«К трекам» выходит из ожидания начальной позы",
+                    "gate=" + startGate + ", stage=" + stage + ", Root=" + game.StartGateRoot.Visibility);
+
+                // возврат в игру тем же путём, что карточка записи: «Старт» → ожидание → отсчёт → пуск
+                ShowPreGame(false);
+                startGateDemoFrame = track!.Sample(0);
+                gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var gateCountdown2 = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(5));
+                Assert(gateCountdown2 && !startGate,
+                    "после «К трекам» «Старт» снова идёт через ожидание",
+                    "осталось=" + countdownRemaining.ToString(inv) + ", gate=" + startGate);
+                var gateStarted2 = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
+                Assert(gateStarted2 && media.Position.TotalSeconds < 1.0,
+                    "повторный пуск после ожидания идёт с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
+                startGateDemoFrame = null; // суррогат сессии снят: дальше ожидания нет
+                Assert(!startGate, "ожидание закрыто после пуска", "gate=" + startGate);
+                countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
 
                 // F4 возвращает отладку
                 var p1 = media.Position.TotalSeconds;

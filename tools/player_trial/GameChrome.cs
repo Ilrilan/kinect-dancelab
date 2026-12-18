@@ -357,6 +357,12 @@ namespace PlayerTrial
         /// размеры ведёт UpdatePauseMenuLayout по размеру окна.</summary>
         private readonly Button[] _pauseMenuButtons = new Button[4];
 
+        /// <summary>Ожидание начальной позы (S104, trial-dance-flow.md): планшет по центру с
+        /// надписью «Встаньте, как призрак» и подсказкой по костям; кнопок нет — выход только
+        /// «К трекам» (кнопка шапки, голос), целей жеста не создаёт.</summary>
+        private Grid _startGate = null!;
+        private TextBlock _startGateHint = null!;
+
         /// <summary>Надпись «Приготовиться» под кольцом отсчёта: короткий отсчёт после отката (S102).</summary>
         private TextBlock _prepareText = null!;
 
@@ -862,6 +868,29 @@ namespace PlayerTrial
             _pauseMenu.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_pauseMenu);
 
+            // Ожидание начальной позы (S104, trial-dance-flow.md): планшет по центру — надпись
+            // «Встаньте, как призрак» и подсказка «что не совпадает» костью за костью (S105),
+            // текст подсказки ставит окно на каждом тике. Без кнопок: выход из ожидания —
+            // «К трекам» (кнопка шапки, голос). Добавлено до меню ракурса: экран
+            // положений поверх.
+            var gateStack = new StackPanel();
+            gateStack.Children.Add(GameStyle.MakeText("Встаньте, как призрак", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
+            _startGateHint = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
+            _startGateHint.HorizontalAlignment = HorizontalAlignment.Center;
+            _startGateHint.Margin = new Thickness(0, 12, 0, 0);
+            gateStack.Children.Add(_startGateHint);
+
+            var gatePlate = GameStyle.MakePlate();
+            gatePlate.Padding = new Thickness(24);
+            gatePlate.HorizontalAlignment = HorizontalAlignment.Center;
+            gatePlate.VerticalAlignment = VerticalAlignment.Center;
+            gatePlate.Child = gateStack;
+
+            _startGate = new Grid();
+            _startGate.Children.Add(gatePlate);
+            _startGate.Visibility = Visibility.Collapsed;
+            overlay.Children.Add(_startGate);
+
             // Меню ракурса: затемнение на всю площадь (клик закрывает) и планшет с кольцом ракурсов.
             var menuDim = new Border
             {
@@ -1024,13 +1053,15 @@ namespace PlayerTrial
         }
 
         /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта, без карточки
-        /// результатов и без меню паузы — у открытого меню свой заголовок «Пауза» (S103).</summary>
+        /// результатов, без меню паузы — у открытого меню свой заголовок «Пауза» (S103) — и без
+        /// ожидания начальной позы: у него своя надпись «Встаньте, как призрак» (S104).</summary>
         private void UpdatePausePill()
         {
             _pausePill.Visibility = _pausePaused
                 && _countdown.Visibility != Visibility.Visible
                 && _finalCard.Visibility != Visibility.Visible
                 && _pauseMenu.Visibility != Visibility.Visible
+                && _startGate.Visibility != Visibility.Visible
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         }
@@ -1049,6 +1080,27 @@ namespace PlayerTrial
             _prepareText.Text = text ?? string.Empty;
             _prepareText.Visibility = text != null && text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        /// <summary>Ожидание начальной позы (S104): открыть или закрыть; закрывает и таблетку
+        /// «Пауза» — у ожидания своя надпись по центру.</summary>
+        public void ShowStartGate(bool open)
+        {
+            _startGate.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            UpdatePausePill();
+        }
+
+        /// <summary>Подсказка ожидания начальной позы (S105): что не совпадает, костью за костью;
+        /// пусто — строка скрыта, остаётся надпись «Встаньте, как призрак».</summary>
+        public void SetStartGateHint(string hint)
+        {
+            _startGateHint.Text = hint ?? string.Empty;
+        }
+
+        /// <summary>Корень ожидания начальной позы — для проверок регрессии и снимков (T109n).</summary>
+        public FrameworkElement StartGateRoot => _startGate;
+
+        /// <summary>Текст подсказки ожидания — для проверок регрессии (T109n).</summary>
+        public string StartGateHintText => _startGateHint.Text;
 
         /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): тот же путь, что
         /// PreGameChrome.UpdateGridMetrics — окно сообщает свои размеры по SizeChanged.
@@ -1189,8 +1241,8 @@ namespace PlayerTrial
             _cameraMenu.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы
-        /// и меню ракурса закрыты.</summary>
+        /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы,
+        /// ожидание начальной позы и меню ракурса закрыты.</summary>
         public void HideAllOverlays()
         {
             SetPaused(false);
@@ -1198,6 +1250,7 @@ namespace PlayerTrial
             ShowPrepare(null);
             ShowFinal(null, null, null);
             SetPauseMenu(false);
+            ShowStartGate(false);
             SetCameraMenu(false);
         }
 
