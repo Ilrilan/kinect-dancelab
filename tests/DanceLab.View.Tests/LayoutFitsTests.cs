@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DanceLab.Core.Gestures;
+using DanceLab.Core.Profiles;
 using PlayerTrial;
 using Xunit;
 
@@ -49,6 +50,13 @@ namespace DanceLab.View.Tests
     /// правило сетки целиком (Fits поля, до 12 целей, одна цель в ячейке, плашки); узкий
     /// корень 990 на 780 (четыре колонки) — пересечения целей поля на 9 экранах из 12,
     /// тест зафиксирован ожидаемым отказом до задачи T109lf.
+    /// Итог замера 18.12.2026 (T109lt4): экраны профилей (S147, T109ld) проходят правило
+    /// сетки целиком — «Кто играет» (одна страница из трёх; листание на десяти профилях,
+    /// страницы 1 и 2), «Профиль» (тест-факт T109lt2 заменён правилом сетки), «Изменить»
+    /// с полем имени, «Цвет», «Удалить», «История» и «Что потренировать» (одна страница
+    /// и несколько), «Мерки» (таблица без целей, кроме шапки). Узкий корень 990 на 780
+    /// дополнен четырнадцатью состояниями экранов профилей (26 всего) — числа пересечений
+    /// в Skip.
     /// </summary>
     public class LayoutFitsTests
     {
@@ -311,17 +319,43 @@ namespace DanceLab.View.Tests
         /// исполнениями ещё «›» x «Старт» ряда 2); «Ракурс» девять положений «4» x «5 Сзади»
         /// (ряд 1, колонки 6 и 8). Пересечений нет: «Стиль» стр. 3 (4 цели), «Ракурс» с
         /// положениями 1, 3, 5, 7 (4 цели), заглушка (поле пусто).</summary>
+        /// <summary>Правило сетки «одна цель в ячейке» на узком корне 990 на 780: по «Считалке»
+        /// игровая площадь не уже 1,65 к 1, пятой колонки нет; по нынешнему коду при 990
+        /// остаётся четыре колонки (UpdateGridMetrics: (990 − 4·0,10·780)/5 = 135,6 меньше
+        /// 0,25 H = 195), пятая цель ряда кладётся в последнюю колонку к четвёртой —
+        /// прямоугольники целей пересекаются. Ожидаемый отказ: ветку четырёх колонок удаляет
+        /// задача T109lf, тогда тест переворачивается (Skip снимается).
+        /// Замер 18.12.2026 (T109lt4, 26 состояний), колонка 189x195 (последняя начинается
+        /// на 801, колонка 2 — на 534), ряд 1 y=210.6, ряд 2 y=483.6 — пересечения целей
+        /// поля на 12 экранах из 26: главное меню «Параметры сцены» x «3D сцена» (ряд 1,
+        /// колонки 6 и 8); «Стиль» стр. 1 «Поп» x «›» (ряд 2, колонка 6); «Стиль» стр. 2
+        /// «Китайский народный» x «‹» (колонка 4) и «Классический джаз» x «›» (колонка 6);
+        /// «Записи» базовые стр. 1 и полные стр. 1 — пятая карточка на четвёртой (ряд 2,
+        /// колонка 6); «Записи» последняя страница «Полные 9» x «‹» (ряд 1, колонка 4);
+        /// карточка записи «2×» x «Ракурс ›» (ряд 1, колонки 6 и 8, у состояния с тремя
+        /// исполнениями ещё «›» x «Старт» ряда 2); «Ракурс» девять положений «4» x «5
+        /// Сзади» (ряд 1, колонки 6 и 8); «Кто играет» 10 профилей стр. 1 — карточка игрока
+        /// x «›» (ряд 2, колонка 4); «История» 22 попытки стр. 1 и «Что потренировать»
+        /// 10 вариантов стр. 1 — четвёртая карточка ряда 2 x «›» (колонка 6). Пересечений
+        /// нет: «Стиль» стр. 3, «Ракурс» с положениями 1, 3, 5, 7, заглушка и 11 состояний
+        /// профилей («Кто играет» три профиля и стр. 2, «Профиль», «Изменить», «Цвет»,
+        /// «Удалить», «История» одна страница и последняя, «Что потренировать» по
+        /// демо-истории и стр. 2, «Мерки»).</summary>
         [Fact(Skip = "Ожидаемый отказ: при 990 на 780 нынешний код оставляет четыре колонки " +
             "(UpdateGridMetrics), пятая цель ряда попадает в ячейку четвёртой; по «Считалке» " +
             "игровая площадь не уже 1,65 к 1, ветку четырёх колонок удаляет задача T109lf — " +
-            "тогда тест переворачивается. Замер 18.12.2026: пересечения целей поля на 9 экранах " +
-            "из 12 (меню: «Параметры сцены» x «3D сцена», ряд 1, колонки 6 и 8; «Стиль» стр. 1: " +
-            "«Поп» x «›», ряд 2, колонка 6; «Стиль» стр. 2: «Китайский народный» x «‹» колонка 4 " +
-            "и «Классический джаз» x «›» колонка 6; «Записи» базовые и полные стр. 1: пятая " +
-            "карточка на четвёртой, ряд 2, колонка 6; «Записи» последняя страница: «Полные 9» x " +
-            "«‹», ряд 1, колонка 4; карточка записи: «2×» x «Ракурс ›» ряд 1 и «›» x «Старт» ряд 2, " +
-            "колонки 6 и 8; «Ракурс» 9 положений: «4» x «5 Сзади», ряд 1, колонки 6 и 8); нет " +
-            "пересечений: «Стиль» стр. 3, «Ракурс» с положениями 1, 3, 5, 7, заглушка.")]
+            "тогда тест переворачивается. Замер 18.12.2026 (T109lt4, 26 состояний): пересечения " +
+            "целей поля на 12 экранах из 26 (меню: «Параметры сцены» x «3D сцена», ряд 1, " +
+            "колонки 6 и 8; «Стиль» стр. 1: «Поп» x «›», ряд 2, колонка 6; «Стиль» стр. 2: " +
+            "«Китайский народный» x «‹» колонка 4 и «Классический джаз» x «›» колонка 6; " +
+            "«Записи» базовые и полные стр. 1: пятая карточка на четвёртой, ряд 2, колонка 6; " +
+            "«Записи» последняя страница: «Полные 9» x «‹», ряд 1, колонка 4; карточка записи: " +
+            "«2×» x «Ракурс ›» ряд 1 и «›» x «Старт» ряд 2, колонки 6 и 8; «Ракурс» 9 положений: " +
+            "«4» x «5 Сзади», ряд 1, колонки 6 и 8; «Кто играет» 10 профилей стр. 1: карточка " +
+            "игрока x «›», ряд 2, колонка 4; «История» 22 попытки стр. 1 и «Что потренировать» " +
+            "10 вариантов стр. 1: четвёртая карточка ряда 2 x «›», колонка 6); нет пересечений: " +
+            "«Стиль» стр. 3, «Ракурс» с положениями 1, 3, 5, 7, заглушка и 11 состояний " +
+            "экранов профилей.")]
         public void NarrowRoot990_OneTargetPerCell_Fact()
         {
             var lines = new List<string>();
@@ -395,28 +429,263 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
-        // Экраны, которые ещё не перестроены (бриф T109lt2, пункт 3): тесты
-        // фиксируют факт первого прогона с числами в сообщении. Карточка
-        // записи перестроена (T109lc) и проверяется правилом сетки выше.
-        // Экранов ProfileEdit, ProfileColours, ProfileDelete, History, NextUp
-        // и Measures в enum PreGameScreen пока нет (T109ld) — проверять нечего.
-        // Шапка после T109lb сама даёт зоны высотой меньше 0,25 H, поэтому
-        // «не помещается» ниже — в том числе из-за плашек шапки; после разбивки
-        // экранов другие задачи перевернут ожидания на правило сетки.
+        // Экраны профилей (S147, T109ld): пункт 1 брифа T109lt4 — на каждом
+        // состоянии Fits по зонам основного поля истинно, целей не больше 12,
+        // в одной ячейке не больше одной цели, плашки шапки проходят ширину,
+        // зазор и центр от края. Тест-факт «Профиль» из T109lt2 заменён
+        // правилом сетки: экран перестроен (T109ld). Остался фактом только
+        // старый экран обучения.
         // ------------------------------------------------------------------
 
+        /// <summary>«Кто играет» с демо-хранилищем (S68: «Демо», «Аня», «Гость») — одна
+        /// страница без листания: три карточки ряда 1 и «Новый профиль» в ряду 2.</summary>
         [Fact]
-        public void ProfileScreen_OldLayout_Fact()
+        public void ProfilesScreen_DemoThree_MainFieldFits()
         {
             var layout = BuildScreen(chrome =>
             {
-                GameCatalogInto(chrome);
-                chrome.SetHistory(DemoHistory.Build());
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profiles);
+            });
+
+            AssertFieldFits(layout, "Кто играет: три профиля, одна страница");
+            Assert.Equal(3, layout.RowCount(2));
+            Assert.Equal(1, layout.RowCount(4)); // «Новый профиль»
+            Assert.Equal(4, layout.FieldCount);
+            Assert.Equal(6, layout.TotalCount);
+            AssertPlates(layout, "Кто играет: три профиля, одна страница");
+        }
+
+        /// <summary>«Кто играет» с числом игроков, дающим страницу с листанием (S147):
+        /// больше девяти профилей — страницы по семь; страница 1 — пять карточек ряда 1,
+        /// две карточки ряда 2, «Новый профиль» и включённая «›» («‹» первой страницы
+        /// выключена — не цель). Демо-хранилище страниц с листанием не даёт (три профиля),
+        /// хранилище из десяти построено тестом через общедоступные UserProfile.Create и
+        /// ProfileStoreState.</summary>
+        [Fact]
+        public void ProfilesScreen_Paged_FirstPage_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                PagedProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profiles);
+            });
+
+            AssertFieldFits(layout, "Кто играет: десять профилей, страница 1");
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(4, layout.RowCount(4)); // две карточки, «Новый профиль», «›»
+            Assert.Equal(9, layout.FieldCount);
+            Assert.Equal(11, layout.TotalCount);
+            AssertPlates(layout, "Кто играет: десять профилей, страница 1");
+        }
+
+        /// <summary>«Кто играет», страница 2 листания: три карточки ряда 1, «Новый профиль»
+        /// и включённая «‹» ряда 2 («›» последней страницы выключена). Листание — кликом
+        /// кнопки «›» ряда 2, как на «Стиле» (TurnProfilesPage у chrome закрыт).</summary>
+        [Fact]
+        public void ProfilesScreen_Paged_SecondPage_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                PagedProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profiles);
+            }, TurnRowForward);
+
+            AssertFieldFits(layout, "Кто играет: десять профилей, страница 2");
+            Assert.Equal(3, layout.RowCount(2));
+            Assert.Equal(2, layout.RowCount(4)); // «Новый профиль» и «‹»
+            Assert.Equal(5, layout.FieldCount);
+            Assert.Equal(7, layout.TotalCount);
+            AssertPlates(layout, "Кто играет: десять профилей, страница 2");
+        }
+
+        /// <summary>«Профиль» (S147): шесть плиток вокруг выбранного игрока — ряд 1
+        /// «Танцевать», «Изменить», «Удалить», ряд 2 «История», «Что потренировать»,
+        /// «Мерки»; сводка игрока в строке состояния (вне целей).</summary>
+        [Fact]
+        public void ProfileScreen_SixTiles_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.Profile);
             });
 
-            AssertFact(layout, "Профиль");
-            AssertPlateCenters(layout, "Профиль"); // шапка общая, правило T109lb2 действует и здесь
+            AssertFieldFits(layout, "Профиль: шесть плиток");
+            Assert.Equal(3, layout.RowCount(2));
+            Assert.Equal(3, layout.RowCount(4));
+            Assert.Equal(6, layout.FieldCount);
+            Assert.Equal(8, layout.TotalCount);
+            AssertPlates(layout, "Профиль: шесть плиток");
+        }
+
+        /// <summary>«Изменить» с полем имени (S147): путь окна — «Профиль», затем
+        /// OpenProfileEdit (публичный метод окна для состояний снимков). Сенсор в обычной
+        /// игре работает (SetSensor(true)) — «Перезаписать мерки» доступна. Ряд 1 «Цвет ›»,
+        /// ряд 2 «Перезаписать мерки», «Сохранить», «Отмена»; поле имени занимает строку
+        /// состояния и целью жеста не является (проверяется наличие видимого TextBox).</summary>
+        [Fact]
+        public void ProfileEditScreen_NameField_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profile);
+                chrome.SetSensor(true); // в обычной игре сенсор работает (S67)
+                chrome.OpenProfileEdit();
+            });
+
+            AssertFieldFits(layout, "Изменить: поле имени");
+            Assert.Equal(1, layout.RowCount(2)); // «Цвет ›»
+            Assert.Equal(3, layout.RowCount(4)); // «Перезаписать мерки», «Сохранить», «Отмена»
+            Assert.Equal(4, layout.FieldCount);
+            Assert.Equal(6, layout.TotalCount);
+            Assert.True(layout.NameFieldFound, "поле имени (TextBox) в строке состояния не найдено");
+            AssertPlates(layout, "Изменить: поле имени");
+        }
+
+        /// <summary>«Цвет» (S147): шесть крупных пятен палитры, по три в ряду; путь окна —
+        /// «Цвет ›» ряда 1 «Изменить» (клик поднимает Click, обработчик вызывает Show).</summary>
+        [Fact]
+        public void ProfileColoursScreen_SixSpots_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profile);
+                chrome.OpenProfileEdit();
+            }, (chrome, root) => ClickRowButton(root, 2, "Цвет ›", "кнопка «Цвет ›» ряда 1 «Изменить»"));
+
+            AssertFieldFits(layout, "Цвет: шесть пятен");
+            Assert.Equal(3, layout.RowCount(2));
+            Assert.Equal(3, layout.RowCount(4));
+            Assert.Equal(6, layout.FieldCount);
+            Assert.Equal(8, layout.TotalCount);
+            AssertPlates(layout, "Цвет: шесть пятен");
+        }
+
+        /// <summary>«Удалить» (S147): подтверждение — «Удалить» и «Отмена» ряда 1; путь
+        /// окна — плитка «Удалить» на «Профиле» (ставит deleteProfileId и показывает экран).</summary>
+        [Fact]
+        public void ProfileDeleteScreen_Confirm_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profile);
+            }, (chrome, root) => ClickRowButton(root, 2, "Удалить", "плитка «Удалить» ряда 1 «Профиля»"));
+
+            AssertFieldFits(layout, "Удалить: подтверждение");
+            Assert.Equal(2, layout.RowCount(2));
+            Assert.Equal(0, layout.RowCount(4));
+            Assert.Equal(2, layout.FieldCount);
+            Assert.Equal(4, layout.TotalCount);
+            AssertPlates(layout, "Удалить: подтверждение");
+        }
+
+        /// <summary>«История» с одной страницей (S147): три попытки — три карточки ряда 1,
+        /// листания нет (одна страница — кнопок нет). История из трёх попыток построена
+        /// тестом: демо-история даёт сразу три страницы.</summary>
+        [Fact]
+        public void HistoryScreen_OnePage_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.SetHistory(ShortHistory());
+                chrome.Show(PreGameScreen.History);
+            });
+
+            AssertFieldFits(layout, "История: три попытки, одна страница");
+            Assert.Equal(3, layout.RowCount(2));
+            Assert.Equal(0, layout.RowCount(4));
+            Assert.Equal(3, layout.FieldCount);
+            Assert.Equal(5, layout.TotalCount);
+            AssertPlates(layout, "История: три попытки, одна страница");
+        }
+
+        /// <summary>«История» с несколькими страницами (S147): демо-история (S68) — 22
+        /// попытки, три страницы по восемь строк; страница 1 — пять карточек ряда 1, три
+        /// ряда 2 и включённая «›» («‹» первой страницы выключена — не цель).</summary>
+        [Fact]
+        public void HistoryScreen_MultiPage_FirstPage_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => DemoHistoryInto(chrome));
+
+            AssertFieldFits(layout, "История: 22 попытки, страница 1");
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(4, layout.RowCount(4)); // три карточки и «›»
+            Assert.Equal(9, layout.FieldCount);
+            Assert.Equal(11, layout.TotalCount);
+            AssertPlates(layout, "История: 22 попытки, страница 1");
+        }
+
+        /// <summary>«История», последняя (третья) страница: шесть оставшихся попыток —
+        /// пять ряда 1 и одна ряда 2, «‹» включена, «›» выключена.</summary>
+        [Fact]
+        public void HistoryScreen_MultiPage_LastPage_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => DemoHistoryInto(chrome), TurnRowForwardTwice);
+
+            AssertFieldFits(layout, "История: 22 попытки, последняя страница");
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(2, layout.RowCount(4)); // карточка и «‹»
+            Assert.Equal(7, layout.FieldCount);
+            Assert.Equal(9, layout.TotalCount);
+            AssertPlates(layout, "История: 22 попытки, последняя страница");
+        }
+
+        /// <summary>«Что потренировать» по пути окна (S147, T103d2b): SetHistory демо-истории,
+        /// затем SetRecommendations с правилами ядра (Recommendations.Build по демо-истории и
+        /// танцам каталога, как RefreshRecommendations окна) и SetAdvice. Правила дают до трёх
+        /// вариантов — одна страница без листания.</summary>
+        [Fact]
+        public void NextUpScreen_WindowRecommendations_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => RecommendationsInto(chrome));
+
+            AssertFieldFits(layout, "Что потренировать: варианты по демо-истории");
+            Assert.Equal(3, layout.RowCount(2));
+            Assert.Equal(0, layout.RowCount(4));
+            Assert.Equal(3, layout.FieldCount);
+            Assert.Equal(5, layout.TotalCount);
+            AssertPlates(layout, "Что потренировать: варианты по демо-истории");
+        }
+
+        /// <summary>«Что потренировать» со страницей с листанием (S147): правилами ядра
+        /// больше трёх вариантов не даётся (MaxPicks), живым путём страница с листанием не
+        /// строится; состояние построено тем же методом окна SetRecommendations со списком
+        /// десяти вариантов — страница 1: пять карточек ряда 1, три ряда 2 и включённая «›»
+        /// («‹» первой страницы выключена — не цель).</summary>
+        [Fact]
+        public void NextUpScreen_MultiPage_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome => ManyRecommendationsInto(chrome));
+
+            AssertFieldFits(layout, "Что потренировать: десять вариантов, страница 1");
+            Assert.Equal(5, layout.RowCount(2));
+            Assert.Equal(4, layout.RowCount(4)); // три карточки и «›»
+            Assert.Equal(9, layout.FieldCount);
+            Assert.Equal(11, layout.TotalCount);
+            AssertPlates(layout, "Что потренировать: десять вариантов, страница 1");
+        }
+
+        /// <summary>«Мерки» (S147): таблица мерок выбранного игрока без целей жеста, кроме
+        /// шапки; у демо-профиля «Демо» мерки валидны (RitualDemo.StanceMeasures) — шесть
+        /// строк таблицы.</summary>
+        [Fact]
+        public void MeasuresScreen_TableWithoutTargets_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Measures);
+            });
+
+            AssertFieldFits(layout, "Мерки: таблица");
+            Assert.Equal(0, layout.FieldCount);
+            Assert.Equal(2, layout.TotalCount); // только плашки шапки
+            AssertPlates(layout, "Мерки: таблица");
         }
 
         [Fact]
@@ -444,6 +713,106 @@ namespace DanceLab.View.Tests
         private static void DemoProfilesInto(PreGameChrome chrome)
         {
             chrome.SetProfiles(DemoProfiles.Build(withDemo: true, demoCurrent: true));
+        }
+
+        /// <summary>Хранилище из десяти профилей (S147: больше девяти игроков — страницы по
+        /// семь, листание): демо-хранилище коротко (три профиля), список построен тестом
+        /// через общедоступные UserProfile.Create и ProfileStoreState ядра; текущий — первый.</summary>
+        private static void PagedProfilesInto(PreGameChrome chrome)
+        {
+            var names = new[] { "Аня", "Борис", "Вера", "Глеб", "Даша", "Егор", "Женя", "Игорь", "Лена", "Миша" };
+            var profiles = new List<UserProfile>();
+            foreach (var name in names)
+            {
+                profiles.Add(UserProfile.Create(name, "#FFC24A",
+                    new DateTime(2026, 12, 15, 10, 40, 0, DateTimeKind.Utc)));
+            }
+
+            chrome.SetProfiles(new ProfileStoreState(profiles, profiles[0].Id));
+        }
+
+        /// <summary>История из трёх попыток (одна страница «Истории», S147): демо-история
+        /// длиннее (22 попытки, три страницы), короткая построена тестом по конструктору
+        /// TrialAttempt, как DemoHistory.Add.</summary>
+        private static IReadOnlyList<TrialAttempt> ShortHistory()
+        {
+            var attempts = new List<TrialAttempt>();
+            for (var i = 1; i <= 3; i++)
+            {
+                var local = DateTime.Now.Date.AddDays(-i).AddHours(20);
+                attempts.Add(new TrialAttempt(local.ToUniversalTime(), "gLO_sBM_cAll_d14_mLO5_ch01",
+                    "LO", "basic", "5", "Локинг", 0.6 + 0.05 * i, 2, 0.8, 90.0, 1.0, true));
+            }
+
+            return attempts;
+        }
+
+        /// <summary>Демо-история 22 попыток в chrome и экран «История» (три страницы, S147).</summary>
+        private static void DemoHistoryInto(PreGameChrome chrome)
+        {
+            DemoProfilesInto(chrome);
+            chrome.SetHistory(DemoHistory.Build());
+            chrome.Show(PreGameScreen.History);
+        }
+
+        /// <summary>Танцы каталога для рекомендаций в chrome (дубль EnsureDanceRefs окна:
+        /// порядок каталога, длительность — какая известна окну, название — какое показывает
+        /// карточка записи). Возвращает список.</summary>
+        private static List<DanceRef> DanceRefsInto(PreGameChrome chrome)
+        {
+            var catalog = GameCatalogInto(chrome);
+            var refs = new List<DanceRef>();
+            foreach (var entry in catalog)
+            {
+                refs.Add(new DanceRef(entry.Seq, entry.GenreCode, entry.GenreName, entry.Advanced,
+                    entry.Full, entry.TypeNo, entry.Stats?.DurationSec ?? 0.0, DanceRefCardTitle(entry)));
+            }
+
+            return refs;
+        }
+
+        /// <summary>Название танца для рекомендаций (дубль DanceRefCardTitle окна): у связки —
+        /// название стиля, у полного танца — песня или «Танец N».</summary>
+        private static string DanceRefCardTitle(RecordEntry entry)
+        {
+            return entry.Full
+                ? (entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo)
+                : entry.GenreName;
+        }
+
+        /// <summary>«Что потренировать» по пути окна (S147, T103d2b): танцы каталога,
+        /// SetHistory демо-истории, SetRecommendations с правилами ядра
+        /// (Recommendations.Build, как RefreshRecommendations окна) и SetAdvice;
+        /// Show(NextUp). Возвращает варианты.</summary>
+        private static List<Recommendation> RecommendationsInto(PreGameChrome chrome)
+        {
+            var danceRefs = DanceRefsInto(chrome);
+            var history = DemoHistory.Build();
+            chrome.SetHistory(history);
+            var picks = new List<Recommendation>(Recommendations.Build(history, danceRefs, DateTime.Now));
+            chrome.SetRecommendations(picks, danceRefs);
+            chrome.SetAdvice("Совет по правилам: станцуйте первый вариант", null); // шаблонная фраза окна
+            chrome.Show(PreGameScreen.NextUp);
+            return picks;
+        }
+
+        /// <summary>«Что потренировать» с полной страницей листания: десять вариантов тем же
+        /// методом окна SetRecommendations; правилами ядра столько не даётся (MaxPicks три),
+        /// состояние проверяет раскладку полной страницы.</summary>
+        private static void ManyRecommendationsInto(PreGameChrome chrome)
+        {
+            var danceRefs = DanceRefsInto(chrome);
+            chrome.SetHistory(DemoHistory.Build());
+            var picks = new List<Recommendation>();
+            for (var i = 0; i < 10; i++)
+            {
+                picks.Add(new Recommendation(danceRefs[i % danceRefs.Count].Seq,
+                    RecommendationReason.Progress, 0.6 + 0.02 * i, 3));
+            }
+
+            chrome.SetRecommendations(picks, danceRefs);
+            chrome.SetAdvice("Совет по правилам: станцуйте первый вариант", null);
+            chrome.Show(PreGameScreen.NextUp);
         }
 
         /// <summary>Карточка записи в состояниях брифа T109lt3 (S145): несколько исполнений —
@@ -518,7 +887,8 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Экраны прогона узкого корня 990 на 780 (пункт 3 брифа T109lt3): все экраны
-        /// новой раскладки, карточка записи и «Ракурс» в состояниях карточки.</summary>
+        /// новой раскладки, карточка записи и «Ракурс» в состояниях карточки; пункт 2 брифа
+        /// T109lt4 — экраны профилей (S147) во всех состояниях.</summary>
         private static IEnumerable<(string Label, Action<PreGameChrome> Feed, Action<PreGameChrome, Grid>? Interact)> NarrowScreens()
         {
             yield return ("Главное меню", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Menu); }, null);
@@ -532,6 +902,20 @@ namespace DanceLab.View.Tests
             yield return ("Карточка записи: одно исполнение, вне парного", chrome => RecordCardInto(chrome, false, false), null);
             yield return ("Ракурс: девять положений", chrome => CameraScreenInto(chrome, AllNinePositions()), null);
             yield return ("Ракурс: положения 1, 3, 5, 7", chrome => CameraScreenInto(chrome, new List<int> { 1, 3, 5, 7 }), null);
+            yield return ("Кто играет: три профиля", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Profiles); }, null);
+            yield return ("Кто играет: десять профилей, страница 1", chrome => { PagedProfilesInto(chrome); chrome.Show(PreGameScreen.Profiles); }, null);
+            yield return ("Кто играет: десять профилей, страница 2", chrome => { PagedProfilesInto(chrome); chrome.Show(PreGameScreen.Profiles); }, TurnRowForward);
+            yield return ("Профиль: шесть плиток", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Profile); }, null);
+            yield return ("Изменить: поле имени", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Profile); chrome.SetSensor(true); chrome.OpenProfileEdit(); }, null);
+            yield return ("Цвет: шесть пятен", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Profile); chrome.OpenProfileEdit(); chrome.Show(PreGameScreen.ProfileColours); }, null);
+            yield return ("Удалить: подтверждение", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Profile); chrome.Show(PreGameScreen.ProfileDelete); }, null);
+            yield return ("История: три попытки, одна страница", chrome => { DemoProfilesInto(chrome); chrome.SetHistory(ShortHistory()); chrome.Show(PreGameScreen.History); }, null);
+            yield return ("История: 22 попытки, страница 1", chrome => DemoHistoryInto(chrome), null);
+            yield return ("История: 22 попытки, последняя страница", chrome => DemoHistoryInto(chrome), TurnRowForwardTwice);
+            yield return ("Что потренировать: варианты по демо-истории", chrome => RecommendationsInto(chrome), null);
+            yield return ("Что потренировать: десять вариантов, страница 1", chrome => ManyRecommendationsInto(chrome), null);
+            yield return ("Что потренировать: десять вариантов, страница 2", chrome => ManyRecommendationsInto(chrome), TurnRowForward);
+            yield return ("Мерки: таблица", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Measures); }, null);
             yield return ("Заглушка «В разработке»", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Stub); }, null);
         }
 
@@ -591,6 +975,20 @@ namespace DanceLab.View.Tests
         {
             ClickRowButton(chromeRoot, 4, "›", "кнопка листания «›» ряда 2 «Стиля» (шаг 1)");
             ClickRowButton(chromeRoot, 4, "›", "кнопка листания «›» ряда 2 «Стиля» (шаг 2)");
+        }
+
+        /// <summary>Листание вперёд кликом «›» ряда 2 на профильных экранах: «Кто играет»
+        /// (TurnProfilesPage), «История» (TurnHistoryPage), «Что потренировать»
+        /// (TurnNextUpPage) — обработчики клика те же, что у окна.</summary>
+        private static void TurnRowForward(PreGameChrome chrome, Grid chromeRoot)
+        {
+            ClickRowButton(chromeRoot, 4, "›", "кнопка листания «›» ряда 2");
+        }
+
+        private static void TurnRowForwardTwice(PreGameChrome chrome, Grid chromeRoot)
+        {
+            TurnRowForward(chrome, chromeRoot);
+            TurnRowForward(chrome, chromeRoot);
         }
 
         private static void ClickRowButton(Grid chromeRoot, int row, string glyph, string what)
@@ -698,6 +1096,10 @@ namespace DanceLab.View.Tests
             /// <summary>Есть ли в дереве текст «В разработке» (снимается внутри STA-потока).</summary>
             public bool StubTextFound { get; set; }
 
+            /// <summary>Есть ли видимое поле имени (TextBox) в строке состояния («Изменить»,
+            /// S147; снимается внутри STA-потока).</summary>
+            public bool NameFieldFound { get; set; }
+
             /// <summary>Подписи целей основного поля (для проверки меток «Ракурса», S146).</summary>
             public List<string> FieldNames
             {
@@ -771,6 +1173,8 @@ namespace DanceLab.View.Tests
             var layout = new Layout { Chrome = chrome, ChromeRoot = chromeRoot, Width = width };
             layout.RowHeights = chromeRoot.RowDefinitions.Select(r => r.ActualHeight).ToArray();
             layout.StubTextFound = ContainsText(chromeRoot, "В разработке");
+            layout.NameFieldFound = Descendants(chromeRoot).Any(
+                d => d is TextBox box && VisibleToRoot(box, root)); // поле имени «Изменить» (S147)
             var gestureRoot = chrome.GestureRoot;
             if (gestureRoot != null)
             {
@@ -1011,10 +1415,9 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Пункт 3 брифа T109lt2: факт первого прогона по всем целям экрана (числа
-        /// сняты прогоном 18.12.2026: профиль 16 целей и зона 330x0, обучение 3 цели и
-        /// 153x121 — «не помещаются»; карточка записи с тех пор перестроена T109lc и
-        /// проверяется правилом сетки). После разбивки этих экранов другие задачи перевернут
-        /// ожидание на правило сетки.</summary>
+        /// сняты прогоном 18.12.2026: обучение 3 цели и 153x121 — «не помещается»; карточка
+        /// записи перестроена T109lc, «Профиль» — T109ld, оба проверяются правилом сетки).
+        /// После перестройки обучения другая задача перевернёт ожидание на правило сетки.</summary>
         private static void AssertFact(Layout layout, string screen)
         {
             Assert.False(layout.AllFits, "«" + screen + "» помещается по факту первого прогона — факт изменился: целей="
