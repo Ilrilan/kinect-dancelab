@@ -171,3 +171,34 @@ All_d14_mLO5_ch01 --ui game --no-sensor`).
 - Звук «Принято» — `System.Media.SystemSounds.Asterisk` (системный звук без новых файлов и зависимостей; коротких UI-звуков в проекте нет).
 - Снимок `scene-setup` наводит демо-луч в точку (0,22 ширины; 0,22 высоты) окна — рука демо-человека «на углу» визуально, без геометрической привязки к макету экрана на холсте.
 - Живая подача скелетов на 3D сцену проверена только кодом (`UpdateScene3d` подаёт кадр сессии на тиках) — живого кадра в копии нет.
+
+## T109t3
+
+### Ход работы
+
+00:13 — старт. Читаю `tools/player_trial/MainWindow.cs` в копии `C:\work\dancelab-wt\t109u` (места: выбор `screenPlane`, тики `StepSceneCheck`/`StepSceneSetup`, `TutorialDt`, ветки ухода с полной настройки).
+00:20 — все семь правок в `MainWindow.cs` внесены (плоскость курсора, часы `SceneDt`, тики `OnTick`, `AbandonSceneSetup` + хук `OnPreGameScreenShown` + ветка «нет»). Нюанс: обработчика «‹ Назад» для SceneSetup в окне нет — кнопка шапки правится внутри `PreGameChrome.GoBack()` (этот файл по брифу править нельзя), поэтому ветка «Назад» сделана через уже существующий хук окна `OnPreGameScreenShown` (событие `ScreenShown`): уход с экрана при взведённом флаге = выход без сохранения. Запускаю сборку решения.
+00:18 — сборка и тесты прошли. Пишу итог.
+
+### Итог
+
+**Сделал** — только `C:\work\dancelab-wt\t109u\tools\player_trial\MainWindow.cs`, 7 правок:
+
+1. Плоскость курсора (строка 4473): в выборе `screenPlane` для `PreGameScreen.SceneSetup` порядок заменён с `scene.Screen ?? sceneSetupSolved ?? GestureDemo.Scene` на `sceneSetupSolved ?? scene.Screen ?? GestureDemo.Scene` — после решателя курсор считается по решённому экрану (проверка в центре меряет ошибку в метрах по нему), до решателя — по прежнему экрану сцены, без обоих — по демо-сцене.
+2. Реальное время (строки 723, 4767–4776): заведены часы `SceneDt()` по образцу `TutorialDt()` (поле `sceneLastTickUtc`, разница `DateTime.UtcNow` от прошлого вызова, 0 на первом тике, ограничение сверху 0,1 секунды).
+3. Тики (строки 3526–3528): `OnTick` считает промежуток один раз за тик (`var sceneDt = SceneDt()`) и подаёт его и `StepSceneCheck`, и `StepSceneSetup` — вместо прежних `1.0 / 30.0`. Удержание луча 1,0 с и удержание точки 0,5 с теперь настенные секунды, а не число тиков. Прямые вызовы `StepSceneCheck(1.0 / 30.0)` / `StepSceneSetup(1.0 / 30.0)` в проверках регрессии (строки 11042, 11241, 11272, 11316) не тронуты.
+4. Выход без сохранения (строки 7044–7051): новый метод `AbandonSceneSetup` — `sceneSetupActive = false`, `sceneSetupHoldStart = -1.0`; ничего не решает и в меню не ведёт. Зовётся в двух ветках: ветка «нет» головой (строка 4730, ScreenSetup выделен из общей ветки Styles/SceneParams/Scene3d/Stub, там же `Show(Menu)`) и хук окна `OnPreGameScreenShown` (строки 2305–2309: при уходе с экрана SceneSetup на другой экран при взведённом флаге). Успех и «Сохранить как есть» не тронуты: `FinishSceneSetup` опускает флаг до `Show(Menu)`, хук на них не срабатывает. Хук заодно покрывает голосовое «назад» (`preGame.GoBack()`), которое ведёт, куда «‹ Назад» шапки.
+
+**Нюанс по ветке «Назад»**: обработчика «‹ Назад» для `PreGameScreen.SceneSetup` в окне нет — кнопка шапки замкнута внутри `PreGameChrome.GoBack()` (`PreGameChrome.cs:1327`, 3017), а этот файл по брифу править нельзя (только `MainWindow.cs`). Поэтому ветка сделана через существующий хук окна `ScreenShown` → `OnPreGameScreenShown`. Снимки состояний не задеты: оба места с `StartSceneSetup` вне регрессий (`--game-state scene-setup`, регрессия 11274) остаются на экране настройки.
+
+**Прогнал:**
+
+- `dotnet build C:/work/dancelab-wt/t109u/DanceLab.sln -v q -nologo -p:NuitrackNet=C:/work/dancelab/data/third_party/nuitrack-sdk/Nuitrack/lib/csharp/nuitrack.net.dll` — 0 предупреждений, 0 ошибок.
+- `dotnet test C:/work/dancelab-wt/t109u/DanceLab.sln -p:NuitrackNet=C:/work/dancelab/data/third_party/nuitrack-sdk/Nuitrack/lib/csharp/nuitrack.net.dll` — все пройдены, 0 не пройдено: Core.Tests 297/0, View.Tests 130/0 (1 пропущен, `NarrowRoot990` — прежний ожидаемый Skip), Capture.Tests 45/0, Voice.Tests 7/0 (1 пропущен, нет файла фикстур — прежнее поведение); всего 479 пройдено, 2 пропущено (оба прежние).
+
+**Не подтвердил / проблемы:**
+
+- Регрессии окон не запускал (окна разрешены только в основной папке): `--regress pregame` и `--regress catalog` не выполнены, живого прогона новых проверок нет. Команды для ПМ (в основной папке):
+  - `dotnet run --project tools/player_trial -- --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --regress pregame --no-sensor`
+  - `dotnet run --project tools/player_trial -- --ui game --regress catalog --no-sensor`
+- Поведение «часы идут, пока интерфейс занят» подтверждается кодом (`SceneDt` — Stopwatch-подобные настенные часы с потолком 0,1 с), но не живым замером: тик с занятым интерфейсом в копии не воспроизвести без окна.
