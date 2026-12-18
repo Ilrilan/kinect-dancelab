@@ -8923,23 +8923,31 @@ namespace PlayerTrial
                 Assert(nameBox != null && nameBox.Focus() && ReferenceEquals(Keyboard.FocusedElement, nameBox),
                     "фокус клавиатуры в поле имени",
                     "focused=" + (Keyboard.FocusedElement?.GetType().Name ?? "нет"));
+                // T109lg: поле имени предзаполнено именем выбранного профиля (S147), каретка после
+                // программного фокуса стоит в начале текста, символы вставляются перед именем;
+                // проверка читает длину до клавиши и ждёт прибавление одного символа, горячие
+                // клавиши молчат (S100, T109a)
+                var nameLength0 = nameBox!.Text.Length;
                 var voiceBeforeKey = voice.Enabled;
                 SendKey(Key.V);
-                Assert(nameBox!.Text.Length == 1 && voice.Enabled == voiceBeforeKey,
+                Assert(nameBox.Text.Length == nameLength0 + 1 && voice.Enabled == voiceBeforeKey,
                     "в поле имени клавиша V вводит символ и не переключает микрофон",
-                    "длина=" + nameBox.Text.Length.ToString(inv) + ", голос было=" + voiceBeforeKey + ", стало=" + voice.Enabled);
+                    "длина было=" + nameLength0.ToString(inv) + ", стало=" + nameBox.Text.Length.ToString(inv)
+                    + ", голос было=" + voiceBeforeKey + ", стало=" + voice.Enabled);
                 var positionBeforeKey = media.Position.TotalSeconds;
+                var nameLength1 = nameBox.Text.Length;
                 SendKey(Key.R);
-                Assert(nameBox.Text.Length == 2 && media.Position.TotalSeconds == positionBeforeKey,
+                Assert(nameBox.Text.Length == nameLength1 + 1 && media.Position.TotalSeconds == positionBeforeKey,
                     "в поле имени клавиша R вводит символ и не перезапускает носитель",
-                    "длина=" + nameBox.Text.Length.ToString(inv)
+                    "длина было=" + nameLength1.ToString(inv) + ", стало=" + nameBox.Text.Length.ToString(inv)
                     + ", позиция было=" + positionBeforeKey.ToString("0.000", inv)
                     + ", стало=" + media.Position.TotalSeconds.ToString("0.000", inv));
                 var pausedBeforeKey = paused;
+                var nameLength2 = nameBox.Text.Length;
                 SendKey(Key.Space);
-                Assert(nameBox.Text.EndsWith(" ") && paused == pausedBeforeKey,
+                Assert(nameBox.Text.Length == nameLength2 + 1 && paused == pausedBeforeKey,
                     "в поле имени пробел вводится и не ставит паузу",
-                    "последний=" + (nameBox.Text.Length == 0 ? "пусто" : "«" + nameBox.Text[nameBox.Text.Length - 1] + "»")
+                    "длина было=" + nameLength2.ToString(inv) + ", стало=" + nameBox.Text.Length.ToString(inv)
                     + ", пауза было=" + pausedBeforeKey + ", стало=" + paused);
 
                 // «Цвет ›» открывает экран шести пятен; выбор пятна подсвечен и возвращает на «Изменить» (S147)
@@ -9839,17 +9847,21 @@ namespace PlayerTrial
                                 + ", треть=" + (danceSec / 3.0).ToString("0.00", inv)
                             : string.Empty));
 
-                    // 9f: карточка записи показывает строку попыток по записанным строкам истории
-                    // (trial-history, раздел 6, T103d2a): одна оконченная попытка 0.72 — «Попыток 1 ·
-                    // лучшая 72 % · последняя 72 %», слова роста у одной попытки нет
+                    // 9f: карточка записи (S145, T109lg) после записанных попыток: строка состояния
+                    // называет запись и сложность, «Ракурс ›» ряда 1 и «Старт» ряда 2 на месте;
+                    // строка попыток с карточки убрана по S145, попытки читает экран «История» (S147)
                     EnsureHistory(); // история читается при первом показе карточки записи
                     Assert(history.Count == 2, "история профиля прочитана при первом показе карточки",
                         "строк=" + history.Count);
                     OpenRecord(opts.Seq);
                     shell.UpdateLayout();
-                    Assert(HasText(preGame.GestureRoot!, "Попыток 1 · лучшая 72 % · последняя 72 %"),
-                        "карточка записи показывает строку попыток",
-                        "строк истории=" + history.Count);
+                    Assert(preGame.CurrentScreen == PreGameScreen.Record
+                        && preGame.RecordStatusText.Contains("Связка 5")
+                        && preGame.RecordStatusText.Contains("Сложность")
+                        && FindButtonByText(preGame.GestureRoot!, "Ракурс ›") != null
+                        && FindButtonByText(preGame.GestureRoot!, "Старт") != null,
+                        "карточка записи после попыток открыта: строка состояния называет запись и сложность, «Ракурс ›» и «Старт» на месте",
+                        "screen=" + preGame.CurrentScreen + ", состояние=" + preGame.RecordStatusText);
 
                     // 9g: экран «История» (S147, T109ld): строки-карточки попыток, строк столько же,
                     // сколько попыток; «История» открывается плиткой «Профиля»; по дороге проверяется
@@ -11350,7 +11362,10 @@ namespace PlayerTrial
                     + ", source=" + (media.Source == sourceBefore8).ToString(inv)
                     + ", музыка=" + (currentMusicFile == musicFileBefore8).ToString(inv));
 
-                // 9: запись с видео (танцор 15) через ряд исполнений: раскладка в две колонки, ракурсы видны
+                // 9: запись с видео (танцор 15) через листание исполнений (S145, T109lg): карточка
+                // двумя рядами кнопок, строка состояния называет запись и сложность, «Ракурс ›»
+                // на месте; прежний смысл проверки: запись с видео открывается, файл нужной камеры
+                // подставляется, панель видео и ракурсы на игровом экране видны
                 BackToLibrary(); // «К трекам» открывает главное меню (S140)
                 shell.UpdateLayout();
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu, "«К трекам» открыло главное меню",
@@ -11358,21 +11373,35 @@ namespace PlayerTrial
                 OpenStyleFromMenu("Локинг");
                 OpenCard(FindCardByTitle(preGame.Root, "Связка 1")); // запомненное исполнение — танцор 14
                 await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
-                FindButtonByText(preGame.Root, "Танцор 15")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                preGame.TakePrevButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // танцор 14 → 13
                 await Task.Delay(200);
+                preGame.TakePrevButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // танцор 13 → 15
+                await Task.Delay(200);
+                shell.UpdateLayout();
+                var cardWithVideo = preGame.CurrentScreen == PreGameScreen.Record
+                    && cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16"
+                    && preGame.RecordStatusText.Contains("Связка 1")
+                    && preGame.RecordStatusText.Contains("Сложность")
+                    && preGame.RecordStatusText.Contains("Танцор 15")
+                    && FindButtonByText(preGame.Root, "1×") != null
+                    && FindButtonByText(preGame.Root, "Ракурс ›") != null
+                    && FindButtonByText(preGame.Root, "Старт") != null;
+                Say("шаг=с-видео-карточка cardSeq=" + cardSeq + " состояние=" + preGame.RecordStatusText
+                    + " карточка=" + cardWithVideo.ToString(inv));
                 FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 var opened15 = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
                 shell.UpdateLayout();
                 Say("шаг=с-видео opened=" + opened15 + " mediaOk=" + mediaOk + " videoOk=" + videoOk
                     + " cardSeq=" + cardSeq + " videoPanel=" + videoPanel.Visibility + "@" + Grid.GetColumn(videoPanel)
                     + " ghost=" + Grid.GetColumn(ghostPanel) + " кнопка=" + game.CameraButtonElement.Visibility);
-                Assert(opened15 && cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16" && stage == Stage.Play
+                Assert(cardWithVideo && opened15 && cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16" && stage == Stage.Play
                     && Grid.GetColumn(videoPanel) == 0 && videoPanel.Visibility == Visibility.Visible
                     && Grid.GetColumn(ghostPanel) == 1 && ghostPanel.Visibility == Visibility.Visible
                     && game.CameraButtonElement.Visibility == Visibility.Visible
                     && game.CameraTextElement.Visibility == Visibility.Visible,
-                    "запись с видео: две колонки, панель видео и ракурсы видны",
-                    "opened=" + opened15 + ", cardSeq=" + cardSeq
+                    "запись с видео с карточки по S145 (два ряда кнопок, строка состояния называет запись и сложность, «Ракурс ›» на месте): файл нужной камеры подставлен, панель видео и ракурсы видны",
+                    "карточка=" + cardWithVideo.ToString(inv) + ", opened=" + opened15 + ", cardSeq=" + cardSeq
                     + ", videoPanel=" + videoPanel.Visibility + "@" + Grid.GetColumn(videoPanel)
                     + ", ghost=" + Grid.GetColumn(ghostPanel) + ", кнопка=" + game.CameraButtonElement.Visibility
                     + ", текст=" + game.CameraTextElement.Visibility);
