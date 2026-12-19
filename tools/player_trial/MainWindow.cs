@@ -14261,16 +14261,37 @@ namespace PlayerTrial
                     "от-точки-наведения=" + cursorFromAim.ToString("0.0", inv));
 
                 // 1g-луч (specs/player/trial-scene.md, S115, T109u): с демо-сценой курсор идёт по лучу
-                // руки: наведение ровно в центр «Локинг» даёт курсор в её центре, погрешность не больше 3 пикселей
+                // руки: наведение ровно в центр «Локинг» даёт курсор в её центре, погрешность не
+                // больше 3 пикселей. Спокойный курсор (T110h3, One Euro 0,3 Гц) сходится к новой
+                // цели около двух секунд, поэтому после подачи наведённой позы ждём (не дольше
+                // 3 секунд), пока курсор дойдёт до 3 пикселей от центра, и печатаем время хода
+                // (T110i4); не дошёл за 3 секунды — дефект курсора, ядро курсора не меняем.
                 var locCenter = GestureAimAt(locButton!);
                 var locPointing = GesturePointAt(locCenter.X, locCenter.Y);
-                DriveGestures(locPointing, 10);
+                gestureDemoPose = locPointing;
+                var cursorArrivedTick = -1;
+                for (var tick = 0; tick < 90 && cursorArrivedTick < 0; tick++) // 90 тиков по 1/30 с = 3 с
+                {
+                    UpdateGestures();
+                    var fromCenter = Math.Sqrt(Math.Pow(gestures.CursorX - locCenter.X, 2.0)
+                        + Math.Pow(gestures.CursorY - locCenter.Y, 2.0));
+                    if (fromCenter <= 3.0)
+                    {
+                        cursorArrivedTick = tick;
+                    }
+                }
+
+                gestureDemoPose = null;
                 var cursorFromCenter = Math.Sqrt(Math.Pow(gestures.CursorX - locCenter.X, 2.0) + Math.Pow(gestures.CursorY - locCenter.Y, 2.0));
+                var cursorArrivedSec = cursorArrivedTick < 0 ? -1.0 : (cursorArrivedTick + 1) / 30.0;
                 Assert(gestures.CursorVisible && cursorFromCenter <= 3.0,
                     "наведение на «Локинг» по лучу даёт курсор в её центре с погрешностью не больше 3 пикселей",
                     "от-центра=" + cursorFromCenter.ToString("0.0", inv)
                     + ", курсор=" + gestures.CursorVisible
-                    + ", центр=" + locCenter.X.ToString("0.0", inv) + "x" + locCenter.Y.ToString("0.0", inv));
+                    + ", центр=" + locCenter.X.ToString("0.0", inv) + "x" + locCenter.Y.ToString("0.0", inv)
+                    + ", дошёл-за=" + (cursorArrivedSec < 0.0
+                        ? "нет"
+                        : cursorArrivedSec.ToString("0.00", inv) + " с"));
 
                 DriveGestures(aimPointing, 60); // две секунды курсора на цели
                 Assert(gestureActivations.Count == 0 && preGame.CurrentScreen == PreGameScreen.Styles,

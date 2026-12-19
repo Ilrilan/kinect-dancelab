@@ -276,10 +276,10 @@ namespace DanceLab.Core.Gestures
         /// <summary>Точка остановки: угол над горизонтом (среднее по кадрам остановки), градусы.</summary>
         public double AnchorElevationDeg { get; }
 
-        /// <summary>Точка остановки: плечо (среднее по кадрам остановки), метры.</summary>
+        /// <summary>Точка остановки: плечо (текущее сглаженное значение кадра), метры.</summary>
         public Vec3 AnchorShoulder { get; }
 
-        /// <summary>Точка остановки: длина руки (среднее по кадрам остановки), метры.</summary>
+        /// <summary>Точка остановки: длина руки (текущее сглаженное значение кадра), метры.</summary>
         public double AnchorLengthM { get; }
     }
 
@@ -287,11 +287,14 @@ namespace DanceLab.Core.Gestures
     /// Признак остановки луча и точка остановки (specs/player/trial-gesture-menu.md, T110h3):
     /// питается сглаженным (после One Euro, до заморозки) направлением, плечом и длиной руки.
     /// Still истинно, когда скорость сглаженного направления ниже speedDegPerSec непрерывно
-    /// не меньше holdSec; любой кадр со скоростью не ниже порога сбрасывает счёт. Точка
-    /// остановки — среднее сглаженного направления, плеча и длины руки по кадрам от начала
-    /// остановки (окно не длиннее meanSec): рука, которая только что подошла к точке, не
-    /// тянет среднее за собой (T110i). На выданный луч не влияет: нужна настройке сцены
-    /// (specs/player/trial-scene.md, S112).
+    /// не меньше holdSec; любой кадр со скоростью не ниже порога сбрасывает счёт. Направление
+    /// точки остановки — среднее сглаженного направления по кадрам от начала остановки (окно
+    /// не длиннее meanSec): рука, которая только что подошла к точке, не тянет среднее за
+    /// собой (T110i). Плечо и длина руки точки остановки — текущие сглаженные значения кадра
+    /// (T110i4): One Euro их уже сгладил, при неподвижной руке они почти не меняются, а
+    /// среднее после скачка плеча (регрессия прыгает демо-позой между краями зоны) держало
+    /// бы чужое плечо, и решателю настройки сцены (specs/player/trial-scene.md, S112)
+    /// доставался луч с началом не в том месте. На выданный луч не влияет.
     /// </summary>
     public sealed class StillPointDetector
     {
@@ -321,7 +324,8 @@ namespace DanceLab.Core.Gestures
 
         /// <summary>
         /// Один кадр: сглаженное направление (градусы, азимут развёрнут), плечо и длина руки;
-        /// возвращает признак остановки и точку остановки.
+        /// возвращает признак остановки и точку остановки: направление — среднее по кадрам
+        /// остановки, плечо и длина руки — текущие значения кадра (T110i4).
         /// </summary>
         public StillDetection Feed(double tSec, double dtSec, double azimuthDeg, double elevationDeg, Vec3 shoulder, double lengthM)
         {
@@ -348,9 +352,11 @@ namespace DanceLab.Core.Gestures
 
             var still = _lowSpeedSince != null && tSec - _lowSpeedSince.Value >= _holdSec - 1e-9;
 
-            _history.Add(new HistPoint(tSec, azimuthDeg, elevationDeg, shoulder, lengthM));
-            // Точка остановки — среднее по кадрам от начала остановки (не раньше _lowSpeedSince)
-            // и не длиннее _meanSec (T110i); пока остановки нет, окно прежнее — последние _meanSec.
+            _history.Add(new HistPoint(tSec, azimuthDeg, elevationDeg));
+            // Направление точки остановки — среднее по кадрам от начала остановки (не раньше
+            // _lowSpeedSince) и не длиннее _meanSec (T110i); пока остановки нет, окно прежнее —
+            // последние _meanSec. Плечо и длина руки в историю не попадают: они идут в точку
+            // остановки текущими (T110i4).
             var windowStart = _lowSpeedSince != null
                 ? Math.Max(_lowSpeedSince.Value, tSec - _meanSec)
                 : tSec - _meanSec;
@@ -363,30 +369,23 @@ namespace DanceLab.Core.Gestures
             // история непуста: на первом кадре остановки точка равна текущему кадру.
             var sumAz = 0.0;
             var sumEl = 0.0;
-            var sumLength = 0.0;
-            var sumShoulder = new Vec3(0.0, 0.0, 0.0);
             foreach (var point in _history)
             {
                 sumAz += point.Az;
                 sumEl += point.El;
-                sumShoulder += point.Shoulder;
-                sumLength += point.Length;
             }
 
             var count = _history.Count;
-            return new StillDetection(
-                still, sumAz / count, sumEl / count, sumShoulder * (1.0 / count), sumLength / count);
+            return new StillDetection(still, sumAz / count, sumEl / count, shoulder, lengthM);
         }
 
         private readonly struct HistPoint
         {
-            public HistPoint(double t, double az, double el, Vec3 shoulder, double length)
+            public HistPoint(double t, double az, double el)
             {
                 T = t;
                 Az = az;
                 El = el;
-                Shoulder = shoulder;
-                Length = length;
             }
 
             public double T { get; }
@@ -394,10 +393,6 @@ namespace DanceLab.Core.Gestures
             public double Az { get; }
 
             public double El { get; }
-
-            public Vec3 Shoulder { get; }
-
-            public double Length { get; }
         }
     }
 }

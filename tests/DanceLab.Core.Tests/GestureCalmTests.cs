@@ -458,5 +458,59 @@ namespace DanceLab.Core.Tests
                 + " (азимут " + check.AnchorAz.ToString("0.000") + " при истинном " + AzEnd.ToString("0.0")
                 + ", угол " + check.AnchorEl.ToString("0.000") + ")");
         }
+
+        [Fact]
+        public void Calm_StillAnchor_ShoulderIsCurrentAfterJump()
+        // Плечо и длина руки точки остановки — текущие сглаженные значения кадра (T110i4):
+        // в регрессии pregame демо-поза прыгает с левого края на правый не опуская руки,
+        // и фильтр плеча (One Euro 0,3 Гц) ещё догоняет; среднее по кадрам остановки держало
+        // бы переходное плечо 0,620 вместо 0,900, и решатель настройки сцены не сходился
+        // (журнал прогона 19.12.2026). После скачка плеча на 1,5 метра и остановки руки
+        // плечо точки остановки отстоит от текущего сглаженного не больше чем на 0,02 метра.
+        {
+            var smoother = new RaySmoother(
+                GestureTracker.SmoothMinCutoffHz,
+                GestureTracker.SmoothBeta,
+                GestureTracker.SmoothDerivativeCutoffHz);
+            var detector = new StillPointDetector(
+                GestureTracker.StillSpeedDegPerSec,
+                GestureTracker.StillHoldSec,
+                GestureTracker.StillMeanSec);
+            var jumpedShoulder = new Vec3(0.3, 1.42, 2.6); // правый край зоны: на 1,5 м правее левого
+            var currentShoulder = new Vec3();
+            StillDetection detection = default;
+            var stillSince = -1.0;
+            for (var i = 0; i <= (int)Math.Round(4.0 / Step); i++)
+            {
+                var t = i * Step;
+                // до 0,9 с рука в левом краю, затем мгновенный скачок плеча на 1,5 м со
+                // сменой направления (новый угол настройки), после скачка рука неподвижна
+                var shoulder = t < 0.9 ? new Vec3(-1.2, 1.42, 2.7) : jumpedShoulder;
+                var az = t < 0.9 ? Az0 : Az0 - 23.0;
+                var el = t < 0.9 ? El0 : El0 - 1.2;
+                var sample = smoother.Filter(t, az, el, shoulder, ArmM);
+                detection = detector.Feed(
+                    t, Step, sample.AzimuthDeg, sample.ElevationDeg, sample.Shoulder, sample.LengthM);
+                currentShoulder = sample.Shoulder;
+                if (detection.Still && stillSince < 0.0)
+                {
+                    stillSince = t;
+                }
+
+                if (detection.Still && (t - stillSince) >= 0.8 - 1e-9)
+                {
+                    break;
+                }
+            }
+
+            Assert.True(detection.Still, "рука не остановилась за 4 секунды прогона");
+            var fromCurrent = (detection.AnchorShoulder - currentShoulder).Length;
+            Assert.True(fromCurrent <= 0.02, "плечо точки остановки от текущего сглаженного "
+                + fromCurrent.ToString("0.000") + " м (точка остановки "
+                + detection.AnchorShoulder.X.ToString("0.000") + "; " + detection.AnchorShoulder.Y.ToString("0.000")
+                + "; " + detection.AnchorShoulder.Z.ToString("0.000") + ", текущее "
+                + currentShoulder.X.ToString("0.000") + "; " + currentShoulder.Y.ToString("0.000")
+                + "; " + currentShoulder.Z.ToString("0.000") + ")");
+        }
     }
 }
