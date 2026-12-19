@@ -740,16 +740,25 @@ namespace PlayerTrial
                 o.ShotAfterSec = after;
             }
 
-            // --regress media|ui|pregame|music|catalog|duo (T23, S57; S66/T70; trial-sound T91; T96;
-            // trial-duel T107c): сценарий за один запуск окна (лог + скриншот в data/preview); media —
-            // медиа-quirks MediaElement, ui — переключение оформлений по F4, pregame — ступени
-            // PreGame/Play и запуск из карточки, music — музыка записи без видео, catalog — библиотека,
-            // карточка связки и ряд исполнений, duo — вход вдвоём, переключатель игроков, solo-вход
+            // --regress media|ui|pregame|music|catalog|duo|capture (T23, S57; S66/T70; trial-sound T91; T96;
+            // trial-duel T107c; trial-replay S126/T111c): сценарий за один запуск окна (лог + скриншот в
+            // data/preview); media — медиа-quirks MediaElement, ui — переключение оформлений по F4, pregame —
+            // ступени PreGame/Play и запуск из карточки, music — музыка записи без видео, catalog — библиотека,
+            // карточка связки и ряд исполнений, duo — вход вдвоём, переключатель игроков, solo-вход,
+            // capture — протокол игры по записи сенсора; для capture источник поз сама запись (--replay),
+            // сенсор не выключается (NoSensor остаётся как в ключах: --replay с --no-sensor уже запрещён парой)
             var regress = Opt("--regress");
             if (regress == "media" || regress == "ui" || regress == "pregame" || regress == "music"
-                || regress == "catalog" || regress == "duo")
+                || regress == "catalog" || regress == "duo" || regress == "capture")
             {
                 o.Regress = regress;
+                if (regress == "capture" && o.Replay == null)
+                {
+                    // T111c: без --replay ключ capture даёт ошибку в консоль и код выхода 2,
+                    // как неправильные ключи --replay (T111b)
+                    o.ParseError = "--regress capture работает только вместе с --replay <skeleton.jsonl>";
+                    return o;
+                }
             }
 
             // --tour <каталог> (S34): тур вместо --shot, каталог листов и отчётов; путь сохраняется

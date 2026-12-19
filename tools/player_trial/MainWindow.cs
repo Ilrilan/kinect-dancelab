@@ -3218,9 +3218,10 @@ namespace PlayerTrial
                 ? opts.GameState
                 : null;
             var playDirectly = opts.Tour != null
-                || (opts.Regress != null && opts.Regress != "pregame" && opts.Regress != "catalog" && opts.Regress != "duo")
+                || (opts.Regress != null && opts.Regress != "pregame" && opts.Regress != "catalog" && opts.Regress != "duo"
+                    && opts.Regress != "capture") // регрессия capture (T111c) идёт полным путём игры: ритуал, узнавание, настройка сцены
                 || (opts.GameState != null && preGameState == null);
-            if (opts.Ui == "game" && !playDirectly)
+            if ((opts.Ui == "game" || opts.Regress == "capture") && !playDirectly)
             {
                 SetUiMode(UiMode.Game);
                 ritualDemo = opts.RitualDemo; // демо-ритуал без сенсора (--ritual-demo, S71, T72b)
@@ -3675,6 +3676,14 @@ namespace PlayerTrial
                     await StartAsync();
                 }
 
+                if (opts.Regress == "capture")
+                {
+                    // --regress capture (specs/player/trial-replay.md, S126, T111c): игра идёт по записи
+                    // от начала до конца, окно пишет протокол событий и итог RESULT, затем закрывается
+                    await RunCaptureRegression();
+                    return;
+                }
+
                 // обычный запуск игры (specs/player/trial-fullscreen.md, S1): игровое оформление без состояния
                 // снимка, регрессии и снимка (тур отсечён playDirectly), или --fullscreen (S3) со снимком:
                 // полный экран после первого показа экранов до трека, чтобы раскладка построилась на размер экрана
@@ -3746,6 +3755,7 @@ namespace PlayerTrial
             GuardRestartClock(); // часы трека не прыгают после «Сначала» (T106h), до всех потребителей ClockSeconds
             WatchTrialSession(); // сторож сессии nuitrack-триала (T19), работает в обоих режимах окна
             UpdateReplayDebug(); // строка отладки игры по записи (--replay, T111b), не чаще 4 раз в секунду
+            SnapshotCapturePlane(); // --regress capture (T111c): плоскость экрана и размер окна для протокола
             UpdateFloor(); // пол сцены (T17): FloorY Kinect приоритетен, сглаживание 0.3 на тик
             if (tick % FloorRecalcTicks == 0)
             {
@@ -9540,6 +9550,326 @@ namespace PlayerTrial
 
                 replayLastUs = frame.DeviceTimeUs;
             }
+
+            if (opts.Regress == "capture")
+            {
+                TrackCaptureGestures(); // протокол --regress capture (T111c): кадр записи в отдельный трекер жестов
+            }
+        }
+
+        /// <summary>Секунда записи по последнему пришедшему кадру (T111b, T111c):
+        /// (replayLastUs − replayFirstUs) / 1e6; кадра ещё не было — 0.</summary>
+        private double ReplaySec()
+        {
+            lock (replayClockSync)
+            {
+                return double.IsNaN(replayFirstUs) || double.IsNaN(replayLastUs)
+                    ? 0.0
+                    : (replayLastUs - replayFirstUs) / 1e6;
+            }
+        }
+
+        // --regress capture (specs/player/trial-replay.md, S126, T111c): отдельный трекер жестов
+        // протокола — на игру не влияет; питается позой первого человека кадра по времени записи.
+        // Кадры приходят из фонового потока ReplayPoseSource, поэтому строка протокола и буфер
+        // курсора копятся под captureSync, а журнал и пиксели окна отдаёт тик окна (снимок
+        // плоскости — SnapshotCapturePlane, выемку событий — PumpCaptureProtocol в регрессии)
+        private readonly GestureTracker captureGestures = new GestureTracker();
+        private readonly object captureSync = new object();
+        private readonly List<string> captureEvents = new List<string>(); // строки «<сек> nod|shake|cursor …» из потока кадров
+        private readonly List<CaptureCursorSample> captureCursorBuffer = new List<CaptureCursorSample>();
+        private readonly List<double> captureNodSecs = new List<double>();
+        private readonly List<double> captureShakeSecs = new List<double>();
+        private double captureCursorLastSec = -1.0; // секунда записи последней строки cursor: строка раз в 0,5 с записи
+        private long captureLastFrameTicks; // DateTime.UtcNow.Ticks последнего кадра записи: конец записи — 3 секунды тишины
+        private ScreenPlane? capturePlane; // снимок GestureScreenPlane с тика окна: фоновый поток WPF не трогает
+        private double captureWidth;       // снимок shell.ActualWidth с тика окна
+        private double captureHeight;      // снимок shell.ActualHeight с тика окна
+
+        /// <summary>Кадр протокола курсора (T111c): секунда записи, выданные трекером азимут и угол
+        /// над горизонтом в градусах, точка курсора в пикселях окна.</summary>
+        internal readonly struct CaptureCursorSample
+        {
+            public CaptureCursorSample(double sec, double azimuthDeg, double elevationDeg, double xPx, double yPx)
+            {
+                Sec = sec;
+                AzimuthDeg = azimuthDeg;
+                ElevationDeg = elevationDeg;
+                XPx = xPx;
+                YPx = yPx;
+            }
+
+            public double Sec { get; }
+            public double AzimuthDeg { get; }
+            public double ElevationDeg { get; }
+            public double XPx { get; }
+            public double YPx { get; }
+        }
+
+        /// <summary>Плоскость экрана и размер окна для расчёта курсора протокола (T111c):
+        /// тик окна снимает значения на потоке окна, поток кадров читает снимок.</summary>
+        private void SnapshotCapturePlane()
+        {
+            if (opts.Regress != "capture")
+            {
+                return;
+            }
+
+            capturePlane = GestureScreenPlane();
+            captureWidth = shell.ActualWidth;
+            captureHeight = shell.ActualHeight;
+        }
+
+        /// <summary>Кадр записи в трекер протокола (T111c, поток кадров ReplayPoseSource): кивок и
+        /// покачивание — строка на каждый кадр с событием, курсор — строка раз в 0,5 секунды записи,
+        /// пока рука указывает; каждый кадр с указывающей рукой идёт в буфер (секунда, азимут,
+        /// угол, x, y пикселей). WPF из этого потока не трогается: пиксели по снимку плоскости.</summary>
+        private void TrackCaptureGestures()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var sec = ReplaySec();
+            captureLastFrameTicks = DateTime.UtcNow.Ticks;
+            var pose = NearestPoseForGestures(); // поза первого человека кадра — тот же путь, что у жестов окна
+            var frame = captureGestures.Update(sec, pose);
+            string? nodLine = frame.Nod ? sec.ToString("0.00", inv) + " nod" : null;
+            string? shakeLine = frame.Shake ? sec.ToString("0.00", inv) + " shake" : null;
+            string? cursorLine = null;
+            var sample = new CaptureCursorSample(sec, double.NaN, double.NaN, double.NaN, double.NaN);
+            var hasSample = false;
+            var plane = capturePlane;
+            if (frame.Pointing.Hand != PointingHand.None && plane != null && captureWidth > 0 && captureHeight > 0)
+            {
+                // направление луча в градусах, как их считает трекер: азимут Atan2(vX, −vZ),
+                // угол над горизонтом Atan2(vY, горизонтальная длина) по выданным плечу и запястью
+                var v = frame.Pointing.Wrist - frame.Pointing.Shoulder;
+                var az = Math.Atan2(v.X, -v.Z) * 180.0 / Math.PI;
+                var el = Math.Atan2(v.Y, Math.Sqrt((v.X * v.X) + (v.Z * v.Z))) * 180.0 / Math.PI;
+                var ray = new AimRay(frame.Pointing.Shoulder, v.Normalized());
+                var hit = GestureMath.ToScreen(ray, plane, captureWidth, captureHeight);
+                if (hit != null)
+                {
+                    sample = new CaptureCursorSample(sec, az, el, hit.Value.X, hit.Value.Y);
+                    hasSample = true;
+                    if (captureCursorLastSec < 0 || sec - captureCursorLastSec >= 0.5)
+                    {
+                        captureCursorLastSec = sec;
+                        cursorLine = sec.ToString("0.00", inv) + " cursor "
+                            + hit.Value.X.ToString("0.0", inv) + " " + hit.Value.Y.ToString("0.0", inv) + " "
+                            + az.ToString("0.0", inv) + " " + el.ToString("0.0", inv);
+                    }
+                }
+            }
+
+            lock (captureSync)
+            {
+                if (nodLine != null)
+                {
+                    captureEvents.Add(nodLine);
+                    captureNodSecs.Add(sec);
+                }
+
+                if (shakeLine != null)
+                {
+                    captureEvents.Add(shakeLine);
+                    captureShakeSecs.Add(sec);
+                }
+
+                if (cursorLine != null)
+                {
+                    captureEvents.Add(cursorLine);
+                }
+
+                if (hasSample)
+                {
+                    captureCursorBuffer.Add(sample);
+                }
+            }
+        }
+
+        /// <summary>Расчёт ожиданий регрессии capture (T111c): чистые функции без окна, их проверяет
+        /// tests/DanceLab.View.Tests/CaptureRegressTests.cs.</summary>
+        internal static class CaptureRegression
+        {
+            /// <summary>Спокойный кадр: скорость центрированного среднего направления меньше 3 градусов в секунду.</summary>
+            public const double CalmSpeedDegPerSec = 3.0;
+
+            /// <summary>Кадр движения: скорость больше 20 градусов в секунду (спека trial-replay, «pointing»).</summary>
+            public const double MoveSpeedDegPerSec = 20.0;
+
+            /// <summary>Полширины окна среднего направления (±0,5 секунды).</summary>
+            public const double MeanWindowHalfSec = 0.5;
+
+            /// <summary>Шаг курсора больше этого числа пикселей считается прыжком (спокойные кадры, порог 1,0%).</summary>
+            public const double StepOverPx = 10.0;
+
+            /// <summary>Число событий в интервале секунд записи (границы входят).</summary>
+            public static int CountEvents(IReadOnlyList<double> eventSecs, double fromSec, double toSec)
+            {
+                var count = 0;
+                foreach (var t in eventSecs)
+                {
+                    if (t >= fromSec && t <= toSec)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+
+            /// <summary>Центрированное среднее азимутов кадров окна [fromSec, toSec]: углы разворачиваются
+            /// вокруг refAzDeg, чтобы 179 и −179 не дали 0. Кадров в окне нет — NaN.</summary>
+            public static double CenteredMeanAzimuthDeg(
+                IReadOnlyList<CaptureCursorSample> samples, double fromSec, double toSec, double refAzDeg)
+            {
+                var sum = 0.0;
+                var count = 0;
+                foreach (var s in samples)
+                {
+                    if (s.Sec < fromSec || s.Sec > toSec)
+                    {
+                        continue;
+                    }
+
+                    sum += WrapDegrees(s.AzimuthDeg - refAzDeg);
+                    count++;
+                }
+
+                return count == 0 ? double.NaN : refAzDeg + (sum / count);
+            }
+
+            /// <summary>Скорость центрированного среднего направления на каждом кадре, градусов
+            /// в секунду: среднее азимутов половины окна после кадра против половины до кадра
+            /// (центры половин разнесены на 0,5 секунды). В одной из половин кадров нет — NaN.</summary>
+            public static double[] MeanSpeedsDegPerSec(IReadOnlyList<CaptureCursorSample> samples)
+            {
+                var result = new double[samples.Count];
+                for (var i = 0; i < samples.Count; i++)
+                {
+                    var t = samples[i].Sec;
+                    var before = CenteredMeanAzimuthDeg(samples, t - MeanWindowHalfSec, t, samples[i].AzimuthDeg);
+                    var after = CenteredMeanAzimuthDeg(samples, t, t + MeanWindowHalfSec, samples[i].AzimuthDeg);
+                    result[i] = double.IsNaN(before) || double.IsNaN(after)
+                        ? double.NaN
+                        : Math.Abs(after - before) / MeanWindowHalfSec;
+                }
+
+                return result;
+            }
+
+            /// <summary>Числа и счётчики кадров строки «cursor:» (спека trial-replay, «pointing»):
+            /// спокойные кадры — доля шагов больше 10 пикселей, 99-й процентиль шага, размах
+            /// выданного направления за 1 секунду (p90); кадры движения — отставание выданного
+            /// направления от центрированного среднего (p90). Пустой буфер — нули.</summary>
+            public static CursorMetrics ComputeCursorMetrics(IReadOnlyList<CaptureCursorSample> samples)
+            {
+                var metrics = new CursorMetrics();
+                var speeds = MeanSpeedsDegPerSec(samples);
+                var calmSteps = new List<double>();
+                var calmOver = 0;
+                var spread = new List<double>();
+                var lag = new List<double>();
+                for (var i = 0; i < samples.Count; i++)
+                {
+                    var speed = speeds[i];
+                    var isCalm = !double.IsNaN(speed) && speed < CalmSpeedDegPerSec;
+                    var isMove = !double.IsNaN(speed) && speed > MoveSpeedDegPerSec;
+                    if (isCalm)
+                    {
+                        metrics.CalmCount++;
+                        if (i > 0)
+                        {
+                            var step = Math.Sqrt(
+                                Math.Pow(samples[i].XPx - samples[i - 1].XPx, 2)
+                                + Math.Pow(samples[i].YPx - samples[i - 1].YPx, 2));
+                            calmSteps.Add(step);
+                            if (step > StepOverPx)
+                            {
+                                calmOver++;
+                            }
+                        }
+
+                        var later = SampleNear(samples, i, MeanWindowHalfSec);
+                        var earlier = SampleNear(samples, i, -MeanWindowHalfSec);
+                        if (later >= 0 && earlier >= 0)
+                        {
+                            spread.Add(Math.Abs(WrapDegrees(samples[later].AzimuthDeg - samples[earlier].AzimuthDeg)));
+                        }
+                    }
+                    else if (isMove)
+                    {
+                        metrics.MoveCount++;
+                        var mean = CenteredMeanAzimuthDeg(
+                            samples, samples[i].Sec - MeanWindowHalfSec, samples[i].Sec + MeanWindowHalfSec,
+                            samples[i].AzimuthDeg);
+                        if (!double.IsNaN(mean))
+                        {
+                            lag.Add(Math.Abs(WrapDegrees(samples[i].AzimuthDeg - mean)));
+                        }
+                    }
+                }
+
+                metrics.StepCount = calmSteps.Count;
+                metrics.ShareStepsOverPx = calmSteps.Count == 0 ? 0.0 : (double)calmOver / calmSteps.Count;
+                metrics.StepP99Px = Percentile(calmSteps, 0.99);
+                metrics.SpreadP90Deg = Percentile(spread, 0.90);
+                metrics.LagP90Deg = Percentile(lag, 0.90);
+                return metrics;
+            }
+
+            /// <summary>Персентиль values по доле fraction (0..1) с линейной интерполяцией
+            /// на отсортированной копии; пустой список — 0.</summary>
+            public static double Percentile(IReadOnlyList<double> values, double fraction)
+            {
+                if (values.Count == 0)
+                {
+                    return 0.0;
+                }
+
+                var sorted = values.OrderBy(v => v).ToList();
+                var pos = fraction * (sorted.Count - 1);
+                var lo = (int)Math.Floor(pos);
+                var hi = (int)Math.Ceiling(pos);
+                return sorted[lo] + ((sorted[hi] - sorted[lo]) * (pos - lo));
+            }
+
+            /// <summary>Индекс кадра, ближайшего по времени записи к samples[anchor].Sec + offsetSec; кадров нет — −1.</summary>
+            private static int SampleNear(IReadOnlyList<CaptureCursorSample> samples, int anchor, double offsetSec)
+            {
+                var target = samples[anchor].Sec + offsetSec;
+                var best = -1;
+                var bestDiff = double.MaxValue;
+                for (var i = 0; i < samples.Count; i++)
+                {
+                    var diff = Math.Abs(samples[i].Sec - target);
+                    if (diff < bestDiff)
+                    {
+                        bestDiff = diff;
+                        best = i;
+                    }
+                }
+
+                return best;
+            }
+
+            /// <summary>Угол, приведённый к интервалу (−180, 180].</summary>
+            public static double WrapDegrees(double deg)
+            {
+                var wrapped = deg - (360.0 * Math.Floor((deg + 180.0) / 360.0));
+                return wrapped > 180.0 ? wrapped - 360.0 : wrapped;
+            }
+
+            /// <summary>Числа строки «cursor:» (T111c).</summary>
+            internal sealed class CursorMetrics
+            {
+                public int CalmCount;          // спокойных кадров
+                public int MoveCount;          // кадров движения
+                public int StepCount;          // шагов между спокойными кадрами
+                public double ShareStepsOverPx; // доля шагов больше 10 пикселей среди спокойных
+                public double StepP99Px;       // 99-й процентиль шага, пиксели
+                public double SpreadP90Deg;    // размах выданного направления за 1 секунду, p90, градусы
+                public double LagP90Deg;       // отставание выданного направления от среднего, p90, градусы
+            }
         }
 
         /// <summary>Строка отладки игры по записи (T111b): «запись: &lt;имя файла&gt; · &lt;секунда&gt; с
@@ -9555,13 +9885,7 @@ namespace PlayerTrial
                 return;
             }
 
-            double sec;
-            lock (replayClockSync)
-            {
-                sec = double.IsNaN(replayFirstUs) || double.IsNaN(replayLastUs)
-                    ? 0
-                    : (replayLastUs - replayFirstUs) / 1e6;
-            }
+            double sec = ReplaySec(); // секунда записи по последнему кадру (T111b, T111c)
 
             var duration = s.Source is ReplayPoseSource replay ? replay.DurationSec : 0;
             var people = s.Latest?.Users.Count ?? 0;
@@ -12340,6 +12664,290 @@ namespace PlayerTrial
                 ? "Регресс ui: PASS."
                 : "Регресс ui: FAIL — " + failures[0]);
             File.AppendAllLines(RepoPath("data/preview/trial-regress-ui.log"), log);
+            Close();
+        }
+
+        /// <summary>
+        /// Регрессия игры по записи сенсора (--regress capture, specs/player/trial-replay.md,
+        /// S126, T111c, один запуск окна, только вместе с --replay): игра идёт по записи от
+        /// начала до конца — ритуал входа, узнавание, ответы головой, курсор жеста, настройка
+        /// сцены, танец; окно пишет протокол data/preview/trial-regress-capture.log по строке на
+        /// событие «&lt;секунда записи&gt; &lt;событие&gt; &lt;подробности&gt;»: фазы ритуала и
+        /// результат узнавания (имя, сходство), смены экранов до игры и стадия окна, принятые
+        /// углы настройки сцены и итог проверки, срабатывание и начало удержания позы остановки
+        /// танца, кивок и покачивание на каждом кадре события, курсор жеста раз в 0,5 секунды
+        /// записи (пиксели окна, азимут и угол луча в градусах), конец записи. События жестов и
+        /// курсора считает отдельный трекер жестов окна (captureGestures), который на игру не
+        /// влияет. Проверки ожиданий по имени файла записи: «movements» — кивки в 26,3–47,0 с
+        /// не меньше 5 и в 0–26,2 с ни одного, покачивания в 47,0–81,9 с не меньше 8 и в
+        /// 0–47,0 с ни одного; удержания позы остановки (82,30–86,67; 89,84–93,47; 96,44–99,97 с)
+        /// идут в протокол без утверждений; «pointing» — метрики курсора строкой «cursor:»:
+        /// доля шагов курсора больше 10 пикселей не больше 1,0%, 99-й процентиль шага не больше
+        /// 8 пикселей, размах курсора за 1 секунду (p90) не больше 1,0 градуса, отставание
+        /// выданного направления от центрированного среднего (p90) не больше 2,5 градуса;
+        /// любой другой файл — только «запись прочитана до конца» (последняя секунда не меньше
+        /// длительности − 0,5). Конец записи: 3 секунды без нового кадра и неизменная секунда
+        /// записи, либо --replay-loop и прошла длительность записи. Итог — последней строкой
+        /// RESULT; код выхода 0 и при неудаче. Хранилище профилей — демонстрационное, тот же
+        /// путь настройки, что у регрессии pregame. Лог перезаписывается целиком по ходу прогона:
+        /// падение окна не теряет протокол.
+        /// </summary>
+        private async Task RunCaptureRegression()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var log = new List<string>();
+            var failures = new List<string>();
+            var logPath = RepoPath("data/preview/trial-regress-capture.log");
+            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Assert(bool ok, string name, string detail)
+            {
+                Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
+                if (!ok)
+                {
+                    failures.Add(name + " (" + detail + ")");
+                }
+            }
+
+            void Flush() => File.WriteAllLines(logPath, log); // перезапись целиком: протокол переживёт падение окна
+            string S(double sec) => sec.ToString("0.00", inv);
+
+            Say("regress capture: старт (seq=" + opts.Seq + ", replay=" + Path.GetFileName(opts.Replay ?? string.Empty)
+                + ", скорость=" + opts.ReplaySpeed.ToString("0.0#", inv) + ", loop=" + opts.ReplayLoop.ToString(inv) + ")");
+
+            // демонстрационное хранилище профилей — тот же путь настройки, что у регрессии pregame
+            // (T111c): рабочий файл профилей не используется, узнавание по записи идёт против демо-хранилища
+            profilesPath = Path.Combine(RepoRoot(), "data", "preview", "pre-game", "profiles-regress.json");
+            if (File.Exists(profilesPath))
+            {
+                File.Delete(profilesPath);
+            }
+
+            profiles = DemoProfiles.Build(withDemo: true, demoCurrent: false);
+            appliedProfileId = profiles.CurrentId;
+            preGame.SetProfiles(profiles);
+            saySink = line => Say(line); // строки SayDebug («сходство N», «угол N принят…») идут в протокол (T111c)
+
+            var s = session;
+            var duration = s?.Source is ReplayPoseSource replay ? replay.DurationSec : 0.0;
+            if (s == null)
+            {
+                // старт записи не удался: окно уже показало «Сенсор не запустился…» (StartAsync) —
+                // в протокол честный FAIL и закрытие, как у остальных регрессий
+                Assert(false, "запись открылась", "сессия не запустилась, причина в статусе окна");
+            }
+            else
+            {
+                Say("запись открыта: длительность " + duration.ToString("0.0", inv) + " с, скорость "
+                    + opts.ReplaySpeed.ToString("0.0#", inv) + (opts.ReplayLoop ? ", по кругу" : string.Empty));
+
+                // события окна между тиками: фазы ритуала, узнавание, экраны, стадия, настройка
+                // сцены, поза остановки; события трекера протокола вынимаются из captureEvents
+                var lastPhase = lastRitualState.Phase;
+                var matchKey = string.Empty;
+                var lastScreen = preGame.CurrentScreen;
+                var lastStage = stage;
+                var lastSetup = string.Empty;
+                var stopHoldingSeen = false;
+                var stopFiredSeen = false;
+                void Pump()
+                {
+                    var sec = ReplaySec();
+                    var phase = lastRitualState.Phase;
+                    if (phase != lastPhase)
+                    {
+                        lastPhase = phase;
+                        Say(S(sec) + " ritual " + phase);
+                        if (phase == RitualPhase.Waiting)
+                        {
+                            matchKey = string.Empty; // новый заход ритуала: результат узнавания ждём заново
+                        }
+                    }
+
+                    if ((phase == RitualPhase.Done || phase == RitualPhase.TimedOut) && matchKey.Length == 0)
+                    {
+                        matchKey = phase + "|" + ritualMatch.Similarity.ToString("0.000", inv);
+                        Say(S(sec) + " match " + (ritualMatch.Profile != null ? ritualMatch.Profile.Name : "нет")
+                            + " " + ritualMatch.Similarity.ToString("0.000", inv));
+                    }
+
+                    if (preGame.CurrentScreen != lastScreen)
+                    {
+                        lastScreen = preGame.CurrentScreen;
+                        Say(S(sec) + " screen " + lastScreen);
+                    }
+
+                    if (stage != lastStage)
+                    {
+                        lastStage = stage;
+                        Say(S(sec) + " stage " + lastStage);
+                    }
+
+                    var setupText = preGame.SceneSetupResultText;
+                    if (setupText.Length > 0 && setupText != lastSetup)
+                    {
+                        lastSetup = setupText;
+                        Say(S(sec) + " setup " + setupText); // «Принято», «Сцена настроена», «Точность низка (N см)»
+                    }
+
+                    var stopState = stopPoseTrackers[0].State;
+                    if (stopState == StopPoseState.Holding && !stopHoldingSeen)
+                    {
+                        stopHoldingSeen = true;
+                        Say(S(sec) + " stoppose начало удержания");
+                    }
+
+                    if (stopState == StopPoseState.Fired && !stopFiredSeen)
+                    {
+                        stopFiredSeen = true;
+                        Say(S(sec) + " stoppose сработала");
+                    }
+
+                    if (stopState == StopPoseState.None)
+                    {
+                        stopHoldingSeen = false;
+                        stopFiredSeen = false;
+                    }
+
+                    lock (captureSync)
+                    {
+                        foreach (var line in captureEvents)
+                        {
+                            Say(line);
+                        }
+
+                        captureEvents.Clear();
+                    }
+
+                    Flush();
+                }
+
+                try
+                {
+                    // конец записи (T111c): без loop — 3 секунды без нового кадра и неизменная
+                    // секунда записи; с loop — прошла длительность записи в пересчёте на скорость
+                    var startedUtc = DateTime.UtcNow;
+                    var lastSeenSec = -1.0;
+                    var ended = false;
+                    var endSec = 0.0;
+                    var endNote = string.Empty;
+                    while (!ended)
+                    {
+                        await Task.Delay(100);
+                        Pump();
+                        var sec = ReplaySec();
+                        if (opts.ReplayLoop)
+                        {
+                            var wallPlayed = (DateTime.UtcNow - startedUtc).TotalSeconds;
+                            if (duration > 0 && wallPlayed >= duration / Math.Max(0.01, opts.ReplaySpeed))
+                            {
+                                ended = true;
+                                endSec = sec;
+                                endNote = "loop: прошло " + duration.ToString("0.0", inv) + " с записи";
+                            }
+                        }
+                        else if (captureLastFrameTicks != 0)
+                        {
+                            var idleSec = (DateTime.UtcNow.Ticks - captureLastFrameTicks) / 1e7;
+                            if (lastSeenSec >= 0 && idleSec >= 3.0 && sec == lastSeenSec)
+                            {
+                                ended = true;
+                                endSec = sec;
+                                endNote = "3 секунды без нового кадра";
+                            }
+
+                            lastSeenSec = sec;
+                        }
+
+                        if (!ended && (DateTime.UtcNow - startedUtc).TotalSeconds > Math.Max(180.0, duration + 180.0))
+                        {
+                            ended = true; // страховка от вечного ожидания: итог решит «запись прочитана до конца»
+                            endSec = sec;
+                            endNote = "таймаут ожидания конца записи";
+                        }
+                    }
+
+                    Say(S(endSec) + " end" + (endNote.Length > 0 ? " (" + endNote + ")" : string.Empty));
+
+                    // запись прочитана до конца — единственное общее утверждение (S126)
+                    var finalSec = ReplaySec();
+                    var readToEnd = opts.ReplayLoop || finalSec >= duration - 0.5;
+                    Assert(readToEnd, "запись прочитана до конца",
+                        "сек=" + finalSec.ToString("0.00", inv) + " длительность=" + duration.ToString("0.0", inv)
+                        + (opts.ReplayLoop ? " loop" : string.Empty));
+
+                    List<double> nodSecs;
+                    List<double> shakeSecs;
+                    List<CaptureCursorSample> buffer;
+                    lock (captureSync)
+                    {
+                        nodSecs = new List<double>(captureNodSecs);
+                        shakeSecs = new List<double>(captureShakeSecs);
+                        buffer = new List<CaptureCursorSample>(captureCursorBuffer);
+                    }
+
+                    Say("кадров протокола: кивков=" + nodSecs.Count.ToString(inv)
+                        + " покачиваний=" + shakeSecs.Count.ToString(inv)
+                        + " кадров курсора=" + buffer.Count.ToString(inv));
+                    var fileName = Path.GetFileName(opts.Replay ?? string.Empty);
+                    if (fileName.IndexOf("movements", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        // ожидания по записи владельца «movements» (спека trial-replay, T110m, T110n)
+                        Assert(CaptureRegression.CountEvents(nodSecs, 26.3, 47.0) >= 5,
+                            "кивков в 26,3–47,0 с не меньше 5",
+                            "найдено=" + CaptureRegression.CountEvents(nodSecs, 26.3, 47.0).ToString(inv));
+                        Assert(CaptureRegression.CountEvents(nodSecs, 0.0, 26.2) == 0,
+                            "кивков в 0–26,2 с нет",
+                            "найдено=" + CaptureRegression.CountEvents(nodSecs, 0.0, 26.2).ToString(inv));
+                        Assert(CaptureRegression.CountEvents(shakeSecs, 47.0, 81.9) >= 8,
+                            "покачиваний в 47,0–81,9 с не меньше 8",
+                            "найдено=" + CaptureRegression.CountEvents(shakeSecs, 47.0, 81.9).ToString(inv));
+                        Assert(CaptureRegression.CountEvents(shakeSecs, 0.0, 47.0) == 0,
+                            "покачиваний в 0–47,0 с нет",
+                            "найдено=" + CaptureRegression.CountEvents(shakeSecs, 0.0, 47.0).ToString(inv));
+                        Say("stoppose ожидания записи: 82,30–86,67; 89,84–93,47; 96,44–99,97 с (без утверждений)");
+                    }
+                    else if (fileName.IndexOf("pointing", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        // спокойный курсор по записи владельца «pointing» (спека trial-replay, T111c)
+                        var metrics = CaptureRegression.ComputeCursorMetrics(buffer);
+                        Say("cursor: спокойных=" + metrics.CalmCount.ToString(inv)
+                            + " движений=" + metrics.MoveCount.ToString(inv)
+                            + " шагов=" + metrics.StepCount.ToString(inv)
+                            + " доляШагов>10пкс=" + metrics.ShareStepsOverPx.ToString("0.0000", inv)
+                            + " p99ШагПкс=" + metrics.StepP99Px.ToString("0.0", inv)
+                            + " p90РазмахГрад=" + metrics.SpreadP90Deg.ToString("0.000", inv)
+                            + " p90ОтставаниеГрад=" + metrics.LagP90Deg.ToString("0.000", inv));
+                        Assert(metrics.ShareStepsOverPx <= 0.01,
+                            "доля шагов курсора больше 10 пикселей не больше 1,0%",
+                            metrics.ShareStepsOverPx.ToString("0.0000", inv));
+                        Assert(metrics.StepP99Px <= 8.0,
+                            "99-й процентиль шага не больше 8 пикселей",
+                            metrics.StepP99Px.ToString("0.0", inv) + " пкс");
+                        Assert(metrics.SpreadP90Deg <= 1.0,
+                            "размах курсора за 1 секунду (p90) не больше 1,0 градуса",
+                            metrics.SpreadP90Deg.ToString("0.000", inv) + " град");
+                        Assert(metrics.LagP90Deg <= 2.5,
+                            "отставание выданного направления (p90) не больше 2,5 градуса",
+                            metrics.LagP90Deg.ToString("0.000", inv) + " град");
+                    }
+                    else
+                    {
+                        Say("файл записи без ожиданий: проверяется только чтение до конца");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Say("ASSERT сценарий упал: FAIL (" + ex.GetType().Name + ": " + ex.Message + ")");
+                    failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
+                }
+            }
+
+            Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
+            SetStatus(failures.Count == 0
+                ? "Регресс capture: PASS."
+                : "Регресс capture: FAIL — " + failures[0]);
+            saySink = null;
+            Flush();
             Close();
         }
 
