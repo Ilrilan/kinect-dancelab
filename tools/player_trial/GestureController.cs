@@ -167,17 +167,54 @@ namespace PlayerTrial
                 cursorY += (y - cursorY) * CursorSmooth;
             }
 
-            // ореолы всех целей считаются по границам целей и высоте окна (S95)
+            // ореолы всех целей считаются по границам целей и высоте окна (S95); кнопки полосы
+            // (Tag «band-target», «Считалка» редакции 3, T110y1) — по BuildStrip: зона по границам
+            // кнопки, соседи не расталкиваются (зазор полосы 0,011-0,031 H задан раскладкой),
+            // прочие цели — по Build с раздвижкой пар до 0,10 H; группы между собой не мешают
             haloBounds.Clear();
             var zones = new Zone[targets.Count];
+            var stripIndexes = new List<int>();
+            var otherIndexes = new List<int>();
             for (var i = 0; i < targets.Count; i++)
             {
                 var bounds = targets[i].Bounds;
                 zones[i] = new Zone(bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+                if ((targets[i].Element.Tag as string) == "band-target")
+                {
+                    stripIndexes.Add(i);
+                }
+                else
+                {
+                    otherIndexes.Add(i);
+                }
             }
 
-            var built = GestureTargetsMath.Build(zones, width, height);
-            for (var i = 0; i < built.Count; i++)
+            var stripBounds = new Zone[stripIndexes.Count];
+            for (var i = 0; i < stripIndexes.Count; i++)
+            {
+                stripBounds[i] = zones[stripIndexes[i]];
+            }
+
+            var otherBounds = new Zone[otherIndexes.Count];
+            for (var i = 0; i < otherIndexes.Count; i++)
+            {
+                otherBounds[i] = zones[otherIndexes[i]];
+            }
+
+            var builtStrip = GestureTargetsMath.BuildStrip(stripBounds, width, height);
+            var builtOther = GestureTargetsMath.Build(otherBounds, width, height);
+            for (var i = 0; i < stripIndexes.Count; i++)
+            {
+                zones[stripIndexes[i]] = builtStrip[i];
+            }
+
+            for (var i = 0; i < otherIndexes.Count; i++)
+            {
+                zones[otherIndexes[i]] = builtOther[i];
+            }
+
+            var built = zones;
+            for (var i = 0; i < built.Length; i++)
             {
                 haloBounds.Add(new Rect(built[i].X, built[i].Y, built[i].Width, built[i].Height));
             }
@@ -185,7 +222,7 @@ namespace PlayerTrial
             // выбранный элемент: ореол, в котором стоит курсор; выбранный держится, пока курсор не
             // вышел из его ореола снаружи больше чем на HystFrac, или внутри ореола не оказался
             // центр другой цели (строка 223)
-            var keep = selectedIndex < built.Count ? selectedIndex : -1;
+            var keep = selectedIndex < built.Length ? selectedIndex : -1;
             if (keep >= 0)
             {
                 var zone = built[keep];

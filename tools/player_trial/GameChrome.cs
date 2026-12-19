@@ -13,6 +13,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using DanceLab.Core.Gestures;
 
 namespace PlayerTrial
 {
@@ -354,12 +355,16 @@ namespace PlayerTrial
         private double _windowHeight;
 
         /// <summary>Кнопки меню паузы в порядке «Продолжить», «Сначала», «Ракурс», «К трекам»;
-        /// размеры ведёт UpdatePauseMenuLayout по размеру окна.</summary>
+        /// размеры ведёт UpdatePauseMenuLayout по слотам StripMath (S148, редакция 3, T110y1).</summary>
         private readonly Button[] _pauseMenuButtons = new Button[4];
 
-        /// <summary>Планшет меню паузы: поля ведёт UpdatePauseMenuLayout — боковые поля ряда
-        /// из четырёх кнопок («Считалка», 19.12.2026, T109lm).</summary>
-        private Border? _pauseMenuPlate;
+        /// <summary>Строка подсказки меню паузы (S148, редакция 3, T110y1): текст ставит окно
+        /// при открытии меню — тот же, что в строке подсказки главного меню.</summary>
+        private TextBlock _pauseMenuHint = null!;
+
+        /// <summary>Полоса кнопок меню паузы (S148, редакция 3, T110y1): слоты ведёт
+        /// UpdatePauseMenuLayout.</summary>
+        private Grid _pauseMenuBand = null!;
 
         // --- Экраны ракурсов на паузе (S148, T109le): те же экраны, что на карточке записи ---
         // «Ракурс» (ряды положений через общий CameraRowsBuilder) и «Ракурсы эталона»
@@ -1034,22 +1039,44 @@ namespace PlayerTrial
             _finalCard.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_finalCard);
 
-            // Меню паузы (S103, trial-dance-flow.md; раскладка S148 trial-layout-gesture.md):
-            // заголовок «Пауза» и четыре главные кнопки в ряд по центру — «Продолжить», «Сначала»,
-            // «Ракурс», «К трекам». Цели жестов на паузе — эти кнопки (ореолы рисует слой жестов,
-            // S95), полосы HUD вне жестов. Кнопки доступны мышью; голос ведут прежние команды.
-            // Размеры — в долях высоты окна (высота кнопки 0,25 H, зазор 0,10 H), их считает
-            // UpdatePauseMenuLayout от размера окна, который окно передаёт через SetWindowSize
-            // (T109m5). Панель без затемнения: полосы остаются видны
-            // и кликаются мышью. Панель добавлена до меню ракурса: экран положений поверх.
-            var pauseMenuGrid = new Grid();
+            // Меню паузы (S103, trial-dance-flow.md; раскладка S148 trial-layout-gesture.md,
+            // редакция 3, T110y1): та же рамка снизу, что у экранов до трека — строка подсказки
+            // над полосой из четырёх кнопок «Продолжить», «Сначала», «Ракурс», «К трекам» по
+            // StripMath.Slots(4, W, H, false), под ними тёмная подложка; размеры от игровой
+            // площади ведёт UpdatePauseMenuLayout (окно передаёт их через SetWindowSize, T109m5).
+            // Цели жестов на паузе — эти кнопки (ореолы рисует слой жестов, S95), полосы HUD
+            // вне жестов. Кнопки доступны мышью; голос ведут прежние команды. Панель добавлена
+            // до меню ракурса: экран положений поверх.
+            var pauseMenuGrid = new Grid
+            {
+                VerticalAlignment = VerticalAlignment.Bottom,
+            };
             PauseMenuRoot = pauseMenuGrid;
-            var pauseStack = new StackPanel();
-            var pauseTitle = GameStyle.MakeText("Пауза", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            pauseTitle.HorizontalAlignment = HorizontalAlignment.Center;
-            pauseStack.Children.Add(pauseTitle);
+            for (var i = 0; i < 4; i++)
+            {
+                pauseMenuGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            }
 
-            var pauseRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 16, 0, 0) };
+            // тёмная подложка под строкой подсказки и полосой (S148): кадр игры над ней виден
+            var pauseBackdrop = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x0A, 0x0E, 0x14)),
+                Tag = "no-gesture", // подложка не цель жеста
+            };
+            Grid.SetRowSpan(pauseBackdrop, 4);
+            pauseMenuGrid.Children.Add(pauseBackdrop);
+
+            _pauseMenuHint = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
+            _pauseMenuHint.VerticalAlignment = VerticalAlignment.Center;
+            _pauseMenuHint.Margin = new Thickness(16, 0, 16, 0);
+            _pauseMenuHint.Tag = "no-gesture"; // строка подсказки целей не даёт («Считалка»)
+            Grid.SetRow(_pauseMenuHint, 0);
+            pauseMenuGrid.Children.Add(_pauseMenuHint);
+
+            _pauseMenuBand = new Grid();
+            Grid.SetRow(_pauseMenuBand, 2);
+            pauseMenuGrid.Children.Add(_pauseMenuBand);
+
             var pauseHandlers = new[]
             {
                 (Text: "Продолжить", Event: (RoutedEventHandler)((s, e) => PauseResumeClick?.Invoke(this, EventArgs.Empty))),
@@ -1059,28 +1086,16 @@ namespace PlayerTrial
             };
             for (var i = 0; i < pauseHandlers.Length; i++)
             {
-                var button = GameStyle.MakePrimaryButton(pauseHandlers[i].Text, 220);
-                if (button.Content is TextBlock label)
-                {
-                    label.FontSize = 22; // крупные цели жеста (S147 trial-layout-gesture.md)
-                }
-
+                // кнопка полосы: тот же вид, что у кнопок экранов до трека (T110y1); размер ведёт
+                // UpdatePauseMenuLayout по слотам StripMath.Slots(4, W, H, false)
+                var button = PreGameChrome.MakeBandButton(
+                    pauseHandlers[i].Text, 287.7, StripMath.BandHeightFrac * 780.0);
                 button.Click += pauseHandlers[i].Event;
                 _pauseMenuButtons[i] = button;
-                pauseRow.Children.Add(button);
+                _pauseMenuBand.Children.Add(button);
             }
 
-            pauseStack.Children.Add(pauseRow);
-
-            var pausePlate = GameStyle.MakePlate();
-            pausePlate.Padding = new Thickness(24);
-            pausePlate.HorizontalAlignment = HorizontalAlignment.Center;
-            pausePlate.VerticalAlignment = VerticalAlignment.Center;
-            pausePlate.Child = pauseStack;
-            _pauseMenuPlate = pausePlate; // поля планшета ведёт UpdatePauseMenuLayout (T109lm)
-
             _pauseMenu = pauseMenuGrid;
-            _pauseMenu.Children.Add(pausePlate);
             _pauseMenu.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_pauseMenu);
 
@@ -1359,12 +1374,22 @@ namespace PlayerTrial
 
         /// <summary>Меню паузы (S103, S148): открыть или закрыть; открывается на любой паузе
         /// трека — позой остановки, клавишей или кнопкой. Запрошенное состояние помнится:
-        /// экран положений прячет планшет меню, закрытие экрана возвращает (T109le).</summary>
+        /// экран положений прячет планшет меню, закрытие экрана возвращает (T109le). При
+        /// открытии нижняя полоса HUD скрыта, при закрытии возвращается; верхняя видна
+        /// (S148, редакция 3, T110y1).</summary>
         public void SetPauseMenu(bool open)
         {
             _pauseMenuRequested = open;
             _pauseMenu.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            Bottom.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
             UpdatePausePill();
+        }
+
+        /// <summary>Текст строки подсказки меню паузы (S148, редакция 3, T110y1): окно ставит
+        /// его при открытии меню — тот же, что в строке подсказки главного меню.</summary>
+        public void SetPauseMenuHint(string text)
+        {
+            _pauseMenuHint.Text = text ?? string.Empty;
         }
 
         /// <summary>Надпись «Приготовиться» под кольцом отсчёта (S102): пусто или null — скрыта.</summary>
@@ -1454,11 +1479,11 @@ namespace PlayerTrial
             _startGateProgress.Height = 0.012 * height; // полоса удержания (S104, T110v)
         }
 
-        /// <summary>Размеры кнопок меню паузы в долях высоты окна (S148 trial-layout-gesture.md,
-        /// T109m5): высота кнопки 0,25 H, зазор между зонами 0,10 H (S96), ширина — колонка ряда
-        /// из четырёх с боковыми полями по RowSideMargin («Считалка», 19.12.2026, T109lm): поля
-        /// планшета равны боковому полю ряда, ряд центрируется. Один ряд из четырёх: узких окон
-        /// не будет, игровая площадь всегда не уже 1,65 к 1 (T109lf).</summary>
+        /// <summary>Размеры меню паузы от игровой площади (S148 trial-layout-gesture.md,
+        /// редакция 3, T110y1): та же рамка снизу, что у экранов до трека — строки в тысячных
+        /// H 33/8/164/62 (строка подсказки 0,023 H, зазор, полоса, нижнее поле), панель по
+        /// нижнему краю; кнопки полосы по StripMath.Slots(4, W, H, false), высота кнопки
+        /// BandHeightFrac · H, шрифт 0,028 H.</summary>
         private void UpdatePauseMenuLayout()
         {
             var width = _windowWidth;
@@ -1468,21 +1493,29 @@ namespace PlayerTrial
                 return; // окно ещё не передало размер
             }
 
-            var gap = 0.10 * height;
-            var margin = PreGameChrome.RowSideMargin(width, height, 4); // боковые поля ряда из четырёх
-            var buttonWidth = Math.Max(0.25 * height, (width - (2 * margin) - (3 * gap)) / 4.0);
-            var buttonHeight = 0.25 * height;
-            if (_pauseMenuPlate != null)
+            var root = (Grid)PauseMenuRoot;
+            root.Height = 0.267 * height; // строка подсказки, зазор, полоса и нижнее поле
+            var rows = new[] { 0.033, 0.008, 0.164, 0.062 };
+            for (var i = 0; i < rows.Length && i < root.RowDefinitions.Count; i++)
             {
-                _pauseMenuPlate.Padding = new Thickness(Math.Max(24.0, margin), 24, Math.Max(24.0, margin), 24);
+                root.RowDefinitions[i].Height = new GridLength(rows[i] * height);
             }
 
-            for (var i = 0; i < _pauseMenuButtons.Length; i++)
+            _pauseMenuHint.FontSize = 0.023 * height;
+            var slots = StripMath.Slots(4, width, height, false);
+            var font = 0.028 * height;
+            for (var i = 0; i < _pauseMenuButtons.Length && i < slots.Count; i++)
             {
                 var button = _pauseMenuButtons[i];
-                button.Width = buttonWidth;
-                button.Height = buttonHeight;
-                button.Margin = new Thickness(0, 0, i < _pauseMenuButtons.Length - 1 ? gap : 0, 0);
+                button.Width = slots[i].Width;
+                button.Height = StripMath.BandHeightFrac * height;
+                button.HorizontalAlignment = HorizontalAlignment.Left;
+                button.VerticalAlignment = VerticalAlignment.Top;
+                button.Margin = new Thickness(slots[i].X, 0, 0, 0);
+                if (button.Content is TextBlock label)
+                {
+                    label.FontSize = font;
+                }
             }
         }
 

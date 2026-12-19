@@ -596,6 +596,25 @@ namespace PlayerTrial
         /// выбор по ореолу, нажатие кивком, покачивание.</summary>
         private readonly GestureController gestures = new GestureController();
 
+        // Листание у края экрана (specs/player/trial-gesture-menu.md, «Листание у края экрана»,
+        // T110x): рука за краем окна держится PageHoldSec — страница переворачивается, зона
+        // начинается за краем дальше PageEdgeZone доли ширины. Константы по правилу спеки; в
+        // GestureTracker их ещё нет (ядро в этой задаче не меняется), окно держит свои значения.
+        private const double PageHoldSec = 2.0;
+
+        private const double PageEdgeZone = 0.03;
+
+        /// <summary>Листание у края на экране «Стиль» (T110y1, S149): один листаемый список —
+        /// один EdgePager; Reset при входе на экран.</summary>
+        private readonly EdgePager stylesPager = new EdgePager(PageHoldSec, PageEdgeZone);
+
+        /// <summary>Трекер признака покоя руки для листания (T110y1): тот же демо-позе/кадр, что
+        /// тик жестов, отдельные часы — Pointing.Still последнего кадра читает EdgePager.</summary>
+        private readonly GestureTracker stylesPagerTracker = new GestureTracker();
+
+        /// <summary>Часы трекера листания (T110y1), секунды.</summary>
+        private double stylesPagerSec;
+
         /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
         private readonly GestureOverlay gestureOverlay = new GestureOverlay();
 
@@ -3234,6 +3253,8 @@ namespace PlayerTrial
                 || opts.GameState == "game-duo" || opts.GameState == "game-duo-lost"
                 || opts.GameState == "two-views-duo"
                 || opts.GameState == "gesture-point"
+                || opts.GameState == "styles-page4" // последняя страница «Стиля» (S143, T110y1)
+                || opts.GameState == "styles-edge" // первая страница «Стиля» с индикатором (S149, T110y1)
                 || opts.GameState == "profile" || opts.GameState == "profiles"
                 || opts.GameState == "profile-edit" || opts.GameState == "profile-colours"
                 || opts.GameState == "profile-delete" || opts.GameState == "history"
@@ -3629,6 +3650,16 @@ namespace PlayerTrial
                         case "gesture-point":
                             preGame.Show(PreGameScreen.Styles);
                             break;
+                        case "styles-page4":
+                            // последняя страница «Стиля» (S143, T110y1): четыре кнопки полосы
+                            preGame.Show(PreGameScreen.Styles);
+                            preGame.TurnStylesPage(3);
+                            break;
+                        case "styles-edge":
+                            // первая страница «Стиля» с индикатором листания (S149, T110y1):
+                            // «›» с заполнением 0,5 ставит окно напрямую; рука за правым краем ниже
+                            preGame.Show(PreGameScreen.Styles);
+                            break;
                         default:
                             preGame.Show(PreGameScreen.Records);
                             break;
@@ -3643,6 +3674,16 @@ namespace PlayerTrial
                 {
                     // снимок жеста (S83, редакция 2): демо-человек ведёт руку на кнопку, потом часы жестов стоят
                     ApplyGestureShot("Локинг");
+                }
+
+                if (preGameState == "styles-edge")
+                {
+                    // снимок листания у края (S149, T110y1): рука демо-человека за правым краем
+                    // на высоте полосы (0,856 H); индикатор «›» с заполнением 0,5 окно ставит напрямую
+                    shell.UpdateLayout();
+                    DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, 0.856 * shell.ActualHeight), 9);
+                    preGame.SetPageIndicator(true, false, 0.5, 0.0);
+                    gesturesFrozen = true;
                 }
 
                 if (preGameState == "scene-check")
@@ -4803,6 +4844,9 @@ namespace PlayerTrial
             {
                 gestureScreen = screen;
                 gestures.Reset(); // при смене экрана курсор и кольцо начинаются заново
+                stylesPager.Reset(); // листание у края: при входе на экран взвод и прогресс заново (S149)
+                stylesPagerTracker.Reset();
+                stylesPagerSec = 0.0;
             }
 
             var preGameRoot = stage == Stage.PreGame ? preGame.GestureRoot : null;
@@ -4875,6 +4919,8 @@ namespace PlayerTrial
                 gestureOverlay.Clear();
             }
 
+            UpdateStylesEdgePager(screen); // листание у края на «Стиле», индикатор каждый тик (S149)
+
             // список экранов на переразбивку (specs/player/trial-gesture-targets.md, S99, T109g):
             // в регрессии окно пишет в строку состояния экраны, где зоны целей не помещаются;
             // сам слой работает по подрезанным зонам (контракт целей, раздел «Проба: слой жестов»)
@@ -4923,6 +4969,101 @@ namespace PlayerTrial
             }
 
             return GestureTargetsMath.Fits(mainField, height);
+        }
+
+        /// <summary>
+        /// Листание у края на экране «Стиль» (specs/player/trial-layout-gesture.md, S149, T110y1):
+        /// каждый тик обновления жестов подаёт EdgePager курсор в долях ширины игровой площади
+        /// (курсор ограничен пределами −0,1..1,1 ширины — для зоны от 1,03 этого хватает), покой
+        /// руки (Pointing.Still последнего кадра жестов) и доступность страниц; событие переворота
+        /// зовёт тот же TurnStylesPage, что прежние кнопки. Индикатор ведётся каждый тик; на
+        /// остальных экранах индикатор скрыт.
+        /// </summary>
+        private void UpdateStylesEdgePager(PreGameScreen? screen)
+        {
+            if (screen != PreGameScreen.Styles)
+            {
+                preGame.SetPageIndicator(false, false, 0.0, 0.0); // вне «Стиля» индикатор скрыт (S149)
+                return;
+            }
+
+            if (!gestures.CursorVisible)
+            {
+                return; // указывающей руки нет: листание стоит, индикатор держит последний показ
+            }
+
+            stylesPagerSec += 1.0 / 30.0;
+            var frame = stylesPagerTracker.Update(stylesPagerSec, gestureDemoPose ?? NearestPoseForGestures());
+            var still = frame.Pointing.Hand != PointingHand.None && frame.Pointing.Still;
+            var page = preGame.StylesPage;
+            var pages = preGame.StylesPageCount;
+            var pageEvent = stylesPager.Feed(
+                stylesPagerSec,
+                gestures.CursorX / Math.Max(1.0, shell.ActualWidth),
+                still,
+                page < pages - 1,
+                page > 0);
+            if (pageEvent == EdgePageEvent.Forward)
+            {
+                preGame.TurnStylesPage(1);
+            }
+            else if (pageEvent == EdgePageEvent.Backward)
+            {
+                preGame.TurnStylesPage(-1);
+            }
+
+            var nowPage = preGame.StylesPage;
+            preGame.SetPageIndicator(nowPage < preGame.StylesPageCount - 1, nowPage > 0,
+                stylesPager.ForwardProgress, stylesPager.BackwardProgress);
+        }
+
+        /// <summary>Зоны целей экрана (T110y1, пункт E): кнопки полосы (Tag «band-target») —
+        /// GestureTargetsMath.BuildStrip, прочие — Build; группы между собой не расталкиваются,
+        /// как в слое жестов, зоны полосы не сжимаются прежним зазором 0,10 H.</summary>
+        private List<Zone> BuildScreenZones(List<GestureTarget> targets)
+        {
+            var zones = new Zone[targets.Count];
+            var strip = new List<int>();
+            var other = new List<int>();
+            for (var i = 0; i < targets.Count; i++)
+            {
+                var itemBounds = targets[i].Bounds;
+                zones[i] = new Zone(itemBounds.Left, itemBounds.Top, itemBounds.Width, itemBounds.Height);
+                if ((targets[i].Element.Tag as string) == "band-target")
+                {
+                    strip.Add(i);
+                }
+                else
+                {
+                    other.Add(i);
+                }
+            }
+
+            var stripBounds = new Zone[strip.Count];
+            for (var i = 0; i < strip.Count; i++)
+            {
+                stripBounds[i] = zones[strip[i]];
+            }
+
+            var otherBounds = new Zone[other.Count];
+            for (var i = 0; i < other.Count; i++)
+            {
+                otherBounds[i] = zones[other[i]];
+            }
+
+            var builtStrip = GestureTargetsMath.BuildStrip(stripBounds, shell.ActualWidth, shell.ActualHeight);
+            var builtOther = GestureTargetsMath.Build(otherBounds, shell.ActualWidth, shell.ActualHeight);
+            for (var i = 0; i < strip.Count; i++)
+            {
+                zones[strip[i]] = builtStrip[i];
+            }
+
+            for (var i = 0; i < other.Count; i++)
+            {
+                zones[other[i]] = builtOther[i];
+            }
+
+            return new List<Zone>(zones);
         }
 
         /// <summary>Цели жестов на паузе (S103, S148 trial-layout-gesture.md, T109le): открытый
@@ -8051,10 +8192,16 @@ namespace PlayerTrial
         }
 
         /// <summary>Меню паузы (S103): открыть или закрыть. Открывается на любой паузе трека;
-        /// отметка отката задаётся отдельно (только у паузы позой остановки, S102).</summary>
+        /// отметка отката задаётся отдельно (только у паузы позой остановки, S102). При открытии
+        /// строка подсказки получает текст подсказки главного меню (S148, T110y1).</summary>
         private void SetPauseMenu(bool open)
         {
             pauseMenuOpen = open;
+            if (open)
+            {
+                game.SetPauseMenuHint(preGame.MenuHintText); // тот же текст, что в строке главного меню (S148)
+            }
+
             game.SetPauseMenu(open);
         }
 
@@ -13061,14 +13208,7 @@ namespace PlayerTrial
             // зоне (S99); дамп зон пишется в лог регрессии (список экранов на переразбивку, T109g)
             (double X, double Y) ZoneAim(List<GestureTarget> targets, FrameworkElement element, string label)
             {
-                var bounds = new Zone[targets.Count];
-                for (var i = 0; i < targets.Count; i++)
-                {
-                    var itemBounds = targets[i].Bounds;
-                    bounds[i] = new Zone(itemBounds.Left, itemBounds.Top, itemBounds.Width, itemBounds.Height);
-                }
-
-                var zones = GestureTargetsMath.Build(bounds, shell.ActualWidth, shell.ActualHeight);
+                var zones = BuildScreenZones(targets); // полоса — BuildStrip, прочие — Build (T110y1)
                 var index = targets.FindIndex(t => ReferenceEquals(t.Element, element));
                 var zone = index >= 0 ? zones[index] : default(Zone);
                 var marginX = Math.Min(15.0, zone.Width / 4.0);
@@ -13103,14 +13243,7 @@ namespace PlayerTrial
                 }
 
                 var screenTargets = CollectGestureTargets(preGame.GestureRoot);
-                var screenBounds = new Zone[screenTargets.Count];
-                for (var i = 0; i < screenTargets.Count; i++)
-                {
-                    var itemBounds = screenTargets[i].Bounds;
-                    screenBounds[i] = new Zone(itemBounds.Left, itemBounds.Top, itemBounds.Width, itemBounds.Height);
-                }
-
-                var screenZones = GestureTargetsMath.Build(screenBounds, shell.ActualWidth, shell.ActualHeight);
+                var screenZones = BuildScreenZones(screenTargets); // полоса — BuildStrip, прочие — Build (T110y1)
                 var fits = ScreenFits(screenZones, shell.ActualHeight);
                 Say("шаг=сетка-" + label + " целей=" + screenTargets.Count.ToString(inv)
                     + " Fits=" + fits.ToString(inv)
@@ -14348,10 +14481,16 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu,
                     "после редактора «Назад» возвращает в главное меню", "screen=" + preGame.CurrentScreen);
 
-                // 1new: путь по новому дереву (specs/player/trial-layout-gesture.md, S140, S141):
-                // главное меню → стиль с листанием → записи с вкладками и листанием → карточка записи
-                // → назад по шапке; на каждом экране нового дерева проверка «экран помещается в сетку»
+                // 1new: путь по новому дереву (specs/player/trial-layout-gesture.md, S140, S141,
+                // редакция 3, T110y1): главное меню → стиль с полосой и листанием у края → записи
+                // с вкладками и листанием → карточка записи → назад по шапке; на каждом экране
+                // проверка «экран помещается в сетку»
                 AssertScreenFits("главное меню");
+                var menuBandTargets = CollectGestureTargets(preGame.GestureRoot!);
+                // целей меню: одна плашка профиля в шапке («‹ Назад» в шапке меню нет, S142)
+                // и пять кнопок полосы (бриф ждёт 7 — по коду 6, расхождение записано в отчёт)
+                Assert(menuBandTargets.Count == 6, "целей главного меню шесть: плашка профиля и пять кнопок полосы",
+                    "целей=" + menuBandTargets.Count.ToString(inv));
                 var danceMenuButton = FindButtonByText(preGame.GestureRoot!, "Танцевать");
                 Assert(danceMenuButton != null, "кнопка «Танцевать» найдена в главном меню",
                     "screen=" + preGame.CurrentScreen);
@@ -14360,34 +14499,53 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Styles && preGame.HeaderText == "Стиль",
                     "«Танцевать» открывает экран стиля", "screen=" + preGame.CurrentScreen + ", header=" + preGame.HeaderText);
                 AssertScreenFits("стиль");
-                Assert(preGame.StyleButtonTitles.Count == 8 && preGame.SelectedStyleButtonTitle == "Локинг",
-                    "первая страница стиля показывает восемь стилей, текущий стиль подсвечен",
-                    "стилей=" + preGame.StyleButtonTitles.Count.ToString(inv)
+                var stylesTargets = CollectGestureTargets(preGame.GestureRoot!);
+                Assert(stylesTargets.Count == 7, "целей «Стиля» семь: две в шапке и пять в полосе",
+                    "целей=" + stylesTargets.Count.ToString(inv));
+                Assert(preGame.StylesPage == 0 && preGame.StylesPageCount == 4
+                        && preGame.StyleButtonTitles.Count == 5 && preGame.SelectedStyleButtonTitle == null,
+                    "первая страница стиля показывает пять стилей из четырёх страниц, текущий стиль на ней не стоит",
+                    "страница=" + preGame.StylesPage.ToString(inv)
+                    + ", страниц=" + preGame.StylesPageCount.ToString(inv)
+                    + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv)
                     + ", выбран=" + (preGame.SelectedStyleButtonTitle ?? "нет"));
 
-                // листание стилей: девятнадцать стилей — три страницы по восемь (S143)
-                preGame.StylesNextButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                // листание у края (S149, редакция 3): рука демо-человека за правым краем на высоте
+                // полосы, неподвижно не меньше 2,5 секунды — вторая страница; край полосы 0,856 H
+                var bandCenterY = 0.856 * shell.ActualHeight;
+                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), 90); // 3 секунды у края
+                Assert(preGame.StylesPage == 1 && preGame.StyleButtonTitles.Count == 5,
+                    "рука за правым краем 3 секунды переворачивает на вторую страницу",
+                    "страница=" + preGame.StylesPage.ToString(inv)
+                    + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
+                // рука вернулась в окно (взвод листания), затем за левый край — первая страница
+                DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 15);
+                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), 90);
+                Assert(preGame.StylesPage == 0 && preGame.StyleButtonTitles.Count == 5,
+                    "рука за левым краем возвращает на первую страницу",
+                    "страница=" + preGame.StylesPage.ToString(inv));
+                // на первой странице листание назад не действует: рука за левым краем 3 секунды
+                DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 15);
+                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), 90);
+                Assert(preGame.StylesPage == 0, "на первой странице рука за левым краем страницу не меняет",
+                    "страница=" + preGame.StylesPage.ToString(inv));
+                // на последней странице листание вперёд не действует: рука за правым краем 3 секунды
+                preGame.TurnStylesPage(3); // четвёртая страница (S143): 5, 5, 5, 4
                 shell.UpdateLayout();
-                Assert(preGame.StyleButtonTitles.Count == 8 && preGame.StylesNextButton.IsEnabled,
-                    "вторая страница стилей показывает восемь стилей",
-                    "стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
-                preGame.StylesNextButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.StylesPage == 3 && preGame.StyleButtonTitles.Count == 4,
+                    "на последней странице стиля четыре кнопки",
+                    "страница=" + preGame.StylesPage.ToString(inv)
+                    + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
+                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), 90);
+                Assert(preGame.StylesPage == 3, "на последней странице рука за правым краем страницу не меняет",
+                    "страница=" + preGame.StylesPage.ToString(inv));
+                preGame.TurnStylesPage(-3); // первая страница для шагов ниже
                 shell.UpdateLayout();
-                Assert(preGame.StyleButtonTitles.Count == 3 && preGame.StylesNextButton != null
-                        && !preGame.StylesNextButton.IsEnabled && preGame.StylesNextButton.Opacity <= 0.5,
-                    "третья страница стилей показывает три стиля, «›» на последней выключена и приглушена",
-                    "стилей=" + preGame.StyleButtonTitles.Count.ToString(inv)
-                    + ", ›: вкл=" + preGame.StylesNextButton?.IsEnabled.ToString(inv)
-                    + ", непрозр=" + preGame.StylesNextButton?.Opacity.ToString("0.0", inv));
-                preGame.StylesPrevButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                preGame.StylesPrevButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                shell.UpdateLayout();
-                Assert(preGame.StyleButtonTitles.Count == 8 && preGame.StylesPrevButton != null
-                        && !preGame.StylesPrevButton.IsEnabled,
-                    "«‹» возвращает к первой странице стилей и там выключена",
-                    "стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
 
                 // «Локинг» открывает записи: вкладка с записями, карточки в ряду (S143, S144);
+                // «Локинг» стоит на второй странице (пять стилей на странице, редакция 3)
+                preGame.TurnStylesPage(1);
+                shell.UpdateLayout();
                 // в наборе регрессии у «Локинг» три базовые связки, «Полных» нет: вкладки «Базовые 3»
                 // и «Продвинутые 3», одна страница, листания нет (S144)
                 var lockStyleButton = FindButtonByText(preGame.GestureRoot!, "Локинг");
@@ -14499,6 +14657,7 @@ namespace PlayerTrial
                 // кивок через секунду нажимает ту же цель снова (листание); опущенная рука прячет курсор.
                 // Все цели теперь в сетке: Fits истинно, у каждой цели своя зона (S141, T109lb)
                 preGame.Show(PreGameScreen.Styles);
+                preGame.TurnStylesPage(1); // «Локинг» на второй странице (пять стилей на странице, редакция 3)
                 shell.UpdateLayout();
                 var locButton = FindButtonByText(preGame.GestureRoot!, "Локинг");
                 Assert(locButton != null, "кнопка «Локинг» найдена для жеста", "screen=" + preGame.CurrentScreen);
@@ -14627,6 +14786,8 @@ namespace PlayerTrial
                 shell.UpdateLayout();
                 Assert(preGame.CurrentScreen == PreGameScreen.Styles, "«‹ Стили» вернула на экран стиля",
                     "screen=" + preGame.CurrentScreen);
+                preGame.TurnStylesPage(1); // «Локинг» на второй странице (редакция 3)
+                shell.UpdateLayout();
                 var sameStyleButton = FindButtonByText(preGame.GestureRoot!, "Локинг");
                 Assert(sameStyleButton != null, "нажатая цель найдена на стиле после пересборки", "кнопка=Локинг");
                 DriveGestures(aimPointing, 30); // секунда на той же цели: пауза трекера прошла, курсор не выходил из ореола
@@ -14636,46 +14797,14 @@ namespace PlayerTrial
                     "второй кивок на той же цели через секунду нажимает её снова",
                     "нажатий=" + gestureActivations.Count.ToString(inv) + ", screen=" + preGame.CurrentScreen);
 
-                // листание стилей кивком: «›» на первой странице и снова на второй (S143)
+                // листание стилей кивком по кнопкам «‹»/«›» заменено листанием у края (S149,
+                // редакция 3): шаги — в блоке 1new выше. Сброс на первую страницу для остальных шагов.
                 preGame.Show(PreGameScreen.Styles);
-                shell.UpdateLayout();
-                var nextPageButton = FindButtonByText(preGame.GestureRoot!, "›");
-                Assert(nextPageButton != null && nextPageButton.IsEnabled,
-                    "кнопка «›» листания стилей найдена на первой странице", "screen=" + preGame.CurrentScreen);
-                var pageTargets = CollectGestureTargets(preGame.GestureRoot!);
-                var pageAimPoint = ZoneAim(pageTargets, nextPageButton!, "жесты-листание-стилей");
-                var pagePointing = GesturePointAt(pageAimPoint.X, pageAimPoint.Y);
-                DriveGestures(pagePointing, 10);
-                DriveGestures(WithHeadShift(pagePointing, 0.0, -0.10), 3);
-                Assert(gestureActivations.Count == 3 && preGame.CurrentScreen == PreGameScreen.Styles
-                        && preGame.StyleButtonTitles.Count == 8,
-                    "кивок «›» открывает вторую страницу стилей",
-                    "нажатий=" + gestureActivations.Count.ToString(inv)
-                    + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
-                shell.UpdateLayout();
-                var samePageButton = FindButtonByText(preGame.GestureRoot!, "›");
-                Assert(samePageButton != null && samePageButton.IsEnabled,
-                    "кнопка «›» найдена на второй странице стилей", "стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
-                DriveGestures(pagePointing, 30);
-                DriveGestures(WithHeadShift(pagePointing, 0.0, -0.10), 3);
-                Assert(gestureActivations.Count == 4 && preGame.StyleButtonTitles.Count == 3
-                        && preGame.StylesNextButton != null && !preGame.StylesNextButton.IsEnabled,
-                    "второй кивок «›» открывает третью страницу, на ней «›» выключена",
-                    "нажатий=" + gestureActivations.Count.ToString(inv)
-                    + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
-                preGame.Show(PreGameScreen.Styles); // сброс на первую страницу для остальных шагов
                 shell.UpdateLayout();
 
                 // 1g-вне-ореолов: точка вне всех зон: выбранного элемента нет, кивок ничего не нажимает (S75)
                 var targetsAfterPaging = CollectGestureTargets(preGame.GestureRoot!);
-                var zonesAfterPaging = new Zone[targetsAfterPaging.Count];
-                for (var i = 0; i < targetsAfterPaging.Count; i++)
-                {
-                    var rebuiltBounds = targetsAfterPaging[i].Bounds;
-                    zonesAfterPaging[i] = new Zone(rebuiltBounds.Left, rebuiltBounds.Top, rebuiltBounds.Width, rebuiltBounds.Height);
-                }
-
-                var builtZones = GestureTargetsMath.Build(zonesAfterPaging, shell.ActualWidth, shell.ActualHeight);
+                var builtZones = BuildScreenZones(targetsAfterPaging); // полоса — BuildStrip (T110y1)
                 var freeX = -1.0;
                 var freeY = -1.0;
                 for (var gy = 20.0; gy < shell.ActualHeight && freeX < 0.0; gy += 40.0)
@@ -16661,9 +16790,10 @@ namespace PlayerTrial
             FindButtonByText(preGame.Root, "Танцевать")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             shell.UpdateLayout();
             var styleButton = FindButtonByText(preGame.Root, genreName);
-            while (styleButton == null && preGame.StylesNextButton != null && preGame.StylesNextButton.IsEnabled)
+            // листание страницами по пять (редакция 3): стиль ищем по страницам, пока не найдём
+            while (styleButton == null && preGame.StylesPage + 1 < preGame.StylesPageCount)
             {
-                preGame.StylesNextButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                preGame.TurnStylesPage(1);
                 shell.UpdateLayout();
                 styleButton = FindButtonByText(preGame.Root, genreName);
             }

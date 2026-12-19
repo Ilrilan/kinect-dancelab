@@ -139,9 +139,12 @@ namespace DanceLab.View.Tests
             });
 
             AssertFieldFits(layout, "Главное меню");
-            // главное меню (S140): пять кнопок в ряду 1, «‹ Назад» в шапке нет (S142)
-            Assert.Equal(5, layout.RowCount(2));
+            // главное меню (S140, рамка редакции 3, T110y1): пять кнопок полосы,
+            // «‹ Назад» в шапке нет (S142) — только плашка профиля
+            Assert.Equal(5, layout.Chrome.BandCount);
+            Assert.Equal(5, layout.StripCount);
             Assert.Equal(1, layout.RowCount(0)); // только плашка профиля
+            Assert.True(layout.Chrome.IsBandFrame, "главное меню в новой рамке (полоса снизу)");
         }
 
         [Fact]
@@ -150,11 +153,13 @@ namespace DanceLab.View.Tests
             var layout = BuildScreen(chrome => CatalogIntoStyles(chrome));
 
             AssertFieldFits(layout, "Стиль, страница 1");
-            // 19 стилей страницами по 8 (S143): страница 1 — пять стилей ряда 1,
-            // три стиля ряда 2 и включённая «›» в ряду 2
-            Assert.Equal(5, layout.RowCount(2));
-            Assert.Equal(4, layout.RowCount(4));
-            Assert.Equal(9, layout.FieldCount);
+            // 19 стилей страницами по 5 (S143, редакция 3, T110y1): страница 1 — пять кнопок
+            // полосы, шапка из двух плашек; индикатор: «›» есть, «‹» нет
+            Assert.Equal(5, layout.Chrome.BandCount);
+            Assert.Equal(5, layout.StripCount);
+            Assert.Equal(2, layout.RowCount(0));
+            Assert.Equal(7, layout.TotalCount);
+            Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан на странице 1");
         }
 
         [Fact]
@@ -163,8 +168,10 @@ namespace DanceLab.View.Tests
             var layout = BuildScreen(chrome => CatalogIntoStyles(chrome), TurnStylesForward);
 
             AssertFieldFits(layout, "Стиль, страница 2");
-            // страница 2 — 8 стилей и обе кнопки листания
-            Assert.Equal(10, layout.FieldCount);
+            // страница 2 — пять кнопок полосы и обе стрелки индикатора
+            Assert.Equal(5, layout.Chrome.BandCount);
+            Assert.Equal(7, layout.TotalCount);
+            Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан на странице 2");
         }
 
         [Fact]
@@ -173,9 +180,9 @@ namespace DanceLab.View.Tests
             var layout = BuildScreen(chrome => CatalogIntoStyles(chrome), TurnStylesForwardTwice);
 
             AssertFieldFits(layout, "Стиль, страница 3");
-            // 19 стилей: страница 3 — три стиля ряда 1 и включённая «‹» ряда 2 («›» выключена)
-            Assert.Equal(3, layout.RowCount(2));
-            Assert.Equal(4, layout.FieldCount);
+            // 19 стилей: страница 3 — пять кнопок полосы, обе стрелки индикатора
+            Assert.Equal(5, layout.Chrome.BandCount);
+            Assert.Equal(7, layout.TotalCount);
         }
 
         [Fact]
@@ -1046,10 +1053,12 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.Menu);
             });
 
-            var field = layout.Targets.Where(t => t.Row == 2).OrderBy(t => t.Bound.X).ToList();
+            // меню в новой рамке (T110y1): полоса по боковым полям 0,062 H (48,36 в окне 1320),
+            // крайние кнопки на равных полях
+            var field = layout.StripZones.OrderBy(z => z.X).ToList();
             Assert.Equal(5, field.Count);
-            Assert.Equal(16.5, field.First().Bound.X, 4);
-            Assert.Equal(16.5, layout.Width - field.Last().Bound.Right, 4);
+            Assert.Equal(48.36, field.First().X, 2);
+            Assert.Equal(48.36, layout.Width - field.Last().Right, 2);
         }
 
         /// <summary>Плашки шапки заглушки (S142, T109lb2): та же «‹ Главное» на отступе 50,2,
@@ -1711,13 +1720,13 @@ namespace DanceLab.View.Tests
 
         private static void TurnStylesForward(PreGameChrome chrome, Grid chromeRoot)
         {
-            ClickRowButton(chromeRoot, 4, "›", "кнопка листания «›» ряда 2 «Стиля»");
+            chrome.TurnStylesPage(1); // тот же переворот, что у листания у края (S143, T110y1)
         }
 
         private static void TurnStylesForwardTwice(PreGameChrome chrome, Grid chromeRoot)
         {
-            ClickRowButton(chromeRoot, 4, "›", "кнопка листания «›» ряда 2 «Стиля» (шаг 1)");
-            ClickRowButton(chromeRoot, 4, "›", "кнопка листания «›» ряда 2 «Стиля» (шаг 2)");
+            chrome.TurnStylesPage(1);
+            chrome.TurnStylesPage(1);
         }
 
         /// <summary>Листание вперёд кликом «›» ряда 2 на профильных экранах: «Кто играет»
@@ -1836,6 +1845,13 @@ namespace DanceLab.View.Tests
             public double Height;
             public List<TargetInfo> Targets = new List<TargetInfo>();
             public List<Zone> FieldZones = new List<Zone>();
+
+            /// <summary>Число целей полосы (Tag «band-target», T110y1); у экранов прежней
+            /// рамки — 0.</summary>
+            public int StripCount;
+
+            /// <summary>Зоны полосы по BuildStrip (T110y1).</summary>
+            public List<Zone> StripZones = new List<Zone>();
 
             /// <summary>Число кнопок положений на «Ракурсе» (chrome.CameraButtonCount,
             /// снимается внутри STA-потока).</summary>
@@ -2143,7 +2159,37 @@ namespace DanceLab.View.Tests
             }
 
             var bounds = layout.Targets.Select(t => t.Bound).ToList();
-            var zones = GestureTargetsMath.Build(bounds, width, height);
+            // зоны по правилу окна (T110y1): кнопки полосы (Tag «band-target») — BuildStrip,
+            // прочие — Build; группы между собой не расталкиваются, как в слое жестов
+            var stripIndexes = new List<int>();
+            var otherIndexes = new List<int>();
+            for (var i = 0; i < layout.Targets.Count; i++)
+            {
+                if ((layout.Targets[i].Element.Tag as string) == "band-target")
+                {
+                    stripIndexes.Add(i);
+                }
+                else
+                {
+                    otherIndexes.Add(i);
+                }
+            }
+
+            var stripBounds = stripIndexes.Select(i => bounds[i]).ToList();
+            var otherBounds = otherIndexes.Select(i => bounds[i]).ToList();
+            var builtStrip = GestureTargetsMath.BuildStrip(stripBounds, width, height);
+            var builtOther = GestureTargetsMath.Build(otherBounds, width, height);
+            var zones = new Zone[layout.Targets.Count];
+            for (var i = 0; i < stripIndexes.Count; i++)
+            {
+                zones[stripIndexes[i]] = builtStrip[i];
+            }
+
+            for (var i = 0; i < otherIndexes.Count; i++)
+            {
+                zones[otherIndexes[i]] = builtOther[i];
+            }
+
             for (var i = 0; i < layout.Targets.Count; i++)
             {
                 layout.Targets[i].Zone = zones[i];
@@ -2151,6 +2197,13 @@ namespace DanceLab.View.Tests
                 {
                     layout.FieldZones.Add(zones[i]);
                 }
+            }
+
+            layout.StripCount = stripIndexes.Count;
+            layout.StripZones = builtStrip.ToList();
+            foreach (var zone in builtStrip)
+            {
+                layout.FieldZones.Add(zone); // полоса — поле новой рамки (T110y1)
             }
 
             layout.FieldFits = GestureTargetsMath.Fits(layout.FieldZones, height);

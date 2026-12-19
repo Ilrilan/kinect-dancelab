@@ -629,6 +629,8 @@ namespace PlayerTrial
                 || gameState == "record-duo" || gameState == "game-duo" || gameState == "game-duo-lost"
                 || gameState == "two-views" || gameState == "two-views-duo" || gameState == "two-views-no-video"
                 || gameState == "gesture-point"
+                || gameState == "styles-page4" // последняя страница «Стиля» (S143, T110y1)
+                || gameState == "styles-edge" // первая страница «Стиля» с индикатором листания (S149, T110y1)
                 || gameState == "gesture-pause" || gameState == "voice-heard"
                 || gameState == "start-gate" // ожидание начальной позы (S104, T109n)
                 || gameState == "preview-offer" // предложение показа (S106, T109o2)
