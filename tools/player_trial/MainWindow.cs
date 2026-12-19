@@ -352,6 +352,18 @@ namespace PlayerTrial
         private double ritualDoneT;                                 // часы ритуала в момент завершения
         private bool ritualDemoStand;                               // демо-человек стоит неподвижно (таймаут)
 
+        /// <summary>Верхняя граница прогона демо-ритуала в регрессиях и снимках (секунды
+        /// ритуала, T110v): конец расписания руководителя, задержка демо-человека, удержание
+        /// счёта, устаканивание и запас. Считается от констант ядра: правка времён ритуала
+        /// (HoldSec/TimeoutSec, T110u) поднимает её сама; циклы с прерыванием (середина счёта,
+        /// Done, таймаут) выходят раньше границы.</summary>
+        private const double RitualDemoLimitSec = RitualLeader.DurationSec + RitualDemo.LagSec
+            + RitualTracker.HoldSec + RitualTracker.SettleSec + 2.0;
+
+        /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
+        /// TimeoutSec с запасом на перестановку часов призрака; цикл выходит по TimedOut.</summary>
+        private const double RitualTimeoutLimitSec = RitualTracker.TimeoutSec + RitualTracker.GraceSec + 2.0;
+
         // --- Режим «Два игрока» (specs/player/trial-duel.md, раздел 4, T107c) ---
 
         /// <summary>Игра вдвоём (trial-duel, S1-S3, T107c): поднимается «Играть вдвоём», правый
@@ -1098,7 +1110,7 @@ namespace PlayerTrial
 
         // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
         // «Сначала» трек стоит на нуле, отсчёт начинается, когда поза игрока совпала с track.Sample(0)
-        // и держалась полсекунды у каждого игрока
+        // и держалась StartGateHoldSec (4 секунды, T110v) у каждого игрока
         private bool startGate;                     // идёт ожидание начальной позы (S104)
         private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
@@ -3335,7 +3347,13 @@ namespace PlayerTrial
 
                     ShowLogin();
                     var step = 1.0 / 30.0;
-                    var limit = ritualDemoStand ? 8.5 : preGameState == "login-count" || preGameState == "login-remeasure" ? 4.0 : 6.0;
+                    // границы от констант ритуала (T110v): таймаут-состояния — до TimeoutSec,
+                    // остальные — до конца расписания с задержкой и устаканиванием (приветствие
+                    // и авто-вход позже границы); середину счёта ловит прерывание по Progress01,
+                    // таймаут — прерывание по фазе
+                    var limit = ritualDemoStand
+                        ? RitualTimeoutLimitSec
+                        : RitualLeader.DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec;
                     for (var spent = 0.0; spent < limit; spent += step)
                     {
                         StepRitual(step);
@@ -3375,7 +3393,7 @@ namespace PlayerTrial
                     // как у демо-входа вдвоём (T107c); заморозка до приветственного входа
                     ritualDemo = true;
                     ShowLogin();
-                    for (var spent = 0.0; spent < 6.0; spent += 1.0 / 30.0)
+                    for (var spent = 0.0; spent < RitualDemoLimitSec; spent += 1.0 / 30.0)
                     {
                         StepRitual(1.0 / 30.0);
                         if (lastRitualState.Phase == RitualPhase.Done)
@@ -3473,12 +3491,12 @@ namespace PlayerTrial
                     duoLoginDemo = true;
                     ShowLogin();
                     var step = 1.0 / 30.0;
-                    for (var spent = 0.0; spent < 8.0; spent += step)
+                    for (var spent = 0.0; spent < RitualLeader.DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec; spent += step)
                     {
                         StepRitualDuo(step);
                         if (duoRitualState[0].Phase == RitualPhase.ArmsOut && duoRitualState[0].Progress01 >= 0.5)
                         {
-                            break; // снимок на середине счёта 1 (S71)
+                            break; // снимок на середине счёта 1 (S71); граница от констант (T110v)
                         }
                     }
 
@@ -3494,12 +3512,12 @@ namespace PlayerTrial
                     duoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
                     ShowLogin();
                     var step = 1.0 / 30.0;
-                    for (var spent = 0.0; spent < 14.0; spent += step)
+                    for (var spent = 0.0; spent < RitualDemoLimitSec; spent += step)
                     {
                         StepRitualDuo(step);
                         if (duoRitualFinished[0] && duoRitualFinished[1])
                         {
-                            break;
+                            break; // оба закончили счёт; граница от констант (T110v)
                         }
                     }
 
@@ -7911,11 +7929,13 @@ namespace PlayerTrial
         /// игрока (UserBody.LastFrame из UpdateLive; без сенсора — синтетический кадр
         /// startGateDemoFrame) с позой track.Sample(0). «Встал»: MeanDeviationRad не больше
         /// мёртвой зоны TrialParams.DeadZone и покрытие не меньше минимума (CoverageOk),
-        /// непрерывно полсекунды, у каждого игрока; тогда ожидание закрывается и идёт обычный
-        /// отсчёт попытки (по его конце RestartFromZero пускает трек с нуля). Человека нет в
-        /// кадре — надпись «Войдите в кадр целиком»; иначе — имена конечностей с отклонением
-        /// больше мёртвой зоны, не больше трёх. Экран ожидания рисует GameChrome (надпись,
-        /// подсказка), целей жеста он не создаёт.
+        /// непрерывно не меньше StartGateHoldSec (4 секунды, правило удержаний, T110v), у
+        /// каждого игрока; тогда ожидание закрывается и идёт обычный отсчёт попытки (по его
+        /// конце RestartFromZero пускает трек с нуля). Человека нет в кадре — надпись «Войдите
+        /// в кадр целиком»; иначе — имена конечностей с отклонением больше мёртвой зоны, не
+        /// больше трёх. Полосу удержания ведёт SetStartGateProgress: доля — время, которое
+        /// условие держится, к StartGateHoldSec. Экран ожидания рисует GameChrome (надпись,
+        /// подсказка, полоса), целей жеста он не создаёт.
         /// </summary>
         private void UpdateStartGateTick()
         {
@@ -7945,11 +7965,13 @@ namespace PlayerTrial
             game.ShowStartGate(true); // надпись и подсказка живут, пока идёт ожидание
             if (!allReady)
             {
+                game.SetStartGateProgress(0); // условие пропало: заполнения нет (T110v)
                 return;
             }
 
             // условие держится у всех: отсчитываем от самого позднего начала удержания
             var heldSec = (now - startGateReadySince.Where(s => s.HasValue).Max()!.Value).TotalSeconds;
+            game.SetStartGateProgress(heldSec / StartGateHoldSec); // доля удержания, предел 0..1 ставит GameChrome (T110v)
             if (heldSec >= StartGateHoldSec)
             {
                 startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
@@ -7964,8 +7986,9 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Сколько реального времени поза должна держаться непрерывно, чтобы засчитаться (S104, на глаз).</summary>
-        private const double StartGateHoldSec = 0.5;
+        /// <summary>Сколько реального времени поза должна держаться непрерывно, чтобы засчитаться
+        /// (S104; правило удержаний trial-gesture-menu.md, T110v: уверенное удержание 4 секунды).</summary>
+        private const double StartGateHoldSec = 4.0;
 
         /// <summary>Надпись, когда человека нет в кадре или его костей меньше минимума (S104, словарь).</summary>
         private const string StartGateNoPersonHint = "Войдите в кадр целиком";
@@ -11690,7 +11713,8 @@ namespace PlayerTrial
         /// (gLO_sFM_cAll_d14_mLO1_ch09, T109zg): «Старт» при суррогате сессии (startGateSessionDemo,
         /// кадра нет) открывает ожидание начальной позы (часы трека на нуле, отсчёта нет, «Войдите
         /// в кадр целиком»), стойка StopPoseDemo за 2 секунды не запускает отсчёт, даёт подсказку
-        /// по конечностям и оставляет часы на нуле, кадр track.Sample(0), удержанный 0,5 с,
+        /// по конечностям и оставляет часы на нуле, кадр track.Sample(0), удержанный
+        /// StartGateHoldSec (4 с, T110v; 3 секунды — ещё нет),
         /// запускает отсчёт и пуск с нуля; при --views 2 призрак второго вида показан с кадрами
         /// эталона и проецируется в панель (S133, T109zg); «Сначала» (R) открывает ожидание заново,
         /// «К трекам» выходит из ожидания, повторный «Старт» снова идёт через ожидание
@@ -12339,7 +12363,8 @@ namespace PlayerTrial
 
                 // T109n: ожидание начальной позы (S104, S105): «Старт» при сенсорной сессии
                 // открывает ожидание вместо отсчёта; кадр, равный track.Sample(0), удержанный
-                // 0,5 с, запускает отсчёт; стойка за 2 секунды не запускает; «К трекам» выходит
+                // StartGateHoldSec (4 с, T110v), запускает отсчёт, а за 3 секунды — ещё нет;
+                // стойка не-начальной позы за 2 секунды не запускает; «К трекам» выходит
                 // из ожидания. Сенсора в регрессии нет: суррогат сессии и кадр игрока —
                 // startGateDemoFrame, как stopPoseDemoFrame у позы остановки.
                 // Блок идёт на записи без видео и музыки (T109zg): носитель — резервные часы,
@@ -12414,11 +12439,17 @@ namespace PlayerTrial
                         + "x" + secondGhost.ActualHeight.ToString("0", inv));
                 }
 
-                // кадр, равный track.Sample(0), удержанный 0,5 с, запускает обычный отсчёт попытки
+                // кадр, равный track.Sample(0): три секунды — ещё нет (меньше StartGateHoldSec,
+                // T110v), удержанный StartGateHoldSec — обычный отсчёт попытки. Удержание идёт
+                // по настоящим часам: предел ожидания не меньше 8 секунд (правило T110v)
                 startGateDemoFrame = track!.Sample(0);
-                var gateCountdown = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(5));
+                await Task.Delay(3000);
+                Assert(startGate && countdownRemaining == 0,
+                    "кадр Sample(0) за 3 секунды (меньше StartGateHoldSec) отсчёт не запускает",
+                    "gate=" + startGate + ", осталось=" + countdownRemaining.ToString(inv));
+                var gateCountdown = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(8));
                 Assert(gateCountdown && !startGate,
-                    "кадр Sample(0), удержанный 0,5 с, запускает отсчёт",
+                    "кадр Sample(0), удержанный StartGateHoldSec (4 с), запускает отсчёт",
                     "осталось=" + countdownRemaining.ToString(inv) + ", gate=" + startGate);
                 Assert(game.StartGateRoot.Visibility == Visibility.Collapsed,
                     "экран ожидания закрыт с началом отсчёта", "Root=" + game.StartGateRoot.Visibility);
@@ -12450,7 +12481,7 @@ namespace PlayerTrial
                 ShowPreGame(false);
                 startGateDemoFrame = track!.Sample(0);
                 gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                var gateCountdown2 = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(5));
+                var gateCountdown2 = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(8)); // удержание StartGateHoldSec (T110v)
                 Assert(gateCountdown2 && !startGate,
                     "после «К трекам» «Старт» снова идёт через ожидание",
                     "осталось=" + countdownRemaining.ToString(inv) + ", gate=" + startGate);
@@ -13169,17 +13200,23 @@ namespace PlayerTrial
                 Assert(lastRitualState.Phase == RitualPhase.Waiting && leaderT == 0.0, "без человека призрак не считает",
                     "phase=" + lastRitualState.Phase + ", leaderT=" + leaderT.ToString("0.00", inv));
 
-                // 1b: демо проходит ритуал и узнаётся (S59-S63): прогон 6 секунд шагом 1/30 с без задержек;
-                // счёт призрака начинается с появлением человека: выход из стойки на секунде часов призрака
+                // 1b: демо проходит ритуал и узнаётся (S59-S63): прогон до Done шагом 1/30 с без
+                // задержек, граница от констант ритуала (T110v); счёт призрака начинается с
+                // появлением человека: выход из стойки на секунде часов призрака
                 ritualDemo = true;
                 ShowLogin();
                 var leftSettleAt = -1.0;
-                for (var spent = 0.0; spent < 6.0; spent += 1.0 / 30.0)
+                for (var spent = 0.0; spent < RitualDemoLimitSec; spent += 1.0 / 30.0)
                 {
                     StepRitual(1.0 / 30.0);
                     if (leftSettleAt < 0 && lastRitualState.Phase == RitualPhase.ArmsOut)
                     {
                         leftSettleAt = leaderT;
+                    }
+
+                    if (lastRitualState.Phase == RitualPhase.Done)
+                    {
+                        break; // дальше часы ведёт блок приветствия (1c)
                     }
                 }
 
@@ -14081,7 +14118,7 @@ namespace PlayerTrial
                 ritualDemo = true;
                 ritualDemoStand = true;
                 ShowLogin();
-                for (var spent = 0.0; spent < 8.5 && lastRitualState.Phase != RitualPhase.TimedOut; spent += 1.0 / 30.0)
+                for (var spent = 0.0; spent < RitualTimeoutLimitSec && lastRitualState.Phase != RitualPhase.TimedOut; spent += 1.0 / 30.0)
                 {
                     StepRitual(1.0 / 30.0);
                 }
@@ -14127,7 +14164,7 @@ namespace PlayerTrial
                 // ответ головой решает окно
                 ritualDemo = true;
                 ShowLogin();
-                for (var spent = 0.0; spent < 6.0 && lastRitualState.Phase != RitualPhase.Done; spent += 1.0 / 30.0)
+                for (var spent = 0.0; spent < RitualDemoLimitSec && lastRitualState.Phase != RitualPhase.Done; spent += 1.0 / 30.0)
                 {
                     StepRitual(1.0 / 30.0);
                 }
@@ -14153,9 +14190,13 @@ namespace PlayerTrial
                 preGame.SetProfiles(profiles);
                 ShowLogin();
                 ritualDemo = true;
-                for (var spent = 0.0; spent < 6.0; spent += 1.0 / 30.0)
+                for (var spent = 0.0; spent < RitualDemoLimitSec; spent += 1.0 / 30.0)
                 {
                     StepRitual(1.0 / 30.0);
+                    if (ritualFinished)
+                    {
+                        break; // Done: дальше ведут следующие шаги (граница от констант, T110v)
+                    }
                 }
 
                 Assert(ritualFinished && ritualMatch.Similarity < ProfileMatcher.SuggestAt, "без совпадения профиль не предложен",
@@ -14173,9 +14214,13 @@ namespace PlayerTrial
 
                 ShowLogin();
                 ritualDemo = true;
-                for (var spent = 0.0; spent < 6.0; spent += 1.0 / 30.0)
+                for (var spent = 0.0; spent < RitualDemoLimitSec; spent += 1.0 / 30.0)
                 {
                     StepRitual(1.0 / 30.0);
+                    if (ritualFinished)
+                    {
+                        break; // Done: дальше ведут следующие шаги (граница от констант, T110v)
+                    }
                 }
 
                 preGame.Show(PreGameScreen.Profile);
@@ -14198,7 +14243,7 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Login, "перезапись мерок открывает экран входа",
                     "screen=" + preGame.CurrentScreen);
                 ritualDemo = true;
-                for (var spent = 0.0; spent < 6.0 && preGame.CurrentScreen == PreGameScreen.Login; spent += 1.0 / 30.0)
+                for (var spent = 0.0; spent < RitualDemoLimitSec && preGame.CurrentScreen == PreGameScreen.Login; spent += 1.0 / 30.0)
                 {
                     StepRitual(1.0 / 30.0);
                 }
@@ -15762,9 +15807,10 @@ namespace PlayerTrial
                     "frame=" + frameBounds.ToString(inv) + ", columnWidth="
                     + preGame.LoginSceneColumnWidth.ToString("0.0", inv));
 
-                // 2: демо-люди заканчивают счёт — появляется «Играть вдвоём» (S1)
+                // 2: демо-люди заканчивают счёт — появляется «Играть вдвоём» (S1);
+                // граница от констант ритуала (T110v)
                 var playVisible = false;
-                for (var spent = 0.0; spent < 12.0 && !playVisible; spent += step)
+                for (var spent = 0.0; spent < RitualDemoLimitSec && !playVisible; spent += step)
                 {
                     StepRitualDuo(step);
                     playVisible = preGame.LoginDuoPlayButton != null;
@@ -15874,7 +15920,7 @@ namespace PlayerTrial
                 duoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
                 ShowLogin();
                 var bothFinished = false;
-                for (var spent = 0.0; spent < 14.0 && !bothFinished; spent += step)
+                for (var spent = 0.0; spent < RitualDemoLimitSec && !bothFinished; spent += step)
                 {
                     StepRitualDuo(step);
                     bothFinished = duoRitualFinished[0] && duoRitualFinished[1];
@@ -15942,7 +15988,7 @@ namespace PlayerTrial
                 duoDemoMatchKind = DuoDemoMatchKind.RightSuggest;
                 ShowLogin();
                 bothFinished = false;
-                for (var spent = 0.0; spent < 14.0 && !bothFinished; spent += step)
+                for (var spent = 0.0; spent < RitualDemoLimitSec && !bothFinished; spent += step)
                 {
                     StepRitualDuo(step);
                     bothFinished = duoRitualFinished[0] && duoRitualFinished[1];
@@ -15968,7 +16014,7 @@ namespace PlayerTrial
                 duoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
                 ShowLogin();
                 bothFinished = false;
-                for (var spent = 0.0; spent < 14.0 && !bothFinished; spent += step)
+                for (var spent = 0.0; spent < RitualDemoLimitSec && !bothFinished; spent += step)
                 {
                     StepRitualDuo(step);
                     bothFinished = duoRitualFinished[0] && duoRitualFinished[1];

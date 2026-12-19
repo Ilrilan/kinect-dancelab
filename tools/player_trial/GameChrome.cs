@@ -413,6 +413,16 @@ namespace PlayerTrial
         /// площади (S104, T109t5), ведёт UpdateStartGateLayout.</summary>
         private FrameworkElement _startGatePlate = null!;
 
+        /// <summary>Полоса удержания начальной позы (S104, T110v): тусклый фон с заполнением
+        /// цвета акцента под надписью и подсказкой; ширину с текстовый блок даёт растяжение
+        /// в столбце планшета, высоту ведёт UpdateStartGateLayout (0,012 высоты площади),
+        /// долю заполнения — SetStartGateProgress. Живёт внутри _startGate: ShowStartGate(false)
+        /// прячет её вместе с экраном ожидания.</summary>
+        private Grid _startGateProgress = null!;
+        private ColumnDefinition _startGateFillColumn = null!;
+        private ColumnDefinition _startGateTrackColumn = null!;
+        private Border _startGateFill = null!;
+
         /// <summary>Режим показа (S106, trial-dance-flow.md, T109o2): надпись «Показ» вверху
         /// по центру — носитель идёт без оценки, подсчёта, призрака игрока и курсора жеста;
         /// показ останавливают поза остановки и кнопка «Остановить показ».</summary>
@@ -1092,6 +1102,23 @@ namespace PlayerTrial
             _startGateHint.Margin = new Thickness(0, 12, 0, 0);
             gateStack.Children.Add(_startGateHint);
 
+            // Полоса удержания (S104, T110v): под надписью и подсказкой, шириной с текстовый
+            // блок (растяжение в StackPanel даёт ширину самого широкого текста планшета);
+            // заполнение идёт слева, долю столбцов ставит SetStartGateProgress.
+            _startGateFill = new Border { Background = GameStyle.Solid(GameStyle.AccentColor) };
+            var progressTrack = new Border { Background = GameStyle.Solid(GameStyle.DimColor) };
+            _startGateProgress = new Grid();
+            _startGateFillColumn = new ColumnDefinition { Width = new GridLength(0.0, GridUnitType.Star) };
+            _startGateTrackColumn = new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) };
+            _startGateProgress.ColumnDefinitions.Add(_startGateFillColumn);
+            _startGateProgress.ColumnDefinitions.Add(_startGateTrackColumn);
+            Grid.SetColumn(_startGateFill, 0);
+            Grid.SetColumn(progressTrack, 1);
+            _startGateProgress.Children.Add(_startGateFill);
+            _startGateProgress.Children.Add(progressTrack);
+            _startGateProgress.Margin = new Thickness(0, 12, 0, 0);
+            gateStack.Children.Add(_startGateProgress);
+
             var gatePlate = GameStyle.MakePlate();
             gatePlate.Padding = new Thickness(24);
             gatePlate.HorizontalAlignment = HorizontalAlignment.Center;
@@ -1362,11 +1389,31 @@ namespace PlayerTrial
             _startGateHint.Text = hint ?? string.Empty;
         }
 
+        /// <summary>Полоса удержания начальной позы (S104, T110v): fraction01 — время удержания
+        /// в долях StartGateHoldSec; доля ограничена от 0 до 1, при 0 заполнения не видно.
+        /// Полоса скрыта вместе с экраном ожидания (ShowStartGate(false)); на паузе и в игре
+        /// ожидание закрыто — полосы нет.</summary>
+        public void SetStartGateProgress(double fraction01)
+        {
+            var fraction = double.IsNaN(fraction01) ? 0.0 : Math.Max(0.0, Math.Min(1.0, fraction01));
+            _startGateFillColumn.Width = new GridLength(fraction, GridUnitType.Star);
+            _startGateTrackColumn.Width = new GridLength(1.0 - fraction, GridUnitType.Star);
+        }
+
         /// <summary>Корень ожидания начальной позы — для проверок регрессии и снимков (T109n).</summary>
         public FrameworkElement StartGateRoot => _startGate;
 
         /// <summary>Текст подсказки ожидания — для проверок регрессии (T109n).</summary>
         public string StartGateHintText => _startGateHint.Text;
+
+        /// <summary>Полоса удержания и её заполнение — для проверок регрессии и безоконных
+        /// тестов (T110v): размеры и видимость измеряют по этим элементам.</summary>
+        public FrameworkElement StartGateProgressRoot => _startGateProgress;
+        public FrameworkElement StartGateProgressFill => _startGateFill;
+
+        /// <summary>Доля заполнения полосы удержания (0..1, доли столбцов сетки) — для
+        /// проверок (T110v).</summary>
+        public double StartGateProgressFraction => _startGateFillColumn.Width.Value;
 
         /// <summary>Надпись «Показ» — для проверок регрессии и снимков (T109o2).</summary>
         public FrameworkElement PreviewRoot => _previewPill;
@@ -1404,6 +1451,7 @@ namespace PlayerTrial
             _startGatePlate.MinWidth = 0.5 * width;
             _startGateTitle.FontSize = 0.04 * height;
             _startGateHint.FontSize = 0.028 * height;
+            _startGateProgress.Height = 0.012 * height; // полоса удержания (S104, T110v)
         }
 
         /// <summary>Размеры кнопок меню паузы в долях высоты окна (S148 trial-layout-gesture.md,
