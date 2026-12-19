@@ -14100,10 +14100,33 @@ namespace PlayerTrial
                     "после четвёртого прохода открыт шаг «Точность низка» с ответом головой",
                     "stage=" + sceneSetupStage + ", result=«" + preGame.SceneSetupResultText + "»"
                     + ", yes=" + (preGame.HeadAnswer.Yes != null) + ", no=" + (preGame.HeadAnswer.No != null));
-                preGame.GoBack(); // выход с настройки без сохранения
-                Assert(preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
-                    "из «Точность низка» выходят в главное меню без сохранения",
-                    "screen=" + preGame.CurrentScreen);
+
+                // голос «нет» на «Точность низка» (S84, S87, S121, T110c): то же, что покачивание, —
+                // «Сохранить как есть» (S121: кивок «Повторить настройку», покачивание «Сохранить
+                // как есть»): сцена сохранена с последним средним смещением, главное меню.
+                // Нет модели или фикстуры: шаг голоса пропущен с записью в журнал, как прежние
+                // голосовые шаги, и «‹ Назад» выходит в меню без сохранения
+                var accuracyNetFixture = VoiceFixturePath("нет");
+                if (voice.ModelPresent && accuracyNetFixture != null && File.Exists(accuracyNetFixture))
+                {
+                    var net = ReadWavPcm16(accuracyNetFixture);
+                    voice.FeedFixture(net, net.Length); // команда придёт в поток окна через очередь диспетчера
+                    var kept = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
+                        TimeSpan.FromSeconds(3));
+                    var keptScene = SceneStore.Load(scenePath).Current;
+                    Assert(kept && !double.IsNaN(keptScene.CheckErrorM) && keptScene.CheckErrorM > 0.02,
+                        "голос «нет» на «Точность низка» сохраняет сцену как есть и ведёт в главное меню",
+                        "screen=" + preGame.CurrentScreen + ", active=" + sceneSetupActive
+                        + ", checkErrorM=" + keptScene.CheckErrorM.ToString("0.0000", inv) + " м");
+                }
+                else
+                {
+                    Say("шаг=голос-нет-точность пропущен: нет модели или фикстуры");
+                    preGame.GoBack(); // выход с настройки без сохранения
+                    Assert(preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
+                        "из «Точность низка» выходят в главное меню без сохранения",
+                        "screen=" + preGame.CurrentScreen);
+                }
 
                 // (д) показ не принят, пока рука двигалась первые 3 секунды; после остановки
                 // принят через 4 секунды часов настройки (те же часы, что вели удержание)
@@ -14141,6 +14164,40 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
                     "выход с настройки после проверки приёма ведёт в главное меню",
                     "screen=" + preGame.CurrentScreen);
+
+                // голос «да» на шаге готовности полной настройки (S84, S87, S121, T110c):
+                // фикстура «да» без микрофона нажимает «Готов» — открывается шаг показов
+                // с первой точки и первого прохода, как от кивка. Нет модели или фикстуры:
+                // шаг пропущен с записью в журнал, как прежние голосовые шаги
+                var readyDaFixture = VoiceFixturePath("да");
+                if (voice.ModelPresent && readyDaFixture != null && File.Exists(readyDaFixture))
+                {
+                    StartSceneSetup();
+                    var daNext = FindButtonByText(preGame.Root, "Дальше ›");
+                    Assert(daNext != null, "«Дальше ›» шага диагонали для голоса «да» найдена",
+                        "screen=" + preGame.CurrentScreen);
+                    daNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready,
+                        "вход для голоса «да» открыт шаг готовности", "step=" + preGame.SetupStep);
+                    var da = ReadWavPcm16(readyDaFixture);
+                    voice.FeedFixture(da, da.Length); // команда придёт в поток окна через очередь диспетчера
+                    var voiceReady = await WaitFor(
+                        () => preGame.SetupStep == PreGameChrome.SceneSetupStep.Points, TimeSpan.FromSeconds(3));
+                    Assert(voiceReady && preGame.SceneSetupCounterText == "1 из 5"
+                            && preGame.SceneSetupPassLineText == "Проход 1 из 4",
+                        "голос «да» на шаге готовности нажимает «Готов»: шаг показов открыт",
+                        "step=" + preGame.SetupStep
+                        + ", счётчик=" + preGame.SceneSetupCounterText
+                        + ", проход=" + preGame.SceneSetupPassLineText);
+                    preGame.GoBack();
+                    Assert(preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
+                        "после голоса «да» выход с настройки ведёт в главное меню",
+                        "screen=" + preGame.CurrentScreen + ", active=" + sceneSetupActive);
+                }
+                else
+                {
+                    Say("шаг=голос-да-готовность пропущен: нет модели или фикстуры");
+                }
 
                 // кивок без наведённой кнопки в главном меню ничего не нажимает (S76, S121, T110b):
                 // курсора и выбора нет, вопрос на меню не задан
