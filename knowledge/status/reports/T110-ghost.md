@@ -82,3 +82,46 @@
 
 - **Voice.Tests: бриф ожидал «7 и один пропуск», фактически 8 пройдено и 1 пропуск.** Число тестов этой копии больше ожиданий брифа и по View (153 прежних против 149 в отчёте T110f по копии t110ghost) — в t110win3 с момента брифа добавлены тесты другими задачами; провалов нет, пропущен единственный `Fixtures_RecognizedAsTheirPhrases` — тот же, что в отчёте T110f и ожидаемый брифом.
 - Пункты 1-6 брифа подтверждены сборкой и тестами; отдельной проверки «блок состояния не уже 440» в тесте нет — она гарантирована формулой UpdateLoginPanelSizes (на 1320 средняя колонка ровно 488 = 440 + 48 полей), численно это видно из замера ширины панелей 342 в trx-логе теста.
+
+## T110j
+
+### Ход работы
+
+- 17:03 — бриф T110j прочитан, отчётный файл дополнен. Читаю код в копии `C:\work\dancelab-wt\t110ghost`.
+- 17:10 — правки сделаны. GhostCanvas.cs: свойства `UserAnchorResetSec` (0,5) и `internal Func<DateTime> AnchorUtcNow`, поле `lastUserUtc`, акцессор `internal CanonicalFrame? UserAnchor`; `SetUser` считает `gap` от `lastUserUtc` (только на непустом кадре; часы назад → gap 0; якорь новый при `userAnchor == null || gap > UserAnchorResetSec`; на null якорь и время не трогаются); `ResetFrame` обнуляет якорь и время. Новый тест `tests/DanceLab.View.Tests/GhostCanvasAnchorResetTests.cs` — 6 тестов с подставными часами. Прогоняю тесты View.
+- 17:12 — два доводочных прогона теста границы (ошибки в самом тесте, код холста не менялся: 1) третий кадр в том же холсте видел gap 0,01 с — отсчёт обновился предыдущим SetUser; граничные случаи 0,5/0,51 с разведены по двум холстам; 2) часы общие, во втором холсте нужно полные 0,51 с). Дальше все зелёные: тесты View 162/162; сборка решения 0 предупреждений / 0 ошибок; тесты решения Core 306, View 162, Capture 55, Voice 8 + 1 пропуск; прежние 5 GhostCanvasRootTests зелёные без правок; быстрый прогон Core.Tests 306.
+
+### Итог
+
+#### Сделал
+
+Копия `C:\work\dancelab-wt\t110ghost`; два файла из брифа, MainWindow.cs и спеки не тронуты.
+
+1. `tools/player_trial/GhostCanvas.cs`:
+   - `public double UserAnchorResetSec { get; set; } = 0.5;` — порог перерыва (после `UserAtReferenceRoot`, строка 323);
+   - поле `private DateTime? lastUserUtc;` (359) — момент последнего непустого кадра игрока;
+   - `internal Func<DateTime> AnchorUtcNow { get; set; } = () => DateTime.UtcNow;` (362) — часы, тесты подставляют свои;
+   - `internal CanonicalFrame? UserAnchor => userAnchor;` (365) — акцессор якоря для безоконных тестов;
+   - `SetUser(CanonicalFrame? frame, double[]? deviationRad)` (397–431): на непустом кадре `gap` от `lastUserUtc`; времени ещё не было — якорь ставится; `gap < 0` (часы назад) считается нулём; `userAnchor == null || gap > UserAnchorResetSec` → `userAnchor = frame`; затем `lastUserUtc = AnchorUtcNow()`. На `SetUser(null, …)` якорь и `lastUserUtc` не меняются;
+   - `ResetFrame()` (589–595): `userAnchor = null; lastUserUtc = null;` — следующий кадр ставит якорь независимо от времени.
+2. `tests/DanceLab.View.Tests/GhostCanvasAnchorResetTests.cs` (новый, 6 тестов, без окна, через `StaRunner`, время через `AnchorUtcNow`, сцена как в GhostCanvasRootTests: холст 420 на 520, статичный вид, `FromLeg(0.85)`, эталон `RitualLeader.PoseAt(0)` с корнем (0; 0)):
+   - `ShortBreak_03s_KeepsAnchor_FigureShiftedFromReferenceBy04m` — якорь (−2,78; −0,04), перерыв 0,3 с, игрок вернулся на 0,4 м в сторону: якорь прежний (`Assert.Same`), габарит равен холсту без якоря с корнем (0; 0,4/0,85) в пределах 2 px, сдвиг центров от эталона ровно 0,4 м (замер: dx 91,96 px при 0,4 м = 91,96 px, допуск 2 px, dy 0);
+   - `LongBreak_07s_ResetsAnchor_FigureAtReferenceRoot` — перерыв 0,7 с: якорь = кадр после перерыва, габарит = габарит эталона в пределах 2 px;
+   - `Boundary_Exactly05s_KeepsAnchor_Then051s_Resets` — ровно 0,5 с: якорь прежний; 0,51 с (два холста с общими часами, от одного якорного кадра): якорь новый;
+   - `ResetFrame_NewAnchor_RegardlessOfTime` — 5 с, ResetFrame, следующий кадр: якорь новый, фигура у эталона (2 px);
+   - `SwitchOff_BreakChangesNothing_FigureAsBefore` — переключатель выключен: после перерыва 0,7 с габарит равен холсту с тем же кадром без перерыва (2 px) и все четыре стороны отличаются от эталона больше 2 px (прежнее поведение);
+   - `Alternation_NullThenFrameThenNull_GapCountedFromLastNonNull` — null, кадр, null (0,2 с), кадр в другом месте (0,4 с от последнего непустого): якорь прежний, габарит как без перерыва (2 px).
+   Мера положения — выбран вариант «оба»: якорь через акцессор `UserAnchor` (проверка «какой кадр стал якорем»), положение фигуры через `UserBounds()` (сравнение с холстом без подстановки якоря и с эталоном).
+
+#### Прогнал
+
+- `dotnet build C:/work/dancelab-wt/t110ghost/DanceLab.sln -v q -nologo -p:NuitrackNet=…` — успешно, предупреждений 0, ошибок 0.
+- `dotnet test C:/work/dancelab-wt/t110ghost/DanceLab.sln -p:NuitrackNet=…` — все зелёные: DanceLab.Core.Tests 306 пройдено / 0 пропущено; DanceLab.View.Tests 162 пройдено (156 прежних + 6 новых GhostCanvasAnchorResetTests); DanceLab.Capture.Tests 55 пройдено; DanceLab.Voice.Tests 8 пройдено, 1 пропущен (`Fixtures_RecognizedAsTheirPhrases` — как ожидал бриф).
+- `dotnet test …/tests/DanceLab.View.Tests/DanceLab.View.Tests.csproj --filter GhostCanvasRootTests` — прежние 5 тестов пройдены, файл не правился.
+- `dotnet test …/tests/DanceLab.Core.Tests/DanceLab.Core.Tests.csproj` (быстрый прогон из брифа) — 306 пройдено.
+
+#### Не подтвердил / проблемы
+
+- Ожидание брифа «в копии без папки data ожидаемо Voice 8 и один пропуск» — подтвердилось: Voice 8 пройдено + 1 пропуск. Отклонение от отчёта T110f по этой же копии: Capture 55 против 45, Core 306 против 299, View 162 против 149 — другими задачами добавлены тесты; провалов нет.
+- Замер «сдвиг фигуры от эталона 0,4 метра» дал ровно 91,96 px = 0,4 м × 229,89 px/м (перспектива не искажает: нарисованная фигура стоит на глубине эталона) — брифовское ожидание подтверждено числом с допуском 2 px.
+- Отдельных прогонов игры/окон не было (запрещено брифом); поведение `MainWindow` при перерыве (вызовы `SetUser(null, null)` из `ResetUserDisplay`) проверено только чтением кода — вызовы приходят с каждым кадром сенсора, правок в MainWindow.cs не потребовалось: счётчик времени живёт внутри `GhostCanvas`.
