@@ -178,6 +178,14 @@ namespace PlayerTrial
         /// <summary>Кнопка «Позже» колонки 5 ряда 2 (S114): размером в ячейку, цель жеста.</summary>
         private Button? sceneCheckLaterButton;
 
+        /// <summary>Кнопка «Настроить сцену» колонки 4 ряда 2 в состоянии «экрана сцены нет»
+        /// (S114, T110b): размером в ячейку, цель жеста; вне этого состояния null.</summary>
+        private Button? sceneCheckSetupButton;
+
+        /// <summary>Экран проверки в состоянии «экрана сцены нет» (S114, T110b): истина —
+        /// предложение «Настроить сцену»/«Позже» с ответом головой; ложь — проверка точками.</summary>
+        private bool sceneCheckNoScreen;
+
         /// <summary>Таблица «Параметров сцены» (specs/player/trial-scene.md, S117, T109t1):
         /// в ряду 1 двумя блоками по семь строк (T109t4), целей жеста в таблице нет.</summary>
         private readonly Grid sceneParamsTable = new Grid { Visibility = Visibility.Collapsed };
@@ -1236,6 +1244,14 @@ namespace PlayerTrial
         /// <summary>Корень жестов: шапка с кнопками и видимый экран до трека; вход: null (S72, S74, S80, T76, T78).</summary>
         public FrameworkElement? GestureRoot => CurrentScreen == PreGameScreen.Login ? null : root;
 
+        /// <summary>«Да» и «нет» головой на экране-вопросе (specs/player/trial-scene.md, S121,
+        /// T110b): действия кивка и покачивания — те же обработчики, что у главной и запасной
+        /// кнопок экрана; вопроса на экране нет — (null, null).</summary>
+        public (Action? Yes, Action? No) HeadAnswer { get; private set; }
+
+        /// <summary>На экране вопрос, ответ дают головой (S121, T110b): есть хоть одно действие.</summary>
+        public bool HasHeadAnswer => HeadAnswer.Yes != null || HeadAnswer.No != null;
+
         /// <summary>Корень экрана предложения показа (S106, trial-dance-flow.md, T109o2) — для
         /// проверок регрессии; экран предложения не показан — null.</summary>
         public FrameworkElement? PreviewOfferRoot => CurrentScreen == PreGameScreen.PreviewOffer ? root : null;
@@ -1256,6 +1272,13 @@ namespace PlayerTrial
         /// <summary>Кнопка «Позже» быстрой проверки (S114, T109t4): колонка 5 ряда 2, размером
         /// в ячейку — для проверок регрессии.</summary>
         public Button? SceneCheckLaterButton => sceneCheckLaterButton;
+
+        /// <summary>Экран проверки в состоянии «экрана сцены нет» (S114, T110b) — для проверок регрессии.</summary>
+        public bool SceneCheckNoScreen => sceneCheckNoScreen;
+
+        /// <summary>Кнопка «Настроить сцену» предложения без экрана (S114, T110b): колонка 4 ряда 2;
+        /// вне состояния null — для проверок регрессии.</summary>
+        public Button? SceneCheckSetupButton => sceneCheckSetupButton;
 
         /// <summary>Прямоугольник макета проверки в координатах корня (T109t4): доли точек
         /// проверки и цели окна меряются от него; макет ещё не размечен — Rect.Empty.</summary>
@@ -1282,6 +1305,27 @@ namespace PlayerTrial
                 : string.Empty;
             sceneCheckResult.Text = result;
         }
+
+        /// <summary>Экран проверки в состоянии «экрана сцены нет» (specs/player/trial-scene.md,
+        /// S114, T110b): истина — предложение «Настроить сцену»/«Позже» с ответом головой (S121);
+        /// ложь — обычная проверка точками. Показанный экран перестраивается сразу, строка
+        /// состояния зовёт ответить головой.</summary>
+        public void SetSceneCheckNoScreen(bool noScreen = true)
+        {
+            sceneCheckNoScreen = noScreen;
+            if (CurrentScreen == PreGameScreen.SceneCheck)
+            {
+                RebuildSceneCheck();
+                SetStatusLine(noScreen ? SceneCheckNoScreenHint : string.Empty);
+            }
+        }
+
+        /// <summary>Подсказка предложения без экрана в строке состояния (specs/player/trial-labels.md,
+        /// «Ответ головой…», S121, T110b).</summary>
+        internal const string SceneCheckNoScreenHint = "Кивните: настроить. Покачайте головой: позже";
+
+        /// <summary>Подсказка «Параметров сцены» без сцены в строке состояния (S121, T110b).</summary>
+        internal const string SceneParamsEmptyHint = "Кивните: настроить сцену";
 
         /// <summary>Подсвеченная точка на макете экрана (S114, T109s): доли u (0 левый край,
         /// 1 правый) и v (0 низ, 1 верх), как на настоящем экране; позиция пересчитывается
@@ -1330,20 +1374,45 @@ namespace PlayerTrial
 
         /// <summary>Экран быстрой проверки в сетке жестов (S114, T109t4): колонка 5 ряда 1 —
         /// «Покажите рукой на точки» (0,03 высоты площади, полужирный), счётчик (0,023) и
-        /// результат; колонка 5 ряда 2 — «Позже» размером в ячейку, цель жеста.</summary>
+        /// результат; колонка 5 ряда 2 — «Позже» размером в ячейку, цель жеста. Без экрана
+        /// сцены (S114, T110b): «Экран телевизора ещё не настроен» и вторая строка, счётчик
+        /// и результат пусты, колонка 4 ряда 2 — «Настроить сцену»; ответ головой (S121).</summary>
         private void RebuildSceneCheck()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            HeadAnswer = (null, null); // обычная проверка точками вопроса не задаёт (S121, T110b)
+            void Skip()
+            {
+                SceneCheckSkipped?.Invoke(); // «Позже» пропускает проверку без записи (S114)
+            }
+
+            void OpenSetup()
+            {
+                SceneSetupRequested?.Invoke(); // «Настроить сцену»: та же полная настройка (S116)
+            }
+
             var info = new StackPanel
             {
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 4, 0, 0),
                 IsHitTestVisible = false, // тексты целей жеста не создают
             };
-            sceneCheckHint = GameStyle.MakeText("Покажите рукой на точки", sceneCheckHintPx, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            sceneCheckHint = GameStyle.MakeText(
+                sceneCheckNoScreen ? "Экран телевизора ещё не настроен" : "Покажите рукой на точки",
+                sceneCheckHintPx, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             sceneCheckHint.TextWrapping = TextWrapping.Wrap;
             info.Children.Add(sceneCheckHint);
+            if (sceneCheckNoScreen)
+            {
+                var second = GameStyle.MakeText(
+                    "Настройте его один раз рукой, это займёт пару минут",
+                    sceneCheckInfoPx, GameStyle.Solid(GameStyle.DimColor));
+                second.TextWrapping = TextWrapping.Wrap;
+                second.Margin = new Thickness(0, 8, 0, 0);
+                info.Children.Add(second);
+            }
+
             sceneCheckCounter = GameStyle.MakeText(string.Empty, sceneCheckInfoPx, GameStyle.Solid(GameStyle.DimColor));
             sceneCheckCounter.Margin = new Thickness(0, 8, 0, 0);
             info.Children.Add(sceneCheckCounter);
@@ -1354,17 +1423,31 @@ namespace PlayerTrial
             Grid.SetColumn(info, 8); // колонка 5 ряда 1
             row1Grid.Children.Add(info);
 
-            var later = MakeTargetButton("Позже"); // размером в ячейку, цель жеста (T109t4)
-            void Skip()
+            if (sceneCheckNoScreen)
             {
-                SceneCheckSkipped?.Invoke(); // «Позже» пропускает проверку без записи (S114)
+                var setup = MakeTargetButton("Настроить сцену"); // размером в ячейку, цель жеста (T110b)
+                setup.Click += (s, e) => OpenSetup();
+                Gesture.SetAction(setup, OpenSetup);
+                Grid.SetColumn(setup, 6); // колонка 4 ряда 2 (T110b)
+                row2Grid.Children.Add(setup);
+                sceneCheckSetupButton = setup;
+            }
+            else
+            {
+                sceneCheckSetupButton = null;
             }
 
+            var later = MakeTargetButton("Позже"); // размером в ячейку, цель жеста (T109t4)
             later.Click += (s, e) => Skip();
             Gesture.SetAction(later, Skip);
             Grid.SetColumn(later, 8); // колонка 5 ряда 2
             row2Grid.Children.Add(later);
             sceneCheckLaterButton = later;
+            if (sceneCheckNoScreen)
+            {
+                // вопрос «настроить сцену?»: кивок — настроить, покачивание — позже (S114, S121, T110b)
+                HeadAnswer = (OpenSetup, Skip);
+            }
         }
 
         /// <summary>Названия кнопок стилей показанной страницы в порядке — для проверок регрессии
@@ -2777,9 +2860,15 @@ namespace PlayerTrial
                 // кнопки «Повторить» больше нет
                 loginNote.Text = ritualHint.Length > 0 ? ritualHint : "Встаньте в кадр и повторите";
             }
-            else if (known || suggest)
+            else if (known)
             {
-                loginNote.Text = string.Empty;
+                loginNote.Text = string.Empty; // вход выполнится сам через две секунды (S60); кивок входит сразу (S121)
+            }
+            else if (suggest)
+            {
+                // ответ головой (S121, T110b; specs/player/trial-labels.md, «Ответ головой…»):
+                // слот один — подсказка одной строкой, перенос ведёт ширина
+                loginNote.Text = "Кивните: это я. Покачайте головой: другой профиль";
             }
             else if (phase == RitualPhase.Done)
             {
@@ -2807,27 +2896,41 @@ namespace PlayerTrial
         }
 
         /// <summary>Ряд кнопок входа с промежутком 12 по состоянию (S63, T72a);
-        /// в режиме перезаписи мерок добавляется «Отмена».</summary>
+        /// в режиме перезаписи мерок добавляется «Отмена». После ритуала при узнавании
+        /// или предложении задаёт ответ головой (S121, T110b) теми же действиями.</summary>
         private void RebuildLoginButtons(bool known, bool suggest)
         {
             loginButtons.Children.Clear();
+            HeadAnswer = (null, null); // вопроса нет, пока его не поставит ветка после ритуала (S121)
+            void Accept()
+            {
+                LoginAccepted?.Invoke(); // «Это я» (S58, T72a)
+            }
+
+            void PickProfile()
+            {
+                ProfileOpened?.Invoke(); // «Выбрать профиль» (S67)
+            }
+
             var phase = ritualState.Phase;
             if (phase == RitualPhase.Done)
             {
                 if (known)
                 {
-                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
+                    HeadAnswer = (Accept, null); // кивок входит сразу, не дожидаясь двух секунд (S121)
+                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), Accept);
                 }
                 else if (suggest)
                 {
-                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
+                    HeadAnswer = (Accept, PickProfile); // кивок «Это я», покачивание «Выбрать профиль» (S121)
+                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), Accept);
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
                     AddLoginButton(GameStyle.MakeSecondaryButton("Новый профиль", 200), OpenNewProfileScreen);
                 }
                 else
                 {
                     AddLoginButton(GameStyle.MakePrimaryButton("Новый профиль", 200), OpenNewProfileScreen);
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
+                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
                 }
             }
             else if (phase == RitualPhase.TimedOut)
@@ -2837,10 +2940,11 @@ namespace PlayerTrial
                 // после выбора нужен пройденный ритуал (узнавание по меркам, как раньше)
                 if (known || suggest)
                 {
-                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), () => LoginAccepted?.Invoke());
+                    HeadAnswer = (Accept, suggest ? (Action?)PickProfile : null);
+                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), Accept);
                 }
 
-                AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
+                AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
             }
             else if (!sensorRunning)
             {
@@ -3166,6 +3270,10 @@ namespace PlayerTrial
                 selectedProfileId = profileState.CurrentId;
             }
 
+            // вопроса на новом экране нет, пока его не поставит перестройка экрана-вопроса
+            // (S121, T110b); Show — единый вход смены экрана, перестройки ставят вопрос после него
+            HeadAnswer = (null, null);
+
             switch (screen)
             {
                 case PreGameScreen.Menu:
@@ -3243,9 +3351,12 @@ namespace PlayerTrial
             }
             else if (!IsProfileScreen(screen))
             {
-                // профильные экраны ведут строку состояния сами (S147), прочим она пуста
+                // профильные экраны ведут строку состояния сами (S147), прочим она пуста;
+                // «Параметры сцены» без сцены зовут ответить кивком (S121, T110b)
                 recordStatusText = string.Empty;
-                statusHint.Text = string.Empty;
+                statusHint.Text = screen == PreGameScreen.SceneParams && !SceneKnown
+                    ? SceneParamsEmptyHint
+                    : string.Empty;
             }
 
             if (screen == PreGameScreen.Login)
@@ -3348,6 +3459,7 @@ namespace PlayerTrial
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            HeadAnswer = (null, null); // таблица с известной сценой вопроса не задаёт (S121, T110b)
             diagonalButtons.Clear();
             diagonalButtonTitles.Clear();
             selectedDiagonalButtonTitle = null;
@@ -3379,6 +3491,10 @@ namespace PlayerTrial
                 Gesture.SetAction(setup, OpenSetup);
                 Grid.SetColumn(setup, 8); // колонка 5 ряда 2
                 row2Grid.Children.Add(setup);
+                // вопроса с запасным действием нет: кивок «Настроить сцену», покачивание, как
+                // прежде, выходит в меню (S121, T110b); строка состояния зовёт ответить кивком
+                HeadAnswer = (OpenSetup, null);
+                SetStatusLine(SceneParamsEmptyHint);
                 return;
             }
 
@@ -3679,6 +3795,7 @@ namespace PlayerTrial
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            HeadAnswer = (null, null); // шаги Corners и Check вопроса не задают (S121, T110b)
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             if (sceneSetupStep == SceneSetupStep.Diagonal)
             {
@@ -3715,6 +3832,7 @@ namespace PlayerTrial
                 Gesture.SetAction(next, GoNext);
                 Grid.SetColumn(next, 8); // пятая колонка ряда 2 (S112, T109t2)
                 row2Grid.Children.Add(next);
+                HeadAnswer = (GoNext, null); // кивок «Дальше ›», покачивание, как прежде, в меню (S121, T110b)
                 return;
             }
 
@@ -3730,6 +3848,7 @@ namespace PlayerTrial
                 Gesture.SetAction(ready, GoReady);
                 Grid.SetColumn(ready, 8);
                 row2Grid.Children.Add(ready);
+                HeadAnswer = (GoReady, null); // кивок «Готов»; покачивание на готовности ничего не делает (S121, T110b)
                 return;
             }
 
@@ -3745,6 +3864,7 @@ namespace PlayerTrial
                 Gesture.SetAction(retry, GoRetry);
                 Grid.SetColumn(retry, 4); // средняя колонка ряда 2
                 row2Grid.Children.Add(retry);
+                HeadAnswer = (GoRetry, null); // кивок «Повторить показ» (S121, T110b)
                 return;
             }
 
@@ -3771,6 +3891,7 @@ namespace PlayerTrial
                 Gesture.SetAction(keep, GoKeep);
                 Grid.SetColumn(keep, 6);
                 row2Grid.Children.Add(keep);
+                HeadAnswer = (GoRestart, GoKeep); // кивок «Повторить настройку», покачивание «Сохранить как есть» (S121, T110b)
             }
 
             // шаги Corners и Check целей ряда 2 не имеют: угол и точка подсвечены на макете

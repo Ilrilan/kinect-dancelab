@@ -708,6 +708,10 @@ namespace PlayerTrial
         /// <summary>Проверка регрессии «без сцены и без демо-режима курсор не показывается» (T109u): временно прячет и демо-подмену сцены.</summary>
         private bool gestureSceneSuppressed;
 
+        /// <summary>Пустой список целей (S121, T110b): вход-вопрос подаёт его в Step — курсора
+        /// и ореолов нет, кивок и покачивание считаются.</summary>
+        private static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0];
+
         private ReconstructedPose? gestureDemoPose = null;       // синтетический человек вместо сенсора (снимки, регрессия)
         private bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний)
         private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
@@ -1600,6 +1604,7 @@ namespace PlayerTrial
             shell.SizeChanged += (s, e) => game.SetWindowSize(shell.ActualWidth, shell.ActualHeight);
             preGame.DebugRequested += () => SetUiMode(UiMode.Debug);
             gestures.Shake += OnGestureShake; // покачивание головой: «нет, назад» (S76, T76)
+            gestures.FreeNod += () => AnswerHead(true); // кивок без наведённой кнопки: «да» экрана-вопроса (S121, T110b)
             preGame.TutorialRequested += OpenTutorialFromHeader; // «✋ Обучение» в шапке (S80, T78)
             preGame.TutorialSkipRequested += FinishTutorial; // «Пропустить» (S80, T78)
             preGame.TutorialSpeakerToggled += ToggleTutorialSpeaker; // кнопка звука (S81, T78)
@@ -3178,7 +3183,8 @@ namespace PlayerTrial
             // снимков, регрессий (кроме pregame, catalog и duo) и туров окно стартует на ступени PreGame без записи
             var preGameState = opts.GameState == "login" || opts.GameState == "login-count" || opts.GameState == "login-known"
                 || opts.GameState == "login-new" || opts.GameState == "login-timeout" || opts.GameState == "login-timeout-new"
-                || opts.GameState == "ritual-timeout" || opts.GameState == "scene-check"
+                || opts.GameState == "login-suggest"
+                || opts.GameState == "ritual-timeout" || opts.GameState == "scene-check" || opts.GameState == "scene-check-empty"
                 || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "library-advanced"
                 || opts.GameState == "library-full" || opts.GameState == "library-full-last"
                 || opts.GameState == "main-menu" || opts.GameState == "styles" || opts.GameState == "records"
@@ -3242,7 +3248,7 @@ namespace PlayerTrial
                         || preGameState == "game-duo-lost" || preGameState == "two-views-duo"
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
                         : preGameState == "login-known" || preGameState == "login-timeout" || preGameState == "ritual-timeout"
-                        || preGameState == "login-remeasure"
+                        || preGameState == "login-remeasure" || preGameState == "login-suggest"
                             ? DemoProfiles.Build(withDemo: true, demoCurrent: false)
                             : preGameState == "record-duo"
                                 ? DuoDemoProfiles()
@@ -3324,6 +3330,39 @@ namespace PlayerTrial
                     // снимок быстрой проверки сцены (trial-scene S119, T109s): проверка открыта,
                     // подсвечена первая точка; демо-луч наводится ниже, после ShowPreGame
                     StartSceneCheck();
+                }
+                else if (preGameState == "scene-check-empty")
+                {
+                    // снимок предложения без экрана сцены (S114, T110b): «Экран телевизора ещё
+                    // не настроен», кнопки «Настроить сцену» и «Позже», ответ головой
+                    scene = SceneSettings.Empty;
+                    preGame.SetScene(scene);
+                    preGame.Show(PreGameScreen.SceneCheck);
+                    preGame.SetSceneCheckNoScreen(true);
+                }
+                else if (preGameState == "login-suggest")
+                {
+                    // вход после ритуала с вопросом «Это вы, Имя?» (S121, T110b): демо-ритуал до
+                    // Done, совпадение уровня предложения — сходство между SuggestAt и KnownAt,
+                    // как у демо-входа вдвоём (T107c); заморозка до приветственного входа
+                    ritualDemo = true;
+                    ShowLogin();
+                    for (var spent = 0.0; spent < 6.0; spent += 1.0 / 30.0)
+                    {
+                        StepRitual(1.0 / 30.0);
+                        if (lastRitualState.Phase == RitualPhase.Done)
+                        {
+                            break; // вопрос показывается сразу после ритуала, до двух секунд приветствия
+                        }
+                    }
+
+                    ritualFrozen = true;
+                    var suggested = profiles.Profiles.FirstOrDefault(p => p.Name == "Демо");
+                    if (suggested != null)
+                    {
+                        ritualMatch = new ProfileMatch(suggested, (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0);
+                        preGame.SetRitual(lastRitualState, ritualMatch, string.Empty);
+                    }
                 }
                 else if (preGameState == "record" && entry != null)
                 {
@@ -4715,18 +4754,33 @@ namespace PlayerTrial
             var onPause = stage == Stage.Play && paused && countdownRemaining <= 0 && !finalShown;
             if (!gestures.Enabled || uiMode != UiMode.Game || (preGameRoot == null && !onPause))
             {
-                gestures.Reset();
-                gestureOverlay.Clear();
+                // Вход после ритуала (S121, T110b): на экране-вопросе кивок и покачивание считаются
+                // без курсора и целей; целей нет и в остальных случаях — жесты стоят
+                if (gestures.Enabled && uiMode == UiMode.Game && stage == Stage.PreGame
+                    && preGame.CurrentScreen == PreGameScreen.Login && preGame.HasHeadAnswer)
+                {
+                    gestures.Step(1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(),
+                        NoGestureTargets, shell.ActualWidth, shell.ActualHeight, null);
+                }
+                else
+                {
+                    gestures.Reset();
+                }
+
+                gestureOverlay.Clear(); // слой поверх остаётся пустым: курсора на вопросе нет (S121)
                 return;
             }
 
+            var targets = preGameRoot != null ? CollectGestureTargets(preGameRoot) : CollectPauseGestureTargets();
             var screenPlane = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.SceneSetup
                 ? sceneSetupSolved ?? scene.Screen ?? GestureDemo.Scene // решённый экран приоритетен: проверка в центре меряет метры по нему (T109t3)
                 : GestureScreenPlane();
             if (screenPlane == null)
             {
-                // Сцены нет (S115): Step не вызывается, курсор не показывается, причина — в отладочной строке
-                gestures.Reset();
+                // Сцены нет (S115, T110b): Step считает кивок и покачивание и без плоскости,
+                // курсора и целей нет, причина — в отладочной строке
+                gestures.Step(1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(),
+                    targets, shell.ActualWidth, shell.ActualHeight, null);
                 gestureOverlay.Clear();
                 if (status.Text != GestureSceneMissingText)
                 {
@@ -4736,7 +4790,7 @@ namespace PlayerTrial
                 return;
             }
 
-            var targets = preGameRoot != null ? CollectGestureTargets(preGameRoot) : CollectPauseGestureTargets();
+
             gestures.Step(
                 1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(), targets,
                 shell.ActualWidth, shell.ActualHeight, screenPlane);
@@ -4943,13 +4997,40 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Ответ головой «да»/«нет» на экране-вопросе (specs/player/trial-scene.md, S121,
+        /// T110b): в игровом оформлении на ступени PreGame при включённых жестах выполняет
+        /// preGame.HeadAnswer; вернуло истину — действие было.</summary>
+        private bool AnswerHead(bool yes)
+        {
+            if (uiMode != UiMode.Game || stage != Stage.PreGame || !gestures.Enabled)
+            {
+                return false;
+            }
+
+            var (yesAction, noAction) = preGame.HeadAnswer;
+            var action = yes ? yesAction : noAction;
+            if (action == null)
+            {
+                return false;
+            }
+
+            action();
+            return true;
+        }
+
         /// <summary>Покачивание головой: «нет, назад» (S76, редакция 2): открытый экран «Ракурсы
         /// эталона» ведёт на экран положений (S146), открытый экран положений закрывается в меню
         /// паузы без выбора (S148, T109le), пауза — в том числе с открытым меню паузы — продолжает
         /// танец (S76, S148), карточка записи ведёт в библиотеку, профиль закрывается, шаг
-        /// «Отмена» обучения засчитывается.</summary>
+        /// «Отмена» обучения засчитывается. На экране-вопросе «нет» головой — запасное действие
+        /// (S121, T110b).</summary>
         private void OnGestureShake()
         {
+            if (uiMode == UiMode.Game && stage == Stage.PreGame && AnswerHead(false))
+            {
+                return; // «нет» экрана-вопроса выполнено (S121, T110b)
+            }
+
             if (uiMode == UiMode.Game && stage == Stage.Play && game.PauseViewsOpen)
             {
                 game.ClosePauseViewsToCamera(); // «нет» с «Ракурсов эталона» ведёт на «Ракурс» (S146)
@@ -4996,6 +5077,11 @@ namespace PlayerTrial
             }
             else if (preGame.CurrentScreen == PreGameScreen.SceneSetup)
             {
+                if (sceneSetupStage == SceneSetupStage.ReadyLeft || sceneSetupStage == SceneSetupStage.ReadyRight)
+                {
+                    return; // на шаге готовности покачивание ничего не делает: игрок только что подошёл и поворачивает голову (S121, T110b)
+                }
+
                 AbandonSceneSetup(); // «нет» с полной настройки — выход без сохранения (S112, T109t3)
                 preGame.Show(PreGameScreen.Menu); // покачивание = «‹ Назад» (S142)
             }
@@ -6826,16 +6912,26 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Быстрая проверка сцены открывается после входа с пройденным ритуалом, когда у сцены есть
-        /// экран (specs/player/trial-scene.md, S114, T109s); экрана нет — проверки нет, и если после
-        /// входа открылось обучение, проверка его не перебивает. Без сенсорной сессии проверки нет
-        /// (S114: проверка после ритуала, а ритуал есть только с сенсором; без сенсора нет и
-        /// ожидания начальной позы, S105): EnterAs из регрессий и входа без сенсора её не открывает.
+        /// Быстрая проверка сцены открывается после входа с пройденным ритуалом. Экран сцены есть:
+        /// проверка трёх точек (specs/player/trial-scene.md, S114, T109s). Экрана нет: проверка не
+        /// идёт — предложение «Настроить сцену»/«Позже» с ответом головой (S114, S121, T110b).
+        /// Если после входа открылось обучение, ни то ни другое его не перебивает. Без сенсорной
+        /// сессии ни проверка, ни предложение не открываются (S114: проверка после ритуала, а ритуал есть только с
+        /// сенсором; без сенсора нет и ожидания начальной позы, S105): EnterAs из регрессий и
+        /// входа без сенсора ничего не открывает.
         /// </summary>
         private void OpenSceneCheckAfterLogin()
         {
-            if (session == null || scene.Screen == null || preGame.CurrentScreen != PreGameScreen.Menu)
+            if (session == null || preGame.CurrentScreen != PreGameScreen.Menu)
             {
+                return;
+            }
+
+            if (scene.Screen == null)
+            {
+                // Экрана сцены нет (S114, T110b): не оставлять игрока в меню — предложение настройки
+                preGame.Show(PreGameScreen.SceneCheck);
+                preGame.SetSceneCheckNoScreen(true);
                 return;
             }
 
@@ -6846,6 +6942,7 @@ namespace PlayerTrial
         /// подсвечивает первую точку и ждёт удержания курсора-луча; «Позже» пропускает.</summary>
         private void StartSceneCheck()
         {
+            preGame.SetSceneCheckNoScreen(false); // обычная проверка точками, не предложение (T110b)
             sceneCheckActive = true;
             sceneCheckIndex = 0;
             sceneCheckHoldSec = 0.0;
@@ -6976,7 +7073,9 @@ namespace PlayerTrial
         private const string SceneSetupHintRetry = "Не получилось, покажите на углы ещё раз";
 
         /// <summary>Полная настройка открыта с шага диагонали (S112, T109t2): прежняя ступень
-        /// сцены или 65 подсвечена, цели — ступени и «Дальше ›»; выход без сохранения — «‹ Назад».</summary>
+        /// сцены или 65 подсвечена, цели — ступени и «Дальше ›»; выход без сохранения — «‹ Назад».
+        /// Строка состояния зовёт ответить головой (S121, T110b); Show идёт до неё, иначе
+        /// строку состояния сбросит перестройка экрана.</summary>
         private void StartSceneSetup()
         {
             sceneSetupActive = true;
@@ -6994,8 +7093,8 @@ namespace PlayerTrial
             preGame.SetSceneSetupCorner(-1);
             preGame.SetSceneSetupCounter(0, 4);
             preGame.SetSceneSetupResult(string.Empty);
-            preGame.SetSceneSetupStatus("Диагональ: подсвечена ступень текущей сцены или 65");
             preGame.Show(PreGameScreen.SceneSetup);
+            preGame.SetSceneSetupStatus("Кивните или нажмите «Дальше ›»");
         }
 
         /// <summary>«3D сцена» главного меню (S116, T109t2): экран строится по свежей сцене.</summary>
@@ -7024,8 +7123,7 @@ namespace PlayerTrial
             preGame.SetSceneSetupHint(SceneSetupHintLeftEdge);
             preGame.SetSceneSetupCorner(-1);
             preGame.SetSceneSetupCounter(0, 4);
-            preGame.SetSceneSetupStatus("Диагональ " + sceneSetupDiagonal.Value.ToString("0", CultureInfo.InvariantCulture)
-                + "″ · встаньте в край и нажмите «Готов»");
+            preGame.SetSceneSetupStatus("Кивните или нажмите «Готов», когда встанете");
         }
 
         /// <summary>Ступень, совпадающая с внесённой диагональю сцены; не совпала — 65 (S112).</summary>
@@ -7196,7 +7294,7 @@ namespace PlayerTrial
                 preGame.SetSceneSetupHint(SceneSetupHintRightEdge);
                 preGame.SetSceneSetupCorner(-1);
                 preGame.SetSceneSetupCounter(0, 4);
-                preGame.SetSceneSetupStatus("Левый край готов · встаньте в правый край и нажмите «Готов»");
+                preGame.SetSceneSetupStatus("Кивните или нажмите «Готов», когда встанете");
                 return;
             }
 
@@ -7237,8 +7335,7 @@ namespace PlayerTrial
                 preGame.SetSceneSetupHint(SceneSetupHintRetry);
                 preGame.SetSceneSetupCorner(-1);
                 preGame.SetSceneSetupCounter(0, 4);
-                preGame.SetSceneSetupStatus("Среднее отклонение углов от лучей "
-                    + (double.IsNaN(result.MeanResidualM) ? "—" : (result.MeanResidualM * 100.0).ToString("0", CultureInfo.InvariantCulture) + " см"));
+                preGame.SetSceneSetupStatus("Кивните: показать углы ещё раз");
                 return;
             }
 
@@ -7361,8 +7458,7 @@ namespace PlayerTrial
             preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
             preGame.SetSceneSetupResult("Точность низка ("
                 + (mean * 100.0).ToString("0", CultureInfo.InvariantCulture) + " см)");
-            preGame.SetSceneSetupStatus("Средняя ошибка " + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
-                + " см · повторите настройку или сохраните как есть");
+            preGame.SetSceneSetupStatus("Кивните: повторить настройку\nПокачайте головой: сохранить как есть");
         }
 
         /// <summary>Полная настройка закончена (успех или выход): экран закрывается, главное меню.</summary>
@@ -12410,6 +12506,60 @@ namespace PlayerTrial
                     "«Позже» не пишет результат проверки",
                     "checkErrorM=" + scene.CheckErrorM.ToString("0.0000", inv));
 
+                // 1c-без-экрана (specs/player/trial-scene.md, S114, S121, T110b): сцены нет —
+                // после входа показывается предложение «Настроить сцену»/«Позже», ответ дают
+                // головой. Живого входа с сессией в регрессии нет (без сенсора EnterAs ничего
+                // не открывает): вызов с пустой сценой остаётся в меню, экран и ответ головой
+                // проверяют теми же командами, что зовёт окно
+                scene = SceneSettings.Empty;
+                SaveScene();
+                preGame.SetScene(scene);
+                preGame.Show(PreGameScreen.Menu);
+                OpenSceneCheckAfterLogin();
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "без сенсорной сессии предложение проверки после входа не открывается (S114)",
+                    "screen=" + preGame.CurrentScreen);
+                preGame.Show(PreGameScreen.SceneCheck);
+                preGame.SetSceneCheckNoScreen(true);
+                shell.UpdateLayout();
+                AssertScreenFits("проверка без сцены");
+                Assert(preGame.SceneCheckNoScreen && preGame.SceneCheckSetupButton != null
+                        && FindButtonByText(preGame.Root, "Настроить сцену") != null
+                        && FindButtonByText(preGame.Root, "Позже") != null,
+                    "без экрана сцены после входа открывается экран проверки с кнопками «Настроить сцену» и «Позже»",
+                    "noScreen=" + preGame.SceneCheckNoScreen + ", screen=" + preGame.CurrentScreen);
+                Assert(preGame.SceneCheckCounterText.Length == 0 && preGame.SceneCheckResultText.Length == 0,
+                    "в предложении без экрана счётчик и результат пусты",
+                    "counter=«" + preGame.SceneCheckCounterText + "», result=«" + preGame.SceneCheckResultText + "»");
+                Assert(preGame.HeadAnswer.Yes != null && preGame.HeadAnswer.No != null,
+                    "предложение без экрана ждёт ответ головой (S121)",
+                    "yes=" + (preGame.HeadAnswer.Yes != null) + ", no=" + (preGame.HeadAnswer.No != null));
+
+                // кивок на проверке без сцены открывает настройку (S121, T110b); плоскости нет,
+                // как в живом входе без экрана, — демо-подмену прячет gestureSceneSuppressed
+                gestureSceneSuppressed = true;
+                gestures.Reset();
+                var noScreenSteps = gestures.StepCount;
+                DriveGestures(GestureDemo.Stance(), 30); // стойка: часы трекера идут, жеста нет
+                DriveGestures(WithHeadShift(GestureDemo.Stance(), 0.0, -0.10), 3);
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneSetup && gestures.StepCount > noScreenSteps
+                        && !gestures.CursorVisible,
+                    "кивок на экране проверки без сцены открывает настройку",
+                    "screen=" + preGame.CurrentScreen
+                    + ", StepCount+" + (gestures.StepCount - noScreenSteps).ToString(inv)
+                    + ", курсор=" + gestures.CursorVisible);
+                gestureSceneSuppressed = false;
+
+                // покачивание на проверке без сцены ведёт в главное меню (S121, T110b)
+                preGame.Show(PreGameScreen.SceneCheck);
+                preGame.SetSceneCheckNoScreen(true);
+                shell.UpdateLayout();
+                DriveGestures(GestureDemo.Shake(0.10), 9);
+                DriveGestures(GestureDemo.Shake(-0.10), 9);
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "покачивание на экране проверки без сцены ведёт в главное меню",
+                    "screen=" + preGame.CurrentScreen);
+
                 // 1c-параметры (specs/player/trial-scene.md, S116, S117, T109t1): главное меню
                 // предлагает пять кнопок-целей; «Параметры сцены» открывает экран параметров;
                 // таблица показывает величины из файла с известными числами; выбор ступени
@@ -12575,9 +12725,26 @@ namespace PlayerTrial
                                 && preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready,
                             "после четырёх углов окно зовёт в правый край",
                             "hint=" + preGame.SceneSetupHintText);
-                        var readyRight = FindButtonByText(preGame.Root, "Готов");
-                        Assert(readyRight != null, "кнопка «Готов» правого края найдена", "screen=" + preGame.CurrentScreen);
-                        readyRight!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+                        // покачивание на шаге готовности ничего не делает (S121, T110b): игрок
+                        // только что подошёл и поворачивает голову; экран и шаг не меняются
+                        DriveGestures(GestureDemo.Shake(0.10), 9);
+                        DriveGestures(GestureDemo.Shake(-0.10), 9);
+                        Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
+                                && preGame.CurrentScreen == PreGameScreen.SceneSetup,
+                            "покачивание на шаге готовности ничего не делает",
+                            "step=" + preGame.SetupStep + ", screen=" + preGame.CurrentScreen);
+
+                        // кивок на шаге готовности нажимает «Готов» (S121, T110b): цели под
+                        // курсором нет, ответ головой решает окно
+                        var readySteps = gestures.StepCount;
+                        DriveGestures(GestureDemo.Stance(), 30); // стойка: часы трекера идут, жеста нет
+                        DriveGestures(WithHeadShift(GestureDemo.Stance(), 0.0, -0.10), 3);
+                        Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Corners
+                                && gestures.StepCount > readySteps,
+                            "кивок на шаге готовности нажимает «Готов»",
+                            "step=" + preGame.SetupStep
+                            + ", StepCount+" + (gestures.StepCount - readySteps).ToString(inv));
                     }
 
                     var shoulderShift = side == 0
@@ -12657,6 +12824,18 @@ namespace PlayerTrial
                     "средняя ошибка проверки записана в сцену",
                     "checkErrorM=" + setupSavedScene.CheckErrorM.ToString("0.0000", inv)
                     + ", допуск=" + SceneCheckTolM.ToString("0.00", inv));
+
+                // кивок без наведённой кнопки в главном меню ничего не нажимает (S76, S121, T110b):
+                // курсора и выбора нет, вопрос на меню не задан
+                var menuNodSteps = gestures.StepCount;
+                DriveGestures(GestureDemo.Stance(), 30); // стойка: часы трекера идут, жеста нет
+                DriveGestures(WithHeadShift(GestureDemo.Stance(), 0.0, -0.10), 3);
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu && !gestures.HasTarget
+                        && !gestures.CursorVisible,
+                    "на главном меню кивок без наведённой кнопки ничего не нажимает",
+                    "screen=" + preGame.CurrentScreen + ", target=" + gestures.HasTarget
+                    + ", курсор=" + gestures.CursorVisible
+                    + ", StepCount+" + (gestures.StepCount - menuNodSteps).ToString(inv));
 
                 // 1c-назад (S112, T109t2): «‹ Назад» полной настройки ведёт в главное меню
                 // без сохранения — файл сцены и число версий не меняются
@@ -12796,6 +12975,31 @@ namespace PlayerTrial
                 Assert(gestures.StepCount == gestureSteps && !gestures.CursorVisible, "на входе жесты не читаются",
                     "StepCount+" + (gestures.StepCount - gestureSteps).ToString(inv) + ", cursor=" + gestures.CursorVisible);
                 ritualDemoStand = false;
+
+                // 1d-кивок (S121, T110b): на входе после ритуала кивок без курсора выполняет
+                // «Это я»: целей и плоскости на входе нет, Step идёт с пустым списком целей,
+                // ответ головой решает окно
+                ritualDemo = true;
+                ShowLogin();
+                for (var spent = 0.0; spent < 6.0 && lastRitualState.Phase != RitualPhase.Done; spent += 1.0 / 30.0)
+                {
+                    StepRitual(1.0 / 30.0);
+                }
+
+                Assert(lastRitualState.Phase == RitualPhase.Done && preGame.HasHeadAnswer,
+                    "после ритуала на входе ждёт ответ головой (S121)",
+                    "phase=" + lastRitualState.Phase + ", hasHeadAnswer=" + preGame.HasHeadAnswer);
+                var loginNodSteps = gestures.StepCount;
+                DriveGestures(GestureDemo.Stance(), 30); // стойка: часы трекера идут, жеста нет
+                Assert(gestures.StepCount > loginNodSteps && !gestures.CursorVisible,
+                    "на входе-вопросе тики жестов идут без курсора",
+                    "StepCount+" + (gestures.StepCount - loginNodSteps).ToString(inv)
+                    + ", курсор=" + gestures.CursorVisible);
+                DriveGestures(WithHeadShift(GestureDemo.Stance(), 0.0, -0.10), 3);
+                Assert(!gestures.CursorVisible && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "на входе после ритуала кивок без курсора выполняет «Это я»",
+                    "screen=" + preGame.CurrentScreen + ", курсор=" + gestures.CursorVisible);
+                ritualDemo = false;
 
                 // 1e: после ритуала без совпадения профиль выбран или создан из списка со входа: мерки входа дописаны (S61)
                 profiles = DemoProfiles.Build(withDemo: false, demoCurrent: false);
@@ -13117,8 +13321,8 @@ namespace PlayerTrial
                 gestures.Reset();
                 var noSceneSteps = gestures.StepCount;
                 DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 6);
-                Assert(gestures.StepCount == noSceneSteps && !gestures.CursorVisible && !gestures.HasTarget,
-                    "без сцены и без демо-режима курсор жеста не показывается",
+                Assert(gestures.StepCount > noSceneSteps && !gestures.CursorVisible && !gestures.HasTarget,
+                    "без сцены курсор жеста не показывается, а Step считает кивок и покачивание (S115, T110b)",
                     "StepCount+" + (gestures.StepCount - noSceneSteps).ToString(inv)
                     + ", cursor=" + gestures.CursorVisible + ", target=" + gestures.HasTarget);
                 Assert(status.Text == GestureSceneMissingText, "без сцены отладочная строка называет причину",

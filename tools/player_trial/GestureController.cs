@@ -71,6 +71,10 @@ namespace PlayerTrial
         /// <summary>Цель нажата кивком.</summary>
         public event Action<FrameworkElement>? Activated;
 
+        /// <summary>Кивок без выбранного элемента (S121, T110b): «да» экрана-вопроса решает окно
+        /// по preGame.HeadAnswer; когда элемент выбран, кивок нажимает его, и события нет.</summary>
+        public event Action? FreeNod;
+
         /// <summary>Покачивание головой: «нет, назад».</summary>
         public event Action? Shake;
 
@@ -93,8 +97,10 @@ namespace PlayerTrial
             haloBounds.Clear();
         }
 
-        /// <summary>Один тик: поза человека (null: человека нет), цели видимого экрана, размер окна, экран сцены (сцены нет — Step не вызывается, S115).</summary>
-        public void Step(double dtSec, ReconstructedPose? pose, IReadOnlyList<GestureTarget> targets, double width, double height, ScreenPlane screen)
+        /// <summary>Один тик: поза человека (null: человека нет), цели видимого экрана, размер окна,
+        /// экран сцены (null: плоскости нет, S115, T110b — кивок и покачивание считаются,
+        /// курсор и выбор не считаются, S121).</summary>
+        public void Step(double dtSec, ReconstructedPose? pose, IReadOnlyList<GestureTarget> targets, double width, double height, ScreenPlane? screen)
         {
             StepCount++;
             if (!Enabled)
@@ -109,6 +115,14 @@ namespace PlayerTrial
             if (frame.Shake)
             {
                 Shake?.Invoke();
+            }
+
+            if (screen == null)
+            {
+                // Плоскости экрана нет (S115, T110b): кивок и покачивание считаются, курсора,
+                // ореолов и выбора нет — CursorVisible остаётся ложью, ореолы пусты
+                HandleNodPress(nodPressed);
+                return;
             }
 
             if (frame.Pointing.Hand == PointingHand.None)
@@ -186,10 +200,27 @@ namespace PlayerTrial
             // нажатие только кивком при выбранном элементе, по переднему фронту сигнала (строка 228):
             // сигнал Nod держится ложью и становится истиной, тогда цель нажимается; если сигнал
             // держится истиной несколько кадров, нажатие одно. Отдельный кивок после паузы трекера
-            // (0,8 секунды) нажимает ту же цель снова, отводить руку не нужно: так листают страницы
-            if (nodPressed && activeElement != null)
+            // (0,8 секунды) нажимает ту же цель снова, отводить руку не нужно: так листают страницы.
+            // Кивок без выбранного элемента зовёт FreeNod: «да» экрана-вопроса решает окно (S121, T110b)
+            HandleNodPress(nodPressed);
+        }
+
+        /// <summary>Кивок по переднему фронту (строка 228): с выбранным элементом — нажатие (S76),
+        /// без него — FreeNod, окно решает по экрану-вопросу (S121, T110b).</summary>
+        private void HandleNodPress(bool nodPressed)
+        {
+            if (!nodPressed)
+            {
+                return;
+            }
+
+            if (activeElement != null)
             {
                 Activate(activeElement);
+            }
+            else
+            {
+                FreeNod?.Invoke();
             }
         }
 
