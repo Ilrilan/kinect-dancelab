@@ -11321,7 +11321,9 @@ namespace PlayerTrial
             // видео 7 с кончается через 4,7 с, распознавание на конце трека сбрасывается (S101) и
             // пауза приходит от конца записи, а не от позы (находка T109li). Перед каждой позой:
             // ступень 1.0 и носитель на targetSec дают запас не меньше 4,5 с; после срабатывания
-            // ступень 1.5 возвращают (шаги после позы рассчитаны на неё)
+            // ступень 1.5 возвращают (шаги после позы рассчитаны на неё). Проверки индикатора идут
+            // отдельным эпизодом со своей взлётной полосой: записи не хватает на проверки и
+            // срабатывание вместе
             async Task StopPoseRunwayAsync(string label, double targetSec)
             {
                 speedSlider.Value = 1.0;
@@ -11553,10 +11555,9 @@ namespace PlayerTrial
                 Assert(poseScreensResumed, "после отсчёта трек продолжился (поза при открытом экране)",
                     "paused=" + paused);
 
-                // T109m: поза остановки ведёт в паузу с меню паузы и откатом (S101-S103):
-                // синтетический кадр StopPoseDemo.Pose() вместо сенсора. У записи регрессии
-                // эталонных интервалов позы нет (T109l: поза остановки встречается только в fd095)
-                await StopPoseRunwayAsync("позой остановки", 0.0);
+                // T110p: индикатор позы остановки — отдельный эпизод со своей взлётной полосой,
+                // проверки не должны съедать запись у срабатывания ниже (блок T109m)
+                await StopPoseRunwayAsync("индикатором позы остановки", 0.0);
                 var stopClock0 = ClockSeconds();
                 Assert(stopPoseIntervals.Count == 0,
                     "у записи регрессии нет эталонных интервалов позы (T109l)",
@@ -11581,7 +11582,13 @@ namespace PlayerTrial
                 Assert(armAwayHidden && !paused, "рука ушла — индикатор скрыт",
                     "виден=" + game.StopPoseHoldVisible + ", paused=" + paused
                     + ", держится=" + stopPoseTrackers[0].HeldSec.ToString("0.00", inv) + "s");
-                // рука вернулась: удержание начинается заново и доходит до срабатывания
+                // за весь эпизод удержания поза не сработала (HoldSec не истекли)
+                Assert(!stopPoseRollback, "за эпизод индикатора поза остановки не сработала",
+                    "откат=" + stopPoseRollback + ", paused=" + paused);
+
+                // T109m: поза остановки ведёт в паузу с меню паузы и откатом (S101-S103):
+                // синтетический кадр StopPoseDemo.Pose() вместо сенсора
+                await StopPoseRunwayAsync("позой остановки", 0.0);
                 stopPoseDemoFrame = StopPoseDemo.Pose();
                 var stopFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
                 speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
