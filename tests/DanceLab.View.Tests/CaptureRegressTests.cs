@@ -126,5 +126,44 @@ namespace DanceLab.View.Tests
             Assert.Equal("data/captures/x/skeleton.jsonl", withReplay.Replay);
             Assert.False(withReplay.NoSensor); // сенсор не выключается: источник поз сама запись
         }
+
+        [Fact]
+        public void ExpectationsOf_MovementsCatalogPathSelectsMovements()
+        {
+            // маркер лежит в имени каталога записи, файл — skeleton.jsonl (T111c2)
+            Assert.Equal(MainWindow.CaptureRegression.Expectations.Movements,
+                MainWindow.CaptureRegression.ExpectationsOf(
+                    "data/captures/20261219-175210_kinect_movements/skeleton.jsonl"));
+        }
+
+        [Fact]
+        public void ExpectationsOf_PointingCatalogPathSelectsPointing()
+        {
+            Assert.Equal(MainWindow.CaptureRegression.Expectations.Pointing,
+                MainWindow.CaptureRegression.ExpectationsOf(
+                    "data/captures/20261219-173636_kinect_pointing/skeleton.jsonl"));
+        }
+
+        [Fact]
+        public void ExpectationsOf_OtherPathGivesNone()
+        {
+            Assert.Equal(MainWindow.CaptureRegression.Expectations.None,
+                MainWindow.CaptureRegression.ExpectationsOf(
+                    "data/captures/20261219-170000_kinect_free/skeleton.jsonl"));
+            Assert.Equal(MainWindow.CaptureRegression.Expectations.None,
+                MainWindow.CaptureRegression.ExpectationsOf(string.Empty));
+        }
+
+        [Fact]
+        public void ExpectationsOf_IsCaseInsensitive()
+        {
+            // регистр каталога и файла не мешает выбору (T111c2)
+            Assert.Equal(MainWindow.CaptureRegression.Expectations.Movements,
+                MainWindow.CaptureRegression.ExpectationsOf(
+                    "Data/Captures/20261219-175210_KINECT_MOVEMENTS/Skeleton.jsonl"));
+            Assert.Equal(MainWindow.CaptureRegression.Expectations.Pointing,
+                MainWindow.CaptureRegression.ExpectationsOf(
+                    "Data/Captures/20261219-173636_Kinect_Pointing/Skeleton.jsonl"));
+        }
     }
 }

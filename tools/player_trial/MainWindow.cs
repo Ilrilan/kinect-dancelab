@@ -9707,6 +9707,34 @@ namespace PlayerTrial
             /// <summary>Шаг курсора больше этого числа пикселей считается прыжком (спокойные кадры, порог 1,0%).</summary>
             public const double StepOverPx = 10.0;
 
+            /// <summary>Набор ожиданий регрессии capture для записи (T111c2).</summary>
+            internal enum Expectations
+            {
+                None,
+                Movements,
+                Pointing
+            }
+
+            /// <summary>Выбор ожиданий по файлу записи (T111c2): маркер лежит в имени каталога записи
+            /// (файл всегда skeleton.jsonl), поэтому ищем по всему пути, регистронезависимо:
+            /// kinect_movements — Movements, kinect_pointing — Pointing, иначе None
+            /// (спека trial-replay, «--regress capture»).</summary>
+            public static Expectations ExpectationsOf(string? replayPath)
+            {
+                var path = replayPath ?? string.Empty;
+                if (path.IndexOf("kinect_movements", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return Expectations.Movements;
+                }
+
+                if (path.IndexOf("kinect_pointing", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return Expectations.Pointing;
+                }
+
+                return Expectations.None;
+            }
+
             /// <summary>Число событий в интервале секунд записи (границы входят).</summary>
             public static int CountEvents(IReadOnlyList<double> eventSecs, double fromSec, double toSec)
             {
@@ -12893,8 +12921,15 @@ namespace PlayerTrial
                     Say("кадров протокола: кивков=" + nodSecs.Count.ToString(inv)
                         + " покачиваний=" + shakeSecs.Count.ToString(inv)
                         + " кадров курсора=" + buffer.Count.ToString(inv));
-                    var fileName = Path.GetFileName(opts.Replay ?? string.Empty);
-                    if (fileName.IndexOf("movements", StringComparison.OrdinalIgnoreCase) >= 0)
+                    var expectations = CaptureRegression.ExpectationsOf(opts.Replay);
+                    var expectationsName = expectations switch
+                    {
+                        CaptureRegression.Expectations.Movements => "movements",
+                        CaptureRegression.Expectations.Pointing => "pointing",
+                        _ => "None"
+                    };
+                    Say("ожидания: " + expectationsName + " по пути " + (opts.Replay ?? string.Empty));
+                    if (expectations == CaptureRegression.Expectations.Movements)
                     {
                         // ожидания по записи владельца «movements» (спека trial-replay, T110m, T110n)
                         Assert(CaptureRegression.CountEvents(nodSecs, 26.3, 47.0) >= 5,
@@ -12911,7 +12946,7 @@ namespace PlayerTrial
                             "найдено=" + CaptureRegression.CountEvents(shakeSecs, 0.0, 47.0).ToString(inv));
                         Say("stoppose ожидания записи: 82,30–86,67; 89,84–93,47; 96,44–99,97 с (без утверждений)");
                     }
-                    else if (fileName.IndexOf("pointing", StringComparison.OrdinalIgnoreCase) >= 0)
+                    else if (expectations == CaptureRegression.Expectations.Pointing)
                     {
                         // спокойный курсор по записи владельца «pointing» (спека trial-replay, T111c)
                         var metrics = CaptureRegression.ComputeCursorMetrics(buffer);
