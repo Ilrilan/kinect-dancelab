@@ -13,23 +13,27 @@ namespace DanceLab.Core.Scene
             Ok = ok;
         }
 
-        /// <summary>Найденная плоскость; null: решатель не запускался (лучей недостаточно).</summary>
+        /// <summary>Найденная плоскость; null: решатель не запускался (данные недостаточны).</summary>
         public ScreenPlane? Plane { get; }
 
-        /// <summary>Среднее расстояний углов до своих лучей, м; NaN, если решатель не запускался.</summary>
+        /// <summary>Среднее расстояний точек до своих лучей, м; NaN, если решатель не запускался.</summary>
         public double MeanResidualM { get; }
 
         /// <summary>Решатель сошёлся и средняя ошибка не больше MaxResidualM.</summary>
         public bool Ok { get; }
     }
 
+    /// <summary>Точка на плоскости экрана (доли) и луч, показывавший на неё: общая форма данных обоих решателей.</summary>
+    internal readonly record struct AimPoint(double U, double V, AimRay Ray);
+
     /// <summary>
-    /// Восстановление плоскости экрана из лучей руки на четыре угла с двух позиций
-    /// (specs/player/trial-scene.md, Contract, S112).
+    /// Восстановление плоскости экрана по лучам руки (specs/player/trial-scene.md, Contract, S112):
+    /// Solve — по углам с двух позиций (прежний вход окна, удаляется задачей окна T110s2),
+    /// SolveByTargets — по показам на точки экрана.
     /// </summary>
     public static class ScreenSolver
     {
-        /// <summary>Среднее расстояние углов от лучей больше: решение не принято (на глаз).</summary>
+        /// <summary>Среднее расстояние точек от лучей больше: решение не принято (на глаз).</summary>
         public const double MaxResidualM = 0.25;
 
         public const double Aspect = 16.0 / 9.0;
@@ -50,6 +54,18 @@ namespace DanceLab.Core.Scene
         private const double InitialLambda = 1e-6;
         private const double LambdaFloor = 1e-12;
         private const double LambdaCeiling = 1e12;
+
+        /// <summary>Точки считаются различными, если расстояние между ними больше этого (доли экрана).</summary>
+        private const double DistinctPointEpsilon = 1e-9;
+
+        /// <summary>Три точки лежат на одной прямой, если площадь треугольника на них не больше этого (доли экрана в квадрате).</summary>
+        private const double CollinearEpsilon = 1e-9;
+
+        /// <summary>Минимум показов для SolveByTargets (specs/player/trial-scene.md, Contract, S112).</summary>
+        private const int MinAimCount = 5;
+
+        /// <summary>Минимум различных точек для SolveByTargets (specs/player/trial-scene.md, Contract, S112).</summary>
+        private const int MinDistinctPoints = 3;
 
         /// <summary>(u, v) каждого угла на плоскости экрана в порядке значений ScreenCorner (точка зрения зрителя).</summary>
         private static readonly (double U, double V)[] CornerUv =
@@ -106,22 +122,157 @@ namespace DanceLab.Core.Scene
                 }
             }
 
+            var points = new List<AimPoint>();
+            for (var corner = 0; corner < 4; corner++)
+            {
+                foreach (var ray in raysByCorner[corner])
+                {
+                    points.Add(new AimPoint(CornerUv[corner].U, CornerUv[corner].V, ray));
+                }
+            }
+
+            return Minimize(DefaultStart(), points, Dimensions(diagonalIn));
+        }
+
+        /// <summary>
+        /// Восстанавливает экран по показам на точки экрана (S112): диагональ diagonalIn дюймов, стороны
+        /// Aspect; неизвестные — центр (3), YawDeg и PitchDeg. Минимизируется сумма квадратов расстояний
+        /// точек Point(U, V) до лучей методом Гаусса-Ньютона с численными производными и демпфированием;
+        /// начальное приближение start, а если оно null — центр (0, 1,2, 0), азимут и наклон нули;
+        /// PitchDeg ограничен ±10 градусами. Нужно не меньше пяти показов не меньше чем на три точки,
+        /// не лежащие на одной прямой, иначе Ok false. Ok истинно, когда сошлось и MeanResidualM
+        /// не больше MaxResidualM.
+        /// </summary>
+        public static ScreenSolveResult SolveByTargets(IReadOnlyList<ScreenAim> aims, double diagonalIn, ScreenPlane? start)
+        {
+            if (aims == null)
+            {
+                throw new ArgumentNullException(nameof(aims));
+            }
+
+            if (!(diagonalIn > 0.0) || double.IsNaN(diagonalIn) || double.IsInfinity(diagonalIn))
+            {
+                throw new ArgumentOutOfRangeException(nameof(diagonalIn), diagonalIn, "Диагональ должна быть конечным положительным числом.");
+            }
+
+            // Направления нормализуются: расстояние точки до луча считается только для единичного направления.
+            var points = new List<AimPoint>(aims.Count);
+            for (var i = 0; i < aims.Count; i++)
+            {
+                points.Add(new AimPoint(aims[i].U, aims[i].V, new AimRay(aims[i].Ray.Origin, aims[i].Ray.Direction.Normalized())));
+            }
+
+            if (!TargetsDetermineScreen(points))
+            {
+                return new ScreenSolveResult(null, double.NaN, false);
+            }
+
+            var initial = start == null
+                ? DefaultStart()
+                : new double[] { start.Center.X, start.Center.Y, start.Center.Z, start.YawDeg, start.PitchDeg };
+
+            return Minimize(initial, points, Dimensions(diagonalIn));
+        }
+
+        /// <summary>Расстояние от точки экрана Point(U, V) до луча показа, метры: направление нормализуется, нулевое даёт расстояние до начала луча.</summary>
+        public static double ResidualM(ScreenPlane plane, ScreenAim aim)
+        {
+            if (plane == null)
+            {
+                throw new ArgumentNullException(nameof(plane));
+            }
+
+            var direction = aim.Ray.Direction.Normalized();
+            return DistanceToRay(plane.Point(aim.U, aim.V), new AimRay(aim.Ray.Origin, direction));
+        }
+
+        /// <summary>Начальное приближение по умолчанию (specs/player/trial-scene.md, Contract): центр (0, 1,2, 0), азимут и наклон нули.</summary>
+        private static double[] DefaultStart() => new double[] { 0.0, 1.2, 0.0, 0.0, 0.0 };
+
+        /// <summary>Стороны экрана из диагонали в дюймах: прямоугольник Aspect.</summary>
+        private static (double WidthM, double HeightM) Dimensions(double diagonalIn)
+        {
             var diagonalM = diagonalIn * 0.0254;
             var heightM = diagonalM / Math.Sqrt((Aspect * Aspect) + 1.0);
-            var widthM = Aspect * heightM;
+            return (Aspect * heightM, heightM);
+        }
 
-            // Неизвестные: cx, cy, cz, yawDeg, pitchDeg. Сошлись — оптимизатор остановился стабильно:
-            // остаток ниже всякой физической точности или 20 итераций подряд без существенного улучшения
-            // (у численного якобиана есть пол точности, у чистых данных Гаусс-Ньютон там пинг-понгует
-            // микроулучшениями). Не сошлись — лимит итераций исчерпан на ещё улучшающихся шагах.
-            var p = new double[] { 0.0, 1.2, 0.0, 0.0, 0.0 };
+        /// <summary>Определяют ли показы экран: не меньше пяти показов, не меньше трёх различных точек, не на одной прямой.</summary>
+        private static bool TargetsDetermineScreen(List<AimPoint> points)
+        {
+            if (points.Count < MinAimCount)
+            {
+                return false;
+            }
+
+            var distinct = new List<(double U, double V)>();
+            foreach (var point in points)
+            {
+                var known = false;
+                foreach (var other in distinct)
+                {
+                    var du = point.U - other.U;
+                    var dv = point.V - other.V;
+                    if (Math.Sqrt((du * du) + (dv * dv)) > DistinctPointEpsilon)
+                    {
+                        continue;
+                    }
+
+                    known = true;
+                    break;
+                }
+
+                if (!known)
+                {
+                    distinct.Add((point.U, point.V));
+                }
+            }
+
+            if (distinct.Count < MinDistinctPoints)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < distinct.Count; i++)
+            {
+                for (var j = i + 1; j < distinct.Count; j++)
+                {
+                    for (var k = j + 1; k < distinct.Count; k++)
+                    {
+                        var ax = distinct[j].U - distinct[i].U;
+                        var ay = distinct[j].V - distinct[i].V;
+                        var bx = distinct[k].U - distinct[i].U;
+                        var by = distinct[k].V - distinct[i].V;
+                        if (Math.Abs((ax * by) - (ay * bx)) > CollinearEpsilon)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Общая процедура минимизации обоих решателей: Гаусс-Ньютон с численными производными и
+        /// демпфированием. Сошлись — оптимизатор остановился стабильно: остаток ниже всякой физической
+        /// точности или 20 итераций подряд без существенного улучшения (у численного якобиана есть пол
+        /// точности, у чистых данных Гаусс-Ньютон там пинг-понгует микроулучшениями). Не сошлись —
+        /// лимит итераций исчерпан на ещё улучшающихся шагах.
+        /// </summary>
+        private static ScreenSolveResult Minimize(double[] initial, List<AimPoint> points, (double WidthM, double HeightM) size)
+        {
+            var widthM = size.WidthM;
+            var heightM = size.HeightM;
+            var p = (double[])initial.Clone();
             var lambda = InitialLambda;
-            var best = Sse(p, raysByCorner, widthM, heightM);
+            var best = Sse(p, points, widthM, heightM);
             var stagnant = 0;
             var converged = best < 1e-20;
             for (var iteration = 0; iteration < MaxIterations && !converged; iteration++)
             {
-                var system = LinearSystem(p, raysByCorner, widthM, heightM);
+                var system = LinearSystem(p, points, widthM, heightM);
                 var matrix = system.Item1;
                 for (var k = 0; k < 5; k++)
                 {
@@ -144,7 +295,7 @@ namespace DanceLab.Core.Scene
                 }
 
                 candidate[4] = Clamp(candidate[4], -PitchLimitDeg, PitchLimitDeg);
-                var sse = Sse(candidate, raysByCorner, widthM, heightM);
+                var sse = Sse(candidate, points, widthM, heightM);
                 var significant = false;
                 if (sse < best)
                 {
@@ -179,7 +330,7 @@ namespace DanceLab.Core.Scene
             }
 
             var plane = new ScreenPlane(new Vec3(p[0], p[1], p[2]), p[3], p[4], widthM, heightM);
-            var meanResidual = MeanResidual(plane, raysByCorner, widthM, heightM);
+            var meanResidual = MeanResidual(plane, points, widthM, heightM);
             return new ScreenSolveResult(plane, meanResidual, converged && meanResidual <= MaxResidualM);
         }
 
@@ -192,25 +343,21 @@ namespace DanceLab.Core.Scene
             return Math.Sqrt(Math.Max(perpendicularSquared, 0.0));
         }
 
-        private static double[] Residuals(double[] p, List<AimRay>[] raysByCorner, double widthM, double heightM)
+        private static double[] Residuals(double[] p, List<AimPoint> points, double widthM, double heightM)
         {
             var plane = new ScreenPlane(new Vec3(p[0], p[1], p[2]), p[3], p[4], widthM, heightM);
-            var residuals = new List<double>(8);
-            for (var corner = 0; corner < 4; corner++)
+            var residuals = new double[points.Count];
+            for (var i = 0; i < points.Count; i++)
             {
-                var cornerPoint = plane.Point(CornerUv[corner].U, CornerUv[corner].V);
-                foreach (var ray in raysByCorner[corner])
-                {
-                    residuals.Add(DistanceToRay(cornerPoint, ray));
-                }
+                residuals[i] = DistanceToRay(plane.Point(points[i].U, points[i].V), points[i].Ray);
             }
 
-            return residuals.ToArray();
+            return residuals;
         }
 
-        private static double Sse(double[] p, List<AimRay>[] raysByCorner, double widthM, double heightM)
+        private static double Sse(double[] p, List<AimPoint> points, double widthM, double heightM)
         {
-            var residuals = Residuals(p, raysByCorner, widthM, heightM);
+            var residuals = Residuals(p, points, widthM, heightM);
             var sse = 0.0;
             for (var i = 0; i < residuals.Length; i++)
             {
@@ -220,10 +367,10 @@ namespace DanceLab.Core.Scene
             return sse;
         }
 
-        private static double MeanResidual(ScreenPlane plane, List<AimRay>[] raysByCorner, double widthM, double heightM)
+        private static double MeanResidual(ScreenPlane plane, List<AimPoint> points, double widthM, double heightM)
         {
             var p = new double[] { plane.Center.X, plane.Center.Y, plane.Center.Z, plane.YawDeg, plane.PitchDeg };
-            var residuals = Residuals(p, raysByCorner, widthM, heightM);
+            var residuals = Residuals(p, points, widthM, heightM);
             var sum = 0.0;
             for (var i = 0; i < residuals.Length; i++)
             {
@@ -234,9 +381,9 @@ namespace DanceLab.Core.Scene
         }
 
         /// <summary>Матрица Гаусса-Ньютона JᵀJ и вектор Jᵀr; производные численные, центральные разности.</summary>
-        private static (double[,], double[]) LinearSystem(double[] p, List<AimRay>[] raysByCorner, double widthM, double heightM)
+        private static (double[,], double[]) LinearSystem(double[] p, List<AimPoint> points, double widthM, double heightM)
         {
-            var baseResiduals = Residuals(p, raysByCorner, widthM, heightM);
+            var baseResiduals = Residuals(p, points, widthM, heightM);
             var jacobian = new double[baseResiduals.Length, 5];
             for (var k = 0; k < 5; k++)
             {
@@ -245,8 +392,8 @@ namespace DanceLab.Core.Scene
                 var minus = (double[])p.Clone();
                 plus[k] += h;
                 minus[k] -= h;
-                var plusResiduals = Residuals(plus, raysByCorner, widthM, heightM);
-                var minusResiduals = Residuals(minus, raysByCorner, widthM, heightM);
+                var plusResiduals = Residuals(plus, points, widthM, heightM);
+                var minusResiduals = Residuals(minus, points, widthM, heightM);
                 for (var i = 0; i < baseResiduals.Length; i++)
                 {
                     jacobian[i, k] = (plusResiduals[i] - minusResiduals[i]) / (2.0 * h);

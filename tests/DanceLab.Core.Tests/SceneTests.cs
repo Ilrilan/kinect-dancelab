@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using DanceLab.Core.Gestures;
 using DanceLab.Core.Scene;
 using Xunit;
 
@@ -19,6 +20,15 @@ namespace DanceLab.Core.Tests
 
         /// <summary>Высота плеча в реальном случае владельца (T109q2): сенсор на штативе сбоку от телевизора и на другой высоте.</summary>
         private const double OwnerShoulderHeightM = 1.45;
+
+        /// <summary>Плечо игрока в тестах решателя по точкам (S112): игрок стоит лицом к экрану на своём месте.</summary>
+        private static readonly Vec3 AimShoulder = new Vec3(0.1, 1.35, 2.7);
+
+        /// <summary>Пять точек калибровки (S112): центр и четыре точки ближе к углам, порядок показа.</summary>
+        private static readonly (double U, double V)[] CalibrationTargets =
+        {
+            (0.5, 0.5), (0.15, 0.85), (0.85, 0.85), (0.85, 0.15), (0.15, 0.15)
+        };
 
         private static readonly Vec3 TrueCenter = new Vec3(-0.4, 1.1, 0.2);
         private static readonly Vec3 LeftGround = new Vec3(-1.2, 0.0, 2.7);
@@ -217,6 +227,222 @@ namespace DanceLab.Core.Tests
             Assert.True(centerError < 0.01, $"ошибка центра {centerError} не меньше 0,01");
             AssertNear(yawDeg, result.Plane.YawDeg, 0.5, "азимут");
             AssertNear(pitchDeg, result.Plane.PitchDeg, 0.5, "наклон");
+        }
+
+        // Решатель по точкам (S112, правка 19.12.2026): игрок стоит на месте и показывает
+        // вытянутой рукой на пять точек калибровки (центр и четыре ближе к углам); экран
+        // строится по показам и уточняется проходами (specs/player/trial-scene.md, «Тесты»).
+
+        /// <summary>Точные лучи из плеча на пять точек калибровки восстанавливают экран без начального приближения.</summary>
+        [Fact]
+        public void ScreenSolverByTargets_ExactRays_NoStart_RecoversPlane()
+        {
+            var truth = Truth();
+
+            var result = ScreenSolver.SolveByTargets(CalibrationAims(truth, AimShoulder), TrueDiagonalIn, null);
+
+            AssertByTargetsRecovered(result, truth);
+        }
+
+        /// <summary>То же с начальным приближением, сдвинутым на полметра и повёрнутым на 15 градусов.</summary>
+        [Fact]
+        public void ScreenSolverByTargets_ExactRays_ShiftedStart_RecoversPlane()
+        {
+            var truth = Truth();
+            var shift = new Vec3(0.3, 0.3, 0.4).Normalized() * 0.5;
+            var start = new ScreenPlane(truth.Center + shift, TrueYawDeg + 15.0, TruePitchDeg, truth.WidthM, truth.HeightM);
+
+            var result = ScreenSolver.SolveByTargets(CalibrationAims(truth, AimShoulder), TrueDiagonalIn, start);
+
+            AssertByTargetsRecovered(result, truth);
+        }
+
+        /// <summary>Экран подальше от сенсора (центр (0,6; 1,3; −2,6), азимут −12 градусов) без начального приближения.</summary>
+        [Fact]
+        public void ScreenSolverByTargets_FarScreen_NoStart_RecoversPlane()
+        {
+            var farCenter = new Vec3(0.6, 1.3, -2.6);
+            var truth = Truth(farCenter, -12.0, TruePitchDeg);
+            var shoulder = new Vec3(0.2, ShoulderHeightM, 2.4);
+
+            var result = ScreenSolver.SolveByTargets(CalibrationAims(truth, shoulder), TrueDiagonalIn, null);
+
+            AssertByTargetsRecovered(result, truth);
+        }
+
+        /// <summary>Постоянная ошибка указания (2 градуса по азимуту, 1,5 вниз) поглощается решателем.</summary>
+        [Fact]
+        public void ScreenSolverByTargets_ConstantAimError_Absorbed()
+        {
+            var truth = Truth();
+            var aims = new List<ScreenAim>();
+            foreach (var aim in CalibrationAims(truth, AimShoulder))
+            {
+                aims.Add(new ScreenAim(aim.U, aim.V, Retargeted(aim.Ray, 2.0, 1.5)));
+            }
+
+            var result = ScreenSolver.SolveByTargets(aims, TrueDiagonalIn, null);
+
+            Assert.True(result.Ok, $"Ok ложно: средняя ошибка {result.MeanResidualM}");
+            Assert.NotNull(result.Plane);
+            foreach (var aim in aims)
+            {
+                var residual = ScreenSolver.ResidualM(result.Plane!, aim);
+                Assert.True(residual < 0.005, $"смещение показа ({aim.U}; {aim.V}) {residual} не меньше 0,005");
+            }
+        }
+
+        /// <summary>Шум направления 1 градус, четыре прохода по пять показов: среднее меньше 0,10, центр меньше 0,15, Ok истинно.</summary>
+        [Fact]
+        public void ScreenSolverByTargets_NoisyAims_FourPasses_WithinTolerance()
+        {
+            var truth = Truth();
+            var all = NoisyAims(truth);
+
+            var result = ScreenSolver.SolveByTargets(all, TrueDiagonalIn, null);
+
+            Assert.True(result.Ok, $"Ok ложно: средняя ошибка {result.MeanResidualM}");
+            Assert.NotNull(result.Plane);
+            Assert.True(result.MeanResidualM < 0.10, $"среднее расстояние {result.MeanResidualM} не меньше 0,10");
+            var centerError = (result.Plane!.Center - truth.Center).Length;
+            Assert.True(centerError < 0.15, $"ошибка центра {centerError} не меньше 0,15");
+        }
+
+        /// <summary>Решение по всем двадцати показам не зависит от начального приближения (разница меньше 0,001 метра).</summary>
+        [Fact]
+        public void ScreenSolverByTargets_NoisyAims_IndependentOfStart()
+        {
+            var truth = Truth();
+            var all = NoisyAims(truth);
+            var firstPass = ScreenSolver.SolveByTargets(all.GetRange(0, 5), TrueDiagonalIn, null);
+            Assert.True(firstPass.Ok, $"первый проход не сошёлся: средняя ошибка {firstPass.MeanResidualM}");
+
+            var withStart = ScreenSolver.SolveByTargets(all, TrueDiagonalIn, firstPass.Plane);
+            var noStart = ScreenSolver.SolveByTargets(all, TrueDiagonalIn, null);
+
+            Assert.True(withStart.Ok, $"Ok ложно со стартом: средняя ошибка {withStart.MeanResidualM}");
+            Assert.True(noStart.Ok, $"Ok ложно без старта: средняя ошибка {noStart.MeanResidualM}");
+            var difference = (withStart.Plane!.Center - noStart.Plane!.Center).Length;
+            Assert.True(difference < 0.001, $"разница решений {difference} не меньше 0,001");
+        }
+
+        /// <summary>Четыре показа вместо пяти: решение не определено, Ok ложно.</summary>
+        [Fact]
+        public void ScreenSolverByTargets_FourAims_Fails()
+        {
+            var truth = Truth();
+            var aims = CalibrationAims(truth, AimShoulder);
+            aims.RemoveAt(aims.Count - 1);
+
+            var result = ScreenSolver.SolveByTargets(aims, TrueDiagonalIn, null);
+
+            Assert.False(result.Ok);
+            Assert.Null(result.Plane);
+        }
+
+        /// <summary>Пять показов на две точки: решение не определено, Ok ложно.</summary>
+        [Fact]
+        public void ScreenSolverByTargets_FiveAimsOnTwoPoints_Fails()
+        {
+            var truth = Truth();
+            var aims = new List<ScreenAim>();
+            for (var i = 0; i < 3; i++)
+            {
+                aims.Add(TargetAim(truth, CalibrationTargets[0], AimShoulder));
+            }
+
+            aims.Add(TargetAim(truth, CalibrationTargets[1], AimShoulder));
+            aims.Add(TargetAim(truth, CalibrationTargets[1], AimShoulder));
+
+            var result = ScreenSolver.SolveByTargets(aims, TrueDiagonalIn, null);
+
+            Assert.False(result.Ok);
+            Assert.Null(result.Plane);
+        }
+
+        /// <summary>Точки на одной прямой: решение не определено, Ok ложно.</summary>
+        [Fact]
+        public void ScreenSolverByTargets_CollinearPoints_Fails()
+        {
+            var truth = Truth();
+            var diagonal = new[] { (0.1, 0.1), (0.3, 0.3), (0.5, 0.5), (0.7, 0.7), (0.9, 0.9) };
+            var aims = new List<ScreenAim>();
+            foreach (var target in diagonal)
+            {
+                aims.Add(TargetAim(truth, target, AimShoulder));
+            }
+
+            var result = ScreenSolver.SolveByTargets(aims, TrueDiagonalIn, null);
+
+            Assert.False(result.Ok);
+            Assert.Null(result.Plane);
+        }
+
+        /// <summary>Две точки перепутаны: средняя ошибка больше MaxResidualM, Ok ложно.</summary>
+        [Fact]
+        public void ScreenSolverByTargets_SwappedTargets_FailsWithBigResidual()
+        {
+            var truth = Truth();
+            var aims = new List<ScreenAim>();
+            foreach (var target in CalibrationTargets)
+            {
+                var shown = target;
+                if (target == CalibrationTargets[1])
+                {
+                    shown = CalibrationTargets[2];
+                }
+                else if (target == CalibrationTargets[2])
+                {
+                    shown = CalibrationTargets[1];
+                }
+
+                aims.Add(new ScreenAim(target.U, target.V, GestureMath.FromScreen(shown.U, shown.V, truth, AimShoulder)));
+            }
+
+            var result = ScreenSolver.SolveByTargets(aims, TrueDiagonalIn, null);
+
+            Assert.False(result.Ok);
+            Assert.True(result.MeanResidualM > ScreenSolver.MaxResidualM,
+                $"средняя ошибка {result.MeanResidualM} не больше {ScreenSolver.MaxResidualM}");
+        }
+
+        /// <summary>ResidualM точного показа равна нулю (допуск 0,000001 метра).</summary>
+        [Fact]
+        public void ScreenSolver_ResidualM_ExactAim_IsZero()
+        {
+            var truth = Truth();
+            var aim = TargetAim(truth, CalibrationTargets[0], AimShoulder);
+
+            var residual = ScreenSolver.ResidualM(truth, aim);
+
+            AssertNear(0.0, residual, 0.000001, "смещение точного показа");
+        }
+
+        /// <summary>ResidualM луча, сдвинутого параллельно на 0,03 метра, равна 0,03 (допуск 0,000001 метра).</summary>
+        [Fact]
+        public void ScreenSolver_ResidualM_ParallelShiftedRay_IsShiftDistance()
+        {
+            var truth = Truth();
+            var target = CalibrationTargets[0];
+            var ray = GestureMath.FromScreen(target.U, target.V, truth, AimShoulder);
+            var perpendicular = Vec3.Cross(ray.Direction, new Vec3(0.0, 1.0, 0.0)).Normalized();
+            var shifted = new AimRay(ray.Origin + (perpendicular * 0.03), ray.Direction);
+
+            var residual = ScreenSolver.ResidualM(truth, new ScreenAim(target.U, target.V, shifted));
+
+            AssertNear(0.03, residual, 0.000001, "смещение сдвинутого луча");
+        }
+
+        /// <summary>Общая проверка восстановления экрана по точкам: допуски спеки (центр 0,01, углы 0,5, среднее 0,001).</summary>
+        private static void AssertByTargetsRecovered(ScreenSolveResult result, ScreenPlane truth)
+        {
+            Assert.True(result.Ok, $"Ok ложно: средняя ошибка {result.MeanResidualM}");
+            Assert.NotNull(result.Plane);
+            var centerError = (result.Plane!.Center - truth.Center).Length;
+            Assert.True(centerError < 0.01, $"ошибка центра {centerError} не меньше 0,01");
+            AssertNear(truth.YawDeg, result.Plane.YawDeg, 0.5, "азимут");
+            AssertNear(truth.PitchDeg, result.Plane.PitchDeg, 0.5, "наклон");
+            Assert.True(result.MeanResidualM < 0.001, $"средняя ошибка {result.MeanResidualM} не меньше 0,001");
         }
 
         [Fact]
@@ -579,6 +805,57 @@ namespace DanceLab.Core.Tests
                 + (Vec3.Cross(axis, ray.Direction) * sin)
                 + (axis * (Vec3.Dot(axis, ray.Direction) * (1.0 - cos)));
             return new AimRay(ray.Origin, rotated.Normalized());
+        }
+
+        /// <summary>Луч руки из плеча в точку экрана (доли u, v) — через GestureMath.FromScreen.</summary>
+        private static ScreenAim TargetAim(ScreenPlane screen, (double U, double V) target, Vec3 shoulder)
+        {
+            return new ScreenAim(target.U, target.V, GestureMath.FromScreen(target.U, target.V, screen, shoulder));
+        }
+
+        /// <summary>Точные показы на пять точек калибровки из заданного плеча.</summary>
+        private static List<ScreenAim> CalibrationAims(ScreenPlane screen, Vec3 shoulder)
+        {
+            var aims = new List<ScreenAim>();
+            foreach (var target in CalibrationTargets)
+            {
+                aims.Add(TargetAim(screen, target, shoulder));
+            }
+
+            return aims;
+        }
+
+        /// <summary>Четыре прохода по пять показов с шумом направления 1 градус (фиксированное зерно), как в спеке.</summary>
+        private static List<ScreenAim> NoisyAims(ScreenPlane screen)
+        {
+            var random = new Random(20261219);
+            var aims = new List<ScreenAim>();
+            for (var pass = 0; pass < 4; pass++)
+            {
+                foreach (var target in CalibrationTargets)
+                {
+                    var ray = GestureMath.FromScreen(target.U, target.V, screen, AimShoulder);
+                    aims.Add(new ScreenAim(target.U, target.V, Noised(ray, random)));
+                }
+            }
+
+            return aims;
+        }
+
+        /// <summary>Постоянная ошибка указания: поворот направления на yawDeg по азимуту и downDeg вниз (в вертикальной плоскости луча).</summary>
+        private static AimRay Retargeted(AimRay ray, double yawDeg, double downDeg)
+        {
+            var d = ray.Direction;
+            var yaw = yawDeg * Math.PI / 180.0;
+            var yawed = new Vec3((d.X * Math.Cos(yaw)) + (d.Z * Math.Sin(yaw)), d.Y, (-d.X * Math.Sin(yaw)) + (d.Z * Math.Cos(yaw)));
+            var right = Vec3.Cross(new Vec3(0.0, 1.0, 0.0), yawed).Normalized();
+            var down = downDeg * Math.PI / 180.0;
+            var cos = Math.Cos(down);
+            var sin = Math.Sin(down);
+            var tilted = (yawed * cos)
+                + (Vec3.Cross(right, yawed) * sin)
+                + (right * (Vec3.Dot(right, yawed) * (1.0 - cos)));
+            return new AimRay(ray.Origin, tilted.Normalized());
         }
 
         private static void AssertNear(double expected, double actual, double tolerance, string name)
