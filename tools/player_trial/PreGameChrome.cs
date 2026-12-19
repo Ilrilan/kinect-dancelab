@@ -151,7 +151,8 @@ namespace PlayerTrial
         /// <summary>Строка результата быстрой проверки: средняя ошибка и вердикт.</summary>
         private TextBlock sceneCheckResult = new TextBlock();
 
-        /// <summary>Подсказка «Покажите рукой на точки» в колонке 5 ряда 1 (T109t4).</summary>
+        /// <summary>Подсказка «Покажите рукой на точки и держите, пока не заполнится кольцо»
+        /// в колонке 5 ряда 1 (T109t4; полный текст — T110s3).</summary>
         private TextBlock sceneCheckHint = new TextBlock();
 
         /// <summary>Макет экрана телевизора 16:9 с подсвеченной точкой (S114, T109s): наибольший
@@ -185,6 +186,33 @@ namespace PlayerTrial
         /// <summary>Экран проверки в состоянии «экрана сцены нет» (S114, T110b): истина —
         /// предложение «Настроить сцену»/«Позже» с ответом головой; ложь — проверка точками.</summary>
         private bool sceneCheckNoScreen;
+
+        /// <summary>Экран проверки в состоянии «ошибка выше допуска» (S114, T110s3): истина —
+        /// те же кнопки «Настроить сцену»/«Позже» и ответ головой, что без экрана; тексты
+        /// подсказки, счётчика и результата проверки остаются.</summary>
+        private bool sceneCheckOverTolerance;
+
+        /// <summary>Кольцо заполнения удержания вокруг подсвеченной точки проверки (S114, T110s3):
+        /// контур будущего кольца (наружный диаметр вдвое больше кружка, 48 пикселей), как на
+        /// шаге показов полной настройки (T110s2).</summary>
+        private readonly Ellipse sceneCheckRingTrack = new Ellipse
+        {
+            Width = 48,
+            Height = 48,
+            StrokeThickness = 6,
+            Visibility = Visibility.Hidden,
+        };
+
+        /// <summary>Заполнение кольца удержания проверки (S114, T110s3): дуга растёт с
+        /// накоплением, наружный диаметр 48 пикселей; геометрию строит ApplySceneCheckRing.</summary>
+        private readonly Path sceneCheckRing = new Path
+        {
+            StrokeThickness = 6,
+            Visibility = Visibility.Hidden,
+        };
+
+        /// <summary>Доля заполнения кольца удержания из последнего SetSceneCheckHold, 0..1 (S114, T110s3).</summary>
+        private double sceneCheckRingProgress;
 
         /// <summary>Таблица «Параметров сцены» (specs/player/trial-scene.md, S117, T109t1):
         /// в ряду 1 двумя блоками по семь строк (T109t4), целей жеста в таблице нет.</summary>
@@ -372,7 +400,7 @@ namespace PlayerTrial
         /// <summary>Подпись «Сцена не настроена» поверх аксонометрии (S118, T109t2).</summary>
         private readonly TextBlock scene3dCaption = GameStyle.MakeText("Сцена не настроена", 20, GameStyle.Solid(GameStyle.DimColor));
 
-        /// <summary>Шрифт подсказки «Покажите рукой на точки» (T109t4): 0,03 высоты площади;
+        /// <summary>Шрифт подсказки проверки (T109t4): 0,03 высоты площади;
         /// ведёт UpdateGridMetrics.</summary>
         private double sceneCheckHintPx = 24.0;
 
@@ -1379,6 +1407,9 @@ namespace PlayerTrial
         /// <summary>Экран проверки в состоянии «экрана сцены нет» (S114, T110b) — для проверок регрессии.</summary>
         public bool SceneCheckNoScreen => sceneCheckNoScreen;
 
+        /// <summary>Экран проверки в состоянии «ошибка выше допуска» (S114, T110s3) — для проверок регрессии.</summary>
+        public bool SceneCheckOverTolerance => sceneCheckOverTolerance;
+
         /// <summary>Кнопка «Настроить сцену» предложения без экрана (S114, T110b): колонка 4 ряда 2;
         /// вне состояния null — для проверок регрессии.</summary>
         public Button? SceneCheckSetupButton => sceneCheckSetupButton;
@@ -1412,20 +1443,52 @@ namespace PlayerTrial
         /// <summary>Экран проверки в состоянии «экрана сцены нет» (specs/player/trial-scene.md,
         /// S114, T110b): истина — предложение «Настроить сцену»/«Позже» с ответом головой (S121);
         /// ложь — обычная проверка точками. Показанный экран перестраивается сразу, строка
-        /// состояния зовёт ответить головой.</summary>
+        /// состояния зовёт ответить головой. Предложение без экрана заменяет состояние
+        /// «ошибка выше допуска» (T110s3).</summary>
         public void SetSceneCheckNoScreen(bool noScreen = true)
         {
             sceneCheckNoScreen = noScreen;
+            if (noScreen)
+            {
+                sceneCheckOverTolerance = false;
+            }
+
             if (CurrentScreen == PreGameScreen.SceneCheck)
             {
                 RebuildSceneCheck();
-                SetStatusLine(noScreen ? SceneCheckNoScreenHint : string.Empty);
+                SetStatusLine(noScreen || sceneCheckOverTolerance ? SceneCheckNoScreenHint : string.Empty);
             }
         }
 
         /// <summary>Подсказка предложения без экрана в строке состояния (specs/player/trial-labels.md,
         /// «Ответ головой…», S121, T110b).</summary>
         internal const string SceneCheckNoScreenHint = "Кивните: настроить. Покачайте головой: позже";
+
+        /// <summary>Подсказка проверки точками (specs/player/trial-labels.md, «Экраны сцены»,
+        /// «Проверка сцены», T110s3): та же надпись в колонке 5 ряда 1.</summary>
+        internal const string SceneCheckHoldHint = "Покажите рукой на точки и держите, пока не заполнится кольцо";
+
+        /// <summary>Ход удержания точки проверки (S114, T110s3): доля заполнения кольца 0..1,
+        /// как SetSceneSetupHold на шаге показов полной настройки (T110s2).</summary>
+        public void SetSceneCheckHold(double progress)
+        {
+            sceneCheckRingProgress = Math.Max(0.0, Math.Min(1.0, progress));
+            ApplySceneCheckRing();
+        }
+
+        /// <summary>Экран проверки в состоянии «ошибка выше допуска» (specs/player/trial-scene.md,
+        /// S114, T110s3): те же кнопки «Настроить сцену»/«Позже» и ответ головой (S121), что на
+        /// варианте без экрана; подсказка, счётчик и результат проверки остаются. Показанный
+        /// экран перестраивается сразу, строка состояния зовёт ответить головой.</summary>
+        public void SetSceneCheckOverTolerance(bool overTolerance = true)
+        {
+            sceneCheckOverTolerance = overTolerance;
+            if (CurrentScreen == PreGameScreen.SceneCheck)
+            {
+                RebuildSceneCheck();
+                SetStatusLine(overTolerance ? SceneCheckNoScreenHint : string.Empty);
+            }
+        }
 
         /// <summary>Подсказка «Параметров сцены» без сцены в строке состояния (S121, T110b).</summary>
         internal const string SceneParamsEmptyHint = "Кивните: настроить сцену";
@@ -1441,7 +1504,8 @@ namespace PlayerTrial
         }
 
         /// <summary>Точка проверки на макете по сохранённым долям (T109t4): с отступом от
-        /// краёв на радиус круга; макет ещё не sized — позиция от нуля, пересчитает размер.</summary>
+        /// краёв на радиус круга; макет ещё не sized — позиция от нуля, пересчитает размер.
+        /// Кольцо заполнения стоит вокруг точки (S114, T110s3), как на шаге показов (T110s2).</summary>
         private void ApplySceneCheckPoint()
         {
             var width = sceneCheckView.ActualWidth > 0 ? sceneCheckView.ActualWidth : sceneCheckView.Width;
@@ -1455,6 +1519,52 @@ namespace PlayerTrial
             var y = Math.Max(12.0, Math.Min(height - 12.0, (1.0 - sceneCheckPointV) * height));
             Canvas.SetLeft(sceneCheckPoint, x - 12.0);
             Canvas.SetTop(sceneCheckPoint, y - 12.0);
+            Canvas.SetLeft(sceneCheckRingTrack, x - (sceneCheckRingTrack.Width / 2.0));
+            Canvas.SetTop(sceneCheckRingTrack, y - (sceneCheckRingTrack.Height / 2.0));
+            ApplySceneCheckRing();
+        }
+
+        /// <summary>Заполнение кольца удержания проверки (S114, T110s3): дуга с центром в точке,
+        /// от верха по часовой; доля 0 — дуги нет, 1 — замкнутая окружность; геометрия та же,
+        /// что у кольца шага показов полной настройки (T110s2).</summary>
+        private void ApplySceneCheckRing()
+        {
+            var width = sceneCheckView.ActualWidth > 0 ? sceneCheckView.ActualWidth : sceneCheckView.Width;
+            var height = sceneCheckView.ActualHeight > 0 ? sceneCheckView.ActualHeight : sceneCheckView.Height;
+            if (width <= 0 || height <= 0 || double.IsNaN(width) || double.IsNaN(height))
+            {
+                return;
+            }
+
+            var radius = sceneCheckRingTrack.Width / 2.0;
+            var x = Math.Max(12.0, Math.Min(width - 12.0, sceneCheckPointU * width));
+            var y = Math.Max(12.0, Math.Min(height - 12.0, (1.0 - sceneCheckPointV) * height));
+            if (sceneCheckRingProgress <= 0.0)
+            {
+                sceneCheckRing.Visibility = Visibility.Hidden;
+                return;
+            }
+
+            sceneCheckRing.Visibility = Visibility.Visible;
+            var progress = Math.Min(sceneCheckRingProgress, 1.0);
+            var sweep = 2.0 * Math.PI * progress;
+            var endX = x + (radius * Math.Sin(sweep));
+            var endY = y - (radius * Math.Cos(sweep));
+            var figure = new PathFigure
+            {
+                StartPoint = new Point(x, y - radius),
+                IsClosed = progress >= 1.0,
+            };
+            figure.Segments.Add(new ArcSegment
+            {
+                Point = new Point(endX, endY),
+                Size = new Size(radius, radius),
+                IsLargeArc = progress > 0.5,
+                SweepDirection = SweepDirection.Clockwise,
+            });
+            sceneCheckRing.StrokeStartLineCap = PenLineCap.Round;
+            sceneCheckRing.StrokeEndLineCap = PenLineCap.Round;
+            sceneCheckRing.Data = new PathGeometry(new[] { figure });
         }
 
         /// <summary>Размер макета проверки (T109t4): наибольший прямоугольник 16:9 области
@@ -1476,10 +1586,11 @@ namespace PlayerTrial
         }
 
         /// <summary>Экран быстрой проверки в сетке жестов (S114, T109t4): колонка 5 ряда 1 —
-        /// «Покажите рукой на точки» (0,03 высоты площади, полужирный), счётчик (0,023) и
-        /// результат; колонка 5 ряда 2 — «Позже» размером в ячейку, цель жеста. Без экрана
-        /// сцены (S114, T110b): «Экран телевизора ещё не настроен» и вторая строка, счётчик
-        /// и результат пусты, колонка 4 ряда 2 — «Настроить сцену»; ответ головой (S121).</summary>
+        /// «Покажите рукой на точки и держите, пока не заполнится кольцо» (0,03 высоты площади,
+        /// полужирный; T110s3), счётчик (0,023) и результат; колонка 5 ряда 2 — «Позже» размером
+        /// в ячейку, цель жеста. Без экрана сцены (S114, T110b): «Экран телевизора ещё не
+        /// настроен» и вторая строка, счётчик и результат пусты. При ошибке выше допуска
+        /// (S114, T110s3) — те же кнопки «Настроить сцену» и «Позже» с ответом головой (S121).</summary>
         private void RebuildSceneCheck()
         {
             row1Grid.Children.Clear();
@@ -1502,7 +1613,7 @@ namespace PlayerTrial
                 IsHitTestVisible = false, // тексты целей жеста не создают
             };
             sceneCheckHint = GameStyle.MakeText(
-                sceneCheckNoScreen ? "Экран телевизора ещё не настроен" : "Покажите рукой на точки",
+                sceneCheckNoScreen ? "Экран телевизора ещё не настроен" : SceneCheckHoldHint,
                 sceneCheckHintPx, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             sceneCheckHint.TextWrapping = TextWrapping.Wrap;
             info.Children.Add(sceneCheckHint);
@@ -1526,7 +1637,7 @@ namespace PlayerTrial
             Grid.SetColumn(info, 8); // колонка 5 ряда 1
             row1Grid.Children.Add(info);
 
-            if (sceneCheckNoScreen)
+            if (sceneCheckNoScreen || sceneCheckOverTolerance)
             {
                 var setup = MakeTargetButton("Настроить сцену"); // размером в ячейку, цель жеста (T110b)
                 setup.Click += (s, e) => OpenSetup();
@@ -1546,9 +1657,10 @@ namespace PlayerTrial
             Grid.SetColumn(later, 8); // колонка 5 ряда 2
             row2Grid.Children.Add(later);
             sceneCheckLaterButton = later;
-            if (sceneCheckNoScreen)
+            if (sceneCheckNoScreen || sceneCheckOverTolerance)
             {
-                // вопрос «настроить сцену?»: кивок — настроить, покачивание — позже (S114, S121, T110b)
+                // вопрос «настроить сцену?»: кивок — настроить, покачивание — позже
+                // (S114, S121, T110b; при ошибке выше допуска — T110s3)
                 HeadAnswer = (OpenSetup, Skip);
             }
         }
@@ -2220,6 +2332,11 @@ namespace PlayerTrial
             sceneCheckPoint.Width = 24; // круг 24 пикселя акцентного цвета (S114)
             sceneCheckPoint.Height = 24;
             sceneCheckPoint.Fill = GameStyle.Solid(GameStyle.AccentColor);
+            sceneCheckRingTrack.Stroke = GameStyle.Solid(GameStyle.PanelBorder); // кольцо удержания (T110s3)
+            sceneCheckRing.Stroke = GameStyle.Solid(GameStyle.AccentColor);
+            sceneCheckRingTrack.Visibility = Visibility.Visible; // пустое кольцо — контур вокруг точки
+            sceneCheckView.Children.Add(sceneCheckRingTrack);
+            sceneCheckView.Children.Add(sceneCheckRing);
             sceneCheckView.Children.Add(sceneCheckPoint);
             sceneCheckFrame = new Border
             {

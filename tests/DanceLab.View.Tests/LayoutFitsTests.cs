@@ -387,6 +387,34 @@ namespace DanceLab.View.Tests
                 "счётчик проверки не 0,023 H: " + layout.SceneCheckCounterFontSize.ToString(CultureInfo.InvariantCulture));
         }
 
+        /// <summary>Проверка сцены при ошибке выше допуска (S114, T110s3): те же кнопки
+        /// «Настроить сцену» (колонка 4 ряда 2) и «Позже», как на варианте без экрана;
+        /// целей жеста четыре, подсказка и результат проверки остаются на экране.</summary>
+        [Fact]
+        public void SceneCheckScreen_OverTolerance_OffersSetup()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneCheck);
+                chrome.SetSceneCheckOverTolerance(true);
+                chrome.SetSceneCheck(0, 3, "Средняя ошибка 16.3 см — точность ниже допуска");
+            });
+
+            AssertFieldFits(layout, "Проверка сцены: ошибка выше допуска");
+            AssertPlates(layout, "Проверка сцены: ошибка выше допуска");
+            Assert.Equal(4, layout.TotalCount); // шапка: «‹ Главное», профиль; поле: «Настроить сцену», «Позже»
+            Assert.Equal(2, layout.RowCount(4)); // обе кнопки в ряду 2
+            Assert.True(layout.FieldNames.Contains("«Настроить сцену»"),
+                "кнопки «Настроить сцену» нет среди целей: " + string.Join(", ", layout.FieldNames));
+            Assert.True(layout.FieldNames.Contains("«Позже»"),
+                "кнопки «Позже» нет среди целей: " + string.Join(", ", layout.FieldNames));
+            Assert.True(layout.SceneCheckHintFontSize > 0,
+                "подсказки проверки «Покажите рукой…» нет на экране ошибки выше допуска");
+            Assert.True(layout.SceneCheckResultFontSize > 0,
+                "результата проверки нет на экране ошибки выше допуска");
+        }
+
         /// <summary>Параметры сцены со сценой (S117, T109t4): таблица в ряду 1 двумя блоками
         /// по семь строк — левый от левого края колонки 1, правый от левого края колонки 4,
         /// шрифт 0,023 H, значение по правому краю колонки значений, пометка правее значения;
@@ -1613,6 +1641,7 @@ namespace DanceLab.View.Tests
             yield return ("Заглушка «В разработке»", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Stub); }, null);
             // экраны сцены в сетке (S112-S118, T109t4): все состояния на узком корне
             yield return ("Проверка сцены", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneCheck); chrome.SetSceneCheck(1, 3, string.Empty); }, null);
+            yield return ("Проверка сцены: ошибка выше допуска", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneCheck); chrome.SetSceneCheckOverTolerance(true); chrome.SetSceneCheck(0, 3, "Средняя ошибка 16.3 см — точность ниже допуска"); }, null);
             yield return ("Параметры сцены: со сценой", chrome => { DemoProfilesInto(chrome); chrome.SetScene(DemoScene()); chrome.Show(PreGameScreen.SceneParams); }, null);
             yield return ("Параметры сцены: без сцены", chrome => { DemoProfilesInto(chrome); chrome.SetScene(SceneSettings.Empty); chrome.Show(PreGameScreen.SceneParams); }, null);
             yield return ("Полная настройка: диагональ", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); }, null);
@@ -1840,11 +1869,15 @@ namespace DanceLab.View.Tests
             /// <summary>Прямоугольник кнопки «Позже» быстрой проверки.</summary>
             public Rect SceneCheckLater;
 
-            /// <summary>Шрифт подсказки «Покажите рукой на точки» (0,03 H); текста нет — −1.</summary>
+            /// <summary>Шрифт подсказки проверки «Покажите рукой на точки и держите, пока не
+            /// заполнится кольцо» (0,03 H); текста нет — −1.</summary>
             public double SceneCheckHintFontSize;
 
             /// <summary>Шрифт счётчика быстрой проверки (0,023 H); текста нет — −1.</summary>
             public double SceneCheckCounterFontSize;
+
+            /// <summary>Шрифт результата быстрой проверки; текста нет — −1 (T110s3).</summary>
+            public double SceneCheckResultFontSize;
 
             /// <summary>Шрифт «Сцена не настроена» на параметрах сцены (0,028 H); текста нет — −1.</summary>
             public double SceneParamsEmptyFontSize;
@@ -1993,9 +2026,11 @@ namespace DanceLab.View.Tests
             result.SceneCheckLater = checkLater != null
                 ? checkLater.TransformToAncestor(area).TransformBounds(new Rect(checkLater.RenderSize))
                 : Rect.Empty;
-            result.SceneCheckHintFontSize = FontSizeOfText(chromeRoot, "Покажите рукой на точки");
+            result.SceneCheckHintFontSize = FontSizeOfText(chromeRoot, PreGameChrome.SceneCheckHoldHint);
             result.SceneCheckCounterFontSize = chrome.SceneCheckCounterText.Length > 0
                 ? FontSizeOfText(chromeRoot, chrome.SceneCheckCounterText) : -1;
+            result.SceneCheckResultFontSize = chrome.SceneCheckResultText.Length > 0
+                ? FontSizeOfText(chromeRoot, chrome.SceneCheckResultText) : -1;
             result.SceneParamsEmptyFontSize = FontSizeOfText(chromeRoot, "Сцена не настроена");
             result.SceneParamsEmptyRect = RectOfText(chromeRoot, area, "Сцена не настроена");
             result.SceneParamsFirstName = RectOfText(chromeRoot, area, "Диагональ");

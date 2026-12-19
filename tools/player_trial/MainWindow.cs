@@ -610,12 +610,6 @@ namespace PlayerTrial
         /// правый нижний, центр; u — 0 левый край, v — 0 низ.</summary>
         private static readonly (double U, double V)[] SceneCheckPoints = { (0.25, 0.75), (0.75, 0.25), (0.5, 0.5) };
 
-        /// <summary>Допуск удержания курсора у точки быстрой проверки, пиксели (S114, на глаз).</summary>
-        private const double SceneCheckAimTolPx = 60.0;
-
-        /// <summary>Сколько секунд держать курсор на точке, чтобы она зафиксировалась (S114, на глаз).</summary>
-        private const double SceneCheckHoldSec = 0.5;
-
         /// <summary>Допуск средней ошибки быстрой проверки, м: не больше — сцена верна (S114, на глаз).</summary>
         private const double SceneCheckTolM = 0.10;
 
@@ -625,11 +619,21 @@ namespace PlayerTrial
         /// <summary>Номер подсвеченной точки быстрой проверки, 0..2.</summary>
         private int sceneCheckIndex;
 
-        /// <summary>Сколько секунд курсор держится на текущей точке непрерывно (S114).</summary>
-        private double sceneCheckHoldSec;
-
         /// <summary>Ошибки зафиксированных точек, м (S114).</summary>
         private readonly double[] sceneCheckErrors = new double[SceneCheckPoints.Length];
+
+        /// <summary>Часы быстрой проверки (S114, T110s3): ведут кадры трекера руки и удержания
+        /// приёма — те же часы, что копят удержание.</summary>
+        private double sceneCheckClock;
+
+        /// <summary>Трекер руки быстрой проверки (S114, T110s3): тот же GestureTracker, что на
+        /// шаге показов полной настройки (T110s2); даёт признак остановки и точку остановки.</summary>
+        private readonly GestureTracker sceneCheckTracker = new GestureTracker();
+
+        /// <summary>Приём показа быстрой проверки (S114, T110s3): тот же счётчик удержаний, что
+        /// в полной настройке (SceneSetupShowAccept, T110s2) — 4 секунды остановленной руки,
+        /// сброс при дрейфе больше 3 градусов.</summary>
+        private readonly SceneSetupShowAccept sceneCheckAccept = new(SceneSetupRayHoldSec, SceneSetupHoldDriftDeg);
 
         // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2): диагональ,
         // итеративная калибровка по пяти точкам на экране: проходы показов, поправки, предел проходов. ---
@@ -2485,6 +2489,7 @@ namespace PlayerTrial
             if (sceneCheckActive && screen != PreGameScreen.SceneCheck)
             {
                 sceneCheckActive = false; // уход с проверки шапкой («‹ Главное») — как «Позже», без записи (T109t4)
+                preGame.SetSceneCheckOverTolerance(false); // состояние ошибки сбрасывается (T110s3)
             }
 
             if (screen == PreGameScreen.NextUp)
@@ -4805,20 +4810,22 @@ namespace PlayerTrial
 
             var targets = preGameRoot != null ? CollectGestureTargets(preGameRoot) : CollectPauseGestureTargets();
             var sceneSetupScreen = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.SceneSetup;
+            var sceneCheckScreen = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.SceneCheck;
             var pointsStep = sceneSetupScreen && sceneSetupStage == SceneSetupStage.Points;
-            var screenPlane = pointsStep
-                ? null // курсор на шаге показов не показывается (S112, T110s2): руку читает трекер настройки
+            var cursorHidden = pointsStep || sceneCheckScreen; // курсор спрятан: шаг показов настройки (S112, T110s2) и проверка сцены (S114, T110s3)
+            var screenPlane = cursorHidden
+                ? null // руку читает трекер настройки/проверки, кивок и покачивание работают
                 : sceneSetupScreen
                     ? sceneSetupSolved ?? scene.Screen ?? GestureDemo.Scene // решённый экран приоритетен: точная поправка (T109t3)
                     : GestureScreenPlane();
             if (screenPlane == null)
             {
-                // Плоскости нет — сцены нет (S115, T110b) или шаг показов (S112, T110s2):
-                // кивок и покачивание считаются, курсора и ореолов нет
+                // Плоскости нет — сцены нет (S115, T110b), шаг показов (S112, T110s2) или
+                // проверка сцены (S114, T110s3): кивок и покачивание считаются, курсора и ореолов нет
                 gestures.Step(1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(),
                     targets, shell.ActualWidth, shell.ActualHeight, null);
                 gestureOverlay.Clear();
-                if (!pointsStep && status.Text != GestureSceneMissingText)
+                if (!cursorHidden && status.Text != GestureSceneMissingText)
                 {
                     SetStatus(GestureSceneMissingText);
                 }
@@ -7003,25 +7010,32 @@ namespace PlayerTrial
         }
 
         /// <summary>Запуск быстрой проверки (S114, T109s): игрок стоит в точке ритуала, игра
-        /// подсвечивает первую точку и ждёт удержания курсора-луча; «Позже» пропускает.</summary>
+        /// подсвечивает первую точку и ждёт показ остановленной рукой; «Позже» пропускает.</summary>
         private void StartSceneCheck()
         {
             preGame.SetSceneCheckNoScreen(false); // обычная проверка точками, не предложение (T110b)
+            preGame.SetSceneCheckOverTolerance(false); // обычная проверка, не результат выше допуска (T110s3)
             sceneCheckActive = true;
             sceneCheckIndex = 0;
-            sceneCheckHoldSec = 0.0;
+            sceneCheckClock = 0.0;
+            sceneCheckTracker.Reset();
+            sceneCheckAccept.Reset();
+            preGame.SetSceneCheckHold(0.0);
             Array.Clear(sceneCheckErrors, 0, sceneCheckErrors.Length);
             preGame.Show(PreGameScreen.SceneCheck);
             UpdateSceneCheckUi();
         }
 
         /// <summary>
-        /// Тик быстрой проверки (specs/player/trial-scene.md, S114, T109s): курсор от луча в пределах
-        /// допуска от точки удерживается 0,5 секунды — точка зафиксирована; вышел из допуска —
-        /// накопление начинается заново, ничего не фиксируется. Точка и курсор стоят на макете
-        /// проверки: цель и доля пересечения считаются в долях макета (T109t4). Ошибка точки —
-        /// расстояние на экране между точкой и пересечением луча, в метрах по физическим
-        /// сторонам экрана. После третьей точки средняя ошибка решает (FinishSceneCheck).
+        /// Тик быстрой проверки (specs/player/trial-scene.md, S114, T110s3): курсор жеста на этом
+        /// экране спрятан, руку читает трекер проверки из кадра жестов. Приём показа — тот же
+        /// механизм, что на шаге показов полной настройки (T110s2): удержание копится, пока луч
+        /// остановлен (Pointing.Still), SceneSetupRayHoldSec 4 секунды, сброс при дрейфе точки
+        /// остановки больше SceneSetupHoldDriftDeg; вокруг точки растёт кольцо заполнения.
+        /// Кружок стоит на макете в долях SceneCheckPoints; образец — положение кружка в системе
+        /// координат курсора (u = x/ширина площади, v = 1 − y/высота). Ошибка точки —
+        /// ScreenSolver.ResidualM по экрану, которым играл бы курсор (GestureScreenPlane()).
+        /// После третьей точки средняя ошибка решает (FinishSceneCheck).
         /// </summary>
         private void StepSceneCheck(double dt)
         {
@@ -7030,45 +7044,42 @@ namespace PlayerTrial
                 return;
             }
 
-            var plane = GestureScreenPlane();
-            if (plane == null || !gestures.CursorVisible)
-            {
-                sceneCheckHoldSec = 0.0; // курсора нет: ничего не фиксируется
-                return;
-            }
-
             var mock = preGame.SceneCheckViewRect();
             if (mock.IsEmpty || mock.Width <= 0 || mock.Height <= 0)
             {
-                sceneCheckHoldSec = 0.0; // макет ещё не размечен
+                return; // макет ещё не размечен: кадры не идут, удержание не копится
+            }
+
+            sceneCheckClock += dt;
+            var pose = gestureDemoPose ?? NearestPoseForGestures();
+            var frame = sceneCheckTracker.Update(sceneCheckClock, pose);
+            var pointing = frame.Pointing;
+            var still = pointing.Hand != PointingHand.None && pointing.Still;
+            var stopDir = still
+                ? (pointing.StillWrist - pointing.StillShoulder).Normalized()
+                : new DanceLab.Core.Scene.Vec3(0.0, 0.0, 1.0);
+            var accepted = sceneCheckAccept.Feed(sceneCheckClock, still, stopDir);
+            preGame.SetSceneCheckHold(sceneCheckAccept.Progress); // кольцо заполнения (S114, T110s3)
+            if (!accepted)
+            {
                 return;
             }
 
+            // образец: кружок на макете в долях SceneCheckPoints, в системе координат курсора
+            // (та же площадь, в которой ходит курсор жеста, S114, T110s3)
             var (targetU, targetV) = SceneCheckPoints[sceneCheckIndex];
-            var targetX = mock.Left + (targetU * mock.Width);
-            var targetY = mock.Top + ((1.0 - targetV) * mock.Height);
-            var dx = gestures.CursorX - targetX;
-            var dy = gestures.CursorY - targetY;
-            if (dx * dx + dy * dy > SceneCheckAimTolPx * SceneCheckAimTolPx)
-            {
-                sceneCheckHoldSec = 0.0; // вне допуска: удержание не засчитывается
-                return;
-            }
-
-            sceneCheckHoldSec += dt;
-            if (sceneCheckHoldSec < SceneCheckHoldSec)
-            {
-                return;
-            }
-
-            // фиксация: пересечение луча — курсор окна, обратно в доли макета
-            var hitU = (gestures.CursorX - mock.Left) / mock.Width;
-            var hitV = 1.0 - ((gestures.CursorY - mock.Top) / mock.Height);
-            var dw = (hitU - targetU) * plane.WidthM;
-            var dh = (hitV - targetV) * plane.HeightM;
-            sceneCheckErrors[sceneCheckIndex] = Math.Sqrt(dw * dw + dh * dh);
+            var circleX = mock.Left + (targetU * mock.Width);
+            var circleY = mock.Top + ((1.0 - targetV) * mock.Height);
+            var aim = new ScreenAim(
+                circleX / shell.ActualWidth,
+                1.0 - (circleY / shell.ActualHeight),
+                new AimRay(pointing.StillShoulder, (pointing.StillWrist - pointing.StillShoulder).Normalized()));
+            var plane = GestureScreenPlane();
+            sceneCheckErrors[sceneCheckIndex] = plane == null
+                ? double.NaN
+                : ScreenSolver.ResidualM(plane, aim);
+            System.Media.SystemSounds.Asterisk.Play(); // сигнал приёма, как в полной настройке (T110s2)
             sceneCheckIndex++;
-            sceneCheckHoldSec = 0.0;
             if (sceneCheckIndex < SceneCheckPoints.Length)
             {
                 UpdateSceneCheckUi();
@@ -7078,9 +7089,10 @@ namespace PlayerTrial
             FinishSceneCheck();
         }
 
-        /// <summary>Итог быстрой проверки (S114, T109s): средняя ошибка не больше допуска — сцена
-        /// верна, результат пишется в файл сцены и открывается главное меню; иначе результат остаётся
-        /// на экране, «Позже» ведёт в меню без записи (предложение полной настройки — T109t).</summary>
+        /// <summary>Итог быстрой проверки (S114, T110s3): средняя ошибка по ResidualM не больше
+        /// SceneCheckTolM — сцена верна, результат пишется в файл сцены и открывается главное
+        /// меню. Иначе — «точность ниже допуска», кнопки «Настроить сцену» и «Позже» с ответом
+        /// головой (те же, что на варианте без экрана); запись проверки в файл не делается.</summary>
         private void FinishSceneCheck()
         {
             var mean = 0.0;
@@ -7091,22 +7103,31 @@ namespace PlayerTrial
 
             mean /= sceneCheckErrors.Length;
             var passed = mean <= SceneCheckTolM;
-            preGame.SetSceneCheck(0, SceneCheckPoints.Length,
-                "Средняя ошибка " + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см — "
-                + (passed ? "сцена верна" : "точность ниже допуска"));
+            var result = "Средняя ошибка " + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см — "
+                + (passed ? "сцена верна" : "точность ниже допуска");
             sceneCheckActive = false;
             if (passed)
             {
+                preGame.SetSceneCheck(0, SceneCheckPoints.Length, result);
                 scene = scene.WithCheck(mean, DateTime.UtcNow);
                 SaveScene();
                 preGame.Show(PreGameScreen.Menu);
+                return;
             }
+
+            // ошибка выше допуска (S114, T110s3): предложение полной настройки теми же
+            // кнопками и ответом головой, что на варианте без экрана; перестройка экрана
+            // стирает счётчик и результат — результат ставится следом
+            preGame.SetSceneCheckOverTolerance(true);
+            preGame.SetSceneCheck(0, SceneCheckPoints.Length, result);
         }
 
-        /// <summary>«Позже» на быстрой проверке (S114, T109s): пропуск без записи, главное меню.</summary>
+        /// <summary>«Позже» на быстрой проверке (S114, T109s): пропуск без записи, главное меню;
+        /// состояние «ошибка выше допуска» сбрасывается (T110s3).</summary>
         private void SkipSceneCheck()
         {
             sceneCheckActive = false;
+            preGame.SetSceneCheckOverTolerance(false);
             if (preGame.CurrentScreen == PreGameScreen.SceneCheck)
             {
                 preGame.Show(PreGameScreen.Menu);
@@ -13266,35 +13287,176 @@ namespace PlayerTrial
                     + " " + checkMock.Width.ToString("0", inv) + "x" + checkMock.Height.ToString("0", inv)
                     + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + (0.60 * shell.ActualHeight).ToString("0", inv)
                     + " (поле " + checkMargin.ToString("0", inv) + ")");
-                for (var i = 0; i < SceneCheckPoints.Length && sceneCheckActive; i++)
+                // Показ одной точки проверки: offsetXpx — горизонтальный сдвиг демо-луча в
+                // пикселях окна. Остановка луча наступает через StillHoldSec 0,3 с после смены
+                // позы (плюс разгон сглаживания), приём — ещё через SceneSetupRayHoldSec 4 с:
+                // 220 тиков (7,3 с) на точку покрывают запасом. UpdateGestures идёт рядом с
+                // тиком проверки: на проверке он подаёт пустую плоскость (курсор спрятан) —
+                // его проверка (в) ниже. Часы проверки — те же, что копят удержание (S114).
+                void CheckDrivePoint(int index, double offsetXpx)
                 {
-                    var (aimU, aimV) = SceneCheckPoints[i];
-                    gestureDemoPose = GesturePointAt(
-                        checkMock.Left + (aimU * checkMock.Width),
-                        checkMock.Top + ((1.0 - aimV) * checkMock.Height));
-                    for (var ticks = 0; ticks < 40 && sceneCheckIndex == i; ticks++)
+                    var (pointU, pointV) = SceneCheckPoints[index];
+                    var circleX = checkMock.Left + (pointU * checkMock.Width);
+                    var circleY = checkMock.Top + ((1.0 - pointV) * checkMock.Height);
+                    gestureDemoPose = GestureDemo.PointAt(
+                        circleX + offsetXpx, circleY, shell.ActualWidth, shell.ActualHeight);
+                    for (var ticks = 0; ticks < 220 && sceneCheckIndex == index && sceneCheckActive; ticks++)
                     {
                         UpdateGestures();
                         StepSceneCheck(1.0 / 30.0);
                     }
 
                     gestureDemoPose = null;
+                    StepSceneCheck(1.0 / 30.0); // рука убрана: Still падает, следующий показ ждёт сдвига
+                }
+
+                // (а) точные демо-лучи в пиксель кружка: луч из плеча в точку демо-сцены,
+                // соответствующую долям кружка в системе координат курсора (GestureMath.FromScreen,
+                // как в PointAt); плоскость проверки в регрессии — демо-сцена (GestureScreenPlane),
+                // поэтому средняя ошибка близка к нулю
+                for (var i = 0; i < SceneCheckPoints.Length && sceneCheckActive; i++)
+                {
+                    CheckDrivePoint(i, 0.0);
                     Assert(sceneCheckIndex == i + 1,
-                        "точка " + (i + 1).ToString(inv) + " зафиксирована удержанием луча",
+                        "точка " + (i + 1).ToString(inv) + " принята удержанием остановленной руки",
                         "index=" + sceneCheckIndex.ToString(inv)
                         + ", ошибка=" + sceneCheckErrors[i].ToString("0.0000", inv) + " м");
                 }
 
                 Assert(!sceneCheckActive, "быстрая проверка закончилась после трёх точек", "active=" + sceneCheckActive);
+                Assert(preGame.SceneCheckResultText.Contains("сцена верна"),
+                    "результат проверки называет среднюю ошибку и вердикт",
+                    "result=" + preGame.SceneCheckResultText);
                 Assert(!double.IsNaN(scene.CheckErrorM) && scene.CheckErrorM <= SceneCheckTolM,
                     "быстрая проверка пишет среднюю ошибку не больше допуска",
                     "checkErrorM=" + scene.CheckErrorM.ToString("0.0000", inv)
                     + ", допуск=" + SceneCheckTolM.ToString("0.00", inv));
-                Assert(preGame.SceneCheckResultText.Contains("сцена верна"),
-                    "результат проверки называет среднюю ошибку и вердикт",
-                    "result=" + preGame.SceneCheckResultText);
+                var checkSavedScene = SceneStore.Load(scenePath).Current;
+                Assert(!double.IsNaN(checkSavedScene.CheckErrorM) && checkSavedScene.CheckErrorM <= SceneCheckTolM,
+                    "средняя ошибка записана в файл сцены не больше допуска",
+                    "checkErrorM=" + checkSavedScene.CheckErrorM.ToString("0.0000", inv)
+                    + ", допуск=" + SceneCheckTolM.ToString("0.00", inv));
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu,
                     "после пройденной проверки открыто главное меню", "screen=" + preGame.CurrentScreen);
+
+                // (в) во время проверки курсор жеста не показывается: окно подаёт пустую
+                // плоскость экрана, кивок и покачивание при этом работают (S114, T110s3)
+                StartSceneCheck();
+                shell.UpdateLayout();
+                checkMock = preGame.SceneCheckViewRect();
+                CheckDrivePoint(0, 0.0);
+                Assert(!gestures.CursorVisible,
+                    "во время проверки курсор жеста не показывается (S114, T110s3)",
+                    "курсор=" + gestures.CursorVisible);
+
+                // (б) лучи со сдвигом 150 пикселей: средняя ошибка выше SceneCheckTolM —
+                // «точность ниже допуска», кнопки «Настроить сцену» и «Позже» с ответом
+                // головой, запись проверки в файл сцены не делается
+                StartSceneCheck();
+                shell.UpdateLayout();
+                var checkErrorBeforeFail = SceneStore.Load(scenePath).Current.CheckErrorM;
+                for (var i = 0; i < SceneCheckPoints.Length && sceneCheckActive; i++)
+                {
+                    CheckDrivePoint(i, 150.0);
+                    Assert(sceneCheckIndex == i + 1,
+                        "сдвинутый луч тоже принимается: точка " + (i + 1).ToString(inv),
+                        "index=" + sceneCheckIndex.ToString(inv)
+                        + ", ошибка=" + sceneCheckErrors[i].ToString("0.0000", inv) + " м");
+                }
+
+                var checkMeanFail = 0.0;
+                foreach (var error in sceneCheckErrors)
+                {
+                    checkMeanFail += error;
+                }
+
+                checkMeanFail /= sceneCheckErrors.Length;
+                Assert(!sceneCheckActive && preGame.CurrentScreen == PreGameScreen.SceneCheck
+                        && preGame.SceneCheckOverTolerance && preGame.SceneCheckSetupButton != null
+                        && FindButtonByText(preGame.Root, "Настроить сцену") != null
+                        && FindButtonByText(preGame.Root, "Позже") != null
+                        && preGame.HeadAnswer.Yes != null && preGame.HeadAnswer.No != null,
+                    "лучи со сдвигом 150 пикселей дают «точность ниже допуска» с кнопками «Настроить сцену» и «Позже»",
+                    "active=" + sceneCheckActive + ", screen=" + preGame.CurrentScreen
+                    + ", overTolerance=" + preGame.SceneCheckOverTolerance
+                    + ", среднее=" + checkMeanFail.ToString("0.0000", inv) + " м, результат=«"
+                    + preGame.SceneCheckResultText + "»");
+                Assert(checkMeanFail > SceneCheckTolM
+                        && preGame.SceneCheckResultText.Contains("точность ниже допуска"),
+                    "средняя ошибка сдвинутых лучей выше допуска и названа в результате",
+                    "среднее=" + checkMeanFail.ToString("0.0000", inv)
+                    + ", допуск=" + SceneCheckTolM.ToString("0.00", inv)
+                    + ", result=" + preGame.SceneCheckResultText);
+                Assert(SceneStore.Load(scenePath).Current.CheckErrorM.Equals(checkErrorBeforeFail),
+                    "при ошибке выше допуска проверка в файл сцены не пишется",
+                    "checkErrorM=" + SceneStore.Load(scenePath).Current.CheckErrorM.ToString("0.0000", inv)
+                    + ", было=" + checkErrorBeforeFail.ToString("0.0000", inv));
+
+                // покачивание на экране ошибки ведёт в главное меню (S121, T110s3). Пауза
+                // стойкой перед покачиванием гасит кулдаун приёмов (CooldownSec 0,8 с = 24 тика)
+                DriveGestures(GestureDemo.Stance(), 26);
+                DriveGestures(GestureDemo.Shake(0.10), 9);
+                DriveGestures(GestureDemo.Shake(-0.10), 9);
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu && !sceneCheckActive,
+                    "покачивание на экране ошибки ведёт в главное меню",
+                    "screen=" + preGame.CurrentScreen);
+
+                // кивок на экране ошибки открывает полную настройку (S121, T110s3): проверка
+                // со сдвинутыми лучами заново, затем стойка и кивок
+                StartSceneCheck();
+                shell.UpdateLayout();
+                for (var i = 0; i < SceneCheckPoints.Length && sceneCheckActive; i++)
+                {
+                    CheckDrivePoint(i, 150.0);
+                }
+
+                Assert(preGame.SceneCheckOverTolerance,
+                    "повторная проверка со сдвинутыми лучами снова на экране ошибки",
+                    "overTolerance=" + preGame.SceneCheckOverTolerance
+                    + ", screen=" + preGame.CurrentScreen);
+                gestures.Reset();
+                DriveGestures(GestureDemo.Stance(), 26);
+                DriveGestures(GestureDemo.Nod(-0.10), 15);
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneSetup,
+                    "кивок на экране ошибки открывает полную настройку",
+                    "screen=" + preGame.CurrentScreen);
+                preGame.GoBack(); // настройка без сохранения — к главному меню
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "выход с настройки ведёт в меню",
+                    "screen=" + preGame.CurrentScreen);
+
+                // (г) показ не принят, пока рука двигалась первые 3 секунды; после остановки
+                // принят через 4 секунды часов проверки (те же часы, что копят удержание)
+                StartSceneCheck();
+                shell.UpdateLayout();
+                var (chkMoveU, chkMoveV) = SceneCheckPoints[0];
+                var chkMoveX = checkMock.Left + (chkMoveU * checkMock.Width);
+                var chkMoveY = checkMock.Top + ((1.0 - chkMoveV) * checkMock.Height);
+                for (var ticks = 0; ticks < 90; ticks++) // 3 секунды: рука ходит по 30 пикселей в сторону
+                {
+                    gestureDemoPose = GestureDemo.PointAt(
+                        chkMoveX + (ticks % 2 == 0 ? 30.0 : -30.0), chkMoveY,
+                        shell.ActualWidth, shell.ActualHeight);
+                    StepSceneCheck(1.0 / 30.0);
+                }
+
+                Assert(sceneCheckIndex == 0,
+                    "показ не принят, пока рука двигалась первые 3 секунды",
+                    "index=" + sceneCheckIndex.ToString(inv));
+                gestureDemoPose = GestureDemo.PointAt(chkMoveX, chkMoveY, shell.ActualWidth, shell.ActualHeight);
+                var chkTicksToAccept = 0;
+                for (var ticks = 0; ticks < 220 && sceneCheckIndex == 0 && sceneCheckActive; ticks++)
+                {
+                    chkTicksToAccept = ticks;
+                    StepSceneCheck(1.0 / 30.0);
+                }
+
+                gestureDemoPose = null;
+                Assert(sceneCheckIndex == 1 && chkTicksToAccept >= 120,
+                    "после остановки показ принят не раньше 4 секунд часов проверки",
+                    "index=" + sceneCheckIndex.ToString(inv)
+                    + ", тиков до приёма=" + chkTicksToAccept.ToString(inv));
+                sceneCheckActive = false; // проверка (г) не прогоняется до конца: аккуратный сброс
+                preGame.Show(PreGameScreen.Menu);
 
                 // 1c-позже (specs/player/trial-scene.md, S114, T109s): «Позже» пропускает проверку
                 // без записи результата
