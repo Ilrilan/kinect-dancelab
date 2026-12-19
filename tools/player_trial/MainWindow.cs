@@ -3649,6 +3649,22 @@ namespace PlayerTrial
                             GoSceneSetupNext();
                             GoSceneSetupReady();
                             break;
+                        case "scene-setup-low":
+                            // снимок шага «Точность низка» (T110y3b): четыре прохода со смещением,
+                            // как в регрессии pregame (чередование ±0,20 ширины экрана демо-сцены),
+                            // доведённые до этого шага — проходы крутятся ниже, после ShowPreGame;
+                            // сцены в файле может не быть — подставляется известная демо-сцена,
+                            // как у «Параметров сцены»
+                            if (scene.Screen == null)
+                            {
+                                scene = DemoSceneParams();
+                                preGame.SetScene(scene);
+                            }
+
+                            StartSceneSetup();
+                            GoSceneSetupNext();
+                            GoSceneSetupReady();
+                            break;
                         case "scene-3d":
                             // снимок 3D сцены (trial-scene S119, T109t2): телевизор, сенсоры, пол
                             // и игрок; у файла демо-сцены экрана может не быть — подставляется
@@ -3725,6 +3741,15 @@ namespace PlayerTrial
                     var (setupU, setupV) = SceneSetupTargets[0];
                     DriveGestures(GesturePointAt(
                         setupU * shell.ActualWidth, (1.0 - setupV) * shell.ActualHeight), 9);
+                    gesturesFrozen = true;
+                }
+
+                if (preGameState == "scene-setup-low")
+                {
+                    // снимок «Точность низка» (T110y3b): четыре прохода со смещением по
+                    // демо-лучам — после ShowPreGame, размеры площади известны; часы жестов
+                    // стоят — кадр стабилен
+                    DriveSceneSetupLowShot();
                     gesturesFrozen = true;
                 }
 
@@ -7530,6 +7555,49 @@ namespace PlayerTrial
             BeginSceneSetupPoints();
         }
 
+        /// <summary>Проход показов для снимка и регрессии (S113, T110s2): пять точек
+        /// SceneSetupTargets, offsetXpx — горизонтальный сдвиг демо-луча в пикселях окна.
+        /// Остановка луча наступает через StillHoldSec 0,3 с после смены позы, приём — ещё
+        /// через SceneSetupRayHoldSec 4 с: 180 тиков (6 с) на точку покрывают запасом.
+        /// UpdateGestures рядом с тиком настройки не зовётся: на шаге показов курсор спрятан.</summary>
+        private void DriveSceneSetupPass(double offsetXpx)
+        {
+            shell.UpdateLayout();
+            for (var i = 0; i < SceneSetupTargets.Length; i++)
+            {
+                var (targetU, targetV) = SceneSetupTargets[i];
+                var aimsBefore = sceneSetupPassAims.Count;
+                gestureDemoPose = GestureDemo.PointAt(
+                    (targetU * shell.ActualWidth) + offsetXpx,
+                    (1.0 - targetV) * shell.ActualHeight,
+                    shell.ActualWidth, shell.ActualHeight);
+                for (var ticks = 0; ticks < 180 && sceneSetupPassAims.Count == aimsBefore; ticks++)
+                {
+                    StepSceneSetup(1.0 / 30.0);
+                }
+
+                gestureDemoPose = null;
+                StepSceneSetup(1.0 / 30.0); // рука убрана: Still падает, следующий показ ждёт сдвига
+            }
+        }
+
+        /// <summary>Четыре прохода со смещением до шага «Точность низка» (T110y3b): чередование
+        /// ±0,20 ширины экрана демо-сцены, как в регрессии pregame; паузы «Поправка внесена…»
+        /// между проходами тикаются до конца. После четвёртого прохода решатель ставит шаг
+        /// AccuracyLow.</summary>
+        private void DriveSceneSetupLowShot()
+        {
+            var shiftPx = 0.20 / GestureDemo.Scene.WidthM * shell.ActualWidth;
+            for (var pass = 0; pass < SceneSetupMaxPasses; pass++)
+            {
+                DriveSceneSetupPass(pass % 2 == 0 ? shiftPx : -shiftPx);
+                for (var ticks = 0; ticks < 150 && sceneSetupPauseUntil > 0.0; ticks++)
+                {
+                    StepSceneSetup(1.0 / 30.0);
+                }
+            }
+        }
+
         /// <summary>«Повторить настройку» при низкой точности (S113, T110s2): все показы
         /// сбрасываются, настройка сначала — шаг готовности, диагональ остаётся выбранной.</summary>
         private void RestartSceneSetup()
@@ -7680,6 +7748,21 @@ namespace PlayerTrial
                 + " м, решатель " + (result.Ok ? "сошёлся" : "не сошёлся"));
             if (!result.Ok || result.Plane == null)
             {
+                // «Отклонение N см» показывает число — среднюю ошибку последнего прохода (S113;
+                // правка первого контура T110s2, T110y3b): решатель без экрана даёт NaN, тогда
+                // показы прохода меряются по экрану, действовавшему в проходе
+                var deviationM = result.MeanResidualM;
+                if ((double.IsNaN(deviationM) || double.IsInfinity(deviationM)) && sceneSetupActing is { } acting)
+                {
+                    var deviationSum = 0.0;
+                    foreach (var aim in sceneSetupPassAims)
+                    {
+                        deviationSum += ScreenSolver.ResidualM(acting, aim);
+                    }
+
+                    deviationM = deviationSum / Math.Max(1, sceneSetupPassAims.Count);
+                }
+
                 // показы этого прохода не считаются (S113): предыдущие проходы остаются
                 sceneSetupAims.RemoveRange(sceneSetupAims.Count - sceneSetupPassAims.Count, sceneSetupPassAims.Count);
                 sceneSetupPassAims.Clear();
@@ -7691,7 +7774,7 @@ namespace PlayerTrial
                 preGame.SetSceneSetupHold(0.0);
                 preGame.SetSceneSetupResult(string.Empty);
                 preGame.SetSceneSetupStatus("Кивните: показать точки ещё раз\nОтклонение "
-                    + (result.MeanResidualM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
+                    + (double.IsNaN(deviationM) ? 0.0 : deviationM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
                 return;
             }
 
@@ -13735,6 +13818,9 @@ namespace PlayerTrial
                     "среднее=" + checkMeanFail.ToString("0.0000", inv)
                     + ", допуск=" + SceneCheckTolM.ToString("0.00", inv)
                     + ", result=" + preGame.SceneCheckResultText);
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
+                    "на проверке выше допуска целей четыре: шапка, «Настроить сцену» и «Позже» (T110y3b)",
+                    "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 Assert(SceneStore.Load(scenePath).Current.CheckErrorM.Equals(checkErrorBeforeFail),
                     "при ошибке выше допуска проверка в файл сцены не пишется",
                     "checkErrorM=" + SceneStore.Load(scenePath).Current.CheckErrorM.ToString("0.0000", inv)
@@ -13846,6 +13932,9 @@ namespace PlayerTrial
                 preGame.SetSceneCheckNoScreen(true);
                 shell.UpdateLayout();
                 AssertScreenFits("проверка без сцены");
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
+                    "на проверке без сцены целей четыре: шапка, «Настроить сцену» и «Позже» (T110y3b)",
+                    "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 Assert(preGame.SceneCheckNoScreen && preGame.SceneCheckSetupButton != null
                         && FindButtonByText(preGame.Root, "Настроить сцену") != null
                         && FindButtonByText(preGame.Root, "Позже") != null,
@@ -13991,6 +14080,9 @@ namespace PlayerTrial
                     "screen=" + preGame.CurrentScreen);
                 shell.UpdateLayout();
                 AssertScreenFits("параметры сцены");
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 7,
+                    "на «Параметрах сцены» целей семь: шапка, четыре ступени и «Сохранить» (T110y3b)",
+                    "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 Assert(preGame.SceneParamsText.Contains("65") && preGame.SceneParamsText.Contains("1.44")
                         && preGame.SceneParamsText.Contains("0.81") && preGame.SceneParamsText.Contains("1.20")
                         && preGame.SceneParamsText.Contains("0.95")
@@ -14080,6 +14172,9 @@ namespace PlayerTrial
                     "screen=" + preGame.CurrentScreen);
                 shell.UpdateLayout();
                 AssertScreenFits("полная настройка: диагональ");
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 7,
+                    "на шаге диагонали целей семь: шапка, четыре ступени и «Дальше ›» (T110y3b)",
+                    "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 Assert(preGame.HeaderText == "Настройка сцены", "заголовок экрана — «Настройка сцены»",
                     "header=" + preGame.HeaderText);
                 Assert(preGame.SceneSetupHintText == SceneSetupHintDiagonal,
@@ -14103,6 +14198,9 @@ namespace PlayerTrial
                         && preGame.SceneSetupHintText == SceneSetupHintReady,
                     "«Дальше ›» открывает шаг готовности",
                     "hint=" + preGame.SceneSetupHintText);
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 3,
+                    "на шаге готовности целей три: шапка и «Готов» (T110y3b)",
+                    "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 var setupReady = FindButtonByText(preGame.Root, "Готов");
                 Assert(setupReady != null, "кнопка «Готов» шага готовности найдена", "screen=" + preGame.CurrentScreen);
 
@@ -14135,6 +14233,10 @@ namespace PlayerTrial
                     + ", счётчик=" + preGame.SceneSetupCounterText
                     + ", проход=" + preGame.SceneSetupPassLineText
                     + ", StepCount+" + (gestures.StepCount - readySteps).ToString(inv));
+                shell.UpdateLayout();
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 0,
+                    "на шаге показов целей нет: полосы нет, плашки шапки вне целей, курсор спрятан (T110y3b)",
+                    "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
 
                 // Показ одного прохода: пять точек SceneSetupTargets, offsetXpx — горизонтальный
                 // сдвиг демо-луча в пикселях окна. Остановка луча наступает через StillHoldSec
@@ -14285,6 +14387,11 @@ namespace PlayerTrial
                     "после четвёртого прохода открыт шаг «Точность низка» с ответом головой",
                     "stage=" + sceneSetupStage + ", result=«" + preGame.SceneSetupResultText + "»"
                     + ", yes=" + (preGame.HeadAnswer.Yes != null) + ", no=" + (preGame.HeadAnswer.No != null));
+                shell.UpdateLayout();
+                AssertScreenFits("полная настройка: точность низка");
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
+                    "на шаге «Точность низка» целей четыре: шапка, «Повторить настройку» и «Сохранить как есть» (T110y3b)",
+                    "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
 
                 // голос «нет» на «Точность низка» (S84, S87, S121, T110c): то же, что покачивание, —
                 // «Сохранить как есть» (S121: кивок «Повторить настройку», покачивание «Сохранить
@@ -14356,6 +14463,21 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
                     "выход с настройки после проверки приёма ведёт в главное меню",
                     "screen=" + preGame.CurrentScreen);
+
+                // число целей шага повтора показа (решатель не сошёлся, S113; T110y3b):
+                // шапка и «Повторить показ» — три; полоса строит RebuildSceneSetup
+                StartSceneSetup();
+                shell.UpdateLayout();
+                preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
+                shell.UpdateLayout();
+                AssertScreenFits("полная настройка: повтор показа");
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 3,
+                    "на шаге повтора показа целей три: шапка и «Повторить показ» (T110y3b)",
+                    "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
+                preGame.GoBack();
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
+                    "выход с шага повтора ведёт в главное меню",
+                    "screen=" + preGame.CurrentScreen + ", active=" + sceneSetupActive);
 
                 // голос «да» на шаге готовности полной настройки (S84, S87, S121, T110c):
                 // фикстура «да» без микрофона нажимает «Готов» — открывается шаг показов

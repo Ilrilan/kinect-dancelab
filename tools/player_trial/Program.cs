@@ -407,7 +407,7 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1, S119/T109t2): play, pause, pause-menu, countdown, final, camera, camera-view-pause, stop-pose, library*, record, record-card, camera-view, main-menu, styles, records, profiles, profile, profile-edit, profile-colours, profile-delete, history, next-up, scene-params, scene-params-empty, scene-setup, scene-3d, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-., два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2); меню паузы pause-menu, экран положений на паузе camera-view-pause и поза остановки stop-pose — T109le (S101, S103, S148).</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1, S119/T109t2, T110y3b): play, pause, pause-menu, countdown, final, camera, camera-view-pause, stop-pose, library*, record, record-card, camera-view, main-menu, styles, records, profiles, profile, profile-edit, profile-colours, profile-delete, history, next-up, scene-params, scene-params-empty, scene-setup, scene-3d, scene-setup-low, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-., два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2); меню паузы pause-menu, экран положений на паузе camera-view-pause и поза остановки stop-pose — T109le (S101, S103, S148).</summary>
         public string? GameState { get; private set; }
 
         /// <summary>Число игроков (specs/player/trial-duel.md, S12, T107c): 2 включает игру вдвоём
@@ -589,7 +589,8 @@ namespace PlayerTrial
             // scene-params|scene-params-empty (specs/player/trial-scene.md, S119, T109t1:
             // параметры сцены с известной сценой или «Сцена не настроена»),
             // scene-setup|scene-3d (specs/player/trial-scene.md, S119, T109t2: шаг полной
-            // настройки с подсвеченным углом и аксонометрия комнаты),
+            // настройки с подсвеченным углом и аксонометрия комнаты), scene-setup-low
+            // (S113, T110y3b: шаг «Точность низка» после четырёх проходов со смещением),
             // library* — записи стиля
             // (прежняя «Библиотека» разделена на «Стиль» и «Записи», S143-S144) или record (S64, S65/T68/T69),
             // library-advanced -- записи с открытой вкладкой «Продвинутые»,
@@ -622,6 +623,7 @@ namespace PlayerTrial
                 || gameState == "history" || gameState == "next-up"
                 || gameState == "scene-params" || gameState == "scene-params-empty"
                 || gameState == "scene-setup" || gameState == "scene-3d"
+                || gameState == "scene-setup-low" // шаг «Точность низка» полной настройки (S113, T110y3b)
                 || gameState == "login" || gameState == "login-count" || gameState == "login-known"
                 || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
                 || gameState == "ritual-timeout" || gameState == "scene-check"

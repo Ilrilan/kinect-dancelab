@@ -382,6 +382,11 @@ namespace PlayerTrial
         /// не меньше 0,34 ширины площади (T109t4).</summary>
         private StackPanel sceneSetupTexts = new StackPanel();
 
+        /// <summary>Пара «макет + колонка текста» полной настройки (S112, T109t4): в рамке с
+        /// полосой стоит по центру поля содержания — пересаживает RebuildSceneSetup (T110y3b);
+        /// на шаге показов скрыта (макет не рисуется, тексты в верхней полосе, S112).</summary>
+        private StackPanel sceneSetupPair = new StackPanel();
+
         /// <summary>Слой точек шага показов (S112, T110s2): кружки пяти точек поверх экрана
         /// в долях игрового поля (та же система координат, что у курсора жеста) и кольцо
         /// заполнения; виден только на шаге Points.</summary>
@@ -447,17 +452,22 @@ namespace PlayerTrial
         /// текст ведёт окно.</summary>
         private readonly TextBlock sceneSetupResult = GameStyle.MakeText(string.Empty, 16, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
 
-        /// <summary>Верхняя полоса шага показов (S112, T110s2): подсказка, счётчик, строка
-        /// прохода и результат занимают верхние 0,12 высоты площади и не наезжают на кружки;
-        /// тексты переносит SetSceneSetupStep.</summary>
+        /// <summary>Подпись «Точка N из 5» шага показов (S112, T110s2): раздельная строка
+        /// верхней полосы под подсказкой, шрифт 0,023 высоты площади; текст ведёт окно через
+        /// SetSceneSetupStatus — на шаге показов она не занимает строку подсказки (T110y3b).</summary>
+        private readonly TextBlock sceneSetupPointLine = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
+
+        private string sceneSetupPointLineText = string.Empty;
+
+        /// <summary>Верхняя полоса шага показов (S112, T110s2; правка первого контура T110s2,
+        /// T110y3b): подсказка, подписи «Точка N из 5» и «Проход K из 4» и результат стоят
+        /// колонкой в верхних 0,12 высоты площади — ниже шапки, на плашки, заголовок и кружки
+        /// не наезжают; тексты переносит SetSceneSetupStep.</summary>
         private readonly StackPanel sceneSetupTopStrip = new StackPanel
         {
             IsHitTestVisible = false,
             Visibility = Visibility.Hidden,
         };
-
-        /// <summary>Второй ряд верхней полосы: счётчик, строка прохода и результат в линию.</summary>
-        private readonly StackPanel sceneSetupTopRow = new StackPanel { Orientation = Orientation.Horizontal };
 
         /// <summary>Доля заполнения кольца удержания из последнего SetSceneSetupHold, 0..1 (S112, T110s2).</summary>
         private double sceneSetupRingProgress;
@@ -1327,9 +1337,10 @@ namespace PlayerTrial
             target.Children.Add(element);
         }
 
-        /// <summary>Шаг полной настройки (S112, S113, T110s2): запоминает и перестраивает ряд 2
-        /// показанного экрана; на шаге показов макет не рисуется, тексты переносятся в верхнюю
-        /// полосу, а слой точек становится виден; на прочих шагах — наоборот.</summary>
+        /// <summary>Шаг полной настройки (S112, S113, T110s2): запоминает, переносит тексты и
+        /// перестраивает полосу показанного экрана; на шаге показов пара «макет + колонка» не
+        /// рисуется, тексты стоят колонкой в верхней полосе ниже шапки, слой точек виден, а
+        /// плашки шапки целями жеста не остаются; на прочих шагах — наоборот.</summary>
         public void SetSceneSetupStep(SceneSetupStep step)
         {
             sceneSetupStep = step;
@@ -1338,14 +1349,16 @@ namespace PlayerTrial
             sceneSetupTopStrip.Visibility = points ? Visibility.Visible : Visibility.Hidden;
             if (points)
             {
-                // тексты шага показов стоят в верхней полосе (S112, T110s2); WPF требует
-                // отсоединить элемент от прежнего родителя, прежде чем добавить в новый
-                MoveTo(sceneSetupCounter, sceneSetupTopRow);
-                MoveTo(sceneSetupPassLine, sceneSetupTopRow);
-                MoveTo(sceneSetupResult, sceneSetupTopRow);
+                // тексты шага показов — колонкой в верхней полосе ниже шапки (S112, T110s2;
+                // правка первого контура T110s2, T110y3b); «Точка N из 5» и «Проход K из 4» —
+                // раздельные подписи; WPF требует отсоединить элемент от прежнего родителя,
+                // прежде чем добавить в новый
                 MoveTo(sceneSetupHint, sceneSetupTopStrip);
-                MoveTo(sceneSetupTopRow, sceneSetupTopStrip);
+                MoveTo(sceneSetupPointLine, sceneSetupTopStrip);
+                MoveTo(sceneSetupPassLine, sceneSetupTopStrip);
+                MoveTo(sceneSetupResult, sceneSetupTopStrip);
                 sceneSetupPassLine.Visibility = sceneSetupPassLineText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+                sceneSetupPointLine.Visibility = sceneSetupPointLineText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 ApplySceneSetupDots();
                 ApplySceneSetupPoint();
                 ApplySceneSetupRing();
@@ -1356,12 +1369,40 @@ namespace PlayerTrial
                 MoveTo(sceneSetupCounter, sceneSetupTexts);
                 MoveTo(sceneSetupResult, sceneSetupTexts);
                 sceneSetupPassLine.Visibility = Visibility.Collapsed;
+                sceneSetupPointLine.Visibility = Visibility.Collapsed;
             }
 
+            ApplySceneSetupStepVisuals();
+            UpdateHeaderTargetTags();
             if (CurrentScreen == PreGameScreen.SceneSetup)
             {
                 RebuildSceneSetup();
             }
+        }
+
+        /// <summary>Видимость пары «макет + колонка» по шагу (правки первого контура T110s2,
+        /// T110y3b): на шаге показов пара скрыта — макет телевизора не рисуется, тексты стоят
+        /// в верхней полосе; на диагонали — макет с колонкой текста; на готовности, повторе,
+        /// «Точность низка» и итоге — колонка текста без макета, пустого серого прямоугольника
+        /// слева нет.</summary>
+        private void ApplySceneSetupStepVisuals()
+        {
+            sceneSetupPair.Visibility = sceneSetupStep == SceneSetupStep.Points
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+            sceneSetupFrame.Visibility = sceneSetupStep == SceneSetupStep.Diagonal
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        /// <summary>Плашки шапки — цели жеста, кроме шага показов полной настройки (S112,
+        /// T110s2, T110y3b): рука показывает на точки у верхнего края площади, цели в шапке
+        /// на этом шаге не остаются; на прочих шагах и экранах шапка возвращается.</summary>
+        private void UpdateHeaderTargetTags()
+        {
+            var hide = CurrentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Points;
+            backButton.Tag = hide ? "no-gesture" : null;
+            profileButton.Tag = hide ? "no-gesture" : null;
         }
 
         /// <summary>Подсказка шага полной настройки в ряду 1 (S112, T109t2).</summary>
@@ -1447,9 +1488,21 @@ namespace PlayerTrial
         }
 
         /// <summary>Строка состояния шагов полной настройки (S112, S113, T109t2): подсказки,
-        /// счётчик углов и точек, итог проверки; ведёт окно.</summary>
+        /// счётчик углов и точек, итог проверки; ведёт окно. На шаге показов «Точка N из 5»
+        /// становится подписью колонки текста верхней полосы — строку подсказки она не занимает
+        /// (S112, T110s2; правка первого контура T110s2, T110y3b).</summary>
         public void SetSceneSetupStatus(string text)
         {
+            if (CurrentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Points)
+            {
+                sceneSetupPointLineText = text ?? string.Empty;
+                sceneSetupPointLine.Text = sceneSetupPointLineText;
+                sceneSetupPointLine.Visibility = sceneSetupPointLineText.Length > 0
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+                return;
+            }
+
             SetStatusLine(text);
         }
 
@@ -1720,10 +1773,27 @@ namespace PlayerTrial
                 SceneSetupRequested?.Invoke(); // «Настроить сцену»: та же полная настройка (S116)
             }
 
+            // поле содержания рамки (T110y3b): макет телевизора в левых трёх слотах, тексты
+            // задания в правых двух; полоса — «Позже», при вопросе «Настроить сцену» и «Позже»
+            contentPanel.Children.Clear();
+            if (!ReferenceEquals(sceneCheckScreen.Parent, contentPanel))
+            {
+                (sceneCheckScreen.Parent as Panel)?.Children.Remove(sceneCheckScreen);
+            }
+
+            contentPanel.Children.Add(sceneCheckScreen);
+            ApplySceneFieldColumns(sceneCheckScreen, 3);
+            for (var i = sceneCheckScreen.Children.Count - 1; i >= 0; i--)
+            {
+                if (!ReferenceEquals(sceneCheckScreen.Children[i], sceneCheckViewHost))
+                {
+                    sceneCheckScreen.Children.RemoveAt(i); // прежний текстовый столбец: макет остаётся
+                }
+            }
+
             var info = new StackPanel
             {
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 4, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
                 IsHitTestVisible = false, // тексты целей жеста не создают
             };
             sceneCheckHint = GameStyle.MakeText(
@@ -1748,35 +1818,79 @@ namespace PlayerTrial
             sceneCheckResult.TextWrapping = TextWrapping.Wrap;
             sceneCheckResult.Margin = new Thickness(0, 16, 0, 0);
             info.Children.Add(sceneCheckResult);
-            Grid.SetColumn(info, 8); // колонка 5 ряда 1
-            row1Grid.Children.Add(info);
-
-            if (sceneCheckNoScreen || sceneCheckOverTolerance)
+            Grid.SetColumn(info, 2); // правый блок поля: два слота (T110y3b)
+            sceneCheckScreen.Children.Add(info);
+            if (ReferenceEquals(sceneCheckViewHost.Parent, sceneCheckScreen))
             {
-                var setup = MakeTargetButton("Настроить сцену"); // размером в ячейку, цель жеста (T110b)
-                setup.Click += (s, e) => OpenSetup();
-                Gesture.SetAction(setup, OpenSetup);
-                Grid.SetColumn(setup, 6); // колонка 4 ряда 2 (T110b)
-                row2Grid.Children.Add(setup);
-                sceneCheckSetupButton = setup;
-            }
-            else
-            {
-                sceneCheckSetupButton = null;
+                Grid.SetColumn(sceneCheckViewHost, 0); // левые три слота под макет (T110y3b)
             }
 
-            var later = MakeTargetButton("Позже"); // размером в ячейку, цель жеста (T109t4)
-            later.Click += (s, e) => Skip();
-            Gesture.SetAction(later, Skip);
-            Grid.SetColumn(later, 8); // колонка 5 ряда 2
-            row2Grid.Children.Add(later);
-            sceneCheckLaterButton = later;
+            sceneCheckSetupButton = null;
+            sceneCheckLaterButton = null;
             if (sceneCheckNoScreen || sceneCheckOverTolerance)
             {
+                SetBand(false,
+                    new BandItem("Настроить сцену", (Action)OpenSetup),
+                    new BandItem("Позже", (Action)Skip));
+                sceneCheckSetupButton = FindBandButton("Настроить сцену");
+                sceneCheckLaterButton = FindBandButton("Позже");
                 // вопрос «настроить сцену?»: кивок — настроить, покачивание — позже
                 // (S114, S121, T110b; при ошибке выше допуска — T110s3)
                 HeadAnswer = (OpenSetup, Skip);
             }
+            else
+            {
+                SetBand(false, new BandItem("Позже", (Action)Skip));
+                sceneCheckLaterButton = FindBandButton("Позже");
+            }
+        }
+
+        /// <summary>Кнопка полосы по надписи из последнего SetBand; нет — null (T110y3b):
+        /// свойства кнопок экранов сцены для проверок регрессии.</summary>
+        private Button? FindBandButton(string title)
+        {
+            for (var i = 0; i < bandButtons.Count && i < bandTitles.Count; i++)
+            {
+                if (bandTitles[i] == title)
+                {
+                    return bandButtons[i];
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Колонки поля экрана сцены в рамке (T110y3b): левый блок — firstLeft слотов
+        /// ряда содержания StripMath.Row(5, W, H, false) с их зазорами, зазор до правого блока,
+        /// правый блок — слоты 4-5; поля от левого края первого слота до правого края пятого.
+        /// Проверка сцены: слоты 1-3 под макет, 4-5 под тексты; параметры сцены: блоки по два
+        /// слота. Зовут RebuildSceneCheck, RebuildSceneParams и UpdateGridMetrics.</summary>
+        private void ApplySceneFieldColumns(Grid grid, int firstLeft)
+        {
+            var width = root.ActualWidth;
+            var height = LayoutHeight;
+            if (width <= 0 || height <= 0)
+            {
+                return; // площадь ещё не размечена
+            }
+
+            var slots = StripMath.Row(5, width, height, false);
+            grid.RowDefinitions.Clear(); // прежние ряды сетки не должны дробить поле
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Clear();
+            grid.ColumnDefinitions.Add(new ColumnDefinition
+            {
+                Width = new GridLength(slots[firstLeft - 1].Right - slots[0].X), // левые слоты с зазорами
+            });
+            grid.ColumnDefinitions.Add(new ColumnDefinition
+            {
+                Width = new GridLength(slots[3].X - slots[firstLeft - 1].Right), // зазор между блоками
+            });
+            grid.ColumnDefinitions.Add(new ColumnDefinition
+            {
+                Width = new GridLength(slots[4].Right - slots[3].X), // правый блок: два слота и зазор
+            });
+            grid.Margin = new Thickness(slots[0].X, 0, width - slots[4].Right, 0);
         }
 
         /// <summary>Названия кнопок стилей показанной страницы в порядке — для проверок регрессии
@@ -2034,9 +2148,10 @@ namespace PlayerTrial
             Grid.SetRowSpan(stubScreen, 3);
             root.Children.Add(stubScreen);
 
-            // «Параметры сцены» (S117, T109t1): таблица в ряду 1 двумя блоками по семь строк
-            // (T109t4) — текст без целей жеста; колонки как у цели сетки, чтобы края блоков
-            // совпали с колонками 1 и 4; цели ряда 2 строит RebuildSceneParams.
+            // «Параметры сцены» (S117, T109t1): таблица двумя блоками по семь строк — текст без
+            // целей жеста; в рамке с полосой левый блок стоит от левого края первого слота,
+            // правый от левого края четвёртого, ширина каждого два слота и зазор; колонки,
+            // поля и пересадку в поле содержания ведёт RebuildSceneParams (T110y3b)
             for (var i = 0; i < 5; i++)
             {
                 sceneParamsTable.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -2045,9 +2160,6 @@ namespace PlayerTrial
                     sceneParamsTable.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
                 }
             }
-
-            Grid.SetRow(sceneParamsTable, 2);
-            root.Children.Add(sceneParamsTable);
 
             // полная настройка сцены (S112, S113, T110s2): макет и колонка текста стоят парой
             // по центру площади (T109t4) на шагах кроме показов; размеры от площади ведёт
@@ -2075,6 +2187,7 @@ namespace PlayerTrial
             };
             setupPanel.Children.Add(sceneSetupFrame);
             setupPanel.Children.Add(sceneSetupTexts);
+            sceneSetupPair = setupPanel;
             sceneSetupScreen.Children.Add(setupPanel);
 
             // шаг показов (S112, T110s2): кружки точек поверх экрана в долях игрового поля —
@@ -2105,19 +2218,19 @@ namespace PlayerTrial
             Grid.SetRowSpan(sceneSetupTopStrip, 6);
             sceneSetupScreen.Children.Add(sceneSetupTopStrip);
             sceneSetupScreen.IsHitTestVisible = false; // экран целей жеста не держит, нажатия идут сквозь
-            Grid.SetRow(sceneSetupScreen, 0); // пара по центру площади: строки 0-5 (T109t4)
+            Grid.SetRow(sceneSetupScreen, 0); // вся игровая площадь: строки 0-5 — слой точек шага
+            // показов и верхняя полоса текстов рисуются поверх всего поля (S112, T110s2);
+            // пару «макет + колонка» в поле содержания пересаживает RebuildSceneSetup (T110y3b)
             Grid.SetRowSpan(sceneSetupScreen, 6);
             root.Children.Add(sceneSetupScreen);
 
-            // 3D сцена (S118, T109t2): аксонометрия комнаты в строках 2-4, целей нет, кроме шапки;
-            // подпись «Сцена не настроена» поверх холста, сцену ставит RebuildScene3d
+            // 3D сцена (S118, T109t2): аксонометрия комнаты, целей нет, кроме шапки; подпись
+            // «Сцена не настроена» поверх холста, сцену ставит RebuildScene3d. В рамке с полосой
+            // экран стоит в поле содержания — туда его пересаживает RebuildScene3d (T110y3b)
             scene3dCaption.HorizontalAlignment = HorizontalAlignment.Center;
             scene3dCaption.VerticalAlignment = VerticalAlignment.Center;
             scene3dScreen.Children.Add(scene3dCanvas);
             scene3dScreen.Children.Add(scene3dCaption);
-            Grid.SetRow(scene3dScreen, 2);
-            Grid.SetRowSpan(scene3dScreen, 3);
-            root.Children.Add(scene3dScreen);
 
             // размеры плашек шапки, колонок сетки и высоты целей ведёт размер окна
             root.SizeChanged += (s, e) => UpdateGridMetrics();
@@ -2462,12 +2575,10 @@ namespace PlayerTrial
             };
             sceneCheckViewHost.SizeChanged += (s, e) => UpdateSceneCheckMockSize();
             sceneCheckViewHost.Children.Add(sceneCheckFrame);
-            Grid.SetColumnSpan(sceneCheckViewHost, 7); // колонки 1-4 с зазорами между ними
-            Grid.SetRowSpan(sceneCheckViewHost, 3); // от ряда 1 до ряда 2
             sceneCheckScreen.Children.Add(sceneCheckViewHost);
-            Grid.SetRow(sceneCheckScreen, 2);
-            Grid.SetRowSpan(sceneCheckScreen, 3);
-            root.Children.Add(sceneCheckScreen);
+            // в рамке с полосой экран проверки стоит в поле содержания — слева три слота под
+            // макет, справа два слота под тексты; колонки и пересадку ведёт RebuildSceneCheck
+            // (T110y3b); в прежней сетке стоял в строках 2-4 корня
 
             // прежние экраны (карточка, профиль, обучение) строятся ниже шапки: в строках 2-5
             Grid.SetRow(content, 2);
@@ -3700,12 +3811,15 @@ namespace PlayerTrial
         {
             // рамка первым действием (T110y1, T110y2): новая — полоса снизу — для Menu, Styles,
             // Record, Camera, Views, Profiles, Profile, ProfileEdit, ProfileColours, ProfileDelete;
-            // прежняя сетка «ряд 1 / ряд 2» для остальных экранов
+            // экраны сцены — T110y3b; прежняя сетка «ряд 1 / ряд 2» для остальных экранов
+            // («Записи», «История», «Что потренировать», «Мерки», обучение, показ — T110y3a)
             UseBandFrame(screen == PreGameScreen.Menu || screen == PreGameScreen.Styles
                 || screen == PreGameScreen.Record || screen == PreGameScreen.Camera
                 || screen == PreGameScreen.Views || screen == PreGameScreen.Profiles
                 || screen == PreGameScreen.Profile || screen == PreGameScreen.ProfileEdit
-                || screen == PreGameScreen.ProfileColours || screen == PreGameScreen.ProfileDelete);
+                || screen == PreGameScreen.ProfileColours || screen == PreGameScreen.ProfileDelete
+                || screen == PreGameScreen.SceneCheck || screen == PreGameScreen.SceneParams
+                || screen == PreGameScreen.SceneSetup || screen == PreGameScreen.Scene3d);
             // вход в поддерево профилей с чужого экрана запоминает, куда ведёт «‹ Назад» (S67, S142);
             // возврат с входа в режиме перезаписи экран возврата не меняет: «Назад» ведёт туда,
             // откуда профили были открыты до перезаписи (S67)
@@ -3715,6 +3829,7 @@ namespace PlayerTrial
             }
 
             CurrentScreen = screen;
+            UpdateHeaderTargetTags(); // плашки шапки вне целей на шаге показов настройки (T110y3b)
             if (bandFrame)
             {
                 // на экранах рамки, пока строку не заняло особое сообщение экрана, стоит
@@ -4510,10 +4625,11 @@ namespace PlayerTrial
             Show(PreGameScreen.Stub);
         }
 
-        /// <summary>Экран «Параметры сцены» (S117, T109t1): таблица величин сцены по строке на
-        /// величину с пометкой «измерено»/«внесено» — ряд 1 и строка состояния, текст без целей
-        /// жеста; ряд 2: ступени диагонали в колонках 1-4 и «Сохранить» в колонке 5. Сцены нет:
-        /// «Сцена не настроена», целей ряда 2 нет, кроме шапки.</summary>
+        /// <summary>Экран «Параметры сцены» (S117, T109t1; рамка редакции 3, T110y3b): таблица
+        /// величин сцены двумя блоками по семь строк в поле содержания — левый блок от левого
+        /// края первого слота, правый от левого края четвёртого, ширина каждого два слота и
+        /// зазор; текст без целей жеста. Полоса из пяти «43», «50», «55», «65», «Сохранить».
+        /// Сцены нет: «Сцена не настроена» по центру поля, полоса из одной «Настроить сцену».</summary>
         private void RebuildSceneParams()
         {
             row1Grid.Children.Clear();
@@ -4526,30 +4642,38 @@ namespace PlayerTrial
             sceneParamsEmptyText = null;
             sceneParamsTable.Children.Clear();
 
+            // таблица в поле содержания рамки (T110y3b): колонки блоков от слотов ряда содержания
+            contentPanel.Children.Clear();
+            if (!ReferenceEquals(sceneParamsTable.Parent, contentPanel))
+            {
+                (sceneParamsTable.Parent as Panel)?.Children.Remove(sceneParamsTable);
+            }
+
+            contentPanel.Children.Add(sceneParamsTable);
+            ApplySceneFieldColumns(sceneParamsTable, 2);
+
             if (!SceneKnown)
             {
-                // сцены нет (S117, T109t4): «Сцена не настроена» в ряду 1 по центру (0,028
-                // высоты площади), в колонке 5 ряда 2 кнопка «Настроить сцену» размером в
-                // ячейку — открывает полную настройку тем же событием, что пункт главного
-                // меню; ступеней и «Сохранить» нет (целей всего три)
+                // сцены нет (S117, T109t4): «Сцена не настроена» по центру поля содержания
+                // (0,028 высоты площади), полоса из одной кнопки «Настроить сцену» — открывает
+                // полную настройку тем же событием, что пункт главного меню; ступеней и
+                // «Сохранить» нет (целей всего три)
                 var empty = GameStyle.MakeText("Сцена не настроена", sceneParamsEmptyPx, GameStyle.Solid(GameStyle.DimColor));
                 empty.HorizontalAlignment = HorizontalAlignment.Center;
                 empty.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetColumnSpan(empty, 9); // по центру всего ряда, а не первой колонки
+                Grid.SetColumn(empty, 0);
+                Grid.SetColumnSpan(empty, 3); // по центру всего поля, а не первой колонки
                 sceneParamsTable.Children.Add(empty);
                 sceneParamsEmptyText = empty;
                 sceneParamsText = "Сцена не настроена";
                 selectedDiagonal = null;
-                var setup = MakeTargetButton("Настроить сцену");
                 void OpenSetup()
                 {
                     SceneSetupRequested?.Invoke(); // та же полная настройка, что пункт меню (S116)
                 }
 
-                setup.Click += (s, e) => OpenSetup();
-                Gesture.SetAction(setup, OpenSetup);
-                Grid.SetColumn(setup, 8); // колонка 5 ряда 2
-                row2Grid.Children.Add(setup);
+                SetBand(false, new BandItem("Настроить сцену", (Action)OpenSetup));
+                sceneParamsSaveButton = null;
                 // вопроса с запасным действием нет: кивок «Настроить сцену», покачивание, как
                 // прежде, выходит в меню (S121, T110b); строка состояния зовёт ответить кивком
                 HeadAnswer = (OpenSetup, null);
@@ -4565,48 +4689,40 @@ namespace PlayerTrial
             }
 
             sceneParamsText = string.Join(" | ", textParts);
-            // таблица в ряду 1 двумя блоками по семь строк (S117, T109t4): левый блок от
-            // левого края колонки 1, правый от левого края колонки 4; в строке состояния
-            // таблицы нет
             var left = new (string Name, string Value, string Mark)[7];
             rows.CopyTo(0, left, 0, left.Length);
             var leftBlock = BuildSceneParamsBlock(left);
-            Grid.SetColumn(leftBlock, 0); // левый край колонки 1
-            Grid.SetColumnSpan(leftBlock, 3); // две колонки и зазор
+            Grid.SetColumn(leftBlock, 0); // левый край первого слота (T110y3b)
             sceneParamsTable.Children.Add(leftBlock);
             var right = new (string Name, string Value, string Mark)[rows.Count - 7];
             rows.CopyTo(7, right, 0, right.Length);
             var rightBlock = BuildSceneParamsBlock(right);
-            Grid.SetColumn(rightBlock, 6); // левый край колонки 4
-            Grid.SetColumnSpan(rightBlock, 3);
+            Grid.SetColumn(rightBlock, 2); // левый край четвёртого слота (T110y3b)
             sceneParamsTable.Children.Add(rightBlock);
             FitSceneParamsFonts(); // колонки по самому длинному тексту блока, шрифт по ширине (T109t5b)
 
             // подсветка: выбранная ступень, иначе ступень текущей диагонали; не совпала ни одна —
-            // подсвеченных нет (S117, T109t1)
+            // подсвеченных нет (S117, T109t1). Кнопки стоят в полосе (T110y3b): ступени и
+            // «Сохранить» строит SetBand, список diagonalButtons заполняется после
             var highlightStep = selectedDiagonal ?? StepOfDiagonal(sceneData.DiagonalIn);
             selectedDiagonal = null;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var items = new List<BandItem>();
+            var pickActions = new List<(string Title, double Step, Action Pick)>();
             for (var i = 0; i < DiagonalSteps.Length; i++)
             {
                 var step = DiagonalSteps[i];
                 var title = step.ToString("0", inv);
-                var button = MakeTargetButton(title);
                 void Pick()
                 {
                     selectedDiagonal = step; // выбор ступени пишется только кнопкой «Сохранить» (S117)
                     ApplyDiagonalHighlight(title);
                 }
 
-                button.Click += (s, e) => Pick();
-                Gesture.SetAction(button, Pick);
-                Grid.SetColumn(button, i * 2); // колонки 1-4 ряда 2 (S117, T109t1)
-                row2Grid.Children.Add(button);
-                diagonalButtons.Add(button);
-                diagonalButtonTitles.Add(title);
+                pickActions.Add((title, step, (Action)Pick));
+                items.Add(new BandItem(title, (Action)Pick));
             }
 
-            var save = MakeTargetButton("Сохранить");
             void Save()
             {
                 if (selectedDiagonal != null)
@@ -4615,11 +4731,21 @@ namespace PlayerTrial
                 }
             }
 
-            save.Click += (s, e) => Save();
-            Gesture.SetAction(save, Save);
-            Grid.SetColumn(save, 8); // колонка 5 ряда 2 (S117, T109t1)
-            row2Grid.Children.Add(save);
-            sceneParamsSaveButton = save;
+            items.Add(new BandItem("Сохранить", (Action)Save));
+            SetBand(false, items.ToArray());
+            diagonalButtons.Clear();
+            diagonalButtonTitles.Clear();
+            foreach (var (title, _, _) in pickActions)
+            {
+                var button = FindBandButton(title);
+                if (button != null)
+                {
+                    diagonalButtons.Add(button);
+                    diagonalButtonTitles.Add(title);
+                }
+            }
+
+            sceneParamsSaveButton = FindBandButton("Сохранить");
             ApplyDiagonalHighlight(highlightStep == null
                 ? null
                 : highlightStep.Value.ToString("0", inv));
@@ -4792,8 +4918,9 @@ namespace PlayerTrial
             return table;
         }
 
-        /// <summary>Ширина блока таблицы параметров (T109t5b): две колонки ряда и зазор между
-        /// ними, как у блоков в sceneParamsTable; площадь не разметлена — NaN.</summary>
+        /// <summary>Ширина блока таблицы параметров (T109t5b; рамка T110y3b): два слота ряда
+        /// содержания StripMath.Row(5, W, H, false) и зазор между ними; площадь не разметлена —
+        /// NaN.</summary>
         private double SceneParamsBlockWidth()
         {
             var height = root.ActualHeight;
@@ -4803,10 +4930,8 @@ namespace PlayerTrial
                 return double.NaN;
             }
 
-            var gap = 0.10 * height;
-            var margin = RowSideMargin(width, height, 5); // боковое поле ряда из пяти («Считалка»)
-            var star = (width - (2 * margin) - (4 * gap)) / 5.0; // колонка ряда с полями
-            return (2 * star) + gap;
+            var slots = StripMath.Row(5, width, height, false);
+            return slots[1].Right - slots[0].X;
         }
 
         /// <summary>Шрифт блоков таблицы по ширине (S140, T109t5b): базовый 0,023 высоты
@@ -4846,15 +4971,29 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Экран полной настройки сцены, ряд 2 (S112, S113, T110s2): кнопки шага — цели
-        /// жеста размером в ячейку; макет и подсказки живут вне ряда 2 (конструктор), точки шага
-        /// показов ведёт окно. По умолчанию подсвечена ступень текущей диагонали сцены,
-        /// не совпала — «65».</summary>
+        /// <summary>Экран полной настройки сцены (S112, S113, T110s2; рамка редакции 3,
+        /// T110y3b): кнопки шага стоят в полосе; пара «макет + колонка текста» — в поле
+        /// содержания по центру. Шаг диагонали: макет с колонкой и полоса из пяти ступеней
+        /// и «Дальше ›»; готовность: текст в поле и «Готов»; показы: полосы нет, пара скрыта;
+        /// повтор: «Повторить показ»; «Точность низка»: «Повторить настройку» и «Сохранить
+        /// как есть». По умолчанию подсвечена ступень текущей диагонали сцены, не совпала —
+        /// «65».</summary>
         private void RebuildSceneSetup()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
             HeadAnswer = (null, null); // шаги Points, Done и AccuracyLow без «нет» задают свой ответ (S121, T110b)
+
+            // пара «макет + колонка» в поле содержания рамки (T110y3b); видимость по шагу
+            contentPanel.Children.Clear();
+            if (!ReferenceEquals(sceneSetupPair.Parent, contentPanel))
+            {
+                (sceneSetupPair.Parent as Panel)?.Children.Remove(sceneSetupPair);
+            }
+
+            contentPanel.Children.Add(sceneSetupPair);
+            ApplySceneSetupStepVisuals();
+
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             if (sceneSetupStep == SceneSetupStep.Diagonal)
             {
@@ -4863,106 +5002,95 @@ namespace PlayerTrial
                     selectedSetupDiagonal = StepOfDiagonal(sceneData.DiagonalIn) ?? SceneSettings.DefaultDiagonalIn;
                 }
 
+                var items = new List<BandItem>();
                 for (var i = 0; i < DiagonalSteps.Length; i++)
                 {
                     var step = DiagonalSteps[i];
                     var title = step.ToString("0", inv);
-                    var button = MakeTargetButton(title);
                     void Pick()
                     {
                         selectedSetupDiagonal = step;
                         ApplySetupDiagonalHighlight(title);
                     }
 
-                    button.Click += (s, e) => Pick();
-                    Gesture.SetAction(button, Pick);
-                    Grid.SetColumn(button, i * 2); // колонки 1-4 ряда 2, как на параметрах сцены
-                    row2Grid.Children.Add(button);
-                    MarkTargetSelected(button, selectedSetupDiagonal == step);
+                    items.Add(new BandItem(title, (Action)Pick));
                 }
 
-                var next = MakeTargetButton("Дальше ›");
                 void GoNext()
                 {
                     SceneSetupNext?.Invoke(); // диагональ читает окно (SelectedSetupDiagonalStep, S112)
                 }
 
-                next.Click += (s, e) => GoNext();
-                Gesture.SetAction(next, GoNext);
-                Grid.SetColumn(next, 8); // пятая колонка ряда 2 (S112, T109t2)
-                row2Grid.Children.Add(next);
+                items.Add(new BandItem("Дальше ›", (Action)GoNext));
+                SetBand(false, items.ToArray());
+                // подсветка ступеней полосы: выбранная, чужие гасятся (S112)
+                foreach (var button in bandButtons)
+                {
+                    if (button.Content is TextBlock label)
+                    {
+                        MarkTargetSelected(button, label.Text == selectedSetupDiagonal.Value.ToString("0", inv));
+                    }
+                }
+
                 HeadAnswer = (GoNext, null); // кивок «Дальше ›», покачивание, как прежде, в меню (S121, T110b)
                 return;
             }
 
             if (sceneSetupStep == SceneSetupStep.Ready)
             {
-                var ready = MakeTargetButton("Готов");
                 void GoReady()
                 {
                     SceneSetupReady?.Invoke(); // начинается первый проход показов (S112, T110s2)
                 }
 
-                ready.Click += (s, e) => GoReady();
-                Gesture.SetAction(ready, GoReady);
-                Grid.SetColumn(ready, 8);
-                row2Grid.Children.Add(ready);
+                SetBand(false, new BandItem("Готов", (Action)GoReady));
                 HeadAnswer = (GoReady, null); // кивок «Готов»; покачивание на готовности ничего не делает (S121, T110b)
                 return;
             }
 
             if (sceneSetupStep == SceneSetupStep.Retry)
             {
-                var retry = MakeTargetButton("Повторить показ");
                 void GoRetry()
                 {
                     SceneSetupRetry?.Invoke(); // проход показами заново (S113, T110s2)
                 }
 
-                retry.Click += (s, e) => GoRetry();
-                Gesture.SetAction(retry, GoRetry);
-                Grid.SetColumn(retry, 4); // средняя колонка ряда 2
-                row2Grid.Children.Add(retry);
+                SetBand(false, new BandItem("Повторить показ", (Action)GoRetry));
                 HeadAnswer = (GoRetry, null); // кивок «Повторить показ» (S121, T110b)
                 return;
             }
 
             if (sceneSetupStep == SceneSetupStep.AccuracyLow)
             {
-                var restart = MakeTargetButton("Повторить настройку");
                 void GoRestart()
                 {
                     SceneSetupRestart?.Invoke(); // показы сбрасываются, настройка сначала (S113, T110s2)
                 }
 
-                restart.Click += (s, e) => GoRestart();
-                Gesture.SetAction(restart, GoRestart);
-                Grid.SetColumn(restart, 2);
-                row2Grid.Children.Add(restart);
-
-                var keep = MakeTargetButton("Сохранить как есть");
                 void GoKeep()
                 {
                     SceneSetupKeep?.Invoke(); // окно пишет последний экран и последнее среднее (S113, T110s2)
                 }
 
-                keep.Click += (s, e) => GoKeep();
-                Gesture.SetAction(keep, GoKeep);
-                Grid.SetColumn(keep, 6);
-                row2Grid.Children.Add(keep);
+                SetBand(false,
+                    new BandItem("Повторить настройку", (Action)GoRestart),
+                    new BandItem("Сохранить как есть", (Action)GoKeep));
                 HeadAnswer = (GoRestart, GoKeep); // кивок «Повторить настройку», покачивание «Сохранить как есть» (S121, T110b)
+                return;
             }
 
-            // шаги Points и Done целей ряда 2 не имеют: точка подсвечена на площади (S112, T110s2)
+            // шаги Points и Done полосы не имеют: точка подсвечена на площади (S112, T110s2);
+            // поле содержания растягивается до строки подсказки
+            SetBand(false);
         }
 
-        /// <summary>Подсветка выбранной ступени диагонали полной настройки; чужие гасятся.</summary>
+        /// <summary>Подсветка выбранной ступени диагонали полной настройки в полосе; чужие
+        /// ступени гасятся (T110y3b).</summary>
         private void ApplySetupDiagonalHighlight(string? title)
         {
-            var inv = System.Globalization.CultureInfo.InvariantCulture;
-            foreach (var child in row2Grid.Children)
+            foreach (var button in bandButtons)
             {
-                if (child is Button button && button.Content is TextBlock label)
+                if (button.Content is TextBlock label)
                 {
                     var text = label.Text;
                     var isStep = text.Length > 0 && text[0] >= '0' && text[0] <= '9';
@@ -4971,13 +5099,29 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Экран 3D сцены (S118, T109t2): сцена из последнего SetScene — телевизор,
-        /// сенсоры, пол, игрок; сцены нет — холст рисует пол и скелеты, подпись «Сцена не настроена»;
+        /// <summary>Экран 3D сцены (S118, T109t2; рамка редакции 3, T110y3b): сцена из последнего
+        /// SetScene — телевизор, сенсоры, пол, игрок; рисунок и подписи в поле содержания,
+        /// полосы нет; сцены нет — холст рисует пол и скелеты, подпись «Сцена не настроена»;
         /// целей нет, кроме шапки.</summary>
         private void RebuildScene3d()
         {
             row1Grid.Children.Clear(); // целей нет, кроме шапки (S118): ряды чужого экрана чистятся при входе
             row2Grid.Children.Clear();
+
+            // экран в поле содержания рамки (T110y3b): холст растягивается на поле,
+            // масштаб рисунка и подписи ведёт сам холст от его размеров
+            contentPanel.Children.Clear();
+            if (!ReferenceEquals(scene3dScreen.Parent, contentPanel))
+            {
+                (scene3dScreen.Parent as Panel)?.Children.Remove(scene3dScreen);
+            }
+
+            contentPanel.Children.Add(scene3dScreen);
+            // полосы нет (S118): поле содержания занимает и место полосы, но тянется от верха
+            // строки 0 — экран отступает на шапку 0,154 H, подсказка вращения остаётся в левом
+            // верхнем углу поля содержания (T110y3b)
+            scene3dScreen.Margin = new Thickness(0, 0.154 * LayoutHeight, 0, 0);
+            SetBand(false);
             scene3dCanvas.SetAxonScene(
                 sceneData.Screen, sceneData.Floor, sceneData.PlayerStart, sceneData.FacingDeg, sceneData.Sensors);
             scene3dCaption.Visibility = sceneData.Screen == null ? Visibility.Visible : Visibility.Collapsed;
@@ -5521,19 +5665,16 @@ namespace PlayerTrial
             var margin = RowSideMargin(width, height, 5); // боковые поля ряда из пяти («Считалка»)
             row1Grid.Margin = new Thickness(margin, 0, margin, 0);
             row2Grid.Margin = new Thickness(margin, 0, margin, 0);
-            // экраны сцены в тех же колонках, что ряды целей («Экраны сцены в сетке»,
-            // уточнение 19.12.2026 по слиянию T109t4 и T109lm): макет проверки и блоки
-            // таблицы параметров стоят с тем же полем ряда
-            sceneCheckScreen.Margin = new Thickness(margin, 0, margin, 0);
-            sceneParamsTable.Margin = new Thickness(margin, 0, margin, 0);
+            // экраны сцены в рамке с полосой (T110y3b): колонки макета проверки и блоков
+            // таблицы параметров стоят по слотам ряда содержания StripMath.Row(5)
+            ApplySceneFieldColumns(sceneCheckScreen, 3);
+            ApplySceneFieldColumns(sceneParamsTable, 2);
             // экраны сцены в сетке (T109t4): зазоры таблицы параметров и макета проверки,
             // шрифты текстов, подсказка вращения 3D сцены и размеры полной настройки
             sceneCheckHintPx = 0.03 * height;
             sceneCheckInfoPx = 0.023 * height;
             sceneParamsFontPx = 0.023 * height;
             sceneParamsEmptyPx = 0.028 * height;
-            ApplyGridGaps(sceneParamsTable);
-            ApplyGridGaps(sceneCheckScreen);
             UpdateSceneCheckMockSize();
             scene3dCanvas.HintFontSize = 0.02 * height;
             // подписи рисунка 3D сцены («Телевизор N″», «Сенсор») — 0,02 высоты площади
@@ -5621,10 +5762,18 @@ namespace PlayerTrial
             sceneSetupHint.FontWeight = FontWeights.SemiBold;
             sceneSetupCounter.FontSize = 0.023 * height;
             sceneSetupPassLine.FontSize = 0.023 * height;
+            sceneSetupPointLine.FontSize = 0.023 * height;
             sceneSetupResult.FontSize = 0.026 * height;
             sceneSetupTopStrip.Height = 0.12 * height; // верхние 0,12 высоты площади (S112, T110s2)
             sceneSetupTopStrip.VerticalAlignment = VerticalAlignment.Top;
-            sceneSetupTopStrip.Margin = new Thickness(0.02 * width, 0.01 * height, 0.02 * width, 0);
+            // верхняя полоса текстов начинается под шапкой 0,154 H: на плашки и заголовок она
+            // не наезжает (правка первого контура T110s2, T110y3b)
+            sceneSetupTopStrip.Margin = new Thickness(0.02 * width, 0.154 * height, 0.02 * width, 0);
+            // «Точка N из 5» и «Проход K из 4» — раздельные подписи с промежутком (T110y3b);
+            // результат акцентом — следующая строка колонки
+            sceneSetupPassLine.Margin = new Thickness(0, 0.012 * height, 0, 0);
+            sceneSetupPointLine.Margin = new Thickness(0, 0.012 * height, 0, 0);
+            sceneSetupResult.Margin = new Thickness(0, 0.012 * height, 0, 0);
             ApplySceneSetupDots();
             ApplySceneSetupPoint();
             ApplySceneSetupRing();

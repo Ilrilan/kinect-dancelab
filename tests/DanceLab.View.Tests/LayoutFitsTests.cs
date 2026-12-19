@@ -241,8 +241,8 @@ namespace DanceLab.View.Tests
         // и подсказки в ряду 1; «3D сцена» — аксонометрия без целей, кроме шапки.
         // ------------------------------------------------------------------
 
-        /// <summary>Полная настройка, шаг диагонали (S112): четыре ступени и «Дальше ›» в ряду 2,
-        /// шапка — «‹ Главное» и плашка профиля.</summary>
+        /// <summary>Полная настройка, шаг диагонали (S112; рамка T110y3b): полоса из пяти —
+        /// четыре ступени и «Дальше ›», шапка — «‹ Главное» и плашка профиля.</summary>
         [Fact]
         public void SceneSetupScreen_Diagonal_MainFieldFits()
         {
@@ -253,13 +253,13 @@ namespace DanceLab.View.Tests
             });
 
             AssertFieldFits(layout, "Полная настройка: диагональ");
-            Assert.Equal(5, layout.RowCount(4)); // четыре ступени и «Дальше ›»
+            Assert.Equal(5, layout.StripCount); // четыре ступени и «Дальше ›» в полосе (T110y3b)
             Assert.Equal(7, layout.TotalCount); // шапка: «‹ Главное», плашка профиля
             AssertPlates(layout, "Полная настройка: диагональ");
         }
 
-        /// <summary>Полная настройка, шаг готовности (S112): одна кнопка «Готов» в ряду 2,
-        /// макет экрана и подсказки ряда 1 целей жеста не дают.</summary>
+        /// <summary>Полная настройка, шаг готовности (S112; рамка T110y3b): одна кнопка «Готов»
+        /// в полосе, макет экрана и подсказки поля содержания целей жеста не дают.</summary>
         [Fact]
         public void SceneSetupScreen_Ready_MainFieldFits()
         {
@@ -271,13 +271,13 @@ namespace DanceLab.View.Tests
             });
 
             AssertFieldFits(layout, "Полная настройка: готовность");
-            Assert.Equal(1, layout.RowCount(4));
+            Assert.Equal(1, layout.StripCount);
             Assert.Equal(3, layout.TotalCount);
             AssertPlates(layout, "Полная настройка: готовность");
         }
 
-        /// <summary>Полная настройка, точность низка (S113): «Повторить настройку» и
-        /// «Сохранить как есть» в ряду 2.</summary>
+        /// <summary>Полная настройка, точность низка (S113; рамка T110y3b): «Повторить
+        /// настройку» и «Сохранить как есть» в полосе.</summary>
         [Fact]
         public void SceneSetupScreen_AccuracyLow_MainFieldFits()
         {
@@ -289,12 +289,13 @@ namespace DanceLab.View.Tests
             });
 
             AssertFieldFits(layout, "Полная настройка: точность низка");
-            Assert.Equal(2, layout.RowCount(4));
+            Assert.Equal(2, layout.StripCount);
             Assert.Equal(4, layout.TotalCount);
             AssertPlates(layout, "Полная настройка: точность низка");
         }
 
-        /// <summary>3D сцена (S118): аксонометрия на весь ряд, целей нет, кроме шапки.</summary>
+        /// <summary>3D сцена (S118; рамка T110y3b): рисунок в поле содержания, полосы нет,
+        /// целей нет, кроме шапки.</summary>
         [Fact]
         public void Scene3dScreen_MainField_Fits()
         {
@@ -305,9 +306,8 @@ namespace DanceLab.View.Tests
             });
 
             AssertFieldFits(layout, "3D сцена");
-            Assert.Equal(0, layout.RowCount(2));
-            Assert.Equal(0, layout.RowCount(4));
             Assert.Equal(0, layout.FieldCount);
+            Assert.Equal(0, layout.StripCount); // полосы нет (S118, T110y3b)
             Assert.Equal(2, layout.TotalCount); // только «‹ Главное» и плашка профиля
             AssertPlates(layout, "3D сцена");
         }
@@ -339,9 +339,9 @@ namespace DanceLab.View.Tests
         // площади, масштаб и подписи 3D сцены.
         // ------------------------------------------------------------------
 
-        /// <summary>Проверка сцены в сетке (S114, T109t4): целей три (шапка и «Позже»), «Позже»
-        /// в колонке 5 ряда 2 размером в ячейку, макет 16:9 — наибольший прямоугольник колонок
-        /// 1-4 от ряда 1 до ряда 2 (высота 0,60 H, по центру области), подсказка 0,03 H.</summary>
+        /// <summary>Проверка сцены в рамке (S114, T109t4; T110y3b): целей три (шапка и «Позже»
+        /// в полосе), макет 16:9 — наибольший прямоугольник левых трёх слотов ряда содержания,
+        /// тексты задания в правых двух слотах, подсказка 0,03 H.</summary>
         [Fact]
         public void SceneCheckScreen_InGestureGrid()
         {
@@ -354,49 +354,48 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Проверка сцены");
             AssertPlates(layout, "Проверка сцены");
-            Assert.Equal(3, layout.TotalCount); // шапка: «‹ Главное», профиль; поле: «Позже»
-            Assert.Equal(1, layout.RowCount(4)); // «Позже» в ряду 2
+            Assert.Equal(3, layout.TotalCount); // шапка: «‹ Главное», профиль; полоса: «Позже»
+            Assert.Equal(1, layout.StripCount); // «Позже» в полосе (T110y3b)
 
             var height = layout.Height;
-            var width = layout.Width;
-            var gap = 0.10 * height;
-            // боковые поля ряда («Считалка», слияние T109t4 и T109lm): колонка
-            // (W − 2m − 4·0,10H)/5, левый край колонки 1 = m, m = RowSideMargin(W, H, 5)
-            var margin = PreGameChrome.RowSideMargin(width, height, 5);
-            var column = (width - (2 * margin) - (4 * gap)) / 5.0;
-            var regionWidth = (4 * column) + (3 * gap); // колонки 1-4 с зазорами
+            // слоты ряда содержания («Считалка», T110y3b): левые три слота под макет,
+            // правые два под тексты
+            var slots = StripMath.Row(5, layout.Width, height, false);
+            var regionWidth = slots[2].Right - slots[0].X;
 
-            // макет — наибольший прямоугольник 16:9 области колонок 1-4 от ряда 1 до ряда 2;
-            // прямоугольник берётся по содержимому макета (холст внутри акцентной рамки 2 px)
+            // макет — наибольший прямоугольник 16:9 левых трёх слотов поля содержания
+            // (0,154-0,733 H); прямоугольник берётся по содержимому макета (холст внутри
+            // акцентной рамки 2 px)
             var mock = layout.SceneCheckMock;
-            var expectedMockHeight = Math.Min(0.60 * height, regionWidth * 9.0 / 16.0) - 4.0;
+            var fieldHeight = (0.733 - 0.154) * height;
+            var expectedMockHeight = Math.Min(fieldHeight, regionWidth * 9.0 / 16.0) - 4.0;
             Assert.True(!mock.IsEmpty
                 && Math.Abs(mock.Height - expectedMockHeight) < 1.0
-                && Math.Abs(mock.Width - ((expectedMockHeight + 4.0) * 16.0 / 9.0 - 4.0)) < 1.0,
-                "макет проверки не 16:9 области колонок 1-4: " + mock.ToString()
+                && Math.Abs(mock.Width / mock.Height - (16.0 / 9.0)) < 0.01,
+                "макет проверки не 16:9 левых трёх слотов поля: " + mock.ToString()
                 + ", ожидалось " + expectedMockHeight.ToString("0", CultureInfo.InvariantCulture) + " высоты");
-            Assert.True(Math.Abs((mock.Left + mock.Right) / 2.0 - (margin + (regionWidth / 2.0))) < 1.0
-                && Math.Abs((mock.Top + mock.Bottom) / 2.0 - (0.57 * height)) < 1.0,
-                "макет проверки не по центру области колонок 1-4 (ряды 1-2): " + mock.ToString());
+            Assert.True(Math.Abs((mock.Left + mock.Right) / 2.0 - (slots[0].X + (regionWidth / 2.0))) < 1.0
+                && Math.Abs((mock.Top + mock.Bottom) / 2.0 - ((0.154 + 0.733) / 2.0 * height)) < 2.0,
+                "макет проверки не по центру левых трёх слотов поля содержания: " + mock.ToString());
 
-            // «Позже» размером в ячейку колонки 5 ряда 2
+            // «Позже» — кнопка полосы: слот одной кнопки не шире 0,50 H, ряд по центру
             var later = layout.SceneCheckLater;
             Assert.True(!later.IsEmpty
-                && Math.Abs(later.Width - column) < 1.0
-                && Math.Abs(later.Height - (0.25 * height)) < 1.0
-                && Math.Abs(later.Top - (0.62 * height)) < 1.0,
-                "«Позже» не размером в ячейку колонки 5 ряда 2: " + later.ToString());
+                && Math.Abs(later.Width - Math.Min(0.50 * height, StripMath.Slots(1, layout.Width, height, false)[0].Width)) < 1.0
+                && Math.Abs(later.Height - (StripMath.BandHeightFrac * height)) < 1.0
+                && Math.Abs(later.Top - (StripMath.BandTopFrac * height)) < 1.0,
+                "«Позже» не кнопка полосы: " + later.ToString());
 
-            // шрифты текстов колонки 5 ряда 1 от высоты площади
+            // шрифты текстов правого блока поля от высоты площади
             Assert.True(Math.Abs(layout.SceneCheckHintFontSize - (0.03 * height)) < 0.1,
                 "подсказка проверки не 0,03 H: " + layout.SceneCheckHintFontSize.ToString(CultureInfo.InvariantCulture));
             Assert.True(Math.Abs(layout.SceneCheckCounterFontSize - (0.023 * height)) < 0.1,
                 "счётчик проверки не 0,023 H: " + layout.SceneCheckCounterFontSize.ToString(CultureInfo.InvariantCulture));
         }
 
-        /// <summary>Проверка сцены при ошибке выше допуска (S114, T110s3): те же кнопки
-        /// «Настроить сцену» (колонка 4 ряда 2) и «Позже», как на варианте без экрана;
-        /// целей жеста четыре, подсказка и результат проверки остаются на экране.</summary>
+        /// <summary>Проверка сцены при ошибке выше допуска (S114, T110s3; рамка T110y3b): те же
+        /// кнопки «Настроить сцену» и «Позже» в полосе; целей жеста четыре, подсказка и
+        /// результат проверки остаются на экране.</summary>
         [Fact]
         public void SceneCheckScreen_OverTolerance_OffersSetup()
         {
@@ -410,8 +409,8 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Проверка сцены: ошибка выше допуска");
             AssertPlates(layout, "Проверка сцены: ошибка выше допуска");
-            Assert.Equal(4, layout.TotalCount); // шапка: «‹ Главное», профиль; поле: «Настроить сцену», «Позже»
-            Assert.Equal(2, layout.RowCount(4)); // обе кнопки в ряду 2
+            Assert.Equal(4, layout.TotalCount); // шапка: «‹ Главное», профиль; полоса: «Настроить сцену», «Позже»
+            Assert.Equal(2, layout.StripCount); // обе кнопки в полосе (T110y3b)
             Assert.True(layout.FieldNames.Contains("«Настроить сцену»"),
                 "кнопки «Настроить сцену» нет среди целей: " + string.Join(", ", layout.FieldNames));
             Assert.True(layout.FieldNames.Contains("«Позже»"),
@@ -422,10 +421,10 @@ namespace DanceLab.View.Tests
                 "результата проверки нет на экране ошибки выше допуска");
         }
 
-        /// <summary>Параметры сцены со сценой (S117, T109t4): таблица в ряду 1 двумя блоками
-        /// по семь строк — левый от левого края колонки 1, правый от левого края колонки 4,
-        /// шрифт 0,023 H, значение по правому краю колонки значений, пометка правее значения;
-        /// в строке состояния таблицы нет.</summary>
+        /// <summary>Параметры сцены со сценой (S117, T109t4; рамка T110y3b): таблица в поле
+        /// содержания двумя блоками по семь строк — левый от левого края первого слота, правый
+        /// от левого края четвёртого, ширина каждого два слота и зазор; шрифт 0,023 H, значение
+        /// по правому краю колонки значений, пометка правее значения; полоса из пяти.</summary>
         [Fact]
         public void SceneParamsScreen_TwoBlocks_Fits()
         {
@@ -438,33 +437,30 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Параметры сцены (со сценой)");
             AssertPlates(layout, "Параметры сцены (со сценой)");
-            Assert.Equal(7, layout.TotalCount); // шапка 2 + ступени 4 + «Сохранить»
-            Assert.Equal(5, layout.RowCount(4));
+            Assert.Equal(7, layout.TotalCount); // шапка 2 + ступени 4 + «Сохранить» (полоса, T110y3b)
+            Assert.Equal(5, layout.StripCount);
 
             var height = layout.Height;
-            var width = layout.Width;
-            var gap = 0.10 * height;
-            // боковые поля ряда («Считалка», слияние T109t4 и T109lm): колонка
-            // (W − 2m − 4·0,10H)/5, левый край колонки 1 = m, m = RowSideMargin(W, H, 5)
-            var margin = PreGameChrome.RowSideMargin(width, height, 5);
-            var column = (width - (2 * margin) - (4 * gap)) / 5.0;
-            var columnFourLeft = margin + (3 * (column + gap)); // левый край колонки 4
+            // блоки от слотов ряда содержания («Считалка», T110y3b): левый от первого слота,
+            // правый от четвёртого
+            var slots = StripMath.Row(5, layout.Width, height, false);
 
             var firstName = layout.SceneParamsFirstName;
-            Assert.True(!firstName.IsEmpty && Math.Abs(firstName.Left - margin) < 1.0,
-                "левый блок не от левого края колонки 1 (x=" + firstName.Left.ToString(CultureInfo.InvariantCulture)
-                + ", поле " + margin.ToString(CultureInfo.InvariantCulture) + ")");
+            Assert.True(!firstName.IsEmpty && Math.Abs(firstName.Left - slots[0].X) < 1.0,
+                "левый блок не от левого края первого слота (x=" + firstName.Left.ToString(CultureInfo.InvariantCulture)
+                + ", слот " + slots[0].X.ToString(CultureInfo.InvariantCulture) + ")");
             var rightFirstName = layout.SceneParamsRightFirstName;
-            Assert.True(!rightFirstName.IsEmpty && Math.Abs(rightFirstName.Left - columnFourLeft) < 1.0,
-                "правый блок не от левого края колонки 4: x=" + rightFirstName.Left.ToString(CultureInfo.InvariantCulture)
-                + ", ожидалось " + columnFourLeft.ToString(CultureInfo.InvariantCulture));
+            Assert.True(!rightFirstName.IsEmpty && Math.Abs(rightFirstName.Left - slots[3].X) < 1.0,
+                "правый блок не от левого края четвёртого слота: x=" + rightFirstName.Left.ToString(CultureInfo.InvariantCulture)
+                + ", ожидалось " + slots[3].X.ToString(CultureInfo.InvariantCulture));
 
-            // вся таблица внутри ряда 1 (в строке состояния таблицы нет)
-            var row1Bottom = 0.52 * height;
-            Assert.True(firstName.Top >= (0.27 * height) - 1.0 && firstName.Bottom <= row1Bottom + 2.0,
-                "левый блок выходит из ряда 1: " + firstName.ToString());
-            Assert.True(rightFirstName.Bottom <= row1Bottom + 2.0,
-                "правый блок выходит из ряда 1 (в строку состояния): " + rightFirstName.ToString());
+            // вся таблица внутри поля содержания (0,154-0,733 H)
+            var fieldTop = 0.154 * height;
+            var fieldBottom = 0.733 * height;
+            Assert.True(firstName.Top >= fieldTop - 1.0 && firstName.Bottom <= fieldBottom + 2.0,
+                "левый блок выходит из поля содержания: " + firstName.ToString());
+            Assert.True(rightFirstName.Bottom <= fieldBottom + 2.0,
+                "правый блок выходит из поля содержания: " + rightFirstName.ToString());
 
             // шрифт 0,023 H; значение по правому краю колонки значений, пометка правее значения
             Assert.True(Math.Abs(layout.SceneParamsValueFontSize - (0.023 * height)) < 0.1,
@@ -525,9 +521,9 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Параметры сцены без сцены (S117, T109t4): «Сцена не настроена» 0,028 H по
-        /// центру ряда 1; целей три — шапка и «Настроить сцену» размером в ячейку колонки 5
-        /// ряда 2; ступеней и «Сохранить» нет.</summary>
+        /// <summary>Параметры сцены без сцены (S117, T109t4; рамка T110y3b): «Сцена не
+        /// настроена» 0,028 H по центру поля содержания; целей три — шапка и «Настроить сцену»
+        /// в полосе; ступеней и «Сохранить» нет.</summary>
         [Fact]
         public void SceneParamsScreen_Empty_ShowsSetupButton()
         {
@@ -540,8 +536,8 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Параметры сцены без сцены");
             AssertPlates(layout, "Параметры сцены без сцены");
-            Assert.Equal(3, layout.TotalCount); // шапка 2 + «Настроить сцену»
-            Assert.Equal(1, layout.RowCount(4)); // «Настроить сцену» в ряду 2
+            Assert.Equal(3, layout.TotalCount); // шапка 2 + «Настроить сцену» в полосе
+            Assert.Equal(1, layout.StripCount); // «Настроить сцену» — единственная кнопка полосы (T110y3b)
 
             var height = layout.Height;
             var width = layout.Width;
@@ -550,8 +546,8 @@ namespace DanceLab.View.Tests
             var empty = layout.SceneParamsEmptyRect;
             Assert.True(!empty.IsEmpty
                 && Math.Abs((empty.Left + empty.Right) / 2.0 - (width / 2.0)) < 1.0
-                && Math.Abs((empty.Top + empty.Bottom) / 2.0 - (0.27 * height + (0.125 * height))) < 2.0,
-                "«Сцена не настроена» не по центру ряда 1: " + empty.ToString());
+                && Math.Abs((empty.Top + empty.Bottom) / 2.0 - ((0.154 + 0.733) / 2.0 * height)) < 2.0,
+                "«Сцена не настроена» не по центру поля содержания: " + empty.ToString());
         }
 
         /// <summary>Плашка ожидания начальной позы (S104, «Размеры шрифтов», T109t5): GameChrome
@@ -608,7 +604,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Полная настройка: диагональ");
             AssertPlates(layout, "Полная настройка: диагональ");
-            Assert.Equal(5, layout.RowCount(4));
+            Assert.Equal(5, layout.StripCount);
 
             var height = layout.Height;
             var width = layout.Width;
@@ -627,18 +623,19 @@ namespace DanceLab.View.Tests
                 "зазор между макетом и колонкой текста меньше 0,02 ширины: "
                 + (text.Left - mock.Right).ToString("0", CultureInfo.InvariantCulture));
 
-            // пара «макет + колонка» по центру площади по горизонтали и по вертикали
+            // пара «макет + колонка» по центру поля содержания (0,154-0,733 H) по горизонтали
+            // и по вертикали (рамка T110y3b)
             var pairLeft = Math.Min(mock.Left, text.Left);
             var pairRight = Math.Max(mock.Right, text.Right);
             var pairTop = Math.Min(mock.Top, text.Top);
             var pairBottom = Math.Max(mock.Bottom, text.Bottom);
             Assert.True(Math.Abs((pairLeft + pairRight) / 2.0 - (width / 2.0)) < 2.0
-                && Math.Abs((pairTop + pairBottom) / 2.0 - (height / 2.0)) < 2.0,
-                "пара «макет + колонка» не по центру площади: x="
+                && Math.Abs((pairTop + pairBottom) / 2.0 - ((0.154 + 0.733) / 2.0 * height)) < 2.0,
+                "пара «макет + колонка» не по центру поля содержания: x="
                 + ((pairLeft + pairRight) / 2.0).ToString("0", CultureInfo.InvariantCulture)
                 + " из " + (width / 2.0).ToString("0", CultureInfo.InvariantCulture)
                 + ", y=" + ((pairTop + pairBottom) / 2.0).ToString("0", CultureInfo.InvariantCulture)
-                + " из " + (height / 2.0).ToString("0", CultureInfo.InvariantCulture));
+                + " из " + ((0.154 + 0.733) / 2.0 * height).ToString("0", CultureInfo.InvariantCulture));
 
             Assert.True(Math.Abs(layout.SceneSetupHintFontSize - (0.03 * height)) < 0.1,
                 "подсказка полной настройки не 0,03 H: " + layout.SceneSetupHintFontSize.ToString(CultureInfo.InvariantCulture));
@@ -973,7 +970,12 @@ namespace DanceLab.View.Tests
                     problems.Add("целей на экране " + layout.TotalCount + " больше " + GestureTargetsMath.MaxTargets);
                 }
 
-                AppendPlateRuleProblems(layout, problems);
+                if (layout.TotalCount > 0)
+                {
+                    // на шаге показов полной настройки целей нет (плашки шапки вне целей,
+                    // T110y3b) — правило плашек неприменимо
+                    AppendPlateRuleProblems(layout, problems);
+                }
                 lines.Add(label + ": целей поле=" + layout.FieldCount + ", всего=" + layout.TotalCount
                     + (problems.Count == 0 ? ", правило проходит" : ", нарушения: " + string.Join("; ", problems)));
             }
