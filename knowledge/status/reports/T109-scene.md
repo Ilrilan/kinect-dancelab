@@ -344,33 +344,34 @@ View.Tests: 142/142, пропусков нет. Регрессия pregame за�
 13:21 (записано в 13:21; правки до метки). Правки внесены: RebuildScene3d чистит ряды (как RebuildMeasures), в регрессии pregame после шага «сетка-3D сцена» проверки целей (ровно две, кнопок меню нет), новый тест Scene3dScreen_AfterMenu_MainFieldFits (Menu, затем Scene3d, две цели, правило сетки). Аудит: другие экраны без очистки не найдены. Сборка решения: 0 предупреждений, 0 ошибок. Чужие правки MainWindow.cs не тронуты (18 строк моих, 74 чужих). Дальше: тесты решения, регрессии через обёртку.
 13:22 (записано в 13:22; аудит до метки). Аудит очистки рядов по коду, ветки switch в PreGameChrome.Show (строки 3169-3238):
 
-| Экран | Функция перестройки | Чистит ряды | Целей по журналу pregame |
+| Экран | Функция перестройки | Чистит ряды | Целей по журналу pregame (прогон 14:22 мск 19.12.2026, код 6f06bc8) |
 |---|---|---|---|
-| Login | ветка default Show (3235-3236) | да | вход, жесты выключены (0) |
-| Menu | RebuildMenu | да | 7 (5 кнопок + 2 шапки) |
-| Styles | RebuildStyles | да | 10 (стр. 1) |
-| Records | RebuildRecords | да | 9 (вкладка «Начинающие») |
-| Record | RebuildRecord | да | 9 (карточка) |
-| Camera | RebuildCamera, чистит BuildCameraPositionRows | да | 12 (основной ряд) |
-| Views | RebuildViews | да | 5 («Ракурсы эталона») |
-| Profiles | RebuildProfiles | да | 10 (стр. 1) |
-| Profile | RebuildProfile | да | 8 |
-| ProfileEdit | RebuildProfileEdit | да | 5 |
-| ProfileColours | RebuildProfileColours | да | 8 |
-| ProfileDelete | RebuildProfileDelete | да | 4 |
-| History | RebuildHistory | да | 10 |
-| NextUp | RebuildNextUp | да | 11 |
-| Measures | RebuildMeasures | да | 2 |
-| PreviewOffer | RebuildPreviewOffer | да | 4 |
-| PreviewDone | RebuildPreviewDone | да | 4 |
-| Tutorial | RebuildTutorial | да | 4 (шаг кивка) |
-| SceneCheck | RebuildSceneCheck | да | 3 |
-| SceneParams | RebuildSceneParams | да | 7 |
-| SceneSetup | RebuildSceneSetup | да | 7 (диагональ) |
-| Scene3d | RebuildScene3d | НЕТ, дефект | 7 вместо 2 |
+| Login | ветка default Show (3235-3236) | да | вход, жесты выключены (0); шага «сетка» в журнале нет |
+| Menu | RebuildMenu | да | 6 (5 кнопок + плашка профиля) |
+| Styles | RebuildStyles | да | 11 (стр. 1: 8 стилей + «›» + 2 шапки) |
+| Records | RebuildRecords | да | 7 (вкладка «Базовые»: 2 вкладки + 3 карточки + 2 шапки) |
+| Record | RebuildRecord | да | 8 (4 скорости + «Ракурс ›» + «Старт» + 2 шапки) |
+| Camera | RebuildCamera, чистит BuildCameraPositionRows | да | 12 («экран ракурса» в журнале pregame: 9 положений + «Ракурсы ›» + 2 шапки) |
+| Views | RebuildViews | да | шага «сетка» в журнале pregame нет; кнопки числа ракурсов проверяет регрессия ui: 2 при одном ракурсе, 3 при двух |
+| Profiles | RebuildProfiles | да | 6 («кто играет»: 3 карточки + «Новый профиль» + 2 шапки) |
+| Profile | RebuildProfile | да | 8 (6 плиток + 2 шапки) |
+| ProfileEdit | RebuildProfileEdit | да | шага «сетка» в журнале нет |
+| ProfileColours | RebuildProfileColours | да | 8 («цвет»: 6 пятен + 2 шапки) |
+| ProfileDelete | RebuildProfileDelete | да | 4 («удалить»: «Удалить» + «Отмена» + 2 шапки) |
+| History | RebuildHistory | да | 4 (2 карточки + 2 шапки) |
+| NextUp | RebuildNextUp | да | 5 («что потренировать»: 3 строки + 2 шапки) |
+| Measures | RebuildMeasures | да | 2 («мерки») |
+| PreviewOffer | RebuildPreviewOffer | да | 4 (2 кнопки + 2 шапки) |
+| PreviewDone | RebuildPreviewDone | да | шага «сетка» в журнале нет |
+| Tutorial | RebuildTutorial | да | 3 (шаг кивка; шаг остановки тоже 3: «Пропустить» + 2 шапки) |
+| SceneCheck | RebuildSceneCheck | да | шага «сетка» в журнале нет |
+| SceneParams | RebuildSceneParams | да | 7 (4 ступени + «Сохранить» + 2 шапки); без сцены 3 |
+| SceneSetup | RebuildSceneSetup | да | 7 (диагональ: 4 ступени + «Дальше ›» + 2 шапки) |
+| Scene3d | RebuildScene3d | НЕТ, дефект | 7 вместо 2 (до правки; после правки в прогоне 14:22 мск: 2) |
 
 Строки функций: RebuildMenu 3317-3318, RebuildStyles 3807-3808, RebuildRecords 3877-3878, RebuildRecord 5323-5324, BuildCameraPositionRows 5565-5566, RebuildViews 5543-5544, RebuildProfiles 4557-4558, RebuildProfile 4732-4733, RebuildProfileEdit 5076-5077, RebuildProfileColours 5151-5152, RebuildProfileDelete 5190-5191, RebuildHistory 4817-4818, RebuildNextUp 4881-4882, RebuildMeasures 5008-5009, RebuildPreviewOffer 5483-5484, RebuildPreviewDone 5495-5496, RebuildTutorial 2934-2935, RebuildSceneCheck 1336-1337, RebuildSceneParams 3349-3350, RebuildSceneSetup 3680-3681 (строки до правки).
 Числа целей по журналу trial-regress-pregame.log (шаги «сетка-…» и «целей=») и тестам LayoutFitsTests; стили и записи зависят от страницы, числа из последнего прогона.
+14:46 (московское; ведущий проекта; записано в 14:44, переписано после сверки со спекой). Столбец чисел в таблице выше исправлен по замечанию повторного критика №2 (`knowledge/status/reports/T109-fixes-critic2.md`, «подтверждено 8 из 8», замечание 1, не код). Числа исполнителя сверены мной с журналами прогонов 14:22-14:30 мск (код 6f06bc8, RESULT: PASS; в pregame 22 шага «шаг=сетка-…», все Fits=True). Не совпали: главное меню (было 7, в журнале 6), стиль (10 и 11), записи (9 и 7), карточка записи (9 и 8), кто играет (10 и 6), история (10 и 4), что потренировать (11 и 5), обучение (4 и 3). Вкладка записей называется «Базовые», не «Начинающие». Экран «Ракурс» (`Camera`) в журнале назван «экран ракурса» (12 целей): критик отнёс этот шаг к экрану `Views`, это расхождение в его разборе, не в коде. Экран «Ракурсы эталона» (`Views`) регрессия pregame шагом «сетка» не проходит, число его кнопок проверяет регрессия ui (2 при одном ракурсе, 3 при двух). Для экранов Login, ProfileEdit, PreviewDone, SceneCheck шага «сетка» в журнале нет, прежние числа для них убраны как непроверенные; проверка числа целей на живом пути для ProfileEdit, PreviewDone, SceneCheck и Views вынесена в задачу T109t5e. Строка Scene3d описывает состояние до правки.
 Других экранов без очистки нет. Обновления на месте: SetScene при открытом Scene3d/SceneParams перестраивает экран (1040-1046), после правки RebuildScene3d тоже чистит ряды, чужих целей там быть не может; ShowTutorial (2885) обновляет панель обучения на месте, ряды построил RebuildTutorial.
 13:24. От ПМ (первый контур): текст утверждения регрессии неграмотен, «на «3D сцены»» на «на «3D сцене»». Правка внесена, только текст. Пересборка решения после build-server shutdown будет сразу после завершения View.Tests (идут в фоне, сборка сейчас упёрлась бы в занятые файлы), тесты из-за текста не повторяю, регрессии пойдут на пересобранном коде.
 13:36. View.Tests после сборки решения дали 142, новый тест фильтром не нашёлся: dotnet test tests/DanceLab.View.Tests --no-build берёт AnyCPU-выход bin\Debug\net48, а тот несвежий (10:51, без новых правок); решение собирает x64-выход. Перезапуск без --no-build (неявная сборка проекта обновила bin\Debug): новый тест Scene3dScreen_AfterMenu_MainFieldFits найден и пройден (1/1). Полный View.Tests перезапущен в фоне, жду 143. Правка текста ПМ в коде регрессии внесена до пересборки.
