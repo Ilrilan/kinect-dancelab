@@ -813,7 +813,8 @@ namespace DanceLab.View.Tests
         private static void RecordCardInto(PreGameChrome chrome, bool duo, bool multipleTakes)
         {
             DemoProfilesInto(chrome);
-            var catalog = RecordCatalog.LoadGame(System.IO.Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"));
+            var catalog = RecordCatalog.LoadGame(System.IO.Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"),
+                System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dancelab-tests-no-data"));
             chrome.SetRecords(catalog, "LO");
             RecordEntry current;
             List<RecordEntry> takes;
@@ -904,7 +905,8 @@ namespace DanceLab.View.Tests
         private static void GameCatalogInto(PreGameChrome chrome)
         {
             DemoProfilesInto(chrome);
-            var catalog = RecordCatalog.LoadGame(System.IO.Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"));
+            var catalog = RecordCatalog.LoadGame(System.IO.Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"),
+                System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dancelab-tests-no-data"));
             chrome.SetRecords(catalog, "LO");
             chrome.Show(PreGameScreen.Styles);
         }

@@ -1654,11 +1654,13 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Каталог игры по specs/player (RecordCatalog.LoadGame, как у снимков и обычного
-        /// запуска), открыт стиль LO; таблицы показателей data нет — записи без Stats.</summary>
+        /// запуска), открыт стиль LO; корень данных — временный каталог без data (каталог не
+        /// создаётся): эталоны и видео не читаются, записи без Stats и без видео.</summary>
         private static List<RecordEntry> GameCatalogInto(PreGameChrome chrome)
         {
             DemoProfilesInto(chrome);
-            var catalog = RecordCatalog.LoadGame(Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"));
+            var catalog = RecordCatalog.LoadGame(Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"),
+                Path.Combine(Path.GetTempPath(), "dancelab-tests-no-data"));
             chrome.SetRecords(catalog, "LO");
             return catalog;
         }

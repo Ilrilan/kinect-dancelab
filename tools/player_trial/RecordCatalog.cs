@@ -96,8 +96,10 @@ namespace PlayerTrial
         /// </summary>
         public bool HasVideo => VideoCameras().Count > 0;
 
-        /// <summary>Корень репозитория на момент загрузки каталога: откуда ленивое чтение берёт эталон.</summary>
-        internal string Root { get; }
+        /// <summary>Корень данных записи: откуда ленивое чтение берёт эталон и видео. Задан
+        /// конструктором (RecordCatalog.RepoRoot); LoadGame с dataRoot переопределяет.
+        /// Класс internal, public здесь — как у Track и Stats.</summary>
+        public string Root { get; internal set; }
 
         /// <summary>Эталон уже читался (успешно или попытка с пустым результатом).</summary>
         internal bool TrackRead => trackRead;
@@ -262,9 +264,10 @@ namespace PlayerTrial
         /// <summary>
         /// Каталог для игры (specs/player/trial-catalog.md, S1): все файлы game-catalog*.txt каталога
         /// specs/player по алфавиту, записи объединяются и сортируются порядком каталога.
-        /// Ни одного файла — пустой список.
+        /// Ни одного файла — пустой список. Задан dataRoot — записи читают эталон и видео от него
+        /// (герметичные тесты без датасета машины); не задан — как раньше, от RepoRoot.
         /// </summary>
-        public static List<RecordEntry> LoadGame(string specsPlayerDir)
+        public static List<RecordEntry> LoadGame(string specsPlayerDir, string? dataRoot = null)
         {
             var entries = new List<RecordEntry>();
             if (!Directory.Exists(specsPlayerDir))
@@ -277,6 +280,14 @@ namespace PlayerTrial
             foreach (var file in files)
             {
                 entries.AddRange(Load(file));
+            }
+
+            if (dataRoot != null)
+            {
+                foreach (var entry in entries)
+                {
+                    entry.Root = dataRoot;
+                }
             }
 
             entries.Sort(Compare);
