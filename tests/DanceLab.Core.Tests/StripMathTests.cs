@@ -126,6 +126,22 @@ namespace DanceLab.Core.Tests
         }
 
         [Fact]
+        public void Slots_TwoButtons_CappedAndCentered()
+        {
+            // Две кнопки (замечание критика K3): m = 48,36; g = 24,18; слот по формуле
+            // (1320 − 96,72 − 24,18) / 2 = 599,55 шире 0,50 H = 390 — приравнивается,
+            // ряд центрируется: начало (1320 − 804,18) / 2 = 257,91.
+            var eps = 0.02;
+            var slots = StripMath.Slots(2, Width, Height, paged: false);
+
+            Assert.Equal(2, slots.Count);
+            Assert.True(Math.Abs(slots[0].X - 257.91) <= eps, "первая кнопка: X " + slots[0].X);
+            Assert.True(Math.Abs(slots[1].X - 672.09) <= eps, "вторая кнопка: X " + slots[1].X);
+            Assert.True(Math.Abs(slots[0].Width - 390.0) <= eps, "первая кнопка: ширина " + slots[0].Width);
+            Assert.True(Math.Abs(slots[1].Width - 390.0) <= eps, "вторая кнопка: ширина " + slots[1].Width);
+        }
+
+        [Fact]
         public void Slots_PagedFiveButtons_WideMargins()
         {
             // С листанием: m = 0,113 · 780 = 88,14; g = 24,18; слот = (1320 − 176,28 − 96,72) / 5 = 209,4.
