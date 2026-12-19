@@ -48,8 +48,9 @@ namespace DanceLab.Capture
 ```
 
 - Кадры читаются `SkeletonRecordReader` (тот же читатель, что у просмотра в `tools/sensor_view`) и подаются в исходном порядке; `Scene` и `FloorY` кадра проходят как записаны.
-- Ошибки: файла нет или запись не читается: `InvalidOperationException` в конструкторе с путём в сообщении.
-- Для тестов: `ReplayPoseSource(path, speed, loop, manualClock: true)` не запускает поток; `Pump(double toSec)` синхронно отдаёт все кадры с временем не позже `toSec`; `ManualTime` возвращает время поданного конца.
+- Ошибки: файла нет, запись не читается или кадров в ней ноль: `InvalidOperationException` в конструкторе с путём в сообщении и внутренней ошибкой; `speed` меньше или равен нулю или не число: `ArgumentOutOfRangeException`.
+- `Start()` играет с первого кадра; `Stop()` останавливает поток и ждёт его окончания; `Dispose` зовёт `Stop`. Кадры идут в исходном порядке, по одному, тот же объект кадра: `HostTimeUtcTicks`, `Scene` и `FloorY` остаются как записаны. Конец записи при `loop`: запись идёт с первого кадра, часы воспроизведения не сбрасываются.
+- Для тестов: `ReplayPoseSource(path, speed, loop, manualClock: true)` не запускает поток; `int Pump(double toSec)` синхронно отдаёт все ещё не поданные кадры с временем воспроизведения не позже `toSec` и возвращает число поданных кадров; `double ManualTime` возвращает время воспроизведения последнего поданного кадра (0, пока ничего не подано). Время воспроизведения кадра: `(DeviceTimeUs − DeviceTimeUs первого кадра) / 1e6 / speed`. Обычный конструктор: `ReplayPoseSource(string path, double speed = 1.0, bool loop = false, bool manualClock = false)`.
 - Тесты (`tests/DanceLab.Capture.Tests/`): запись из трёх кадров читается обратно теми же тремя кадрами в том же порядке с теми же `DeviceTimeUs`; `FrameCount` и `DurationSec` равны числам записи; `Pump` до середины отдаёт ровно первые кадры; `speed` 2 делит интервалы пополам (по `ManualTime`); `loop` повторяет запись с начала; отсутствующий файл даёт `InvalidOperationException`.
 
 ### Игра (`tools/player_trial/Program.cs`, `PlayerSession.cs`, `MainWindow.cs`)
