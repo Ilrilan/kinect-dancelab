@@ -3235,38 +3235,10 @@ namespace PlayerTrial
             preGame.SetScene(scene); // таблица «Параметров сцены» строится по сцене запуска (S117, T109t1)
 
             // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70, T71, T72a): в игре без аргументов
-            // снимков, регрессий (кроме pregame, catalog и duo) и туров окно стартует на ступени PreGame без записи
-            var preGameState = opts.GameState == "login" || opts.GameState == "login-count" || opts.GameState == "login-known"
-                || opts.GameState == "login-new" || opts.GameState == "login-timeout" || opts.GameState == "login-timeout-new"
-                || opts.GameState == "login-suggest"
-                || opts.GameState == "ritual-timeout" || opts.GameState == "scene-check" || opts.GameState == "scene-check-empty"
-                || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "library-advanced"
-                || opts.GameState == "library-full" || opts.GameState == "library-full-last"
-                || opts.GameState == "main-menu" || opts.GameState == "styles" || opts.GameState == "records"
-                || opts.GameState == "records-page2" // вторая страница «Записей» (S144, T110y3a)
-                || opts.GameState == "record"
-                || opts.GameState == "record-card" || opts.GameState == "camera-view"
-                || opts.GameState == "camera-view-second" || opts.GameState == "views"
-                || opts.GameState == "login-duo" || opts.GameState == "login-duo-result" || opts.GameState == "record-duo"
-                || opts.GameState == "game-duo" || opts.GameState == "game-duo-lost"
-                || opts.GameState == "two-views-duo"
-                || opts.GameState == "gesture-point"
-                || opts.GameState == "styles-page4" // последняя страница «Стиля» (S143, T110y1)
-                || opts.GameState == "styles-edge" // первая страница «Стиля» с индикатором (S149, T110y1)
-                || opts.GameState == "camera-view-page2" // вторая страница «Ракурса» (S146, T110y2)
-                || opts.GameState == "record-card-duo" // карточка записи парного запуска (S145, T110y2)
-                || opts.GameState == "profile" || opts.GameState == "profiles"
-                || opts.GameState == "profile-edit" || opts.GameState == "profile-colours"
-                || opts.GameState == "profile-delete" || opts.GameState == "history"
-                || opts.GameState == "history-page2" // вторая страница «Истории» (S147, T110y3a)
-                || opts.GameState == "scene-params" || opts.GameState == "scene-params-empty"
-                || opts.GameState == "scene-setup" || opts.GameState == "scene-setup-low" // шаг «Точность низка» — экран до трека (T110y3f)
-                || opts.GameState == "scene-3d"
-                || opts.GameState == "next-up" || opts.GameState == "voice-heard"
-                || opts.GameState == "tutorial-point"
-                || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
-                || opts.GameState == "tutorial-stop"
-                || opts.GameState == "preview-offer" || opts.GameState == "preview-done"
+            // снимков, регрессий (кроме pregame, catalog и duo) и туров окно стартует на ступени PreGame без записи;
+            // перечень состояний снимков до игры — единый с Program.cs: Options.PreGameShotStates (T110y3g)
+            var preGameState = opts.GameState != null
+                && Array.IndexOf(Options.PreGameShotStates, opts.GameState) >= 0
                 ? opts.GameState
                 : null;
             var playDirectly = opts.Tour != null
@@ -3565,6 +3537,12 @@ namespace PlayerTrial
                     || preGameState == "tutorial-shake" || preGameState == "tutorial-stop")
                 {
                     preGame.Show(PreGameScreen.Tutorial);
+                }
+                else if (preGameState == "measures")
+                {
+                    // снимок «Мерки» (T110y3g): таблица мерок демо-профиля; демо-хранилище,
+                    // рабочий файл профилей не читается (S68, как у снимков «Истории»)
+                    preGame.Show(PreGameScreen.Measures);
                 }
                 else if (preGameState == "profile" || preGameState == "history"
                     || preGameState == "history-page2" || preGameState == "next-up")
@@ -17424,14 +17402,7 @@ namespace PlayerTrial
                 // 2: «экран помещается в сетку» (S141; рамка T110y3a): целей десять (шапка 2,
                 // вкладки полосы 3, карточки ряда 5; листания-кнопок больше нет), Fits истинно
                 var recordTargets = CollectGestureTargets(preGame.GestureRoot!);
-                var recordBounds = new Zone[recordTargets.Count];
-                for (var i = 0; i < recordTargets.Count; i++)
-                {
-                    var targetBounds = recordTargets[i].Bounds;
-                    recordBounds[i] = new Zone(targetBounds.Left, targetBounds.Top, targetBounds.Width, targetBounds.Height);
-                }
-
-                var recordZones = GestureTargetsMath.Build(recordBounds, shell.ActualWidth, shell.ActualHeight);
+                var recordZones = BuildScreenZones(recordTargets); // полоса — BuildStrip, прочие — Build (T110y3g)
                 Say("шаг=сетка-записи целей=" + recordTargets.Count.ToString(inv)
                     + " Fits=" + ScreenFits(recordZones, shell.ActualHeight).ToString(inv)
                     + " зоны=" + string.Join(";", recordZones.Select((z, i) => i + ":" + z.Width.ToString("0", inv) + "x" + z.Height.ToString("0", inv))));

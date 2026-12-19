@@ -396,6 +396,38 @@ namespace PlayerTrial
     {
         public const string DefaultSeq = "gLO_sBM_cAll_d14_mLO5_ch02";
 
+        /// <summary>Экранные состояния снимков до игры (единый перечень T110y3g): MainWindow
+        /// показывает их на ступени PreGame, ParseArgs валидирует --game-state по объединению
+        /// с InGameShotStates — списки Program.cs и MainWindow.cs не расходятся (S57, S64/T68,
+        /// S67/T71, S147/T109ld, S119/T109t1, S119/T109t2, T110y3b, T110y3a).</summary>
+        internal static readonly string[] PreGameShotStates =
+        {
+            "login", "login-count", "login-known", "login-new", "login-timeout", "login-timeout-new",
+            "login-suggest", // вопрос «Это вы?» после ритуала (S121, T110b)
+            "ritual-timeout", "scene-check", "scene-check-empty", "login-remeasure",
+            "library", "library-advanced", "library-full", "library-full-last", // прежняя «Библиотека»
+            "main-menu", "styles", "styles-page4", "styles-edge", "gesture-point",
+            "records", "records-page2", "record", "record-card", "record-card-duo",
+            "camera-view", "camera-view-second", "camera-view-page2", "views", // «Ракурсы эталона» (S146)
+            "profiles", "profile", "profile-edit", "profile-colours", "profile-delete",
+            "history", "history-page2", "next-up",
+            "measures", // «Мерки» демо-профиля (T110y3g)
+            "scene-params", "scene-params-empty", "scene-setup", "scene-setup-low", "scene-3d",
+            "voice-heard", "record-duo", "login-duo", "login-duo-result",
+            "game-duo", "game-duo-lost", "two-views-duo",
+            "tutorial-point", "tutorial-nod", "tutorial-shake", "tutorial-stop",
+            "preview-offer", "preview-done",
+        };
+
+        /// <summary>Игровые состояния снимков (единый перечень T110y3g): валидация --game-state
+        /// вместе с PreGameShotStates; окно сразу в игру, ступень PreGame не показывается.</summary>
+        internal static readonly string[] InGameShotStates =
+        {
+            "play", "pause", "pause-menu", "countdown", "final", "camera",
+            "camera-view-pause", "stop-pose", "two-views", "two-views-no-video",
+            "gesture-pause", "start-gate", "preview",
+        };
+
         public string Seq { get; private set; } = DefaultSeq;
 
         /// <summary>kinect, nuitrack, nuitrack-native или nuitrack-ai (nuitrack то же, что nuitrack-ai).</summary>
@@ -407,7 +439,7 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1, S119/T109t2, T110y3b, T110y3a): play, pause, pause-menu, countdown, final, camera, camera-view-pause, stop-pose, library*, record, record-card, camera-view, main-menu, styles, records, records-page2 (S144/T110y3a), profiles, profile, profile-edit, profile-colours, profile-delete, history, history-page2 (S147/T110y3a), next-up, scene-params, scene-params-empty, scene-setup, scene-3d, scene-setup-low, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-., два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2); меню паузы pause-menu, экран положений на паузе camera-view-pause и поза остановки stop-pose — T109le (S101, S103, S148).</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1, S119/T109t2, T110y3b, T110y3a, T110y3g): play, pause, pause-menu, countdown, final, camera, camera-view-pause, stop-pose, library*, record, record-card, camera-view, main-menu, styles, records, records-page2 (S144/T110y3a), profiles, profile, profile-edit, profile-colours, profile-delete, history, history-page2 (S147/T110y3a), next-up, measures («Мерки» демо-профиля, T110y3g), scene-params, scene-params-empty, scene-setup, scene-3d, scene-setup-low, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-., два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2); меню паузы pause-menu, экран положений на паузе camera-view-pause и поза остановки stop-pose — T109le (S101, S103, S148); полный перечень — Options.PreGameShotStates и Options.InGameShotStates, неизвестное значение — ошибка запуска.</summary>
         public string? GameState { get; private set; }
 
         /// <summary>Число игроков (specs/player/trial-duel.md, S12, T107c): 2 включает игру вдвоём
@@ -585,7 +617,8 @@ namespace PlayerTrial
             // camera-view-second — ряд второго ракурса «Ракурса», views — экран «Ракурсы эталона»
             // (trial-reference-views S146, T109zc2),
             // profiles|profile|profile-edit|profile-colours|profile-delete|history|next-up
-            // (specs/player/trial-layout-gesture.md, S147, T109ld: экраны профилей),
+            // (specs/player/trial-layout-gesture.md, S147, T109ld: экраны профилей), measures —
+            // «Мерки» демо-профиля (T110y3g),
             // scene-params|scene-params-empty (specs/player/trial-scene.md, S119, T109t1:
             // параметры сцены с известной сценой или «Сцена не настроена»),
             // scene-setup|scene-3d (specs/player/trial-scene.md, S119, T109t2: шаг полной
@@ -609,44 +642,24 @@ namespace PlayerTrial
             // preview-offer|preview|preview-done — предложение показа, режим показа и «Показ
             // закончен» (trial-dance-flow S106, T109o2),
             // gesture-point|gesture-pause (trial-gesture-menu S83, T76, T77): состояние
-            // игрового экрана или экранов до трека на снимке --shot; другое значение — игнор
+            // игрового экрана или экранов до трека на снимке --shot; перечень значений —
+            // единый, Options.PreGameShotStates и Options.InGameShotStates (T110y3g);
+            // неизвестное значение — ошибка ParseError: раньше молча игнорировалось и окно
+            // открывалось обычным запуском с рабочим файлом профилей владельца
             var gameState = Opt("--game-state");
-            if (gameState == "play" || gameState == "pause" || gameState == "pause-menu" || gameState == "countdown" || gameState == "final"
-                || gameState == "camera" || gameState == "camera-view-pause" || gameState == "stop-pose"
-                || gameState == "main-menu" || gameState == "styles" || gameState == "records"
-                || gameState == "library" || gameState == "library-advanced"
-                || gameState == "library-full" || gameState == "library-full-last"
-                || gameState == "record" || gameState == "record-card" || gameState == "camera-view"
-                || gameState == "camera-view-second" || gameState == "views"
-                || gameState == "profiles" || gameState == "profile" || gameState == "profile-edit"
-                || gameState == "profile-colours" || gameState == "profile-delete"
-                || gameState == "history" || gameState == "next-up"
-                || gameState == "scene-params" || gameState == "scene-params-empty"
-                || gameState == "scene-setup" || gameState == "scene-3d"
-                || gameState == "scene-setup-low" // шаг «Точность низка» полной настройки (S113, T110y3b)
-                || gameState == "login" || gameState == "login-count" || gameState == "login-known"
-                || gameState == "login-new" || gameState == "login-timeout" || gameState == "login-timeout-new"
-                || gameState == "ritual-timeout" || gameState == "scene-check"
-                || gameState == "login-remeasure" || gameState == "login-duo" || gameState == "login-duo-result"
-                || gameState == "record-duo" || gameState == "game-duo" || gameState == "game-duo-lost"
-                || gameState == "two-views" || gameState == "two-views-duo" || gameState == "two-views-no-video"
-                || gameState == "gesture-point"
-                || gameState == "styles-page4" // последняя страница «Стиля» (S143, T110y1)
-                || gameState == "styles-edge" // первая страница «Стиля» с индикатором листания (S149, T110y1)
-                || gameState == "records-page2" // вторая страница «Записей» (S144, T110y3a)
-                || gameState == "history-page2" // вторая страница «Истории» (S147, T110y3a)
-                || gameState == "camera-view-page2" // вторая страница «Ракурса» (S146, T110y2)
-                || gameState == "record-card-duo" // карточка записи парного запуска с рядом (S145, T110y2)
-                || gameState == "gesture-pause" || gameState == "voice-heard"
-                || gameState == "start-gate" // ожидание начальной позы (S104, T109n)
-                || gameState == "preview-offer" // предложение показа (S106, T109o2)
-                || gameState == "preview" // режим показа (S106, T109o2)
-                || gameState == "preview-done" // «Показ закончен» (S106, T109o2)
-                || gameState == "tutorial-point"
-                || gameState == "tutorial-nod" || gameState == "tutorial-shake"
-                || gameState == "tutorial-stop")
+            if (gameState != null)
             {
-                o.GameState = gameState;
+                if (Array.IndexOf(PreGameShotStates, gameState) < 0
+                    && Array.IndexOf(InGameShotStates, gameState) < 0)
+                {
+                    o.ParseError = "неизвестное состояние снимка " + gameState + "; допустимые: "
+                        + string.Join(", ", PreGameShotStates)
+                        + ", " + string.Join(", ", InGameShotStates);
+                }
+                else
+                {
+                    o.GameState = gameState;
+                }
             }
 
             // --players 1|2 (trial-duel S12, T107c): 2 включает игру вдвоём с демонстрационными

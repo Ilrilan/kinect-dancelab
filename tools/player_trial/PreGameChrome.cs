@@ -1320,6 +1320,10 @@ namespace PlayerTrial
         /// раскладки (каждый текст помещается целиком, имена по словарю).</summary>
         internal Grid SceneParamsTableVisual => sceneParamsTable;
 
+        /// <summary>Панель наставника обучения (T110y3g): безоконная проверка снимает левый
+        /// край панели против первого слота ряда содержания.</summary>
+        internal FrameworkElement TutorialMentorPanelVisual => tutorialMentorPanel;
+
         /// <summary>Видимость подписи «Сцена не настроена» на 3D сцене — для проверок регрессии (T109t2).</summary>
         public Visibility Scene3dCaptionVisibility => scene3dCaption.Visibility;
 
@@ -2510,7 +2514,7 @@ namespace PlayerTrial
             tutorialMentorPanel.BorderBrush = GameStyle.Solid(GameStyle.PanelBorder);
             tutorialMentorPanel.BorderThickness = new Thickness(1);
             tutorialMentorPanel.CornerRadius = new CornerRadius(14);
-            tutorialMentorPanel.Margin = new Thickness(0, 12, 12, 12); // левый край по колонке 1 ряда, ширину ведёт UpdateGridMetrics
+            tutorialMentorPanel.Margin = new Thickness(0, 12, 12, 12); // левый край по колонке 1 ряда и ширину ведёт UpdateGridMetrics (T110y3g)
             tutorialMentorPanel.HorizontalAlignment = HorizontalAlignment.Left;
             tutorialMentorPanel.VerticalAlignment = VerticalAlignment.Stretch;
             tutorialMentorPanel.Child = tutorialMentorHost;
@@ -5902,6 +5906,10 @@ namespace PlayerTrial
             // линия 1 учтены
             var star = Math.Max(50.0, (width - (2 * margin) - (4 * gap)) / 5); // колонка ряда с полями
             tutorialMentorPanel.Width = Math.Max(50.0, (2 * star) + gap);
+            // левый край панели — левый край первого слота ряда содержания без листания
+            // (T110y3g): отступ слева StripMath.Row(5, W, H, false)[0].X, пересчёт при смене
+            // размера окна вместе с остальной геометрией; правое и вертикальное поля — 12
+            tutorialMentorPanel.Margin = new Thickness(StripMath.Row(5, width, height, false)[0].X, 12, 12, 12);
             var innerW = Math.Max(1.0, tutorialMentorPanel.Width - 26.0);
             var panelHeight = tutorialMentorPanel.ActualHeight > 0 ? tutorialMentorPanel.ActualHeight : 0.60 * height;
             var innerH = Math.Max(1.0, panelHeight - 26.0);

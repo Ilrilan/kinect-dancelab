@@ -72,6 +72,10 @@ namespace DanceLab.View.Tests
 
             /// <summary>Есть ли Border-карточка в поле содержания (снято внутри STA).</summary>
             public bool HasContentBorder;
+
+            /// <summary>Левый край панели наставника в координатах площади (снят внутри
+            /// STA); null — панель не видна (T110y3g).</summary>
+            public double? MentorLeft;
         }
 
         // ------------------------------------------------------------------
@@ -300,6 +304,20 @@ namespace DanceLab.View.Tests
                 "полоса шага кивка не «Пропустить» + «Нажмите жестом»: " + string.Join(", ", nodTitles));
         }
 
+        /// <summary>Панель наставника обучения (T110y3g): левый край панели стоит на левом
+        /// крае первого слота ряда содержания без листания StripMath.Row(5, W, H, false)
+        /// на корне 1320 на 780, допуск 1 пиксель.</summary>
+        [Fact]
+        public void TutorialScreen_MentorPanel_AlignedWithFirstContentSlot()
+        {
+            var layout = BuildScreen(RootWidth, chrome => TutorialInto(chrome, TutorialStep.Point));
+            Assert.True(layout.MentorLeft.HasValue, "панель наставника не видна на обучении");
+            var slots = StripMath.Row(5, layout.Width, layout.Height, paged: false);
+            Assert.True(Math.Abs(layout.MentorLeft!.Value - slots[0].X) <= Px,
+                "левый край панели наставника " + layout.MentorLeft!.Value.ToString(CultureInfo.InvariantCulture)
+                + " не на первом слоте ряда содержания " + slots[0].X.ToString(CultureInfo.InvariantCulture));
+        }
+
         /// <summary>Предложение показа (S106, T110y3a): вопрос в поле содержания по центру,
         /// полоса из двух — «Посмотреть» (подсвечена, первая) и «Сразу танцевать».</summary>
         [Fact]
@@ -494,6 +512,12 @@ namespace DanceLab.View.Tests
                     layout.RingRects.Add(ring.TransformToAncestor(area)
                         .TransformBounds(new Rect(ring.RenderSize)));
                 }
+            }
+
+            if (chrome.TutorialMentorPanelVisual.Visibility == Visibility.Visible)
+            {
+                layout.MentorLeft = chrome.TutorialMentorPanelVisual.TransformToAncestor(area)
+                    .TransformBounds(new Rect(chrome.TutorialMentorPanelVisual.RenderSize)).Left;
             }
 
             return layout;
