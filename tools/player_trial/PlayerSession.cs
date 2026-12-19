@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using DanceLab.Capture;
 using DanceLab.Capture.Kinect;
 using DanceLab.Capture.Nuitrack;
@@ -23,6 +24,11 @@ namespace PlayerTrial
         private readonly Stopwatch clock = new Stopwatch();
         private readonly MultiUserReconstructor reconstructor;
         private SkeletonFrame? latest;
+
+        // T110n: углы лица последнего кадра (TryReadFaceAngles); TryGetUser подмешивает их в позу.
+        private bool faceValid;
+        private double faceYaw;
+        private double facePitch;
 
         private PlayerSession(string key, IPoseSource pose, Func<string?> lastError, Func<string> version)
         {
@@ -70,7 +76,8 @@ namespace PlayerTrial
                 return new PlayerSession(key, n, () => n.LastError, () => n.Version);
             }
 
-            var k = new KinectPoseSource("viewer");
+            // T110n: лицо Kinect нужно в игре — кивок и покачивание считаются по углам головы.
+            var k = new KinectPoseSource("viewer") { EnableFace = true };
             return new PlayerSession(key, k, () => null, () => k.Version);
         }
 
@@ -97,7 +104,18 @@ namespace PlayerTrial
         {
             lock (sync)
             {
-                return reconstructor.TryGetUser(id, out pose, out lengths);
+                if (!reconstructor.TryGetUser(id, out pose, out lengths))
+                {
+                    return false;
+                }
+
+                // T110n: углы из того же кадра (замок общий), значения не меняются.
+                if (faceValid)
+                {
+                    pose = pose.WithHeadAngles(faceYaw, facePitch);
+                }
+
+                return true;
             }
         }
 
@@ -112,6 +130,70 @@ namespace PlayerTrial
             {
                 pose.Dispose();
             }
+        }
+
+        /// <summary>
+        /// Углы лица из кадра сенсора (T110n, specs/player/trial-replay.md): истинно только когда
+        /// в кадре ровно один человек и сцена несёт faceTracked = true и конечные faceYawDeg и
+        /// facePitchDeg (значения лежат как double, float или строка). Иначе ложь и нули.
+        /// Значения углов не меняются: без инверсии знаков и насыщения.
+        /// </summary>
+        internal static bool TryReadFaceAngles(SkeletonFrame? frame, out double yawDeg, out double pitchDeg)
+        {
+            yawDeg = 0.0;
+            pitchDeg = 0.0;
+            if (frame == null || frame.Users.Count != 1)
+            {
+                return false;
+            }
+
+            var other = frame.Scene?.Other;
+            if (other == null)
+            {
+                return false;
+            }
+
+            if (!other.TryGetValue("faceTracked", out var tracked) || tracked is not true)
+            {
+                return false;
+            }
+
+            if (!TryReadAngle(other, "faceYawDeg", out yawDeg) || !TryReadAngle(other, "facePitchDeg", out pitchDeg))
+            {
+                yawDeg = 0.0;
+                pitchDeg = 0.0;
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>Число угла из double, float или строки (инвариантная культура); не приводится, NaN или бесконечность — ложь.</summary>
+        private static bool TryReadAngle(IReadOnlyDictionary<string, object> other, string key, out double deg)
+        {
+            deg = 0.0;
+            if (!other.TryGetValue(key, out var raw))
+            {
+                return false;
+            }
+
+            double value;
+            try
+            {
+                value = Convert.ToDouble(raw, CultureInfo.InvariantCulture);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+
+            if (double.IsNaN(value) || double.IsInfinity(value))
+            {
+                return false;
+            }
+
+            deg = value;
+            return true;
         }
 
         private void OnSkeleton(SkeletonFrame f)
@@ -130,6 +212,7 @@ namespace PlayerTrial
             {
                 latest = rebuilt ?? f;
                 skeleton.Add(f.DeviceTimeUs);
+                faceValid = TryReadFaceAngles(f, out faceYaw, out facePitch);
             }
         }
     }
