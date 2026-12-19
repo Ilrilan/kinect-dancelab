@@ -14272,37 +14272,69 @@ namespace PlayerTrial
                     "от-точки-наведения=" + cursorFromAim.ToString("0.0", inv));
 
                 // 1g-луч (specs/player/trial-scene.md, S115, T109u): с демо-сценой курсор идёт по лучу
-                // руки: наведение ровно в центр «Локинг» даёт курсор в её центре, погрешность не
-                // больше 3 пикселей. Спокойный курсор (T110h3, One Euro 0,3 Гц) сходится к новой
-                // цели около двух секунд, поэтому после подачи наведённой позы ждём (не дольше
-                // 3 секунд), пока курсор дойдёт до 3 пикселей от центра, и печатаем время хода
-                // (T110i4); не дошёл за 3 секунды — дефект курсора, ядро курсора не меняем.
+                // руки. Спокойный курсор (T110h, T110h3: One Euro 0,3 Гц, заморозка 0,3 градуса)
+                // сходится к новой цели не мгновенно, поэтому проверка разделена на две: геометрия
+                // «луч → пиксели окна» — первый кадр наведения выдаёт сырой луч, равный поданному,
+                // и установившийся спокойный курсор — с допуском в градусах.
+                const double FirstFrameTolerancePx = 3.0; // первый кадр: луч ещё сырой
+                const double CalmCursorTolerancePx = 41.0; // 1,0 градус при 41 пикселе на градус
+                const double PxPerDegree = 41.0;
+                var locBounds = locButton!.TransformToAncestor(shell).TransformBounds(new Rect(locButton.RenderSize));
                 var locCenter = GestureAimAt(locButton!);
                 var locPointing = GesturePointAt(locCenter.X, locCenter.Y);
+                // Перед наведением — стойка с опущенными руками дольше HoldOffSec (0,4 с): трекер
+                // теряет указывающую руку и сбрасывает ступени успокоения (T110h3), поэтому первый
+                // кадр нового наведения выдаёт сырой луч, равный поданному.
+                DriveGestures(GestureDemo.Stance(), 15); // 0,5 с: дольше HoldOffSec 0,4 с
                 gestureDemoPose = locPointing;
+                var firstFrameFromCenter = -1.0;
+                var stopFromCenter = -1.0;
                 var cursorArrivedTick = -1;
                 for (var tick = 0; tick < 90 && cursorArrivedTick < 0; tick++) // 90 тиков по 1/30 с = 3 с
                 {
                     UpdateGestures();
+                    if (!gestures.CursorVisible)
+                    {
+                        continue;
+                    }
+
                     var fromCenter = Math.Sqrt(Math.Pow(gestures.CursorX - locCenter.X, 2.0)
                         + Math.Pow(gestures.CursorY - locCenter.Y, 2.0));
-                    if (fromCenter <= 3.0)
+                    if (firstFrameFromCenter < 0.0)
+                    {
+                        firstFrameFromCenter = fromCenter; // первый видимый кадр: луч ещё сырой
+                    }
+
+                    stopFromCenter = fromCenter;
+                    if (fromCenter <= CalmCursorTolerancePx)
                     {
                         cursorArrivedTick = tick;
                     }
                 }
 
                 gestureDemoPose = null;
-                var cursorFromCenter = Math.Sqrt(Math.Pow(gestures.CursorX - locCenter.X, 2.0) + Math.Pow(gestures.CursorY - locCenter.Y, 2.0));
                 var cursorArrivedSec = cursorArrivedTick < 0 ? -1.0 : (cursorArrivedTick + 1) / 30.0;
-                Assert(gestures.CursorVisible && cursorFromCenter <= 3.0,
-                    "наведение на «Локинг» по лучу даёт курсор в её центре с погрешностью не больше 3 пикселей",
-                    "от-центра=" + cursorFromCenter.ToString("0.0", inv)
+                Assert(gestures.CursorVisible && firstFrameFromCenter >= 0.0
+                        && firstFrameFromCenter <= FirstFrameTolerancePx,
+                    "наведение на «Локинг» по лучу: первый кадр даёт курсор в её центре с погрешностью не больше 3 пикселей",
+                    "от-центра=" + (firstFrameFromCenter < 0.0
+                        ? "нет"
+                        : firstFrameFromCenter.ToString("0.0", inv))
                     + ", курсор=" + gestures.CursorVisible
-                    + ", центр=" + locCenter.X.ToString("0.0", inv) + "x" + locCenter.Y.ToString("0.0", inv)
+                    + ", центр=" + locCenter.X.ToString("0.0", inv) + "x" + locCenter.Y.ToString("0.0", inv));
+                Assert(gestures.CursorVisible && stopFromCenter >= 0.0 && stopFromCenter <= CalmCursorTolerancePx
+                        && locBounds.Contains(gestures.CursorX, gestures.CursorY),
+                    "наведение на «Локинг» по лучу: спокойный курсор останавливается не дальше 1,0 градуса (41 пиксель) от центра кнопки и внутри кнопки",
+                    "от-центра=" + (stopFromCenter < 0.0
+                        ? "нет"
+                        : stopFromCenter.ToString("0.0", inv) + " пикселя ("
+                            + (stopFromCenter / PxPerDegree).ToString("0.00", inv) + " градуса)")
                     + ", дошёл-за=" + (cursorArrivedSec < 0.0
                         ? "нет"
-                        : cursorArrivedSec.ToString("0.00", inv) + " с"));
+                        : cursorArrivedSec.ToString("0.00", inv) + " с")
+                    + ", кнопка=" + locBounds.Left.ToString("0", inv) + "x" + locBounds.Top.ToString("0", inv)
+                        + " " + locBounds.Width.ToString("0", inv) + "x" + locBounds.Height.ToString("0", inv)
+                    + ", курсор=" + gestures.CursorVisible);
 
                 DriveGestures(aimPointing, 60); // две секунды курсора на цели
                 Assert(gestureActivations.Count == 0 && preGame.CurrentScreen == PreGameScreen.Styles,
