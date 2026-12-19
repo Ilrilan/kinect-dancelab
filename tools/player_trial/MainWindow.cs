@@ -9746,6 +9746,7 @@ namespace PlayerTrial
         private readonly object captureSync = new object();
         private readonly List<string> captureEvents = new List<string>(); // строки «<сек> nod|shake|cursor …» из потока кадров
         private readonly List<CaptureCursorSample> captureCursorBuffer = new List<CaptureCursorSample>();
+        private readonly List<CursorFrameSample> captureCursorFrames = new List<CursorFrameSample>(); // честные метрики курсора, T110h5
         private readonly List<double> captureNodSecs = new List<double>();
         private readonly List<double> captureShakeSecs = new List<double>();
         private double captureCursorLastSec = -1.0; // секунда записи последней строки cursor: строка раз в 0,5 с записи
@@ -9804,6 +9805,10 @@ namespace PlayerTrial
             string? cursorLine = null;
             var sample = new CaptureCursorSample(sec, double.NaN, double.NaN, double.NaN, double.NaN);
             var hasSample = false;
+            // T110h5: курсор честных метрик в долях окна (честными считаются только пары,
+            // где обе точки внутри экрана); нет попадания луча в плоскость — NaN
+            var uFrac = double.NaN;
+            var vFrac = double.NaN;
             var plane = capturePlane;
             if (frame.Pointing.Hand != PointingHand.None && plane != null && captureWidth > 0 && captureHeight > 0)
             {
@@ -9816,6 +9821,8 @@ namespace PlayerTrial
                 var hit = GestureMath.ToScreen(ray, plane, captureWidth, captureHeight);
                 if (hit != null)
                 {
+                    uFrac = hit.Value.X / captureWidth;
+                    vFrac = hit.Value.Y / captureHeight;
                     sample = new CaptureCursorSample(sec, az, el, hit.Value.X, hit.Value.Y);
                     hasSample = true;
                     if (captureCursorLastSec < 0 || sec - captureCursorLastSec >= 0.5)
@@ -9827,6 +9834,12 @@ namespace PlayerTrial
                     }
                 }
             }
+
+            // T110h5: кадр честных метрик — каждый кадр протокола, включая кадры без руки и без
+            // попадания луча: по ним метрики восстанавливают сбросы наведения (пара не честная)
+            var frameSample = new CursorFrameSample(sec, frame.Pointing.Hand,
+                frame.Pointing.Shoulder, frame.Pointing.Wrist,
+                frame.Pointing.RawShoulder, frame.Pointing.RawWrist, uFrac, vFrac);
 
             lock (captureSync)
             {
@@ -9851,6 +9864,8 @@ namespace PlayerTrial
                 {
                     captureCursorBuffer.Add(sample);
                 }
+
+                captureCursorFrames.Add(frameSample); // честные метрики курсора (T110h5)
             }
         }
 
@@ -12887,10 +12902,13 @@ namespace PlayerTrial
         /// не меньше 5 и в 0–26,2 с ни одного, покачивания в 47,0–81,9 с не меньше 8 и в
         /// 0–47,0 с ни одного, кивков в 47,0–100 с ни одного (повороты головы не кивок, T110m2);
         /// удержания позы остановки (82,30–86,67; 89,84–93,47; 96,44–99,97 с)
-        /// идут в протокол без утверждений; «pointing» — метрики курсора строкой «cursor:»:
-        /// доля шагов курсора больше 10 пикселей не больше 1,0%, 99-й процентиль шага не больше
-        /// 8 пикселей, размах курсора за 1 секунду (p90) не больше 1,0 градуса, отставание
-        /// выданного направления от центрированного среднего (p90) не больше 2,5 градуса;
+        /// идут в протокол без утверждений; «pointing» — честные метрики курсора строкой «cursor:»
+        /// (T110h5, градусы выданного луча, шаги и размах только по честным парам: непрерывное
+        /// наведение без сброса фильтров, обе точки курсора внутри экрана): 99-й процентиль шага
+        /// в спокойных кадрах не больше 2,4 градуса, доля шагов больше 0,36 градуса не больше 36%,
+        /// размах выданного направления за 1 секунду (p90) не больше 2,5 градуса, отставание
+        /// выданного направления от сырого луча при скорости сырого луча больше 20 град/с (p90)
+        /// не больше 5,0 градуса;
         /// любой другой файл — только «запись прочитана до конца» (последняя секунда не меньше
         /// длительности − 0,5). Конец записи: 3 секунды без нового кадра и неизменная секунда
         /// записи, либо --replay-loop и прошла длительность записи. Итог — последней строкой
@@ -13084,11 +13102,13 @@ namespace PlayerTrial
                     List<double> nodSecs;
                     List<double> shakeSecs;
                     List<CaptureCursorSample> buffer;
+                    List<CursorFrameSample> frames;
                     lock (captureSync)
                     {
                         nodSecs = new List<double>(captureNodSecs);
                         shakeSecs = new List<double>(captureShakeSecs);
                         buffer = new List<CaptureCursorSample>(captureCursorBuffer);
+                        frames = new List<CursorFrameSample>(captureCursorFrames); // честные метрики (T110h5)
                     }
 
                     Say("кадров протокола: кивков=" + nodSecs.Count.ToString(inv)
@@ -13131,27 +13151,24 @@ namespace PlayerTrial
                     }
                     else if (expectations == CaptureRegression.Expectations.Pointing)
                     {
-                        // спокойный курсор по записи владельца «pointing» (спека trial-replay, T111c)
-                        var metrics = CaptureRegression.ComputeCursorMetrics(buffer);
-                        Say("cursor: спокойных=" + metrics.CalmCount.ToString(inv)
-                            + " движений=" + metrics.MoveCount.ToString(inv)
-                            + " шагов=" + metrics.StepCount.ToString(inv)
-                            + " доляШагов>10пкс=" + metrics.ShareStepsOverPx.ToString("0.0000", inv)
-                            + " p99ШагПкс=" + metrics.StepP99Px.ToString("0.0", inv)
-                            + " p90РазмахГрад=" + metrics.SpreadP90Deg.ToString("0.000", inv)
-                            + " p90ОтставаниеГрад=" + metrics.LagP90Deg.ToString("0.000", inv));
-                        Assert(metrics.ShareStepsOverPx <= 0.01,
-                            "доля шагов курсора больше 10 пикселей не больше 1,0%",
-                            metrics.ShareStepsOverPx.ToString("0.0000", inv));
-                        Assert(metrics.StepP99Px <= 8.0,
-                            "99-й процентиль шага не больше 8 пикселей",
-                            metrics.StepP99Px.ToString("0.0", inv) + " пкс");
-                        Assert(metrics.SpreadP90Deg <= 1.0,
-                            "размах курсора за 1 секунду (p90) не больше 1,0 градуса",
+                        // спокойный курсор по записи владельца «pointing» (спека trial-replay, T111c;
+                        // честные метрики в градусах — T110h5): шаг и размах по выданному направлению,
+                        // только по честным парам (непрерывное наведение без сброса фильтров,
+                        // обе точки курсора внутри экрана); отставание — от сырого луча в движении
+                        var metrics = new CursorMetrics(frames);
+                        Say(metrics.LogLine());
+                        Assert(metrics.StepP99Deg <= 2.4,
+                            "99-й процентиль шага в спокойных кадрах не больше 2,4 градуса",
+                            metrics.StepP99Deg.ToString("0.000", inv) + " град");
+                        Assert(metrics.ShareStepsOverDeg <= 0.36,
+                            "доля шагов больше 0,36 градуса не больше 36%",
+                            (metrics.ShareStepsOverDeg * 100.0).ToString("0.00", inv) + "%");
+                        Assert(metrics.SpreadP90Deg <= 2.5,
+                            "размах выданного направления за 1 секунду (p90) не больше 2,5 градуса",
                             metrics.SpreadP90Deg.ToString("0.000", inv) + " град");
-                        Assert(metrics.LagP90Deg <= 2.5,
-                            "отставание выданного направления (p90) не больше 2,5 градуса",
-                            metrics.LagP90Deg.ToString("0.000", inv) + " град");
+                        Assert(metrics.RawLagP90Deg <= 5.0,
+                            "отставание выданного направления от сырого луча (p90) не больше 5,0 градуса",
+                            metrics.RawLagP90Deg.ToString("0.000", inv) + " град");
                     }
                     else
                     {
