@@ -85,14 +85,17 @@ namespace DanceLab.Core.Profiles
         /// <summary>Длительность стойки, секунды.</summary>
         public const double SettleSec = 1.0;
 
-        /// <summary>Длительность удержания каждого счёта, секунды.</summary>
-        public const double HoldSec = 0.5;
+        /// <summary>Длительность уверенного удержания каждого счёта, секунды (правило удержаний
+        /// владельца 19.12.2026, specs/player/trial-gesture-menu.md, «Удержания в игре»).</summary>
+        public const double HoldSec = 4.0;
 
         /// <summary>Запас на пропуск кадров до полного сброса, секунды.</summary>
         public const double GraceSec = 0.5;
 
-        /// <summary>Таймаут от первого появления человека, секунды.</summary>
-        public const double TimeoutSec = 8.0;
+        /// <summary>Таймаут от первого появления человека, секунды. Ритуал теперь длится не меньше
+        /// 13 секунд (стойка 1 c и три удержания по HoldSec, плюс переходы между позами),
+        /// поэтому таймаут поднят с 8 до 30.</summary>
+        public const double TimeoutSec = 30.0;
 
         /// <summary>Сколько образцов стойки нужно для мерок в TimedOut.</summary>
         public const int MinMeasures = 5;

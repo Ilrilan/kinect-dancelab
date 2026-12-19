@@ -20,6 +20,18 @@ namespace DanceLab.Core.Tests
 
         private const double ForearmM = 0.26;
 
+        /// <summary>HoldSec в шагах 1/30 с (первый кадр начинает удержание, счёт на кадре через HoldSec).</summary>
+        private static int HoldSteps()
+        {
+            return (int)Math.Round(RitualTracker.HoldSec / Step);
+        }
+
+        /// <summary>TimeoutSec в шагах 1/30 с от первого кадра с человеком.</summary>
+        private static int TimeoutSteps()
+        {
+            return (int)Math.Round(RitualTracker.TimeoutSec / Step);
+        }
+
         private static ReconstructedJoint J(string name, double x, double y, double z)
         {
             return new ReconstructedJoint(name, x, y, z, JointOrigin.Measured, 1);
@@ -90,18 +102,18 @@ namespace DanceLab.Core.Tests
             var settled = Run(tracker, 11 * Step, 21, 0, 0);
             Assert.Equal(RitualPhase.ArmsOut, settled.Phase);
 
-            // Угол 90 в течение 0.6 c засчитывает счёт 1.
-            var counted1 = Run(tracker, 32 * Step, 18, 90, 90);
+            // Угол 90, удержанный HoldSec от начала удержания (32/30): счёт 1 засчитан.
+            var counted1 = Run(tracker, 32 * Step, HoldSteps() + 1, 90, 90);
             Assert.Equal(RitualPhase.ArmsUp, counted1.Phase);
             Assert.Equal(1, counted1.Count);
 
-            // Угол 150 в течение 0.6 c засчитывает счёт 2.
-            var counted2 = Run(tracker, 50 * Step, 18, 150, 150);
+            // Угол 150, удержанный HoldSec: счёт 2 засчитан.
+            var counted2 = Run(tracker, 153 * Step, HoldSteps() + 1, 150, 150);
             Assert.Equal(RitualPhase.ArmsDown, counted2.Phase);
             Assert.Equal(2, counted2.Count);
 
-            // Угол 0 в течение 0.6 c завершает ритуал.
-            var done = Run(tracker, 68 * Step, 18, 0, 0);
+            // Угол 0, удержанный HoldSec: ритуал завершён.
+            var done = Run(tracker, 274 * Step, HoldSteps() + 1, 0, 0);
             Assert.Equal(RitualPhase.Done, done.Phase);
             Assert.Equal(3, done.Count);
             Assert.Equal(1.0, done.Progress01, 1e-9);
@@ -116,13 +128,34 @@ namespace DanceLab.Core.Tests
             Assert.Equal(150.0, done.ShoulderElevDeg!.Value, 1e-9);
         }
 
+        /// <summary>Удержание на 0,1 c короче HoldSec счёт не засчитывает, ровно HoldSec — засчитывает; прогресс равен доле удержания.</summary>
+        [Fact]
+        public void HoldJustUnderHoldSec_NotCounted_AtHoldSec_Counted()
+        {
+            var shortSteps = (int)Math.Round((RitualTracker.HoldSec - 0.1) / Step); // 3,9 c в шагах 1/30 с
+            var holdSteps = HoldSteps();                                            // HoldSec в шагах 1/30 с
+            var tracker = new RitualTracker();
+            Run(tracker, Step, 31, 0, 0);                                           // стойка → ArmsOut на 31/30
+
+            // Удержание 3,9 c (HoldSec − 0,1 c): счёта ещё нет, прогресс равен доле удержания.
+            var almost = Run(tracker, 32 * Step, shortSteps + 1, 90, 90);           // кадры 32/30..149/30
+            Assert.Equal(RitualPhase.ArmsOut, almost.Phase);
+            Assert.True(almost.Count == 0);
+            Assert.Equal((shortSteps * Step) / RitualTracker.HoldSec, almost.Progress01, 9);
+
+            // Ещё 0,1 c — суммарно ровно HoldSec от начала удержания (32/30): счёт 1 засчитан.
+            var counted = Run(tracker, (33 + shortSteps) * Step, holdSteps - shortSteps, 90, 90);
+            Assert.Equal(RitualPhase.ArmsUp, counted.Phase);
+            Assert.Equal(1, counted.Count);
+        }
+
         /// <summary>Руки опущены раньше удержания: возврат в Settle, счёт 0.</summary>
         [Fact]
         public void ArmsLoweredBeforeHold_ReturnsToSettleWithZeroCount()
         {
             var tracker = new RitualTracker();
             Run(tracker, Step, 31, 0, 0);        // стойка → ArmsOut
-            Run(tracker, 32 * Step, 9, 90, 90);  // 0.27 c удержания — меньше RitualTracker.HoldSec
+            Run(tracker, 32 * Step, 9, 90, 90);  // 9 кадров = 8/30 c удержания — меньше RitualTracker.HoldSec
 
             var lowered = tracker.Update(41 * Step, Pose(0, 0), FloorYm);
 
@@ -156,11 +189,11 @@ namespace DanceLab.Core.Tests
             // Дальнейший правильный ритуал проходит с нуля до Done.
             Run(tracker, t, 31, 0, 0);
             t += 31 * Step;
-            Run(tracker, t, 18, 90, 90);
-            t += 18 * Step;
-            Run(tracker, t, 18, 150, 150);
-            t += 18 * Step;
-            var done = Run(tracker, t, 18, 0, 0);
+            Run(tracker, t, HoldSteps() + 1, 90, 90);
+            t += (HoldSteps() + 1) * Step;
+            Run(tracker, t, HoldSteps() + 1, 150, 150);
+            t += (HoldSteps() + 1) * Step;
+            var done = Run(tracker, t, HoldSteps() + 1, 0, 0);
 
             Assert.Equal(RitualPhase.Done, done.Phase);
             Assert.Equal(3, done.Count);
@@ -184,7 +217,7 @@ namespace DanceLab.Core.Tests
         {
             var tracker = new RitualTracker();
             Run(tracker, Step, 31, 0, 0);        // стойка → ArmsOut
-            Run(tracker, 32 * Step, 9, 90, 90);  // 0.27 c удержания: начало = 32/30
+            Run(tracker, 32 * Step, 9, 90, 90);  // 9 кадров = 8/30 c удержания: начало = 32/30
 
             // Пропуск одного кадра: фаза Waiting.
             var gap = tracker.Update(41 * Step, null, FloorYm);
@@ -195,8 +228,8 @@ namespace DanceLab.Core.Tests
             Assert.Equal(RitualPhase.ArmsOut, resumed.Phase);
             Assert.True(resumed.Progress01 >= (8 * Step) / RitualTracker.HoldSec);
 
-            // Счёт 1 засчитывается на 47/30 — как и без пропуска, то есть не позже плюс RitualTracker.GraceSec.
-            var counted = Run(tracker, 43 * Step, 6, 90, 90);
+            // Счёт 1 при 32/30 + HoldSec = 152/30 — как и без пропуска, то есть не позже плюс RitualTracker.GraceSec.
+            var counted = Run(tracker, 43 * Step, HoldSteps() - 10, 90, 90);
             Assert.Equal(RitualPhase.ArmsUp, counted.Phase);
             Assert.Equal(1, counted.Count);
         }
@@ -208,7 +241,8 @@ namespace DanceLab.Core.Tests
             var tracker = new RitualTracker();
             RitualState state = null!;
             var timedOutAt = -1;
-            for (var i = 0; i <= 245; i++)
+            var timeoutSteps = TimeoutSteps();
+            for (var i = 0; i <= timeoutSteps + 5; i++)
             {
                 state = tracker.Update(Step + (i * Step), Pose(60, 60), FloorYm);
                 if (state.Phase == RitualPhase.TimedOut)
@@ -223,7 +257,7 @@ namespace DanceLab.Core.Tests
             Assert.True(state.Count == 0);
 
             // Не раньше TimeoutSec от первого кадра и не позже чем на кадр позже.
-            Assert.InRange(timedOutAt, 240, 241);
+            Assert.InRange(timedOutAt, timeoutSteps, timeoutSteps + 1);
         }
 
         /// <summary>Таймаут после двух секунд стойки: мерки по образцам стойки валидны.</summary>
@@ -232,7 +266,7 @@ namespace DanceLab.Core.Tests
         {
             var tracker = new RitualTracker();
             RitualState state = null!;
-            for (var i = 0; i <= 245; i++)
+            for (var i = 0; i <= TimeoutSteps() + 5; i++)
             {
                 // Стойка 2 c (кадры 0..59), затем угол 60.
                 var angle = i < 60 ? 0.0 : 60.0;
@@ -254,15 +288,15 @@ namespace DanceLab.Core.Tests
         {
             var tracker = new RitualTracker();
             Run(tracker, Step, 31, 0, 0);
-            Run(tracker, 32 * Step, 18, 90, 90);
-            Run(tracker, 50 * Step, 18, 150, 150);
-            var done = Run(tracker, 68 * Step, 18, 0, 0);
+            Run(tracker, 32 * Step, HoldSteps() + 1, 90, 90);
+            Run(tracker, 153 * Step, HoldSteps() + 1, 150, 150);
+            var done = Run(tracker, 274 * Step, HoldSteps() + 1, 0, 0);
             Assert.Equal(RitualPhase.Done, done.Phase);
             Assert.NotNull(done.Measures);
 
             // Любые кадры после Done возвращают то же состояние с теми же мерками.
-            var moreHuman = Run(tracker, 86 * Step, 5, 120, 120);
-            var moreNull = tracker.Update(91 * Step + (2 * RitualTracker.GraceSec), null, FloorYm);
+            var moreHuman = Run(tracker, 395 * Step, 5, 120, 120);
+            var moreNull = tracker.Update(400 * Step + (2 * RitualTracker.GraceSec), null, FloorYm);
             Assert.Equal(RitualPhase.Done, moreHuman.Phase);
             Assert.Same(done.Measures, moreHuman.Measures);
             Assert.Equal(RitualPhase.Done, moreNull.Phase);
@@ -271,9 +305,9 @@ namespace DanceLab.Core.Tests
 
             // Reset возвращает Waiting, ритуал проходится заново.
             tracker.Reset();
-            var waiting = tracker.Update(95 * Step, null, FloorYm);
+            var waiting = tracker.Update(404 * Step, null, FloorYm);
             Assert.Equal(RitualPhase.Waiting, waiting.Phase);
-            var again = Run(tracker, 96 * Step, 31, 0, 0);
+            var again = Run(tracker, 405 * Step, 31, 0, 0);
             Assert.Equal(RitualPhase.ArmsOut, again.Phase);
         }
 
@@ -283,7 +317,7 @@ namespace DanceLab.Core.Tests
         {
             var tracker = new RitualTracker();
             RitualState timedOut = null!;
-            for (var i = 0; i <= 245; i++)
+            for (var i = 0; i <= TimeoutSteps() + 5; i++)
             {
                 timedOut = tracker.Update(Step + (i * Step), Pose(60, 60), FloorYm);
                 if (timedOut.Phase == RitualPhase.TimedOut)
@@ -294,20 +328,21 @@ namespace DanceLab.Core.Tests
 
             Assert.Equal(RitualPhase.TimedOut, timedOut.Phase);
 
-            var moreHuman = tracker.Update(Step + (246 * Step), Pose(0, 0), FloorYm);
-            var moreNull = tracker.Update(Step + (247 * Step) + RitualTracker.GraceSec, null, FloorYm);
+            var moreHuman = tracker.Update(Step + (901 * Step), Pose(0, 0), FloorYm);
+            var moreNull = tracker.Update(Step + (902 * Step) + RitualTracker.GraceSec, null, FloorYm);
             Assert.Equal(RitualPhase.TimedOut, moreHuman.Phase);
             Assert.Equal(RitualPhase.TimedOut, moreNull.Phase);
         }
 
-        /// <summary>Таймаут не сбрасывается одиночным пропуском: наступает на 8-й секунде от первого кадра.</summary>
+        /// <summary>Таймаут не сбрасывается одиночным пропуском: наступает через TimeoutSec от первого кадра.</summary>
         [Fact]
         public void Timeout_NotResetBySingleGap()
         {
             var tracker = new RitualTracker();
             RitualState state = null!;
             var timedOutAt = -1;
-            for (var i = 0; i <= 250; i++)
+            var timeoutSteps = TimeoutSteps();
+            for (var i = 0; i <= timeoutSteps + 10; i++)
             {
                 // Один кадр без человека на четвёртой секунде (кадр 119 ≈ 4.0 c).
                 ReconstructedPose? pose = i == 119 ? null : Pose(60, 60);
@@ -321,26 +356,31 @@ namespace DanceLab.Core.Tests
 
             Assert.Equal(RitualPhase.TimedOut, state.Phase);
 
-            // Плюс-минус кадр от 8 секунд от первого кадра (кадр 240).
-            Assert.InRange(timedOutAt, 239, 242);
+            // Плюс-минус кадр от TimeoutSec от первого кадра.
+            Assert.InRange(timedOutAt, timeoutSteps - 1, timeoutSteps + 2);
         }
 
-        /// <summary>Угол между диапазонами замораживает прогресс: счёт 1 через 0.2 c после возврата, а не через 0.5 c.</summary>
+        /// <summary>Угол между диапазонами замораживает прогресс: счёт сдвинут на длину заморозки, а не идёт по старому началу удержания.</summary>
         [Fact]
         public void Freeze_OutOfRangeAngle_ShiftsHoldInsteadOfReset()
         {
             var tracker = new RitualTracker();
             Run(tracker, Step, 31, 0, 0);        // стойка → ArmsOut на 31/30
-            Run(tracker, 32 * Step, 9, 90, 90);  // 0.27 c угла 90: начало удержания = 32/30
+            Run(tracker, 32 * Step, 9, 90, 90);  // 9 кадров угла 90: начало удержания = 32/30
 
             // Угол 120 (между диапазонами) 0.3 c: фаза и счёт не меняются, прогресс заморожен.
             var frozen = Run(tracker, 41 * Step, 9, 120, 120);
             Assert.Equal(RitualPhase.ArmsOut, frozen.Phase);
             Assert.True(frozen.Count == 0);
 
-            // Снова угол 90: начало удержания сдвинуто на 41/30, счёт при 41/30 + 15/30 = 56/30,
-            // то есть через 0.2 c после возврата (6 кадров), а не через 0.5 c.
-            var counted = Run(tracker, 50 * Step, 7, 90, 90);
+            // Возврат к углу 90: начало удержания сдвинуто на 41/30, поэтому на кадре 32/30 + HoldSec = 152/30
+            // счёта ещё нет — без заморозки счёт был бы именно там.
+            var notYet = Run(tracker, 50 * Step, (32 + HoldSteps()) - 50 + 1, 90, 90); // кадры 50/30..152/30
+            Assert.Equal(RitualPhase.ArmsOut, notYet.Phase);
+            Assert.True(notYet.Count == 0);
+
+            // Счёт при 41/30 + HoldSec = 161/30, то есть через HoldSec − 9/30 после возврата, а не через HoldSec.
+            var counted = Run(tracker, 154 * Step, (41 + HoldSteps()) - 154 + 1, 90, 90); // кадры 154/30..161/30
             Assert.Equal(RitualPhase.ArmsUp, counted.Phase);
             Assert.Equal(1, counted.Count);
         }
@@ -361,8 +401,8 @@ namespace DanceLab.Core.Tests
                 Assert.Equal(0.0, waiting.Progress01, 1e-9);
             }
 
-            // Угол 90 в течение 0.6 c: начало удержания 47/30, счёт при 62/30.
-            var counted = Run(tracker, 47 * Step, 18, 90, 90);
+            // Угол 90, удержанный HoldSec от начала удержания (47/30): счёт при 47/30 + HoldSec.
+            var counted = Run(tracker, 47 * Step, HoldSteps() + 1, 90, 90);
             Assert.Equal(RitualPhase.ArmsUp, counted.Phase);
             Assert.Equal(1, counted.Count);
         }
@@ -377,8 +417,8 @@ namespace DanceLab.Core.Tests
             Run(tracker, 32 * Step, 3, 20, 20);  // 0.1 c угла 20 (ниже RestMaxDeg): фаза ждёт подъёма
             Run(tracker, 35 * Step, 3, 50, 50);  // 0.1 c угла 50 (между диапазонами): заморозка, без сброса
 
-            // Угол 90 в течение 0.6 c: начало удержания 38/30, счёт при 53/30.
-            var counted = Run(tracker, 38 * Step, 18, 90, 90);
+            // Угол 90, удержанный HoldSec от начала удержания (38/30): счёт при 38/30 + HoldSec.
+            var counted = Run(tracker, 38 * Step, HoldSteps() + 1, 90, 90);
             Assert.Equal(RitualPhase.ArmsUp, counted.Phase);
             Assert.Equal(1, counted.Count);
         }

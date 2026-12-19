@@ -8,12 +8,37 @@ namespace DanceLab.Core.Profiles
     /// Призрак-руководитель ритуала «Три счёта» (specs/player/trial-pre-game.md, S59, T72):
     /// синтетические кадры из трёх ключевых поз (стойка 8°, «в стороны» 90°, «вверх» 150°),
     /// между ключами плавный переход через x·x·(3 − 2·x); счёты с подписями даёт StepAt.
+    /// Темп привязан к правилу удержаний: каждая поза держится LeaderHoldSec
+    /// (RitualTracker.HoldSec + 0.5), игрок удерживает счёт столько же, сколько руководитель.
     /// Направление взгляда π (headingRad): призрак стоит лицом к зрителю.
     /// </summary>
     public static class RitualLeader
     {
-        /// <summary>Длительность руководства до возврата в стойку, секунды.</summary>
-        public const double DurationSec = 4.7;
+        /// <summary>Удержание каждой ключевой позы руководителя, секунды: правило удержаний
+        /// владельца (RitualTracker.HoldSec) плюс 0.5 c на переход (4.5 c при HoldSec 4.0).</summary>
+        public const double LeaderHoldSec = RitualTracker.HoldSec + 0.5;
+
+        /// <summary>Конец стартовой стойки и начало подъёма «в стороны», секунды.</summary>
+        public const double StanceEndSec = 1.0;
+
+        /// <summary>Конец подъёма «в стороны» (1.4 c); от него отсчитывается удержание «в стороны».</summary>
+        public const double LiftOutEndSec = 1.4;
+
+        /// <summary>Конец удержания «в стороны» и начало перехода к «вверх» (0.4 c).</summary>
+        public const double OutHoldEndSec = LiftOutEndSec + LeaderHoldSec;
+
+        /// <summary>Конец перехода к «вверх»; от него отсчитывается удержание «вверх».</summary>
+        public const double LiftUpEndSec = OutHoldEndSec + 0.4;
+
+        /// <summary>Конец удержания «вверх» и начало опускания (0.5 c).</summary>
+        public const double UpHoldEndSec = LiftUpEndSec + LeaderHoldSec;
+
+        /// <summary>Конец опускания; дальше стойка держится до DurationSec.</summary>
+        public const double LowerEndSec = UpHoldEndSec + 0.5;
+
+        /// <summary>Длительность руководства до возврата в стойку, секунды
+        /// (1.4 + LeaderHoldSec + 0.4 + LeaderHoldSec + 0.5 + LeaderHoldSec; 15.8 при HoldSec 4.0).</summary>
+        public const double DurationSec = LiftOutEndSec + LeaderHoldSec + 0.4 + LeaderHoldSec + 0.5 + LeaderHoldSec;
 
         private const double StanceDeg = 8.0;
         private const double OutDeg = 90.0;
@@ -60,20 +85,21 @@ namespace DanceLab.Core.Profiles
             return new CanonicalFrame(tSec, bones.ToArray(), valid, 0.0, 0.0, 0.0, 0.0, 0.0, RootHeightM, Math.PI);
         }
 
-        /// <summary>Номер счёта и подпись для крупной цифры: 1 «в стороны», 2 «вверх», 3 «вниз», иначе 0 и пусто.</summary>
+        /// <summary>Номер счёта и подпись для крупной цифры: 1 «в стороны» от подъёма до перехода
+        /// к «вверх», 2 «вверх» до начала опускания, 3 «вниз» до DurationSec, иначе 0 и пусто.</summary>
         public static (int Count, string Caption) StepAt(double tSec)
         {
-            if (tSec >= 1.0 && tSec < 2.6)
+            if (tSec >= StanceEndSec && tSec < OutHoldEndSec)
             {
                 return (1, "в стороны");
             }
 
-            if (tSec >= 2.6 && tSec < 4.2)
+            if (tSec >= OutHoldEndSec && tSec < UpHoldEndSec)
             {
                 return (2, "вверх");
             }
 
-            if (tSec >= 4.2 && tSec < DurationSec)
+            if (tSec >= UpHoldEndSec && tSec < DurationSec)
             {
                 return (3, "вниз");
             }
@@ -87,37 +113,39 @@ namespace DanceLab.Core.Profiles
             return AngleDeg(tSec);
         }
 
-        /// <summary>Расписание ключей: стойка, подъёмы 1.0..1.4 и 2.6..3.0, опускание 4.2..4.7.</summary>
+        /// <summary>Расписание ключей по правилу удержаний: стойка до StanceEndSec, подъём до 1.4,
+        /// «в стороны» LeaderHoldSec, переход к «вверх» 0.4, «вверх» LeaderHoldSec, опускание 0.5,
+        /// затем стойка ещё LeaderHoldSec (до DurationSec).</summary>
         private static double AngleDeg(double tSec)
         {
-            if (tSec < 1.0)
+            if (tSec < StanceEndSec)
             {
                 return StanceDeg;
             }
 
-            if (tSec < 1.4)
+            if (tSec < LiftOutEndSec)
             {
-                return Smooth(StanceDeg, OutDeg, (tSec - 1.0) / 0.4);
+                return Smooth(StanceDeg, OutDeg, (tSec - StanceEndSec) / (LiftOutEndSec - StanceEndSec));
             }
 
-            if (tSec < 2.6)
+            if (tSec < OutHoldEndSec)
             {
                 return OutDeg;
             }
 
-            if (tSec < 3.0)
+            if (tSec < LiftUpEndSec)
             {
-                return Smooth(OutDeg, UpDeg, (tSec - 2.6) / 0.4);
+                return Smooth(OutDeg, UpDeg, (tSec - OutHoldEndSec) / (LiftUpEndSec - OutHoldEndSec));
             }
 
-            if (tSec < 4.2)
+            if (tSec < UpHoldEndSec)
             {
                 return UpDeg;
             }
 
-            if (tSec < DurationSec)
+            if (tSec < LowerEndSec)
             {
-                return Smooth(UpDeg, StanceDeg, (tSec - 4.2) / 0.5);
+                return Smooth(UpDeg, StanceDeg, (tSec - UpHoldEndSec) / (LowerEndSec - UpHoldEndSec));
             }
 
             return StanceDeg;
