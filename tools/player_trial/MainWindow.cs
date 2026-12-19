@@ -7761,7 +7761,8 @@ namespace PlayerTrial
             }
 
             var demo = stopPoseDemoFrame;
-            if (DuoAttemptOn())
+            var duoAttempt = DuoAttemptOn();
+            if (duoAttempt)
             {
                 for (var i = 0; i < stopPoseTrackers.Length && i < duoPlayers.Length; i++)
                 {
@@ -7775,6 +7776,30 @@ namespace PlayerTrial
             else if (stopPoseTrackers[0].Update(stopPoseWallSec, t, demo ?? soloBody.LastFrame) == StopPoseState.Fired)
             {
                 FireStopPose(0);
+            }
+
+            // Индикатор позы остановки (S107, trial-dance-flow.md, T110p): хотя бы один трекер
+            // в Holding — плашка с числом секунд; в игре вдвоём число — у игрока с наибольшим
+            // HeldSec. Состояние и число берутся у трекера, здесь не пересчитываются.
+            var leader = stopPoseTrackers[0];
+            if (duoAttempt)
+            {
+                for (var i = 1; i < stopPoseTrackers.Length && i < duoPlayers.Length; i++)
+                {
+                    if (stopPoseTrackers[i].HeldSec > leader.HeldSec)
+                    {
+                        leader = stopPoseTrackers[i];
+                    }
+                }
+            }
+
+            if (leader.State == StopPoseState.Holding)
+            {
+                game.SetStopPoseHold(true, GameChrome.StopPoseSecondsLeft(leader.HeldSec, new StopPoseParams().HoldSec));
+            }
+            else
+            {
+                game.SetStopPoseHold(false, 0);
             }
         }
 
@@ -7797,13 +7822,17 @@ namespace PlayerTrial
             TogglePlay(fromStopPose: true);
         }
 
-        /// <summary>Сброс всех трекеров позы остановки: удержание и срабатывание начинаются заново.</summary>
+        /// <summary>Сброс всех трекеров позы остановки: удержание и срабатывание начинаются заново.
+        /// Индикатор позы прячется тем же сбросом: пауза, отсчёт, итоговая карточка, ожидание
+        /// начальной позы, показ, срабатывание и загрузка записи зовут этот сброс (S107, T110p).</summary>
         private void ResetStopPoseTrackers()
         {
             for (var i = 0; i < stopPoseTrackers.Length; i++)
             {
                 stopPoseTrackers[i].Reset();
             }
+
+            game.SetStopPoseHold(false, 0);
         }
 
         /// <summary>Интервалы эталона, где позу остановки держит сам танцор записи: считаются при
@@ -11533,6 +11562,27 @@ namespace PlayerTrial
                     "у записи регрессии нет эталонных интервалов позы (T109l)",
                     "интервалов=" + stopPoseIntervals.Count.ToString(inv) + ", clock=" + stopClock0.ToString("0.000", inv));
                 stopPoseDemoFrame = StopPoseDemo.Pose();
+                // T110p: во время удержания индикатор виден, число — оставшиеся секунды
+                // (округление вверх); два момента удержания — числа разные и убывают
+                var holdAt1 = await WaitFor(() => stopPoseTrackers[0].HeldSec >= 1.0, TimeSpan.FromSeconds(3));
+                Assert(holdAt1 && game.StopPoseHoldVisible && game.StopPoseHoldSeconds == 3,
+                    "во время удержания (после 1 с) индикатор виден, осталось 3 с",
+                    "виден=" + game.StopPoseHoldVisible + ", осталось=" + game.StopPoseHoldSeconds.ToString(inv)
+                    + ", держится=" + stopPoseTrackers[0].HeldSec.ToString("0.00", inv) + "s");
+                var holdAt2 = await WaitFor(() => stopPoseTrackers[0].HeldSec >= 2.0, TimeSpan.FromSeconds(3));
+                Assert(holdAt2 && game.StopPoseHoldVisible && game.StopPoseHoldSeconds == 2
+                        && game.StopPoseHoldSeconds < 3,
+                    "во время удержания (после 2 с) осталось 2 с — число убывает",
+                    "виден=" + game.StopPoseHoldVisible + ", осталось=" + game.StopPoseHoldSeconds.ToString(inv)
+                    + ", держится=" + stopPoseTrackers[0].HeldSec.ToString("0.00", inv) + "s");
+                // T110p: рука ушла (кадр не в позе) — индикатор скрыт, танец продолжается
+                stopPoseDemoFrame = null;
+                var armAwayHidden = await WaitFor(() => !game.StopPoseHoldVisible, TimeSpan.FromSeconds(2));
+                Assert(armAwayHidden && !paused, "рука ушла — индикатор скрыт",
+                    "виден=" + game.StopPoseHoldVisible + ", paused=" + paused
+                    + ", держится=" + stopPoseTrackers[0].HeldSec.ToString("0.00", inv) + "s");
+                // рука вернулась: удержание начинается заново и доходит до срабатывания
+                stopPoseDemoFrame = StopPoseDemo.Pose();
                 var stopFired = await WaitFor(() => paused && stopPoseRollback, TimeSpan.FromSeconds(10));
                 speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
                 Assert(stopFired, "поза остановки через HoldSec ставит паузу с откатом",
@@ -11541,6 +11591,9 @@ namespace PlayerTrial
                 Assert(pauseMenuOpen && game.PauseMenuRoot.Visibility == Visibility.Visible,
                     "меню паузы открыто", "pauseMenuOpen=" + pauseMenuOpen
                     + ", Root=" + game.PauseMenuRoot.Visibility);
+                Assert(!game.StopPoseHoldVisible,
+                    "после срабатывания позы (пауза с меню) индикатор скрыт",
+                    "виден=" + game.StopPoseHoldVisible + ", paused=" + paused);
                 shell.UpdateLayout();
                 var pauseMenuTargets = CollectPauseGestureTargets();
                 Assert(pauseMenuTargets.Count == 4 && pauseMenuTargets.All(t => t.Element is Button),
@@ -11607,6 +11660,9 @@ namespace PlayerTrial
                     "после отката идёт отсчёт «Приготовиться»",
                     "осталось=" + countdownRemaining.ToString(inv)
                     + "s, надпись=" + game.PrepareTextElement.Visibility);
+                Assert(!game.StopPoseHoldVisible,
+                    "в «Продолжить» после отката (отсчёт «Приготовиться») индикатор скрыт",
+                    "виден=" + game.StopPoseHoldVisible + ", пригот=" + resumeCountdown);
                 Assert(game.PauseMenuRoot.Visibility == Visibility.Collapsed,
                     "меню паузы закрыто на время отсчёта", "Root=" + game.PauseMenuRoot.Visibility);
                 var stopResumed = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
@@ -11890,6 +11946,9 @@ namespace PlayerTrial
                 Assert(startGate && paused && media.Position.TotalSeconds <= 0.5,
                     "«Старт» при суррогате сессии открывает ожидание начальной позы",
                     "gate=" + startGate + ", paused=" + paused + ", pos=" + Pos() + "s");
+                Assert(!game.StopPoseHoldVisible,
+                    "в ожидании начальной позы индикатор скрыт",
+                    "виден=" + game.StopPoseHoldVisible + ", gate=" + startGate);
                 Assert(game.StartGateRoot.Visibility == Visibility.Visible,
                     "экран ожидания начальной позы показан", "Root=" + game.StartGateRoot.Visibility);
                 startGateDemoFrame = null; // человека в кадре нет: подсказку ставит тик ожидания
