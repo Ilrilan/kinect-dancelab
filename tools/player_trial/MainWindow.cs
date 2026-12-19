@@ -609,6 +609,10 @@ namespace PlayerTrial
         /// основного контроллера жестов (второго трекера нет, пункт 10 брифа).</summary>
         private readonly EdgePager edgePager = new EdgePager(PageHoldSec, PageEdgeZone);
 
+        /// <summary>Экран положений паузы был листаемым на прошлом тике (правка T110y2f):
+        /// смена входа-выхода сбрасывает EdgePager, прогресс у края не переносится.</summary>
+        private bool _pauseCameraList;
+
         /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
         private readonly GestureOverlay gestureOverlay = new GestureOverlay();
 
@@ -5039,6 +5043,12 @@ namespace PlayerTrial
         private void UpdatePauseEdgePager()
         {
             var pauseCameraList = game.PauseCameraOpen && !game.PauseViewsOpen;
+            if (pauseCameraList != _pauseCameraList)
+            {
+                _pauseCameraList = pauseCameraList;
+                edgePager.Reset(); // вход и выход с экрана: недодержанный прогресс у края не переносится (T110y2f)
+            }
+
             if (!pauseCameraList)
             {
                 game.SetPausePageIndicator(false, false, 0.0, 0.0); // вне листаемого экрана индикатор скрыт
@@ -17423,9 +17433,13 @@ namespace PlayerTrial
 
                 OnGestureShake();
                 shell.UpdateLayout();
+                // вход заново открывает «Ракурс» на странице 1 основного ряда (правка T110y2f):
+                // пять положений, «Ракурсы ›» стоит на странице 2, «1 Спереди» — на странице 1
                 Assert(preGame.CurrentScreen == PreGameScreen.Camera
-                    && FindButtonByText(preGame.Root, "Ракурсы ›") != null,
-                    "покачивание с «Ракурсов эталона» ведёт в основной ряд «Ракурса»",
+                    && preGame.BandCount == 5
+                    && FindButtonByText(preGame.Root, "Ракурсы ›") == null
+                    && FindButtonByText(preGame.Root, "1 Спереди") != null,
+                    "покачивание с «Ракурсов эталона» ведёт в основной ряд «Ракурса», страница 1",
                     "screen=" + preGame.CurrentScreen);
 
                 FindButtonByText(preGame.Root, "1 Спереди")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

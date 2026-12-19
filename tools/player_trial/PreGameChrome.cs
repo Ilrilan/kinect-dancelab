@@ -175,62 +175,10 @@ namespace PlayerTrial
         /// StripMath.Slots; пустой полосы нет — строка свёрнута, поле содержания растянуто.</summary>
         private readonly Grid bandPanel = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Слой индикатора листания в боковых полях полосы (T110y1, S149): стрелки
-        /// «‹»/«›» и кольца заполнения; целей жеста не даёт.</summary>
-        private readonly Canvas pageIndicator = new Canvas
-        {
-            IsHitTestVisible = false,
-            Tag = "no-gesture",
-            Visibility = Visibility.Collapsed,
-        };
-
-        /// <summary>Стрелка «›» индикатора листания вперёд (S149); размер 0,06 H (T110y1b:
-        /// масштабируется под кольцо).</summary>
-        private readonly TextBlock pageArrowForward = GameStyle.MakeText("›", 47, GameStyle.Solid(GameStyle.TextColor));
-
-        /// <summary>Стрелка «‹» индикатора листания назад (S149); размер 0,06 H (T110y1b).</summary>
-        private readonly TextBlock pageArrowBackward = GameStyle.MakeText("‹", 47, GameStyle.Solid(GameStyle.TextColor));
-
-        /// <summary>Контур кольца «›» (S149): цвет рамки панели; наружный диаметр — меньшее из
-        /// 0,113 H и (боковое поле − 12 пикселей), кольцо целиком внутри окна (T110y1b).</summary>
-        private readonly Ellipse pageRingForwardTrack = new Ellipse
-        {
-            Stroke = GameStyle.Solid(GameStyle.PanelBorder),
-            Visibility = Visibility.Hidden,
-        };
-
-        /// <summary>Контур кольца «‹» (S149).</summary>
-        private readonly Ellipse pageRingBackwardTrack = new Ellipse
-        {
-            Stroke = GameStyle.Solid(GameStyle.PanelBorder),
-            Visibility = Visibility.Hidden,
-        };
-
-        /// <summary>Дуга заполнения кольца «›» (S149): акцент, от верха по часовой; геометрию
-        /// строит ApplyPageIndicatorGeometry.</summary>
-        private readonly Path pageArcForward = new Path
-        {
-            Stroke = GameStyle.Solid(GameStyle.AccentColor),
-            Visibility = Visibility.Hidden,
-        };
-
-        /// <summary>Дуга заполнения кольца «‹» (S149).</summary>
-        private readonly Path pageArcBackward = new Path
-        {
-            Stroke = GameStyle.Solid(GameStyle.AccentColor),
-            Visibility = Visibility.Hidden,
-        };
-
-        /// <summary>Прогресс колец индикатора листания из последнего SetPageIndicator (S149).</summary>
-        private double pageForwardProgress;
-
-        private double pageBackwardProgress;
-
-        /// <summary>Показывать ли стрелки индикатора: «›» — есть следующая страница,
-        /// «‹» — есть предыдущая (S149).</summary>
-        private bool pageShowForward;
-
-        private bool pageShowBackward;
+        /// <summary>Индикатор листания в боковых полях полосы (T110y1, S149; правка первого
+        /// контура T110y2f): один класс PageIndicator для экранов до трека и экранов паузы;
+        /// целей жеста не даёт.</summary>
+        private readonly PageIndicator pageIndicator = new PageIndicator();
 
         /// <summary>Кнопки полосы в порядке SetBand (T110y1); пересчёт геометрии ведёт
         /// UpdateBandButtonsGeometry.</summary>
@@ -254,13 +202,17 @@ namespace PlayerTrial
         // подсказки на экранах с полосой, пока строку не заняло особое сообщение экрана;
         // на главном меню слов «и назад» нет, в меню паузы покачивание продолжает танец (S148).
         internal const string GestureHintBand = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад";
-        internal const string GestureHintMenu = "Рука: наведите на кнопку · Кивок: да";
         internal const string GestureHintPause = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет";
 
         // Подсказка жестов на итогах (словарь specs/player/trial-labels.md, «Подсказка жестов
         // на итогах»): на итоговой карточке покачивание ничего не делает — слова про
         // покачивание не нужны (S151).
         internal const string GestureHintFinal = "Рука: наведите на кнопку · Кивок: да";
+
+        /// <summary>Подсказка главного меню (словарь specs/player/trial-labels.md): слов «и назад»
+        /// нет — покачивание отвечает «нет» на вопрос «Это вы?» (правка первого контура T110y2f).
+        /// Текст совпадает с подсказкой паузы, но по словарю это отдельная строка словаря.</summary>
+        internal const string GestureHintMenu = GestureHintPause;
 
         /// <summary>Шапка (S142): «‹ Назад», заголовок, голос, звук обучения, плашка профиля,
         /// кнопка отладки. Поле с T110y1: высоту ведёт рамка (0,154 H в новой, вся строка 0 —
@@ -576,10 +528,6 @@ namespace PlayerTrial
         /// <summary>Экран «Мерки» (S147, T109ld): таблица мерок выбранного игрока, целей нет,
         /// кроме шапки; содержимое перестраивает RebuildMeasures.</summary>
         private readonly Grid measuresScreen = new Grid { Visibility = Visibility.Collapsed };
-
-        /// <summary>Хозяин поля имени в строке состояния (S147, T109ld): показан только на «Изменить»,
-        /// ниже целей жеста (строка состояния, «Считалка»), поле доступно мышью и клавиатурой (S100, T109a).</summary>
-        private readonly Grid nameFieldHost = new Grid { Visibility = Visibility.Collapsed };
 
         /// <summary>Заголовок экрана в центре шапки (S142): между «‹ Назад» и плашкой профиля.</summary>
         private readonly TextBlock breadcrumbs = new TextBlock
@@ -2014,14 +1962,8 @@ namespace PlayerTrial
             root.Children.Add(contentPanel);
             Grid.SetRow(bandPanel, 3);
             root.Children.Add(bandPanel);
-            Grid.SetRow(pageIndicator, 3);
-            pageIndicator.Children.Add(pageRingForwardTrack);
-            pageIndicator.Children.Add(pageRingBackwardTrack);
-            pageIndicator.Children.Add(pageArcForward);
-            pageIndicator.Children.Add(pageArcBackward);
-            pageIndicator.Children.Add(pageArrowForward);
-            pageIndicator.Children.Add(pageArrowBackward);
-            root.Children.Add(pageIndicator);
+            Grid.SetRow(pageIndicator.Canvas, 3);
+            root.Children.Add(pageIndicator.Canvas);
 
             // строка состояния («Считалка»): ниже 0,87 H целей жеста нет; подсказки окна
             statusHint.Margin = new Thickness(16, 8, 16, 8);
@@ -2185,17 +2127,9 @@ namespace PlayerTrial
             Grid.SetRowSpan(measuresScreen, 3);
             root.Children.Add(measuresScreen);
 
-            // поле имени «Изменить» в строке состояния (S147, T109ld): подпись и TextBox ниже целей
-            var nameRow = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(16, 4, 16, 4),
-            };
-            var nameLabel = GameStyle.MakeText("Имя", 15, GameStyle.Solid(GameStyle.DimColor));
-            nameLabel.VerticalAlignment = VerticalAlignment.Center;
-            nameLabel.Margin = new Thickness(0, 0, 12, 0);
-            nameRow.Children.Add(nameLabel);
+            // поле имени «Изменить» (S147, T109ld): вне дерева до первого построения экрана —
+            // BuildEditorContent ставит его в поле содержания; прежняя строка состояния с
+            // надписью «Имя» убрана (правка T110y2f: в новой рамке надпись висела в углу окна)
             var nameField = new TextBox
             {
                 Height = 36,
@@ -2214,10 +2148,6 @@ namespace PlayerTrial
                 UpdateSaveAvailability();
             };
             editorNameField = nameField;
-            nameRow.Children.Add(nameField);
-            nameFieldHost.Children.Add(nameRow);
-            Grid.SetRow(nameFieldHost, 5);
-            root.Children.Add(nameFieldHost);
 
             // экран входа (specs/player/trial-pre-game.md, S58, S59, S63, S122, T110g): три колонки —
             // панель «Эталон» (ширина по холсту), блок состояния, панель «Вы» (ширина по холсту):
@@ -3827,10 +3757,7 @@ namespace PlayerTrial
 
             loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
             measuresScreen.Visibility = screen == PreGameScreen.Measures ? Visibility.Visible : Visibility.Collapsed;
-            nameFieldHost.Visibility = screen == PreGameScreen.ProfileEdit ? Visibility.Visible : Visibility.Collapsed;
-            statusHint.Visibility = screen == PreGameScreen.ProfileEdit
-                ? Visibility.Collapsed // «Изменить»: строку состояния держит поле имени (S147)
-                : Visibility.Visible;
+            statusHint.Visibility = Visibility.Visible; // подсказка видна и на «Изменить» (правка T110y2f)
             tutorialMentorPanel.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
             sceneCheckScreen.Visibility = screen == PreGameScreen.SceneCheck ? Visibility.Visible : Visibility.Collapsed;
             sceneSetupScreen.Visibility = screen == PreGameScreen.SceneSetup ? Visibility.Visible : Visibility.Collapsed;
@@ -4016,13 +3943,13 @@ namespace PlayerTrial
         public int BandCount => bandTitles.Count;
 
         /// <summary>Индикатор листания показан (T110y1, S149): есть стрелка вперёд или назад.</summary>
-        public bool PageIndicatorVisible => pageIndicator.Visibility == Visibility.Visible;
+        public bool PageIndicatorVisible => pageIndicator.IsVisible;
 
         /// <summary>Кольца индикатора листания — для безоконных проверок раскладки (T110y1b):
-        /// размеры и позицию ведёт ApplyPageIndicatorGeometry.</summary>
-        internal FrameworkElement PageRingForwardElement => pageRingForwardTrack;
+        /// размеры и позицию ведёт PageIndicator.Layout.</summary>
+        internal FrameworkElement PageRingForwardElement => pageIndicator.RingForwardElement;
 
-        internal FrameworkElement PageRingBackwardElement => pageRingBackwardTrack;
+        internal FrameworkElement PageRingBackwardElement => pageIndicator.RingBackwardElement;
 
         /// <summary>Плашки шапки, видимые на показанном экране («‹ Назад», заголовок, шестерёнка,
         /// профиль) — для безоконных проверок раскладки (T110y1b); голос, звук обучения и прочие
@@ -4154,7 +4081,7 @@ namespace PlayerTrial
         /// Переключает рамку (T110y1, «Считалка» редакции 3): новая — строки 733/33/8/164/62,
         /// шапка с полем содержания, строка подсказки, полоса, нижнее поле; прежняя — сетка
         /// 17/10/25/10/25/13 с рядами целей. Переносит строку подсказки, показывает или прячет
-        /// поле содержания и полосу; на ухода из новой рамки полоса и содержание чистятся.
+                /// поле содержания и полосу; на выходе из новой рамки полоса и содержание чистятся.
         /// </summary>
         private void UseBandFrame(bool on)
         {
@@ -4363,14 +4290,17 @@ namespace PlayerTrial
             }
 
             contentRowElements.Clear();
+            contentRowButtons.Clear(); // повторный вызов без перестройки не копит кнопки (T110y2f)
             contentRowLabel = null;
             contentRowItems = items ?? Array.Empty<BandItem>();
             PlaceContentRowItems();
         }
 
-        /// <summary>Раскладка ряда содержания (S145, T110y2): слоты StripMath.Row(5), ширины и
-        /// X от слота, высота 0,164 H, центр вертикали ряда (0,295-0,603 H) в координатах
-        /// поля содержания (0,154-0,733 H). Зовут SetContentRow и ApplyBandFrameMetrics.</summary>
+        /// <summary>Раскладка ряда содержания (S145, T110y2; правка T110y2f — ряд над карточкой):
+        /// слоты StripMath.Row(5), ширины и X от слота, высота 0,164 H; верх зоны жеста ряда
+        /// (0,25 H по центру кнопки) — верх ряда карточек по «Считалке» 0,295 H, поэтому верх
+        /// кнопок 0,338 H, низ 0,502 H (0,184 H внутри поля содержания 0,154-0,733 H). Зовут
+        /// SetContentRow и ApplyBandFrameMetrics.</summary>
         private void PlaceContentRowItems()
         {
             var width = root.ActualWidth;
@@ -4381,9 +4311,9 @@ namespace PlayerTrial
                 ? StripMath.Row(5, width, height, false)
                 : RepeatSlot(StripMath.BandHeightFrac * height);
             var buttonHeight = StripMath.BandHeightFrac * height;
-            // центр ряда в поле содержания: центр ряда карточек минус верх поля содержания
-            var rowCenter = ((StripMath.RowTopFrac + StripMath.RowTopFrac + StripMath.RowHeightFrac) / 2.0
-                - 0.154) * height;
+            // центр кнопок: верх зоны ряда — верх ряда карточек по «Считалке», зазор до плашек
+            // шапки как у прежнего ряда карточек; 0,125 — полвысоты зоны 0,25 H (MinZoneFrac/2)
+            var rowCenter = (StripMath.RowTopFrac + 0.125 - 0.154) * height;
             var font = 0.028 * height;
             var slotIndex = 0;
             foreach (var item in contentRowItems)
@@ -4466,8 +4396,9 @@ namespace PlayerTrial
 
             var slots = StripMath.Row(5, width, height, false);
             var buttonHeight = StripMath.BandHeightFrac * height;
-            var rowCenter = ((StripMath.RowTopFrac + StripMath.RowTopFrac + StripMath.RowHeightFrac) / 2.0
-                - 0.154) * height;
+            // тот же ряд, что поставил PlaceContentRowItems: центр кнопок на 0,125 ниже
+            // верха зоны (верх зоны 0,295 H — верх ряда карточек по «Считалке»)
+            var rowCenter = (StripMath.RowTopFrac + 0.125 - 0.154) * height;
             var font = 0.028 * height;
             for (var i = 0; i < contentRowElements.Count && i < slots.Count; i++)
             {
@@ -4520,100 +4451,31 @@ namespace PlayerTrial
 
         /// <summary>Индикатор листания у края (T110y1, S149): «›» показывается, когда есть
         /// следующая страница, «‹» — когда есть предыдущая; кольца заполняются по прогрессу
-        /// 0..1. Обе стрелки скрыты — индикатор скрыт. Целью жеста не является.</summary>
+        /// 0..1. Показ только в новой рамке с видимой полосой. Целью жеста не является.</summary>
         public void SetPageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
         {
-            pageShowForward = showForward;
-            pageShowBackward = showBackward;
-            pageForwardProgress = Math.Max(0.0, Math.Min(1.0, forwardProgress));
-            pageBackwardProgress = Math.Max(0.0, Math.Min(1.0, backwardProgress));
-            var show = bandFrame && bandPanel.Visibility == Visibility.Visible && (showForward || showBackward);
-            pageIndicator.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            pageArrowForward.Visibility = showForward ? Visibility.Visible : Visibility.Collapsed;
-            pageArrowBackward.Visibility = showBackward ? Visibility.Visible : Visibility.Collapsed;
-            pageRingForwardTrack.Visibility = showForward ? Visibility.Visible : Visibility.Hidden;
-            pageRingBackwardTrack.Visibility = showBackward ? Visibility.Visible : Visibility.Hidden;
+            if (bandFrame && bandPanel.Visibility == Visibility.Visible && (showForward || showBackward))
+            {
+                pageIndicator.Set(showForward, showBackward, forwardProgress, backwardProgress);
+            }
+            else
+            {
+                pageIndicator.Set(false, false, 0.0, 0.0);
+            }
+
             ApplyPageIndicatorGeometry(root.ActualWidth, root.ActualHeight);
         }
 
-        /// <summary>Геометрия индикатора листания (T110y1, S149; правка первого контура T110y1b):
-        /// наружный диаметр кольца — меньшее из 0,113 H и (боковое поле листаемой полосы −
-        /// 12 пикселей), центр — в середине бокового поля по горизонтали и в центре полосы по
-        /// вертикали; кольцо целиком внутри окна с отступом не меньше 6 пикселей от края.
-        /// Стрелки 0,06 H, дуги от верха по часовой по прогрессу; контур кольца — цвет рамки
-        /// панели, дуга — акцент.</summary>
+        /// <summary>Геометрия индикатора листания (T110y1, S149): размеры и позицию ведёт
+        /// PageIndicator.Layout по правилу T110y1b; здесь только боковое поле листаемой полосы
+        /// — как его поставил SetBand первому слоту (0,113 H по «Считалке»), полосы нет —
+        /// 0,113 H, и центр полосы по вертикали.</summary>
         private void ApplyPageIndicatorGeometry(double width, double height)
         {
-            if (pageIndicator.Visibility != Visibility.Visible || height <= 0 || width <= 0)
-            {
-                return;
-            }
-
-            // боковое поле листаемой полосы: как его поставил SetBand первому слоту (0,113 H
-            // по «Считалке»); полосы нет — индикатор скрыт, значение не используется
             var margin = bandButtons.Count > 0
                 ? bandButtons[0].Margin.Left
                 : 0.113 * height;
-            // кольцо целиком внутри окна (T110y1b): диаметр — меньшее из 0,113 H и (поле − 12),
-            // тогда поле/2 − диаметр/2 ≥ 6 пикселей от края
-            var diameter = Math.Min(0.113 * height, margin - 12.0);
-            var radius = diameter / 2.0;
-            var thickness = diameter / 8.0; // та же пропорция контура, что у кольца SetSceneSetupHold
-            var centerY = StripMath.BandHeightFrac * height / 2.0;
-            var leftX = margin / 2.0;
-            var rightX = width - margin / 2.0;
-            var font = 0.06 * height; // стрелка масштабируется под кольцо (T110y1b)
-            foreach (var (track, arc, arrow, cx, progress, show, mirrored) in new[]
-            {
-                (pageRingForwardTrack, pageArcForward, pageArrowForward, rightX, pageForwardProgress, pageShowForward, false),
-                (pageRingBackwardTrack, pageArcBackward, pageArrowBackward, leftX, pageBackwardProgress, pageShowBackward, true),
-            })
-            {
-                track.Width = diameter;
-                track.Height = diameter;
-                track.StrokeThickness = thickness;
-                Canvas.SetLeft(track, cx - radius);
-                Canvas.SetTop(track, centerY - radius);
-                arrow.FontSize = font;
-                arrow.Width = diameter;
-                arrow.TextAlignment = TextAlignment.Center;
-                Canvas.SetLeft(arrow, cx - radius);
-                Canvas.SetTop(arrow, centerY - font / 2.0);
-                if (!show)
-                {
-                    arc.Visibility = Visibility.Hidden;
-                    continue;
-                }
-
-                if (progress <= 0.0)
-                {
-                    arc.Visibility = Visibility.Hidden;
-                    continue;
-                }
-
-                arc.Visibility = Visibility.Visible;
-                arc.StrokeThickness = thickness;
-                arc.StrokeStartLineCap = PenLineCap.Round;
-                arc.StrokeEndLineCap = PenLineCap.Round;
-                var sweep = 2.0 * Math.PI * Math.Min(progress, 1.0);
-                // дуга от верха по часовой; у «‹» заполнение зеркально — от верха против часовой
-                var direction = mirrored ? SweepDirection.Counterclockwise : SweepDirection.Clockwise;
-                var endX = cx + (radius * Math.Sin(sweep) * (mirrored ? -1.0 : 1.0));
-                var endY = centerY - (radius * Math.Cos(sweep));
-                var figure = new PathFigure
-                {
-                    StartPoint = new Point(cx, centerY - radius),
-                    IsClosed = progress >= 1.0,
-                };
-                figure.Segments.Add(new ArcSegment
-                {
-                    Point = new Point(endX, endY),
-                    Size = new Size(radius, radius),
-                    IsLargeArc = progress > 0.5,
-                    SweepDirection = direction,
-                });
-                arc.Data = new PathGeometry(new[] { figure });
-            }
+            pageIndicator.Layout(width, height, margin, StripMath.BandHeightFrac * height / 2.0);
         }
 
         /// <summary>Главное меню (S140, T109lb; рамка редакции 3, T110y1): полоса из пяти кнопок,
@@ -6561,11 +6423,22 @@ namespace PlayerTrial
                 HorizontalAlignment = HorizontalAlignment.Center,
                 MaxWidth = 1.1 * height,
             };
-            // поле имени переезжает из строки состояния прежней рамки (nameFieldHost) в поле
-            // содержания: старый логический хозяин отпускает его первым действием (S147, T110y2)
-            if (VisualTreeHelper.GetParent(editorNameField) is Panel oldHost)
+            // поле имени переезжает из строки состояния прежней рамки в поле содержания: старый
+            // логический хозяин отпускает его первым действием — хозяином бывает панель, Border
+            // (поле содержания «Изменить») или ContentControl; после первого построения хозяином
+            // остаётся Border прошлой колонки, иначе второй вход бросает «уже является логическим
+            // дочерним» (S147, T110y2, правка T110y2f)
+            if (VisualTreeHelper.GetParent(editorNameField) is Panel oldPanel)
             {
-                oldHost.Children.Remove(editorNameField);
+                oldPanel.Children.Remove(editorNameField);
+            }
+            else if (VisualTreeHelper.GetParent(editorNameField) is Border oldBorder)
+            {
+                oldBorder.Child = null;
+            }
+            else if (VisualTreeHelper.GetParent(editorNameField) is ContentControl oldContent)
+            {
+                oldContent.Content = null;
             }
             editorNameField.MinWidth = 0.6 * height;
             editorNameField.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -7229,8 +7102,21 @@ namespace PlayerTrial
             recordCard = GameStyle.MakePlate();
             recordCard.Padding = new Thickness(24);
             recordCard.HorizontalAlignment = HorizontalAlignment.Center;
-            recordCard.VerticalAlignment = VerticalAlignment.Bottom;
-            recordCard.Margin = new Thickness(0, 0, 0, 0.03 * height);
+            if (contentRowElements.Count > 0)
+            {
+                // ряд целей стоит над карточкой (S145, правка T110y2f): карточка в нижней части
+                // поля — верх 0,518 H (0,364 внутри поля содержания), зазор от ряда (низ
+                // 0,502 H) не меньше 0,016 H, центр карточки около 0,622 H
+                recordCard.VerticalAlignment = VerticalAlignment.Top;
+                recordCard.Margin = new Thickness(0, 0.364 * height, 0, 0);
+            }
+            else
+            {
+                // ряда нет (одно исполнение, не duo): карточка внизу поля содержания, как раньше
+                recordCard.VerticalAlignment = VerticalAlignment.Bottom;
+                recordCard.Margin = new Thickness(0, 0, 0, 0.03 * height);
+            }
+
             recordCard.MaxWidth = 1.02 * height; // не шире 0,62 отношения площади к высоте
             recordCard.Child = column;
             contentPanel.Children.Add(recordCard);
@@ -7362,12 +7248,13 @@ namespace PlayerTrial
         public const int PerPage = 5;
 
         /// <summary>
-        /// Полоса экрана положений страницами по пять (S146, редакция 3, T110y2): страница
-        /// несёт до пяти положений, на последней странице — положения и угловая кнопка:
-        /// «Ракурсы ›» в основном ряду (открывает экран «Ракурсы эталона») или «Основной ›»
-        /// в ряду второго ракурса (возврат в основной ряд). С видео только положения
-        /// с файлом (список positions), выбранное (current) подсвечено. Возвращает элементы
-        /// BandItem показанной страницы в порядке слотов полосы.
+        /// Страницы полосы положений по пять (S146, редакция 3, T110y2): возвращает элементы
+        /// BandItem показанной страницы — до пяти положений, на последней странице угловая
+        /// кнопка: «Ракурсы ›» в основном ряду (открывает экран «Ракурсы эталона») или
+        /// «Основной ›» в ряду второго ракурса (возврат в основной ряд). С видео только
+        /// положения с файлом (список positions), выбранное (current) подсвечено. Кнопки из
+        /// элементов строит хозяин экрана — PreGameChrome.MakeBandButton и MarkTargetSelected;
+        /// элементы идут в порядке слотов полосы.
         /// </summary>
         internal static (List<PreGameChrome.BandItem> Items, string CornerTitle) BuildBandItems(
             IReadOnlyList<int> positions, int current, bool secondRow, int page,

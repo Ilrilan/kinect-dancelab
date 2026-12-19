@@ -94,6 +94,9 @@ namespace DanceLab.View.Tests
 
             /// <summary>Прямоугольники видимых колец индикатора листания в координатах площади (T110y1b).</summary>
             public List<Rect> RingRects = new List<Rect>();
+
+            /// <summary>Прямоугольник карточки записи в координатах площади (правка T110y2f).</summary>
+            public Rect CardRect = Rect.Empty;
         }
 
         // ------------------------------------------------------------------
@@ -355,6 +358,8 @@ namespace DanceLab.View.Tests
                     // строка подсказки меню паузы получает текст из словаря (S148, T110y1b):
                     // как подсказка полосы, но без «и назад» — на паузе покачивание продолжает танец
                     Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет", PreGameChrome.GestureHintPause);
+                    // главное меню — та же строка словаря без «и назад» (правка T110y2f, trial-labels.md)
+                    Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет", PreGameChrome.GestureHintMenu);
                     var chrome = new PreGameChrome();
                     Assert.Equal(PreGameChrome.GestureHintPause, chrome.MenuHintText);
                     result = ("pause-bottom", Rect.Empty);
@@ -399,9 +404,10 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Ряд целей над карточкой записи в парном запуске с несколькими исполнениями
-        /// (S145, T110y2): «Один» и «Вдвоём» в слотах 1-2, «‹» в слоте 3 и «›» в слоте 5 вокруг
-        /// подписи-не-цели «Исполнение N из M»; кнопки ряда высотой 0,164 H по центру ряда
-        /// карточек (0,295-0,603 H); карточка записи ниже ряда.</summary>
+        /// (S145, T110y2; правка T110y2f): «Один» и «Вдвоём» в слотах 1-2, «‹» в слоте 3 и «›»
+        /// в слоте 5 вокруг подписи-не-цели «Исполнение N из M»; кнопки ряда высотой 0,164 H
+        /// с верхом 0,338 H (верх зоны жеста 0,25 H — 0,295 H по «Считалке»); карточка записи
+        /// ниже ряда, зазор не меньше 0,016 H.</summary>
         [Fact]
         public void RecordScreen_DuoRow_ByStripMathRow()
         {
@@ -414,7 +420,7 @@ namespace DanceLab.View.Tests
             // «‹» в слоте 3, подпись-не-цель в слоте 4, «›» в слоте 5
             var expectedSlots = new[] { 0, 1, 2, 4 };
             var buttonHeight = StripMath.BandHeightFrac * layout.Height;
-            var rowCenter = ((StripMath.RowTopFrac + StripMath.RowTopFrac + StripMath.RowHeightFrac) / 2.0) * layout.Height;
+            var rowTop = 0.338 * layout.Height; // правка T110y2f: верх зоны 0,295 H, кнопка ниже на (0,25−0,164)/2
             for (var i = 0; i < layout.RowBounds.Count; i++)
             {
                 var bound = layout.RowBounds[i];
@@ -426,11 +432,18 @@ namespace DanceLab.View.Tests
                     "кнопка ряда " + i + ": ширина не из StripMath.Row(5)");
                 Assert.True(Math.Abs(bound.Height - buttonHeight) <= Px,
                     "кнопка ряда " + i + ": высота не 0,164 H");
-                Assert.True(Math.Abs((bound.Y + bound.Height / 2.0) - rowCenter) <= Px,
-                    "кнопка ряда " + i + ": не по центру ряда карточек (0,295-0,603 H)");
+                Assert.True(Math.Abs(bound.Y - rowTop) <= Px,
+                    "кнопка ряда " + i + ": верх " + bound.Y.ToString("0.00", CultureInfo.InvariantCulture)
+                    + ", ожидался 0,338 H");
             }
 
-            // карточка записи ниже ряда: в поле содержания нет целей выше ряда и ниже полосы
+            // карточка записи ниже ряда (S145, правка T110y2f): верх не выше 0,518 H,
+            // зазор от ряда (низ 0,502 H) не меньше 0,016 H
+            Assert.True(layout.CardRect != Rect.Empty, "карточка записи не найдена в поле содержания");
+            Assert.True(layout.CardRect.Top >= 0.518 * layout.Height - Px,
+                "карточка записи выше 0,518 H: верх " + layout.CardRect.Top.ToString("0.00", CultureInfo.InvariantCulture));
+            Assert.True(layout.CardRect.Top >= rowTop + buttonHeight + 0.016 * layout.Height - Px,
+                "карточка записи наезжает на ряд целей");
             Assert.True(layout.RowFits, "ряд карточки записи не проходит Fits по BuildStrip");
             Assert.True(layout.StripFits, "полоса карточки записи не проходит Fits по BuildStrip");
         }
@@ -718,6 +731,13 @@ namespace DanceLab.View.Tests
 
             layout.ContentRect = chrome.ContentPanel.TransformToAncestor(area)
                 .TransformBounds(new Rect(chrome.ContentPanel.RenderSize));
+            var card = chrome.ContentPanel.Children.OfType<Border>().FirstOrDefault();
+            if (card != null)
+            {
+                layout.CardRect = card.TransformToAncestor(area)
+                    .TransformBounds(new Rect(card.RenderSize));
+            }
+
             foreach (var ring in new[] { chrome.PageRingForwardElement, chrome.PageRingBackwardElement })
             {
                 if (ring.Visibility == Visibility.Visible)

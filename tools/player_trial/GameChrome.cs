@@ -408,10 +408,16 @@ namespace PlayerTrial
         private readonly List<Button> _pauseCameraBandButtons = new List<Button>();
         private readonly List<Button> _pauseViewsBandButtons = new List<Button>();
 
-        /// <summary>Индикаторы листания экранов паузы (S149, T110y2): тот же вид, что у экранов
-        /// до трека; у «Ракурсов эталона» листания нет.</summary>
-        private PausePageIndicator _pausePageIndicatorCamera = null!;
-        private PausePageIndicator _pausePageIndicatorViews = null!;
+        /// <summary>Индикаторы листания экранов паузы (S149, T110y2): тот же класс PageIndicator,
+        /// что у экранов до трека (правка первого контура T110y2f); у «Ракурсов эталона» листания нет.</summary>
+        private PageIndicator _pausePageIndicatorCamera = null!;
+        private PageIndicator _pausePageIndicatorViews = null!;
+
+        /// <summary>Последние размеры и боковое поле полосы положений для индикатора (правка
+        /// T110y2f): SetPausePageIndicator перекладывает индикатор без полной раскладки полосы.</summary>
+        private double _pauseIndicatorLayoutWidth;
+        private double _pauseIndicatorLayoutHeight;
+        private double _pauseIndicatorMargin;
 
         /// <summary>Страница экрана положений паузы (S146, T110y2): положения страницами по
         /// пять, первая при входе (OpenPauseCamera).</summary>
@@ -525,9 +531,19 @@ namespace PlayerTrial
         /// <summary>Экран «Ракурсы эталона» на паузе открыт (S134, T109le).</summary>
         public bool PauseViewsOpen => _pauseViewsMenu.Visibility == Visibility.Visible;
 
-        /// <summary>Кнопка пятой колонки ряда 2 экрана положений («Ракурсы ›»/«Основной ›») —
-        /// для проверок регрессии (T109le).</summary>
+        /// <summary>Угловая кнопка текущей страницы экрана положений («Ракурсы ›»/«Основной ›»,
+        /// S146) — для проверок регрессии; на страницах без угла — null (правка T110y2f).</summary>
         public FrameworkElement? PauseCameraCornerButton => _pauseCameraCorner;
+
+        /// <summary>Индикатор листания показан на паузе (S149, правка T110y2f) — для безоконных
+        /// проверок раскладки.</summary>
+        internal bool PausePageIndicatorVisible => _pausePageIndicatorCamera.IsVisible;
+
+        /// <summary>Контур кольца «›» индикатора паузы — для безоконных проверок раскладки.</summary>
+        internal FrameworkElement PausePageRingForwardElement => _pausePageIndicatorCamera.RingForwardElement;
+
+        /// <summary>Стрелка «›» индикатора паузы — для безоконных проверок раскладки.</summary>
+        internal FrameworkElement PausePageArrowForwardElement => _pausePageIndicatorCamera.ArrowForwardElement;
 
         /// <summary>Панель меню паузы (S103, S148): корень целей жестов на паузе — кнопки меню;
         /// полосы HUD целей жеста не имеют (их Tag «no-gesture» целиком).</summary>
@@ -1261,7 +1277,7 @@ namespace PlayerTrial
 
             _pauseCameraHost = BuildPauseScreenHost("Ракурс", out var pauseCameraBand);
             _pauseCameraBand = pauseCameraBand;
-            _pausePageIndicatorCamera = new PausePageIndicator();
+            _pausePageIndicatorCamera = new PageIndicator();
             Grid.SetRowSpan(_pausePageIndicatorCamera.Canvas, 4);
             _pauseCameraHost.Children.Add(_pausePageIndicatorCamera.Canvas);
             _pauseCameraMenu = new Grid { Tag = "pause-camera" };
@@ -1278,7 +1294,7 @@ namespace PlayerTrial
 
             _pauseViewsHost = BuildPauseScreenHost("Ракурсы эталона", out var pauseViewsBand);
             _pauseViewsBand = pauseViewsBand;
-            _pausePageIndicatorViews = new PausePageIndicator();
+            _pausePageIndicatorViews = new PageIndicator();
             Grid.SetRowSpan(_pausePageIndicatorViews.Canvas, 4);
             _pauseViewsHost.Children.Add(_pausePageIndicatorViews.Canvas);
             _pauseViewsMenu = new Grid { Tag = "pause-views" };
@@ -1870,6 +1886,7 @@ namespace PlayerTrial
             _pauseCameraMenu.Visibility = Visibility.Visible;
             _pauseMenu.Visibility = Visibility.Collapsed; // открытый экран заменяет меню (S148)
             UpdatePausePill();
+            UpdatePauseIndicatorPresence(); // стрелки по странице сразу при входе (S149, T110y2f)
         }
 
         /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): возврат в меню паузы, если
@@ -1881,6 +1898,7 @@ namespace PlayerTrial
             _pauseViewsMenu.Visibility = Visibility.Collapsed;
             _pauseMenu.Visibility = _pauseMenuRequested ? Visibility.Visible : Visibility.Collapsed;
             UpdatePausePill();
+            UpdatePauseIndicatorPresence(); // экран закрыт — индикатор скрыт (S149, T110y2f)
         }
 
         /// <summary>С экрана «Ракурсы эталона» на экран положений (S146, T109le): ряд
@@ -1890,6 +1908,7 @@ namespace PlayerTrial
             _pauseViewsMenu.Visibility = Visibility.Collapsed;
             _pauseCameraMenu.Visibility = Visibility.Visible;
             UpdatePausePill();
+            UpdatePauseIndicatorPresence(); // возврат на листаемый экран — стрелки по странице
         }
 
         /// <summary>Полоса положений экрана паузы: тот же построитель, что на карточке записи
@@ -1902,7 +1921,7 @@ namespace PlayerTrial
             _pauseCameraBandButtons.Clear();
             _pauseCameraCorner = null;
             var secondRow = _pauseViewCount == 2 && _pauseSecondRowOpen;
-            var (pageItems, _) = CameraRowsBuilder.BuildBandItems(
+            var (pageItems, cornerTitle) = CameraRowsBuilder.BuildBandItems(
                 _pauseCameraPositions, secondRow ? _pauseSecondCamera : _pauseCameraCurrent, secondRow,
                 _pauseCameraPage,
                 PickPauseMainCamera, position => PauseSecondPicked?.Invoke(position),
@@ -1915,12 +1934,37 @@ namespace PlayerTrial
                 });
             _pauseCameraPaged = PauseCameraPagesCount() > 1;
             PlacePauseBand(_pauseCameraBand, pageItems, _pauseCameraBandButtons);
-            _pauseCameraCorner = _pauseCameraBandButtons.Count > 0
-                ? _pauseCameraBandButtons[_pauseCameraBandButtons.Count - 1]
-                : null;
+            // угловая кнопка текущей страницы по надписи (правка T110y2f): «Ракурсы ›»/«Основной ›»
+            // стоит только на последней странице — на остальных null
+            _pauseCameraCorner = null;
+            foreach (var button in _pauseCameraBandButtons)
+            {
+                if (button.Content is TextBlock label && label.Text == cornerTitle)
+                {
+                    _pauseCameraCorner = button;
+                    break;
+                }
+            }
             // направление положения — 0,025 высоты площади сразу при построении
-            // («Размеры шрифты», 19.12.2026); смену размера ведёт UpdatePauseCameraLayout
+            // («Размеры шрифтов», 19.12.2026); смену размера ведёт UpdatePauseCameraLayout
             CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraBand, _pauseCameraBand, 0.025 * _windowHeight);
+            UpdatePauseIndicatorPresence(); // стрелка видна без руки, пока есть страница (S149, T110y2f)
+        }
+
+        /// <summary>Показ индикатора положений без руки (S149, правка T110y2f): при открытом
+        /// экране положений стрелка с кольцом видна, пока есть страница в ту сторону; при
+        /// закрытом экране и на «Ракурсах эталона» индикатор скрыт. Прогресс колец ведёт окно
+        /// каждый тик листания.</summary>
+        private void UpdatePauseIndicatorPresence()
+        {
+            if (_pauseCameraMenu.Visibility == Visibility.Visible)
+            {
+                SetPausePageIndicator(_pauseCameraPage < PauseCameraPagesCount() - 1, _pauseCameraPage > 0, 0.0, 0.0);
+            }
+            else
+            {
+                SetPausePageIndicator(false, false, 0.0, 0.0);
+            }
         }
 
         /// <summary>Число страниц экрана положений паузы (S146, T110y2): положения и «Ракурсы ›»
@@ -1949,17 +1993,18 @@ namespace PlayerTrial
         public int PauseCameraPage => _pauseCameraPage;
 
         /// <summary>Индикатор листания экрана положений паузы (S149, T110y2): «›» есть следующая
-        /// страница, «‹» — предыдущая; прогресс колец ведёт окно. Зовёт каждый тик листания.</summary>
+        /// страница, «‹» — предыдущая; прогресс колец ведёт окно. Зовёт каждый тик листания и
+        /// UpdatePauseIndicatorPresence; полной раскладки полосы не делает (правка T110y2f:
+        /// тик жестов идёт 30 раз в секунду).</summary>
         public void SetPausePageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
         {
             _pauseIndicatorForward = showForward;
             _pauseIndicatorBackward = showBackward;
             _pauseIndicatorForwardProgress = forwardProgress;
             _pauseIndicatorBackwardProgress = backwardProgress;
-            if (_pauseRowsBuilt)
-            {
-                UpdatePauseCameraLayout(); // геометрия индикатора и полосы от размеров площади
-            }
+            _pausePageIndicatorCamera.Set(showForward, showBackward, forwardProgress, backwardProgress);
+            _pausePageIndicatorCamera.Layout(_pauseIndicatorLayoutWidth, _pauseIndicatorLayoutHeight,
+                _pauseIndicatorMargin, PauseIndicatorCenterY(_pauseIndicatorLayoutHeight));
         }
 
         /// <summary>Раскладка кнопок полосы экрана паузы (T110y2): слоты StripMath.Slots, кнопка
@@ -2014,6 +2059,7 @@ namespace PlayerTrial
             _pauseCameraMenu.Visibility = Visibility.Collapsed;
             _pauseViewsMenu.Visibility = Visibility.Visible;
             UpdatePausePill();
+            UpdatePauseIndicatorPresence(); // «Ракурсы эталона» не листаются — индикатор скрыт
         }
 
         /// <summary>Ряд числа ракурсов экрана «Ракурсы эталона» паузы — тот же построитель,
@@ -2035,8 +2081,6 @@ namespace PlayerTrial
             PlacePauseBand(_pauseViewsBand, items, _pauseViewsBandButtons);
         }
 
-        /// <summary>Кнопки обоих экранов для раскладки — собираются заново после перестройки
-        /// рядов (UpdatePauseCameraLayout задаёт каждой ширину и высоту).</summary>
         /// <summary>Размеры экранов ракурсов паузы в долях высоты окна (S146, S148, T109le):
         /// те же правила, что у карточки записи — колонка 0,25 H, зазор 0,10 H; ряды всегда
         /// из пяти колонок (T109lf: игровая площадь не уже 1,65 к 1, узких окон нет).
@@ -2075,12 +2119,30 @@ namespace PlayerTrial
 
             SizePauseBand(_pauseCameraBand, _pauseCameraBandButtons, _pauseCameraPaged, width, height);
             SizePauseBand(_pauseViewsBand, _pauseViewsBandButtons, false, width, height);
-            // индикатор листания в боковых полях полосы (S149, T110y2): кольца 0,113 H по центру
-            // её высоты (0,05 заголовка + 0,008 зазор + половина полосы от верха подложки)
-            var centerY = (0.05 + 0.008 + StripMath.BandHeightFrac / 2.0) * height;
-            _pausePageIndicatorCamera.Set(_pauseIndicatorForward, _pauseIndicatorBackward,
-                _pauseIndicatorForwardProgress, _pauseIndicatorBackwardProgress, width, height, centerY);
-            _pausePageIndicatorViews.Set(false, false, 0.0, 0.0, width, height, centerY);
+            // индикатор листания в боковых полях полосы (S149; правило T110y1b — кольцо
+            // min(0,113 H; поле − 12)): поле — отступ первого слота полосы, центр по высоте
+            // полосы (0,05 заголовка + 0,008 зазор + половина полосы от верха подложки)
+            _pauseIndicatorLayoutWidth = width;
+            _pauseIndicatorLayoutHeight = height;
+            _pauseIndicatorMargin = PauseBandSideMargin(width, height);
+            _pausePageIndicatorCamera.Layout(width, height, _pauseIndicatorMargin, PauseIndicatorCenterY(height));
+            _pausePageIndicatorViews.Set(false, false, 0.0, 0.0); // «Ракурсы эталона» не листаются
+        }
+
+        /// <summary>Боковое поле полосы положений для индикатора (S149): отступ первого слота
+        /// по StripMath.Slots; кнопок нет — 0,113 H на листаемой полосе, иначе 0,062 H.</summary>
+        private double PauseBandSideMargin(double width, double height)
+        {
+            return _pauseCameraBandButtons.Count > 0
+                ? StripMath.Slots(_pauseCameraBandButtons.Count, width, height, _pauseCameraPaged)[0].X
+                : (_pauseCameraPaged ? 0.113 : 0.062) * height;
+        }
+
+        /// <summary>Центр полосы экранов паузы от верха подложки (T110y2): 0,05 заголовка +
+        /// 0,008 зазор + половина полосы.</summary>
+        private static double PauseIndicatorCenterY(double height)
+        {
+            return (0.05 + 0.008 + StripMath.BandHeightFrac / 2.0) * height;
         }
 
         /// <summary>Размеры кнопок полосы экрана паузы от размеров площади (T110y2): слоты
@@ -2109,131 +2171,6 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Индикатор листания у края на экранах паузы (S149, T110y2): тот же вид, что
-        /// у экранов до трека (PreGameChrome, T110y1) — стрелки 0,072 H, кольца 0,113 H в боковых
-        /// полях полосы, дуги заполнения от верха по часовой; цель жеста не является.</summary>
-        private sealed class PausePageIndicator
-        {
-            public readonly Canvas Canvas = new Canvas
-            {
-                IsHitTestVisible = false,
-                Tag = "no-gesture",
-                Visibility = Visibility.Collapsed,
-            };
-
-            private readonly TextBlock arrowForward = GameStyle.MakeText("›", 56, GameStyle.Solid(GameStyle.TextColor));
-
-            private readonly TextBlock arrowBackward = GameStyle.MakeText("‹", 56, GameStyle.Solid(GameStyle.TextColor));
-
-            private readonly Ellipse ringForwardTrack = new Ellipse
-            {
-                Stroke = GameStyle.Solid(GameStyle.PanelBorder),
-                Visibility = Visibility.Hidden,
-            };
-
-            private readonly Ellipse ringBackwardTrack = new Ellipse
-            {
-                Stroke = GameStyle.Solid(GameStyle.PanelBorder),
-                Visibility = Visibility.Hidden,
-            };
-
-            private readonly Path arcForward = new Path
-            {
-                Stroke = GameStyle.Solid(GameStyle.AccentColor),
-                Visibility = Visibility.Hidden,
-            };
-
-            private readonly Path arcBackward = new Path
-            {
-                Stroke = GameStyle.Solid(GameStyle.AccentColor),
-                Visibility = Visibility.Hidden,
-            };
-
-            private bool showForward;
-
-            private bool showBackward;
-
-            private double forwardProgress;
-
-            private double backwardProgress;
-
-            public PausePageIndicator()
-            {
-                Canvas.Children.Add(ringForwardTrack);
-                Canvas.Children.Add(ringBackwardTrack);
-                Canvas.Children.Add(arcForward);
-                Canvas.Children.Add(arcBackward);
-                Canvas.Children.Add(arrowForward);
-                Canvas.Children.Add(arrowBackward);
-            }
-
-            /// <summary>Показ и геометрия: centerY — центр полосы от верха подложки; кольца в
-            /// боковых полях, стрелки поверх, дуги по прогрессу (зеркально у «‹»).</summary>
-            public void Set(bool showForward, bool showBackward, double forward, double backward, double width, double height, double centerY)
-            {
-                this.showForward = showForward;
-                this.showBackward = showBackward;
-                this.forwardProgress = Math.Max(0.0, Math.Min(1.0, forward));
-                this.backwardProgress = Math.Max(0.0, Math.Min(1.0, backward));
-                var show = (showForward || showBackward) && width > 0 && height > 0;
-                Canvas.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-                if (!show)
-                {
-                    return;
-                }
-
-                var diameter = 0.113 * height;
-                var radius = diameter / 2.0;
-                var thickness = diameter / 8.0;
-                var leftX = radius;
-                var rightX = width - radius;
-                var font = 0.072 * height;
-                foreach (var (track, arc, arrow, cx, progress, visible, mirrored) in new[]
-                {
-                    (ringForwardTrack, arcForward, arrowForward, rightX, forwardProgress, showForward, false),
-                    (ringBackwardTrack, arcBackward, arrowBackward, leftX, backwardProgress, showBackward, true),
-                })
-                {
-                    track.Width = diameter;
-                    track.Height = diameter;
-                    track.StrokeThickness = thickness;
-                    Canvas.SetLeft(track, cx - radius);
-                    Canvas.SetTop(track, centerY - radius);
-                    arrow.FontSize = font;
-                    arrow.Width = diameter;
-                    arrow.TextAlignment = TextAlignment.Center;
-                    Canvas.SetLeft(arrow, cx - radius);
-                    Canvas.SetTop(arrow, centerY - font / 2.0);
-                    if (!visible || progress <= 0.0)
-                    {
-                        arc.Visibility = Visibility.Hidden;
-                        continue;
-                    }
-
-                    arc.Visibility = Visibility.Visible;
-                    arc.StrokeThickness = thickness;
-                    arc.StrokeStartLineCap = PenLineCap.Round;
-                    arc.StrokeEndLineCap = PenLineCap.Round;
-                    var sweep = 2.0 * Math.PI * Math.Min(progress, 1.0);
-                    var direction = mirrored ? SweepDirection.Counterclockwise : SweepDirection.Clockwise;
-                    var endX = cx + (radius * Math.Sin(sweep) * (mirrored ? -1.0 : 1.0));
-                    var endY = centerY - (radius * Math.Cos(sweep));
-                    var figure = new PathFigure
-                    {
-                        StartPoint = new Point(cx, centerY - radius),
-                        IsClosed = progress >= 1.0,
-                    };
-                    figure.Segments.Add(new ArcSegment
-                    {
-                        Point = new Point(endX, endY),
-                        Size = new Size(radius, radius),
-                        IsLargeArc = progress > 0.5,
-                        SweepDirection = direction,
-                    });
-                    arc.Data = new PathGeometry(new[] { figure });
-                }
-            }
-        }
 
         /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы,
         /// экраны ракурсов паузы и ожидание начальной позы закрыты, режим показа выключен.</summary>
