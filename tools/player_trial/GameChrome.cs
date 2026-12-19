@@ -377,12 +377,39 @@ namespace PlayerTrial
         /// <summary>Корень экрана «Ракурсы эталона» на паузе.</summary>
         private Grid _pauseViewsMenu = null!;
 
-        private Grid _pauseCameraRow1 = null!;
-        private Grid _pauseCameraRow2 = null!;
-        private Grid _pauseViewsRow1 = null!;
+        /// <summary>Подложка экрана положений паузы (T110y2): заголовок, полоса, индикатор.</summary>
+        private Grid _pauseCameraHost = null!;
 
-        /// <summary>Кнопки обоих экранов для раскладки по размеру окна (UpdatePauseCameraLayout).</summary>
-        private readonly List<Button> _pauseScreenButtons = new List<Button>();
+        /// <summary>Подложка экрана «Ракурсы эталона» паузы (T110y2).</summary>
+        private Grid _pauseViewsHost = null!;
+
+        /// <summary>Полосы кнопок экранов паузы (T110y2): слоты StripMath.Slots, размеры ведёт
+        /// UpdatePauseCameraLayout.</summary>
+        private Grid _pauseCameraBand = null!;
+        private Grid _pauseViewsBand = null!;
+
+        /// <summary>Кнопки полос экранов паузы в порядке слотов (T110y2).</summary>
+        private readonly List<Button> _pauseCameraBandButtons = new List<Button>();
+        private readonly List<Button> _pauseViewsBandButtons = new List<Button>();
+
+        /// <summary>Индикаторы листания экранов паузы (S149, T110y2): тот же вид, что у экранов
+        /// до трека; у «Ракурсов эталона» листания нет.</summary>
+        private PausePageIndicator _pausePageIndicatorCamera = null!;
+        private PausePageIndicator _pausePageIndicatorViews = null!;
+
+        /// <summary>Страница экрана положений паузы (S146, T110y2): положения страницами по
+        /// пять, первая при входе (OpenPauseCamera).</summary>
+        private int _pauseCameraPage;
+
+        /// <summary>Листаемая ли полоса экрана положений (страниц больше одной): поля 0,113 H.</summary>
+        private bool _pauseCameraPaged;
+
+        /// <summary>Последний показ индикатора экрана положений (S149): ставит окно
+        /// SetPausePageIndicator каждый тик листания у края.</summary>
+        private bool _pauseIndicatorForward;
+        private bool _pauseIndicatorBackward;
+        private double _pauseIndicatorForwardProgress;
+        private double _pauseIndicatorBackwardProgress;
 
         /// <summary>Состояние экранов ракурсов паузы: доступные положения, выбранное, число
         /// ракурсов, второй ракурс, ряд второго ракурса открыт.</summary>
@@ -1151,33 +1178,26 @@ namespace PlayerTrial
             _startGate.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_startGate);
 
-            // Экраны ракурсов на паузе (S146, S148, T109le): те же экраны, что на карточке
-            // записи, строит их CameraRowsBuilder; ряды положений — крупные кнопки вместо
-            // прежнего кольца камер. Затемнение на всю площадь (клик закрывает в меню паузы),
-            // поверх — планшет с заголовком и рядами. Добавлены последними: поверх меню паузы.
+            // Экраны ракурсов на паузе (S146, S148, T109le; рамка редакции 3, T110y2): те же
+            // экраны, что на карточке записи, — полоса кнопок снизу по StripMath.Slots, кнопки
+            // положений строит общий CameraRowsBuilder.BuildBandItems (BuildViewsItems у числа
+            // ракурсов). Затемнение на всю площадь (клик закрывает в меню паузы), поверх —
+            // тёмная подложка с заголовком, полосой и индикатором листания. Добавлены
+            // последними: поверх меню паузы.
             var pauseCameraDim = new Border
             {
                 Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(MenuDimColor)),
             };
             pauseCameraDim.MouseLeftButtonDown += (sender, e) => ClosePauseCameraScreens();
 
-            var pauseCameraStack = new StackPanel();
-            var pauseCameraTitle = GameStyle.MakeText("Ракурс", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            pauseCameraTitle.HorizontalAlignment = HorizontalAlignment.Center;
-            pauseCameraStack.Children.Add(pauseCameraTitle);
-            _pauseCameraRow1 = new Grid { Margin = new Thickness(0, 16, 0, 0) };
-            _pauseCameraRow2 = new Grid();
-            pauseCameraStack.Children.Add(_pauseCameraRow1);
-            pauseCameraStack.Children.Add(_pauseCameraRow2);
-
-            var pauseCameraPlate = GameStyle.MakePlate();
-            pauseCameraPlate.Padding = new Thickness(16); // вся ширина: поля 32 дают колонке 0,25H при 1320x780
-            pauseCameraPlate.VerticalAlignment = VerticalAlignment.Center;
-            pauseCameraPlate.Child = pauseCameraStack;
-
+            _pauseCameraHost = BuildPauseScreenHost("Ракурс", out var pauseCameraBand);
+            _pauseCameraBand = pauseCameraBand;
+            _pausePageIndicatorCamera = new PausePageIndicator();
+            Grid.SetRowSpan(_pausePageIndicatorCamera.Canvas, 4);
+            _pauseCameraHost.Children.Add(_pausePageIndicatorCamera.Canvas);
             _pauseCameraMenu = new Grid { Tag = "pause-camera" };
             _pauseCameraMenu.Children.Add(pauseCameraDim);
-            _pauseCameraMenu.Children.Add(pauseCameraPlate);
+            _pauseCameraMenu.Children.Add(_pauseCameraHost);
             _pauseCameraMenu.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_pauseCameraMenu);
 
@@ -1187,25 +1207,50 @@ namespace PlayerTrial
             };
             pauseViewsDim.MouseLeftButtonDown += (sender, e) => ClosePauseViewsToCamera();
 
-            var pauseViewsStack = new StackPanel();
-            var pauseViewsTitle = GameStyle.MakeText("Ракурсы эталона", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            pauseViewsTitle.HorizontalAlignment = HorizontalAlignment.Center;
-            pauseViewsStack.Children.Add(pauseViewsTitle);
-            _pauseViewsRow1 = new Grid { Margin = new Thickness(0, 16, 0, 0) };
-            pauseViewsStack.Children.Add(_pauseViewsRow1);
-
-            var pauseViewsPlate = GameStyle.MakePlate();
-            pauseViewsPlate.Padding = new Thickness(16);
-            pauseViewsPlate.VerticalAlignment = VerticalAlignment.Center;
-            pauseViewsPlate.Child = pauseViewsStack;
-
+            _pauseViewsHost = BuildPauseScreenHost("Ракурсы эталона", out var pauseViewsBand);
+            _pauseViewsBand = pauseViewsBand;
+            _pausePageIndicatorViews = new PausePageIndicator();
+            Grid.SetRowSpan(_pausePageIndicatorViews.Canvas, 4);
+            _pauseViewsHost.Children.Add(_pausePageIndicatorViews.Canvas);
             _pauseViewsMenu = new Grid { Tag = "pause-views" };
             _pauseViewsMenu.Children.Add(pauseViewsDim);
-            _pauseViewsMenu.Children.Add(pauseViewsPlate);
+            _pauseViewsMenu.Children.Add(_pauseViewsHost);
             _pauseViewsMenu.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_pauseViewsMenu);
 
             return overlay;
+        }
+
+        /// <summary>Подложка экрана ракурсов паузы в рамке снизу (S148, T110y2): строка
+        /// заголовка, зазор, полоса кнопок и нижнее поле (0,05/0,008/0,164/0,062 H);
+        /// над полосой — Canvas индикатора листания (стрелки и кольца в боковых полях).</summary>
+        private Grid BuildPauseScreenHost(string title, out Grid band)
+        {
+            var host = new Grid { VerticalAlignment = VerticalAlignment.Bottom };
+            for (var i = 0; i < 4; i++)
+            {
+                host.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            }
+
+            var backdrop = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x0A, 0x0E, 0x14)),
+                Tag = "no-gesture", // подложка не цель жеста
+            };
+            Grid.SetRowSpan(backdrop, 4);
+            host.Children.Add(backdrop);
+
+            var heading = GameStyle.MakeText(title, 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            heading.HorizontalAlignment = HorizontalAlignment.Center;
+            heading.VerticalAlignment = VerticalAlignment.Center;
+            heading.Tag = "no-gesture";
+            Grid.SetRow(heading, 0);
+            host.Children.Add(heading);
+
+            band = new Grid();
+            Grid.SetRow(band, 2);
+            host.Children.Add(band);
+            return host;
         }
 
         /// <summary>Название трека: «LO · базовый · mLO5».</summary>
@@ -1690,7 +1735,6 @@ namespace PlayerTrial
 
             RebuildPauseCameraRows();
             RebuildPauseViewsRow();
-            RefreshPauseScreenButtons();
             UpdatePauseCameraLayout();
         }
 
@@ -1699,6 +1743,7 @@ namespace PlayerTrial
         public void OpenPauseCamera()
         {
             _pauseSecondRowOpen = false;
+            _pauseCameraPage = 0; // вход на экран — первая страница (S146, контракт «Листание», T110y2)
             if (!_pauseRowsBuilt)
             {
                 UpdatePauseCameraLayout(); // построить ряды до первого показа
@@ -1708,7 +1753,6 @@ namespace PlayerTrial
                 RebuildPauseCameraRows();
             }
 
-            RefreshPauseScreenButtons();
             UpdatePauseCameraLayout();
             _pauseViewsMenu.Visibility = Visibility.Collapsed;
             _pauseCameraMenu.Visibility = Visibility.Visible;
@@ -1736,19 +1780,19 @@ namespace PlayerTrial
             UpdatePausePill();
         }
 
-        /// <summary>Ряды положений экрана паузы: тот же построитель, что на карточке записи
-        /// (S146, T109le). Выбор основного положения закрывает экран в меню паузы и зовёт
-        /// PauseCameraPicked; второго — остаётся, зовёт PauseSecondPicked.</summary>
+        /// <summary>Полоса положений экрана паузы: тот же построитель, что на карточке записи
+        /// (S146, T109le; рамка редакции 3, T110y2) — страницы по пять, «Ракурсы ›» на последней
+        /// странице (в ряду второго ракурса «Основной ›»). Выбор основного положения закрывает
+        /// экран в меню паузы и зовёт PauseCameraPicked; второго — остаётся, зовёт PauseSecondPicked.</summary>
         private void RebuildPauseCameraRows()
         {
-            _pauseCameraRow1.Children.Clear();
-            _pauseCameraRow2.Children.Clear();
+            _pauseCameraBand.Children.Clear();
+            _pauseCameraBandButtons.Clear();
             _pauseCameraCorner = null;
             var secondRow = _pauseViewCount == 2 && _pauseSecondRowOpen;
-            CameraRowsBuilder.BuildRows(
-                _pauseCameraRow1, _pauseCameraRow2,
+            var (pageItems, _) = CameraRowsBuilder.BuildBandItems(
                 _pauseCameraPositions, secondRow ? _pauseSecondCamera : _pauseCameraCurrent, secondRow,
-                PreGameChrome.MakeTargetButton, PreGameChrome.MarkTargetSelected,
+                _pauseCameraPage,
                 PickPauseMainCamera, position => PauseSecondPicked?.Invoke(position),
                 OpenPauseViewsScreen,
                 () =>
@@ -1756,12 +1800,86 @@ namespace PlayerTrial
                     _pauseSecondRowOpen = false; // «Основной ›»: возврат в основной ряд (S146)
                     RebuildPauseCameraRows();
                     UpdatePauseCameraLayout();
-                },
-                out var corner);
-            _pauseCameraCorner = corner;
+                });
+            _pauseCameraPaged = PauseCameraPagesCount() > 1;
+            PlacePauseBand(_pauseCameraBand, pageItems, _pauseCameraBandButtons);
+            _pauseCameraCorner = _pauseCameraBandButtons.Count > 0
+                ? _pauseCameraBandButtons[_pauseCameraBandButtons.Count - 1]
+                : null;
             // направление положения — 0,025 высоты площади сразу при построении
-            // («Размеры шрифтов», 19.12.2026); смену размера ведёт UpdatePauseCameraLayout
-            CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraRow1, _pauseCameraRow2, 0.025 * _windowHeight);
+            // («Размеры шрифты», 19.12.2026); смену размера ведёт UpdatePauseCameraLayout
+            CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraBand, _pauseCameraBand, 0.025 * _windowHeight);
+        }
+
+        /// <summary>Число страниц экрана положений паузы (S146, T110y2): положения и «Ракурсы ›»
+        /// страницами по пять.</summary>
+        public int PauseCameraPagesCount()
+        {
+            return (_pauseCameraPositions.Count + 1 + CameraRowsBuilder.PerPage - 1) / CameraRowsBuilder.PerPage;
+        }
+
+        /// <summary>Листание экрана положений паузы (S146, T110y2): шаг −1 или +1, за границей —
+        /// ничего; событие переворота от листания у края (S149).</summary>
+        public void TurnPauseCameraPage(int delta)
+        {
+            var page = _pauseCameraPage + delta;
+            if (page < 0 || page >= PauseCameraPagesCount())
+            {
+                return;
+            }
+
+            _pauseCameraPage = page;
+            RebuildPauseCameraRows();
+            UpdatePauseCameraLayout();
+        }
+
+        /// <summary>Страница экрана положений паузы с нуля (T110y2) — для проверок регрессии.</summary>
+        public int PauseCameraPage => _pauseCameraPage;
+
+        /// <summary>Индикатор листания экрана положений паузы (S149, T110y2): «›» есть следующая
+        /// страница, «‹» — предыдущая; прогресс колец ведёт окно. Зовёт каждый тик листания.</summary>
+        public void SetPausePageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
+        {
+            _pauseIndicatorForward = showForward;
+            _pauseIndicatorBackward = showBackward;
+            _pauseIndicatorForwardProgress = forwardProgress;
+            _pauseIndicatorBackwardProgress = backwardProgress;
+            if (_pauseRowsBuilt)
+            {
+                UpdatePauseCameraLayout(); // геометрия индикатора и полосы от размеров площади
+            }
+        }
+
+        /// <summary>Раскладка кнопок полосы экрана паузы (T110y2): слоты StripMath.Slots, кнопка
+        /// PreGameChrome.MakeBandButton (тот же вид, что на экранах до трека), Tag «band-target»,
+        /// клик мышью и жест зовут одно действие (S74).</summary>
+        private void PlacePauseBand(Grid band, IReadOnlyList<PreGameChrome.BandItem> items, List<Button> placed)
+        {
+            band.Children.Clear();
+            placed.Clear();
+            var width = _windowWidth;
+            var height = _windowHeight;
+            var fallbackHeight = StripMath.BandHeightFrac * Math.Max(1.0, Math.Max(height, 780.0));
+            foreach (var item in items)
+            {
+                if (string.IsNullOrEmpty(item.Text) && item.View == null)
+                {
+                    continue;
+                }
+
+                var button = PreGameChrome.MakeBandButton(item.Text, StripMath.BandHeightFrac * Math.Max(1.0, height), fallbackHeight, item.View);
+                button.Tag = "band-target";
+                var click = item.Click;
+                if (click != null)
+                {
+                    button.Click += (s, e) => click();
+                    Gesture.SetAction(button, click); // клик мышью и жест зовут одно действие (S74)
+                }
+
+                PreGameChrome.MarkTargetSelected(button, item.Selected);
+                band.Children.Add(button);
+                placed.Add(button);
+            }
         }
 
         /// <summary>Выбор основного положения (S146, S148): экран закрывается в меню паузы,
@@ -1778,7 +1896,6 @@ namespace PlayerTrial
             if (_pauseRowsBuilt)
             {
                 RebuildPauseViewsRow();
-                RefreshPauseScreenButtons();
                 UpdatePauseCameraLayout();
             }
 
@@ -1791,9 +1908,9 @@ namespace PlayerTrial
         /// что на карточке записи (S146, T109le).</summary>
         private void RebuildPauseViewsRow()
         {
-            _pauseViewsRow1.Children.Clear();
-            CameraRowsBuilder.BuildViewsRow(_pauseViewsRow1, _pauseViewCount,
-                PreGameChrome.MakeTargetButton, PreGameChrome.MarkTargetSelected,
+            _pauseViewsBand.Children.Clear();
+            _pauseViewsBandButtons.Clear();
+            var items = CameraRowsBuilder.BuildViewsItems(_pauseViewCount,
                 count => PauseViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
                 () =>
                 {
@@ -1803,45 +1920,11 @@ namespace PlayerTrial
                     _pauseCameraMenu.Visibility = Visibility.Visible;
                     UpdatePauseCameraLayout();
                 });
+            PlacePauseBand(_pauseViewsBand, items, _pauseViewsBandButtons);
         }
 
         /// <summary>Кнопки обоих экранов для раскладки — собираются заново после перестройки
         /// рядов (UpdatePauseCameraLayout задаёт каждой ширину и высоту).</summary>
-        private void RefreshPauseScreenButtons()
-        {
-            _pauseScreenButtons.Clear();
-            CollectRowButtons(_pauseCameraRow1);
-            CollectRowButtons(_pauseCameraRow2);
-            CollectRowButtons(_pauseViewsRow1);
-        }
-
-        private void CollectRowButtons(Grid grid)
-        {
-            foreach (var child in grid.Children)
-            {
-                if (child is Button button)
-                {
-                    _pauseScreenButtons.Add(button);
-                }
-            }
-        }
-
-        /// <summary>Колонки рядов экранов паузы: колонка, зазор, колонка… как у сетки карточки;
-        /// всегда пять колонок (T109lf).</summary>
-        private void EnsurePauseRowColumns(Grid grid, double gap)
-        {
-            grid.ColumnDefinitions.Clear();
-            for (var i = 0; i < 9; i++) // пять колонок целей и четыре зазора
-            {
-                grid.ColumnDefinitions.Add(new ColumnDefinition
-                {
-                    Width = i % 2 == 0
-                        ? new GridLength(1, GridUnitType.Star)
-                        : new GridLength(gap),
-                });
-            }
-        }
-
         /// <summary>Размеры экранов ракурсов паузы в долях высоты окна (S146, S148, T109le):
         /// те же правила, что у карточки записи — колонка 0,25 H, зазор 0,10 H; ряды всегда
         /// из пяти колонок (T109lf: игровая площадь не уже 1,65 к 1, узких окон нет).
@@ -1855,11 +1938,9 @@ namespace PlayerTrial
                 return; // окно ещё не передало размер
             }
 
-            var gap = 0.10 * height;
-            var plateInset = 32.0; // поля планшета 16 с каждой стороны
             // направление положения экрана «Ракурс» — 0,025 высоты площади («Размеры
             // шрифтов», 19.12.2026, T109t5): пересчёт при смене размера окна
-            CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraRow1, _pauseCameraRow2, 0.025 * height);
+            CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraBand, _pauseCameraBand, 0.025 * height);
             if (!_pauseRowsBuilt)
             {
                 _pauseRowsBuilt = true;
@@ -1867,25 +1948,179 @@ namespace PlayerTrial
                 RebuildPauseViewsRow();
             }
 
-            RefreshPauseScreenButtons();
-            EnsurePauseRowColumns(_pauseCameraRow1, gap);
-            EnsurePauseRowColumns(_pauseCameraRow2, gap);
-            EnsurePauseRowColumns(_pauseViewsRow1, gap);
-            // боковые поля ряда из пяти («Считалка», 19.12.2026, T109lm): планшет даёт 16 с
-            // каждой стороны, остальное до поля ряда добавляют отступы рядов
-            var margin = PreGameChrome.RowSideMargin(width, height, 5);
-            var rowInset = Math.Max(0.0, margin - plateInset / 2.0);
-            var star = Math.Max(50.0, (width - (2 * margin) - (4 * gap)) / 5);
-            var buttonHeight = 0.25 * height;
-            foreach (var button in _pauseScreenButtons)
+            // подложки экранов в рамке снизу (S148, T110y2): заголовок 0,05 H, зазор 0,008 H,
+            // полоса 0,164 H, нижнее поле 0,062 H
+            var rows = new[] { 0.05, 0.008, StripMath.BandHeightFrac, 0.062 };
+            var hostHeight = rows[0] + rows[1] + rows[2] + rows[3];
+            foreach (var host in new[] { _pauseCameraHost, _pauseViewsHost })
             {
-                button.Width = star;
-                button.Height = buttonHeight;
+                host.Height = hostHeight * height;
+                for (var i = 0; i < rows.Length && i < host.RowDefinitions.Count; i++)
+                {
+                    host.RowDefinitions[i].Height = new GridLength(rows[i] * height);
+                }
             }
 
-            _pauseCameraRow1.Margin = new Thickness(rowInset, 16, rowInset, 0);
-            _pauseCameraRow2.Margin = new Thickness(rowInset, gap, rowInset, 0); // зазор между рядами целей (S96)
-            _pauseViewsRow1.Margin = new Thickness(rowInset, 16, rowInset, 0);
+            SizePauseBand(_pauseCameraBand, _pauseCameraBandButtons, _pauseCameraPaged, width, height);
+            SizePauseBand(_pauseViewsBand, _pauseViewsBandButtons, false, width, height);
+            // индикатор листания в боковых полях полосы (S149, T110y2): кольца 0,113 H по центру
+            // её высоты (0,05 заголовка + 0,008 зазор + половина полосы от верха подложки)
+            var centerY = (0.05 + 0.008 + StripMath.BandHeightFrac / 2.0) * height;
+            _pausePageIndicatorCamera.Set(_pauseIndicatorForward, _pauseIndicatorBackward,
+                _pauseIndicatorForwardProgress, _pauseIndicatorBackwardProgress, width, height, centerY);
+            _pausePageIndicatorViews.Set(false, false, 0.0, 0.0, width, height, centerY);
+        }
+
+        /// <summary>Размеры кнопок полосы экрана паузы от размеров площади (T110y2): слоты
+        /// StripMath.Slots, высота кнопки 0,164 H, шрифт 0,028 H.</summary>
+        private void SizePauseBand(Grid band, List<Button> buttons, bool paged, double width, double height)
+        {
+            if (buttons.Count == 0)
+            {
+                return;
+            }
+
+            var slots = StripMath.Slots(buttons.Count, width, height, paged);
+            var font = 0.028 * height;
+            for (var i = 0; i < buttons.Count && i < slots.Count; i++)
+            {
+                var button = buttons[i];
+                button.Width = slots[i].Width;
+                button.Height = StripMath.BandHeightFrac * height;
+                button.HorizontalAlignment = HorizontalAlignment.Left;
+                button.VerticalAlignment = VerticalAlignment.Top;
+                button.Margin = new Thickness(slots[i].X, 0, 0, 0);
+                if (button.Content is TextBlock label)
+                {
+                    label.FontSize = font;
+                }
+            }
+        }
+
+        /// <summary>Индикатор листания у края на экранах паузы (S149, T110y2): тот же вид, что
+        /// у экранов до трека (PreGameChrome, T110y1) — стрелки 0,072 H, кольца 0,113 H в боковых
+        /// полях полосы, дуги заполнения от верха по часовой; цель жеста не является.</summary>
+        private sealed class PausePageIndicator
+        {
+            public readonly Canvas Canvas = new Canvas
+            {
+                IsHitTestVisible = false,
+                Tag = "no-gesture",
+                Visibility = Visibility.Collapsed,
+            };
+
+            private readonly TextBlock arrowForward = GameStyle.MakeText("›", 56, GameStyle.Solid(GameStyle.TextColor));
+
+            private readonly TextBlock arrowBackward = GameStyle.MakeText("‹", 56, GameStyle.Solid(GameStyle.TextColor));
+
+            private readonly Ellipse ringForwardTrack = new Ellipse
+            {
+                Stroke = GameStyle.Solid(GameStyle.PanelBorder),
+                Visibility = Visibility.Hidden,
+            };
+
+            private readonly Ellipse ringBackwardTrack = new Ellipse
+            {
+                Stroke = GameStyle.Solid(GameStyle.PanelBorder),
+                Visibility = Visibility.Hidden,
+            };
+
+            private readonly Path arcForward = new Path
+            {
+                Stroke = GameStyle.Solid(GameStyle.AccentColor),
+                Visibility = Visibility.Hidden,
+            };
+
+            private readonly Path arcBackward = new Path
+            {
+                Stroke = GameStyle.Solid(GameStyle.AccentColor),
+                Visibility = Visibility.Hidden,
+            };
+
+            private bool showForward;
+
+            private bool showBackward;
+
+            private double forwardProgress;
+
+            private double backwardProgress;
+
+            public PausePageIndicator()
+            {
+                Canvas.Children.Add(ringForwardTrack);
+                Canvas.Children.Add(ringBackwardTrack);
+                Canvas.Children.Add(arcForward);
+                Canvas.Children.Add(arcBackward);
+                Canvas.Children.Add(arrowForward);
+                Canvas.Children.Add(arrowBackward);
+            }
+
+            /// <summary>Показ и геометрия: centerY — центр полосы от верха подложки; кольца в
+            /// боковых полях, стрелки поверх, дуги по прогрессу (зеркально у «‹»).</summary>
+            public void Set(bool showForward, bool showBackward, double forward, double backward, double width, double height, double centerY)
+            {
+                this.showForward = showForward;
+                this.showBackward = showBackward;
+                this.forwardProgress = Math.Max(0.0, Math.Min(1.0, forward));
+                this.backwardProgress = Math.Max(0.0, Math.Min(1.0, backward));
+                var show = (showForward || showBackward) && width > 0 && height > 0;
+                Canvas.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                if (!show)
+                {
+                    return;
+                }
+
+                var diameter = 0.113 * height;
+                var radius = diameter / 2.0;
+                var thickness = diameter / 8.0;
+                var leftX = radius;
+                var rightX = width - radius;
+                var font = 0.072 * height;
+                foreach (var (track, arc, arrow, cx, progress, visible, mirrored) in new[]
+                {
+                    (ringForwardTrack, arcForward, arrowForward, rightX, forwardProgress, showForward, false),
+                    (ringBackwardTrack, arcBackward, arrowBackward, leftX, backwardProgress, showBackward, true),
+                })
+                {
+                    track.Width = diameter;
+                    track.Height = diameter;
+                    track.StrokeThickness = thickness;
+                    Canvas.SetLeft(track, cx - radius);
+                    Canvas.SetTop(track, centerY - radius);
+                    arrow.FontSize = font;
+                    arrow.Width = diameter;
+                    arrow.TextAlignment = TextAlignment.Center;
+                    Canvas.SetLeft(arrow, cx - radius);
+                    Canvas.SetTop(arrow, centerY - font / 2.0);
+                    if (!visible || progress <= 0.0)
+                    {
+                        arc.Visibility = Visibility.Hidden;
+                        continue;
+                    }
+
+                    arc.Visibility = Visibility.Visible;
+                    arc.StrokeThickness = thickness;
+                    arc.StrokeStartLineCap = PenLineCap.Round;
+                    arc.StrokeEndLineCap = PenLineCap.Round;
+                    var sweep = 2.0 * Math.PI * Math.Min(progress, 1.0);
+                    var direction = mirrored ? SweepDirection.Counterclockwise : SweepDirection.Clockwise;
+                    var endX = cx + (radius * Math.Sin(sweep) * (mirrored ? -1.0 : 1.0));
+                    var endY = centerY - (radius * Math.Cos(sweep));
+                    var figure = new PathFigure
+                    {
+                        StartPoint = new Point(cx, centerY - radius),
+                        IsClosed = progress >= 1.0,
+                    };
+                    figure.Segments.Add(new ArcSegment
+                    {
+                        Point = new Point(endX, endY),
+                        Size = new Size(radius, radius),
+                        IsLargeArc = progress > 0.5,
+                        SweepDirection = direction,
+                    });
+                    arc.Data = new PathGeometry(new[] { figure });
+                }
+            }
         }
 
         /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы,

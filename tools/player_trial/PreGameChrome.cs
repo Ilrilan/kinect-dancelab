@@ -131,9 +131,21 @@ namespace PlayerTrial
                 Click = click;
                 Selected = selected;
                 IsTarget = isTarget;
+                View = null;
             }
 
-            /// <summary>Надпись кнопки; пустая кнопку не создаёт.</summary>
+            /// <summary>Кнопка со своим содержимым (две строки положений «Ракурса», S146):
+            /// не null — содержимое кнопки, вместо надписи из Text.</summary>
+            public BandItem(string text, Action? click, FrameworkElement? view, bool selected = false)
+            {
+                Text = text;
+                Click = click;
+                Selected = selected;
+                IsTarget = true;
+                View = view;
+            }
+
+            /// <summary>Надпись кнопки; пустая надпись кнопку не создаёт.</summary>
             public string Text { get; }
 
             /// <summary>Действие кнопки: клик мышью и жест зовут одно.</summary>
@@ -144,6 +156,9 @@ namespace PlayerTrial
 
             /// <summary>Цель жеста: иначе кнопка помечена Tag «no-gesture».</summary>
             public bool IsTarget { get; }
+
+            /// <summary>Содержимое кнопки вместо текстовой надписи (положения «Ракурса»); null — надпись.</summary>
+            public FrameworkElement? View { get; }
         }
 
         /// <summary>Корень экранов до трека: в прежней рамке сетка строк 17/10/25/10/25/13
@@ -561,9 +576,6 @@ namespace PlayerTrial
         /// ниже целей жеста (строка состояния, «Считалка»), поле доступно мышью и клавиатурой (S100, T109a).</summary>
         private readonly Grid nameFieldHost = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Кнопка «Перезаписать мерки» экрана «Изменить»; доступность ведёт SetSensor (S67, T71).</summary>
-        private Button? remeasureButton;
-
         /// <summary>Заголовок экрана в центре шапки (S142): между «‹ Назад» и плашкой профиля.</summary>
         private readonly TextBlock breadcrumbs = new TextBlock
         {
@@ -707,12 +719,9 @@ namespace PlayerTrial
         /// «‹ Назад» закрывают экраны профилей, куда ведёт окно (ProfileClosed).</summary>
         private bool editBackCloses;
 
-        /// <summary>Игроков на полной странице «Кто играет» (S147): ряд 1 пять, ряд 2 четыре.</summary>
-        private const int ProfilesFullPage = 9;
-
-        /// <summary>Игроков на странице с листанием (T109ld): предел 12 целей принуждает семь карточек,
-        /// «‹»/«›» в колонках 3 и 4 ряда 2, «Новый профиль» остаётся в последней колонке.</summary>
-        private const int ProfilesPagedPage = 7;
+        /// <summary>Кнопок на странице полосы «Кто играет» (S147, редакция 3, T110y2):
+        /// карточки игроков и последней кнопкой «Новый профиль», страницы по пять.</summary>
+        private const int ProfilesPerPage = 5;
 
         /// <summary>Показанная страница «Кто играет» с нуля (S147): входу на экран открывает первую.</summary>
         private int profilesPage;
@@ -932,6 +941,34 @@ namespace PlayerTrial
         /// второго вида и кнопка «Основной ›»; открывают «Второй ›» экрана «Ракурсы эталона»,
         /// закрывают «Основной ›» и «‹ Назад» (ведёт в основной ряд).</summary>
         private bool secondRowOpen;
+
+        /// <summary>Страница экрана «Ракурс» (редакция 3, S146, T110y2): положения страницами
+        /// по пять в полосе; первая при входе (Show).</summary>
+        private int cameraPage;
+
+        /// <summary>Ряд целей над карточкой записи (S145, T110y2): кнопки «Один», «Вдвоём»,
+        /// «‹»/«›» исполнений; слоты StripMath.Row(5), высота кнопки 0,164 H, по центру ряда
+        /// карточек; геометрию ведёт UpdateContentRowGeometry.</summary>
+        private readonly List<Button> contentRowButtons = new List<Button>();
+
+        /// <summary>Элементы ряда содержания в порядке слотов (кнопки, подпись-не-цель,
+        /// пустые слоты — null); пересборка геометрии при смене размера окна.</summary>
+        private readonly List<FrameworkElement?> contentRowElements = new List<FrameworkElement?>();
+
+        /// <summary>Элементы ряда содержания из последнего SetContentRow: пересборка геометрии
+        /// при смене размера окна.</summary>
+        private BandItem[] contentRowItems = Array.Empty<BandItem>();
+
+        /// <summary>Подпись «Исполнение N из M» ряда карточки записи (S145): не цель жеста.</summary>
+        private TextBlock? contentRowLabel;
+
+        /// <summary>Карточка записи в поле содержания (S145, T110y2): название, сложность,
+        /// число камер, исполнение и ракурс; строит BuildRecordCard.</summary>
+        private Border? recordCard;
+
+        /// <summary>Карточка игрока «Профиля» в поле содержания (S147, T110y2): строит
+        /// BuildProfileCard.</summary>
+        private Border? profileCard;
 
         /// <summary>Кнопка «Основной ›» (S146, T109zc2): пятая колонка ряда 2 в ряду второго ракурса,
         /// возврат в основной ряд.</summary>
@@ -1827,7 +1864,9 @@ namespace PlayerTrial
 
         /// <summary>Число кнопок положений на экране «Ракурс» (S146, T109lc): с видео — положения
         /// с файлом, без видео — все девять.</summary>
-        public int CameraButtonCount => cameraButtons.Count;
+        /// <summary>Число доступных положений «Ракурса» (S146, T110y2): все положения списка,
+        /// не только страницы — «Положений: N» и регрессия считают весь список.</summary>
+        public int CameraButtonCount => cameraPositions.Count;
 
         /// <summary>Заголовки карточек показанной страницы в порядке — для проверок регрессии
         /// (T98, пункт 10); перестраивает RebuildRecords.</summary>
@@ -2937,9 +2976,12 @@ namespace PlayerTrial
         public void SetSensor(bool running)
         {
             sensorRunning = running;
-            if (remeasureButton != null)
+            if (CurrentScreen == PreGameScreen.ProfileEdit && bandButtons.Count > 1)
             {
-                remeasureButton.IsEnabled = running && editingProfileId != null;
+                // «Перезаписать мерки» в полосе «Изменить» (S147, T110y2): доступна при сенсоре
+                var remeasure = bandButtons[1];
+                remeasure.IsEnabled = running && editingProfileId != null;
+                remeasure.Opacity = remeasure.IsEnabled ? 1.0 : 0.4;
             }
 
             if (CurrentScreen == PreGameScreen.Login)
@@ -3623,7 +3665,7 @@ namespace PlayerTrial
 
         /// <summary>Листание страницы карточек записей (S144; T98, раздел 12): шаг −1 или +1,
         /// за границей — ничего.</summary>
-        private void TurnPage(int step)
+        private void TurnRecordsPage(int step)
         {
             var page = recordsPage + step;
             if (page < 0 || page >= PageCount())
@@ -3721,9 +3763,14 @@ namespace PlayerTrial
         /// записи, карточка записи, экраны профилей, обучение, заглушка сцены.</summary>
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
-            // рамка первым действием (T110y1): новая — полоса снизу — для Menu и Styles,
+            // рамка первым действием (T110y1, T110y2): новая — полоса снизу — для Menu, Styles,
+            // Record, Camera, Views, Profiles, Profile, ProfileEdit, ProfileColours, ProfileDelete;
             // прежняя сетка «ряд 1 / ряд 2» для остальных экранов
-            UseBandFrame(screen == PreGameScreen.Menu || screen == PreGameScreen.Styles);
+            UseBandFrame(screen == PreGameScreen.Menu || screen == PreGameScreen.Styles
+                || screen == PreGameScreen.Record || screen == PreGameScreen.Camera
+                || screen == PreGameScreen.Views || screen == PreGameScreen.Profiles
+                || screen == PreGameScreen.Profile || screen == PreGameScreen.ProfileEdit
+                || screen == PreGameScreen.ProfileColours || screen == PreGameScreen.ProfileDelete);
             // вход в поддерево профилей с чужого экрана запоминает, куда ведёт «‹ Назад» (S67, S142);
             // возврат с входа в режиме перезаписи экран возврата не меняет: «Назад» ведёт туда,
             // откуда профили были открыты до перезаписи (S67)
@@ -3756,6 +3803,11 @@ namespace PlayerTrial
             if (screen == PreGameScreen.Profiles)
             {
                 profilesPage = 0; // вход на экран — первая страница (S147, контракт «Листание»)
+            }
+
+            if (screen == PreGameScreen.Camera)
+            {
+                cameraPage = 0; // вход на экран — первая страница (S146, контракт «Листание», T110y2)
             }
 
             if (screen == PreGameScreen.History)
@@ -3875,9 +3927,9 @@ namespace PlayerTrial
                 // профильные экраны ведут строку состояния сами (S147), прочим она пуста;
                 // «Параметры сцены» без сцены зовут ответить кивком (S121, T110b)
                 recordStatusText = string.Empty;
-                statusHint.Text = screen == PreGameScreen.SceneParams && !SceneKnown
+                SetStatusLine(screen == PreGameScreen.SceneParams && !SceneKnown
                     ? SceneParamsEmptyHint
-                    : string.Empty;
+                    : string.Empty); // пустая строка на экране рамки — подсказка жестов (T110y1b)
             }
 
             if (screen == PreGameScreen.Login)
@@ -3947,6 +3999,11 @@ namespace PlayerTrial
         /// «ряд 1 / ряд 2»; выбирает UseBandFrame.</summary>
         public bool IsBandFrame => bandFrame;
 
+        /// <summary>Высота площади для строителей содержания (T110y2): до первой разметки окна
+        /// ActualHeight равен нулю — берётся высота окна по умолчанию 780 («Считалка»); шрифты
+        /// карточек пересчитывает перестройка экрана.</summary>
+        private double LayoutHeight => root.ActualHeight > 0 ? root.ActualHeight : 780.0;
+
         /// <summary>Надписи кнопок полосы в порядке (T110y1); полосы нет — пусто.</summary>
         public IReadOnlyList<string> BandTitles => bandTitles;
 
@@ -4007,6 +4064,87 @@ namespace PlayerTrial
         /// <summary>Число страниц стилей (T110y1, S143).</summary>
         public int StylesPageCount => CountStylesPages();
 
+        /// <summary>Есть ли листаемый список на текущем экране (T110y2, S149): «Стиль»,
+        /// «Ракурс», «Кто играет»; листаемой полосе нужны поля 0,113 H и индикатор.</summary>
+        public bool HasPages
+        {
+            get
+            {
+                switch (CurrentScreen)
+                {
+                    case PreGameScreen.Styles:
+                    case PreGameScreen.Camera:
+                    case PreGameScreen.Profiles:
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        }
+
+        /// <summary>Есть ли следующая страница у листаемого списка текущего экрана (T110y2, S149).</summary>
+        public bool CanTurnForward
+        {
+            get
+            {
+                switch (CurrentScreen)
+                {
+                    case PreGameScreen.Styles:
+                        return stylesPage < CountStylesPages() - 1;
+                    case PreGameScreen.Camera:
+                        return cameraPage < CountCameraPages() - 1;
+                    case PreGameScreen.Profiles:
+                        return profilesPage < CountProfilesPages() - 1;
+                    default:
+                        return false;
+                }
+            }
+        }
+
+        /// <summary>Есть ли предыдущая страница у листаемого списка текущего экрана (T110y2, S149).</summary>
+        public bool CanTurnBackward
+        {
+            get
+            {
+                switch (CurrentScreen)
+                {
+                    case PreGameScreen.Styles:
+                        return stylesPage > 0;
+                    case PreGameScreen.Camera:
+                        return cameraPage > 0;
+                    case PreGameScreen.Profiles:
+                        return profilesPage > 0;
+                    default:
+                        return false;
+                }
+            }
+        }
+
+        /// <summary>Листание листаемого списка текущего экрана (T110y2, S149): «Стиль», «Ракурс»,
+        /// «Кто играет»; шаг −1 или +1. Событие переворота от листания у края.</summary>
+        public void TurnPage(int delta)
+        {
+            switch (CurrentScreen)
+            {
+                case PreGameScreen.Styles:
+                    TurnStylesPage(delta);
+                    break;
+                case PreGameScreen.Camera:
+                    TurnCameraPage(delta);
+                    break;
+                case PreGameScreen.Profiles:
+                    TurnProfilesPage(delta);
+                    break;
+            }
+        }
+
+        /// <summary>Число страниц «Кто играет» (S147, T110y2): карточки игроков и «Новый
+        /// профиль» последней — страницами по пять.</summary>
+        private int CountProfilesPages()
+        {
+            return (profileState.Profiles.Count + 1 + ProfilesPerPage - 1) / ProfilesPerPage;
+        }
+
         /// <summary>
         /// Переключает рамку (T110y1, «Считалка» редакции 3): новая — строки 733/33/8/164/62,
         /// шапка с полем содержания, строка подсказки, полоса, нижнее поле; прежняя — сетка
@@ -4062,6 +4200,9 @@ namespace PlayerTrial
                 bandItems = Array.Empty<BandItem>();
                 bandTitles.Clear();
                 bandButtons.Clear();
+                contentRowElements.Clear();
+                contentRowButtons.Clear();
+                contentRowLabel = null;
                 bandPanel.Children.Clear();
                 bandPanel.Visibility = Visibility.Collapsed;
                 SetPageIndicator(false, false, 0.0, 0.0);
@@ -4112,6 +4253,7 @@ namespace PlayerTrial
             }
 
             UpdateBandButtonsGeometry(width, height);
+            UpdateContentRowGeometry(); // ряд целей над карточкой записи (S145, T110y2)
             ApplyPageIndicatorGeometry(width, height);
         }
 
@@ -4130,7 +4272,9 @@ namespace PlayerTrial
             var visible = new List<BandItem>();
             foreach (var item in bandItems)
             {
-                if (!string.IsNullOrEmpty(item.Text))
+                // кнопка без надписи строится, если у неё своё содержимое (пятна «Цвета»,
+                // S147, T110y2); пустая надпись без содержимого слот не занимает
+                if (!string.IsNullOrEmpty(item.Text) || item.View != null)
                 {
                     visible.Add(item);
                 }
@@ -4152,7 +4296,7 @@ namespace PlayerTrial
             {
                 var item = visible[i];
                 var slotWidth = slots != null ? slots[i].Width : StripMath.BandHeightFrac * Math.Max(1.0, height);
-                var button = MakeBandButton(item.Text, slotWidth, StripMath.BandHeightFrac * Math.Max(1.0, height));
+                var button = MakeBandButton(item.Text, slotWidth, StripMath.BandHeightFrac * Math.Max(1.0, height), item.View);
                 button.Tag = item.IsTarget ? "band-target" : "no-gesture";
                 var click = item.Click;
                 if (click != null)
@@ -4197,16 +4341,168 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>
+        /// Ряд целей в поле содержания над карточкой записи (S145, T110y2): слоты
+        /// StripMath.Row(5, W, H, false); кнопка ряда высотой 0,164 H (не высота карточки ряда),
+        /// по центру вертикали ряда карточек (0,295-0,603 H); Tag «band-target», пустая надпись
+        /// слот пропускает; подпись-не-цель (View без действия) стоит в своём слоте.
+        /// </summary>
+        private void SetContentRow(params BandItem[] items)
+        {
+            foreach (var element in contentRowElements)
+            {
+                if (element != null)
+                {
+                    contentPanel.Children.Remove(element);
+                }
+            }
+
+            contentRowElements.Clear();
+            contentRowLabel = null;
+            contentRowItems = items ?? Array.Empty<BandItem>();
+            PlaceContentRowItems();
+        }
+
+        /// <summary>Раскладка ряда содержания (S145, T110y2): слоты StripMath.Row(5), ширины и
+        /// X от слота, высота 0,164 H, центр вертикали ряда (0,295-0,603 H) в координатах
+        /// поля содержания (0,154-0,733 H). Зовут SetContentRow и ApplyBandFrameMetrics.</summary>
+        private void PlaceContentRowItems()
+        {
+            var width = root.ActualWidth;
+            var height = LayoutHeight;
+            // до первой разметки окна площадь нулевая: элементы ряда создаются с запасной
+            // геометрией одной кнопки, точные слоты ведёт UpdateContentRowGeometry (T110y2)
+            var slots = width > 0
+                ? StripMath.Row(5, width, height, false)
+                : RepeatSlot(StripMath.BandHeightFrac * height);
+            var buttonHeight = StripMath.BandHeightFrac * height;
+            // центр ряда в поле содержания: центр ряда карточек минус верх поля содержания
+            var rowCenter = ((StripMath.RowTopFrac + StripMath.RowTopFrac + StripMath.RowHeightFrac) / 2.0
+                - 0.154) * height;
+            var font = 0.028 * height;
+            var slotIndex = 0;
+            foreach (var item in contentRowItems)
+            {
+                if (slotIndex >= slots.Count)
+                {
+                    break;
+                }
+
+                var slot = slots[slotIndex];
+                slotIndex++;
+                if (item.View is TextBlock label)
+                {
+                    // подпись-не-цель («Исполнение N из M», S145): TextBlock в слоте ряда
+                    label.FontSize = font;
+                    label.Width = slot.Width;
+                    label.Height = buttonHeight;
+                    label.TextAlignment = TextAlignment.Center;
+                    label.Margin = new Thickness(slot.X, rowCenter - buttonHeight / 2.0, 0, 0);
+                    label.VerticalAlignment = VerticalAlignment.Top;
+                    label.HorizontalAlignment = HorizontalAlignment.Left;
+                    contentPanel.Children.Add(label);
+                    contentRowElements.Add(label);
+                    contentRowLabel = label;
+                    continue;
+                }
+
+                if (string.IsNullOrEmpty(item.Text) && item.View == null)
+                {
+                    contentRowElements.Add(null); // пустой слот: места держит, элемента нет (S145)
+                    continue;
+                }
+
+                var button = MakeBandButton(item.Text, slot.Width, buttonHeight, item.View);
+                button.Tag = item.IsTarget ? "band-target" : "no-gesture";
+                var click = item.Click;
+                if (click != null)
+                {
+                    button.Click += (s, e) => click();
+                    Gesture.SetAction(button, click); // клик мышью и жест зовут одно действие (S74)
+                }
+
+                MarkTargetSelected(button, item.Selected);
+                button.Margin = new Thickness(slot.X, rowCenter - buttonHeight / 2.0, 0, 0);
+                contentPanel.Children.Add(button);
+                contentRowElements.Add(button);
+                contentRowButtons.Add(button);
+            }
+        }
+
+        /// <summary>Запасные слоты ряда до первой разметки окна (T110y2): пять кнопок шириной
+        /// 0,25 H подряд; раскладку ведёт UpdateContentRowGeometry.</summary>
+        private static IReadOnlyList<Zone> RepeatSlot(double width)
+        {
+            var slots = new List<Zone>();
+            for (var i = 0; i < 5; i++)
+            {
+                slots.Add(new Zone(i * width, 0, width, 0));
+            }
+
+            return slots;
+        }
+
+        /// <summary>Геометрия ряда содержания при смене размера окна (T110y2): те же элементы
+        /// по слотам заново; порядок элементов в contentRowElements — порядок contentRowItems.
+        /// Зовёт ApplyBandFrameMetrics (через UpdateGridMetrics).</summary>
+        private void UpdateContentRowGeometry()
+        {
+            if (contentRowElements.Count == 0)
+            {
+                return;
+            }
+
+            var width = root.ActualWidth;
+            var height = LayoutHeight;
+            if (width <= 0)
+            {
+                return;
+            }
+
+            var slots = StripMath.Row(5, width, height, false);
+            var buttonHeight = StripMath.BandHeightFrac * height;
+            var rowCenter = ((StripMath.RowTopFrac + StripMath.RowTopFrac + StripMath.RowHeightFrac) / 2.0
+                - 0.154) * height;
+            var font = 0.028 * height;
+            for (var i = 0; i < contentRowElements.Count && i < slots.Count; i++)
+            {
+                var element = contentRowElements[i];
+                if (element == null)
+                {
+                    continue; // пустой слот ряда
+                }
+
+                var slot = slots[i];
+                element.Width = slot.Width;
+                element.Height = buttonHeight;
+                element.Margin = new Thickness(slot.X, rowCenter - buttonHeight / 2.0, 0, 0);
+                if (element is TextBlock label)
+                {
+                    label.FontSize = font;
+                }
+                else if (element is Button button && button.Content is TextBlock text)
+                {
+                    text.FontSize = font;
+                }
+            }
+        }
+
         /// <summary>Кнопка полосы (T110y1, «Считалка»): тот же вид, что у MakeTargetButton (цвета,
         /// рамка, две строки текста), шрифт 0,028 H; высоту и ширину задаёт слот. Статическая:
         /// те же кнопки строит меню паузы (GameChrome).</summary>
-        internal static Button MakeBandButton(string text, double width, double height)
+        internal static Button MakeBandButton(string text, double width, double height, FrameworkElement? view = null)
         {
             var button = MakeTemplatedButton(10.0, new Thickness(6), true);
             button.Width = width;
             button.Height = height;
             button.HorizontalAlignment = HorizontalAlignment.Left;
             button.VerticalAlignment = VerticalAlignment.Top;
+            if (view != null)
+            {
+                button.Content = view; // своё содержимое (положения «Ракурса», S146)
+                return button;
+            }
+
             // шрифт 0,028 H: H восстанавливается из высоты кнопки (BandHeightFrac)
             var font = 0.028 * (height / StripMath.BandHeightFrac);
             var label = GameStyle.MakeText(text, font, GameStyle.Solid(GameStyle.TextColor));
@@ -4921,11 +5217,11 @@ namespace PlayerTrial
             {
                 pageText = "Страница " + (recordsPage + 1) + " из " + pageCount;
                 pagePrevButton = MakePageButton("‹", "Предыдущая страница", recordsPage > 0);
-                pagePrevButton.Click += (s, e) => TurnPage(-1);
+                pagePrevButton.Click += (s, e) => TurnRecordsPage(-1);
                 Grid.SetColumn(pagePrevButton, 6); // колонка 4 цели
                 row1Grid.Children.Add(pagePrevButton);
                 pageNextButton = MakePageButton("›", "Следующая страница", recordsPage < pageCount - 1);
-                pageNextButton.Click += (s, e) => TurnPage(1);
+                pageNextButton.Click += (s, e) => TurnRecordsPage(1);
                 Grid.SetColumn(pageNextButton, 8); // колонка 5 цели
                 row1Grid.Children.Add(pageNextButton);
             }
@@ -5377,8 +5673,10 @@ namespace PlayerTrial
             // («Размеры шрифтов», 19.12.2026: 11 пикселей мелко для телевизора)
             scene3dCanvas.LabelFontSize = 0.02 * height;
             // экран «Ракурс»: направление положения (вторая строка подписи) — 0,025 высоты
-            // площади, номер остаётся («Размеры шрифтов», 19.12.2026)
+            // площади, номер остаётся («Размеры шрифтов», 19.12.2026); в новой рамке полоса
+            // положений стоит в bandPanel (T110y2)
             CameraRowsBuilder.ApplyDirectionFonts(row1Grid, row2Grid, 0.025 * height);
+            CameraRowsBuilder.ApplyDirectionFonts(bandPanel, bandPanel, 0.025 * height);
             // блок входа: заголовок («Привет, …») 0,04 высоты площади, подсказка
             // «Встаньте в кадр и повторите» 0,028 («Размеры шрифтов», 19.12.2026)
             loginHeading.FontSize = 0.04 * height;
@@ -5619,72 +5917,69 @@ namespace PlayerTrial
             Show(PreGameScreen.Profile);
         }
 
-        /// <summary>Экран «Кто играет» (S147, T109ld): карточки игроков страницами по девять
-        /// (ряд 1 пять, ряд 2 четыре) и «Новый профиль» в последней колонке ряда 2; текущий игрок
-        /// отмечен; выбор карточки открывает «Профиль». Предел сетки в двенадцать целей принуждает:
-        /// когда игроков больше девяти и нужно листание, страница несёт семь карточек, «‹»/«›»
-        /// стоят в колонках 3 и 4 ряда 2, «Новый профиль» остаётся в последней колонке.</summary>
+        /// <summary>Экран «Кто играет» (S147, T109ld; рамка редакции 3, T110y2): полоса
+        /// страницами по пять — карточки игроков (имя и цвет, текущий отмечен) и последней
+        /// кнопкой «Новый профиль»; кнопок страниц нет — листание у края (S149); выбор карточки
+        /// открывает «Профиль».</summary>
         private void RebuildProfiles()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
             profileCardNames.Clear();
             profileCardButtons.Clear();
             markedProfileCard = null;
             var all = profileState.Profiles;
-            var paged = all.Count > ProfilesFullPage;
-            var perPage = paged ? ProfilesPagedPage : ProfilesFullPage;
-            var pageCount = (all.Count + perPage - 1) / perPage;
+            var totalItems = all.Count + 1; // карточки игроков и «Новый профиль» последней (S147)
+            var pageCount = (totalItems + ProfilesPerPage - 1) / ProfilesPerPage;
             if (profilesPage >= pageCount)
             {
                 profilesPage = Math.Max(0, pageCount - 1);
             }
 
-            var start = profilesPage * perPage;
-            var end = Math.Min(all.Count, start + perPage);
-            for (var i = start; i < end; i++)
+            var start = profilesPage * ProfilesPerPage;
+            var end = Math.Min(totalItems, start + ProfilesPerPage);
+            var items = new List<BandItem>();
+            for (var i = start; i < Math.Min(end, all.Count); i++)
             {
                 var profile = all[i];
-                var position = i - start;
-                var row = position < 5 ? row1Grid : row2Grid; // ряд 1 пять карточек, ряд 2 четыре (S147; T109lf)
-                var columnInRow = position < 5 ? position : position - 5;
-                var card = MakePlayerCard(profile, profile.Id == profileState.CurrentId);
-                Grid.SetColumn(card, columnInRow * 2);
-                row.Children.Add(card);
+                var selected = profile.Id == profileState.CurrentId;
+                items.Add(PlayerCardItem(profile, selected));
                 profileCardNames.Add(profile.Name);
-                profileCardButtons[profile.Name] = card;
-                if (profile.Id == profileState.CurrentId)
+                if (selected)
                 {
                     markedProfileCard = profile.Name;
                 }
             }
 
-            // «Новый профиль» в последней колонке ряда 2 (S147): карточка создания, событие
-            // наружу не уходит (S67), «‹ Назад» с «Изменить» ведёт обратно на «Кто играет»
-            var newButton = MakeTargetButton("Новый профиль");
-            void Create()
+            if (end == totalItems)
             {
-                OpenProfileEditor(null, PreGameScreen.Profiles, closes: false);
-                Show(PreGameScreen.ProfileEdit);
+                void Create()
+                {
+                    OpenProfileEditor(null, PreGameScreen.Profiles, closes: false);
+                    Show(PreGameScreen.ProfileEdit);
+                }
+
+                items.Add(new BandItem("Новый профиль", (Action)Create));
             }
 
-            newButton.Click += (s, e) => Create();
-            Gesture.SetAction(newButton, Create); // цель жеста (S74)
-            Grid.SetColumn(newButton, 8); // колонка 5 цели
-            row2Grid.Children.Add(newButton);
-
-            // листание (S147, T109ld): одна страница — кнопок нет; «‹»/«›» в колонках 3 и 4 ряда 2,
-            // на первой странице «‹» и на последней «›» выключены и приглушены, как листание стилей
-            if (pageCount > 1)
+            SetBand(pageCount > 1, items.ToArray());
+            // индикатор (S149): «›» — есть следующая страница, «‹» — есть предыдущая;
+            // прогресс колец ведёт окно листанием у края
+            SetPageIndicator(profilesPage < pageCount - 1, profilesPage > 0, 0.0, 0.0);
+            for (var i = 0; i < bandTitles.Count && i < bandButtons.Count; i++)
             {
-                var prev = MakePageButton("‹", "Предыдущая страница игроков", profilesPage > 0);
-                prev.Click += (s, e) => TurnProfilesPage(-1);
-                Grid.SetColumn(prev, 4); // колонка 3 цели
-                row2Grid.Children.Add(prev);
-                var next = MakePageButton("›", "Следующая страница игроков", profilesPage < pageCount - 1);
-                next.Click += (s, e) => TurnProfilesPage(1);
-                Grid.SetColumn(next, 6); // колонка 4 цели
-                row2Grid.Children.Add(next);
+                foreach (var name in profileCardNames)
+                {
+                    if (name == bandTitles[i])
+                    {
+                        profileCardButtons[name] = bandButtons[i];
+                        break;
+                    }
+                }
             }
 
             SetStatusLine("Игроков " + all.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -5692,11 +5987,10 @@ namespace PlayerTrial
         }
 
         /// <summary>Листание страницы «Кто играет» (S147, T109ld): шаг −1 или +1, за границей — ничего.</summary>
-        private void TurnProfilesPage(int step)
+        public void TurnProfilesPage(int step)
         {
-            var paged = profileState.Profiles.Count > ProfilesFullPage;
-            var perPage = paged ? ProfilesPagedPage : ProfilesFullPage;
-            var pageCount = (profileState.Profiles.Count + perPage - 1) / perPage;
+            var totalItems = profileState.Profiles.Count + 1;
+            var pageCount = (totalItems + ProfilesPerPage - 1) / ProfilesPerPage;
             var page = profilesPage + step;
             if (page < 0 || page >= pageCount)
             {
@@ -5707,12 +6001,22 @@ namespace PlayerTrial
             RebuildProfiles();
         }
 
-        /// <summary>Карточка игрока на «Кто играет» (S147, T109ld): круг аватара, имя и «заходил …»
-        /// по времени Москвы; текущий игрок отмечен акцентом (S147); клик и жест открывают «Профиль».
-        /// Содержимое с отступом внутри карточки (T109lm, по снимку: аватар выходил за левый край);
-        /// при нехватке ширины текст усекается многоточием, а не вылезает: колонку текста ведёт
-        /// звёздная колонка сетки, StackPanel ширину карточки не ограничивает.</summary>
-        private Button MakePlayerCard(UserProfile profile, bool isCurrent)
+        /// <summary>Карточка игрока в полосе «Кто играет» (S147, T109ld; T110y2): BandItem с
+        /// содержимым карточки; клик и жест открывают «Профиль»; текущий игрок отмечен.</summary>
+        private BandItem PlayerCardItem(UserProfile profile, bool isCurrent)
+        {
+            void Pick()
+            {
+                SelectProfileRow(profile.Id); // выбор открывает «Профиль» (S147)
+            }
+
+            return new BandItem(profile.Name, (Action)Pick, PlayerCardContent(profile, isCurrent), isCurrent);
+        }
+
+        /// <summary>Содержимое карточки игрока (S147, T109ld): круг аватара, имя и «заходил …»
+        /// по времени Москвы; имя текущего игрока акцентом. С отступом внутри карточки (T109lm);
+        /// при нехватке ширины текст усекается многоточием, а не вылезает.</summary>
+        private FrameworkElement PlayerCardContent(UserProfile profile, bool isCurrent)
         {
             var row = new Grid
             {
@@ -5729,30 +6033,18 @@ namespace PlayerTrial
             name.TextAlignment = TextAlignment.Left;
             name.TextTrimming = TextTrimming.CharacterEllipsis; // нехватка ширины: усечение, не вылезание (T109lm)
             column.Children.Add(name);
+            if (isCurrent)
+            {
+                name.Foreground = GameStyle.Solid(GameStyle.AccentTextColor); // имя читается на акценте
+            }
+
             var used = GameStyle.MakeText("заходил " + FormatLastUsed(profile.LastUsedUtc), 13, GameStyle.Solid(GameStyle.DimColor));
             used.Margin = new Thickness(0, 2, 0, 0);
             used.TextTrimming = TextTrimming.CharacterEllipsis;
             column.Children.Add(used);
             Grid.SetColumn(column, 1);
             row.Children.Add(column);
-
-            var button = MakeTemplatedButton(10.0, new Thickness(12, 6, 12, 6), true);
-            button.HorizontalAlignment = HorizontalAlignment.Stretch;
-            button.VerticalAlignment = VerticalAlignment.Stretch;
-            button.Content = row;
-            MarkTargetSelected(button, isCurrent); // текущий игрок отмечен (S147)
-            if (isCurrent)
-            {
-                name.Foreground = GameStyle.Solid(GameStyle.AccentTextColor); // имя читается на акценте
-            }
-            void Pick()
-            {
-                SelectProfileRow(profile.Id); // выбор открывает «Профиль» (S147)
-            }
-
-            button.Click += (s, e) => Pick();
-            Gesture.SetAction(button, Pick); // цель жеста (S74)
-            return button;
+            return row;
         }
 
         /// <summary>Круг аватара профиля с первой буквой имени (S67, T71).</summary>
@@ -5811,50 +6103,83 @@ namespace PlayerTrial
             return CurrentScreen == PreGameScreen.Menu ? GestureHintMenu : GestureHintBand;
         }
 
-        /// <summary>Экран «Профиль» (S147, T109ld): ряд 1 «Танцевать», «Изменить», «Удалить»;
-        /// ряд 2 «История», «Что потренировать», «Мерки»; сводка игрока читает строка состояния.
-        /// Игрок не выбран — целей нет, строка состояния зовёт выбрать.</summary>
+        /// <summary>Экран «Профиль» (S147, T109ld; рамка редакции 3, T110y2): полоса из шести
+        /// «Танцевать», «Изменить», «Удалить», «История», «Что потренировать», «Мерки»; сводка
+        /// игрока — карточкой в поле содержания. Игрок не выбран — целей нет, строка подсказки
+        /// зовёт выбрать.</summary>
         private void RebuildProfile()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
             var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);
             if (selected == null)
             {
                 profileStatusText = "Выберите профиль или создайте новый";
                 SetStatusLine(profileStatusText);
+                SetBand(false);
                 return;
             }
 
             var profile = selected;
-            AddProfileTile(row1Grid, 0, "Танцевать", true, () => ProfileSelected?.Invoke(profile.Id));
-            AddProfileTile(row1Grid, 1, "Изменить", false, () =>
+            void Dance()
+            {
+                ProfileSelected?.Invoke(profile.Id);
+            }
+
+            void Edit()
             {
                 OpenProfileEditor(profile.Id, PreGameScreen.Profile, closes: false);
                 Show(PreGameScreen.ProfileEdit);
-            });
-            AddProfileTile(row1Grid, 2, "Удалить", false, () =>
+            }
+
+            void Delete()
             {
                 deleteProfileId = profile.Id;
                 Show(PreGameScreen.ProfileDelete);
-            });
-            AddProfileTile(row2Grid, 0, "История", false, () => Show(PreGameScreen.History));
-            AddProfileTile(row2Grid, 1, "Что потренировать", false, () => Show(PreGameScreen.NextUp));
-            AddProfileTile(row2Grid, 2, "Мерки", false, () => Show(PreGameScreen.Measures));
+            }
+
+            SetBand(false,
+                new BandItem("Танцевать", (Action)Dance, selected: true),
+                new BandItem("Изменить", (Action)Edit),
+                new BandItem("Удалить", (Action)Delete),
+                new BandItem("История", (Action)(() => Show(PreGameScreen.History))),
+                new BandItem("Что потренировать", (Action)(() => Show(PreGameScreen.NextUp))),
+                new BandItem("Мерки", (Action)(() => Show(PreGameScreen.Measures))));
             profileStatusText = profile.Name + " · " + MeasuresText(profile); // сводка игрока (S147)
-            SetStatusLine(profileStatusText);
+            SetStatusLine(string.Empty); // строка подсказки остаётся для подсказки жестов
+            BuildProfileCard(profile); // сводка — карточкой в поле содержания (S147, T110y2)
         }
 
-        /// <summary>Плитка действия «Профиля» (S147, T109ld): колонка ряда, главная на акценте;
-        /// клик и жест зовут одно действие.</summary>
-        private void AddProfileTile(Grid rowGrid, int column, string text, bool primary, Action onClick)
+        /// <summary>Карточка игрока «Профиля» в поле содержания (S147, T110y2): имя с цветом
+        /// и сводка мерок; не цель жеста.</summary>
+        private void BuildProfileCard(UserProfile profile)
         {
-            var button = MakeTargetButton(text);
-            MarkTargetSelected(button, primary);
-            button.Click += (s, e) => onClick();
-            Gesture.SetAction(button, onClick); // цель жеста (S74)
-            Grid.SetColumn(button, column * 2);
-            rowGrid.Children.Add(button);
+            if (profileCard != null)
+            {
+                contentPanel.Children.Remove(profileCard);
+                profileCard = null;
+            }
+
+            var height = LayoutHeight;
+            var column = new StackPanel { Orientation = Orientation.Vertical };
+            var name = GameStyle.MakeText(profile.Name, 0.032 * height, ColorBrush(profile.ColorHex), semiBold: true);
+            name.TextAlignment = TextAlignment.Center;
+            column.Children.Add(name);
+            var summary = GameStyle.MakeText(MeasuresText(profile), 0.023 * height, GameStyle.Solid(GameStyle.DimColor));
+            summary.Margin = new Thickness(0, 0.012 * height, 0, 0);
+            summary.TextAlignment = TextAlignment.Center;
+            summary.TextWrapping = TextWrapping.Wrap;
+            column.Children.Add(summary);
+            profileCard = GameStyle.MakePlate();
+            profileCard.Padding = new Thickness(24);
+            profileCard.HorizontalAlignment = HorizontalAlignment.Center;
+            profileCard.VerticalAlignment = VerticalAlignment.Center;
+            profileCard.Child = column;
+            contentPanel.Children.Add(profileCard);
         }
 
         /// <summary>Профиль по идентификатору из текущего состояния или null (S67, T71).</summary>
@@ -6155,74 +6480,57 @@ namespace PlayerTrial
             return label;
         }
 
-        /// <summary>Экран «Изменить» (S147, T109ld): поле имени в строке состояния (мышь и
-        /// клавиатура, S100), ряд 1 «Цвет ›» и строка мерок вне целей, ряд 2 «Перезаписать мерки»,
-        /// «Сохранить», «Отмена». «Сохранить» доступна, пока имя не пустое (S67, T71).</summary>
+        /// <summary>Экран «Изменить» (S147, T109ld; рамка редакции 3, T110y2): поле имени
+        /// (мышь и клавиатура, S100) в поле содержания, полоса из четырёх «Цвет ›»,
+        /// «Перезаписать мерки», «Сохранить», «Отмена». «Сохранить» доступна, пока имя
+        /// не пустое (S67, T71).</summary>
         private void RebuildProfileEdit()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
             var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
 
-            // ряд 1 (S147): «Цвет ›» и вне целей строка мерок профиля
-            var colourTile = MakeTargetButton("Цвет ›");
             void OpenColours()
             {
                 Show(PreGameScreen.ProfileColours); // выбор цвета — на отдельном экране (S147)
             }
 
-            colourTile.Click += (s, e) => OpenColours();
-            Gesture.SetAction(colourTile, OpenColours);
-            Grid.SetColumn(colourTile, 0);
-            row1Grid.Children.Add(colourTile);
-            var measuresText = profile == null ? "Мерок появятся после входа" : MeasuresText(profile);
-            var measures = GameStyle.MakeText(measuresText, 15, GameStyle.Solid(GameStyle.DimColor));
-            measures.TextWrapping = TextWrapping.Wrap;
-            measures.VerticalAlignment = VerticalAlignment.Center;
-            measures.Margin = new Thickness(16, 0, 0, 0);
-            Grid.SetColumn(measures, 2);
-            Grid.SetColumnSpan(measures, 7); // колонки 2-5 ряда, вне целей жеста
-            row1Grid.Children.Add(measures);
-
-            // ряд 2 (S147): «Перезаписать мерки», «Сохранить», «Отмена»
-            remeasureButton = MakeTargetButton("Перезаписать мерки");
-            remeasureButton.IsEnabled = profile != null && sensorRunning; // (S67, T71)
-            remeasureButton.Opacity = remeasureButton.IsEnabled ? 1.0 : 0.4;
             void Remeasure()
             {
                 RitualRequested?.Invoke(editingProfileId); // вход в режиме перезаписи (S67, T72b)
             }
 
-            remeasureButton.Click += (s, e) => Remeasure();
-            Gesture.SetAction(remeasureButton, Remeasure);
-            Grid.SetColumn(remeasureButton, 0);
-            row2Grid.Children.Add(remeasureButton);
-
-            var save = MakeTargetButton("Сохранить");
             void Save()
             {
                 SaveEditor(profile);
             }
 
-            save.Click += (s, e) => Save();
-            Gesture.SetAction(save, Save);
-            Grid.SetColumn(save, 2);
-            row2Grid.Children.Add(save);
-            editorSaveButton = save;
-
-            var cancel = MakeTargetButton("Отмена");
             void Cancel()
             {
                 CancelEditor();
             }
 
-            cancel.Click += (s, e) => Cancel();
-            Gesture.SetAction(cancel, Cancel);
-            Grid.SetColumn(cancel, 4);
-            row2Grid.Children.Add(cancel);
-            profileCancelButton = cancel; // проверка регрессии «отмена карточки места» (T107c3)
+            SetBand(false,
+                new BandItem("Цвет ›", (Action)OpenColours),
+                new BandItem("Перезаписать мерки", (Action)Remeasure),
+                new BandItem("Сохранить", (Action)Save),
+                new BandItem("Отмена", (Action)Cancel));
+            editorSaveButton = bandButtons.Count > 2 ? bandButtons[2] : null; // доступность ведёт имя (S67)
+            profileCancelButton = bandButtons.Count > 3 ? bandButtons[3] : null; // проверка регрессии «отмена карточки места» (T107c3)
+            if (bandButtons.Count > 1)
+            {
+                // «Перезаписать мерки» доступна при работающем сенсоре (S67, T71)
+                bandButtons[1].IsEnabled = profile != null && sensorRunning;
+                bandButtons[1].Opacity = bandButtons[1].IsEnabled ? 1.0 : 0.4;
+            }
 
-            // поле имени в строке состояния (S147): текст из правки переживает перестройки
+            BuildEditorContent(profile); // поле имени и строка мерок в поле содержания (S147)
+
+            // поле имени: текст из правки переживает перестройки
             if (editorNameField != null)
             {
                 editorNameField.Text = editorName;
@@ -6231,57 +6539,117 @@ namespace PlayerTrial
             UpdateSaveAvailability();
         }
 
-        /// <summary>Экран «Цвет» (S147, T109ld): шесть крупных пятен палитры, по три в ряду;
-        /// выбор подсвечен и возвращает на «Изменить» (S147).</summary>
+        /// <summary>Содержание «Изменить» (S147, T110y2): поле имени (мышь и клавиатура) и
+        /// строка мерок профиля — в поле содержания, вне целей жеста.</summary>
+        private void BuildEditorContent(UserProfile? profile)
+        {
+            if (editorNameField == null)
+            {
+                return;
+            }
+
+            var height = LayoutHeight;
+            var column = new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                MaxWidth = 1.1 * height,
+            };
+            // поле имени переезжает из строки состояния прежней рамки (nameFieldHost) в поле
+            // содержания: старый логический хозяин отпускает его первым действием (S147, T110y2)
+            if (VisualTreeHelper.GetParent(editorNameField) is Panel oldHost)
+            {
+                oldHost.Children.Remove(editorNameField);
+            }
+            editorNameField.MinWidth = 0.6 * height;
+            editorNameField.HorizontalAlignment = HorizontalAlignment.Stretch;
+            var nameLabel = GameStyle.MakeText("Имя профиля", 0.028 * height, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            column.Children.Add(nameLabel);
+            var field = new Border
+            {
+                Background = GameStyle.Solid(GameStyle.ButtonColor),
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 8, 12, 8),
+                Margin = new Thickness(0, 0.012 * height, 0, 0),
+                Child = editorNameField, // переезжает из строки состояния в поле содержания (T110y2)
+            };
+            column.Children.Add(field);
+            var measuresText = profile == null ? "Мерок появятся после входа" : MeasuresText(profile);
+            var measures = GameStyle.MakeText(measuresText, 0.023 * height, GameStyle.Solid(GameStyle.DimColor));
+            measures.Margin = new Thickness(0, 0.012 * height, 0, 0);
+            measures.TextWrapping = TextWrapping.Wrap;
+            column.Children.Add(measures);
+            contentPanel.Children.Add(column);
+        }
+
+        /// <summary>Экран «Цвет» (S147, T109ld; рамка редакции 3, T110y2): полоса из шести
+        /// пятен палитры (заливка цветом, выбранное с рамкой акцента); выбор возвращает
+        /// на «Изменить» (S147).</summary>
         private void RebuildProfileColours()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
+            var items = new List<BandItem>();
             for (var i = 0; i < ProfilePalette.Length; i++)
             {
                 var index = i;
-                // без триггеров наведения: пятном остаётся цвет палитры, а не фон кнопки
-                var spot = MakeTemplatedButton(16.0, new Thickness(6), false);
-                spot.HorizontalAlignment = HorizontalAlignment.Stretch;
-                spot.VerticalAlignment = VerticalAlignment.Stretch;
-                spot.Background = ColorBrush(ProfilePalette[i]);
-                var label = GameStyle.MakeText(
-                    index == editorColorIndex ? "Выбран" : string.Empty, // выбор подсвечен (S147)
-                    18,
-                    GameStyle.Solid(GameStyle.AccentTextColor),
-                    semiBold: true);
-                label.TextAlignment = TextAlignment.Center;
-                label.VerticalAlignment = VerticalAlignment.Center;
-                spot.Content = label;
                 void Pick()
                 {
                     editorColorIndex = index;
                     Show(PreGameScreen.ProfileEdit); // выбор возвращает на «Изменить» (S147)
                 }
 
-                spot.Click += (s, e) => Pick();
-                Gesture.SetAction(spot, Pick);
-                var rowGrid = i < 3 ? row1Grid : row2Grid;
-                Grid.SetColumn(spot, (i % 3) * 2);
-                rowGrid.Children.Add(spot);
+                // пятна полосы: содержимое-View у каждого (пустое), у выбранного надпись
+                // «Выбран» — путь регрессии и голоса; рамку акцента ставит разметка ниже
+                items.Add(new BandItem(string.Empty, (Action)Pick,
+                    index == editorColorIndex
+                        ? SelectedSpotLabel()
+                        : new Grid(), index == editorColorIndex));
+            }
+
+            SetBand(false, items.ToArray());
+            for (var i = 0; i < bandButtons.Count && i < ProfilePalette.Length; i++)
+            {
+                bandButtons[i].Background = ColorBrush(ProfilePalette[i]); // заливка цветом (T110y2)
+                if (i == editorColorIndex)
+                {
+                    bandButtons[i].BorderBrush = GameStyle.Solid(GameStyle.AccentColor); // рамка акцента
+                    bandButtons[i].BorderThickness = new Thickness(3);
+                }
             }
 
             var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
             SetStatusLine(profile == null ? "Цвет профиля" : "Цвет профиля " + profile.Name);
         }
 
-        /// <summary>Экран «Удалить» (S147, T109ld): подтверждение удаления — «Удалить» и «Отмена»;
-        /// вопрос и строка про историю попыток читает строка состояния (trial-history, S4).</summary>
+        /// <summary>Надпись «Выбран» на выбранном пятне «Цвета» (S147, T110y2): по центру кнопки.</summary>
+        private static TextBlock SelectedSpotLabel()
+        {
+            var label = GameStyle.MakeText("Выбран", 18, GameStyle.Solid(GameStyle.AccentTextColor), semiBold: true);
+            label.TextAlignment = TextAlignment.Center;
+            label.VerticalAlignment = VerticalAlignment.Center;
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            return label;
+        }
+
+        /// <summary>Экран «Удалить» (S147, T109ld; рамка редакции 3, T110y2): текст подтверждения
+        /// в поле содержания, полоса из двух «Удалить», «Отмена» (trial-history, S4).</summary>
         private void RebuildProfileDelete()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
             var profile = deleteProfileId == null ? null : ProfileById(deleteProfileId);
-            var delete = MakeTargetButton("Удалить");
-            if (delete.Content is TextBlock label)
-            {
-                label.Foreground = GameStyle.Solid(Color.FromRgb(0xE5, 0x39, 0x35)); // красная кнопка, как прежде (S67, T71)
-            }
 
             void Delete()
             {
@@ -6294,24 +6662,32 @@ namespace PlayerTrial
                 Show(PreGameScreen.Profiles); // список перестроен SetProfiles: профиль удалён
             }
 
-            delete.Click += (s, e) => Delete();
-            Gesture.SetAction(delete, Delete);
-            Grid.SetColumn(delete, 0);
-            row1Grid.Children.Add(delete);
-
-            var cancel = MakeTargetButton("Отмена");
             void Cancel()
             {
                 deleteProfileId = null;
                 Show(PreGameScreen.Profile);
             }
 
-            cancel.Click += (s, e) => Cancel();
-            Gesture.SetAction(cancel, Cancel);
-            Grid.SetColumn(cancel, 2);
-            row1Grid.Children.Add(cancel);
-            SetStatusLine("Удалить профиль " + (profile == null ? string.Empty : profile.Name)
-                + "? История попыток профиля будет удалена.");
+            SetBand(false,
+                new BandItem("Удалить", (Action)Delete),
+                new BandItem("Отмена", (Action)Cancel));
+            if (bandButtons.Count > 0 && bandButtons[0].Content is TextBlock deleteLabel)
+            {
+                deleteLabel.Foreground = GameStyle.Solid(Color.FromRgb(0xE5, 0x39, 0x35)); // красная кнопка, как прежде (S67, T71)
+            }
+
+            // текст подтверждения в поле содержания (S147, T110y2)
+            var height = LayoutHeight;
+            var text = GameStyle.MakeText(
+                "Удалить профиль " + (profile == null ? string.Empty : profile.Name)
+                + "? История попыток профиля будет удалена.",
+                0.028 * height, GameStyle.Solid(GameStyle.TextColor));
+            text.TextAlignment = TextAlignment.Center;
+            text.TextWrapping = TextWrapping.Wrap;
+            text.VerticalAlignment = VerticalAlignment.Center;
+            text.HorizontalAlignment = HorizontalAlignment.Center;
+            text.Margin = new Thickness(0.12 * height, 0, 0.12 * height, 0);
+            contentPanel.Children.Add(text);
         }
 
         /// <summary>«Отмена» и «‹ Назад» экрана «Изменить» (S147, T109ld): правка и создание со
@@ -6401,14 +6777,19 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Строит карточку записи двумя рядами целей (S145, T109lc): ряд 1 — четыре
-        /// ступени скорости и «Ракурс ›»; ряд 2 — «Один», «Вдвоём» (только при duo), исполнения
-        /// «‹» и «›» (больше одного исполнения) и «Старт» в последней колонке. Сведения читает
-        /// строка состояния (UpdateRecordStatusLine); кнопка «Назад» стала шапкой «‹ Записи».</summary>
+        /// <summary>Строит карточку записи в рамке редакции 3 (S145, T110y2): полоса из шести
+        /// «0,5×», «1×», «1,5×», «2×», «Ракурс ›», «Старт» (последняя); над карточкой ряд целей
+        /// по StripMath.Row(5) — «Один»/«Вдвоём» (только парный запуск), «‹» и «›» вокруг
+        /// подписи «Исполнение N из M» (больше одного исполнения); сведения записи — карточкой
+        /// в поле содержания (UpdateRecordStatusLine строит её). Кнопка «Назад» — шапка «‹ Записи».</summary>
         private void RebuildRecord()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
             recordSpeedButtons.Clear();
             cameraCardButton = null;
             playersOneButton = null;
@@ -6417,81 +6798,99 @@ namespace PlayerTrial
             takeNextButton = null;
             if (currentRecord == null)
             {
+                SetBand(false);
                 UpdateRecordStatusLine();
                 return;
             }
 
-            // ряд 1 (S145): «0,5×», «1×», «1,5×», «2×» и «Ракурс ›»; текущая ступень подсвечена
-            var speedColumn = 0;
+            // полоса (S145): «0,5×», «1×», «1,5×», «2×», «Ракурс ›» и «Старт»; текущая ступень
+            // подсвечена, «Старт» — главная кнопка: акцент всегда
+            var items = new List<BandItem>();
             foreach (var (stepText, stepSpeed) in RecordSpeedSteps)
             {
-                var button = MakeTargetButton(stepText);
-                MarkTargetSelected(button, shownSpeed != null && Math.Abs(stepSpeed - shownSpeed.Value) <= 0.01);
                 double speed = stepSpeed;
                 void Pick()
                 {
                     SpeedSelected?.Invoke(speed);
                 }
 
-                button.Click += (s, e) => Pick();
-                Gesture.SetAction(button, Pick); // цель жеста (S74)
-                Grid.SetColumn(button, speedColumn * 2);
-                row1Grid.Children.Add(button);
-                recordSpeedButtons.Add(button);
-                speedColumn++;
+                items.Add(new BandItem(stepText, (Action)Pick,
+                    shownSpeed != null && Math.Abs(stepSpeed - shownSpeed.Value) <= 0.01));
             }
 
-            cameraCardButton = MakeTargetButton("Ракурс ›");
             void OpenCamera()
             {
                 Show(PreGameScreen.Camera); // выбор положения — на отдельном экране (S146)
             }
 
-            cameraCardButton.ToolTip = "Положения ракурса";
-            cameraCardButton.Click += (s, e) => OpenCamera();
-            Gesture.SetAction(cameraCardButton, OpenCamera);
-            Grid.SetColumn(cameraCardButton, 8);
-            row1Grid.Children.Add(cameraCardButton);
-
-            // ряд 2 (S145): «Один», «Вдвоём» (видны только при duo, содержание trial-duel остаётся),
-            // исполнения «‹»/«›» в колонках 3 и 4 (больше одного исполнения) и «Старт» в колонке 5
-            playersOneButton = MakePlayersTarget("Один", playersCountShown == 1, 1);
-            Grid.SetColumn(playersOneButton, 0);
-            playersOneButton.Visibility = duoCardOn ? Visibility.Visible : Visibility.Collapsed;
-            row2Grid.Children.Add(playersOneButton);
-            playersTwoButton = MakePlayersTarget("Вдвоём", playersCountShown == 2, 2);
-            Grid.SetColumn(playersTwoButton, 2);
-            playersTwoButton.Visibility = duoCardOn ? Visibility.Visible : Visibility.Collapsed;
-            row2Grid.Children.Add(playersTwoButton);
-
-            if (takes.Count > 1)
-            {
-                // листание исполнений (S145): как листание стилей и записей — выключенная на краю
-                // приглушена и целью жеста не является, включённая нажимается кнопкой (S74)
-                takePrevButton = MakePageButton("‹", "Предыдущее исполнение", false);
-                takePrevButton.Click += (s, e) => StepTake(-1);
-                Grid.SetColumn(takePrevButton, 4);
-                row2Grid.Children.Add(takePrevButton);
-                takeNextButton = MakePageButton("›", "Следующее исполнение", false);
-                takeNextButton.Click += (s, e) => StepTake(1);
-                Grid.SetColumn(takeNextButton, 6);
-                row2Grid.Children.Add(takeNextButton);
-                ApplyTakeSteps();
-            }
-
-            var start = MakeTargetButton("Старт");
-            MarkTargetSelected(start, true); // «Старт» — главная кнопка карточки: акцент всегда
             void Begin()
             {
                 StartRequested?.Invoke();
             }
 
-            start.Click += (s, e) => Begin();
-            Gesture.SetAction(start, Begin);
-            Grid.SetColumn(start, 8);
-            row2Grid.Children.Add(start);
+            items.Add(new BandItem("Ракурс ›", (Action)OpenCamera));
+            items.Add(new BandItem("Старт", (Action)Begin, selected: true));
+            SetBand(false, items.ToArray());
+            cameraCardButton = bandButtons.Count > RecordSpeedSteps.Length ? bandButtons[RecordSpeedSteps.Length] : null;
+            for (var i = 0; i < bandButtons.Count && i < RecordSpeedSteps.Length; i++)
+            {
+                recordSpeedButtons.Add(bandButtons[i]); // подсветка ступеней (SetSpeed)
+            }
+
+            // ряд целей над карточкой (S145, T110y2): «Один»/«Вдвоём» — только парный запуск,
+            // слоты 1-2; «‹»/«›» исполнений вокруг подписи — слоты 3-5 (duo) или 2-4 (одиночный)
+            var rowItems = new List<BandItem>();
+            if (duoCardOn)
+            {
+                rowItems.Add(new BandItem("Один", (Action)(() => PlayersCountSelected?.Invoke(1)), playersCountShown == 1));
+                rowItems.Add(new BandItem("Вдвоём", (Action)(() => PlayersCountSelected?.Invoke(2)), playersCountShown == 2));
+            }
+            else if (takes.Count > 1)
+            {
+                rowItems.Add(new BandItem(string.Empty, null)); // слот 1 пуст: «‹» стоит в слоте 2
+            }
+
+            if (takes.Count > 1)
+            {
+                rowItems.Add(new BandItem("‹", (Action)(() => StepTake(-1))));
+                rowItems.Add(new BandItem(string.Empty, null, TakeLabel())); // подпись «Исполнение N из M» — не цель
+                rowItems.Add(new BandItem("›", (Action)(() => StepTake(1))));
+            }
+
+            SetContentRow(rowItems.ToArray());
+            playersOneButton = duoCardOn && contentRowButtons.Count > 0 ? contentRowButtons[0] : null;
+            playersTwoButton = duoCardOn && contentRowButtons.Count > 1 ? contentRowButtons[1] : null;
+            takePrevButton = ButtonOfContentRow("‹");
+            takeNextButton = ButtonOfContentRow("›");
+            ApplyTakeSteps();
 
             UpdateRecordStatusLine();
+        }
+
+        /// <summary>Кнопка ряда содержания с текстом надписи (T110y2): «‹»/«›» исполнений.</summary>
+        private Button? ButtonOfContentRow(string text)
+        {
+            foreach (var button in contentRowButtons)
+            {
+                if (button.Content is TextBlock label && label.Text == text)
+                {
+                    return button;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Подпись «Исполнение N из M» ряда карточки записи (S145, T110y2): не цель
+        /// жеста; одно исполнение — подпись без счёта («Танцор 2»).</summary>
+        private TextBlock TakeLabel()
+        {
+            var index = TakeIndex();
+            var text = takes.Count > 1
+                ? "Исполнение " + Math.Max(0, index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " из " + takes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : TakeTitle(takeCurrent!, Math.Max(0, index));
+            return GameStyle.MakeText(text, 0.028 * LayoutHeight, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
         }
 
         /// <summary>Кнопка числа игроков ряда 2 (S145, T109lc): вид цели сетки, выбранная на
@@ -6612,53 +7011,79 @@ namespace PlayerTrial
             row2Grid.Children.Add(button);
         }
 
-        /// <summary>Экран «Ракурс» (S146, T109lc; T109zc2): ряды положений и кнопку пятой колонки
-        /// ряда 2 строит BuildCameraPositionRows, строка состояния называет выбранные ракурсы.</summary>
+        /// <summary>Экран «Ракурс» (S146, T109lc; T109zc2; рамка редакции 3, T110y2): полоса
+        /// страницами по пять — положения и «Ракурсы ›» (в ряду второго ракурса «Основной ›»);
+        /// страницы строит BuildCameraPositionRows, строка состояния называет выбранные ракурсы.</summary>
         private void RebuildCamera()
         {
             BuildCameraPositionRows();
             UpdateRecordStatusLine();
         }
 
-        /// <summary>Экран «Ракурсы эталона» (S146, T109zc2): ряд 1 строит CameraRowsBuilder.BuildViewsRow —
-        /// общий с тем же экраном на паузе (T109le): «Один ракурс», «Два ракурса» (выбранное
-        /// подсвечено, выбор сохраняется в хранилище сразу — окно через ViewsCountSelected) и
-        /// «Второй ›» (видна только при двух ракурсах); ряд 2 пуст. «‹ Назад» и «нет» головой
-        /// ведут на «Ракурс» (GoBack, покачивание окна).</summary>
+        /// <summary>Число страниц «Ракурса» (S146, T110y2): девять положений и «Ракурсы ›»
+        /// страницами по пять (положения 1-5; положения 6-9 и «Ракурсы ›»).</summary>
+        private int CountCameraPages()
+        {
+            return (cameraPositions.Count + 1 + CameraRowsBuilder.PerPage - 1) / CameraRowsBuilder.PerPage;
+        }
+
+        /// <summary>Листание «Ракурса» (S146, T110y2): шаг −1 или +1, за границей — ничего.</summary>
+        public void TurnCameraPage(int step)
+        {
+            var page = cameraPage + step;
+            if (page < 0 || page >= CountCameraPages())
+            {
+                return;
+            }
+
+            cameraPage = page;
+            BuildCameraPositionRows();
+            UpdateRecordStatusLine();
+        }
+
+        /// <summary>Экран «Ракурсы эталона» (S146, T109zc2; рамка редакции 3, T110y2): полоса
+        /// из трёх — «Один ракурс», «Два ракурса» (выбранное подсвечено, выбор сохраняется
+        /// в хранилище сразу — окно через ViewsCountSelected) и «Второй ›» (только при двух
+        /// ракурсах). «‹ Назад» и «нет» головой ведут на «Ракурс» (GoBack, покачивание окна).</summary>
         private void RebuildViews()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
-            CameraRowsBuilder.BuildViewsRow(row1Grid, shownViewCount,
-                MakeTargetButton, MarkTargetSelected,
+            contentPanel.Children.Clear();
+            var items = CameraRowsBuilder.BuildViewsItems(shownViewCount,
                 count => ViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
                 () =>
                 {
                     OpenSecondRow(); // ряд второго ракурса (S146, T109zc2)
                     Show(PreGameScreen.Camera);
                 });
+            SetBand(false, items.ToArray());
         }
 
         /// <summary>
-        /// Ряды экрана положений (S146, T109lc; T109zc2): строит CameraRowsBuilder.BuildRows —
-        /// общий с экраном положений на паузе (T109le). Основной ряд: ряд 1 — положения 1-5,
-        /// ряд 2 — положения 6-9 и «Ракурсы ›» в пятой колонке; ряд второго ракурса
-        /// (secondRowOpen): те же девять положений второго вида и «Основной ›». Выбор положения
-        /// основного вида закрывает экран на карточку, второго вида — запоминает, экран не
-        /// закрывает; состояние отдаёт окно (SetViewsState, SetCameraPositions, OpenSecondRow).
+        /// Полоса экрана положений (S146, T109lc; T109zc2; рамка редакции 3, T110y2): строит
+        /// CameraRowsBuilder.BuildBandItems — общий с экраном положений на паузе (T109le).
+        /// Основной ряд: страница 1 — положения 1-5, страница 2 — положения 6-9 и «Ракурсы ›»;
+        /// ряд второго ракурса (secondRowOpen): те же девять положений второго вида и
+        /// «Основной ›». Выбор положения основного вида закрывает экран на карточку, второго
+        /// вида — запоминает, экран не закрывает; состояние отдаёт окно (SetViewsState,
+        /// SetCameraPositions, OpenSecondRow).
         /// </summary>
         private void BuildCameraPositionRows()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
             cameraButtons.Clear();
             cameraMainButton = null;
             cameraViewsButton = null;
             var secondRow = shownViewCount == 2 && secondRowOpen;
             var current = ViewCameraNumber(secondRow ? shownSecondCamera : shownViewCamera);
-            var built = CameraRowsBuilder.BuildRows(
-                row1Grid, row2Grid, cameraPositions, current, secondRow,
-                MakeTargetButton, MarkTargetSelected,
+            var (pageItems, _) = CameraRowsBuilder.BuildBandItems(
+                cameraPositions, current, secondRow, cameraPage,
                 chosen =>
                 {
                     ViewCameraSelected?.Invoke(chosen); // выбор запоминает окно (S146)
@@ -6666,26 +7091,41 @@ namespace PlayerTrial
                 },
                 chosen => SecondViewSelected?.Invoke(chosen), // второй ракурс, экран остаётся открытым (S146)
                 () => Show(PreGameScreen.Views), // экран «Ракурсы эталона» (S146, T109zc2)
-                BackToCameraMainRow,
-                out var corner);
-            foreach (var (position, button) in built)
+                BackToCameraMainRow);
+            SetBand(CountCameraPages() > 1, pageItems.ToArray());
+            // индикатор (S149, T110y2): «Ракурс» ходит страницами по пять
+            SetPageIndicator(cameraPage < CountCameraPages() - 1, cameraPage > 0, 0.0, 0.0);
+            foreach (var button in bandButtons)
             {
-                cameraButtons.Add(position, button);
+                if (button.Content is StackPanel column
+                    && column.Children.Count > 0 && column.Children[0] is TextBlock number
+                    && int.TryParse(number.Text, System.Globalization.NumberStyles.Integer,
+                        System.Globalization.CultureInfo.InvariantCulture, out var position))
+                {
+                    cameraButtons.Add(position, button);
+                }
             }
 
             // направление положения — 0,025 высоты площади сразу при построении («Размеры
             // шрифтов», 19.12.2026); смену размера окна ведёт UpdateGridMetrics
-            CameraRowsBuilder.ApplyDirectionFonts(row1Grid, row2Grid, 0.025 * root.ActualHeight);
+            CameraRowsBuilder.ApplyDirectionFonts(bandPanel, bandPanel, 0.025 * root.ActualHeight);
 
+            var corner = bandButtons.Count > 0 ? bandButtons[bandButtons.Count - 1] : null;
             if (secondRow)
             {
                 cameraMainButton = corner;
-                cameraMainButton.ToolTip = "Положения основного ракурса";
+                if (cameraMainButton != null)
+                {
+                    cameraMainButton.ToolTip = "Положения основного ракурса";
+                }
             }
             else
             {
                 cameraViewsButton = corner;
-                cameraViewsButton.ToolTip = "Один или два ракурса эталона";
+                if (cameraViewsButton != null)
+                {
+                    cameraViewsButton.ToolTip = "Один или два ракурса эталона";
+                }
             }
         }
 
@@ -6706,7 +7146,7 @@ namespace PlayerTrial
             {
                 // «Положений: 9 · основной: Ракурс 1 · второй: Ракурс 7» (S146, редакция
                 // 19.12.2026; T109lm): без повтора слова «Ракурс» в начале, основной и второй
-                recordStatusText = "Положений: " + cameraButtons.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                recordStatusText = "Положений: " + cameraPositions.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + " · основной: " + ViewLabelText(shownViewCamera, shownViewGameForm)
                     + (shownViewCount == 2
                         ? " · второй: " + ViewLabelText(shownSecondCamera, shownViewGameForm)
@@ -6718,7 +7158,7 @@ namespace PlayerTrial
             if (CurrentScreen != PreGameScreen.Record || currentRecord == null)
             {
                 recordStatusText = string.Empty;
-                statusHint.Text = string.Empty;
+                SetStatusLine(string.Empty); // пустая строка на экране рамки — подсказка жестов (T110y1b)
                 return;
             }
 
@@ -6736,27 +7176,59 @@ namespace PlayerTrial
                         + " из " + takes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")"
                     : TakeTitle(takeCurrent, Math.Max(0, takeIndex)));
 
-            // части строки через « · », выбранное исполнение акцентом (S145: исполнение подсвечено);
-            // стиль называет строка состояния (S145, уточнение 18.12.2026; T109lm)
-            var dimColor = GameStyle.Solid(GameStyle.DimColor);
-            var accentColor = GameStyle.Solid(GameStyle.AccentColor);
-            statusHint.Inlines.Clear();
-            statusHint.Inlines.Add(new Run(entry.GenreName + " · " + title + " · " + difficulty + (takeText.Length > 0 ? " · исполнение " : " · "))
-            {
-                Foreground = dimColor,
-            });
-            if (takeText.Length > 0)
-            {
-                statusHint.Inlines.Add(new Run(takeText) { Foreground = accentColor });
-                statusHint.Inlines.Add(new Run(" · " + cameraText) { Foreground = dimColor });
-            }
-            else
-            {
-                statusHint.Inlines.Add(new Run(cameraText) { Foreground = dimColor });
-            }
-
             recordStatusText = entry.GenreName + " · " + title + " · " + difficulty
                 + (takeText.Length > 0 ? " · исполнение " + takeText : string.Empty) + " · " + cameraText;
+            // строка состояния остаётся для подсказки жестов (S145, T110y2): сведения записи
+            // уходят в карточку поля содержания
+            statusHint.Inlines.Clear();
+            SetStatusLine(string.Empty); // пустая строка на экране рамки — подсказка жестов (T110y1b)
+            BuildRecordCard(entry, title, difficulty, cameraText, takeText);
+        }
+
+        /// <summary>Карточка записи в поле содержания (S145, T110y2): название, сложность по
+        /// показателям, число камер, выбранное исполнение (акцентом) и ракурс — те же сведения,
+        /// что прежде читала строка состояния. Не цель жеста; стоит под рядом целей.</summary>
+        private void BuildRecordCard(RecordEntry entry, string title, string difficulty, string cameraText, string takeText)
+        {
+            if (recordCard != null)
+            {
+                contentPanel.Children.Remove(recordCard);
+                recordCard = null;
+            }
+
+            var height = LayoutHeight;
+            var cameras = entry.VideoCameras().Count;
+            var column = new StackPanel { Orientation = Orientation.Vertical };
+            var heading = GameStyle.MakeText(title, 0.032 * height, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            heading.TextAlignment = TextAlignment.Center;
+            heading.TextWrapping = TextWrapping.Wrap;
+            column.Children.Add(heading);
+            var line = GameStyle.MakeText(
+                entry.GenreName + " · " + difficulty + " · Камер: "
+                + cameras.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + " · " + cameraText,
+                0.023 * height, GameStyle.Solid(GameStyle.DimColor));
+            line.Margin = new Thickness(0, 0.012 * height, 0, 0);
+            line.TextAlignment = TextAlignment.Center;
+            line.TextWrapping = TextWrapping.Wrap;
+            column.Children.Add(line);
+            if (takeText.Length > 0)
+            {
+                var take = GameStyle.MakeText("Исполнение: " + takeText, 0.023 * height, GameStyle.Solid(GameStyle.AccentColor));
+                take.Margin = new Thickness(0, 0.008 * height, 0, 0);
+                take.TextAlignment = TextAlignment.Center;
+                take.TextWrapping = TextWrapping.Wrap;
+                column.Children.Add(take);
+            }
+
+            recordCard = GameStyle.MakePlate();
+            recordCard.Padding = new Thickness(24);
+            recordCard.HorizontalAlignment = HorizontalAlignment.Center;
+            recordCard.VerticalAlignment = VerticalAlignment.Bottom;
+            recordCard.Margin = new Thickness(0, 0, 0, 0.03 * height);
+            recordCard.MaxWidth = 1.02 * height; // не шире 0,62 отношения площади к высоте
+            recordCard.Child = column;
+            contentPanel.Children.Add(recordCard);
         }
 
         /// <summary>Название записи (S145): у связки «Связка N» по номеру типа, у полного танца
@@ -6881,39 +7353,37 @@ namespace PlayerTrial
     /// </summary>
     internal static class CameraRowsBuilder
     {
+        /// <summary>Пять кнопок на странице полосы положений (S146, редакция 3, T110y2).</summary>
+        public const int PerPage = 5;
+
         /// <summary>
-        /// Ряды экрана положений (S146): ряд 1 — положения 1-5, ряд 2 — положения 6-9 и кнопка
-        /// пятой колонки — «Ракурсы ›» в основном ряду (открывает экран «Ракурсы эталона») или
-        /// «Основной ›» в ряду второго ракурса (возврат в основной ряд). С видео только положения
-        /// с файлом (список positions), выбранное (current) подсвечено. Возвращает пары
-        /// «положение — кнопка» в порядке списка; угловая кнопка — в corner. Ряды всегда из
-        /// пяти колонок (T109lf), у каждой кнопки своя колонка.
+        /// Полоса экрана положений страницами по пять (S146, редакция 3, T110y2): страница
+        /// несёт до пяти положений, на последней странице — положения и угловая кнопка:
+        /// «Ракурсы ›» в основном ряду (открывает экран «Ракурсы эталона») или «Основной ›»
+        /// в ряду второго ракурса (возврат в основной ряд). С видео только положения
+        /// с файлом (список positions), выбранное (current) подсвечено. Возвращает элементы
+        /// BandItem показанной страницы в порядке слотов полосы.
         /// </summary>
-        internal static List<(int Position, Button Button)> BuildRows(
-            Grid row1, Grid row2,
-            IReadOnlyList<int> positions, int current, bool secondRow,
-            Func<string, Button> makeButton, Action<Button, bool> markSelected,
+        internal static (List<PreGameChrome.BandItem> Items, string CornerTitle) BuildBandItems(
+            IReadOnlyList<int> positions, int current, bool secondRow, int page,
             Action<int> pickMain, Action<int> pickSecond,
-            Action openViews, Action backToMain,
-            out Button corner)
+            Action openViews, Action backToMain)
         {
-            var built = new List<(int Position, Button Button)>();
-            foreach (var position in positions)
+            var total = positions.Count + 1;
+            var pageCount = (total + PerPage - 1) / PerPage;
+            page = Math.Max(0, Math.Min(page, pageCount - 1));
+            var lastPage = pageCount - 1;
+            var start = page * PerPage;
+            var end = Math.Min(positions.Count, start + (page < lastPage ? PerPage : PerPage - 1));
+            var items = new List<PreGameChrome.BandItem>();
+            for (var i = start; i < end; i++)
             {
+                var position = positions[i];
                 if (position < 1 || position > 9)
                 {
                     continue;
                 }
 
-                var button = makeButton(PositionLabel(position));
-                if (position <= 8)
-                {
-                    // подпись двумя строками (S146, 19.12.2026): номер крупно, направление строкой ниже;
-                    // положение 9 остаётся номером
-                    button.Content = MakePositionContent(position);
-                }
-
-                markSelected(button, position == current);
                 int chosen = position;
                 void Pick()
                 {
@@ -6927,67 +7397,50 @@ namespace PlayerTrial
                     }
                 }
 
-                button.Click += (s, e) => Pick();
-                Gesture.SetAction(button, Pick);
-                // оба ряда одинаково: ряд 1 положения 1-5, ряд 2 положения 6-9 (T109zc2)
-                var grid = position <= 5 ? row1 : row2;
-                var indexInRow = position <= 5 ? position - 1 : position - 6;
-                Grid.SetColumn(button, indexInRow * 2);
-                grid.Children.Add(button);
-                built.Add((position, button));
+                // подпись двумя строками (S146, 19.12.2026): номер крупно, направление строкой
+                // ниже; положение 9 остаётся номером
+                items.Add(new PreGameChrome.BandItem(
+                    PositionLabel(position), (Action)Pick,
+                    position <= 8 ? MakePositionContent(position) : null,
+                    position == current));
             }
 
-            if (secondRow)
+            var cornerTitle = "Ракурсы ›";
+            if (page == lastPage)
             {
-                corner = makeButton("Основной ›");
-                corner.Click += (s, e) => backToMain();
-                Gesture.SetAction(corner, backToMain);
-                Grid.SetColumn(corner, 8); // колонка 5 цели
-                row2.Children.Add(corner);
-            }
-            else
-            {
-                corner = makeButton("Ракурсы ›");
-                corner.Click += (s, e) => openViews();
-                Gesture.SetAction(corner, openViews);
-                Grid.SetColumn(corner, 8); // колонка 5 цели
-                row2.Children.Add(corner);
+                if (secondRow)
+                {
+                    cornerTitle = "Основной ›";
+                    items.Add(new PreGameChrome.BandItem(cornerTitle, (Action)backToMain));
+                }
+                else
+                {
+                    items.Add(new PreGameChrome.BandItem(cornerTitle, (Action)openViews));
+                }
             }
 
-            return built;
+            return (items, cornerTitle);
         }
 
         /// <summary>
-        /// Ряд 1 экрана «Ракурсы эталона» (S146): «Один ракурс» и «Два ракурса» (выбранное число
-        /// viewCount подсвечено, выбор сразу через pickCount), при двух ракурсах — «Второй ›»
-        /// в пятой колонке (открывает ряд второго ракурса через openSecond).
+        /// Полоса экрана «Ракурсы эталона» (S146): «Один ракурс» и «Два ракурса» (выбранное
+        /// число viewCount подсвечено, выбор сразу через pickCount), при двух ракурсах —
+        /// «Второй ›» (открывает ряд второго ракурса через openSecond).
         /// </summary>
-        internal static void BuildViewsRow(
-            Grid row1, int viewCount,
-            Func<string, Button> makeButton, Action<Button, bool> markSelected,
-            Action<int> pickCount, Action openSecond)
+        internal static List<PreGameChrome.BandItem> BuildViewsItems(
+            int viewCount, Action<int> pickCount, Action openSecond)
         {
-            void AddButton(string text, int column, bool selected, Action pick, string? toolTip = null)
+            var items = new List<PreGameChrome.BandItem>
             {
-                var button = makeButton(text);
-                if (toolTip != null)
-                {
-                    button.ToolTip = toolTip;
-                }
-
-                markSelected(button, selected);
-                button.Click += (s, e) => pick();
-                Gesture.SetAction(button, pick);
-                Grid.SetColumn(button, column * 2);
-                row1.Children.Add(button);
-            }
-
-            AddButton("Один ракурс", 0, viewCount == 1, () => pickCount(1));
-            AddButton("Два ракурса", 2, viewCount == 2, () => pickCount(2));
+                new PreGameChrome.BandItem("Один ракурс", (Action)(() => pickCount(1)), viewCount == 1),
+                new PreGameChrome.BandItem("Два ракурса", (Action)(() => pickCount(2)), viewCount == 2),
+            };
             if (viewCount == 2)
             {
-                AddButton("Второй ›", 4, false, openSecond, "Положения второго ракурса");
+                items.Add(new PreGameChrome.BandItem("Второй ›", (Action)openSecond));
             }
+
+            return items;
         }
 
         /// <summary>Подпись кнопки положения (S146): «1 Спереди», «3 Справа», «5 Сзади», «7 Слева»,

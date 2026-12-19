@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Gestures;
+using DanceLab.Core.Profiles;
 using PlayerTrial;
 using Xunit;
 
@@ -62,6 +63,16 @@ namespace DanceLab.View.Tests
 
             /// <summary>Границы целей полосы (Tag «band-target») в порядке сбора.</summary>
             public List<Zone> BandBounds = new List<Zone>();
+
+            /// <summary>Границы целей ряда содержания (Tag «band-target» над карточкой записи,
+            /// T110y2): полоса — ниже 0,7 высоты, ряд — выше.</summary>
+            public List<Zone> RowBounds = new List<Zone>();
+
+            /// <summary>Имена целей ряда содержания в порядке сбора (T110y2).</summary>
+            public List<string> RowNames = new List<string>();
+
+            /// <summary>Fits по зонам ряда содержания.</summary>
+            public bool RowFits;
 
             /// <summary>Границы всех целей в порядке сбора.</summary>
             public List<Zone> AllBounds = new List<Zone>();
@@ -357,6 +368,261 @@ namespace DanceLab.View.Tests
             Assert.True(result != null, "нижняя полоса не проверена");
         }
 
+        // T110y2: карточка записи, «Ракурс», «Ракурсы эталона», «Кто играет»,
+        // «Профиль», «Изменить», «Цвет», «Удалить», экран положений на паузе.
+        // ------------------------------------------------------------------
+
+        /// <summary>Карточка записи (S145, T110y2): полоса из шести «0,5×», «1×», «1,5×», «2×»,
+        /// «Ракурс ›», «Старт»; слоты StripMath.Slots(6, W, H, false), кнопка не уже 195 (0,25 H);
+        /// вне duo и с одним исполнением ряда нет, целей восемь с шапкой.</summary>
+        [Fact]
+        public void RecordScreen_SixBandButtons_NoRow()
+        {
+            var layout = BuildScreen(RootWidth, chrome => RecordCardInto(chrome, duo: false, multipleTakes: false));
+
+            Assert.True(layout.Chrome.IsBandFrame, "карточка записи в новой рамке");
+            Assert.Equal(6, layout.BandBounds.Count);
+            var slots = StripMath.Slots(6, layout.Width, layout.Height, false);
+            for (var i = 0; i < layout.BandBounds.Count; i++)
+            {
+                Assert.True(Math.Abs(layout.BandBounds[i].X - slots[i].X) <= Px,
+                    "кнопка " + i + " карточки: X не из StripMath.Slots(6)");
+                Assert.True(Math.Abs(layout.BandBounds[i].Width - slots[i].Width) <= Px,
+                    "кнопка " + i + " карточки: ширина " + layout.BandBounds[i].Width.ToString("0.00", CultureInfo.InvariantCulture));
+                Assert.True(layout.BandBounds[i].Width >= 0.25 * layout.Height - Px,
+                    "кнопка карточки уже 195 (0,25 H): " + layout.BandBounds[i].Width.ToString("0.00", CultureInfo.InvariantCulture));
+            }
+
+            Assert.Empty(layout.RowBounds); // вне duo и с одним исполнением ряда нет (S145)
+            Assert.True(layout.StripFits, "полоса карточки записи не проходит Fits по BuildStrip");
+            Assert.Equal(8, layout.AllBounds.Count); // две плашки шапки и шесть кнопок полосы
+        }
+
+        /// <summary>Ряд целей над карточкой записи в парном запуске с несколькими исполнениями
+        /// (S145, T110y2): «Один» и «Вдвоём» в слотах 1-2, «‹» в слоте 3 и «›» в слоте 5 вокруг
+        /// подписи-не-цели «Исполнение N из M»; кнопки ряда высотой 0,164 H по центру ряда
+        /// карточек (0,295-0,603 H); карточка записи ниже ряда.</summary>
+        [Fact]
+        public void RecordScreen_DuoRow_ByStripMathRow()
+        {
+            var layout = BuildScreen(RootWidth, chrome => RecordCardInto(chrome, duo: true, multipleTakes: true));
+
+            Assert.Equal(4, layout.RowBounds.Count); // «Один», «Вдвоём», «‹», «›»; подпись не цель
+            Assert.Equal(new[] { "Один", "Вдвоём", "‹", "›" }, layout.RowNames);
+            var slots = StripMath.Row(5, layout.Width, layout.Height, false);
+            // duo с несколькими исполнениями (S145, T110y2): «Один» и «Вдвоём» в слотах 1-2,
+            // «‹» в слоте 3, подпись-не-цель в слоте 4, «›» в слоте 5
+            var expectedSlots = new[] { 0, 1, 2, 4 };
+            var buttonHeight = StripMath.BandHeightFrac * layout.Height;
+            var rowCenter = ((StripMath.RowTopFrac + StripMath.RowTopFrac + StripMath.RowHeightFrac) / 2.0) * layout.Height;
+            for (var i = 0; i < layout.RowBounds.Count; i++)
+            {
+                var bound = layout.RowBounds[i];
+                var slot = slots[expectedSlots[i]];
+                Assert.True(Math.Abs(bound.X - slot.X) <= Px,
+                    "кнопка ряда " + i + ": X " + bound.X.ToString("0.00", CultureInfo.InvariantCulture)
+                    + ", ожидался слот " + slot.X.ToString("0.00", CultureInfo.InvariantCulture));
+                Assert.True(Math.Abs(bound.Width - slot.Width) <= Px,
+                    "кнопка ряда " + i + ": ширина не из StripMath.Row(5)");
+                Assert.True(Math.Abs(bound.Height - buttonHeight) <= Px,
+                    "кнопка ряда " + i + ": высота не 0,164 H");
+                Assert.True(Math.Abs((bound.Y + bound.Height / 2.0) - rowCenter) <= Px,
+                    "кнопка ряда " + i + ": не по центру ряда карточек (0,295-0,603 H)");
+            }
+
+            // карточка записи ниже ряда: в поле содержания нет целей выше ряда и ниже полосы
+            Assert.True(layout.RowFits, "ряд карточки записи не проходит Fits по BuildStrip");
+            Assert.True(layout.StripFits, "полоса карточки записи не проходит Fits по BuildStrip");
+        }
+
+        /// <summary>«Кто играет» с листанием (S147, T110y2): страницы по пять, поля 88,14 и
+        /// кнопка 209,4, индикатор листания показан; «Новый профиль» на последней странице.</summary>
+        [Fact]
+        public void ProfilesScreen_PagedBand_ByStripMath()
+        {
+            var layout = BuildScreen(RootWidth, chrome =>
+            {
+                PagedProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profiles);
+            });
+
+            Assert.True(layout.Chrome.IsBandFrame, "«Кто играет» в новой рамке");
+            Assert.Equal(5, layout.BandBounds.Count);
+            var slots = StripMath.Slots(5, layout.Width, layout.Height, true);
+            Assert.True(Math.Abs(layout.BandBounds[0].X - 0.113 * layout.Height) <= Px,
+                "поле листаемой полосы " + layout.BandBounds[0].X.ToString("0.00", CultureInfo.InvariantCulture)
+                + ", ожидалось 88,14");
+            Assert.True(Math.Abs(layout.BandBounds[0].Width - 209.4) <= Px,
+                "кнопка «Кто играет» шириной " + layout.BandBounds[0].Width.ToString("0.00", CultureInfo.InvariantCulture)
+                + ", ожидалось 209,4");
+            for (var i = 0; i < layout.BandBounds.Count; i++)
+            {
+                Assert.True(Math.Abs(layout.BandBounds[i].X - slots[i].X) <= Px,
+                    "кнопка " + i + " «Кто играет»: X не из StripMath.Slots(5, paged)");
+            }
+
+            Assert.True(layout.StripFits, "полоса «Кто играет» не проходит Fits по BuildStrip");
+            Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания не показан");
+            // «Новый профиль» на последней (третьей) странице
+            var last = BuildScreen(RootWidth, chrome =>
+            {
+                PagedProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profiles);
+                chrome.TurnPage(2);
+            });
+            // десять профилей и «Новый профиль» последней — страницы 5, 5 и «Новый профиль»
+            Assert.Single(last.BandBounds);
+            Assert.True(last.Names.Contains("Новый профиль"),
+                "«Новый профиль» не найден на последней странице: " + string.Join(", ", last.Names));
+        }
+
+        /// <summary>«Ракурсы эталона» (S146, T110y2): полоса из трёх «Один ракурс», «Два ракурса»,
+        /// «Второй ›» — кнопки 390 по центру (слот шире 0,50 H приравнивается, ряд центрируется).</summary>
+        [Fact]
+        public void ViewsScreen_ThreeBandButtons_Centered390()
+        {
+            var layout = BuildScreen(RootWidth, chrome => ViewsScreenInto(chrome, viewCount: 2));
+
+            Assert.True(layout.Chrome.IsBandFrame, "«Ракурсы эталона» в новой рамке");
+            Assert.Equal(3, layout.BandBounds.Count);
+            foreach (var bound in layout.BandBounds)
+            {
+                Assert.True(Math.Abs(bound.Width - 390.0) <= Px,
+                    "кнопка «Ракурсов эталона» шириной " + bound.Width.ToString("0.00", CultureInfo.InvariantCulture)
+                    + ", ожидалось 390");
+            }
+
+            // ряд по центру: левый отступ равен правому
+            var leftMargin = layout.BandBounds[0].X;
+            var rightMargin = layout.Width - (layout.BandBounds[2].X + layout.BandBounds[2].Width);
+            Assert.True(Math.Abs(leftMargin - rightMargin) <= Px,
+                "полоса из трёх не по центру: слева " + leftMargin.ToString("0.00", CultureInfo.InvariantCulture)
+                + ", справа " + rightMargin.ToString("0.00", CultureInfo.InvariantCulture));
+            Assert.True(layout.StripFits, "полоса «Ракурсов эталона» не проходит Fits по BuildStrip");
+        }
+
+        /// <summary>«Удалить» (S147, T110y2): полоса из двух «Удалить», «Отмена» — кнопки 390
+        /// по центру; текст подтверждения в поле содержания, целей четыре с шапкой.</summary>
+        [Fact]
+        public void ProfileDeleteScreen_TwoBandButtons_Centered390()
+        {
+            var layout = BuildScreen(RootWidth, chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profile);
+                chrome.OpenProfileDelete();
+            });
+
+            Assert.True(layout.Chrome.IsBandFrame, "«Удалить» в новой рамке");
+            Assert.Equal(2, layout.BandBounds.Count);
+            foreach (var bound in layout.BandBounds)
+            {
+                Assert.True(Math.Abs(bound.Width - 390.0) <= Px,
+                    "кнопка «Удалить» шириной " + bound.Width.ToString("0.00", CultureInfo.InvariantCulture)
+                    + ", ожидалось 390");
+            }
+
+            var leftMargin = layout.BandBounds[0].X;
+            var rightMargin = layout.Width - (layout.BandBounds[1].X + layout.BandBounds[1].Width);
+            Assert.True(Math.Abs(leftMargin - rightMargin) <= Px,
+                "полоса из двух не по центру: слева " + leftMargin.ToString("0.00", CultureInfo.InvariantCulture)
+                + ", справа " + rightMargin.ToString("0.00", CultureInfo.InvariantCulture));
+            Assert.Equal(4, layout.AllBounds.Count); // две плашки шапки и две кнопки
+            Assert.True(layout.StripFits, "полоса «Удалить» не проходит Fits по BuildStrip");
+        }
+
+        /// <summary>«Ракурс» (S146, T110y2) на узкой площади 1287 на 780: страница 1 — пять
+        /// положений, Fits истинно, кнопки не уже 0,25 H; страниц две.</summary>
+        [Fact]
+        public void CameraScreen_Page1_NarrowArea_Fits()
+        {
+            var layout = BuildScreen(NarrowRootWidth, chrome =>
+            {
+                CameraScreenInto(chrome, AllNinePositions());
+            });
+
+            Assert.True(layout.Chrome.IsBandFrame, "«Ракурс» в новой рамке");
+            Assert.Equal(5, layout.BandBounds.Count);
+            Assert.Equal(9, layout.Chrome.CameraButtonCount); // девять положений доступно, страниц две
+            Assert.True(layout.StripFits, "полоса «Ракурса» на площади 1,65 к 1 не проходит Fits");
+            var minSide = GestureTargetsMath.MinZoneFrac * layout.Height;
+            foreach (var bound in layout.BandBounds)
+            {
+                Assert.True(bound.Width >= minSide - Px,
+                    "кнопка положения уже 0,25 H: " + bound.Width.ToString("0.00", CultureInfo.InvariantCulture));
+            }
+        }
+
+        /// <summary>Экран положений на паузе (S148, T110y2, GameChrome без окна): страница 1 —
+        /// пять кнопок полосы, листание у края (TurnPauseCameraPage) ведёт на страницу 2 —
+        /// четыре положения и «Ракурсы ›»; «Ракурсы эталона» — две-три кнопки; кнопки обоих
+        /// экранов строятся тем же CameraRowsBuilder, что до игры.</summary>
+        [Fact]
+        public void PauseCameraScreen_BandPages_ByStripMath()
+        {
+            (string, Rect)? result = null;
+            var failures = new List<string>();
+            StaRunner.Run(() =>
+            {
+                try
+                {
+                    var game = new GameChrome();
+                    game.SetWindowSize(RootWidth, RootHeight);
+                    game.SetPauseCameraScreens(new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 1, 1, 3);
+                    game.OpenPauseCamera();
+                    var host = new Grid { Width = RootWidth, Height = RootHeight };
+                    host.Children.Add(game.Overlay);
+                    host.Measure(new Size(RootWidth, RootHeight));
+                    host.Arrange(new Rect(0, 0, RootWidth, RootHeight));
+                    host.UpdateLayout();
+                    Assert.Equal(2, game.PauseCameraPagesCount());
+                    var buttons = DescendantButtons(game.PauseCameraRoot)
+                        .Where(b => b.Visibility == Visibility.Visible && b.IsEnabled).ToList();
+                    Assert.Equal(5, buttons.Count);
+                    var slots = StripMath.Slots(5, RootWidth, RootHeight, true);
+                    for (var i = 0; i < buttons.Count; i++)
+                    {
+                        var rect = buttons[i].TransformToAncestor(host)
+                            .TransformBounds(new Rect(buttons[i].RenderSize));
+                        Assert.True(Math.Abs(rect.X - slots[i].X) <= Px,
+                            "кнопка положений паузы " + i + ": X не из StripMath.Slots(5, paged)");
+                        Assert.True(Math.Abs(rect.Y - StripMath.BandTopFrac * RootHeight) <= Px,
+                            "кнопка положений паузы " + i + ": верх " + rect.Y.ToString("0.00", CultureInfo.InvariantCulture)
+                            + ", ожидался 0,774 H");
+                    }
+
+                    // страница 2: четыре положения и «Ракурсы ›»
+                    game.TurnPauseCameraPage(1);
+                    host.UpdateLayout();
+                    buttons = DescendantButtons(game.PauseCameraRoot)
+                        .Where(b => b.Visibility == Visibility.Visible && b.IsEnabled).ToList();
+                    Assert.Equal(5, buttons.Count);
+                    Assert.True(buttons.Any(b => b.Content is TextBlock t && t.Text == "Ракурсы ›"),
+                        "«Ракурсы ›» не найдена на странице 2 экрана положений паузы");
+
+                    // «Ракурсы эталона» на паузе: две кнопки при одном ракурсе, та же полоса;
+                    // открыть тем же путём, что «Ракурсы ›» страницы 2
+                    var corner = buttons.FirstOrDefault(b => b.Content is TextBlock t && t.Text == "Ракурсы ›");
+                    Assert.True(corner != null, "«Ракурсы ›» не найдена для открытия «Ракурсов эталона»");
+                    corner!.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                    host.UpdateLayout();
+                    var viewsButtons = DescendantButtons(game.PauseViewsRoot)
+                        .Where(b => b.Visibility == Visibility.Visible && b.IsEnabled).ToList();
+                    Assert.Equal(2, viewsButtons.Count);
+                    var viewSlots = StripMath.Slots(2, RootWidth, RootHeight, false);
+                    Assert.True(Math.Abs(viewsButtons[0].ActualWidth - viewSlots[0].Width) <= Px,
+                        "кнопка «Ракурсов эталона» паузы шириной " + viewsButtons[0].ActualWidth.ToString("0.00", CultureInfo.InvariantCulture));
+                    result = ("pause-camera", Rect.Empty);
+                }
+                catch (Exception ex)
+                {
+                    failures.Add(ex.GetType().Name + ": " + ex.Message);
+                }
+            });
+            Assert.True(failures.Count == 0, "экран положений паузы без окна не строится: " + string.Join("; ", failures));
+            Assert.True(result != null, "экран положений паузы не проверен");
+        }
+
         // ------------------------------------------------------------------
         // Построение и измерение
         // ------------------------------------------------------------------
@@ -398,6 +664,7 @@ namespace DanceLab.View.Tests
         {
             var layout = new BandLayout { Chrome = chrome, Width = width, Height = height };
             var band = new List<FrameworkElement>();
+            var row = new List<FrameworkElement>();
             var other = new List<FrameworkElement>();
             foreach (var element in Descendants(chrome.GestureRoot!))
             {
@@ -414,8 +681,18 @@ namespace DanceLab.View.Tests
                     layout.Names.Add(button.Content as TextBlock is TextBlock label ? label.Text : button.GetType().Name);
                     if ((button.Tag as string) == "band-target")
                     {
-                        layout.BandBounds.Add(new Zone(rect.Left, rect.Top, rect.Width, rect.Height));
-                        band.Add(button);
+                        var bound = new Zone(rect.Left, rect.Top, rect.Width, rect.Height);
+                        if (rect.Top < 0.7 * height)
+                        {
+                            layout.RowBounds.Add(bound); // ряд содержания над карточкой записи (T110y2)
+                            layout.RowNames.Add(layout.Names[layout.Names.Count - 1]);
+                            row.Add(button);
+                        }
+                        else
+                        {
+                            layout.BandBounds.Add(bound); // полоса снизу (T110y1)
+                            band.Add(button);
+                        }
                     }
                     else
                     {
@@ -426,10 +703,13 @@ namespace DanceLab.View.Tests
 
             var bandZones = GestureTargetsMath.BuildStrip(
                 band.Select(b => ZoneOf(b, area)).ToList(), width, height);
+            var rowZones = GestureTargetsMath.BuildStrip(
+                row.Select(b => ZoneOf(b, area)).ToList(), width, height);
             var otherZones = GestureTargetsMath.Build(
                 other.Select(b => ZoneOf(b, area)).ToList(), width, height);
             layout.StripZones = bandZones.ToList();
             layout.StripFits = GestureTargetsMath.Fits(layout.StripZones, height);
+            layout.RowFits = GestureTargetsMath.Fits(rowZones, height);
             foreach (var plate in chrome.HeaderPlates())
             {
                 layout.HeaderPlateRects.Add(plate.TransformToAncestor(area)
@@ -446,6 +726,7 @@ namespace DanceLab.View.Tests
                         .TransformBounds(new Rect(ring.RenderSize)));
                 }
             }
+
 
             return layout;
         }
@@ -505,6 +786,98 @@ namespace DanceLab.View.Tests
             }
 
             return false;
+        }
+
+        /// <summary>Карточка записи в состояниях (S145): как в LayoutFitsTests.RecordCardInto —
+        /// несколько исполнений LO advanced m0 (три) или одно исполнение (полный танец).</summary>
+        private static void RecordCardInto(PreGameChrome chrome, bool duo, bool multipleTakes)
+        {
+            DemoProfilesInto(chrome);
+            var catalog = RecordCatalog.LoadGame(System.IO.Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"));
+            chrome.SetRecords(catalog, "LO");
+            RecordEntry current;
+            List<RecordEntry> takes;
+            if (multipleTakes)
+            {
+                var entry = catalog.First(e => e.Seq == "gLO_sFM_cAll_d13_mLO0_ch01");
+                takes = CatalogTakes(catalog, entry);
+                current = takes.Count > 2 ? takes[1] : entry;
+            }
+            else
+            {
+                current = catalog.FirstOrDefault(e => e.Full && e.GenreCode == "LO") ?? catalog.First(e => e.Full);
+                takes = CatalogTakes(catalog, current);
+            }
+
+            chrome.SetRecord(current);
+            chrome.SetTakes(takes, current);
+            chrome.SetDuoHeader(duo, duo ? "Аня и Михаил" : string.Empty);
+            chrome.SetPlayersSwitch(duo, duo ? 2 : 1);
+            chrome.Show(PreGameScreen.Record);
+            chrome.SetSpeed(1.0);
+            chrome.SetCameraPositions(AllNinePositions());
+            chrome.SetViewCamera("c01", 9, true);
+        }
+
+        /// <summary>Экран «Ракурс» (S146): путь окна — карточка, «Ракурс ›»; список положений
+        /// окно передаёт SetCameraPositions (CardViewCameras).</summary>
+        private static void CameraScreenInto(PreGameChrome chrome, List<int> positions)
+        {
+            RecordCardInto(chrome, duo: false, multipleTakes: false);
+            chrome.SetCameraPositions(positions);
+            chrome.SetViewCamera("c01", Math.Max(positions.Count, 1), true);
+            chrome.Show(PreGameScreen.Camera);
+        }
+
+        /// <summary>Экран «Ракурсы эталона» (S146): путь окна — карточка, «Ракурс ›»,
+        /// «Ракурсы ›»; состояние числа ракурсов — SetViewsState.</summary>
+        private static void ViewsScreenInto(PreGameChrome chrome, int viewCount)
+        {
+            RecordCardInto(chrome, duo: false, multipleTakes: false);
+            chrome.SetViewsState(viewCount, "c03");
+            chrome.Show(PreGameScreen.Views);
+        }
+
+        /// <summary>Девять положений ракурса 1-9 (без видео, S146).</summary>
+        private static List<int> AllNinePositions()
+        {
+            var list = new List<int>();
+            for (var i = 1; i <= 9; i++)
+            {
+                list.Add(i);
+            }
+
+            return list;
+        }
+
+        /// <summary>Хранилище из десяти профилей (S147): страницы с листанием, как в LayoutFitsTests.</summary>
+        private static void PagedProfilesInto(PreGameChrome chrome)
+        {
+            var names = new[] { "Аня", "Борис", "Вера", "Глеб", "Даша", "Егор", "Женя", "Игорь", "Лена", "Миша" };
+            var profiles = new List<UserProfile>();
+            foreach (var name in names)
+            {
+                profiles.Add(UserProfile.Create(name, "#FFC24A",
+                    new DateTime(2026, 12, 15, 10, 40, 0, DateTimeKind.Utc)));
+            }
+
+            chrome.SetProfiles(new ProfileStoreState(profiles, profiles[0].Id));
+        }
+
+        /// <summary>Исполнения связки (дубль окна): тот же стиль, класс и номер.</summary>
+        private static List<RecordEntry> CatalogTakes(List<RecordEntry> catalog, RecordEntry entry)
+        {
+            if (entry.Full)
+            {
+                return new List<RecordEntry> { entry };
+            }
+
+            var takes = catalog.Where(e => !e.Full
+                && e.GenreCode == entry.GenreCode
+                && e.Advanced == entry.Advanced
+                && e.TypeNo == entry.TypeNo).ToList();
+            takes.Sort(PreGameChrome.CompareTakes);
+            return takes;
         }
 
         /// <summary>Каталог игры и «Стиль» (S143): страница 1, как в LayoutFitsTests.</summary>

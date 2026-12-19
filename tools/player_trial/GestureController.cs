@@ -48,6 +48,7 @@ namespace PlayerTrial
         private FrameworkElement? activeElement;
         private bool nodWasOn;                                 // сигнал Nod на прошлом кадре: нажатие по переднему фронту (строка 228)
         private Rect activeBounds;
+        private PointingState? lastPointing;                   // покой и рука последнего кадра (S149, T110y2)
 
         /// <summary>Клавиша G: жесты включены.</summary>
         public bool Enabled { get; set; } = true;
@@ -58,6 +59,11 @@ namespace PlayerTrial
         public bool CursorVisible => cursorVisible;
         public double CursorX => cursorX;
         public double CursorY => cursorY;
+
+        /// <summary>Указывающая рука и признак покоя последнего кадра трекера (S149, T110y2):
+        /// листанию у края Pointing.Still нужен от того же кадра, что и курсор, — без второго
+        /// GestureTracker в окне.</summary>
+        public PointingState? LastPointing => lastPointing;
 
         public bool HasTarget => activeElement != null;
         public FrameworkElement? ActiveElement => activeElement;
@@ -110,6 +116,7 @@ namespace PlayerTrial
 
             clockSec += dtSec;
             var frame = tracker.Update(clockSec, pose);
+            lastPointing = frame.Pointing; // покой руки последнего кадра — листанию у края (S149, T110y2)
             var nodPressed = frame.Nod && !nodWasOn; // передний фронт: сигнал Nod стал истиной (строка 228)
             nodWasOn = frame.Nod;
             if (frame.Shake)

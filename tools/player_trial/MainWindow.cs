@@ -604,16 +604,10 @@ namespace PlayerTrial
 
         private const double PageEdgeZone = 0.03;
 
-        /// <summary>Листание у края на экране «Стиль» (T110y1, S149): один листаемый список —
-        /// один EdgePager; Reset при входе на экран.</summary>
-        private readonly EdgePager stylesPager = new EdgePager(PageHoldSec, PageEdgeZone);
-
-        /// <summary>Трекер признака покоя руки для листания (T110y1): тот же демо-позе/кадр, что
-        /// тик жестов, отдельные часы — Pointing.Still последнего кадра читает EdgePager.</summary>
-        private readonly GestureTracker stylesPagerTracker = new GestureTracker();
-
-        /// <summary>Часы трекера листания (T110y1), секунды.</summary>
-        private double stylesPagerSec;
+        /// <summary>Листание у края листаемых экранов (T110y2, S149): на экране один листаемый
+        /// список — один EdgePager; Reset при входе на экран. Покой руки — LastPointing
+        /// основного контроллера жестов (второго трекера нет, пункт 10 брифа).</summary>
+        private readonly EdgePager edgePager = new EdgePager(PageHoldSec, PageEdgeZone);
 
         /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
         private readonly GestureOverlay gestureOverlay = new GestureOverlay();
@@ -3255,6 +3249,8 @@ namespace PlayerTrial
                 || opts.GameState == "gesture-point"
                 || opts.GameState == "styles-page4" // последняя страница «Стиля» (S143, T110y1)
                 || opts.GameState == "styles-edge" // первая страница «Стиля» с индикатором (S149, T110y1)
+                || opts.GameState == "camera-view-page2" // вторая страница «Ракурса» (S146, T110y2)
+                || opts.GameState == "record-card-duo" // карточка записи парного запуска (S145, T110y2)
                 || opts.GameState == "profile" || opts.GameState == "profiles"
                 || opts.GameState == "profile-edit" || opts.GameState == "profile-colours"
                 || opts.GameState == "profile-delete" || opts.GameState == "history"
@@ -3443,6 +3439,21 @@ namespace PlayerTrial
                 {
                     OpenRecord(entry.Seq); // экран «Ракурс», основной ряд с «Ракурсы ›» (S146, T109lc)
                     preGame.Show(PreGameScreen.Camera);
+                }
+                else if (preGameState == "camera-view-page2" && entry != null)
+                {
+                    // снимок второй страницы «Ракурса» (S146, T110y2): положения 6-9 и «Ракурсы ›»
+                    OpenRecord(entry.Seq);
+                    preGame.Show(PreGameScreen.Camera);
+                    preGame.TurnPage(1); // листание у края зовёт тот же TurnPage (S149, T110y2)
+                }
+                else if (preGameState == "record-card-duo" && entry != null)
+                {
+                    // снимок карточки записи парного запуска с рядом целей (S145, T110y2):
+                    // «Один», «Вдвоём» и исполнения; связка с несколькими исполнениями, если есть
+                    StartDuoDemo();
+                    var combo = catalog.FirstOrDefault(e => !e.Full && TakesOf(e).Count > 1) ?? entry;
+                    OpenRecord(combo.Seq);
                 }
                 else if (preGameState == "camera-view-second" && entry != null)
                 {
@@ -4844,9 +4855,7 @@ namespace PlayerTrial
             {
                 gestureScreen = screen;
                 gestures.Reset(); // при смене экрана курсор и кольцо начинаются заново
-                stylesPager.Reset(); // листание у края: при входе на экран взвод и прогресс заново (S149)
-                stylesPagerTracker.Reset();
-                stylesPagerSec = 0.0;
+                edgePager.Reset(); // листание у края: при входе на экран взвод и прогресс заново (S149)
             }
 
             var preGameRoot = stage == Stage.PreGame ? preGame.GestureRoot : null;
@@ -4919,7 +4928,7 @@ namespace PlayerTrial
                 gestureOverlay.Clear();
             }
 
-            UpdateStylesEdgePager(screen); // листание у края на «Стиле», индикатор каждый тик (S149)
+            UpdateEdgePager(screen); // листание у края листаемых экранов, индикатор каждый тик (S149, T110y2)
 
             // список экранов на переразбивку (specs/player/trial-gesture-targets.md, S99, T109g):
             // в регрессии окно пишет в строку состояния экраны, где зоны целей не помещаются;
@@ -4972,18 +4981,27 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Листание у края на экране «Стиль» (specs/player/trial-layout-gesture.md, S149, T110y1):
+        /// Листание у края листаемых экранов (specs/player/trial-layout-gesture.md, S149, T110y2):
         /// каждый тик обновления жестов подаёт EdgePager курсор в долях ширины игровой площади
         /// (курсор ограничен пределами −0,1..1,1 ширины — для зоны от 1,03 этого хватает), покой
-        /// руки (Pointing.Still последнего кадра жестов) и доступность страниц; событие переворота
-        /// зовёт тот же TurnStylesPage, что прежние кнопки. Индикатор ведётся каждый тик; на
-        /// остальных экранах индикатор скрыт.
+        /// руки (Pointing.Still последнего кадра основного контроллера жестов) и доступность
+        /// страниц; событие переворота зовёт preGame.TurnPage. На «Стиле», «Ракурсе», «Кто играет»
+        /// индикатор — в PreGameChrome на высоте полосы; на паузе, когда открыт экран положений
+        /// (не «Ракурсы эталона»), — GameChrome.SetPausePageIndicator, событие зовёт
+        /// game.TurnPauseCameraPage. На прочих экранах индикатор скрыт.
         /// </summary>
-        private void UpdateStylesEdgePager(PreGameScreen? screen)
+        private void UpdateEdgePager(PreGameScreen? screen)
         {
-            if (screen != PreGameScreen.Styles)
+            if (stage == Stage.Play)
             {
-                preGame.SetPageIndicator(false, false, 0.0, 0.0); // вне «Стиля» индикатор скрыт (S149)
+                UpdatePauseEdgePager(); // экран положений на паузе листается у края (S148, T110y2)
+                return;
+            }
+
+            if (screen != PreGameScreen.Styles && screen != PreGameScreen.Camera
+                && screen != PreGameScreen.Profiles)
+            {
+                preGame.SetPageIndicator(false, false, 0.0, 0.0); // вне листаемых экранов индикатор скрыт (S149)
                 return;
             }
 
@@ -4992,29 +5010,67 @@ namespace PlayerTrial
                 return; // указывающей руки нет: листание стоит, индикатор держит последний показ
             }
 
-            stylesPagerSec += 1.0 / 30.0;
-            var frame = stylesPagerTracker.Update(stylesPagerSec, gestureDemoPose ?? NearestPoseForGestures());
-            var still = frame.Pointing.Hand != PointingHand.None && frame.Pointing.Still;
-            var page = preGame.StylesPage;
-            var pages = preGame.StylesPageCount;
-            var pageEvent = stylesPager.Feed(
-                stylesPagerSec,
+            var pointing = gestures.LastPointing;
+            var still = pointing != null && pointing.Hand != PointingHand.None && pointing.Still;
+            var pageEvent = edgePager.Feed(
+                gestures.StepCount / 30.0,
                 gestures.CursorX / Math.Max(1.0, shell.ActualWidth),
                 still,
-                page < pages - 1,
-                page > 0);
+                preGame.CanTurnForward,
+                preGame.CanTurnBackward);
             if (pageEvent == EdgePageEvent.Forward)
             {
-                preGame.TurnStylesPage(1);
+                preGame.TurnPage(1);
             }
             else if (pageEvent == EdgePageEvent.Backward)
             {
-                preGame.TurnStylesPage(-1);
+                preGame.TurnPage(-1);
             }
 
-            var nowPage = preGame.StylesPage;
-            preGame.SetPageIndicator(nowPage < preGame.StylesPageCount - 1, nowPage > 0,
-                stylesPager.ForwardProgress, stylesPager.BackwardProgress);
+            preGame.SetPageIndicator(preGame.CanTurnForward, preGame.CanTurnBackward,
+                edgePager.ForwardProgress, edgePager.BackwardProgress);
+        }
+
+        /// <summary>Листание у края на паузе (S148, S149, T110y2): экран положений открыт —
+        /// EdgePager кормит game.TurnPauseCameraPage и индикатор GameChrome; «Ракурсы эталона»
+        /// и прочие экраны паузы не листаются.</summary>
+        private void UpdatePauseEdgePager()
+        {
+            var pauseCameraList = game.PauseCameraOpen && !game.PauseViewsOpen;
+            if (!pauseCameraList)
+            {
+                game.SetPausePageIndicator(false, false, 0.0, 0.0); // вне листаемого экрана индикатор скрыт
+                return;
+            }
+
+            if (!gestures.CursorVisible)
+            {
+                return; // указывающей руки нет: листание стоит, индикатор держит последний показ
+            }
+
+            var pointing = gestures.LastPointing;
+            var still = pointing != null && pointing.Hand != PointingHand.None && pointing.Still;
+            var canForward = game.PauseCameraPage < game.PauseCameraPagesCount() - 1;
+            var canBackward = game.PauseCameraPage > 0;
+            var pageEvent = edgePager.Feed(
+                gestures.StepCount / 30.0,
+                gestures.CursorX / Math.Max(1.0, shell.ActualWidth),
+                still,
+                canForward,
+                canBackward);
+            if (pageEvent == EdgePageEvent.Forward)
+            {
+                game.TurnPauseCameraPage(1);
+            }
+            else if (pageEvent == EdgePageEvent.Backward)
+            {
+                game.TurnPauseCameraPage(-1);
+            }
+
+            game.SetPausePageIndicator(
+                game.PauseCameraPage < game.PauseCameraPagesCount() - 1,
+                game.PauseCameraPage > 0,
+                edgePager.ForwardProgress, edgePager.BackwardProgress);
         }
 
         /// <summary>Зоны целей экрана (T110y1, пункт E): кнопки полосы (Tag «band-target») —
@@ -8193,13 +8249,13 @@ namespace PlayerTrial
 
         /// <summary>Меню паузы (S103): открыть или закрыть. Открывается на любой паузе трека;
         /// отметка отката задаётся отдельно (только у паузы позой остановки, S102). При открытии
-        /// строка подсказки получает текст подсказки главного меню (S148, T110y1).</summary>
+        /// строка подсказки получает свой текст паузы, без «и назад» (S148, T110y1b).</summary>
         private void SetPauseMenu(bool open)
         {
             pauseMenuOpen = open;
             if (open)
             {
-                game.SetPauseMenuHint(preGame.MenuHintText); // тот же текст, что в строке главного меню (S148)
+                game.SetPauseMenuHint(preGame.MenuHintText); // свой текст паузы, без «и назад» (S148, T110y1b)
             }
 
             game.SetPauseMenu(open);
@@ -11998,14 +12054,14 @@ namespace PlayerTrial
                     + ", camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen
                     + ", Root=" + game.PauseMenuRoot.Visibility);
                 var pauseCamTargets = CollectPauseGestureTargets();
-                Assert(pauseCamTargets.Count == 10 && pauseCamTargets.All(t => t.Element is Button),
-                    "цели экрана положений — девять положений и «Ракурсы ›» (граница двенадцать)",
+                Assert(pauseCamTargets.Count == 5 && pauseCamTargets.All(t => t.Element is Button),
+                    "цели экрана положений на паузе, страница 1 — пять положений (S146, T110y2)",
                     "целей=" + pauseCamTargets.Count.ToString(inv));
-                Assert(FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›") != null
-                        && game.PauseCameraCornerButton != null
-                        && FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›") == game.PauseCameraCornerButton,
-                    "пятая колонка ряда 2 экрана положений — «Ракурсы ›»",
-                    "corner=" + (game.PauseCameraCornerButton != null));
+                Assert(FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›") == null
+                        && game.PauseCameraPage == 0 && game.PauseCameraPagesCount() == 2,
+                    "страница 1 экрана положений без «Ракурсы ›», страниц две",
+                    "страница=" + game.PauseCameraPage.ToString(inv)
+                    + ", страниц=" + game.PauseCameraPagesCount().ToString(inv));
 
                 // выбор положения тем же путём, что кнопка ракурса: экран закрывается, ракурс
                 // меняется с сохранением времени трека (S146, S148); положение берём не текущее
@@ -12026,9 +12082,20 @@ namespace PlayerTrial
                 await Task.Delay(300);
 
                 // «Ракурсы ›» открывает экран «Ракурсы эталона» (S146): при открытом экране цели
-                // жеста — только его кнопки, ровно 2 при одном ракурсе, ровно 3 при двух
+                // жеста — только его кнопки, ровно 2 при одном ракурсе, ровно 3 при двух.
+                // Листание у края на паузе (S148, S149, T110y2): рука за правым краем на высоте
+                // полосы 3 секунды — страница 2 (четыре положения и «Ракурсы ›»)
                 OpenPauseCameraScreens();
                 shell.UpdateLayout();
+                var pauseBandCenterY = 0.86 * shell.ActualHeight; // центр полосы подложки экрана
+                DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 5);
+                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, pauseBandCenterY), 75);
+                shell.UpdateLayout();
+                Assert(game.PauseCameraPage == 1 && game.PauseCameraCornerButton != null
+                        && FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›") == game.PauseCameraCornerButton,
+                    "листание у края на паузе переворачивает на страницу 2 с «Ракурсы ›»",
+                    "страница=" + game.PauseCameraPage.ToString(inv)
+                    + ", corner=" + (game.PauseCameraCornerButton != null));
                 var cornerViews = FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›");
                 cornerViews!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 shell.UpdateLayout();
@@ -14667,20 +14734,22 @@ namespace PlayerTrial
                 Assert(preGame.RecordStatusText.Contains("Связка 5") && preGame.RecordStatusText.Contains("Сложность"),
                     "строка состояния карточки называет запись и сложность",
                     "текст=" + preGame.RecordStatusText);
-                Assert(FindButtonByText(preGame.GestureRoot!, "Ракурс ›") != null
+                // карточка записи в рамке (S145, T110y2): полоса из шести («0,5×»..«2×»,
+                // «Ракурс ›», «Старт»), сведений карточка в поле содержания, ряд целей над
+                // карточкой — «‹»/«›» исполнений при больше одного; «Один»/«Вдвоём» вне duo нет
+                Assert(preGame.BandCount == 6
+                        && FindButtonByText(preGame.GestureRoot!, "Ракурс ›") != null
                         && FindButtonByText(preGame.GestureRoot!, "Старт") != null
                         && FindButtonByText(preGame.GestureRoot!, "0,5×") != null,
-                    "ряд 1 несёт ступени скорости и «Ракурс ›», «Старт» на карточке",
-                    "screen=" + preGame.CurrentScreen);
+                    "полоса карточки записи — шесть кнопок: ступени скорости, «Ракурс ›» и «Старт»",
+                    "кнопок=" + preGame.BandCount.ToString(inv)
+                    + ", screen=" + preGame.CurrentScreen);
                 Assert((preGame.TakesCount > 1) == (preGame.TakePrevButton != null && preGame.TakeNextButton != null)
-                        && preGame.PlayersOneButton != null && preGame.PlayersOneButton.Visibility == Visibility.Collapsed
-                        && preGame.PlayersTwoButton != null && preGame.PlayersTwoButton.Visibility == Visibility.Collapsed,
-                    "кнопки исполнений только при больше одного исполнения, «Один»/«Вдвоём» вне duo скрыты",
+                        && preGame.PlayersOneButton == null && preGame.PlayersTwoButton == null,
+                    "кнопки исполнений в ряду только при больше одного исполнения, «Один»/«Вдвоём» вне duo нет",
                     "исполнений=" + preGame.TakesCount.ToString(inv)
                     + ", ‹=" + (preGame.TakePrevButton != null).ToString(inv)
-                    + ", ›=" + (preGame.TakeNextButton != null).ToString(inv)
-                    + ", один=" + (preGame.PlayersOneButton?.Visibility.ToString() ?? "нет")
-                    + ", двое=" + (preGame.PlayersTwoButton?.Visibility.ToString() ?? "нет"));
+                    + ", ›=" + (preGame.TakeNextButton != null).ToString(inv));
                 var cardBackButton = FindButtonByText(preGame.GestureRoot!, "‹ Записи");
                 Assert(cardBackButton != null, "«‹ Записи» шапки найдена на карточке", "screen=" + preGame.CurrentScreen);
                 cardBackButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -16114,9 +16183,8 @@ namespace PlayerTrial
                     + ", screen=" + preGame.CurrentScreen);
                 OpenRecord(opts.Seq);
                 shell.UpdateLayout();
-                Assert(preGame.PlayersOneButton != null && preGame.PlayersOneButton.Visibility == Visibility.Collapsed
-                        && preGame.PlayersTwoButton != null && preGame.PlayersTwoButton.Visibility == Visibility.Collapsed,
-                    "после входа одного целей «Один»/«Вдвоём» на карточке нет",
+                Assert(preGame.PlayersOneButton == null && preGame.PlayersTwoButton == null,
+                    "после входа одного целей «Один»/«Вдвоём» на карточке нет (ряда нет, T110y2)",
                     "кнопка1=" + (preGame.PlayersOneButton?.Visibility.ToString() ?? "нет")
                     + ", кнопка2=" + (preGame.PlayersTwoButton?.Visibility.ToString() ?? "нет"));
 
@@ -17107,18 +17175,26 @@ namespace PlayerTrial
                 FindButtonByText(preGame.Root, "Ракурс ›")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(200);
                 shell.UpdateLayout();
-                var viewsOpenButton = FindButtonByText(preGame.Root, "Ракурсы ›");
                 Say("шаг=ракурс-ряд screen=" + preGame.CurrentScreen
                     + " положений=" + preGame.CameraButtonCount.ToString(inv)
-                    + " ракурсы=" + (viewsOpenButton != null)
                     + " состояние=" + preGame.RecordStatusText);
                 Assert(preGame.CurrentScreen == PreGameScreen.Camera
                     && preGame.CameraButtonCount == 9
-                    && viewsOpenButton != null
                     && preGame.HeaderText == "Ракурс",
-                    "на «Ракурсе» основной ряд: девять положений и кнопка «Ракурсы ›» ряда 2",
+                    "на «Ракурсе» основной ряд: девять положений доступно",
                     "screen=" + preGame.CurrentScreen + ", положений=" + preGame.CameraButtonCount.ToString(inv)
-                    + ", ракурсы=" + (viewsOpenButton != null) + ", заголовок=" + preGame.HeaderText);
+                    + ", заголовок=" + preGame.HeaderText);
+                // страницы по пять (S146, T110y2): страница 1 — положения 1-5, «Ракурсы ›» на второй
+                Assert(preGame.BandCount == 5 && FindButtonByText(preGame.Root, "Ракурсы ›") == null,
+                    "страница 1 «Ракурса» — пять положений без «Ракурсы ›»",
+                    "кнопок=" + preGame.BandCount.ToString(inv));
+                preGame.TurnPage(1); // листание у края зовёт тот же TurnPage (S149, T110y2)
+                shell.UpdateLayout();
+                var viewsOpenButton = FindButtonByText(preGame.Root, "Ракурсы ›");
+                Assert(preGame.BandCount == 5 && viewsOpenButton != null,
+                    "страница 2 «Ракурса» — четыре положения и «Ракурсы ›»",
+                    "кнопок=" + preGame.BandCount.ToString(inv)
+                    + ", ракурсы=" + (viewsOpenButton != null));
 
                 viewsOpenButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(200);
@@ -17174,9 +17250,16 @@ namespace PlayerTrial
                 shell.UpdateLayout();
                 Assert(preGame.CurrentScreen == PreGameScreen.Camera
                     && preGame.CameraButtonCount == 9
-                    && FindButtonByText(preGame.Root, "Основной ›") != null,
-                    "«Второй ›» открывает ряд второго ракурса: девять положений и «Основной ›»",
-                    "screen=" + preGame.CurrentScreen + ", положений=" + preGame.CameraButtonCount.ToString(inv));
+                    && preGame.BandCount == 5
+                    && FindButtonByText(preGame.Root, "Основной ›") == null,
+                    "«Второй ›» открывает ряд второго ракурса: девять положений, страница 1 без угловой",
+                    "screen=" + preGame.CurrentScreen + ", положений=" + preGame.CameraButtonCount.ToString(inv)
+                    + ", кнопок=" + preGame.BandCount.ToString(inv));
+                preGame.TurnPage(1); // «Основной ›» и положение 7 стоят на странице 2 (S146, T110y2)
+                shell.UpdateLayout();
+                Assert(FindButtonByText(preGame.Root, "Основной ›") != null,
+                    "страница 2 ряда второго ракурса несёт «Основной ›»",
+                    "кнопок=" + preGame.BandCount.ToString(inv));
 
                 FindButtonByText(preGame.Root, "7 Слева")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(200);
@@ -17191,10 +17274,12 @@ namespace PlayerTrial
                 FindButtonByText(preGame.Root, "Основной ›")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(200);
                 shell.UpdateLayout();
+                preGame.TurnPage(1); // «Ракурсы ›» основного ряда стоит на странице 2 (S146, T110y2)
+                shell.UpdateLayout();
                 Assert(preGame.CurrentScreen == PreGameScreen.Camera
                     && viewCount == 2 && FindButtonByText(preGame.Root, "Ракурсы ›") != null
                     && preGame.CameraButtonCount == 9,
-                    "«Основной ›» возвращает основной ряд с кнопкой «Ракурсы ›»",
+                    "«Основной ›» возвращает основной ряд, «Ракурсы ›» на странице 2",
                     "screen=" + preGame.CurrentScreen + ", viewCount=" + viewCount.ToString(inv)
                     + ", положений=" + preGame.CameraButtonCount.ToString(inv));
 
@@ -17207,6 +17292,8 @@ namespace PlayerTrial
                 await Task.Delay(200);
                 shell.UpdateLayout();
                 OnGestureShake();
+                shell.UpdateLayout();
+                preGame.TurnPage(1); // покачивание вернуло основной ряд на страницу 1 (вход заново)
                 shell.UpdateLayout();
                 Assert(preGame.CurrentScreen == PreGameScreen.Camera
                     && FindButtonByText(preGame.Root, "Ракурсы ›") != null

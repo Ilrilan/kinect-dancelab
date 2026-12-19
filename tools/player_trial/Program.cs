@@ -631,6 +631,8 @@ namespace PlayerTrial
                 || gameState == "gesture-point"
                 || gameState == "styles-page4" // последняя страница «Стиля» (S143, T110y1)
                 || gameState == "styles-edge" // первая страница «Стиля» с индикатором листания (S149, T110y1)
+                || gameState == "camera-view-page2" // вторая страница «Ракурса» (S146, T110y2)
+                || gameState == "record-card-duo" // карточка записи парного запуска с рядом (S145, T110y2)
                 || gameState == "gesture-pause" || gameState == "voice-heard"
                 || gameState == "start-gate" // ожидание начальной позы (S104, T109n)
                 || gameState == "preview-offer" // предложение показа (S106, T109o2)
