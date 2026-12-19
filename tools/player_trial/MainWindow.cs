@@ -12698,6 +12698,24 @@ namespace PlayerTrial
                     "«3D сцена» открывает аксонометрию, не заглушку", "screen=" + preGame.CurrentScreen);
                 shell.UpdateLayout();
                 AssertScreenFits("3D сцена");
+                // целей ровно две (шапка: «‹ Главное» и плашка профиля), кнопки главного меню
+                // чужими целями не остались (дефект критика T109t5d)
+                var scene3dTargets = CollectGestureTargets(preGame.GestureRoot!);
+                Assert(scene3dTargets.Count == 2,
+                    "на «3D сцене» целей две: шапка «‹ Главное» и плашка профиля",
+                    "целей=" + scene3dTargets.Count.ToString(inv));
+                var scene3dMenuLeftovers = scene3dTargets
+                    .Select(t => t.Element as Button)
+                    .Where(b => b != null && b.Content is TextBlock menuLabel
+                        && (menuLabel.Text == "Танцевать" || menuLabel.Text == "Обучение"
+                            || menuLabel.Text == "Настройка сцены" || menuLabel.Text == "Параметры сцены"))
+                    .Select(b => b!.Content is TextBlock label ? label.Text : string.Empty)
+                    .Distinct()
+                    .ToList();
+                Assert(scene3dMenuLeftovers.Count == 0,
+                    "кнопок главного меню среди целей «3D сцены» нет",
+                    "чужих целей=" + scene3dMenuLeftovers.Count.ToString(inv)
+                    + (scene3dMenuLeftovers.Count > 0 ? ": " + string.Join(", ", scene3dMenuLeftovers) : string.Empty));
                 var scene3dSummary = preGame.Scene3dCanvas.AxonSummary();
                 Assert(scene3dSummary.Screen && scene3dSummary.Sensors && scene3dSummary.Floor
                         && scene3dSummary.Player && scene3dSummary.Shapes >= 20,

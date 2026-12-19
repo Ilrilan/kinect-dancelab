@@ -337,3 +337,43 @@ View.Tests: 142/142, пропусков нет. Регрессия pregame за�
 
 Не подтвердил / проблемы.
 - Первый прогон решения одним вызовом dotnet test DanceLab.sln через пайплайн с grep дал пустой вывод, итог того прогона не зафиксирован; числа выше из повторного прогона по проектам.
+
+## T109t5d
+
+13:19 старт. Прочитан бриф. Аудит по коду: у всех веток switch в PreGameChrome.Show ряды чистит функция перестройки, кроме Scene3d: RebuildScene3d (PreGameChrome.cs, 3796) ряды не чистит. Camera чистит через BuildCameraPositionRows (5565-5566). Дальше: правка RebuildScene3d, проверка регрессии, тест.
+13:21 (записано в 13:21; правки до метки). Правки внесены: RebuildScene3d чистит ряды (как RebuildMeasures), в регрессии pregame после шага «сетка-3D сцена» проверки целей (ровно две, кнопок меню нет), новый тест Scene3dScreen_AfterMenu_MainFieldFits (Menu, затем Scene3d, две цели, правило сетки). Аудит: другие экраны без очистки не найдены. Сборка решения: 0 предупреждений, 0 ошибок. Чужие правки MainWindow.cs не тронуты (18 строк моих, 74 чужих). Дальше: тесты решения, регрессии через обёртку.
+13:22 (записано в 13:22; аудит до метки). Аудит очистки рядов по коду, ветки switch в PreGameChrome.Show (строки 3169-3238):
+
+| Экран | Функция перестройки | Чистит ряды | Целей по журналу pregame |
+|---|---|---|---|
+| Login | ветка default Show (3235-3236) | да | вход, жесты выключены (0) |
+| Menu | RebuildMenu | да | 7 (5 кнопок + 2 шапки) |
+| Styles | RebuildStyles | да | 10 (стр. 1) |
+| Records | RebuildRecords | да | 9 (вкладка «Начинающие») |
+| Record | RebuildRecord | да | 9 (карточка) |
+| Camera | RebuildCamera, чистит BuildCameraPositionRows | да | 12 (основной ряд) |
+| Views | RebuildViews | да | 5 («Ракурсы эталона») |
+| Profiles | RebuildProfiles | да | 10 (стр. 1) |
+| Profile | RebuildProfile | да | 8 |
+| ProfileEdit | RebuildProfileEdit | да | 5 |
+| ProfileColours | RebuildProfileColours | да | 8 |
+| ProfileDelete | RebuildProfileDelete | да | 4 |
+| History | RebuildHistory | да | 10 |
+| NextUp | RebuildNextUp | да | 11 |
+| Measures | RebuildMeasures | да | 2 |
+| PreviewOffer | RebuildPreviewOffer | да | 4 |
+| PreviewDone | RebuildPreviewDone | да | 4 |
+| Tutorial | RebuildTutorial | да | 4 (шаг кивка) |
+| SceneCheck | RebuildSceneCheck | да | 3 |
+| SceneParams | RebuildSceneParams | да | 7 |
+| SceneSetup | RebuildSceneSetup | да | 7 (диагональ) |
+| Scene3d | RebuildScene3d | НЕТ, дефект | 7 вместо 2 |
+
+Строки функций: RebuildMenu 3317-3318, RebuildStyles 3807-3808, RebuildRecords 3877-3878, RebuildRecord 5323-5324, BuildCameraPositionRows 5565-5566, RebuildViews 5543-5544, RebuildProfiles 4557-4558, RebuildProfile 4732-4733, RebuildProfileEdit 5076-5077, RebuildProfileColours 5151-5152, RebuildProfileDelete 5190-5191, RebuildHistory 4817-4818, RebuildNextUp 4881-4882, RebuildMeasures 5008-5009, RebuildPreviewOffer 5483-5484, RebuildPreviewDone 5495-5496, RebuildTutorial 2934-2935, RebuildSceneCheck 1336-1337, RebuildSceneParams 3349-3350, RebuildSceneSetup 3680-3681 (строки до правки).
+Числа целей по журналу trial-regress-pregame.log (шаги «сетка-…» и «целей=») и тестам LayoutFitsTests; стили и записи зависят от страницы, числа из последнего прогона.
+Других экранов без очистки нет. Обновления на месте: SetScene при открытом Scene3d/SceneParams перестраивает экран (1040-1046), после правки RebuildScene3d тоже чистит ряды, чужих целей там быть не может; ShowTutorial (2885) обновляет панель обучения на месте, ряды построил RebuildTutorial.
+13:24. От ПМ (первый контур): текст утверждения регрессии неграмотен, «на «3D сцены»» на «на «3D сцене»». Правка внесена, только текст. Пересборка решения после build-server shutdown будет сразу после завершения View.Tests (идут в фоне, сборка сейчас упёрлась бы в занятые файлы), тесты из-за текста не повторяю, регрессии пойдут на пересобранном коде.
+13:36. View.Tests после сборки решения дали 142, новый тест фильтром не нашёлся: dotnet test tests/DanceLab.View.Tests --no-build берёт AnyCPU-выход bin\Debug\net48, а тот несвежий (10:51, без новых правок); решение собирает x64-выход. Перезапуск без --no-build (неявная сборка проекта обновила bin\Debug): новый тест Scene3dScreen_AfterMenu_MainFieldFits найден и пройден (1/1). Полный View.Tests перезапущен в фоне, жду 143. Правка текста ПМ в коде регрессии внесена до пересборки.
+13:47. View.Tests на свежей сборке: 144 пройдено, 0 не пройдено, пропусков нет (9 м 42 с). 144 вместо ожидаемого 143 объяснено: после прогона T109t5c (142) коммит T109ld2 добавил тест MeasuresScreen_AfterProfile_MainFieldFits, в HEAD 143, с моим 144. Числа тестов: Core 299, Capture 45, Voice 8, View 144. Дальше регрессии через обёртку по одной.
+
+14:12 (московское; ведущий проекта). Исполнитель остановился после регрессии pregame и передал задачу ведущему проекта. Приёмка первым контуром: дифф прочитан (`RebuildScene3d` чистит ряды; две проверки числа целей «3D сцены» на живом пути из главного меню, текст «на «3D сцене» целей две»; тест `Scene3dScreen_AfterMenu_MainFieldFits`). Числа исполнителя на свежей сборке: сборка 0/0, тесты Core 299, Capture 45, Voice 8, View 144; регрессия pregame 339 проверок, отказов 0 (в журнале «экран «3D сцена» помещается в сетку: PASS (целей=2)»). Регрессии ui и catalog и полный прогон решения выполнены ведущим проекта общей цепочкой chain-final-c (сборка, тесты решения, шесть регрессий, три прогона с двумя ракурсами); итог записан в knowledge/status/STATUS.md.

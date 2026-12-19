@@ -3792,9 +3792,12 @@ namespace PlayerTrial
         }
 
         /// <summary>Экран 3D сцены (S118, T109t2): сцена из последнего SetScene — телевизор,
-        /// сенсоры, пол, игрок; сцены нет — холст рисует пол и скелеты, подпись «Сцена не настроена».</summary>
+        /// сенсоры, пол, игрок; сцены нет — холст рисует пол и скелеты, подпись «Сцена не настроена»;
+        /// целей нет, кроме шапки.</summary>
         private void RebuildScene3d()
         {
+            row1Grid.Children.Clear(); // целей нет, кроме шапки (S118): ряды чужого экрана чистятся при входе
+            row2Grid.Children.Clear();
             scene3dCanvas.SetAxonScene(
                 sceneData.Screen, sceneData.Floor, sceneData.PlayerStart, sceneData.FacingDeg, sceneData.Sensors);
             scene3dCaption.Visibility = sceneData.Screen == null ? Visibility.Visible : Visibility.Collapsed;

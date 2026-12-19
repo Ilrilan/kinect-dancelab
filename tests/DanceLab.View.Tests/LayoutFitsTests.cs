@@ -305,6 +305,26 @@ namespace DanceLab.View.Tests
             AssertPlates(layout, "3D сцена");
         }
 
+        /// <summary>«3D сцена», открытая кнопкой главного меню (S118; дефект критика T109t5d,
+        /// тот же класс, что «Мерки» T109ld2): живой путь «Главное меню» — «3D сцена» чистит
+        /// ряды целей меню, остаются две шапки, правило сетки проходит; прямой вход без меню
+        /// покрывает предыдущий факт.</summary>
+        [Fact]
+        public void Scene3dScreen_AfterMenu_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Menu);
+                chrome.Show(PreGameScreen.Scene3d);
+            });
+
+            AssertFieldFits(layout, "3D сцена после главного меню");
+            Assert.Equal(0, layout.FieldCount);
+            Assert.Equal(2, layout.TotalCount); // только «‹ Главное» и плашка профиля
+            AssertPlates(layout, "3D сцена после главного меню");
+        }
+
         // ------------------------------------------------------------------
         // Экраны сцены в сетке жестов (S112-S118, T109t4, по снимкам
         // 19.12.2026): проверка сцены макетом на колонки 1-4, параметры
