@@ -191,7 +191,7 @@ public sealed class RitualTracker
     public const double SettleSec = 1.0;
     public const double HoldSec = 4.0; // удержание позы счёта: уверенное, правило удержаний [trial-gesture-menu.md](trial-gesture-menu.md), «Удержания в игре» (T110u; было 0,5)
     public const double GraceSec = 0.5;
-    public const double TimeoutSec = 8.0;
+    public const double TimeoutSec = 30.0; // таймаут ритуала от первого появления человека до Done: с удержаниями по 4 секунды ритуал длится не меньше 13 секунд, запас на переходы (T110u; было 8,0)
     public const int MinMeasures = 5;
     public void Reset();
     public RitualState Update(double tSec, ReconstructedPose? pose, double floorYm);
@@ -400,7 +400,7 @@ internal sealed class PreGameChrome
 - [ ] T110g Окно, экран входа: три колонки «Эталон», блок состояния, «Вы» (S122), переключатель у панелей входа, сцены обучения, призрака игрового экрана (S123), тест раскладки, состояния снимков
 - [ ] T110j Окно, призрак: якорь сбрасывается после перерыва без игрока дольше `UserAnchorResetSec` 0,5 секунды (S123, контракт `UserAtReferenceRoot`), тест
 - [ ] T110k Окно, зоны игры вдвоём: призрак игрока у корня эталона с согласованной осью зоны (S123, [trial-duel.md](trial-duel.md) T107f); отдельной задачей после T110g
-- [ ] T110u Ритуал «Три счёта» (правило удержаний владельца 19.12.2026, [trial-gesture-menu.md](trial-gesture-menu.md), «Удержания в игре»): `RitualTracker.HoldSec` 4 секунды вместо 0,5; `TimeoutSec` не меньше 25 секунд (если сейчас меньше, поднять и записать число здесь); тесты ядра и проверки регрессии pregame с новыми числами; заполнение удержания показывается, как прежде
+- [ ] T110u Ритуал «Три счёта» (правило удержаний владельца 19.12.2026, [trial-gesture-menu.md](trial-gesture-menu.md), «Удержания в игре»): `RitualTracker.HoldSec` 4 секунды вместо 0,5; `TimeoutSec` 30 секунд вместо 8 (ритуал стал длиться не меньше 13 секунд); тесты ядра и проверки регрессии pregame с новыми числами; заполнение удержания показывается, как прежде
 
 ---
 
