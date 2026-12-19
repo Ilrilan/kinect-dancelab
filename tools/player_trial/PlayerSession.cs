@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using DanceLab.Capture;
 using DanceLab.Capture.Kinect;
 using DanceLab.Capture.Nuitrack;
@@ -79,6 +80,21 @@ namespace PlayerTrial
             // T110n: лицо Kinect нужно в игре — кивок и покачивание считаются по углам головы.
             var k = new KinectPoseSource("viewer") { EnableFace = true };
             return new PlayerSession(key, k, () => null, () => k.Version);
+        }
+
+        /// <summary>
+        /// Сессия по записи сенсора (specs/player/trial-replay.md, раздел «Игра», T111b): тот же
+        /// конструктор и достройка (MultiUserReconstructor), что у живого сенсора; источник —
+        /// ReplayPoseSource. Ошибка чтения записи (InvalidOperationException) вылетает отсюда
+        /// при создании источника и показывается окном как ошибка запуска сенсора, поэтому
+        /// LastError всегда null. Версия — «replay &lt;имя файла&gt;». Трекер достройки — по
+        /// заголовку записи (nuitrack-записи реконструируются по nuitrack-топологии).
+        /// </summary>
+        public static PlayerSession CreateReplay(string path, double speed, bool loop)
+        {
+            var replay = new ReplayPoseSource(path, speed, loop);
+            var key = replay.TrackerId == Topology.Nuitrack ? "nuitrack-ai" : "kinect";
+            return new PlayerSession(key, replay, () => null, () => "replay " + Path.GetFileName(path));
         }
 
         public void Start()

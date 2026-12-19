@@ -19,6 +19,13 @@ namespace PlayerTrial
         {
             var opts = Options.Parse(Environment.GetCommandLineArgs());
 
+            // неверные ключи запуска (T111b, --replay): сообщение в консоль и выход с кодом 2 до открытия окна
+            if (opts.ParseError != null)
+            {
+                Console.Error.WriteLine(opts.ParseError);
+                return 2;
+            }
+
             // прогон кадрирования без окна (--scan, S49): до создания Application
             if (opts.Scan != null)
             {
@@ -433,6 +440,19 @@ namespace PlayerTrial
 
         public bool NoSensor { get; private set; }
 
+        /// <summary>Путь к записи skeleton.jsonl (--replay, specs/player/trial-replay.md, раздел «Игра»,
+        /// T111b): игра по записи вместо живого сенсора; null — сенсор как обычно.</summary>
+        public string? Replay { get; private set; }
+
+        /// <summary>Скорость воспроизведения записи (--replay-speed): число больше 0, по умолчанию 1.</summary>
+        public double ReplaySpeed { get; private set; } = 1.0;
+
+        /// <summary>Играть запись по кругу (--replay-loop); флаг без значения.</summary>
+        public bool ReplayLoop { get; private set; }
+
+        /// <summary>Ошибка разбора ключей запуска (T111b): текст в консоль, выход с кодом 2 до открытия окна.</summary>
+        public string? ParseError { get; private set; }
+
         /// <summary>Полный экран при любом запуске со снимком (--fullscreen, specs/player/trial-fullscreen.md, S3); без значения.</summary>
         public bool FullScreen { get; private set; }
 
@@ -506,6 +526,9 @@ namespace PlayerTrial
             Zoom = Zoom,
             Speed = Speed,
             NoSensor = NoSensor,
+            Replay = Replay,
+            ReplaySpeed = ReplaySpeed,
+            ReplayLoop = ReplayLoop,
             RitualDemo = RitualDemo,
             FullScreen = FullScreen,
             ShotPath = ShotPath,
@@ -653,6 +676,46 @@ namespace PlayerTrial
 
             o.NoSensor = Array.IndexOf(args, "--no-sensor") >= 0;
             o.RitualDemo = Array.IndexOf(args, "--ritual-demo") >= 0; // демо-ритуал без сенсора (S71, T72b)
+
+            // --replay <путь к skeleton.jsonl> (specs/player/trial-replay.md, раздел «Игра», T111b):
+            // играть по записи вместо живого сенсора; --replay-speed и --replay-loop сопровождают его.
+            // --replay без значения, скорость не число или не больше 0, --no-sensor вместе с --replay —
+            // ошибка ParseError: консоль и код возврата 2 до открытия окна
+            var replayAt = Array.IndexOf(args, "--replay");
+            if (replayAt >= 0)
+            {
+                var replayPath = replayAt + 1 < args.Length ? args[replayAt + 1] : null;
+                if (string.IsNullOrEmpty(replayPath))
+                {
+                    o.ParseError = "--replay: не указан путь к записи skeleton.jsonl";
+                    return o;
+                }
+
+                var replaySpeed = 1.0;
+                var replaySpeedAt = Array.IndexOf(args, "--replay-speed");
+                if (replaySpeedAt >= 0)
+                {
+                    var speedText = replaySpeedAt + 1 < args.Length ? args[replaySpeedAt + 1] : null;
+                    if (speedText == null
+                        || !double.TryParse(speedText, NumberStyles.Float, CultureInfo.InvariantCulture, out replaySpeed)
+                        || double.IsNaN(replaySpeed)
+                        || replaySpeed <= 0)
+                    {
+                        o.ParseError = "--replay-speed: ожидается число больше 0, получено «" + (speedText ?? string.Empty) + "»";
+                        return o;
+                    }
+                }
+
+                if (o.NoSensor)
+                {
+                    o.ParseError = "--replay не работает вместе с --no-sensor";
+                    return o;
+                }
+
+                o.Replay = replayPath;
+                o.ReplaySpeed = replaySpeed;
+                o.ReplayLoop = Array.IndexOf(args, "--replay-loop") >= 0;
+            }
 
             // --fullscreen (specs/player/trial-fullscreen.md, S3): полный экран при любом запуске со снимком; без значения
             o.FullScreen = Array.IndexOf(args, "--fullscreen") >= 0;

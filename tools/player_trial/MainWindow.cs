@@ -3745,6 +3745,7 @@ namespace PlayerTrial
             tick++;
             GuardRestartClock(); // часы трека не прыгают после «Сначала» (T106h), до всех потребителей ClockSeconds
             WatchTrialSession(); // сторож сессии nuitrack-триала (T19), работает в обоих режимах окна
+            UpdateReplayDebug(); // строка отладки игры по записи (--replay, T111b), не чаще 4 раз в секунду
             UpdateFloor(); // пол сцены (T17): FloorY Kinect приоритетен, сглаживание 0.3 на тик
             if (tick % FloorRecalcTicks == 0)
             {
@@ -9450,6 +9451,7 @@ namespace PlayerTrial
         private void WatchTrialSession()
         {
             if (trialRestarting || trialRestartLimitHit || busy || !wantRunning || session == null ||
+                    opts.Replay != null || // конец записи (--replay, T111b) — не смерть сенсора, без рестарта
                     SelectedKey.IndexOf("nuitrack", StringComparison.Ordinal) < 0)
             {
                 trialDeadSince = null;
@@ -9519,6 +9521,57 @@ namespace PlayerTrial
             }
         }
 
+        // --replay (specs/player/trial-replay.md, раздел «Игра», T111b): секунда записи по кадрам
+        // источника (первый кадр записи — минимум DeviceTimeUs; ManualTime у ReplayPoseSource на
+        // настоящих часах не идёт) и троттлинг строки отладки не чаще 4 раз в секунду
+        private readonly object replayClockSync = new object();
+        private double replayFirstUs = double.NaN;
+        private double replayLastUs = double.NaN;
+        private long lastReplayDebugTicks; // DateTime.UtcNow.Ticks: 250 мс = 2 500 000 тиков
+
+        private void TrackReplayFrame(SkeletonFrame frame)
+        {
+            lock (replayClockSync)
+            {
+                if (double.IsNaN(replayFirstUs) || frame.DeviceTimeUs < replayFirstUs)
+                {
+                    replayFirstUs = frame.DeviceTimeUs;
+                }
+
+                replayLastUs = frame.DeviceTimeUs;
+            }
+        }
+
+        /// <summary>Строка отладки игры по записи (T111b): «запись: &lt;имя файла&gt; · &lt;секунда&gt; с
+        /// из &lt;длительность&gt; · людей в кадре: N» в статусной строке — там же, где окно показывает
+        /// прочие отладочные сведения (SayDebug/SetStatus), не чаще 4 раз в секунду. Без --replay
+        /// и без запущенной сессии статусную строку не трогает.</summary>
+        private void UpdateReplayDebug()
+        {
+            var s = session;
+            var nowTicks = DateTime.UtcNow.Ticks;
+            if (s == null || opts.Replay == null || lastReplayDebugTicks + 2_500_000 > nowTicks)
+            {
+                return;
+            }
+
+            double sec;
+            lock (replayClockSync)
+            {
+                sec = double.IsNaN(replayFirstUs) || double.IsNaN(replayLastUs)
+                    ? 0
+                    : (replayLastUs - replayFirstUs) / 1e6;
+            }
+
+            var duration = s.Source is ReplayPoseSource replay ? replay.DurationSec : 0;
+            var people = s.Latest?.Users.Count ?? 0;
+            var inv = CultureInfo.InvariantCulture;
+            SetStatus("запись: " + Path.GetFileName(opts.Replay)
+                + " · " + sec.ToString("0.0", inv) + " с из " + duration.ToString("0.0", inv)
+                + " · людей в кадре: " + people.ToString(inv));
+            lastReplayDebugTicks = nowTicks;
+        }
+
         private async Task StartAsync()
         {
             busy = true;
@@ -9532,7 +9585,11 @@ namespace PlayerTrial
             {
                 try
                 {
-                    created = PlayerSession.Create(key);
+                    // --replay (specs/player/trial-replay.md, раздел «Игра», T111b): источник кадров —
+                    // запись, не сенсор; ошибка чтения записи показывается здесь же, как ошибка сенсора
+                    created = opts.Replay != null
+                        ? PlayerSession.CreateReplay(opts.Replay, opts.ReplaySpeed, opts.ReplayLoop)
+                        : PlayerSession.Create(key);
                     created.Start();
                 }
                 catch (Exception ex)
@@ -9562,6 +9619,12 @@ namespace PlayerTrial
             {
                 session = created;
                 created.Source.FrameReceived += TrackFloorY; // T17: FloorY с сырых кадров сенсора
+                created.Source.FrameReceived += TrackReplayFrame; // строка отладки --replay (T111b)
+                lock (replayClockSync)
+                {
+                    replayFirstUs = double.NaN; // новый запуск записи — секунда с первого кадра
+                    replayLastUs = double.NaN;
+                }
                 preGame.SetSensor(true); // «Перезаписать мерки» доступна (S67, T71)
                 sensorButton.Content = "Стоп сенсора";
                 // S29: статус описывает текущий режим окна, а не всегда «пробу»
