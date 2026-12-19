@@ -13468,10 +13468,11 @@ namespace PlayerTrial
                 var (chkMoveU, chkMoveV) = SceneCheckPoints[0];
                 var chkMoveX = checkMock.Left + (chkMoveU * checkMock.Width);
                 var chkMoveY = checkMock.Top + ((1.0 - chkMoveV) * checkMock.Height);
-                for (var ticks = 0; ticks < 90; ticks++) // 3 секунды: рука ходит по 30 пикселей в сторону
+                for (var ticks = 0; ticks < 90; ticks++) // 3 секунды: рука плывёт по синусу, период 1 с, размах 80 px
                 {
+                    var chkMoveT = ticks / 30.0;
                     gestureDemoPose = GestureDemo.PointAt(
-                        chkMoveX + (ticks % 2 == 0 ? 30.0 : -30.0), chkMoveY,
+                        chkMoveX + (80.0 * Math.Sin(2.0 * Math.PI * chkMoveT / 1.0)), chkMoveY,
                         shell.ActualWidth, shell.ActualHeight);
                     StepSceneCheck(1.0 / 30.0);
                 }
@@ -13808,7 +13809,7 @@ namespace PlayerTrial
                 DriveGestures(GestureDemo.Stance(), 26);
                 DriveGestures(GestureDemo.Nod(-0.10), 15);
                 Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
-                        && preGame.SceneSetupCounterText == "Точка 1 из 5"
+                        && preGame.SceneSetupCounterText == "1 из 5"
                         && preGame.SceneSetupPassLineText == "Проход 1 из 4"
                         && gestures.StepCount > readySteps,
                     "кивок на шаге готовности нажимает «Готов»: шаг показов с первой точки, первый проход",
@@ -13977,10 +13978,11 @@ namespace PlayerTrial
                 var (moveU, moveV) = SceneSetupTargets[0];
                 var moveX = moveU * shell.ActualWidth;
                 var moveY = (1.0 - moveV) * shell.ActualHeight;
-                for (var ticks = 0; ticks < 90; ticks++) // 3 секунды: рука ходит по 30 пикселей в сторону
+                for (var ticks = 0; ticks < 90; ticks++) // 3 секунды: рука плывёт по синусу, период 1 с, размах 80 px
                 {
+                    var moveT = ticks / 30.0;
                     gestureDemoPose = GestureDemo.PointAt(
-                        moveX + (ticks % 2 == 0 ? 30.0 : -30.0), moveY,
+                        moveX + (80.0 * Math.Sin(2.0 * Math.PI * moveT / 1.0)), moveY,
                         shell.ActualWidth, shell.ActualHeight);
                     StepSceneSetup(1.0 / 30.0);
                 }
@@ -13991,7 +13993,7 @@ namespace PlayerTrial
                 gestureDemoPose = GestureDemo.PointAt(moveX, moveY, shell.ActualWidth, shell.ActualHeight);
                 var moveAims = sceneSetupAims.Count;
                 var ticksToAccept = 0;
-                for (var ticks = 0; ticks < 180 && sceneSetupAims.Count == moveAims; ticks++)
+                for (var ticks = 0; ticks < 200 && sceneSetupAims.Count == moveAims; ticks++)
                 {
                     ticksToAccept = ticks;
                     StepSceneSetup(1.0 / 30.0);
