@@ -307,6 +307,14 @@ namespace PlayerTrial
         /// <summary>Непрозрачность призрака эталона (зоны рисуют бледный эталон, trial-duel S5, T107e): 1 — как в одиночной игре.</summary>
         public double ReferenceOpacity { get; set; } = 1.0;
 
+        /// <summary>
+        /// Фигура игрока у корня эталона (S123, правка 19.12.2026, пакет T110): при включённом переключателе
+        /// корень фигуры игрока = корень эталона плюс перемещение игрока от якоря (первый показанный кадр
+        /// после <see cref="ResetFrame"/>), поэтому фигура стоит там же, где эталон, и того же экранного
+        /// размера; высота корня своя. По умолчанию выключен: холсты ведут себя как прежде.
+        /// </summary>
+        public bool UserAtReferenceRoot { get; set; }
+
         /// <summary>Сдвиг головы призрака-эталона вбок, метры (specs/player/trial-gesture-menu.md, S81, T78): показ кивка и покачивания наставником.</summary>
         public double HeadShiftXM
         {
@@ -335,6 +343,9 @@ namespace PlayerTrial
         private CanonicalFrame? user;
         private double[]? userDeviation;
         private GhostLengths lengths = GhostLengths.FromLeg(0.8);
+
+        /// <summary>Якорь фигуры игрока (S123): первый непустой кадр после ResetFrame; сбрасывается в ResetFrame.</summary>
+        private CanonicalFrame? userAnchor;
 
         /// <summary>Следящий кадр сцены (S26, T24): масштаб, линия пола и цель камеры из рамки танцора на видео.</summary>
         private readonly SceneFollower sceneFollower = new SceneFollower();
@@ -372,6 +383,11 @@ namespace PlayerTrial
         {
             user = frame;
             userDeviation = deviationRad;
+            if (frame != null && userAnchor == null)
+            {
+                userAnchor = frame; // якорь (S123): первый непустой кадр игрока после ResetFrame
+            }
+
             InvalidateVisual();
         }
 
@@ -536,6 +552,7 @@ namespace PlayerTrial
         {
             framed = false;
             sceneFollower.Reset();
+            userAnchor = null; // якорь (S123): следующий непустой кадр игрока задаёт его заново
         }
 
         /// <summary>
@@ -545,12 +562,27 @@ namespace PlayerTrial
         /// </summary>
         public Rect ReferenceBounds()
         {
-            if (reference == null)
-            {
-                return Rect.Empty;
-            }
+            return reference == null ? Rect.Empty : BoundsOf(reference, -groundShiftU, headShiftXM, headShiftYM);
+        }
 
-            var rf = reference;
+        /// <summary>
+        /// Габарит нарисованной фигуры игрока в пикселях панели сцены (S123, T110f) — той же проекцией,
+        /// что ReferenceBounds: кадр после подстановки корня (<see cref="DrawnUserFrame"/>), сдвиг корня 0,
+        /// сдвигов головы нет. Пользователя нет — null.
+        /// </summary>
+        internal Rect? UserBounds()
+        {
+            var f = DrawnUserFrame();
+            return f == null ? (Rect?)null : BoundsOf(f, 0.0, 0.0, 0.0);
+        }
+
+        /// <summary>
+        /// Габарит нарисованного кадра в пикселях панели сцены — общий расчёт ReferenceBounds и UserBounds:
+        /// голова с куполом бейсболки (радиус 1.06) и козырьком, концы костей, расширенные на радиусы
+        /// конусов в суставах (S43), по масштабу, центру и цели камеры текущего кадра сцены (S26).
+        /// </summary>
+        private Rect BoundsOf(CanonicalFrame rf, double rootShiftU, double headShiftXM, double headShiftYM)
+        {
             UpdateCameraTarget();
 
             // масштаб и центр — те же формулы кадра сцены, что в OnRender (S26), с той же защитой масштаба
@@ -564,7 +596,7 @@ namespace PlayerTrial
             var cy = sceneFrame.FloorScreenY - (SceneCenterYm * scale);
 
             var l = lengths;
-            var j = Solve(rf, l, -groundShiftU, headShiftXM, headShiftYM);
+            var j = Solve(rf, l, rootShiftU, headShiftXM, headShiftYM);
             Point P(GhostVec p) => Project(p.X, p.Y, p.Z, cx, cy, scale);
             double F(GhostVec p) => DepthFactor(p.X, p.Z);
 
@@ -766,9 +798,10 @@ namespace PlayerTrial
                 DrawGhost(dc, reference, ReferenceColor, ReferenceSkin, null, ReferenceOpacity, cx, cy, scale, -groundShiftU, headShiftXM, headShiftYM);
             }
 
-            if (user != null)
+            var drawnUser = DrawnUserFrame();
+            if (drawnUser != null)
             {
-                DrawGhost(dc, user, UserBaseColor, UserSkin, userDeviation, 0.85, cx, cy, scale, 0.0);
+                DrawGhost(dc, drawnUser, UserBaseColor, UserSkin, userDeviation, 0.85, cx, cy, scale, 0.0);
             }
 
             // подписи на подложках поверх призраков (S41): призрак проходит под ними
@@ -871,6 +904,38 @@ namespace PlayerTrial
             var fwdH = new GhostVec(Math.Sin(f.HeadingRad), 0, Math.Cos(f.HeadingRad));
             var leftH = new GhostVec(fwdH.Z, 0, -fwdH.X);
             return (fwdH * (f.RootForward * leg)) + (leftH * (f.RootSide * leg));
+        }
+
+        /// <summary>
+        /// Корень фигуры игрока для рисования (S123, T110f): корень эталона плюс перемещение игрока от
+        /// якоря — первого показанного кадра после ResetFrame. Чистая функция без состояния, проверяется числами.
+        /// </summary>
+        internal static (double RootForward, double RootSide) DisplayRoot(CanonicalFrame user, CanonicalFrame reference, CanonicalFrame anchor)
+        {
+            return (reference.RootForward + (user.RootForward - anchor.RootForward),
+                    reference.RootSide + (user.RootSide - anchor.RootSide));
+        }
+
+        /// <summary>
+        /// Кадр игрока для рисования (S123, T110f): при включённом <see cref="UserAtReferenceRoot"/>, когда
+        /// есть якорь и эталон, — копия кадра игрока с корнем из <see cref="DisplayRoot"/> (высота корня
+        /// RootHeight остаётся своей); иначе кадр как прежде. Пользователя нет — null.
+        /// </summary>
+        private CanonicalFrame? DrawnUserFrame()
+        {
+            if (user == null)
+            {
+                return null;
+            }
+
+            if (!UserAtReferenceRoot || reference == null || userAnchor == null)
+            {
+                return user;
+            }
+
+            var (fwd, side) = DisplayRoot(user, reference, userAnchor);
+            return new CanonicalFrame(user.TSec, user.Bones, user.BoneValid, user.TorsoLeanRad, user.TorsoTurnRad, user.HeadTiltRad,
+                    fwd, side, user.RootHeight, user.HeadingRad, user.TorsoRollRad, user.TorsoBasis);
         }
 
         /// <summary>Суставы фигуры призрака в метрах (S20, S32): мировой фрейм и вся цепочка от корня до стоп.</summary>
