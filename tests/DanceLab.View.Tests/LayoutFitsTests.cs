@@ -424,6 +424,52 @@ namespace DanceLab.View.Tests
                 + ", пометка " + mark.ToString());
         }
 
+        /// <summary>Параметры сцены со сценой (S140, T109t5b): каждый текст таблицы помещается
+        /// целиком, желаемая ширина не больше фактической с допуском 0,5 пикселя, на корне
+        /// 1320 на 780 и на узком окне 990 на 780; шрифт таблицы между 0,02 и 0,023 высоты
+        /// площади; имена строк по словарю (14 строк).</summary>
+        [Fact]
+        public void SceneParamsScreen_TableTextsFitColumns()
+        {
+            var names = new[]
+            {
+                "Диагональ", "Центр экрана", "Азимут экрана", "Наклон экрана",
+                "Ширина экрана", "Высота экрана", "Высота сенсора", "Наклон сенсора",
+                "Дистанция до экрана", "Средняя ошибка проверки", "Направление игрока",
+                "Точка игрока", "Дата калибровки", "Дата проверки",
+            };
+            foreach (var width in new[] { RootWidth, NarrowRootWidth })
+            {
+                var layout = BuildScreen(width, chrome =>
+                {
+                    DemoProfilesInto(chrome);
+                    chrome.SetScene(DemoScene());
+                    chrome.Show(PreGameScreen.SceneParams);
+                }, null);
+
+                Assert.Equal(42, layout.SceneParamsTexts.Count); // два блока по 7 строк: имя, значение, пометка
+                foreach (var name in names)
+                {
+                    Assert.True(layout.SceneParamsTexts.Count(t => t.Text == name) == 1,
+                        "имя «" + name + "» не одна строка таблицы при ширине "
+                        + width.ToString("0", CultureInfo.InvariantCulture));
+                }
+
+                foreach (var text in layout.SceneParamsTexts)
+                {
+                    Assert.True(text.DesiredWidth <= text.ActualWidth + 0.5,
+                        "текст таблицы обрезан при ширине окна " + width.ToString("0", CultureInfo.InvariantCulture)
+                        + ": «" + text.Text + "», желаемая "
+                        + text.DesiredWidth.ToString("0.0", CultureInfo.InvariantCulture)
+                        + ", фактическая " + text.ActualWidth.ToString("0.0", CultureInfo.InvariantCulture));
+                    Assert.True(text.FontSize >= (0.02 * layout.Height) - 0.1
+                        && text.FontSize <= (0.023 * layout.Height) + 0.1,
+                        "шрифт текста «" + text.Text + "» вне полосы 0,02-0,023 высоты площади: "
+                        + text.FontSize.ToString("0.0", CultureInfo.InvariantCulture));
+                }
+            }
+        }
+
         /// <summary>Параметры сцены без сцены (S117, T109t4): «Сцена не настроена» 0,028 H по
         /// центру ряда 1; целей три — шапка и «Настроить сцену» размером в ячейку колонки 5
         /// ряда 2; ступеней и «Сохранить» нет.</summary>
@@ -573,6 +619,23 @@ namespace DanceLab.View.Tests
             AssertScaleRule(rotated, "3D сцена после поворота");
             Assert.True(Math.Abs(layout.Scene3dHintFontSize - (0.02 * layout.Height)) < 0.1,
                 "подсказка вращения не 0,02 H: " + layout.Scene3dHintFontSize.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Подписи 3D сцены вне линий рисунка (S118, T109t5b): на виде по умолчанию
+        /// с демо-сценой ни одна подпись («Телевизор 65″», «Сенсор») не пересекает отрезки
+        /// рисунка: прямоугольник телевизора, пирамиду сенсора, игрока.</summary>
+        [Fact]
+        public void Scene3dScreen_LabelsClearOfDrawing()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.SetScene(DemoScene());
+                chrome.Show(PreGameScreen.Scene3d);
+            });
+
+            Assert.True(layout.Scene3dLabelsClear,
+                "подписи 3D сцены пересекают линии рисунка на виде по умолчанию");
         }
 
         /// <summary>Правило масштаба 3D сцены (T109t4): габарит рисунка не меньше 0,7 меньшей
@@ -1759,6 +1822,15 @@ namespace DanceLab.View.Tests
             /// <summary>Прямоугольник пометки-образца («внесено») — правее значения.</summary>
             public Rect SceneParamsMarkSample;
 
+            /// <summary>Тексты блоков таблицы параметров (S140, T109t5b): текст, желаемая
+            /// ширина без ограничения по ширине (поля WPF исключены), фактическая ширина
+            /// текста и шрифт; снимаются внутри STA.</summary>
+            public List<(string Text, double DesiredWidth, double ActualWidth, double FontSize)> SceneParamsTexts = new();
+
+            /// <summary>Подписи 3D сцены вне линий рисунка на виде по умолчанию
+            /// (S118, T109t5b): true, если ни одна подпись не пересекает отрезки рисунка.</summary>
+            public bool Scene3dLabelsClear;
+
             /// <summary>Прямоугольник макета полной настройки.</summary>
             public Rect SceneSetupMock;
 
@@ -1883,6 +1955,17 @@ namespace DanceLab.View.Tests
             result.SceneParamsValueSample = RectOfText(chromeRoot, area, "65″");
             result.SceneParamsValueFontSize = FontSizeOfText(chromeRoot, "65″");
             result.SceneParamsMarkSample = RectOfText(chromeRoot, area, "внесено");
+            // тексты блоков таблицы: желаемая ширина без ограничения против фактической
+            // (S140, T109t5b); DesiredSize у WPF включает поля, поэтому поля исключаются
+            foreach (var element in Descendants(chrome.SceneParamsTableVisual))
+            {
+                if (element is TextBlock text)
+                {
+                    text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    var desired = text.DesiredSize.Width - text.Margin.Left - text.Margin.Right;
+                    result.SceneParamsTexts.Add((text.Text, desired, text.ActualWidth, text.FontSize));
+                }
+            }
             result.SceneSetupMock = chrome.SceneSetupMockRect();
             result.SceneSetupText = chrome.SceneSetupTextRect();
             result.SceneSetupHintFontSize = chrome.SceneSetupHintText.Length > 0
@@ -1894,6 +1977,7 @@ namespace DanceLab.View.Tests
             var scene3d = chrome.Scene3dCanvas;
             result.Scene3dCanvasSize = new Size(scene3d.ActualWidth, scene3d.ActualHeight);
             result.Scene3dBounds = scene3d.AxonDrawBounds();
+            result.Scene3dLabelsClear = scene3d.AxonLabelsClearOfDrawing(); // подписи вне линий (T109t5b)
             result.Scene3dHintFontSize = scene3d.HintFontSize;
             result.CameraDirectionFontSize = FontSizeOfText(chromeRoot, "Спереди"); // «Ракурс», T109t5
             result.LoginHeadingFontSize = FontSizeOfText(chromeRoot, "Не получилось, повторим");

@@ -1090,6 +1090,10 @@ namespace PlayerTrial
         /// регрессия читает сводку нарисованного.</summary>
         public SceneCanvas Scene3dCanvas => scene3dCanvas;
 
+        /// <summary>Таблица «Параметров сцены» (S140, T109t5b): тексты блоков снимает тест
+        /// раскладки (каждый текст помещается целиком, имена по словарю).</summary>
+        internal Grid SceneParamsTableVisual => sceneParamsTable;
+
         /// <summary>Видимость подписи «Сцена не настроена» на 3D сцене — для проверок регрессии (T109t2).</summary>
         public Visibility Scene3dCaptionVisibility => scene3dCaption.Visibility;
 
@@ -3401,6 +3405,7 @@ namespace PlayerTrial
             Grid.SetColumn(rightBlock, 6); // левый край колонки 4
             Grid.SetColumnSpan(rightBlock, 3);
             sceneParamsTable.Children.Add(rightBlock);
+            FitSceneParamsFonts(); // колонки по самому длинному тексту блока, шрифт по ширине (T109t5b)
 
             // подсветка: выбранная ступень, иначе ступень текущей диагонали; не совпала ни одна —
             // подсвеченных нет (S117, T109t1)
@@ -3511,13 +3516,14 @@ namespace PlayerTrial
 
             if (sceneData.Floor is { } floor)
             {
-                Add("Высота сенсора над полом", floor.SensorHeightM.ToString("0.00", inv) + " м", "измерено");
+                // «Высота сенсора»: высота сенсора над полом (S117; сокращено 19.12.2026, T109t5b)
+                Add("Высота сенсора", floor.SensorHeightM.ToString("0.00", inv) + " м", "измерено");
                 Add("Наклон сенсора", "тангаж " + floor.PitchDeg.ToString("0", inv) + "°, крен "
                     + floor.RollDeg.ToString("0", inv) + "°", "измерено");
             }
             else
             {
-                Add("Высота сенсора над полом", "—", "—");
+                Add("Высота сенсора", "—", "—");
                 Add("Наклон сенсора", "—", "—");
             }
 
@@ -3531,11 +3537,12 @@ namespace PlayerTrial
                 var axisV = new DanceLab.Core.Scene.Vec3(Math.Sin(yaw) * Math.Sin(pitch), Math.Cos(pitch), Math.Cos(yaw) * Math.Sin(pitch));
                 var normal = DanceLab.Core.Scene.Vec3.Cross(axisU, axisV);
                 var distance = Math.Abs(DanceLab.Core.Scene.Vec3.Dot(setupScreen.Center - ritualPoint, normal));
-                Add("Расстояние от игрока до экрана", distance.ToString("0.00", inv) + " м", "измерено");
+                // «Дистанция до экрана»: от игрока до экрана перпендикуляром (S117; сокращено 19.12.2026, T109t5b)
+                Add("Дистанция до экрана", distance.ToString("0.00", inv) + " м", "измерено");
             }
             else
             {
-                Add("Расстояние от игрока до экрана", "—", "—");
+                Add("Дистанция до экрана", "—", "—");
             }
 
             Add("Средняя ошибка проверки", double.IsNaN(sceneData.CheckErrorM)
@@ -3564,9 +3571,11 @@ namespace PlayerTrial
                 + point.Z.ToString("0.00", inv) + ") м";
         }
 
-        /// <summary>Блок таблицы величин (S117, T109t4): по строке на величину; имя по левому
-        /// краю, значение по правому краю колонки значений блока, пометка «измерено»/«внесено»
-        /// тусклым правее значения; шрифт 0,023 высоты площади; целей жеста в таблице нет.</summary>
+        /// <summary>Блок таблицы величин (S117, T109t4; колонки S140, T109t5b): по строке на
+        /// величину; имя по левому краю, значение по правому краю колонки значений блока,
+        /// пометка «измерено»/«внесено» тусклым правее значения; целей жеста в таблице нет.
+        /// Колонки имён и значений по самому длинному тексту блока (Auto), пометка занимает
+        /// остаток; шрифт подбирает FitSceneParamsFonts.</summary>
         private Grid BuildSceneParamsBlock((string Name, string Value, string Mark)[] rows)
         {
             var table = new Grid
@@ -3575,9 +3584,11 @@ namespace PlayerTrial
                 VerticalAlignment = VerticalAlignment.Top,
                 IsHitTestVisible = false, // таблица текстовая: целей жеста и нажатий в ней нет
             };
-            table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
-            table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.75, GridUnitType.Star) });
-            table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.55, GridUnitType.Star) });
+            // имя и значение по самому длинному тексту блока, пометка занимает остаток
+            // (S140, T109t5b: доли 1,5 : 0,75 : 0,55 резали значения слева)
+            table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             for (var i = 0; i < rows.Length; i++)
             {
                 table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -3604,6 +3615,60 @@ namespace PlayerTrial
             }
 
             return table;
+        }
+
+        /// <summary>Ширина блока таблицы параметров (T109t5b): две колонки ряда и зазор между
+        /// ними, как у блоков в sceneParamsTable; площадь не разметлена — NaN.</summary>
+        private double SceneParamsBlockWidth()
+        {
+            var height = root.ActualHeight;
+            var width = root.ActualWidth;
+            if (height <= 0 || width <= 0)
+            {
+                return double.NaN;
+            }
+
+            var gap = 0.10 * height;
+            var margin = RowSideMargin(width, height, 5); // боковое поле ряда из пяти («Считалка»)
+            var star = (width - (2 * margin) - (4 * gap)) / 5.0; // колонка ряда с полями
+            return (2 * star) + gap;
+        }
+
+        /// <summary>Шрифт блоков таблицы по ширине (S140, T109t5b): базовый 0,023 высоты
+        /// площади; если сумма ширин колонок блока не входит в две колонки ряда, шрифт блока
+        /// уменьшается, но не ниже 0,02 высоты площади, а тексты не обрезаются. Ширину блока
+        /// даёт Measure без ограничения по ширине; вызывается при постройке таблицы и при
+        /// смене размера площади.</summary>
+        private void FitSceneParamsFonts()
+        {
+            var height = root.ActualHeight;
+            var available = SceneParamsBlockWidth();
+            if (double.IsNaN(available))
+            {
+                return; // площадь ещё не разметлена
+            }
+
+            var minFont = 0.02 * height;
+            foreach (var child in sceneParamsTable.Children)
+            {
+                if (child is not Grid block)
+                {
+                    continue;
+                }
+
+                var font = sceneParamsFontPx;
+                ApplyTableFonts(block, font); // базовый 0,023 высоты площади
+                block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                for (var guard = 0; guard < 8 && font > minFont
+                        && block.DesiredSize.Width > available + 0.5; guard++)
+                {
+                    // ширина текста линейна по шрифту; шаг не меньше 0,25, чтобы цикл не застрял
+                    var next = Math.Max(minFont, font * available / Math.Max(block.DesiredSize.Width, 1.0));
+                    font = Math.Max(next, font - 0.25);
+                    ApplyTableFonts(block, font);
+                    block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                }
+            }
         }
 
         /// <summary>Экран полной настройки сцены, ряд 2 (S112, S113, T109t2): кнопки шага — цели
@@ -4321,7 +4386,7 @@ namespace PlayerTrial
             // обновляются на месте — текст и выбор ступени не сбрасываются (T109t4)
             if (CurrentScreen == PreGameScreen.SceneParams)
             {
-                ApplyTableFonts(sceneParamsTable, sceneParamsFontPx);
+                FitSceneParamsFonts(); // базовый шрифт и подбор по ширине блока (S140, T109t5b)
                 if (sceneParamsEmptyText != null)
                 {
                     sceneParamsEmptyText.FontSize = sceneParamsEmptyPx;

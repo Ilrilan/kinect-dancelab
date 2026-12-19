@@ -189,6 +189,42 @@ namespace PlayerTrial
             return AxonFigureBounds(shapes);
         }
 
+        /// <summary>Все ли подписи аксонометрии вне линий рисунка (S118, T109t5b): ни один
+        /// прямоугольник подписи не пересекает отрезок рисунка (телевизор, пирамиды сенсоров,
+        /// игрок, скелеты; сетка пола — фон, не рисунок). Подписей или фигур нет — true.
+        /// Только для чтения: проверка раскладки и регрессии.</summary>
+        public bool AxonLabelsClearOfDrawing()
+        {
+            var shapes = BuildAxonShapes();
+            var segments = new List<(Point A, Point B)>();
+            foreach (var shape in shapes)
+            {
+                if (shape.Kind == AxonShapeKind.Line && !ReferenceEquals(shape.Pen, GridPen))
+                {
+                    segments.Add((shape.A, shape.B));
+                }
+            }
+
+            foreach (var shape in shapes)
+            {
+                if (shape.Kind != AxonShapeKind.Label)
+                {
+                    continue;
+                }
+
+                var rect = new Rect(shape.A, shape.B);
+                foreach (var (a, b) in segments)
+                {
+                    if (SegmentIntersectsRect(a, b, rect))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
         /// <summary>Оценка пола живой сцены (S15), метры; ready=false — оценки ещё нет, линия пола не рисуется.</summary>
         public void SetFloor(double floorMeters, bool ready)
         {
@@ -513,15 +549,17 @@ namespace PlayerTrial
                 var rect = ChooseLabelRect(text, shapes[i].A, segments, placed);
                 var shifted = shapes[i];
                 shifted.A = rect.Location;
+                shifted.B = new Point(rect.Right, rect.Bottom); // габарит подписи для проверок (T109t5b)
                 shapes[i] = shifted;
                 placed.Add(rect);
             }
         }
 
-        /// <summary>Прямоугольник подписи (T109t4): 8 направлений от точки привязки и два
-        /// расстояния, ближние к направлению «от центра рисунка наружу» первыми; первый
-        /// свободный (не задевает линии, чужие подписи, внутри холста) выигрывает, иначе —
-        /// с наименьшей суммой наездов.</summary>
+        /// <summary>Прямоугольник подписи (T109t4; расстояния T109t5b): 8 направлений от точки
+        /// привязки и несколько расстояний до 0,08 ширины холста, ближние к направлению «от
+        /// центра рисунка наружу» первыми; первый свободный (не задевает линии, чужие подписи,
+        /// внутри холста) выигрывает, иначе — с наименьшей суммой наездов. Ряд шагов нужен,
+        /// чтобы подпись без свободного места рядом встала вне линий рисунка.</summary>
         private Rect ChooseLabelRect(FormattedText text, Point anchor, List<(Point A, Point B)> segments, List<Rect> placed)
         {
             var w = ActualWidth;
@@ -535,7 +573,7 @@ namespace PlayerTrial
                 var diff = Math.Abs(Math.Atan2(Math.Sin(angle - awayAngle), Math.Cos(angle - awayAngle)));
                 var dx = Math.Cos(angle);
                 var dy = Math.Sin(angle);
-                for (var distance = 12.0; distance <= 26.0; distance += 14.0)
+                for (var distance = 12.0; distance <= 0.08 * w; distance += 14.0)
                 {
                     var x = anchor.X + (dx > 0.3 ? distance : dx < -0.3 ? -distance - text.Width : -text.Width / 2);
                     var y = anchor.Y + (dy > 0.3 ? distance : dy < -0.3 ? -distance - text.Height : -text.Height / 2);

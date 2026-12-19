@@ -12448,11 +12448,11 @@ namespace PlayerTrial
                         && preGame.SceneParamsText.Contains("измерено") && preGame.SceneParamsText.Contains("внесено"),
                     "параметры сцены показывают величины из файла",
                     "таблица=" + preGame.SceneParamsText);
-                Assert(preGame.SceneParamsText.Contains("Расстояние от игрока до экрана")
+                Assert(preGame.SceneParamsText.Contains("Дистанция до экрана")
                         && preGame.SceneParamsText.Contains("2.50")
                         && preGame.SceneParamsText.Contains("Средняя ошибка проверки")
                         && preGame.SceneParamsText.Contains("5.0 см"),
-                    "таблица показывает расстояние от игрока до экрана и ошибку последней проверки (S117, T109t2)",
+                    "таблица показывает дистанцию до экрана и ошибку последней проверки (S117, T109t2)",
                     "таблица=" + preGame.SceneParamsText);
                 Assert(preGame.DiagonalButtonTitles.SequenceEqual(new[] { "43", "50", "55", "65" }),
                     "ряд 2 называет ступени диагонали",
