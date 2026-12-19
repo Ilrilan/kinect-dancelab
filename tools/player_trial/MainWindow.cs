@@ -597,17 +597,16 @@ namespace PlayerTrial
         private readonly GestureController gestures = new GestureController();
 
         // Листание у края экрана (specs/player/trial-gesture-menu.md, «Листание у края экрана»,
-        // T110x): рука за краем окна держится PageHoldSec — страница переворачивается, зона
-        // начинается за краем дальше PageEdgeZone доли ширины. Константы по правилу спеки; в
-        // GestureTracker их ещё нет (ядро в этой задаче не меняется), окно держит свои значения.
-        private const double PageHoldSec = 2.0;
-
-        private const double PageEdgeZone = 0.03;
+        // T110x; правило T110y3a): рука за краем окна держится GestureTracker.PageHoldSec —
+        // страница переворачивается, зона начинается за краем дальше GestureTracker.PageEdgeZone
+        // доли ширины. Константы живут в ядре (specs/player/trial-gesture-menu.md, блок T110x),
+        // локальных копий у окна больше нет.
 
         /// <summary>Листание у края листаемых экранов (T110y2, S149): на экране один листаемый
         /// список — один EdgePager; Reset при входе на экран. Покой руки — LastPointing
         /// основного контроллера жестов (второго трекера нет, пункт 10 брифа).</summary>
-        private readonly EdgePager edgePager = new EdgePager(PageHoldSec, PageEdgeZone);
+        private readonly EdgePager edgePager = new EdgePager(
+            GestureTracker.PageHoldSec, GestureTracker.PageEdgeZone);
 
         /// <summary>Экран положений паузы был листаемым на прошлом тике (правка T110y2f):
         /// смена входа-выхода сбрасывает EdgePager, прогресс у края не переносится.</summary>
@@ -3244,6 +3243,7 @@ namespace PlayerTrial
                 || opts.GameState == "login-remeasure" || opts.GameState == "library" || opts.GameState == "library-advanced"
                 || opts.GameState == "library-full" || opts.GameState == "library-full-last"
                 || opts.GameState == "main-menu" || opts.GameState == "styles" || opts.GameState == "records"
+                || opts.GameState == "records-page2" // вторая страница «Записей» (S144, T110y3a)
                 || opts.GameState == "record"
                 || opts.GameState == "record-card" || opts.GameState == "camera-view"
                 || opts.GameState == "camera-view-second" || opts.GameState == "views"
@@ -3258,6 +3258,7 @@ namespace PlayerTrial
                 || opts.GameState == "profile" || opts.GameState == "profiles"
                 || opts.GameState == "profile-edit" || opts.GameState == "profile-colours"
                 || opts.GameState == "profile-delete" || opts.GameState == "history"
+                || opts.GameState == "history-page2" // вторая страница «Истории» (S147, T110y3a)
                 || opts.GameState == "scene-params" || opts.GameState == "scene-params-empty"
                 || opts.GameState == "scene-setup" || opts.GameState == "scene-3d"
                 || opts.GameState == "next-up" || opts.GameState == "voice-heard"
@@ -3295,7 +3296,7 @@ namespace PlayerTrial
                 // (trial-duel, S12, T107c): в нём есть «Аня» и «Гость», игроки демонстрации вдвоём
                 // демонстрационная история снимков (trial-history, раздел 7, T103d2a): вместо файла
                 // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
-                demoHistory = preGameState == "history" || preGameState == "next-up"
+                demoHistory = preGameState == "history" || preGameState == "history-page2" || preGameState == "next-up"
                     || preGameState == "game-duo" || preGameState == "game-duo-lost"
                     || preGameState == "two-views-duo"
                     || preGameState == "preview-offer" || preGameState == "preview-done"; // снимки показа: демо-история, файлы не читаются (T109o2)
@@ -3565,12 +3566,16 @@ namespace PlayerTrial
                     preGame.Show(PreGameScreen.Tutorial);
                 }
                 else if (preGameState == "profile" || preGameState == "history"
-                    || preGameState == "next-up")
+                    || preGameState == "history-page2" || preGameState == "next-up")
                 {
                     preGame.Show(preGameState == "profile" ? PreGameScreen.Profile
-                        : preGameState == "history" ? PreGameScreen.History
+                        : preGameState == "history" || preGameState == "history-page2" ? PreGameScreen.History
                         : PreGameScreen.NextUp); // экраны профилей по S147 (T109ld)
                     EnsureHistory(); // история читается при первом показе экрана профиля (trial-history, раздел 6)
+                    if (preGameState == "history-page2")
+                    {
+                        preGame.TurnPage(1); // вторая страница «Истории» (S147; T110y3a): демо-история 22 попыток
+                    }
                 }
                 else if (preGameState == "profiles" || preGameState == "profile-edit"
                     || preGameState == "profile-colours" || preGameState == "profile-delete")
@@ -3676,6 +3681,11 @@ namespace PlayerTrial
 
                             preGame.SetScene(scene);
                             preGame.Show(PreGameScreen.Scene3d);
+                            break;
+                        case "records-page2":
+                            // вторая страница «Записей» (S144; T110y3a): ряд карточек листается у края
+                            preGame.Show(PreGameScreen.Records);
+                            preGame.TurnPage(1);
                             break;
                         case "styles":
                         case "gesture-point":
@@ -5012,13 +5022,14 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Листание у края листаемых экранов (specs/player/trial-layout-gesture.md, S149, T110y2):
-        /// каждый тик обновления жестов подаёт EdgePager курсор в долях ширины игровой площади
-        /// (курсор ограничен пределами −0,1..1,1 ширины — для зоны от 1,03 этого хватает), покой
-        /// руки (Pointing.Still последнего кадра основного контроллера жестов) и доступность
-        /// страниц; событие переворота зовёт preGame.TurnPage. На «Стиле», «Ракурсе», «Кто играет»
-        /// индикатор — в PreGameChrome на высоте полосы; на паузе, когда открыт экран положений
-        /// (не «Ракурсы эталона»), — GameChrome.SetPausePageIndicator, событие зовёт
+        /// Листание у края листаемых экранов (specs/player/trial-layout-gesture.md, S149, T110y2;
+        /// T110y3a): каждый тик обновления жестов подаёт EdgePager курсор в долях ширины игровой
+        /// площади (курсор ограничен пределами −0,1..1,1 ширины — для зоны от 1,03 этого хватает),
+        /// покой руки (Pointing.Still последнего кадра основного контроллера жестов) и
+        /// доступность страниц; событие переворота зовёт preGame.TurnPage. На «Стиле», «Ракурсе»,
+        /// «Кто играет» индикатор — в PreGameChrome на высоте полосы; на «Записях», «Истории» и
+        /// «Что потренировать» — на высоте ряда карточек (T110y3a); на паузе, когда открыт экран
+        /// положений (не «Ракурсы эталона»), — GameChrome.SetPausePageIndicator, событие зовёт
         /// game.TurnPauseCameraPage. На прочих экранах индикатор скрыт.
         /// </summary>
         private void UpdateEdgePager(PreGameScreen? screen)
@@ -5030,7 +5041,10 @@ namespace PlayerTrial
             }
 
             if (screen != PreGameScreen.Styles && screen != PreGameScreen.Camera
-                && screen != PreGameScreen.Profiles)
+                && screen != PreGameScreen.Profiles
+                && screen != PreGameScreen.Records
+                && screen != PreGameScreen.History
+                && screen != PreGameScreen.NextUp)
             {
                 preGame.SetPageIndicator(false, false, 0.0, 0.0); // вне листаемых экранов индикатор скрыт (S149)
                 return;
@@ -5668,6 +5682,13 @@ namespace PlayerTrial
             var profile = stage == Stage.PreGame && PreGameChrome.IsProfileScreen(preGame.CurrentScreen);
             var onPause = stage == Stage.Play && paused && countdownRemaining <= 0 && !finalShown;
             var onFinal = stage == Stage.Play && finalShown; // итоговая карточка (S151, T110y4): «старт» и «к трекам» голосом
+            // листание голосом (T110x2, T110y3a): на листаемом экране до игры зовёт TurnPage,
+            // на паузе при открытом экране положений — TurnPauseCameraPage; на «Ракурсах
+            // эталона» и в меню паузы, как и вне листаемых экранов, игнорируется. Курсор и
+            // направленная рука не нужны: листание голосом работает и с опущенной рукой.
+            var pagedPreGame = stage == Stage.PreGame && preGame.HasPages;
+            var pauseCameraList = stage == Stage.Play && onPause
+                && game.PauseCameraOpen && !game.PauseViewsOpen;
             switch (command.Action)
             {
                 case VoiceAction.Style when records:
@@ -5745,6 +5766,18 @@ namespace PlayerTrial
                     break;
                 case VoiceAction.ToTracks when onFinal:
                     FinalToTracks(); // «к трекам» на итогах ведёт к записям — та же кнопка полосы (S151, T110y4)
+                    break;
+                case VoiceAction.PageNext when pagedPreGame:
+                    preGame.TurnPage(1); // следующая страница листаемого экрана (T110x2, T110y3a)
+                    break;
+                case VoiceAction.PagePrev when pagedPreGame:
+                    preGame.TurnPage(-1); // предыдущая страница; на первой TurnPage ничего не делает
+                    break;
+                case VoiceAction.PageNext when pauseCameraList:
+                    game.TurnPauseCameraPage(1); // страница положений на паузе (T110x2)
+                    break;
+                case VoiceAction.PagePrev when pauseCameraList:
+                    game.TurnPauseCameraPage(-1);
                     break;
             }
         }
@@ -14913,6 +14946,35 @@ namespace PlayerTrial
                 preGame.TurnStylesPage(-3); // первая страница для шагов ниже
                 shell.UpdateLayout();
 
+                // листание голосом (T110x2, T110y3a): на «Стиле» фикстура «следующая страница»
+                // перелистывает на вторую страницу, «предыдущая страница» — обратно на первую;
+                // курсор не нужен: листание голосом работает и с опущенной рукой. Нет модели
+                // или фикстур в манифесте — шаг пропускается с записью в журнал
+                var nextPageFixture = VoiceFixturePath("следующая страница");
+                var prevPageFixture = VoiceFixturePath("предыдущая страница");
+                if (voice.ModelPresent && nextPageFixture != null && File.Exists(nextPageFixture)
+                    && prevPageFixture != null && File.Exists(prevPageFixture))
+                {
+                    DriveGestures(GestureDemo.Stance(), 5); // рука опущена: голос листает без курсора
+                    var nextPagePcm = ReadWavPcm16(nextPageFixture);
+                    voice.FeedFixture(nextPagePcm, nextPagePcm.Length);
+                    var voicePageTurned = await WaitFor(() => preGame.StylesPage == 1, TimeSpan.FromSeconds(3));
+                    shell.UpdateLayout();
+                    Assert(voicePageTurned, "«следующая страница» голосом перелистывает «Стиль» на вторую страницу",
+                        "страница=" + preGame.StylesPage.ToString(inv));
+                    var prevPagePcm = ReadWavPcm16(prevPageFixture);
+                    voice.FeedFixture(prevPagePcm, prevPagePcm.Length);
+                    var voicePageBack = await WaitFor(() => preGame.StylesPage == 0, TimeSpan.FromSeconds(3));
+                    shell.UpdateLayout();
+                    Assert(voicePageBack, "«предыдущая страница» голосом возвращает «Стиль» на первую страницу",
+                        "страница=" + preGame.StylesPage.ToString(inv));
+                }
+                else
+                {
+                    Say("шаг=голос-листание пропущен: нет модели или фикстур ("
+                        + (nextPageFixture ?? "нет") + ", " + (prevPageFixture ?? "нет") + ")");
+                }
+
                 // «Локинг» открывает записи: вкладка с записями, карточки в ряду (S143, S144);
                 // «Локинг» стоит на второй странице (пять стилей на странице, редакция 3)
                 preGame.TurnStylesPage(1);
@@ -14926,11 +14988,12 @@ namespace PlayerTrial
                 shell.UpdateLayout();
                 Assert(preGame.CurrentScreen == PreGameScreen.Records && preGame.HeaderText == "Записи: Локинг"
                         && TabSelected("Базовые 3") && preGame.CardTitles.Count == 3
-                        && preGame.PageNextButton == null && preGame.PagePrevButton == null,
-                    "«Локинг» открывает записи: вкладка «Базовые 3», три карточки, одной странице листания нет",
+                        && preGame.RecordsPageCount == 1,
+                    "«Локинг» открывает записи: вкладка «Базовые 3» в полосе, три карточки, одной странице листания нет",
                     "screen=" + preGame.CurrentScreen + ", header=" + preGame.HeaderText
                     + ", базовые=" + TabSelected("Базовые 3").ToString(inv)
-                    + ", карточек=" + preGame.CardTitles.Count.ToString(inv));
+                    + ", карточек=" + preGame.CardTitles.Count.ToString(inv)
+                    + ", страниц=" + preGame.RecordsPageCount.ToString(inv));
                 AssertScreenFits("записи");
 
                 // карточка записи (S145, T109lc): связка 5 набора регрессии; два ряда целей,
@@ -15241,8 +15304,8 @@ namespace PlayerTrial
                     "шаг кивка: учебный курсор показан и текст своего шага",
                     "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText);
                 shell.UpdateLayout();
-                // учебная кнопка — цель жеста ряда 2 (раскладка «Обучение», T109ze): найдена в корне
-                // жестов и стоит в полосе ряда 2 (0,62-0,87 высоты окна)
+                // учебная кнопка — цель полосы (раскладка «Обучение», T109ze; рамка T110y3a):
+                // найдена в корне жестов и стоит в полосе (0,774-0,938 высоты площади, «Считалка»)
                 var practiceRowButton = FindButtonByText(preGame.GestureRoot!, "Нажмите жестом");
                 Assert(practiceRowButton != null && ReferenceEquals(practiceRowButton, preGame.TutorialPracticeButton),
                     "учебная кнопка «Нажмите жестом» найдена в корне жестов",
@@ -15250,11 +15313,11 @@ namespace PlayerTrial
                 var practiceRowBounds = practiceRowButton!.TransformToAncestor(shell)
                     .TransformBounds(new Rect(practiceRowButton.RenderSize));
                 var practiceRowCenterY = (practiceRowBounds.Top + practiceRowBounds.Bottom) / 2.0;
-                Assert(practiceRowCenterY >= 0.62 * shell.ActualHeight && practiceRowCenterY <= 0.87 * shell.ActualHeight,
-                    "учебная кнопка «Нажмите жестом» стоит в ряду 2",
+                Assert(practiceRowCenterY >= 0.774 * shell.ActualHeight && practiceRowCenterY <= 0.938 * shell.ActualHeight,
+                    "учебная кнопка «Нажмите жестом» стоит в полосе",
                     "центр=" + practiceRowCenterY.ToString("0", inv)
-                    + ", полоса=" + (0.62 * shell.ActualHeight).ToString("0", inv) + "-"
-                    + (0.87 * shell.ActualHeight).ToString("0", inv));
+                    + ", полоса=" + (0.774 * shell.ActualHeight).ToString("0", inv) + "-"
+                    + (0.938 * shell.ActualHeight).ToString("0", inv));
                 var practiceAim = GestureAimAt(preGame.TutorialPracticeButton);
                 var practicePointing = GesturePointAt(practiceAim.X, practiceAim.Y);
                 DriveGestures(practicePointing, 12); // после смены шага курсор появляется заново на учебной кнопке
@@ -15984,8 +16047,26 @@ namespace PlayerTrial
                         "демонстрационная история не читает и не меняет файл истории",
                         "файл=" + historyPath);
                     shell.UpdateLayout(); // строки-карточки демо-истории применяются раскладкой
-                    Assert(HasText(preGame.GestureRoot!, "Брейк · продвинутая связка 3"),
-                        "экран «История» показывает демонстрационные попытки", "экран=" + preGame.CurrentScreen);
+                    // страницы по пять (S147, рамка T110y3a): на первой странице — пять свежих
+                    // попыток, «Брейк · базовая связка 2» среди них (вторая сверху)
+                    Assert(HasText(preGame.GestureRoot!, "Брейк · базовая связка 2"),
+                        "экран «История» показывает демонстрационные попытки первой страницы",
+                        "экран=" + preGame.CurrentScreen);
+                    // листание у края ряда «Истории» (S149, T110y3a): рука за правым краем на
+                    // высоте ряда (0,449 H) 3 секунды — вторая страница; назад — за левый край
+                    DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), 90);
+                    shell.UpdateLayout();
+                    Assert(preGame.HistoryPage == 1
+                            && HasText(preGame.GestureRoot!, "Брейк · продвинутая связка 3"),
+                        "рука за правым краем 3 секунды переворачивает «Историю» на вторую страницу",
+                        "страница=" + preGame.HistoryPage.ToString(inv)
+                        + ", экран=" + preGame.CurrentScreen);
+                    DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 15); // взвод
+                    DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), 90);
+                    shell.UpdateLayout();
+                    Assert(preGame.HistoryPage == 0, "рука за левым краем возвращает «Историю» на первую страницу",
+                        "страница=" + preGame.HistoryPage.ToString(inv));
+                    shell.UpdateLayout();
 
                     // 9k: экран «Что потренировать» по демонстрационной истории (trial-history,
                     // разделы 4 и 6, T103d2b; S147, T109ld): строк столько, сколько дали правила
@@ -17318,8 +17399,8 @@ namespace PlayerTrial
                     + ", базовые=" + IsSelected(FindButtonByText(preGame.Root, "Базовые 6"))
                     + ", продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6")));
 
-                // 2: «экран помещается в сетку» (S141, T109lb): целей одиннадцать (шапка 2, вкладки 3,
-                // листание 1: «‹» на первой странице выключена, карточки 5), Fits истинно
+                // 2: «экран помещается в сетку» (S141; рамка T110y3a): целей десять (шапка 2,
+                // вкладки полосы 3, карточки ряда 5; листания-кнопок больше нет), Fits истинно
                 var recordTargets = CollectGestureTargets(preGame.GestureRoot!);
                 var recordBounds = new Zone[recordTargets.Count];
                 for (var i = 0; i < recordTargets.Count; i++)
@@ -17332,8 +17413,8 @@ namespace PlayerTrial
                 Say("шаг=сетка-записи целей=" + recordTargets.Count.ToString(inv)
                     + " Fits=" + ScreenFits(recordZones, shell.ActualHeight).ToString(inv)
                     + " зоны=" + string.Join(";", recordZones.Select((z, i) => i + ":" + z.Width.ToString("0", inv) + "x" + z.Height.ToString("0", inv))));
-                Assert(recordTargets.Count == 11 && ScreenFits(recordZones, shell.ActualHeight),
-                    "на записях одиннадцать целей (шапка, вкладки, листание, карточки) и экран помещается в сетку",
+                Assert(recordTargets.Count == 10 && ScreenFits(recordZones, shell.ActualHeight),
+                    "на записях десять целей (шапка 2, вкладки 3, карточки 5) и экран помещается в сетку",
                     "целей=" + recordTargets.Count.ToString(inv)
                     + ", Fits=" + ScreenFits(recordZones, shell.ActualHeight).ToString(inv));
 
@@ -17342,20 +17423,23 @@ namespace PlayerTrial
                 Assert(preGame.HeaderText == "Записи: Локинг",
                     "шапка показывает «Записи: Локинг»", "text=" + preGame.HeaderText);
 
-                // 4: вкладка «Продвинутые» открывается с шестью карточками: пять на первой странице (S144)
+                // 4: вкладка «Продвинутые» открывается с шестью карточками: пять на первой странице
+                // из двух (S144; рамка T110y3a: вкладка в полосе, смена класса ведёт первую страницу)
                 FindButtonByText(preGame.Root, "Продвинутые 6")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(200);
                 shell.UpdateLayout();
                 Say("шаг=продвинутые карточек=" + CountCardTitles(preGame.Root)
                     + " продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
-                    + " страница=" + preGame.PageText);
+                    + " страница=" + (preGame.RecordsPage + 1).ToString(inv) + " из "
+                    + preGame.RecordsPageCount.ToString(inv));
                 Assert(IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
                     && CountCardTitles(preGame.Root) == 5
-                    && preGame.PageText == "Страница 1 из 2",
+                    && preGame.RecordsPage == 0 && preGame.RecordsPageCount == 2,
                     "вкладка «Продвинутые» открывается с пятью карточками первой страницы",
                     "карточек=" + CountCardTitles(preGame.Root)
                     + ", продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
-                    + ", страница=" + preGame.PageText);
+                    + ", страница=" + (preGame.RecordsPage + 1).ToString(inv) + " из "
+                    + preGame.RecordsPageCount.ToString(inv));
 
                 // 5: карточка «Связка 1» продвинутой вкладки (S145, T109lc): три исполнения в порядке
                 // CompareTakes, кнопки «‹»/«›» в ряду 2, на первом «‹» выключена, карточка показывает
@@ -17806,60 +17890,57 @@ namespace PlayerTrial
                     + ", базовые=" + switchedBasic11 + ", продвинутые=" + switchedAdvanced11);
 
                 // 12: вкладка «Полные» (T98, раздел 12; S144): карточки танцев с названиями, пять
-                // на первой странице из двух
+                // на первой странице из двух; рамка T110y3a — вкладка в полосе, ряд карточек
+                // в поле содержания, страницы по пять
                 FindButtonByText(preGame.Root, "Полные 9")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(200);
                 shell.UpdateLayout();
                 var fullCards = preGame.CardTitles;
                 Say("шаг=полные карточек=" + fullCards.Count + ": " + string.Join(", ", fullCards)
-                    + " страница=" + preGame.PageText
+                    + " страница=" + (preGame.RecordsPage + 1).ToString(inv) + " из " + preGame.RecordsPageCount.ToString(inv)
                     + " полные=" + IsSelected(FindButtonStartingWith(preGame.Root, "Полные ")).ToString(inv));
                 Assert(preGame.CurrentScreen == PreGameScreen.Records
                     && IsSelected(FindButtonStartingWith(preGame.Root, "Полные "))
                     && fullCards.Count == 5
                     && fullCards.All(t => t.Length > 0 && t != "-" && t != "—")
-                    && preGame.PageText == "Страница 1 из 2",
+                    && preGame.RecordsPage == 0 && preGame.RecordsPageCount == 2,
                     "вкладка «Полные»: пять карточек танцев первой страницы из двух",
-                    "карточек=" + fullCards.Count + ", страница=" + preGame.PageText
+                    "карточек=" + fullCards.Count + ", страница=" + (preGame.RecordsPage + 1).ToString(inv)
+                        + " из " + preGame.RecordsPageCount.ToString(inv)
                     + ", полные=" + IsSelected(FindButtonStartingWith(preGame.Root, "Полные ")).ToString(inv));
 
-                // 13: листание «›»/«‹» (T98, раздел 12; S144): вторая страница — четыре карточки
-                // и «Страница 2 из 2», выключенная кнопка приглушена: непрозрачность 0,4 у выключенной,
-                // 1,0 у включённой (поправка первого контура T98a)
-                preGame.PageNextButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                // 13: листание у края (T98, раздел 12; S144; рамка T110y3a — кнопок «›»/«‹» нет):
+                // TurnPage +1 — вторая страница с четырьмя карточками, TurnPage −1 — первая с пятью;
+                // за границей листание ничего не делает, как жест у края (S149)
+                preGame.TurnPage(1);
                 await Task.Delay(200);
                 shell.UpdateLayout();
                 var lastCards13 = preGame.CardTitles.Count;
-                var lastText13 = preGame.PageText;
-                var nextOff13 = preGame.PageNextButton != null && !preGame.PageNextButton.IsEnabled
-                    && preGame.PageNextButton.Opacity <= 0.5;
-                var prevOn13 = preGame.PagePrevButton != null && preGame.PagePrevButton.IsEnabled
-                    && Math.Abs(preGame.PagePrevButton.Opacity - 1.0) < 0.01;
-                Say("шаг=страница-2 карточек=" + lastCards13 + " страница=" + lastText13
-                    + " ›: вкл=" + (preGame.PageNextButton?.IsEnabled.ToString(inv) ?? "нет")
-                    + ", непрозр=" + preGame.PageNextButton?.Opacity.ToString("0.0", inv)
-                    + " ‹: вкл=" + (preGame.PagePrevButton?.IsEnabled.ToString(inv) ?? "нет")
-                    + ", непрозр=" + preGame.PagePrevButton?.Opacity.ToString("0.0", inv));
-                preGame.PagePrevButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var lastPage13 = preGame.RecordsPage;
+                var forwardBlocked13 = !preGame.CanTurnForward && preGame.CanTurnBackward;
+                Say("шаг=страница-2 карточек=" + lastCards13 + " страница=" + (lastPage13 + 1).ToString(inv)
+                    + " из " + preGame.RecordsPageCount.ToString(inv)
+                    + " ›-дальше-нет=" + forwardBlocked13.ToString(inv));
+                preGame.TurnPage(1); // за последней страницей — ничего
+                await Task.Delay(100);
+                shell.UpdateLayout();
+                var stayedOnLast13 = preGame.RecordsPage == lastPage13;
+                preGame.TurnPage(-1);
                 await Task.Delay(200);
                 shell.UpdateLayout();
-                var firstBack13 = preGame.CardTitles.Count == 5 && preGame.PageText == "Страница 1 из 2"
-                    && preGame.PagePrevButton != null && !preGame.PagePrevButton.IsEnabled
-                    && preGame.PagePrevButton.Opacity <= 0.5
-                    && preGame.PageNextButton != null && preGame.PageNextButton.IsEnabled
-                    && Math.Abs(preGame.PageNextButton.Opacity - 1.0) < 0.01;
-                Say("шаг=страница-1 карточек=" + preGame.CardTitles.Count + " страница=" + preGame.PageText
-                    + " ‹: вкл=" + (preGame.PagePrevButton?.IsEnabled.ToString(inv) ?? "нет")
-                    + ", непрозр=" + preGame.PagePrevButton?.Opacity.ToString("0.0", inv)
-                    + " ›: вкл=" + (preGame.PageNextButton?.IsEnabled.ToString(inv) ?? "нет")
-                    + ", непрозр=" + preGame.PageNextButton?.Opacity.ToString("0.0", inv));
-                Assert(lastCards13 == 4 && lastText13 == "Страница 2 из 2" && nextOff13 && prevOn13 && firstBack13,
-                    "листание: страницы меняют набор карточек, крайняя кнопка выключена и приглушена",
-                    "страница-2: карточек=" + lastCards13 + ", " + lastText13
-                    + ", ›-выкл=" + nextOff13 + ", ‹-вкл=" + prevOn13
-                    + ", страница-1: карточек=" + preGame.CardTitles.Count + ", " + preGame.PageText
-                    + ", ‹-выкл-приглушена=" + (preGame.PagePrevButton != null && !preGame.PagePrevButton.IsEnabled
-                        && preGame.PagePrevButton.Opacity <= 0.5));
+                var firstBack13 = preGame.CardTitles.Count == 5 && preGame.RecordsPage == 0
+                    && preGame.CanTurnForward && !preGame.CanTurnBackward;
+                Say("шаг=страница-1 карточек=" + preGame.CardTitles.Count + " страница=" + (preGame.RecordsPage + 1).ToString(inv)
+                    + " остался-на-последней=" + stayedOnLast13.ToString(inv)
+                    + " ›-есть=" + preGame.CanTurnForward.ToString(inv)
+                    + " ‹-нет=" + (!preGame.CanTurnBackward).ToString(inv));
+                Assert(lastCards13 == 4 && lastPage13 == 1 && forwardBlocked13 && stayedOnLast13 && firstBack13,
+                    "листание у края: страницы меняют набор карточек, за границей страница не меняется",
+                    "страница-2: карточек=" + lastCards13 + ", страница=" + (lastPage13 + 1).ToString(inv)
+                    + ", ›-дальше-нет=" + forwardBlocked13.ToString(inv)
+                    + ", за-границей=" + stayedOnLast13.ToString(inv)
+                    + ", страница-1: карточек=" + preGame.CardTitles.Count + ", страница=" + (preGame.RecordsPage + 1).ToString(inv)
+                    + ", ‹-назад-нет=" + (!preGame.CanTurnBackward).ToString(inv));
 
                 // 14: музыка из токена music= (T98, раздел 12, S10): карточка танца без ряда исполнений
                 // (поправка первого контура T98a), «Старт» грузит запись с музыкой 052.wav и без видео
@@ -17948,9 +18029,9 @@ namespace PlayerTrial
                     shell.UpdateLayout();
                     var pickCard17 = FindCardByTitle(preGame.Root, pickTitle17);
                     var turned17 = 0;
-                    while (pickCard17 == null && preGame.PageNextButton != null && preGame.PageNextButton.IsEnabled)
+                    while (pickCard17 == null && preGame.RecordsPage < preGame.RecordsPageCount - 1)
                     {
-                        preGame.PageNextButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        preGame.TurnPage(1); // листание у края (S149, T110y3a)
                         await Task.Delay(200);
                         shell.UpdateLayout();
                         turned17++;
@@ -17958,7 +18039,8 @@ namespace PlayerTrial
                     }
 
                     Say("шаг=подобранная-музыка запись=" + pick17.Seq + " стиль=" + pick17.GenreName
-                        + " карточка=" + pickTitle17 + " страница=" + preGame.PageText
+                        + " карточка=" + pickTitle17 + " страница=" + (preGame.RecordsPage + 1).ToString(inv)
+                        + " из " + preGame.RecordsPageCount.ToString(inv)
                         + " листаний=" + turned17.ToString(inv) + " карточка-найдена=" + (pickCard17 != null));
                     OpenCard(pickCard17);
                     var opened17 = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
@@ -17981,7 +18063,9 @@ namespace PlayerTrial
                         && trackTitle17 == pick17.GenreName + " · " + pickTitle17,
                         "танец Motorica с подобранной музыкой открывает файл токена, заголовок «стиль · трек»",
                         "запись=" + pick17.Seq + ", стиль=" + pick17.GenreName + ", карточка=" + pickTitle17
-                        + ", страница=" + preGame.PageText + ", листаний=" + turned17.ToString(inv)
+                        + ", страница=" + (preGame.RecordsPage + 1).ToString(inv) + " из "
+                        + preGame.RecordsPageCount.ToString(inv)
+                        + ", листаний=" + turned17.ToString(inv)
                         + ", opened=" + opened17 + ", cardSeq=" + cardSeq + ", loaded=" + loaded17
                         + ", stage=" + stage + ", музыка=" + currentMusicFile + ", ожидание=" + expectedMusic17
                         + ", файл-есть=" + (currentMusicFile != null && File.Exists(currentMusicFile))

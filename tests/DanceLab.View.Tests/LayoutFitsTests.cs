@@ -191,10 +191,12 @@ namespace DanceLab.View.Tests
             var layout = BuildScreen(chrome => CatalogIntoRecords(chrome));
 
             AssertFieldFits(layout, "Записи LO, вкладка базовых, страница 1");
-            // ряд 1: вкладки класса LO (базовые 12, продвинутые 18, полные 9) и включённая «›»
-            Assert.Equal(4, layout.RowCount(2));
-            // ряд 2 (S144): пять карточек
-            Assert.Equal(5, layout.RowCount(4));
+            // рамка T110y3a: полоса — три вкладки класса LO (базовые 12, продвинутые 18,
+            // полные 9), в поле содержания ряд из пяти карточек
+            Assert.True(layout.Chrome.IsBandFrame, "«Записи» в новой рамке");
+            Assert.Equal(3, layout.RowCount(3)); // вкладки в полосе
+            Assert.Equal(5, layout.RowCount(2)); // пять карточек ряда поля содержания
+            Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан (12 карточек — страницы)");
         }
 
         [Fact]
@@ -205,7 +207,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Записи LO, вкладка базовых, последняя страница");
             // 6 карточек базовых, 5 на страницу: последняя — 1 карточка
-            Assert.Equal(1, layout.RowCount(4));
+            Assert.Equal(1, layout.RowCount(2));
         }
 
         [Fact]
@@ -215,9 +217,9 @@ namespace DanceLab.View.Tests
                 (chrome, root) => chrome.SetClass(false, true));
 
             AssertFieldFits(layout, "Записи LO, вкладка полных, страница 1");
-            // вкладка «Полные 9»: три вкладки ряда 1 и включённая «›», пять карточек ряда 2
-            Assert.Equal(4, layout.RowCount(2));
-            Assert.Equal(5, layout.RowCount(4));
+            // рамка T110y3a: вкладка «Полные 9» — три вкладки в полосе, пять карточек ряда
+            Assert.Equal(3, layout.RowCount(3));
+            Assert.Equal(5, layout.RowCount(2));
         }
 
         [Fact]
@@ -882,9 +884,10 @@ namespace DanceLab.View.Tests
         // и «Показ закончен» — правило сетки, как у остальных экранов.
         // ------------------------------------------------------------------
 
-        /// <summary>Предложение показа (S106, T109o2): ряд 1 — текст «Этот танец вы танцуете
-        /// впервые. Посмотреть показ?» (не цель), ряд 2 — «Посмотреть» в колонке 4 и «Сразу
-        /// танцевать» в колонке 5, обе размером в ячейку — цели жеста; целей четыре с шапкой.</summary>
+        /// <summary>Предложение показа (S106, T109o2; рамка T110y3a): вопрос «Этот танец вы
+        /// танцуете впервые. Посмотреть показ?» по центру поля содержания (не цель), полоса из
+        /// двух кнопок — «Посмотреть» (подсвечена) и «Сразу танцевать» — цели жеста; целей
+        /// четыре с шапкой.</summary>
         [Fact]
         public void PreviewOfferScreen_TwoButtons_MainFieldFits()
         {
@@ -895,21 +898,24 @@ namespace DanceLab.View.Tests
             });
 
             AssertFieldFits(layout, "Предложение показа");
-            Assert.Equal(0, layout.RowCount(2)); // ряд 1 — текст, целей нет
-            Assert.Equal(2, layout.RowCount(4)); // «Посмотреть» и «Сразу танцевать»
+            Assert.True(layout.Chrome.IsBandFrame, "предложение показа в новой рамке");
+            Assert.Equal(0, layout.RowCount(2)); // вопрос — текст, целей нет
+            Assert.Equal(2, layout.RowCount(3)); // полоса: «Посмотреть» и «Сразу танцевать»
             Assert.Equal(4, layout.TotalCount); // + две плашки шапки («‹ Записи», профиль)
             var watch = layout.Targets.FirstOrDefault(t => t.Name.Contains("Посмотреть"));
             var dance = layout.Targets.FirstOrDefault(t => t.Name.Contains("Сразу танцевать"));
             Assert.True(watch != null, "кнопка «Посмотреть» не найдена: " + string.Join(", ", layout.FieldNames));
             Assert.True(dance != null, "кнопка «Сразу танцевать» не найдена: " + string.Join(", ", layout.FieldNames));
-            Assert.Equal(6, watch!.Column); // колонка 4 ряда (Grid 6, как «‹» исполнений на карточке)
-            Assert.Equal(8, dance!.Column); // колонка 5 ряда (Grid 8, как «Старт» на карточке)
+            Assert.True(layout.Chrome.BandTitles[0] == "Посмотреть"
+                    && layout.Chrome.BandTitles[1] == "Сразу танцевать",
+                "полоса предложения: «Посмотреть» первая (подсвечена), «Сразу танцевать» вторая");
             Assert.Equal("Показ", layout.HeaderText);
             AssertPlates(layout, "Предложение показа");
         }
 
-        /// <summary>«Показ закончен» (S106, T109o2): ряд 1 — заголовок (не цель), ряд 2 —
-        /// «Танцевать» в колонке 4 и «К трекам» в колонке 5; целей четыре с шапкой.</summary>
+        /// <summary>«Показ закончен» (S106, T109o2; рамка T110y3a): карточка «Показ закончен»
+        /// в поле содержания (не цель), полоса из двух кнопок — «Танцевать» (подсвечена) и
+        /// «К трекам»; целей четыре с шапкой.</summary>
         [Fact]
         public void PreviewDoneScreen_TwoButtons_MainFieldFits()
         {
@@ -920,15 +926,17 @@ namespace DanceLab.View.Tests
             });
 
             AssertFieldFits(layout, "Показ закончен");
-            Assert.Equal(0, layout.RowCount(2)); // ряд 1 — заголовок, целей нет
-            Assert.Equal(2, layout.RowCount(4)); // «Танцевать» и «К трекам»
+            Assert.True(layout.Chrome.IsBandFrame, "«Показ закончен» в новой рамке");
+            Assert.Equal(0, layout.RowCount(2)); // карточка — текст, целей нет
+            Assert.Equal(2, layout.RowCount(3)); // полоса: «Танцевать» и «К трекам»
             Assert.Equal(4, layout.TotalCount); // + две плашки шапки
             var danceTile = layout.Targets.FirstOrDefault(t => t.Name.Contains("Танцевать"));
             var tracksTile = layout.Targets.FirstOrDefault(t => t.Name.Contains("К трекам"));
             Assert.True(danceTile != null, "кнопка «Танцевать» не найдена: " + string.Join(", ", layout.FieldNames));
             Assert.True(tracksTile != null, "кнопка «К трекам» не найдена: " + string.Join(", ", layout.FieldNames));
-            Assert.Equal(6, danceTile!.Column); // колонка 4 ряда
-            Assert.Equal(8, tracksTile!.Column); // колонка 5 ряда
+            Assert.True(layout.Chrome.BandTitles[0] == "Танцевать"
+                    && layout.Chrome.BandTitles[1] == "К трекам",
+                "полоса итогов показа: «Танцевать» первая (подсвечена), «К трекам» вторая");
             Assert.Equal("Показ закончен", layout.HeaderText);
             AssertPlates(layout, "Показ закончен");
         }
@@ -1243,35 +1251,35 @@ namespace DanceLab.View.Tests
             AssertPlates(layout, "История: три попытки, одна страница");
         }
 
-        /// <summary>«История» с несколькими страницами (S147): демо-история (S68) — 22
-        /// попытки, три страницы по восемь строк; страница 1 — пять карточек ряда 1, три
-        /// ряда 2 и включённая «›» («‹» первой страницы выключена — не цель).</summary>
+        /// <summary>«История» с несколькими страницами (S147; рамка T110y3a): демо-история
+        /// (S68) — 22 попытки, пять страниц по пять; страница 1 — пять карточек ряда поля
+        /// содержания, полосы нет, индикатор листания показан.</summary>
         [Fact]
         public void HistoryScreen_MultiPage_FirstPage_MainFieldFits()
         {
             var layout = BuildScreen(chrome => DemoHistoryInto(chrome));
 
             AssertFieldFits(layout, "История: 22 попытки, страница 1");
+            Assert.Equal(0, layout.Chrome.BandCount); // полосы нет, поле растянуто (T110y3a)
             Assert.Equal(5, layout.RowCount(2));
-            Assert.Equal(4, layout.RowCount(4)); // три карточки и «›»
-            Assert.Equal(9, layout.FieldCount);
-            Assert.Equal(11, layout.TotalCount);
+            Assert.Equal(5, layout.FieldCount);
+            Assert.Equal(7, layout.TotalCount);
+            Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан");
             AssertPlates(layout, "История: 22 попытки, страница 1");
         }
 
-        /// <summary>«История», последняя (третья) страница: шесть оставшихся попыток —
-        /// пять ряда 1 и одна ряда 2, «‹» включена, «›» выключена.</summary>
+        /// <summary>«История», третья страница (22 попытки — пять страниц по пять): пять
+        /// карточек, обе стрелки индикатора (листание у края, T110y3a).</summary>
         [Fact]
         public void HistoryScreen_MultiPage_LastPage_MainFieldFits()
         {
             var layout = BuildScreen(chrome => DemoHistoryInto(chrome), TurnRowForwardTwice);
 
-            AssertFieldFits(layout, "История: 22 попытки, последняя страница");
+            AssertFieldFits(layout, "История: 22 попытки, страница 3");
             Assert.Equal(5, layout.RowCount(2));
-            Assert.Equal(2, layout.RowCount(4)); // карточка и «‹»
-            Assert.Equal(7, layout.FieldCount);
-            Assert.Equal(9, layout.TotalCount);
-            AssertPlates(layout, "История: 22 попытки, последняя страница");
+            Assert.Equal(5, layout.FieldCount);
+            Assert.Equal(7, layout.TotalCount);
+            AssertPlates(layout, "История: 22 попытки, страница 3");
         }
 
         /// <summary>«Что потренировать» по пути окна (S147, T103d2b): SetHistory демо-истории,
@@ -1291,21 +1299,22 @@ namespace DanceLab.View.Tests
             AssertPlates(layout, "Что потренировать: варианты по демо-истории");
         }
 
-        /// <summary>«Что потренировать» со страницей с листанием (S147): правилами ядра
-        /// больше трёх вариантов не даётся (MaxPicks), живым путём страница с листанием не
-        /// строится; состояние построено тем же методом окна SetRecommendations со списком
-        /// десяти вариантов — страница 1: пять карточек ряда 1, три ряда 2 и включённая «›»
-        /// («‹» первой страницы выключена — не цель).</summary>
+        /// <summary>«Что потренировать» со страницей с листанием (S147; рамка T110y3a):
+        /// правилами ядра больше трёх вариантов не даётся (MaxPicks), живым путём страница
+        /// с листанием не строится; состояние построено тем же методом окна
+        /// SetRecommendations со списком десяти вариантов — страница 1: пять карточек ряда
+        /// поля содержания, полосы нет, индикатор листания показан.</summary>
         [Fact]
         public void NextUpScreen_MultiPage_MainFieldFits()
         {
             var layout = BuildScreen(chrome => ManyRecommendationsInto(chrome));
 
             AssertFieldFits(layout, "Что потренировать: десять вариантов, страница 1");
+            Assert.Equal(0, layout.Chrome.BandCount); // полосы нет, поле растянуто (T110y3a)
             Assert.Equal(5, layout.RowCount(2));
-            Assert.Equal(4, layout.RowCount(4)); // три карточки и «›»
-            Assert.Equal(9, layout.FieldCount);
-            Assert.Equal(11, layout.TotalCount);
+            Assert.Equal(5, layout.FieldCount);
+            Assert.Equal(7, layout.TotalCount);
+            Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан");
             AssertPlates(layout, "Что потренировать: десять вариантов, страница 1");
         }
 
@@ -1346,12 +1355,10 @@ namespace DanceLab.View.Tests
             AssertPlates(layout, "Мерки после «Профиля»");
         }
 
-        /// <summary>Экран обучения в сетке жестов (раскладка trial-layout-gesture.md, «Обучение»,
-        /// T109ze; прежний факт старой раскладки перевёрнут: экран перестроен в сетку). Наставник
-        /// с призраком стоит в панели сцены слева (колонки 1-2, от ряда 1 до ряда 2) и целей жеста
-        /// не даёт; колонка текста шага (заголовок, подсказка, точки) и счёт времени — не цели;
-        /// целей: шапка («‹ Главное», плашка профиля) и «Пропустить» ряда 2, на шаге кивка ещё
-        /// учебная кнопка «Нажмите жестом» (колонка 5, S82).</summary>
+        /// <summary>Экран обучения (раскладка trial-layout-gesture.md, «Обучение», T109ze; рамка
+        /// T110y3a): наставник с призраком и колонка текста шага (заголовок, подсказка, точки) —
+        /// в поле содержания, целей жеста не дают; целей: шапка («‹ Главное», плашка профиля) и
+        /// «Пропустить» полосы, на шаге кивка ещё учебная кнопка «Нажмите жестом» (S82).</summary>
         [Fact]
         public void TutorialScreen_PointStep_GridFits()
         {
@@ -1359,11 +1366,12 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void TutorialScreen_NodStep_GridFits_PracticeInRow2()
+        public void TutorialScreen_NodStep_GridFits_PracticeInBand()
         {
             var layout = AssertTutorialStepFits(TutorialStep.Nod);
-            // учебная кнопка видима только на шаге кивка (S82) и является целью поля
+            // учебная кнопка видима только на шаге кивка (S82) и является целью полосы
             Assert.Equal(Visibility.Visible, layout.TutorialPracticeVisibility);
+            Assert.Equal(2, layout.RowCount(3)); // «Пропустить» и «Нажмите жестом» в полосе
             Assert.Equal(2, layout.FieldCount);
             Assert.Equal(4, layout.TotalCount);
         }
@@ -1725,9 +1733,12 @@ namespace DanceLab.View.Tests
         /// <summary>Листание вперёд кликом «›» ряда 2 на профильных экранах: «Кто играет»
         /// (TurnProfilesPage), «История» (TurnHistoryPage), «Что потренировать»
         /// (TurnNextUpPage) — обработчики клика те же, что у окна.</summary>
+        /// <summary>Листание ряда карточек («История», «Что потренировать»; рамка T110y3a):
+        /// кнопок «›»/«‹» больше нет, страницы ведёт TurnPage — тот же вызов, что листание
+        /// у края (S149).</summary>
         private static void TurnRowForward(PreGameChrome chrome, Grid chromeRoot)
         {
-            ClickRowButton(chromeRoot, 4, "›", "кнопка листания «›» ряда 2");
+            chrome.TurnPage(1);
         }
 
         private static void TurnRowForwardTwice(PreGameChrome chrome, Grid chromeRoot)

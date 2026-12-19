@@ -602,16 +602,6 @@ namespace PlayerTrial
         /// <summary>Заголовки карточек показанной страницы в порядке показа (S144; T98, пункт 10).</summary>
         private readonly List<string> cardTitles = new List<string>();
 
-        /// <summary>Текст «Страница k из m» карточек записей из последнего RebuildRecords;
-        /// для журнала регрессии, на экране не показывается.</summary>
-        private string pageText = string.Empty;
-
-        /// <summary>Кнопка «‹» листания карточек записей (S144); одной страницы нет — null.</summary>
-        private Button? pagePrevButton;
-
-        /// <summary>Кнопка «›» листания карточек записей (S144); одной страницы нет — null.</summary>
-        private Button? pageNextButton;
-
         /// <summary>Кнопка «‹» листания стилей (S143); одной страницы нет — null.</summary>
         private Button? stylesPrevButton;
 
@@ -695,9 +685,9 @@ namespace PlayerTrial
         /// <summary>Показанная страница «Что потренировать» с нуля (S147): входу на экран открывает первую.</summary>
         private int nextUpPage;
 
-        /// <summary>Строк-карточек на странице «Истории» и «Что потренировать» (S147): восемь
-        /// и кнопки листания в двух последних колонках ряда 2.</summary>
-        private const int ListRowsPerPage = 8;
+        /// <summary>Строк-карточек на странице «Истории» и «Что потренировать» (S147; рамка
+        /// редакции 3, T110y3a): пять в ряду поля содержания, листание у края (S149).</summary>
+        private const int ListRowsPerPage = 5;
 
         /// <summary>Имена карточек игроков показанной страницы в порядке показа (S147); перестраивает RebuildProfiles.</summary>
         private readonly List<string> profileCardNames = new List<string>();
@@ -924,6 +914,15 @@ namespace PlayerTrial
 
         /// <summary>Подпись «Исполнение N из M» ряда карточки записи (S145): не цель жеста.</summary>
         private TextBlock? contentRowLabel;
+
+        /// <summary>Карточки ряда содержания (T110y3a): «Записи», «История», «Что потренировать»;
+        /// слоты StripMath.Row(5, W, H, cardsRowPaged); пересборка геометрии при смене размера
+        /// окна ведёт UpdateCardsRowGeometry.</summary>
+        private readonly List<FrameworkElement> cardsRowElements = new List<FrameworkElement>();
+
+        /// <summary>Листается ли ряд карточек из последнего PlaceCardsRow (T110y3a): страницы
+        /// по пять, поля 0,113 H под индикатор; одной странице хватает 0,062 H.</summary>
+        private bool cardsRowPaged;
 
         /// <summary>Карточка записи в поле содержания (S145, T110y2): название, сложность,
         /// число камер, исполнение и ракурс; строит BuildRecordCard.</summary>
@@ -1939,15 +1938,13 @@ namespace PlayerTrial
         /// (T98, пункт 10); перестраивает RebuildRecords.</summary>
         public IReadOnlyList<string> CardTitles => cardTitles;
 
-        /// <summary>Текст надписи «Страница k из m» — для проверок регрессии (T98, пункт 10);
-        /// ряда листания нет — пусто.</summary>
-        public string PageText => pageText;
+        /// <summary>Показанная страница карточек записей с нуля — для проверок регрессии
+        /// (S144; T98, пункт 10); листание у края (S149, T110y3a).</summary>
+        public int RecordsPage => recordsPage;
 
-        /// <summary>Кнопка «‹» ряда листания (T98, пункт 10); ряда листания нет — null.</summary>
-        public Button? PagePrevButton => pagePrevButton;
-
-        /// <summary>Кнопка «›» ряда листания (T98, пункт 10); ряда листания нет — null.</summary>
-        public Button? PageNextButton => pageNextButton;
+        /// <summary>Число страниц карточек открытой вкладки — для проверок регрессии
+        /// (S144; T98, пункт 10; T110y3a).</summary>
+        public int RecordsPageCount => PageCount();
 
         /// <summary>Строка «Слева: …» входа вдвоём — для проверок регрессии (T107c); входа вдвоём нет — пусто.</summary>
         public string LoginDuoLeftLine => duoLeftLine.Text;
@@ -2761,6 +2758,9 @@ namespace PlayerTrial
 
         /// <summary>Тексты строк-карточек «Истории» показанной страницы в порядке показа, новые сверху (S147); для регрессии.</summary>
         public IReadOnlyList<string> HistoryRowTexts => historyRowTexts;
+
+        /// <summary>Показанная страница «Истории» с нуля (S147; T110y3a): для журнала регрессии.</summary>
+        public int HistoryPage => historyPage;
 
         /// <summary>Кнопки-строки «Истории» показанной страницы в порядке показа (S147); для регрессии.</summary>
         public IReadOnlyList<Button> HistoryRowButtons => historyRowButtons;
@@ -3624,23 +3624,46 @@ namespace PlayerTrial
             tutorialSoundButton.Content = on ? "🔊" : "🔇";
         }
 
-        /// <summary>Экран обучения в сетке жестов (раскладка trial-layout-gesture.md, «Обучение»,
-        /// T109ze): колонка текста шага в колонках 3-5 ряда 1, «Пропустить» в колонке 4 и учебная
-        /// кнопка «Нажмите жестом» (шаг кивка, S82) в колонке 5 ряда 2; наставник уже стоит в
-        /// панели сцены корневой сетки (колонки 1-2, от ряда 1 до ряда 2), целей не даёт.</summary>
+        /// <summary>Экран обучения (раскладка trial-layout-gesture.md, «Обучение», T109ze; рамка
+        /// редакции 3, T110y3a): в поле содержания — наставник с призраком и колонка текста
+        /// шага (заголовок, подсказка, точки шагов — прежние элементы и та же логика показа),
+        /// целей они не дают; полоса — «Пропустить» и учебная кнопка «Нажмите жестом» (вторая
+        /// только в шаге кивка, S82 — состав полосы ведёт RebuildTutorialPanel).</summary>
         private void RebuildTutorial()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
-            const int infoColumn = 4; // колонки 3-5 цели: от колонки сетки 4 до конца ряда (ряд из пяти колонок, T109lf)
-            Grid.SetColumn(tutorialInfoPanel, infoColumn);
-            Grid.SetColumnSpan(tutorialInfoPanel, 9 - infoColumn); // девять колонок сетки (пять целей и четыре зазора)
-            row1Grid.Children.Add(tutorialInfoPanel);
-            Grid.SetColumn(tutorialSkipButton!, 6); // колонка 4 цели
-            row2Grid.Children.Add(tutorialSkipButton!);
-            Grid.SetColumn(tutorialPracticeButton!, 8); // колонка 5 цели
-            row2Grid.Children.Add(tutorialPracticeButton!); // видимость ведёт RebuildTutorialPanel (шаг кивка)
-            RebuildTutorialPanel();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
+            cardsRowElements.Clear();
+            // наставник и колонка текста в поле содержания (правило перевоза: отвязать от
+            // прежнего хозяина — корня прежней рамки и ряда 1 — перед добавлением)
+            DetachFromParent(tutorialMentorPanel);
+            contentPanel.Children.Add(tutorialMentorPanel);
+            DetachFromParent(tutorialInfoPanel);
+            tutorialInfoPanel.HorizontalAlignment = HorizontalAlignment.Right;
+            tutorialInfoPanel.VerticalAlignment = VerticalAlignment.Center;
+            tutorialInfoPanel.Margin = new Thickness(0, 0, 24, 0);
+            contentPanel.Children.Add(tutorialInfoPanel);
+            RebuildTutorialPanel(); // тексты шага, точки и состав полосы
+        }
+
+        /// <summary>Полоса обучения (T110y3a): «Пропустить» всегда, «Нажмите жестом» только
+        /// в шаге кивка (S82), иначе одна кнопка. Кнопки построены в конструкторе и держатся
+        /// ссылками окна и проверками жестов, поэтому собирает их SetBandButtons.</summary>
+        private void PlaceTutorialBand()
+        {
+            var step = tutorialStep ?? TutorialStep.Point;
+            if (step == TutorialStep.Nod)
+            {
+                SetBandButtons(tutorialSkipButton!, tutorialPracticeButton!);
+            }
+            else
+            {
+                SetBandButtons(tutorialSkipButton!);
+            }
         }
 
         /// <summary>Панель шага обучения (S80, S82): заголовок, пояснение, точки и кнопки; вызывается при смене шага.</summary>
@@ -3662,10 +3685,21 @@ namespace PlayerTrial
                     : state == 2 ? GameStyle.Solid(GameStyle.PanelBorder) : null;
             }
 
-            // учебная кнопка только на шаге кивка (S82, редакция 2)
+            // учебная кнопка только на шаге кивка (S82, редакция 2): в новой рамке состав
+            // полосы, в прежней — видимость кнопки ряда 2 (T110y3a)
             tutorialPracticeButton!.Visibility = step == TutorialStep.Nod
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+            if (bandFrame)
+            {
+                PlaceTutorialBand();
+            }
+            else if (CurrentScreen == PreGameScreen.Tutorial)
+            {
+                // прежняя рамка обучения больше не используется (T110y3a), кнопки ряда 2
+                // ставил RebuildTutorial прежней раскладки; на всякий случай ряд чистится
+                row2Grid.Children.Clear();
+            }
         }
 
         /// <summary>Вкладка класса записей (S144; T95, разделы 3, 6, 9; T98, раздел 12):
@@ -3811,15 +3845,23 @@ namespace PlayerTrial
         {
             // рамка первым действием (T110y1, T110y2): новая — полоса снизу — для Menu, Styles,
             // Record, Camera, Views, Profiles, Profile, ProfileEdit, ProfileColours, ProfileDelete;
-            // экраны сцены — T110y3b; прежняя сетка «ряд 1 / ряд 2» для остальных экранов
-            // («Записи», «История», «Что потренировать», «Мерки», обучение, показ — T110y3a)
+            // экраны сцены — T110y3b; с T110y3a — ещё Records, History, NextUp, Measures, Tutorial,
+            // PreviewOffer, PreviewDone; прежняя сетка «ряд 1 / ряд 2» остаётся только заглушке
+            // «В разработке» (Stub)
             UseBandFrame(screen == PreGameScreen.Menu || screen == PreGameScreen.Styles
                 || screen == PreGameScreen.Record || screen == PreGameScreen.Camera
                 || screen == PreGameScreen.Views || screen == PreGameScreen.Profiles
                 || screen == PreGameScreen.Profile || screen == PreGameScreen.ProfileEdit
                 || screen == PreGameScreen.ProfileColours || screen == PreGameScreen.ProfileDelete
                 || screen == PreGameScreen.SceneCheck || screen == PreGameScreen.SceneParams
-                || screen == PreGameScreen.SceneSetup || screen == PreGameScreen.Scene3d);
+                || screen == PreGameScreen.SceneSetup || screen == PreGameScreen.Scene3d
+                || screen == PreGameScreen.Records
+                || screen == PreGameScreen.History
+                || screen == PreGameScreen.NextUp
+                || screen == PreGameScreen.Measures
+                || screen == PreGameScreen.Tutorial
+                || screen == PreGameScreen.PreviewOffer
+                || screen == PreGameScreen.PreviewDone);
             // вход в поддерево профилей с чужого экрана запоминает, куда ведёт «‹ Назад» (S67, S142);
             // возврат с входа в режиме перезаписи экран возврата не меняет: «Назад» ведёт туда,
             // откуда профили были открыты до перезаписи (S67)
@@ -4111,8 +4153,10 @@ namespace PlayerTrial
         /// <summary>Число страниц стилей (T110y1, S143).</summary>
         public int StylesPageCount => CountStylesPages();
 
-        /// <summary>Есть ли листаемый список на текущем экране (T110y2, S149): «Стиль»,
-        /// «Ракурс», «Кто играет»; листаемой полосе нужны поля 0,113 H и индикатор.</summary>
+        /// <summary>Есть ли листаемый список на текущем экране (T110y2, S149; T110y3a): «Стиль»,
+        /// «Ракурс», «Кто играет», «Записи», «История», «Что потренировать»; листаемому нужны
+        /// поля 0,113 H и индикатор (у «Записей», «Истории» и «Что потренировать» — на высоте
+        /// ряда карточек).</summary>
         public bool HasPages
         {
             get
@@ -4122,6 +4166,9 @@ namespace PlayerTrial
                     case PreGameScreen.Styles:
                     case PreGameScreen.Camera:
                     case PreGameScreen.Profiles:
+                    case PreGameScreen.Records:
+                    case PreGameScreen.History:
+                    case PreGameScreen.NextUp:
                         return true;
                     default:
                         return false;
@@ -4129,7 +4176,7 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Есть ли следующая страница у листаемого списка текущего экрана (T110y2, S149).</summary>
+        /// <summary>Есть ли следующая страница у листаемого списка текущего экрана (T110y2, S149; T110y3a).</summary>
         public bool CanTurnForward
         {
             get
@@ -4142,13 +4189,19 @@ namespace PlayerTrial
                         return cameraPage < CountCameraPages() - 1;
                     case PreGameScreen.Profiles:
                         return profilesPage < CountProfilesPages() - 1;
+                    case PreGameScreen.Records:
+                        return recordsPage < PageCount() - 1;
+                    case PreGameScreen.History:
+                        return historyPage < (history.Count + ListRowsPerPage - 1) / ListRowsPerPage - 1;
+                    case PreGameScreen.NextUp:
+                        return nextUpPage < (recommendations.Count + ListRowsPerPage - 1) / ListRowsPerPage - 1;
                     default:
                         return false;
                 }
             }
         }
 
-        /// <summary>Есть ли предыдущая страница у листаемого списка текущего экрана (T110y2, S149).</summary>
+        /// <summary>Есть ли предыдущая страница у листаемого списка текущего экрана (T110y2, S149; T110y3a).</summary>
         public bool CanTurnBackward
         {
             get
@@ -4161,14 +4214,21 @@ namespace PlayerTrial
                         return cameraPage > 0;
                     case PreGameScreen.Profiles:
                         return profilesPage > 0;
+                    case PreGameScreen.Records:
+                        return recordsPage > 0;
+                    case PreGameScreen.History:
+                        return historyPage > 0;
+                    case PreGameScreen.NextUp:
+                        return nextUpPage > 0;
                     default:
                         return false;
                 }
             }
         }
 
-        /// <summary>Листание листаемого списка текущего экрана (T110y2, S149): «Стиль», «Ракурс»,
-        /// «Кто играет»; шаг −1 или +1. Событие переворота от листания у края.</summary>
+        /// <summary>Листание листаемого списка текущего экрана (T110y2, S149; T110y3a): «Стиль»,
+        /// «Ракурс», «Кто играет», «Записи», «История», «Что потренировать»; шаг −1 или +1.
+        /// Событие переворота от листания у края и листание голосом (T110x2).</summary>
         public void TurnPage(int delta)
         {
             switch (CurrentScreen)
@@ -4181,6 +4241,15 @@ namespace PlayerTrial
                     break;
                 case PreGameScreen.Profiles:
                     TurnProfilesPage(delta);
+                    break;
+                case PreGameScreen.Records:
+                    TurnRecordsPage(delta);
+                    break;
+                case PreGameScreen.History:
+                    TurnHistoryPage(delta);
+                    break;
+                case PreGameScreen.NextUp:
+                    TurnNextUpPage(delta);
                     break;
             }
         }
@@ -4250,6 +4319,7 @@ namespace PlayerTrial
                 contentRowElements.Clear();
                 contentRowButtons.Clear();
                 contentRowLabel = null;
+                cardsRowElements.Clear();
                 bandPanel.Children.Clear();
                 bandPanel.Visibility = Visibility.Collapsed;
                 SetPageIndicator(false, false, 0.0, 0.0);
@@ -4301,6 +4371,7 @@ namespace PlayerTrial
 
             UpdateBandButtonsGeometry(width, height);
             UpdateContentRowGeometry(); // ряд целей над карточкой записи (S145, T110y2)
+            UpdateCardsRowGeometry(); // ряд карточек «Записей», «Истории», «Что потренировать» (T110y3a)
             ApplyPageIndicatorGeometry(width, height);
         }
 
@@ -4360,6 +4431,137 @@ namespace PlayerTrial
 
             bandPanel.Visibility = Visibility.Visible;
             ApplyBandFrameMetrics(); // строка 3 развёрнута, содержание поджато, геометрия по слотам
+        }
+
+        /// <summary>Полоса из готовых кнопок (T110y3a, обучение): «Пропустить» и «Нажмите
+        /// жестом» уже построены в конструкторе и держатся ссылками окна и проверками жестов,
+        /// поэтому их нельзя пересоздавать, как делает SetBand; размещение тех же кнопок по
+        /// слотам StripMath.Slots ведёт этот метод — та же полоса, без пересоздания.</summary>
+        private void SetBandButtons(params Button[] buttons)
+        {
+            bandPaged = false;
+            bandItems = Array.Empty<BandItem>();
+            bandTitles.Clear();
+            bandButtons.Clear();
+            bandPanel.Children.Clear();
+            var width = root.ActualWidth;
+            var height = root.ActualHeight;
+            IReadOnlyList<Zone>? slots = width > 0 && height > 0 && buttons.Length > 0
+                ? StripMath.Slots(buttons.Length, width, height, false)
+                : null;
+            foreach (var button in buttons)
+            {
+                DetachFromParent(button); // ряд 2 прежней рамки, если был (правило перевоза)
+                button.Tag = "band-target";
+                button.Width = slots != null ? slots[bandButtons.Count].Width : StripMath.BandHeightFrac * Math.Max(1.0, height);
+                button.Height = StripMath.BandHeightFrac * Math.Max(1.0, height);
+                button.HorizontalAlignment = HorizontalAlignment.Left;
+                button.VerticalAlignment = VerticalAlignment.Top;
+                button.Margin = slots != null ? new Thickness(slots[bandButtons.Count].X, 0, 0, 0) : new Thickness(0);
+                bandTitles.Add(button.Content is TextBlock label ? label.Text : string.Empty);
+                bandButtons.Add(button);
+                bandPanel.Children.Add(button);
+            }
+
+            bandPanel.Visibility = Visibility.Visible;
+            ApplyBandFrameMetrics();
+        }
+
+        /// <summary>Ряд карточек в поле содержания (T110y3a, «Записи», «История», «Что
+        /// потренировать»): слоты StripMath.Row(5, W, H, paged), верх ряда 0,295 H и высота
+        /// 0,308 H по «Считалке»; paged — страницы по пять с листанием у края (поля 0,113 H
+        /// под индикатор), одной странице хватает полей 0,062 H. Поле содержания стоит в
+        /// строке 0: с полосой его верх 0,154 H, без полосы — 0, поэтому вертикальный отступ
+        /// карточки в поле различается. Геометрию при смене размера ведёт
+        /// UpdateCardsRowGeometry.</summary>
+        private void PlaceCardsRow(IReadOnlyList<FrameworkElement> cards, bool paged)
+        {
+            foreach (var element in cardsRowElements)
+            {
+                if (element != null)
+                {
+                    contentPanel.Children.Remove(element);
+                }
+            }
+
+            cardsRowElements.Clear();
+            cardsRowPaged = paged;
+            var width = root.ActualWidth;
+            var height = LayoutHeight;
+            // до первой разметки окна площадь нулевая: карточки создаются с запасной
+            // геометрией, точные слоты ведёт UpdateCardsRowGeometry (T110y2)
+            var slots = width > 0
+                ? StripMath.Row(5, width, height, paged)
+                : RepeatSlot(StripMath.BandHeightFrac * height);
+            var topOffset = bandPanel.Visibility == Visibility.Visible ? 0.154 * height : 0.0;
+            var rowHeight = StripMath.RowHeightFrac * height;
+            for (var i = 0; i < cards.Count && i < slots.Count; i++)
+            {
+                var card = cards[i];
+                DetachFromParent(card); // карточка прежнего экрана, если была (правило перевоза)
+                card.Tag = "band-target"; // зона ряда — BuildStrip, как у полосы (T110y1)
+                card.Width = slots[i].Width;
+                card.Height = rowHeight;
+                card.HorizontalAlignment = HorizontalAlignment.Left;
+                card.VerticalAlignment = VerticalAlignment.Top;
+                card.Margin = new Thickness(slots[i].X, StripMath.RowTopFrac * height - topOffset, 0, 0);
+                contentPanel.Children.Add(card);
+                cardsRowElements.Add(card);
+            }
+        }
+
+        /// <summary>Геометрия ряда карточек при смене размера окна (T110y3a): те же карточки
+        /// по слотам StripMath.Row(5, W, H, cardsRowPaged) заново. Зовёт
+        /// ApplyBandFrameMetrics (через UpdateGridMetrics).</summary>
+        private void UpdateCardsRowGeometry()
+        {
+            if (cardsRowElements.Count == 0)
+            {
+                return;
+            }
+
+            var width = root.ActualWidth;
+            var height = LayoutHeight;
+            if (width <= 0)
+            {
+                return;
+            }
+
+            var slots = StripMath.Row(5, width, height, cardsRowPaged);
+            var rowHeight = StripMath.RowHeightFrac * height;
+            var topOffset = bandPanel.Visibility == Visibility.Visible ? 0.154 * height : 0.0;
+            for (var i = 0; i < cardsRowElements.Count && i < slots.Count; i++)
+            {
+                var card = cardsRowElements[i];
+                if (card == null || !ReferenceEquals(card.Parent, contentPanel))
+                {
+                    continue; // карточка чужого экрана: список обновит её PlaceCardsRow
+                }
+
+                card.Width = slots[i].Width;
+                card.Height = rowHeight;
+                card.Margin = new Thickness(slots[i].X, StripMath.RowTopFrac * height - topOffset, 0, 0);
+            }
+        }
+
+        /// <summary>Отвязывает элемент от любого прежнего хозяина (правило перевоза, дефект
+        /// T110y2): панель — Children.Remove, Border — Child = null, ContentControl —
+        /// Content = null; иначе повторное добавление бросает «элемент уже является
+        /// логическим дочерним» (так делает BuildEditorContent, T110y2f).</summary>
+        private static void DetachFromParent(FrameworkElement element)
+        {
+            switch (element.Parent)
+            {
+                case Panel panel:
+                    panel.Children.Remove(element);
+                    break;
+                case Border border:
+                    border.Child = null;
+                    break;
+                case ContentControl contentControl:
+                    contentControl.Content = null;
+                    break;
+            }
         }
 
         /// <summary>Геометрия кнопок полосы от размеров площади (T110y1): слоты StripMath.Slots,
@@ -4566,10 +4768,12 @@ namespace PlayerTrial
 
         /// <summary>Индикатор листания у края (T110y1, S149): «›» показывается, когда есть
         /// следующая страница, «‹» — когда есть предыдущая; кольца заполняются по прогрессу
-        /// 0..1. Показ только в новой рамке с видимой полосой. Целью жеста не является.</summary>
+        /// 0..1. Показ в новой рамке на листаемом экране: с видимой полосой (T110y2) и на
+        /// свёрнутой полосе — «История» и «Что потренировать» (T110y3a). Целью жеста не
+        /// является.</summary>
         public void SetPageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
         {
-            if (bandFrame && bandPanel.Visibility == Visibility.Visible && (showForward || showBackward))
+            if (bandFrame && HasPages && (showForward || showBackward))
             {
                 pageIndicator.Set(showForward, showBackward, forwardProgress, backwardProgress);
             }
@@ -4581,16 +4785,34 @@ namespace PlayerTrial
             ApplyPageIndicatorGeometry(root.ActualWidth, root.ActualHeight);
         }
 
-        /// <summary>Геометрия индикатора листания (T110y1, S149): размеры и позицию ведёт
-        /// PageIndicator.Layout по правилу T110y1b; здесь только боковое поле листаемой полосы
-        /// — как его поставил SetBand первому слоту (0,113 H по «Считалке»), полосы нет —
-        /// 0,113 H, и центр полосы по вертикали.</summary>
+        /// <summary>Геометрия индикатора листания (T110y1, S149; T110y3a): размеры и позицию
+        /// ведёт PageIndicator.Layout по правилу T110y1b; на «Записях», «Истории» и «Что
+        /// потренировать» кольца стоят в боковых полях ряда карточек (поле ряда с листанием
+        /// 0,113 H) по центру вертикали ряда — холст индикатора стоит в строке полосы, поэтому
+        /// центр считается от верха полосы; на прочих листаемых экранах боковое поле — как его
+        /// поставил SetBand первому слоту (0,113 H по «Считалке»), полосы нет — 0,113 H, и
+        /// центр полосы по вертикали.</summary>
         private void ApplyPageIndicatorGeometry(double width, double height)
         {
-            var margin = bandButtons.Count > 0
-                ? bandButtons[0].Margin.Left
-                : 0.113 * height;
-            pageIndicator.Layout(width, height, margin, StripMath.BandHeightFrac * height / 2.0);
+            double margin;
+            double centerY;
+            switch (CurrentScreen)
+            {
+                case PreGameScreen.Records:
+                case PreGameScreen.History:
+                case PreGameScreen.NextUp:
+                    margin = 0.113 * height; // поле ряда с листанием по «Считалке»
+                    centerY = (StripMath.RowTopFrac + StripMath.RowHeightFrac / 2.0 - StripMath.BandTopFrac) * height;
+                    break;
+                default:
+                    margin = bandButtons.Count > 0
+                        ? bandButtons[0].Margin.Left
+                        : 0.113 * height;
+                    centerY = StripMath.BandHeightFrac * height / 2.0;
+                    break;
+            }
+
+            pageIndicator.Layout(width, height, margin, centerY);
         }
 
         /// <summary>Главное меню (S140, T109lb; рамка редакции 3, T110y1): полоса из пяти кнопок,
@@ -5173,47 +5395,47 @@ namespace PlayerTrial
             SetPageIndicator(stylesPage < pageCount - 1, stylesPage > 0, 0.0, 0.0);
         }
 
-        /// <summary>Кнопка листания ряда 2 (S143, S144): вид цели сетки, выключенная приглушена.</summary>
-        private Button MakePageButton(string glyph, string tooltip, bool enabled)
-        {
-            var button = MakeTargetButton(glyph);
-            button.ToolTip = tooltip;
-            button.IsEnabled = enabled;
-            button.Opacity = enabled ? 1.0 : 0.4;
-            return button;
-        }
-
-        /// <summary>Экран «Записи» (S144): ряд 1 вкладки класса в колонках 1-3 («Полные» скрыта,
-        /// если у стиля нет полных танцев) и листание в колонках 4 и 5; ряд 2 пять карточек
-        /// выбранного класса.</summary>
+        /// <summary>Экран «Записи» (S144; рамка редакции 3, T110y3a): полоса — вкладки класса
+        /// («Базовые», «Продвинутые», «Полные», «Полные» только у стилей с полными танцами,
+        /// выбранная подсвечена); в поле содержания ряд карточек записей выбранного класса по
+        /// StripMath.Row(5, W, H, paged) — название в две строки, длительность, шкала
+        /// сложности; страниц больше одной — листание у края (S149), индикатор на высоте
+        /// ряда карточек. Смена класса ведёт первую страницу (SetClass).</summary>
         private void RebuildRecords()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
 
-            // вкладки класса (S144; T95, разделы 4, 6): «Базовые N», «Продвинутые N» и «Полные N»,
-            // вкладка видна при N больше нуля, выбранная подсвечена; порядок всюду базовые,
-            // продвинутые, полные
+            // вкладки класса в полосе (S144; T95, разделы 4, 6): «Базовые N», «Продвинутые N» и
+            // «Полные N», вкладка видна при N больше нуля, выбранная подсвечена; порядок всюду
+            // базовые, продвинутые, полные
             var basicCards = BuildCards(genreCode, false, false);
             var advancedCards = BuildCards(genreCode, true, false);
             var fullCards = BuildCards(genreCode, false, true);
-            var tabIndex = 0;
+            var tabs = new List<BandItem>();
             if (basicCards.Count > 0)
             {
-                AddClassTab(tabIndex++, "Базовые " + basicCards.Count, !classAdvanced && !classFull, () => SetClass(false));
+                tabs.Add(new BandItem("Базовые " + basicCards.Count, () => SetClass(false), !classAdvanced && !classFull));
             }
 
             if (advancedCards.Count > 0)
             {
-                AddClassTab(tabIndex++, "Продвинутые " + advancedCards.Count, classAdvanced && !classFull, () => SetClass(true));
+                tabs.Add(new BandItem("Продвинутые " + advancedCards.Count, () => SetClass(true), classAdvanced && !classFull));
             }
 
             if (fullCards.Count > 0)
             {
-                AddClassTab(tabIndex, "Полные " + fullCards.Count, classFull, () => SetClass(false, true));
+                tabs.Add(new BandItem("Полные " + fullCards.Count, () => SetClass(false, true), classFull));
             }
 
-            // листание карточек (S144): колонки 4 и 5 ряда 1, одной страницы нет — кнопок нет
+            SetBand(false, tabs.ToArray());
+
+            // карточки выбранного класса (S144): страницами по пять в поле содержания,
+            // память: эталоны вне страницы освобождаются
             var allCards = BuildCards(genreCode, classAdvanced, classFull);
             var pageCount = (allCards.Count + CardsPerPage - 1) / CardsPerPage;
             if (recordsPage >= pageCount)
@@ -5221,41 +5443,25 @@ namespace PlayerTrial
                 recordsPage = Math.Max(0, pageCount - 1);
             }
 
-            pagePrevButton = null;
-            pageNextButton = null;
-            pageText = string.Empty;
-            if (pageCount > 1)
-            {
-                pageText = "Страница " + (recordsPage + 1) + " из " + pageCount;
-                pagePrevButton = MakePageButton("‹", "Предыдущая страница", recordsPage > 0);
-                pagePrevButton.Click += (s, e) => TurnRecordsPage(-1);
-                Grid.SetColumn(pagePrevButton, 6); // колонка 4 цели
-                row1Grid.Children.Add(pagePrevButton);
-                pageNextButton = MakePageButton("›", "Следующая страница", recordsPage < pageCount - 1);
-                pageNextButton.Click += (s, e) => TurnRecordsPage(1);
-                Grid.SetColumn(pageNextButton, 8); // колонка 5 цели
-                row1Grid.Children.Add(pageNextButton);
-            }
-
-            // карточки выбранного класса (S144): пять в ряду 2, память: эталоны вне страницы освобождаются
             cardTitles.Clear();
             var shown = new HashSet<RecordEntry>();
             var start = recordsPage * CardsPerPage;
             var end = Math.Min(allCards.Count, start + CardsPerPage);
+            var cards = new List<FrameworkElement>();
             for (var i = start; i < end; i++)
             {
                 var card = allCards[i];
                 var title = card.Full ? DanceTitle(card.Takes[0]) : "Связка " + card.TypeNo;
                 cardTitles.Add(title);
-                // пять карточек страницы, каждая в своей колонке (S144; T109lf: ветки четырёх колонок нет)
-                var cardColumn = i - start;
-                row2Grid.Children.Add(MakeRecordsCard(card, title, cardColumn));
+                cards.Add(MakeRecordsCard(card, title)); // пять карточек страницы (S144)
                 foreach (var take in card.Takes)
                 {
                     shown.Add(take);
                 }
             }
 
+            PlaceCardsRow(cards, paged: pageCount > 1);
+            SetPageIndicator(recordsPage < pageCount - 1, recordsPage > 0, 0.0, 0.0);
             foreach (var entry in records)
             {
                 if (entry.TrackRead && !shown.Contains(entry) && !ReferenceEquals(entry, currentRecord))
@@ -5265,20 +5471,10 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Вкладка класса на «Записях» (S144): колонка tabIndex ряда 1, выбранная подсвечена.</summary>
-        private void AddClassTab(int tabIndex, string title, bool selected, Action onClick)
-        {
-            var button = MakeTargetButton(title);
-            MarkTargetSelected(button, selected);
-            button.Click += (s, e) => onClick();
-            Gesture.SetAction(button, onClick); // цель жеста (S74)
-            Grid.SetColumn(button, tabIndex * 2);
-            row1Grid.Children.Add(button);
-        }
-
-        /// <summary>Карточка записи на «Записях» (S144): название в две строки, длительность и
-        /// шкала сложности; клик и жест открывают карточку записи по Seq.</summary>
-        private FrameworkElement MakeRecordsCard(RecordCard card, string title, int column)
+        /// <summary>Карточка записи на «Записях» (S144; T110y3a): название в две строки,
+        /// длительность и шкала сложности; клик и жест открывают карточку записи по Seq.
+        /// Геометрию слота ряда ставит PlaceCardsRow.</summary>
+        private FrameworkElement MakeRecordsCard(RecordCard card, string title)
         {
             var first = card.Takes[0];
             var body = new StackPanel
@@ -5324,7 +5520,6 @@ namespace PlayerTrial
 
             cardBorder.MouseLeftButtonDown += (s, e) => RecordOpened?.Invoke(first.Seq);
             Gesture.SetAction(cardBorder, () => RecordOpened?.Invoke(first.Seq)); // цель жеста (S74)
-            Grid.SetColumn(cardBorder, column * 2);
             return cardBorder;
         }
 
@@ -5690,13 +5885,16 @@ namespace PlayerTrial
             loginHeading.FontSize = 0.04 * height;
             loginNote.FontSize = 0.028 * height;
             UpdateSceneSetupMetrics();
-            // панель наставника обучения (раскладка «Обучение», T109ze): колонки 1-2 ряда
-            // (две колонки и зазор между ними), от ряда 1 до ряда 2 (0,60 высоты); сцена
-            // 420x520 вписывается в панель целым масштабом, поля рамки 12 и линия 1 учтены
+            // панель наставника обучения (раскладка «Обучение», T109ze; рамка редакции 3,
+            // T110y3a: панель в поле содержания): ширина двух колонок прежнего ряда, высота —
+            // фактическая панель (поле содержания 0,579 H с полосой), в старой рамке 0,60
+            // высоты; сцена 420x520 вписывается в панель целым масштабом, поля рамки 12 и
+            // линия 1 учтены
             var star = Math.Max(50.0, (width - (2 * margin) - (4 * gap)) / 5); // колонка ряда с полями
             tutorialMentorPanel.Width = Math.Max(50.0, (2 * star) + gap);
             var innerW = Math.Max(1.0, tutorialMentorPanel.Width - 26.0);
-            var innerH = Math.Max(1.0, (0.60 * height) - 26.0);
+            var panelHeight = tutorialMentorPanel.ActualHeight > 0 ? tutorialMentorPanel.ActualHeight : 0.60 * height;
+            var innerH = Math.Max(1.0, panelHeight - 26.0);
             var stageScale = Math.Min(innerW / 420.0, innerH / 520.0);
             tutorialStageScale.ScaleX = stageScale;
             tutorialStageScale.ScaleY = stageScale;
@@ -6237,13 +6435,19 @@ namespace PlayerTrial
             return Math.Round(meters * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Экран «История» (S147, T109ld): попытки строками-карточками, до восьми на
-        /// страницу (ряд 1 пять, ряд 2 три) и листание в двух последних колонках ряда 2; новые
-        /// попытки сверху; строка-карточка — цель жеста, открывает карточку записи попытки.</summary>
+        /// <summary>Экран «История» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
+        /// в поле содержания ряд карточек попыток страницами по пять по StripMath.Row(5, W, H,
+        /// paged), листание у края (S149) с индикатором на высоте ряда; новые попытки сверху;
+        /// строка-карточка — цель жеста и клик мышью, открывает карточку записи попытки.</summary>
         private void RebuildHistory()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
+            SetBand(false); // полосы нет: поле содержания растянуто (T110y3a)
             historyRowTexts.Clear();
             historyRowButtons.Clear();
             var rows = new List<TrialAttempt>(history);
@@ -6256,21 +6460,19 @@ namespace PlayerTrial
 
             var start = historyPage * ListRowsPerPage;
             var end = Math.Min(rows.Count, start + ListRowsPerPage);
+            var cards = new List<FrameworkElement>();
             for (var i = start; i < end; i++)
             {
                 var attempt = rows[i];
                 var text = HistoryRowText(attempt);
-                var position = i - start;
-                var rowGrid = position < 5 ? row1Grid : row2Grid; // ряд 1 пять карточек, ряд 2 три (S147; T109lf)
-                var columnInRow = position < 5 ? position : position - 5;
                 var card = MakeRowCard(text, "Открыть карточку записи попытки", () => RecordOpened?.Invoke(attempt.Seq));
-                Grid.SetColumn(card, columnInRow * 2);
-                rowGrid.Children.Add(card);
+                cards.Add(card);
                 historyRowTexts.Add(text);
                 historyRowButtons.Add(card);
             }
 
-            AddListPaging(row2Grid, pageCount, historyPage, "страница истории", TurnHistoryPage);
+            PlaceCardsRow(cards, paged: pageCount > 1);
+            SetPageIndicator(historyPage < pageCount - 1, historyPage > 0, 0.0, 0.0);
             SetStatusLine("Попыток " + history.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 + (pageCount > 1 ? " · страница " + (historyPage + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + " из " + pageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty));
@@ -6300,14 +6502,21 @@ namespace PlayerTrial
             RebuildHistory();
         }
 
-        /// <summary>Экран «Что потренировать» (S147, T109ld): варианты строками-карточками, до
-        /// восьми на страницу и листание в двух последних колонках ряда 2; строка-карточка — цель
-        /// жеста, открывает карточку записи варианта. Вариантов нет — целей нет, совет модели
-        /// или «Пока нечего посоветовать» читает строка состояния.</summary>
+        /// <summary>Экран «Что потренировать» (S147, T109ld; рамка редакции 3, T110y3a):
+        /// полосы нет, в поле содержания ряд карточек вариантов страницами по пять по
+        /// StripMath.Row(5, W, H, paged), листание у края (S149) с индикатором на высоте
+        /// ряда; строка-карточка — цель жеста и клик мышью, открывает карточку записи
+        /// варианта. Вариантов нет — целей нет, совет модели или «Пока нечего посоветовать»
+        /// читает строка состояния.</summary>
         private void RebuildNextUp()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
+            SetBand(false); // полосы нет: поле содержания растянуто (T110y3a)
             nextUpRowButtons.Clear();
             recommendRowTexts.Clear();
             var pageCount = (recommendations.Count + ListRowsPerPage - 1) / ListRowsPerPage;
@@ -6318,21 +6527,19 @@ namespace PlayerTrial
 
             var start = nextUpPage * ListRowsPerPage;
             var end = Math.Min(recommendations.Count, start + ListRowsPerPage);
+            var cards = new List<FrameworkElement>();
             for (var i = start; i < end; i++)
             {
                 var pick = recommendations[i];
                 var rowText = RecommendRowText(pick);
-                var position = i - start;
-                var rowGrid = position < 5 ? row1Grid : row2Grid; // ряд 1 пять карточек, ряд 2 три (S147; T109lf)
-                var columnInRow = position < 5 ? position : position - 5;
                 var card = MakeRowCard(rowText, "Открыть карточку записи танца", () => RecommendationOpened?.Invoke(pick.Seq));
-                Grid.SetColumn(card, columnInRow * 2);
-                rowGrid.Children.Add(card);
+                cards.Add(card);
                 recommendRowTexts.Add(rowText);
                 nextUpRowButtons.Add(card);
             }
 
-            AddListPaging(row2Grid, pageCount, nextUpPage, "страница вариантов", TurnNextUpPage);
+            PlaceCardsRow(cards, paged: pageCount > 1);
+            SetPageIndicator(nextUpPage < pageCount - 1, nextUpPage > 0, 0.0, 0.0);
             if (recommendations.Count > 0)
             {
                 RecommendSectionShown?.Invoke(); // окно ведёт модель: запуск и ответ на советы (раздел 5, T103d2b)
@@ -6373,27 +6580,9 @@ namespace PlayerTrial
             SetStatusLine(adviceMain + (string.IsNullOrEmpty(adviceNote) ? string.Empty : " · " + adviceNote));
         }
 
-        /// <summary>Кнопки листания списков-строк (S147, T109ld): «‹» и «›» в двух последних
-        /// колонках ряда 2, одной страницы нет — кнопок нет; на краях выключены и приглушены.</summary>
-        private void AddListPaging(Grid rowGrid, int pageCount, int page, string what, Action<int> turn)
-        {
-            if (pageCount <= 1)
-            {
-                return;
-            }
-
-            var prev = MakePageButton("‹", "Предыдущая " + what, page > 0);
-            prev.Click += (s, e) => turn(-1);
-            Grid.SetColumn(prev, 6); // колонка 4 цели
-            rowGrid.Children.Add(prev);
-            var next = MakePageButton("›", "Следующая " + what, page < pageCount - 1);
-            next.Click += (s, e) => turn(1);
-            Grid.SetColumn(next, 8); // колонка 5 цели
-            rowGrid.Children.Add(next);
-        }
-
-        /// <summary>Строка-карточка списка (S147, T109ld): вид цели сетки, текст меньшим шрифтом
-        /// с переносом; клик и жест зовут одно действие — карточка записи (S147).</summary>
+        /// <summary>Строка-карточка списка (S147, T109ld; T110y3a): текст меньшим шрифтом
+        /// с переносом; клик и жест зовут одно действие — карточка записи (S147). Геометрию
+        /// слота ряда ставит PlaceCardsRow.</summary>
         private Button MakeRowCard(string text, string tooltip, Action onClick)
         {
             var button = MakeTemplatedButton(10.0, new Thickness(10), true);
@@ -6429,12 +6618,23 @@ namespace PlayerTrial
             return (total01 * 100.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
         }
 
-        /// <summary>Экран «Мерки» (S147, T109ld): таблица мерок выбранного игрока, целей нет,
-        /// кроме шапки; мерок нет — как они измеряются.</summary>
+        /// <summary>Экран «Мерки» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
+        /// таблица мерок выбранного игрока в поле содержания, целей нет, кроме шапки;
+        /// мерок нет — как они измеряются.</summary>
         private void RebuildMeasures()
         {
             row1Grid.Children.Clear(); // целей нет, кроме шапки (S147): ряды чужого экрана чистятся при входе
             row2Grid.Children.Clear();
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
+            cardsRowElements.Clear();
+            SetBand(false); // полосы нет: поле содержания растянуто (T110y3a)
+            // таблица стоит в поле содержания: экран мерок переносят из корня прежней рамки
+            // (правило перевоза: отвязать от прежнего хозяина перед добавлением)
+            DetachFromParent(measuresScreen);
+            contentPanel.Children.Add(measuresScreen);
             measuresScreen.Children.Clear();
             var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);
             if (selected == null)
@@ -6987,55 +7187,69 @@ namespace PlayerTrial
             return -1;
         }
 
-        /// <summary>Экран предложения показа (S106, trial-dance-flow.md, T109o2): шапка экранов
-        /// показа («‹ Назад» ведёт на карточку, T109lm), в ряду 1 текст «Этот танец вы
-        /// танцуете впервые. Посмотреть показ?», в ряду 2 кнопки «Посмотреть» (колонка 4) и
-        /// «Сразу танцевать» (колонка 5), размером в ячейку — цели жеста с ореолами.</summary>
+        /// <summary>Экран предложения показа (S106, trial-dance-flow.md, T109o2; рамка редакции 3,
+        /// T110y3a): шапка экранов показа («‹ Назад» ведёт на карточку, T109lm), вопрос «Этот
+        /// танец вы танцуете впервые. Посмотреть показ?» по центру поля содержания, полоса из
+        /// двух кнопок — «Посмотреть» (подсвечена) и «Сразу танцевать», обе — цели жеста.</summary>
         private void RebuildPreviewOffer()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
-            AddPreviewRowText("Этот танец вы танцуете впервые. Посмотреть показ?");
-            AddPreviewButton(4, "Посмотреть", () => PreviewWatchSelected?.Invoke(), selected: true);
-            AddPreviewButton(5, "Сразу танцевать", () => PreviewDanceSelected?.Invoke());
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
+            cardsRowElements.Clear();
+            SetBand(false,
+                new BandItem("Посмотреть", (Action)(() => PreviewWatchSelected?.Invoke()), selected: true),
+                new BandItem("Сразу танцевать", (Action)(() => PreviewDanceSelected?.Invoke())));
+            var question = GameStyle.MakeText(
+                "Этот танец вы танцуете впервые. Посмотреть показ?",
+                0.026 * LayoutHeight,
+                GameStyle.Solid(GameStyle.TextColor),
+                semiBold: true);
+            question.TextAlignment = TextAlignment.Center;
+            question.TextWrapping = TextWrapping.Wrap;
+            question.Margin = new Thickness(0.05 * LayoutHeight, 0, 0.05 * LayoutHeight, 0);
+            question.VerticalAlignment = VerticalAlignment.Center;
+            question.HorizontalAlignment = HorizontalAlignment.Center;
+            contentPanel.Children.Add(question);
         }
 
-        /// <summary>Экран «Показ закончен» (S106, trial-dance-flow.md, T109o2): в ряду 1 заголовок
-        /// «Показ закончен», в ряду 2 кнопки «Танцевать» (колонка 4; попытка через ожидание
-        /// начальной позы) и «К трекам» (колонка 5, в главное меню).</summary>
+        /// <summary>Экран «Показ закончен» (S106, trial-dance-flow.md, T109o2; рамка редакции 3,
+        /// T110y3a): карточка «Показ закончен» в поле содержания, полоса из двух кнопок —
+        /// «Танцевать» (подсвечена; попытка через ожидание начальной позы) и «К трекам»
+        /// (в главное меню).</summary>
         private void RebuildPreviewDone()
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
-            AddPreviewRowText("Показ закончен");
-            AddPreviewButton(4, "Танцевать", () => PreviewDoneDanceSelected?.Invoke(), selected: true);
-            AddPreviewButton(5, "К трекам", () => PreviewDoneLibrarySelected?.Invoke());
-        }
-
-        /// <summary>Текст ряда 1 экранов показа (S106, T109o2): во всю строку ряда, по центру;
-        /// не цель жеста.</summary>
-        private void AddPreviewRowText(string text)
-        {
-            var block = GameStyle.MakeText(text, 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            block.TextAlignment = TextAlignment.Center;
-            block.TextWrapping = TextWrapping.Wrap;
-            block.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(block, 0);
-            Grid.SetColumnSpan(block, Math.Max(1, row1Grid.ColumnDefinitions.Count));
-            row1Grid.Children.Add(block);
-        }
-
-        /// <summary>Кнопка ряда 2 экранов показа (S106, T109o2): вид цели сетки в колонке ряда
-        /// (нумерация 1-5, как на карточке записи), размером в ячейку; клик и жест зовут одно
-        /// действие (S74). Главная кнопка подсвечена акцентом, обе — цели жеста с ореолами.</summary>
-        private void AddPreviewButton(int column, string text, Action onClick, bool selected = false)
-        {
-            var button = MakeTargetButton(text);
-            MarkTargetSelected(button, selected);
-            button.Click += (s, e) => onClick();
-            Gesture.SetAction(button, onClick); // цель жеста: кнопка сама и есть её зона (S74)
-            Grid.SetColumn(button, (column - 1) * 2);
-            row2Grid.Children.Add(button);
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
+            cardsRowElements.Clear();
+            SetBand(false,
+                new BandItem("Танцевать", (Action)(() => PreviewDoneDanceSelected?.Invoke()), selected: true),
+                new BandItem("К трекам", (Action)(() => PreviewDoneLibrarySelected?.Invoke())));
+            var title = GameStyle.MakeText(
+                "Показ закончен",
+                0.03 * LayoutHeight,
+                GameStyle.Solid(GameStyle.TextColor),
+                semiBold: true);
+            title.TextAlignment = TextAlignment.Center;
+            var card = new Border
+            {
+                Background = GameStyle.Solid(GameStyle.PanelColor),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(GameStyle.Radius),
+                Padding = new Thickness(0.05 * LayoutHeight, 0.05 * LayoutHeight, 0.05 * LayoutHeight, 0.05 * LayoutHeight),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = title,
+                IsHitTestVisible = false, // карточка текстовая: цели жеста не даёт (S106)
+            };
+            contentPanel.Children.Add(card);
         }
 
         /// <summary>Экран «Ракурс» (S146, T109lc; T109zc2; рамка редакции 3, T110y2): полоса
