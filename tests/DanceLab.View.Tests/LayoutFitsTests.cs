@@ -37,9 +37,8 @@ namespace DanceLab.View.Tests
     ///   целей основного поля не пересекаются), плашки шапки («‹ …» и профиль) — ширина зоны
     ///   не меньше 0,25 H, зазор до ряда 1 не меньше 0,10 H, центр не ближе 0,125 H к боковому
     ///   краю (T109lb2); высота зоны плашки меньше 0,25 H — обрезка верхним краем, допустимо;
-    /// - узкий корень 990 на 780 (нынешний код даёт четыре колонки): факт «две цели в одной
-    ///   ячейке» зафиксирован ожидаемым отказом — по «Считалке» игровая площадь не уже 1,65 к 1,
-    ///   ветку четырёх колонок удаляет задача T109lf, тогда тест переворачивается.
+    /// - узкое окно 990 на 780 (T109lf): экраны строятся через обёртку игровой площади
+    ///   (PlayArea.Layout, как окно), площадь 990 на 600 — правило сетки проходит целиком.
     /// Итог замера 18.12.2026 (T109lt2): основное поле новых экранов проходит (меню 5 целей,
     /// «Стиль» 9/10/4, «Записи» 9 на вкладках и страницах, заглушка 0; колонки 201.6x195);
     /// после сдвига плашек от краёв в PreGameChrome (T109lb2) плашки проходят ширину, зазор
@@ -47,16 +46,15 @@ namespace DanceLab.View.Tests
     /// 152.9 и 145.3, у плашки профиля прежние 195x121.5.
     /// Итог замера 18.12.2026 (T109lt3): карточка записи во всех четырёх состояниях (три
     /// исполнения/одно x парный/вне парного) и «Ракурс» без видео и с видео проходят
-    /// правило сетки целиком (Fits поля, до 12 целей, одна цель в ячейке, плашки); узкий
-    /// корень 990 на 780 (четыре колонки) — пересечения целей поля на 9 экранах из 12,
-    /// тест зафиксирован ожидаемым отказом до задачи T109lf.
+    /// правило сетки целиком (Fits поля, до 12 целей, одна цель в ячейке, плашки); узкое
+    /// окно 990 на 780 до T109lf ловило пересечения целей поля (четыре колонки), T109lf
+    /// удалило ветку и перевело тест на правило через обёртку площади.
     /// Итог замера 18.12.2026 (T109lt4): экраны профилей (S147, T109ld) проходят правило
     /// сетки целиком — «Кто играет» (одна страница из трёх; листание на десяти профилях,
     /// страницы 1 и 2), «Профиль» (тест-факт T109lt2 заменён правилом сетки), «Изменить»
     /// с полем имени, «Цвет», «Удалить», «История» и «Что потренировать» (одна страница
-    /// и несколько), «Мерки» (таблица без целей, кроме шапки). Узкий корень 990 на 780
-    /// дополнен четырнадцатью состояниями экранов профилей (26 всего) — числа пересечений
-    /// в Skip.
+    /// и несколько), «Мерки» (таблица без целей, кроме шапки). Узкое окно 990 на 780
+    /// дополнено четырнадцатью состояниями экранов профилей (26 всего).
     /// Экран обучения в сетке жестов (T109ze, раскладка trial-layout-gesture «Обучение»):
     /// факт старой раскладки перевёрнут — все четыре шага обучения (редакция 3, S137)
     /// проходят правило сетки; наставник в панели сцены целей не даёт, счёт времени
@@ -67,16 +65,17 @@ namespace DanceLab.View.Tests
     /// второго ракурса), строк-сегментов под кнопками больше нет; новый экран «Ракурсы
     /// эталона» — ряд 1 «Один ракурс», «Два ракурса», «Второй ›» (только при двух ракурсах),
     /// ряд 2 пуст. Числа целей: «Ракурс» девять положений 2+9+1=12 (граница MaxTargets),
-    /// «Ракурсы эталона» при двух ракурсах 2+3=5, при одном 2+2=4. Узкий корень 990 на 780
-    /// для новых состояний не замерялся (тест остался Skip до T109lf).
+    /// «Ракурсы эталона» при двух ракурсах 2+3=5, при одном 2+2=4. Узкое окно 990 на 780
+    /// для новых состояний замеряется тем же тестом правила (T109lf).
     /// </summary>
     public class LayoutFitsTests
     {
+        /// <summary>Размеры окна тестов (окно по умолчанию 1320 на 780, «Считалка»).</summary>
         private const double RootWidth = 1320.0;
         private const double RootHeight = 780.0;
 
-        /// <summary>Ширина узкого корня (пункт 3 брифа T109lt3): при 990 и высоте 780 нынешний
-        /// код оставляет четыре колонки ((990 − 4·0,10·780)/5 = 135,6 меньше 0,25 H = 195).</summary>
+        /// <summary>Ширина узкого окна (T109lf): при 990 на 780 окно уже 1,65 к 1, игровая
+        /// площадь 990 на 600, по центру по вертикали (сдвиг 90).</summary>
         private const double NarrowRootWidth = 990.0;
 
         /// <summary>Допуск сравнений в пикселях: ширина/зазор сравниваются с запасом на double.</summary>
@@ -510,78 +509,48 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
-        // Узкий корень 990 на 780 (пункт 3 брифа T109lt3): по нынешнему коду
-        // это четыре колонки ((990 − 4·0,10·780)/5 = 135,6 меньше 0,25 H).
+        // Узкое окно 990 на 780 (T109lf): окно уже 1,65 к 1, игровая площадь
+        // 990 на 600 по центру по вертикали; экраны строятся через ту же
+        // обёртку площади, что окно (PlayArea.Layout).
         // ------------------------------------------------------------------
 
-        /// <summary>Правило сетки «одна цель в ячейке» на узком корне 990 на 780: по «Считалке»
-        /// игровая площадь не уже 1,65 к 1, пятой колонки нет; по нынешнему коду при 990
-        /// остаётся четыре колонки (UpdateGridMetrics: (990 − 4·0,10·780)/5 = 135,6 меньше
-        /// 0,25 H = 195), пятая цель ряда кладётся в последнюю колонку к четвёртой —
-        /// прямоугольники целей пересекаются. Ожидаемый отказ: ветку четырёх колонок удаляет
-        /// задача T109lf, тогда тест переворачивается (Skip снимается).
-        /// Замер 18.12.2026, колонка 189x195 (последняя начинается на 801), ряд 1 y=210.6,
-        /// ряд 2 y=483.6 — пересечения на 9 экранах из 12: главное меню «Параметры сцены» x
-        /// «3D сцена» (ряд 1, колонки 6 и 8); «Стиль» стр. 1 «Поп» x «›» (ряд 2, колонка 6);
-        /// «Стиль» стр. 2 «Китайский народный» x «‹» (колонка 4) и «Классический джаз» x «›»
-        /// (колонка 6); «Записи» базовые стр. 1 и полные стр. 1 — пятая карточка на четвёртой
-        /// (ряд 2, колонка 6); «Записи» последняя страница «Полные 9» x «‹» (ряд 1, колонка 4);
-        /// карточка записи «2×» x «Ракурс ›» (ряд 1, колонки 6 и 8, у состояния с тремя
-        /// исполнениями ещё «›» x «Старт» ряда 2); «Ракурс» девять положений «4» x «5 Сзади»
-        /// (ряд 1, колонки 6 и 8). Пересечений нет: «Стиль» стр. 3 (4 цели), «Ракурс» с
-        /// положениями 1, 3, 5, 7 (4 цели), заглушка (поле пусто).</summary>
-        /// <summary>Правило сетки «одна цель в ячейке» на узком корне 990 на 780: по «Считалке»
-        /// игровая площадь не уже 1,65 к 1, пятой колонки нет; по нынешнему коду при 990
-        /// остаётся четыре колонки (UpdateGridMetrics: (990 − 4·0,10·780)/5 = 135,6 меньше
-        /// 0,25 H = 195), пятая цель ряда кладётся в последнюю колонку к четвёртой —
-        /// прямоугольники целей пересекаются. Ожидаемый отказ: ветку четырёх колонок удаляет
-        /// задача T109lf, тогда тест переворачивается (Skip снимается).
-        /// Замер 18.12.2026 (T109lt4, 26 состояний), колонка 189x195 (последняя начинается
-        /// на 801, колонка 2 — на 534), ряд 1 y=210.6, ряд 2 y=483.6 — пересечения целей
-        /// поля на 12 экранах из 26: главное меню «Параметры сцены» x «3D сцена» (ряд 1,
-        /// колонки 6 и 8); «Стиль» стр. 1 «Поп» x «›» (ряд 2, колонка 6); «Стиль» стр. 2
-        /// «Китайский народный» x «‹» (колонка 4) и «Классический джаз» x «›» (колонка 6);
-        /// «Записи» базовые стр. 1 и полные стр. 1 — пятая карточка на четвёртой (ряд 2,
-        /// колонка 6); «Записи» последняя страница «Полные 9» x «‹» (ряд 1, колонка 4);
-        /// карточка записи «2×» x «Ракурс ›» (ряд 1, колонки 6 и 8, у состояния с тремя
-        /// исполнениями ещё «›» x «Старт» ряда 2); «Ракурс» девять положений «4» x «5
-        /// Сзади» (ряд 1, колонки 6 и 8); «Кто играет» 10 профилей стр. 1 — карточка игрока
-        /// x «›» (ряд 2, колонка 4); «История» 22 попытки стр. 1 и «Что потренировать»
-        /// 10 вариантов стр. 1 — четвёртая карточка ряда 2 x «›» (колонка 6). Пересечений
-        /// нет: «Стиль» стр. 3, «Ракурс» с положениями 1, 3, 5, 7, заглушка и 11 состояний
-        /// профилей («Кто играет» три профиля и стр. 2, «Профиль», «Изменить», «Цвет»,
-        /// «Удалить», «История» одна страница и последняя, «Что потренировать» по
-        /// демо-истории и стр. 2, «Мерки»).</summary>
-        [Fact(Skip = "Ожидаемый отказ: при 990 на 780 нынешний код оставляет четыре колонки " +
-            "(UpdateGridMetrics), пятая цель ряда попадает в ячейку четвёртой; по «Считалке» " +
-            "игровая площадь не уже 1,65 к 1, ветку четырёх колонок удаляет задача T109lf — " +
-            "тогда тест переворачивается. Замер 18.12.2026 (T109lt4, 26 состояний): пересечения " +
-            "целей поля на 12 экранах из 26 (меню: «Параметры сцены» x «3D сцена», ряд 1, " +
-            "колонки 6 и 8; «Стиль» стр. 1: «Поп» x «›», ряд 2, колонка 6; «Стиль» стр. 2: " +
-            "«Китайский народный» x «‹» колонка 4 и «Классический джаз» x «›» колонка 6; " +
-            "«Записи» базовые и полные стр. 1: пятая карточка на четвёртой, ряд 2, колонка 6; " +
-            "«Записи» последняя страница: «Полные 9» x «‹», ряд 1, колонка 4; карточка записи: " +
-            "«2×» x «Ракурс ›» ряд 1 и «›» x «Старт» ряд 2, колонки 6 и 8; «Ракурс» 9 положений: " +
-            "«4» x «5 Сзади», ряд 1, колонки 6 и 8; «Кто играет» 10 профилей стр. 1: карточка " +
-            "игрока x «›», ряд 2, колонка 4; «История» 22 попытки стр. 1 и «Что потренировать» " +
-            "10 вариантов стр. 1: четвёртая карточка ряда 2 x «›», колонка 6); нет пересечений: " +
-            "«Стиль» стр. 3, «Ракурс» с положениями 1, 3, 5, 7, заглушка и 11 состояний " +
-            "экранов профилей.")]
-        public void NarrowRoot990_OneTargetPerCell_Fact()
+        /// <summary>Правило сетки на узком окне 990 на 780 (T109lf, «Считалка»): площадь 990
+        /// на 600 (сдвиг сверху 90), на всех экранах одна цель в ячейке, Fits основного поля
+        /// истинно, целей не больше 12, плашки шапки проходят по размерам площади. Прежний
+        /// факт (Skip до T109lf: четыре колонки, пересечения на 12 экранах из 26) перевёрнут:
+        /// ветка четырёх колонок удалена, ряд всегда из пяти.</summary>
+        [Fact]
+        public void NarrowRoot990_PlayAreaRule()
         {
+            // расчёт площади общий с окном: 990 на 780 -> площадь 990 на 600, сдвиг 90;
+            // окно не уже 1,65 к 1 (1320 на 780) -> площадь равна окну
+            Assert.Equal((990.0, 600.0, 90.0), PlayArea.Layout(NarrowRootWidth, RootHeight));
+            Assert.Equal((RootWidth, RootHeight, 0.0), PlayArea.Layout(RootWidth, RootHeight));
+
             var lines = new List<string>();
             foreach (var (label, feed, interact) in NarrowScreens())
             {
                 var layout = BuildScreen(NarrowRootWidth, feed, interact);
                 var problems = new List<string>();
                 AppendFieldCollisionProblems(layout, problems);
+                if (!layout.FieldFits)
+                {
+                    problems.Add("поле не помещается: самая сжатая зона поля " + layout.TightestField);
+                }
+
+                if (layout.TotalCount > GestureTargetsMath.MaxTargets)
+                {
+                    problems.Add("целей на экране " + layout.TotalCount + " больше " + GestureTargetsMath.MaxTargets);
+                }
+
+                AppendPlateRuleProblems(layout, problems);
                 lines.Add(label + ": целей поле=" + layout.FieldCount + ", всего=" + layout.TotalCount
-                    + (problems.Count == 0 ? ", пересечений нет" : ", пересечения: " + string.Join("; ", problems)));
+                    + (problems.Count == 0 ? ", правило проходит" : ", нарушения: " + string.Join("; ", problems)));
             }
 
-            Assert.True(lines.All(line => line.Contains("пересечений нет")),
-                "Узкий корень 990 на 780, правило «одна цель в ячейке» (S141): " + Environment.NewLine
-                + string.Join(Environment.NewLine, lines));
+            Assert.True(lines.All(line => line.Contains("правило проходит")),
+                "Узкое окно 990 на 780 (площадь 990 на 600), правило сетки (S141, T109lf): "
+                + Environment.NewLine + string.Join(Environment.NewLine, lines));
         }
 
         // ------------------------------------------------------------------
@@ -1359,8 +1328,13 @@ namespace DanceLab.View.Tests
             public PreGameChrome Chrome = null!;
             public Grid ChromeRoot = null!;
 
-            /// <summary>Ширина корня, в котором строился экран (1320 или 990).</summary>
+            /// <summary>Ширина игровой площади, в которой строился экран (T109lf: при узком
+            /// окне 990 площадь тоже 990; ширина площади всегда равна ширине окна).</summary>
             public double Width;
+
+            /// <summary>Высота игровой площади (T109lf): у окна 1320 на 780 равна 780,
+            /// у узкого окна 990 на 780 равна 600.</summary>
+            public double Height;
             public List<TargetInfo> Targets = new List<TargetInfo>();
             public List<Zone> FieldZones = new List<Zone>();
 
@@ -1416,15 +1390,16 @@ namespace DanceLab.View.Tests
             public double[] RowHeights { get; set; } = Array.Empty<double>();
         }
 
-        /// <summary>Строит экран без окна: chrome.Root в Grid 1320 на 780, Measure, Arrange,
-        /// UpdateLayout, затем interact (листание, вкладка) и повторная разметка, затем сбор
-        /// целей и зон. Всё внутри потока STA.</summary>
+        /// <summary>Строит экран без окна: как окно (T109lf) — корень окна 1320 на 780, в нём
+        /// обёртка игровой площади (PlayArea.Layout: ширину, высоту, сдвиг сверху), в площади
+        /// chrome.Root; Measure, Arrange, UpdateLayout, затем interact (листание, вкладка) и
+        /// повторная разметка, затем сбор целей и зон. Всё внутри потока STA.</summary>
         private static Layout BuildScreen(Action<PreGameChrome> feed, Action<PreGameChrome, Grid>? interact = null)
         {
             return BuildScreen(RootWidth, feed, interact);
         }
 
-        /// <summary>То же с явной шириной корня (узкий корень 990 на 780, пункт 3 брифа T109lt3).</summary>
+        /// <summary>То же с явной шириной окна (узкое окно 990 на 780, T109lf: площадь 990 на 600).</summary>
         private static Layout BuildScreen(double width, Action<PreGameChrome> feed, Action<PreGameChrome, Grid>? interact)
         {
             Layout? result = null;
@@ -1432,13 +1407,22 @@ namespace DanceLab.View.Tests
             {
                 var chrome = new PreGameChrome();
                 var chromeRoot = (Grid)chrome.Root;
-                var root = new Grid { Width = width, Height = RootHeight };
-                root.Children.Add(chrome.Root);
+                // обёртка корня, как у окна (MainWindow.cs): корень окна, в нём Grid игровой
+                // площади с размерами и сдвигом сверху от PlayArea.Layout, в площади chrome.Root
+                var (areaWidth, areaHeight, top) = PlayArea.Layout(width, RootHeight);
+                var window = new Grid { Width = width, Height = RootHeight };
+                var area = new Grid();
+                window.Children.Add(area);
+                area.Children.Add(chrome.Root);
+                area.Width = areaWidth;
+                area.Height = areaHeight;
+                area.VerticalAlignment = VerticalAlignment.Top; // сдвиг сверху, полосы поровну
+                area.Margin = new Thickness(0, top, 0, 0);
                 feed(chrome);
-                Arrange(root, width);
+                Arrange(window, width, RootHeight);
                 interact?.Invoke(chrome, chromeRoot);
-                Arrange(root, width);
-                result = MeasureTargets(chrome, chromeRoot, root, width);
+                Arrange(window, width, RootHeight);
+                result = MeasureTargets(chrome, chromeRoot, area, areaWidth, areaHeight);
                 result.CameraButtonCount = chrome.CameraButtonCount; // внутри STA: WPF-объект
                 result.HeaderText = chrome.HeaderText; // внутри STA: TextBlock чужого потока читать нельзя
                 result.TutorialHoldText = chrome.TutorialHoldText; // внутри STA: свойство TextBlock чужого потока
@@ -1448,31 +1432,32 @@ namespace DanceLab.View.Tests
             return result!;
         }
 
-        private static void Arrange(Grid root, double width)
+        private static void Arrange(Grid root, double width, double height)
         {
-            root.Measure(new Size(width, RootHeight));
-            root.Arrange(new Rect(0, 0, width, RootHeight));
+            root.Measure(new Size(width, height));
+            root.Arrange(new Rect(0, 0, width, height));
             root.UpdateLayout();
         }
 
         /// <summary>Границы целей и зоны: то же преобразование, что у окна (MainWindow.cs,
-        /// CollectGestureTargets): TransformToAncestor к корню, цели без нулевой стороны.
-        /// Один общий вызов GestureTargetsMath.Build по всем целям, как у окна; цель
-        /// классифицируется строкой прямого предка в корневой сетке chrome (0 — шапка,
-        /// 2 — ряд 1, 4 — ряд 2, прочее — содержимое прежних экранов).</summary>
-        private static Layout MeasureTargets(PreGameChrome chrome, Grid chromeRoot, Grid root, double width)
+        /// CollectGestureTargets): TransformToAncestor к игровой площади, цели без нулевой
+        /// стороны. Один общий вызов GestureTargetsMath.Build по всем целям с размерами
+        /// площади, как у окна (T109lf); цель классифицируется строкой прямого предка в
+        /// корневой сетке chrome (0 — шапка, 2 — ряд 1, 4 — ряд 2, прочее — содержимое
+        /// прежних экранов).</summary>
+        private static Layout MeasureTargets(PreGameChrome chrome, Grid chromeRoot, Grid area, double width, double height)
         {
-            var layout = new Layout { Chrome = chrome, ChromeRoot = chromeRoot, Width = width };
+            var layout = new Layout { Chrome = chrome, ChromeRoot = chromeRoot, Width = width, Height = height };
             layout.RowHeights = chromeRoot.RowDefinitions.Select(r => r.ActualHeight).ToArray();
             layout.StubTextFound = ContainsText(chromeRoot, "В разработке");
             layout.NameFieldFound = Descendants(chromeRoot).Any(
-                d => d is TextBox box && VisibleToRoot(box, root)); // поле имени «Изменить» (S147)
+                d => d is TextBox box && VisibleToRoot(box, area)); // поле имени «Изменить» (S147)
             var gestureRoot = chrome.GestureRoot;
             if (gestureRoot != null)
             {
-                foreach (var element in CollectTargets(gestureRoot, root))
+                foreach (var element in CollectTargets(gestureRoot, area))
                 {
-                    var rect = element.TransformToAncestor(root).TransformBounds(new Rect(element.RenderSize));
+                    var rect = element.TransformToAncestor(area).TransformBounds(new Rect(element.RenderSize));
                     if (rect.Width > 0 && rect.Height > 0)
                     {
                         layout.Targets.Add(new TargetInfo
@@ -1489,7 +1474,7 @@ namespace DanceLab.View.Tests
             }
 
             var bounds = layout.Targets.Select(t => t.Bound).ToList();
-            var zones = GestureTargetsMath.Build(bounds, width, RootHeight);
+            var zones = GestureTargetsMath.Build(bounds, width, height);
             for (var i = 0; i < layout.Targets.Count; i++)
             {
                 layout.Targets[i].Zone = zones[i];
@@ -1499,10 +1484,10 @@ namespace DanceLab.View.Tests
                 }
             }
 
-            layout.FieldFits = GestureTargetsMath.Fits(layout.FieldZones, RootHeight);
-            layout.AllFits = GestureTargetsMath.Fits(zones, RootHeight);
-            layout.Tightest = DescribeTightest(zones);
-            layout.TightestField = DescribeTightest(layout.FieldZones);
+            layout.FieldFits = GestureTargetsMath.Fits(layout.FieldZones, height);
+            layout.AllFits = GestureTargetsMath.Fits(zones, height);
+            layout.Tightest = DescribeTightest(zones, height);
+            layout.TightestField = DescribeTightest(layout.FieldZones, height);
             return layout;
         }
 
@@ -1631,18 +1616,34 @@ namespace DanceLab.View.Tests
         /// <summary>Пункт 2 брифа: у каждой плашки шапки ширина зоны не меньше 0,25 H (или
         /// ширины кнопки, если кнопка шире), зазор между зоной плашки и любой зоной ряда 1
         /// не меньше 0,10 H; плюс правило T109lb2 — центр плашки не ближе 0,125 H к боковому
-        /// краю окна (AssertPlateCenters); высота зоны плашки меньше 0,25 H — допустимо
-        /// (обрезка верхним краем окна), нарушение фиксируется в сообщении. Все нарушения
-        /// собираются разом, чтобы в отказе были числа по всем плашкам.</summary>
+        /// краю площади; высота зоны плашки меньше 0,25 H — допустимо (обрезка верхним
+        /// краем), нарушение фиксируется в сообщении. Все нарушения собираются разом, чтобы
+        /// в отказе были числа по всем плашкам. Размеры берутся от игровой площади (T109lf).</summary>
         private static void AssertPlates(Layout layout, string screen)
         {
-            var minSide = GestureTargetsMath.MinZoneFrac * RootHeight;
-            var gap = GestureTargetsMath.GapFrac * RootHeight;
+            var problems = new List<string>();
+            AppendPlateRuleProblems(layout, problems);
+            Assert.True(problems.Count == 0, "«" + screen + "»: плашки шапки не проходят правило сетки ("
+                + layout.TotalCount + " целей на экране): " + string.Join("; ", problems));
+        }
+
+        /// <summary>Нарушения правила плашек шапки по размерам игровой площади (T109lf):
+        /// плашек нет; ширина зоны меньше 0,25 высоты площади (или ширины кнопки); зазор до
+        /// зон ряда 1 меньше 0,10 высоты; центр ближе 0,125 высоты к боковому краю площади
+        /// (T109lb2: расстояние по кнопке, зона строится центрированием на кнопке). Обрезка
+        /// верхним краем площади остаётся допустимой.</summary>
+        private static void AppendPlateRuleProblems(Layout layout, List<string> problems)
+        {
+            var minSide = GestureTargetsMath.MinZoneFrac * layout.Height;
+            var gap = GestureTargetsMath.GapFrac * layout.Height;
             var plates = layout.Targets.Where(t => t.Row == 0).ToList();
             var row1 = layout.Targets.Where(t => t.Row == 2).ToList();
-            Assert.True(plates.Count > 0, "«" + screen + "»: плашек шапки не найдено (целей всего "
-                + layout.TotalCount + ")");
-            var problems = new List<string>();
+            if (plates.Count == 0)
+            {
+                problems.Add("плашек шапки не найдено (целей всего " + layout.TotalCount + ")");
+                return;
+            }
+
             AppendPlateCenterProblems(layout, problems);
             foreach (var plate in plates)
             {
@@ -1670,29 +1671,26 @@ namespace DanceLab.View.Tests
                     }
                 }
             }
-
-            Assert.True(problems.Count == 0, "«" + screen + "»: плашки шапки не проходят правило сетки ("
-                + layout.TotalCount + " целей на экране): " + string.Join("; ", problems));
         }
 
         /// <summary>Правило T109lb2 на всех экранах с шапкой: центр плашки не ближе 0,125
-        /// высоты окна к боковому краю — зона шириной 0,25 H целиком в окне, боком не обрезана.
-        /// Расстояние считается по кнопке: зона строится центрированием на кнопке, поэтому
-        /// центр кнопки равен центру необрезанной зоны. Обрезка верхним краем остаётся
-        /// допустимой и здесь не проверяется.</summary>
+        /// высоты площади к боковому краю — зона шириной 0,25 H целиком в площади, боком не
+        /// обрезана. Расстояние считается по кнопке: зона строится центрированием на кнопке,
+        /// поэтому центр кнопки равен центру необрезанной зоны. Обрезка верхним краем
+        /// остаётся допустимой и здесь не проверяется.</summary>
         private static void AssertPlateCenters(Layout layout, string screen)
         {
             var problems = new List<string>();
             AppendPlateCenterProblems(layout, problems);
-            Assert.True(problems.Count == 0, "«" + screen + "»: центр плашки шапки ближе 0,125 высоты окна к боковому краю ("
+            Assert.True(problems.Count == 0, "«" + screen + "»: центр плашки шапки ближе 0,125 высоты площади к боковому краю ("
                 + layout.TotalCount + " целей на экране): " + string.Join("; ", problems));
         }
 
         /// <summary>Нарушения правила T109lb2 по всем плашкам строки 0: у каждой расстояние
-        /// центра кнопки до ближайшего бокового края окна не меньше 0,125 высоты окна.</summary>
+        /// центра кнопки до ближайшего бокового края площади не меньше 0,125 высоты площади.</summary>
         private static void AppendPlateCenterProblems(Layout layout, List<string> problems)
         {
-            var minCenter = GestureTargetsMath.MinZoneFrac / 2.0 * RootHeight;
+            var minCenter = GestureTargetsMath.MinZoneFrac / 2.0 * layout.Height;
             foreach (var plate in layout.Targets.Where(t => t.Row == 0))
             {
                 var left = plate.Bound.CenterX;
@@ -1731,8 +1729,9 @@ namespace DanceLab.View.Tests
             return value.ToString("0.#", CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Самая сжатая зона: наименьшая из меньших сторон; для сообщений с числами.</summary>
-        private static string DescribeTightest(IReadOnlyList<Zone> zones)
+        /// <summary>Самая сжатая зона: наименьшая из меньших сторон; для сообщений с числами.
+        /// Минимум стороны считается от высоты игровой площади (T109lf).</summary>
+        private static string DescribeTightest(IReadOnlyList<Zone> zones, double height)
         {
             if (zones.Count == 0)
             {
@@ -1748,7 +1747,7 @@ namespace DanceLab.View.Tests
                 }
             }
 
-            var minSide = GestureTargetsMath.MinZoneFrac * RootHeight;
+            var minSide = GestureTargetsMath.MinZoneFrac * height;
             var zone = zones[best];
             return "зона " + best.ToString(CultureInfo.InvariantCulture) + ": "
                 + zone.Width.ToString("0", CultureInfo.InvariantCulture) + "x"

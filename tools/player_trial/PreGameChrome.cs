@@ -270,10 +270,6 @@ namespace PlayerTrial
         /// <summary>Заголовок заглушки: пункт главного меню, которым она открыта.</summary>
         private string stubTitle = string.Empty;
 
-        /// <summary>Число колонок в ряду сетки: пять, или четыре, если колонка вышла меньше 0,25 H
-        /// (окно уже, чем 1,65 к 1, «Считалка»); пересчитывает UpdateGridMetrics.</summary>
-        private int gridColumns = 5;
-
         /// <summary>«‹ Назад» шапки (S142): плашка с текстом уровня; на входе и в главном меню скрыта.</summary>
         private readonly Button backButton = MakePlateButton();
 
@@ -1329,8 +1325,8 @@ namespace PlayerTrial
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(13, GridUnitType.Star) });
 
-            row1Grid = MakeTargetGrid(5);
-            row2Grid = MakeTargetGrid(5);
+            row1Grid = MakeTargetGrid();
+            row2Grid = MakeTargetGrid();
             Grid.SetRow(row1Grid, 2);
             root.Children.Add(row1Grid);
             Grid.SetRow(row2Grid, 4);
@@ -2721,13 +2717,13 @@ namespace PlayerTrial
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
-            var infoColumn = (gridColumns - 3) * 2; // колонки 3-5 цели: от колонки сетки 4 до конца ряда
+            const int infoColumn = 4; // колонки 3-5 цели: от колонки сетки 4 до конца ряда (ряд из пяти колонок, T109lf)
             Grid.SetColumn(tutorialInfoPanel, infoColumn);
-            Grid.SetColumnSpan(tutorialInfoPanel, (gridColumns * 2 - 1) - infoColumn);
+            Grid.SetColumnSpan(tutorialInfoPanel, 9 - infoColumn); // девять колонок сетки (пять целей и четыре зазора)
             row1Grid.Children.Add(tutorialInfoPanel);
-            Grid.SetColumn(tutorialSkipButton!, (gridColumns - 2) * 2); // колонка 4 цели
+            Grid.SetColumn(tutorialSkipButton!, 6); // колонка 4 цели
             row2Grid.Children.Add(tutorialSkipButton!);
-            Grid.SetColumn(tutorialPracticeButton!, (gridColumns - 1) * 2); // колонка 5 цели
+            Grid.SetColumn(tutorialPracticeButton!, 8); // колонка 5 цели
             row2Grid.Children.Add(tutorialPracticeButton!); // видимость ведёт RebuildTutorialPanel (шаг кивка)
             RebuildTutorialPanel();
         }
@@ -3533,9 +3529,9 @@ namespace PlayerTrial
 
                 button.Click += (s, e) => Pick();
                 Gesture.SetAction(button, Pick); // цель жеста (S74)
-                // ряд 1 пять целей, ряд 2 три (при четырёх колонках: 4 и 4, «Считалка»)
-                var grid = i < gridColumns ? row1Grid : row2Grid;
-                Grid.SetColumn(button, (i % gridColumns) * 2);
+                // ряд 1 пять целей, ряд 2 три (S143; ряд всегда из пяти колонок, T109lf)
+                var grid = i < 5 ? row1Grid : row2Grid;
+                Grid.SetColumn(button, (i % 5) * 2);
                 grid.Children.Add(button);
             }
 
@@ -3547,11 +3543,11 @@ namespace PlayerTrial
             {
                 stylesPrevButton = MakePageButton("‹", "Предыдущая страница стилей", stylesPage > 0);
                 stylesPrevButton.Click += (s, e) => TurnStylesPage(-1);
-                Grid.SetColumn(stylesPrevButton, (gridColumns - 2) * 2);
+                Grid.SetColumn(stylesPrevButton, 6); // колонка 4 цели
                 row2Grid.Children.Add(stylesPrevButton);
                 stylesNextButton = MakePageButton("›", "Следующая страница стилей", stylesPage < pageCount - 1);
                 stylesNextButton.Click += (s, e) => TurnStylesPage(1);
-                Grid.SetColumn(stylesNextButton, (gridColumns - 1) * 2);
+                Grid.SetColumn(stylesNextButton, 8); // колонка 5 цели
                 row2Grid.Children.Add(stylesNextButton);
             }
         }
@@ -3612,11 +3608,11 @@ namespace PlayerTrial
                 pageText = "Страница " + (recordsPage + 1) + " из " + pageCount;
                 pagePrevButton = MakePageButton("‹", "Предыдущая страница", recordsPage > 0);
                 pagePrevButton.Click += (s, e) => TurnPage(-1);
-                Grid.SetColumn(pagePrevButton, (gridColumns - 2) * 2);
+                Grid.SetColumn(pagePrevButton, 6); // колонка 4 цели
                 row1Grid.Children.Add(pagePrevButton);
                 pageNextButton = MakePageButton("›", "Следующая страница", recordsPage < pageCount - 1);
                 pageNextButton.Click += (s, e) => TurnPage(1);
-                Grid.SetColumn(pageNextButton, (gridColumns - 1) * 2);
+                Grid.SetColumn(pageNextButton, 8); // колонка 5 цели
                 row1Grid.Children.Add(pageNextButton);
             }
 
@@ -3630,9 +3626,8 @@ namespace PlayerTrial
                 var card = allCards[i];
                 var title = card.Full ? DanceTitle(card.Takes[0]) : "Связка " + card.TypeNo;
                 cardTitles.Add(title);
-                // при четырёх колонках пятая карточка страницы кладётся в последнюю колонку (на глаз:
-                // узкое окно, карточки перцептивные); при пяти каждая в своей колонке (S144)
-                var cardColumn = Math.Min(i - start, gridColumns - 1);
+                // пять карточек страницы, каждая в своей колонке (S144; T109lf: ветки четырёх колонок нет)
+                var cardColumn = i - start;
                 row2Grid.Children.Add(MakeRecordsCard(card, title, cardColumn));
                 foreach (var take in card.Takes)
                 {
@@ -3939,10 +3934,12 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Сетка ряда с колонками и зазорами: колонки звёздами через колонки зазоров
-        /// 0,10 высоты окна (ширину зазоров ставит UpdateGridMetrics).</summary>
-        private Grid MakeTargetGrid(int columns)
+        /// <summary>Сетка ряда: всегда пять колонок («Считалка», T109lf: ветки четырёх колонок
+        /// больше нет) через колонки зазоров 0,10 высоты окна (ширину зазоров ставит
+        /// UpdateGridMetrics).</summary>
+        private Grid MakeTargetGrid()
         {
+            const int columns = 5;
             var grid = new Grid();
             for (var i = 0; i < columns; i++)
             {
@@ -3995,9 +3992,10 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Размеры по окну: плашки шапки 0,05 H, зазоры сетки 0,10 H, число колонок ряда —
-        /// пять, или четыре, если колонка вышла меньше 0,25 H («Считалка»); при смене числа колонок
-        /// экран перестраивается. Сдвиг плашек от краёв ведёт UpdatePlateOffsets (T109lb2).</summary>
+        /// <summary>Размеры по окну: плашки шапки 0,05 H и зазоры сетки 0,10 H; ряд всегда
+        /// из пяти колонок (T109lf: игровая площадь не уже 1,65 к 1, ветки четырёх колонок
+        /// нет, экраны при смене размера не перестраиваются — колонки звёздами). Сдвиг
+        /// плашек от краёв ведёт UpdatePlateOffsets (T109lb2).</summary>
         private void UpdateGridMetrics()
         {
             var height = root.ActualHeight;
@@ -4013,85 +4011,17 @@ namespace PlayerTrial
             UpdatePlateOffsets();
             ApplyGridGaps(row1Grid);
             ApplyGridGaps(row2Grid);
-            var columns = (width - 4 * 0.10 * height) / 5 >= 0.25 * height ? 5 : 4;
             // панель наставника обучения (раскладка «Обучение», T109ze): колонки 1-2 ряда
             // (две колонки и зазор между ними), от ряда 1 до ряда 2 (0,60 высоты); сцена
             // 420x520 вписывается в панель целым масштабом, поля рамки 12 и линия 1 учтены
             var gap = 0.10 * height;
-            var star = (width - ((columns - 1) * gap)) / columns;
+            var star = (width - (4 * gap)) / 5; // пять колонок ряда (T109lf)
             tutorialMentorPanel.Width = Math.Max(50.0, (2 * star) + gap);
             var innerW = Math.Max(1.0, tutorialMentorPanel.Width - 26.0);
             var innerH = Math.Max(1.0, (0.60 * height) - 26.0);
             var stageScale = Math.Min(innerW / 420.0, innerH / 520.0);
             tutorialStageScale.ScaleX = stageScale;
             tutorialStageScale.ScaleY = stageScale;
-            if (columns == gridColumns)
-            {
-                return;
-            }
-
-            gridColumns = columns;
-            row1Grid.ColumnDefinitions.Clear();
-            row2Grid.ColumnDefinitions.Clear();
-            for (var i = 0; i < columns; i++)
-            {
-                row1Grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row2Grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                if (i < columns - 1)
-                {
-                    row1Grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.10 * height) });
-                    row2Grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.10 * height) });
-                }
-            }
-
-            switch (CurrentScreen)
-            {
-                case PreGameScreen.Menu:
-                    RebuildMenu();
-                    break;
-                case PreGameScreen.Styles:
-                    RebuildStyles();
-                    break;
-                case PreGameScreen.Records:
-                    RebuildRecords();
-                    break;
-                case PreGameScreen.Profiles:
-                    RebuildProfiles();
-                    break;
-                case PreGameScreen.Profile:
-                    RebuildProfile();
-                    break;
-                case PreGameScreen.ProfileEdit:
-                    RebuildProfileEdit();
-                    break;
-                case PreGameScreen.ProfileColours:
-                    RebuildProfileColours();
-                    break;
-                case PreGameScreen.ProfileDelete:
-                    RebuildProfileDelete();
-                    break;
-                case PreGameScreen.History:
-                    RebuildHistory();
-                    break;
-                case PreGameScreen.NextUp:
-                    RebuildNextUp();
-                    break;
-                case PreGameScreen.SceneParams:
-                    RebuildSceneParams(); // «Сохранить» стоит в колонке 5, у четырёх колонок её нельзя терять (S117, T109t1)
-                    break;
-                case PreGameScreen.Tutorial:
-                    RebuildTutorial(); // обучение в сетке: при смене числа колонок перестроить (T109ze)
-                    break;
-                case PreGameScreen.SceneSetup:
-                    RebuildSceneSetup(); // кнопки шагов в ряду 2 (S112, T109t2)
-                    break;
-                case PreGameScreen.PreviewOffer:
-                    RebuildPreviewOffer(); // предложение показа перестраивается при смене числа колонок (T109o2)
-                    break;
-                case PreGameScreen.PreviewDone:
-                    RebuildPreviewDone(); // «Показ закончен» перестраивается при смене числа колонок (T109o2)
-                    break;
-            }
         }
 
         /// <summary>Сдвиг плашек шапки от боковых краёв (T109lb2, «Считалка»
@@ -4194,10 +4124,10 @@ namespace PlayerTrial
             {
                 var profile = all[i];
                 var position = i - start;
-                var row = position < gridColumns ? row1Grid : row2Grid;
-                var columnInRow = position < gridColumns ? position : position - gridColumns;
+                var row = position < 5 ? row1Grid : row2Grid; // ряд 1 пять карточек, ряд 2 четыре (S147; T109lf)
+                var columnInRow = position < 5 ? position : position - 5;
                 var card = MakePlayerCard(profile, profile.Id == profileState.CurrentId);
-                Grid.SetColumn(card, Math.Min(columnInRow, gridColumns - 1) * 2);
+                Grid.SetColumn(card, columnInRow * 2);
                 row.Children.Add(card);
                 profileCardNames.Add(profile.Name);
                 profileCardButtons[profile.Name] = card;
@@ -4218,7 +4148,7 @@ namespace PlayerTrial
 
             newButton.Click += (s, e) => Create();
             Gesture.SetAction(newButton, Create); // цель жеста (S74)
-            Grid.SetColumn(newButton, (gridColumns - 1) * 2);
+            Grid.SetColumn(newButton, 8); // колонка 5 цели
             row2Grid.Children.Add(newButton);
 
             // листание (S147, T109ld): одна страница — кнопок нет; «‹»/«›» в колонках 3 и 4 ряда 2,
@@ -4227,11 +4157,11 @@ namespace PlayerTrial
             {
                 var prev = MakePageButton("‹", "Предыдущая страница игроков", profilesPage > 0);
                 prev.Click += (s, e) => TurnProfilesPage(-1);
-                Grid.SetColumn(prev, (gridColumns - 3) * 2);
+                Grid.SetColumn(prev, 4); // колонка 3 цели
                 row2Grid.Children.Add(prev);
                 var next = MakePageButton("›", "Следующая страница игроков", profilesPage < pageCount - 1);
                 next.Click += (s, e) => TurnProfilesPage(1);
-                Grid.SetColumn(next, (gridColumns - 2) * 2);
+                Grid.SetColumn(next, 6); // колонка 4 цели
                 row2Grid.Children.Add(next);
             }
 
@@ -4444,10 +4374,10 @@ namespace PlayerTrial
                 var attempt = rows[i];
                 var text = HistoryRowText(attempt);
                 var position = i - start;
-                var rowGrid = position < gridColumns ? row1Grid : row2Grid;
-                var columnInRow = position < gridColumns ? position : position - gridColumns;
+                var rowGrid = position < 5 ? row1Grid : row2Grid; // ряд 1 пять карточек, ряд 2 три (S147; T109lf)
+                var columnInRow = position < 5 ? position : position - 5;
                 var card = MakeRowCard(text, "Открыть карточку записи попытки", () => RecordOpened?.Invoke(attempt.Seq));
-                Grid.SetColumn(card, Math.Min(columnInRow, gridColumns - 1) * 2);
+                Grid.SetColumn(card, columnInRow * 2);
                 rowGrid.Children.Add(card);
                 historyRowTexts.Add(text);
                 historyRowButtons.Add(card);
@@ -4506,10 +4436,10 @@ namespace PlayerTrial
                 var pick = recommendations[i];
                 var rowText = RecommendRowText(pick);
                 var position = i - start;
-                var rowGrid = position < gridColumns ? row1Grid : row2Grid;
-                var columnInRow = position < gridColumns ? position : position - gridColumns;
+                var rowGrid = position < 5 ? row1Grid : row2Grid; // ряд 1 пять карточек, ряд 2 три (S147; T109lf)
+                var columnInRow = position < 5 ? position : position - 5;
                 var card = MakeRowCard(rowText, "Открыть карточку записи танца", () => RecommendationOpened?.Invoke(pick.Seq));
-                Grid.SetColumn(card, Math.Min(columnInRow, gridColumns - 1) * 2);
+                Grid.SetColumn(card, columnInRow * 2);
                 rowGrid.Children.Add(card);
                 recommendRowTexts.Add(rowText);
                 nextUpRowButtons.Add(card);
@@ -4567,11 +4497,11 @@ namespace PlayerTrial
 
             var prev = MakePageButton("‹", "Предыдущая " + what, page > 0);
             prev.Click += (s, e) => turn(-1);
-            Grid.SetColumn(prev, (gridColumns - 2) * 2);
+            Grid.SetColumn(prev, 6); // колонка 4 цели
             rowGrid.Children.Add(prev);
             var next = MakePageButton("›", "Следующая " + what, page < pageCount - 1);
             next.Click += (s, e) => turn(1);
-            Grid.SetColumn(next, (gridColumns - 1) * 2);
+            Grid.SetColumn(next, 8); // колонка 5 цели
             rowGrid.Children.Add(next);
         }
 
@@ -5151,7 +5081,7 @@ namespace PlayerTrial
         {
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
-            CameraRowsBuilder.BuildViewsRow(row1Grid, gridColumns, shownViewCount,
+            CameraRowsBuilder.BuildViewsRow(row1Grid, shownViewCount,
                 MakeTargetButton, MarkTargetSelected,
                 count => ViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
                 () =>
@@ -5179,7 +5109,7 @@ namespace PlayerTrial
             var secondRow = shownViewCount == 2 && secondRowOpen;
             var current = ViewCameraNumber(secondRow ? shownSecondCamera : shownViewCamera);
             var built = CameraRowsBuilder.BuildRows(
-                row1Grid, row2Grid, gridColumns, cameraPositions, current, secondRow,
+                row1Grid, row2Grid, cameraPositions, current, secondRow,
                 MakeTargetButton, MarkTargetSelected,
                 chosen =>
                 {
@@ -5392,11 +5322,11 @@ namespace PlayerTrial
         /// пятой колонки — «Ракурсы ›» в основном ряду (открывает экран «Ракурсы эталона») или
         /// «Основной ›» в ряду второго ракурса (возврат в основной ряд). С видео только положения
         /// с файлом (список positions), выбранное (current) подсвечено. Возвращает пары
-        /// «положение — кнопка» в порядке списка; угловая кнопка — в corner. При gridColumns 4
-        /// пятая кнопка ряда уходит в последнюю колонку, как пятая карточка «Записей».
+        /// «положение — кнопка» в порядке списка; угловая кнопка — в corner. Ряды всегда из
+        /// пяти колонок (T109lf), у каждой кнопки своя колонка.
         /// </summary>
         internal static List<(int Position, Button Button)> BuildRows(
-            Grid row1, Grid row2, int gridColumns,
+            Grid row1, Grid row2,
             IReadOnlyList<int> positions, int current, bool secondRow,
             Func<string, Button> makeButton, Action<Button, bool> markSelected,
             Action<int> pickMain, Action<int> pickSecond,
@@ -5431,18 +5361,17 @@ namespace PlayerTrial
                 // оба ряда одинаково: ряд 1 положения 1-5, ряд 2 положения 6-9 (T109zc2)
                 var grid = position <= 5 ? row1 : row2;
                 var indexInRow = position <= 5 ? position - 1 : position - 6;
-                Grid.SetColumn(button, Math.Min(indexInRow, gridColumns - 1) * 2);
+                Grid.SetColumn(button, indexInRow * 2);
                 grid.Children.Add(button);
                 built.Add((position, button));
             }
 
-            var cornerColumn = Math.Min(4, gridColumns - 1) * 2;
             if (secondRow)
             {
                 corner = makeButton("Основной ›");
                 corner.Click += (s, e) => backToMain();
                 Gesture.SetAction(corner, backToMain);
-                Grid.SetColumn(corner, cornerColumn);
+                Grid.SetColumn(corner, 8); // колонка 5 цели
                 row2.Children.Add(corner);
             }
             else
@@ -5450,7 +5379,7 @@ namespace PlayerTrial
                 corner = makeButton("Ракурсы ›");
                 corner.Click += (s, e) => openViews();
                 Gesture.SetAction(corner, openViews);
-                Grid.SetColumn(corner, cornerColumn);
+                Grid.SetColumn(corner, 8); // колонка 5 цели
                 row2.Children.Add(corner);
             }
 
@@ -5463,7 +5392,7 @@ namespace PlayerTrial
         /// в пятой колонке (открывает ряд второго ракурса через openSecond).
         /// </summary>
         internal static void BuildViewsRow(
-            Grid row1, int gridColumns, int viewCount,
+            Grid row1, int viewCount,
             Func<string, Button> makeButton, Action<Button, bool> markSelected,
             Action<int> pickCount, Action openSecond)
         {
@@ -5478,7 +5407,7 @@ namespace PlayerTrial
                 markSelected(button, selected);
                 button.Click += (s, e) => pick();
                 Gesture.SetAction(button, pick);
-                Grid.SetColumn(button, Math.Min(column, gridColumns - 1) * 2);
+                Grid.SetColumn(button, column * 2);
                 row1.Children.Add(button);
             }
 
@@ -5502,6 +5431,33 @@ namespace PlayerTrial
                 case 7: return "7 Слева";
                 default: return position.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
+        }
+    }
+
+    /// <summary>
+    /// Игровая площадь по «Считалке» (specs/player/trial-layout-gesture.md, T109lf):
+    /// отношение сторон не уже 1,65 к 1. Окно не уже 1,65 к 1: площадь равна окну.
+    /// Окно уже: высота площади равна ширине окна, делённой на 1,65, площадь стоит
+    /// по центру окна по вертикали, сверху и снизу пустые полосы цвета фона окна.
+    /// Одну эту функцию используют окно (обёртка корня в MainWindow) и безоконный
+    /// тест раскладки (LayoutFitsTests) — расчёт площади не расходится.
+    /// </summary>
+    internal static class PlayArea
+    {
+        /// <summary>Наименьшее отношение сторон площади (ширина к высоте), «Считалка».</summary>
+        public const double MinAspect = 1.65;
+
+        /// <summary>Ширина, высота и сдвиг сверху игровой площади для окна width на height.
+        /// Сдвиг сверху равен снизу: площадь стоит по центру по вертикали.</summary>
+        public static (double Width, double Height, double Top) Layout(double width, double height)
+        {
+            if (width <= 0 || height <= 0 || width / MinAspect >= height)
+            {
+                return (width, height, 0.0); // окно не уже 1,65 к 1: площадь равна окну
+            }
+
+            var areaHeight = width / MinAspect; // окно уже: высота по ширине
+            return (width, areaHeight, (height - areaHeight) / 2.0);
         }
     }
 }

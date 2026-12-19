@@ -763,8 +763,18 @@ namespace PlayerTrial
         /// иначе первое.</summary>
         private readonly Dictionary<string, string> takeSelection = new Dictionary<string, string>();
 
-        /// <summary>Корень окна (S69, T68): игровой экран или экраны до трека на всю площадь.</summary>
+        /// <summary>Корень игровой площади (S69, T68): игровой экран или экраны до трека;
+        /// размеры задаёт обёртка (ApplyPlayArea), все расчёты размеров меряют shell, то есть
+        /// площадь, а не окно (T109lf).</summary>
         private readonly Grid shell = new Grid();
+
+        /// <summary>Обёртка игровой площади (T109lf, «Считалка» specs/player/trial-layout-gesture.md):
+        /// контейнер площади внутри окна; Content окна. Shell лежит в ней.</summary>
+        private readonly Grid playAreaHost = new Grid();
+
+        /// <summary>Игровая площадь: отношение сторон не уже 1,65 к 1 (T109lf). Окно уже —
+        /// площадь ниже, по центру по вертикали, сверху и снизу полосы цвета фона окна.</summary>
+        private readonly Grid playArea = new Grid();
 
         /// <summary>Игровой экран — прежний корень окна (S50-S57); скрыт, пока открыты экраны до трека.</summary>
         private readonly DockPanel playRoot = new DockPanel();
@@ -1574,9 +1584,18 @@ namespace PlayerTrial
             preGame.Root.Visibility = Visibility.Collapsed;
             shell.Children.Add(preGame.Root);
             shell.Children.Add(gestureOverlay.Root); // слой жестов поверх обеих ступеней (S74, T76)
-            Content = shell;
-            // размеры меню паузы от окна (S148, T109m5): оверлей между полосами HUD окну по
-            // высоте не равен — окно передаёт размеры так же, как PreGameChrome.UpdateGridMetrics
+            // обёртка игровой площади (T109lf, «Считалка» specs/player/trial-layout-gesture.md):
+            // содержимое окна лежит в контейнере площади, отношение сторон не уже 1,65 к 1; на
+            // узком окне площадь по центру по вертикали, сверху и снизу полосы цвета фона окна.
+            // Все расчёты размеров меряют shell, то есть площадь: UpdateGridMetrics, слой жестов
+            // (курсор, зоны целей, проверка «помещается в сетку»), SetWindowSize меню паузы
+            playArea.VerticalAlignment = VerticalAlignment.Top; // сдвиг сверху, полосы поровну
+            playAreaHost.Children.Add(playArea);
+            playArea.Children.Add(shell);
+            Content = playAreaHost;
+            playAreaHost.SizeChanged += (s, e) => ApplyPlayArea();
+            // размеры меню паузы от площади (S148, T109m5): оверлей между полосами HUD площади по
+            // высоте не равен — размеры передаются так же, как PreGameChrome.UpdateGridMetrics
             shell.SizeChanged += (s, e) => game.SetWindowSize(shell.ActualWidth, shell.ActualHeight);
             preGame.DebugRequested += () => SetUiMode(UiMode.Debug);
             gestures.Shake += OnGestureShake; // покачивание головой: «нет, назад» (S76, T76)
@@ -1747,6 +1766,17 @@ namespace PlayerTrial
             timer.Start();
             Closing += (s, e) => StopNow();
             Loaded += async (s, e) => await ApplyStartup();
+        }
+
+        /// <summary>Размеры игровой площади в окне (T109lf): считает PreGameChrome.PlayArea.
+        /// Окно не уже 1,65 к 1 — площадь равна окну; окно уже — площадь ниже и по центру
+        /// по вертикали, сверху и снизу полосы цвета фона окна (фон окна и так заливает).</summary>
+        private void ApplyPlayArea()
+        {
+            var (width, height, top) = PlayArea.Layout(playAreaHost.ActualWidth, playAreaHost.ActualHeight);
+            playArea.Width = width;
+            playArea.Height = height;
+            playArea.Margin = new Thickness(0, top, 0, 0);
         }
 
         /// <summary>

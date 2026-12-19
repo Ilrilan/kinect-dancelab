@@ -383,8 +383,9 @@ namespace PlayerTrial
         private int _pauseSecondCamera = 3;
         private bool _pauseSecondRowOpen;
 
-        /// <summary>Число колонок рядов (5 или 4, как на карточке записи); 0 — ещё не считалось.</summary>
-        private int _pauseGridColumns;
+        /// <summary>Ряды экранов паузы всегда из пяти колонок (T109lf, как на карточке записи);
+        /// флаг: ряды уже построены по переданным положениям (до первого размера окна).</summary>
+        private bool _pauseRowsBuilt;
 
         /// <summary>Меню паузы открыто (SetPauseMenu): экран положений прячет его планшет,
         /// закрытие экрана возвращает.</summary>
@@ -1402,7 +1403,7 @@ namespace PlayerTrial
             _pauseCameraCurrent = currentCamera;
             _pauseViewCount = viewCount == 2 ? 2 : 1;
             _pauseSecondCamera = secondCamera;
-            if (_pauseGridColumns == 0)
+            if (!_pauseRowsBuilt)
             {
                 return; // окно ещё не передало размер: ряды построит UpdatePauseCameraLayout
             }
@@ -1418,7 +1419,7 @@ namespace PlayerTrial
         public void OpenPauseCamera()
         {
             _pauseSecondRowOpen = false;
-            if (_pauseGridColumns == 0)
+            if (!_pauseRowsBuilt)
             {
                 UpdatePauseCameraLayout(); // построить ряды до первого показа
             }
@@ -1465,7 +1466,7 @@ namespace PlayerTrial
             _pauseCameraCorner = null;
             var secondRow = _pauseViewCount == 2 && _pauseSecondRowOpen;
             CameraRowsBuilder.BuildRows(
-                _pauseCameraRow1, _pauseCameraRow2, _pauseGridColumns,
+                _pauseCameraRow1, _pauseCameraRow2,
                 _pauseCameraPositions, secondRow ? _pauseSecondCamera : _pauseCameraCurrent, secondRow,
                 PreGameChrome.MakeTargetButton, PreGameChrome.MarkTargetSelected,
                 PickPauseMainCamera, position => PauseSecondPicked?.Invoke(position),
@@ -1491,7 +1492,7 @@ namespace PlayerTrial
         /// <summary>«Ракурсы ›» (S146): экран «Ракурсы эталона» поверх.</summary>
         private void OpenPauseViewsScreen()
         {
-            if (_pauseGridColumns > 0)
+            if (_pauseRowsBuilt)
             {
                 RebuildPauseViewsRow();
                 RefreshPauseScreenButtons();
@@ -1508,7 +1509,7 @@ namespace PlayerTrial
         private void RebuildPauseViewsRow()
         {
             _pauseViewsRow1.Children.Clear();
-            CameraRowsBuilder.BuildViewsRow(_pauseViewsRow1, _pauseGridColumns, _pauseViewCount,
+            CameraRowsBuilder.BuildViewsRow(_pauseViewsRow1, _pauseViewCount,
                 PreGameChrome.MakeTargetButton, PreGameChrome.MarkTargetSelected,
                 count => PauseViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
                 () =>
@@ -1542,11 +1543,12 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Колонки рядов экранов паузы: колонка, зазор, колонка… как у сетки карточки.</summary>
+        /// <summary>Колонки рядов экранов паузы: колонка, зазор, колонка… как у сетки карточки;
+        /// всегда пять колонок (T109lf).</summary>
         private void EnsurePauseRowColumns(Grid grid, double gap)
         {
             grid.ColumnDefinitions.Clear();
-            for (var i = 0; i < 2 * _pauseGridColumns - 1; i++)
+            for (var i = 0; i < 9; i++) // пять колонок целей и четыре зазора
             {
                 grid.ColumnDefinitions.Add(new ColumnDefinition
                 {
@@ -1558,9 +1560,9 @@ namespace PlayerTrial
         }
 
         /// <summary>Размеры экранов ракурсов паузы в долях высоты окна (S146, S148, T109le):
-        /// те же правила, что у карточки записи — колонка 0,25 H, зазор 0,10 H; число колонок
-        /// пять, или четыре, если колонка вышла меньше 0,25 H. Перестройка при смене числа
-        /// колонок, как UpdateGridMetrics карточки.</summary>
+        /// те же правила, что у карточки записи — колонка 0,25 H, зазор 0,10 H; ряды всегда
+        /// из пяти колонок (T109lf: игровая площадь не уже 1,65 к 1, узких окон нет).
+        /// Первая вызов строит ряды по переданным положениям.</summary>
         private void UpdatePauseCameraLayout()
         {
             var width = _windowWidth;
@@ -1572,11 +1574,9 @@ namespace PlayerTrial
 
             var gap = 0.10 * height;
             var plateInset = 32.0; // поля планшета 16 с каждой стороны
-            var columns = (width - plateInset - (4 * gap)) / 5 >= 0.25 * height ? 5 : 4;
-            var rebuild = columns != _pauseGridColumns;
-            _pauseGridColumns = columns;
-            if (rebuild)
+            if (!_pauseRowsBuilt)
             {
+                _pauseRowsBuilt = true;
                 RebuildPauseCameraRows();
                 RebuildPauseViewsRow();
             }
@@ -1585,7 +1585,7 @@ namespace PlayerTrial
             EnsurePauseRowColumns(_pauseCameraRow1, gap);
             EnsurePauseRowColumns(_pauseCameraRow2, gap);
             EnsurePauseRowColumns(_pauseViewsRow1, gap);
-            var star = Math.Max(50.0, (width - plateInset - ((_pauseGridColumns - 1) * gap)) / _pauseGridColumns);
+            var star = Math.Max(50.0, (width - plateInset - (4 * gap)) / 5);
             var buttonHeight = 0.25 * height;
             foreach (var button in _pauseScreenButtons)
             {

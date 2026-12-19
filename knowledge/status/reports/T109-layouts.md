@@ -254,6 +254,14 @@ Fits построен из тех же целей сетки, что у «Сти
 - 02:05 план готов. 1) В PreGameChrome.cs маленький общий класс PlayArea: ширина, высота и сдвиг сверху игровой площади для окна (не уже 1,65 к 1); окно строит обёртку: корень окна содержит Grid-площадь, shell лежит в ней, все расчёты от shell.ActualWidth/Height автоматически считаются от площади. 2) Ветку четырёх колонок удаляю: gridColumns, сравнения, Math.Min-зажимы в карточке/профилях/истории, ветка в UpdateGridMetrics и UpdatePauseCameraLayout (GameChrome), параметр gridColumns у CameraRowsBuilder; MakeTargetGrid() без параметра. 3) Тест NarrowRoot990_OneTargetPerCell_Fact: без Skip, строит экраны через PlayArea (окно 990x780, площадь 990x600, сдвиг 90), правило: одна цель в ячейке, Fits поля, до 12 целей, плашки по площади.
 - 02:10 код готов, правки в четырёх файлах брифа: PreGameChrome.cs (PlayArea.Layout, MakeTargetGrid() без параметра, UpdateGridMetrics без ветки колонок и пересборок, панель наставника от пяти колонок, константы колонок 4/6/8 в стилях/записях/профилях/истории, CameraRowsBuilder.BuildRows/BuildViewsRow без параметра gridColumns и без зажимов), GameChrome.cs (_pauseGridColumns заменён на _pauseRowsBuilt, ряды паузы всегда из пяти колонок), MainWindow.cs (обёртка: playAreaHost содержит playArea, shell в playArea, Content = playAreaHost, ApplyPlayArea по SizeChanged), LayoutFitsTests.cs (BuildScreen строит окно с обёрткой через PlayArea.Layout, размеры тестов от площади: Layout.Height, DescribeTightest с высотой, правило плашек AppendPlateRuleProblems; тест NarrowRoot990_OneTargetPerCell_Fact перевёрнут и переименован в NarrowRoot990_PlayAreaRule, без Skip). Чужие правки MainWindow.cs (блок про музыку speedMedia) не тронуты. Дальше: сборка решения.
 
+### Итог (дописал ведущий проекта, 08:10: исполнитель остановился на записи хода, лимит тарифа)
+
+- Код: обёртка игровой площади (MainWindow: `playAreaHost`, `playArea`, `ApplyPlayArea`; `PreGameChrome.PlayArea.Layout` — одна функция расчёта для окна и теста); ветка четырёх колонок удалена (`MakeTargetGrid()` без параметра, поле `gridColumns` удалено, зажимы «пятая кнопка в последнюю колонку» сняты); тест `NarrowRoot990_PlayAreaRule` без Skip (площадь 990 на 600, сдвиг 90, 26 состояний). Первый контур: дифф четырёх файлов прочитан ведущим проекта, замечаний по задаче нет; чужой блок музыки в `MainWindow.cs` не тронут.
+- Сборка решения: 0 предупреждений, 0 ошибок (07:54). Тесты решения: Core 299, View 133 (пропусков нет), Capture 45, Voice 8.
+- Регрессии 08:04-08:09: catalog PASS, pregame PASS, ui PASS, duo PASS, media PASS, music PASS.
+- Наблюдение на критика: тесты View стали длиться 9 минут 56 секунд против 4 минут 26 до задачи; новый тест узкого окна стоит проверить по времени (26 состояний).
+
+
 ## T109le3
 
 Ход работы
