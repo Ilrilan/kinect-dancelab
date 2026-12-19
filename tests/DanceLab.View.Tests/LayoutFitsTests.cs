@@ -326,7 +326,7 @@ namespace DanceLab.View.Tests
             });
 
             AssertFieldFits(layout, "Проверка сцены");
-            AssertPlates(layout, "Проверка сцена");
+            AssertPlates(layout, "Проверка сцены");
             Assert.Equal(3, layout.TotalCount); // шапка: «‹ Главное», профиль; поле: «Позже»
             Assert.Equal(1, layout.RowCount(4)); // «Позже» в ряду 2
 
@@ -595,7 +595,7 @@ namespace DanceLab.View.Tests
 
         /// <summary>Масштаб 3D сцены (S118, T109t4): рисунок занимает не меньше 0,7 меньшей
         /// стороны холста по наибольшему измерению — при старте и после поворота вида;
-        /// подсказка вращения 0,02 H.</summary>
+        /// подсказка вращения и подписи рисунка 0,02 H (T109t5c).</summary>
         [Fact]
         public void Scene3dScreen_ScalesToCanvas()
         {
@@ -619,11 +619,17 @@ namespace DanceLab.View.Tests
             AssertScaleRule(rotated, "3D сцена после поворота");
             Assert.True(Math.Abs(layout.Scene3dHintFontSize - (0.02 * layout.Height)) < 0.1,
                 "подсказка вращения не 0,02 H: " + layout.Scene3dHintFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.True(Math.Abs(layout.Scene3dLabelFontSize - (0.02 * layout.Height)) < 0.1,
+                "шрифт подписей рисунка не 0,02 H: " + layout.Scene3dLabelFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.True(Math.Abs(rotated.Scene3dLabelFontSize - (0.02 * rotated.Height)) < 0.1,
+                "шрифт подписей рисунка после поворота не 0,02 H: "
+                + rotated.Scene3dLabelFontSize.ToString(CultureInfo.InvariantCulture));
         }
 
-        /// <summary>Подписи 3D сцены вне линий рисунка (S118, T109t5b): на виде по умолчанию
-        /// с демо-сценой ни одна подпись («Телевизор 65″», «Сенсор») не пересекает отрезки
-        /// рисунка: прямоугольник телевизора, пирамиду сенсора, игрока.</summary>
+        /// <summary>Подписи 3D сцены вне линий рисунка и не наезжают друг на друга (S118,
+        /// T109t5b; T109t5c): на виде по умолчанию с демо-сценой ни одна подпись
+        /// («Телевизор 65″», «Сенсор») не пересекает отрезки рисунка: прямоугольник
+        /// телевизора, пирамиду сенсора, игрока, и никакие две подписи не пересекаются.</summary>
         [Fact]
         public void Scene3dScreen_LabelsClearOfDrawing()
         {
@@ -635,7 +641,7 @@ namespace DanceLab.View.Tests
             });
 
             Assert.True(layout.Scene3dLabelsClear,
-                "подписи 3D сцены пересекают линии рисунка на виде по умолчанию");
+                "подписи 3D сцены пересекают линии рисунка или другие подписи на виде по умолчанию");
         }
 
         /// <summary>Правило масштаба 3D сцены (T109t4): габарит рисунка не меньше 0,7 меньшей
@@ -1827,8 +1833,8 @@ namespace DanceLab.View.Tests
             /// текста и шрифт; снимаются внутри STA.</summary>
             public List<(string Text, double DesiredWidth, double ActualWidth, double FontSize)> SceneParamsTexts = new();
 
-            /// <summary>Подписи 3D сцены вне линий рисунка на виде по умолчанию
-            /// (S118, T109t5b): true, если ни одна подпись не пересекает отрезки рисунка.</summary>
+            /// <summary>Подписи 3D сцены вне линий рисунка и не пересекаются между собой
+            /// на виде по умолчанию (S118, T109t5b, T109t5c): AxonLabelsClearOfDrawing.</summary>
             public bool Scene3dLabelsClear;
 
             /// <summary>Прямоугольник макета полной настройки.</summary>
@@ -1853,6 +1859,9 @@ namespace DanceLab.View.Tests
 
             /// <summary>Размер шрифта подсказки вращения холста 3D сцены (0,02 H).</summary>
             public double Scene3dHintFontSize;
+
+            /// <summary>Размер шрифта подписей рисунка 3D сцены «Телевизор N″» и «Сенсор» (0,02 H).</summary>
+            public double Scene3dLabelFontSize;
 
             /// <summary>Шрифт направления положения экрана «Ракурс» (0,025 H, T109t5); текста
             /// нет (экран не ракурс) — −1.</summary>
@@ -1979,6 +1988,7 @@ namespace DanceLab.View.Tests
             result.Scene3dBounds = scene3d.AxonDrawBounds();
             result.Scene3dLabelsClear = scene3d.AxonLabelsClearOfDrawing(); // подписи вне линий (T109t5b)
             result.Scene3dHintFontSize = scene3d.HintFontSize;
+            result.Scene3dLabelFontSize = scene3d.LabelFontSize;
             result.CameraDirectionFontSize = FontSizeOfText(chromeRoot, "Спереди"); // «Ракурс», T109t5
             result.LoginHeadingFontSize = FontSizeOfText(chromeRoot, "Не получилось, повторим");
             result.LoginNoteFontSize = FontSizeOfText(chromeRoot, "Встаньте в кадр и повторите");

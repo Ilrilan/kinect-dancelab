@@ -313,3 +313,27 @@ All_d14_mLO5_ch01 --ui game --no-sensor`).
 - Тесты View: +2. SceneParamsScreen_TableTextsFitColumns: со сценой на корне 1320 на 780 и на узком 990 на 780 всего 42 текста, каждое из 14 имён словаря встречается один раз (включая «Высота сенсора» и «Дистанция до экрана»), желаемая ширина каждого текста не больше фактической с допуском 0,5 px, шрифт в полосе 0,02-0,023 высоты площади. Scene3dScreen_LabelsClearOfDrawing: на виде по умолчанию с демо-сценой подписи «Телевизор 65″» и «Сенсор» вне прямоугольника телевизора, пирамиды сенсора и игрока. Нюанс: DesiredSize у WPF включает поля TextBlock (у имени и значения правое поле 8 px), в тесте поля исключены из сравнения.
 - Проверки: сборка решения 0 предупреждений, 0 ошибок (перед сборками dotnet build-server shutdown); тесты по проектам: Core 299, Capture 45, Voice 8, View 142, все пройдены, в View пропусков нет; регрессии через обёртку по одной, итог по последней строке RESULT: журнала: pregame 336 проверок, FAIL=0, PASS; catalog 37, FAIL=0, PASS.
 - Снимки через обёртку, по одному окну, в те же файлы: t109t-scene-params.png (scene-params) и t109t-scene-3d.png (scene-3d), оба --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --no-sensor. После работы player_trial.exe и MSBuild.exe в tasklist не осталось. Чужие правки MainWindow.cs (музыка и speedMedia, около 74 строк) не тронуты, сверено по git diff.
+
+## T109t5c
+
+11:31 старт. Три замечания критика T109t4: проверка шрифта подписей 3D сцены в тесте, пересечение подписи с подписью в AxonLabelsClearOfDrawing, опечатка "Проверка сцена".
+Правки внесены: SceneCanvas.cs (AxonLabelsClearOfDrawing проверяет и пересечение подписей между собой, комментарий обновлён), LayoutFitsTests.cs (поле и чтение Scene3dLabelFontSize, проверки шрифта в Scene3dScreen_ScalesToCanvas на виде по умолчанию и после поворота, комментарии Scene3dScreen_LabelsClearOfDrawing и Scene3dLabelsClear, опечатка "Проверка сцена" в AssertPlates исправлена на "Проверка сцены", других вхождений нет). PlaceAxonLabels и ChooseLabelRect не тронуты. Дальше: build-server shutdown, сборка решения, тесты.
+Сборка решения: 0 предупреждений, 0 ошибок. Тесты решения dotnet test --no-build запущены, идут дольше 10 минут, в фоне.
+Тесты решения ещё идут (testhost работает). Жду завершения, затем регрессия pregame через обёртку.
+Первый прогон решения через пайплайн с grep дал пустой вывод, итог под вопросом. Перезапускаю тесты по проектам с полным логом.
+Тесты по проектам: Capture 45/45, Core 299/299, Voice 8/8, все пройдены. View.Tests идут в фоне, лог data/preview/tmp-t109t5c-view-tests.log. После них регрессия pregame.
+View.Tests: 142/142, пропусков нет. Регрессия pregame запущена через обёртку.
+Итог T109t5c (11:56).
+
+Сделал.
+1. SceneCanvas.cs: AxonLabelsClearOfDrawing теперь возвращает ложь и при пересечении двух прямоугольников подписей (пары i<j, IntersectsWith, тот же предикат, что в LabelRectScore). Комментарий метода обновлён. PlaceAxonLabels и ChooseLabelRect не тронуты.
+2. LayoutFitsTests.cs: в Layout добавлено поле Scene3dLabelFontSize, чтение scene3d.LabelFontSize в CaptureSceneScreens рядом с Scene3dHintFontSize (внутри STA). В Scene3dScreen_ScalesToCanvas две новые проверки: шрифт подписей 0,02 H с допуском 0,1 px на виде по умолчанию и после поворота. Комментарии теста Scene3dScreen_LabelsClearOfDrawing, поля Scene3dLabelsClear и теста Scene3dScreen_ScalesToCanvas обновлены под новое условие.
+3. Опечатка "Проверка сцена" в AssertPlates (строка 329 LayoutFitsTests.cs) исправлена на "Проверка сцены". Поиском по tests/DanceLab.View.Tests и tools/player_trial других вхождений нет.
+
+Прогнал.
+- dotnet build-server shutdown, dotnet build DanceLab.sln: 0 предупреждений, 0 ошибок.
+- Тесты: Capture.Tests 45/45, Core.Tests 299/299, Voice.Tests 8/8, View.Tests 142/142 (пропусков 0), все пройдены.
+- Регрессия pregame через обёртку (args --seq gLO_sBM_cAll_d14_mLO5_ch01 --ui game --regress pregame --no-sensor): последняя строка журнала data/preview/trial-regress-pregame.log RESULT: PASS; в моём прогоне 336 строк ASSERT, FAIL 0, код выхода обёртки 0. player_trial.exe и MSBuild.exe в tasklist не остались.
+
+Не подтвердил / проблемы.
+- Первый прогон решения одним вызовом dotnet test DanceLab.sln через пайплайн с grep дал пустой вывод, итог того прогона не зафиксирован; числа выше из повторного прогона по проектам.

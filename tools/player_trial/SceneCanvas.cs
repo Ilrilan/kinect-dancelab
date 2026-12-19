@@ -189,33 +189,47 @@ namespace PlayerTrial
             return AxonFigureBounds(shapes);
         }
 
-        /// <summary>Все ли подписи аксонометрии вне линий рисунка (S118, T109t5b): ни один
-        /// прямоугольник подписи не пересекает отрезок рисунка (телевизор, пирамиды сенсоров,
-        /// игрок, скелеты; сетка пола — фон, не рисунок). Подписей или фигур нет — true.
-        /// Только для чтения: проверка раскладки и регрессии.</summary>
+        /// <summary>Все ли подписи аксонометрии вне линий рисунка и не наезжают друг на друга
+        /// (S118, T109t5b; T109t5c): ни один прямоугольник подписи не пересекает отрезок
+        /// рисунка (телевизор, пирамиды сенсоров, игрок, скелеты; сетка пола — фон, не
+        /// рисунок) и никакие два прямоугольника подписей не пересекаются между собой.
+        /// Подписей или фигур нет — true. Только для чтения: проверка раскладки и регрессии.</summary>
         public bool AxonLabelsClearOfDrawing()
         {
             var shapes = BuildAxonShapes();
             var segments = new List<(Point A, Point B)>();
+            var labelRects = new List<Rect>();
             foreach (var shape in shapes)
             {
                 if (shape.Kind == AxonShapeKind.Line && !ReferenceEquals(shape.Pen, GridPen))
                 {
                     segments.Add((shape.A, shape.B));
-                }
-            }
-
-            foreach (var shape in shapes)
-            {
-                if (shape.Kind != AxonShapeKind.Label)
-                {
                     continue;
                 }
 
-                var rect = new Rect(shape.A, shape.B);
+                if (shape.Kind == AxonShapeKind.Label)
+                {
+                    labelRects.Add(new Rect(shape.A, shape.B));
+                }
+            }
+
+            foreach (var rect in labelRects)
+            {
                 foreach (var (a, b) in segments)
                 {
                     if (SegmentIntersectsRect(a, b, rect))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            // подпись с подписью (T109t5c): те же прямоугольники, что ставит PlaceAxonLabels
+            for (var i = 0; i < labelRects.Count; i++)
+            {
+                for (var j = i + 1; j < labelRects.Count; j++)
+                {
+                    if (labelRects[i].IntersectsWith(labelRects[j]))
                     {
                         return false;
                     }
