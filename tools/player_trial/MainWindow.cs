@@ -13587,15 +13587,16 @@ namespace PlayerTrial
                             "step=" + preGame.SetupStep + ", screen=" + preGame.CurrentScreen);
 
                         // кивок на шаге готовности нажимает «Готов» (S121, T110b): цели под
-                        // курсором нет, ответ головой решает окно. T110i2: наведение в пустое
-                        // место окна: при пропавшей указывающей руке (руки стойки внизу,
-                        // PointingHand.None) GestureController выходит до HandleNodPress, и кивок
-                        // при плоскости экрана не доходит до FreeNod; наведение держит курсор
-                        // без выбранной цели, кивок без цели зовёт FreeNod
+                        // курсором нет, ответ головой решает окно. Игрок стоит с опущенными
+                        // руками (стойка, PointingHand.None): T110i3 кивок доходит до FreeNod
+                        // и при живой плоскости экрана. Пауза стойкой перед кивком гасит
+                        // кулдаун покачивания выше (CooldownSec 0,8 с = 24 тика, покачивание
+                        // зовётся на 10-м тике): без неё порог кива на первом кадре позы не
+                        // остывший, сигнал глотается и до конца удержания позы не повторяется
+                        // (база головы заморожена: 0,10 больше BaselineFreezeM 0,03)
                         var readySteps = gestures.StepCount;
-                        var nodAim = GesturePointAt(shell.ActualWidth * 0.5, shell.ActualHeight * 0.5);
-                        DriveGestures(nodAim, 12); // курсор появляется через HoldOnSec 0,25 с (8 тиков)
-                        DriveGestures(WithHeadShift(nodAim, 0.0, -0.10), 3);
+                        DriveGestures(GestureDemo.Stance(), 26);
+                        DriveGestures(GestureDemo.Nod(-0.10), 15);
                         Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Corners
                                 && gestures.StepCount > readySteps,
                             "кивок на шаге готовности нажимает «Готов»",
