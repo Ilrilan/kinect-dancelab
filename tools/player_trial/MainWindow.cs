@@ -272,7 +272,7 @@ namespace PlayerTrial
 
         /// <summary>Панель видео: видимое окно следящего кадра (высота окна для клампа и центра панорамы).</summary>
         private readonly Grid videoPanel = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)), Margin = new Thickness(10, 0, 5, 10), ClipToBounds = true };
-        private readonly GhostCanvas ghost = new GhostCanvas();
+        private readonly GhostCanvas ghost = new GhostCanvas { UserAtReferenceRoot = true }; // фигура игрока у корня эталона (S123, T110g)
 
         /// <summary>Панель сцены: призрак + HUD + оверлеи; её снимает тур (S34) вместе с HUD.</summary>
         private readonly Grid ghostPanel = new Grid { Margin = new Thickness(5, 0, 10, 10) };
@@ -475,6 +475,17 @@ namespace PlayerTrial
         private readonly Grid duoRightZone = new Grid();
         private readonly GhostCanvas zoneGhostLeft = new GhostCanvas();
         private readonly GhostCanvas zoneGhostRight = new GhostCanvas();
+
+        // Призраки для безоконных тестов (S123, T110g): переключатель UserAtReferenceRoot включён
+        // только у призрака игрового экрана; у второго вида и зон игры вдвоём выключен (T110k:
+        // вид зоны центрируется по настоящему корню игрока, trial-duel T107f).
+        internal GhostCanvas GameGhost => ghost;
+
+        internal GhostCanvas SecondGameGhost => secondGhost;
+
+        internal GhostCanvas DuoZoneGhostLeft => zoneGhostLeft;
+
+        internal GhostCanvas DuoZoneGhostRight => zoneGhostRight;
 
         /// <summary>Разделители трёх частей (trial-duel, S4, T107e): линии по 2 пикселя
         /// цветом линий игрового оформления, позиции — LeftDividerX и RightDividerX DuoLayout.</summary>

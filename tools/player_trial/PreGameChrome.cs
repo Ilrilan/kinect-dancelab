@@ -577,8 +577,11 @@ namespace PlayerTrial
         /// <summary>Кнопка «Сохранить» в панели правки (S67, T71).</summary>
         private Button? editorSaveButton;
 
-        /// <summary>Сцена входа (S63, T72a): призрак-руководитель и силуэт человека одним GhostCanvas.</summary>
-        private readonly GhostCanvas loginScene;
+        /// <summary>Сцены входа (S122, T110g): холст панели «Эталон» и холст панели «Вы», оба одним
+        /// статичным видом; в панели «Вы» эталон невидим (ReferenceOpacity 0) и задаёт камеру.</summary>
+        private readonly GhostCanvas loginLeaderScene;
+
+        private readonly GhostCanvas loginUserScene;
 
         /// <summary>Заголовок блока состояния входа (S63, T72a).</summary>
         private readonly TextBlock loginHeading;
@@ -601,9 +604,25 @@ namespace PlayerTrial
         // Вход вдвоём (specs/player/trial-duel.md, раздел 4, T107c): вторая сцена — человек слева,
         // призрак-руководитель в центре, человек справа; блок состояния на две строки «Слева/Справа»,
         // полосы прогресса мест и кнопки «Играть вдвоём»/«Войти одному».
-        private readonly Border loginSceneFrame;
-
         private readonly Border loginDuoSceneFrame;
+
+        /// <summary>Рамки панелей входа (S122, T110g): PanelBorder, радиус 14, отступ 12 — как у прежней сцены.</summary>
+        private readonly Border loginLeaderFrame;
+
+        private readonly Border loginUserFrame;
+
+        /// <summary>Хосты панелей входа (S122, T110g): подпись над рамкой; прячутся во входе вдвоём.</summary>
+        private readonly StackPanel loginLeaderPanel;
+
+        private readonly StackPanel loginUserPanel;
+
+        /// <summary>Спокойный текст «Встаньте перед сенсором» поверх холста панели «Вы» (S122, T110g):
+        /// виден, только когда кадра игрока нет; строится в BuildLoginUserSceneHost.</summary>
+        private TextBlock loginStandText = null!;
+
+        /// <summary>Руководитель последнего SetRitualScene (S122, T110g): после смены ширины панелей
+        /// статичный вид переигрывается, если руководитель уже подан.</summary>
+        private CanonicalFrame? ritualLeader;
 
         private readonly GhostCanvas loginDuoLeft;
 
@@ -1581,6 +1600,22 @@ namespace PlayerTrial
         /// «рамка внутри колонки» (trial-duel, раздел 4, T107c2).</summary>
         public double LoginSceneColumnWidth => loginScreen.ActualWidth / 2.0;
 
+        /// <summary>Холст панели «Эталон» входа (S122, T110g) — для проверок раскладки.</summary>
+        public GhostCanvas LoginLeaderScene => loginLeaderScene;
+
+        /// <summary>Холст панели «Вы» входа (S122, T110g) — для проверок раскладки.</summary>
+        public GhostCanvas LoginUserScene => loginUserScene;
+
+        /// <summary>Видимость спокойного текста «Встаньте перед сенсором» в панели «Вы»
+        /// (S122, T110g) — для проверок раскладки.</summary>
+        public Visibility LoginStandTextVisibility => loginStandText.Visibility;
+
+        /// <summary>Число колонок экрана входа (S122, T110g): три — «Эталон», блок состояния, «Вы».</summary>
+        public int LoginColumnCount => loginScreen.ColumnDefinitions.Count;
+
+        /// <summary>Сцена обучения жестам (S80-S82, T78) — для проверки переключателя S123 (T110g).</summary>
+        public GhostCanvas TutorialScene => tutorialScene;
+
         /// <summary>Кнопка «Один» ряда 2 карточки записи (S145, T109lc); при duo видна, вне duo скрыта.</summary>
         public Button? PlayersOneButton => playersOneButton;
 
@@ -1785,9 +1820,10 @@ namespace PlayerTrial
             Grid.SetRow(nameFieldHost, 5);
             root.Children.Add(nameFieldHost);
 
-            // экран входа (specs/player/trial-pre-game.md, S58, S59, S63, T72a): слева сцена 420 на 520,
-            // справа блок состояния — заголовок, пояснение, цифра счёта, полоса прогресса и кнопки.
-            // Строки как у корневой сетки («Считалка», T109lm): сцена и блок входа ниже шапки —
+            // экран входа (specs/player/trial-pre-game.md, S58, S59, S63, S122, T110g): три колонки —
+            // панель «Эталон» (ширина по холсту), блок состояния, панель «Вы» (ширина по холсту):
+            // эталон и силуэт человека в разных частях экрана и не накладываются (владелец, 19.12.2026).
+            // Строки как у корневой сетки («Считалка», T109lm): панели и блок входа ниже шапки —
             // заголовок «Вход» и плашки шапки больше не наезжают на блок входа
             loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(17, GridUnitType.Star) });
             loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
@@ -1795,40 +1831,49 @@ namespace PlayerTrial
             loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
             loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
             loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(13, GridUnitType.Star) });
+            loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            // сцена входа (S63, T72a): один GhostCanvas без пола, сетки, подписей и стрелки
-            // направления; вид задаёт SetRitualScene; сцена 420 на 520 внутри рамки
-            loginScene = new GhostCanvas
+            // панели входа (S122, T110g): два GhostCanvas без пола, сетки, подписей и стрелки
+            // направления, оба с настройками прежней сцены 420 на 520 (S63, T72a); вид задаёт
+            // SetRitualScene. У обоих UserAtReferenceRoot (S123): фигура человека рисуется у корня
+            // эталона; в панели «Вы» эталон невидим (ReferenceOpacity 0) и задаёт только камеру.
+            // Ширину панелей ведёт UpdateLoginPanelSizes: на 1320 они меньше 420, чтобы блок
+            // состояния остался не уже 440 (S122)
+            loginLeaderScene = MakeLoginSceneCanvas();
+            loginUserScene = MakeLoginSceneCanvas();
+            loginUserScene.ReferenceOpacity = 0;
+            loginLeaderFrame = new Border
             {
-                Width = 420,
-                Height = 520,
-                ShowLabels = false,
-                ShowFloor = false,
-                ShowDirectionArrow = false,
-                CameraYawRad = 0,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(24),
-            };
-            loginScene.SetLengths(GhostLengths.FromLeg(0.85));
-            loginScene.SetGroundShift(0);
-            loginSceneFrame = new Border
-            {
-                // рамка по размеру сцены, а не на всю высоту колонки (T72b): слева, по центру высоты
+                // рамка по размеру сцены, а не на всю высоту колонки (T72b)
                 BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(14),
                 Margin = new Thickness(12),
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Child = loginScene,
+                Child = loginLeaderScene,
             };
-            Grid.SetColumn(loginSceneFrame, 0);
-            Grid.SetRow(loginSceneFrame, 1); // ниже шапки (T109lm): строки 2-6 входа
-            Grid.SetRowSpan(loginSceneFrame, 5);
-            loginScreen.Children.Add(loginSceneFrame);
+            loginUserFrame = new Border
+            {
+                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Margin = new Thickness(12),
+                Child = BuildLoginUserSceneHost(),
+            };
+            loginLeaderPanel = MakeLoginScenePanel("Эталон", loginLeaderFrame);
+            loginUserPanel = MakeLoginScenePanel("Вы", loginUserFrame);
+            foreach (var panel in new[] { loginLeaderPanel, loginUserPanel })
+            {
+                Grid.SetColumn(panel, panel == loginLeaderPanel ? 0 : 2);
+                Grid.SetRow(panel, 1); // ниже шапки (T109lm): строки 2-6 входа
+                Grid.SetRowSpan(panel, 5);
+                loginScreen.Children.Add(panel);
+            }
+
+            // ширина панелей от ширины входа (S122, T110g): панели равны друг другу и не теснят
+            // блок состояния уже 440
+            loginScreen.SizeChanged += (s, e) => UpdateLoginPanelSizes();
 
             // сцена входа вдвоём (specs/player/trial-duel.md, раздел 4, T107c): силуэт человека слева,
             // призрак-руководитель в центре, силуэт человека справа; вид задаёт SetRitualSceneDuo.
@@ -1895,6 +1940,8 @@ namespace PlayerTrial
                 Visibility = Visibility.Collapsed,
             };
             Grid.SetColumn(loginDuoSceneFrame, 0);
+            Grid.SetColumnSpan(loginDuoSceneFrame, 3); // поверх трёх колонок (S122, T110g): слева, как прежде,
+            // чтобы Auto-колонки панелей не разъезжались от ширины сцены вдвоём
             Grid.SetRow(loginDuoSceneFrame, 1); // ниже шапки (T109lm), как одиночная сцена
             Grid.SetRowSpan(loginDuoSceneFrame, 5);
             loginScreen.Children.Add(loginDuoSceneFrame);
@@ -1988,6 +2035,7 @@ namespace PlayerTrial
                 ShowFloor = false,
                 ShowDirectionArrow = false,
                 CameraYawRad = 0,
+                UserAtReferenceRoot = true, // фигура ученика у корня эталона (S123, T110g)
             };
             tutorialScene.SetLengths(GhostLengths.FromLeg(0.85));
             tutorialScene.SetGroundShift(0);
@@ -2540,16 +2588,114 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Холст панели входа (S122, T110g): настройки прежней сцены 420 на 520
+        /// (S63, T72a) — без пола, сетки, подписей и стрелки направления; вид задаёт
+        /// SetRitualScene; фигура человека рисуется у корня эталона (S123).</summary>
+        private static GhostCanvas MakeLoginSceneCanvas()
+        {
+            var canvas = new GhostCanvas
+            {
+                Width = 420,
+                Height = 520,
+                ShowLabels = false,
+                ShowFloor = false,
+                ShowDirectionArrow = false,
+                CameraYawRad = 0,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(24),
+                UserAtReferenceRoot = true,
+            };
+            canvas.SetLengths(GhostLengths.FromLeg(0.85));
+            canvas.SetGroundShift(0);
+            return canvas;
+        }
+
+        /// <summary>Холст панели «Вы» со спокойным текстом «Встаньте перед сенсором» поверх
+        /// (S122, T110g): текст виден, только когда кадра игрока нет; видимость ведёт SetRitualScene.</summary>
+        private Grid BuildLoginUserSceneHost()
+        {
+            var host = new Grid();
+            host.Children.Add(loginUserScene);
+            loginStandText = GameStyle.MakeText("Встаньте перед сенсором", 15, GameStyle.Solid(GameStyle.DimColor));
+            loginStandText.HorizontalAlignment = HorizontalAlignment.Center;
+            loginStandText.VerticalAlignment = VerticalAlignment.Center;
+            loginStandText.TextWrapping = TextWrapping.Wrap;
+            loginStandText.TextAlignment = TextAlignment.Center;
+            loginStandText.Margin = new Thickness(24);
+            loginStandText.IsHitTestVisible = false; // текст поверх холста, целей жеста не даёт (S74)
+            host.Children.Add(loginStandText);
+            return host;
+        }
+
+        /// <summary>Панель входа (S122, T110g): подпись «Эталон»/«Вы» шрифтом заголовков блока
+        /// входа над рамкой; панель по центру колонки.</summary>
+        private static StackPanel MakeLoginScenePanel(string caption, Border frame)
+        {
+            var label = GameStyle.MakeText(caption, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            label.Margin = new Thickness(0, 0, 0, 6);
+            var panel = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            panel.Children.Add(label);
+            panel.Children.Add(frame);
+            return panel;
+        }
+
+        /// <summary>Ширина панелей входа (S122, T110g): обе панели равны друг другу и вписываются
+        /// с блоком состояния не уже 440 в ширину входа; шире 420 панели не растут. Вход ещё
+        /// не размечен — панели остаются 420.</summary>
+        private void UpdateLoginPanelSizes()
+        {
+            var total = loginScreen.ActualWidth;
+            if (total <= 0)
+            {
+                return;
+            }
+
+            const double panelChrome = (2 * 24) + 2 + (2 * 12); // поля холста 24, рамка 1, поля рамки 12
+            const double stateChrome = 2 * 24; // поля блока состояния
+            const double stateMinWidth = 440; // блок состояния не уже (S122, T110g)
+            var width = Math.Floor(Math.Min(420.0,
+                Math.Max(0.0, total - (stateMinWidth + stateChrome) - (2 * panelChrome)) / 2.0));
+            loginLeaderScene.Width = width;
+            loginUserScene.Width = width;
+            if (ritualLeader != null)
+            {
+                ApplyLoginSceneView(); // ось корня по центру новой ширины (S122, T110g)
+            }
+        }
+
+        /// <summary>Статичный вид обеих панелей входа (S122, T110g): одинаковый масштаб, линия пола
+        /// и ось корня по центру холста — фигуры обеих панелей одного размера и одной высоты над полом.</summary>
+        private void ApplyLoginSceneView()
+        {
+            var centerX = loginUserScene.Width / 2.0;
+            loginLeaderScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, centerX);
+            loginUserScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, centerX);
+        }
+
         /// <summary>
-        /// Сцена входа (specs/player/trial-pre-game.md, S63, T72a): призрак-руководитель, силуэт человека,
-        /// счёт руководителя. Статичный вид: фигура ростом 1,9 м вписана в высоту сцены с полями 8 процентов,
-        /// пол на 92 процентах высоты, камера на корне призрака по центру сцены 420.
+        /// Сцена входа (specs/player/trial-pre-game.md, S63, T72a, S122, T110g): призрак-руководитель
+        /// в панели «Эталон», силуэт человека в панели «Вы», счёт руководителя. Руководитель подаётся
+        /// в оба холста (в панели «Вы» он невидим и задаёт камеру), человек — только в панель «Вы»;
+        /// в панели «Эталон» игрока нет. Один статичный вид: фигура ростом 1,9 м вписана в высоту
+        /// сцены с полями 8 процентов, пол на 92 процентах высоты, камера на корне призрака
+        /// по центру холста. Без кадра человека в панели «Вы» виден спокойный текст «Встаньте
+        /// перед сенсором».
         /// </summary>
         public void SetRitualScene(CanonicalFrame leader, CanonicalFrame? user, int count, string caption)
         {
-            loginScene.SetReference(leader);
-            loginScene.SetUser(user, null);
-            loginScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, 210);
+            loginLeaderScene.SetReference(leader);
+            loginLeaderScene.SetUser(null, null); // в панели «Эталон» игрока нет (S122, T110g)
+            loginUserScene.SetReference(leader); // невидимый эталон: цель камеры, ReferenceOpacity 0
+            loginUserScene.SetUser(user, null);
+            ritualLeader = leader;
+            ApplyLoginSceneView();
+            loginStandText.Visibility = user == null ? Visibility.Visible : Visibility.Collapsed;
             leaderCount = count;
             leaderCaption = caption;
             if (CurrentScreen == PreGameScreen.Login)
@@ -2582,7 +2728,8 @@ namespace PlayerTrial
 
             duoLoginOn = on;
             loginDuoSceneFrame.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            loginSceneFrame.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            loginLeaderPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            loginUserPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
             if (on)
             {
                 if (CurrentScreen == PreGameScreen.Login)
