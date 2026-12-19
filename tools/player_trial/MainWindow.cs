@@ -7137,6 +7137,11 @@ namespace PlayerTrial
             sceneSetupSolved = null;
             sceneSetupHoldStart = -1.0;
             sceneSetupAcceptedUntil = -1.0;
+            // T110i2: новый проход настройки — трекер луча с нуля: унаследованная от прошлого
+            // прохода остановка (Still) принимала бы первый угол через 0,5 с, пока луч ещё
+            // едет к новой позе, а точка остановки смешала бы старое и новое направления
+            sceneSetupTracker.Reset();
+            sceneSetupClock = 0.0;
             preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Diagonal);
             preGame.SetSceneSetupHint(SceneSetupHintDiagonal);
             preGame.SetSceneSetupCorner(-1);
@@ -13582,10 +13587,15 @@ namespace PlayerTrial
                             "step=" + preGame.SetupStep + ", screen=" + preGame.CurrentScreen);
 
                         // кивок на шаге готовности нажимает «Готов» (S121, T110b): цели под
-                        // курсором нет, ответ головой решает окно
+                        // курсором нет, ответ головой решает окно. T110i2: наведение в пустое
+                        // место окна: при пропавшей указывающей руке (руки стойки внизу,
+                        // PointingHand.None) GestureController выходит до HandleNodPress, и кивок
+                        // при плоскости экрана не доходит до FreeNod; наведение держит курсор
+                        // без выбранной цели, кивок без цели зовёт FreeNod
                         var readySteps = gestures.StepCount;
-                        DriveGestures(GestureDemo.Stance(), 30); // стойка: часы трекера идут, жеста нет
-                        DriveGestures(WithHeadShift(GestureDemo.Stance(), 0.0, -0.10), 3);
+                        var nodAim = GesturePointAt(shell.ActualWidth * 0.5, shell.ActualHeight * 0.5);
+                        DriveGestures(nodAim, 12); // курсор появляется через HoldOnSec 0,25 с (8 тиков)
+                        DriveGestures(WithHeadShift(nodAim, 0.0, -0.10), 3);
                         Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Corners
                                 && gestures.StepCount > readySteps,
                             "кивок на шаге готовности нажимает «Готов»",
