@@ -45,7 +45,7 @@ namespace DanceLab.Core.Gestures
         /// остановки на выданный луч не влияют. Сырые плечо и запястье — нулевые.
         /// </summary>
         public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist, bool still, Vec3 stillShoulder, Vec3 stillWrist)
-            : this(hand, yawRad, pitchRad, personVisible, shoulder, wrist, still, stillShoulder, stillWrist, default, default)
+            : this(hand, yawRad, pitchRad, personVisible, shoulder, wrist, still, stillShoulder, stillWrist, default, default, false)
         {
         }
 
@@ -53,9 +53,10 @@ namespace DanceLab.Core.Gestures
         /// Полный конструктор с сырыми суставами (specs/player/trial-gesture-menu.md, T110h4):
         /// rawShoulder и rawWrist — сырые плечо и запястье указывающей руки кадра в системе
         /// сенсора, по ним регрессия считает отставание курсора в движении (trial-replay.md,
-        /// раздел о записи «pointing»); указывающей руки нет — оба нулевые.
+        /// раздел о записи «pointing»); указывающей руки нет — оба нулевые. directed — признак
+        /// направленной руки кадра (T110h6, свойство Directed).
         /// </summary>
-        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist, bool still, Vec3 stillShoulder, Vec3 stillWrist, Vec3 rawShoulder, Vec3 rawWrist)
+        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist, bool still, Vec3 stillShoulder, Vec3 stillWrist, Vec3 rawShoulder, Vec3 rawWrist, bool directed)
         {
             Hand = hand;
             YawRad = yawRad;
@@ -68,6 +69,7 @@ namespace DanceLab.Core.Gestures
             StillWrist = stillWrist;
             RawShoulder = rawShoulder;
             RawWrist = rawWrist;
+            Directed = directed;
         }
 
         /// <summary>Рука, указывающая на экран; None: курсор не показан.</summary>
@@ -115,6 +117,13 @@ namespace DanceLab.Core.Gestures
         /// нет — нулевое (T110h4). Не сглаженное и не выданное: суставы позы кадра как есть.
         /// </summary>
         public Vec3 RawWrist { get; }
+
+        /// <summary>
+        /// Рука наведения направлена к экрану в этом кадре, и трекер выдал новый луч; ложь
+        /// в кадрах удержания после опускания руки (Hand ещё не None, выданный луч стоит
+        /// на последних значениях, задержка HoldOffSec) и при Hand равном None (T110h6).
+        /// </summary>
+        public bool Directed { get; }
     }
 
     /// <summary>Состояние жестов на одном кадре (specs/player/trial-gesture-menu.md, T74).</summary>
@@ -615,7 +624,8 @@ namespace DanceLab.Core.Gestures
                 hand != PointingHand.None && _lastStill ? _lastStillShoulder : default,
                 hand != PointingHand.None && _lastStill ? _lastStillWrist : default,
                 rawShoulder,
-                rawWrist);
+                rawWrist,
+                hand != PointingHand.None && armDirected);
 
             // 2. Кивок и покачивание (T110m): когда у позы есть оба угла головы — только по углам;
             // хотя бы одного угла нет — прежний путь по сдвигу точки относительно середины плеч.

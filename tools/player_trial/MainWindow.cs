@@ -9837,7 +9837,7 @@ namespace PlayerTrial
 
             // T110h5: кадр честных метрик — каждый кадр протокола, включая кадры без руки и без
             // попадания луча: по ним метрики восстанавливают сбросы наведения (пара не честная)
-            var frameSample = new CursorFrameSample(sec, frame.Pointing.Hand,
+            var frameSample = new CursorFrameSample(sec, frame.Pointing.Hand, frame.Pointing.Directed,
                 frame.Pointing.Shoulder, frame.Pointing.Wrist,
                 frame.Pointing.RawShoulder, frame.Pointing.RawWrist, uFrac, vFrac);
 

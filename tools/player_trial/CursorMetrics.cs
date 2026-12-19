@@ -8,16 +8,18 @@ namespace PlayerTrial
 {
     /// <summary>Кадр жестов для честных метрик курсора (T110h5, specs/player/trial-replay.md,
     /// раздел «Спокойный курсор по записи владельца „pointing"»): секунда записи, рука наведения,
-    /// выданный луч (плечо и запястье выданного луча), сырой луч (RawShoulder → RawWrist) и
-    /// положение курсора в долях окна. Рука не указывает — лучи нулевые, доли NaN; луч не попал
-    /// в плоскость экрана — доли NaN.</summary>
+    /// выданный луч (плечо и запястье выданного луча), сырой луч (RawShoulder → RawWrist),
+    /// положение курсора в долях окна и признак направленной руки Directed (T110h6): истина,
+    /// только когда трекер выдал новый луч; в кадрах удержания после опускания руки — ложь.
+    /// Рука не указывает — лучи нулевые, доли NaN; луч не попал в плоскость экрана — доли NaN.</summary>
     internal readonly struct CursorFrameSample
     {
-        public CursorFrameSample(double sec, PointingHand hand, Vec3 shoulder, Vec3 wrist,
+        public CursorFrameSample(double sec, PointingHand hand, bool directed, Vec3 shoulder, Vec3 wrist,
             Vec3 rawShoulder, Vec3 rawWrist, double u, double v)
         {
             Sec = sec;
             Hand = hand;
+            Directed = directed;
             Shoulder = shoulder;
             Wrist = wrist;
             RawShoulder = rawShoulder;
@@ -31,6 +33,10 @@ namespace PlayerTrial
 
         /// <summary>Рука наведения кадра (None — наведения нет).</summary>
         public PointingHand Hand { get; }
+
+        /// <summary>Рука наведения направлена к экрану, и трекер выдал новый луч (PointingState.Directed,
+        /// T110h6); ложь в кадрах удержания после опускания руки и при Hand равном None.</summary>
+        public bool Directed { get; }
 
         /// <summary>Плечо выданного луча в системе сенсора, метры; наведения нет — нулевое.</summary>
         public Vec3 Shoulder { get; }
@@ -66,9 +72,12 @@ namespace PlayerTrial
     /// обе точки курсора внутри экрана (доли 0..1). Шаг за кадр — угол между направлениями
     /// выданного луча двух кадров пары, в градусах; считается по спокойным честным парам.
     /// Размах — максимум минус минимум азимута выданного луча в окне 1 секунда, в спокойных
-    /// кадрах. Отставание — угол между выданным лучом и сырым лучом кадра в кадрах, где скорость
-    /// сырого луча больше 20 град/с. Класс чистый, без элементов интерфейса: окно собирает кадры
-    /// и печатает LogLine в журнал регрессии --regress capture.</summary>
+    /// кадрах. Отставание — угол между выданным лучом и сырым лучом кадра, только по соседним
+    /// кадрам направленной руки одной руки (Directed у обоих, рука не менялась и не None,
+    /// разрыв не больше 0,1 секунды), где скорость сырого луча от кадра к кадру больше
+    /// 20 град/с; кадры удержания после опускания руки не входят (T110h6). Класс чистый,
+    /// без элементов интерфейса: окно собирает кадры и печатает LogLine в журнал регрессии
+    /// --regress capture.</summary>
     internal sealed class CursorMetrics
     {
         /// <summary>Спокойный кадр: скорость центрированного среднего направления меньше 3 град/с (прежнее правило разметки).</summary>
@@ -101,18 +110,15 @@ namespace PlayerTrial
                 return;
             }
 
-            // Азимуты выданного и сырого лучей кадра (градусы; вне наведения или нулевого луча — NaN)
+            // Азимуты выданного луча кадра (градусы; вне наведения или нулевого луча — NaN)
             var issuedAz = new double[count];
-            var rawAz = new double[count];
             for (var i = 0; i < count; i++)
             {
                 issuedAz[i] = AzimuthDeg(frames[i].Shoulder, frames[i].Wrist);
-                rawAz[i] = AzimuthDeg(frames[i].RawShoulder, frames[i].RawWrist);
             }
 
             // (а) прежнее правило разметки: скорость центрированного среднего направления
             var issuedSpeed = MeanSpeedsDegPerSec(issuedAz, frames);
-            var rawSpeed = MeanSpeedsDegPerSec(rawAz, frames);
             var calm = new bool[count];
             for (var i = 0; i < count; i++)
             {
@@ -231,18 +237,48 @@ namespace PlayerTrial
 
             SpreadP90Deg = Percentile(spreads, 0.90);
 
-            // (д) отставание выданного направления от сырого луча в кадрах, где скорость
-            // сырого луча больше 20 град/с
+            // (д) отставание выданного направления от сырого луча (T110h6): только соседние
+            // кадры направленной руки одной руки — у обоих Directed, рука не менялась и не None,
+            // разрыв не больше 0,1 секунды; скорость сырого луча от кадра к кадру (разность
+            // сырых азимутов и углов места, делённая на разрыв) больше 20 град/с. Кадры
+            // удержания после опускания руки (выданный луч стоит на последних значениях,
+            // задержка HoldOffSec) не входят: в первом прогоне T110h5 они дали 53 градуса.
             var lags = new List<double>();
-            for (var i = 0; i < count; i++)
+            for (var i = 1; i < count; i++)
             {
-                if (double.IsNaN(rawSpeed[i]) || rawSpeed[i] <= RawLagSpeedDegPerSec)
+                var prev = frames[i - 1];
+                var cur = frames[i];
+                if (!prev.Directed || !cur.Directed || prev.Hand != cur.Hand
+                    || prev.Hand == PointingHand.None)
+                {
+                    continue; // рука не направлена (в том числе кадры удержания) или сменилась
+                }
+
+                var gap = cur.Sec - prev.Sec;
+                if (gap <= 0.0 || gap > PairMaxGapSec)
+                {
+                    continue; // разрыв по времени
+                }
+
+                var rawAzPrev = AzimuthDeg(prev.RawShoulder, prev.RawWrist);
+                var rawAzCur = AzimuthDeg(cur.RawShoulder, cur.RawWrist);
+                var rawElPrev = ElevationDeg(prev.RawShoulder, prev.RawWrist);
+                var rawElCur = ElevationDeg(cur.RawShoulder, cur.RawWrist);
+                if (double.IsNaN(rawAzPrev) || double.IsNaN(rawAzCur)
+                    || double.IsNaN(rawElPrev) || double.IsNaN(rawElCur))
+                {
+                    continue; // сырой луч нулевой
+                }
+
+                var dAz = WrapDegrees(rawAzCur - rawAzPrev);
+                var rawSpeed = Math.Sqrt((dAz * dAz) + ((rawElCur - rawElPrev) * (rawElCur - rawElPrev))) / gap;
+                if (rawSpeed <= RawLagSpeedDegPerSec)
                 {
                     continue;
                 }
 
                 var lag = AngleBetweenDeg(
-                    frames[i].Shoulder, frames[i].Wrist, frames[i].RawShoulder, frames[i].RawWrist);
+                    cur.Shoulder, cur.Wrist, cur.RawShoulder, cur.RawWrist);
                 if (!double.IsNaN(lag))
                 {
                     lags.Add(lag);
@@ -274,7 +310,8 @@ namespace PlayerTrial
         public double SpreadP90Deg { get; }
 
         /// <summary>Отставание выданного направления от сырого луча, 90-й процентиль, градусы
-        /// (кадры, где скорость сырого луча больше 20 град/с).</summary>
+        /// (только соседние кадры направленной руки одной руки, скорость сырого луча от кадра
+        /// к кадру больше 20 град/с; кадры удержания после опускания руки не входят, T110h6).</summary>
         public double RawLagP90Deg { get; }
 
         /// <summary>Строка журнала регрессии «cursor:» (T110h5): спокойные и двигающиеся кадры,
@@ -301,6 +338,16 @@ namespace PlayerTrial
             return v.Length < 1e-9
                 ? double.NaN
                 : Math.Atan2(v.X, -v.Z) * 180.0 / Math.PI;
+        }
+
+        /// <summary>Угол луча плечо → запястье над горизонтом в градусах, как его считает
+        /// трекер: Atan2(vY, горизонтальная длина); нулевой луч — NaN (как у азимута).</summary>
+        private static double ElevationDeg(Vec3 shoulder, Vec3 wrist)
+        {
+            var v = wrist - shoulder;
+            return v.Length < 1e-9
+                ? double.NaN
+                : Math.Atan2(v.Y, Math.Sqrt((v.X * v.X) + (v.Z * v.Z))) * 180.0 / Math.PI;
         }
 
         /// <summary>Угол между направлениями двух лучей в градусах; нулевой луч — NaN.</summary>

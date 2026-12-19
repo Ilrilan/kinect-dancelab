@@ -28,18 +28,29 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Кадр жестов: рука, выданный и сырой луч (азимут/угол в градусах),
-        /// курсор в долях окна. Рука None — лучи нулевые, доли NaN.</summary>
+        /// курсор в долях окна; кадр направленной руки (Directed истина). Рука None —
+        /// лучи нулевые, доли NaN, Directed ложь.</summary>
         private static CursorFrameSample Frame(
             double sec, PointingHand hand, double azDeg, double elDeg, double u, double v,
             double rawAzDeg, double rawElDeg)
         {
             if (hand == PointingHand.None)
             {
-                return new CursorFrameSample(sec, hand, default, default, default, default, double.NaN, double.NaN);
+                return new CursorFrameSample(sec, hand, false, default, default, default, default, double.NaN, double.NaN);
             }
 
-            return new CursorFrameSample(sec, hand,
+            return new CursorFrameSample(sec, hand, true,
                 Shoulder, Shoulder + (Dir(azDeg, elDeg) * ArmM),
+                Shoulder, Shoulder + (Dir(rawAzDeg, rawElDeg) * ArmM), u, v);
+        }
+
+        /// <summary>Кадр удержания (T110h6): рука ещё показана, но опущена — Directed ложь,
+        /// выданный луч стоит на последних значениях, сырой луч задан азимутом и углом.</summary>
+        private static CursorFrameSample HoldFrame(
+            double sec, PointingHand hand, double issuedAzDeg, double rawAzDeg, double rawElDeg, double u, double v)
+        {
+            return new CursorFrameSample(sec, hand, false,
+                Shoulder, Shoulder + (Dir(issuedAzDeg, 10.0) * ArmM),
                 Shoulder, Shoulder + (Dir(rawAzDeg, rawElDeg) * ArmM), u, v);
         }
 
@@ -185,6 +196,50 @@ namespace DanceLab.View.Tests
             // Отставание в градусах: на кадрах поворота (сырой луч 30 град/с больше 20) выданный
             // луч построен ровно на 2 градуса позади сырого
             Assert.Equal(2.0, metrics.RawLagP90Deg, 3);
+        }
+
+        [Fact]
+        public void RawLag_ExcludesHoldFramesAfterArmDrop()
+        {
+            // Кадры удержания не входят в отставание (T110h6): ряд из 60 кадров направленной
+            // правой руки с постоянным азимутом, затем 12 кадров удержания (Directed ложь) —
+            // выданный луч стоит на 100 градусах, сырой уходит по углу места вниз на 2 градуса
+            // за кадр (60 град/с при 30 кадрах в секунду). Отставание равно 0.
+            var frames = Row(60, 100.0);
+            var t = 60 * DtSec;
+            for (var i = 0; i < 12; i++)
+            {
+                frames.Add(HoldFrame(t, PointingHand.Right, 100.0, 100.0, 10.0 - (2.0 * (i + 1)), 0.5, 0.5));
+                t += DtSec;
+            }
+
+            Assert.Equal(0.0, new CursorMetrics(frames).RawLagP90Deg, 3);
+        }
+
+        [Fact]
+        public void RawLag_CountsOnlyDirectedFrames()
+        {
+            // Отставание считается только по направленным кадрам (T110h6): как в тесте
+            // отставания — покой (60 кадров), затем поворот 30 град/с с выданным лучом на
+            // 2 градуса позади сырого (30 кадров, угол места 0 у обоих лучей); после поворота
+            // 12 кадров удержания с опускающимся вниз сырым лучом. Кадры удержания число
+            // не портят: RawLagP90Deg остаётся 2,0, как без них.
+            var frames = Row(60, 100.0);
+            var t = 60 * DtSec;
+            for (var i = 0; i < 30; i++)
+            {
+                var rawAz = 100.0 + (30.0 * i * DtSec);
+                frames.Add(Frame(t, PointingHand.Right, rawAz - 2.0, 0.0, 0.5, 0.5, rawAz, 0.0));
+                t += DtSec;
+            }
+
+            for (var i = 0; i < 12; i++)
+            {
+                frames.Add(HoldFrame(t, PointingHand.Right, 127.0, 129.0, -2.0 * (i + 1), 0.5, 0.5));
+                t += DtSec;
+            }
+
+            Assert.Equal(2.0, new CursorMetrics(frames).RawLagP90Deg, 3);
         }
 
         [Fact]

@@ -66,6 +66,55 @@ namespace DanceLab.Core.Tests
         }
 
         [Fact]
+        public void PointAt_DirectedTrueWhileDirected_FalseOnHoldAndNone()
+        {
+            var tracker = new GestureTracker();
+            var pose = GestureDemo.PointAt(AimRightX, AimRightY, WindowW, WindowH);
+            GestureFrame frame = default!;
+
+            // До HoldOnSec курсора нет (Hand None) — Directed ложь (T110h6).
+            for (var i = 0; i < 6; i++)
+            {
+                frame = tracker.Update(i * Step, pose);
+                Assert.False(frame.Pointing.Directed);
+            }
+
+            Assert.Equal(PointingHand.None, frame.Pointing.Hand);
+
+            // Рука направлена, трекер выдаёт новый луч: Directed истина.
+            for (var i = 6; i < 9; i++)
+            {
+                frame = tracker.Update(i * Step, pose);
+            }
+
+            Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
+            Assert.True(frame.Pointing.Directed);
+
+            // Рука опущена: пока Hand держится HoldOffSec (выданный луч стоит на последних
+            // значениях), Directed ложь.
+            for (var i = 9; i < 18; i++)
+            {
+                frame = tracker.Update(i * Step, GestureDemo.Stance());
+                if (frame.Pointing.Hand == PointingHand.Right)
+                {
+                    Assert.False(frame.Pointing.Directed);
+                }
+            }
+
+            Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
+            Assert.False(frame.Pointing.Directed);
+
+            // После HoldOffSec Hand None — Directed ложь.
+            for (var i = 18; i < 33; i++)
+            {
+                frame = tracker.Update(i * Step, GestureDemo.Stance());
+            }
+
+            Assert.Equal(PointingHand.None, frame.Pointing.Hand);
+            Assert.False(frame.Pointing.Directed);
+        }
+
+        [Fact]
         public void PointAtScene_LeftLowerPoint_LandsOnPoint()
         {
             var tracker = new GestureTracker();
