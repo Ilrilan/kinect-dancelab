@@ -155,6 +155,20 @@ namespace PlayerTrial
             // кольцо целиком внутри окна (T110y1b): диаметр — меньшее из 0,113 H и (поле − 12),
             // тогда поле/2 − диаметр/2 ≥ 6 пикселей от края
             var diameter = Math.Min(RingFrac * height, sideMarginPx - InsetPx);
+            if (diameter <= 0)
+            {
+                // узкое боковое поле (T110y3f): кольцо не влезает — индикатор не рисуется;
+                // отрицательная ширина бросила бы исключение в WPF
+                Canvas.Visibility = Visibility.Collapsed;
+                arrowForward.Visibility = Visibility.Collapsed;
+                arrowBackward.Visibility = Visibility.Collapsed;
+                ringForwardTrack.Visibility = Visibility.Hidden;
+                ringBackwardTrack.Visibility = Visibility.Hidden;
+                arcForward.Visibility = Visibility.Hidden;
+                arcBackward.Visibility = Visibility.Hidden;
+                return;
+            }
+
             var radius = diameter / 2.0;
             var thickness = diameter / 8.0; // та же пропорция контура, что у кольца SetSceneSetupHold
             var leftX = sideMarginPx / 2.0;

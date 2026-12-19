@@ -3260,7 +3260,8 @@ namespace PlayerTrial
                 || opts.GameState == "profile-delete" || opts.GameState == "history"
                 || opts.GameState == "history-page2" // вторая страница «Истории» (S147, T110y3a)
                 || opts.GameState == "scene-params" || opts.GameState == "scene-params-empty"
-                || opts.GameState == "scene-setup" || opts.GameState == "scene-3d"
+                || opts.GameState == "scene-setup" || opts.GameState == "scene-setup-low" // шаг «Точность низка» — экран до трека (T110y3f)
+                || opts.GameState == "scene-3d"
                 || opts.GameState == "next-up" || opts.GameState == "voice-heard"
                 || opts.GameState == "tutorial-point"
                 || opts.GameState == "tutorial-nod" || opts.GameState == "tutorial-shake"
@@ -13709,9 +13710,9 @@ namespace PlayerTrial
                 Assert(preGame.SceneCheckCounterText == "1 из 3", "счётчик показывает «1 из 3»",
                     "counter=" + preGame.SceneCheckCounterText);
 
-                // раскладка проверки в сетке жестов (S114, T109t4): целей три (шапка и «Позже»),
-                // «Позже» стоит в ряду 2 размером в ячейку, макет занимает колонки 1-4 от ряда 1
-                // до ряда 2 наибольшим прямоугольником 16:9
+                // раскладка проверки в рамке (S114, T110y3b; правка T110y3f): целей три (шапка
+                // и «Позже» в полосе), «Позже» — кнопка полосы из одной кнопки, макет —
+                // наибольший прямоугольник 16:9 левых трёх слотов поля содержания
                 var checkTargets = CollectGestureTargets(preGame.GestureRoot!);
                 Assert(checkTargets.Count == 3, "на быстрой проверке целей жеста три: шапка и «Позже»",
                     "целей=" + checkTargets.Count.ToString(inv));
@@ -13721,36 +13722,38 @@ namespace PlayerTrial
                 var laterBounds = checkLater != null
                     ? checkLater.TransformToAncestor(shell).TransformBounds(new Rect(checkLater.RenderSize))
                     : Rect.Empty;
-                // колонки с боковыми полями ряда («Считалка», слияние T109t4 и T109lm): колонка
-                // (W − 2m − 4·0,10H)/5, левый край колонки 1 = m, m = RowSideMargin(W, H, 5)
-                var checkGap = 0.10 * shell.ActualHeight;
-                var checkMargin = PreGameChrome.RowSideMargin(shell.ActualWidth, shell.ActualHeight, 5);
-                var checkColumn = (shell.ActualWidth - (2 * checkMargin) - (4 * checkGap)) / 5.0;
+                // кнопка полосы из одной кнопки (T110y3f): слот StripMath.Slots(1, W, H, false),
+                // высота полосы BandHeightFrac·H, верх полосы BandTopFrac·H
+                var checkLaterSlot = StripMath.Slots(1, shell.ActualWidth, shell.ActualHeight, false)[0];
                 Assert(laterBounds.Height > 0
-                        && Math.Abs(laterBounds.Top - (0.62 * shell.ActualHeight)) < 1.0
-                        && Math.Abs(laterBounds.Height - (0.25 * shell.ActualHeight)) < 1.0
-                        && Math.Abs(laterBounds.Width - checkColumn) < 1.0,
-                    "«Позже» на проверке стоит в ряду 2 размером в ячейку",
+                        && Math.Abs(laterBounds.Top - (StripMath.BandTopFrac * shell.ActualHeight)) < 1.0
+                        && Math.Abs(laterBounds.Height - (StripMath.BandHeightFrac * shell.ActualHeight)) < 1.0
+                        && Math.Abs(laterBounds.Width - checkLaterSlot.Width) < 1.0,
+                    "«Позже» на проверке — кнопка полосы из одной кнопки",
                     "кнопка=" + laterBounds.Width.ToString("0", inv) + "x" + laterBounds.Height.ToString("0", inv)
                     + " на " + laterBounds.Top.ToString("0", inv)
-                    + ", ячейка=" + checkColumn.ToString("0", inv) + "x" + (0.25 * shell.ActualHeight).ToString("0", inv)
-                    + " (поле " + checkMargin.ToString("0", inv) + ")");
+                    + ", слот полосы=" + checkLaterSlot.Width.ToString("0", inv) + "x"
+                    + (StripMath.BandHeightFrac * shell.ActualHeight).ToString("0", inv)
+                    + " на " + (StripMath.BandTopFrac * shell.ActualHeight).ToString("0", inv));
                 var checkMock = preGame.SceneCheckViewRect();
-                var checkRegionWidth = (4 * checkColumn) + (3 * checkGap);
-                // холст внутри акцентной рамки 2 px с каждой стороны (как в тесте раскладки,
-                // T109t4): прямоугольник макета на 4 px меньше расчётного 16:9
-                var checkMockHeight = Math.Min(0.60 * shell.ActualHeight, checkRegionWidth * 9.0 / 16.0) - 4.0;
+                // левые три слота поля содержания (T110y3f): слоты StripMath.Row(5, W, H, false),
+                // ширина области slots[2].Right − slots[0].X, поле по вертикали 0,154-0,733 H
+                var checkSlots = StripMath.Row(5, shell.ActualWidth, shell.ActualHeight, false);
+                var checkRegionWidth = checkSlots[2].Right - checkSlots[0].X;
+                // холст внутри акцентной рамки 2 px с каждой стороны (как в безоконном тесте
+                // SceneCheckScreen_InGestureGrid): прямоугольник макета на 4 px меньше расчётного 16:9
+                var checkMockHeight = Math.Min((0.733 - 0.154) * shell.ActualHeight, checkRegionWidth * 9.0 / 16.0) - 4.0;
                 Assert(!checkMock.IsEmpty
                         && Math.Abs(checkMock.Height - checkMockHeight) < 1.0
                         && Math.Abs(checkMock.Width / checkMock.Height - (16.0 / 9.0)) < 0.01
-                        && checkMock.Left >= checkMargin - 1.0 && checkMock.Right <= checkMargin + checkRegionWidth + 1.0
-                        && Math.Abs((checkMock.Left + checkMock.Right) / 2.0 - (checkMargin + (checkRegionWidth / 2.0))) < 1.0
-                        && Math.Abs((checkMock.Top + checkMock.Bottom) / 2.0 - (0.57 * shell.ActualHeight)) < 1.0,
-                    "макет проверки занимает колонки 1-4 от ряда 1 до ряда 2",
+                        && checkMock.Left >= checkSlots[0].X - 1.0 && checkMock.Right <= checkSlots[2].Right + 1.0
+                        && Math.Abs((checkMock.Left + checkMock.Right) / 2.0 - (checkSlots[0].X + (checkRegionWidth / 2.0))) < 1.0
+                        && Math.Abs((checkMock.Top + checkMock.Bottom) / 2.0 - ((0.154 + 0.733) / 2.0 * shell.ActualHeight)) < 1.0,
+                    "макет проверки — 16:9 левых трёх слотов поля содержания",
                     "макет=" + checkMock.Left.ToString("0", inv) + "," + checkMock.Top.ToString("0", inv)
                     + " " + checkMock.Width.ToString("0", inv) + "x" + checkMock.Height.ToString("0", inv)
-                    + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + (0.60 * shell.ActualHeight).ToString("0", inv)
-                    + " (поле " + checkMargin.ToString("0", inv) + ")");
+                    + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + ((0.733 - 0.154) * shell.ActualHeight).ToString("0", inv)
+                    + " (левый край " + checkSlots[0].X.ToString("0", inv) + ")");
                 // Показ одной точки проверки: offsetXpx — горизонтальный сдвиг демо-луча в
                 // пикселях окна. Остановка луча наступает через StillHoldSec 0,3 с после смены
                 // позы (плюс разгон сглаживания), приём — ещё через SceneSetupRayHoldSec 4 с:
@@ -13851,6 +13854,7 @@ namespace PlayerTrial
                     "среднее=" + checkMeanFail.ToString("0.0000", inv)
                     + ", допуск=" + SceneCheckTolM.ToString("0.00", inv)
                     + ", result=" + preGame.SceneCheckResultText);
+                shell.UpdateLayout(); // подсчёт после раскладки: полоса построена, цели на месте (T110y3f)
                 Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
                     "на проверке выше допуска целей четыре: шапка, «Настроить сцену» и «Позже» (T110y3b)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
@@ -14231,6 +14235,7 @@ namespace PlayerTrial
                         && preGame.SceneSetupHintText == SceneSetupHintReady,
                     "«Дальше ›» открывает шаг готовности",
                     "hint=" + preGame.SceneSetupHintText);
+                shell.UpdateLayout(); // подсчёт после раскладки: полоса построена, цели на месте (T110y3f)
                 Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 3,
                     "на шаге готовности целей три: шапка и «Готов» (T110y3b)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
@@ -15930,6 +15935,23 @@ namespace PlayerTrial
                     // «Мерки»: таблица мерок, целей нет, кроме шапки
                     preGame.Show(PreGameScreen.Profile);
                     shell.UpdateLayout();
+                    // диагностика падения «сетка-профиль» (T110y3f): зоны кнопок полосы обрезаны
+                    // снизу (140 вместо 179) — одной строкой размеры площади и корня, положение
+                    // корня в площади, границы первой кнопки полосы и видимость полос HUD
+                    var profileBandButton = FindButtonByText(preGame.GestureRoot!, "Танцевать");
+                    var profileBandBounds = profileBandButton != null
+                        ? profileBandButton.TransformToAncestor(shell).TransformBounds(new Rect(profileBandButton.RenderSize))
+                        : Rect.Empty;
+                    var profileRootTop = preGame.Root.TransformToAncestor(shell)
+                        .TransformBounds(new Rect(0, 0, preGame.Root.ActualWidth, preGame.Root.ActualHeight)).Top;
+                    Say("шаг=диаг-профиль shell=" + shell.ActualWidth.ToString("0", inv) + "x" + shell.ActualHeight.ToString("0", inv)
+                        + " root=" + preGame.Root.ActualWidth.ToString("0", inv) + "x" + preGame.Root.ActualHeight.ToString("0", inv)
+                        + " rootTop=" + profileRootTop.ToString("0", inv)
+                        + " кнопка=" + (profileBandButton != null
+                            ? profileBandBounds.Left.ToString("0", inv) + "," + profileBandBounds.Top.ToString("0", inv) + " "
+                                + profileBandBounds.Width.ToString("0", inv) + "x" + profileBandBounds.Height.ToString("0", inv)
+                            : "нет")
+                        + " hudTop=" + game.Top.Visibility + " hudBottom=" + game.Bottom.Visibility);
                     AssertScreenFits("профиль");
                     var measuresTile = FindButtonByText(preGame.GestureRoot!, "Мерки");
                     Assert(measuresTile != null, "кнопка «Мерки» на «Профиле» найдена",

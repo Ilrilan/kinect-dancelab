@@ -1356,6 +1356,11 @@ namespace PlayerTrial
                 MoveTo(sceneSetupPointLine, sceneSetupTopStrip);
                 MoveTo(sceneSetupPassLine, sceneSetupTopStrip);
                 MoveTo(sceneSetupResult, sceneSetupTopStrip);
+                // на шаге показов целей жеста нет и курсор спрятан: сообщение прежнего шага
+                // («Кивните или нажмите „Готов“…») в строке подсказки не остаётся — вход на
+                // шаг сбрасывает строку, пустая строка подсказкой жестов не заменяется
+                // (правка первого контура T110y3f)
+                SetStatusLine(string.Empty);
                 sceneSetupPassLine.Visibility = sceneSetupPassLineText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 sceneSetupPointLine.Visibility = sceneSetupPointLineText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 ApplySceneSetupDots();
@@ -1915,6 +1920,10 @@ namespace PlayerTrial
         /// <summary>Текст строки состояния карточки записи или экрана «Ракурс» (S145, S146, T109lc):
         /// название, сложность, исполнение и ракурс; для проверок регрессии.</summary>
         public string RecordStatusText => recordStatusText;
+
+        /// <summary>Текст строки подсказки внизу рамки (T110y3f): то, что видно игроку после
+        /// подстановки подсказки жестов; для безоконных проверок шагов полной настройки.</summary>
+        internal string StatusLineText => statusHint.Text;
 
         /// <summary>Кнопка «Ракурс ›» ряда 1 карточки записи (S145, T109lc); карточки нет — null.</summary>
         public Button? RecordCameraButton => cameraCardButton;
@@ -4372,6 +4381,7 @@ namespace PlayerTrial
             UpdateBandButtonsGeometry(width, height);
             UpdateContentRowGeometry(); // ряд целей над карточкой записи (S145, T110y2)
             UpdateCardsRowGeometry(); // ряд карточек «Записей», «Истории», «Что потренировать» (T110y3a)
+            UpdateRecordCardGeometry(); // карточка записи: верх 0,518 H от фактического верха поля (T110y3f)
             ApplyPageIndicatorGeometry(width, height);
         }
 
@@ -6309,6 +6319,13 @@ namespace PlayerTrial
         /// пусто значит пусто.</summary>
         private string ResolveStatusText(string text)
         {
+            // шаг показов полной настройки: целей жеста нет, курсор спрятан — пустая строка
+            // не заменяется подсказкой жестов (правка первого контура T110y3f)
+            if (CurrentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Points)
+            {
+                return text;
+            }
+
             if (!bandFrame || !string.IsNullOrEmpty(text))
             {
                 return text;
@@ -7465,13 +7482,31 @@ namespace PlayerTrial
             recordCard = GameStyle.MakePlate();
             recordCard.Padding = new Thickness(24);
             recordCard.HorizontalAlignment = HorizontalAlignment.Center;
+            recordCard.MaxWidth = 1.02 * height; // не шире 0,62 отношения площади к высоте
+            recordCard.Child = column;
+            contentPanel.Children.Add(recordCard);
+            UpdateRecordCardGeometry();
+        }
+
+        /// <summary>Геометрия карточки записи (S145, правка первого контура T110y3f): при ряде
+        /// целей карточка стоит с верхом 0,518 H в координатах площади — отступ считается от
+        /// фактического верха поля содержания, а не от доли 0,154 H, и пересчитывается при
+        /// смене размера окна (прежде отступ 0,364 H ставился один раз при построении и после
+        /// смены размера низ карточки обрезался краем поля, снимки record-card). Зазор от ряда
+        /// (низ кнопок 0,502 H) не меньше 0,016 H. Без ряда карточка внизу поля, как раньше.
+        /// Зовут BuildRecordCard и ApplyBandFrameMetrics.</summary>
+        private void UpdateRecordCardGeometry()
+        {
+            if (recordCard == null)
+            {
+                return;
+            }
+
+            var height = LayoutHeight;
             if (contentRowElements.Count > 0)
             {
-                // ряд целей стоит над карточкой (S145, правка T110y2f): карточка в нижней части
-                // поля — верх 0,518 H (0,364 внутри поля содержания), зазор от ряда (низ
-                // 0,502 H) не меньше 0,016 H, центр карточки около 0,622 H
                 recordCard.VerticalAlignment = VerticalAlignment.Top;
-                recordCard.Margin = new Thickness(0, 0.364 * height, 0, 0);
+                recordCard.Margin = new Thickness(0, Math.Max(0.0, 0.518 * height - ContentFieldTop()), 0, 0);
             }
             else
             {
@@ -7479,10 +7514,26 @@ namespace PlayerTrial
                 recordCard.VerticalAlignment = VerticalAlignment.Bottom;
                 recordCard.Margin = new Thickness(0, 0, 0, 0.03 * height);
             }
+        }
 
-            recordCard.MaxWidth = 1.02 * height; // не шире 0,62 отношения площади к высоте
-            recordCard.Child = column;
-            contentPanel.Children.Add(recordCard);
+        /// <summary>Фактический верх поля содержания в координатах корня (T110y3f): поле стоит
+        /// прижатым к низу строки 0, поэтому верх — фактическая строка 0 минус фактическая
+        /// высота поля (значения ставит ApplyBandFrameMetrics); до первой разметки — доли
+        /// рамки 0,733 − 0,579 = 0,154 H. Чтение позиций дерева здесь не годится: смену
+        /// размера окна SizeChanged ловит посреди прохода разметки, когда поле ещё стоит
+        /// по старым строкам.</summary>
+        private double ContentFieldTop()
+        {
+            var height = LayoutHeight;
+            if (root.ActualHeight > 0 && root.RowDefinitions.Count > 0
+                && root.RowDefinitions[0].Height.IsAbsolute)
+            {
+                var row0 = root.RowDefinitions[0].Height.Value;
+                var panelHeight = double.IsNaN(contentPanel.Height) ? row0 : contentPanel.Height;
+                return Math.Max(0.0, row0 - panelHeight);
+            }
+
+            return 0.154 * height;
         }
 
         /// <summary>Название записи (S145): у связки «Связка N» по номеру типа, у полного танца

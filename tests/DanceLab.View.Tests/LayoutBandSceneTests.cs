@@ -367,11 +367,19 @@ namespace DanceLab.View.Tests
             {
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
+                // сообщение прежнего шага и вход на шаг показов (T110y3f): шаг готовности
+                // ставит сообщение в строку подсказки, вход на шаг показов строку сбрасывает —
+                // ни сообщения прежнего шага, ни подсказки жестов не остаётся
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+                chrome.SetSceneSetupStatus("Кивните или нажмите «Готов», когда встанете");
+                Assert.Equal("Кивните или нажмите «Готов», когда встанете", chrome.StatusLineText);
                 chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
+                Assert.Equal(string.Empty, chrome.StatusLineText);
                 chrome.SetSceneSetupHint("Покажите рукой на точку и держите, пока не заполнится кольцо");
                 chrome.SetSceneSetupCounter(2, 5);
                 chrome.SetSceneSetupPassLine("Проход 1 из 4");
-                chrome.SetSceneSetupStatus("Точка 2 из 5");
+                chrome.SetSceneSetupStatus("Точка 2 из 5"); // на шаге показов идёт в верхнюю полосу
+                Assert.Equal(string.Empty, chrome.StatusLineText); // и строку подсказки не занимает
             });
 
             Assert.True(layout.Chrome.IsBandFrame, "полная настройка в новой рамке");

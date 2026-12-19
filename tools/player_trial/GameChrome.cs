@@ -1128,10 +1128,20 @@ namespace PlayerTrial
 
             _finalHint = GameStyle.MakeText(PreGameChrome.GestureHintFinal, 18, GameStyle.Solid(GameStyle.DimColor));
             _finalHint.VerticalAlignment = VerticalAlignment.Center;
-            _finalHint.Margin = new Thickness(16, 0, 16, 0);
             _finalHint.Tag = "no-gesture"; // строка подсказки целей не даёт («Считалка»)
-            Grid.SetRow(_finalHint, 0);
-            finalBandGrid.Children.Add(_finalHint);
+            // тёмная подложка строки подсказки (правка первого контура T110y3f): серый текст
+            // поверх светлого кадра читается плохо — плашка цветом панели (PanelColor, alpha
+            // 0xE6 ≈ 0,9) со скруглением плашек, шириной по строке текста с полями 12 px;
+            // текст и его положение не меняются (строка 0, слева, отступ 16)
+            var finalHintPlate = GameStyle.MakePlate();
+            finalHintPlate.Padding = new Thickness(12, 0, 12, 0);
+            finalHintPlate.HorizontalAlignment = HorizontalAlignment.Left;
+            finalHintPlate.VerticalAlignment = VerticalAlignment.Center;
+            finalHintPlate.Margin = new Thickness(16, 0, 0, 0);
+            finalHintPlate.Tag = "no-gesture"; // подложка целей не даёт
+            finalHintPlate.Child = _finalHint;
+            Grid.SetRow(finalHintPlate, 0);
+            finalBandGrid.Children.Add(finalHintPlate);
 
             _finalBand = new Grid();
             Grid.SetRow(_finalBand, 2);
@@ -1185,10 +1195,19 @@ namespace PlayerTrial
 
             _pauseMenuHint = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
             _pauseMenuHint.VerticalAlignment = VerticalAlignment.Center;
-            _pauseMenuHint.Margin = new Thickness(16, 0, 16, 0);
             _pauseMenuHint.Tag = "no-gesture"; // строка подсказки целей не даёт («Считалка»)
-            Grid.SetRow(_pauseMenuHint, 0);
-            pauseMenuGrid.Children.Add(_pauseMenuHint);
+            // тёмная подложка строки подсказки (правка первого контура T110y3f): плашка цветом
+            // панели (alpha 0xE6 ≈ 0,9) со скруглением плашек, шириной по строке текста с
+            // полями 12 px; текст и его положение не меняются (строка 0, слева, отступ 16)
+            var pauseHintPlate = GameStyle.MakePlate();
+            pauseHintPlate.Padding = new Thickness(12, 0, 12, 0);
+            pauseHintPlate.HorizontalAlignment = HorizontalAlignment.Left;
+            pauseHintPlate.VerticalAlignment = VerticalAlignment.Center;
+            pauseHintPlate.Margin = new Thickness(16, 0, 0, 0);
+            pauseHintPlate.Tag = "no-gesture"; // подложка целей не даёт
+            pauseHintPlate.Child = _pauseMenuHint;
+            Grid.SetRow(pauseHintPlate, 0);
+            pauseMenuGrid.Children.Add(pauseHintPlate);
 
             _pauseMenuBand = new Grid();
             Grid.SetRow(_pauseMenuBand, 2);
