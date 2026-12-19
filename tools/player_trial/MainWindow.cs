@@ -1741,8 +1741,8 @@ namespace PlayerTrial
             game.PlayClick += (s, e) => PlayOrResume(); // кнопка нижней полосы: пауза позой откатывает (S102)
             game.RestartClick += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
             game.AttemptClick += (s, e) => StartAttempt();
-            game.FinalRetryClick += (s, e) => StartAttempt();
-            game.FinalCloseClick += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // «К трекам» финала: тот же путь в библиотеку (S66, T70)
+            game.FinalRetryClick += (s, e) => FinalRetry(); // «Старт» итогов: повторить попытку (S151, T110y4)
+            game.FinalCloseClick += (s, e) => FinalToTracks(); // «К трекам» финала: тот же путь в библиотеку (S66, T70)
             game.DebugClick += (s, e) => SetUiMode(UiMode.Debug);
             game.BackClick += (s, e) => BackToLibrary(); // «К трекам» (S66, T70)
             game.CameraMenuClick += (s, e) => OpenPauseCameraScreens(); // кнопка ракурса «◉» полосы: экраны положений (S55, T109le)
@@ -4859,7 +4859,9 @@ namespace PlayerTrial
             }
 
             var preGameRoot = stage == Stage.PreGame ? preGame.GestureRoot : null;
-            var onPause = stage == Stage.Play && paused && countdownRemaining <= 0 && !finalShown;
+            // пауза и итоговая карточка (S151, T110y4): слой жестов работает и на итогах —
+            // цели даёт CollectPauseGestureTargets (первой проверкой — полоса итогов)
+            var onPause = stage == Stage.Play && paused && countdownRemaining <= 0;
             if (!gestures.Enabled || uiMode != UiMode.Game || (preGameRoot == null && !onPause))
             {
                 // Вход после ритуала (S121, T110b): на экране-вопросе кивок и покачивание считаются
@@ -5122,13 +5124,19 @@ namespace PlayerTrial
             return new List<Zone>(zones);
         }
 
-        /// <summary>Цели жестов на паузе (S103, S148 trial-layout-gesture.md, T109le): открытый
-        /// экран «Ракурсы эталона» — только его кнопки, открытый экран положений — только его
-        /// кнопки; иначе открытое меню паузы — четыре главные кнопки по центру. Полосы HUD целей
-        /// жеста не имеют (Tag «no-gesture» целиком): остаются видимыми и кликаются мышью и
-        /// клавиатурой, жест с ними не работает.</summary>
+        /// <summary>Цели жестов на паузе и итогах (S103, S148, S151 trial-layout-gesture.md,
+        /// T109le, T110y4): на итоговой карточке — только две кнопки полосы итогов («Старт» и
+        /// «К трекам», жесты работают как на паузе); открытый экран «Ракурсы эталона» — только
+        /// его кнопки, открытый экран положений — только его кнопки; иначе открытое меню паузы —
+        /// четыре главные кнопки по центру. Полосы HUD целей жеста не имеют (Tag «no-gesture»
+        /// целиком): остаются видимыми и кликаются мышью и клавиатурой, жест с ними не работает.</summary>
         private List<GestureTarget> CollectPauseGestureTargets()
         {
+            if (game.FinalShown)
+            {
+                return CollectGestureTargets(game.FinalBandRoot); // итоги: две кнопки полосы (S151)
+            }
+
             if (game.PauseViewsOpen)
             {
                 return CollectGestureTargets(game.PauseViewsRoot);
@@ -5589,7 +5597,7 @@ namespace PlayerTrial
                         || preGame.CurrentScreen == PreGameScreen.Record
                         || PreGameChrome.IsProfileScreen(preGame.CurrentScreen)
                         || preGame.HasHeadAnswer // экраны-вопросы: «да» и «нет» голосом (S84, S87, T110d)
-                    : paused && countdownRemaining <= 0 && !finalShown);
+                    : paused && countdownRemaining <= 0); // пауза и итоговая карточка (S151, T110y4)
             voice.SetAllowed(allowed);
             if (voice.Status == VoiceStatus.Listening)
             {
@@ -5624,6 +5632,7 @@ namespace PlayerTrial
             var record = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Record;
             var profile = stage == Stage.PreGame && PreGameChrome.IsProfileScreen(preGame.CurrentScreen);
             var onPause = stage == Stage.Play && paused && countdownRemaining <= 0 && !finalShown;
+            var onFinal = stage == Stage.Play && finalShown; // итоговая карточка (S151, T110y4): «старт» и «к трекам» голосом
             switch (command.Action)
             {
                 case VoiceAction.Style when records:
@@ -5695,6 +5704,12 @@ namespace PlayerTrial
                     break;
                 case VoiceAction.ToTracks when onPause:
                     BackToLibrary();
+                    break;
+                case VoiceAction.Start when onFinal:
+                    FinalRetry(); // «старт» на итогах повторяет попытку — та же кнопка полосы (S151, T110y4)
+                    break;
+                case VoiceAction.ToTracks when onFinal:
+                    FinalToTracks(); // «к трекам» на итогах ведёт к записям — та же кнопка полосы (S151, T110y4)
                     break;
             }
         }
@@ -8773,6 +8788,21 @@ namespace PlayerTrial
             finalCard.Visibility = isGame ? Visibility.Collapsed : Visibility.Visible; // в игре карточку рисует игровой слой
             game.ShowFinalDuo(columns, duration);
             finalShown = true;
+        }
+
+        /// <summary>«Старт» итоговой карточки (S151, T110y4): повторить попытку — то же, что
+        /// кнопка «Старт» полосы итогов; голосом «старт» зовёт его же. Прежний путь T20.</summary>
+        private void FinalRetry()
+        {
+            StartAttempt();
+        }
+
+        /// <summary>«К трекам» итоговой карточки (S151, T110y4): тот же путь в библиотеку, что
+        /// у «К трекам» финала (S66, T70); голосом «к трекам» зовёт его же.</summary>
+        private void FinalToTracks()
+        {
+            HideFinalOverlay();
+            BackToLibrary();
         }
 
         /// <summary>Прятать финальный экран: повтор («Старт», R, Space на конце) и «К трекам»;
@@ -12722,6 +12752,60 @@ namespace PlayerTrial
                 Assert(!startGate, "ожидание закрыто после пуска", "gate=" + startGate);
                 countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
 
+                // T110y4: итоговая карточка с полосой из двух кнопок внизу (S151, редакция 3):
+                // карточка без своих кнопок — «Старт» и «К трекам» стоят в полосе итогов;
+                // целей жеста на итогах — две кнопки полосы, жесты и голос работают как на
+                // паузе (S151); нижняя полоса HUD на итогах скрыта (правило
+                // UpdateBottomVisibility, T110y1b), верхняя видна
+                if (mediaOk && !paused)
+                {
+                    media.Pause(); // итог показывают на паузе, как в конце носителя (T20, FinishPlayback)
+                    paused = true;
+                }
+
+                ShowFinalOverlay(); // без сенсора — «Трек закончен», итоговый путь тот же (T20)
+                shell.UpdateLayout();
+                Assert(finalShown && game.FinalShown
+                        && game.Bottom.Visibility == Visibility.Collapsed
+                        && game.Top.Visibility == Visibility.Visible,
+                    "итог скрывает нижнюю полосу HUD, верхняя видна",
+                    "final=" + finalShown + ", Bottom=" + game.Bottom.Visibility
+                    + ", Top=" + game.Top.Visibility);
+                var finalStartBand = FindButtonByText(game.FinalBandRoot!, "Старт");
+                var finalTracksBand = FindButtonByText(game.FinalBandRoot!, "К трекам");
+                Assert(finalStartBand != null && finalTracksBand != null,
+                    "итог: «Старт» и «К трекам» найдены в полосе итогов",
+                    "старт=" + (finalStartBand != null) + ", к-трекам=" + (finalTracksBand != null));
+                var finalBandTargets = CollectPauseGestureTargets(); // реальный путь окна (S151)
+                Assert(finalBandTargets.Count == 2,
+                    "целей жеста на итогах — две кнопки полосы",
+                    "целей=" + finalBandTargets.Count);
+
+                // жестом (S151, T110y4): рука на центр «Старта» полосы итогов и кивок —
+                // попытка повторяется, итог скрыт (так же в регрессии pregame жмут кнопку
+                // полосы: наведение, пауза на кулдаун покачивания 0,8 с, кивок тремя кадрами)
+                var finalAim = GestureAimAt(finalStartBand!);
+                var finalPointing = GesturePointAt(finalAim.X, finalAim.Y);
+                DriveGestures(finalPointing, 30); // курсор на цели: кулдаун покачивания остыл (24 тика)
+                DriveGestures(WithHeadShift(finalPointing, 0.0, -0.10), 3); // кивок тремя кадрами
+                shell.UpdateLayout();
+                Assert(!finalShown && !game.FinalShown && game.Bottom.Visibility == Visibility.Visible,
+                    "кивок на «Старте» полосы итогов повторяет попытку: итог скрыт, нижняя полоса вернулась",
+                    "final=" + finalShown + ", Bottom=" + game.Bottom.Visibility);
+
+                // голосом (S151, T110y4): «старт» на итогах повторяет попытку — тот же путь
+                // FinalRetry, что кнопка полосы; команда подаётся прямо в маршрутизацию, как
+                // в шаге ракурсов выше (модель речи в регрессии не нужна)
+                ShowFinalOverlay();
+                shell.UpdateLayout();
+                Assert(finalShown && game.FinalShown, "итог снова показан для голосового «старта»",
+                    "final=" + finalShown);
+                OnVoiceCommand(new VoiceCommand("старт", 1.0, 0.0, VoiceAction.Start, null, null));
+                shell.UpdateLayout();
+                Assert(!finalShown && !game.FinalShown,
+                    "голос «старт» на итогах повторяет попытку: итог скрыт",
+                    "final=" + finalShown);
+
                 // T109o2: предложение показа и режим показа (S106, trial-dance-flow.md): временный
                 // профиль с пустой историей — первый «Старт» карточки открывает предложение;
                 // «Посмотреть» играет носитель без оценки; показ останавливают кнопка и поза
@@ -16527,8 +16611,29 @@ namespace PlayerTrial
                     + ", left=" + HasText(finalCard, leftTotal).ToString(inv)
                     + ", right=" + HasText(finalCard, rightTotal).ToString(inv));
 
+                // T110y4: итоговая карточка с полосой из двух кнопок внизу (S151, редакция 3):
+                // «Старт» и «К трекам» стоят в полосе итогов, кнопок 180 на 44 на карточке нет;
+                // целей жеста на итогах — две кнопки полосы (больше целей на итогах не было);
+                // нижняя полоса HUD на итогах скрыта, верхняя видна
+                shell.UpdateLayout();
+                Assert(finalShown && game.FinalShown
+                        && game.Bottom.Visibility == Visibility.Collapsed
+                        && game.Top.Visibility == Visibility.Visible,
+                    "итог вдвоём скрывает нижнюю полосу HUD, верхняя видна",
+                    "final=" + finalShown + ", Bottom=" + game.Bottom.Visibility
+                    + ", Top=" + game.Top.Visibility);
+                var duoFinalStart = FindButtonByText(game.FinalBandRoot!, "Старт");
+                var duoFinalTracks = FindButtonByText(game.FinalBandRoot!, "К трекам");
+                Assert(duoFinalStart != null && duoFinalTracks != null,
+                    "итог вдвоём: «Старт» и «К трекам» найдены в полосе итогов",
+                    "старт=" + (duoFinalStart != null) + ", к-трекам=" + (duoFinalTracks != null));
+                var duoFinalTargets = CollectPauseGestureTargets(); // реальный путь окна (S151)
+                Assert(duoFinalTargets.Count == 2,
+                    "целей жеста на итогах — две кнопки полосы",
+                    "целей=" + duoFinalTargets.Count);
+
                 // выход в главное меню тем же путём, что кнопка «К трекам» финальной карточки (S140)
-                FindButtonByText(game.Overlay, "К трекам")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                duoFinalTracks!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 var backInMenu = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Menu && stage == Stage.PreGame, TimeSpan.FromSeconds(3));
                 Say("шаг=к-трекам screen=" + preGame.CurrentScreen + " stage=" + stage);
                 Assert(backInMenu, "выход в главное меню тем же путём, что кнопка «К трекам»",

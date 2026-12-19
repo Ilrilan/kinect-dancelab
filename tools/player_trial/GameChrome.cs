@@ -326,6 +326,22 @@ namespace PlayerTrial
         private readonly TextBlock[] _duoStats = new TextBlock[2];
         private TextBlock _duoDuration = null!;
 
+        /// <summary>Итоговая карточка показана (S151, T110y4): нижняя полоса HUD скрыта
+        /// правилом UpdateBottomVisibility, полоса итогов видна.</summary>
+        private bool _finalShown;
+
+        /// <summary>Строка подсказки полосы итогов (S151, T110y4): текст словаря жестов на
+        /// итогах — без слов про покачивание, на итогах оно ничего не делает; шрифт ведёт
+        /// UpdateFinalBandLayout.</summary>
+        private TextBlock _finalHint = null!;
+
+        /// <summary>Полоса кнопок итогов (S151, T110y4): слоты ведёт UpdateFinalBandLayout
+        /// по StripMath.Slots(2, W, H, false).</summary>
+        private Grid _finalBand = null!;
+
+        /// <summary>Кнопки полосы итогов в порядке «Старт», «К трекам» (S151, T110y4).</summary>
+        private readonly Button[] _finalBandButtons = new Button[2];
+
         /// <summary>Строки «имя NN%» над зонами игрового экрана вдвоём (trial-duel, S5-S6,
         /// T107e): имя цветом текста, процент цветом и начертанием процента шапки;
         /// той же строкой, деталей («итог», «ошибки») нет; без оценки — прочерк.</summary>
@@ -516,6 +532,13 @@ namespace PlayerTrial
         /// <summary>Панель меню паузы (S103, S148): корень целей жестов на паузе — кнопки меню;
         /// полосы HUD целей жеста не имеют (их Tag «no-gesture» целиком).</summary>
         public Panel PauseMenuRoot { get; private set; } = null!;
+
+        /// <summary>Корень полосы итоговой карточки (S151, T110y4): строка подсказки и полоса
+        /// «Старт»/«К трекам» внизу — цели жестов на итогах, как у меню паузы.</summary>
+        public Panel FinalBandRoot { get; private set; } = null!;
+
+        /// <summary>Итоговая карточка показана (S151, T110y4) — для проверок регрессии.</summary>
+        public bool FinalShown => _finalShown;
 
         /// <summary>Кнопка ракурса «◉» нижней полосы — для проверок регрессии (T96).</summary>
         public FrameworkElement CameraButtonElement => _cameraButton;
@@ -981,7 +1004,9 @@ namespace PlayerTrial
             StopPoseHoldRoot = _stopPoseHold;
             overlay.Children.Add(_stopPoseHold);
 
-            // Карточка результатов по центру: заголовок, число, статистика и кнопки «Старт»/«К трекам».
+            // Карточка результатов по центру: заголовок, число, статистика. Кнопок на карточке
+            // больше нет: «Старт» и «К трекам» стоят полосой внизу экрана (S151, редакция 3,
+            // T110y4) — прежние кнопки 180 на 44 убраны.
             _finalTitle = GameStyle.MakeText(string.Empty, 32, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             _finalTitle.HorizontalAlignment = HorizontalAlignment.Center;
             _finalBig = GameStyle.MakeText(string.Empty, 88, GameStyle.Solid(GameStyle.ScoreColor));
@@ -989,17 +1014,6 @@ namespace PlayerTrial
             _finalBig.HorizontalAlignment = HorizontalAlignment.Center;
             _finalStats = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
             _finalStats.HorizontalAlignment = HorizontalAlignment.Center;
-
-            var retryButton = GameStyle.MakePrimaryButton("Старт", 180);
-            retryButton.Margin = new Thickness(0, 0, 12, 0);
-            retryButton.Click += (sender, e) => FinalRetryClick?.Invoke(this, EventArgs.Empty);
-
-            var closeButton = GameStyle.MakeSecondaryButton("К трекам", 180);
-            closeButton.Click += (sender, e) => FinalCloseClick?.Invoke(this, EventArgs.Empty);
-
-            var finalButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
-            finalButtons.Children.Add(retryButton);
-            finalButtons.Children.Add(closeButton);
 
             _finalSingleStack = new StackPanel();
             _finalSingleStack.Children.Add(_finalTitle);
@@ -1059,17 +1073,72 @@ namespace PlayerTrial
             finalContent.Children.Add(_finalSingleStack);
             finalContent.Children.Add(_finalDuoRoot); // по умолчанию свёрнут, показывает ShowFinalDuo
 
-            var finalStack = new StackPanel();
-            finalStack.Children.Add(finalContent);
-            finalStack.Children.Add(finalButtons);
-
             _finalCard = GameStyle.MakePlate();
             _finalCard.Padding = new Thickness(40);
             _finalCard.HorizontalAlignment = HorizontalAlignment.Center;
             _finalCard.VerticalAlignment = VerticalAlignment.Center;
-            _finalCard.Child = finalStack;
+            _finalCard.Child = finalContent;
             _finalCard.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_finalCard);
+
+            // Полоса итоговой карточки (S151, редакция 3, T110y4): та же рамка снизу, что у
+            // меню паузы — строка подсказки жестов над полосой из двух кнопок «Старт»
+            // (повторить попытку) и «К трекам» по StripMath.Slots(2, W, H, false): кнопки
+            // не шире 0,50 H, ряд по центру; под ними тёмная подложка. Прежние кнопки
+            // «Старт»/«К трекам» 180 на 44 с карточки убраны. Кнопки полосы — цели жеста
+            // (ореолы рисует слой жестов, S95), доступны мышью и клавиатурой, как прежние;
+            // голос «старт» и «к трекам» ведут прежние события. Размеры от игровой площади
+            // ведёт UpdateFinalBandLayout (окно передаёт их через SetWindowSize, T109m5).
+            // Панель добавлена до меню паузы: экран положений поверх.
+            var finalBandGrid = new Grid
+            {
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Visibility = Visibility.Collapsed,
+            };
+            FinalBandRoot = finalBandGrid;
+            for (var i = 0; i < 4; i++)
+            {
+                finalBandGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            }
+
+            // тёмная подложка под строкой подсказки и полосой (S151): кадр игры над ней виден
+            var finalBackdrop = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x0A, 0x0E, 0x14)),
+                Tag = "no-gesture", // подложка не цель жеста
+            };
+            Grid.SetRowSpan(finalBackdrop, 4);
+            finalBandGrid.Children.Add(finalBackdrop);
+
+            _finalHint = GameStyle.MakeText(PreGameChrome.GestureHintFinal, 18, GameStyle.Solid(GameStyle.DimColor));
+            _finalHint.VerticalAlignment = VerticalAlignment.Center;
+            _finalHint.Margin = new Thickness(16, 0, 16, 0);
+            _finalHint.Tag = "no-gesture"; // строка подсказки целей не даёт («Считалка»)
+            Grid.SetRow(_finalHint, 0);
+            finalBandGrid.Children.Add(_finalHint);
+
+            _finalBand = new Grid();
+            Grid.SetRow(_finalBand, 2);
+            finalBandGrid.Children.Add(_finalBand);
+
+            var finalBandHandlers = new[]
+            {
+                (Text: "Старт", Event: (RoutedEventHandler)((s, e) => FinalRetryClick?.Invoke(this, EventArgs.Empty))),
+                (Text: "К трекам", Event: (RoutedEventHandler)((s, e) => FinalCloseClick?.Invoke(this, EventArgs.Empty))),
+            };
+            for (var i = 0; i < finalBandHandlers.Length; i++)
+            {
+                // кнопка полосы: тот же вид, что у кнопок экранов до трека (T110y1); размер ведёт
+                // UpdateFinalBandLayout по слотам StripMath.Slots(2, W, H, false)
+                var button = PreGameChrome.MakeBandButton(
+                    finalBandHandlers[i].Text, 390.0, StripMath.BandHeightFrac * 780.0);
+                button.Tag = "band-target"; // цель жеста с ореолом (S151, T110y4)
+                button.Click += finalBandHandlers[i].Event;
+                _finalBandButtons[i] = button;
+                _finalBand.Children.Add(button);
+            }
+
+            overlay.Children.Add(finalBandGrid);
 
             // Меню паузы (S103, trial-dance-flow.md; раскладка S148 trial-layout-gesture.md,
             // редакция 3, T110y1): та же рамка снизу, что у экранов до трека — строка подсказки
@@ -1446,16 +1515,43 @@ namespace PlayerTrial
         }
 
         /// <summary>Видимость нижней полосы HUD одним правилом (правка первого контура
-        /// T110y1b): полоса видна, когда игровое оформление показано и меню паузы закрыто.
-        /// Окно зовёт метод при смене оформления (F4) и при открытии и закрытии меню паузы;
-        /// прежде полоса ставилась прямым присваиванием в SetPauseMenu и после возврата в
-        /// отладку снова становилась видимой.</summary>
+        /// T110y1b): полоса видна, когда игровое оформление показано, меню паузы закрыто
+        /// и итоговая карточка не показана (S151, T110y4). Окно зовёт метод при смене
+        /// оформления (F4), при открытии и закрытии меню паузы и при показе и уходе с
+        /// итогов; прежде полоса ставилась прямым присваиванием в SetPauseMenu и после
+        /// возврата в отладку снова становилась видимой.</summary>
         public void UpdateBottomVisibility(bool gameUiShown)
         {
             _bottomGameUi = gameUiShown;
-            Bottom.Visibility = gameUiShown && !_pauseMenuRequested
+            Bottom.Visibility = gameUiShown && !_pauseMenuRequested && !_finalShown
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+        }
+
+        /// <summary>Размеры полосы итоговой карточки от игровой площади (S151, редакция 3,
+        /// T110y4): та же рамка снизу, что у меню паузы — строки в тысячных H 33/8/164/62
+        /// (строка подсказки 0,023 H, зазор, полоса, нижнее поле), панель по нижнему краю;
+        /// кнопки полосы по StripMath.Slots(2, W, H, false), высота кнопки BandHeightFrac · H,
+        /// шрифт 0,028 H.</summary>
+        private void UpdateFinalBandLayout()
+        {
+            var width = _windowWidth;
+            var height = _windowHeight;
+            if (width <= 0 || height <= 0)
+            {
+                return; // окно ещё не передало размер
+            }
+
+            var root = (Grid)FinalBandRoot;
+            root.Height = 0.267 * height; // строка подсказки, зазор, полоса и нижнее поле
+            var rows = new[] { 0.033, 0.008, 0.164, 0.062 };
+            for (var i = 0; i < rows.Length && i < root.RowDefinitions.Count; i++)
+            {
+                root.RowDefinitions[i].Height = new GridLength(rows[i] * height);
+            }
+
+            _finalHint.FontSize = 0.023 * height;
+            SizePauseBand(_finalBand, new List<Button>(_finalBandButtons), false, width, height);
         }
 
         /// <summary>Текст строки подсказки меню паузы (S148, редакция 3, T110y1): окно ставит
@@ -1528,6 +1624,7 @@ namespace PlayerTrial
             _windowWidth = width;
             _windowHeight = height;
             UpdatePauseMenuLayout();
+            UpdateFinalBandLayout();
             UpdatePauseCameraLayout();
             UpdateStartGateLayout();
         }
@@ -1655,13 +1752,16 @@ namespace PlayerTrial
         }
 
         /// <summary>Карточка результатов (S55): title null — скрыта; иначе заголовок, число и статистика;
-        /// bigFontSize — размер крупного текста (по умолчанию 88, длинное пояснение — меньше).</summary>
+        /// bigFontSize — размер крупного текста (по умолчанию 88, длинное пояснение — меньше).
+        /// С итогами показывается и прячется полоса внизу (S151, T110y4); видимость нижней
+        /// полосы HUD ведёт UpdateBottomVisibility.</summary>
         public void ShowFinal(string? title, string? bigText, string? stats, double bigFontSize = 88)
         {
             SetStopPoseHold(false, 0); // итоговая карточка поверх индикатора позы (S107, T110p)
             if (title is null)
             {
                 _finalCard.Visibility = Visibility.Collapsed;
+                SetFinalBandVisible(false);
                 UpdatePausePill();
                 return;
             }
@@ -1673,7 +1773,17 @@ namespace PlayerTrial
             _finalBig.FontSize = bigFontSize;
             _finalStats.Text = stats ?? string.Empty;
             _finalCard.Visibility = Visibility.Visible;
+            SetFinalBandVisible(true);
             UpdatePausePill();
+        }
+
+        /// <summary>Полоса итогов показана или скрыта (S151, T110y4): флаг помнит состояние
+        /// для правила видимости нижней полосы HUD (UpdateBottomVisibility, T110y1b).</summary>
+        private void SetFinalBandVisible(bool visible)
+        {
+            _finalShown = visible;
+            FinalBandRoot.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            UpdateBottomVisibility(_bottomGameUi);
         }
 
         /// <summary>Колонка итога одного игрока в игре вдвоём (trial-duel, раздел 4 «Итог», T107d).</summary>
@@ -1696,7 +1806,8 @@ namespace PlayerTrial
 
         /// <summary>Карточка результатов игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки —
         /// имя игрока, «Трек пройден»/«Трек закончен», итог и статистика каждого, длительность общая;
-        /// шрифты и отступы — те же, что у карточки одиночной игры.</summary>
+        /// шрифты и отступы — те же, что у карточки одиночной игры. С итогами показывается полоса
+        /// внизу (S151, T110y4).</summary>
         public void ShowFinalDuo(IReadOnlyList<DuoFinalColumn> columns, string duration)
         {
             SetStopPoseHold(false, 0); // итоговая карточка поверх индикатора позы (S107, T110p)
@@ -1713,6 +1824,7 @@ namespace PlayerTrial
 
             _duoDuration.Text = duration ?? string.Empty;
             _finalCard.Visibility = Visibility.Visible;
+            SetFinalBandVisible(true);
             UpdatePausePill();
         }
 
