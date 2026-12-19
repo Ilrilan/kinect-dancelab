@@ -34,3 +34,32 @@
 Не подтвердил / проблемы:
 - Шаг опроса реальных часов — Thread.Sleep(1); фактическая гранулярность зависит от системного таймера Windows и может превышать 2 мс, но кадры никогда не приходят раньше своего времени (подача — по elapsed), тест реальных часов укладывается в границы брифа (31 кадр быстрее 1,5 с, Stop быстрее 1 с).
 - Один ложный провал по пути: мой первый вариант теста Pump создавал источник с настоящими часами и звал Start — после явного manualClock: true всё зелёное; класс в этом месте ведёт себя как задумано.
+
+# T111b. Игра по записи сенсора: ключи --replay
+
+## Ход работы
+
+17:32 — читаю спеку `specs/player/trial-replay.md` (раздел «Игра») и кусочки `Program.cs`, `PlayerSession.cs`, `MainWindow.cs` из копии `C:\work\dancelab-wt\t110win3`.
+
+17:36 — правки написаны: Program.cs (свойства Options Replay/ReplaySpeed/ReplayLoop/ParseError, разбор в Parse с ошибками в ParseError, выход с кодом 2 в Main до окна, копия в WithSeq), PlayerSession.cs (CreateReplay), MainWindow.cs (ветка CreateReplay в StartAsync, строка отладки в статусной строке с троттлингом 4 Гц, guard сторожа nuitrack против рестарта по концу записи), tests/DanceLab.View.Tests/ReplayOptionsTests.cs (6 тестов). Запускаю сборку.
+
+17:37 — первая сборка: 3 ошибки. Environment.TickCount64 отсутствует (проект на net48, не .NET Core) — троттлинг переведён на DateTime.UtcNow.Ticks; CS8602 был каскадом от CS0117. Пересборка: 0 предупреждений, 0 ошибок.
+
+17:39 — тесты решения: Core.Tests 319 пройдено / 0 упало; Capture.Tests 55 / 0; View.Tests 186 / 0 (в том числе 6 новых ReplayOptionsTests); Voice.Tests 8 пройдено + 1 пропуск Fixtures_RecognizedAsTheirPhrases (ожидаемо без папки data). Все числа совпали с ожиданиями брифа.
+
+## Итог
+
+Сделано (только файлы из брифа, только в копии `C:\work\dancelab-wt\t110win3`):
+- `tools/player_trial/Program.cs`: в `Options` добавлены `Replay` (string?), `ReplaySpeed` (double, по умолчанию 1.0), `ReplayLoop` (bool), `ParseError` (string?); `WithSeq` копирует новые поля. В `Options.Parse` блок разбора после `--no-sensor` (около строки 655): `--replay` без значения → ParseError «--replay: не указан путь…»; `--replay-speed` не число, NaN или ≤ 0 → ParseError; `--replay` вместе с `--no-sensor` → ParseError; при ошибке — ранний return. В `Main` сразу после Parse: `Console.Error.WriteLine(opts.ParseError); return 2;` до создания Application/окна.
+- `tools/player_trial/PlayerSession.cs`: `using System.IO;` и новый статический метод `PlayerSession.CreateReplay(string path, double speed, bool loop)` — сессия на `ReplayPoseSource(path, speed, loop)` с той же достройкой `MultiUserReconstructor`; `LastError` всегда `() => null`, `Version` — `«replay <имя файла>»`; ключ достройки по заголовку записи: nuitrack-записи → «nuitrack-ai» (Topology.Nuitrack), остальные → «kinect». InvalidOperationException от конструктора источника вылетает из CreateReplay при создании.
+- `tools/player_trial/MainWindow.cs`: (1) в `StartAsync` (около бывшей строки 9550) `created = opts.Replay != null ? PlayerSession.CreateReplay(opts.Replay, opts.ReplaySpeed, opts.ReplayLoop) : PlayerSession.Create(key);` — ошибка чтения записи показывается существующим путём ошибки сенсора («Сенсор не запустился: …» через SetStatus, найдено по catch в StartAsync; прямых чтений LastError в MainWindow нет). Автозапуск воспроизведения получает существующий `if (!opts.NoSensor) … StartAsync()` при старте окна. (2) Строка отладки `UpdateReplayDebug()` из `OnTick`: «запись: <имя файла> · <секунда> с из <длительность> · людей в кадре: N» в статусную строку (там же, где SayDebug/SetStatus показывает прочие отладочные сведения), троттлинг 250 мс (~4 Гц) по DateTime.UtcNow.Ticks. Секунда записи считается по кадрам источника (первый кадр записи = минимум DeviceTimeUs, подписка TrackReplayFrame рядом с TrackFloorY), потому что `ReplayPoseSource.ManualTime` на настоящих часах не идёт (обновляется только в Pump, PlayRealTime его не пишет). Длительность — `ReplayPoseSource.DurationSec` через cast `s.Source is ReplayPoseSource`, люди — `s.Latest?.Users.Count ?? 0`. (3) Одна строка в guard `WatchTrialSession`: `opts.Replay != null` — иначе сторож nuitrack-триала по концу записи (SkeletonFps падает ниже 0,5) перезапустил бы сессию и нарушил «игра остаётся на последнем кадре». Вне двух разрешённых мест — минимальное отклонение, обоснование: пункт 4 брифа (конец записи без рестартов и ошибок).
+- `tests/DanceLab.View.Tests/ReplayOptionsTests.cs` — новый файл, 6 тестов через `Options.Parse` (InternalsVisibleTo в tools/player_trial/InternalsVisibleTo.cs): три ключа читаются; скорость по умолчанию 1; скорость 0 / −2 / abc / NaN даёт ParseError; `--replay` без пути даёт ParseError; `--replay` + `--no-sensor` даёт ParseError.
+
+Проверка:
+- Сборка решения: 0 предупреждений, 0 ошибок.
+- Тесты решения: Core.Tests 319 пройдено / 0 упало; Capture.Tests 55 / 0; View.Tests 186 / 0 (153 прежних + 33 от задач этого ворк-три, в том числе 6 новых); Voice.Tests 8 пройдено + 1 пропуск Fixtures_RecognizedAsTheirPhrases (ожидаемо в копии без папки data).
+
+Не подтвердил / проблемы:
+- Живой прогон окна по записи не делал по запрету брифа (никаких player_trial.exe и окон): конец записи без loop, поведение --shot/--shot-after в окне и вид строки отладки подтверждает ведущий проекта прогоном в основной папке.
+- Незначение `--replay-speed` (ключ без значения в конце строки) трактуется как «не задано» → скорость 1, как у остальных числовых ключей Parse; ошибка даётся только на присутствующее некорректное значение.
+- Сторож: правка guard — единственное место вне перечисленных в брифе зон MainWindow; без неё пункт 4 спеки нарушался бы при `--replay` с nuitrack-трекером.
