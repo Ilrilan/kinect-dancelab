@@ -3306,7 +3306,7 @@ namespace PlayerTrial
                     break;
                 case PreGameScreen.PreviewOffer:
                 case PreGameScreen.PreviewDone:
-                    Show(PreGameScreen.Record); // «‹ Записи» шапки экранов показа ведёт на карточку (S106, T109o2)
+                    Show(PreGameScreen.Record); // «‹ Назад» шапки экранов показа ведёт на карточку (S106, T109o2; подпись T109lm)
                     break;
             }
         }
@@ -5005,6 +5005,8 @@ namespace PlayerTrial
         /// кроме шапки; мерок нет — как они измеряются.</summary>
         private void RebuildMeasures()
         {
+            row1Grid.Children.Clear(); // целей нет, кроме шапки (S147): ряды чужого экрана чистятся при входе
+            row2Grid.Children.Clear();
             measuresScreen.Children.Clear();
             var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);
             if (selected == null)
@@ -5472,8 +5474,8 @@ namespace PlayerTrial
             return -1;
         }
 
-        /// <summary>Экран предложения показа (S106, trial-dance-flow.md, T109o2): шапка как у
-        /// карточки записи («‹ Записи» ведёт на карточку), в ряду 1 текст «Этот танец вы
+        /// <summary>Экран предложения показа (S106, trial-dance-flow.md, T109o2): шапка экранов
+        /// показа («‹ Назад» ведёт на карточку, T109lm), в ряду 1 текст «Этот танец вы
         /// танцуете впервые. Посмотреть показ?», в ряду 2 кнопки «Посмотреть» (колонка 4) и
         /// «Сразу танцевать» (колонка 5), размером в ячейку — цели жеста с ореолами.</summary>
         private void RebuildPreviewOffer()

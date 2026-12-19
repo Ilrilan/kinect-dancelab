@@ -1279,6 +1279,25 @@ namespace DanceLab.View.Tests
             AssertPlates(layout, "Мерки: таблица");
         }
 
+        /// <summary>«Мерки», открытые плиткой с «Профиля» (S147; дефект критика T109ld2):
+        /// живой путь «Профиль» — «Мерки» чистит ряды целей «Профиля», остаются две шапки,
+        /// правило сетки проходит; прямой вход без «Профиля» покрывает предыдущий факт.</summary>
+        [Fact]
+        public void MeasuresScreen_AfterProfile_MainFieldFits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Profile);
+                chrome.Show(PreGameScreen.Measures);
+            });
+
+            AssertFieldFits(layout, "Мерки после «Профиля»");
+            Assert.Equal(0, layout.FieldCount);
+            Assert.Equal(2, layout.TotalCount); // только плашки шапки
+            AssertPlates(layout, "Мерки после «Профиля»");
+        }
+
         /// <summary>Экран обучения в сетке жестов (раскладка trial-layout-gesture.md, «Обучение»,
         /// T109ze; прежний факт старой раскладки перевёрнут: экран перестроен в сетку). Наставник
         /// с призраком стоит в панели сцены слева (колонки 1-2, от ряда 1 до ряда 2) и целей жеста

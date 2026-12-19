@@ -11268,7 +11268,7 @@ namespace PlayerTrial
                 await Task.Delay(300);
 
                 // «Ракурсы ›» открывает экран «Ракурсы эталона» (S146): при открытом экране цели
-                // жеста — только его кнопки, не больше пяти
+                // жеста — только его кнопки, ровно 2 при одном ракурсе, ровно 3 при двух
                 OpenPauseCameraScreens();
                 shell.UpdateLayout();
                 var cornerViews = FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›");
@@ -11279,10 +11279,10 @@ namespace PlayerTrial
                     "views=" + game.PauseViewsOpen + ", camera=" + game.PauseCameraOpen);
                 var viewsTargets = CollectPauseGestureTargets();
                 var expectedViewsButtons = viewCount == 2 ? 3 : 2; // «Второй ›» только при двух ракурсах (S146)
-                Assert(viewsTargets.Count <= 5 && viewsTargets.Count == expectedViewsButtons
+                Assert(viewsTargets.Count == expectedViewsButtons
                         && FindButtonByText(game.PauseViewsRoot!, "Один ракурс") != null
                         && FindButtonByText(game.PauseViewsRoot!, "Два ракурса") != null,
-                    "экран «Ракурсы эталона»: кнопки числа ракурсов (целей не больше пяти)",
+                    "экран «Ракурсы эталона»: кнопки числа ракурсов (ровно 2 при одном ракурсе, ровно 3 при двух)",
                     "целей=" + viewsTargets.Count.ToString(inv)
                     + ", ожидалось=" + expectedViewsButtons.ToString(inv));
 
@@ -13906,6 +13906,22 @@ namespace PlayerTrial
                     Assert(preGame.CurrentScreen == PreGameScreen.Measures,
                         "«Мерки» открывает таблицу мерок", "screen=" + preGame.CurrentScreen);
                     AssertScreenFits("мерки");
+                    // целей нет, кроме шапки (S147): живой путь «Профиль» — «Мерки» чистит ряды
+                    // (дефект критика T109ld2: плитки «Профиля» оставались целями жеста);
+                    // профиль сценария носит имя «История», как плитка ряда 2, поэтому среди
+                    // двух целей имя плашки носит ровно одна цель шапки (ProfilePlateText)
+                    var measuresTargets = CollectGestureTargets(preGame.GestureRoot!);
+                    Assert(measuresTargets.Count == 2
+                            && FindButtonByText(preGame.GestureRoot!, "Танцевать") == null
+                            && FindButtonByText(preGame.GestureRoot!, "Изменить") == null
+                            && FindButtonByText(preGame.GestureRoot!, "Удалить") == null
+                            && FindButtonByText(preGame.GestureRoot!, "Что потренировать") == null
+                            && measuresTargets.Count(t => t.Element is Button plateButton
+                                && ButtonContentText(plateButton) == preGame.ProfilePlateText) == 1,
+                        "на «Мерках» целей жеста две шапки, плиток «Профиля» среди них нет",
+                        "целей=" + measuresTargets.Count.ToString(inv)
+                        + ", плашка=" + preGame.ProfilePlateText
+                        + ", screen=" + preGame.CurrentScreen);
                     var measuresBack = FindButtonByText(preGame.GestureRoot!, "‹ Профиль");
                     Assert(measuresBack != null, "«‹ Профиль» шапки найдена на «Мерках»",
                         "screen=" + preGame.CurrentScreen);
