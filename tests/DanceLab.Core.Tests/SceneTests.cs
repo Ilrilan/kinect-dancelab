@@ -18,9 +18,6 @@ namespace DanceLab.Core.Tests
         private const double TruePitchDeg = 3.0;
         private const double ShoulderHeightM = 1.4;
 
-        /// <summary>Высота плеча в реальном случае владельца (T109q2): сенсор на штативе сбоку от телевизора и на другой высоте.</summary>
-        private const double OwnerShoulderHeightM = 1.45;
-
         /// <summary>Плечо игрока в тестах решателя по точкам (S112): игрок стоит лицом к экрану на своём месте.</summary>
         private static readonly Vec3 AimShoulder = new Vec3(0.1, 1.35, 2.7);
 
@@ -31,8 +28,6 @@ namespace DanceLab.Core.Tests
         };
 
         private static readonly Vec3 TrueCenter = new Vec3(-0.4, 1.1, 0.2);
-        private static readonly Vec3 LeftGround = new Vec3(-1.2, 0.0, 2.7);
-        private static readonly Vec3 RightGround = new Vec3(0.9, 0.0, 2.6);
 
         /// <summary>Временный каталог под файлы теста, удаляется в Dispose.</summary>
         private readonly string _dir;
@@ -112,122 +107,8 @@ namespace DanceLab.Core.Tests
             Assert.Null(screen.Intersect(new Vec3(0, 1.2, 2.5), new Vec3(0, 0, 1)));
         }
 
-        /// <summary>Восемь точных лучей с двух позиций восстанавливают экран: центр меньше 0,01 м, углы меньше 0,5 градуса.</summary>
-        [Fact]
-        public void ScreenSolver_ExactRays_RecoversPlane()
-        {
-            var truth = Truth();
-
-            var result = ScreenSolver.Solve(ExactAims(truth), TrueDiagonalIn);
-
-            Assert.True(result.Ok, $"Ok ложно: средняя ошибка {result.MeanResidualM}");
-            Assert.NotNull(result.Plane);
-            var centerError = (result.Plane!.Center - TrueCenter).Length;
-            Assert.True(centerError < 0.01, $"ошибка центра {centerError} не меньше 0,01");
-            AssertNear(TrueYawDeg, result.Plane.YawDeg, 0.5, "азимут");
-            AssertNear(TruePitchDeg, result.Plane.PitchDeg, 0.5, "наклон");
-        }
-
-        /// <summary>Те же лучи с шумом направления 1 градус (фиксированное зерно): центр меньше 0,15 м, Ok истинно.</summary>
-        [Fact]
-        public void ScreenSolver_NoisyRays_WithinTolerance()
-        {
-            var truth = Truth();
-            var random = new Random(20261218);
-            var noisy = new List<(ScreenCorner Corner, AimRay Ray)>();
-            foreach (var aim in ExactAims(truth))
-            {
-                noisy.Add((aim.Corner, Noised(aim.Ray, random)));
-            }
-
-            var result = ScreenSolver.Solve(noisy, TrueDiagonalIn);
-
-            Assert.True(result.Ok, $"Ok ложно: средняя ошибка {result.MeanResidualM}");
-            Assert.NotNull(result.Plane);
-            var centerError = (result.Plane!.Center - TrueCenter).Length;
-            Assert.True(centerError < 0.15, $"ошибка центра {centerError} не меньше 0,15");
-        }
-
-        /// <summary>Один угол без лучей: решение не принимается.</summary>
-        [Fact]
-        public void ScreenSolver_MissingCorner_Fails()
-        {
-            var truth = Truth();
-            var incomplete = new List<(ScreenCorner Corner, AimRay Ray)>();
-            foreach (var aim in ExactAims(truth))
-            {
-                if (aim.Corner != ScreenCorner.BottomRight)
-                {
-                    incomplete.Add(aim);
-                }
-            }
-
-            var result = ScreenSolver.Solve(incomplete, TrueDiagonalIn);
-
-            Assert.False(result.Ok);
-            Assert.Null(result.Plane);
-        }
-
-        /// <summary>Лучи на два перепутанных угла: средняя ошибка больше MaxResidualM, Ok ложно.</summary>
-        [Fact]
-        public void ScreenSolver_SwappedCorners_FailsWithBigResidual()
-        {
-            var truth = Truth();
-            var swapped = new List<(ScreenCorner Corner, AimRay Ray)>();
-            foreach (var aim in ExactAims(truth))
-            {
-                var label = aim.Corner == ScreenCorner.TopLeft ? ScreenCorner.TopRight
-                    : aim.Corner == ScreenCorner.TopRight ? ScreenCorner.TopLeft
-                    : aim.Corner;
-                swapped.Add((label, aim.Ray));
-            }
-
-            var result = ScreenSolver.Solve(swapped, TrueDiagonalIn);
-
-            Assert.False(result.Ok);
-            Assert.True(result.MeanResidualM > ScreenSolver.MaxResidualM,
-                $"средняя ошибка {result.MeanResidualM} не больше {ScreenSolver.MaxResidualM}");
-        }
-
-        // Случаи владельца (T109q2): сенсор на штативе сбоку от телевизора и на другой высоте;
-        // экран 65 дюймов, плечо 1,45 м, точные лучи с двух позиций — ошибка центра меньше 0,01 м,
-        // ошибки азимута и наклона меньше 0,5 градуса, Ok истинно.
-
-        /// <summary>Случай (а): центр (−0,8; 0,9; 0,3), азимут 20°, наклон 5° — низкий экран левее игрока.</summary>
-        [Fact]
-        public void ScreenSolver_OwnerTripodCaseA_LowScreenLeft_RecoversPlane()
-        {
-            OwnerTripodCase_RecoversPlane(new Vec3(-0.8, 0.9, 0.3), 20.0, 5.0);
-        }
-
-        /// <summary>Случай (б): центр (−1,5; 1,0; 0,5), азимут 35°, наклон 0° — экран заметно повёрнут.</summary>
-        [Fact]
-        public void ScreenSolver_OwnerTripodCaseB_StrongYaw_RecoversPlane()
-        {
-            OwnerTripodCase_RecoversPlane(new Vec3(-1.5, 1.0, 0.5), 35.0, 0.0);
-        }
-
-        /// <summary>Случай (в): центр (0,6; 1,6; −0,2), азимут −15°, наклон 8° — экран выше плеча и правее.</summary>
-        [Fact]
-        public void ScreenSolver_OwnerTripodCaseC_HighScreenRight_RecoversPlane()
-        {
-            OwnerTripodCase_RecoversPlane(new Vec3(0.6, 1.6, -0.2), -15.0, 8.0);
-        }
-
-        /// <summary>Общая проверка случая владельца: точные лучи восстанавливают экран в пределах допусков.</summary>
-        private static void OwnerTripodCase_RecoversPlane(Vec3 center, double yawDeg, double pitchDeg)
-        {
-            var truth = Truth(center, yawDeg, pitchDeg);
-
-            var result = ScreenSolver.Solve(ExactAims(truth, OwnerShoulderHeightM), TrueDiagonalIn);
-
-            Assert.True(result.Ok, $"Ok ложно: средняя ошибка {result.MeanResidualM}");
-            Assert.NotNull(result.Plane);
-            var centerError = (result.Plane!.Center - center).Length;
-            Assert.True(centerError < 0.01, $"ошибка центра {centerError} не меньше 0,01");
-            AssertNear(yawDeg, result.Plane.YawDeg, 0.5, "азимут");
-            AssertNear(pitchDeg, result.Plane.PitchDeg, 0.5, "наклон");
-        }
+        /// <summary>Тесты решателя по углам удалены вместе с ScreenSolver.Solve и ScreenCorner
+        /// (T110s2, правка 19.12.2026: показ по углам заменён итеративной калибровкой по точкам).</summary>
 
         // Решатель по точкам (S112, правка 19.12.2026): игрок стоит на месте и показывает
         // вытянутой рукой на пять точек калибровки (центр и четыре ближе к углам); экран
@@ -743,48 +624,6 @@ namespace DanceLab.Core.Tests
             var heightM = diagonalM / Math.Sqrt((ScreenSolver.Aspect * ScreenSolver.Aspect) + 1.0);
             var widthM = ScreenSolver.Aspect * heightM;
             return new ScreenPlane(center, yawDeg, pitchDeg, widthM, heightM);
-        }
-
-        /// <summary>Точные лучи из плеча на четыре угла с двух позиций (левый и правый край зоны сенсора).</summary>
-        private static List<(ScreenCorner Corner, AimRay Ray)> ExactAims(ScreenPlane screen)
-        {
-            return ExactAims(screen, ShoulderHeightM);
-        }
-
-        /// <summary>Те же лучи с заданной высотой плеча (T109q2: сенсор на штативе на другой высоте).</summary>
-        private static List<(ScreenCorner Corner, AimRay Ray)> ExactAims(ScreenPlane screen, double shoulderHeightM)
-        {
-            var corners = new[] { ScreenCorner.TopLeft, ScreenCorner.TopRight, ScreenCorner.BottomRight, ScreenCorner.BottomLeft };
-            var aims = new List<(ScreenCorner Corner, AimRay Ray)>();
-            foreach (var ground in new[] { LeftGround, RightGround })
-            {
-                var origin = new Vec3(ground.X, shoulderHeightM, ground.Z);
-                foreach (var corner in corners)
-                {
-                    var target = CornerPoint(screen, corner);
-                    aims.Add((corner, new AimRay(origin, (target - origin).Normalized())));
-                }
-            }
-
-            return aims;
-        }
-
-        /// <summary>Точка угла экрана в координатах (u, v), с точки зрения зрителя.</summary>
-        private static Vec3 CornerPoint(ScreenPlane screen, ScreenCorner corner)
-        {
-            switch (corner)
-            {
-                case ScreenCorner.TopLeft:
-                    return screen.Point(0.0, 1.0);
-                case ScreenCorner.TopRight:
-                    return screen.Point(1.0, 1.0);
-                case ScreenCorner.BottomRight:
-                    return screen.Point(1.0, 0.0);
-                case ScreenCorner.BottomLeft:
-                    return screen.Point(0.0, 0.0);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(corner));
-            }
         }
 
         /// <summary>Поворот направления на 1 градус вокруг случайной оси (поворот Родрига).</summary>

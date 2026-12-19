@@ -28,8 +28,7 @@ namespace DanceLab.Core.Scene
 
     /// <summary>
     /// Восстановление плоскости экрана по лучам руки (specs/player/trial-scene.md, Contract, S112):
-    /// Solve — по углам с двух позиций (прежний вход окна, удаляется задачей окна T110s2),
-    /// SolveByTargets — по показам на точки экрана.
+    /// SolveByTargets — по показам на точки экрана (S112, T110s2).
     /// </summary>
     public static class ScreenSolver
     {
@@ -66,73 +65,6 @@ namespace DanceLab.Core.Scene
 
         /// <summary>Минимум различных точек для SolveByTargets (specs/player/trial-scene.md, Contract, S112).</summary>
         private const int MinDistinctPoints = 3;
-
-        /// <summary>(u, v) каждого угла на плоскости экрана в порядке значений ScreenCorner (точка зрения зрителя).</summary>
-        private static readonly (double U, double V)[] CornerUv =
-        {
-            (0.0, 1.0),   // TopLeft
-            (1.0, 1.0),   // TopRight
-            (1.0, 0.0),   // BottomRight
-            (0.0, 0.0)    // BottomLeft
-        };
-
-        /// <summary>
-        /// Восстанавливает экран: диагональ diagonalIn дюймов, стороны Aspect; неизвестные — центр (3),
-        /// YawDeg и PitchDeg. Минимизируется сумма квадратов расстояний углов до лучей методом
-        /// Гаусса-Ньютона с численными производными и демпфированием; начальное приближение — центр
-        /// (0, 1,2, 0), азимут и наклон нули; PitchDeg ограничен ±10 градусами. Нужно не меньше двух
-        /// лучей на каждый из четырёх углов, иначе Ok false. Ok истинно, когда сошлось и
-        /// MeanResidualM не больше MaxResidualM.
-        /// </summary>
-        public static ScreenSolveResult Solve(IReadOnlyList<(ScreenCorner Corner, AimRay Ray)> aims, double diagonalIn)
-        {
-            if (aims == null)
-            {
-                throw new ArgumentNullException(nameof(aims));
-            }
-
-            if (!(diagonalIn > 0.0) || double.IsNaN(diagonalIn) || double.IsInfinity(diagonalIn))
-            {
-                throw new ArgumentOutOfRangeException(nameof(diagonalIn), diagonalIn, "Диагональ должна быть конечным положительным числом.");
-            }
-
-            // Лучи по углам; направления нормализуются: расстояние точки до луча считается только для единичного направления.
-            var raysByCorner = new List<AimRay>[4];
-            for (var corner = 0; corner < 4; corner++)
-            {
-                raysByCorner[corner] = new List<AimRay>();
-            }
-
-            for (var i = 0; i < aims.Count; i++)
-            {
-                var corner = (int)aims[i].Corner;
-                if (corner < 0 || corner > 3)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(aims), aims[i].Corner, "Неизвестный угол экрана.");
-                }
-
-                raysByCorner[corner].Add(new AimRay(aims[i].Ray.Origin, aims[i].Ray.Direction.Normalized()));
-            }
-
-            for (var corner = 0; corner < 4; corner++)
-            {
-                if (raysByCorner[corner].Count < 2)
-                {
-                    return new ScreenSolveResult(null, double.NaN, false);
-                }
-            }
-
-            var points = new List<AimPoint>();
-            for (var corner = 0; corner < 4; corner++)
-            {
-                foreach (var ray in raysByCorner[corner])
-                {
-                    points.Add(new AimPoint(CornerUv[corner].U, CornerUv[corner].V, ray));
-                }
-            }
-
-            return Minimize(DefaultStart(), points, Dimensions(diagonalIn));
-        }
 
         /// <summary>
         /// Восстанавливает экран по показам на точки экрана (S112): диагональ diagonalIn дюймов, стороны

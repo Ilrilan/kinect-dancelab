@@ -567,7 +567,7 @@ namespace DanceLab.View.Tests
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
                 chrome.SetSceneSetupHint("Выберите диагональ телевизора");
-                chrome.SetSceneSetupCounter(1, 4);
+                chrome.SetSceneSetupCounter(1, 5);
                 chrome.SetSceneSetupResult("Принято");
             });
 
@@ -1617,10 +1617,10 @@ namespace DanceLab.View.Tests
             yield return ("Параметры сцены: без сцены", chrome => { DemoProfilesInto(chrome); chrome.SetScene(SceneSettings.Empty); chrome.Show(PreGameScreen.SceneParams); }, null);
             yield return ("Полная настройка: диагональ", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); }, null);
             yield return ("Полная настройка: готовность", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready); }, null);
-            yield return ("Полная настройка: показ углов", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Corners); }, null);
+            yield return ("Полная настройка: показы точек", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points); }, null);
             yield return ("Полная настройка: повтор показа", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry); }, null);
-            yield return ("Полная настройка: проверка в центре", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Check); }, null);
             yield return ("Полная настройка: точность низка", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow); }, null);
+            yield return ("Полная настройка: настроено", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done); }, null);
             yield return ("3D сцена", chrome => { DemoProfilesInto(chrome); chrome.SetScene(DemoScene()); chrome.Show(PreGameScreen.Scene3d); }, null);
         }
 

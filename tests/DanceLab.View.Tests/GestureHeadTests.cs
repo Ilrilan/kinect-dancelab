@@ -250,10 +250,10 @@ namespace DanceLab.View.Tests
                 chrome.HeadAnswer.No!.Invoke();
                 Assert.True(restart, "низкая точность: кивок «Повторить настройку»");
                 Assert.True(keep, "низкая точность: покачивание «Сохранить как есть»");
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Corners);
-                Assert.False(chrome.HasHeadAnswer, "углы: вопроса нет");
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Check);
-                Assert.False(chrome.HasHeadAnswer, "проверка в центре: вопроса нет");
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
+                Assert.False(chrome.HasHeadAnswer, "показы точек: вопроса нет");
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done);
+                Assert.False(chrome.HasHeadAnswer, "настройка закончена: вопроса нет");
 
                 // быстрая проверка: обычная без вопроса, без экрана сцены — «да» и «нет» (S114, S121)
                 var checkSkipped = false;
