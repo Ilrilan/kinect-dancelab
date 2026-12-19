@@ -102,6 +102,10 @@ namespace PlayerTrial
         /// <summary>Точка захвата мыши для вращения вида; захвата нет — null.</summary>
         private Point? axonDragOrigin;
 
+        /// <summary>Размер шрифта подсказки «Вращение: мышь или стрелки» в левом верхнем углу
+        /// холста (S118, T109t4): 0,02 высоты игровой площади; ведёт PreGameChrome.</summary>
+        public double HintFontSize { get; set; } = 12.0;
+
         /// <summary>
         /// Трекер сессии для знака экранного x (Topology.ScreenXSign, как SkeletonCanvas в sensor_view):
         /// по умолчанию Kinect — знак −1, вид от сенсора без зеркала (прежнее поведение cx − x·scale).
@@ -170,6 +174,16 @@ namespace PlayerTrial
             return (shapes.Count, axonScreen != null, axonSensors.Count > 0, true, axonPlayerStart != null);
         }
 
+        /// <summary>Габарит нарисованной аксонометрии (T109t4): прямоугольник фигур сцены
+        /// (телевизор, сенсоры, игрок, скелеты; сетка пола — фон, в габарит не входит) в
+        /// пикселях холста после поворота вида; фигур нет — Rect.Empty. Для проверки
+        /// «рисунок занимает не меньше 0,7 меньшей стороны холста».</summary>
+        public Rect AxonDrawBounds()
+        {
+            var shapes = BuildAxonShapes();
+            return AxonFigureBounds(shapes);
+        }
+
         /// <summary>Оценка пола живой сцены (S15), метры; ready=false — оценки ещё нет, линия пола не рисуется.</summary>
         public void SetFloor(double floorMeters, bool ready)
         {
@@ -196,8 +210,10 @@ namespace PlayerTrial
 
             if (axon)
             {
-                var ft = MakeText(title, 13, LabelBrush);
-                Caption(dc, ft, 12, 10);
+                // подсказка вращения вместо заголовка (S118, T109t4): «Вращение: мышь или
+                // стрелки» тусклым в левом верхнем углу холста
+                var hint = MakeText("Вращение: мышь или стрелки", HintFontSize, LabelBrush);
+                Caption(dc, hint, 12, 10);
                 DrawAxon(dc, w, h);
             }
             else if (top)
@@ -262,8 +278,12 @@ namespace PlayerTrial
         private static readonly Pen AxonSensorPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xba, 0x68, 0xc8)), 1.5));
         private static readonly Pen AxonPlayerPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xff, 0xb7, 0x4d)), 2.5));
 
-        /// <summary>Вид аксонометрии для проверки «экран, сенсор, пол и игрок нарисованы» (T109t2):
-        /// считает масштаб по размеру холста, строит проекцию и собирает фигуры сцены.</summary>
+        /// <summary>Вид аксонометрии для проверки «экран, сенсор, пол и игрок нарисованы»
+        /// (T109t2, масштаб T109t4): масштаб считается по габаритам фигур сцены (телевизор,
+        /// сенсоры, игрок, скелеты; сетка пола — фон) после поворота вида — рисунок занимает
+        /// не меньше 0,7 меньшей стороны холста по наибольшему измерению; фигуры строятся при
+        /// единичном масштабе и пересчитываются от центра холста; подписи сдвигаются от
+        /// линий рисунка.</summary>
         private List<AxonShape> BuildAxonShapes()
         {
             var shapes = new List<AxonShape>();
@@ -274,7 +294,27 @@ namespace PlayerTrial
                 return shapes;
             }
 
-            var scale = Math.Min(w, h) / 8.5;
+            var unit = CollectAxonShapes(1.0); // проекция при единичном масштабе
+            var bounds = AxonFigureBounds(unit);
+            var extent = bounds.IsEmpty ? 0.0 : Math.Max(bounds.Width, bounds.Height);
+            var scale = extent > 1e-9 ? 0.7 * Math.Min(w, h) / extent : Math.Min(w, h) / 8.5;
+            if (Math.Abs(scale - 1.0) > 1e-9)
+            {
+                RescaleAxonShapes(unit, scale);
+            }
+
+            PlaceAxonLabels(unit);
+            return unit;
+        }
+
+        /// <summary>Сбор фигур аксонометрии при заданном масштабе (T109t2): пол сеткой,
+        /// телевизор, сенсоры с пирамидами, игрок и живые скелеты; подписи стоят на точках
+        /// привязки — их расставляет PlaceAxonLabels (T109t4).</summary>
+        private List<AxonShape> CollectAxonShapes(double scale)
+        {
+            var shapes = new List<AxonShape>();
+            var w = ActualWidth;
+            var h = ActualHeight;
             var cx = w / 2;
             var cy = h / 2;
             var yaw = axonViewYawDeg * Math.PI / 180.0;
@@ -319,7 +359,7 @@ namespace PlayerTrial
                 Line(AxonScreenPen, c1, c2);
                 Line(AxonScreenPen, c2, c3);
                 Line(AxonScreenPen, c3, c0);
-                Label("телевизор " + screen.DiagonalIn.ToString("0", CultureInfo.InvariantCulture) + "″", c2);
+                Label("Телевизор " + screen.DiagonalIn.ToString("0", CultureInfo.InvariantCulture) + "″", c2);
             }
 
             // сенсоры списком Sensors (S118): точка у нуля сенсора и пирамида поля зрения 70 на 60 градусов
@@ -327,7 +367,7 @@ namespace PlayerTrial
             {
                 var apex = new Vec3(0.0, 0.0, 0.0);
                 Dot(AxonSensorPen, apex, 4);
-                Label(sensor, new Vec3(0.0, 0.18, 0.0));
+                Label("Сенсор", new Vec3(0.0, 0.18, 0.0));
                 var halfH = 35.0 * Math.PI / 180.0;
                 var halfV = 30.0 * Math.PI / 180.0;
                 var len = 3.5;
@@ -378,6 +418,197 @@ namespace PlayerTrial
             }
 
             return shapes;
+        }
+
+        /// <summary>Габарит фигур сцены по фигурам (T109t4): линии и круги, кроме сетки пола
+        /// (фон); подписи не входят. Фигур нет — Rect.Empty.</summary>
+        private static Rect AxonFigureBounds(List<AxonShape> shapes)
+        {
+            var have = false;
+            var minX = 0.0;
+            var minY = 0.0;
+            var maxX = 0.0;
+            var maxY = 0.0;
+            foreach (var shape in shapes)
+            {
+                if (shape.Kind == AxonShapeKind.Label
+                    || (shape.Kind == AxonShapeKind.Line && ReferenceEquals(shape.Pen, GridPen)))
+                {
+                    continue;
+                }
+
+                var points = shape.Kind == AxonShapeKind.Line ? new[] { shape.A, shape.B } : new[] { shape.A };
+                foreach (var point in points)
+                {
+                    if (!have)
+                    {
+                        minX = maxX = point.X;
+                        minY = maxY = point.Y;
+                        have = true;
+                        continue;
+                    }
+
+                    minX = Math.Min(minX, point.X);
+                    minY = Math.Min(minY, point.Y);
+                    maxX = Math.Max(maxX, point.X);
+                    maxY = Math.Max(maxY, point.Y);
+                }
+            }
+
+            return have ? new Rect(minX, minY, maxX - minX, maxY - minY) : Rect.Empty;
+        }
+
+        /// <summary>Пересчёт фигур от центра холста под новый масштаб (T109t4): проекция
+        /// линейна по масштабу, центр стоит на месте.</summary>
+        private void RescaleAxonShapes(List<AxonShape> shapes, double scale)
+        {
+            var cx = ActualWidth / 2;
+            var cy = ActualHeight / 2;
+            for (var i = 0; i < shapes.Count; i++)
+            {
+                var shape = shapes[i];
+                shape.A = ScalePoint(shape.A, cx, cy, scale);
+                if (shape.Kind == AxonShapeKind.Line)
+                {
+                    shape.B = ScalePoint(shape.B, cx, cy, scale);
+                }
+
+                shapes[i] = shape;
+            }
+        }
+
+        private static Point ScalePoint(Point p, double cx, double cy, double scale)
+        {
+            return new Point(cx + ((p.X - cx) * scale), cy + ((p.Y - cy) * scale));
+        }
+
+        /// <summary>Расстановка подписей аксонометрии (T109t4): подпись сдвигается от точки
+        /// привязки в сторону от центра рисунка; при нехватке места — в другую сторону;
+        /// подпись не наезжает на линии рисунка и на уже поставленные подписи.</summary>
+        private void PlaceAxonLabels(List<AxonShape> shapes)
+        {
+            var segments = new List<(Point A, Point B)>();
+            foreach (var shape in shapes)
+            {
+                if (shape.Kind == AxonShapeKind.Line && !ReferenceEquals(shape.Pen, GridPen))
+                {
+                    segments.Add((shape.A, shape.B));
+                }
+            }
+
+            var placed = new List<Rect>();
+            for (var i = 0; i < shapes.Count; i++)
+            {
+                if (shapes[i].Kind != AxonShapeKind.Label)
+                {
+                    continue;
+                }
+
+                var text = MakeText(shapes[i].Text, 11, LabelBrush);
+                var rect = ChooseLabelRect(text, shapes[i].A, segments, placed);
+                var shifted = shapes[i];
+                shifted.A = rect.Location;
+                shapes[i] = shifted;
+                placed.Add(rect);
+            }
+        }
+
+        /// <summary>Прямоугольник подписи (T109t4): 8 направлений от точки привязки и два
+        /// расстояния, ближние к направлению «от центра рисунка наружу» первыми; первый
+        /// свободный (не задевает линии, чужие подписи, внутри холста) выигрывает, иначе —
+        /// с наименьшей суммой наездов.</summary>
+        private Rect ChooseLabelRect(FormattedText text, Point anchor, List<(Point A, Point B)> segments, List<Rect> placed)
+        {
+            var w = ActualWidth;
+            var h = ActualHeight;
+            var awayAngle = Math.Atan2(anchor.Y - (h / 2), anchor.X - (w / 2));
+            Rect best = Rect.Empty;
+            var bestScore = long.MaxValue;
+            for (var direction = 0; direction < 8; direction++)
+            {
+                var angle = Math.Atan2(Math.Sin(direction * Math.PI / 4.0), Math.Cos(direction * Math.PI / 4.0));
+                var diff = Math.Abs(Math.Atan2(Math.Sin(angle - awayAngle), Math.Cos(angle - awayAngle)));
+                var dx = Math.Cos(angle);
+                var dy = Math.Sin(angle);
+                for (var distance = 12.0; distance <= 26.0; distance += 14.0)
+                {
+                    var x = anchor.X + (dx > 0.3 ? distance : dx < -0.3 ? -distance - text.Width : -text.Width / 2);
+                    var y = anchor.Y + (dy > 0.3 ? distance : dy < -0.3 ? -distance - text.Height : -text.Height / 2);
+                    var rect = new Rect(x, y, text.Width, text.Height);
+                    var score = LabelRectScore(rect, w, h, segments, placed);
+                    if (score == 0)
+                    {
+                        return rect;
+                    }
+
+                    if (score < bestScore || (score == bestScore && best.IsEmpty))
+                    {
+                        bestScore = score;
+                        best = rect;
+                    }
+                }
+            }
+
+            return best.IsEmpty ? new Rect(anchor.X, anchor.Y, text.Width, text.Height) : best;
+        }
+
+        /// <summary>Сколько помех у прямоугольника подписи (T109t4): вне холста — 1000,
+        /// каждая задетая линия рисунка — 10, каждое пересечение с чужой подписью — 100.</summary>
+        private static long LabelRectScore(Rect rect, double w, double h, List<(Point A, Point B)> segments, List<Rect> placed)
+        {
+            long score = 0;
+            if (rect.Left < 2 || rect.Top < 2 || rect.Right > w - 2 || rect.Bottom > h - 2)
+            {
+                score += 1000;
+            }
+
+            foreach (var (a, b) in segments)
+            {
+                if (SegmentIntersectsRect(a, b, rect))
+                {
+                    score += 10;
+                }
+            }
+
+            foreach (var other in placed)
+            {
+                if (rect.IntersectsWith(other))
+                {
+                    score += 100;
+                }
+            }
+
+            return score;
+        }
+
+        /// <summary>Пересекает ли отрезок прямоугольник (T109t4): конец внутри или пересечение
+        /// с одной из четырёх сторон.</summary>
+        private static bool SegmentIntersectsRect(Point a, Point b, Rect rect)
+        {
+            if (rect.Contains(a) || rect.Contains(b))
+            {
+                return true;
+            }
+
+            return SegmentsIntersect(a, b, new Point(rect.Left, rect.Top), new Point(rect.Right, rect.Top))
+                || SegmentsIntersect(a, b, new Point(rect.Right, rect.Top), new Point(rect.Right, rect.Bottom))
+                || SegmentsIntersect(a, b, new Point(rect.Right, rect.Bottom), new Point(rect.Left, rect.Bottom))
+                || SegmentsIntersect(a, b, new Point(rect.Left, rect.Bottom), new Point(rect.Left, rect.Top));
+        }
+
+        /// <summary>Пересекаются ли два отрезка (T109t4): через векторные произведения.</summary>
+        private static bool SegmentsIntersect(Point p1, Point p2, Point p3, Point p4)
+        {
+            double Cross(Point a, Point b, Point c)
+            {
+                return ((b.X - a.X) * (c.Y - a.Y)) - ((b.Y - a.Y) * (c.X - a.X));
+            }
+
+            var d1 = Cross(p3, p4, p1);
+            var d2 = Cross(p3, p4, p2);
+            var d3 = Cross(p1, p2, p3);
+            var d4 = Cross(p1, p2, p4);
+            return ((d1 > 0) != (d2 > 0)) && ((d3 > 0) != (d4 > 0));
         }
 
         /// <summary>Клавиши и мышь вращают вид аксонометрии (S118): стрелки влево/вправо — азимут,

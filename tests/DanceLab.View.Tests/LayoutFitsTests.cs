@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
+using DanceLab.Core.Scene;
 using PlayerTrial;
 using Xunit;
 
@@ -67,6 +68,14 @@ namespace DanceLab.View.Tests
     /// ряд 2 пуст. Числа целей: «Ракурс» девять положений 2+9+1=12 (граница MaxTargets),
     /// «Ракурсы эталона» при двух ракурсах 2+3=5, при одном 2+2=4. Узкое окно 990 на 780
     /// для новых состояний замеряется тем же тестом правила (T109lf).
+    /// Экраны сцены в сетке (T109t4, S112-S118): «Проверка сцены» — 3 цели (шапка и «Позже»),
+    /// макет 16:9 — наибольший прямоугольник колонок 1-4 от ряда 1 до ряда 2, шрифты от
+    /// высоты площади; «Параметры сцены» — 7 целей со сценой (таблица двумя блоками по семь
+    /// строк в ряду 1 целей не даёт) и 3 без сцены («Сцена не настроена» 0,028 H, «Настроить
+    /// сцену» в колонке 5 ряда 2); «Полная настройка» — макет 0,20 H, колонка текста не
+    /// меньше 0,34 ширины, пара по центру площади, шрифты 0,03/0,023/0,026 H; «3D сцена» —
+    /// габарит рисунка не меньше 0,7 меньшей стороны холста на старте и после поворота.
+    /// Узкое окно 990 на 780 дополнено десятью состояниями экранов сцены (36 всего).
     /// </summary>
     public class LayoutFitsTests
     {
@@ -283,6 +292,248 @@ namespace DanceLab.View.Tests
             Assert.Equal(0, layout.FieldCount);
             Assert.Equal(2, layout.TotalCount); // только «‹ Главное» и плашка профиля
             AssertPlates(layout, "3D сцена");
+        }
+
+        // ------------------------------------------------------------------
+        // Экраны сцены в сетке жестов (S112-S118, T109t4, по снимкам
+        // 19.12.2026): проверка сцены макетом на колонки 1-4, параметры
+        // сцены двумя блоками по семь строк, размеры полной настройки от
+        // площади, масштаб и подписи 3D сцены.
+        // ------------------------------------------------------------------
+
+        /// <summary>Проверка сцены в сетке (S114, T109t4): целей три (шапка и «Позже»), «Позже»
+        /// в колонке 5 ряда 2 размером в ячейку, макет 16:9 — наибольший прямоугольник колонок
+        /// 1-4 от ряда 1 до ряда 2 (высота 0,60 H, по центру области), подсказка 0,03 H.</summary>
+        [Fact]
+        public void SceneCheckScreen_InGestureGrid()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneCheck);
+                chrome.SetSceneCheck(1, 3, string.Empty);
+            });
+
+            AssertFieldFits(layout, "Проверка сцены");
+            AssertPlates(layout, "Проверка сцена");
+            Assert.Equal(3, layout.TotalCount); // шапка: «‹ Главное», профиль; поле: «Позже»
+            Assert.Equal(1, layout.RowCount(4)); // «Позже» в ряду 2
+
+            var height = layout.Height;
+            var width = layout.Width;
+            var gap = 0.10 * height;
+            var column = (width - (4 * gap)) / 5.0;
+            var regionWidth = (4 * column) + (3 * gap); // колонки 1-4 с зазорами
+
+            // макет — наибольший прямоугольник 16:9 области колонок 1-4 от ряда 1 до ряда 2;
+            // прямоугольник берётся по содержимому макета (холст внутри акцентной рамки 2 px)
+            var mock = layout.SceneCheckMock;
+            var expectedMockHeight = Math.Min(0.60 * height, regionWidth * 9.0 / 16.0) - 4.0;
+            Assert.True(!mock.IsEmpty
+                && Math.Abs(mock.Height - expectedMockHeight) < 1.0
+                && Math.Abs(mock.Width - ((expectedMockHeight + 4.0) * 16.0 / 9.0 - 4.0)) < 1.0,
+                "макет проверки не 16:9 области колонок 1-4: " + mock.ToString()
+                + ", ожидалось " + expectedMockHeight.ToString("0", CultureInfo.InvariantCulture) + " высоты");
+            Assert.True(Math.Abs((mock.Left + mock.Right) / 2.0 - (regionWidth / 2.0)) < 1.0
+                && Math.Abs((mock.Top + mock.Bottom) / 2.0 - (0.57 * height)) < 1.0,
+                "макет проверки не по центру области колонок 1-4 (ряды 1-2): " + mock.ToString());
+
+            // «Позже» размером в ячейку колонки 5 ряда 2
+            var later = layout.SceneCheckLater;
+            Assert.True(!later.IsEmpty
+                && Math.Abs(later.Width - column) < 1.0
+                && Math.Abs(later.Height - (0.25 * height)) < 1.0
+                && Math.Abs(later.Top - (0.62 * height)) < 1.0,
+                "«Позже» не размером в ячейку колонки 5 ряда 2: " + later.ToString());
+
+            // шрифты текстов колонки 5 ряда 1 от высоты площади
+            Assert.True(Math.Abs(layout.SceneCheckHintFontSize - (0.03 * height)) < 0.1,
+                "подсказка проверки не 0,03 H: " + layout.SceneCheckHintFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.True(Math.Abs(layout.SceneCheckCounterFontSize - (0.023 * height)) < 0.1,
+                "счётчик проверки не 0,023 H: " + layout.SceneCheckCounterFontSize.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Параметры сцены со сценой (S117, T109t4): таблица в ряду 1 двумя блоками
+        /// по семь строк — левый от левого края колонки 1, правый от левого края колонки 4,
+        /// шрифт 0,023 H, значение по правому краю колонки значений, пометка правее значения;
+        /// в строке состояния таблицы нет.</summary>
+        [Fact]
+        public void SceneParamsScreen_TwoBlocks_Fits()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.SetScene(DemoScene());
+                chrome.Show(PreGameScreen.SceneParams);
+            });
+
+            AssertFieldFits(layout, "Параметры сцены (со сценой)");
+            AssertPlates(layout, "Параметры сцены (со сценой)");
+            Assert.Equal(7, layout.TotalCount); // шапка 2 + ступени 4 + «Сохранить»
+            Assert.Equal(5, layout.RowCount(4));
+
+            var height = layout.Height;
+            var width = layout.Width;
+            var gap = 0.10 * height;
+            var column = (width - (4 * gap)) / 5.0;
+            var columnFourLeft = 3 * (column + gap); // левый край колонки 4
+
+            var firstName = layout.SceneParamsFirstName;
+            Assert.True(!firstName.IsEmpty && Math.Abs(firstName.Left - 0.0) < 1.0,
+                "левый блок не от левого края колонки 1: x=" + firstName.Left.ToString(CultureInfo.InvariantCulture));
+            var rightFirstName = layout.SceneParamsRightFirstName;
+            Assert.True(!rightFirstName.IsEmpty && Math.Abs(rightFirstName.Left - columnFourLeft) < 1.0,
+                "правый блок не от левого края колонки 4: x=" + rightFirstName.Left.ToString(CultureInfo.InvariantCulture)
+                + ", ожидалось " + columnFourLeft.ToString(CultureInfo.InvariantCulture));
+
+            // вся таблица внутри ряда 1 (в строке состояния таблицы нет)
+            var row1Bottom = 0.52 * height;
+            Assert.True(firstName.Top >= (0.27 * height) - 1.0 && firstName.Bottom <= row1Bottom + 2.0,
+                "левый блок выходит из ряда 1: " + firstName.ToString());
+            Assert.True(rightFirstName.Bottom <= row1Bottom + 2.0,
+                "правый блок выходит из ряда 1 (в строку состояния): " + rightFirstName.ToString());
+
+            // шрифт 0,023 H; значение по правому краю колонки значений, пометка правее значения
+            Assert.True(Math.Abs(layout.SceneParamsValueFontSize - (0.023 * height)) < 0.1,
+                "таблица не шрифтом 0,023 H: " + layout.SceneParamsValueFontSize.ToString(CultureInfo.InvariantCulture)
+                + ", ожидалось " + (0.023 * height).ToString("0.0", CultureInfo.InvariantCulture));
+            var value = layout.SceneParamsValueSample;
+            var mark = layout.SceneParamsMarkSample;
+            Assert.True(!value.IsEmpty && !mark.IsEmpty
+                && mark.Left >= value.Right - 1.0
+                && Math.Abs(mark.Top - value.Top) < 2.0,
+                "пометка не правее значения в той же строке: значение " + value.ToString()
+                + ", пометка " + mark.ToString());
+        }
+
+        /// <summary>Параметры сцены без сцены (S117, T109t4): «Сцена не настроена» 0,028 H по
+        /// центру ряда 1; целей три — шапка и «Настроить сцену» размером в ячейку колонки 5
+        /// ряда 2; ступеней и «Сохранить» нет.</summary>
+        [Fact]
+        public void SceneParamsScreen_Empty_ShowsSetupButton()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.SetScene(SceneSettings.Empty);
+                chrome.Show(PreGameScreen.SceneParams);
+            });
+
+            AssertFieldFits(layout, "Параметры сцены без сцены");
+            AssertPlates(layout, "Параметры сцены без сцены");
+            Assert.Equal(3, layout.TotalCount); // шапка 2 + «Настроить сцену»
+            Assert.Equal(1, layout.RowCount(4)); // «Настроить сцену» в ряду 2
+
+            var height = layout.Height;
+            var width = layout.Width;
+            Assert.True(Math.Abs(layout.SceneParamsEmptyFontSize - (0.028 * height)) < 0.1,
+                "«Сцена не настроена» не 0,028 H: " + layout.SceneParamsEmptyFontSize.ToString(CultureInfo.InvariantCulture));
+            var empty = layout.SceneParamsEmptyRect;
+            Assert.True(!empty.IsEmpty
+                && Math.Abs((empty.Left + empty.Right) / 2.0 - (width / 2.0)) < 1.0
+                && Math.Abs((empty.Top + empty.Bottom) / 2.0 - (0.27 * height + (0.125 * height))) < 2.0,
+                "«Сцена не настроена» не по центру ряда 1: " + empty.ToString());
+        }
+
+        /// <summary>Полная настройка от игровой площади (S112, T109t4): макет высотой 0,20 H
+        /// (16:9), подсказка 0,03 H полужирным, счётчик 0,023 H, результат 0,026 H, колонка
+        /// текста не меньше 0,34 ширины, зазор не меньше 0,02 ширины; пара «макет + колонка»
+        /// по центру площади.</summary>
+        [Fact]
+        public void SceneSetupScreen_SizesFromPlayArea()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneSetup);
+                chrome.SetSceneSetupHint("Выберите диагональ телевизора");
+                chrome.SetSceneSetupCounter(1, 4);
+                chrome.SetSceneSetupResult("Принято");
+            });
+
+            AssertFieldFits(layout, "Полная настройка: диагональ");
+            AssertPlates(layout, "Полная настройка: диагональ");
+            Assert.Equal(5, layout.RowCount(4));
+
+            var height = layout.Height;
+            var width = layout.Width;
+            var mock = layout.SceneSetupMock;
+            Assert.True(!mock.IsEmpty
+                && Math.Abs(mock.Height - (0.20 * height)) < 1.0
+                && Math.Abs(mock.Width - ((0.20 * height) * 16.0 / 9.0)) < 1.0,
+                "макет полной настройки не 0,20 H (16:9): " + mock.ToString()
+                + ", ожидалось " + (0.20 * height).ToString("0", CultureInfo.InvariantCulture) + " высоты");
+
+            var text = layout.SceneSetupText;
+            Assert.True(!text.IsEmpty && text.Width >= (0.34 * width) - 1.0,
+                "колонка текста уже 0,34 ширины: " + text.Width.ToString("0", CultureInfo.InvariantCulture)
+                + ", ожидалось не меньше " + (0.34 * width).ToString("0", CultureInfo.InvariantCulture));
+            Assert.True(text.Left - mock.Right >= (0.02 * width) - 1.0,
+                "зазор между макетом и колонкой текста меньше 0,02 ширины: "
+                + (text.Left - mock.Right).ToString("0", CultureInfo.InvariantCulture));
+
+            // пара «макет + колонка» по центру площади по горизонтали и по вертикали
+            var pairLeft = Math.Min(mock.Left, text.Left);
+            var pairRight = Math.Max(mock.Right, text.Right);
+            var pairTop = Math.Min(mock.Top, text.Top);
+            var pairBottom = Math.Max(mock.Bottom, text.Bottom);
+            Assert.True(Math.Abs((pairLeft + pairRight) / 2.0 - (width / 2.0)) < 2.0
+                && Math.Abs((pairTop + pairBottom) / 2.0 - (height / 2.0)) < 2.0,
+                "пара «макет + колонка» не по центру площади: x="
+                + ((pairLeft + pairRight) / 2.0).ToString("0", CultureInfo.InvariantCulture)
+                + " из " + (width / 2.0).ToString("0", CultureInfo.InvariantCulture)
+                + ", y=" + ((pairTop + pairBottom) / 2.0).ToString("0", CultureInfo.InvariantCulture)
+                + " из " + (height / 2.0).ToString("0", CultureInfo.InvariantCulture));
+
+            Assert.True(Math.Abs(layout.SceneSetupHintFontSize - (0.03 * height)) < 0.1,
+                "подсказка полной настройки не 0,03 H: " + layout.SceneSetupHintFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.True(Math.Abs(layout.SceneSetupCounterFontSize - (0.023 * height)) < 0.1,
+                "счётчик полной настройки не 0,023 H: " + layout.SceneSetupCounterFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.True(Math.Abs(layout.SceneSetupResultFontSize - (0.026 * height)) < 0.1,
+                "результат полной настройки не 0,026 H: " + layout.SceneSetupResultFontSize.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Масштаб 3D сцены (S118, T109t4): рисунок занимает не меньше 0,7 меньшей
+        /// стороны холста по наибольшему измерению — при старте и после поворота вида;
+        /// подсказка вращения 0,02 H.</summary>
+        [Fact]
+        public void Scene3dScreen_ScalesToCanvas()
+        {
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.SetScene(DemoScene());
+                chrome.Show(PreGameScreen.Scene3d);
+            });
+
+            AssertFieldFits(layout, "3D сцена");
+            AssertScaleRule(layout, "3D сцена на старте");
+
+            var rotated = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.SetScene(DemoScene());
+                chrome.Show(PreGameScreen.Scene3d);
+            }, (chrome, root) => chrome.Scene3dCanvas.RotateAxon(40.0, -20.0));
+
+            AssertScaleRule(rotated, "3D сцена после поворота");
+            Assert.True(Math.Abs(layout.Scene3dHintFontSize - (0.02 * layout.Height)) < 0.1,
+                "подсказка вращения не 0,02 H: " + layout.Scene3dHintFontSize.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Правило масштаба 3D сцены (T109t4): габарит рисунка не меньше 0,7 меньшей
+        /// стороны холста и не больше меньшей стороны (рисунок масштабируется под холст).</summary>
+        private static void AssertScaleRule(Layout layout, string label)
+        {
+            var minSide = Math.Min(layout.Scene3dCanvasSize.Width, layout.Scene3dCanvasSize.Height);
+            var bounds = layout.Scene3dBounds;
+            var largest = bounds.IsEmpty ? 0.0 : Math.Max(bounds.Width, bounds.Height);
+            Assert.True(!bounds.IsEmpty && largest >= (0.7 * minSide) - 0.5,
+                "«" + label + "»: габарит рисунка " + largest.ToString("0", CultureInfo.InvariantCulture)
+                + " меньше 0,7 меньшей стороны холста " + minSide.ToString("0", CultureInfo.InvariantCulture)
+                + " (габарит " + bounds.ToString() + ")");
+            Assert.True(largest <= minSide + 1.0,
+                "«" + label + "»: рисунок больше меньшей стороны холста: " + largest.ToString("0", CultureInfo.InvariantCulture));
         }
 
         // ------------------------------------------------------------------
@@ -518,7 +769,9 @@ namespace DanceLab.View.Tests
         /// на 600 (сдвиг сверху 90), на всех экранах одна цель в ячейке, Fits основного поля
         /// истинно, целей не больше 12, плашки шапки проходят по размерам площади. Прежний
         /// факт (Skip до T109lf: четыре колонки, пересечения на 12 экранах из 26) перевёрнут:
-        /// ветка четырёх колонок удалена, ряд всегда из пяти.</summary>
+        /// ветка четырёх колонок удалена, ряд всегда из пяти. С T109t4 в перечне все состояния
+        /// экранов сцены: шаги полной настройки, «3D сцена», «Проверка сцены», «Параметры
+        /// сцены» со сценой и без (36 состояний).</summary>
         [Fact]
         public void NarrowRoot990_PlayAreaRule()
         {
@@ -1193,6 +1446,17 @@ namespace DanceLab.View.Tests
             yield return ("Что потренировать: десять вариантов, страница 2", chrome => ManyRecommendationsInto(chrome), TurnRowForward);
             yield return ("Мерки: таблица", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Measures); }, null);
             yield return ("Заглушка «В разработке»", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Stub); }, null);
+            // экраны сцены в сетке (S112-S118, T109t4): все состояния на узком корне
+            yield return ("Проверка сцены", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneCheck); chrome.SetSceneCheck(1, 3, string.Empty); }, null);
+            yield return ("Параметры сцены: со сценой", chrome => { DemoProfilesInto(chrome); chrome.SetScene(DemoScene()); chrome.Show(PreGameScreen.SceneParams); }, null);
+            yield return ("Параметры сцены: без сцены", chrome => { DemoProfilesInto(chrome); chrome.SetScene(SceneSettings.Empty); chrome.Show(PreGameScreen.SceneParams); }, null);
+            yield return ("Полная настройка: диагональ", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); }, null);
+            yield return ("Полная настройка: готовность", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready); }, null);
+            yield return ("Полная настройка: показ углов", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Corners); }, null);
+            yield return ("Полная настройка: повтор показа", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry); }, null);
+            yield return ("Полная настройка: проверка в центре", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Check); }, null);
+            yield return ("Полная настройка: точность низка", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow); }, null);
+            yield return ("3D сцена", chrome => { DemoProfilesInto(chrome); chrome.SetScene(DemoScene()); chrome.Show(PreGameScreen.Scene3d); }, null);
         }
 
         /// <summary>Каталог игры по specs/player (RecordCatalog.LoadGame, как у снимков и обычного
@@ -1204,6 +1468,15 @@ namespace DanceLab.View.Tests
             chrome.SetRecords(catalog, "LO");
             return catalog;
         }
+
+        /// <summary>Известная сцена для экранов сцены (T109t4): демо-экран 65″ (GestureDemo.Scene),
+        /// пол 1,2 метра, направление 0, точка игрока (0; 0,95; 0), проверка 0,05 метра —
+        /// как DemoSceneParams окна (MainWindow.cs).</summary>
+        private static SceneSettings DemoScene() => SceneSettings.Empty
+            .WithScreen(GestureDemo.Scene, DateTime.UtcNow)
+            .WithFloor(new FloorInfo(1.2, 0.0, 0.0))
+            .WithFacing(0.0, new Vec3(0.0, 0.95, 0.0))
+            .WithCheck(0.05, DateTime.UtcNow);
 
         /// <summary>Каталог и экран «Стиль» (S143): страница 1, стиль LO выбран.</summary>
         private static void CatalogIntoStyles(PreGameChrome chrome)
@@ -1394,6 +1667,64 @@ namespace DanceLab.View.Tests
             /// S147; снимается внутри STA-потока).</summary>
             public bool NameFieldFound { get; set; }
 
+            // --- Экраны сцены в сетке (S112-S118, T109t4): значения снимаются внутри STA-потока. ---
+
+            /// <summary>Прямоугольник макета быстрой проверки в координатах площади.</summary>
+            public Rect SceneCheckMock;
+
+            /// <summary>Прямоугольник кнопки «Позже» быстрой проверки.</summary>
+            public Rect SceneCheckLater;
+
+            /// <summary>Шрифт подсказки «Покажите рукой на точки» (0,03 H); текста нет — −1.</summary>
+            public double SceneCheckHintFontSize;
+
+            /// <summary>Шрифт счётчика быстрой проверки (0,023 H); текста нет — −1.</summary>
+            public double SceneCheckCounterFontSize;
+
+            /// <summary>Шрифт «Сцена не настроена» на параметрах сцены (0,028 H); текста нет — −1.</summary>
+            public double SceneParamsEmptyFontSize;
+
+            /// <summary>Прямоугольник «Сцена не настроена» (центр ряда 1).</summary>
+            public Rect SceneParamsEmptyRect;
+
+            /// <summary>Прямоугольник имени первой строки левого блока («Диагональ»).</summary>
+            public Rect SceneParamsFirstName;
+
+            /// <summary>Прямоугольник имени первой строки правого блока («Наклон сенсора»).</summary>
+            public Rect SceneParamsRightFirstName;
+
+            /// <summary>Прямоугольник значения-образца («65″») — правый край колонки значений.</summary>
+            public Rect SceneParamsValueSample;
+
+            /// <summary>Шрифт значения-образца таблицы параметров (0,023 H); текста нет — −1.</summary>
+            public double SceneParamsValueFontSize;
+
+            /// <summary>Прямоугольник пометки-образца («внесено») — правее значения.</summary>
+            public Rect SceneParamsMarkSample;
+
+            /// <summary>Прямоугольник макета полной настройки.</summary>
+            public Rect SceneSetupMock;
+
+            /// <summary>Прямоугольник колонки текста полной настройки.</summary>
+            public Rect SceneSetupText;
+
+            /// <summary>Шрифты подсказки/счётчика/результата полной настройки (0,03/0,023/0,026 H);
+            /// текста нет — −1.</summary>
+            public double SceneSetupHintFontSize;
+
+            public double SceneSetupCounterFontSize;
+
+            public double SceneSetupResultFontSize;
+
+            /// <summary>Размер холста 3D сцены.</summary>
+            public Size Scene3dCanvasSize;
+
+            /// <summary>Габарит фигур аксонометрии (AxonDrawBounds); фигур нет — Rect.Empty.</summary>
+            public Rect Scene3dBounds;
+
+            /// <summary>Размер шрифта подсказки вращения холста 3D сцены (0,02 H).</summary>
+            public double Scene3dHintFontSize;
+
             /// <summary>Подписи целей основного поля (для проверки меток «Ракурса», S146).</summary>
             public List<string> FieldNames
             {
@@ -1460,8 +1791,76 @@ namespace DanceLab.View.Tests
                 result.TutorialHoldText = chrome.TutorialHoldText; // внутри STA: свойство TextBlock чужого потока
                 result.TutorialHoldVisibility = chrome.TutorialHoldVisibility;
                 result.TutorialPracticeVisibility = chrome.TutorialPracticeButton.Visibility;
+                CaptureSceneScreens(result, chrome, chromeRoot, area); // экраны сцены (T109t4), внутри STA
             });
             return result!;
+        }
+
+        /// <summary>Снимает значения экранов сцены (S112-S118, T109t4) в объект раскладки:
+        /// прямоугольники макета и колонки текста, шрифты текстов, габарит 3D. Всё внутри
+        /// STA-потока: WPF-объекты и дерево чужого потока читать нельзя.</summary>
+        private static void CaptureSceneScreens(Layout result, PreGameChrome chrome, Grid chromeRoot, Grid area)
+        {
+            result.SceneCheckMock = chrome.SceneCheckViewRect();
+            var checkLater = chrome.SceneCheckLaterButton;
+            result.SceneCheckLater = checkLater != null
+                ? checkLater.TransformToAncestor(area).TransformBounds(new Rect(checkLater.RenderSize))
+                : Rect.Empty;
+            result.SceneCheckHintFontSize = FontSizeOfText(chromeRoot, "Покажите рукой на точки");
+            result.SceneCheckCounterFontSize = chrome.SceneCheckCounterText.Length > 0
+                ? FontSizeOfText(chromeRoot, chrome.SceneCheckCounterText) : -1;
+            result.SceneParamsEmptyFontSize = FontSizeOfText(chromeRoot, "Сцена не настроена");
+            result.SceneParamsEmptyRect = RectOfText(chromeRoot, area, "Сцена не настроена");
+            result.SceneParamsFirstName = RectOfText(chromeRoot, area, "Диагональ");
+            result.SceneParamsRightFirstName = RectOfText(chromeRoot, area, "Наклон сенсора");
+            result.SceneParamsValueSample = RectOfText(chromeRoot, area, "65″");
+            result.SceneParamsValueFontSize = FontSizeOfText(chromeRoot, "65″");
+            result.SceneParamsMarkSample = RectOfText(chromeRoot, area, "внесено");
+            result.SceneSetupMock = chrome.SceneSetupMockRect();
+            result.SceneSetupText = chrome.SceneSetupTextRect();
+            result.SceneSetupHintFontSize = chrome.SceneSetupHintText.Length > 0
+                ? FontSizeOfText(chromeRoot, chrome.SceneSetupHintText) : -1;
+            result.SceneSetupCounterFontSize = chrome.SceneSetupCounterText.Length > 0
+                ? FontSizeOfText(chromeRoot, chrome.SceneSetupCounterText) : -1;
+            result.SceneSetupResultFontSize = chrome.SceneSetupResultText.Length > 0
+                ? FontSizeOfText(chromeRoot, chrome.SceneSetupResultText) : -1;
+            var scene3d = chrome.Scene3dCanvas;
+            result.Scene3dCanvasSize = new Size(scene3d.ActualWidth, scene3d.ActualHeight);
+            result.Scene3dBounds = scene3d.AxonDrawBounds();
+            result.Scene3dHintFontSize = scene3d.HintFontSize;
+        }
+
+        /// <summary>Шрифт TextBlock с точным текстом в поддереве; текста нет — −1.</summary>
+        private static double FontSizeOfText(DependencyObject node, string text)
+        {
+            if (text.Length == 0)
+            {
+                return -1;
+            }
+
+            foreach (var element in Descendants(node))
+            {
+                if (element is TextBlock block && block.Text == text)
+                {
+                    return block.FontSize;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>Прямоугольник TextBlock с точным текстом в координатах площади; текста нет — Rect.Empty.</summary>
+        private static Rect RectOfText(DependencyObject node, FrameworkElement area, string text)
+        {
+            foreach (var element in Descendants(node))
+            {
+                if (element is TextBlock block && block.Text == text)
+                {
+                    return block.TransformToAncestor(area).TransformBounds(new Rect(block.RenderSize));
+                }
+            }
+
+            return Rect.Empty;
         }
 
         private static void Arrange(Grid root, double width, double height)
