@@ -42,9 +42,20 @@ namespace DanceLab.Core.Gestures
         /// дольше StillHoldSec); stillShoulder и stillWrist — плечо и запястье точки остановки
         /// (плечо и длина руки — текущие сглаженные значения кадра, направление — среднее по
         /// кадрам остановки), луч не остановлен — оба нулевые. Признак остановки и точка
-        /// остановки на выданный луч не влияют.
+        /// остановки на выданный луч не влияют. Сырые плечо и запястье — нулевые.
         /// </summary>
         public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist, bool still, Vec3 stillShoulder, Vec3 stillWrist)
+            : this(hand, yawRad, pitchRad, personVisible, shoulder, wrist, still, stillShoulder, stillWrist, default, default)
+        {
+        }
+
+        /// <summary>
+        /// Полный конструктор с сырыми суставами (specs/player/trial-gesture-menu.md, T110h4):
+        /// rawShoulder и rawWrist — сырые плечо и запястье указывающей руки кадра в системе
+        /// сенсора, по ним регрессия считает отставание курсора в движении (trial-replay.md,
+        /// раздел о записи «pointing»); указывающей руки нет — оба нулевые.
+        /// </summary>
+        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist, bool still, Vec3 stillShoulder, Vec3 stillWrist, Vec3 rawShoulder, Vec3 rawWrist)
         {
             Hand = hand;
             YawRad = yawRad;
@@ -55,6 +66,8 @@ namespace DanceLab.Core.Gestures
             Still = still;
             StillShoulder = stillShoulder;
             StillWrist = stillWrist;
+            RawShoulder = rawShoulder;
+            RawWrist = rawWrist;
         }
 
         /// <summary>Рука, указывающая на экран; None: курсор не показан.</summary>
@@ -90,6 +103,18 @@ namespace DanceLab.Core.Gestures
         /// нулевое (T110h3).
         /// </summary>
         public Vec3 StillWrist { get; }
+
+        /// <summary>
+        /// Сырое плечо указывающей руки кадра в системе сенсора, метры; указывающей руки нет —
+        /// нулевое (T110h4). Не сглаженное и не выданное: суставы позы кадра как есть.
+        /// </summary>
+        public Vec3 RawShoulder { get; }
+
+        /// <summary>
+        /// Сырое запястье указывающей руки кадра в системе сенсора, метры; указывающей руки
+        /// нет — нулевое (T110h4). Не сглаженное и не выданное: суставы позы кадра как есть.
+        /// </summary>
+        public Vec3 RawWrist { get; }
     }
 
     /// <summary>Состояние жестов на одном кадре (specs/player/trial-gesture-menu.md, T74).</summary>
@@ -186,6 +211,26 @@ namespace DanceLab.Core.Gestures
         /// <summary>Плечо ушло от выданного дальше этой полосы — движение, метры, по записи владельца (T110h3).</summary>
         public const double StillDeadbandM = 0.02;
 
+        // T110h4, подтягивание к центру дрожания (владелец, 19.12.2026; разборы
+        // knowledge/status/reports/T110-cursor-check.md и T110-glitches-check.md): в покое
+        // курсора полоса заморозки не действует, выданное направление идёт к сглаженному
+        // со скоростью не больше PullSpeedDegPerSec.
+
+        /// <summary>В покое выданный луч идёт к сглаженному не быстрее, градусы в секунду, по записи владельца (T110h4).</summary>
+        public const double PullSpeedDegPerSec = 10.0;
+
+        /// <summary>Скорость сглаженного направления ниже — покой курсора, градусы в секунду, по записи владельца (T110h4).</summary>
+        public const double PullEnterSpeedDegPerSec = 12.0;
+
+        /// <summary>Скорость сглаженного направления не ниже — выход из покоя, градусы в секунду, по записи владельца (T110h4).</summary>
+        public const double PullExitSpeedDegPerSec = 20.0;
+
+        /// <summary>Сколько держится скорость выхода (всплеск в 1–3 кадра покой не рвёт), секунды, по записи владельца (T110h4).</summary>
+        public const double PullExitHoldSec = 0.15;
+
+        /// <summary>Выданный отстал от сглаженного дальше этого — выход из покоя, градусы, по записи владельца (T110h4).</summary>
+        public const double PullExitLagDeg = 0.5;
+
         /// <summary>Кивок: голова относительно базы опускается не меньше чем, метры.</summary>
         public const double NodMinM = 0.07;
 
@@ -258,6 +303,17 @@ namespace DanceLab.Core.Gestures
         private readonly CursorFreeze _freeze = new CursorFreeze(StillDeadbandDeg, StillDeadbandM);
         private readonly StillPointDetector _stillDetector = new StillPointDetector(
             StillSpeedDegPerSec, StillHoldSec, StillMeanSec);
+
+        /// <summary>
+        /// Покой курсора (T110h4): в покое полоса заморозки не действует, выданное направление
+        /// подтягивается к сглаженному со скоростью не больше PullSpeedDegPerSec.
+        /// </summary>
+        private readonly CursorCalm _cursorCalm = new CursorCalm(
+            PullEnterSpeedDegPerSec, PullExitSpeedDegPerSec, PullExitHoldSec, PullExitLagDeg);
+
+        /// <summary>Выданное направление прошлого кадра (азимут и угол, градусы) — вход покоя курсора (T110h4).</summary>
+        private double _issuedAz;
+        private double _issuedEl;
         private PointingHand _calmHand = PointingHand.None;
         private bool _lastStill;
         private Vec3 _lastStillShoulder;
@@ -302,6 +358,9 @@ namespace DanceLab.Core.Gestures
             _smoother.Reset();
             _freeze.Reset();
             _stillDetector.Reset();
+            _cursorCalm.Reset();
+            _issuedAz = 0.0;
+            _issuedEl = 0.0;
             _calmHand = PointingHand.None;
             _lastStill = false;
             _lastStillShoulder = default;
@@ -446,29 +505,44 @@ namespace DanceLab.Core.Gestures
             {
                 // Указывающая рука потеряна (Hand стало None после HoldOffSec): ступени успокоения
                 // сбрасываются, как при смене руки, — следующий подъём руки будет первым кадром
-                // наведения (T110h3, первый контур).
+                // наведения (T110h3, первый контур). Покой курсора сбрасывается тоже (T110h4).
                 _calmHand = PointingHand.None;
                 _smoother.Reset();
                 _freeze.Reset();
                 _stillDetector.Reset();
+                _cursorCalm.Reset();
+                _issuedAz = 0.0;
+                _issuedEl = 0.0;
                 _lastStill = false;
                 _lastStillShoulder = default;
                 _lastStillWrist = default;
             }
 
-            if (hand != PointingHand.None && armDirected)
+            // Сырые плечо и запястье указывающей руки кадра (T110h4): идут наружу в
+            // PointingState.RawShoulder/RawWrist; указывающей руки нет — нулевые.
+            Vec3 rawShoulder = default;
+            Vec3 rawWrist = default;
+            if (hand != PointingHand.None)
             {
                 var s = hand == PointingHand.Left ? shoulderLeft! : shoulderRight!;
                 var w = hand == PointingHand.Left ? wristLeft! : wristRight!;
-                var rawShoulder = new Vec3(s.X, s.Y, s.Z);
-                var rawWrist = new Vec3(w.X, w.Y, w.Z);
+                rawShoulder = new Vec3(s.X, s.Y, s.Z);
+                rawWrist = new Vec3(w.X, w.Y, w.Z);
+            }
+
+            if (hand != PointingHand.None && armDirected)
+            {
                 if (hand != _calmHand)
                 {
-                    // Новое наведение (или смена руки): фильтр, заморозка и признак остановки с начала.
+                    // Новое наведение (или смена руки): фильтр, заморозка, признак остановки
+                    // и покой курсора с начала (T110h4).
                     _calmHand = hand;
                     _smoother.Reset();
                     _freeze.Reset();
                     _stillDetector.Reset();
+                    _cursorCalm.Reset();
+                    _issuedAz = 0.0;
+                    _issuedEl = 0.0;
                 }
 
                 var v = rawWrist - rawShoulder;
@@ -476,7 +550,14 @@ namespace DanceLab.Core.Gestures
                 var rawEl = Math.Atan2(v.Y, Math.Sqrt((v.X * v.X) + (v.Z * v.Z))) * 180.0 / Math.PI;
                 var fresh = !_smoother.Started;
                 var sample = _smoother.Filter(tSec, rawAz, rawEl, rawShoulder, v.Length);
-                var frozen = _freeze.Feed(sample.AzimuthDeg, sample.ElevationDeg, sample.Shoulder);
+                // Покой курсора считается до шага выданного направления: по сглаженному кадра
+                // и выданному направлению прошлого кадра (отставание — до подтягивания, T110h4).
+                var calm = _cursorCalm.Feed(sample.AzimuthDeg, sample.ElevationDeg, _issuedAz, _issuedEl, dt);
+                var frozen = _freeze.Feed(
+                    sample.AzimuthDeg, sample.ElevationDeg, sample.Shoulder,
+                    calm, PullSpeedDegPerSec * dt);
+                _issuedAz = frozen.AzimuthDeg;
+                _issuedEl = frozen.ElevationDeg;
                 var still = _stillDetector.Feed(
                     tSec, dt, sample.AzimuthDeg, sample.ElevationDeg, sample.Shoulder, sample.LengthM);
                 if (fresh)
@@ -522,7 +603,9 @@ namespace DanceLab.Core.Gestures
                 hand != PointingHand.None ? _lastWrist : default,
                 hand != PointingHand.None && _lastStill,
                 hand != PointingHand.None && _lastStill ? _lastStillShoulder : default,
-                hand != PointingHand.None && _lastStill ? _lastStillWrist : default);
+                hand != PointingHand.None && _lastStill ? _lastStillWrist : default,
+                rawShoulder,
+                rawWrist);
 
             // 2. Кивок и покачивание (T110m): когда у позы есть оба угла головы — только по углам;
             // хотя бы одного угла нет — прежний путь по сдвигу точки относительно середины плеч.

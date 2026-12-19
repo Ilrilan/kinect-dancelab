@@ -190,12 +190,15 @@ namespace DanceLab.Core.Tests
                 + ", max шаг " + step.ToString("0.000")
                 + " (азимут " + stepAz.ToString("0.000") + ", угол " + stepEl.ToString("0.000") + ")";
             // Порог спеки 1,0 градуса от истинного направления не подтвердился: One Euro с beta 0,15
-            // пропускает плавание с лагом и остаточным шумом (факт 2,092 азимут / 1,921 угол, зерно
-            // 20261219); числа спеки сняты с записи владельца, у которой дрожь не белый шум кадра.
+            // пропускает плавание с лагом и остаточным шумом (факт 1,889 азимут / 1,699 угол, зерно
+            // 20261219; T110h4: в покое выданный луч идёт за сглаженным, поэтому ошибка меньше, чем
+            // с чистой заморозкой — было 2,092/1,921); числа спеки сняты с записи владельца,
+            // у которой дрожь не белый шум кадра.
             Assert.True(error <= 2.5, facts);
-            // Порог спеки 0,15 градуса на шаг не подтвердился: заморозка снимает мелкую дрожь
-            // только внутри полосы 0,3 градуса, а шаги сглаженного плавания (до 6,3 градуса
-            // в секунду) и остаточного шума проходят целиком (факт 0,527, зерно 20261219).
+            // Порог спеки 0,15 градуса на шаг не подтвердился: в покое (T110h4) выданный луч идёт
+            // за сглаженным со скоростью до PullSpeedDegPerSec (до 0,333 градуса за кадр), поэтому
+            // шаги сглаженного плавания и остаточного шума проходят в выданный луч
+            // (факт 0,536, зерно 20261219; с чистой заморозкой было 0,527).
             Assert.True(step <= 0.6, facts);
         }
 
@@ -203,7 +206,7 @@ namespace DanceLab.Core.Tests
         public void Calm_SlowDrift_StepsSmall()
         {
             // Медленный дрейф (±0,5 градуса, период 3 с) с тем же шумом: выданный луч меняется
-            // не больше чем на 0,05 градуса между соседними кадрами.
+            // в покое не быстрее PullSpeedDegPerSec (T110h4).
             var rng = new Lcg(20261219u);
             var shown = RunShowing(t =>
             {
@@ -215,11 +218,16 @@ namespace DanceLab.Core.Tests
             }, 5.0);
 
             var step = MaxStep(shown, 1.0, out var stepAz, out var stepEl);
-            // Порог спеки 0,05 градуса на шаг не подтвердился: при полосе заморозки 0,3 градуса
-            // выданный луч на каждом выходе за полосу повторяет шаг сглаженного входа, а One Euro
-            // с beta 0,15 и сглаживанием производной 0,25 Гц на белом шуме ±1,5 градуса шагает
-            // сильнее, чем на записи владельца (факт 0,169, зерно 20261219).
-            Assert.True(step <= 0.2, "max шаг " + step.ToString("0.000") + " (азимут " + stepAz.ToString("0.000") + ", угол " + stepEl.ToString("0.000") + ")");
+            // Граница 0,2 градуса была фактом заморозки до T110h4 (T110h3: шаг 0,169 гасился
+            // полосой StillDeadbandDeg 0,3); с T110h4 шаг ограничен скоростью подтягивания:
+            // в покое выданный луч идёт к сглаженному не быстрее PullSpeedDegPerSec — за кадр
+            // 1/30 с не больше PullSpeedDegPerSec/30, запас 0,02 на шаги сглаженного.
+            // Факт 0,227 — шаг подтягивания в покое (оба кадра Still, t 3,667→3,700),
+            // не кадр выхода из покоя.
+            double bound = GestureTracker.PullSpeedDegPerSec / 30.0 + 0.02;
+            Assert.True(step <= bound, "max шаг " + step.ToString("0.000")
+                + " при границе " + bound.ToString("0.000")
+                + " (азимут " + stepAz.ToString("0.000") + ", угол " + stepEl.ToString("0.000") + ")");
         }
 
         [Fact]
@@ -512,5 +520,203 @@ namespace DanceLab.Core.Tests
                 + currentShoulder.X.ToString("0.000") + "; " + currentShoulder.Y.ToString("0.000")
                 + "; " + currentShoulder.Z.ToString("0.000") + ")");
         }
+
+        [Fact]
+        public void Pull_StopAfter30DegPerSec_ErrorSmallAfterSecond()
+        // Подтягивание к центру дрожания (T110h4): рука идёт 30 градусов в секунду одну секунду
+        // и останавливается; через 1 секунду после остановки выданное направление отходит от
+        // истинного не дальше чем на 0,05 градуса (факт прогона 0,0000): в покое полоса
+        // заморозки не действует, выданное направление идёт к сглаженному со скоростью
+        // не больше PullSpeedDegPerSec.
+        {
+            double AzEnd = Az0 + 30.0;
+            var shown = RunShowing(t =>
+            {
+                double az;
+                if (t < 1.0)
+                {
+                    az = Az0;
+                }
+                else if (t < 2.0)
+                {
+                    az = Az0 + (30.0 * (t - 1.0));
+                }
+                else
+                {
+                    az = AzEnd;
+                }
+
+                return Pointing(az, El0, 0.0, 0.0, 0.0, 0.0, 0.0);
+            }, 4.5);
+
+            var error = MaxError(shown, 3.0, t => AzEnd, t => El0, out var errorAz, out var errorEl);
+            Assert.True(error <= 0.05, "ошибка через 1 с после остановки " + error.ToString("0.000")
+                + " (азимут " + errorAz.ToString("0.000") + ", угол " + errorEl.ToString("0.000") + ")");
+        }
+
+        [Fact]
+        public void Pull_SlowCorrections_LagAndStepBounds()
+        // Ровные поправки 3, 8, 12 и 15 градусов в секунду: наибольшее отставание выданного
+        // направления от истинного не больше 1,0 / 1,6 / 2,4 / 2,6 градуса — медленные поправки
+        // руки проходят (в покое выданное догоняет сглаженное со скоростью PullSpeedDegPerSec,
+        // при выходе из покоя заморозка держит отставание на полосе StillDeadbandDeg);
+        // наибольший шаг между соседними кадрами в этих рядах не больше 0,70 градуса.
+        // Факты прогона: отставание 0,789 / 1,430 / 2,075 / 2,330 градуса (по азимуту, угол 0),
+        // наибольший шаг 0,560 градуса (на поправке 15 градусов в секунду).
+        {
+            var rates = new[] { 3.0, 8.0, 12.0, 15.0 };
+            var lagBounds = new[] { 1.0, 1.6, 2.4, 2.6 };
+            for (var i = 0; i < rates.Length; i++)
+            {
+                var rate = rates[i];
+                var shown = RunShowing(t =>
+                {
+                    double az;
+                    if (t < 1.0)
+                    {
+                        az = Az0;
+                    }
+                    else
+                    {
+                        az = Az0 + (rate * (t - 1.0));
+                    }
+
+                    return Pointing(az, El0, 0.0, 0.0, 0.0, 0.0, 0.0);
+                }, 3.0);
+
+                var lag = MaxError(shown, 1.0, t => Az0 + (rate * (t - 1.0)), t => El0, out var lagAz, out var lagEl);
+                var step = MaxStep(shown, 1.0, out var stepAz, out var stepEl);
+                Assert.True(lag <= lagBounds[i], "поправка " + rate.ToString("0") + " град/с: max отставание "
+                    + lag.ToString("0.000") + " (азимут " + lagAz.ToString("0.000") + ", угол " + lagEl.ToString("0.000") + ")");
+                Assert.True(step <= 0.70, "поправка " + rate.ToString("0") + " град/с: max шаг "
+                    + step.ToString("0.000") + " (азимут " + stepAz.ToString("0.000") + ", угол " + stepEl.ToString("0.000") + ")");
+            }
+        }
+
+        [Fact]
+        public void Pull_FirstFrame_NoCalmIssuedEqualsRaw()
+        // Первый кадр наведения: покоя нет, выданный луч равен сырому. Покой курсора —
+        // состояние типа CursorCalm (T110h4): первый кадр после сброса — движение, покой
+        // включается только со следующего кадра со скоростью сглаженного направления ниже
+        // PullEnterSpeedDegPerSec.
+        {
+            var calm = new CursorCalm(
+                GestureTracker.PullEnterSpeedDegPerSec,
+                GestureTracker.PullExitSpeedDegPerSec,
+                GestureTracker.PullExitHoldSec,
+                GestureTracker.PullExitLagDeg);
+            Assert.False(calm.Feed(Az0, El0, Az0, El0, Step));
+            Assert.True(calm.Feed(Az0, El0, Az0, El0, Step));
+            calm.Reset();
+            Assert.False(calm.Feed(Az0, El0, Az0, El0, Step));
+
+            var tracker = new GestureTracker();
+            var pose = Pointing(Az0, El0, 0.0, 0.0, 0.0, 0.0, 0.0);
+            var rawShoulder = new Vec3(-0.20, 1.42, 2.5);
+            var rawWrist = rawShoulder + (Dir(Az0, El0) * ArmM);
+            GestureFrame frame = default!;
+            for (var i = 0; i <= 7; i++)
+            {
+                frame = tracker.Update(i * Step, pose);
+            }
+
+            frame = tracker.Update(8 * Step, pose);
+            Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
+            Assert.Equal(rawShoulder.X, frame.Pointing.Shoulder.X, 9);
+            Assert.Equal(rawShoulder.Y, frame.Pointing.Shoulder.Y, 9);
+            Assert.Equal(rawShoulder.Z, frame.Pointing.Shoulder.Z, 9);
+            Assert.Equal(rawWrist.X, frame.Pointing.Wrist.X, 9);
+            Assert.Equal(rawWrist.Y, frame.Pointing.Wrist.Y, 9);
+            Assert.Equal(rawWrist.Z, frame.Pointing.Wrist.Z, 9);
+        }
+
+        [Fact]
+        public void Pull_AfterStop_IssuedMatchesSmoothed()
+        // После остановки за 2 секунды выданный луч совпадает со сглаженным (разница меньше
+        // 0,01 градуса, факт прогона 0,000000): в покое полоса заморозки не действует,
+        // выданное направление подтянуто к сглаженному. Сглаженное считается параллельным
+        // прогоном RaySmoother с теми же константами на тех же сырых кадрах (без шума азимут
+        // кадра равен истинному направлению траектории).
+        {
+            var tracker = new GestureTracker();
+            var smoother = new RaySmoother(
+                GestureTracker.SmoothMinCutoffHz,
+                GestureTracker.SmoothBeta,
+                GestureTracker.SmoothDerivativeCutoffHz);
+            double AzEnd = Az0 + 30.0;
+            double diffAz = 0.0;
+            double diffEl = 0.0;
+            for (var i = 0; i <= (int)Math.Round(4.5 / Step); i++)
+            {
+                var t = i * Step;
+                double az;
+                if (t < 1.0)
+                {
+                    az = Az0;
+                }
+                else if (t < 2.0)
+                {
+                    az = Az0 + (30.0 * (t - 1.0));
+                }
+                else
+                {
+                    az = AzEnd;
+                }
+
+                var frame = tracker.Update(t, Pointing(az, El0, 0.0, 0.0, 0.0, 0.0, 0.0));
+                var sample = smoother.Filter(t, az, El0, new Vec3(-0.20, 1.42, 2.5), ArmM);
+                if (frame.Pointing.Hand == PointingHand.Right && t >= 4.0)
+                {
+                    var (issuedAz, issuedEl) = RayAngles(frame.Pointing.Shoulder, frame.Pointing.Wrist);
+                    diffAz = Math.Max(diffAz, Math.Abs(issuedAz - sample.AzimuthDeg));
+                    diffEl = Math.Max(diffEl, Math.Abs(issuedEl - sample.ElevationDeg));
+                }
+            }
+
+            var maxDiff = Math.Max(diffAz, diffEl);
+            Assert.True(maxDiff < 0.01, "выданный луч от сглаженного через 2 с после остановки "
+                + maxDiff.ToString("0.0000") + " (азимут " + diffAz.ToString("0.0000")
+                + ", угол " + diffEl.ToString("0.0000") + ")");
+        }
+
+        [Fact]
+        public void Pull_RawJoints_ArePoseJointsOrZeroWithoutHand()
+        // RawShoulder и RawWrist (T110h4) — сырые плечо и запястье указывающей руки кадра
+        // в системе сенсора: при наведении равны суставам позы кадра, при Hand None оба
+        // нулевые (до наведения и после HoldOffSec с опущенной рукой).
+        {
+            var tracker = new GestureTracker();
+            var pose = Pointing(Az0, El0, 0.0, 0.0, 0.0, 0.0, 0.0);
+            GestureFrame frame = default!;
+            for (var i = 0; i <= 7; i++)
+            {
+                frame = tracker.Update(i * Step, pose);
+                Assert.Equal(PointingHand.None, frame.Pointing.Hand);
+                Assert.Equal(default, frame.Pointing.RawShoulder);
+                Assert.Equal(default, frame.Pointing.RawWrist);
+            }
+
+            frame = tracker.Update(8 * Step, pose);
+            Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
+            Assert.Equal(-0.20, frame.Pointing.RawShoulder.X, 9);
+            Assert.Equal(1.42, frame.Pointing.RawShoulder.Y, 9);
+            Assert.Equal(2.5, frame.Pointing.RawShoulder.Z, 9);
+            var rawWrist = new Vec3(-0.20, 1.42, 2.5) + (Dir(Az0, El0) * ArmM);
+            Assert.Equal(rawWrist.X, frame.Pointing.RawWrist.X, 9);
+            Assert.Equal(rawWrist.Y, frame.Pointing.RawWrist.Y, 9);
+            Assert.Equal(rawWrist.Z, frame.Pointing.RawWrist.Z, 9);
+
+            // Рука опущена (стойка с руками вниз): после HoldOffSec Hand None, сырые нулевые.
+            var stance = GestureDemo.Stance();
+            for (var i = 9; i <= 25; i++)
+            {
+                frame = tracker.Update(i * Step, stance);
+            }
+
+            Assert.Equal(PointingHand.None, frame.Pointing.Hand);
+            Assert.Equal(default, frame.Pointing.RawShoulder);
+            Assert.Equal(default, frame.Pointing.RawWrist);
+        }
+
     }
 }
