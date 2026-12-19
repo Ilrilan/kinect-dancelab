@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 
@@ -39,7 +40,8 @@ namespace DanceLab.Core.Gestures
         /// Полный конструктор с точкой остановки (specs/player/trial-gesture-menu.md, T110h3):
         /// still — луч остановлен (скорость сглаженного направления ниже StillSpeedDegPerSec
         /// дольше StillHoldSec); stillShoulder и stillWrist — плечо и запястье точки остановки
-        /// (среднее за StillMeanSec), луч не остановлен — оба нулевые. Признак остановки и точка
+        /// (плечо и длина руки — текущие сглаженные значения кадра, направление — среднее по
+        /// кадрам остановки), луч не остановлен — оба нулевые. Признак остановки и точка
         /// остановки на выданный луч не влияют.
         /// </summary>
         public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist, bool still, Vec3 stillShoulder, Vec3 stillWrist)
@@ -79,12 +81,13 @@ namespace DanceLab.Core.Gestures
         /// </summary>
         public bool Still { get; }
 
-        /// <summary>Плечо точки остановки, среднее за StillMeanSec, метры; луч не остановлен — нулевое (T110h3).</summary>
+        /// <summary>Плечо точки остановки — текущее сглаженное значение кадра, метры; луч не остановлен — нулевое (T110h3).</summary>
         public Vec3 StillShoulder { get; }
 
         /// <summary>
-        /// Запястье точки остановки: плечо точки остановки плюс среднее направление, умноженное
-        /// на среднюю длину руки того же окна; луч не остановлен — нулевое (T110h3).
+        /// Запястье точки остановки: плечо точки остановки плюс среднее по кадрам остановки
+        /// направление, умноженное на текущую сглаженную длину руки кадра; луч не остановлен —
+        /// нулевое (T110h3).
         /// </summary>
         public Vec3 StillWrist { get; }
     }
@@ -149,8 +152,9 @@ namespace DanceLab.Core.Gestures
         // не меняется; при выходе выданный луч идёт по краю полосы, отставая ровно на полосу,
         // без скачка. Признак остановки (Still) и точка остановки нужны настройке сцены
         // (specs/player/trial-scene.md, S112): скорость сглаженного направления ниже
-        // StillSpeedDegPerSec дольше StillHoldSec, точка остановки — среднее сглаженного
-        // направления и плеча за StillMeanSec; на выданный луч они не влияют. Числа по записи
+        // StillSpeedDegPerSec дольше StillHoldSec, точка остановки — среднее по кадрам остановки
+        // направление с текущими сглаженными плечом и длиной руки кадра (T110i4); на выданный
+        // луч они не влияют. Числа по записи
         // владельца data/captures/20261219-173636_kinect_pointing (2698 спокойных кадров,
         // 1297 кадров движения; 41 пиксель на градус): доля шагов курсора больше 10 пикселей
         // 19,5% у сырого луча, 4,9% после сглаживания, 0,4% с заморозкой; отставание при повороте
@@ -188,8 +192,8 @@ namespace DanceLab.Core.Gestures
         /// <summary>Покачивание: в каждую сторону не меньше чем, метры.</summary>
         public const double ShakeMinM = 0.07;
 
-        /// <summary>Обе стороны покачивания в пределах этого времени, секунды.</summary>
-        public const double ShakeWindowSec = 1.0;
+        /// <summary>Обе стороны покачивания в пределах этого времени, секунды (T110m2: 1,4 по записи владельца «movements», общая с путём по сдвигу точки).</summary>
+        public const double ShakeWindowSec = 1.4;
 
         /// <summary>
         /// Кивок по углам: наклон головы вниз от базы не меньше чем, градусы (T110m, на глаз,
@@ -197,11 +201,34 @@ namespace DanceLab.Core.Gestures
         /// </summary>
         public const double NodPitchDeg = 12.0;
 
-        /// <summary>Покачивание по углам: в каждую сторону не меньше чем, градусы (T110m, на глаз, по записи владельца).</summary>
-        public const double ShakeYawDeg = 15.0;
+        /// <summary>Покачивание по углам: в каждую сторону не меньше чем, градусы (T110m2: 12 по записи владельца «movements», было 15).</summary>
+        public const double ShakeYawDeg = 12.0;
 
-        /// <summary>Дальше этого от базы угол головы базу не сдвигает, градусы (T110m, на глаз).</summary>
-        public const double HeadAnglesFreezeDeg = 5.0;
+        /// <summary>
+        /// База углов головы обновляется, только когда размах угла за последние
+        /// HeadQuietWindowSec не больше этого, градусы (T110m2, по записи владельца
+        /// «movements»: покой не больше 7 градусов по 95-му процентилю, движения от 15).
+        /// </summary>
+        public const double HeadQuietRangeDeg = 14.0;
+
+        /// <summary>Окно размаха углов головы для покоя, секунды (T110m2, по записи владельца).</summary>
+        public const double HeadQuietWindowSec = 0.5;
+
+        /// <summary>Кадры без углов головы не дольше этого подряд не сбрасывают базу и взводы, секунды (T110m2, на глаз).</summary>
+        public const double AngleGraceSec = 0.5;
+
+        /// <summary>
+        /// Кивок вне наведения: размах yaw за NodYawGateSec не больше этого, градусы (T110m2,
+        /// по записи владельца: при повороте связка углов лица даёт провал наклона
+        /// до −11…−13 градусов, который без условия считался кивком).
+        /// </summary>
+        public const double NodYawMovingDeg = 10.0;
+
+        /// <summary>Окно размаха yaw для условия кивка вне наведения, секунды (T110m2, по записи владельца).</summary>
+        public const double NodYawGateSec = 0.3;
+
+        /// <summary>Кивок вне наведения: yaw отстоит от базы не больше чем на это, градусы (T110m2, по записи владельца).</summary>
+        public const double NodYawOffsetDeg = 15.0;
 
         /// <summary>«Ровная голова»: постоянная времени скользящей базы, секунды.</summary>
         public const double BaselineSec = 1.5;
@@ -247,6 +274,16 @@ namespace DanceLab.Core.Gestures
         private bool _angleShakeArmed = true;
         private int _angleShakeSide;
         private double? _angleShakeSideSec;
+
+        /// <summary>
+        /// Сэмплы с углами головы (время, yaw, pitch) для окон размаха: покой базы
+        /// (HeadQuietWindowSec) и гейт кивка (NodYawGateSec); кадры без углов окно обнуляют (T110m2).
+        /// </summary>
+        private readonly List<(double TSec, double YawDeg, double PitchDeg)> _angleSamples
+            = new List<(double, double, double)>();
+
+        /// <summary>Время первого кадра подряд без углов головы; на кадре с углами снова — null (T110m2).</summary>
+        private double? _angleAbsentSince;
         private double? _lastGestureSec;
 
         /// <summary>Полный сброс: наведение, база головы и взводы жестов возвращаются в исходное.</summary>
@@ -279,7 +316,7 @@ namespace DanceLab.Core.Gestures
             _lastGestureSec = null;
         }
 
-        /// <summary>Сброс баз и взводов углов головы (T110m): первый кадр с углами ставит базу в углы.</summary>
+        /// <summary>Сброс баз и взводов углов головы (T110m): первый кадр с углами ставит базу в углы, окно размаха обнуляется (T110m2).</summary>
         private void ResetAngleState()
         {
             _baseYaw = null;
@@ -288,6 +325,27 @@ namespace DanceLab.Core.Gestures
             _angleShakeArmed = true;
             _angleShakeSide = 0;
             _angleShakeSideSec = null;
+            _angleSamples.Clear();
+            _angleAbsentSince = null;
+        }
+
+        /// <summary>
+        /// Кадр без углов головы (T110m2): окно размаха обнуляется — после возврата углов оно
+        /// считается заново; в пределах AngleGraceSec подряд база и взводы сохраняются, дольше —
+        /// сбрасываются, как раньше (первый кадр с углами поставит базу заново).
+        /// </summary>
+        private void NoteAnglesAbsent(double tSec)
+        {
+            _angleSamples.Clear();
+            if (_angleAbsentSince == null)
+            {
+                _angleAbsentSince = tSec;
+            }
+
+            if (tSec - _angleAbsentSince.Value > AngleGraceSec)
+            {
+                ResetAngleState();
+            }
         }
 
         /// <summary>Сброс базы и взводов пути по сдвигу точки (T110m): путь работает, когда углов нет.</summary>
@@ -299,6 +357,30 @@ namespace DanceLab.Core.Gestures
             _shakeArmed = true;
             _shakeSide = 0;
             _shakeSideSec = null;
+        }
+
+        /// <summary>
+        /// Размах (максимум минус минимум) yaw или pitch по сэмплам за последние windowSec,
+        /// включая текущий кадр; сэмплы старше окна не учитываются (T110m2).
+        /// </summary>
+        private double PeakToPeak(double windowSec, bool isYaw)
+        {
+            var nowSec = _angleSamples[_angleSamples.Count - 1].TSec;
+            var lo = double.MaxValue;
+            var hi = double.MinValue;
+            foreach (var s in _angleSamples)
+            {
+                if (nowSec - s.TSec > windowSec + Epsilon)
+                {
+                    continue;
+                }
+
+                var v = isYaw ? s.YawDeg : s.PitchDeg;
+                lo = Math.Min(lo, v);
+                hi = Math.Max(hi, v);
+            }
+
+            return hi - lo;
         }
 
         /// <summary>Один кадр: pose null означает «человека нет».</summary>
@@ -319,7 +401,7 @@ namespace DanceLab.Core.Gestures
                 && wristRight.Origin != JointOrigin.Invalid;
             if (!human)
             {
-                ResetAngleState();
+                NoteAnglesAbsent(tSec);
                 if (_absentSince == null)
                 {
                     _absentSince = _lastSec ?? tSec;
@@ -454,6 +536,7 @@ namespace DanceLab.Core.Gestures
                 // Путь по сдвигу точки не работает: его база и взводы сбрасываются, чтобы после
                 // пропадания углов не сработал старый взвод. Таймер CooldownSec общий (T110m).
                 ResetPointState();
+                _angleAbsentSince = null;
 
                 var yaw = pose!.HeadYawDeg;
                 var pitch = pose.HeadPitchDeg;
@@ -473,17 +556,27 @@ namespace DanceLab.Core.Gestures
                     basePitch = _basePitch.Value;
                 }
 
-                // База каждого угла — экспоненциальное среднее с постоянной времени BaselineSec;
-                // пока отклонение угла от базы по модулю больше HeadAnglesFreezeDeg, база этого
-                // угла не меняется.
+                // Окно размаха: сэмплы с углами за последние HeadQuietWindowSec, включая
+                // текущий кадр; кадр без углов окно обнуляет (NoteAnglesAbsent), поэтому после
+                // паузы размах считается с чистого листа.
+                _angleSamples.Add((tSec, yaw, pitch));
+                var sampleCutoff = tSec - HeadQuietWindowSec - Epsilon;
+                _angleSamples.RemoveAll(s => s.TSec < sampleCutoff);
+
+                // База каждого угла — экспоненциальное среднее с постоянной времени BaselineSec
+                // и обновляется только в покое: размах угла за последние HeadQuietWindowSec не
+                // больше HeadQuietRangeDeg (T110m2). Заморозки по расстоянию больше нет: она
+                // позволяла базе волочиться за медленным движением и прилипать у крайнего
+                // положения (по записи базы уходили на −9,5 градуса по наклону и на +27 и −28
+                // по повороту, из-за чего пропадали кивки и не собиралось ни одно покачивание).
                 var k = 1.0 - Math.Exp(-dt / BaselineSec);
-                if (Math.Abs(yaw - baseYaw) <= HeadAnglesFreezeDeg)
+                if (PeakToPeak(HeadQuietWindowSec, isYaw: true) <= HeadQuietRangeDeg + Epsilon)
                 {
                     baseYaw += (yaw - baseYaw) * k;
                     _baseYaw = baseYaw;
                 }
 
-                if (Math.Abs(pitch - basePitch) <= HeadAnglesFreezeDeg)
+                if (PeakToPeak(HeadQuietWindowSec, isYaw: false) <= HeadQuietRangeDeg + Epsilon)
                 {
                     basePitch += (pitch - basePitch) * k;
                     _basePitch = basePitch;
@@ -491,16 +584,33 @@ namespace DanceLab.Core.Gestures
 
                 // Кивок: наклон опустился относительно базы не меньше чем на NodPitchDeg;
                 // повторно после возврата ближе половины порога и не раньше CooldownSec.
+                // Вне наведения (рука не показана) кивок требует ещё неподвижной головы:
+                // размах yaw за NodYawGateSec не больше NodYawMovingDeg и yaw отстоит от базы
+                // не дальше NodYawOffsetDeg (T110m2: при повороте связка углов лица даёт провал
+                // наклона до −11…−13 градусов, который без условия считался кивком; при
+                // наведении голова повёрнута к кнопке, условие не действует). Если на кадре
+                // фронта условие не выполнено, фронт не засчитан и взвод не тратится: кивок
+                // сработает, когда голова успокоится в наклоне.
                 var nodDrop = basePitch - pitch;
                 if (_angleNodArmed && nodDrop >= NodPitchDeg)
                 {
-                    if (cooled)
+                    var nodGateOk = true;
+                    if (hand == PointingHand.None)
                     {
-                        nod = true;
-                        _lastGestureSec = tSec;
+                        nodGateOk = PeakToPeak(NodYawGateSec, isYaw: true) <= NodYawMovingDeg + Epsilon
+                            && Math.Abs(yaw - baseYaw) <= NodYawOffsetDeg + Epsilon;
                     }
 
-                    _angleNodArmed = false;
+                    if (nodGateOk)
+                    {
+                        if (cooled)
+                        {
+                            nod = true;
+                            _lastGestureSec = tSec;
+                        }
+
+                        _angleNodArmed = false;
+                    }
                 }
                 else if (!_angleNodArmed && nodDrop <= NodPitchDeg / 2.0)
                 {
@@ -543,8 +653,10 @@ namespace DanceLab.Core.Gestures
             }
             else
             {
-                // Углов нет: базы и взводы углов сбрасываются, первый кадр с углами поставит базу заново (T110m).
-                ResetAngleState();
+                // Углов нет (T110m2): в пределах AngleGraceSec подряд база и взводы углов
+                // сохраняются, дольше — сбрасываются (NoteAnglesAbsent); работает путь по
+                // сдвигу точки, первый кадр с углами поставит базу углов заново.
+                NoteAnglesAbsent(tSec);
 
                 var midX = (shoulderLeft!.X + shoulderRight!.X) / 2.0;
                 var midY = (shoulderLeft.Y + shoulderRight.Y) / 2.0;
