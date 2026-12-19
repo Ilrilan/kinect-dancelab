@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -6,6 +7,8 @@ using System.Linq;
 using System.Speech.AudioFormat;
 using System.Speech.Synthesis;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using DanceLab.Voice;
 
@@ -42,6 +45,8 @@ namespace VoiceProbe
             {
                 Line("=== voice_probe " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ===");
                 string? ttsDir = null;
+                string? ttsNewDir = null;
+                string? fixturesDir = null;
                 string? wavPath = null;
                 string? modelDir = null;
                 var devicePart = VoiceListener.DefaultDevicePart;
@@ -56,6 +61,8 @@ namespace VoiceProbe
                             list = true;
                             break;
                         case "--tts":
+                        case "--tts-new":
+                        case "--fixtures":
                         case "--wav":
                         case "--device":
                         case "--model":
@@ -67,6 +74,10 @@ namespace VoiceProbe
                             }
                             if (args[i] == "--tts")
                                 ttsDir = args[++i];
+                            else if (args[i] == "--tts-new")
+                                ttsNewDir = args[++i];
+                            else if (args[i] == "--fixtures")
+                                fixturesDir = args[++i];
                             else if (args[i] == "--wav")
                                 wavPath = args[++i];
                             else if (args[i] == "--device")
@@ -96,6 +107,10 @@ namespace VoiceProbe
                 // Режимы не смешиваются: побеждает первый заданный по этому порядку.
                 if (list)
                     return ListDevices();
+                if (ttsNewDir != null)
+                    return SynthesizeNewFixtures(ttsNewDir);
+                if (fixturesDir != null)
+                    return CheckFixtures(fixturesDir, root, modelDir);
                 if (ttsDir != null)
                     return SynthesizeFixtures(ttsDir);
                 if (wavPath != null)
@@ -121,6 +136,8 @@ namespace VoiceProbe
             Line("voice_probe — проба голосовых команд (specs/player/trial-voice-menu.md, S91, T81)");
             Line("  --list             список устройств записи");
             Line("  --tts <каталог>    синтезировать фразы словаря русским голосом (WAV 16 кГц моно 16 бит и manifest.json)");
+            Line("  --tts-new <каталог>  синтезировать только фразы без WAV и дополнить manifest.json (существующее не трогается)");
+            Line("  --fixtures <каталог>  проверить фикстуры манифеста: узнаются ли своими действиями (итог «N из M»)");
             Line("  --wav <файл>       распознать звуковой файл (WAV 16 кГц моно 16 бит)");
             Line("  --seconds N        слушать микрофон N секунд (по умолчанию 15)");
             Line("  --device <часть>   часть имени устройства записи (по умолчанию \"Xbox NUI Sensor\")");
@@ -183,6 +200,132 @@ namespace VoiceProbe
                 Line("манифест: " + manifestPath);
             }
             return 0;
+        }
+
+        /// <summary>Запись манифеста фикстур: файл со звуком и фраза словаря (T110x2a).</summary>
+        private sealed class ManifestEntry
+        {
+            [JsonPropertyName("file")]
+            public string File { get; set; } = "";
+
+            [JsonPropertyName("phrase")]
+            public string Phrase { get; set; } = "";
+        }
+
+        /// <summary>
+        /// Дополнение фикстур (T110x2a): синтез только тех фраз словаря, для которых WAV ещё нет;
+        /// существующие файлы не перезаписываются, новые записи добавляются в конец манифеста.
+        /// Русского голоса нет: сообщение и код 2.
+        /// </summary>
+        private static int SynthesizeNewFixtures(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            var manifestPath = Path.Combine(dir, "manifest.json");
+            var entries = new List<ManifestEntry>();
+            if (File.Exists(manifestPath))
+                entries = JsonSerializer.Deserialize<List<ManifestEntry>>(File.ReadAllBytes(manifestPath)) ?? new List<ManifestEntry>();
+            var known = new HashSet<string>(entries.Select(e => e.File));
+            using (var synth = new SpeechSynthesizer())
+            {
+                var russian = synth.GetInstalledVoices().Any(v =>
+                    string.Equals(v.VoiceInfo.Culture.TwoLetterISOLanguageName, "ru", StringComparison.OrdinalIgnoreCase));
+                if (!russian)
+                {
+                    Line("русский голос синтеза не найден: нужен голос ru-RU (например, \"Microsoft Irina Desktop\")");
+                    return 2;
+                }
+                synth.SelectVoiceByHints(VoiceGender.NotSet, VoiceAge.NotSet, 0, new CultureInfo("ru-RU"));
+                foreach (var phrase in VoicePhraseTable.Default.Phrases)
+                {
+                    var file = Transliterate(phrase) + ".wav";
+                    if (File.Exists(Path.Combine(dir, file)) || !known.Add(file))
+                        continue;
+                    synth.SetOutputToWaveFile(
+                        Path.Combine(dir, file),
+                        new SpeechAudioFormatInfo(16000, AudioBitsPerSample.Sixteen, AudioChannel.Mono));
+                    // В System.Speech текстовый метод называется Speak (SpeakText — это Microsoft.Speech).
+                    synth.Speak(phrase);
+                    synth.SetOutputToNull();
+                    entries.Add(new ManifestEntry { File = file, Phrase = phrase });
+                    Line("создано: " + file);
+                }
+            }
+
+            File.WriteAllText(manifestPath, JsonSerializer.Serialize(entries), new UTF8Encoding(false));
+            Line("всего записей в манифесте: " + entries.Count);
+            Line("манифест: " + manifestPath);
+            return 0;
+        }
+
+        /// <summary>
+        /// Проверка фикстур (T110x2a): каждая WAV манифеста подаётся в один слушатель (модель
+        /// грузится один раз); команда должна прийти ровно одна и с действием своей фразы
+        /// словаря. По строке на фикстуру и итог «N из M». Модели нет: сообщение и код 2.
+        /// </summary>
+        private static int CheckFixtures(string dir, string? root, string? modelDir)
+        {
+            var manifestPath = Path.Combine(dir, "manifest.json");
+            if (!File.Exists(manifestPath))
+            {
+                Line("манифест не найден: " + manifestPath);
+                return 2;
+            }
+            var entries = JsonSerializer.Deserialize<List<ManifestEntry>>(File.ReadAllBytes(manifestPath)) ?? new List<ManifestEntry>();
+            if (entries.Count == 0)
+            {
+                Line("манифест пуст: " + manifestPath);
+                return 2;
+            }
+            var model = modelDir ?? DefaultModelPath(root);
+            var ok = 0;
+            try
+            {
+                using (var listener = new VoiceListener(model, VoicePhraseTable.Default))
+                {
+                    var commands = new List<VoiceCommand>();
+                    listener.Command += commands.Add;
+                    foreach (var entry in entries)
+                    {
+                        var wavPath = Path.Combine(dir, entry.File);
+                        var data = ReadWavPcm16kMono(wavPath, out var error);
+                        if (data == null)
+                        {
+                            Line("ФАЙЛ: " + error);
+                            continue;
+                        }
+                        commands.Clear();
+                        listener.Feed(data, data.Length);
+                        listener.Stop();
+                        var expected = VoicePhraseTable.Default.Parse(entry.Phrase, 1.0, 0.0);
+                        if (expected != null && commands.Count == 1
+                            && commands[0].Action == expected.Action
+                            && string.Equals(commands[0].GenreCode, expected.GenreCode, StringComparison.Ordinal)
+                            && commands[0].TypeNumber == expected.TypeNumber)
+                        {
+                            ok++;
+                            var details = expected.Action.ToString();
+                            if (expected.GenreCode != null)
+                                details += " " + expected.GenreCode;
+                            if (expected.TypeNumber != null)
+                                details += " тип " + expected.TypeNumber.Value;
+                            Line("ok \"" + entry.Phrase + "\" → " + details
+                                + ", уверенность " + commands[0].Confidence.ToString("0.00", CultureInfo.InvariantCulture));
+                        }
+                        else
+                        {
+                            var heard = commands.Count == 1 ? "действие " + commands[0].Action : "команд " + commands.Count;
+                            Line("FAIL \"" + entry.Phrase + "\": " + heard);
+                        }
+                    }
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                Line(ex.Message);
+                return 2;
+            }
+            Line("узнаются своими действиями: " + ok + " из " + entries.Count);
+            return ok == entries.Count ? 0 : 1;
         }
 
         /// <summary>

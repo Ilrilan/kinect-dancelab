@@ -10,10 +10,11 @@ namespace DanceLab.Voice.Tests
 {
     public class VoiceTests
     {
-        /// <summary>Все 55 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
+        /// <summary>Все 57 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
         /// скорость — trial-voice-menu.md, S92; полные танцы — trial-catalog.md, раздел 12;
         /// ракурс — trial-voice-menu.md, S93; число ракурсов — trial-reference-views.md, S134, T109zc;
-        /// «да», «готово» и «нет» — trial-scene.md, S121, T110c).</summary>
+        /// «да», «готово» и «нет» — trial-scene.md, S121, T110c; листание страниц — trial-voice-menu.md,
+        /// S87, правило «Листание голосом (T110x2)», T110x2a).</summary>
         private static readonly (string Phrase, VoiceAction Action, string? Genre, int? Type)[] DictionaryCases =
         {
             ("балетный джаз", VoiceAction.Style, "JB", null),
@@ -76,12 +77,16 @@ namespace DanceLab.Voice.Tests
             ("да", VoiceAction.Yes, null, null),
             ("готово", VoiceAction.Yes, null, null),
             ("нет", VoiceAction.No, null, null),
+            // листание страниц голосом (S87, T110x2): «следующая страница» — PageNext,
+            // «предыдущая страница» — PagePrev, маршрутизация в окне — T110y3a
+            ("следующая страница", VoiceAction.PageNext, null, null),
+            ("предыдущая страница", VoiceAction.PagePrev, null, null),
         };
 
         [Fact]
         public void PhraseTable_EachPhraseMapsToItsAction()
         {
-            Assert.Equal(55, DictionaryCases.Length);
+            Assert.Equal(57, DictionaryCases.Length);
             foreach (var (phrase, action, genre, type) in DictionaryCases)
             {
                 var command = VoicePhraseTable.Default.Parse(phrase, 0.9, 1.5);
@@ -96,9 +101,9 @@ namespace DanceLab.Voice.Tests
         }
 
         [Fact]
-        public void PhraseTable_CountIs55()
+        public void PhraseTable_CountIs57()
         {
-            Assert.Equal(55, VoicePhraseTable.Default.Phrases.Count);
+            Assert.Equal(57, VoicePhraseTable.Default.Phrases.Count);
         }
 
         /// <summary>«Да» и «нет» на экранах-вопросах (S87, T110c): «да» и «готово» дают Yes, «нет» даёт No; регистр и пробелы не мешают.</summary>
@@ -140,6 +145,58 @@ namespace DanceLab.Voice.Tests
             Assert.NotNull(upperGotovo);
             Assert.Equal(VoiceAction.Yes, upperGotovo!.Action);
             Assert.Equal("готово", upperGotovo.Text);
+        }
+
+        /// <summary>Листание голосом (S87, T110x2): «следующая страница» и вариант «следующая» дают PageNext,
+        /// «предыдущая страница» и вариант «предыдущая» дают PagePrev; регистр и пробелы не мешают;
+        /// «страница» сама по себе и чужой текст дают null; «дальше» по-прежнему вариант «продолжить»,
+        /// «назад» — своё действие.</summary>
+        [Fact]
+        public void PhraseTable_PagePhrasesGiveTheirActions()
+        {
+            var next = VoicePhraseTable.Default.Parse("следующая страница", 0.9, 1.0);
+            Assert.NotNull(next);
+            Assert.Equal(VoiceAction.PageNext, next!.Action);
+            Assert.Equal("следующая страница", next.Text);
+            Assert.Null(next.GenreCode);
+            Assert.Null(next.TypeNumber);
+
+            var upperNext = VoicePhraseTable.Default.Parse("  СЛЕДУЮЩАЯ   страница ", 0.5, 1.0);
+            Assert.NotNull(upperNext);
+            Assert.Equal(VoiceAction.PageNext, upperNext!.Action);
+            Assert.Equal("следующая страница", upperNext.Text);
+
+            var nextVariant = VoicePhraseTable.Default.Parse("следующая", 0.5, 1.0);
+            Assert.NotNull(nextVariant);
+            Assert.Equal(VoiceAction.PageNext, nextVariant!.Action);
+            Assert.Equal("следующая страница", nextVariant.Text);
+            Assert.Null(nextVariant.TypeNumber);
+
+            var prev = VoicePhraseTable.Default.Parse("предыдущая страница", 0.9, 1.0);
+            Assert.NotNull(prev);
+            Assert.Equal(VoiceAction.PagePrev, prev!.Action);
+            Assert.Equal("предыдущая страница", prev.Text);
+            Assert.Null(prev.GenreCode);
+            Assert.Null(prev.TypeNumber);
+
+            var prevVariant = VoicePhraseTable.Default.Parse("Предыдущая", 0.5, 1.0);
+            Assert.NotNull(prevVariant);
+            Assert.Equal(VoiceAction.PagePrev, prevVariant!.Action);
+            Assert.Equal("предыдущая страница", prevVariant.Text);
+
+            // «страница» сама по себе — не команда; чужой текст тоже
+            Assert.Null(VoicePhraseTable.Default.Parse("страница", 0.5, 1.0));
+            Assert.Null(VoicePhraseTable.Default.Parse("листай вперёд", 0.5, 1.0));
+
+            // «дальше» остаётся вариантом «продолжить», «назад» — своим действием
+            var dalshe = VoicePhraseTable.Default.Parse("дальше", 0.5, 1.0);
+            Assert.NotNull(dalshe);
+            Assert.Equal(VoiceAction.Resume, dalshe!.Action);
+            Assert.Equal("продолжить", dalshe.Text);
+            var nazad = VoicePhraseTable.Default.Parse("назад", 0.5, 1.0);
+            Assert.NotNull(nazad);
+            Assert.Equal(VoiceAction.Back, nazad!.Action);
+            Assert.Equal("назад", nazad.Text);
         }
 
         [Fact]
@@ -193,7 +250,7 @@ namespace DanceLab.Voice.Tests
             // формы «полная», «корейский по», «китайские классический», «китайские народной» —
             // варианты своих команд (T98c); «ракурсы восемь», «ракурсы сзади» — по синтезу
             // 18.12.2026 (T108a)
-            Assert.Equal(41, VoicePhraseTable.Default.Variants.Count);
+            Assert.Equal(43, VoicePhraseTable.Default.Variants.Count);
             foreach (var (variant, canonical) in new[]
             {
                 ("джаз", "балетный джаз"),
@@ -208,6 +265,7 @@ namespace DanceLab.Voice.Tests
                 ("китайские народной", "китайский народный"),
                 ("ракурсы восемь", "ракурс восемь"),
                 ("ракурсы сзади", "ракурс сзади"),
+                ("следующая", "следующая страница"), ("предыдущая", "предыдущая страница"),
                 ("к треком", "к трекам"), ("к списку", "к трекам"), ("треки", "к трекам"),
                 ("тип ноль", "связка ноль"), ("тип один", "связка один"), ("типа один", "связка один"),
                 ("тип два", "связка два"), ("тип три", "связка три"), ("тип четыре", "связка четыре"),
