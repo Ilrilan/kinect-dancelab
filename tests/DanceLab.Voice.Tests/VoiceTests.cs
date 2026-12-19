@@ -10,9 +10,10 @@ namespace DanceLab.Voice.Tests
 {
     public class VoiceTests
     {
-        /// <summary>Все 52 фразы словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
+        /// <summary>Все 55 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
         /// скорость — trial-voice-menu.md, S92; полные танцы — trial-catalog.md, раздел 12;
-        /// ракурс — trial-voice-menu.md, S93; число ракурсов — trial-reference-views.md, S134, T109zc).</summary>
+        /// ракурс — trial-voice-menu.md, S93; число ракурсов — trial-reference-views.md, S134, T109zc;
+        /// «да», «готово» и «нет» — trial-scene.md, S121, T110c).</summary>
         private static readonly (string Phrase, VoiceAction Action, string? Genre, int? Type)[] DictionaryCases =
         {
             ("балетный джаз", VoiceAction.Style, "JB", null),
@@ -70,12 +71,17 @@ namespace DanceLab.Voice.Tests
             // число ракурсов эталона (S134, T109zc): переключение на карточке записи и на паузе
             ("два ракурса", VoiceAction.ViewsTwo, null, null),
             ("один ракурс", VoiceAction.ViewsOne, null, null),
+            // «да» и «нет» на экранах-вопросах входа и сцены (S87, T110c): «да» и «готово»
+            // как кивок, «нет» как покачивание головой
+            ("да", VoiceAction.Yes, null, null),
+            ("готово", VoiceAction.Yes, null, null),
+            ("нет", VoiceAction.No, null, null),
         };
 
         [Fact]
         public void PhraseTable_EachPhraseMapsToItsAction()
         {
-            Assert.Equal(52, DictionaryCases.Length);
+            Assert.Equal(55, DictionaryCases.Length);
             foreach (var (phrase, action, genre, type) in DictionaryCases)
             {
                 var command = VoicePhraseTable.Default.Parse(phrase, 0.9, 1.5);
@@ -90,9 +96,50 @@ namespace DanceLab.Voice.Tests
         }
 
         [Fact]
-        public void PhraseTable_CountIs52()
+        public void PhraseTable_CountIs55()
         {
-            Assert.Equal(52, VoicePhraseTable.Default.Phrases.Count);
+            Assert.Equal(55, VoicePhraseTable.Default.Phrases.Count);
+        }
+
+        /// <summary>«Да» и «нет» на экранах-вопросах (S87, T110c): «да» и «готово» дают Yes, «нет» даёт No; регистр и пробелы не мешают.</summary>
+        [Fact]
+        public void PhraseTable_YesNoPhrasesGiveTheirActions()
+        {
+            var da = VoicePhraseTable.Default.Parse("да", 0.9, 1.0);
+            Assert.NotNull(da);
+            Assert.Equal(VoiceAction.Yes, da!.Action);
+            Assert.Equal("да", da.Text);
+            Assert.Null(da.GenreCode);
+            Assert.Null(da.TypeNumber);
+
+            var gotovo = VoicePhraseTable.Default.Parse("готово", 0.9, 1.0);
+            Assert.NotNull(gotovo);
+            Assert.Equal(VoiceAction.Yes, gotovo!.Action);
+            Assert.Equal("готово", gotovo.Text);
+            Assert.Null(gotovo.GenreCode);
+            Assert.Null(gotovo.TypeNumber);
+
+            var net = VoicePhraseTable.Default.Parse("нет", 0.9, 1.0);
+            Assert.NotNull(net);
+            Assert.Equal(VoiceAction.No, net!.Action);
+            Assert.Equal("нет", net.Text);
+            Assert.Null(net.GenreCode);
+            Assert.Null(net.TypeNumber);
+
+            var upperNet = VoicePhraseTable.Default.Parse("  НЕТ  ", 0.5, 1.0);
+            Assert.NotNull(upperNet);
+            Assert.Equal(VoiceAction.No, upperNet!.Action);
+            Assert.Equal("нет", upperNet.Text);
+
+            var spacedDa = VoicePhraseTable.Default.Parse("  да  ", 0.5, 1.0);
+            Assert.NotNull(spacedDa);
+            Assert.Equal(VoiceAction.Yes, spacedDa!.Action);
+            Assert.Equal("да", spacedDa.Text);
+
+            var upperGotovo = VoicePhraseTable.Default.Parse("Готово", 0.5, 1.0);
+            Assert.NotNull(upperGotovo);
+            Assert.Equal(VoiceAction.Yes, upperGotovo!.Action);
+            Assert.Equal("готово", upperGotovo.Text);
         }
 
         [Fact]

@@ -62,6 +62,12 @@ namespace DanceLab.Voice
 
         /// <summary>Один ракурс эталона (specs/player/trial-reference-views.md, S130, S134, T109zc).</summary>
         ViewsOne,
+
+        /// <summary>«Да» на экране-вопросе: как кивок, главное действие экрана (specs/player/trial-scene.md, S121; trial-voice-menu.md, S87, T110c).</summary>
+        Yes,
+
+        /// <summary>«Нет» на экране-вопросе: как покачивание головой, запасное действие экрана (specs/player/trial-scene.md, S121; trial-voice-menu.md, S87, T110c).</summary>
+        No,
     }
 
     /// <summary>Распознанная команда: фраза словаря с действием и метками распознавания (specs/player/trial-voice-menu.md, T80).</summary>
@@ -100,8 +106,9 @@ namespace DanceLab.Voice
     /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, S92, S93, T80; единый словарь действий —
     /// specs/player/trial-labels.md, T87; полные танцы — specs/player/trial-catalog.md, раздел 12;
     /// ракурс — trial-catalog.md, раздел 13; «два ракурса», «один ракурс» — trial-reference-views.md,
-    /// S134, T109zc):
-    /// 52 команды, у каждой основной
+    /// S134, T109zc; «да», «готово» и «нет» — trial-scene.md, S121, правка 19.12.2026 по живому
+    /// прогону, T110c):
+    /// 55 команд, у каждой основной
     /// фразы (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
     /// синтезированных русским голосом, большой моделью без переразбора (T85); фразы «полные» и девяти новых
     /// стилей измерены синтезом 16.12.2026, искажённые формы («полная», «корейский по», «китайские
@@ -214,6 +221,12 @@ namespace DanceLab.Voice
                 // измеренных вариантов нет — фразы в словаре без вариантов
                 new Entry("два ракурса", VoiceAction.ViewsTwo, null, null),
                 new Entry("один ракурс", VoiceAction.ViewsOne, null, null),
+                // «да» и «нет» на экранах-вопросах входа и сцены (правка 19.12.2026 по живому
+                // прогону, T110c): «да» и «готово» как кивок, «нет» как покачивание головой;
+                // измеренных вариантов нет — фразы в словаре без вариантов
+                new Entry("да", VoiceAction.Yes, null, null),
+                new Entry("готово", VoiceAction.Yes, null, null),
+                new Entry("нет", VoiceAction.No, null, null),
             };
             _phrases = new ReadOnlyCollection<string>(_entries.Select(e => e.Phrase).ToList());
             var variants = new List<(string Phrase, string Variant)>();

@@ -104,5 +104,43 @@ namespace DanceLab.Core.Scene
         {
             return new SceneSettings(DiagonalIn, Screen, Floor, FacingDeg, PlayerStart, errorM, CalibratedUtc, utc, Sensors);
         }
+
+        /// <summary>На глаз: экран по предположению в 2,5 м перед точкой игрока (S120).</summary>
+        public const double AssumedDistanceM = 2.5;
+
+        /// <summary>На глаз: центр экрана по предположению в метре над полом (S120).</summary>
+        public const double AssumedCenterHeightM = 1.0;
+
+        /// <summary>
+        /// Экран по предположению (S120, T110a): вертикальный (наклон 0), перпендикулярно
+        /// направлению корпуса игрока, в AssumedDistanceM метрах перед точкой, где он стоял;
+        /// центр по горизонтали на луче направления корпуса, по высоте на −Floor.SensorHeightM +
+        /// AssumedCenterHeightM; нормаль смотрит на игрока (YawDeg = FacingDeg + 180, приведено
+        /// к промежутку от −180 включительно до 180 не включительно); стороны из DiagonalIn и
+        /// ScreenSolver.Aspect, как GestureDemo.DemoScene(). Направление корпуса d = (sin F; 0;
+        /// cos F), F = FacingDeg в радианах (договорённость ритуала: азимут atan2(x, z) переда
+        /// торса, вперёд вдоль оси Z сенсора, положительный поворот к оси X). Сцену не меняет:
+        /// Screen остаётся null. null, пока нет пола, точки игрока или направления корпуса
+        /// (FacingDeg NaN). Хранилище не пишется: экран по предположению в сцену не попадает.
+        /// </summary>
+        public ScreenPlane? AssumedScreen()
+        {
+            if (Floor == null || PlayerStart == null || double.IsNaN(FacingDeg))
+            {
+                return null;
+            }
+
+            var facingRad = FacingDeg * Math.PI / 180.0;
+            var centerX = PlayerStart.Value.X + (AssumedDistanceM * Math.Sin(facingRad));
+            var centerZ = PlayerStart.Value.Z + (AssumedDistanceM * Math.Cos(facingRad));
+            var centerY = -Floor!.SensorHeightM + AssumedCenterHeightM;
+            var diagonalM = DiagonalIn * 0.0254;
+            var heightM = diagonalM / Math.Sqrt((ScreenSolver.Aspect * ScreenSolver.Aspect) + 1.0);
+            var widthM = ScreenSolver.Aspect * heightM;
+            // Нормализация v = FacingDeg + 180 к промежутку [−180; 180): 360 → 0, 270 → −90, 180 → −180.
+            var yawRaw = FacingDeg + 180.0;
+            var yawDeg = yawRaw - (360.0 * Math.Floor((yawRaw + 180.0) / 360.0));
+            return new ScreenPlane(new Vec3(centerX, centerY, centerZ), yawDeg, 0.0, widthM, heightM);
+        }
     }
 }
