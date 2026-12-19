@@ -37,6 +37,17 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
+        public void CountEvents_NodsTailInterval()
+        {
+            // пятое ожидание «movements» (T111c3): кивков в 47,0–100,0 с ни одного;
+            // 57,27 и 79,34 — кивки в окне (протокол T110m), 3,0 и 46,9 — вне окна
+            var nodsInWindow = new List<double> { 57.27, 79.34 };
+            Assert.Equal(2, MainWindow.CaptureRegression.CountEvents(nodsInWindow, 47.0, 100.0));
+            Assert.Equal(0, MainWindow.CaptureRegression.CountEvents(
+                new List<double> { 3.0, 46.9 }, 47.0, 100.0));
+        }
+
+        [Fact]
         public void EmptyBuffer_GivesZeroMetrics()
         {
             var metrics = MainWindow.CaptureRegression.ComputeCursorMetrics(new List<MainWindow.CaptureCursorSample>());
