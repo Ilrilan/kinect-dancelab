@@ -203,5 +203,7 @@ namespace DanceLab.Core.Scene
 - [ ] T110d Окно: экран по предположению в плоскости курсора, «Позже» не выключает курсор, голос на экранах-вопросах, проверки регрессии (S115, S120; [trial-voice-menu.md](trial-voice-menu.md), S84)
 - [ ] T110h Ядро, спокойный курсор: фильтр One Euro направления луча и порог неподвижности (`StillDeadbandDeg`, `StillSpeedDegPerSec`, `StillHoldSec`, `SmoothMinCutoffHz`, `SmoothBeta`), тесты ([trial-gesture-menu.md](trial-gesture-menu.md), S73)
 - [ ] T110i Окно, настройка сцены (после T110h): угол принимается по точке остановки луча, запоминаются направление и плечо точки остановки, `SceneSetupRayHoldSec` 0,5, проверки регрессии (S112; правка по записи владельца 19.12.2026)
+- [ ] T110m Ядро (после T110h): углы головы в `ReconstructedPose` (`HeadYawDeg`, `HeadPitchDeg`, `WithHeadAngles`), кивок и покачивание по углам в `GestureTracker` (`NodPitchDeg`, `ShakeYawDeg`, `HeadAnglesFreezeDeg`), `GestureDemo.NodByPitch` и `ShakeByYaw`, тесты `GestureHeadAngleTests.cs` ([trial-gesture-menu.md](trial-gesture-menu.md), S76, S77; правка 19.12.2026 по записи владельца «movements», `knowledge/status/reports/T110-facts-movements.md`)
+- [ ] T110n Окно (после T110m): в игре включено определение лица Kinect (`EnableFace`), углы лица из кадра подставляются в позу игрока, когда в кадре один человек; безоконный тест; подтверждение живым прогоном владельца
 - [ ] T110e Критик: второй контур T110a-T110d
 - [x] T109v Критик: второй контур T109q-T109u Принято 19.12.2026: сделан 18.12.2026: 11 из 12 (`knowledge/status/reports/T109v-critic.md`).
