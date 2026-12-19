@@ -11777,13 +11777,25 @@ namespace PlayerTrial
                     "пауза клавишей открывает меню без отметки отката",
                     "paused=" + paused + ", menu=" + pauseMenuOpen + ", откат=" + stopPoseRollback);
                 var posBeforeKeyPause = media.Position.TotalSeconds;
+                // T110p3: между чтениями позиции меряем реально прошедшее стенное время. Задержка
+                // Task.Delay(50) не ограничивает фактический интервал: очередь диспетчера добавляет
+                // ~0,2 с, при скорости 1.5 носитель уходит на 0,3 с и фиксированный допуск 0,2 ловил
+                // бы не перемотку, а дрейф (прогон 2026-12-19: интервал 0,234 с, носитель +0,333 с).
+                var plainResumeClock = System.Diagnostics.Stopwatch.StartNew();
                 var plainResumeButton = FindButtonByText(game.PauseMenuRoot!, "Продолжить");
                 plainResumeButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(50); // положение сразу после продолжения (T109li): трек уже идёт,
-                // за 300 мс при 1.5 он уходит на полсекунды и допуск 0,1 с ловит не перемотку, а дрейф
-                Assert(Math.Abs(media.Position.TotalSeconds - posBeforeKeyPause) <= 0.2,
+                await Task.Delay(50);
+                var plainResumeElapsed = plainResumeClock.Elapsed.TotalSeconds;
+                // до клика трек стоит на паузе: ожидаемая позиция = позиция паузы + время после
+                // пуска, умноженное на скорость; откат к началу позы (0.000) даёт отклонение в
+                // величину всей позиции и проверка его ловит
+                var plainResumeExpected = posBeforeKeyPause
+                    + Math.Max(0.0, plainResumeElapsed - 0.01) * speedFactor; // 0,01 с — чтение позиции и клик до пуска
+                Assert(Math.Abs(media.Position.TotalSeconds - plainResumeExpected) <= 0.15,
                     "«Продолжить» без отметки не перематывает",
-                    "pos=" + Pos() + "s, было=" + posBeforeKeyPause.ToString("0.000", inv));
+                    "pos=" + Pos() + "s, было=" + posBeforeKeyPause.ToString("0.000", inv)
+                    + ", ждали=" + plainResumeExpected.ToString("0.000", inv)
+                    + ", прошло=" + plainResumeElapsed.ToString("0.000", inv) + "s");
                 var plainResumed = await WaitFor(() => !paused, TimeSpan.FromSeconds(8));
                 Assert(plainResumed, "продолжение без отката идёт с места паузы", "paused=" + paused);
 
