@@ -13601,11 +13601,18 @@ namespace PlayerTrial
                 var (chkMoveU, chkMoveV) = SceneCheckPoints[0];
                 var chkMoveX = checkMock.Left + (chkMoveU * checkMock.Width);
                 var chkMoveY = checkMock.Top + ((1.0 - chkMoveV) * checkMock.Height);
-                for (var ticks = 0; ticks < 90; ticks++) // 3 секунды: рука плывёт по синусу, период 1 с, размах 80 px
+                // 3 секунды движения: треугольный ход туда-обратно, размах 250 px, период 0,6 с —
+                // скорость хода по модулю постоянная, 500 px за 0,3 с ≈ 23 град/с на плоскости
+                // демо-сцены (1 градус ≈ 73 px), выше порога покоя StillSpeedDegPerSec 12 град/с;
+                // дрожь и медленный синус (80 px, 1 с ≈ 7 град/с) этим порогом считаются покоем
+                for (var ticks = 0; ticks < 90; ticks++)
                 {
                     var chkMoveT = ticks / 30.0;
+                    // tri(t) = 4·|frac(t/T + 0,25) − 0,5| − 1: значения от −1 до 1, ход линейный,
+                    // скорость по модулю постоянная (T = 0,6 с)
+                    var chkMoveTri = 4.0 * Math.Abs(chkMoveT / 0.6 + 0.25 - Math.Floor(chkMoveT / 0.6 + 0.25)) - 1.0;
                     gestureDemoPose = GestureDemo.PointAt(
-                        chkMoveX + (80.0 * Math.Sin(2.0 * Math.PI * chkMoveT / 1.0)), chkMoveY,
+                        chkMoveX + (250.0 * chkMoveTri), chkMoveY,
                         shell.ActualWidth, shell.ActualHeight);
                     StepSceneCheck(1.0 / 30.0);
                 }
@@ -14134,11 +14141,18 @@ namespace PlayerTrial
                 var (moveU, moveV) = SceneSetupTargets[0];
                 var moveX = moveU * shell.ActualWidth;
                 var moveY = (1.0 - moveV) * shell.ActualHeight;
-                for (var ticks = 0; ticks < 90; ticks++) // 3 секунды: рука плывёт по синусу, период 1 с, размах 80 px
+                // 3 секунды движения: треугольный ход туда-обратно, размах 250 px, период 0,6 с —
+                // скорость хода по модулю постоянная, 500 px за 0,3 с ≈ 23 град/с на плоскости
+                // демо-сцены (1 градус ≈ 73 px), выше порога покоя StillSpeedDegPerSec 12 град/с;
+                // дрожь и медленный синус (80 px, 1 с ≈ 7 град/с) этим порогом считаются покоем
+                for (var ticks = 0; ticks < 90; ticks++)
                 {
                     var moveT = ticks / 30.0;
+                    // tri(t) = 4·|frac(t/T + 0,25) − 0,5| − 1: значения от −1 до 1, ход линейный,
+                    // скорость по модулю постоянная (T = 0,6 с)
+                    var moveTri = 4.0 * Math.Abs(moveT / 0.6 + 0.25 - Math.Floor(moveT / 0.6 + 0.25)) - 1.0;
                     gestureDemoPose = GestureDemo.PointAt(
-                        moveX + (80.0 * Math.Sin(2.0 * Math.PI * moveT / 1.0)), moveY,
+                        moveX + (250.0 * moveTri), moveY,
                         shell.ActualWidth, shell.ActualHeight);
                     StepSceneSetup(1.0 / 30.0);
                 }
