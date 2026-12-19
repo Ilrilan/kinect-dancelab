@@ -2455,6 +2455,11 @@ namespace PlayerTrial
                 AbandonSceneSetup(); // «‹ Назад» с полной настройки — выход без сохранения (S112, T109t3); шапка ведёт сама
             }
 
+            if (sceneCheckActive && screen != PreGameScreen.SceneCheck)
+            {
+                sceneCheckActive = false; // уход с проверки шапкой («‹ Главное») — как «Позже», без записи (T109t4)
+            }
+
             if (screen == PreGameScreen.NextUp)
             {
                 AdvisorOnSectionShown();
@@ -3558,19 +3563,28 @@ namespace PlayerTrial
                 if (preGameState == "scene-check")
                 {
                     // снимок быстрой проверки сцены (trial-scene S119, T109s): демо-луч на подсвеченной
-                    // точке, потом часы жестов и проверки стоят
+                    // точке макета (макет на колонках 1-4, T109t4), потом часы жестов и проверки стоят
                     shell.UpdateLayout();
+                    var checkMock = preGame.SceneCheckViewRect();
                     var (su, sv) = SceneCheckPoints[0];
-                    DriveGestures(GesturePointAt(su * shell.ActualWidth, (1.0 - sv) * shell.ActualHeight), 9);
+                    var aimX = checkMock.IsEmpty ? su * shell.ActualWidth : checkMock.Left + (su * checkMock.Width);
+                    var aimY = checkMock.IsEmpty
+                        ? (1.0 - sv) * shell.ActualHeight
+                        : checkMock.Top + ((1.0 - sv) * checkMock.Height);
+                    DriveGestures(GesturePointAt(aimX, aimY), 9);
                     gesturesFrozen = true;
                 }
 
                 if (preGameState == "scene-setup")
                 {
                     // снимок полной настройки (trial-scene S119, T109t2): рука демо-человека на
-                    // подсвеченном угле (макет в левом верхнем углу ряда 1), потом часы жестов стоят
+                    // подсвеченном угле макета (макет и колонка текста — пара по центру площади,
+                    // T109t4), потом часы жестов стоят
                     shell.UpdateLayout();
-                    DriveGestures(GesturePointAt(shell.ActualWidth * 0.22, shell.ActualHeight * 0.22), 9);
+                    var setupMock = preGame.SceneSetupMockRect();
+                    var cornerX = setupMock.IsEmpty ? shell.ActualWidth * 0.22 : setupMock.Left + 12.0;
+                    var cornerY = setupMock.IsEmpty ? shell.ActualHeight * 0.22 : setupMock.Top + 12.0;
+                    DriveGestures(GesturePointAt(cornerX, cornerY), 9);
                     gesturesFrozen = true;
                 }
 
@@ -6828,9 +6842,10 @@ namespace PlayerTrial
         /// <summary>
         /// Тик быстрой проверки (specs/player/trial-scene.md, S114, T109s): курсор от луча в пределах
         /// допуска от точки удерживается 0,5 секунды — точка зафиксирована; вышел из допуска —
-        /// накопление начинается заново, ничего не фиксируется. Ошибка точки — расстояние на экране
-        /// между точкой и пересечением луча, в метрах по физическим сторонам экрана. После третьей
-        /// точки средняя ошибка решает (FinishSceneCheck).
+        /// накопление начинается заново, ничего не фиксируется. Точка и курсор стоят на макете
+        /// проверки: цель и доля пересечения считаются в долях макета (T109t4). Ошибка точки —
+        /// расстояние на экране между точкой и пересечением луча, в метрах по физическим
+        /// сторонам экрана. После третьей точки средняя ошибка решает (FinishSceneCheck).
         /// </summary>
         private void StepSceneCheck(double dt)
         {
@@ -6846,9 +6861,16 @@ namespace PlayerTrial
                 return;
             }
 
+            var mock = preGame.SceneCheckViewRect();
+            if (mock.IsEmpty || mock.Width <= 0 || mock.Height <= 0)
+            {
+                sceneCheckHoldSec = 0.0; // макет ещё не размечен
+                return;
+            }
+
             var (targetU, targetV) = SceneCheckPoints[sceneCheckIndex];
-            var targetX = targetU * shell.ActualWidth;
-            var targetY = (1.0 - targetV) * shell.ActualHeight;
+            var targetX = mock.Left + (targetU * mock.Width);
+            var targetY = mock.Top + ((1.0 - targetV) * mock.Height);
             var dx = gestures.CursorX - targetX;
             var dy = gestures.CursorY - targetY;
             if (dx * dx + dy * dy > SceneCheckAimTolPx * SceneCheckAimTolPx)
@@ -6863,9 +6885,9 @@ namespace PlayerTrial
                 return;
             }
 
-            // фиксация: пересечение луча — курсор окна, обратно в доли экрана
-            var hitU = gestures.CursorX / shell.ActualWidth;
-            var hitV = 1.0 - gestures.CursorY / shell.ActualHeight;
+            // фиксация: пересечение луча — курсор окна, обратно в доли макета
+            var hitU = (gestures.CursorX - mock.Left) / mock.Width;
+            var hitV = 1.0 - ((gestures.CursorY - mock.Top) / mock.Height);
             var dw = (hitU - targetU) * plane.WidthM;
             var dh = (hitV - targetV) * plane.HeightM;
             sceneCheckErrors[sceneCheckIndex] = Math.Sqrt(dw * dw + dh * dh);
@@ -12279,10 +12301,48 @@ namespace PlayerTrial
                     "screen=" + preGame.CurrentScreen);
                 Assert(preGame.SceneCheckCounterText == "1 из 3", "счётчик показывает «1 из 3»",
                     "counter=" + preGame.SceneCheckCounterText);
+
+                // раскладка проверки в сетке жестов (S114, T109t4): целей три (шапка и «Позже»),
+                // «Позже» стоит в ряду 2 размером в ячейку, макет занимает колонки 1-4 от ряда 1
+                // до ряда 2 наибольшим прямоугольником 16:9
+                var checkTargets = CollectGestureTargets(preGame.GestureRoot!);
+                Assert(checkTargets.Count == 3, "на быстрой проверке целей жеста три: шапка и «Позже»",
+                    "целей=" + checkTargets.Count.ToString(inv));
+                var checkLater = preGame.SceneCheckLaterButton;
+                Assert(checkLater != null, "кнопка «Позже» быстрой проверки найдена",
+                    "screen=" + preGame.CurrentScreen);
+                var laterBounds = checkLater != null
+                    ? checkLater.TransformToAncestor(shell).TransformBounds(new Rect(checkLater.RenderSize))
+                    : Rect.Empty;
+                var checkGap = 0.10 * shell.ActualHeight;
+                var checkColumn = (shell.ActualWidth - (4 * checkGap)) / 5.0;
+                Assert(laterBounds.Height > 0
+                        && Math.Abs(laterBounds.Top - (0.62 * shell.ActualHeight)) < 1.0
+                        && Math.Abs(laterBounds.Height - (0.25 * shell.ActualHeight)) < 1.0
+                        && Math.Abs(laterBounds.Width - checkColumn) < 1.0,
+                    "«Позже» на проверке стоит в ряду 2 размером в ячейку",
+                    "кнопка=" + laterBounds.Width.ToString("0", inv) + "x" + laterBounds.Height.ToString("0", inv)
+                    + " на " + laterBounds.Top.ToString("0", inv)
+                    + ", ячейка=" + checkColumn.ToString("0", inv) + "x" + (0.25 * shell.ActualHeight).ToString("0", inv));
+                var checkMock = preGame.SceneCheckViewRect();
+                var checkRegionWidth = (4 * checkColumn) + (3 * checkGap);
+                var checkMockHeight = Math.Min(0.60 * shell.ActualHeight, checkRegionWidth * 9.0 / 16.0);
+                Assert(!checkMock.IsEmpty
+                        && Math.Abs(checkMock.Height - checkMockHeight) < 1.0
+                        && Math.Abs(checkMock.Width / checkMock.Height - (16.0 / 9.0)) < 0.01
+                        && checkMock.Left >= -1.0 && checkMock.Right <= checkRegionWidth + 1.0
+                        && Math.Abs((checkMock.Left + checkMock.Right) / 2.0 - (checkRegionWidth / 2.0)) < 1.0
+                        && Math.Abs((checkMock.Top + checkMock.Bottom) / 2.0 - (0.57 * shell.ActualHeight)) < 1.0,
+                    "макет проверки занимает колонки 1-4 от ряда 1 до ряда 2",
+                    "макет=" + checkMock.Left.ToString("0", inv) + "," + checkMock.Top.ToString("0", inv)
+                    + " " + checkMock.Width.ToString("0", inv) + "x" + checkMock.Height.ToString("0", inv)
+                    + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + (0.60 * shell.ActualHeight).ToString("0", inv));
                 for (var i = 0; i < SceneCheckPoints.Length && sceneCheckActive; i++)
                 {
                     var (aimU, aimV) = SceneCheckPoints[i];
-                    gestureDemoPose = GesturePointAt(aimU * shell.ActualWidth, (1.0 - aimV) * shell.ActualHeight);
+                    gestureDemoPose = GesturePointAt(
+                        checkMock.Left + (aimU * checkMock.Width),
+                        checkMock.Top + ((1.0 - aimV) * checkMock.Height));
                     for (var ticks = 0; ticks < 40 && sceneCheckIndex == i; ticks++)
                     {
                         UpdateGestures();
@@ -12396,8 +12456,10 @@ namespace PlayerTrial
                     "«‹ Назад» с параметров сцены ведёт в главное меню",
                     "screen=" + preGame.CurrentScreen);
 
-                // 1c-пусто (specs/player/trial-scene.md, S117, T109t1): сцены нет — «Сцена не
-                // настроена», целей ряда 2 нет, кроме шапки; сцена возвращается после проверки
+                // 1c-пусто (specs/player/trial-scene.md, S117, T109t1, T109t4): сцены нет —
+                // «Сцена не настроена» в ряду 1 и кнопка «Настроить сцену» в ряду 2, открывающая
+                // полную настройку тем же событием, что пункт главного меню; ступеней и
+                // «Сохранить» нет (целей три: шапка и «Настроить сцену»)
                 scene = SceneSettings.Empty;
                 preGame.SetScene(scene);
                 preGame.Show(PreGameScreen.SceneParams);
@@ -12407,8 +12469,22 @@ namespace PlayerTrial
                     "без сцены таблица называет «Сцена не настроена»",
                     "таблица=" + preGame.SceneParamsText);
                 Assert(preGame.DiagonalButtonTitles.Count == 0 && FindButtonByText(preGame.Root, "Сохранить") == null,
-                    "без сцены в ряду 2 целей нет",
+                    "без сцены ступеней диагонали и «Сохранить» нет",
                     "ступеней=" + preGame.DiagonalButtonTitles.Count.ToString(inv));
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 3,
+                    "на «Параметрах сцены» без сцены целей три: шапка и «Настроить сцену»",
+                    "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
+                var setupFromEmpty = FindButtonByText(preGame.Root, "Настроить сцену");
+                Assert(setupFromEmpty != null, "без сцены на «Параметрах сцены» есть кнопка «Настроить сцену»",
+                    "screen=" + preGame.CurrentScreen);
+                setupFromEmpty!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneSetup,
+                    "«Настроить сцену» открывает полную настройку (та же, что пункт меню)",
+                    "screen=" + preGame.CurrentScreen);
+                preGame.GoBack();
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "«‹ Главное» возвращает из полной настройки в главное меню",
+                    "screen=" + preGame.CurrentScreen);
                 preGame.SetScene(scene = SceneStore.Load(scenePath).Current);
                 preGame.Show(PreGameScreen.Menu); // продолжение регрессии — из главного меню
 
