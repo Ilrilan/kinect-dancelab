@@ -315,6 +315,13 @@ namespace PlayerTrial
         /// </summary>
         public bool UserAtReferenceRoot { get; set; }
 
+        /// <summary>
+        /// Перерыв в трекинге игрока, после которого якорь ставится заново (S123, T110j): игрок может
+        /// отойти от сенсора и вернуться в другое место, и без сброса фигура стояла бы в стороне от
+        /// эталона; краткие пропадания трекинга (короче этого времени) якорь не трогают.
+        /// </summary>
+        public double UserAnchorResetSec { get; set; } = 0.5;
+
         /// <summary>Сдвиг головы призрака-эталона вбок, метры (specs/player/trial-gesture-menu.md, S81, T78): показ кивка и покачивания наставником.</summary>
         public double HeadShiftXM
         {
@@ -344,8 +351,18 @@ namespace PlayerTrial
         private double[]? userDeviation;
         private GhostLengths lengths = GhostLengths.FromLeg(0.8);
 
-        /// <summary>Якорь фигуры игрока (S123): первый непустой кадр после ResetFrame; сбрасывается в ResetFrame.</summary>
+        /// <summary>Якорь фигуры игрока (S123): первый непустой кадр после ResetFrame или после перерыва
+        /// без игрока дольше <see cref="UserAnchorResetSec"/> (T110j); сбрасывается в ResetFrame.</summary>
         private CanonicalFrame? userAnchor;
+
+        /// <summary>Момент последнего непустого кадра игрока (T110j): от него считается перерыв якоря; null — непустого кадра ещё не было.</summary>
+        private DateTime? lastUserUtc;
+
+        /// <summary>Часы для перерыва якоря (T110j): тесты подставляют свои; в игре — UtcNow.</summary>
+        internal Func<DateTime> AnchorUtcNow { get; set; } = () => DateTime.UtcNow;
+
+        /// <summary>Якорь фигуры игрока для безоконных тестов (T110j): какой кадр стал якорем.</summary>
+        internal CanonicalFrame? UserAnchor => userAnchor;
 
         /// <summary>Следящий кадр сцены (S26, T24): масштаб, линия пола и цель камеры из рамки танцора на видео.</summary>
         private readonly SceneFollower sceneFollower = new SceneFollower();
@@ -383,10 +400,30 @@ namespace PlayerTrial
         {
             user = frame;
             userDeviation = deviationRad;
-            if (frame != null && userAnchor == null)
+            if (frame != null)
             {
-                userAnchor = frame; // якорь (S123): первый непустой кадр игрока после ResetFrame
+                var now = AnchorUtcNow();
+                if (lastUserUtc.HasValue)
+                {
+                    var gap = (now - lastUserUtc.Value).TotalSeconds;
+                    if (gap < 0)
+                    {
+                        gap = 0; // часы пошли назад: перерыва нет (T110j)
+                    }
+
+                    if (userAnchor == null || gap > UserAnchorResetSec)
+                    {
+                        userAnchor = frame; // якорь (S123): первый кадр после ResetFrame или после перерыва дольше UserAnchorResetSec (T110j)
+                    }
+                }
+                else
+                {
+                    userAnchor = frame; // якорь (S123): непустого кадра ещё не было
+                }
+
+                lastUserUtc = now;
             }
+            // frame == null: якорь и lastUserUtc не меняются (T110j) — краткое пропадание трекинга якорь не трогает
 
             InvalidateVisual();
         }
@@ -553,6 +590,7 @@ namespace PlayerTrial
             framed = false;
             sceneFollower.Reset();
             userAnchor = null; // якорь (S123): следующий непустой кадр игрока задаёт его заново
+            lastUserUtc = null; // перерыв (T110j): отсчёт тоже с нуля — следующий кадр ставит якорь независимо от времени
         }
 
         /// <summary>
