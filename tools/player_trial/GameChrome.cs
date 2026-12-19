@@ -400,6 +400,11 @@ namespace PlayerTrial
         /// закрытие экрана возвращает.</summary>
         private bool _pauseMenuRequested;
 
+        /// <summary>Игровое оформление показано (правка первого контура T110y1b): последнее
+        /// значение, переданное окном в UpdateBottomVisibility; нижняя полоса HUD видна только
+        /// при нём и закрытом меню паузы. По умолчанию игра показана — как до правки.</summary>
+        private bool _bottomGameUi = true;
+
         /// <summary>Кнопка пятой колонки ряда 2 экрана положений («Ракурсы ›»/«Основной ›») —
         /// для проверок регрессии.</summary>
         private Button? _pauseCameraCorner;
@@ -1376,13 +1381,36 @@ namespace PlayerTrial
         /// трека — позой остановки, клавишей или кнопкой. Запрошенное состояние помнится:
         /// экран положений прячет планшет меню, закрытие экрана возвращает (T109le). При
         /// открытии нижняя полоса HUD скрыта, при закрытии возвращается; верхняя видна
-        /// (S148, редакция 3, T110y1).</summary>
+        /// (S148, редакция 3, T110y1). Повторный вызов с тем же состоянием нижнюю полосу HUD
+        /// не трогает (правка первого контура T110y1b): окно зовёт SetPauseMenu(false) вне
+        /// паузы при каждом обновлении игры и не должен возвращать полосу, скрытую отладкой.</summary>
         public void SetPauseMenu(bool open)
         {
+            var changed = _pauseMenuRequested != open;
             _pauseMenuRequested = open;
             _pauseMenu.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            Bottom.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+            if (changed)
+            {
+                // нижняя полоса HUD меняется только при смене состояния меню (правка первого
+                // контура T110y1b): окно зовёт SetPauseMenu(false) вне паузы при каждом
+                // обновлении игры и не должен возвращать полосу, скрытую отладкой
+                UpdateBottomVisibility(_bottomGameUi);
+            }
+
             UpdatePausePill();
+        }
+
+        /// <summary>Видимость нижней полосы HUD одним правилом (правка первого контура
+        /// T110y1b): полоса видна, когда игровое оформление показано и меню паузы закрыто.
+        /// Окно зовёт метод при смене оформления (F4) и при открытии и закрытии меню паузы;
+        /// прежде полоса ставилась прямым присваиванием в SetPauseMenu и после возврата в
+        /// отладку снова становилась видимой.</summary>
+        public void UpdateBottomVisibility(bool gameUiShown)
+        {
+            _bottomGameUi = gameUiShown;
+            Bottom.Visibility = gameUiShown && !_pauseMenuRequested
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
 
         /// <summary>Текст строки подсказки меню паузы (S148, редакция 3, T110y1): окно ставит

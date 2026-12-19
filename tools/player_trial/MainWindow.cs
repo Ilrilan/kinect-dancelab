@@ -7746,7 +7746,7 @@ namespace PlayerTrial
             var off = isGame ? Visibility.Collapsed : Visibility.Visible;
             bars.Visibility = off;
             game.Top.Visibility = on;
-            game.Bottom.Visibility = on;
+            game.UpdateBottomVisibility(isGame); // нижняя полоса по одному правилу: видна в игре без меню паузы (T110y1b)
             game.Overlay.Visibility = on;
             hudPlate.Visibility = off;
             ghost.ShowLabels = !isGame;

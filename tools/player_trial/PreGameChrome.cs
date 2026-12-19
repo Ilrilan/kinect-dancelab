@@ -169,13 +169,15 @@ namespace PlayerTrial
             Visibility = Visibility.Collapsed,
         };
 
-        /// <summary>Стрелка «›» индикатора листания вперёд (S149); размер 0,072 H.</summary>
-        private readonly TextBlock pageArrowForward = GameStyle.MakeText("›", 56, GameStyle.Solid(GameStyle.TextColor));
+        /// <summary>Стрелка «›» индикатора листания вперёд (S149); размер 0,06 H (T110y1b:
+        /// масштабируется под кольцо).</summary>
+        private readonly TextBlock pageArrowForward = GameStyle.MakeText("›", 47, GameStyle.Solid(GameStyle.TextColor));
 
-        /// <summary>Стрелка «‹» индикатора листания назад (S149); размер 0,072 H.</summary>
-        private readonly TextBlock pageArrowBackward = GameStyle.MakeText("‹", 56, GameStyle.Solid(GameStyle.TextColor));
+        /// <summary>Стрелка «‹» индикатора листания назад (S149); размер 0,06 H (T110y1b).</summary>
+        private readonly TextBlock pageArrowBackward = GameStyle.MakeText("‹", 47, GameStyle.Solid(GameStyle.TextColor));
 
-        /// <summary>Контур кольца «›» (S149): цвет рамки панели, наружный диаметр 0,113 H.</summary>
+        /// <summary>Контур кольца «›» (S149): цвет рамки панели; наружный диаметр — меньшее из
+        /// 0,113 H и (боковое поле − 12 пикселей), кольцо целиком внутри окна (T110y1b).</summary>
         private readonly Ellipse pageRingForwardTrack = new Ellipse
         {
             Stroke = GameStyle.Solid(GameStyle.PanelBorder),
@@ -232,9 +234,13 @@ namespace PlayerTrial
         /// <summary>Новая ли рамка (полоса снизу) показана (T110y1); ведёт UseBandFrame.</summary>
         private bool bandFrame;
 
-        /// <summary>Подсказка главного меню (T110y1): тот же текст показывает строка подсказки
-        /// меню паузы; сегодня пустая — отдельной константы в словаре нет.</summary>
-        private string menuHint = string.Empty;
+        // Подсказка жестов в рамке с полосой (словарь specs/player/trial-labels.md,
+        // «Подсказка жестов в рамке с полосой», правка первого контура T110y1b): стоит в строке
+        // подсказки на экранах с полосой, пока строку не заняло особое сообщение экрана;
+        // на главном меню слов «и назад» нет, в меню паузы покачивание продолжает танец (S148).
+        internal const string GestureHintBand = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад";
+        internal const string GestureHintMenu = "Рука: наведите на кнопку · Кивок: да";
+        internal const string GestureHintPause = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет";
 
         /// <summary>Шапка (S142): «‹ Назад», заголовок, голос, звук обучения, плашка профиля,
         /// кнопка отладки. Поле с T110y1: высоту ведёт рамка (0,154 H в новой, вся строка 0 —
@@ -3727,6 +3733,14 @@ namespace PlayerTrial
             }
 
             CurrentScreen = screen;
+            if (bandFrame)
+            {
+                // на экранах рамки, пока строку не заняло особое сообщение экрана, стоит
+                // подсказка жестов из словаря (правка первого контура T110y1b); сообщение,
+                // оставшееся от прежнего экрана, сбрасывается
+                SetStatusLine(string.Empty);
+            }
+
             remeasureMode = remeasureProfileId != null;
             remeasureName = remeasureMode ? ProfileById(remeasureProfileId!)?.Name ?? string.Empty : string.Empty;
             if (screen == PreGameScreen.Styles)
@@ -3942,13 +3956,50 @@ namespace PlayerTrial
         /// <summary>Индикатор листания показан (T110y1, S149): есть стрелка вперёд или назад.</summary>
         public bool PageIndicatorVisible => pageIndicator.Visibility == Visibility.Visible;
 
+        /// <summary>Кольца индикатора листания — для безоконных проверок раскладки (T110y1b):
+        /// размеры и позицию ведёт ApplyPageIndicatorGeometry.</summary>
+        internal FrameworkElement PageRingForwardElement => pageRingForwardTrack;
+
+        internal FrameworkElement PageRingBackwardElement => pageRingBackwardTrack;
+
+        /// <summary>Плашки шапки, видимые на показанном экране («‹ Назад», заголовок, шестерёнка,
+        /// профиль) — для безоконных проверок раскладки (T110y1b); голос, звук обучения и прочие
+        /// скрытые плашки не входят.</summary>
+        internal IReadOnlyList<FrameworkElement> HeaderPlates()
+        {
+            var plates = new List<FrameworkElement>();
+            if (backButton.Visibility == Visibility.Visible)
+            {
+                plates.Add(backButton);
+            }
+
+            if (breadcrumbs.Visibility == Visibility.Visible)
+            {
+                plates.Add(breadcrumbs);
+            }
+
+            if (headerGearButton.Visibility == Visibility.Visible)
+            {
+                plates.Add(headerGearButton);
+            }
+
+            if (profileButton.Visibility == Visibility.Visible)
+            {
+                plates.Add(profileButton);
+            }
+
+            return plates;
+        }
+
         /// <summary>Поле содержания новой рамки (T110y1): панель, в которую экран кладёт превью,
         /// карточки и таблицы; в прежней рамке скрыта.</summary>
         public Panel ContentPanel => contentPanel;
 
-        /// <summary>Подсказка главного меню (T110y1): тот же текст показывает строка подсказки
-        /// меню паузы; отдельной константы подсказки в словаре нет, сегодня она пустая.</summary>
-        public string MenuHintText => menuHint;
+        /// <summary>Текст строки подсказки меню паузы (S148): MainWindow передаёт его в
+        /// GameChrome.SetPauseMenuHint при открытии меню. Как подсказка полосы, но без
+        /// «и назад»: на паузе покачивание продолжает танец (словарь
+        /// specs/player/trial-labels.md, правка первого контура T110y1b).</summary>
+        public string MenuHintText => GestureHintPause;
 
         /// <summary>Показанная страница стилей с нуля (T110y1, S143).</summary>
         public int StylesPage => stylesPage;
@@ -3981,6 +4032,10 @@ namespace PlayerTrial
                 }
 
                 header.Height = double.NaN; // точную высоту 0,154 H ставит ApplyBandFrameMetrics
+                // шапка прижата к верхнему краю строки 0 (правка первого контура T110y1b: при
+                // явной высоте Stretch центрирует шапку в строке 0,733 H — плашки вставали
+                // на высоте около 0,35 H площади, снимки main-menu/styles)
+                header.VerticalAlignment = VerticalAlignment.Top;
                 Grid.SetRow(statusHint, 1);
                 statusHint.VerticalAlignment = VerticalAlignment.Center;
                 statusHint.Margin = new Thickness(16, 0, 16, 0);
@@ -3995,6 +4050,7 @@ namespace PlayerTrial
                 }
 
                 header.Height = double.NaN;
+                header.VerticalAlignment = VerticalAlignment.Stretch; // прежняя рамка: шапка заполняет строку 0
                 Grid.SetRow(statusHint, 5);
                 statusHint.VerticalAlignment = VerticalAlignment.Top;
                 statusHint.Margin = new Thickness(16, 8, 16, 8);
@@ -4009,6 +4065,7 @@ namespace PlayerTrial
                 bandPanel.Children.Clear();
                 bandPanel.Visibility = Visibility.Collapsed;
                 SetPageIndicator(false, false, 0.0, 0.0);
+                SetStatusLine(string.Empty); // на прежней рамке строка пустая, как раньше (T110y1b)
             }
 
             ApplyBandFrameMetrics();
@@ -4178,9 +4235,12 @@ namespace PlayerTrial
             ApplyPageIndicatorGeometry(root.ActualWidth, root.ActualHeight);
         }
 
-        /// <summary>Геометрия индикатора листания (T110y1, S149): кольца 0,113 H в боковых полях
-        /// полосы по центру её высоты, стрелки 0,072 H, дуги от верха по часовой по прогрессу;
-        /// контур кольца — цвет рамки панели, дуга — акцент.</summary>
+        /// <summary>Геометрия индикатора листания (T110y1, S149; правка первого контура T110y1b):
+        /// наружный диаметр кольца — меньшее из 0,113 H и (боковое поле листаемой полосы −
+        /// 12 пикселей), центр — в середине бокового поля по горизонтали и в центре полосы по
+        /// вертикали; кольцо целиком внутри окна с отступом не меньше 6 пикселей от края.
+        /// Стрелки 0,06 H, дуги от верха по часовой по прогрессу; контур кольца — цвет рамки
+        /// панели, дуга — акцент.</summary>
         private void ApplyPageIndicatorGeometry(double width, double height)
         {
             if (pageIndicator.Visibility != Visibility.Visible || height <= 0 || width <= 0)
@@ -4188,13 +4248,20 @@ namespace PlayerTrial
                 return;
             }
 
-            var diameter = 0.113 * height; // наружный диаметр кольца = боковое поле листаемой полосы
+            // боковое поле листаемой полосы: как его поставил SetBand первому слоту (0,113 H
+            // по «Считалке»); полосы нет — индикатор скрыт, значение не используется
+            var margin = bandButtons.Count > 0
+                ? bandButtons[0].Margin.Left
+                : 0.113 * height;
+            // кольцо целиком внутри окна (T110y1b): диаметр — меньшее из 0,113 H и (поле − 12),
+            // тогда поле/2 − диаметр/2 ≥ 6 пикселей от края
+            var diameter = Math.Min(0.113 * height, margin - 12.0);
             var radius = diameter / 2.0;
             var thickness = diameter / 8.0; // та же пропорция контура, что у кольца SetSceneSetupHold
             var centerY = StripMath.BandHeightFrac * height / 2.0;
-            var leftX = radius;
-            var rightX = width - radius;
-            var font = 0.072 * height;
+            var leftX = margin / 2.0;
+            var rightX = width - margin / 2.0;
+            var font = 0.06 * height; // стрелка масштабируется под кольцо (T110y1b)
             foreach (var (track, arc, arrow, cx, progress, show, mirrored) in new[]
             {
                 (pageRingForwardTrack, pageArcForward, pageArrowForward, rightX, pageForwardProgress, pageShowForward, false),
@@ -4255,7 +4322,6 @@ namespace PlayerTrial
             row1Grid.Children.Clear();
             row2Grid.Children.Clear();
             contentPanel.Children.Clear();
-            menuHint = string.Empty; // подсказка главного меню: сегодня пустая, константы в словаре нет
             SetBand(false,
                 new BandItem("Танцевать", () => Show(PreGameScreen.Styles)),
                 new BandItem("Обучение", () => TutorialRequested?.Invoke()),
@@ -5727,7 +5793,22 @@ namespace PlayerTrial
         /// удаления, совет модели; на «Изменить» строку занимает поле имени.</summary>
         private void SetStatusLine(string text)
         {
-            statusHint.Text = text;
+            statusHint.Text = ResolveStatusText(text);
+        }
+
+        /// <summary>Текст строки подсказки (T110y1b, словарь specs/player/trial-labels.md):
+        /// на экранах рамки пустое значение показывает подсказку жестов (на главном меню —
+        /// без «и назад»); особое сообщение экрана заменяет её, после сброса сообщения
+        /// подсказка возвращается. На экранах прежней рамки строка ведёт себя как раньше —
+        /// пусто значит пусто.</summary>
+        private string ResolveStatusText(string text)
+        {
+            if (!bandFrame || !string.IsNullOrEmpty(text))
+            {
+                return text;
+            }
+
+            return CurrentScreen == PreGameScreen.Menu ? GestureHintMenu : GestureHintBand;
         }
 
         /// <summary>Экран «Профиль» (S147, T109ld): ряд 1 «Танцевать», «Изменить», «Удалить»;
