@@ -111,16 +111,22 @@ namespace DanceLab.Core.Gestures
         public const double HoldOnSec = 0.25;            // рука поднята столько, прежде чем появится курсор
         public const double HoldOffSec = 0.40;           // рука опущена столько, прежде чем курсор пропадёт
         // T110h, спокойный курсор: направление луча (азимут и угол над горизонтом) проходит фильтр One Euro
-        // (SmoothMinCutoffHz, SmoothBeta), затем порог неподвижности: пока скорость направления ниже
-        // StillSpeedDegPerSec дольше StillHoldSec, направление держится точкой остановки и курсор стоит;
-        // при выходе за StillDeadbandDeg курсор идёт дальше от точки остановки, без рывка. Числа на глаз,
-        // калибруются на записи владельца (показы на углы экрана с остановкой по 10 секунд)
-        public const double StillDeadbandDeg = 0.8;
-        public const double StillSpeedDegPerSec = 4.0;
-        public const double StillHoldSec = 0.20;
-        public const double SmoothMinCutoffHz = 0.4;
-        public const double SmoothBeta = 0.02;
-        public const double StillDeadbandM = 0.01;         // плечо ушло от точки остановки дальше этого: тоже движение (на глаз)
+        // (SmoothMinCutoffHz, SmoothBeta), затем порог неподвижности: когда скорость направления ниже
+        // StillSpeedDegPerSec дольше StillHoldSec, луч считается остановившимся, и точкой остановки становится
+        // среднее отфильтрованного направления за последние StillMeanSec секунд; пока направление остаётся
+        // в пределах StillDeadbandDeg от точки остановки, курсор стоит; при выходе за полосу курсор идёт
+        // дальше от точки остановки без рывка, и точка остановки движется следом. Плечо при остановке
+        // замораживается тем же средним; выход, если плечо ушло дальше StillDeadbandM. Числа «на глаз»
+        // по записи владельца 19.12.2026 (data/captures/20261219-173636_kinect_pointing, 17 удержаний
+        // вытянутой руки по 3-9 секунд: дрожь кадр-к-кадру в среднем 0,5 градуса, 95% до 3; плавание
+        // направления при неподвижной руке ско около 1,3 градуса, размах в среднем 7, максимум 17)
+        public const double StillDeadbandDeg = 5.0;      // полоса неподвижности, на глаз
+        public const double StillSpeedDegPerSec = 12.0;  // скорость, ниже которой рука считается остановившейся, на глаз
+        public const double StillHoldSec = 0.30;         // сколько скорость держится ниже порога, на глаз
+        public const double StillMeanSec = 1.5;          // окно среднего для точки остановки, на глаз
+        public const double SmoothMinCutoffHz = 0.3;    // One Euro: сглаживание при медленном движении, на глаз
+        public const double SmoothBeta = 0.02;           // One Euro: меньше сглаживания при быстром, на глаз
+        public const double StillDeadbandM = 0.05;       // плечо ушло от точки остановки дальше этого: движение, на глаз
         public const double NodMinM = 0.07;              // кивок: голова относительно плеч опускается не меньше чем на (на глаз)
         public const double ShakeMinM = 0.07;            // покачивание: в каждую сторону не меньше чем на (на глаз)
         public const double ShakeWindowSec = 1.0;        // обе стороны в пределах этого времени
