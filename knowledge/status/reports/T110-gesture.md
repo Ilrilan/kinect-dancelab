@@ -129,3 +129,38 @@
 
 Не подтвердил: нечего — все ожидания брифа сошлись (с оговоркой по строке порога выше). Тест «стоять с ровными углами» реализован как `NodByPitch(0)` (углы (0,0) в позе) — трактовка «ровные углы»; на позе вовсе без углов результат тот же 0.
 - 17:18 Отчёт завершён: раздел «Итог» записан. Сборка 0/0, тесты решения 0 не пройдено (Core 319, Capture 55, View 166, Voice 8+1 пропуск). Стоп.
+
+## T110n
+
+### Ход работы
+
+- 17:23 Начало: бриф прочитан, копия `C:\work\dancelab-wt\t110win3`, читаю `PlayerSession.cs` — готов к правкам.
+- 17:27 Правки внесены, сборка 0/0, тесты решения зелёные, отчёт завершён.
+
+### Итог
+
+Сделано (копия `C:\work\dancelab-wt\t110win3`, git не трогался — `git status` только чтение: изменены ровно два разрешённых файла, спеки не тронуты):
+
+1. `tools/player_trial/PlayerSession.cs`:
+   - `Create` для Kinect: `new KinectPoseSource("viewer") { EnableFace = true }` (строка 80); Nuitrack-ветка без изменений.
+   - Поля `private bool faceValid`, `private double faceYaw`, `private double facePitch` (строки 29–31) — углы последнего кадра.
+   - `internal static bool TryReadFaceAngles(SkeletonFrame? frame, out double yawDeg, out double pitchDeg)` (строка 141): истина только при `frame != null`, `Users.Count == 1`, `Scene?.Other != null`, `faceTracked` как boxed `true` (`tracked is not true`), и обоих углах из `TryReadAngle`; иначе ложь и нули. Значения углов не меняются.
+   - ЧАСТНЫЙ хелпер `private static bool TryReadAngle(IReadOnlyDictionary<string, object> other, string key, out double deg)` (строка 172): `Convert.ToDouble(raw, CultureInfo.InvariantCulture)` с отловом исключений приведения, отсев NaN/бесконечности; принимает double, float и строки.
+   - `OnSkeleton` под замком `sync` (строка 215): `faceValid = TryReadFaceAngles(f, out faceYaw, out facePitch)` — по сырому кадру сенсора, в том же замке, что и `latest`.
+   - `TryGetUser` (строки 107–122): если `reconstructor.TryGetUser` истинно и `faceValid` — `pose = pose.WithHeadAngles(faceYaw, facePitch)` внутри того же замка `sync`, затем `return true`.
+2. `tests/DanceLab.View.Tests/PlayerSessionFaceAnglesTests.cs` — НОВЫЙ файл, 6 тестов без окна: один человек + `faceTracked` (bool) + углы double (−12,5 / +27,25) → истина с теми же значениями; углы как float и как строки «-12.5»/«27.25» → истина; два человека и ноль людей → ложь и нули; `faceTracked` = false / флага нет / углов нет → ложь и нули; NaN в yaw и в pitch → ложь и нули; `frame` null и `Scene` null → ложь и нули. Каркас кадра по `Frames.cs` (`TrackedUser(id, joints)`, `SceneInfo(null, other)`, `SkeletonFrame(deviceTimeUs, hostTicks, users, scene)`, пустые суставы — углы от суставов не зависят); `internal` виден тестам через существующий `tools/player_trial/InternalsVisibleTo.cs` («DanceLab.View.Tests»).
+
+Прогон: `dotnet build` решения (с `-p:NuitrackNet=...`) — 0 предупреждений, 0 ошибок (TreatWarningsAsErrors в Directory.Build.props). `dotnet test` решения: Core 319/319, Capture 55/55, View 178/178, Voice 8 пройдено + 1 пропуск (`Fixtures_RecognizedAsTheirPhrases`, ожидаемо в копии без data), 0 не пройдено. Фильтр по новому классу: 6/6. Число View 178 против 166 в разделе T110m/T110h — копия t110win3 снята с более свежего main (чужие тесты того же решения), мои 6 поверх; иного влияния на View не вносил.
+
+Ожидание против факта:
+
+| Случай брифа | Ожидание | Факт |
+| --- | --- | --- |
+| 1 человек, `faceTracked`=true (bool), углы double −12,5 / +27,25 | истина, те же значения | 6/6 метода `SingleUser_BoolTracked_DoubleAngles_True_SameValues` — истина, −12,5 и 27,25 |
+| углы как float и как строки «-12.5», «27.25» | истина, те же значения | `AnglesAsFloats_AndAsStrings_True_SameValues` — истина, −12,5 и 27,25 в обоих кадрах |
+| 2 человека / 0 людей | ложь, нули | `TwoUsers_AndZeroUsers_False_Zeros` — ложь, 0.0/0.0 |
+| `faceTracked`=false / флага нет / углов нет | ложь, нули | `TrackedFalse_NoTracked_NoAngles_False_Zeros` — три случая ложь, 0.0/0.0 |
+| углы NaN (yaw; pitch) | ложь, нули | `NanYaw_OrNanPitch_False_Zeros` — ложь, 0.0/0.0 |
+| `frame` null / `Scene` null | ложь, нули | `NullFrame_AndNullScene_False_Zeros` — ложь, 0.0/0.0 |
+
+Не подтвердил: нечего — все случаи брифа сошлись (6/6 новых, решение зелёное). Игру и окна не запускал (запрещено брифом): живой путь «кадр Kinect → поза с углами» подтверждён только на уровне кода и юнит-тестов `TryReadFaceAngles`, не живым прогоном.
