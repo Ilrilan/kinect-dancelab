@@ -705,8 +705,13 @@ namespace PlayerTrial
         /// <summary>Отладочная строка, когда сцены нет и курсор жеста не показывается (S115).</summary>
         private const string GestureSceneMissingText = "жесты: сцена не настроена";
 
-        /// <summary>Проверка регрессии «без сцены и без демо-режима курсор не показывается» (T109u): временно прячет и демо-подмену сцены.</summary>
+        /// <summary>Выключатель «плоскости нет вовсе» для отладки и регрессии (T109u, T110d): временно прячет и демо-подмену сцены.</summary>
         private bool gestureSceneSuppressed;
+
+        /// <summary>Внутренний выключатель регрессии (S120, T110d): плоскость курсора берётся
+        /// только из сцены — сохранённый экран, иначе экран по предположению, иначе null;
+        /// демо-подмены нет даже без сенсора.</summary>
+        private bool gesturePlaneFromScene;
 
         /// <summary>Пустой список целей (S121, T110b): вход-вопрос подаёт его в Step — курсора
         /// и ореолов нет, кивок и покачивание считаются.</summary>
@@ -5278,7 +5283,8 @@ namespace PlayerTrial
                 : TutorialStep.Stop);
         }
 
-        /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется, открывается главное меню (S138).</summary>
+        /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется,
+        /// открывается главное меню (S138), за ним быстрая проверка сцены (S114, T110d).</summary>
         private void FinishTutorial()
         {
             if (!tutorialOn)
@@ -5299,6 +5305,7 @@ namespace PlayerTrial
             }
 
             preGame.Show(PreGameScreen.Menu); // после обучения открывается главное меню (S140)
+            OpenSceneCheckAfterLogin(); // быстрая проверка сцены доходит и до прошедших обучение (S114, T110d)
         }
 
         /// <summary>Кнопка звука обучения (S81): голос включается и выключается.</summary>
@@ -5314,8 +5321,8 @@ namespace PlayerTrial
         }
 
         /// <summary>Голос слушает в меню и на паузе (S84): экраны стиля, записей, карточки записи
-        /// и профиля либо пауза без отсчёта и без итоговой карточки; индикатор показывает уровень
-        /// и последнюю фразу.</summary>
+        /// и профиля, экраны-вопросы входа и сцены («да» и «нет», S87) либо пауза без отсчёта
+        /// и без итоговой карточки; индикатор показывает уровень и последнюю фразу.</summary>
         private void UpdateVoice()
         {
             if (voiceFrozen)
@@ -5328,6 +5335,7 @@ namespace PlayerTrial
                     ? preGame.CurrentScreen == PreGameScreen.Records || preGame.CurrentScreen == PreGameScreen.Styles
                         || preGame.CurrentScreen == PreGameScreen.Record
                         || PreGameChrome.IsProfileScreen(preGame.CurrentScreen)
+                        || preGame.HasHeadAnswer // экраны-вопросы: «да» и «нет» голосом (S84, S87, T110d)
                     : paused && countdownRemaining <= 0 && !finalShown);
             voice.SetAllowed(allowed);
             if (voice.Status == VoiceStatus.Listening)
@@ -5416,6 +5424,12 @@ namespace PlayerTrial
                     break;
                 case VoiceAction.Back when profile:
                     preGame.GoBack(); // «назад» голосом ведёт, куда ведёт «‹ Назад» шапки (S142, S147)
+                    break;
+                case VoiceAction.Yes when stage == Stage.PreGame: // «да» голосом — как кивок (S87, S121, T110d)
+                    AnswerHead(true);
+                    break;
+                case VoiceAction.No when stage == Stage.PreGame: // «нет» голосом — как покачивание (S87, S121, T110d)
+                    AnswerHead(false);
                     break;
                 case VoiceAction.Resume when onPause:
                     ResumeFromPause(); // «продолжить» — тот же путь, что кнопка меню паузы (S102, S103)
@@ -5576,9 +5590,13 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Экран сцены для курсора жеста (S115): экран из загруженной сцены; в отладке без сенсора
-        /// и в регрессиях, если у сцены нет экрана, — демо-сцена; null — сцены нет, курсор жеста
-        /// не показывается. gestureSceneSuppressed прячет и демо-подмену (проверка регрессии T109u).
+        /// Экран сцены для курсора жеста (S115, S120): экран из загруженной сцены; живой запуск
+        /// без настроенного экрана — экран по предположению (S120, T110d); в отладке без сенсора
+        /// и в регрессиях, если у сцены нет экрана, — демо-сцена; null — плоскости нет, курсор
+        /// жеста не показывается. gestureSceneSuppressed — выключатель «плоскости нет вовсе»
+        /// для отладки и регрессии (T109u): прячет и демо-подмену. gesturePlaneFromScene —
+        /// выключатель регрессии (S120, T110d): плоскость только из сцены (сохранённый экран,
+        /// иначе экран по предположению), демо-подмены нет даже без сенсора.
         /// </summary>
         private ScreenPlane? GestureScreenPlane()
         {
@@ -5587,7 +5605,7 @@ namespace PlayerTrial
                 return null;
             }
 
-            if (opts.NoSensor && (opts.Regress != null || opts.GameState != null))
+            if (!gesturePlaneFromScene && opts.NoSensor && (opts.Regress != null || opts.GameState != null))
             {
                 // детерминированность (решение по T109li): в регрессиях и снимках состояний без
                 // сенсора курсор жеста всегда по демо-сцене, не по файлу сцены — файл
@@ -5599,6 +5617,20 @@ namespace PlayerTrial
             if (scene.Screen != null)
             {
                 return scene.Screen;
+            }
+
+            // Экран по предположению (S120, T110d): живой запуск после ритуала; включённый
+            // gesturePlaneFromScene берёт плоскость из сцены и в регрессии без сенсора
+            var assumed = scene.AssumedScreen();
+            if (assumed != null && (gesturePlaneFromScene || (!opts.NoSensor && opts.Regress == null)))
+            {
+                return assumed;
+            }
+
+            // Плоскость только из сцены (S120, T110d): демо-подмены нет, курсора нет
+            if (gesturePlaneFromScene)
+            {
+                return null;
             }
 
             return opts.NoSensor || opts.Regress != null ? GestureDemo.Scene : null;
@@ -6912,13 +6944,14 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Быстрая проверка сцены открывается после входа с пройденным ритуалом. Экран сцены есть:
-        /// проверка трёх точек (specs/player/trial-scene.md, S114, T109s). Экрана нет: проверка не
-        /// идёт — предложение «Настроить сцену»/«Позже» с ответом головой (S114, S121, T110b).
-        /// Если после входа открылось обучение, ни то ни другое его не перебивает. Без сенсорной
-        /// сессии ни проверка, ни предложение не открываются (S114: проверка после ритуала, а ритуал есть только с
-        /// сенсором; без сенсора нет и ожидания начальной позы, S105): EnterAs из регрессий и
-        /// входа без сенсора ничего не открывает.
+        /// Быстрая проверка сцены открывается после входа с пройденным ритуалом (S114) и после
+        /// обучения (T110d: прежде для профиля без пройденного обучения она не показывалась
+        /// никогда). Экран сцены есть: проверка трёх точек (specs/player/trial-scene.md, S114,
+        /// T109s). Экрана нет: проверка не идёт — предложение «Настроить сцену»/«Позже» с ответом
+        /// головой (S114, S121, T110b). Если после входа открылось обучение, ни то ни другое его
+        /// не перебивает. Без сенсорной сессии ни проверка, ни предложение не открываются (S114:
+        /// проверка после ритуала, а ритуал есть только с сенсором; без сенсора нет и ожидания
+        /// начальной позы, S105): EnterAs из регрессий и входа без сенсора ничего не открывает.
         /// </summary>
         private void OpenSceneCheckAfterLogin()
         {
@@ -7335,7 +7368,10 @@ namespace PlayerTrial
                 preGame.SetSceneSetupHint(SceneSetupHintRetry);
                 preGame.SetSceneSetupCorner(-1);
                 preGame.SetSceneSetupCounter(0, 4);
-                preGame.SetSceneSetupStatus("Кивните: показать углы ещё раз");
+                // число среднего отклонения углов от лучей возвращено (T110d, было до T110b):
+                // второй строкой, «Кивните…» остаётся первым
+                preGame.SetSceneSetupStatus("Кивните: показать углы ещё раз\nОтклонение "
+                    + (result.MeanResidualM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
                 return;
             }
 
@@ -12559,6 +12595,71 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu,
                     "покачивание на экране проверки без сцены ведёт в главное меню",
                     "screen=" + preGame.CurrentScreen);
+
+                // голос «да» и «нет» на экране-вопросе делает то же, что кивок и покачивание
+                // (specs/player/trial-voice-menu.md, S84, S87, T110d): тот же путь OnVoiceCommand,
+                // что у ракурсов на паузе; AnswerHead сам различает экраны-вопросы
+                preGame.Show(PreGameScreen.SceneCheck);
+                preGame.SetSceneCheckNoScreen(true);
+                shell.UpdateLayout();
+                OnVoiceCommand(new VoiceCommand("да", 1.0, 0.0, VoiceAction.Yes, null, null));
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneSetup,
+                    "голос «да» на экране-вопросе делает то же, что кивок (S87)",
+                    "screen=" + preGame.CurrentScreen);
+                preGame.Show(PreGameScreen.SceneCheck);
+                preGame.SetSceneCheckNoScreen(true);
+                shell.UpdateLayout();
+                OnVoiceCommand(new VoiceCommand("нет", 1.0, 0.0, VoiceAction.No, null, null));
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "голос «нет» на экране-вопросе делает то же, что покачивание (S87)",
+                    "screen=" + preGame.CurrentScreen);
+
+                // экран по предположению (specs/player/trial-scene.md, S120, T110d): без
+                // настроенного экрана, но с данными ритуала плоскость курсора равна
+                // scene.AssumedScreen(); включённый gesturePlaneFromScene отключает и демо-подмену,
+                // поэтому проверка работает и в регрессии без сенсора
+                scene = new SceneSettings(SceneSettings.DefaultDiagonalIn, null,
+                    new FloorInfo(1.2, 0.0, 0.0), 0.0,
+                    new DanceLab.Core.Scene.Vec3(0.0, 0.95, 0.0), double.NaN, null, null);
+                gesturePlaneFromScene = true;
+                var assumedPlane = GestureScreenPlane();
+                var expectedAssumed = scene.AssumedScreen();
+                Assert(assumedPlane != null && expectedAssumed != null,
+                    "без экрана и с данными ритуала плоскость курсора есть (S120)",
+                    "plane=" + (assumedPlane != null) + ", assumed=" + (expectedAssumed != null));
+                var assumedCenterError = assumedPlane == null || expectedAssumed == null
+                    ? double.MaxValue
+                    : Math.Sqrt(Math.Pow(assumedPlane.Center.X - expectedAssumed.Center.X, 2.0)
+                        + Math.Pow(assumedPlane.Center.Y - expectedAssumed.Center.Y, 2.0)
+                        + Math.Pow(assumedPlane.Center.Z - expectedAssumed.Center.Z, 2.0));
+                var assumedYawSame = assumedPlane != null && expectedAssumed != null
+                    && assumedPlane.YawDeg.Equals(expectedAssumed.YawDeg);
+                var assumedPitchSame = assumedPlane != null && expectedAssumed != null
+                    && assumedPlane.PitchDeg.Equals(expectedAssumed.PitchDeg);
+                Assert(assumedCenterError <= 1e-6 && assumedYawSame && assumedPitchSame,
+                    "плоскость курсора равна экрану по предположению: центр до 1e-6, азимут и наклон те же (S120)",
+                    "центр=" + assumedCenterError.ToString("0.00e0", inv)
+                    + ", yaw=" + assumedYawSame + ", pitch=" + assumedPitchSame);
+
+                // после «Позже» курсор показывается (S114, T110d): экран без сохранённого экрана,
+                // но с данными ритуала — курсор идёт по экрану по предположению
+                gestures.Reset();
+                preGame.Show(PreGameScreen.Menu);
+                shell.UpdateLayout();
+                var assumedSteps = gestures.StepCount;
+                DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 6);
+                Assert(gestures.CursorVisible && gestures.StepCount > assumedSteps,
+                    "после «Позже» курсор идёт по экрану по предположению (S114, S120)",
+                    "курсор=" + gestures.CursorVisible
+                    + ", StepCount+" + (gestures.StepCount - assumedSteps).ToString(inv));
+
+                // без направления корпуса плоскость курсора равна null (S120): сцена пустая,
+                // демо-подмены при gesturePlaneFromScene нет
+                scene = SceneSettings.Empty;
+                Assert(GestureScreenPlane() == null,
+                    "без направления корпуса плоскость курсора равна null (S120)",
+                    "plane=" + (GestureScreenPlane() != null));
+                gesturePlaneFromScene = false;
 
                 // 1c-параметры (specs/player/trial-scene.md, S116, S117, T109t1): главное меню
                 // предлагает пять кнопок-целей; «Параметры сцены» открывает экран параметров;

@@ -119,6 +119,16 @@ namespace PlayerTrial
 
             if (screen == null)
             {
+                // Плоскость пропала (S115, T110d): нарисованный курсор не остаётся — курсор скрыт,
+                // выбор и ореолы пусты, об исчезновении курсора узнаёт слой окна
+                if (cursorVisible || activeElement != null)
+                {
+                    cursorVisible = false;
+                    Select(-1, Array.Empty<GestureTarget>());
+                    haloBounds.Clear();
+                    PointingChanged?.Invoke();
+                }
+
                 // Плоскости экрана нет (S115, T110b): кивок и покачивание считаются, курсора,
                 // ореолов и выбора нет — CursorVisible остаётся ложью, ореолы пусты
                 HandleNodPress(nodPressed);
