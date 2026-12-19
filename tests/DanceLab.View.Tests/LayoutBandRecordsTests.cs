@@ -549,7 +549,8 @@ namespace DanceLab.View.Tests
         private static void RecordsInto(PreGameChrome chrome)
         {
             DemoProfilesInto(chrome);
-            var catalog = RecordCatalog.LoadGame(Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"));
+            var catalog = RecordCatalog.LoadGame(Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"),
+                Path.Combine(Path.GetTempPath(), "dancelab-tests-no-data"));
             chrome.SetRecords(catalog, "LO");
             chrome.Show(PreGameScreen.Records);
         }
@@ -567,7 +568,8 @@ namespace DanceLab.View.Tests
         private static void ManyRecommendationsInto(PreGameChrome chrome)
         {
             DemoProfilesInto(chrome);
-            var catalog = RecordCatalog.LoadGame(Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"));
+            var catalog = RecordCatalog.LoadGame(Path.Combine(RecordCatalog.RepoRoot(), "specs", "player"),
+                Path.Combine(Path.GetTempPath(), "dancelab-tests-no-data"));
             var refs = new List<DanceRef>();
             foreach (var entry in catalog)
             {
