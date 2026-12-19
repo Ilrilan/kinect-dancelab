@@ -5409,15 +5409,16 @@ namespace PlayerTrial
             return null;
         }
 
-        /// <summary>Первая кнопка под корнем с таким текстом (строка или TextBlock): регрессия и снимки жестов (T76).</summary>
+        /// <summary>Первая кнопка под корнем с таким текстом (строка, TextBlock или подпись из
+        /// нескольких TextBlock через пробел — кнопки положений «Ракурса» двумя строками, S146,
+        /// T109lm): регрессия и снимки жестов (T76).</summary>
         private static Button? FindButtonByText(DependencyObject root, string text)
         {
             var count = VisualTreeHelper.GetChildrenCount(root);
             for (var i = 0; i < count; i++)
             {
                 var child = VisualTreeHelper.GetChild(root, i);
-                if (child is Button button
-                    && (button.Content as string == text || (button.Content as TextBlock)?.Text == text))
+                if (child is Button button && ButtonContentText(button) == text)
                 {
                     return button;
                 }
@@ -5433,6 +5434,20 @@ namespace PlayerTrial
             }
 
             return null;
+        }
+
+        /// <summary>Текст содержимого кнопки для поиска: строка, TextBlock или подпись из
+        /// нескольких TextBlock через пробел (двухстрочные подписи положений «Ракурса», S146,
+        /// T109lm); прочее содержимое (панели без текста, составные карточки) — пустая строка.</summary>
+        private static string ButtonContentText(Button button)
+        {
+            return button.Content switch
+            {
+                string text => text,
+                TextBlock block => block.Text,
+                Panel panel => string.Join(" ", panel.Children.OfType<TextBlock>().Select(b => b.Text)),
+                _ => string.Empty,
+            };
         }
 
         /// <summary>Первое текстовое поле под корнем (поле имени редактора профиля, T109a).</summary>
@@ -9643,11 +9658,17 @@ namespace PlayerTrial
                     UpdatePlayButton();
                     break;
                 case "start-gate":
-                    // Ожидание начальной позы (S104, T109n): синтетический кадр вместо сенсора
-                    // (стойка StopPoseDemo — подсказка по костям на снимке), носитель на нуле и
-                    // стоит, отсчёта нет; подсказку на каждом тике ставит UpdateStartGateTick
-                    startGateDemoFrame = StopPoseDemo.Pose();
+                    // Ожидание начальной позы (S104, T109n; T109lm по снимку): суррогат сессии
+                    // и кадр эталона из середины танца как кадр игрока — тот же приём, что в
+                    // блоке ожидания RunUiRegression и правка T109lk: стойка StopPoseDemo
+                    // проходит правило «встал» по среднему отклонению и закрывала ожидание
+                    // отсчётом. Ожидание открыто, носитель на нуле и стоит, отсчёта нет,
+                    // подсказку называет несовпадающие конечности на каждом тике
+                    // UpdateStartGateTick
+                    startGateSessionDemo = true;
+                    startGateDemoFrame = track!.Sample(TrackDurationSec() * 0.5);
                     RestartFromZero(viaStartGate: true);
+                    UpdateStartGateTick();
                     UpdatePlayButton();
                     break;
                 case "preview":

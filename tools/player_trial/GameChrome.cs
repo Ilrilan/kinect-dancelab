@@ -357,6 +357,10 @@ namespace PlayerTrial
         /// размеры ведёт UpdatePauseMenuLayout по размеру окна.</summary>
         private readonly Button[] _pauseMenuButtons = new Button[4];
 
+        /// <summary>Планшет меню паузы: поля ведёт UpdatePauseMenuLayout — боковые поля ряда
+        /// из четырёх кнопок («Считалка», 19.12.2026, T109lm).</summary>
+        private Border? _pauseMenuPlate;
+
         // --- Экраны ракурсов на паузе (S148, T109le): те же экраны, что на карточке записи ---
         // «Ракурс» (ряды положений через общий CameraRowsBuilder) и «Ракурсы эталона»
         // (число ракурсов). Строит GameChrome по состоянию, которое передаёт окно
@@ -958,6 +962,7 @@ namespace PlayerTrial
             pausePlate.HorizontalAlignment = HorizontalAlignment.Center;
             pausePlate.VerticalAlignment = VerticalAlignment.Center;
             pausePlate.Child = pauseStack;
+            _pauseMenuPlate = pausePlate; // поля планшета ведёт UpdatePauseMenuLayout (T109lm)
 
             _pauseMenu = pauseMenuGrid;
             _pauseMenu.Children.Add(pausePlate);
@@ -1271,8 +1276,9 @@ namespace PlayerTrial
 
         /// <summary>Размеры кнопок меню паузы в долях высоты окна (S148 trial-layout-gesture.md,
         /// T109m5): высота кнопки 0,25 H, зазор между зонами 0,10 H (S96), ширина — колонка ряда
-        /// из четырёх (W − 3·0,10 H − поля планшета) / 4, но не меньше 0,25 H. Один ряд из четырёх:
-        /// узких окон не будет, игровая площадь всегда не уже 1,65 к 1 (T109lf).</summary>
+        /// из четырёх с боковыми полями по RowSideMargin («Считалка», 19.12.2026, T109lm): поля
+        /// планшета равны боковому полю ряда, ряд центрируется. Один ряд из четырёх: узких окон
+        /// не будет, игровая площадь всегда не уже 1,65 к 1 (T109lf).</summary>
         private void UpdatePauseMenuLayout()
         {
             var width = _windowWidth;
@@ -1282,10 +1288,15 @@ namespace PlayerTrial
                 return; // окно ещё не передало размер
             }
 
-            var platePadding = 48.0; // поля планшета 24 с каждой стороны
             var gap = 0.10 * height;
-            var buttonWidth = Math.Max(0.25 * height, (width - platePadding - (3 * gap)) / 4.0);
+            var margin = PreGameChrome.RowSideMargin(width, height, 4); // боковые поля ряда из четырёх
+            var buttonWidth = Math.Max(0.25 * height, (width - (2 * margin) - (3 * gap)) / 4.0);
             var buttonHeight = 0.25 * height;
+            if (_pauseMenuPlate != null)
+            {
+                _pauseMenuPlate.Padding = new Thickness(Math.Max(24.0, margin), 24, Math.Max(24.0, margin), 24);
+            }
+
             for (var i = 0; i < _pauseMenuButtons.Length; i++)
             {
                 var button = _pauseMenuButtons[i];
@@ -1585,7 +1596,11 @@ namespace PlayerTrial
             EnsurePauseRowColumns(_pauseCameraRow1, gap);
             EnsurePauseRowColumns(_pauseCameraRow2, gap);
             EnsurePauseRowColumns(_pauseViewsRow1, gap);
-            var star = Math.Max(50.0, (width - plateInset - (4 * gap)) / 5);
+            // боковые поля ряда из пяти («Считалка», 19.12.2026, T109lm): планшет даёт 16 с
+            // каждой стороны, остальное до поля ряда добавляют отступы рядов
+            var margin = PreGameChrome.RowSideMargin(width, height, 5);
+            var rowInset = Math.Max(0.0, margin - plateInset / 2.0);
+            var star = Math.Max(50.0, (width - (2 * margin) - (4 * gap)) / 5);
             var buttonHeight = 0.25 * height;
             foreach (var button in _pauseScreenButtons)
             {
@@ -1593,7 +1608,9 @@ namespace PlayerTrial
                 button.Height = buttonHeight;
             }
 
-            _pauseCameraRow2.Margin = new Thickness(0, gap, 0, 0); // зазор между рядами целей (S96)
+            _pauseCameraRow1.Margin = new Thickness(rowInset, 16, rowInset, 0);
+            _pauseCameraRow2.Margin = new Thickness(rowInset, gap, rowInset, 0); // зазор между рядами целей (S96)
+            _pauseViewsRow1.Margin = new Thickness(rowInset, 16, rowInset, 0);
         }
 
         /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы,

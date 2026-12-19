@@ -593,6 +593,38 @@ namespace DanceLab.View.Tests
             AssertPlates(layout, "Записи");
         }
 
+        // ------------------------------------------------------------------
+        // Боковые поля ряда («Считалка», уточнение 19.12.2026, T109lm):
+        // колонка (W − (n−1)·0,10 H − 2m)/n при поле m не меньше 0,05 H; если
+        // при таком поле колонка вышла бы меньше 0,25 H, колонка 0,25 H, а
+        // поле — половина того, что осталось (при отношении площади 1,65 к 1
+        // поле нулевое); ряд центрируется.
+        // ------------------------------------------------------------------
+
+        /// <summary>Боковые поля ряда целей: числа по формуле RowSideMargin на окнах 1320x780
+        /// (колонка 186 меньше 0,25 H: поле половина остатка), 1920x1080 (колонка 276: поле
+        /// 0,05 H), 990x600 (площадь ровно 1,65 к 1: поле нулевое) и для ряда из четырёх
+        /// (меню паузы); ряд 1 главного меню центрирован — крайние цели на равных полях.</summary>
+        [Fact]
+        public void MainField_SideMargins_Menu()
+        {
+            Assert.Equal(16.5, PreGameChrome.RowSideMargin(RootWidth, RootHeight, 5), 4);
+            Assert.Equal(54.0, PreGameChrome.RowSideMargin(1920.0, 1080.0, 5), 4);
+            Assert.Equal(0.0, PreGameChrome.RowSideMargin(990.0, 600.0, 5), 4);
+            Assert.Equal(39.0, PreGameChrome.RowSideMargin(RootWidth, RootHeight, 4), 4);
+
+            var layout = BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.Menu);
+            });
+
+            var field = layout.Targets.Where(t => t.Row == 2).OrderBy(t => t.Bound.X).ToList();
+            Assert.Equal(5, field.Count);
+            Assert.Equal(16.5, field.First().Bound.X, 4);
+            Assert.Equal(16.5, layout.Width - field.Last().Bound.Right, 4);
+        }
+
         /// <summary>Плашки шапки заглушки (S142, T109lb2): та же «‹ Главное» на отступе 50,2,
         /// зона 195x121 без обрезки боком; плашка профиля проходит без сдвига. Основное поле
         /// пусто (заглушка целей не имеет), зазор до ряда 1 неприменим.</summary>
@@ -1710,9 +1742,19 @@ namespace DanceLab.View.Tests
 
         private static string DescribeElement(FrameworkElement element)
         {
-            if (element is Button button && button.Content is TextBlock label && label.Text.Length > 0)
+            if (element is Button button)
             {
-                return "«" + label.Text + "»";
+                var text = button.Content switch
+                {
+                    string s => s,
+                    TextBlock block => block.Text,
+                    Panel panel => string.Join(" ", panel.Children.OfType<TextBlock>().Select(b => b.Text)),
+                    _ => string.Empty,
+                };
+                if (text.Length > 0)
+                {
+                    return "«" + text + "»";
+                }
             }
 
             return element.GetType().Name;

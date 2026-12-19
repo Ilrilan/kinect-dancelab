@@ -1505,7 +1505,15 @@ namespace PlayerTrial
             root.Children.Add(nameFieldHost);
 
             // экран входа (specs/player/trial-pre-game.md, S58, S59, S63, T72a): слева сцена 420 на 520,
-            // справа блок состояния — заголовок, пояснение, цифра счёта, полоса прогресса и кнопки
+            // справа блок состояния — заголовок, пояснение, цифра счёта, полоса прогресса и кнопки.
+            // Строки как у корневой сетки («Считалка», T109lm): сцена и блок входа ниже шапки —
+            // заголовок «Вход» и плашки шапки больше не наезжают на блок входа
+            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(17, GridUnitType.Star) });
+            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
+            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
+            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
+            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
+            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(13, GridUnitType.Star) });
             loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -1537,6 +1545,8 @@ namespace PlayerTrial
                 Child = loginScene,
             };
             Grid.SetColumn(loginSceneFrame, 0);
+            Grid.SetRow(loginSceneFrame, 1); // ниже шапки (T109lm): строки 2-6 входа
+            Grid.SetRowSpan(loginSceneFrame, 5);
             loginScreen.Children.Add(loginSceneFrame);
 
             // сцена входа вдвоём (specs/player/trial-duel.md, раздел 4, T107c): силуэт человека слева,
@@ -1604,15 +1614,19 @@ namespace PlayerTrial
                 Visibility = Visibility.Collapsed,
             };
             Grid.SetColumn(loginDuoSceneFrame, 0);
+            Grid.SetRow(loginDuoSceneFrame, 1); // ниже шапки (T109lm), как одиночная сцена
+            Grid.SetRowSpan(loginDuoSceneFrame, 5);
             loginScreen.Children.Add(loginDuoSceneFrame);
 
-            var loginState = new StackPanel { Margin = new Thickness(24) };
+            var loginState = new StackPanel { Margin = new Thickness(24, 12, 24, 12) };
             loginHeading = GameStyle.MakeText(string.Empty, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             loginHeading.TextWrapping = TextWrapping.Wrap;
             loginState.Children.Add(loginHeading);
             loginNote = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
             loginNote.TextWrapping = TextWrapping.Wrap;
-            loginNote.Margin = new Thickness(0, 8, 0, 0);
+            // промежуток под заголовками блока входа не меньше 0,012 высоты площади
+            // («Экраны сцены в сетке», 19.12.2026; T109lm): точную долю ставит UpdateGridMetrics
+            loginNote.Margin = new Thickness(0, 12, 0, 0);
             loginState.Children.Add(loginNote);
 
             // место цифры счёта высотой 140 (S63, T72a): цифра 96 с подписью рядом, вне счёта пусто
@@ -1675,6 +1689,8 @@ namespace PlayerTrial
             loginDuoPanel.Children.Add(duoPlayButton);
             loginState.Children.Add(loginDuoPanel);
             Grid.SetColumn(loginState, 1);
+            Grid.SetRow(loginState, 2); // блок входа ниже шапки (T109lm): строки 3-6 входа
+            Grid.SetRowSpan(loginState, 4);
             loginScreen.Children.Add(loginState);
 
             // экран обучения жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; раскладка
@@ -3824,9 +3840,11 @@ namespace PlayerTrial
                     breadcrumbs.Text = "Записи: " + RecordCatalog.GenreName(genreCode);
                     break;
                 case PreGameScreen.Record:
+                    // заголовок карточки — название записи («Связка 1»), стиль называют «‹ Записи»
+                    // и строка состояния (S145, уточнение 18.12.2026; T109lm)
                     breadcrumbs.Text = currentRecord == null
                         ? "Записи"
-                        : "Записи: " + currentRecord.GenreName;
+                        : RecordTitle(currentRecord);
                     break;
                 case PreGameScreen.Camera:
                     breadcrumbs.Text = "Ракурс"; // экран положений (S146, T109lc)
@@ -3928,7 +3946,7 @@ namespace PlayerTrial
                     return "‹ Профиль"; // S147, T109ld
                 case PreGameScreen.PreviewOffer:
                 case PreGameScreen.PreviewDone:
-                    return "‹ Записи"; // шапка как у карточки записи: назад на карточку (S106, T109o2)
+                    return "‹ Назад"; // ведёт на карточку записи, подпись без уровня (S106, 19.12.2026; T109lm)
                 default:
                     return "‹ Назад";
             }
@@ -3992,10 +4010,29 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Размеры по окну: плашки шапки 0,05 H и зазоры сетки 0,10 H; ряд всегда
-        /// из пяти колонок (T109lf: игровая площадь не уже 1,65 к 1, ветки четырёх колонок
-        /// нет, экраны при смене размера не перестраиваются — колонки звёздами). Сдвиг
-        /// плашек от краёв ведёт UpdatePlateOffsets (T109lb2).</summary>
+        /// <summary>Боковое поле ряда целей («Считалка», уточнение 19.12.2026 по снимкам T109l):
+        /// колонка (W − (n−1)·0,10 H − 2m) / n при поле m не меньше 0,05 H; если при таком поле
+        /// колонка вышла бы меньше 0,25 H, колонка равна 0,25 H, а поле — половина того, что
+        /// осталось по ширине (при отношении площади 1,65 к 1 поле нулевое). Ряд центрируется:
+        /// поля слева и справа равны. Открыто для теста раскладки и меню паузы (GameChrome).</summary>
+        internal static double RowSideMargin(double width, double height, int columns)
+        {
+            var gap = 0.10 * height;
+            var minMargin = 0.05 * height;
+            var star = (width - ((columns - 1) * gap) - (2 * minMargin)) / columns;
+            if (star >= 0.25 * height)
+            {
+                return minMargin;
+            }
+
+            return Math.Max(0.0, (width - ((columns - 1) * gap) - (columns * 0.25 * height)) / 2.0);
+        }
+
+        /// <summary>Размеры по окну: плашки шапки не ниже 0,05 H (растут, если содержимое
+        /// выше, T109lm) и зазоры сетки 0,10 H; ряд всегда из пяти колонок (T109lf: игровая
+        /// площадь не уже 1,65 к 1, ветки четырёх колонок нет) с боковыми полями по
+        /// RowSideMargin («Считалка», 19.12.2026: крайние колонки больше не прижаты к краям).
+        /// Сдвиг плашек от краёв ведёт UpdatePlateOffsets (T109lb2).</summary>
         private void UpdateGridMetrics()
         {
             var height = root.ActualHeight;
@@ -4006,16 +4043,22 @@ namespace PlayerTrial
             }
 
             var plateHeight = 0.05 * height;
-            backButton.Height = plateHeight;
-            profileButton.Height = plateHeight;
+            backButton.MinHeight = plateHeight;
+            profileButton.MinHeight = plateHeight;
             UpdatePlateOffsets();
             ApplyGridGaps(row1Grid);
             ApplyGridGaps(row2Grid);
+            // подсказка входа стоит под заголовками блока с промежутком не меньше 0,012 высоты
+            // площади («Экраны сцены в сетке», 19.12.2026; T109lm)
+            loginNote.Margin = new Thickness(0, 0.012 * height, 0, 0);
+            var gap = 0.10 * height;
+            var margin = RowSideMargin(width, height, 5); // боковые поля ряда из пяти («Считалка»)
+            row1Grid.Margin = new Thickness(margin, 0, margin, 0);
+            row2Grid.Margin = new Thickness(margin, 0, margin, 0);
             // панель наставника обучения (раскладка «Обучение», T109ze): колонки 1-2 ряда
             // (две колонки и зазор между ними), от ряда 1 до ряда 2 (0,60 высоты); сцена
             // 420x520 вписывается в панель целым масштабом, поля рамки 12 и линия 1 учтены
-            var gap = 0.10 * height;
-            var star = (width - (4 * gap)) / 5; // пять колонок ряда (T109lf)
+            var star = Math.Max(50.0, (width - (2 * margin) - (4 * gap)) / 5); // колонка ряда с полями
             tutorialMentorPanel.Width = Math.Max(50.0, (2 * star) + gap);
             var innerW = Math.Max(1.0, tutorialMentorPanel.Width - 26.0);
             var innerH = Math.Max(1.0, (0.60 * height) - 26.0);
@@ -4186,26 +4229,35 @@ namespace PlayerTrial
         }
 
         /// <summary>Карточка игрока на «Кто играет» (S147, T109ld): круг аватара, имя и «заходил …»
-        /// по времени Москвы; текущий игрок отмечен акцентом (S147); клик и жест открывают «Профиль».</summary>
+        /// по времени Москвы; текущий игрок отмечен акцентом (S147); клик и жест открывают «Профиль».
+        /// Содержимое с отступом внутри карточки (T109lm, по снимку: аватар выходил за левый край);
+        /// при нехватке ширины текст усекается многоточием, а не вылезает: колонку текста ведёт
+        /// звёздная колонка сетки, StackPanel ширину карточки не ограничивает.</summary>
         private Button MakePlayerCard(UserProfile profile, bool isCurrent)
         {
-            var row = new StackPanel
+            var row = new Grid
             {
-                Orientation = Orientation.Horizontal,
                 VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
             };
-            row.Children.Add(MakeAvatar(profile, 44));
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var avatar = MakeAvatar(profile, 44);
+            Grid.SetColumn(avatar, 0);
+            row.Children.Add(avatar);
             var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
             var name = GameStyle.MakeText(profile.Name, 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             name.TextAlignment = TextAlignment.Left;
+            name.TextTrimming = TextTrimming.CharacterEllipsis; // нехватка ширины: усечение, не вылезание (T109lm)
             column.Children.Add(name);
             var used = GameStyle.MakeText("заходил " + FormatLastUsed(profile.LastUsedUtc), 13, GameStyle.Solid(GameStyle.DimColor));
             used.Margin = new Thickness(0, 2, 0, 0);
+            used.TextTrimming = TextTrimming.CharacterEllipsis;
             column.Children.Add(used);
+            Grid.SetColumn(column, 1);
             row.Children.Add(column);
 
-            var button = MakeTemplatedButton(10.0, new Thickness(6), true);
+            var button = MakeTemplatedButton(10.0, new Thickness(12, 6, 12, 6), true);
             button.HorizontalAlignment = HorizontalAlignment.Stretch;
             button.VerticalAlignment = VerticalAlignment.Stretch;
             button.Content = row;
@@ -5152,11 +5204,12 @@ namespace PlayerTrial
         {
             if (CurrentScreen == PreGameScreen.Camera)
             {
-                // в ряду второго ракурса в рядах положения второго вида, «выбран» — основной (T109zc)
-                recordStatusText = "Ракурс: положений " + cameraButtons.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " · выбран " + ViewLabelText(shownViewCamera, shownViewGameForm)
+                // «Положений: 9 · основной: Ракурс 1 · второй: Ракурс 7» (S146, редакция
+                // 19.12.2026; T109lm): без повтора слова «Ракурс» в начале, основной и второй
+                recordStatusText = "Положений: " + cameraButtons.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " · основной: " + ViewLabelText(shownViewCamera, shownViewGameForm)
                     + (shownViewCount == 2
-                        ? " · второй " + ViewLabelText(shownSecondCamera, shownViewGameForm)
+                        ? " · второй: " + ViewLabelText(shownSecondCamera, shownViewGameForm)
                         : string.Empty);
                 statusHint.Text = recordStatusText;
                 return;
@@ -5170,7 +5223,7 @@ namespace PlayerTrial
             }
 
             var entry = currentRecord;
-            var title = entry.Full ? DanceTitle(entry) : "Связка " + entry.TypeNo;
+            var title = RecordTitle(entry);
             var difficulty = entry.Stats == null
                 ? "Сложность —"
                 : "Сложность " + entry.Stats.Difficulty(DifficultyScale.Default).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/5";
@@ -5183,11 +5236,12 @@ namespace PlayerTrial
                         + " из " + takes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")"
                     : TakeTitle(takeCurrent, Math.Max(0, takeIndex)));
 
-            // части строки через « · », выбранное исполнение акцентом (S145: исполнение подсвечено)
+            // части строки через « · », выбранное исполнение акцентом (S145: исполнение подсвечено);
+            // стиль называет строка состояния (S145, уточнение 18.12.2026; T109lm)
             var dimColor = GameStyle.Solid(GameStyle.DimColor);
             var accentColor = GameStyle.Solid(GameStyle.AccentColor);
             statusHint.Inlines.Clear();
-            statusHint.Inlines.Add(new Run(title + " · " + difficulty + (takeText.Length > 0 ? " · исполнение " : " · "))
+            statusHint.Inlines.Add(new Run(entry.GenreName + " · " + title + " · " + difficulty + (takeText.Length > 0 ? " · исполнение " : " · "))
             {
                 Foreground = dimColor,
             });
@@ -5201,8 +5255,15 @@ namespace PlayerTrial
                 statusHint.Inlines.Add(new Run(cameraText) { Foreground = dimColor });
             }
 
-            recordStatusText = title + " · " + difficulty
+            recordStatusText = entry.GenreName + " · " + title + " · " + difficulty
                 + (takeText.Length > 0 ? " · исполнение " + takeText : string.Empty) + " · " + cameraText;
+        }
+
+        /// <summary>Название записи (S145): у связки «Связка N» по номеру типа, у полного танца
+        /// песня или «Танец N» (DanceTitle).</summary>
+        private static string RecordTitle(RecordEntry entry)
+        {
+            return entry.Full ? DanceTitle(entry) : "Связка " + entry.TypeNo;
         }
 
         /// <summary>Название танца (T98, раздел 12): песня; в каталоге прочерк — «Танец N» по номеру типа.</summary>
@@ -5265,10 +5326,13 @@ namespace PlayerTrial
             return GameStyle.Solid((Color)ColorConverter.ConvertFromString(colorHex));
         }
 
-        /// <summary>Кнопка-плашка шапки: высота 44, радиус 22, отступ текста 14; фон и рамка задаются на кнопке (S70, T68).</summary>
+        /// <summary>Кнопка-плашка шапки: радиус 22, отступ текста 14 по бокам и 4 по вертикали
+        /// (T109lm: отступ 14 со всех сторон делал содержимое 20-26 выше плашки 0,05 H, текст
+        /// обрезался; с отступом 4 текст 15 и круг 26 помещаются в 0,05 H); фон и рамка задаются
+        /// на кнопке (S70, T68).</summary>
         private static Button MakePlateButton()
         {
-            return MakeTemplatedButton(22.0, new Thickness(14), true);
+            return MakeTemplatedButton(22.0, new Thickness(14, 4, 14, 4), true);
         }
 
         /// <summary>
@@ -5342,6 +5406,13 @@ namespace PlayerTrial
                 }
 
                 var button = makeButton(PositionLabel(position));
+                if (position <= 8)
+                {
+                    // подпись двумя строками (S146, 19.12.2026): номер крупно, направление строкой ниже;
+                    // положение 9 остаётся номером
+                    button.Content = MakePositionContent(position);
+                }
+
                 markSelected(button, position == current);
                 int chosen = position;
                 void Pick()
@@ -5420,7 +5491,7 @@ namespace PlayerTrial
         }
 
         /// <summary>Подпись кнопки положения (S146): «1 Спереди», «3 Справа», «5 Сзади», «7 Слева»,
-        /// остальные номером.</summary>
+        /// остальные номером. Направление для двух строк берёт MakePositionContent.</summary>
         internal static string PositionLabel(int position)
         {
             switch (position)
@@ -5431,6 +5502,53 @@ namespace PlayerTrial
                 case 7: return "7 Слева";
                 default: return position.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
+        }
+
+        /// <summary>Направление положения (S146, редакция 19.12.2026): «Спереди», «Спереди справа»,
+        /// «Справа», «Сзади справа», «Сзади», «Сзади слева», «Слева», «Спереди слева»; у 9 направления нет.</summary>
+        internal static string PositionDirection(int position)
+        {
+            switch (position)
+            {
+                case 1: return "Спереди";
+                case 2: return "Спереди справа";
+                case 3: return "Справа";
+                case 4: return "Сзади справа";
+                case 5: return "Сзади";
+                case 6: return "Сзади слева";
+                case 7: return "Слева";
+                case 8: return "Спереди слева";
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>Содержимое кнопки положения двумя строками (S146, T109lm): номер крупно
+        /// (26, как заголовок шапки; «Считалка» размер не задаёт) и направление строкой ниже
+        /// (14); положение 9 остаётся номером и приходит обычным makeButton.</summary>
+        internal static FrameworkElement MakePositionContent(int position)
+        {
+            var column = new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var number = GameStyle.MakeText(
+                position.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                26, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            number.HorizontalAlignment = HorizontalAlignment.Center;
+            column.Children.Add(number);
+            var direction = PositionDirection(position);
+            if (direction.Length > 0)
+            {
+                var label = GameStyle.MakeText(direction, 14, GameStyle.Solid(GameStyle.TextColor));
+                label.HorizontalAlignment = HorizontalAlignment.Center;
+                label.TextWrapping = TextWrapping.Wrap;
+                label.TextAlignment = TextAlignment.Center;
+                column.Children.Add(label);
+            }
+
+            return column;
         }
     }
 
