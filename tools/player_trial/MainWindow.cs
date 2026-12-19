@@ -13371,10 +13371,18 @@ namespace PlayerTrial
                     + ", курсор=" + gestures.CursorVisible);
                 gestureSceneSuppressed = false;
 
-                // покачивание на проверке без сцены ведёт в главное меню (S121, T110b)
+                // покачивание на проверке без сцены ведёт в главное меню (S121, T110b).
+                // Пауза стойкой гасит кулдаун кивка предыдущей проверки (S77, CooldownSec
+                // 0,8 с = 24 тика): Show вернул тот же SceneCheck, на котором трекер видел
+                // последний тик, автосброса на смене экрана нет, и все 18 тиков покачивания
+                // падают в кулдаун — второй уход стороны глотается, а взвод не возвращается,
+                // пока поза держит сдвиг (0,10 больше BaselineFreezeM 0,03). Стойка к тому же
+                // ставит базу головы в центр, если между блоками прошло больше GraceSec 0,5 с
+                // пустых кадров и трекер сбросился (база встала бы в сдвинутую голову позы)
                 preGame.Show(PreGameScreen.SceneCheck);
                 preGame.SetSceneCheckNoScreen(true);
                 shell.UpdateLayout();
+                DriveGestures(GestureDemo.Stance(), 26);
                 DriveGestures(GestureDemo.Shake(0.10), 9);
                 DriveGestures(GestureDemo.Shake(-0.10), 9);
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu,
@@ -13432,7 +13440,10 @@ namespace PlayerTrial
                 preGame.Show(PreGameScreen.Menu);
                 shell.UpdateLayout();
                 var assumedSteps = gestures.StepCount;
-                DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 6);
+                // 9 тиков, а не 6: рука считается указывающей после HoldOnSec 0,25 с = 8 тиков
+                // (trial-gesture-menu.md, строка 198), 6 тиков = 0,2 с — курсор не успевает
+                // появиться; 9 тиков — та же длина, что в проверках наведения выше
+                DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 9);
                 Assert(gestures.CursorVisible && gestures.StepCount > assumedSteps,
                     "после «Позже» курсор идёт по экрану по предположению (S114, S120)",
                     "курсор=" + gestures.CursorVisible
