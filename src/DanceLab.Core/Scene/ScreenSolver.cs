@@ -48,11 +48,14 @@ namespace DanceLab.Core.Scene
         /// <summary>Шаг параметра (метры у центра, градусы у углов) меньше этого — решение физически не двигается: собственный шум данных лучей — сантиметры, допуск спеки 0,25 м, реальные шаги оптимизации больше на порядки.</summary>
         private const double StepFloor = 1e-3;
 
-        private const double CenterStepM = 1e-4;
-        private const double AngleStepDeg = 1e-3;
         private const double InitialLambda = 1e-6;
         private const double LambdaFloor = 1e-12;
         private const double LambdaCeiling = 1e12;
+
+        private const double DegreesToRadians = Math.PI / 180.0;
+
+        /// <summary>Минимальный косинус угла между лучом показа и нормалью экрана: луч, пробивающий лицевую сторону ближе 60 градусов к её плоскости, показом не считается (на глаз).</summary>
+        private const double MinIncidenceCos = 0.5;
 
         /// <summary>Точки считаются различными, если расстояние между ними больше этого (доли экрана).</summary>
         private const double DistinctPointEpsilon = 1e-9;
@@ -69,7 +72,7 @@ namespace DanceLab.Core.Scene
         /// <summary>
         /// Восстанавливает экран по показам на точки экрана (S112): диагональ diagonalIn дюймов, стороны
         /// Aspect; неизвестные — центр (3), YawDeg и PitchDeg. Минимизируется сумма квадратов расстояний
-        /// точек Point(U, V) до лучей методом Гаусса-Ньютона с численными производными и демпфированием;
+        /// точек Point(U, V) до лучей демпфированным методом Ньютона с аналитическими производными;
         /// начальное приближение start, а если оно null — центр (0, 1,2, 0), азимут и наклон нули;
         /// PitchDeg ограничен ±10 градусами. Нужно не меньше пяти показов не меньше чем на три точки,
         /// не лежащие на одной прямой, иначе Ok false. Ok истинно, когда сошлось и MeanResidualM
@@ -187,8 +190,8 @@ namespace DanceLab.Core.Scene
         }
 
         /// <summary>
-        /// Общая процедура минимизации обоих решателей: Гаусс-Ньютон с численными производными и
-        /// демпфированием. Сошлись — оптимизатор остановился стабильно: остаток ниже всякой физической
+        /// Общая процедура минимизации: демпфированный Ньютон с аналитическими производными.
+        /// Сошлись — оптимизатор остановился стабильно: остаток ниже всякой физической
         /// точности или 20 итераций подряд без существенного улучшения (у численного якобиана есть пол
         /// точности, у чистых данных Гаусс-Ньютон там пинг-понгует микроулучшениями). Не сошлись —
         /// лимит итераций исчерпан на ещё улучшающихся шагах.
@@ -263,14 +266,23 @@ namespace DanceLab.Core.Scene
 
             var plane = new ScreenPlane(new Vec3(p[0], p[1], p[2]), p[3], p[4], widthM, heightM);
             var meanResidual = MeanResidual(plane, points, widthM, heightM);
-            return new ScreenSolveResult(plane, meanResidual, converged && meanResidual <= MaxResidualM);
+            return new ScreenSolveResult(plane, meanResidual, converged && meanResidual <= MaxResidualM && FacingAccepts(plane, points));
         }
 
-        /// <summary>Расстояние от точки до луча (луч с единичным направлением).</summary>
+        /// <summary>
+        /// Расстояние от точки до луча (луч с единичным направлением): точка за началом луча
+        /// меряется от начала луча. Без этого решатель находил зеркальную посадку экрана за плечом
+        /// игрока, где перепутанный веер показов сходится так же хорошо, как правильный (T110s4).
+        /// </summary>
         private static double DistanceToRay(Vec3 point, AimRay ray)
         {
             var fromOrigin = point - ray.Origin;
             var t = Vec3.Dot(fromOrigin, ray.Direction);
+            if (t <= 0.0)
+            {
+                return fromOrigin.Length;
+            }
+
             var perpendicularSquared = Vec3.Dot(fromOrigin, fromOrigin) - (t * t);
             return Math.Sqrt(Math.Max(perpendicularSquared, 0.0));
         }
@@ -278,13 +290,58 @@ namespace DanceLab.Core.Scene
         private static double[] Residuals(double[] p, List<AimPoint> points, double widthM, double heightM)
         {
             var plane = new ScreenPlane(new Vec3(p[0], p[1], p[2]), p[3], p[4], widthM, heightM);
+            var normal = FrontNormal(plane.YawDeg, plane.PitchDeg);
             var residuals = new double[points.Count];
             for (var i = 0; i < points.Count; i++)
             {
-                residuals[i] = DistanceToRay(plane.Point(points[i].U, points[i].V), points[i].Ray);
+                residuals[i] = FitResidual(plane.Point(points[i].U, points[i].V), points[i].Ray, normal);
             }
 
             return residuals;
+        }
+
+        /// <summary>Единичная нормаль лицевой стороны экрана (те же формулы осей, что в ScreenPlane).</summary>
+        private static Vec3 FrontNormal(double yawDeg, double pitchDeg)
+        {
+            var yaw = yawDeg * DegreesToRadians;
+            var pitch = pitchDeg * DegreesToRadians;
+            var u = new Vec3(Math.Cos(yaw), 0.0, -Math.Sin(yaw));
+            var v = new Vec3(Math.Sin(yaw) * Math.Sin(pitch), Math.Cos(pitch), Math.Cos(yaw) * Math.Sin(pitch));
+            return Vec3.Cross(u, v);
+        }
+
+        /// <summary>
+        /// Остаток подгонки: расстояние точки до луча, когда луч пробивает лицевую сторону экрана
+        /// под достаточным углом (косинус к нормали не меньше MinIncidenceCos); иначе — расстояние
+        /// от точки до начала луча плюс недостающий до минимума косинус. Луч, идущий от экрана,
+        /// вдоль него или скользящий по касательной, показом быть не может (ScreenPlane.Intersect
+        /// отвергает лучи, не пробивающие лицевую сторону); без этого перепутанные показы садились
+        /// на экран, развёрнутый к игроку ребром (T110s4).
+        /// </summary>
+        private static double FitResidual(Vec3 point, AimRay ray, Vec3 normal)
+        {
+            var facing = -Vec3.Dot(ray.Direction, normal);
+            if (facing >= MinIncidenceCos)
+            {
+                return DistanceToRay(point, ray);
+            }
+
+            return (point - ray.Origin).Length + (MinIncidenceCos - facing);
+        }
+
+        /// <summary>Посадка возможна, только если каждый луч пробивает лицевую сторону под достаточным углом.</summary>
+        private static bool FacingAccepts(ScreenPlane plane, List<AimPoint> points)
+        {
+            var normal = FrontNormal(plane.YawDeg, plane.PitchDeg);
+            foreach (var point in points)
+            {
+                if (-Vec3.Dot(point.Ray.Direction, normal) < MinIncidenceCos)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static double Sse(double[] p, List<AimPoint> points, double widthM, double heightM)
@@ -312,47 +369,134 @@ namespace DanceLab.Core.Scene
             return sum / residuals.Length;
         }
 
-        /// <summary>Матрица Гаусса-Ньютона JᵀJ и вектор Jᵀr; производные численные, центральные разности.</summary>
+        /// <summary>
+        /// Гессиан H и градиент g суммы квадратов расстояний; шаг ищется как δ из (H + λI)·δ = −g.
+        /// Сумма квадратов расстояний гладкая, поэтому производные аналитические и точные при любом
+        /// остатке: f = Σ|w|², где w — перпендикулярная составляющая (точка − начало луча);
+        /// ∂f/2∂p_k = Σ w·G_k, ∂²f/2∂p_k∂p_l = Σ (G_k·G_l + w·W_kl), где G_k = ∂w/∂p_k, а W_kl —
+        /// вторая производная w (ненулевая только по парам углов). Прежний Гаусс-Ньютон по
+        /// расстояниям застревал (T110s4): у расстояния до луча излом в нуле, и когда точка лежит
+        /// на луче, численная разность симметричных |±h| зануляется при любом h — показ выпадает
+        /// из линеаризации, шаг решает подзадачу только остальных показов, и решатель оставался у
+        /// решения подмножества показов; члены w·W_kl возвращают недостающую кривизну.
+        /// </summary>
         private static (double[,], double[]) LinearSystem(double[] p, List<AimPoint> points, double widthM, double heightM)
         {
-            var baseResiduals = Residuals(p, points, widthM, heightM);
-            var jacobian = new double[baseResiduals.Length, 5];
-            for (var k = 0; k < 5; k++)
-            {
-                var h = k < 3 ? CenterStepM : AngleStepDeg;
-                var plus = (double[])p.Clone();
-                var minus = (double[])p.Clone();
-                plus[k] += h;
-                minus[k] -= h;
-                var plusResiduals = Residuals(plus, points, widthM, heightM);
-                var minusResiduals = Residuals(minus, points, widthM, heightM);
-                for (var i = 0; i < baseResiduals.Length; i++)
-                {
-                    jacobian[i, k] = (plusResiduals[i] - minusResiduals[i]) / (2.0 * h);
-                }
-            }
+            var count = points.Count;
+            var offsets = new Vec3[count];
+            var first = new Vec3[count, 5];
+            var secondYawYaw = new Vec3[count];
+            var secondYawPitch = new Vec3[count];
+            var secondPitchPitch = new Vec3[count];
+            FillResidualGeometry(p, points, widthM, heightM, offsets, first, secondYawYaw, secondYawPitch, secondPitchPitch);
 
-            var jtj = new double[5, 5];
-            var jtr = new double[5];
-            for (var i = 0; i < baseResiduals.Length; i++)
+            var hessian = new double[5, 5];
+            var gradient = new double[5];
+            for (var i = 0; i < count; i++)
             {
-                for (var a = 0; a < 5; a++)
+                var w = offsets[i];
+                for (var k = 0; k < 5; k++)
                 {
-                    jtr[a] += jacobian[i, a] * baseResiduals[i];
-                    for (var b = 0; b < 5; b++)
+                    gradient[k] += Vec3.Dot(w, first[i, k]);
+                    for (var l = 0; l < 5; l++)
                     {
-                        jtj[a, b] += jacobian[i, a] * jacobian[i, b];
+                        hessian[k, l] += Vec3.Dot(first[i, k], first[i, l]);
                     }
                 }
+
+                // Члены с второй производной по парам углов: кривизна роста |w| при уходе точки с луча.
+                hessian[3, 3] += Vec3.Dot(w, secondYawYaw[i]);
+                hessian[3, 4] += Vec3.Dot(w, secondYawPitch[i]);
+                hessian[4, 3] += Vec3.Dot(w, secondYawPitch[i]);
+                hessian[4, 4] += Vec3.Dot(w, secondPitchPitch[i]);
             }
 
-            // Правая часть: −Jᵀr (шаг ищется как δ из (JᵀJ + λI)·δ = −Jᵀr).
+            // Правая часть: −g (множители 2 у градиента и гессиана сокращаются).
             for (var a = 0; a < 5; a++)
             {
-                jtr[a] = -jtr[a];
+                gradient[a] = -gradient[a];
             }
 
-            return (jtj, jtr);
+            return (hessian, gradient);
+        }
+
+        /// <summary>
+        /// Геометрия показов для производных: перпендикулярные смещения w точек от лучей, их первые
+        /// производные по пяти параметрам (центр в метрах, азимут и наклон в градусах), уже
+        /// спроецированные на перпендикулярную лучу плоскость, и вторые производные по парам углов.
+        /// </summary>
+        private static void FillResidualGeometry(double[] p, List<AimPoint> points, double widthM, double heightM,
+            Vec3[] offsets, Vec3[,] first, Vec3[] secondYawYaw, Vec3[] secondYawPitch, Vec3[] secondPitchPitch)
+        {
+            var plane = new ScreenPlane(new Vec3(p[0], p[1], p[2]), p[3], p[4], widthM, heightM);
+            var yaw = p[3] * DegreesToRadians;
+            var pitch = p[4] * DegreesToRadians;
+            var sinYaw = Math.Sin(yaw);
+            var cosYaw = Math.Cos(yaw);
+            var sinPitch = Math.Sin(pitch);
+            var cosPitch = Math.Cos(pitch);
+            // Первые и вторые производные осей экрана (ScreenPlane: _u, _v) по углам.
+            var uYaw = new Vec3(-sinYaw, 0.0, -cosYaw);
+            var vYaw = new Vec3(cosYaw * sinPitch, 0.0, -sinYaw * sinPitch);
+            var vPitch = new Vec3(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
+            var uYawYaw = new Vec3(-cosYaw, 0.0, sinYaw);
+            var vYawYaw = new Vec3(-sinYaw * sinPitch, 0.0, -cosYaw * sinPitch);
+            var vYawPitch = new Vec3(cosYaw * cosPitch, 0.0, -sinYaw * cosPitch);
+            var vPitchPitch = new Vec3(-sinYaw * sinPitch, -cosPitch, -cosYaw * sinPitch);
+            var normal = FrontNormal(p[3], p[4]);
+            var rad = DegreesToRadians;
+            var radSquared = rad * rad;
+
+            for (var i = 0; i < points.Count; i++)
+            {
+                var point = points[i];
+                var uOffset = (point.U - 0.5) * widthM;
+                var vOffset = (point.V - 0.5) * heightM;
+                var direction = point.Ray.Direction;
+                var fromOrigin = plane.Point(point.U, point.V) - point.Ray.Origin;
+                var along = Vec3.Dot(fromOrigin, direction);
+                var facing = -Vec3.Dot(direction, normal);
+                if (facing >= MinIncidenceCos)
+                {
+                    // Лицевая сторона под достаточным углом: обычное расстояние до луча и его производные.
+                    offsets[i] = fromOrigin - (direction * along);
+
+                    // Первые производные: центр — единичные векторы, углы — производные осей точки
+                    // экрана; каждый вектор проецируется на перпендикулярную лучу плоскость
+                    // (движение точки вдоль луча смещение w не меняет).
+                    first[i, 0] = Perpendicular(direction, new Vec3(1.0, 0.0, 0.0));
+                    first[i, 1] = Perpendicular(direction, new Vec3(0.0, 1.0, 0.0));
+                    first[i, 2] = Perpendicular(direction, new Vec3(0.0, 0.0, 1.0));
+                    first[i, 3] = Perpendicular(direction, ((uYaw * uOffset) + (vYaw * vOffset)) * rad);
+                    first[i, 4] = Perpendicular(direction, (vPitch * vOffset) * rad);
+
+                    // Вторые производные по парам углов (у центра вторых производных нет); проекция
+                    // на перпендикулярную лучу плоскость не меняет w·W, но оставлена для симметрии.
+                    secondYawYaw[i] = Perpendicular(direction, ((uYawYaw * uOffset) + (vYawYaw * vOffset)) * radSquared);
+                    secondYawPitch[i] = Perpendicular(direction, (vYawPitch * vOffset) * radSquared);
+                    secondPitchPitch[i] = Perpendicular(direction, (vPitchPitch * vOffset) * radSquared);
+                }
+                else
+                {
+                    // Луч смотрит на сторону или ребро экрана: показ невозможен, остаток считается
+                    // от начала луча — производные без проекции, от полной точки экрана.
+                    offsets[i] = fromOrigin;
+                    first[i, 0] = new Vec3(1.0, 0.0, 0.0);
+                    first[i, 1] = new Vec3(0.0, 1.0, 0.0);
+                    first[i, 2] = new Vec3(0.0, 0.0, 1.0);
+                    first[i, 3] = ((uYaw * uOffset) + (vYaw * vOffset)) * rad;
+                    first[i, 4] = (vPitch * vOffset) * rad;
+                    secondYawYaw[i] = ((uYawYaw * uOffset) + (vYawYaw * vOffset)) * radSquared;
+                    secondYawPitch[i] = (vYawPitch * vOffset) * radSquared;
+                    secondPitchPitch[i] = (vPitchPitch * vOffset) * radSquared;
+                }
+            }
+        }
+
+        /// <summary>Составляющая вектора, перпендикулярная направлению луча.</summary>
+        private static Vec3 Perpendicular(Vec3 direction, Vec3 vector)
+        {
+            return vector - (direction * Vec3.Dot(vector, direction));
         }
 
         /// <summary>Решает систему 5 на 5 методом Гаусса с выбором главного элемента; null: вырождена.</summary>
