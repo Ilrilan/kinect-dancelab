@@ -120,6 +120,7 @@ namespace DanceLab.Core.Gestures
         public const double StillHoldSec = 0.20;
         public const double SmoothMinCutoffHz = 0.4;
         public const double SmoothBeta = 0.02;
+        public const double StillDeadbandM = 0.01;         // плечо ушло от точки остановки дальше этого: тоже движение (на глаз)
         public const double NodMinM = 0.07;              // кивок: голова относительно плеч опускается не меньше чем на (на глаз)
         public const double ShakeMinM = 0.07;            // покачивание: в каждую сторону не меньше чем на (на глаз)
         public const double ShakeWindowSec = 1.0;        // обе стороны в пределах этого времени
