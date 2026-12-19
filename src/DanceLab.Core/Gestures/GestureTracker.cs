@@ -111,9 +111,9 @@ namespace DanceLab.Core.Gestures
 
     /// <summary>
     /// Отслеживатель жестов (specs/player/trial-gesture-menu.md, T74): наведение руки на экран
-    /// (углы плечо → запястье, удержание включения и выключения), кивок и покачивание головы
-    /// относительно скользящей базы, пропуски кадров с запасом GraceSec. Кадры подаются по
-    /// одному через Update.
+    /// (углы плечо → запястье, удержание включения и выключения), кивок и покачивание головы —
+    /// по углам из позы, когда они есть, иначе по сдвигу точки относительно скользящей базы
+    /// (T110m), пропуски кадров с запасом GraceSec. Кадры подаются по одному через Update.
     /// </summary>
     public sealed class GestureTracker
     {
@@ -191,6 +191,18 @@ namespace DanceLab.Core.Gestures
         /// <summary>Обе стороны покачивания в пределах этого времени, секунды.</summary>
         public const double ShakeWindowSec = 1.0;
 
+        /// <summary>
+        /// Кивок по углам: наклон головы вниз от базы не меньше чем, градусы (T110m, на глаз,
+        /// по записи владельца «movements»: настоящий кивок меняет углы лица на 20–45 градусов).
+        /// </summary>
+        public const double NodPitchDeg = 12.0;
+
+        /// <summary>Покачивание по углам: в каждую сторону не меньше чем, градусы (T110m, на глаз, по записи владельца).</summary>
+        public const double ShakeYawDeg = 15.0;
+
+        /// <summary>Дальше этого от базы угол головы базу не сдвигает, градусы (T110m, на глаз).</summary>
+        public const double HeadAnglesFreezeDeg = 5.0;
+
         /// <summary>«Ровная голова»: постоянная времени скользящей базы, секунды.</summary>
         public const double BaselineSec = 1.5;
 
@@ -229,6 +241,12 @@ namespace DanceLab.Core.Gestures
         private bool _shakeArmed = true;
         private int _shakeSide;
         private double? _shakeSideSec;
+        private double? _baseYaw;
+        private double? _basePitch;
+        private bool _angleNodArmed = true;
+        private bool _angleShakeArmed = true;
+        private int _angleShakeSide;
+        private double? _angleShakeSideSec;
         private double? _lastGestureSec;
 
         /// <summary>Полный сброс: наведение, база головы и взводы жестов возвращаются в исходное.</summary>
@@ -257,7 +275,30 @@ namespace DanceLab.Core.Gestures
             _shakeArmed = true;
             _shakeSide = 0;
             _shakeSideSec = null;
+            ResetAngleState();
             _lastGestureSec = null;
+        }
+
+        /// <summary>Сброс баз и взводов углов головы (T110m): первый кадр с углами ставит базу в углы.</summary>
+        private void ResetAngleState()
+        {
+            _baseYaw = null;
+            _basePitch = null;
+            _angleNodArmed = true;
+            _angleShakeArmed = true;
+            _angleShakeSide = 0;
+            _angleShakeSideSec = null;
+        }
+
+        /// <summary>Сброс базы и взводов пути по сдвигу точки (T110m): путь работает, когда углов нет.</summary>
+        private void ResetPointState()
+        {
+            _baseX = null;
+            _baseY = null;
+            _nodArmed = true;
+            _shakeArmed = true;
+            _shakeSide = 0;
+            _shakeSideSec = null;
         }
 
         /// <summary>Один кадр: pose null означает «человека нет».</summary>
@@ -278,6 +319,7 @@ namespace DanceLab.Core.Gestures
                 && wristRight.Origin != JointOrigin.Invalid;
             if (!human)
             {
+                ResetAngleState();
                 if (_absentSince == null)
                 {
                     _absentSince = _lastSec ?? tSec;
@@ -318,6 +360,20 @@ namespace DanceLab.Core.Gestures
 
             _hand = hand;
             var armDirected = hand == PointingHand.Left ? dirL : dirR;
+            if (hand == PointingHand.None && _calmHand != PointingHand.None)
+            {
+                // Указывающая рука потеряна (Hand стало None после HoldOffSec): ступени успокоения
+                // сбрасываются, как при смене руки, — следующий подъём руки будет первым кадром
+                // наведения (T110h3, первый контур).
+                _calmHand = PointingHand.None;
+                _smoother.Reset();
+                _freeze.Reset();
+                _stillDetector.Reset();
+                _lastStill = false;
+                _lastStillShoulder = default;
+                _lastStillWrist = default;
+            }
+
             if (hand != PointingHand.None && armDirected)
             {
                 var s = hand == PointingHand.Left ? shoulderLeft! : shoulderRight!;
@@ -386,85 +442,186 @@ namespace DanceLab.Core.Gestures
                 hand != PointingHand.None && _lastStill ? _lastStillShoulder : default,
                 hand != PointingHand.None && _lastStill ? _lastStillWrist : default);
 
-            // 2. Кивок и покачивание: голова относительно середины плеч и скользящей базы.
-            var midX = (shoulderLeft!.X + shoulderRight!.X) / 2.0;
-            var midY = (shoulderLeft.Y + shoulderRight.Y) / 2.0;
-            var headX = head!.X - midX;
-            var headY = head.Y - midY;
-            double baseX;
-            double baseY;
-            if (_baseX == null || _baseY == null)
-            {
-                baseX = headX;
-                baseY = headY;
-                _baseX = baseX;
-                _baseY = baseY;
-            }
-            else
-            {
-                baseX = _baseX.Value;
-                baseY = _baseY.Value;
-            }
-
-            var baseDx = headX - baseX;
-            var baseDy = headY - baseY;
-            if (Math.Sqrt((baseDx * baseDx) + (baseDy * baseDy)) <= BaselineFreezeM)
-            {
-                var k = 1.0 - Math.Exp(-dt / BaselineSec);
-                baseX += baseDx * k;
-                baseY += baseDy * k;
-                _baseX = baseX;
-                _baseY = baseY;
-            }
-
-            var dx = headX - baseX;
-            var dy = headY - baseY;
+            // 2. Кивок и покачивание (T110m): когда у позы есть оба угла головы — только по углам;
+            // хотя бы одного угла нет — прежний путь по сдвигу точки относительно середины плеч.
+            var hasAngles = pose != null
+                && !double.IsNaN(pose.HeadYawDeg) && !double.IsNaN(pose.HeadPitchDeg);
             var cooled = _lastGestureSec == null || tSec - _lastGestureSec.Value >= CooldownSec - Epsilon;
             var nod = false;
             var shake = false;
-            if (_nodArmed && dy <= -NodMinM)
+            if (hasAngles)
             {
-                if (cooled)
+                // Путь по сдвигу точки не работает: его база и взводы сбрасываются, чтобы после
+                // пропадания углов не сработал старый взвод. Таймер CooldownSec общий (T110m).
+                ResetPointState();
+
+                var yaw = pose!.HeadYawDeg;
+                var pitch = pose.HeadPitchDeg;
+                double baseYaw;
+                double basePitch;
+                if (_baseYaw == null || _basePitch == null)
                 {
-                    nod = true;
-                    _lastGestureSec = tSec;
+                    // Первый кадр с углами: база равна углам.
+                    baseYaw = yaw;
+                    basePitch = pitch;
+                    _baseYaw = baseYaw;
+                    _basePitch = basePitch;
+                }
+                else
+                {
+                    baseYaw = _baseYaw.Value;
+                    basePitch = _basePitch.Value;
                 }
 
-                _nodArmed = false;
-            }
-            else if (!_nodArmed && dy >= -NodMinM / 2.0)
-            {
-                _nodArmed = true;
-            }
+                // База каждого угла — экспоненциальное среднее с постоянной времени BaselineSec;
+                // пока отклонение угла от базы по модулю больше HeadAnglesFreezeDeg, база этого
+                // угла не меняется.
+                var k = 1.0 - Math.Exp(-dt / BaselineSec);
+                if (Math.Abs(yaw - baseYaw) <= HeadAnglesFreezeDeg)
+                {
+                    baseYaw += (yaw - baseYaw) * k;
+                    _baseYaw = baseYaw;
+                }
 
-            var side = dx >= ShakeMinM ? 1 : dx <= -ShakeMinM ? -1 : 0;
-            if (side != 0)
-            {
-                if (_shakeArmed && _shakeSide != 0 && side != _shakeSide && _shakeSideSec != null
-                    && tSec - _shakeSideSec.Value <= ShakeWindowSec)
+                if (Math.Abs(pitch - basePitch) <= HeadAnglesFreezeDeg)
+                {
+                    basePitch += (pitch - basePitch) * k;
+                    _basePitch = basePitch;
+                }
+
+                // Кивок: наклон опустился относительно базы не меньше чем на NodPitchDeg;
+                // повторно после возврата ближе половины порога и не раньше CooldownSec.
+                var nodDrop = basePitch - pitch;
+                if (_angleNodArmed && nodDrop >= NodPitchDeg)
                 {
                     if (cooled)
                     {
-                        shake = true;
+                        nod = true;
                         _lastGestureSec = tSec;
                     }
 
-                    _shakeArmed = false;
+                    _angleNodArmed = false;
+                }
+                else if (!_angleNodArmed && nodDrop <= NodPitchDeg / 2.0)
+                {
+                    _angleNodArmed = true;
+                }
+
+                // Покачивание: поворот ушёл от базы не меньше чем на ShakeYawDeg в одну сторону,
+                // затем в другую в пределах ShakeWindowSec; повторно после возврата ближе
+                // половины порога и не раньше CooldownSec.
+                var dYaw = yaw - baseYaw;
+                var side = dYaw >= ShakeYawDeg ? 1 : dYaw <= -ShakeYawDeg ? -1 : 0;
+                if (side != 0)
+                {
+                    if (_angleShakeArmed && _angleShakeSide != 0 && side != _angleShakeSide && _angleShakeSideSec != null
+                        && tSec - _angleShakeSideSec.Value <= ShakeWindowSec)
+                    {
+                        if (cooled)
+                        {
+                            shake = true;
+                            _lastGestureSec = tSec;
+                        }
+
+                        _angleShakeArmed = false;
+                        _angleShakeSide = 0;
+                        _angleShakeSideSec = null;
+                    }
+                    else if (_angleShakeSide != side)
+                    {
+                        _angleShakeSide = side;
+                        _angleShakeSideSec = tSec;
+                    }
+                }
+
+                if (!_angleShakeArmed && Math.Abs(dYaw) <= ShakeYawDeg / 2.0)
+                {
+                    _angleShakeArmed = true;
+                    _angleShakeSide = 0;
+                    _angleShakeSideSec = null;
+                }
+            }
+            else
+            {
+                // Углов нет: базы и взводы углов сбрасываются, первый кадр с углами поставит базу заново (T110m).
+                ResetAngleState();
+
+                var midX = (shoulderLeft!.X + shoulderRight!.X) / 2.0;
+                var midY = (shoulderLeft.Y + shoulderRight.Y) / 2.0;
+                var headX = head!.X - midX;
+                var headY = head.Y - midY;
+                double baseX;
+                double baseY;
+                if (_baseX == null || _baseY == null)
+                {
+                    baseX = headX;
+                    baseY = headY;
+                    _baseX = baseX;
+                    _baseY = baseY;
+                }
+                else
+                {
+                    baseX = _baseX.Value;
+                    baseY = _baseY.Value;
+                }
+
+                var baseDx = headX - baseX;
+                var baseDy = headY - baseY;
+                if (Math.Sqrt((baseDx * baseDx) + (baseDy * baseDy)) <= BaselineFreezeM)
+                {
+                    var k = 1.0 - Math.Exp(-dt / BaselineSec);
+                    baseX += baseDx * k;
+                    baseY += baseDy * k;
+                    _baseX = baseX;
+                    _baseY = baseY;
+                }
+
+                var dx = headX - baseX;
+                var dy = headY - baseY;
+                if (_nodArmed && dy <= -NodMinM)
+                {
+                    if (cooled)
+                    {
+                        nod = true;
+                        _lastGestureSec = tSec;
+                    }
+
+                    _nodArmed = false;
+                }
+                else if (!_nodArmed && dy >= -NodMinM / 2.0)
+                {
+                    _nodArmed = true;
+                }
+
+                var side = dx >= ShakeMinM ? 1 : dx <= -ShakeMinM ? -1 : 0;
+                if (side != 0)
+                {
+                    if (_shakeArmed && _shakeSide != 0 && side != _shakeSide && _shakeSideSec != null
+                        && tSec - _shakeSideSec.Value <= ShakeWindowSec)
+                    {
+                        if (cooled)
+                        {
+                            shake = true;
+                            _lastGestureSec = tSec;
+                        }
+
+                        _shakeArmed = false;
+                        _shakeSide = 0;
+                        _shakeSideSec = null;
+                    }
+                    else if (_shakeSide != side)
+                    {
+                        _shakeSide = side;
+                        _shakeSideSec = tSec;
+                    }
+                }
+
+                if (!_shakeArmed && Math.Abs(dx) <= ShakeMinM / 2.0)
+                {
+                    _shakeArmed = true;
                     _shakeSide = 0;
                     _shakeSideSec = null;
                 }
-                else if (_shakeSide != side)
-                {
-                    _shakeSide = side;
-                    _shakeSideSec = tSec;
-                }
-            }
-
-            if (!_shakeArmed && Math.Abs(dx) <= ShakeMinM / 2.0)
-            {
-                _shakeArmed = true;
-                _shakeSide = 0;
-                _shakeSideSec = null;
             }
 
             return new GestureFrame(pointing, nod, shake);

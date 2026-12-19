@@ -44,13 +44,36 @@ namespace DanceLab.Core.Reconstruction
     public sealed class ReconstructedPose
     {
         public ReconstructedPose(long deviceTimeUs, IReadOnlyList<ReconstructedJoint> joints)
+            : this(deviceTimeUs, joints, double.NaN, double.NaN)
+        {
+        }
+
+        private ReconstructedPose(long deviceTimeUs, IReadOnlyList<ReconstructedJoint> joints, double headYawDeg, double headPitchDeg)
         {
             DeviceTimeUs = deviceTimeUs;
             Joints = joints;
+            HeadYawDeg = headYawDeg;
+            HeadPitchDeg = headPitchDeg;
         }
 
         public long DeviceTimeUs { get; }
         public IReadOnlyList<ReconstructedJoint> Joints { get; }
+
+        /// <summary>Поворот головы в градусах от сенсора; NaN — углов нет (T110m, specs/core/pose-reconstruction.md).</summary>
+        public double HeadYawDeg { get; }
+
+        /// <summary>Наклон головы в градусах от сенсора; NaN — углов нет (T110m, specs/core/pose-reconstruction.md).</summary>
+        public double HeadPitchDeg { get; }
+
+        /// <summary>
+        /// Копия позы с углами головы (T110m): остальные поля те же, Joints тот же объект,
+        /// исходная поза не меняется. Углы в Equals/GetHashCode/ToString не входят
+        /// (собственных переопределений у класса нет).
+        /// </summary>
+        public ReconstructedPose WithHeadAngles(double yawDeg, double pitchDeg)
+        {
+            return new ReconstructedPose(DeviceTimeUs, Joints, yawDeg, pitchDeg);
+        }
 
         public ReconstructedJoint? Find(string name)
         {

@@ -116,6 +116,22 @@ namespace DanceLab.Core.Gestures
             return new ReconstructedPose(0, joints);
         }
 
+        /// <summary>
+        /// Та же стойка, что Nod(0), с углами головы (0, pitchDeg) в позе: кивок по углам (T110m).
+        /// </summary>
+        public static ReconstructedPose NodByPitch(double pitchDeg)
+        {
+            return Nod(0.0).WithHeadAngles(0.0, pitchDeg);
+        }
+
+        /// <summary>
+        /// Та же стойка, что Shake(0), с углами головы (yawDeg, 0) в позе: покачивание по углам (T110m).
+        /// </summary>
+        public static ReconstructedPose ShakeByYaw(double yawDeg)
+        {
+            return Shake(0.0).WithHeadAngles(yawDeg, 0.0);
+        }
+
         private static List<ReconstructedJoint> StanceJoints()
         {
             var joints = new List<ReconstructedJoint>(25);
