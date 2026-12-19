@@ -405,6 +405,14 @@ namespace PlayerTrial
         private Grid _startGate = null!;
         private TextBlock _startGateHint = null!;
 
+        /// <summary>Заголовок «Встаньте, как призрак» (S104): шрифт ведёт
+        /// UpdateStartGateLayout — 0,04 высоты площади (T109t5).</summary>
+        private TextBlock _startGateTitle = null!;
+
+        /// <summary>Планшет ожидания начальной позы: минимальная ширина — половина ширины
+        /// площади (S104, T109t5), ведёт UpdateStartGateLayout.</summary>
+        private FrameworkElement _startGatePlate = null!;
+
         /// <summary>Режим показа (S106, trial-dance-flow.md, T109o2): надпись «Показ» вверху
         /// по центру — носитель идёт без оценки, подсчёта, призрака игрока и курсора жеста;
         /// показ останавливают поза остановки и кнопка «Остановить показ».</summary>
@@ -971,11 +979,17 @@ namespace PlayerTrial
 
             // Ожидание начальной позы (S104, trial-dance-flow.md): планшет по центру — надпись
             // «Встаньте, как призрак» и подсказка «что не совпадает» костью за костью (S105),
-            // текст подсказки ставит окно на каждом тике. Без кнопок: выход из ожидания —
+            // текст подсказки ставит окно на каждом тике. Ширину планшета (не меньше половины
+            // ширины площади) и шрифты (заголовок 0,04 H, подсказка 0,028 H — «Размеры
+            // шрифтов» trial-layout-gesture.md, 19.12.2026: на снимке плашка была уже трети
+            // ширины с текстом 18 и 16 пикселей) ведёт UpdateStartGateLayout от размера,
+            // который окно передаёт через SetWindowSize. Без кнопок: выход из ожидания —
             // «К трекам» (кнопка шапки, голос). Добавлено до меню ракурса: экран
             // положений поверх.
             var gateStack = new StackPanel();
-            gateStack.Children.Add(GameStyle.MakeText("Встаньте, как призрак", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true));
+            _startGateTitle = GameStyle.MakeText("Встаньте, как призрак", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            _startGateTitle.HorizontalAlignment = HorizontalAlignment.Center;
+            gateStack.Children.Add(_startGateTitle);
             _startGateHint = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
             _startGateHint.HorizontalAlignment = HorizontalAlignment.Center;
             _startGateHint.Margin = new Thickness(0, 12, 0, 0);
@@ -986,6 +1000,7 @@ namespace PlayerTrial
             gatePlate.HorizontalAlignment = HorizontalAlignment.Center;
             gatePlate.VerticalAlignment = VerticalAlignment.Center;
             gatePlate.Child = gateStack;
+            _startGatePlate = gatePlate;
 
             _startGate = new Grid();
             _startGate.Children.Add(gatePlate);
@@ -1272,6 +1287,26 @@ namespace PlayerTrial
             _windowHeight = height;
             UpdatePauseMenuLayout();
             UpdatePauseCameraLayout();
+            UpdateStartGateLayout();
+        }
+
+        /// <summary>Плашка ожидания начальной позы от игровой площади (S104, «Размеры
+        /// шрифтов» trial-layout-gesture.md, T109t5): шириной не меньше половины ширины
+        /// площади, по центру игрового экрана (выравнивание планшета задано при
+        /// построении), заголовок «Встаньте, как призрак» 0,04 высоты площади, подсказка
+        /// конечностей 0,028 высоты.</summary>
+        private void UpdateStartGateLayout()
+        {
+            var width = _windowWidth;
+            var height = _windowHeight;
+            if (width <= 0 || height <= 0)
+            {
+                return; // окно ещё не передало размер
+            }
+
+            _startGatePlate.MinWidth = 0.5 * width;
+            _startGateTitle.FontSize = 0.04 * height;
+            _startGateHint.FontSize = 0.028 * height;
         }
 
         /// <summary>Размеры кнопок меню паузы в долях высоты окна (S148 trial-layout-gesture.md,
@@ -1490,6 +1525,9 @@ namespace PlayerTrial
                 },
                 out var corner);
             _pauseCameraCorner = corner;
+            // направление положения — 0,025 высоты площади сразу при построении
+            // («Размеры шрифтов», 19.12.2026); смену размера ведёт UpdatePauseCameraLayout
+            CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraRow1, _pauseCameraRow2, 0.025 * _windowHeight);
         }
 
         /// <summary>Выбор основного положения (S146, S148): экран закрывается в меню паузы,
@@ -1585,6 +1623,9 @@ namespace PlayerTrial
 
             var gap = 0.10 * height;
             var plateInset = 32.0; // поля планшета 16 с каждой стороны
+            // направление положения экрана «Ракурс» — 0,025 высоты площади («Размеры
+            // шрифтов», 19.12.2026, T109t5): пересчёт при смене размера окна
+            CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraRow1, _pauseCameraRow2, 0.025 * height);
             if (!_pauseRowsBuilt)
             {
                 _pauseRowsBuilt = true;

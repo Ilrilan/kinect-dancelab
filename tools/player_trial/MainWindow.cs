@@ -12335,8 +12335,11 @@ namespace PlayerTrial
                 var laterBounds = checkLater != null
                     ? checkLater.TransformToAncestor(shell).TransformBounds(new Rect(checkLater.RenderSize))
                     : Rect.Empty;
+                // колонки с боковыми полями ряда («Считалка», слияние T109t4 и T109lm): колонка
+                // (W − 2m − 4·0,10H)/5, левый край колонки 1 = m, m = RowSideMargin(W, H, 5)
                 var checkGap = 0.10 * shell.ActualHeight;
-                var checkColumn = (shell.ActualWidth - (4 * checkGap)) / 5.0;
+                var checkMargin = PreGameChrome.RowSideMargin(shell.ActualWidth, shell.ActualHeight, 5);
+                var checkColumn = (shell.ActualWidth - (2 * checkMargin) - (4 * checkGap)) / 5.0;
                 Assert(laterBounds.Height > 0
                         && Math.Abs(laterBounds.Top - (0.62 * shell.ActualHeight)) < 1.0
                         && Math.Abs(laterBounds.Height - (0.25 * shell.ActualHeight)) < 1.0
@@ -12344,20 +12347,24 @@ namespace PlayerTrial
                     "«Позже» на проверке стоит в ряду 2 размером в ячейку",
                     "кнопка=" + laterBounds.Width.ToString("0", inv) + "x" + laterBounds.Height.ToString("0", inv)
                     + " на " + laterBounds.Top.ToString("0", inv)
-                    + ", ячейка=" + checkColumn.ToString("0", inv) + "x" + (0.25 * shell.ActualHeight).ToString("0", inv));
+                    + ", ячейка=" + checkColumn.ToString("0", inv) + "x" + (0.25 * shell.ActualHeight).ToString("0", inv)
+                    + " (поле " + checkMargin.ToString("0", inv) + ")");
                 var checkMock = preGame.SceneCheckViewRect();
                 var checkRegionWidth = (4 * checkColumn) + (3 * checkGap);
-                var checkMockHeight = Math.Min(0.60 * shell.ActualHeight, checkRegionWidth * 9.0 / 16.0);
+                // холст внутри акцентной рамки 2 px с каждой стороны (как в тесте раскладки,
+                // T109t4): прямоугольник макета на 4 px меньше расчётного 16:9
+                var checkMockHeight = Math.Min(0.60 * shell.ActualHeight, checkRegionWidth * 9.0 / 16.0) - 4.0;
                 Assert(!checkMock.IsEmpty
                         && Math.Abs(checkMock.Height - checkMockHeight) < 1.0
                         && Math.Abs(checkMock.Width / checkMock.Height - (16.0 / 9.0)) < 0.01
-                        && checkMock.Left >= -1.0 && checkMock.Right <= checkRegionWidth + 1.0
-                        && Math.Abs((checkMock.Left + checkMock.Right) / 2.0 - (checkRegionWidth / 2.0)) < 1.0
+                        && checkMock.Left >= checkMargin - 1.0 && checkMock.Right <= checkMargin + checkRegionWidth + 1.0
+                        && Math.Abs((checkMock.Left + checkMock.Right) / 2.0 - (checkMargin + (checkRegionWidth / 2.0))) < 1.0
                         && Math.Abs((checkMock.Top + checkMock.Bottom) / 2.0 - (0.57 * shell.ActualHeight)) < 1.0,
                     "макет проверки занимает колонки 1-4 от ряда 1 до ряда 2",
                     "макет=" + checkMock.Left.ToString("0", inv) + "," + checkMock.Top.ToString("0", inv)
                     + " " + checkMock.Width.ToString("0", inv) + "x" + checkMock.Height.ToString("0", inv)
-                    + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + (0.60 * shell.ActualHeight).ToString("0", inv));
+                    + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + (0.60 * shell.ActualHeight).ToString("0", inv)
+                    + " (поле " + checkMargin.ToString("0", inv) + ")");
                 for (var i = 0; i < SceneCheckPoints.Length && sceneCheckActive; i++)
                 {
                     var (aimU, aimV) = SceneCheckPoints[i];
@@ -12443,7 +12450,7 @@ namespace PlayerTrial
                     "таблица=" + preGame.SceneParamsText);
                 Assert(preGame.SceneParamsText.Contains("Расстояние от игрока до экрана")
                         && preGame.SceneParamsText.Contains("2.50")
-                        && preGame.SceneParamsText.Contains("Средняя ошибка последней проверки")
+                        && preGame.SceneParamsText.Contains("Средняя ошибка проверки")
                         && preGame.SceneParamsText.Contains("5.0 см"),
                     "таблица показывает расстояние от игрока до экрана и ошибку последней проверки (S117, T109t2)",
                     "таблица=" + preGame.SceneParamsText);

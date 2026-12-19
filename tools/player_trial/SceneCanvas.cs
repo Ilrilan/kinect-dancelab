@@ -106,6 +106,11 @@ namespace PlayerTrial
         /// холста (S118, T109t4): 0,02 высоты игровой площади; ведёт PreGameChrome.</summary>
         public double HintFontSize { get; set; } = 12.0;
 
+        /// <summary>Размер шрифта подписей рисунка 3D сцены «Телевизор N″» и «Сенсор»
+        /// (S118, «Размеры шрифтов» trial-layout-gesture.md, T109t5): 0,02 высоты игровой
+        /// площади; ведёт PreGameChrome.</summary>
+        public double LabelFontSize { get; set; } = 11.0;
+
         /// <summary>
         /// Трекер сессии для знака экранного x (Topology.ScreenXSign, как SkeletonCanvas в sensor_view):
         /// по умолчанию Kinect — знак −1, вид от сенсора без зеркала (прежнее поведение cx − x·scale).
@@ -249,7 +254,7 @@ namespace PlayerTrial
                         dc.DrawEllipse(shape.Pen.Brush, shape.Pen, shape.A, shape.R, shape.R);
                         break;
                     case AxonShapeKind.Label:
-                        Text(dc, shape.Text, shape.A.X, shape.A.Y, 11, LabelBrush);
+                        Text(dc, shape.Text, shape.A.X, shape.A.Y, LabelFontSize, LabelBrush);
                         break;
                 }
             }
@@ -504,7 +509,7 @@ namespace PlayerTrial
                     continue;
                 }
 
-                var text = MakeText(shapes[i].Text, 11, LabelBrush);
+                var text = MakeText(shapes[i].Text, LabelFontSize, LabelBrush);
                 var rect = ChooseLabelRect(text, shapes[i].A, segments, placed);
                 var shifted = shapes[i];
                 shifted.A = rect.Location;

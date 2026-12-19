@@ -18,7 +18,7 @@
 // с подсвеченным углом и подсказки в ряду 1; 3D сцена (S118): аксонометрия на SceneCanvas,
 // целей нет, кроме шапки; кнопки «Настройка сцены» и «3D сцена» главного меню ведут на экраны.
 // T109t4: экраны сцены в сетке жестов (по снимкам 19.12.2026, specs/player/trial-layout-gesture.md
-// «Экраны сцены в сетке»): «Проверка сцена» — макет 16:9 на колонках 1-4 от ряда 1 до ряда 2,
+// «Экраны сцены в сетке»): «Проверка сцены» — макет 16:9 на колонках 1-4 от ряда 1 до ряда 2,
 // шапка общая, «Позже» размером в ячейку колонки 5 ряда 2; «Параметры сцены» — таблица двумя
 // блоками по семь строк в ряду 1, шрифт 0,023 H, без сцены «Сцена не настроена» 0,028 H и кнопка
 // «Настроить сцену» в колонке 5; «Полная настройка» — размеры от площади (макет 0,20 H, подсказка
@@ -3538,7 +3538,7 @@ namespace PlayerTrial
                 Add("Расстояние от игрока до экрана", "—", "—");
             }
 
-            Add("Средняя ошибка последней проверки", double.IsNaN(sceneData.CheckErrorM)
+            Add("Средняя ошибка проверки", double.IsNaN(sceneData.CheckErrorM)
                 ? "—" : (sceneData.CheckErrorM * 100.0).ToString("0.0", inv) + " см",
                 double.IsNaN(sceneData.CheckErrorM) ? "—" : "измерено");
             Add("Направление игрока", double.IsNaN(sceneData.FacingDeg)
@@ -4281,6 +4281,11 @@ namespace PlayerTrial
             var margin = RowSideMargin(width, height, 5); // боковые поля ряда из пяти («Считалка»)
             row1Grid.Margin = new Thickness(margin, 0, margin, 0);
             row2Grid.Margin = new Thickness(margin, 0, margin, 0);
+            // экраны сцены в тех же колонках, что ряды целей («Экраны сцены в сетке»,
+            // уточнение 19.12.2026 по слиянию T109t4 и T109lm): макет проверки и блоки
+            // таблицы параметров стоят с тем же полем ряда
+            sceneCheckScreen.Margin = new Thickness(margin, 0, margin, 0);
+            sceneParamsTable.Margin = new Thickness(margin, 0, margin, 0);
             // экраны сцены в сетке (T109t4): зазоры таблицы параметров и макета проверки,
             // шрифты текстов, подсказка вращения 3D сцены и размеры полной настройки
             sceneCheckHintPx = 0.03 * height;
@@ -4291,6 +4296,16 @@ namespace PlayerTrial
             ApplyGridGaps(sceneCheckScreen);
             UpdateSceneCheckMockSize();
             scene3dCanvas.HintFontSize = 0.02 * height;
+            // подписи рисунка 3D сцены («Телевизор N″», «Сенсор») — 0,02 высоты площади
+            // («Размеры шрифтов», 19.12.2026: 11 пикселей мелко для телевизора)
+            scene3dCanvas.LabelFontSize = 0.02 * height;
+            // экран «Ракурс»: направление положения (вторая строка подписи) — 0,025 высоты
+            // площади, номер остаётся («Размеры шрифтов», 19.12.2026)
+            CameraRowsBuilder.ApplyDirectionFonts(row1Grid, row2Grid, 0.025 * height);
+            // блок входа: заголовок («Привет, …») 0,04 высоты площади, подсказка
+            // «Встаньте в кадр и повторите» 0,028 («Размеры шрифтов», 19.12.2026)
+            loginHeading.FontSize = 0.04 * height;
+            loginNote.FontSize = 0.028 * height;
             UpdateSceneSetupMetrics();
             // панель наставника обучения (раскладка «Обучение», T109ze): колонки 1-2 ряда
             // (две колонки и зазор между ними), от ряда 1 до ряда 2 (0,60 высоты); сцена
@@ -5504,6 +5519,10 @@ namespace PlayerTrial
                 cameraButtons.Add(position, button);
             }
 
+            // направление положения — 0,025 высоты площади сразу при построении («Размеры
+            // шрифтов», 19.12.2026); смену размера окна ведёт UpdateGridMetrics
+            CameraRowsBuilder.ApplyDirectionFonts(row1Grid, row2Grid, 0.025 * root.ActualHeight);
+
             if (secondRow)
             {
                 cameraMainButton = corner;
@@ -5846,6 +5865,47 @@ namespace PlayerTrial
                 case 7: return "Слева";
                 case 8: return "Спереди слева";
                 default: return string.Empty;
+            }
+        }
+
+        /// <summary>Шрифт направлений положений в построенных рядах («Размеры шрифтов»,
+        /// 19.12.2026: направление — 0,025 высоты площади, номер остаётся): ряды уже стоят
+        /// в колонках сетки, пересчёт при смене размера окна. Зовут PreGameChrome и
+        /// GameChrome после построения рядов и в пересчёте размеров. Размер не задан
+        /// (окно ещё не разметлено) — подписи остаются при построителе.</summary>
+        internal static void ApplyDirectionFonts(Grid row1, Grid row2, double fontSize)
+        {
+            if (fontSize <= 0)
+            {
+                return;
+            }
+
+            ApplyDirectionFonts(row1, fontSize);
+            ApplyDirectionFonts(row2, fontSize);
+        }
+
+        /// <summary>Шрифт направлений в одном ряду: у кнопки содержимое двумя строками,
+        /// направление — TextBlock с текстом из PositionDirection.</summary>
+        private static void ApplyDirectionFonts(Grid row, double fontSize)
+        {
+            var directions = new HashSet<string>();
+            for (var position = 1; position <= 8; position++)
+            {
+                directions.Add(PositionDirection(position));
+            }
+
+            foreach (var child in row.Children)
+            {
+                if (child is Button button && button.Content is StackPanel column)
+                {
+                    foreach (var element in column.Children)
+                    {
+                        if (element is TextBlock label && directions.Contains(label.Text))
+                        {
+                            label.FontSize = fontSize;
+                        }
+                    }
+                }
             }
         }
 

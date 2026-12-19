@@ -104,6 +104,10 @@ namespace DanceLab.View.Tests
             var layout = BuildScreen(chrome =>
             {
                 DemoProfilesInto(chrome);
+                // таймаут ритуала: подсказка «Встаньте в кадр и повторите» (S111, T109s) —
+                // чтобы безоконно проверить шрифты блока входа от высоты площади (T109t5)
+                chrome.SetRitual(new RitualState(RitualPhase.TimedOut, 3, 1.0, null, null, true),
+                    new ProfileMatch(null, 0.0), string.Empty);
                 chrome.Show(PreGameScreen.Login);
             });
 
@@ -111,6 +115,13 @@ namespace DanceLab.View.Tests
             Assert.Equal(0, layout.TotalCount);
             Assert.Equal(0, layout.FieldCount);
             Assert.True(layout.FieldFits);
+            // блок входа от высоты площади («Размеры шрифтов», T109t5): заголовок блока
+            // («Привет, …», здесь «Не получилось, повторим») 0,04 H, подсказка
+            // «Встаньте в кадр и повторите» 0,028 H
+            Assert.True(Math.Abs(layout.LoginHeadingFontSize - (0.04 * layout.Height)) < 0.1,
+                "заголовок блока входа не 0,04 H: " + layout.LoginHeadingFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.True(Math.Abs(layout.LoginNoteFontSize - (0.028 * layout.Height)) < 0.1,
+                "подсказка входа не 0,028 H: " + layout.LoginNoteFontSize.ToString(CultureInfo.InvariantCulture));
         }
 
         // ------------------------------------------------------------------
@@ -322,7 +333,10 @@ namespace DanceLab.View.Tests
             var height = layout.Height;
             var width = layout.Width;
             var gap = 0.10 * height;
-            var column = (width - (4 * gap)) / 5.0;
+            // боковые поля ряда («Считалка», слияние T109t4 и T109lm): колонка
+            // (W − 2m − 4·0,10H)/5, левый край колонки 1 = m, m = RowSideMargin(W, H, 5)
+            var margin = PreGameChrome.RowSideMargin(width, height, 5);
+            var column = (width - (2 * margin) - (4 * gap)) / 5.0;
             var regionWidth = (4 * column) + (3 * gap); // колонки 1-4 с зазорами
 
             // макет — наибольший прямоугольник 16:9 области колонок 1-4 от ряда 1 до ряда 2;
@@ -334,7 +348,7 @@ namespace DanceLab.View.Tests
                 && Math.Abs(mock.Width - ((expectedMockHeight + 4.0) * 16.0 / 9.0 - 4.0)) < 1.0,
                 "макет проверки не 16:9 области колонок 1-4: " + mock.ToString()
                 + ", ожидалось " + expectedMockHeight.ToString("0", CultureInfo.InvariantCulture) + " высоты");
-            Assert.True(Math.Abs((mock.Left + mock.Right) / 2.0 - (regionWidth / 2.0)) < 1.0
+            Assert.True(Math.Abs((mock.Left + mock.Right) / 2.0 - (margin + (regionWidth / 2.0))) < 1.0
                 && Math.Abs((mock.Top + mock.Bottom) / 2.0 - (0.57 * height)) < 1.0,
                 "макет проверки не по центру области колонок 1-4 (ряды 1-2): " + mock.ToString());
 
@@ -375,12 +389,16 @@ namespace DanceLab.View.Tests
             var height = layout.Height;
             var width = layout.Width;
             var gap = 0.10 * height;
-            var column = (width - (4 * gap)) / 5.0;
-            var columnFourLeft = 3 * (column + gap); // левый край колонки 4
+            // боковые поля ряда («Считалка», слияние T109t4 и T109lm): колонка
+            // (W − 2m − 4·0,10H)/5, левый край колонки 1 = m, m = RowSideMargin(W, H, 5)
+            var margin = PreGameChrome.RowSideMargin(width, height, 5);
+            var column = (width - (2 * margin) - (4 * gap)) / 5.0;
+            var columnFourLeft = margin + (3 * (column + gap)); // левый край колонки 4
 
             var firstName = layout.SceneParamsFirstName;
-            Assert.True(!firstName.IsEmpty && Math.Abs(firstName.Left - 0.0) < 1.0,
-                "левый блок не от левого края колонки 1: x=" + firstName.Left.ToString(CultureInfo.InvariantCulture));
+            Assert.True(!firstName.IsEmpty && Math.Abs(firstName.Left - margin) < 1.0,
+                "левый блок не от левого края колонки 1 (x=" + firstName.Left.ToString(CultureInfo.InvariantCulture)
+                + ", поле " + margin.ToString(CultureInfo.InvariantCulture) + ")");
             var rightFirstName = layout.SceneParamsRightFirstName;
             Assert.True(!rightFirstName.IsEmpty && Math.Abs(rightFirstName.Left - columnFourLeft) < 1.0,
                 "правый блок не от левого края колонки 4: x=" + rightFirstName.Left.ToString(CultureInfo.InvariantCulture)
@@ -433,6 +451,42 @@ namespace DanceLab.View.Tests
                 && Math.Abs((empty.Left + empty.Right) / 2.0 - (width / 2.0)) < 1.0
                 && Math.Abs((empty.Top + empty.Bottom) / 2.0 - (0.27 * height + (0.125 * height))) < 2.0,
                 "«Сцена не настроена» не по центру ряда 1: " + empty.ToString());
+        }
+
+        /// <summary>Плашка ожидания начальной позы (S104, «Размеры шрифтов», T109t5): GameChrome
+        /// строится без окна; планшет шириной не меньше половины ширины площади, по центру
+        /// игрового экрана, заголовок «Встаньте, как призрак» 0,04 высоты площади, подсказка
+        /// конечностей 0,028 высоты.</summary>
+        [Fact]
+        public void StartGatePlate_HalfWidth_FontsFromArea()
+        {
+            Rect plateRect = Rect.Empty;
+            double titleFontSize = -1;
+            double hintFontSize = -1;
+            StaRunner.Run(() =>
+            {
+                var game = new GameChrome();
+                game.SetWindowSize(RootWidth, RootHeight);
+                game.ShowStartGate(true);
+                game.SetStartGateHint("Правая рука выше");
+                var root = new Grid { Width = RootWidth, Height = RootHeight };
+                root.Children.Add(game.Overlay);
+                Arrange(root, RootWidth, RootHeight);
+                var plate = (Border)((Grid)game.StartGateRoot).Children[0];
+                plateRect = plate.TransformToAncestor(root).TransformBounds(new Rect(plate.RenderSize));
+                titleFontSize = FontSizeOfText(game.Overlay, "Встаньте, как призрак");
+                hintFontSize = FontSizeOfText(game.Overlay, "Правая рука выше");
+            });
+
+            Assert.True(!plateRect.IsEmpty && plateRect.Width >= (0.5 * RootWidth) - 0.5,
+                "плашка ожидания уже половины ширины: " + plateRect.ToString());
+            Assert.True(Math.Abs((plateRect.Left + plateRect.Right) / 2.0 - (RootWidth / 2.0)) < 1.0
+                && Math.Abs((plateRect.Top + plateRect.Bottom) / 2.0 - (RootHeight / 2.0)) < 1.0,
+                "плашка ожидания не по центру игрового экрана: " + plateRect.ToString());
+            Assert.True(Math.Abs(titleFontSize - (0.04 * RootHeight)) < 0.1,
+                "заголовок плашки ожидания не 0,04 H: " + titleFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.True(Math.Abs(hintFontSize - (0.028 * RootHeight)) < 0.1,
+                "подсказка плашки ожидания не 0,028 H: " + hintFontSize.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>Полная настройка от игровой площади (S112, T109t4): макет высотой 0,20 H
@@ -620,6 +674,9 @@ namespace DanceLab.View.Tests
                 + string.Join(", ", layout.FieldNames));
             Assert.True(layout.FieldNames.Any(n => n.Contains("Ракурсы ›")), "кнопка «Ракурсы ›» не найдена: "
                 + string.Join(", ", layout.FieldNames));
+            // направление положения — 0,025 высоты площади («Размеры шрифтов», T109t5)
+            Assert.True(Math.Abs(layout.CameraDirectionFontSize - (0.025 * layout.Height)) < 0.1,
+                "направление положения не 0,025 H: " + layout.CameraDirectionFontSize.ToString(CultureInfo.InvariantCulture));
             AssertPlates(layout, "Ракурс: девять положений (без видео)");
         }
 
@@ -1725,6 +1782,16 @@ namespace DanceLab.View.Tests
             /// <summary>Размер шрифта подсказки вращения холста 3D сцены (0,02 H).</summary>
             public double Scene3dHintFontSize;
 
+            /// <summary>Шрифт направления положения экрана «Ракурс» (0,025 H, T109t5); текста
+            /// нет (экран не ракурс) — −1.</summary>
+            public double CameraDirectionFontSize;
+
+            /// <summary>Шрифт заголовка блока входа (0,04 H, T109t5); текста нет — −1.</summary>
+            public double LoginHeadingFontSize;
+
+            /// <summary>Шрифт подсказки блока входа (0,028 H, T109t5); текста нет — −1.</summary>
+            public double LoginNoteFontSize;
+
             /// <summary>Подписи целей основного поля (для проверки меток «Ракурса», S146).</summary>
             public List<string> FieldNames
             {
@@ -1828,6 +1895,9 @@ namespace DanceLab.View.Tests
             result.Scene3dCanvasSize = new Size(scene3d.ActualWidth, scene3d.ActualHeight);
             result.Scene3dBounds = scene3d.AxonDrawBounds();
             result.Scene3dHintFontSize = scene3d.HintFontSize;
+            result.CameraDirectionFontSize = FontSizeOfText(chromeRoot, "Спереди"); // «Ракурс», T109t5
+            result.LoginHeadingFontSize = FontSizeOfText(chromeRoot, "Не получилось, повторим");
+            result.LoginNoteFontSize = FontSizeOfText(chromeRoot, "Встаньте в кадр и повторите");
         }
 
         /// <summary>Шрифт TextBlock с точным текстом в поддереве; текста нет — −1.</summary>
