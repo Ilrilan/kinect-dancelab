@@ -407,5 +407,56 @@ namespace DanceLab.Core.Tests
                 + " при истинном " + AzEnd.ToString("0.0") + ", Still вернулся при t=" + stillBackSec.ToString("0.000")
                 + ", Still стал ложным при t=" + firstStillFalseSec.ToString("0.000"));
         }
+
+        [Fact]
+        public void Calm_StillAnchor_AveragedFromStopStart()
+        // Точка остановки считается по кадрам от начала остановки (T110i): рука поворачивается
+        // на 30 градусов за 1 секунду и останавливается; через 0,8 секунды после остановки
+        // (0,3 секунды до признака Still и 0,5 секунды удержания) луч StillShoulder → StillWrist
+        // смотрит на истинное направление остановки не хуже 1,0 градуса. Прежнее правило
+        // (среднее за последние StillMeanSec 1,5 секунды) тащило бы в окно примерно 0,7 секунды
+        // поворота: оценка по коду давала ошибку около 5 градусов.
+        {
+            double AzEnd = Az0 + 30.0;
+            var shown = RunShowing(t =>
+            {
+                double az;
+                if (t < 1.0)
+                {
+                    az = Az0;
+                }
+                else if (t < 2.0)
+                {
+                    az = Az0 + (30.0 * (t - 1.0));
+                }
+                else
+                {
+                    az = AzEnd;
+                }
+
+                return Pointing(az, El0, 0.0, 0.0, 0.0, 0.0, 0.0);
+            }, 4.5);
+
+            // Кадр проверки: 2,8 с — остановка на 2,0 с плюс 0,3 с до Still и 0,5 с удержания.
+            var check = new ShownFrame();
+            var found = false;
+            foreach (var frame in shown)
+            {
+                if (frame.T >= 2.8 - 1e-6)
+                {
+                    check = frame;
+                    found = true;
+                    break;
+                }
+            }
+
+            Assert.True(found, "кадр проверки 2,8 с не найден");
+            Assert.True(check.Still, "Still не стал истинным к 2,8 с");
+            var error = Math.Sqrt(((check.AnchorAz - AzEnd) * (check.AnchorAz - AzEnd))
+                + ((check.AnchorEl - El0) * (check.AnchorEl - El0)));
+            Assert.True(error <= 1.0, "точка остановки от истинного направления " + error.ToString("0.000")
+                + " (азимут " + check.AnchorAz.ToString("0.000") + " при истинном " + AzEnd.ToString("0.0")
+                + ", угол " + check.AnchorEl.ToString("0.000") + ")");
+        }
     }
 }

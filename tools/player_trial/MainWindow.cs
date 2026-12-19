@@ -634,11 +634,8 @@ namespace PlayerTrial
         // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T109t2): диагональ,
         // четыре угла с двух краёв зоны сенсора, решатель, проверка в центре пятью точками. ---
 
-        /// <summary>Луч удержан столько, прежде чем угол принят, секунды (S112, на глаз).</summary>
-        private const double SceneSetupRayHoldSec = 1.0;
-
-        /// <summary>Размах направления луча за удержание не больше, градусов (S112, на глаз).</summary>
-        private const double SceneSetupRaySpreadDegMax = 3.0;
+        /// <summary>Остановка луча удержана столько, прежде чем угол принят, секунды (S112, T110i).</summary>
+        private const double SceneSetupRayHoldSec = 0.5;
 
         /// <summary>Точек проверки в центре полной настройки (S113, на глаз).</summary>
         private const int SceneSetupCheckPointsCount = 5;
@@ -704,11 +701,8 @@ namespace PlayerTrial
         /// <summary>Часы полной настройки для трекера луча и удержаний, секунды.</summary>
         private double sceneSetupClock;
 
-        /// <summary>Начало удержания луча на часах настройки; удержания нет — −1 (S112).</summary>
+        /// <summary>Начало удержания остановки луча на часах настройки; удержания нет — −1 (S112, T110i).</summary>
         private double sceneSetupHoldStart = -1.0;
-
-        /// <summary>Направление луча в начале удержания: размах считается от него (S112).</summary>
-        private DanceLab.Core.Scene.Vec3 sceneSetupHoldDir;
 
         /// <summary>До каких часов настройки показывается «Принято» (S112, на глаз: 1,2 с).</summary>
         private double sceneSetupAcceptedUntil = -1.0;
@@ -7286,28 +7280,25 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Показ угла (S112, T109t2): луч руки от плеча к запястью удержан — размах направления
-        /// не больше 3 градусов за 1,0 секунды; угол принят сигналам «Принято» (акцент и звук),
-        /// луч запомнен, следующий угол. Четыре угла стороны — переход к другому краю, восемь —
-        /// решатель.
+        /// Показ угла (S112, T110i): луч руки от плеча к запястью остановлен (PointingState.Still,
+        /// считает трекер жестов) и удержан 0,5 секунды — угол принят сигналам «Принято» (акцент
+        /// и звук), луч запомнен по точке остановки, следующий угол. Пока луч не остановлен,
+        /// удержание не копится. Четыре угла стороны — переход к другому краю, восемь — решатель.
         /// </summary>
         private void StepSceneSetupCorners()
         {
             var pose = gestureDemoPose ?? NearestPoseForGestures();
             var frame = sceneSetupTracker.Update(sceneSetupClock, pose);
-            if (frame.Pointing.Hand == PointingHand.None)
+            if (frame.Pointing.Hand == PointingHand.None || !frame.Pointing.Still)
             {
-                sceneSetupHoldStart = -1.0; // указывающей руки нет: удержание не копится
+                sceneSetupHoldStart = -1.0; // указывающей руки нет или луч не остановлен: удержание не копится
                 return;
             }
 
-            var dir = (frame.Pointing.Wrist - frame.Pointing.Shoulder).Normalized();
-            var deviation = SceneSetupAngleDeg(sceneSetupHoldDir, dir);
-            if (sceneSetupHoldStart < 0.0 || deviation > SceneSetupRaySpreadDegMax)
+            if (sceneSetupHoldStart < 0.0)
             {
-                // новое направление: окно удержания начинается заново (S112)
+                // луч остановился: окно удержания начинается заново (S112)
                 sceneSetupHoldStart = sceneSetupClock;
-                sceneSetupHoldDir = dir;
                 return;
             }
 
@@ -7316,8 +7307,9 @@ namespace PlayerTrial
                 return;
             }
 
-            // угол принят (S112): луч запомнен, сигнал «Принято» акцентом и звуком
-            sceneSetupAims.Add((SceneSetupCornerOf(sceneSetupCorner), new AimRay(frame.Pointing.Shoulder, dir)));
+            // угол принят (S112): луч по точке остановки запомнен, сигнал «Принято» акцентом и звуком
+            var dir = (frame.Pointing.StillWrist - frame.Pointing.StillShoulder).Normalized();
+            sceneSetupAims.Add((SceneSetupCornerOf(sceneSetupCorner), new AimRay(frame.Pointing.StillShoulder, dir)));
             sceneSetupHoldStart = -1.0;
             preGame.SetSceneSetupResult("Принято");
             sceneSetupAcceptedUntil = sceneSetupClock + 1.2;
@@ -7355,13 +7347,6 @@ namespace PlayerTrial
                 case 2: return ScreenCorner.BottomRight;
                 default: return ScreenCorner.BottomLeft;
             }
-        }
-
-        /// <summary>Угол между направлениями в градусах (S112).</summary>
-        private static double SceneSetupAngleDeg(DanceLab.Core.Scene.Vec3 a, DanceLab.Core.Scene.Vec3 b)
-        {
-            var dot = Math.Max(-1.0, Math.Min(1.0, DanceLab.Core.Scene.Vec3.Dot(a, b)));
-            return Math.Acos(dot) * 180.0 / Math.PI;
         }
 
         /// <summary>Решатель по восьми лучам (S112, T109t2): не сошёлся — «Не получилось, покажите
@@ -12935,6 +12920,9 @@ namespace PlayerTrial
                         gestureDemoPose = GestureDemo.PointAt(
                             cornerU * shell.ActualWidth, (1.0 - cornerV) * shell.ActualHeight,
                             shell.ActualWidth, shell.ActualHeight, shoulderShift);
+                        // T110i: остановка луча наступает через StillHoldSec 0,3 с после того, как
+                        // демо-поза подана неподвижно (плюс разгон сглаживания после смены позы),
+                        // приём — ещё через SceneSetupRayHoldSec 0,5 с; 60 тиков (2 с) покрывают запасом.
                         for (var ticks = 0; ticks < 60 && sceneSetupAims.Count == raysBefore; ticks++)
                         {
                             StepSceneSetup(1.0 / 30.0);
@@ -12943,8 +12931,19 @@ namespace PlayerTrial
                         gestureDemoPose = null;
                         Assert(sceneSetupAims.Count == raysBefore + 1,
                             "угол " + (corner + 1).ToString(inv) + " из 4 "
-                                + (side == 0 ? "левого" : "правого") + " края принят удержанием луча",
+                                + (side == 0 ? "левого" : "правого") + " края принят по точке остановки луча",
                             "лучей=" + sceneSetupAims.Count.ToString(inv));
+                        var acceptedRay = sceneSetupAims[sceneSetupAims.Count - 1].Ray;
+                        var acceptedAz = Math.Atan2(acceptedRay.Direction.X, -acceptedRay.Direction.Z)
+                            * 180.0 / Math.PI;
+                        var acceptedEl = Math.Atan2(acceptedRay.Direction.Y, Math.Sqrt(
+                            (acceptedRay.Direction.X * acceptedRay.Direction.X)
+                            + (acceptedRay.Direction.Z * acceptedRay.Direction.Z))) * 180.0 / Math.PI;
+                        SayDebug("угол " + (corner + 1).ToString(inv) + " принят по точке остановки, направление "
+                            + acceptedAz.ToString("0.0", inv) + " " + acceptedEl.ToString("0.0", inv)
+                            + " градусов, плечо " + acceptedRay.Origin.X.ToString("0.000", inv) + " "
+                            + acceptedRay.Origin.Y.ToString("0.000", inv) + " "
+                            + acceptedRay.Origin.Z.ToString("0.000", inv));
                     }
                 }
 
@@ -13026,13 +13025,16 @@ namespace PlayerTrial
                 Assert(backReady != null, "«Готов» повторного входа найдена", "screen=" + preGame.CurrentScreen);
                 backReady!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 gestureDemoPose = GesturePointAt(shell.ActualWidth * 0.1, shell.ActualHeight * 0.1);
-                for (var ticks = 0; ticks < 10; ticks++)
+                // T110i: 20 тиков (0,67 с) — остановка требует StillHoldSec 0,3 с (плюс разгон
+                // сглаживания после смены позы), приём ещё SceneSetupRayHoldSec 0,5 с; за 20 тиков
+                // угол не принимается.
+                for (var ticks = 0; ticks < 20; ticks++)
                 {
-                    StepSceneSetup(1.0 / 30.0); // меньше 1,0 с удержания: угол не принимается
+                    StepSceneSetup(1.0 / 30.0);
                 }
 
                 gestureDemoPose = null;
-                Assert(sceneSetupAims.Count == 0, "угол без удержания секунды не принят",
+                Assert(sceneSetupAims.Count == 0, "угол без удержания 0,5 секунды не принят",
                     "лучей=" + sceneSetupAims.Count.ToString(inv));
                 preGame.GoBack();
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu,

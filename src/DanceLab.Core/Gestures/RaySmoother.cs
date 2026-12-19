@@ -270,16 +270,16 @@ namespace DanceLab.Core.Gestures
         /// <summary>Луч остановлен: скорость сглаженного направления ниже порога дольше holdSec.</summary>
         public bool Still { get; }
 
-        /// <summary>Точка остановки: азимут (среднее за meanSec), градусы.</summary>
+        /// <summary>Точка остановки: азимут (среднее по кадрам остановки), градусы.</summary>
         public double AnchorAzimuthDeg { get; }
 
-        /// <summary>Точка остановки: угол над горизонтом (среднее за meanSec), градусы.</summary>
+        /// <summary>Точка остановки: угол над горизонтом (среднее по кадрам остановки), градусы.</summary>
         public double AnchorElevationDeg { get; }
 
-        /// <summary>Точка остановки: плечо (среднее за meanSec), метры.</summary>
+        /// <summary>Точка остановки: плечо (среднее по кадрам остановки), метры.</summary>
         public Vec3 AnchorShoulder { get; }
 
-        /// <summary>Точка остановки: длина руки (среднее за meanSec), метры.</summary>
+        /// <summary>Точка остановки: длина руки (среднее по кадрам остановки), метры.</summary>
         public double AnchorLengthM { get; }
     }
 
@@ -288,8 +288,10 @@ namespace DanceLab.Core.Gestures
     /// питается сглаженным (после One Euro, до заморозки) направлением, плечом и длиной руки.
     /// Still истинно, когда скорость сглаженного направления ниже speedDegPerSec непрерывно
     /// не меньше holdSec; любой кадр со скоростью не ниже порога сбрасывает счёт. Точка
-    /// остановки — среднее сглаженного направления, плеча и длины руки за последние meanSec.
-    /// На выданный луч не влияет: нужна настройке сцены (specs/player/trial-scene.md, S112).
+    /// остановки — среднее сглаженного направления, плеча и длины руки по кадрам от начала
+    /// остановки (окно не длиннее meanSec): рука, которая только что подошла к точке, не
+    /// тянет среднее за собой (T110i). На выданный луч не влияет: нужна настройке сцены
+    /// (specs/player/trial-scene.md, S112).
     /// </summary>
     public sealed class StillPointDetector
     {
@@ -347,12 +349,18 @@ namespace DanceLab.Core.Gestures
             var still = _lowSpeedSince != null && tSec - _lowSpeedSince.Value >= _holdSec - 1e-9;
 
             _history.Add(new HistPoint(tSec, azimuthDeg, elevationDeg, shoulder, lengthM));
-            while (_history.Count > 0 && _history[0].T < tSec - _meanSec - 1e-6)
+            // Точка остановки — среднее по кадрам от начала остановки (не раньше _lowSpeedSince)
+            // и не длиннее _meanSec (T110i); пока остановки нет, окно прежнее — последние _meanSec.
+            var windowStart = _lowSpeedSince != null
+                ? Math.Max(_lowSpeedSince.Value, tSec - _meanSec)
+                : tSec - _meanSec;
+            while (_history.Count > 0 && _history[0].T < windowStart - 1e-6)
             {
                 _history.RemoveAt(0);
             }
 
-            // Текущий кадр всегда остаётся в окне, поэтому история непуста.
+            // Текущий кадр всегда остаётся в окне (его момент не раньше начала окна), поэтому
+            // история непуста: на первом кадре остановки точка равна текущему кадру.
             var sumAz = 0.0;
             var sumEl = 0.0;
             var sumLength = 0.0;
