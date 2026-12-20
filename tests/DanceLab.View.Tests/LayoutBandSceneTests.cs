@@ -441,6 +441,36 @@ namespace DanceLab.View.Tests
                 "шрифт инструкции «Точность низка» меньше 0,026 H");
         }
 
+        [Fact]
+        public void SceneSetupScreen_AccuracyLow_NoPointsCounterOrHint()
+        {
+            var layout = BuildScreen(RootWidth, chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneSetup);
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
+                chrome.SetSceneSetupCounter(5, 5); // «5 из 5» — как после пяти показов места
+                chrome.SetSceneSetupHint("Покажите рукой на точку и держите, пока не заполнится кольцо");
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+                chrome.SetSceneSetupHint(string.Empty); // как на переходе в окне (SolveSceneSetup)
+                chrome.SetSceneSetupResult("Точность низка (10.7 см)");
+            });
+
+            // следов шага показов нет (S130, T110af3c, снимок): счётчик «5 из 5» не
+            // показывается, заголовок подсказки пуст, поле содержания — «Точность низка»
+            // и три строки инструкции
+            var counter = layout.TextRect("5 из 5");
+            Assert.True(counter.IsEmpty || counter.Width <= Px,
+                "счётчик точек «5 из 5» показывается на «Точность низка»: " + counter.ToString());
+            var staleHint = layout.TextRect("Покажите рукой на точку и держите, пока не заполнится кольцо");
+            Assert.True(staleHint.IsEmpty, "заголовок подсказки шага показов остался на «Точность низка»");
+            Assert.Equal(string.Empty, layout.Chrome.SceneSetupHintText);
+            Assert.True(!layout.TextRect("Кивок — повторить настройку").IsEmpty
+                && !layout.TextRect("Покачивание головой — сохранить как есть").IsEmpty
+                && !layout.TextRect("Можно голосом: „да“ или „нет“").IsEmpty,
+                "строк инструкции «Точность низка» нет");
+        }
+
         // ------------------------------------------------------------------
         // 8. Полная настройка, шаг показов: целей нет, тексты ниже шапки,
         //    «Точка N из 5» и «Проход K из 4» — раздельные подписи.

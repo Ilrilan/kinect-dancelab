@@ -1529,6 +1529,11 @@ namespace PlayerTrial
                 MoveTo(sceneSetupResult, sceneSetupTexts);
                 sceneSetupPassLine.Visibility = Visibility.Collapsed;
                 sceneSetupPointLine.Visibility = Visibility.Collapsed;
+                // шаг «Точность низка» (S130, T110af3c, снимок): следов шага показов нет —
+                // счётчик точек не показывается; на прочих шагах виден, как прежде
+                sceneSetupCounter.Visibility = step == SceneSetupStep.AccuracyLow
+                    ? Visibility.Collapsed
+                    : Visibility.Visible;
             }
 
             ApplySceneSetupStepVisuals();
