@@ -768,6 +768,16 @@ namespace PlayerTrial
 
         private readonly StackPanel loginUserPanel;
 
+        /// <summary>Подписи панелей входа «Эталон»/«Вы» (S122, T110g2): высоту подписи снимает
+        /// UpdateLoginPanelSizes для расчёта высоты холстов; прячутся вместе с панелью во входе вдвоём.</summary>
+        private readonly TextBlock loginLeaderLabel;
+
+        private readonly TextBlock loginUserLabel;
+
+        /// <summary>Блок состояния входа (S122, T110g2): заголовок, счёт, кнопки и панель входа
+        /// вдвоём; в средней колонке, правее сцены входа вдвоём.</summary>
+        private readonly StackPanel loginState;
+
         /// <summary>Спокойный текст «Встаньте перед сенсором» поверх холста панели «Вы» (S122, T110g):
         /// виден, только когда кадра игрока нет; строится в BuildLoginUserSceneHost.</summary>
         private TextBlock loginStandText = null!;
@@ -2089,6 +2099,45 @@ namespace PlayerTrial
         /// «рамка внутри колонки» (trial-duel, раздел 4, T107c2).</summary>
         public double LoginSceneColumnWidth => loginScreen.ActualWidth / 2.0;
 
+        /// <summary>Границы экрана входа в координатах корня экранов до трека (T110g2) — для
+        /// проверок «панели целиком в площади» и «строки и кнопки внутри площади»; экрана нет
+        /// в дереве — пустой прямоугольник.</summary>
+        public Rect LoginScreenBounds => LoginElementBounds(loginScreen);
+
+        /// <summary>Границы блока состояния входа в координатах корня (T110g2) — для проверки
+        /// «блок состояния входа вдвоём правее сцены и не наезжает на неё».</summary>
+        public Rect LoginStateBounds => LoginElementBounds(loginState);
+
+        /// <summary>Границы строк мест и кнопок входа вдвоём в координатах корня (T110g2) —
+        /// для проверки «строки мест и кнопки входа вдвоём внутри площади».</summary>
+        public Rect LoginDuoRowsBounds => LoginElementBounds(loginDuoPanel);
+
+        /// <summary>Границы подписи и рамки панели «Эталон» в координатах корня (T110g2) —
+        /// для проверки «подписи и рамки не обрезаны».</summary>
+        public Rect LoginLeaderLabelBounds => LoginElementBounds(loginLeaderLabel);
+
+        public Rect LoginLeaderFrameBounds => LoginElementBounds(loginLeaderFrame);
+
+        /// <summary>Границы подписи и рамки панели «Вы» в координатах корня (T110g2) —
+        /// для проверки «подписи и рамки не обрезаны».</summary>
+        public Rect LoginUserLabelBounds => LoginElementBounds(loginUserLabel);
+
+        public Rect LoginUserFrameBounds => LoginElementBounds(loginUserFrame);
+
+        /// <summary>Границы элемента входа в координатах корня экранов до трека (T110g2):
+        /// прямоугольник фактического размера; элемент ещё не в дереве (старт окна) — пустой.</summary>
+        private Rect LoginElementBounds(FrameworkElement element)
+        {
+            try
+            {
+                return element.TransformToAncestor(root).TransformBounds(new Rect(element.RenderSize));
+            }
+            catch (InvalidOperationException)
+            {
+                return Rect.Empty; // элемент ещё не в дереве: границ нет
+            }
+        }
+
         /// <summary>Холст панели «Эталон» входа (S122, T110g) — для проверок раскладки.</summary>
         public GhostCanvas LoginLeaderScene => loginLeaderScene;
 
@@ -2360,8 +2409,8 @@ namespace PlayerTrial
                 Margin = new Thickness(12),
                 Child = BuildLoginUserSceneHost(),
             };
-            loginLeaderPanel = MakeLoginScenePanel("Эталон", loginLeaderFrame);
-            loginUserPanel = MakeLoginScenePanel("Вы", loginUserFrame);
+            loginLeaderPanel = MakeLoginScenePanel("Эталон", loginLeaderFrame, out loginLeaderLabel);
+            loginUserPanel = MakeLoginScenePanel("Вы", loginUserFrame, out loginUserLabel);
             foreach (var panel in new[] { loginLeaderPanel, loginUserPanel })
             {
                 Grid.SetColumn(panel, panel == loginLeaderPanel ? 0 : 2);
@@ -2438,14 +2487,15 @@ namespace PlayerTrial
                 Child = duoSceneRow,
                 Visibility = Visibility.Collapsed,
             };
-            Grid.SetColumn(loginDuoSceneFrame, 0);
-            Grid.SetColumnSpan(loginDuoSceneFrame, 3); // поверх трёх колонок (S122, T110g): слева, как прежде,
-            // чтобы Auto-колонки панелей не разъезжались от ширины сцены вдвоём
+            Grid.SetColumn(loginDuoSceneFrame, 0); // рамка только в колонке сцены (T110g2, S122):
+            // Auto-колонка 0 получает ширину сцены вдвоём, и блок состояния в средней колонке
+            // встаёт правее рамки, не наезжая на сцену; при одиночном входе рамка скрыта и
+            // колонки ведут себя как прежде — ширины задаёт UpdateLoginPanelSizes
             Grid.SetRow(loginDuoSceneFrame, 1); // ниже шапки (T109lm), как одиночная сцена
             Grid.SetRowSpan(loginDuoSceneFrame, 5);
             loginScreen.Children.Add(loginDuoSceneFrame);
 
-            var loginState = new StackPanel { Margin = new Thickness(24, 12, 24, 12) };
+            loginState = new StackPanel { Margin = new Thickness(24, 12, 24, 12) };
             loginHeading = GameStyle.MakeText(string.Empty, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             loginHeading.TextWrapping = TextWrapping.Wrap;
             loginState.Children.Add(loginHeading);
@@ -3141,10 +3191,11 @@ namespace PlayerTrial
         }
 
         /// <summary>Панель входа (S122, T110g): подпись «Эталон»/«Вы» шрифтом заголовков блока
-        /// входа над рамкой; панель по центру колонки.</summary>
-        private static StackPanel MakeLoginScenePanel(string caption, Border frame)
+        /// входа над рамкой; панель по центру колонки. Подпись отдаётся наружу (T110g2):
+        /// высоту подписи снимает UpdateLoginPanelSizes.</summary>
+        private static StackPanel MakeLoginScenePanel(string caption, Border frame, out TextBlock label)
         {
-            var label = GameStyle.MakeText(caption, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            label = GameStyle.MakeText(caption, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             label.HorizontalAlignment = HorizontalAlignment.Center;
             label.Margin = new Thickness(0, 0, 0, 6);
             var panel = new StackPanel
@@ -3157,13 +3208,17 @@ namespace PlayerTrial
             return panel;
         }
 
-        /// <summary>Ширина панелей входа (S122, T110g): обе панели равны друг другу и вписываются
-        /// с блоком состояния не уже 440 в ширину входа; шире 420 панели не растут. Вход ещё
-        /// не размечен — панели остаются 420.</summary>
+        /// <summary>Ширина и высота панелей входа (S122, T110g, T110g2): обе панели равны друг другу
+        /// и вписываются с блоком состояния не уже 440 в ширину входа; шире 420 панели не растут.
+        /// Высота холстов — не больше 520 и не больше высоты строк 2-6 экрана входа (83 из 100 долей)
+        /// за вычетом подписи с её отступом 6, полей холста 24 сверху и снизу, рамки 1 и полей рамки
+        /// 12 сверху и снизу, чтобы подписи и обе рамки были видны целиком. Вход ещё не размечен —
+        /// панели остаются 420 на 520.</summary>
         private void UpdateLoginPanelSizes()
         {
             var total = loginScreen.ActualWidth;
-            if (total <= 0)
+            var totalHeight = loginScreen.ActualHeight;
+            if (total <= 0 || totalHeight <= 0)
             {
                 return;
             }
@@ -3175,6 +3230,20 @@ namespace PlayerTrial
                 Math.Max(0.0, total - (stateMinWidth + stateChrome) - (2 * panelChrome)) / 2.0));
             loginLeaderScene.Width = width;
             loginUserScene.Width = width;
+
+            // высота холстов (T110g2, S122): подписи и рамки панелей целиком в высоте строк 2-6
+            const double rowsShare = 83.0 / 100.0; // строки 2-6 входа: 83 из 100 долей высоты
+            const double panelHeightChrome = 6 + (2 * 24) + 2 + (2 * 12); // отступ подписи 6, поля холста 24, рамка 1, поля рамки 12
+            var labelHeight = Math.Max(loginLeaderLabel.ActualHeight, loginUserLabel.ActualHeight);
+            if (labelHeight <= 0)
+            {
+                labelHeight = 32; // подпись 24 пт до первой разметки: оценка высоты строки
+            }
+
+            var height = Math.Floor(Math.Min(520.0,
+                Math.Max(0.0, (totalHeight * rowsShare) - labelHeight - panelHeightChrome)));
+            loginLeaderScene.Height = height;
+            loginUserScene.Height = height;
             if (ritualLeader != null)
             {
                 ApplyLoginSceneView(); // ось корня по центру новой ширины (S122, T110g)
@@ -3182,12 +3251,19 @@ namespace PlayerTrial
         }
 
         /// <summary>Статичный вид обеих панелей входа (S122, T110g): одинаковый масштаб, линия пола
-        /// и ось корня по центру холста — фигуры обеих панелей одного размера и одной высоты над полом.</summary>
+        /// и ось корня по центру холста — фигуры обеих панелей одного размера и одной высоты над полом.
+        /// Масштаб и пол считаются по фактической высоте холста, а не от прежней сцены 520 (T110g2).</summary>
         private void ApplyLoginSceneView()
         {
+            var sceneHeight = loginLeaderScene.Height;
+            if (double.IsNaN(sceneHeight) || sceneHeight <= 0)
+            {
+                sceneHeight = 520; // до разметки: прежняя сцена 420 на 520 (S63, T72a)
+            }
+
             var centerX = loginUserScene.Width / 2.0;
-            loginLeaderScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, centerX);
-            loginUserScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, centerX);
+            loginLeaderScene.SetStaticView((sceneHeight * 0.84) / 1.9, sceneHeight * 0.92, centerX);
+            loginUserScene.SetStaticView((sceneHeight * 0.84) / 1.9, sceneHeight * 0.92, centerX);
         }
 
         /// <summary>

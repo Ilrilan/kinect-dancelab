@@ -13496,6 +13496,27 @@ namespace PlayerTrial
             saySink = line => Say(line); // строки ритуала («сходство N») идут в лог регрессии (specs/player/trial-labels.md, S3)
             string Tr() => track == null ? "null" : "загружен";
 
+            // границы элемента внутри площади (T110g2): экраны до трека стоят в площади, у корня
+            // chrome размеры площади; допуск 0,5 — как у проверок рамки входа вдвоём
+            bool InPlayArea(Rect bounds) => !bounds.IsEmpty && bounds.Left >= -0.5 && bounds.Top >= -0.5
+                && bounds.Right <= preGame.Root.ActualWidth + 0.5
+                && bounds.Bottom <= preGame.Root.ActualHeight + 0.5;
+
+            void AssertLoginPanelsInArea() // панели «Эталон» и «Вы» целиком в площади (T110g2, S122)
+            {
+                shell.UpdateLayout();
+                var leaderLabelBounds = preGame.LoginLeaderLabelBounds;
+                var leaderFrameBounds = preGame.LoginLeaderFrameBounds;
+                var userLabelBounds = preGame.LoginUserLabelBounds;
+                var userFrameBounds = preGame.LoginUserFrameBounds;
+                Assert(InPlayArea(leaderLabelBounds) && InPlayArea(leaderFrameBounds)
+                        && InPlayArea(userLabelBounds) && InPlayArea(userFrameBounds),
+                    "панели «Эталон» и «Вы» целиком в площади: подписи и рамки не обрезаны",
+                    "leaderLabel=" + leaderLabelBounds.ToString(inv) + ", leaderFrame="
+                    + leaderFrameBounds.ToString(inv) + ", userLabel=" + userLabelBounds.ToString(inv)
+                    + ", userFrame=" + userFrameBounds.ToString(inv));
+            }
+
             // файл сцены запуска — известное исходное состояние (T109li): прежние прогоны T109t1
             // оставляют в нём экран и пол, а шаг ритуала ниже проверяет, что демо-прогон пол из
             // кадра не пишет. Курсору жеста это не мешает: в регрессии без сенсора он всегда по
@@ -13633,6 +13654,9 @@ namespace PlayerTrial
 
                 Assert(lastRitualState.Phase == RitualPhase.Waiting && leaderT == 0.0, "без человека призрак не считает",
                     "phase=" + lastRitualState.Phase + ", leaderT=" + leaderT.ToString("0.00", inv));
+
+                // 1b-1-проверка: панели «Эталон» и «Вы» целиком в площади (T110g2)
+                AssertLoginPanelsInArea();
 
                 // 1b: демо проходит ритуал и узнаётся (S59-S63): прогон до Done шагом 1/30 с без
                 // задержек, граница от констант ритуала (T110v); счёт призрака начинается с
@@ -14680,6 +14704,9 @@ namespace PlayerTrial
                     + ", similarity=" + ritualMatch.Similarity.ToString("0.000", inv));
                 Assert(preGame.CurrentScreen == PreGameScreen.Login, "после таймаута окно ждёт человека на входе",
                     "screen=" + preGame.CurrentScreen);
+
+                // 1d-проверка: панели «Эталон» и «Вы» целиком в площади (T110g2)
+                AssertLoginPanelsInArea();
 
                 // 1d-повтор (specs/player/trial-scene.md, S111, T109s): кнопки «Повторить» нет,
                 // подсказка «Встаньте в кадр и повторите», через 1,5 секунды ритуал начинается сам
@@ -16526,6 +16553,24 @@ namespace PlayerTrial
                     "рамка сцены входа вдвоём внутри колонки сцены",
                     "frame=" + frameBounds.ToString(inv) + ", columnWidth="
                     + preGame.LoginSceneColumnWidth.ToString("0.0", inv));
+
+                // блок состояния правее сцены и не наезжает на неё (T110g2, S122): прежде рамка
+                // простиралась на все три колонки, и блок состояния рисовался поверх сцены
+                var stateBounds = preGame.LoginStateBounds;
+                Assert(!stateBounds.IsEmpty && !frameBounds.IsEmpty
+                        && stateBounds.Left >= frameBounds.Right - 0.5,
+                    "блок состояния входа вдвоём правее сцены и не наезжает на неё",
+                    "state=" + stateBounds.ToString(inv) + ", frame=" + frameBounds.ToString(inv));
+
+                // строки мест и кнопки входа вдвоём внутри площади (T110g2, S122)
+                var duoRowsBounds = preGame.LoginDuoRowsBounds;
+                Assert(!duoRowsBounds.IsEmpty && duoRowsBounds.Left >= -0.5 && duoRowsBounds.Top >= -0.5
+                        && duoRowsBounds.Right <= preGame.Root.ActualWidth + 0.5
+                        && duoRowsBounds.Bottom <= preGame.Root.ActualHeight + 0.5,
+                    "строки мест и кнопки входа вдвоём внутри площади",
+                    "rows=" + duoRowsBounds.ToString(inv) + ", root="
+                    + preGame.Root.ActualWidth.ToString("0", inv) + "x"
+                    + preGame.Root.ActualHeight.ToString("0", inv));
 
                 // 2: демо-люди заканчивают счёт — появляется «Играть вдвоём» (S1);
                 // граница от констант ритуала (T110v)
