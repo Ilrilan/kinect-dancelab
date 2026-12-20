@@ -805,8 +805,8 @@ namespace PlayerTrial
                     "screen=" + preGame.CurrentScreen);
                 shell.UpdateLayout();
                 AssertScreenFits("параметры сцены");
-                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 7,
-                    "на «Параметрах сцены» целей семь: шапка, четыре ступени и «Сохранить» (T110y3b)",
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 8,
+                    "на «Параметрах сцены» целей восемь: шапка, четыре ступени, «Высота сенсора ›» и «Сохранить» (T110y3b)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 Assert(preGame.SceneParamsText.Contains("65") && preGame.SceneParamsText.Contains("1.44")
                         && preGame.SceneParamsText.Contains("0.81") && preGame.SceneParamsText.Contains("1.20")
