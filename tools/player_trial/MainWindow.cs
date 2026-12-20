@@ -767,6 +767,10 @@ namespace PlayerTrial
         /// демо-подмены нет даже без сенсора.</summary>
         private bool gesturePlaneFromScene;
 
+        /// <summary>Тело, которое даёт позу жестов до игры (S123, T110ab): ближайший к сенсору,
+        /// и игра держится его, пока оно в кадре; выбор обновляет GesturePerson.Pick.</summary>
+        private int? gesturePersonId;
+
         /// <summary>Пустой список целей (S121, T110b): вход-вопрос подаёт его в Step — курсора
         /// и ореолов нет, кивок и покачивание считаются.</summary>
         private static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0];
@@ -4970,9 +4974,9 @@ namespace PlayerTrial
             var cursorHidden = pointsStep || sceneCheckScreen; // курсор спрятан: шаг показов настройки (S112, T110s2) и проверка сцены (S114, T110s3)
             var screenPlane = cursorHidden
                 ? null // руку читает трекер настройки/проверки, кивок и покачивание работают
-                : sceneSetupScreen
-                    ? sceneSetupSolved ?? scene.Screen ?? GestureDemo.Scene // решённый экран приоритетен: точная поправка (T109t3)
-                    : GestureScreenPlane();
+                : sceneSetupScreen && sceneSetupSolved != null
+                    ? sceneSetupSolved // решённый экран приоритетен: точная поправка (T109t3) — только на экране полной настройки (S122: «на шагах после решённого прохода приоритетен решённый экран настройки»)
+                    : GestureScreenPlane(); // прочие экраны до игры, включая полную настройку до решённого прохода (S122, T110ab): сохранённый экран, иначе экран по предположению, иначе демо-сцена в отладке и регрессиях
             if (screenPlane == null)
             {
                 // Плоскости нет — сцены нет (S115, T110b), шаг показов (S112, T110s2) или
@@ -5256,6 +5260,9 @@ namespace PlayerTrial
         /// T110z1, S15): поза ближайшего к сенсору человека и при двух и больше людях — ответ
         /// головой читается у того, кто ближе, как на остальных экранах одного игрока. Экран входа
         /// без вопроса: жесты выключены (GestureRoot пуст). Нет сессии, кадра или человека: null.
+        /// Без duo при двух и больше людях в кадре жесты читаются у одного человека (S123, T110ab):
+        /// ближайшего к сенсору, и игра держится его (gesturePersonId), пока он в кадре; он пропал —
+        /// ближайший из оставшихся (GesturePerson.Pick).
         /// </summary>
         private ReconstructedPose? NearestPoseForGestures()
         {
@@ -5282,13 +5289,17 @@ namespace PlayerTrial
                     : null;
             }
 
-            if (frame.Users.Count != 1)
+            // без duo: жесты читаются у одного человека (S123, T110ab) — в кадре один он,
+            // при двух и больше ближайший к сенсору; игра держится его, пока он в кадре
+            var ids = new List<int>(frame.Users.Count);
+            foreach (var user in frame.Users)
             {
-                return null; // без duo и не один человек: жесты стоят, как сегодня
+                ids.Add(user.Id);
             }
 
-            var userId = NearestUserId(frame, s.TrackerId);
-            return userId >= 0 && s.TryGetUser(userId, out var pose, out _) ? pose : null;
+            var nearestId = NearestUserId(frame, s.TrackerId);
+            gesturePersonId = GesturePerson.Pick(ids, nearestId, gesturePersonId);
+            return gesturePersonId != null && s.TryGetUser(gesturePersonId.Value, out var pose, out _) ? pose : null;
         }
 
         /// <summary>Выбор тела для жестов при duo (trial-duel, S10, T107f): тело левого места, если
@@ -14622,6 +14633,30 @@ namespace PlayerTrial
                     "«‹ Назад» полной настройки не пишет сцену",
                     "версий было=" + sceneBeforeBack.Versions.Count.ToString(inv)
                     + ", стало=" + sceneAfterBack.Versions.Count.ToString(inv));
+
+                // полная настройка без плоскости (specs/player/trial-scene-change.md, S122, T110ab):
+                // с выключателем «плоскости нет» (включается и снимается как в шагах T109u)
+                // курсор жеста на шаге диагонали не показывается, хотя демо-рука указывает
+                // на «Дальше ›», — иначе кивок при поднятой руке нажимал бы чужую кнопку
+                StartSceneSetup();
+                shell.UpdateLayout();
+                var noPlaneNext = FindButtonByText(preGame.Root, "Дальше ›");
+                Assert(noPlaneNext != null, "«Дальше ›» шага диагонали найдена для проверки без плоскости",
+                    "screen=" + preGame.CurrentScreen);
+                gestureSceneSuppressed = true;
+                gestures.Reset();
+                var noPlaneSteps = gestures.StepCount;
+                var noPlaneAim = GestureAimAt(noPlaneNext!);
+                DriveGestures(GesturePointAt(noPlaneAim.X, noPlaneAim.Y), 9);
+                Assert(gestures.StepCount > noPlaneSteps && !gestures.CursorVisible,
+                    "полная настройка без плоскости: курсор не показывается",
+                    "StepCount+" + (gestures.StepCount - noPlaneSteps).ToString(inv)
+                    + ", курсор=" + gestures.CursorVisible);
+                gestureSceneSuppressed = false;
+                preGame.GoBack();
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "выход с настройки после проверки без плоскости ведёт в главное меню",
+                    "screen=" + preGame.CurrentScreen);
 
                 // 1c-3d (specs/player/trial-scene.md, S118, T109t2): «3D сцена» главного меню
                 // открывает аксонометрию, не заглушку; с сценой рисуются телевизор, сенсор, пол
