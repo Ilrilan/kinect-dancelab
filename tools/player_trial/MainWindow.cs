@@ -12969,6 +12969,80 @@ namespace PlayerTrial
                     Assert(drift2 <= 0.1, "ступень 2: второй следует за временем трека",
                         "расхождение v и t/2=" + drift2.ToString("0.000", inv) + "s (допуск 0.1)");
 
+                    // пауза: второй на паузе — позиция не растёт за 0,5 с (то же, что на ступени 0.5)
+                    SendKey(Key.Space);
+                    await Task.Delay(200);
+                    var vPause2 = speedMedia.Position.TotalSeconds;
+                    await Task.Delay(500);
+                    Say("шаг=ступень2-пауза v=" + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + " paused=" + paused);
+                    Assert(paused && Math.Abs(speedMedia.Position.TotalSeconds - vPause2) < 0.02,
+                        "ступень 2: пауза ставит второй элемент на паузу",
+                        "v на паузе=" + vPause2.ToString("0.000", inv) + "s через 0.5с="
+                        + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + "s");
+
+                    // продолжение: второй снова играет и следует за временем трека (S9)
+                    SendKey(Key.Space);
+                    await Task.Delay(300);
+                    var vResume2 = speedMedia.Position.TotalSeconds;
+                    await Task.Delay(500);
+                    var vAfter2 = speedMedia.Position.TotalSeconds;
+                    var tAfter2 = ClockSeconds();
+                    Say("шаг=ступень2-плей v=" + vAfter2.ToString("0.000", inv) + " t=" + tAfter2.ToString("0.000", inv) + " paused=" + paused);
+                    Assert(!paused && vAfter2 > vResume2 && Math.Abs(vAfter2 - tAfter2 / 2.0) <= 0.1,
+                        "ступень 2: продолжение пускает второй за временем трека",
+                        "v=" + vAfter2.ToString("0.000", inv) + "s было на паузе=" + vResume2.ToString("0.000", inv)
+                        + "s, расхождение с t/2=" + Math.Abs(vAfter2 - tAfter2 / 2.0).ToString("0.000", inv) + "s");
+
+                    // «Сначала» на ступени 2: после переоткрытия носитель может скачком уйти
+                    // вперёд на любой ступени (на 0.5 и на 2), защита часов возвращает часы
+                    // на линию раздела 4; проверка смотрит на конец ряда, когда скачок уже погашен
+                    SendKey(Key.R);
+                    var rowR2 = new List<string>();
+                    var clockLast = 0.0;
+                    for (var i = 0; i < 6; i++)
+                    {
+                        await Task.Delay(100);
+                        var clockR2 = ClockSeconds();
+                        clockLast = clockR2;
+                        rowR2.Add("dt=" + (opts.Regress != null ? restartDiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-")
+                            + " clock=" + clockR2.ToString("0.000", inv)
+                            + " mediaPos=" + media.Position.TotalSeconds.ToString("0.000", inv)
+                            + " v=" + speedMedia.Position.TotalSeconds.ToString("0.000", inv)
+                            + " защита=" + restartClockFixes.ToString(inv));
+                    }
+
+                    var startUtcR2 = restartClockStartUtc;
+                    var lineR2 = startUtcR2 == DateTime.MinValue
+                        ? 0.0
+                        : (DateTime.UtcNow - startUtcR2).TotalSeconds * 2.0 + 0.12;
+                    var marginR2 = startUtcR2 == DateTime.MinValue ? 0.001 : 0.05;
+                    Say("шаг=ступень2-R-ряд " + string.Join(" | ", rowR2));
+                    Say("шаг=ступень2-R v=" + speedMedia.Position.TotalSeconds.ToString("0.000", inv) + " paused=" + paused
+                        + " clock=" + ClockSeconds().ToString("0.000", inv)
+                        + " mediaPos=" + media.Position.TotalSeconds.ToString("0.000", inv)
+                        + " mediaOk=" + mediaOk
+                        + " mediaRatio=" + media.SpeedRatio.ToString("0.00", inv)
+                        + " speedOpened=" + speedSoundOpened
+                        + " speedStep=" + speedSoundStep.ToString("0.0", inv)
+                        + " speedRatio=" + speedMedia.SpeedRatio.ToString("0.00", inv)
+                        + " защита=" + restartClockFixes.ToString(inv)
+                        + " dt=" + (opts.Regress != null ? restartDiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-"));
+                    Assert(clockLast <= lineR2 + marginR2, "ступень 2: после «Сначала» защита часов держит время трека на линии",
+                        "clock=" + clockLast.ToString("0.000", inv) + " line=" + lineR2.ToString("0.000", inv)
+                        + " опережение clock-line=" + (clockLast - lineR2).ToString("0.000", inv)
+                        + "s (допуск " + marginR2.ToString("0.000", inv) + "), защита="
+                        + restartClockFixes.ToString(inv));
+                    // «на ноль» на ступени 2 — линия часов трека после рестарта (v = t/2, S9):
+                    // порог clock < 2.0 ловит игнорирование «Сначала» (до R часы >5 с, после
+                    // рестарта ~0.9 с — запас больше чем вдвое), расхождение с линией — нерестарт второго
+                    var vR2 = speedMedia.Position.TotalSeconds;
+                    var tR2 = ClockSeconds();
+                    Assert(!paused && tR2 < 2.0 && Math.Abs(vR2 - tR2 / 2.0) <= 0.1, "ступень 2: «Сначала» возвращает второй на ноль",
+                        "v=" + vR2.ToString("0.000", inv) + "s, clock=" + tR2.ToString("0.000", inv)
+                        + "s (порог 2.0), линия=" + (tR2 / 2.0).ToString("0.000", inv) + "s, расх="
+                        + Math.Abs(vR2 - tR2 / 2.0).ToString("0.000", inv) + "s (допуск 0.1), paused=" + paused);
+                    DrainDiag();
+
                     // отладочный ползунок 0.7 (не ступень): второй закрыт, носитель звучит (S10)
                     speedSlider.Value = 0.7;
                     await Task.Delay(300);
