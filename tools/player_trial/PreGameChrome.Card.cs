@@ -91,29 +91,15 @@ namespace PlayerTrial
             }
         }
         /// <summary>Подсветка ступеней скорости из запомненного: выбранная на акценте, остальные
-        /// второстепенные; скорость вне ступеней — не подсвечена ни одна.</summary>
+        /// второстепенные; скорость вне ступеней — не подсвечена ни одна. Ступень берётся из
+        /// пары «кнопка — ступень», запомненной при создании (T111f2c3): подпись кнопки
+        /// значением не служит.</summary>
         private void ApplySpeedHighlight()
         {
-            foreach (var button in recordSpeedButtons)
+            foreach (var (button, step) in recordSpeedButtons)
             {
-                if (button.Content is TextBlock label && SpeedStepOf(label.Text) is double step)
-                {
-                    MarkTargetSelected(button, shownSpeed != null && Math.Abs(step - shownSpeed.Value) <= 0.01);
-                }
+                MarkTargetSelected(button, shownSpeed != null && Math.Abs(step - shownSpeed.Value) <= 0.01);
             }
-        }
-        /// <summary>Скорость ступени по подписи кнопки («0,5×» — 0.5); чужой текст — null.</summary>
-        private static double? SpeedStepOf(string text)
-        {
-            foreach (var (stepText, stepSpeed) in RecordSpeedSteps)
-            {
-                if (stepText == text)
-                {
-                    return stepSpeed;
-                }
-            }
-
-            return null;
         }
         /// <summary>Доступные положения ракурса карточки (S146, T109lc): окно зовёт при открытии
         /// карточки и смене исполнения; с видео только положения с файлом. Экран «Ракурс»
@@ -274,12 +260,15 @@ namespace PlayerTrial
             cameraCardButton = bandButtons.Count > RecordSpeedSteps.Length ? bandButtons[RecordSpeedSteps.Length] : null;
             for (var i = 0; i < bandButtons.Count && i < RecordSpeedSteps.Length; i++)
             {
-                recordSpeedButtons.Add(bandButtons[i]); // подсветка ступеней (SetSpeed)
+                // подсветка ступеней (SetSpeed): ступень запоминается при создании (T111f2c3)
+                recordSpeedButtons.Add((bandButtons[i], RecordSpeedSteps[i].Speed));
             }
 
             // ряд целей над карточкой (S145, T110y2): «Один»/«Вдвоём» — только парный запуск,
             // слоты 1-2; «‹»/«›» исполнений вокруг подписи — слоты 3-5 (duo) или 2-4 (одиночный)
             var rowItems = new List<BandItem>();
+            var prevItemIndex = -1; // слоты «‹»/«›» в ряду: ссылки берутся у созданных кнопок (T111f2c3)
+            var nextItemIndex = -1;
             if (duoCardOn)
             {
                 rowItems.Add(new BandItem("Один", (Action)(() => PlayersCountSelected?.Invoke(1)), playersCountShown == 1));
@@ -292,16 +281,21 @@ namespace PlayerTrial
 
             if (takes.Count > 1)
             {
+                prevItemIndex = rowItems.Count;
                 rowItems.Add(new BandItem("‹", (Action)(() => StepTake(-1))));
                 rowItems.Add(new BandItem(string.Empty, null, TakeLabel())); // подпись «Исполнение N из M» — не цель
+                nextItemIndex = rowItems.Count;
                 rowItems.Add(new BandItem("›", (Action)(() => StepTake(1))));
             }
 
             SetContentRow(rowItems.ToArray());
             playersOneButton = duoCardOn && contentRowButtons.Count > 0 ? contentRowButtons[0] : null;
             playersTwoButton = duoCardOn && contentRowButtons.Count > 1 ? contentRowButtons[1] : null;
-            takePrevButton = ButtonOfContentRow("‹");
-            takeNextButton = ButtonOfContentRow("›");
+            // ссылки на «‹»/«›» запоминаются при создании ряда (T111f2c3): PlaceContentRowItems
+            // кладёт ровно один элемент ряда на каждый item в его порядке, поэтому индексы слотов
+            // указывают на созданные кнопки; поиск кнопки по подписи удалён
+            takePrevButton = prevItemIndex >= 0 ? contentRowElements[prevItemIndex] as Button : null;
+            takeNextButton = nextItemIndex >= 0 ? contentRowElements[nextItemIndex] as Button : null;
             ApplyTakeSteps();
 
             UpdateRecordStatusLine();

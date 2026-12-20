@@ -281,6 +281,7 @@ namespace PlayerTrial
                 }
 
                 var items = new List<BandItem>();
+                setupDiagonalSteps.Clear(); // ступени запоминаются при создании кнопок (T111f2c3)
                 for (var i = 0; i < DiagonalSteps.Length; i++)
                 {
                     var step = DiagonalSteps[i];
@@ -288,9 +289,10 @@ namespace PlayerTrial
                     void Pick()
                     {
                         selectedSetupDiagonal = step;
-                        ApplySetupDiagonalHighlight(title);
+                        ApplySetupDiagonalHighlight(step);
                     }
 
+                    setupDiagonalSteps.Add(step);
                     items.Add(new BandItem(title, (Action)Pick));
                 }
 
@@ -301,13 +303,13 @@ namespace PlayerTrial
 
                 items.Add(new BandItem("Дальше ›", (Action)GoNext));
                 SetBand(false, items.ToArray());
-                // подсветка ступеней полосы: выбранная, чужие гасятся (S112)
-                foreach (var button in bandButtons)
+                // подсветка ступеней полосы: выбранная — по ступени, хранимой за кнопкой,
+                // чужие гасятся (S112); «Дальше ›» после ступеней, ступени не имеет
+                // (T111f2c3: подпись кнопки значением не служит)
+                for (var i = 0; i < bandButtons.Count; i++)
                 {
-                    if (button.Content is TextBlock label)
-                    {
-                        MarkTargetSelected(button, label.Text == selectedSetupDiagonal.Value.ToString("0", inv));
-                    }
+                    MarkTargetSelected(bandButtons[i], i < setupDiagonalSteps.Count
+                        && setupDiagonalSteps[i] == selectedSetupDiagonal.Value);
                 }
 
                 HeadAnswer = (GoNext, null); // кивок «Дальше ›», покачивание, как прежде, в меню (S121, T110b)
@@ -377,17 +379,14 @@ namespace PlayerTrial
             SetBand(false);
         }
         /// <summary>Подсветка выбранной ступени диагонали полной настройки в полосе; чужие
-        /// ступени гасятся (T110y3b).</summary>
-        private void ApplySetupDiagonalHighlight(string? title)
+        /// ступени гасятся, «Дальше ›» ступени не имеет (T110y3b). Сравниваются ступени,
+        /// запомненные при создании кнопок, не подписи (T111f2c3).</summary>
+        private void ApplySetupDiagonalHighlight(double step)
         {
-            foreach (var button in bandButtons)
+            for (var i = 0; i < bandButtons.Count; i++)
             {
-                if (button.Content is TextBlock label)
-                {
-                    var text = label.Text;
-                    var isStep = text.Length > 0 && text[0] >= '0' && text[0] <= '9';
-                    MarkTargetSelected(button, isStep && text == title);
-                }
+                MarkTargetSelected(bandButtons[i], i < setupDiagonalSteps.Count
+                    && setupDiagonalSteps[i] == step);
             }
         }
         /// <summary>Размеры полной настройки от игровой площади (S112, T109t4, T110s2): макет

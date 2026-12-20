@@ -406,6 +406,11 @@ namespace PlayerTrial
         /// текущей диагонали сцены или 65 (S112, T109t2).</summary>
         private double? selectedSetupDiagonal;
 
+        /// <summary>Ступени диагонали кнопок полосы шага Diagonal в порядке кнопок (T111f2c3):
+        /// запоминаются при создании в RebuildSceneSetup, подсветка сравнивает значения;
+        /// «Дальше ›» стоит после ступеней и своей ступени не имеет.</summary>
+        private readonly List<double> setupDiagonalSteps = new List<double>();
+
         /// <summary>Текст подсказки, счётчика, строки прохода и результата полной настройки — для проверок регрессии.</summary>
         private string sceneSetupHintText = string.Empty;
 
@@ -833,7 +838,9 @@ namespace PlayerTrial
 
         // Карточка записи (S145, T109lc): ряд 1 — четыре ступени скорости и «Ракурс ›»; ряд 2 —
         // исполнения «‹»/«›» (больше одного исполнения); сведения читает строка состояния.
-        private readonly List<Button> recordSpeedButtons = new List<Button>();
+        // Ступень хранится рядом с кнопкой (T111f2c3, «текст подписи — не идентификатор»):
+        // подсветка ступени идёт по значению, запомненному при создании кнопки.
+        private readonly List<(Button Button, double Step)> recordSpeedButtons = new List<(Button Button, double Step)>();
 
         private Button? cameraCardButton;
 
@@ -2630,20 +2637,6 @@ namespace PlayerTrial
             return CurrentScreen == PreGameScreen.Menu ? GestureHintMenu : GestureHintBand;
         }
 
-        /// <summary>Кнопка ряда содержания с текстом надписи (T110y2): «‹»/«›» исполнений.</summary>
-        private Button? ButtonOfContentRow(string text)
-        {
-            foreach (var button in contentRowButtons)
-            {
-                if (button.Content is TextBlock label && label.Text == text)
-                {
-                    return button;
-                }
-            }
-
-            return null;
-        }
-
         /// <summary>Фактический верх поля содержания в координатах корня (T110y3f): поле стоит
         /// прижатым к низу строки 0, поэтому верх — фактическая строка 0 минус фактическая
         /// высота поля (значения ставит ApplyBandFrameMetrics); до первой разметки — доли
@@ -2729,9 +2722,11 @@ namespace PlayerTrial
         /// «Основной ›» в ряду второго ракурса (возврат в основной ряд). С видео только
         /// положения с файлом (список positions), выбранное (current) подсвечено. Кнопки из
         /// элементов строит хозяин экрана — PreGameChrome.MakeBandButton и MarkTargetSelected;
-        /// элементы идут в порядке слотов полосы.
+        /// вместе со страницей возвращается индекс угловой кнопки в списке (−1 — страницы
+        /// последней нет): ссылку хозяин берёт у созданной кнопки по этому индексу, текст
+        /// подписи значением не служит (T111f2c3). Элементы идут в порядке слотов полосы.
         /// </summary>
-        internal static (List<PreGameChrome.BandItem> Items, string CornerTitle) BuildBandItems(
+        internal static (List<PreGameChrome.BandItem> Items, int CornerIndex) BuildBandItems(
             IReadOnlyList<int> positions, int current, bool secondRow, int page,
             Action<int> pickMain, Action<int> pickSecond,
             Action openViews, Action backToMain)
@@ -2772,21 +2767,22 @@ namespace PlayerTrial
                     position == current));
             }
 
-            var cornerTitle = "Ракурсы ›";
+            var cornerIndex = -1; // страницы последней нет — угловой кнопки нет (T111f2c3)
             if (page == lastPage)
             {
                 if (secondRow)
                 {
-                    cornerTitle = "Основной ›";
-                    items.Add(new PreGameChrome.BandItem(cornerTitle, (Action)backToMain));
+                    items.Add(new PreGameChrome.BandItem("Основной ›", (Action)backToMain));
                 }
                 else
                 {
-                    items.Add(new PreGameChrome.BandItem(cornerTitle, (Action)openViews));
+                    items.Add(new PreGameChrome.BandItem("Ракурсы ›", (Action)openViews));
                 }
+
+                cornerIndex = items.Count - 1; // угловая кнопка добавлена последней
             }
 
-            return (items, cornerTitle);
+            return (items, cornerIndex);
         }
 
         /// <summary>

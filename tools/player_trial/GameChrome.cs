@@ -1940,7 +1940,7 @@ namespace PlayerTrial
             _pauseCameraBandButtons.Clear();
             _pauseCameraCorner = null;
             var secondRow = _pauseViewCount == 2 && _pauseSecondRowOpen;
-            var (pageItems, cornerTitle) = CameraRowsBuilder.BuildBandItems(
+            var (pageItems, cornerIndex) = CameraRowsBuilder.BuildBandItems(
                 _pauseCameraPositions, secondRow ? _pauseSecondCamera : _pauseCameraCurrent, secondRow,
                 _pauseCameraPage,
                 PickPauseMainCamera, position => PauseSecondPicked?.Invoke(position),
@@ -1953,17 +1953,14 @@ namespace PlayerTrial
                 });
             _pauseCameraPaged = PauseCameraPagesCount() > 1;
             PlacePauseBand(_pauseCameraBand, pageItems, _pauseCameraBandButtons);
-            // угловая кнопка текущей страницы по надписи (правка T110y2f): «Ракурсы ›»/«Основной ›»
-            // стоит только на последней странице — на остальных null
-            _pauseCameraCorner = null;
-            foreach (var button in _pauseCameraBandButtons)
-            {
-                if (button.Content is TextBlock label && label.Text == cornerTitle)
-                {
-                    _pauseCameraCorner = button;
-                    break;
-                }
-            }
+            // угловая кнопка текущей страницы (правка T110y2f): «Ракурсы ›»/«Основной ›» стоит
+            // только на последней странице. Построитель отдаёт индекс углового элемента, ссылку
+            // берём у созданной кнопки: все элементы построителя имеют надпись, поэтому кнопки
+            // в placed стоят в порядке items; на остальных страницах null
+            // (T111f2c3: подпись кнопки значением не служит)
+            _pauseCameraCorner = cornerIndex >= 0 && cornerIndex < _pauseCameraBandButtons.Count
+                ? _pauseCameraBandButtons[cornerIndex]
+                : null;
             // направление положения — 0,025 высоты площади сразу при построении
             // («Размеры шрифтов», 19.12.2026); смену размера ведёт UpdatePauseCameraLayout
             CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraBand, _pauseCameraBand, 0.025 * _windowHeight);
