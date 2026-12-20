@@ -399,7 +399,11 @@ namespace PlayerTrial
             }
             catch (IOException)
             {
-                // нет консольного дескриптора: вывод остаётся в кодировке по умолчанию
+                // нет консольного дескриптора (вывод перенаправлен): назначение кодировки бросает
+                // IOException, и без явного UTF-8 stdout кириллица и «−» уходят в кодировке
+                // консоли по умолчанию (T110ad4) — stdout переводится на UTF-8 напрямую
+                Console.SetOut(new System.IO.StreamWriter(
+                    Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });
             }
 
             var raw = opts.JournalPrint!;

@@ -6018,6 +6018,7 @@ namespace PlayerTrial
         {
             if (tutorialStep == TutorialStep.Stop)
             {
+                journal?.Reason("обучение пройдено"); // последний шаг засчитан, завершение не от ввода (T110ad4)
                 FinishTutorial();
                 return;
             }
@@ -6630,6 +6631,7 @@ namespace PlayerTrial
                 && ritualMatch.Profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt
                 && ritualT - ritualDoneT >= GreetHoldSec)
             {
+                journal?.Reason("часы: приветствие"); // вход выполняется сам по истечении GreetHoldSec (T110ad4)
                 EnterAs(ritualMatch.Profile, ritualMeasures);
                 return;
             }
@@ -7953,6 +7955,7 @@ namespace PlayerTrial
                 sceneCheckClock += dt;
                 if (sceneCheckClock >= sceneCheckDoneUntil)
                 {
+                    journal?.Reason("часы: итог проверки"); // автоуход итога не от ввода (T110ad4)
                     sceneCheckDoneUntil = -1.0;
                     preGame.Show(PreGameScreen.Menu);
                 }
@@ -8341,6 +8344,7 @@ namespace PlayerTrial
 
             if (sceneSetupStage == SceneSetupStage.Done && sceneSetupClock >= sceneSetupDoneUntil)
             {
+                journal?.Reason("часы: итог настройки"); // автоуход итога не от ввода (T110ad4)
                 FinishSceneSetup(); // итог простоял SceneSetupDoneSec — меню открывается само (S126, T110ac)
                 return;
             }
@@ -17282,6 +17286,8 @@ namespace PlayerTrial
                     "start=" + kinds.Contains("start") + ", input=" + kinds.Contains("input")
                         + ", state=" + kinds.Contains("state") + ", event=" + kinds.Contains("event"));
                 Assert(hasScreen, "среди состояний журнала есть screen", "screen=" + hasScreen.ToString(inv));
+                Assert((journal?.Unexplained ?? 0) == 0, "в журнале сеанса нет необъяснённых смен",
+                    "необъяснённых=" + (journal?.Unexplained ?? 0).ToString(inv)); // строгий шаг (T110ad4)
                 Say("журнал: строк " + journalLines.Count.ToString(inv)
                     + ", необъяснённых смен " + (journal?.Unexplained ?? 0).ToString(inv));
             }
