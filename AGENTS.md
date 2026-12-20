@@ -121,6 +121,7 @@ Remote: `https://github.com/Ilrilan/kinect-dancelab.git`
 - designer: необязательный второй взгляд по UI (sensor_view, player_trial):
   скриншоты и вердикты по критериям спеки; скриншоты смотрит ПМ сам;
 - explorer: сбор фактов (таблицы API, инвентаризация, где что лежит), read-only.
+- architect-critic (с 20.12.2026): разбор спеки архитектуры (`specs/player/trial-architecture.md`) и каждого шага её переноса по базе принципов (`.agents/skills/clean-architecture-review`): карта зависимостей, SOLID, единый источник истины, один владелец на занятие, необходимость каждого интерфейса, запахи кода; отчёт в `knowledge/status/reports/`.
 
 Брифы, бюджеты и контроль дрейфа: скилл subagent-delegation (`.agents/skills/`).
 Конвейер доставки кода обязателен для любого изменения: скилл
