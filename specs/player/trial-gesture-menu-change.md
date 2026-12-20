@@ -61,17 +61,17 @@ public static class GestureDemo
 internal sealed class GestureController
 {
     public int SideArmConfirmCount { get; }        // подтверждения второй рукой, прошедшие через Step
-    public string LastConfirmSource { get; }        // источник последнего нажатия: "nod" или "side-arm"
+    public string LastConfirmSource { get; }        // источник последнего нажатия: "nod", "side-arm", "foot" ("hold" добавит S154)
     public event Action? SideArm;                   // подтверждение второй рукой без выбранного элемента
 }
 ```
 
-- В `Step`: когда `SideArmConfirmCount` трекера вырос против прошлого кадра, контроллер делает то же, что по кивку: при выбранном элементе — `Activated(элемент)` и нажатие цели (`LastConfirmSource` равно `"side-arm"`); без выбранного элемента — событие `SideArm`. Кивок нажимает с `LastConfirmSource` равным `"nod"`. Выключенные жесты (`Enabled` ложь) и `Reset()` не считают.
+- В `Step`: когда `SideArmConfirmCount` трекера вырос против прошлого кадра, контроллер делает то же, что по кивку: при выбранном элементе — `Activated(элемент)` и нажатие цели (`LastConfirmSource` равно `"side-arm"`); без выбранного элемента — событие `SideArm`. Кивок нажимает с `LastConfirmSource` равным `"nod"`. Выключенные жесты (`Enabled` ложь) и `Reset()` не считают. Сделано 21.12.2026 (T110ah2): все три нажатия — кивок, вторая рука, нога — обрабатывает общий `HandlePresses` на всех трёх путях `Step`; строку ввода `side-arm` пишет контроллер (владелец журнала курсора).
 
 ### Окно: правила (`tools/player_trial/MainWindow.cs`, изменения)
 
-- Подписка на `gestures.SideArm`: делает то же, что кивок без выбранного элемента (общий метод с обработчиком `FreeNod`: на шаге «Точность низка» полной настройки — не раньше `AccuracyLowNodDelaySec`, затем `AnswerHead(true)`).
-- Журнал ([trial-debug-journal.md](trial-debug-journal.md), контракт «Ввод»): подтверждение второй рукой без выбранного элемента пишется `Input("side-arm", "вторая рука в сторону без выбранного элемента")` — до всех проверок, даже если игра ничего не сделала; нажатие цели: строка `activate` получает в конце « [вторая рука в сторону]».
+- Подписка на `gestures.SideArm` живёт в источнике жестов `GestureInput` (trial-architecture.md: новые способы добавляются здесь и только здесь; сделано 21.12.2026): событие → `Confirm(Gesture)` в единый вход → таблица переходов → мост `LegacyHeadYes` окна: на шаге «Точность низка» полной настройки — не раньше `AccuracyLowNodDelaySec`, затем `AnswerHead(true)`. Отдельной подписки окна и второго общего метода с `FreeNod` нет: одна дорога для кивка, второй руки и правой ноги.
+- Журнал ([trial-debug-journal.md](trial-debug-journal.md), контракт «Ввод»): подтверждение второй рукой без выбранного элемента пишется `Input("side-arm", "вторая рука в сторону; <курсор>; <голова>")` — строка того же вида, что `nod` (T110ai1; правка первого контура T110ah2, 21.12.2026), до всех проверок, даже если игра ничего не сделала; нажатие цели: строка `activate` получает в конце « [вторая рука в сторону]», а ногой — « [нога]» (S153; задача T154a + T155).
 
 ### Окно: проверки
 
@@ -89,5 +89,6 @@ internal sealed class GestureController
 ## Tasks
 
 - [ ] T110ah1 Ядро: `PointingState.SideArmOut` и `SideArmConfirmCount`, константы, правило, `GestureDemo.WithSideArm`, тесты `GestureSideArmTests`.
-- [ ] T110ah2 Окно: `GestureController` (счётчик, `SideArm`, `LastConfirmSource`), `MainWindow` (подписка, общий метод с `FreeNod`, журнал), тесты View, шаги регрессии pregame.
+- [x] T110ah2 `GestureController` (счётчик, `SideArm`, `LastConfirmSource`), `GestureInput` (`Confirm(Gesture)`), тесты View — сделано 21.12.2026; подписка окна и общий метод с `FreeNod` не понадобились: команда идёт через таблицу в мост `LegacyHeadYes`.
+- [ ] T110ah2b Окно: строка `activate` с суффиксом источника, шаги регрессии pregame (готовность полной настройки; «Точность низка» в первые 1,5 секунды) — вместе с T154a + T155 ([trial-gesture-menu-confirmation.md](trial-gesture-menu-confirmation.md)).
 - [ ] T110ah3 Сборка основной папки, прогоны, снимки не нужны (экран не меняется), критик; сборка владельцу на пробу.
