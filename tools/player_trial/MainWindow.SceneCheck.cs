@@ -55,7 +55,10 @@ namespace PlayerTrial
             {
                 try
                 {
-                    updated = updated.WithFloor(DanceLab.Core.Scene.FloorGeometry.FromPlane(plane[0], plane[1], plane[2], plane[3]));
+                    var measuredFloor = DanceLab.Core.Scene.FloorGeometry.FromPlane(plane[0], plane[1], plane[2], plane[3]);
+                    preGame.SetMeasuredSensorHeight(measuredFloor.SensorHeightM); // измеренная для «рядом» на параметрах (S133)
+                    // внесённая высота есть — высота пола сцены равна внесённой, наклон и крен от сенсора (S133)
+                    updated = updated.WithFloor(DanceLab.Core.Scene.FloorGeometry.WithManualHeight(measuredFloor, scene.SensorHeightManualM));
                     changed = true;
                 }
                 catch (ArgumentException)
@@ -99,16 +102,43 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>«Сохранить» на параметрах сцены (S117, T109t1): выбранная ступень диагонали
-        /// пишется в сцену и в хранилище; ступень не выбрана — кнопка ничего не меняет.</summary>
+        /// <summary>«Сохранить» на параметрах сцены (S117, T109t1; S133): выбранная ступень диагонали
+        /// и/или выбранная высота сенсора пишутся в сцену и в хранилище; ничего не выбрано — кнопка
+        /// ничего не меняет. Внесённая высота становится высотой пола сцены (наклон и крен от
+        /// сенсора); «по сенсору» возвращает полу измеренную высоту под камерой.</summary>
         private void ApplySceneParamsSave()
         {
-            if (preGame.SelectedDiagonalStep is not { } diagonal)
+            var changed = false;
+            if (preGame.SelectedDiagonalStep is { } diagonal)
+            {
+                scene = scene.WithDiagonal(diagonal);
+                changed = true;
+            }
+
+            if (preGame.SelectedSensorHeightStep.HasValue || preGame.SelectedSensorHeightBySensor)
+            {
+                var manual = preGame.SelectedSensorHeightStep;
+                preGame.SetMeasuredSensorHeight(measuredFloorHeightM); // измеренная для показа «рядом» (S133)
+                var measuredFloor = scene.Floor;
+                scene = scene.WithSensorHeightManual(manual);
+                if (measuredFloor is { } floor)
+                {
+                    scene = scene.WithFloor(DanceLab.Core.Scene.FloorGeometry.WithManualHeight(floor, manual));
+                    if (!manual.HasValue && !double.IsNaN(measuredFloorHeightM))
+                    {
+                        // «по сенсору»: полу возвращается измеренная высота, наклон и крен прежние
+                        scene = scene.WithFloor(new FloorInfo(measuredFloorHeightM, floor.PitchDeg, floor.RollDeg));
+                    }
+                }
+
+                changed = true;
+            }
+
+            if (!changed)
             {
                 return;
             }
 
-            scene = scene.WithDiagonal(diagonal);
             SaveScene();
         }
 

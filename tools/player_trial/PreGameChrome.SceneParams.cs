@@ -38,6 +38,13 @@ namespace PlayerTrial
         /// <summary>Выбранная ступень диагонали в дюймах (S117, T109t1); не выбрана — null:
         /// «Сохранить» тогда ничего не пишет.</summary>
         public double? SelectedDiagonalStep => selectedDiagonal;
+        /// <summary>Выбранная ступень высоты сенсора, м (S133); не выбрана — null.</summary>
+        public double? SelectedSensorHeightStep => selectedSensorHeight;
+        /// <summary>Выбрана ступень «по сенсору» (S133): внесённая высота снимается.</summary>
+        public bool SelectedSensorHeightBySensor => selectedHeightBySensor;
+        /// <summary>Подписи кнопок режима высоты сенсора в полосе (S133); в режиме диагонали —
+        /// пусто. Для проверок регрессии.</summary>
+        public IReadOnlyList<string> HeightButtonTitles => heightButtonTitles;
         /// <summary>Кнопка «Сохранить» ряда 2 параметров сцены (S117, T109t1); экрана нет — null.</summary>
         public Button? SceneParamsSaveButton => sceneParamsSaveButton;
         /// <summary>Таблица «Параметров сцены» (S140, T109t5b): тексты блоков снимает тест
@@ -78,7 +85,8 @@ namespace PlayerTrial
         /// <summary>Экран «Параметры сцены» (S117, T109t1; рамка редакции 3, T110y3b): таблица
         /// величин сцены двумя блоками по семь строк в поле содержания — левый блок от левого
         /// края первого слота, правый от левого края четвёртого, ширина каждого два слота и
-        /// зазор; текст без целей жеста. Полоса из пяти «43», «50», «55», «65», «Сохранить».
+        /// зазор; текст без целей жеста. Полоса из шести «43», «50», «55», «65», «Высота
+        /// сенсора ›», «Сохранить»; «Высота сенсора ›» открывает ступени высоты (S133).
         /// Сцены нет: «Сцена не настроена» по центру поля, полоса из одной «Настроить сцену».</summary>
         private void RebuildSceneParams()
         {
@@ -88,6 +96,12 @@ namespace PlayerTrial
             selectedDiagonalButtonTitle = null;
             sceneParamsSaveButton = null;
             sceneParamsEmptyText = null;
+            sceneParamsHeightBand = false;
+            selectedSensorHeight = null;
+            selectedHeightBySensor = false;
+            sensorHeightValueText = null;
+            sensorHeightMarkText = null;
+            heightButtonTitles.Clear();
             sceneParamsTable.Children.Clear();
 
             // таблица в поле содержания рамки (T110y3b): колонки блоков от слотов ряда содержания
@@ -149,60 +163,230 @@ namespace PlayerTrial
             sceneParamsTable.Children.Add(rightBlock);
             FitSceneParamsFonts(); // колонки по самому длинному тексту блока, шрифт по ширине (T109t5b)
 
-            // подсветка: выбранная ступень, иначе ступень текущей диагонали; не совпала ни одна —
-            // подсвеченных нет (S117, T109t1). Кнопки стоят в полосе (T110y3b): ступени и
-            // «Сохранить» строит SetBand, список diagonalButtons заполняется после
-            var highlightStep = selectedDiagonal ?? StepOfDiagonal(sceneData.DiagonalIn);
-            selectedDiagonal = null;
+            BuildSceneParamsBand();
+        }
+        /// <summary>Границы ступеней высоты сенсора (S133): 0,80-2,00 м, шаг 1 см.</summary>
+        private const double SensorHeightMinM = 0.80;
+
+        private const double SensorHeightMaxM = 2.00;
+
+        /// <summary>Имя строки высоты сенсора в таблице (S133).</summary>
+        private const string SensorHeightRowName = "Высота сенсора от пола";
+
+        /// <summary>Выбранная ступень высоты сенсора, м (S133); null — не выбрана или «по сенсору».</summary>
+        private double? selectedSensorHeight;
+
+        /// <summary>Выбрана ступень «по сенсору» (S133): внесённая высота снимается.</summary>
+        private bool selectedHeightBySensor;
+
+        /// <summary>Полоса показывает ступени высоты сенсора, а не диагонали (S133).</summary>
+        private bool sceneParamsHeightBand;
+
+        /// <summary>Измеренная сенсором высота пола под камерой, м (S133); NaN — неизвестна.
+        /// Пишет окно при калибровке ритуалом и при сохранении параметров.</summary>
+        private double measuredSensorHeightM = double.NaN;
+
+        /// <summary>Подписи кнопок режима высоты сенсора (S133) — для проверок регрессии.</summary>
+        private readonly List<string> heightButtonTitles = new List<string>();
+
+        /// <summary>Ячейка значения и пометки строки высоты сенсора (S133): выбор ступеней
+        /// переписывает их текст до сохранения.</summary>
+        private TextBlock? sensorHeightValueText;
+
+        private TextBlock? sensorHeightMarkText;
+
+        /// <summary>Полоса «Параметров сцены» (S117, T109t1; S133): режим диагонали — ступени
+        /// «43», «50», «55», «65», «Высота сенсора ›» и «Сохранить»; режим высоты — «− 1 см»,
+        /// «+ 1 см», «по сенсору», «‹ Диагональ» и «Сохранить». Полоса вмещает максимум шесть
+        /// кнопок (StripMath.Slots), поэтому ступени высоты по сантиметру идут в отдельном
+        /// режиме той же полосы; выбор пишется только кнопкой «Сохранить».</summary>
+        private void BuildSceneParamsBand()
+        {
+            diagonalButtons.Clear();
+            diagonalButtonTitles.Clear();
+            heightButtonTitles.Clear();
+            sceneParamsSaveButton = null;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             var items = new List<BandItem>();
-            var pickActions = new List<(string Title, double Step, Action Pick)>();
-            for (var i = 0; i < DiagonalSteps.Length; i++)
+            if (sceneParamsHeightBand)
             {
-                var step = DiagonalSteps[i];
-                var title = step.ToString("0", inv);
-                void Pick()
+                void Decrease()
                 {
-                    selectedDiagonal = step; // выбор ступени пишется только кнопкой «Сохранить» (S117)
-                    ApplyDiagonalHighlight(title);
+                    StepSensorHeight(-1);
                 }
 
-                pickActions.Add((title, step, (Action)Pick));
-                items.Add(new BandItem(title, (Action)Pick));
+                void Increase()
+                {
+                    StepSensorHeight(1);
+                }
+
+                void BySensor()
+                {
+                    selectedSensorHeight = null;
+                    selectedHeightBySensor = true;
+                    RenderSensorHeightRow();
+                    ApplyHeightHighlight();
+                }
+
+                void BackToDiagonal()
+                {
+                    sceneParamsHeightBand = false;
+                    BuildSceneParamsBand();
+                }
+
+                items.Add(new BandItem("− 1 см", (Action)Decrease));
+                items.Add(new BandItem("+ 1 см", (Action)Increase));
+                items.Add(new BandItem("по сенсору", (Action)BySensor));
+                items.Add(new BandItem("‹ Диагональ", (Action)BackToDiagonal));
+                heightButtonTitles.AddRange(new[] { "− 1 см", "+ 1 см", "по сенсору", "‹ Диагональ" });
+            }
+            else
+            {
+                for (var i = 0; i < DiagonalSteps.Length; i++)
+                {
+                    var step = DiagonalSteps[i];
+                    var title = step.ToString("0", inv);
+                    void Pick()
+                    {
+                        selectedDiagonal = step; // выбор ступени пишется только кнопкой «Сохранить» (S117)
+                        ApplyDiagonalHighlight(title);
+                    }
+
+                    items.Add(new BandItem(title, (Action)Pick));
+                }
+
+                void OpenHeight()
+                {
+                    sceneParamsHeightBand = true;
+                    BuildSceneParamsBand();
+                }
+
+                items.Add(new BandItem("Высота сенсора ›", (Action)OpenHeight));
+                heightButtonTitles.Add("Высота сенсора ›");
             }
 
             void Save()
             {
-                if (selectedDiagonal != null)
+                if (selectedDiagonal != null || selectedSensorHeight != null || selectedHeightBySensor)
                 {
-                    SceneParamsSaveRequested?.Invoke(); // диагональ пишет окно в хранилище сцены (S117)
+                    SceneParamsSaveRequested?.Invoke(); // диагональ и высоту пишет окно в хранилище сцены (S117, S133)
                 }
             }
 
             items.Add(new BandItem("Сохранить", (Action)Save));
             SetBand(false, items.ToArray());
-            diagonalButtons.Clear();
-            diagonalButtonTitles.Clear();
-            foreach (var (title, _, _) in pickActions)
+            if (!sceneParamsHeightBand)
             {
-                var button = FindBandButton(title);
-                if (button != null)
+                // подписи ступеней диагонали в порядке колонок — после постройки полосы (S117, T109t1)
+                foreach (var step in DiagonalSteps)
                 {
-                    diagonalButtons.Add(button);
-                    diagonalButtonTitles.Add(title);
+                    var button = FindBandButton(step.ToString("0", inv));
+                    if (button != null)
+                    {
+                        diagonalButtons.Add(button);
+                        diagonalButtonTitles.Add(step.ToString("0", inv));
+                    }
                 }
             }
 
             sceneParamsSaveButton = FindBandButton("Сохранить");
-            ApplyDiagonalHighlight(highlightStep == null
-                ? null
-                : highlightStep.Value.ToString("0", inv));
+            if (sceneParamsHeightBand)
+            {
+                ApplyHeightHighlight();
+            }
+            else
+            {
+                // подсветка: выбранная ступень, иначе ступень текущей диагонали; не совпала ни одна —
+                // подсвеченных нет (S117, T109t1)
+                var highlightStep = selectedDiagonal ?? StepOfDiagonal(sceneData.DiagonalIn);
+                ApplyDiagonalHighlight(highlightStep == null
+                    ? null
+                    : highlightStep.Value.ToString("0", inv));
+            }
+        }
+        /// <summary>Ступень высоты сенсора по сантиметру (S133): от выбранного, иначе от внесённой,
+        /// иначе от измеренной по ближайшему сантиметру, иначе 1,00 м; границы 0,80-2,00 м. Выбор
+        /// пишется только кнопкой «Сохранить».</summary>
+        private void StepSensorHeight(int centimetres)
+        {
+            double startM;
+            if (selectedSensorHeight is { } chosen)
+            {
+                startM = chosen;
+            }
+            else if (sceneData.SensorHeightManualM is { } manual)
+            {
+                startM = manual;
+            }
+            else if (sceneData.Floor is { } floor)
+            {
+                startM = Math.Round(floor.SensorHeightM * 100.0) / 100.0;
+            }
+            else
+            {
+                startM = 1.0;
+            }
+
+            selectedHeightBySensor = false;
+            selectedSensorHeight = Math.Min(SensorHeightMaxM, Math.Max(SensorHeightMinM,
+                (Math.Round(startM * 100.0) + centimetres) / 100.0));
+            RenderSensorHeightRow();
+        }
+        /// <summary>Измеренная сенсором высота пола под камерой, м (S133): пишет окно
+        /// (MainWindow.SceneCheck.cs) при калибровке ритуалом и при сохранении параметров;
+        /// неизвестна — NaN.</summary>
+        public void SetMeasuredSensorHeight(double measuredM)
+        {
+            measuredSensorHeightM = measuredM;
+        }
+        /// <summary>Подсветка ступени «по сенсору» (S133): горит, когда выбрана она или когда
+        /// внесённой высоты нет и ничего не выбрано; кнопки «± 1 см» состояния не показывают.</summary>
+        private void ApplyHeightHighlight()
+        {
+            var bySensor = FindBandButton("по сенсору");
+            if (bySensor != null)
+            {
+                MarkTargetSelected(bySensor, selectedHeightBySensor
+                    || (selectedSensorHeight == null && sceneData.SensorHeightManualM == null));
+            }
+        }
+        /// <summary>Строка высоты сенсора переписывается выбором ступеней до сохранения (S133):
+        /// выбранное значение с измеренным «рядом» и пометкой «внесено руками»; «по сенсору» —
+        /// измеренная величина и пометка «измерено».</summary>
+        private void RenderSensorHeightRow()
+        {
+            if (sensorHeightValueText == null || sensorHeightMarkText == null)
+            {
+                return;
+            }
+
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var measuredNote = double.IsNaN(measuredSensorHeightM)
+                ? string.Empty
+                : " (сенсор " + measuredSensorHeightM.ToString("0.00", inv) + " м)";
+            if (selectedSensorHeight is { } selected)
+            {
+                sensorHeightValueText.Text = selected.ToString("0.00", inv) + " м" + measuredNote;
+                sensorHeightMarkText.Text = "внесено руками";
+                return;
+            }
+
+            if (selectedHeightBySensor)
+            {
+                sensorHeightValueText.Text = !double.IsNaN(measuredSensorHeightM)
+                    ? measuredSensorHeightM.ToString("0.00", inv) + " м"
+                    : sceneData.Floor is { } floor
+                        ? floor.SensorHeightM.ToString("0.00", inv) + " м"
+                        : "—";
+                sensorHeightMarkText.Text = "измерено";
+            }
         }
         /// <summary>Есть ли у сцены хоть одно измеренное или внесённое значение (S117, T109t1):
         /// пустое состояние хранилища таблицы не имеет.</summary>
         private bool SceneKnown =>
             sceneData.Screen != null
             || sceneData.Floor != null
+            || sceneData.SensorHeightManualM != null
             || sceneData.PlayerStart != null
             || !double.IsNaN(sceneData.FacingDeg)
             || !double.IsNaN(sceneData.CheckErrorM)
@@ -261,14 +445,33 @@ namespace PlayerTrial
 
             if (sceneData.Floor is { } floor)
             {
-                // «Высота сенсора»: высота сенсора над полом (S117; сокращено 19.12.2026, T109t5b)
-                Add("Высота сенсора", floor.SensorHeightM.ToString("0.00", inv) + " м", "измерено");
+                // «Высота сенсора от пола» (S133): внесённая рулеткой величина с измеренной
+                // сенсором «рядом» и пометкой «внесено руками»; без внесённой — измеренная
+                if (sceneData.SensorHeightManualM is { } manual)
+                {
+                    Add(SensorHeightRowName, manual.ToString("0.00", inv) + " м"
+                        + (double.IsNaN(measuredSensorHeightM)
+                            ? string.Empty
+                            : " (сенсор " + measuredSensorHeightM.ToString("0.00", inv) + " м)"),
+                        "внесено руками");
+                }
+                else
+                {
+                    Add(SensorHeightRowName, floor.SensorHeightM.ToString("0.00", inv) + " м", "измерено");
+                }
+
                 Add("Наклон сенсора", "тангаж " + floor.PitchDeg.ToString("0", inv) + "°, крен "
                     + floor.RollDeg.ToString("0", inv) + "°", "измерено");
             }
+            else if (sceneData.SensorHeightManualM is { } manualWithoutFloor)
+            {
+                // высота внесена, а пола сенсор не давал: внесённая величина без «рядом» (S133)
+                Add(SensorHeightRowName, manualWithoutFloor.ToString("0.00", inv) + " м", "внесено руками");
+                Add("Наклон сенсора", "—", "—");
+            }
             else
             {
-                Add("Высота сенсора", "—", "—");
+                Add(SensorHeightRowName, "—", "—");
                 Add("Наклон сенсора", "—", "—");
             }
 
@@ -355,6 +558,12 @@ namespace PlayerTrial
                 Grid.SetRow(mark, i);
                 Grid.SetColumn(mark, 2);
                 table.Children.Add(mark);
+                if (rows[i].Name == SensorHeightRowName)
+                {
+                    // выбор ступеней высоты (S133) переписывает тексты этой строки до сохранения
+                    sensorHeightValueText = value;
+                    sensorHeightMarkText = mark;
+                }
             }
 
             return table;

@@ -10,8 +10,9 @@ namespace DanceLab.Core.Profiles
     /// </summary>
     public sealed class BodyMeasures
     {
-        /// <summary>Сустав головы лежит ниже макушки, метры.</summary>
-        public const double HeadTopM = 0.11;
+        /// <summary>Сустав головы лежит ниже макушки, метры (S134: замер владельца 20.12.2026 —
+        /// рост 183-184 см считался в 170-171 при поле, завышенном на 6 см).</summary>
+        public const double HeadTopM = 0.18;
 
         /// <summary>Рост: Y головы − пол + HeadTopM.</summary>
         public double HeightM { get; }

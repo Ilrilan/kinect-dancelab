@@ -138,7 +138,7 @@ namespace DanceLab.Core.Tests
         public void StanceMeasuresMatchSyntheticSkeleton()
         {
             var m = RitualDemo.StanceMeasures();
-            Assert.Equal(1.81, m.HeightM, 9);
+            Assert.Equal(1.70 + BodyMeasures.HeadTopM, m.HeightM, 9);
             Assert.Equal(0.40, m.ShoulderM, 9);
             Assert.Equal(0.20, m.HipM, 9);
             Assert.Equal(0.56, m.ArmM, 9);

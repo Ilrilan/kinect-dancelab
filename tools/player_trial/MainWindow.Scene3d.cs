@@ -109,7 +109,10 @@ namespace PlayerTrial
 
 
         /// <summary>Итоговый пол сцены (T17): FloorY Kinect (валидный, |y| &lt; 3 м) приоритетен над лодыжками;
-        /// сглаживание 0.3 на тик для стабильности HUD и призрака, первое валидное значение принимается сразу.</summary>
+        /// сглаживание 0.3 на тик для стабильности HUD и призрака, первое валидное значение принимается сразу.
+        /// Когда в сцене есть внесённая рулеткой высота сенсора (S133), пол сдвигается параллельно себе
+        /// на разницу измеренной и внесённой высот; запасной пол по лодыжкам сдвигается на ту же разницу;
+        /// сглаживание ведётся по сырому полу без сдвига, иначе разница постепенно исчезала бы из накопителя.</summary>
         private void UpdateFloor()
         {
             double? frameFloorY;
@@ -120,15 +123,33 @@ namespace PlayerTrial
 
             var wasTracker = floorSource == FloorSource.Tracker;
             floorSource = SkeletonFrame.PickFloorSource(frameFloorY, ankleReady);
+            var manualHeight = scene.SensorHeightManualM;
             if (floorSource == FloorSource.Tracker && frameFloorY.HasValue)
             {
-                floorYm = wasTracker ? floorYm + (KinectFloorAlpha * (frameFloorY.Value - floorYm)) : frameFloorY.Value;
+                // измеренная высота пола прямо под камерой: пол ниже камеры, координата отрицательна
+                measuredFloorHeightM = -frameFloorY.Value;
+                floorYmSmoothed = wasTracker
+                    ? floorYmSmoothed + (KinectFloorAlpha * (frameFloorY.Value - floorYmSmoothed))
+                    : frameFloorY.Value;
+                floorYm = DanceLab.Core.Scene.FloorGeometry.ShiftForManualHeight(floorYmSmoothed, measuredFloorHeightM, manualHeight);
             }
             else
             {
-                floorYm = ankleFloorYm;
+                // запасной пол по лодыжкам сдвигается на ту же разницу; измеренной высоты ещё не было — без сдвига
+                floorYm = double.IsNaN(measuredFloorHeightM)
+                    ? ankleFloorYm
+                    : DanceLab.Core.Scene.FloorGeometry.ShiftForManualHeight(ankleFloorYm, measuredFloorHeightM, manualHeight);
             }
         }
+
+
+        /// <summary>Сглаженный пол трекера без сдвига (S133): сдвиг не входит в накопитель сглаживания.</summary>
+        private double floorYmSmoothed;
+
+
+        /// <summary>Измеренная сенсором высота пола прямо под камерой, м (S133); NaN — плоскости пола
+        /// ещё не было. Служит разницей для сдвига запасного пола и показом «рядом» на параметрах сцены.</summary>
+        private double measuredFloorHeightM = double.NaN;
 
 
         private string FloorHudLine(CultureInfo inv)

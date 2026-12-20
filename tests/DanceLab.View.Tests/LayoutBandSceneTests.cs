@@ -190,7 +190,7 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
-        // 3. Параметры сцены: полоса из пяти, блоки таблицы от слотов.
+        // 3. Параметры сцены: полоса из шести, блоки таблицы от слотов.
         // ------------------------------------------------------------------
 
         [Fact]
@@ -204,10 +204,10 @@ namespace DanceLab.View.Tests
             });
 
             Assert.True(layout.Chrome.IsBandFrame, "параметры сцены в новой рамке");
-            Assert.Equal(7, layout.AllBounds.Count); // шапка 2 + четыре ступени + «Сохранить» (T110y3b)
-            Assert.Equal(5, layout.BandBounds.Count);
+            Assert.Equal(8, layout.AllBounds.Count); // шапка 2 + четыре ступени + «Высота сенсора ›» + «Сохранить» (T110y3b; S133)
+            Assert.Equal(6, layout.BandBounds.Count);
             Assert.True(layout.StripFits, "полоса параметров сцены не проходит Fits по BuildStrip");
-            foreach (var title in new[] { "43", "50", "55", "65", "Сохранить" })
+            foreach (var title in new[] { "43", "50", "55", "65", "Высота сенсора ›", "Сохранить" })
             {
                 Assert.True(layout.Names.Contains(title),
                     "кнопки «" + title + "» нет в полосе: " + string.Join(", ", layout.Names));

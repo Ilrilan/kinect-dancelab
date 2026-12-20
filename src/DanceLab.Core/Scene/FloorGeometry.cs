@@ -29,5 +29,33 @@ namespace DanceLab.Core.Scene
         }
 
         private static double ToDeg(double radians) => radians * 180.0 / Math.PI;
+
+        /// <summary>
+        /// Параллельный сдвиг пола кадра по внесённой рулеткой высоте сенсора (S133): координата Y
+        /// пола (м; пол ниже камеры, поэтому отрицательна) меняется на разницу измеренной и
+        /// внесённой высот, наклон не меняется; выше и ниже сенсора пол считается как теперь.
+        /// measuredHeightM — высота пола сенсора прямо под камерой (положительная);
+        /// manualHeightM — внесённая рулеткой; внесённой нет — пол без изменений.
+        /// </summary>
+        public static double ShiftForManualHeight(double floorYm, double measuredHeightM, double? manualHeightM)
+        {
+            return manualHeightM.HasValue ? floorYm + (measuredHeightM - manualHeightM.Value) : floorYm;
+        }
+
+        /// <summary>
+        /// Пол сцены по внесённой высоте (S133): высота — внесённая, тангаж и крен — от
+        /// измеренного пола; внесённой нет — пол без изменений.
+        /// </summary>
+        public static FloorInfo WithManualHeight(FloorInfo measuredFloor, double? manualHeightM)
+        {
+            if (measuredFloor == null)
+            {
+                throw new ArgumentNullException(nameof(measuredFloor));
+            }
+
+            return manualHeightM.HasValue
+                ? new FloorInfo(manualHeightM.Value, measuredFloor.PitchDeg, measuredFloor.RollDeg)
+                : measuredFloor;
+        }
     }
 }

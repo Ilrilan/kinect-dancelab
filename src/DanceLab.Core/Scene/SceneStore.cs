@@ -159,7 +159,8 @@ namespace DanceLab.Core.Scene
                 legacyV1 ? double.NaN : OptionalNumber(el, "checkErrorM", double.NaN),
                 legacyV1 ? null : OptionalDate(el, "calibratedUtc"),
                 legacyV1 ? null : OptionalDate(el, "checkedUtc"),
-                ParseSensors(el));
+                ParseSensors(el),
+                OptionalNullableNumber(el, "sensorHeightManualM"));
         }
 
         private static ScreenPlane ParseScreen(JsonElement el)
@@ -229,6 +230,23 @@ namespace DanceLab.Core.Scene
             if (!el.TryGetProperty(name, out var prop) || prop.ValueKind == JsonValueKind.Null)
             {
                 return fallback;
+            }
+
+            if (prop.ValueKind != JsonValueKind.Number)
+            {
+                throw new InvalidDataException("scene.json: поле " + name + " не число.");
+            }
+
+            return prop.GetDouble();
+        }
+
+        /// <summary>Необязательное число с «нет»: поле отсутствует или null — null (S133:
+        /// внесённой высоты нет), число — значение, другой вид — исключение.</summary>
+        private static double? OptionalNullableNumber(JsonElement el, string name)
+        {
+            if (!el.TryGetProperty(name, out var prop) || prop.ValueKind == JsonValueKind.Null)
+            {
+                return null;
             }
 
             if (prop.ValueKind != JsonValueKind.Number)
@@ -361,7 +379,8 @@ namespace DanceLab.Core.Scene
                 CheckErrorM = double.IsNaN(settings.CheckErrorM) ? (double?)null : settings.CheckErrorM,
                 CalibratedUtc = settings.CalibratedUtc,
                 CheckedUtc = settings.CheckedUtc,
-                Sensors = new List<string>(settings.Sensors)
+                Sensors = new List<string>(settings.Sensors),
+                SensorHeightManualM = settings.SensorHeightManualM
             };
         }
 
@@ -406,6 +425,8 @@ namespace DanceLab.Core.Scene
             public DateTime? CheckedUtc { get; set; }
 
             public List<string> Sensors { get; set; } = new List<string>();
+
+            public double? SensorHeightManualM { get; set; }
         }
 
         private sealed class ScreenDto

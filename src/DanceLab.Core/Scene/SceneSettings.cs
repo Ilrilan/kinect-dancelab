@@ -23,7 +23,8 @@ namespace DanceLab.Core.Scene
             double checkErrorM,
             DateTime? calibratedUtc,
             DateTime? checkedUtc,
-            IReadOnlyList<string>? sensors = null)
+            IReadOnlyList<string>? sensors = null,
+            double? sensorHeightManualM = null)
         {
             DiagonalIn = diagonalIn;
             Screen = screen;
@@ -34,6 +35,7 @@ namespace DanceLab.Core.Scene
             CalibratedUtc = calibratedUtc;
             CheckedUtc = checkedUtc;
             Sensors = sensors == null ? DefaultSensors : new List<string>(sensors);
+            SensorHeightManualM = sensorHeightManualM;
         }
 
         /// <summary>Диагональ телевизора в дюймах; внесена руками.</summary>
@@ -42,8 +44,13 @@ namespace DanceLab.Core.Scene
         /// <summary>Экран в системе координат сенсора; null: полная настройка не сделана.</summary>
         public ScreenPlane? Screen { get; }
 
-        /// <summary>Пол в системе координат сенсора; null: сенсор пола не дал.</summary>
+        /// <summary>Пол в системе координат сенсора; null: сенсор пола не дал. Когда высота
+        /// внесена руками (S133), SensorHeightM равен внесённой, наклон и крен — от сенсора.</summary>
         public FloorInfo? Floor { get; }
+
+        /// <summary>Высота сенсора от пола до середины камеры, внесённая руками (S133), м;
+        /// null: не внесена — пол по сенсору. Хранится в файле сцены и входит в версии.</summary>
+        public double? SensorHeightManualM { get; }
 
         /// <summary>Азимут корпуса игрока, стоящего лицом к экрану, в системе сенсора; NaN: ритуал не калибровал.</summary>
         public double FacingDeg { get; }
@@ -69,7 +76,7 @@ namespace DanceLab.Core.Scene
 
         public SceneSettings WithDiagonal(double diagonalIn)
         {
-            return new SceneSettings(diagonalIn, Screen, Floor, FacingDeg, PlayerStart, CheckErrorM, CalibratedUtc, CheckedUtc, Sensors);
+            return new SceneSettings(diagonalIn, Screen, Floor, FacingDeg, PlayerStart, CheckErrorM, CalibratedUtc, CheckedUtc, Sensors, SensorHeightManualM);
         }
 
         /// <summary>Экран после удачной полной настройки; utc — дата калибровки.</summary>
@@ -80,7 +87,7 @@ namespace DanceLab.Core.Scene
                 throw new ArgumentNullException(nameof(screen));
             }
 
-            return new SceneSettings(DiagonalIn, screen, Floor, FacingDeg, PlayerStart, CheckErrorM, utc, CheckedUtc, Sensors);
+            return new SceneSettings(DiagonalIn, screen, Floor, FacingDeg, PlayerStart, CheckErrorM, utc, CheckedUtc, Sensors, SensorHeightManualM);
         }
 
         public SceneSettings WithFloor(FloorInfo floor)
@@ -90,19 +97,26 @@ namespace DanceLab.Core.Scene
                 throw new ArgumentNullException(nameof(floor));
             }
 
-            return new SceneSettings(DiagonalIn, Screen, floor, FacingDeg, PlayerStart, CheckErrorM, CalibratedUtc, CheckedUtc, Sensors);
+            return new SceneSettings(DiagonalIn, Screen, floor, FacingDeg, PlayerStart, CheckErrorM, CalibratedUtc, CheckedUtc, Sensors, SensorHeightManualM);
+        }
+
+        /// <summary>Высота сенсора, внесённая руками (S133); null — «по сенсору». Сам пол не
+        /// меняет: высоту пола пишет окно вместе с внесением (FloorGeometry.WithManualHeight).</summary>
+        public SceneSettings WithSensorHeightManual(double? sensorHeightManualM)
+        {
+            return new SceneSettings(DiagonalIn, Screen, Floor, FacingDeg, PlayerStart, CheckErrorM, CalibratedUtc, CheckedUtc, Sensors, sensorHeightManualM);
         }
 
         /// <summary>Направление корпуса и точка игрока из ритуала «Три счёта».</summary>
         public SceneSettings WithFacing(double facingDeg, Vec3 playerStart)
         {
-            return new SceneSettings(DiagonalIn, Screen, Floor, facingDeg, playerStart, CheckErrorM, CalibratedUtc, CheckedUtc, Sensors);
+            return new SceneSettings(DiagonalIn, Screen, Floor, facingDeg, playerStart, CheckErrorM, CalibratedUtc, CheckedUtc, Sensors, SensorHeightManualM);
         }
 
         /// <summary>Результат проверки точек; utc — дата проверки.</summary>
         public SceneSettings WithCheck(double errorM, DateTime utc)
         {
-            return new SceneSettings(DiagonalIn, Screen, Floor, FacingDeg, PlayerStart, errorM, CalibratedUtc, utc, Sensors);
+            return new SceneSettings(DiagonalIn, Screen, Floor, FacingDeg, PlayerStart, errorM, CalibratedUtc, utc, Sensors, SensorHeightManualM);
         }
 
         /// <summary>На глаз: экран по предположению в 2,5 м перед точкой игрока (S120).</summary>
