@@ -381,11 +381,11 @@ namespace PlayerTrial
         /// Игра вдвоём (trial-duel, S10, T107f): тело занятого места — левого, если оно занято,
         /// иначе правого; места идут через PlayerSlots.Update на тиках меню (пауза попытки —
         /// attemptSlots, его каждый тик ведёт UpdateLiveDuo; экраны до трека — gestureMenuSlots).
-        /// Прочее (S123, T110ab): жесты читаются у одного человека — ближайшего к сенсору, и
-        /// игра держится его (gesturePersonId), пока он в кадре; он пропал — ближайший из
-        /// оставшихся (GesturePerson.Pick). Нет сессии, кадра или человека: null.
+        /// Прочее (S131, T131b1): жесты читаются у человека пикера — поле gesturePersonId,
+        /// его каждый тик пишет UpdatePlayerPicker (PlayerPicker.PlayerId); обе дороги (поток
+        /// интерфейса и hold == false) читают одно поле. Нет сессии, кадра или человека: null.
         /// </summary>
-        // hold: ложь — вызывающий не в потоке интерфейса: поле удержания пишет только поток интерфейса (T110ab, замечание критика)
+        // hold: ложь — вызывающий не в потоке интерфейса; поле пишет только UpdatePlayerPicker, читается одинаково (T131b1)
         private ReconstructedPose? NearestPoseForGestures(bool hold = true)
         {
             var s = session;
@@ -428,24 +428,11 @@ namespace PlayerTrial
                     : null;
             }
 
-            // без duo: жесты читаются у одного человека (S123, T110ab) — в кадре один он,
-            // при двух и больше ближайший к сенсору; игра держится его, пока он в кадре
-            var ids = new List<int>(frame.Users.Count);
-            foreach (var user in frame.Users)
-            {
-                ids.Add(user.Id);
-            }
-
-            var nearestId = NearestUserId(frame, s.TrackerId);
-            if (!hold)
-            {
-                // не в потоке интерфейса: поле не пишем; удерживаемое — текущее значение поля
-                var pickedId = GesturePerson.Pick(ids, nearestId, gesturePersonId);
-                return pickedId != null && s.TryGetUser(pickedId.Value, out var pickedPose, out _) ? pickedPose : null;
-            }
-
-            gesturePersonId = GesturePerson.Pick(ids, nearestId, gesturePersonId);
-            return gesturePersonId != null && s.TryGetUser(gesturePersonId.Value, out var pose, out _) ? pose : null;
+            // без duo: жесты читаются у человека пикера (S131, T131b1) — поле gesturePersonId
+            // каждый тик пишет UpdatePlayerPicker (PlayerPicker.PlayerId); обе дороги (поток
+            // интерфейса и hold == false) читают одно и то же значение поля
+            var personId = gesturePersonId;
+            return personId != null && s.TryGetUser(personId.Value, out var pose, out _) ? pose : null;
         }
 
 

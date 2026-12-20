@@ -74,6 +74,106 @@ namespace PlayerTrial
         }
 
 
+        /// <summary>Выбор игрока — единственный владелец решения «кто игрок» (принцип 2, S131, T131b1):
+        /// окно не выбирает игрока само, а каждый тик подаёт пикеру людей кадра и читает его выходы.</summary>
+        private readonly PlayerPicker playerPicker = new PlayerPicker();
+
+
+        /// <summary>Подача кадра пикеру (specs/player/trial-scene-players.md, «Окно и захват», S131, T131b1):
+        /// люди кадра с мерками и время сессии; дальше окно читает только его выходы (PlayerId и др.).
+        /// Сессии или кадра нет — пикер не зовётся (нет ни людей, ни времени).</summary>
+        private void UpdatePlayerPicker()
+        {
+            var s = session;
+            var frame = s?.Latest;
+            if (s == null || frame == null)
+            {
+                return;
+            }
+
+            ReconstructedPose? PoseOf(int id)
+            {
+                return s.TryGetUser(id, out var pose, out _) ? pose : null;
+            }
+
+            // пол мерок — тот же, что в ритуале (StepRitual): демо считается от нуля
+            var floor = ritualDemo ? 0.0 : floorYm;
+            var people = CollectPeople(frame, s.TrackerId, PoseOf, floor);
+            // перезапуск сессии — время идёт назад, пикер сам сбрасывает наблюдения (контракт ядра)
+            playerPicker.Update(s.Elapsed.TotalSeconds, people);
+            gesturePersonId = playerPicker.PlayerId; // поле жестов — единственный мост к читателям вне потока интерфейса
+        }
+
+
+        /// <summary>Люди кадра для пикера (S131, T131b1): на каждого человека — корень сырого кадра
+        /// (то же имя и та же глубина, что в NearestUserId: модуль Z) и мерки по позе этого человека
+        /// (BodyMeasures.FromPose с полом сцены — та же функция, что ритуал и узнавание). Позы нет —
+        /// мерки null; корневого сустава нет — человек в кадр пикера не идёт (как в CollectBodySpots).</summary>
+        internal static List<PersonAt> CollectPeople(SkeletonFrame frame, string trackerId, Func<int, ReconstructedPose?> poseOf, double floorYm)
+        {
+            var rootJoint = Topology.Root(trackerId);
+            var people = new List<PersonAt>(frame.Users.Count);
+            foreach (var u in frame.Users)
+            {
+                RawJoint? root = null;
+                foreach (var j in u.Joints)
+                {
+                    if (j.Name == rootJoint)
+                    {
+                        root = j;
+                        break;
+                    }
+                }
+
+                if (root == null)
+                {
+                    continue;
+                }
+
+                var pose = poseOf(u.Id);
+                var measures = pose != null ? BodyMeasures.FromPose(pose, floorYm) : (BodyMeasures?)null;
+                people.Add(new PersonAt(u.Id, Math.Abs(root.Z), root.X, root.Y, measures));
+            }
+
+            return people;
+        }
+
+
+        /// <summary>Известные сложения пикеру (редакция 3, «Окно и захват»): мерки выбранных профилей —
+        /// те, что определили ритуал «три счёта»; зовётся при любом изменении профилей (ApplyProfiles)
+        /// и при сбросе входа вдвоём (ResetDuoLogin).</summary>
+        private void ApplyKnownBuilds()
+        {
+            playerPicker.SetKnownBuilds(KnownBuilds(duoSlotProfiles, profiles.Current));
+        }
+
+
+        /// <summary>Чистая сборка списка сложений (без окна): играют вдвоём (оба места закрепили
+        /// профили) — мерки каждого профиля с валидным Reference; иначе соло — мерки текущего
+        /// профиля, если валидны; действительных нет — пустой список (правило входа).</summary>
+        internal static List<BodyMeasures> KnownBuilds(UserProfile?[] duoSlotProfiles, UserProfile? current)
+        {
+            var builds = new List<BodyMeasures>(2);
+            if (duoSlotProfiles != null && duoSlotProfiles.Length >= 2
+                    && duoSlotProfiles[0] != null && duoSlotProfiles[1] != null)
+            {
+                for (var i = 0; i < 2; i++)
+                {
+                    if (duoSlotProfiles[i]!.Reference.IsValid)
+                    {
+                        builds.Add(duoSlotProfiles[i]!.Reference);
+                    }
+                }
+            }
+            else if (current != null && current.Reference.IsValid)
+            {
+                builds.Add(current.Reference);
+            }
+
+            return builds;
+        }
+
+
         /// <summary>Значения параметра --tracker: kinect, nuitrack-native, nuitrack-ai (nuitrack то же, что nuitrack-ai).</summary>
         private static int IndexOfTracker(string name) => name == "nuitrack-native" ? 1 : name == "nuitrack" || name == "nuitrack-ai" ? 2 : 0;
 

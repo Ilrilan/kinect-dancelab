@@ -293,6 +293,7 @@ namespace DanceLab.View.Tests
             public BodyMeasures? LoginMeasuresResult;
             public readonly List<string> DeleteHistoryFileCalls = new List<string>();
             public int ResetBodyCalibrationCalls;
+            public int ApplyKnownBuildsCalls;
             public int TutorialDueCalls;
             public bool TutorialDueResult;
             public int OpenTutorialCalls;
@@ -322,6 +323,11 @@ namespace DanceLab.View.Tests
             public void ResetBodyCalibration()
             {
                 ResetBodyCalibrationCalls++;
+            }
+
+            public void ApplyKnownBuilds()
+            {
+                ApplyKnownBuildsCalls++;
             }
 
             public bool TutorialDue()

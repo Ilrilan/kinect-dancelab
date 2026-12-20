@@ -47,6 +47,8 @@ namespace PlayerTrial
 
         void IProfilesHost.ResetBodyCalibration() => ResetBodyCalibration();
 
+        void IProfilesHost.ApplyKnownBuilds() => ApplyKnownBuilds();
+
         bool IProfilesHost.TutorialDue() => TutorialDue();
 
         void IProfilesHost.OpenTutorial() => OpenTutorial();

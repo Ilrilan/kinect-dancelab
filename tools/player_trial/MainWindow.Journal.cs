@@ -64,8 +64,9 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Значение наблюдателя people (T110ad2): номера людей в кадре, ближайший, человек
-        /// жестов — список номеров собирается так же, как в NearestPoseForGestures; кадров нет — «нет кадров».</summary>
+        /// <summary>Значение наблюдателя people (T110ad2, S131, T131b1): номера людей в кадре,
+        /// ближайший, человек жестов и выходы пикера — игрок, второй, потерян, новичок;
+        /// кадров нет — «нет кадров».</summary>
         private string PeopleWatch()
         {
             var s = session;
@@ -86,7 +87,11 @@ namespace PlayerTrial
             var nearest = NearestUserId(frame, s.TrackerId);
             return "люди " + string.Join(",", ids) + ", ближайший "
                 + (nearest >= 0 ? nearest.ToString(inv) : "нет") + ", жесты "
-                + (gesturePersonId.HasValue ? gesturePersonId.Value.ToString(inv) : "нет");
+                + (gesturePersonId.HasValue ? gesturePersonId.Value.ToString(inv) : "нет")
+                + ", игрок " + (playerPicker.PlayerId.HasValue ? playerPicker.PlayerId.Value.ToString(inv) : "нет")
+                + "; второй " + (playerPicker.DuoId.HasValue ? playerPicker.DuoId.Value.ToString(inv) : "нет")
+                + "; потерян " + (playerPicker.PlayerLost ? "да" : "нет")
+                + "; новичок " + (playerPicker.NewcomerId.HasValue ? playerPicker.NewcomerId.Value.ToString(inv) : "нет");
         }
 
 

@@ -50,6 +50,9 @@ namespace PlayerTrial
         /// <summary>Смена текущего профиля сбрасывает калибровку тела (S67).</summary>
         void ResetBodyCalibration();
 
+        /// <summary>Сложения игроков — пикеру выбора игрока (S131, T131b1).</summary>
+        void ApplyKnownBuilds();
+
         /// <summary>Обучение ещё не пройдено и пора его показать (S80).</summary>
         bool TutorialDue();
 
@@ -231,6 +234,8 @@ namespace PlayerTrial
             {
                 ResetBodyCalibration();
             }
+
+            host.ApplyKnownBuilds(); // сложения пикеру: текущий профиль или оба места вдвоём (S131, T131b1)
 
             if (openLibrary)
             {

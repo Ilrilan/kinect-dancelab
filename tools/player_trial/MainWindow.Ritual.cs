@@ -73,8 +73,8 @@ namespace PlayerTrial
                         }
                         else
                         {
-                            var userId = NearestUserId(frame, s.TrackerId);
-                            if (userId >= 0 && s.TryGetUser(userId, out var live, out _))
+                            var userId = playerPicker.PlayerId; // игрока ведёт пикер (S131, T131b1), не «ближайший к сенсору»
+                            if (userId != null && s.TryGetUser(userId.Value, out var live, out _))
                             {
                                 pose = live;
                             }

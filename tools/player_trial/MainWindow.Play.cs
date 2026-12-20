@@ -116,8 +116,8 @@ namespace PlayerTrial
                 return;
             }
 
-            var userId = NearestUserId(frame, s.TrackerId);
-            if (userId < 0 || !s.TryGetUser(userId, out var pose, out var lengths))
+            var userId = playerPicker.PlayerId; // игрок — выход пикера (S131, T131b1), не «ближайший к сенсору»
+            if (userId == null || !s.TryGetUser(userId.Value, out var pose, out var lengths))
             {
                 ResetUserDisplay();
                 return;

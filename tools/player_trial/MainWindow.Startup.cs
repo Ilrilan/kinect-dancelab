@@ -768,6 +768,8 @@ namespace PlayerTrial
                 RecalcFloor(); // пол по лодыжкам (S15, fallback): не чаще раза в секунду
             }
 
+            UpdatePlayerPicker(); // люди кадра — пикеру, чтение игрока из его выходов (S131, T131b1); до return режима Scene
+
             JournalSensor(); // строка sensor раз в секунду и строка gap о пропуске кадров (S5, T110ad2)
             TrackSpeedSound(); // подготовленный звук за часами трека (T106b): позиция, пуск и пауза
             UpdateSecondView(); // второй вид эталона за основным носителем (S131, T109zb): размер панели, позиция media2

@@ -98,6 +98,7 @@ namespace PlayerTrial
             duoRitualFinished[1] = false;
             duoSlotProfiles[0] = null;
             duoSlotProfiles[1] = null;
+            ApplyKnownBuilds(); // места сброшены — сложения снова по текущему профилю или правило входа (S131, T131b1)
             duoSlotChoosing = null;
             duoSlotCreating = null;
             duoSoloAsked[0] = false; // вопрос «войти одному?» не переживает сброс входа (T110aa, S21)
