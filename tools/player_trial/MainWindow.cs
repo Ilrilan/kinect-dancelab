@@ -14778,9 +14778,37 @@ namespace PlayerTrial
 
                 Assert(ritualFinished && ritualMatch.Similarity < ProfileMatcher.SuggestAt, "без совпадения профиль не предложен",
                     "similarity=" + ritualMatch.Similarity.ToString("0.000", inv));
-                Assert(preGame.LoginNoteText == "Создайте профиль или выберите из списка",
-                    "вход без совпадения зовёт создать или выбрать профиль",
+                Assert(preGame.LoginNoteText == "Создайте профиль или выберите из списка"
+                        + "\nКивните — новый профиль, покачайте головой — выбрать из списка",
+                    "вход без совпадения зовёт создать или выбрать профиль (T110z4)",
                     "note=" + (preGame.LoginNoteText.Length == 0 ? "пусто" : "«" + preGame.LoginNoteText + "»"));
+
+                // T110z4: в «Не узнал» есть ответ головой, а ряд кнопок между тиками ритуала
+                // не перестраивается — кнопка под мышью сохраняется между нажатием и отпусканием
+                Assert(preGame.HeadAnswer.Yes != null && preGame.HeadAnswer.No != null,
+                    "вход без совпадения ждёт и кивок, и покачивание",
+                    "yes=" + (preGame.HeadAnswer.Yes != null) + ", no=" + (preGame.HeadAnswer.No != null));
+                var newProfileButton = preGame.LoginButtonByText("Новый профиль");
+                Assert(newProfileButton != null, "вход без совпадения показывает «Новый профиль»",
+                    "screen=" + preGame.CurrentScreen);
+                StepRitual(1.0 / 30.0);
+                StepRitual(1.0 / 30.0);
+                Assert(ReferenceEquals(preGame.LoginButtonByText("Новый профиль"), newProfileButton),
+                    "кнопка ряда входа не перестраивается между тиками ритуала",
+                    "та же ссылка=" + ReferenceEquals(preGame.LoginButtonByText("Новый профиль"), newProfileButton));
+
+                // голос в «Не узнал» (T110z4): «да» — создание профиля, «нет» — выбор из списка,
+                // тот же путь OnVoiceCommand, что на экранах-вопросах (S121)
+                OnVoiceCommand(new VoiceCommand("да", 1.0, 0.0, VoiceAction.Yes, null, null));
+                Assert(preGame.CurrentScreen == PreGameScreen.ProfileEdit,
+                    "в состоянии «Не узнал» голос «да» открывает создание профиля",
+                    "screen=" + preGame.CurrentScreen);
+                preGame.Show(PreGameScreen.Login); // ряд и ответ головой собираются при показе экрана (T110z4)
+                OnVoiceCommand(new VoiceCommand("нет", 1.0, 0.0, VoiceAction.No, null, null));
+                Assert(preGame.CurrentScreen == PreGameScreen.Profiles,
+                    "в состоянии «Не узнал» голос «нет» открывает выбор профиля",
+                    "screen=" + preGame.CurrentScreen);
+
                 preGame.Show(PreGameScreen.Profile); // «Выбрать профиль»: экран профиля открыт с входа
                 var anya = profiles.Profiles.First(p => p.Name == "Аня");
                 SelectProfile(anya.Id);

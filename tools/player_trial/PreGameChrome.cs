@@ -753,6 +753,11 @@ namespace PlayerTrial
         /// <summary>Ряд кнопок входа: перестраивает UpdateLoginState (S63, T72a).</summary>
         private readonly StackPanel loginButtons;
 
+        /// <summary>Ключ состояния ряда кнопок входа (T110z4): ряд перестраивается только при смене
+        /// состояния, иначе кнопка под мышью заменяется новой между нажатием и отпусканием и клик
+        /// не завершается. Show сбрасывает ключ при показе экрана входа.</summary>
+        private string? loginButtonsKey;
+
         // Вход вдвоём (specs/player/trial-duel.md, раздел 4, T107c): вторая сцена — человек слева,
         // призрак-руководитель в центре, человек справа; блок состояния на две строки «Слева/Справа»,
         // полосы прогресса мест и кнопки «Играть вдвоём»/«Войти одному».
@@ -2069,6 +2074,12 @@ namespace PlayerTrial
             }
 
             return null;
+        }
+
+        /// <summary>Кнопка ряда входа по тексту подписи (T110z4, проверки ряда): null, если такой нет.</summary>
+        public Button? LoginButtonByText(string text)
+        {
+            return FindDuoButton(loginButtons, text);
         }
 
         /// <summary>Рамка сцены входа вдвоём в координатах корня экранов до трека — для проверки
@@ -3555,7 +3566,7 @@ namespace PlayerTrial
             // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): показан вместо блока
             // состояния — цифра счёта, полоса прогресса и подсказка окна не рисуются; в режиме
             // перезаписи мерок вопроса нет
-            if (loginDuoConfirmOffer && !remeasureMode && !duoLoginOn)
+            if (LoginDuoConfirmOffer)
             {
                 loginDuoPanel.Visibility = Visibility.Collapsed;
                 loginProgress.Visibility = Visibility.Collapsed;
@@ -3645,7 +3656,10 @@ namespace PlayerTrial
             }
             else if (phase == RitualPhase.Done)
             {
-                loginNote.Text = "Создайте профиль или выберите из списка";
+                // вторая строка — ответ головой этого состояния (T110z4): кивок «Новый профиль»,
+                // покачивание «Выбрать профиль», те же действия, что у кнопок ряда
+                loginNote.Text = "Создайте профиль или выберите из списка"
+                    + "\nКивните — новый профиль, покачайте головой — выбрать из списка";
             }
             else
             {
@@ -3673,12 +3687,21 @@ namespace PlayerTrial
         /// или предложении задаёт ответ головой (S121, T110b) теми же действиями.</summary>
         private void RebuildLoginButtons(bool known, bool suggest)
         {
+            // ключ состояния ряда (T110z4): тот же — выходим, не трогая ряд и HeadAnswer, иначе
+            // SetRitual каждым тиком заменял бы кнопку под мышью новой и клик не завершался
+            var key = $"{ritualState.Phase}|{known}|{suggest}|{sensorRunning}|{duoJoinOffer}|{LoginDuoConfirmOffer}|{remeasureMode}";
+            if (key == loginButtonsKey)
+            {
+                return;
+            }
+
+            loginButtonsKey = key;
             loginButtons.Children.Clear();
             HeadAnswer = (null, null); // вопроса нет, пока его не поставит ветка после ритуала (S121)
             // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): в ряду две кнопки, других
             // кнопок входа нет; ответ головой — те же действия (S121): кивок «Да, вдвоём»,
             // покачивание «Нет, один»
-            if (loginDuoConfirmOffer && !remeasureMode && !duoLoginOn)
+            if (LoginDuoConfirmOffer)
             {
                 void Confirm()
                 {
@@ -3725,6 +3748,9 @@ namespace PlayerTrial
                 }
                 else
                 {
+                    // без совпадения тоже есть ответ головой (T110z4): кивок «Новый профиль»,
+                    // покачивание «Выбрать профиль» — те же действия, что у кнопок ряда
+                    HeadAnswer = (OpenNewProfileScreen, PickProfile);
                     AddLoginButton(GameStyle.MakePrimaryButton("Новый профиль", 200), OpenNewProfileScreen);
                     AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
                 }
@@ -3738,6 +3764,11 @@ namespace PlayerTrial
                 {
                     HeadAnswer = (Accept, suggest ? (Action?)PickProfile : null);
                     AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), Accept);
+                }
+                else
+                {
+                    // таймаут без совпадения: и кивок, и покачивание открывают выбор профиля (T110z4)
+                    HeadAnswer = (PickProfile, PickProfile);
                 }
 
                 AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
@@ -4239,6 +4270,9 @@ namespace PlayerTrial
 
             if (screen == PreGameScreen.Login)
             {
+                // ключ ряда сбрасывается (T110z4): Show выше снял HeadAnswer, ряд должен собраться
+                // заново, чтобы вопрос экрана вернулся сразу при показе, а не при следующем тике
+                loginButtonsKey = null;
                 UpdateLogin();
             }
 
