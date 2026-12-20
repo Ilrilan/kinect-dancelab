@@ -70,3 +70,14 @@
 ## Второй контур (правки приёмки ПМ, 20.12.2026)
 
 - Пять правок в `tools/player_trial/MainWindow.cs`: 1) правило тестового хоста (не включать журнал в testhost и без Application.Current — буква обновлённого контракта «Окно»); 2) блок полей журнала выше summary-комментария конструктора `MainWindow(Options, string)`; 3) класс-обработчик кликов один раз на процесс (статический флаг); 4) `ButtonLabel`: Content-TextBlock → его Text; 5) T110ad6: в RunDuoRegression шаг «итог вдвоём» — убрать перемотку, ждать `finalShown` тем же WaitFor (правило опасной перемотки). Далее сборка, тесты, проверка data/sessions копии.
+- все пять правок внесены. Сборка: 0 ошибок, 0 предупреждений. Тесты: Core 427/427, Capture 55/55, Voice 9+1 пропуск, View 298/298 — все прошли. data/sessions копии: снимок до прогона (3 папки от моих утренних тестовых прогонов 18:24-18:25) и после — diff пуст, новых папок не появилось; строк «отладочная запись: …» в логе тестов нет.
+
+### Правки приёмки — где
+
+| Правка | Строки (MainWindow.cs) | Суть |
+| --- | --- | --- |
+| 1. Тестовый хост | 1249-1258 | `testHost = Application.Current == null \|\| Process.GetCurrentProcess().ProcessName.StartsWith("testhost", OrdinalIgnoreCase)`; в условие включения добавлено `&& !testHost` |
+| 2. Поля выше summary | 1226-1239 | блок полей журнала (1230-1234) стоит перед `/// <summary>Окно другой записи тура…</summary>` (1239), комментарий снова прямо перед конструктором |
+| 3. Клик один на процесс | 1233-1237 (флаг), 1288-1301 | `clickHandlerRegistered`; окно журнала берётся из кнопки `Window.GetWindow(button) is MainWindow owner` → `owner.journal?.Input` — иначе клики всех окон писали бы в журнал первого окна |
+| 4. ButtonLabel: TextBlock | 2084-2100 | Content-строка → она; Content-TextBlock → `block.Text`; иначе тип |
+| 5. T110ad6, шаг «итог вдвоём» RunDuoRegression | 18139-18144 | строка `media.Position = … lastT - 0.5` удалена; `WaitFor(() => finalShown, 10 с)` прежний; Say/Assert и `lastT` не тронуты; комментарий переписан (MediaEnded → FinishPlayback, правило опасной перемотки). Регрессия music не тронута (её перемотка на 12324) |
