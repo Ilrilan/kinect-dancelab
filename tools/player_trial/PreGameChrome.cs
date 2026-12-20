@@ -104,7 +104,8 @@ namespace PlayerTrial
         /// на SceneCanvas — телевизор, сенсоры, пол, игрок, живые скелеты; целей нет, кроме шапки.</summary>
         Scene3d,
         /// <summary>Заглушка экранов сцены («В разработке»); после T109t2 пунктов меню с заглушкой
-        /// не осталось, экран держат проверки раскладки и прежние состояния.</summary>
+        /// не осталось, панель и её построение убраны (T110y3c); значение держат ветки переходов
+        /// окна и шапки (покачивание = «‹ Назад», «‹ Главное», хлебные крошки).</summary>
         Stub,
     }
 
@@ -161,14 +162,14 @@ namespace PlayerTrial
             public FrameworkElement? View { get; }
         }
 
-        /// <summary>Корень экранов до трека: в прежней рамке сетка строк 17/10/25/10/25/13
-        /// (шапка, зазор, ряд 1, зазор, ряд 2, строка состояния), в новой рамке редакции 3 —
-        /// строки в тысячных H 733/33/8/164/62 (шапка с полем содержания, строка подсказки,
-        /// зазор, полоса, нижнее поле), «Считалка» specs/player/trial-layout-gesture.md.</summary>
+        /// <summary>Корень экранов до трека: рамка редакции 3 — строки в тысячных H
+        /// 733/33/8/164/62 (шапка с полем содержания, строка подсказки, зазор, полоса,
+        /// нижнее поле), «Считалка» specs/player/trial-layout-gesture.md; прежняя сетка
+        /// «ряд 1 / ряд 2» удалена (T110y3c).</summary>
         private readonly Grid root = new Grid { Background = GameStyle.StageBrush() };
 
         /// <summary>Поле содержания новой рамки (T110y1, «Считалка»: 0,154-0,733 H): превью,
-        /// карточки, таблицы; в прежней рамке скрыто. Экран новой рамки кладёт содержание сам.</summary>
+        /// карточки, таблицы. Экран рамки кладёт содержание сам.</summary>
         private readonly Grid contentPanel = new Grid { Visibility = Visibility.Collapsed };
 
         /// <summary>Полоса кнопок новой рамки (T110y1, «Считалка»: 0,774-0,938 H): кнопки по
@@ -194,7 +195,9 @@ namespace PlayerTrial
         /// <summary>Листаемая ли полоса последнего SetBand (T110y1): поля 0,113 H под индикатор.</summary>
         private bool bandPaged;
 
-        /// <summary>Новая ли рамка (полоса снизу) показана (T110y1); ведёт UseBandFrame.</summary>
+        /// <summary>Рамка с полосой (T110y1) показана: истина на экранах с жестами, ложь на
+        /// входе — там пустая строка подсказки остаётся пустой (T110y1b); ведёт UseBandFrame.
+        /// Прежней сетки «ряд 1 / ряд 2» больше нет (T110y3c).</summary>
         private bool bandFrame;
 
         // Подсказка жестов в рамке с полосой (словарь specs/player/trial-labels.md,
@@ -215,25 +218,11 @@ namespace PlayerTrial
         internal const string GestureHintMenu = GestureHintPause;
 
         /// <summary>Шапка (S142): «‹ Назад», заголовок, голос, звук обучения, плашка профиля,
-        /// кнопка отладки. Поле с T110y1: высоту ведёт рамка (0,154 H в новой, вся строка 0 —
-        /// в прежней).</summary>
+        /// кнопка отладки. Высоту ведёт рамка (0,154 H, T110y1).</summary>
         private readonly Grid header = new Grid();
 
-        /// <summary>Содержание окна прежних экранов: карточка записи, профиль, обучение;
-        /// строится в строках 2-5 (ниже шапки).</summary>
-        private readonly Grid content = new Grid();
-
-        /// <summary>Ряд 1 сетки (0,27-0,52 H): цели главного меню, стилей и вкладок записей.</summary>
-        private readonly Grid row1Grid;
-
-        /// <summary>Ряд 2 сетки (0,62-0,87 H): цели стилей, карточки записей.</summary>
-        private readonly Grid row2Grid;
-
-        /// <summary>Строка состояния под рядами (ниже 0,87 H целей нет, «Считалка»); подсказки окна.</summary>
+        /// <summary>Строка состояния (подсказки окна, «Считалка»).</summary>
         private readonly TextBlock statusHint = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
-
-        /// <summary>Заглушка экранов сцены из главного меню: «В разработке», целей нет, кроме шапки.</summary>
-        private readonly Grid stubScreen = new Grid { Visibility = Visibility.Collapsed };
 
         /// <summary>Экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s;
         /// сетка жестов T109t4): макет телевизора 16:9 на колонках 1-4 от ряда 1 до ряда 2,
@@ -522,13 +511,14 @@ namespace PlayerTrial
         /// UpdateGridMetrics (T109t4); экрана нет — null.</summary>
         private TextBlock? sceneParamsEmptyText;
 
-        /// <summary>Заголовок заглушки: пункт главного меню, которым она открыта.</summary>
+        /// <summary>Заголовок неоткрытой более заглушки (панель убрана, T110y3c); держат
+        /// хлебные крошки значения Stub.</summary>
         private string stubTitle = string.Empty;
 
         /// <summary>«‹ Назад» шапки (S142): плашка с текстом уровня; на входе и в главном меню скрыта.</summary>
         private readonly Button backButton = MakePlateButton();
 
-        /// <summary>Экран карточки записи (S145, T109lc): два ряда целей в row1Grid/row2Grid,
+        /// <summary>Экран карточки записи (S145, T109lc): цели стоят рядами содержания,
         /// сведения читает строка состояния; отдельной панели больше нет.</summary>
 
         /// <summary>Экран входа (S58, S63, T72a): слева сцена с призраком-руководителем, справа блок состояния;
@@ -1768,8 +1758,6 @@ namespace PlayerTrial
         /// (S114, T110s3) — те же кнопки «Настроить сцену» и «Позже» с ответом головой (S121).</summary>
         private void RebuildSceneCheck()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             HeadAnswer = (null, null); // обычная проверка точками вопроса не задаёт (S121, T110b)
             void Skip()
             {
@@ -2063,25 +2051,28 @@ namespace PlayerTrial
 
         public PreGameChrome()
         {
-            // корневая сетка строк («Считалка», specs/player/trial-layout-gesture.md, контракт):
-            // шапка 17, зазор 10, ряд 1 25, зазор 10, ряд 2 25, строка состояния 13
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(17, GridUnitType.Star) });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(13, GridUnitType.Star) });
+            // строки рамки («Считалка», specs/player/trial-layout-gesture.md, редакция 3):
+            // в тысячных H 733/33/8/164/62; звёздные как запас до первого измерения,
+            // точные пиксели от площади ставит ApplyBandFrameMetrics. Прежняя сетка
+            // 17/10/25/10/25/13 удалена (T110y3c)
+            foreach (var weight in new[] { 733, 33, 8, 164, 62 })
+            {
+                root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(weight, GridUnitType.Star) });
+            }
 
-            row1Grid = MakeTargetGrid();
-            row2Grid = MakeTargetGrid();
-            Grid.SetRow(row1Grid, 2);
-            root.Children.Add(row1Grid);
-            Grid.SetRow(row2Grid, 4);
-            root.Children.Add(row2Grid);
+            header.Height = double.NaN; // точную высоту 0,154 H ставит ApplyBandFrameMetrics
+            // шапка прижата к верхнему краю строки 0 (правка первого контура T110y1b: при
+            // явной высоте Stretch центрирует шапку в строке 0,733 H площади — плашки вставали
+            // на высоте около 0,35 H площади, снимки main-menu/styles)
+            header.VerticalAlignment = VerticalAlignment.Top;
+            Grid.SetRow(statusHint, 1);
+            statusHint.VerticalAlignment = VerticalAlignment.Center;
+            statusHint.Margin = new Thickness(16, 0, 16, 0);
+            statusHint.TextWrapping = TextWrapping.NoWrap; // одна строка, обрезка многоточием
+            statusHint.TextTrimming = TextTrimming.CharacterEllipsis;
 
-            // новая рамка (T110y1, «Считалка» редакции 3): поле содержания в строке 0 под
-            // шапкой (0,154-0,733 H), полоса в строке 3 (0,774-0,938 H); показывает их
-            // UseBandFrame; высоты строк и полей ведёт ApplyBandFrameMetrics от площади
+            // поле содержания в строке 0 под шапкой (0,154-0,733 H), полоса в строке 3
+            // (0,774-0,938 H); высоты строк и полей ведёт ApplyBandFrameMetrics от площади
             Grid.SetRow(contentPanel, 0);
             root.Children.Add(contentPanel);
             Grid.SetRow(bandPanel, 3);
@@ -2089,9 +2080,7 @@ namespace PlayerTrial
             Grid.SetRow(pageIndicator.Canvas, 3);
             root.Children.Add(pageIndicator.Canvas);
 
-            // строка состояния («Считалка»): ниже 0,87 H целей жеста нет; подсказки окна
-            statusHint.Margin = new Thickness(16, 8, 16, 8);
-            Grid.SetRow(statusHint, 5);
+            // строка состояния: подсказки окна (в рамке стоит в строке 1)
             root.Children.Add(statusHint);
 
             // шапка (S142): слева «‹ Назад» (текст по уровню), по центру заголовок экрана, справа
@@ -2147,16 +2136,6 @@ namespace PlayerTrial
 
             Grid.SetRow(header, 0);
             root.Children.Add(header);
-
-            // заглушка экранов сцены (S140): пункт меню, «В разработке», целей нет, кроме шапки;
-            // наполнит блок сцены (trial-scene.md)
-            var stubText = GameStyle.MakeText("В разработке", 28, GameStyle.Solid(GameStyle.DimColor));
-            stubText.HorizontalAlignment = HorizontalAlignment.Center;
-            stubText.VerticalAlignment = VerticalAlignment.Center;
-            stubScreen.Children.Add(stubText);
-            Grid.SetRow(stubScreen, 2);
-            Grid.SetRowSpan(stubScreen, 3);
-            root.Children.Add(stubScreen);
 
             // «Параметры сцены» (S117, T109t1): таблица двумя блоками по семь строк — текст без
             // целей жеста; в рамке с полосой левый блок стоит от левого края первого слота,
@@ -2220,7 +2199,7 @@ namespace PlayerTrial
             sceneSetupRing.Stroke = GameStyle.Solid(GameStyle.AccentColor);
             sceneSetupPointsLayer.Children.Add(sceneSetupRingTrack);
             sceneSetupPointsLayer.Children.Add(sceneSetupRing);
-            Grid.SetRow(sceneSetupPointsLayer, 0); // вся игровая площадь: строки 0-5
+            Grid.SetRow(sceneSetupPointsLayer, 0); // вся игровая площадь
             Grid.SetRowSpan(sceneSetupPointsLayer, 6);
             sceneSetupScreen.Children.Add(sceneSetupPointsLayer);
             sceneSetupTopStrip.HorizontalAlignment = HorizontalAlignment.Center;
@@ -2228,10 +2207,10 @@ namespace PlayerTrial
             Grid.SetRowSpan(sceneSetupTopStrip, 6);
             sceneSetupScreen.Children.Add(sceneSetupTopStrip);
             sceneSetupScreen.IsHitTestVisible = false; // экран целей жеста не держит, нажатия идут сквозь
-            Grid.SetRow(sceneSetupScreen, 0); // вся игровая площадь: строки 0-5 — слой точек шага
+            Grid.SetRow(sceneSetupScreen, 0); // вся игровая площадь: слой точек шага
             // показов и верхняя полоса текстов рисуются поверх всего поля (S112, T110s2);
             // пару «макет + колонка» в поле содержания пересаживает RebuildSceneSetup (T110y3b)
-            Grid.SetRowSpan(sceneSetupScreen, 6);
+            Grid.SetRowSpan(sceneSetupScreen, 5);
             root.Children.Add(sceneSetupScreen);
 
             // 3D сцена (S118, T109t2): аксонометрия комнаты, целей нет, кроме шапки; подпись
@@ -2588,16 +2567,11 @@ namespace PlayerTrial
             sceneCheckScreen.Children.Add(sceneCheckViewHost);
             // в рамке с полосой экран проверки стоит в поле содержания — слева три слота под
             // макет, справа два слота под тексты; колонки и пересадку ведёт RebuildSceneCheck
-            // (T110y3b); в прежней сетке стоял в строках 2-4 корня
+            // (T110y3b)
 
-            // прежние экраны (карточка, профиль, обучение) строятся ниже шапки: в строках 2-5
-            Grid.SetRow(content, 2);
-            Grid.SetRowSpan(content, 4);
-            root.Children.Add(content);
-
-            // экран входа строится поверх всей сетки (строки 0-5): шапки на входе нет (S142)
+            // экран входа строится поверх всей сетки (строки 0-4): шапки на входе нет (S142)
             Grid.SetRow(loginScreen, 0);
-            Grid.SetRowSpan(loginScreen, 6);
+            Grid.SetRowSpan(loginScreen, 5);
             root.Children.Add(loginScreen);
         }
 
@@ -3644,8 +3618,6 @@ namespace PlayerTrial
         /// только в шаге кивка, S82 — состав полосы ведёт RebuildTutorialPanel).</summary>
         private void RebuildTutorial()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -3698,21 +3670,11 @@ namespace PlayerTrial
                     : state == 2 ? GameStyle.Solid(GameStyle.PanelBorder) : null;
             }
 
-            // учебная кнопка только на шаге кивка (S82, редакция 2): в новой рамке состав
-            // полосы, в прежней — видимость кнопки ряда 2 (T110y3a)
+            // учебная кнопка только на шаге кивка (S82, редакция 2): состав полосы (T110y3a)
             tutorialPracticeButton!.Visibility = step == TutorialStep.Nod
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            if (bandFrame)
-            {
-                PlaceTutorialBand();
-            }
-            else if (CurrentScreen == PreGameScreen.Tutorial)
-            {
-                // прежняя рамка обучения больше не используется (T110y3a), кнопки ряда 2
-                // ставил RebuildTutorial прежней раскладки; на всякий случай ряд чистится
-                row2Grid.Children.Clear();
-            }
+            PlaceTutorialBand();
         }
 
         /// <summary>Вкладка класса записей (S144; T95, разделы 3, 6, 9; T98, раздел 12):
@@ -3853,14 +3815,13 @@ namespace PlayerTrial
         }
 
         /// <summary>Показывает экран до трека (S140, T68, T71, T72a): вход, главное меню, стиль,
-        /// записи, карточка записи, экраны профилей, обучение, заглушка сцены.</summary>
+        /// записи, карточка записи, экраны профилей, обучение.</summary>
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
-            // рамка первым действием (T110y1, T110y2): новая — полоса снизу — для Menu, Styles,
+            // рамка первым действием (T110y1, T110y2): полоса снизу — для Menu, Styles,
             // Record, Camera, Views, Profiles, Profile, ProfileEdit, ProfileColours, ProfileDelete;
             // экраны сцены — T110y3b; с T110y3a — ещё Records, History, NextUp, Measures, Tutorial,
-            // PreviewOffer, PreviewDone; прежняя сетка «ряд 1 / ряд 2» остаётся только заглушке
-            // «В разработке» (Stub)
+            // PreviewOffer, PreviewDone; вход (и неоткрытая более заглушка, T110y3c) — без рамки
             UseBandFrame(screen == PreGameScreen.Menu || screen == PreGameScreen.Styles
                 || screen == PreGameScreen.Record || screen == PreGameScreen.Camera
                 || screen == PreGameScreen.Views || screen == PreGameScreen.Profiles
@@ -3932,7 +3893,6 @@ namespace PlayerTrial
             sceneCheckScreen.Visibility = screen == PreGameScreen.SceneCheck ? Visibility.Visible : Visibility.Collapsed;
             sceneSetupScreen.Visibility = screen == PreGameScreen.SceneSetup ? Visibility.Visible : Visibility.Collapsed;
             scene3dScreen.Visibility = screen == PreGameScreen.Scene3d ? Visibility.Visible : Visibility.Collapsed;
-            stubScreen.Visibility = screen == PreGameScreen.Stub ? Visibility.Visible : Visibility.Collapsed;
             sceneParamsTable.Visibility = screen == PreGameScreen.SceneParams ? Visibility.Visible : Visibility.Collapsed;
             sceneSetupPointsLayer.Visibility = screen == PreGameScreen.SceneSetup
                 && sceneSetupStep == SceneSetupStep.Points ? Visibility.Visible : Visibility.Hidden;
@@ -4015,9 +3975,7 @@ namespace PlayerTrial
                     RebuildPreviewDone(); // «Показ закончен» (S106, T109o2)
                     break;
                 default:
-                    row1Grid.Children.Clear(); // вход цели в рядах сетки не занимает
-                    row2Grid.Children.Clear();
-                    break;
+                    break; // вход и заглушка: панелей перестройка не требует
             }
 
             if (screen == PreGameScreen.Record || screen == PreGameScreen.Camera)
@@ -4275,10 +4233,10 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Переключает рамку (T110y1, «Считалка» редакции 3): новая — строки 733/33/8/164/62,
-        /// шапка с полем содержания, строка подсказки, полоса, нижнее поле; прежняя — сетка
-        /// 17/10/25/10/25/13 с рядами целей. Переносит строку подсказки, показывает или прячет
-                /// поле содержания и полосу; на выходе из новой рамки полоса и содержание чистятся.
+        /// Переключает признак рамки с полосой (T110y1, «Считалка» редакции 3): истина на
+        /// экранах с жестами, ложь на входе (S142). Строки 733/33/8/164/62 строит конструктор —
+        /// прежней сетки «ряд 1 / ряд 2» больше нет (T110y3c); при уходе с рамки содержание
+        /// и полоса чистятся, строка подсказки сбрасывается.
         /// </summary>
         private void UseBandFrame(bool on)
         {
@@ -4288,42 +4246,10 @@ namespace PlayerTrial
             }
 
             bandFrame = on;
-            root.RowDefinitions.Clear();
-            if (on)
+            if (!on)
             {
-                // строки в тысячных H 733/33/8/164/62 («Считалка»); звёздные как запас до первого
-                // измерения, точные пиксели от площади ставит ApplyBandFrameMetrics
-                foreach (var weight in new[] { 733, 33, 8, 164, 62 })
-                {
-                    root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(weight, GridUnitType.Star) });
-                }
-
-                header.Height = double.NaN; // точную высоту 0,154 H ставит ApplyBandFrameMetrics
-                // шапка прижата к верхнему краю строки 0 (правка первого контура T110y1b: при
-                // явной высоте Stretch центрирует шапку в строке 0,733 H — плашки вставали
-                // на высоте около 0,35 H площади, снимки main-menu/styles)
-                header.VerticalAlignment = VerticalAlignment.Top;
-                Grid.SetRow(statusHint, 1);
-                statusHint.VerticalAlignment = VerticalAlignment.Center;
-                statusHint.Margin = new Thickness(16, 0, 16, 0);
-                statusHint.TextWrapping = TextWrapping.NoWrap; // одна строка, обрезка многоточием
-                statusHint.TextTrimming = TextTrimming.CharacterEllipsis;
-            }
-            else
-            {
-                foreach (var weight in new[] { 17, 10, 25, 10, 25, 13 })
-                {
-                    root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(weight, GridUnitType.Star) });
-                }
-
-                header.Height = double.NaN;
-                header.VerticalAlignment = VerticalAlignment.Stretch; // прежняя рамка: шапка заполняет строку 0
-                Grid.SetRow(statusHint, 5);
-                statusHint.VerticalAlignment = VerticalAlignment.Top;
-                statusHint.Margin = new Thickness(16, 8, 16, 8);
-                statusHint.TextWrapping = TextWrapping.Wrap;
-                statusHint.TextTrimming = TextTrimming.None;
-                statusHint.FontSize = 15;
+                // экран без рамки (вход): содержание и полоса чистятся, чтобы не просвечивали
+                // сквозь панель входа; строка подсказки пустая, как раньше (T110y1b)
                 contentPanel.Children.Clear();
                 contentPanel.Visibility = Visibility.Collapsed;
                 bandItems = Array.Empty<BandItem>();
@@ -4336,7 +4262,7 @@ namespace PlayerTrial
                 bandPanel.Children.Clear();
                 bandPanel.Visibility = Visibility.Collapsed;
                 SetPageIndicator(false, false, 0.0, 0.0);
-                SetStatusLine(string.Empty); // на прежней рамке строка пустая, как раньше (T110y1b)
+                SetStatusLine(string.Empty);
             }
 
             ApplyBandFrameMetrics();
@@ -4833,8 +4759,6 @@ namespace PlayerTrial
         /// поле содержания пустое.</summary>
         private void RebuildMenu()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             SetBand(false,
                 new BandItem("Танцевать", () => Show(PreGameScreen.Styles)),
@@ -4844,23 +4768,6 @@ namespace PlayerTrial
                 new BandItem("3D сцена", () => Scene3dRequested?.Invoke())); // аксонометрия (S118, T109t2)
         }
 
-        /// <summary>Кнопка главного меню в колонке ряда 1 (S140); клик и жест зовут одно действие.</summary>
-        private void AddMenuButton(int column, string text, Action onClick)
-        {
-            var button = MakeTargetButton(text);
-            Grid.SetColumn(button, column * 2);
-            button.Click += (s, e) => onClick();
-            Gesture.SetAction(button, onClick); // цель жеста: кнопка сама и есть её зона (S74)
-            row1Grid.Children.Add(button);
-        }
-
-        /// <summary>Заглушка экрана сцены (S140): заголовок пункта меню, целей нет, кроме шапки.</summary>
-        private void OpenStub(string title)
-        {
-            stubTitle = title;
-            Show(PreGameScreen.Stub);
-        }
-
         /// <summary>Экран «Параметры сцены» (S117, T109t1; рамка редакции 3, T110y3b): таблица
         /// величин сцены двумя блоками по семь строк в поле содержания — левый блок от левого
         /// края первого слота, правый от левого края четвёртого, ширина каждого два слота и
@@ -4868,8 +4775,6 @@ namespace PlayerTrial
         /// Сцены нет: «Сцена не настроена» по центру поля, полоса из одной «Настроить сцену».</summary>
         private void RebuildSceneParams()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             HeadAnswer = (null, null); // таблица с известной сценой вопроса не задаёт (S121, T110b)
             diagonalButtons.Clear();
             diagonalButtonTitles.Clear();
@@ -5216,8 +5121,6 @@ namespace PlayerTrial
         /// «65».</summary>
         private void RebuildSceneSetup()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             HeadAnswer = (null, null); // шаги Points, Done и AccuracyLow без «нет» задают свой ответ (S121, T110b)
 
             // пара «макет + колонка» в поле содержания рамки (T110y3b); видимость по шагу
@@ -5341,9 +5244,6 @@ namespace PlayerTrial
         /// целей нет, кроме шапки.</summary>
         private void RebuildScene3d()
         {
-            row1Grid.Children.Clear(); // целей нет, кроме шапки (S118): ряды чужого экрана чистятся при входе
-            row2Grid.Children.Clear();
-
             // экран в поле содержания рамки (T110y3b): холст растягивается на поле,
             // масштаб рисунка и подписи ведёт сам холст от его размеров
             contentPanel.Children.Clear();
@@ -5368,8 +5268,6 @@ namespace PlayerTrial
         /// нет — листание у края (S149); текущий стиль подсвечен.</summary>
         private void RebuildStyles()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             styleButtonTitles.Clear();
             selectedStyleButtonTitle = null;
@@ -5417,8 +5315,6 @@ namespace PlayerTrial
         /// ряда карточек. Смена класса ведёт первую страницу (SetClass).</summary>
         private void RebuildRecords()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -5766,29 +5662,9 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Сетка ряда: всегда пять колонок («Считалка», T109lf: ветки четырёх колонок
-        /// больше нет) через колонки зазоров 0,10 высоты окна (ширину зазоров ставит
-        /// UpdateGridMetrics).</summary>
-        private Grid MakeTargetGrid()
-        {
-            const int columns = 5;
-            var grid = new Grid();
-            for (var i = 0; i < columns; i++)
-            {
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                if (i < columns - 1)
-                {
-                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
-                }
-            }
-
-            ApplyGridGaps(grid);
-            return grid;
-        }
-
-        /// <summary>Цель жеста сетки («Считалка», контракт): кнопка шириной в колонку и высотой
-        /// 0,25 высоты окна (высоту даёт строка сетки 25), шрифт 22, текст в две строки.
-        /// Статический с T109le: те же кнопки строит экран положений на паузе (GameChrome).</summary>
+        /// <summary>Цель жеста («Считалка», контракт): кнопка во всю ячейку, шрифт 22, текст
+        /// в две строки. Статический с T109le: те же кнопки строит экран положений на паузе
+        /// (GameChrome); в рамке с полосой геометрию ведёт UpdateBandButtonsGeometry.</summary>
         internal static Button MakeTargetButton(string text)
         {
             var button = MakeTemplatedButton(10.0, new Thickness(6), true);
@@ -5814,39 +5690,10 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Зазоры колонок сетки: 0,10 высоты окна между соседними колонками («Считалка»).</summary>
-        private void ApplyGridGaps(Grid grid)
-        {
-            var gap = root.ActualHeight > 0 ? 0.10 * root.ActualHeight : 0.0;
-            for (var i = 1; i < grid.ColumnDefinitions.Count; i += 2)
-            {
-                grid.ColumnDefinitions[i].Width = new GridLength(gap);
-            }
-        }
-
-        /// <summary>Боковое поле ряда целей («Считалка», уточнение 19.12.2026 по снимкам T109l):
-        /// колонка (W − (n−1)·0,10 H − 2m) / n при поле m не меньше 0,05 H; если при таком поле
-        /// колонка вышла бы меньше 0,25 H, колонка равна 0,25 H, а поле — половина того, что
-        /// осталось по ширине (при отношении площади 1,65 к 1 поле нулевое). Ряд центрируется:
-        /// поля слева и справа равны. Открыто для теста раскладки и меню паузы (GameChrome).</summary>
-        internal static double RowSideMargin(double width, double height, int columns)
-        {
-            var gap = 0.10 * height;
-            var minMargin = 0.05 * height;
-            var star = (width - ((columns - 1) * gap) - (2 * minMargin)) / columns;
-            if (star >= 0.25 * height)
-            {
-                return minMargin;
-            }
-
-            return Math.Max(0.0, (width - ((columns - 1) * gap) - (columns * 0.25 * height)) / 2.0);
-        }
-
         /// <summary>Размеры по окну: плашки шапки не ниже 0,05 H (растут, если содержимое
-        /// выше, T109lm) и зазоры сетки 0,10 H; ряд всегда из пяти колонок (T109lf: игровая
-        /// площадь не уже 1,65 к 1, ветки четырёх колонок нет) с боковыми полями по
-        /// RowSideMargin («Считалка», 19.12.2026: крайние колонки больше не прижаты к краям).
-        /// Сдвиг плашек от краёв ведёт UpdatePlateOffsets (T109lb2).</summary>
+        /// выше, T109lm), шрифты экранов сцены и входа; в рамке строки, шапка и полоса
+        /// ведутся ApplyBandFrameMetrics. Сдвиг плашек от краёв ведёт UpdatePlateOffsets
+        /// (T109lb2).</summary>
         private void UpdateGridMetrics()
         {
             var height = root.ActualHeight;
@@ -5865,15 +5712,9 @@ namespace PlayerTrial
                 ApplyBandFrameMetrics(); // строки рамки, шапка 0,154 H, полоса и индикатор (T110y1)
             }
 
-            ApplyGridGaps(row1Grid);
-            ApplyGridGaps(row2Grid);
             // подсказка входа стоит под заголовками блока с промежутком не меньше 0,012 высоты
             // площади («Экраны сцены в сетке», 19.12.2026; T109lm)
             loginNote.Margin = new Thickness(0, 0.012 * height, 0, 0);
-            var gap = 0.10 * height;
-            var margin = RowSideMargin(width, height, 5); // боковые поля ряда из пяти («Считалка»)
-            row1Grid.Margin = new Thickness(margin, 0, margin, 0);
-            row2Grid.Margin = new Thickness(margin, 0, margin, 0);
             // экраны сцены в рамке с полосой (T110y3b): колонки макета проверки и блоков
             // таблицы параметров стоят по слотам ряда содержания StripMath.Row(5)
             ApplySceneFieldColumns(sceneCheckScreen, 3);
@@ -5890,9 +5731,8 @@ namespace PlayerTrial
             // («Размеры шрифтов», 19.12.2026: 11 пикселей мелко для телевизора)
             scene3dCanvas.LabelFontSize = 0.02 * height;
             // экран «Ракурс»: направление положения (вторая строка подписи) — 0,025 высоты
-            // площади, номер остаётся («Размеры шрифтов», 19.12.2026); в новой рамке полоса
-            // положений стоит в bandPanel (T110y2)
-            CameraRowsBuilder.ApplyDirectionFonts(row1Grid, row2Grid, 0.025 * height);
+            // площади, номер остаётся («Размеры шрифтов», 19.12.2026); полоса положений
+            // стоит в bandPanel (T110y2)
             CameraRowsBuilder.ApplyDirectionFonts(bandPanel, bandPanel, 0.025 * height);
             // блок входа: заголовок («Привет, …») 0,04 высоты площади, подсказка
             // «Встаньте в кадр и повторите» 0,028 («Размеры шрифтов», 19.12.2026)
@@ -5903,8 +5743,14 @@ namespace PlayerTrial
             // T110y3a: панель в поле содержания): ширина двух колонок прежнего ряда, высота —
             // фактическая панель (поле содержания 0,579 H с полосой), в старой рамке 0,60
             // высоты; сцена 420x520 вписывается в панель целым масштабом, поля рамки 12 и
-            // линия 1 учтены
-            var star = Math.Max(50.0, (width - (2 * margin) - (4 * gap)) / 5); // колонка ряда с полями
+            // линия 1 учтены. Колонка ряда «Считалки» (числа прежние, T110y3c): зазор 0,10 H,
+            // боковое поле ряда из пяти — минимум 0,05 H, иначе половина остатка ширины
+            var gap = 0.10 * height;
+            var minMargin = 0.05 * height;
+            var sideMargin = (width - (4 * gap) - (2 * minMargin)) / 5 >= 0.25 * height
+                ? minMargin
+                : Math.Max(0.0, (width - (4 * gap) - (5 * 0.25 * height)) / 2.0);
+            var star = Math.Max(50.0, (width - (2 * sideMargin) - (4 * gap)) / 5); // колонка ряда с полями
             tutorialMentorPanel.Width = Math.Max(50.0, (2 * star) + gap);
             // левый край панели — левый край первого слота ряда содержания без листания
             // (T110y3g): отступ слева StripMath.Row(5, W, H, false)[0].X, пересчёт при смене
@@ -6155,8 +6001,6 @@ namespace PlayerTrial
         /// открывает «Профиль».</summary>
         private void RebuildProfiles()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -6323,8 +6167,7 @@ namespace PlayerTrial
         /// <summary>Текст строки подсказки (T110y1b, словарь specs/player/trial-labels.md):
         /// на экранах рамки пустое значение показывает подсказку жестов (на главном меню —
         /// без «и назад»); особое сообщение экрана заменяет её, после сброса сообщения
-        /// подсказка возвращается. На экранах прежней рамки строка ведёт себя как раньше —
-        /// пусто значит пусто.</summary>
+        /// подсказка возвращается. Вне рамки (вход, жестов нет) пусто значит пусто.</summary>
         private string ResolveStatusText(string text)
         {
             // шаг показов полной настройки: целей жеста нет, курсор спрятан — пустая строка
@@ -6348,8 +6191,6 @@ namespace PlayerTrial
         /// зовёт выбрать.</summary>
         private void RebuildProfile()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -6466,8 +6307,6 @@ namespace PlayerTrial
         /// строка-карточка — цель жеста и клик мышью, открывает карточку записи попытки.</summary>
         private void RebuildHistory()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -6535,8 +6374,6 @@ namespace PlayerTrial
         /// читает строка состояния.</summary>
         private void RebuildNextUp()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -6648,8 +6485,6 @@ namespace PlayerTrial
         /// мерок нет — как они измеряются.</summary>
         private void RebuildMeasures()
         {
-            row1Grid.Children.Clear(); // целей нет, кроме шапки (S147): ряды чужого экрана чистятся при входе
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -6727,8 +6562,6 @@ namespace PlayerTrial
         /// не пустое (S67, T71).</summary>
         private void RebuildProfileEdit()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -6842,8 +6675,6 @@ namespace PlayerTrial
         /// на «Изменить» (S147).</summary>
         private void RebuildProfileColours()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -6895,8 +6726,6 @@ namespace PlayerTrial
         /// в поле содержания, полоса из двух «Удалить», «Отмена» (trial-history, S4).</summary>
         private void RebuildProfileDelete()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -7036,8 +6865,6 @@ namespace PlayerTrial
         /// в поле содержания (UpdateRecordStatusLine строит её). Кнопка «Назад» — шапка «‹ Записи».</summary>
         private void RebuildRecord()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -7218,8 +7045,6 @@ namespace PlayerTrial
         /// двух кнопок — «Посмотреть» (подсвечена) и «Сразу танцевать», обе — цели жеста.</summary>
         private void RebuildPreviewOffer()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -7247,8 +7072,6 @@ namespace PlayerTrial
         /// (в главное меню).</summary>
         private void RebuildPreviewDone()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();
@@ -7313,8 +7136,6 @@ namespace PlayerTrial
         /// ракурсах). «‹ Назад» и «нет» головой ведут на «Ракурс» (GoBack, покачивание окна).</summary>
         private void RebuildViews()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             var items = CameraRowsBuilder.BuildViewsItems(shownViewCount,
                 count => ViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
@@ -7337,8 +7158,6 @@ namespace PlayerTrial
         /// </summary>
         private void BuildCameraPositionRows()
         {
-            row1Grid.Children.Clear();
-            row2Grid.Children.Clear();
             contentPanel.Children.Clear();
             contentRowElements.Clear();
             contentRowButtons.Clear();

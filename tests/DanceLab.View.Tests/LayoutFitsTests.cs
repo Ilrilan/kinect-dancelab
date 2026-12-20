@@ -222,21 +222,6 @@ namespace DanceLab.View.Tests
             Assert.Equal(5, layout.RowCount(2));
         }
 
-        [Fact]
-        public void StubScreen_MainField_Fits()
-        {
-            var layout = BuildScreen(chrome =>
-            {
-                DemoProfilesInto(chrome);
-                chrome.Show(PreGameScreen.Stub);
-            });
-
-            AssertFieldFits(layout, "Заглушка «В разработке»");
-            // заглушка (S140): «В разработке», целей в основном поле нет, кроме шапки
-            Assert.Equal(0, layout.FieldCount);
-            Assert.True(layout.StubTextFound, "текст «В разработке» не найден");
-        }
-
         // ------------------------------------------------------------------
         // Экраны сцены (T109t2, specs/player/trial-scene.md S112-S118):
         // «Полная настройка» — кнопки шагов в ряду 2 по правилу сетки, макет
@@ -1034,25 +1019,15 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
-        // Боковые поля ряда («Считалка», уточнение 19.12.2026, T109lm):
-        // колонка (W − (n−1)·0,10 H − 2m)/n при поле m не меньше 0,05 H; если
-        // при таком поле колонка вышла бы меньше 0,25 H, колонка 0,25 H, а
-        // поле — половина того, что осталось (при отношении площади 1,65 к 1
-        // поле нулевое); ряд центрируется.
+        // Боковые поля полосы («Считалка», T110y1): полоса по боковым полям
+        // 0,062 H, крайние кнопки на равных полях.
         // ------------------------------------------------------------------
 
-        /// <summary>Боковые поля ряда целей: числа по формуле RowSideMargin на окнах 1320x780
-        /// (колонка 186 меньше 0,25 H: поле половина остатка), 1920x1080 (колонка 276: поле
-        /// 0,05 H), 990x600 (площадь ровно 1,65 к 1: поле нулевое) и для ряда из четырёх
-        /// (меню паузы); ряд 1 главного меню центрирован — крайние цели на равных полях.</summary>
+        /// <summary>Боковые поля полосы главного меню: кнопки на равных полях
+        /// 0,062 H (48,36 в окне 1320x780).</summary>
         [Fact]
         public void MainField_SideMargins_Menu()
         {
-            Assert.Equal(16.5, PreGameChrome.RowSideMargin(RootWidth, RootHeight, 5), 4);
-            Assert.Equal(54.0, PreGameChrome.RowSideMargin(1920.0, 1080.0, 5), 4);
-            Assert.Equal(0.0, PreGameChrome.RowSideMargin(990.0, 600.0, 5), 4);
-            Assert.Equal(39.0, PreGameChrome.RowSideMargin(RootWidth, RootHeight, 4), 4);
-
             var layout = BuildScreen(chrome =>
             {
                 DemoProfilesInto(chrome);
@@ -1065,21 +1040,6 @@ namespace DanceLab.View.Tests
             Assert.Equal(5, field.Count);
             Assert.Equal(48.36, field.First().X, 2);
             Assert.Equal(48.36, layout.Width - field.Last().Right, 2);
-        }
-
-        /// <summary>Плашки шапки заглушки (S142, T109lb2): та же «‹ Главное» на отступе 50,2,
-        /// зона 195x121 без обрезки боком; плашка профиля проходит без сдвига. Основное поле
-        /// пусто (заглушка целей не имеет), зазор до ряда 1 неприменим.</summary>
-        [Fact]
-        public void HeaderPlates_WidthAndGap_Stub()
-        {
-            var layout = BuildScreen(chrome =>
-            {
-                DemoProfilesInto(chrome);
-                chrome.Show(PreGameScreen.Stub);
-            });
-
-            AssertPlates(layout, "Заглушка");
         }
 
         // ------------------------------------------------------------------
@@ -1646,7 +1606,6 @@ namespace DanceLab.View.Tests
             yield return ("Что потренировать: десять вариантов, страница 1", chrome => ManyRecommendationsInto(chrome), null);
             yield return ("Что потренировать: десять вариантов, страница 2", chrome => ManyRecommendationsInto(chrome), TurnRowForward);
             yield return ("Мерки: таблица", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Measures); }, null);
-            yield return ("Заглушка «В разработке»", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.Stub); }, null);
             // экраны сцены в сетке (S112-S118, T109t4): все состояния на узком корне
             yield return ("Проверка сцены", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneCheck); chrome.SetSceneCheck(1, 3, string.Empty); }, null);
             yield return ("Проверка сцены: ошибка выше допуска", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneCheck); chrome.SetSceneCheckOverTolerance(true); chrome.SetSceneCheck(0, 3, "Средняя ошибка 16.3 см — точность ниже допуска"); }, null);
@@ -1771,25 +1730,6 @@ namespace DanceLab.View.Tests
             return null;
         }
 
-        /// <summary>Есть ли в дереве TextBlock с таким текстом.</summary>
-        private static bool ContainsText(DependencyObject node, string text)
-        {
-            foreach (var child in ChildrenOf(node))
-            {
-                if (child is TextBlock block && block.Text == text)
-                {
-                    return true;
-                }
-
-                if (ContainsText(child, text))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         private static IEnumerable<DependencyObject> ChildrenOf(DependencyObject node)
         {
             var count = VisualTreeHelper.GetChildrenCount(node);
@@ -1873,9 +1813,6 @@ namespace DanceLab.View.Tests
             /// <summary>Видимость учебной кнопки «Нажмите жестом» на показанном шаге
             /// (T109ze), снята внутри STA-потока.</summary>
             public Visibility TutorialPracticeVisibility;
-
-            /// <summary>Есть ли в дереве текст «В разработке» (снимается внутри STA-потока).</summary>
-            public bool StubTextFound { get; set; }
 
             /// <summary>Есть ли видимое поле имени (TextBox) в строке состояния («Изменить»,
             /// S147; снимается внутри STA-потока).</summary>
@@ -2139,7 +2076,6 @@ namespace DanceLab.View.Tests
         {
             var layout = new Layout { Chrome = chrome, ChromeRoot = chromeRoot, Width = width, Height = height };
             layout.RowHeights = chromeRoot.RowDefinitions.Select(r => r.ActualHeight).ToArray();
-            layout.StubTextFound = ContainsText(chromeRoot, "В разработке");
             layout.NameFieldFound = Descendants(chromeRoot).Any(
                 d => d is TextBox box && VisibleToRoot(box, area)); // поле имени «Изменить» (S147)
             var gestureRoot = chrome.GestureRoot;
