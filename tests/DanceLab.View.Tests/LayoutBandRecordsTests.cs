@@ -36,6 +36,10 @@ namespace DanceLab.View.Tests
         /// <summary>Ширина узкого окна (площадь 1,65 к 1, «Считалка»): 1287 на 780.</summary>
         private const double NarrowRootWidth = 1287.0;
 
+        /// <summary>Узкий корень проверки колонки текста обучения (T110y3e): 990 на 600.</summary>
+        private const double TutorialNarrowRootWidth = 990.0;
+        private const double TutorialNarrowRootHeight = 600.0;
+
         /// <summary>Допуск сравнений: 1 пиксель (бриф T110y1).</summary>
         private const double Px = 1.0;
 
@@ -76,6 +80,15 @@ namespace DanceLab.View.Tests
             /// <summary>Левый край панели наставника в координатах площади (снят внутри
             /// STA); null — панель не видна (T110y3g).</summary>
             public double? MentorLeft;
+
+            /// <summary>Правый край панели наставника в координатах площади (T110y3e).</summary>
+            public double? MentorRight;
+
+            /// <summary>Прямоугольники заголовка, пояснения и точек шагов обучения
+            /// в координатах площади (сняты внутри STA; T110y3e).</summary>
+            public Rect? TutorialTitleRect;
+            public Rect? TutorialCaptionRect;
+            public Rect? TutorialDotsRect;
         }
 
         // ------------------------------------------------------------------
@@ -318,6 +331,54 @@ namespace DanceLab.View.Tests
                 + " не на первом слоте ряда содержания " + slots[0].X.ToString(CultureInfo.InvariantCulture));
         }
 
+        /// <summary>Колонка текста шага обучения (T110y3e): при первом показе шага —
+        /// «Наведение» без перехода на другие шаги и «Кивок» — заголовок стоит не левее
+        /// правого края панели наставника (допуск 1 px), пояснение и точки шагов не заходят
+        /// на панель по горизонтали, правый край пояснения не дальше правого края площади.
+        /// Корни 1320 на 780 и 990 на 600.</summary>
+        [Fact]
+        public void TutorialScreen_TextColumn_RightOfMentorPanel_AtFirstShow()
+        {
+            foreach (var (width, height) in new[]
+                     {
+                         (RootWidth, RootHeight),
+                         (TutorialNarrowRootWidth, TutorialNarrowRootHeight),
+                     })
+            {
+                foreach (var step in new[] { TutorialStep.Point, TutorialStep.Nod })
+                {
+                    var layout = BuildScreen(width, height, chrome => TutorialInto(chrome, step));
+                    var place = "шаг " + step + ", корень " + width.ToString("0", CultureInfo.InvariantCulture)
+                        + "x" + height.ToString("0", CultureInfo.InvariantCulture) + ": ";
+                    Assert.True(layout.Chrome.IsBandFrame, place + "обучение не в новой рамке");
+                    Assert.True(layout.MentorRight.HasValue, place + "панель наставника не видна");
+                    Assert.True(layout.TutorialTitleRect.HasValue && layout.TutorialCaptionRect.HasValue
+                            && layout.TutorialDotsRect.HasValue,
+                        place + "колонка текста шага не найдена в поле содержания");
+                    var mentorRight = layout.MentorRight!.Value;
+                    var title = layout.TutorialTitleRect!.Value;
+                    var caption = layout.TutorialCaptionRect!.Value;
+                    var dots = layout.TutorialDotsRect!.Value;
+                    Assert.True(title.Left >= mentorRight - Px,
+                        place + "заголовок левее правого края панели: заголовок от "
+                        + title.Left.ToString("0.0", CultureInfo.InvariantCulture) + ", панель до "
+                        + mentorRight.ToString("0.0", CultureInfo.InvariantCulture));
+                    Assert.True(caption.Left >= mentorRight - Px,
+                        place + "пояснение левее правого края панели: пояснение от "
+                        + caption.Left.ToString("0.0", CultureInfo.InvariantCulture) + ", панель до "
+                        + mentorRight.ToString("0.0", CultureInfo.InvariantCulture));
+                    Assert.True(dots.Left >= mentorRight - Px,
+                        place + "точки шагов левее правого края панели: точки от "
+                        + dots.Left.ToString("0.0", CultureInfo.InvariantCulture) + ", панель до "
+                        + mentorRight.ToString("0.0", CultureInfo.InvariantCulture));
+                    Assert.True(caption.Right <= width + Px,
+                        place + "пояснение дальше правого края площади: до "
+                        + caption.Right.ToString("0.0", CultureInfo.InvariantCulture) + " при ширине "
+                        + width.ToString("0.0", CultureInfo.InvariantCulture));
+                }
+            }
+        }
+
         /// <summary>Предложение показа (S106, T110y3a): вопрос в поле содержания по центру,
         /// полоса из двух — «Посмотреть» (подсвечена, первая) и «Сразу танцевать».</summary>
         [Fact]
@@ -428,12 +489,17 @@ namespace DanceLab.View.Tests
 
         private static BandLayout BuildScreen(double width, Action<PreGameChrome> feed)
         {
+            return BuildScreen(width, RootHeight, feed);
+        }
+
+        private static BandLayout BuildScreen(double width, double height, Action<PreGameChrome> feed)
+        {
             BandLayout? result = null;
             StaRunner.Run(() =>
             {
                 var chrome = new PreGameChrome();
-                var (areaWidth, areaHeight, top) = PlayArea.Layout(width, RootHeight);
-                var window = new Grid { Width = width, Height = RootHeight };
+                var (areaWidth, areaHeight, top) = PlayArea.Layout(width, height);
+                var window = new Grid { Width = width, Height = height };
                 var area = new Grid();
                 window.Children.Add(area);
                 area.Children.Add(chrome.Root);
@@ -442,8 +508,8 @@ namespace DanceLab.View.Tests
                 area.VerticalAlignment = VerticalAlignment.Top;
                 area.Margin = new Thickness(0, top, 0, 0);
                 feed(chrome);
-                Arrange(window, width, RootHeight);
-                Arrange(window, width, RootHeight);
+                Arrange(window, width, height);
+                Arrange(window, width, height);
                 result = MeasureTargets(chrome, area, areaWidth, areaHeight);
             });
             return result!;
@@ -516,8 +582,31 @@ namespace DanceLab.View.Tests
 
             if (chrome.TutorialMentorPanelVisual.Visibility == Visibility.Visible)
             {
-                layout.MentorLeft = chrome.TutorialMentorPanelVisual.TransformToAncestor(area)
-                    .TransformBounds(new Rect(chrome.TutorialMentorPanelVisual.RenderSize)).Left;
+                var mentorRect = chrome.TutorialMentorPanelVisual.TransformToAncestor(area)
+                    .TransformBounds(new Rect(chrome.TutorialMentorPanelVisual.RenderSize));
+                layout.MentorLeft = mentorRect.Left;
+                layout.MentorRight = mentorRect.Right;
+            }
+
+            if (chrome.TutorialInfoPanelAttached
+                    && chrome.TutorialInfoPanelVisual.Visibility == Visibility.Visible)
+            {
+                layout.TutorialTitleRect = chrome.TutorialTitleVisual.TransformToAncestor(area)
+                    .TransformBounds(new Rect(chrome.TutorialTitleVisual.RenderSize));
+                layout.TutorialCaptionRect = chrome.TutorialCaptionVisual.TransformToAncestor(area)
+                    .TransformBounds(new Rect(chrome.TutorialCaptionVisual.RenderSize));
+                var dotRects = chrome.TutorialDotVisuals.Select(d =>
+                    d.TransformToAncestor(area).TransformBounds(new Rect(d.RenderSize))).ToList();
+                if (dotRects.Count > 0)
+                {
+                    var dots = dotRects[0];
+                    foreach (var dot in dotRects.Skip(1))
+                    {
+                        dots.Union(dot);
+                    }
+
+                    layout.TutorialDotsRect = dots;
+                }
             }
 
             return layout;

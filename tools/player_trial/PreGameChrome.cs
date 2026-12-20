@@ -1157,6 +1157,10 @@ namespace PlayerTrial
         /// <summary>Точки шагов (S80, редакция 3: четыре): пройденные, текущая, будущие; по числу шагов TutorialOrder.</summary>
         private readonly Ellipse[] tutorialDots = new Ellipse[4];
 
+        /// <summary>Промежуток панель наставника → колонка текста шага, доля H (T110y3e):
+        /// числа шага кивка из снимка tutorial-nod не меняются (586 − 478 ≈ 108 px при 713).</summary>
+        private const double TutorialColumnGapFrac = 0.15;
+
         /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): «Держите 4 секунды»
         /// под сценой наставника; виден только на этом шаге. Выдержка та же, что в танце —
         /// StopPoseParams.HoldSec по умолчанию (T109zg).</summary>
@@ -1313,6 +1317,23 @@ namespace PlayerTrial
         /// <summary>Панель наставника обучения (T110y3g): безоконная проверка снимает левый
         /// край панели против первого слота ряда содержания.</summary>
         internal FrameworkElement TutorialMentorPanelVisual => tutorialMentorPanel;
+
+        /// <summary>Колонка текста шага обучения в поле содержания (T110y3e): на прочих
+        /// экранах панель отсоединена (Visibility не переключается).</summary>
+        internal bool TutorialInfoPanelAttached => ReferenceEquals(tutorialInfoPanel.Parent, contentPanel);
+
+        /// <summary>Колонка текста шага обучения и её элементы (T110y3e): безоконная проверка
+        /// снимает заголовок, пояснение и точки шагов против панели наставника.</summary>
+        internal FrameworkElement TutorialInfoPanelVisual => tutorialInfoPanel;
+
+        /// <summary>Заголовок шага обучения (T110y3e).</summary>
+        internal FrameworkElement TutorialTitleVisual => tutorialTitle;
+
+        /// <summary>Пояснение шага обучения (T110y3e).</summary>
+        internal FrameworkElement TutorialCaptionVisual => tutorialCaption;
+
+        /// <summary>Точки шагов обучения (T110y3e).</summary>
+        internal IReadOnlyList<FrameworkElement> TutorialDotVisuals => tutorialDots;
 
         /// <summary>Видимость подписи «Сцена не настроена» на 3D сцене — для проверок регрессии (T109t2).</summary>
         public Visibility Scene3dCaptionVisibility => scene3dCaption.Visibility;
@@ -3628,9 +3649,8 @@ namespace PlayerTrial
             DetachFromParent(tutorialMentorPanel);
             contentPanel.Children.Add(tutorialMentorPanel);
             DetachFromParent(tutorialInfoPanel);
-            tutorialInfoPanel.HorizontalAlignment = HorizontalAlignment.Right;
             tutorialInfoPanel.VerticalAlignment = VerticalAlignment.Center;
-            tutorialInfoPanel.Margin = new Thickness(0, 0, 24, 0);
+            PlaceTutorialColumn(); // колонка справа от панели уже при первом показе (T110y3e)
             contentPanel.Children.Add(tutorialInfoPanel);
             RebuildTutorialPanel(); // тексты шага, точки и состав полосы
         }
@@ -3675,6 +3695,43 @@ namespace PlayerTrial
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             PlaceTutorialBand();
+        }
+
+        /// <summary>Колонка текста шага обучения (T110y3e): левый край — правый край панели
+        /// наставника плюс промежуток шага кивка TutorialColumnGapFrac · H, правое поле —
+        /// правое поле ряда содержания (пояснение переносится по ширине колонки). Геометрия —
+        /// от той же формулы, что панель (MentorPanelGeometry), а не от фактической ширины
+        /// панели до разметки; при смене размера окна пересчитывает UpdateGridMetrics.</summary>
+        private void PlaceTutorialColumn()
+        {
+            var width = root.ActualWidth;
+            var height = root.ActualHeight;
+            if (width <= 0 || height <= 0)
+            {
+                return; // окно ещё не разметлено: геометрию поставит UpdateGridMetrics
+            }
+
+            var (panelLeft, panelWidth) = MentorPanelGeometry(width, height);
+            var row = StripMath.Row(5, width, height, false);
+            tutorialInfoPanel.HorizontalAlignment = HorizontalAlignment.Left;
+            tutorialInfoPanel.Margin = new Thickness(
+                panelLeft + panelWidth + (TutorialColumnGapFrac * height), 0, width - row[4].Right, 0);
+        }
+
+        /// <summary>Геометрия панели наставника обучения (T110y3g; T110y3e — общий источник
+        /// панели и колонки текста): левый край — первый слот ряда содержания без листания
+        /// StripMath.Row(5, W, H, false)[0].X, ширина — две колонки прежнего ряда плюс зазор.
+        /// Колонка ряда «Считалки» (числа прежние, T110y3c): зазор 0,10 H, боковое поле ряда
+        /// из пяти — минимум 0,05 H, иначе половина остатка ширины.</summary>
+        private (double Left, double Width) MentorPanelGeometry(double width, double height)
+        {
+            var gap = 0.10 * height;
+            var minMargin = 0.05 * height;
+            var sideMargin = (width - (4 * gap) - (2 * minMargin)) / 5 >= 0.25 * height
+                ? minMargin
+                : Math.Max(0.0, (width - (4 * gap) - (5 * 0.25 * height)) / 2.0);
+            var star = Math.Max(50.0, (width - (2 * sideMargin) - (4 * gap)) / 5); // колонка ряда с полями
+            return (StripMath.Row(5, width, height, false)[0].X, Math.Max(50.0, (2 * star) + gap));
         }
 
         /// <summary>Вкладка класса записей (S144; T95, разделы 3, 6, 9; T98, раздел 12):
@@ -5743,20 +5800,15 @@ namespace PlayerTrial
             // T110y3a: панель в поле содержания): ширина двух колонок прежнего ряда, высота —
             // фактическая панель (поле содержания 0,579 H с полосой), в старой рамке 0,60
             // высоты; сцена 420x520 вписывается в панель целым масштабом, поля рамки 12 и
-            // линия 1 учтены. Колонка ряда «Считалки» (числа прежние, T110y3c): зазор 0,10 H,
-            // боковое поле ряда из пяти — минимум 0,05 H, иначе половина остатка ширины
-            var gap = 0.10 * height;
-            var minMargin = 0.05 * height;
-            var sideMargin = (width - (4 * gap) - (2 * minMargin)) / 5 >= 0.25 * height
-                ? minMargin
-                : Math.Max(0.0, (width - (4 * gap) - (5 * 0.25 * height)) / 2.0);
-            var star = Math.Max(50.0, (width - (2 * sideMargin) - (4 * gap)) / 5); // колонка ряда с полями
-            tutorialMentorPanel.Width = Math.Max(50.0, (2 * star) + gap);
+            // линия 1 учтены
+            var (mentorLeft, mentorWidth) = MentorPanelGeometry(width, height);
+            tutorialMentorPanel.Width = mentorWidth;
             // левый край панели — левый край первого слота ряда содержания без листания
-            // (T110y3g): отступ слева StripMath.Row(5, W, H, false)[0].X, пересчёт при смене
-            // размера окна вместе с остальной геометрией; правое и вертикальное поля — 12
-            tutorialMentorPanel.Margin = new Thickness(StripMath.Row(5, width, height, false)[0].X, 12, 12, 12);
-            var innerW = Math.Max(1.0, tutorialMentorPanel.Width - 26.0);
+            // (T110y3g): пересчёт при смене размера окна вместе с остальной геометрией; правое
+            // и вертикальное поля — 12
+            tutorialMentorPanel.Margin = new Thickness(mentorLeft, 12, 12, 12);
+            PlaceTutorialColumn(); // колонка текста шага справа от панели (T110y3e)
+            var innerW = Math.Max(1.0, mentorWidth - 26.0);
             var panelHeight = tutorialMentorPanel.ActualHeight > 0 ? tutorialMentorPanel.ActualHeight : 0.60 * height;
             var innerH = Math.Max(1.0, panelHeight - 26.0);
             var stageScale = Math.Min(innerW / 420.0, innerH / 520.0);
