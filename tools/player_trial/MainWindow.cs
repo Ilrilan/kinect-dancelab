@@ -14551,6 +14551,14 @@ namespace PlayerTrial
                     "на границе 6,0 с кнопка «+» ничего не делает",
                     "значение=" + preGame.SettingsHoldValueText + ", holdSec=" + tuning.HoldSec.ToString("0.0", inv));
                 ApplyTuning(TuningSettings.Default);
+                // «‹ Главное» шапки с настроек ведёт в главное меню (S2, T110ae4): экран первого уровня
+                var settingsBackButton = FindButtonByText(preGame.Root, "‹ Главное");
+                Assert(settingsBackButton != null, "на экране «Настройки» кнопка шапки «‹ Главное» найдена",
+                    "screen=" + preGame.CurrentScreen);
+                settingsBackButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "на экране «Настройки» кнопка шапки «‹ Главное» ведёт в главное меню",
+                    "screen=" + preGame.CurrentScreen);
                 preGame.Show(PreGameScreen.Settings); // покачивание проверяется на открытом экране настроек
                 shell.UpdateLayout();
                 DriveGestures(GestureDemo.Stance(), 30); // пауза стойкой гасит кулдаун (как в шагах T110ac)

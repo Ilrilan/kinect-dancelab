@@ -97,5 +97,49 @@ namespace DanceLab.View.Tests
                 Assert.Null(chrome.SceneSetupDoneButton);
             });
         }
+
+        /// <summary>Кнопка шапки возврата на экране «Настройки» подписана «‹ Главное»
+        /// (S2, specs/player/trial-settings.md, T110ae4: экран первого уровня, открыт из
+        /// главного меню), и её нажатие ведёт в главное меню.</summary>
+        [Fact]
+        public void SettingsScreen_HeaderBackButton_SaysBackToMenu_AndGoesToMenu()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = BuildChrome();
+                chrome.Show(PreGameScreen.Settings);
+
+                var backButton = FindButtonByText(chrome.Root, "‹ Главное");
+                Assert.NotNull(backButton);
+
+                var backToMenu = false;
+                chrome.ScreenShown += s => { if (s == PreGameScreen.Menu) { backToMenu = true; } };
+                backButton!.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                Assert.True(backToMenu, "Click кнопки «‹ Главное» ведёт в главное меню");
+                Assert.Equal(PreGameScreen.Menu, chrome.CurrentScreen);
+            });
+        }
+
+        /// <summary>Кнопка с подписью text в дереве chrome.Root (рекурсивно, по Content-TextBlock).</summary>
+        private static Button? FindButtonByText(System.Windows.DependencyObject root, string text)
+        {
+            var children = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < children; i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+                if (child is Button button && button.Content is TextBlock label && label.Text == text)
+                {
+                    return button;
+                }
+
+                var found = FindButtonByText(child, text);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
+        }
     }
 }

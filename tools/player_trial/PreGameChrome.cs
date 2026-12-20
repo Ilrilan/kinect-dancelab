@@ -6077,6 +6077,7 @@ namespace PlayerTrial
                 case PreGameScreen.Tutorial:
                 case PreGameScreen.SceneCheck: // шапка общая на быстрой проверке (S114, T109t4)
                 case PreGameScreen.SceneParams: // параметры сцены открыты из главного меню (S117, T109t1)
+                case PreGameScreen.Settings: // настройки открыты из главного меню — экран первого уровня (S2, specs/player/trial-settings.md, T110ae4)
                 case PreGameScreen.SceneSetup:
                 case PreGameScreen.Scene3d:
                 case PreGameScreen.Stub:
