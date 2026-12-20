@@ -1,0 +1,172 @@
+// PreGameChrome.Camera.cs — ракурсы: основной ряд, второй ряд, «Ракурсы эталона».
+// Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
+// методов, свойств с телами и вложенных типов группы «Camera» в partial-класс, без изменения кода.
+
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
+using DanceLab.Core.Play;
+using DanceLab.Core.Profiles;
+using DanceLab.Core.Scene;
+using DanceLab.Core.Settings;
+
+namespace PlayerTrial
+{
+    /// <summary>
+    /// Часть класса PreGameChrome: ракурсы: основной ряд, второй ряд, «Ракурсы эталона» (specs/player/trial-pre-game.md,
+    /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
+    /// </summary>
+    internal sealed partial class PreGameChrome
+    {
+        /// <summary>Открыть ряд второго ракурса на экране «Ракурс» (S146, T109zc2): зовут окно
+        /// для снимка camera-view-second и кнопка «Второй ›» экрана «Ракурсы эталона».</summary>
+        public void OpenSecondRow()
+        {
+            secondRowOpen = true;
+            if (CurrentScreen == PreGameScreen.Camera)
+            {
+                BuildCameraPositionRows();
+                UpdateRecordStatusLine();
+            }
+        }
+        /// <summary>«‹ Назад» и «нет» головой с экрана «Ракурс» (S146, T109zc2): из ряда второго
+        /// ракурса — в основной ряд, из основного — на карточку записи.</summary>
+        public void CameraRowBack()
+        {
+            if (secondRowOpen)
+            {
+                secondRowOpen = false; // возврат в основной ряд, число ракурсов не меняется
+                BuildCameraPositionRows();
+                UpdateRecordStatusLine();
+                return;
+            }
+
+            Show(PreGameScreen.Record); // из основного ряда — на карточку записи (S146)
+        }
+        /// <summary>Экран «Ракурс» (S146, T109lc; T109zc2; рамка редакции 3, T110y2): полоса
+        /// страницами по пять — положения и «Ракурсы ›» (в ряду второго ракурса «Основной ›»);
+        /// страницы строит BuildCameraPositionRows, строка состояния называет выбранные ракурсы.</summary>
+        private void RebuildCamera()
+        {
+            BuildCameraPositionRows();
+            UpdateRecordStatusLine();
+        }
+        /// <summary>Число страниц «Ракурса» (S146, T110y2): девять положений и «Ракурсы ›»
+        /// страницами по пять (положения 1-5; положения 6-9 и «Ракурсы ›»).</summary>
+        private int CountCameraPages()
+        {
+            return (cameraPositions.Count + 1 + CameraRowsBuilder.PerPage - 1) / CameraRowsBuilder.PerPage;
+        }
+        /// <summary>Листание «Ракурса» (S146, T110y2): шаг −1 или +1, за границей — ничего.</summary>
+        public void TurnCameraPage(int step)
+        {
+            var page = cameraPage + step;
+            if (page < 0 || page >= CountCameraPages())
+            {
+                return;
+            }
+
+            cameraPage = page;
+            BuildCameraPositionRows();
+            UpdateRecordStatusLine();
+        }
+        /// <summary>Экран «Ракурсы эталона» (S146, T109zc2; рамка редакции 3, T110y2): полоса
+        /// из трёх — «Один ракурс», «Два ракурса» (выбранное подсвечено, выбор сохраняется
+        /// в хранилище сразу — окно через ViewsCountSelected) и «Второй ›» (только при двух
+        /// ракурсах). «‹ Назад» и «нет» головой ведут на «Ракурс» (GoBack, покачивание окна).</summary>
+        private void RebuildViews()
+        {
+            contentPanel.Children.Clear();
+            var items = CameraRowsBuilder.BuildViewsItems(shownViewCount,
+                count => ViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
+                () =>
+                {
+                    OpenSecondRow(); // ряд второго ракурса (S146, T109zc2)
+                    Show(PreGameScreen.Camera);
+                });
+            SetBand(false, items.ToArray());
+        }
+        /// <summary>
+        /// Полоса экрана положений (S146, T109lc; T109zc2; рамка редакции 3, T110y2): строит
+        /// CameraRowsBuilder.BuildBandItems — общий с экраном положений на паузе (T109le).
+        /// Основной ряд: страница 1 — положения 1-5, страница 2 — положения 6-9 и «Ракурсы ›»;
+        /// ряд второго ракурса (secondRowOpen): те же девять положений второго вида и
+        /// «Основной ›». Выбор положения основного вида закрывает экран на карточку, второго
+        /// вида — запоминает, экран не закрывает; состояние отдаёт окно (SetViewsState,
+        /// SetCameraPositions, OpenSecondRow).
+        /// </summary>
+        private void BuildCameraPositionRows()
+        {
+            contentPanel.Children.Clear();
+            contentRowElements.Clear();
+            contentRowButtons.Clear();
+            contentRowLabel = null;
+            cameraButtons.Clear();
+            cameraMainButton = null;
+            cameraViewsButton = null;
+            var secondRow = shownViewCount == 2 && secondRowOpen;
+            var current = ViewCameraNumber(secondRow ? shownSecondCamera : shownViewCamera);
+            var (pageItems, _) = CameraRowsBuilder.BuildBandItems(
+                cameraPositions, current, secondRow, cameraPage,
+                chosen =>
+                {
+                    ViewCameraSelected?.Invoke(chosen); // выбор запоминает окно (S146)
+                    Show(PreGameScreen.Record); // выбор закрывает экран (S146)
+                },
+                chosen => SecondViewSelected?.Invoke(chosen), // второй ракурс, экран остаётся открытым (S146)
+                () => Show(PreGameScreen.Views), // экран «Ракурсы эталона» (S146, T109zc2)
+                BackToCameraMainRow);
+            SetBand(CountCameraPages() > 1, pageItems.ToArray());
+            // индикатор (S149, T110y2): «Ракурс» ходит страницами по пять
+            SetPageIndicator(cameraPage < CountCameraPages() - 1, cameraPage > 0, 0.0, 0.0);
+            foreach (var button in bandButtons)
+            {
+                if (button.Content is StackPanel column
+                    && column.Children.Count > 0 && column.Children[0] is TextBlock number
+                    && int.TryParse(number.Text, System.Globalization.NumberStyles.Integer,
+                        System.Globalization.CultureInfo.InvariantCulture, out var position))
+                {
+                    cameraButtons.Add(position, button);
+                }
+            }
+
+            // направление положения — 0,025 высоты площади сразу при построении («Размеры
+            // шрифтов», 19.12.2026); смену размера окна ведёт UpdateGridMetrics
+            CameraRowsBuilder.ApplyDirectionFonts(bandPanel, bandPanel, 0.025 * root.ActualHeight);
+
+            var corner = bandButtons.Count > 0 ? bandButtons[bandButtons.Count - 1] : null;
+            if (secondRow)
+            {
+                cameraMainButton = corner;
+                if (cameraMainButton != null)
+                {
+                    cameraMainButton.ToolTip = "Положения основного ракурса";
+                }
+            }
+            else
+            {
+                cameraViewsButton = corner;
+                if (cameraViewsButton != null)
+                {
+                    cameraViewsButton.ToolTip = "Один или два ракурса эталона";
+                }
+            }
+        }
+        /// <summary>«Основной ›» (S146, T109zc2): возврат в основной ряд, число ракурсов не меняется.</summary>
+        private void BackToCameraMainRow()
+        {
+            secondRowOpen = false;
+            BuildCameraPositionRows();
+            UpdateRecordStatusLine();
+        }
+    }
+}

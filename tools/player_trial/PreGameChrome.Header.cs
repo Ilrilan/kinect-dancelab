@@ -1,0 +1,176 @@
+// PreGameChrome.Header.cs — общая шапка: «‹ Назад», крошки и подписи, кнопки шапки (обучение, микрофон).
+// Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
+// методов, свойств с телами и вложенных типов группы «Header» в partial-класс, без изменения кода.
+
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
+using DanceLab.Core.Play;
+using DanceLab.Core.Profiles;
+using DanceLab.Core.Scene;
+using DanceLab.Core.Settings;
+
+namespace PlayerTrial
+{
+    /// <summary>
+    /// Часть класса PreGameChrome: общая шапка: «‹ Назад», крошки и подписи, кнопки шапки (обучение, микрофон) (specs/player/trial-pre-game.md,
+    /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
+    /// </summary>
+    internal sealed partial class PreGameChrome
+    {
+        /// <summary>Плашки шапки — цели жеста, кроме шага показов полной настройки (S112,
+        /// T110s2, T110y3b): рука показывает на точки у верхнего края площади, цели в шапке
+        /// на этом шаге не остаются; на прочих шагах и экранах шапка возвращается.</summary>
+        private void UpdateHeaderTargetTags()
+        {
+            var hide = CurrentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Points;
+            backButton.Tag = hide ? "no-gesture" : null;
+            profileButton.Tag = hide ? "no-gesture" : null;
+        }
+        /// <summary>Текст плашки профиля в шапке (T107c): при duo — имена обоих, иначе имя текущего профиля.</summary>
+        public string ProfilePlateText => profilePlateText;
+        /// <summary>Плашка профиля в шапке (S67, T68; T107c): при duo — имена обоих игроков
+        /// («Аня и Михаил»), иначе имя текущего профиля или приглашение выбрать.</summary>
+        private void RebuildProfilePlate()
+        {
+            if (duoHeaderOn)
+            {
+                profileButton.Content = GameStyle.MakeText(duoHeaderText, 15, GameStyle.Solid(GameStyle.TextColor));
+                profilePlateText = duoHeaderText;
+                return;
+            }
+
+            var current = profileState.Current;
+            if (current == null)
+            {
+                profileButton.Content = GameStyle.MakeText("Выбрать профиль", 15, GameStyle.Solid(GameStyle.DimColor));
+                profilePlateText = "Выбрать профиль";
+                return;
+            }
+
+            var circle = new Border
+            {
+                Width = 26,
+                Height = 26,
+                CornerRadius = new CornerRadius(13),
+                Background = ColorBrush(current.ColorHex),
+            };
+            var letter = GameStyle.MakeText(
+                    current.Name.Length > 0 ? current.Name.Substring(0, 1) : "?",
+                    13,
+                    GameStyle.Solid(GameStyle.AccentTextColor));
+            letter.HorizontalAlignment = HorizontalAlignment.Center;
+            letter.VerticalAlignment = VerticalAlignment.Center;
+            circle.Child = letter;
+
+            var plate = new StackPanel { Orientation = Orientation.Horizontal };
+            plate.Children.Add(circle);
+            var name = GameStyle.MakeText(current.Name, 15, GameStyle.Solid(GameStyle.TextColor));
+            name.Margin = new Thickness(8, 0, 0, 0);
+            name.VerticalAlignment = VerticalAlignment.Center;
+            plate.Children.Add(name);
+            profileButton.Content = plate;
+            profilePlateText = current.Name;
+        }
+        /// <summary>Шапка называет обоих игроков (trial-duel, S2, T107c): плашка профиля показывает
+        /// «Аня и Михаил»; выключение возвращает имя текущего профиля.</summary>
+        public void SetDuoHeader(bool on, string text)
+        {
+            duoHeaderOn = on;
+            duoHeaderText = text;
+            RebuildProfilePlate();
+        }
+        /// <summary>
+        /// Индикатор голоса в шапке (specs/player/trial-voice-menu.md, S86, S88, T82; specs/player/trial-labels.md,
+        /// раздел 5): причина («голос недоступен», «нет микрофона», «выключен»), последняя фраза или «слушаю»;
+        /// уровень звука 0..1.
+        /// </summary>
+        public void SetVoice(VoiceStatus status, double level01, string lastPhrase)
+        {
+            string text;
+            switch (status)
+            {
+                case VoiceStatus.NoModel:
+                    text = "голос недоступен";
+                    break;
+                case VoiceStatus.NoDevice:
+                    text = "нет микрофона";
+                    break;
+                case VoiceStatus.Off:
+                    text = "выключен";
+                    break;
+                case VoiceStatus.Disabled:
+                    text = lastPhrase;
+                    break;
+                default:
+                    text = lastPhrase.Length > 0 ? lastPhrase : "слушаю";
+                    break;
+            }
+
+            voiceText.Text = text;
+            voiceButton.Opacity = status == VoiceStatus.Listening ? 1.0 : 0.5;
+            voiceLevelFill.Width = Math.Max(0.0, Math.Min(1.0, level01)) * 60.0;
+        }
+        /// <summary>Плашки шапки, видимые на показанном экране («‹ Назад», заголовок, шестерёнка,
+        /// профиль) — для безоконных проверок раскладки (T110y1b); голос, звук обучения и прочие
+        /// скрытые плашки не входят.</summary>
+        internal IReadOnlyList<FrameworkElement> HeaderPlates()
+        {
+            var plates = new List<FrameworkElement>();
+            if (backButton.Visibility == Visibility.Visible)
+            {
+                plates.Add(backButton);
+            }
+
+            if (breadcrumbs.Visibility == Visibility.Visible)
+            {
+                plates.Add(breadcrumbs);
+            }
+
+            if (headerGearButton.Visibility == Visibility.Visible)
+            {
+                plates.Add(headerGearButton);
+            }
+
+            if (profileButton.Visibility == Visibility.Visible)
+            {
+                plates.Add(profileButton);
+            }
+
+            return plates;
+        }
+        /// <summary>Сдвиг плашек шапки от боковых краёв (T109lb2, «Считалка»
+        /// specs/player/trial-layout-gesture.md): центр зоны плашки не ближе 0,125 высоты окна
+        /// к боковому краю (зона строится центрированием на кнопке, ширина 0,25 H), поэтому
+        /// отступ плашки от края — 0,125 высоты окна минус половина ширины плашки, но не
+        /// меньше прежнего. Слева прежний отступ 8; справа плашку от края отделяет правый
+        /// ряд (прежний отступ ряда 16, правее плашки кнопка отладки 40 + 12). Обрезка зон
+        /// верхним краем окна остаётся: плашки прижаты к верху шапки. Ширины плашек зависят
+        /// от содержимого, поэтому пересчёт также ведут SizeChanged самих кнопок.</summary>
+        private void UpdatePlateOffsets()
+        {
+            if (root.ActualHeight <= 0 || headerGearButton == null)
+            {
+                return; // окно ещё не разметлено или шапка не собрана
+            }
+
+            var minCenter = 0.125 * root.ActualHeight;
+            var backOffset = Math.Max(minCenter - backButton.ActualWidth / 2.0, 8.0);
+            backButton.Margin = new Thickness(backOffset, 4, 0, 0);
+            // правее плашки профиля кнопка отладки (40 + 12): панель отодвигается, только
+            // когда половине зоны плашки не хватает прежнего отступа ряда
+            var gearStack = headerGearButton.ActualWidth + headerGearButton.Margin.Left;
+            var rightMargin = Math.Max(minCenter - profileButton.ActualWidth / 2.0 - gearStack, 16.0);
+            headerRightPanel.Margin = new Thickness(0, 4, rightMargin, 0);
+        }
+    }
+}

@@ -1,0 +1,53 @@
+// PreGameChrome.Menu.cs — главное меню.
+// Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
+// методов, свойств с телами и вложенных типов группы «Menu» в partial-класс, без изменения кода.
+
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
+using DanceLab.Core.Play;
+using DanceLab.Core.Profiles;
+using DanceLab.Core.Scene;
+using DanceLab.Core.Settings;
+
+namespace PlayerTrial
+{
+    /// <summary>
+    /// Часть класса PreGameChrome: главное меню (specs/player/trial-pre-game.md,
+    /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
+    /// </summary>
+    internal sealed partial class PreGameChrome
+    {
+        /// <summary>Кнопка «Настройки» главного меню (S2, T110ae3) — для проверок;
+        /// меню не показано — null.</summary>
+        public Button? MenuSettingsButton => FindBandButton("Настройки");
+        /// <summary>Текст строки подсказки меню паузы (S148): MainWindow передаёт его в
+        /// GameChrome.SetPauseMenuHint при открытии меню. Как подсказка полосы, но без
+        /// «и назад»: на паузе покачивание продолжает танец (словарь
+        /// specs/player/trial-labels.md, правка первого контура T110y1b).</summary>
+        public string MenuHintText => GestureHintPause;
+        /// <summary>Главное меню (S140, T109lb; рамка редакции 3, T110y1): полоса из шести кнопок
+        /// (полоса заполнена до предела шести полосных целей, specs/player/trial-gesture-targets.md),
+        /// поле содержания пустое.</summary>
+        private void RebuildMenu()
+        {
+            contentPanel.Children.Clear();
+            SetBand(false,
+                new BandItem("Танцевать", () => Show(PreGameScreen.Styles)),
+                new BandItem("Обучение", () => TutorialRequested?.Invoke()),
+                new BandItem("Настройка сцены", () => SceneSetupRequested?.Invoke()), // полная настройка (S112, T109t2)
+                new BandItem("Параметры сцены", () => SceneParamsRequested?.Invoke()), // экран параметров (S117, T109t1)
+                new BandItem("3D сцена", () => Scene3dRequested?.Invoke()), // аксонометрия (S118, T109t2)
+                new BandItem("Настройки", () => SettingsRequested?.Invoke())); // экран настроек (S2, T110ae2)
+        }
+    }
+}
