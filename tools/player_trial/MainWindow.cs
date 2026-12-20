@@ -442,6 +442,15 @@ namespace PlayerTrial
         /// <summary>Место, ждущее новый профиль на карточке создания (T107c2): 0 — левое, 1 — правое.</summary>
         private int? duoSlotCreating;
 
+        /// <summary>Смотрители головы мест входа вдвоём (T110aa, S18): по одному на место,
+        /// кивок и покачивание читаются у тела своего места — чужой кивок место не переключает.</summary>
+        private readonly HeadAnswerTracker[] duoHead = { new HeadAnswerTracker(), new HeadAnswerTracker() };
+
+        /// <summary>Вопрос «войти одному?» в строке места (T110aa, S21): покачивание места
+        /// с профилем показывает вопрос, кивок этого места входит одним, повторное покачивание
+        /// снимает. Снимается при закреплении профиля места и при сбросе входа (смена режима).</summary>
+        private readonly bool[] duoSoloAsked = { false, false };
+
         /// <summary>Вариант узнавания демо-входа вдвоём (снимки и регрессия, T107c2): обычный —
         /// «Аня» слева и «Гость» справа; правый без совпадения — «выберите профиль»; правый
         /// с предложением — «похоже, вы Гость». В живом входе не действует.</summary>
@@ -1722,6 +1731,7 @@ namespace PlayerTrial
             preGame.DuoSlotAccepted += AcceptDuoSlot; // «Это я» места: профиль закрепляется за местом (T107c2)
             preGame.DuoSlotProfile += OpenDuoSlotProfiles; // «Выбрать профиль» места (T107c2)
             preGame.DuoSlotNewProfile += OpenDuoSlotNewProfile; // «Новый профиль» места (T107c2)
+            preGame.DuoAnswerRequested += yes => ApplyDuoAnswer(null, yes); // голос «да»/«нет» на входе вдвоём: ответ без места (T110aa, S23)
             preGame.DuoJoinRequested += () => SwitchLoginMode(toDuo: true); // «Войти вдвоём» с одиночного входа (T107c2)
             preGame.DuoConfirmRequested += () => SwitchLoginMode(toDuo: true); // «Да, вдвоём» вопроса входа (trial-duel-change, T110z1)
             preGame.DuoDeclineRequested += () => // «Нет, один» вопроса входа: отказ запоминается, вопрос скрыт (T110z1, S13)
@@ -2271,6 +2281,7 @@ namespace PlayerTrial
                 SaveProfiles();
                 preGame.SetProfiles(profiles);
                 duoSlotProfiles[slot] = duoProfile;
+                duoSoloAsked[slot] = false; // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)
                 UpdateDuoLoginPanel();
                 preGame.Show(PreGameScreen.Login);
                 return;
@@ -2307,6 +2318,7 @@ namespace PlayerTrial
                 if (profile != null)
                 {
                     duoSlotProfiles[slot] = profile;
+                    duoSoloAsked[slot] = false; // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)
                     UpdateDuoLoginPanel();
                 }
 
@@ -4797,6 +4809,10 @@ namespace PlayerTrial
             duoSlotProfiles[1] = null;
             duoSlotChoosing = null;
             duoSlotCreating = null;
+            duoSoloAsked[0] = false; // вопрос «войти одному?» не переживает сброс входа (T110aa, S21)
+            duoSoloAsked[1] = false;
+            duoHead[0].Reset(); // смотрители голов мест: база и взводы — с чистого листа (T110aa)
+            duoHead[1].Reset();
             preGame.SetLoginDuoCreateMode(false);
             duoLeaderAbsentSec = 0;
             duoConfirmDeclined = false; // отказ не переживает сброс входа (trial-duel-change, T110z1)
@@ -5252,17 +5268,19 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Поза для жестов (trial-duel, S10, T107f): в игре вдвоём при двух и больше людях в кадре —
-        /// тело левого места, если оно занято, иначе правого; места идут через PlayerSlots.Update
-        /// на тиках меню (пауза попытки — attemptSlots, его каждый тик ведёт UpdateLiveDuo; экраны
-        /// до трека — gestureMenuSlots). В кадре один человек — как сегодня. Без duo — как сегодня
-        /// (двое в кадре: жесты стоят). Экран входа с вопросом «Играем вдвоём?» (trial-duel-change,
-        /// T110z1, S15): поза ближайшего к сенсору человека и при двух и больше людях — ответ
-        /// головой читается у того, кто ближе, как на остальных экранах одного игрока. Экран входа
-        /// без вопроса: жесты выключены (GestureRoot пуст). Нет сессии, кадра или человека: null.
-        /// Без duo при двух и больше людях в кадре жесты читаются у одного человека (S123, T110ab):
-        /// ближайшего к сенсору, и игра держится его (gesturePersonId), пока он в кадре; он пропал —
-        /// ближайший из оставшихся (GesturePerson.Pick).
+        /// Поза для жестов (trial-duel, S10, T107f). Экран входа с вопросом «Играем вдвоём?»
+        /// (trial-duel-change, T110z1, S15): ближайший к сенсору человек, и при двух и больше
+        /// людях в кадре — ответ головой читается у того, кто ближе. Вход вдвоём
+        /// (trial-login-no-mouse-change, T110aa, S18): null — кивок и покачивание мест ведут
+        /// смотрители голов (StepRitualDuo), главный слой жестов головы не читает, двойной счёт
+        /// повторил бы нажатие. Экраны профилей для места (trial-login-no-mouse-change, T110aa,
+        /// S24): тело этого места, и при двух людях в кадре; тела места в кадре нет — null.
+        /// Игра вдвоём (trial-duel, S10, T107f): тело занятого места — левого, если оно занято,
+        /// иначе правого; места идут через PlayerSlots.Update на тиках меню (пауза попытки —
+        /// attemptSlots, его каждый тик ведёт UpdateLiveDuo; экраны до трека — gestureMenuSlots).
+        /// Прочее (S123, T110ab): жесты читаются у одного человека — ближайшего к сенсору, и
+        /// игра держится его (gesturePersonId), пока он в кадре; он пропал — ближайший из
+        /// оставшихся (GesturePerson.Pick). Нет сессии, кадра или человека: null.
         /// </summary>
         // hold: ложь — вызывающий не в потоке интерфейса: поле удержания пишет только поток интерфейса (T110ab, замечание критика)
         private ReconstructedPose? NearestPoseForGestures(bool hold = true)
@@ -5280,6 +5298,23 @@ namespace PlayerTrial
             {
                 var confirmUserId = NearestUserId(frame, s.TrackerId);
                 return confirmUserId >= 0 && s.TryGetUser(confirmUserId, out var confirmPose, out _) ? confirmPose : null;
+            }
+
+            // вход вдвоём (T110aa, S18): главный слой жестов головы не читает — кивок и
+            // покачивание мест ведут смотрители голов (StepRitualDuo), двойной счёт повторил бы
+            // нажатие; курсора на входе всё равно нет (GestureRoot пуст)
+            if (preGame.LoginDuoMode && duoSlotChoosing == null && duoSlotCreating == null)
+            {
+                return null;
+            }
+
+            // экраны профилей для места (T110aa, S24): курсор ведёт рука игрока этого места
+            // и при двух людях в кадре; тела места в кадре нет — null
+            if (duoSlotChoosing != null || duoSlotCreating != null)
+            {
+                var slot = (duoSlotChoosing ?? duoSlotCreating)!.Value;
+                var slotBodyId = loginSlots.Slots[slot].Id;
+                return slotBodyId != null && s.TryGetUser(slotBodyId.Value, out var slotPose, out _) ? slotPose : null;
             }
 
             if (duo && frame.Users.Count >= 2)
@@ -6346,6 +6381,8 @@ namespace PlayerTrial
                 leaderT += dt;
             }
 
+            var duoHeadNod = new bool[2]; // сработавшие кивки и покачивания мест этого тика (T110aa)
+            var duoHeadShake = new bool[2];
             for (var i = 0; i < 2; i++)
             {
                 ReconstructedPose? pose = null;
@@ -6353,6 +6390,12 @@ namespace PlayerTrial
                 {
                     poses.TryGetValue(bodyId, out pose);
                 }
+
+                // голова места отвечает за своё место (T110aa, S18): поза тела места — в
+                // смотритель места, чужой кивок место не переключает
+                var (nod, shake) = duoHead[i].Step(dt, pose);
+                duoHeadNod[i] = nod;
+                duoHeadShake[i] = shake;
 
                 duoRitualState[i] = duoRitual[i].Update(ritualT, pose, floor);
                 if ((duoRitualState[i].Phase == RitualPhase.Done || duoRitualState[i].Phase == RitualPhase.TimedOut)
@@ -6367,12 +6410,37 @@ namespace PlayerTrial
                             : new ProfileMatch(null, 0.0);
                     if (duoRitualMatch[i].Profile != null && duoRitualMatch[i].Similarity >= ProfileMatcher.KnownAt)
                     {
-                        // узнан: профиль закрепляется за местом сам, строка называет имя (T107c2)
+                        // узнан: профиль закрепляется за местом сам, строка называет имя (T107c2);
+                        // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)
                         duoSlotProfiles[i] = duoRitualMatch[i].Profile;
+                        duoSoloAsked[i] = false;
                     }
 
                     saySink?.Invoke("сходство " + (i == 0 ? "слева " : "справа ")
                         + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture));
+                }
+            }
+
+            // ответы мест исполняются после счёта обоих: действие может переключить экран
+            // (EnterDuo, EnterSolo), счёт и панель этого тика уже записаны (T110aa). Если ответ
+            // первого места переключил экран или режим (вход выполнен, открыты экраны профилей
+            // или карточка создания), ответ второго места в этом же тике исполнять нельзя —
+            // иначе двойной EnterDuo или действие по уже сменённому состоянию
+            for (var i = 0; i < 2; i++)
+            {
+                if (preGame.CurrentScreen != PreGameScreen.Login || !preGame.LoginDuoMode)
+                {
+                    break; // вход уже сменился ответом первого места: второе в этом тике не отвечает
+                }
+
+                if (duoHeadNod[i])
+                {
+                    ApplyDuoAnswer(i, yes: true);
+                }
+
+                if (duoHeadShake[i])
+                {
+                    ApplyDuoAnswer(i, yes: false);
                 }
             }
 
@@ -6411,7 +6479,10 @@ namespace PlayerTrial
             else
             {
                 heading = "Вход вдвоём: повторяйте за призраком оба";
-                note = string.Empty;
+                // подсказка про ответ головой (T110aa, S25): когда хоть одно место закончило счёт
+                note = duoRitualFinished[0] || duoRitualFinished[1]
+                    ? "Отвечайте головой за своё место. Кивок — да: это вы, новый профиль, играть вдвоём. Покачивание — нет: выбрать профиль, спросить „войти одному“"
+                    : string.Empty;
             }
 
             preGame.SetRitualDuo(heading, note,
@@ -6444,6 +6515,103 @@ namespace PlayerTrial
             return match.Similarity >= ProfileMatcher.KnownAt ? DuoSlotButtons.Solo : DuoSlotButtons.Confirm;
         }
 
+        /// <summary>Вид места для правила ответов (T110aa): те же состояния, что у кнопок места
+        /// (DuoSlotButtonsFor) — счёт, профиль, предложение, без совпадения.</summary>
+        private DuoPlaceKind DuoPlaceKindFor(int side)
+        {
+            if (!duoRitualFinished[side])
+            {
+                return DuoPlaceKind.Counting;
+            }
+
+            if (duoSlotProfiles[side] != null)
+            {
+                return DuoPlaceKind.Profile;
+            }
+
+            var match = duoRitualMatch[side];
+            if (match.Profile == null)
+            {
+                return DuoPlaceKind.NoMatch;
+            }
+
+            return match.Similarity >= ProfileMatcher.KnownAt ? DuoPlaceKind.Profile : DuoPlaceKind.Suggest;
+        }
+
+        /// <summary>Ответ «да»/«нет» места входа вдвоём или без места — голос (T110aa, S18-S23):
+        /// состояния мест собирает окно, решение принимает DuoLoginAnswers.Decide, действие
+        /// исполняют те же методы, что и кнопки места. None при показанном вопросе снимает
+        /// вопрос (S21).</summary>
+        private void ApplyDuoAnswer(int? place, bool yes)
+        {
+            var places = new[]
+            {
+                new DuoPlaceState(DuoPlaceKindFor(0), duoSoloAsked[0]),
+                new DuoPlaceState(DuoPlaceKindFor(1), duoSoloAsked[1]),
+            };
+            var side = place == 0 ? PlayerSide.Left : place == 1 ? PlayerSide.Right : (PlayerSide?)null;
+            var action = DuoLoginAnswers.Decide(places, side, yes);
+            switch (action.Kind)
+            {
+                case DuoLoginActionKind.PlayDuo:
+                    EnterDuo();
+                    break;
+                case DuoLoginActionKind.EnterSolo:
+                    EnterSolo(action.Place!.Value);
+                    break;
+                case DuoLoginActionKind.AskSolo:
+                    duoSoloAsked[action.Place!.Value == PlayerSide.Left ? 0 : 1] = true;
+                    UpdateDuoLoginPanel(); // строка места получает текст «войти одному? …» (S21)
+                    break;
+                case DuoLoginActionKind.AcceptSuggested:
+                    AcceptDuoSlot(action.Place!.Value);
+                    break;
+                case DuoLoginActionKind.ChooseProfile:
+                    OpenDuoSlotProfiles(action.Place!.Value);
+                    break;
+                case DuoLoginActionKind.NewProfile:
+                    OpenDuoSlotNewProfile(action.Place!.Value);
+                    break;
+                default:
+                    // «нет» при вопросе снимает вопрос (S21): None несёт место в действии
+                    if (action.Place is PlayerSide askedSide && duoSoloAsked[askedSide == PlayerSide.Left ? 0 : 1])
+                    {
+                        duoSoloAsked[askedSide == PlayerSide.Left ? 0 : 1] = false;
+                        UpdateDuoLoginPanel();
+                    }
+
+                    break;
+            }
+        }
+
+        /// <summary>Один тик смотрителя головы места (T110aa): сработавший кивок — «да» места,
+        /// покачивание — «нет».</summary>
+        private void StepDuoHead(int side, double dtSec, ReconstructedPose? pose)
+        {
+            var (nod, shake) = duoHead[side].Step(dtSec, pose);
+            if (nod)
+            {
+                ApplyDuoAnswer(side, yes: true);
+            }
+
+            if (shake)
+            {
+                ApplyDuoAnswer(side, yes: false);
+            }
+        }
+
+        /// <summary>
+        /// Зацепка проверок (T110aa): подать позу в смотритель головы места заданное число тиков
+        /// по образцу DriveGestures; сработавшие кивок и покачивание исполняются, как от поз кадра.
+        /// </summary>
+        private void DriveDuoHead(int side, ReconstructedPose pose, int ticks)
+        {
+            for (var i = 0; i < ticks; i++)
+            {
+                StepDuoHead(side, 1.0 / 30.0, pose);
+            }
+        }
+
         /// <summary>Строка места входа вдвоём (trial-duel, раздел 4, T107c, T107c2): «Слева:/Справа:»,
         /// далее состояние счёта и результат узнавания — имя профиля (закреплённого или узнанного),
         /// «похоже, вы Имя» или просьба выбрать.</summary>
@@ -6453,6 +6621,13 @@ namespace PlayerTrial
             var state = duoRitualState[side];
             if (duoRitualFinished[side])
             {
+                // вопрос «войти одному?» показан в строке места (T110aa, S21): кивок этого места
+                // входит одним, повторное покачивание снимает вопрос
+                if (duoSoloAsked[side])
+                {
+                    return prefix + "войти одному? Кивните — да, покачайте — нет";
+                }
+
                 var pinned = duoSlotProfiles[side];
                 if (pinned != null)
                 {
@@ -6672,6 +6847,7 @@ namespace PlayerTrial
             }
 
             duoSlotProfiles[i] = match.Profile;
+            duoSoloAsked[i] = false; // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)
             UpdateDuoLoginPanel();
         }
 
@@ -16882,6 +17058,198 @@ namespace PlayerTrial
                 Assert(preGame.LoginDuoPlayButton != null,
                     "с профилями обоих мест «Играть вдвоём» появилась",
                     "right=" + preGame.LoginDuoRightLine);
+
+                // --- Новые шаги T110aa (trial-login-no-mouse-change, S17-S27): ответ головой
+                // за своё место и голосом. Состояния мест шаги ставят так же, как прежние
+                // шаги 7-10: duoDemoMatchKind и прогон счёта. Кивок и покачивание места
+                // подаются зацепкой DriveDuoHead с позами GestureDemo.Stance() и сдвигом
+                // головы (как в шаге 7 T110z1): 30 тиков стойки ставят базу и остужают
+                // кулдаун трекера, 3 тика с головой на 10 см ниже — кивок, по 9 тиков в
+                // стороны — покачивание; шаг тика 1/30 с, как у DriveGestures.
+                void DuoCount(DuoDemoMatchKind kind) // счёт мест до конца обоих (образец — шаги 7-10)
+                {
+                    duoDemoMatchKind = kind;
+                    ShowLogin();
+                    bothFinished = false;
+                    for (var spent = 0.0; spent < RitualDemoLimitSec && !bothFinished; spent += step)
+                    {
+                        StepRitualDuo(step);
+                        bothFinished = duoRitualFinished[0] && duoRitualFinished[1];
+                    }
+
+                    shell.UpdateLayout();
+                }
+
+                void DuoNod(int side) // кивок места: стойка ставит базу, голова на 10 см ниже — кивок
+                {
+                    DriveDuoHead(side, GestureDemo.Stance(), 30);
+                    DriveDuoHead(side, WithHeadShift(GestureDemo.Stance(), 0.0, -0.10), 3);
+                }
+
+                void DuoShake(int side) // покачивание места: стойка ставит базу, в стороны по 10 см
+                {
+                    DriveDuoHead(side, GestureDemo.Stance(), 30);
+                    DriveDuoHead(side, GestureDemo.Shake(0.10), 9);
+                    DriveDuoHead(side, GestureDemo.Shake(-0.10), 9);
+                }
+
+                // T110aa-1 (S23): на входе вдвоём задан ответ голосом «да» и «нет»; здесь оба
+                // места готовы после прежнего шага 10, голос «нет» ничего не делает (закончены оба)
+                Assert(preGame.HeadAnswer.Yes != null && preGame.HeadAnswer.No != null,
+                    "на входе вдвоём задан ответ голосом: «да» и «нет»",
+                    "head=" + (preGame.HeadAnswer.Yes != null) + "/" + (preGame.HeadAnswer.No != null));
+                OnVoiceCommand(new VoiceCommand("нет", 1.0, 0.0, VoiceAction.No, null, null));
+                shell.UpdateLayout();
+                Assert(preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoMode
+                        && preGame.LoginDuoPlayButton != null,
+                    "голос «нет» при двух готовых местах ничего не делает",
+                    "screen=" + preGame.CurrentScreen + ", duoMode=" + preGame.LoginDuoMode
+                    + ", play=" + (preGame.LoginDuoPlayButton != null));
+
+                // T110aa-2 (S19): кивок правого места с предложением подтверждает «Это я»
+                DuoCount(DuoDemoMatchKind.RightSuggest);
+                Assert(preGame.LoginDuoSideButton(1, "Это я") != null && preGame.LoginDuoPlayButton == null,
+                    "правое место с предложением до кивка: «Это я» есть, «Играть вдвоём» нет",
+                    "right=" + preGame.LoginDuoRightLine + ", play=" + (preGame.LoginDuoPlayButton != null));
+                DuoNod(1);
+                Say("шаг=кивок-предложение right=" + preGame.LoginDuoRightLine
+                    + " play=" + (preGame.LoginDuoPlayButton != null ? "видна" : "нет"));
+                Assert(preGame.LoginDuoPlayButton != null,
+                    "кивок места с предложением подтверждает «Это я»",
+                    "right=" + preGame.LoginDuoRightLine + ", play=" + (preGame.LoginDuoPlayButton != null));
+
+                // T110aa-3 (S19): покачивание места с предложением открывает выбор профиля этого места
+                DuoCount(DuoDemoMatchKind.RightSuggest);
+                DuoShake(1);
+                Assert(preGame.CurrentScreen == PreGameScreen.Profiles && duoSlotChoosing == 1,
+                    "покачивание места с предложением открывает выбор профиля для этого места",
+                    "screen=" + preGame.CurrentScreen + ", choosing=" + duoSlotChoosing?.ToString(inv));
+                CloseProfiles(); // как «‹ Назад»: возврат на вход вдвоём (T107c2)
+
+                // T110aa-4 (S20): кивок места без совпадения открывает создание профиля этого места
+                DuoCount(DuoDemoMatchKind.RightNoMatch);
+                DuoNod(1);
+                Assert(preGame.CurrentScreen == PreGameScreen.ProfileEdit && duoSlotCreating == 1,
+                    "кивок места без совпадения открывает создание профиля для этого места",
+                    "screen=" + preGame.CurrentScreen + ", creating=" + duoSlotCreating?.ToString(inv));
+                (preGame.ProfileCancelButtonElement as Button)?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+
+                // T110aa-5 (S20): покачивание места без совпадения открывает выбор профиля
+                Assert(preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoMode,
+                    "«Отмена» карточки вернула на вход вдвоём, правое место без совпадения",
+                    "screen=" + preGame.CurrentScreen + ", right=" + preGame.LoginDuoRightLine);
+                DuoShake(1);
+                Assert(preGame.CurrentScreen == PreGameScreen.Profiles && duoSlotChoosing == 1,
+                    "покачивание места без совпадения открывает выбор профиля",
+                    "screen=" + preGame.CurrentScreen + ", choosing=" + duoSlotChoosing?.ToString(inv));
+                CloseProfiles();
+
+                // T110aa-6 (S21): покачивание места с профилем показывает вопрос «войти одному?»
+                // и не входит: строка места с вопросом, игра не начата
+                DuoCount(DuoDemoMatchKind.RightSuggest);
+                DuoNod(1); // «Это я»: «Гость» закреплён за правым местом
+                Assert(preGame.LoginDuoPlayButton != null,
+                    "правое место с профилем после кивка: «Играть вдвоём» видна",
+                    "right=" + preGame.LoginDuoRightLine + ", play=" + (preGame.LoginDuoPlayButton != null));
+                DuoShake(1);
+                Say("шаг=вопрос-войти-одному right=" + preGame.LoginDuoRightLine);
+                Assert(preGame.LoginDuoRightLine == "Справа: войти одному? Кивните — да, покачайте — нет"
+                        && preGame.CurrentScreen == PreGameScreen.Login && !duo,
+                    "покачивание места с профилем показывает вопрос «войти одному» и не входит",
+                    "right=" + preGame.LoginDuoRightLine + ", screen=" + preGame.CurrentScreen + ", duo=" + duo);
+
+                // T110aa-7 (S21): повторное покачивание снимает вопрос
+                DuoShake(1);
+                Assert(preGame.LoginDuoRightLine == "Справа: Гость" && preGame.CurrentScreen == PreGameScreen.Login,
+                    "повторное покачивание снимает вопрос «войти одному»",
+                    "right=" + preGame.LoginDuoRightLine + ", screen=" + preGame.CurrentScreen);
+
+                // T110aa-8 (S21, S22): кивок на вопросе «войти одному» входит этим игроком
+                DuoShake(1); // вопрос снова
+                DuoNod(1); // кивок этого места: вопрос отвечает раньше «Играть вдвоём»
+                Assert(!duo && playersCount == 1 && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "кивок на вопросе «войти одному» входит этим игроком",
+                    "duo=" + duo + ", playersCount=" + playersCount.ToString(inv)
+                    + ", screen=" + preGame.CurrentScreen);
+
+                // T110aa-9 (S22): при двух готовых местах кивок игрока слева начинает игру вдвоём
+                DuoCount(DuoDemoMatchKind.Normal);
+                Assert(preGame.LoginDuoPlayButton != null,
+                    "два готовых места: «Играть вдвоём» видна",
+                    "left=" + preGame.LoginDuoLeftLine + ", right=" + preGame.LoginDuoRightLine);
+                DuoNod(0);
+                Assert(duo && playersCount == 2 && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "при двух готовых местах кивок игрока слева начинает игру вдвоём",
+                    "duo=" + duo + ", playersCount=" + playersCount.ToString(inv)
+                    + ", screen=" + preGame.CurrentScreen);
+
+                // T110aa-10 (S22): при двух готовых местах кивок игрока справа начинает игру вдвоём
+                DuoCount(DuoDemoMatchKind.Normal);
+                DuoNod(1);
+                Assert(duo && playersCount == 2 && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "при двух готовых местах кивок игрока справа начинает игру вдвоём",
+                    "duo=" + duo + ", playersCount=" + playersCount.ToString(inv)
+                    + ", screen=" + preGame.CurrentScreen);
+
+                // T110aa-11 (S23): голос «да» при двух готовых местах начинает игру вдвоём
+                DuoCount(DuoDemoMatchKind.Normal);
+                OnVoiceCommand(new VoiceCommand("да", 1.0, 0.0, VoiceAction.Yes, null, null));
+                Assert(duo && playersCount == 2 && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "голос «да» при двух готовых местах начинает игру вдвоём",
+                    "duo=" + duo + ", playersCount=" + playersCount.ToString(inv)
+                    + ", screen=" + preGame.CurrentScreen);
+
+                // T110aa-12 (S23): голос «да» относится к единственному месту с вопросом — входит
+                // одним; в демо левое место всегда узнано (DemoDuoMatch), поэтому готовность
+                // левого места снимается зацепкой напрямую, как duoDemoMatchKind у прежних шагов
+                DuoCount(DuoDemoMatchKind.RightSuggest);
+                DuoNod(1); // «Гость» закреплён за правым местом
+                DuoShake(1); // вопрос «войти одному?» у правого
+                duoRitualFinished[0] = false;
+                duoSlotProfiles[0] = null;
+                UpdateDuoLoginPanel();
+                shell.UpdateLayout();
+                OnVoiceCommand(new VoiceCommand("да", 1.0, 0.0, VoiceAction.Yes, null, null));
+                Assert(!duo && playersCount == 1 && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "голос «да» относится к единственному месту с вопросом",
+                    "duo=" + duo + ", playersCount=" + playersCount.ToString(inv)
+                    + ", screen=" + preGame.CurrentScreen + ", right=" + preGame.LoginDuoRightLine);
+
+                // T110aa-13 (S23): голос ничего не делает, когда у обоих мест предложение (однозначного
+                // адресата нет): экран входа, строки не изменились; предложение слева ставится
+                // зацепкой напрямую — в демо левое место всегда узнано
+                DuoCount(DuoDemoMatchKind.RightSuggest);
+                duoSlotProfiles[0] = null;
+                duoRitualMatch[0] = new ProfileMatch(
+                    profiles.Profiles.First(p => p.Name == "Аня"),
+                    (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0);
+                UpdateDuoLoginPanel();
+                shell.UpdateLayout();
+                var leftLinesBefore = preGame.LoginDuoLeftLine;
+                var rightLinesBefore = preGame.LoginDuoRightLine;
+                OnVoiceCommand(new VoiceCommand("да", 1.0, 0.0, VoiceAction.Yes, null, null));
+                OnVoiceCommand(new VoiceCommand("нет", 1.0, 0.0, VoiceAction.No, null, null));
+                shell.UpdateLayout();
+                Assert(preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoMode && !duo
+                        && preGame.LoginDuoLeftLine == leftLinesBefore
+                        && preGame.LoginDuoRightLine == rightLinesBefore,
+                    "голос ничего не делает, когда вопроса два",
+                    "screen=" + preGame.CurrentScreen + ", duo=" + duo
+                    + ", left=" + preGame.LoginDuoLeftLine + " (до: " + leftLinesBefore + ")"
+                    + ", right=" + preGame.LoginDuoRightLine + " (до: " + rightLinesBefore + ")");
+
+                // T110aa-14 (S25): на входе вдвоём с законченным счётом показана подсказка
+                // про ответ головой
+                Assert(HasText(preGame.Root, "Отвечайте головой за своё место"),
+                    "на входе вдвоём с законченным счётом показана подсказка про ответ головой",
+                    "подсказка=" + HasText(preGame.Root, "Отвечайте головой за своё место"));
+
+                // восстановление прежнего шага 11: оба места с профилями, «Играть вдвоём» видна
+                DuoCount(DuoDemoMatchKind.Normal);
+                Assert(preGame.LoginDuoPlayButton != null && preGame.CurrentScreen == PreGameScreen.Login,
+                    "восстановление после шагов T110aa: оба места с профилями",
+                    "screen=" + preGame.CurrentScreen + ", play=" + (preGame.LoginDuoPlayButton != null));
 
                 // 11: попытка вдвоём в игре без сенсора (trial-duel, раздел 4, T107d, часть 2):
                 // «Играть вдвоём» — библиотека, карточка записи, «Старт» — игра; попытка с нуля

@@ -1117,6 +1117,11 @@ namespace PlayerTrial
         /// закрывается, вход остаётся одиночным; отказ запоминает окно.</summary>
         public event Action? DuoDeclineRequested;
 
+        /// <summary>Ответ голосом без места на входе вдвоём (T110aa, S23): истина — «да»,
+        /// ложь — «нет»; голос не знает, кто сказал, адресата и однозначность решает окно
+        /// (DuoLoginAnswers.Decide).</summary>
+        public event Action<bool>? DuoAnswerRequested;
+
         /// <summary>Кнопка переключателя игроков на карточке записи (trial-duel, раздел 4, T107c): 1 или 2.</summary>
         public event Action<int>? PlayersCountSelected;
 
@@ -3346,6 +3351,7 @@ namespace PlayerTrial
             duoRightButtons = DuoSlotButtons.None;
             duoHeading = string.Empty;
             duoNote = string.Empty;
+            HeadAnswer = (null, null); // уход с входа вдвоём: ответ голосом без места снят (T110aa)
             if (CurrentScreen == PreGameScreen.Login)
             {
                 UpdateLoginState();
@@ -3489,6 +3495,20 @@ namespace PlayerTrial
             RebuildDuoExtraRow(duoLeftExtra, duoLeftButtons, PlayerSide.Left);
             RebuildDuoExtraRow(duoRightExtra, duoRightButtons, PlayerSide.Right);
             duoPlayButton.Visibility = duoPlayVisible ? Visibility.Visible : Visibility.Collapsed;
+
+            // ответ голосом без места (T110aa, S23): «да» и «нет» идут в окно, адресата и
+            // однозначность решает правило ответов (DuoLoginAnswers.Decide)
+            void VoiceYes()
+            {
+                DuoAnswerRequested?.Invoke(true);
+            }
+
+            void VoiceNo()
+            {
+                DuoAnswerRequested?.Invoke(false);
+            }
+
+            HeadAnswer = (VoiceYes, VoiceNo);
         }
 
         /// <summary>Ряд строки места входа вдвоём: строка с переносом по словам и «Войти одному»
