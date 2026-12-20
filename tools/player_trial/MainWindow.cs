@@ -1222,6 +1222,20 @@ namespace PlayerTrial
             }
         }
 
+        // Отладочная запись сеанса (specs/player/trial-debug-journal.md, T110ad2): null — записи нет,
+        // все вызовы окна через ?. (S8: игра без журнала не меняется). sessionRecorder — запись
+        // скелета сеанса (S2), кадры суммируются в sessionSkeletonFrames для строки закрытия;
+        // время последнего кадра живого сенсора — для строки gap (S5, одна строка на пропуск)
+        private SessionJournal? journal;
+        private LiveRecorder? sessionRecorder;
+        private int sessionSkeletonFrames;
+        private DateTime? lastSensorFrameUtc;
+        private DateTime lastGapNoteUtc = DateTime.MinValue;
+        // класс-обработчик кликов RegisterClassHandler копится на классе ButtonBase: в тестах окон
+        // много и обработчики накапливались бы вместе с замыканием старого окна — регистрация
+        // один раз на процесс (T110ad2, правка приёмки), текущее окно берётся из кнопки
+        private static bool clickHandlerRegistered;
+
         /// <summary>Окно другой записи тура --tour-set (T42): копия Options с заменённым Seq.</summary>
         public MainWindow(Options opts, string seq) : this(opts.WithSeq(seq))
         {
@@ -1230,6 +1244,60 @@ namespace PlayerTrial
         public MainWindow(Options options)
         {
             opts = options;
+            // отладочная запись сеанса (T110ad2, контракт «Окно»): обычный запуск пишет всегда,
+            // проверочный (регрессия, снимок --shot, --game-state) — только по --journal (S9);
+            // --no-journal выключает. Корень data/sessions, в проверочном запуске data/preview/sessions,
+            // чтобы проверка не вытесняла сеансы владельца. Start вернул null — записи нет (S8).
+            // Правило тестового хоста (правка приёмки, буква контракта): безоконные тесты создают
+            // окно и не должны оставлять сеансы — журнал не включается, когда имя процесса
+            // начинается с testhost или когда Application.Current нет
+            var previewRun = opts.Regress != null || opts.ShotPath != null || opts.GameState != null;
+            var testHost = Application.Current == null
+                || System.Diagnostics.Process.GetCurrentProcess().ProcessName
+                    .StartsWith("testhost", StringComparison.OrdinalIgnoreCase);
+            if (!opts.NoJournal && (opts.Journal || !previewRun) && !testHost)
+            {
+                var sessionsRoot = previewRun
+                    ? Path.Combine(RepoRoot(), "data", "preview", "sessions")
+                    : Path.Combine(RepoRoot(), "data", "sessions");
+                journal = SessionJournal.Start(sessionsRoot, Environment.CommandLine);
+                if (journal != null)
+                {
+                    Console.WriteLine("отладочная запись: " + journal.SessionDir);
+                    // непойманные ошибки в журнал (S6); Handled не меняется — поведение при ошибке
+                    // прежнее. Application.Current нет в безоконных тестах STA — подписка только там,
+                    // где приложение существует
+                    var app = Application.Current;
+                    if (app != null)
+                    {
+                        app.DispatcherUnhandledException += (s, e) => journal?.Error("dispatcher", e.Exception);
+                    }
+
+                    AppDomain.CurrentDomain.UnhandledException += (s, e) => journal?.Error("appdomain",
+                        e.ExceptionObject as Exception
+                            ?? new Exception(Convert.ToString(e.ExceptionObject) ?? "неизвестная ошибка"));
+                    TaskScheduler.UnobservedTaskException += (s, e) => journal?.Error("task", e.Exception);
+                    RegisterJournalWatchers();
+                }
+            }
+
+            // общий обработчик кликов (S4, контракт «Ввод»): смена состояний кнопкой — ввод;
+            // имя кнопки — Name, иначе текст Content (строка или TextBlock), иначе тип.
+            // RegisterClassHandler один раз на процесс (правка приёмки): окно журнала берётся
+            // из кнопки через Window.GetWindow — иначе клики всех окон писали бы в журнал первого
+            if (!clickHandlerRegistered)
+            {
+                clickHandlerRegistered = true;
+                EventManager.RegisterClassHandler(typeof(System.Windows.Controls.Primitives.ButtonBase),
+                    System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler((s, e) =>
+                    {
+                        if (s is System.Windows.Controls.Primitives.ButtonBase button
+                            && Window.GetWindow(button) is MainWindow owner)
+                        {
+                            owner.journal?.Input("click", ButtonLabel(button));
+                        }
+                    }));
+            }
             // настройка игры (specs/player/trial-settings.md, S4, T110ae2): tuning.json читается
             // при старте, путь как у вида; в регрессиях и снимках файл демонстрационный (S6) —
             // рабочий data/settings/tuning.json не читается и не пишется. Сначала настройка,
@@ -1727,7 +1795,11 @@ namespace PlayerTrial
             shell.SizeChanged += (s, e) => game.SetWindowSize(shell.ActualWidth, shell.ActualHeight);
             preGame.DebugRequested += () => SetUiMode(UiMode.Debug);
             gestures.Shake += OnGestureShake; // покачивание головой: «нет, назад» (S76, T76)
-            gestures.FreeNod += () => AnswerHead(true); // кивок без наведённой кнопки: «да» экрана-вопроса (S121, T110b)
+            gestures.FreeNod += () => // кивок без наведённой кнопки: «да» экрана-вопроса (S121, T110b)
+            {
+                journal?.Input("nod", "кивок без выбранного элемента"); // ввод в журнал (T110ad2, контракт «Ввод»)
+                AnswerHead(true);
+            };
             preGame.TutorialRequested += OpenTutorialFromHeader; // «✋ Обучение» в шапке (S80, T78)
             preGame.TutorialSkipRequested += FinishTutorial; // «Пропустить» (S80, T78)
             preGame.TutorialSpeakerToggled += ToggleTutorialSpeaker; // кнопка звука (S81, T78)
@@ -1876,6 +1948,13 @@ namespace PlayerTrial
                     return;
                 }
 
+                // клавиша в журнал (T110ad2, контракт «Ввод»): только те, на которые окно реагирует ниже
+                if (e.Key == Key.Space || e.Key == Key.R || e.Key == Key.F4 || e.Key == Key.F11
+                    || (uiMode == UiMode.Game && (e.Key == Key.G || e.Key == Key.V)))
+                {
+                    journal?.Input("key", e.Key.ToString());
+                }
+
                 if (e.Key == Key.Space)
                 {
                     e.Handled = true;
@@ -1911,6 +1990,151 @@ namespace PlayerTrial
             timer.Start();
             Closing += (s, e) => StopNow();
             Loaded += async (s, e) => await ApplyStartup();
+        }
+
+        /// <summary>Наблюдаемые состояния журнала (T110ad2, таблица контракта): регистрируются
+        /// один раз после создания журнала; причины без ввода — по таблице контракта.</summary>
+        private void RegisterJournalWatchers()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            journal?.Watch("stage", () => stage.ToString());
+            journal?.Watch("screen", () => stage == Stage.PreGame ? preGame.CurrentScreen.ToString() : string.Empty);
+            journal?.Watch("ui", () => uiMode.ToString());
+            journal?.Watch("gestures", () => gestures.Enabled ? "вкл" : "выкл");
+            journal?.Watch("duo", () => DuoLoginEngaged() ? "вдвоём" : "один");
+            journal?.Watch("ritual", () => DuoLoginEngaged()
+                ? "слева " + duoRitualState[0].Phase + ", справа " + duoRitualState[1].Phase
+                : lastRitualState.Phase.ToString(), "счёт ритуала телом игрока");
+            journal?.Watch("scene-setup", () => sceneSetupActive
+                ? sceneSetupStage + ", проход " + sceneSetupPass.ToString(inv)
+                    + ", точка " + (sceneSetupPoint + 1).ToString(inv)
+                : "нет", "часы: настройка сцены");
+            journal?.Watch("scene-check", () => sceneCheckActive
+                ? "точка " + (sceneCheckIndex + 1).ToString(inv)
+                : "нет", "часы: быстрая проверка");
+            journal?.Watch("paused", () => paused ? "да" : "нет", "поза остановки танца");
+            journal?.Watch("final", () => finalShown ? "да" : "нет", "конец трека");
+            journal?.Watch("people", PeopleWatch, "сенсор");
+        }
+
+        /// <summary>Значение наблюдателя people (T110ad2): номера людей в кадре, ближайший, человек
+        /// жестов — список номеров собирается так же, как в NearestPoseForGestures; кадров нет — «нет кадров».</summary>
+        private string PeopleWatch()
+        {
+            var s = session;
+            var frame = s?.Latest;
+            if (s == null || frame == null || frame.Users.Count == 0)
+            {
+                return "нет кадров";
+            }
+
+            var inv = CultureInfo.InvariantCulture;
+            var ids = new List<int>(frame.Users.Count);
+            foreach (var user in frame.Users)
+            {
+                ids.Add(user.Id);
+            }
+
+            ids.Sort();
+            var nearest = NearestUserId(frame, s.TrackerId);
+            return "люди " + string.Join(",", ids) + ", ближайший "
+                + (nearest >= 0 ? nearest.ToString(inv) : "нет") + ", жесты "
+                + (gesturePersonId.HasValue ? gesturePersonId.Value.ToString(inv) : "нет");
+        }
+
+        /// <summary>Сенсорная строка тика (T110ad2, S5): sensor не чаще раза в секунду — кадров/с,
+        /// людей, курсор жеста в долях окна (если виден); тишина живого сенсора дольше полсекунды —
+        /// одна строка gap на пропуск с числом секунд без кадров.</summary>
+        private void JournalSensor()
+        {
+            var s = session;
+            var live = s != null && opts.Replay == null && !opts.NoSensor;
+            if (live && lastSensorFrameUtc.HasValue)
+            {
+                var nowUtc = DateTime.UtcNow;
+                var quiet = (nowUtc - lastSensorFrameUtc.Value).TotalSeconds;
+                if (quiet > 0.5 && (nowUtc - lastGapNoteUtc).TotalSeconds > 0.5)
+                {
+                    journal?.Note("gap", "нет кадров " + quiet.ToString("0.0", CultureInfo.InvariantCulture) + " с");
+                    lastGapNoteUtc = nowUtc;
+                }
+                else if (quiet <= 0.5)
+                {
+                    lastGapNoteUtc = DateTime.MinValue; // кадры пошли: следующий пропуск пишется заново
+                }
+            }
+
+            var inv = CultureInfo.InvariantCulture;
+            var people = s?.Latest?.Users.Count ?? 0;
+            var cursor = gestures.CursorVisible
+                ? " курсор " + (gestures.CursorX / Math.Max(1.0, shell.ActualWidth)).ToString("0.000", inv)
+                    + "," + (gestures.CursorY / Math.Max(1.0, shell.ActualHeight)).ToString("0.000", inv)
+                : string.Empty;
+            journal?.Heartbeat("кадров/с " + (s?.SkeletonFps ?? 0.0).ToString("0.0", inv)
+                + ", людей " + people.ToString(inv) + cursor);
+        }
+
+        /// <summary>Подпись элемента для строк ввода (T110ad2): Name, иначе текст Content
+        /// (строка или TextBlock.Content), иначе тип.</summary>
+        private static string ButtonLabel(FrameworkElement element)
+        {
+            if (!string.IsNullOrEmpty(element.Name))
+            {
+                return element.Name;
+            }
+
+            if (element is System.Windows.Controls.ContentControl content)
+            {
+                if (content.Content is string text)
+                {
+                    return text;
+                }
+
+                if (content.Content is System.Windows.Controls.TextBlock block)
+                {
+                    return block.Text; // кнопки меню и многие другие держат текст в TextBlock (правка приёмки)
+                }
+            }
+
+            return element.GetType().Name;
+        }
+
+        /// <summary>Число папок проверочных сеансов (T110ad2, шаг регрессии «отладочная запись сеанса»).</summary>
+        private static int PreviewSessionDirCount()
+        {
+            var dir = Path.Combine(RepoRoot(), "data", "preview", "sessions");
+            return Directory.Exists(dir) ? Directory.GetDirectories(dir).Length : 0;
+        }
+
+        /// <summary>Имена игроков для строки попытки (T110ad2): профиль входа или имена мест.</summary>
+        private string AttemptPlayersText()
+        {
+            if (DuoAttemptOn())
+            {
+                return (duoSlotProfiles[0]?.Name ?? "нет") + ", " + (duoSlotProfiles[1]?.Name ?? "нет");
+            }
+
+            return profiles.Current?.Name ?? "нет";
+        }
+
+        /// <summary>Остановка записи скелета сеанса (S2, T110ad2): кадры суммируются для строки закрытия.</summary>
+        private void StopSessionRecorder()
+        {
+            var r = sessionRecorder;
+            sessionRecorder = null;
+            if (r == null)
+            {
+                return;
+            }
+
+            try
+            {
+                sessionSkeletonFrames += r.Stop();
+            }
+            catch (Exception)
+            {
+                // закрытие сеанса: ошибка записи скелета не роняет окно (S8)
+            }
         }
 
         /// <summary>Размеры игровой площади в окне (T109lf): считает PreGameChrome.PlayArea.
@@ -2448,6 +2672,8 @@ namespace PlayerTrial
             try
             {
                 ProfileStore.Save(profilesPath, profiles);
+                journal?.Note("event", "профили сохранены: " + profiles.Profiles.Count.ToString(CultureInfo.InvariantCulture)
+                    + " профилей"); // запись файла профилей (T110ad2, контракт «Явные причины»)
             }
             catch (Exception ex)
             {
@@ -2461,6 +2687,7 @@ namespace PlayerTrial
         {
             saySink?.Invoke(line);
             SetStatus(line);
+            journal?.Note("debug", line); // отладочная строка окна в журнал (T110ad2, контракт «SayDebug»)
         }
 
         /// <summary>Файл истории профиля (specs/player/trial-history.md, раздел 1, T103c):
@@ -3323,7 +3550,10 @@ namespace PlayerTrial
             scenePath = opts.Regress != null || opts.GameState != null
                 ? Path.Combine(RepoRoot(), "data", "preview", "scene-demo.json")
                 : Path.Combine(RepoRoot(), "data", "scene", "scene.json");
-            scene = SceneStore.Load(scenePath).Current;
+            var sceneAtStart = SceneStore.Load(scenePath);
+            scene = sceneAtStart.Current;
+            journal?.Note("event", "сцена при старте: " + (scene.Screen != null ? "экран есть" : "экрана нет")
+                + ", версий " + (sceneAtStart.Versions.Count + 1).ToString(CultureInfo.InvariantCulture)); // сцена при старте (T110ad2)
             preGame.SetScene(scene); // таблица «Параметров сцены» строится по сцене запуска (S117, T109t1)
 
             // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70, T71, T72a): в игре без аргументов
@@ -3990,6 +4220,19 @@ namespace PlayerTrial
 
         private void OnTick()
         {
+            journal?.BeginTick(); // начало тика окна (T110ad2): наблюдение состояний, сброс причины
+            try
+            {
+                TickCore();
+            }
+            finally
+            {
+                journal?.EndTick(); // зовётся и при раннем return из тела тика (контракт «Тик»)
+            }
+        }
+
+        private void TickCore()
+        {
             tick++;
             GuardRestartClock(); // часы трека не прыгают после «Сначала» (T106h), до всех потребителей ClockSeconds
             WatchTrialSession(); // сторож сессии nuitrack-триала (T19), работает в обоих режимах окна
@@ -4001,6 +4244,7 @@ namespace PlayerTrial
                 RecalcFloor(); // пол по лодыжкам (S15, fallback): не чаще раза в секунду
             }
 
+            JournalSensor(); // строка sensor раз в секунду и строка gap о пропуске кадров (S5, T110ad2)
             TrackSpeedSound(); // подготовленный звук за часами трека (T106b): позиция, пуск и пауза
             UpdateSecondView(); // второй вид эталона за основным носителем (S131, T109zb): размер панели, позиция media2
 
@@ -4915,6 +5159,7 @@ namespace PlayerTrial
                 return;
             }
 
+            journal?.Reason("счёт ритуала телом игрока"); // дальше — шаг трекеров ритуала (T110ad2, контракт «Явные причины»)
             var now = DateTime.UtcNow;
             var dt = ritualLastTickUtc == DateTime.MinValue ? 0.0 : Math.Min(0.1, (now - ritualLastTickUtc).TotalSeconds);
             ritualLastTickUtc = now;
@@ -5534,6 +5779,7 @@ namespace PlayerTrial
         /// (S121, T110b).</summary>
         private void OnGestureShake()
         {
+            journal?.Input("shake", "покачивание головой"); // ввод в журнал (T110ad2, контракт «Ввод»)
             if (uiMode == UiMode.Game && stage == Stage.PreGame && AnswerHead(false))
             {
                 return; // «нет» экрана-вопроса выполнено (S121, T110b)
@@ -5754,6 +6000,7 @@ namespace PlayerTrial
         /// <summary>Нажатие жестом (S82, редакция 2): кивок на учебной кнопке в шаге кивка засчитывает шаг.</summary>
         private void OnGestureActivated(FrameworkElement element)
         {
+            journal?.Input("activate", "нажатие цели жестом: " + ButtonLabel(element)); // ввод (T110ad2, контракт «Ввод»)
             if (!tutorialOn || !ReferenceEquals(element, preGame.TutorialPracticeButton))
             {
                 return;
@@ -5851,6 +6098,7 @@ namespace PlayerTrial
         /// <summary>Индикатор голоса в шапке (S86).</summary>
         private void OnVoiceStatusChanged(VoiceStatus status)
         {
+            journal?.Note("event", "голос: " + status); // смена состояния голоса (T110ad2, S6; NoModel/NoDevice — те же строки)
             preGame.SetVoice(status, voice.Level01, voice.LastPhrase);
         }
 
@@ -5858,11 +6106,13 @@ namespace PlayerTrial
         private void ToggleVoice()
         {
             voice.Enabled = !voice.Enabled;
+            journal?.Input("voice-toggle", voice.Enabled ? "вкл" : "выкл"); // выключение микрофона (S4, T110ad2, контракт «Ввод»)
         }
 
         /// <summary>Голосовая команда вызывает то же действие, что и кнопка текущего экрана (S87); чужая команда ничего не делает.</summary>
         private void OnVoiceCommand(VoiceCommand command)
         {
+            journal?.Input("voice", "«" + command.Text + "»: " + command.Action); // фраза и действие команды (T110ad2, контракт «Ввод»)
             if (uiMode != UiMode.Game)
             {
                 return;
@@ -6368,6 +6618,10 @@ namespace PlayerTrial
                     : new ProfileMatch(null, 0.0);
                 // сходство больше не на экране (specs/player/trial-labels.md, S3, раздел 5): одна строка в журнал окна
                 saySink?.Invoke("сходство " + ritualMatch.Similarity.ToString("0.00", CultureInfo.InvariantCulture));
+                journal?.Note("event", "узнавание: соло профиль " + (ritualMatch.Profile?.Name ?? "нет")
+                    + " сходство " + ritualMatch.Similarity.ToString("0.00", CultureInfo.InvariantCulture)
+                    + " → " + (ritualMatch.Profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt
+                        ? "узнан" : "не узнан")); // решение узнавания (T110ad2, контракт «Явные причины»)
                 ritualDoneT = ritualT;
             }
 
@@ -6502,6 +6756,11 @@ namespace PlayerTrial
 
                     saySink?.Invoke("сходство " + (i == 0 ? "слева " : "справа ")
                         + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture));
+                    journal?.Note("event", "узнавание: " + (i == 0 ? "слева" : "справа")
+                        + " профиль " + (duoRitualMatch[i].Profile?.Name ?? "нет")
+                        + " сходство " + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture)
+                        + " → " + (duoRitualMatch[i].Profile != null && duoRitualMatch[i].Similarity >= ProfileMatcher.KnownAt
+                            ? "узнан" : "не узнан")); // решение узнавания места (T110ad2, контракт «Явные причины»)
                 }
             }
 
@@ -6628,6 +6887,8 @@ namespace PlayerTrial
         /// вопрос (S21).</summary>
         private void ApplyDuoAnswer(int? place, bool yes)
         {
+            journal?.Input(yes ? "nod" : "shake", place == 0 ? "место: слева"
+                : place == 1 ? "место: справа" : "место: не указано"); // ответ места головой (T110ad2, контракт «Ввод»)
             var places = new[]
             {
                 new DuoPlaceState(DuoPlaceKindFor(0), duoSoloAsked[0]),
@@ -7592,6 +7853,8 @@ namespace PlayerTrial
                 var versions = new List<SceneSettings>(previous.Versions) { previous.Current };
                 SceneStore.Save(scenePath, new SceneStoreState(scene, versions));
                 preGame.SetScene(scene); // экран «Параметры сцены» показывает свежую сцену (S117, T109t1)
+                journal?.Note("event", "сцена сохранена: версия " + versions.Count.ToString(CultureInfo.InvariantCulture)
+                    + ", экран " + (scene.Screen != null ? "записан" : "не записан")); // сохранение сцены (T110ad2)
             }
             catch (Exception ex)
             {
@@ -7702,6 +7965,7 @@ namespace PlayerTrial
                 return;
             }
 
+            journal?.Reason("часы: быстрая проверка"); // шаги проверки ведут часы (T110ad2, таблица контракта)
             var mock = preGame.SceneCheckViewRect();
             if (mock.IsEmpty || mock.Width <= 0 || mock.Height <= 0)
             {
@@ -7761,6 +8025,8 @@ namespace PlayerTrial
 
             mean /= sceneCheckErrors.Length;
             var passed = mean <= SceneCheckTolM;
+            journal?.Note("event", "проверка: средняя ошибка " + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
+                + " см → " + (passed ? "верна" : "неверна")); // итог быстрой проверки (T110ad2, контракт «Явные причины»)
             var result = "Средняя ошибка " + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см — "
                 + (passed ? "сцена верна" : "точность ниже допуска");
             sceneCheckActive = false;
@@ -8137,6 +8403,12 @@ namespace PlayerTrial
                 + SceneSetupTargets.Length.ToString(CultureInfo.InvariantCulture) + " принята, направление "
                 + az.ToString("0.0", CultureInfo.InvariantCulture) + " " + el.ToString("0.0", CultureInfo.InvariantCulture)
                 + " градусов");
+            var offsetM = sceneSetupActing is { } actingPlane ? ScreenSolver.ResidualM(actingPlane, aim) : double.NaN;
+            journal?.Note("event", "точка принята: проход " + sceneSetupPass.ToString(CultureInfo.InvariantCulture)
+                + ", точка " + (sceneSetupPoint + 1).ToString(CultureInfo.InvariantCulture)
+                + ", луч " + az.ToString("0.0", CultureInfo.InvariantCulture) + "° "
+                + el.ToString("0.0", CultureInfo.InvariantCulture) + "°, смещение "
+                + (double.IsNaN(offsetM) ? "нет" : (offsetM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см")); // приём точки (T110ad2, контракт «Явные причины»)
             preGame.SetSceneSetupResult("Принято");
             sceneSetupAcceptedUntil = sceneSetupClock + 1.2;
             System.Media.SystemSounds.Asterisk.Play();
@@ -8159,6 +8431,10 @@ namespace PlayerTrial
         {
             var diagonal = sceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn;
             var result = ScreenSolver.SolveByTargets(sceneSetupAims, diagonal, sceneSetupActing);
+            journal?.Note("event", "решатель: проход " + sceneSetupPass.ToString(CultureInfo.InvariantCulture)
+                + ", среднее " + (result.MeanResidualM * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
+                + " см, допуск " + (SceneCheckTolM * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
+                + " см → " + (result.Ok ? "сошёлся" : "не сошёлся")); // итог решателя (T110ad2, контракт «Явные причины»)
             SayDebug("Настройка сцены: проход " + sceneSetupPass.ToString(CultureInfo.InvariantCulture)
                 + ", показов всего " + sceneSetupAims.Count.ToString(CultureInfo.InvariantCulture)
                 + ", остаток " + result.MeanResidualM.ToString("0.000", CultureInfo.InvariantCulture)
@@ -8542,6 +8818,7 @@ namespace PlayerTrial
         /// в отметку отката, трек ставится на паузу с меню паузы тем же путём, что клавиша и кнопка.</summary>
         private void FireStopPose(int playerIndex)
         {
+            journal?.Reason("поза остановки танца"); // пауза не от ввода (T110ad2, контракт «Явные причины»)
             if (previewMode)
             {
                 EndPreview(done: false, sec: ClockSeconds()); // поза остановки останавливает показ (S106, T109o2)
@@ -8942,12 +9219,14 @@ namespace PlayerTrial
         /// </summary>
         private void FinishPlayback()
         {
+            journal?.Reason("конец трека"); // пауза и итог не от ввода (T110ad2, контракт «Явные причины»)
             if (previewMode)
             {
                 EndPreview(done: true, sec: ClockSeconds()); // конец носителя останавливает показ (S106, T109o2)
                 return;
             }
 
+            journal?.Note("event", "попытка окончена"); // конец попытки (T110ad2)
             if (mediaOk && !paused)
             {
                 media.Pause();
@@ -8993,6 +9272,8 @@ namespace PlayerTrial
         /// Кнопка «Старт» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.</summary>
         private void StartAttempt()
         {
+            journal?.Note("event", "попытка: " + (track != null ? opts.Seq : "без записи")
+                + ", игроки " + AttemptPlayersText()); // начало попытки (T110ad2, контракт «Явные причины»)
             HideFinalOverlay(); // T20: новый заход — финального экрана быть не должно
             SetPauseMenu(false); // старт попытки закрывает меню паузы (S103)
             ClosePauseCameraScreens(); // и экраны ракурсов паузы (T109le)
@@ -9039,6 +9320,7 @@ namespace PlayerTrial
             }
 
             countdownTimer.Stop();
+            journal?.Reason("часы: отсчёт"); // возобновление и рестарт по нулю отсчёта — не ввод (T110ad2, контракт «Явные причины»)
             countdownText.Visibility = Visibility.Collapsed;
             game.ShowCountdown(null);
             if (resumeCountdown)
@@ -9637,6 +9919,8 @@ namespace PlayerTrial
             edgePager.HoldSec = tuning.HoldSec;
             if (changed)
             {
+                journal?.Note("event", "настройка: удержание " + tuning.HoldSec.ToString("0.0", CultureInfo.InvariantCulture)
+                    + " с"); // смена удержания (T110ad2; причина — клик кнопки, он пишется общим обработчиком)
                 ritual = new RitualTracker(tuning.HoldSec);
                 for (var i = 0; i < duoRitual.Length; i++)
                 {
@@ -10735,6 +11019,16 @@ namespace PlayerTrial
                 session = created;
                 created.Source.FrameReceived += TrackFloorY; // T17: FloorY с сырых кадров сенсора
                 created.Source.FrameReceived += TrackReplayFrame; // строка отладки --replay (T111b)
+                created.Source.FrameReceived += t => lastSensorFrameUtc = DateTime.UtcNow; // время кадра для строки gap (S5, T110ad2)
+                if (journal != null && opts.Replay == null && !opts.NoSensor)
+                {
+                    // запись скелета сеанса (S2, T110ad2): тот же писатель, что кнопка «Запись»
+                    // (ToggleRecord), каталог — папка сеанса, сценарий «session»; рестарт сенсора
+                    // (T19) продолжает запись новой сессией в ту же папку
+                    StopSessionRecorder();
+                    sessionRecorder = LiveRecorder.Start(created.Source, journal.SessionDir, "session",
+                        created.Version, created.Key == "nuitrack-ai" ? "CNN_HPE" : null);
+                }
                 lock (replayClockSync)
                 {
                     replayFirstUs = double.NaN; // новый запуск записи — секунда с первого кадра
@@ -10826,6 +11120,11 @@ namespace PlayerTrial
             {
                 rawFloorY = null;
             }
+
+            StopSessionRecorder(); // запись скелета останавливается раньше журнала (T110ad2, контракт «Закрытие»)
+            journal?.Note("event", "запись скелета: " + sessionSkeletonFrames.ToString(CultureInfo.InvariantCulture)
+                + " кадров"); // кадры скелета — в итог закрытия (S2; сигнатура Dispose из T110ad1 не меняется)
+            journal?.Dispose(); // строка exit — в конце StopNow (T110ad2, контракт «Закрытие»)
         }
 
         private string? FindVideo(string? fileName)
@@ -13867,6 +14166,7 @@ namespace PlayerTrial
             void Assert(bool ok, string name, string detail)
             {
                 log.StepName = name;
+                journal?.Reason("регрессия"); // состояния в проверках меняет программа (T110ad2, контракт «Регрессии»)
                 Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
                 if (!ok)
                 {
@@ -13876,6 +14176,7 @@ namespace PlayerTrial
 
             ApplyTuning(TuningSettings.Default); // страховка от грязного демо-файла настроек: прогон начинается с умолчания (T110ae4)
             saySink = line => Say(line); // строки ритуала («сходство N») идут в лог регрессии (specs/player/trial-labels.md, S3)
+            var previewSessionsBefore = PreviewSessionDirCount(); // число папок проверочных сеансов до прогона (T110ad2)
             string Tr() => track == null ? "null" : "загружен";
 
             // границы элемента внутри площади (T110g2): экраны до трека стоят в площади, у корня
@@ -16937,7 +17238,63 @@ namespace PlayerTrial
                         // временный каталог уже удалён или занят носителем
                     }
                 }
+
+            // последний шаг: отладочная запись сеанса (T110ad2, контракт «Регрессия»):
+            // с --journal файл журнала написан и каждая строка читается; без --journal журнал
+            // выключен и число папок проверочных сеансов за прогон не изменилось
+            if (opts.Journal)
+            {
+                var journalLines = new List<string>();
+                if (journal != null && File.Exists(journal.Path))
+                {
+                    // писатель журнала ещё жив (журнал закрывается в StopNow при Close): чтение
+                    // с FileShare.ReadWrite — File.ReadAllLines на net48 даёт IOException
+                    using var stream = new FileStream(journal.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+                    string? raw;
+                    while ((raw = reader.ReadLine()) != null)
+                    {
+                        journalLines.Add(raw);
+                    }
+                }
+
+                var truncated = 0;
+                var kinds = new HashSet<string>();
+                var hasScreen = false;
+                foreach (var raw in journalLines)
+                {
+                    var parsed = JournalLine.Parse(raw);
+                    if (parsed.Truncated)
+                    {
+                        truncated++;
+                    }
+
+                    kinds.Add(parsed.Kind);
+                    hasScreen |= parsed.Kind == "state" && parsed.What == "screen";
+                }
+
+                Assert(journal != null && journalLines.Count > 0, "журнал сеанса существует и непуст",
+                    "path=" + (journal?.Path ?? "нет") + ", строк=" + journalLines.Count.ToString(inv));
+                Assert(truncated == 0, "каждая строка журнала читается без обрыва",
+                    "строк=" + journalLines.Count.ToString(inv) + ", оборванных=" + truncated.ToString(inv));
+                Assert(kinds.Contains("start") && kinds.Contains("input") && kinds.Contains("state")
+                        && kinds.Contains("event"), "есть строки start, input, state, event",
+                    "start=" + kinds.Contains("start") + ", input=" + kinds.Contains("input")
+                        + ", state=" + kinds.Contains("state") + ", event=" + kinds.Contains("event"));
+                Assert(hasScreen, "среди состояний журнала есть screen", "screen=" + hasScreen.ToString(inv));
+                Say("журнал: строк " + journalLines.Count.ToString(inv)
+                    + ", необъяснённых смен " + (journal?.Unexplained ?? 0).ToString(inv));
             }
+            else
+            {
+                var previewSessionsAfter = PreviewSessionDirCount();
+                Assert(journal == null && previewSessionsAfter == previewSessionsBefore,
+                    "без --journal журнал выключен и папки сеансов не появились",
+                    "journal=" + (journal != null ? "есть" : "null") + ", папок было="
+                        + previewSessionsBefore.ToString(inv) + ", стало=" + previewSessionsAfter.ToString(inv));
+            }
+            } // конец try сценария регрессии pregame
+
             catch (Exception ex)
             {
                 Say("ASSERT сценарий упал: FAIL (" + ex.GetType().Name + ": " + ex.Message + ")");
@@ -17780,10 +18137,10 @@ namespace PlayerTrial
                     "left=" + (videoZoneLeftBounds.IsEmpty ? "нет" : videoZoneLeftBounds.Top.ToString("0.0", inv))
                     + ", right=" + (videoZoneRightBounds.IsEmpty ? "нет" : videoZoneRightBounds.Top.ToString("0.0", inv)));
 
-                // итог вдвоём: конец движения тем же путём, что у регрессии music (перемотка к
-                // последнему кадру эталона — MediaEnded — FinishPlayback)
+                // итог вдвоём: естественный конец носителя — MediaEnded — FinishPlayback. Перемотку
+                // не делать (правило опасной перемотки, T110ad6: три зависания 20.12.2026):
+                // носитель 7 секунд кончается сам меньше чем через секунду после «6 секунд игры»
                 var lastT = track!.Frames[track.Frames.Count - 1].TSec;
-                media.Position = TimeSpan.FromSeconds(Math.Max(0.0, lastT - 0.5));
                 var finished = await WaitFor(() => finalShown, TimeSpan.FromSeconds(10));
                 Say("шаг=итог finalShown=" + finalShown + " clock=" + ClockSeconds().ToString("0.00", inv)
                     + " эталон=" + lastT.ToString("0.00", inv));
