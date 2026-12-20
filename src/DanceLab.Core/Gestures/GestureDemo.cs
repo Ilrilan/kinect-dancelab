@@ -168,6 +168,49 @@ namespace DanceLab.Core.Gestures
             return Shake(0.0).WithHeadAngles(yawDeg, 0.0);
         }
 
+        /// <summary>
+        /// Копия позы с левой рукой, выпрямленной под углом deg от вертикали вниз вбок в
+        /// сторону левого плеча (S152, T110ah1; в демо-скелете суставы «Left» на положительном
+        /// X: deg 0 — рука вниз, 90 — горизонтально вбок): ShoulderLeft на прежнем месте,
+        /// ElbowLeft, WristLeft, HandLeft, HandTipLeft и ThumbLeft на одном луче из плеча,
+        /// длины звеньев как в стойке (UpperArmM, ForearmM, кисть). Остальные суставы без
+        /// изменений.
+        /// </summary>
+        public static ReconstructedPose WithSideArm(ReconstructedPose pose, double deg)
+        {
+            var rad = deg * Math.PI / 180.0;
+            var dX = Math.Sin(rad);
+            var dY = -Math.Cos(rad);
+            var shoulder = Point(pose.Find("ShoulderLeft")!);
+            var joints = new List<ReconstructedJoint>(pose.Joints.Count);
+            foreach (var joint in pose.Joints)
+            {
+                switch (joint.Name)
+                {
+                    case "ElbowLeft":
+                        joints.Add(J("ElbowLeft", shoulder.X + (dX * UpperArmM), shoulder.Y + (dY * UpperArmM), shoulder.Z));
+                        break;
+                    case "WristLeft":
+                        joints.Add(J("WristLeft", shoulder.X + (dX * ArmM), shoulder.Y + (dY * ArmM), shoulder.Z));
+                        break;
+                    case "HandLeft":
+                        joints.Add(J("HandLeft", shoulder.X + (dX * (ArmM + 0.08)), shoulder.Y + (dY * (ArmM + 0.08)), shoulder.Z));
+                        break;
+                    case "HandTipLeft":
+                        joints.Add(J("HandTipLeft", shoulder.X + (dX * (ArmM + 0.14)), shoulder.Y + (dY * (ArmM + 0.14)), shoulder.Z));
+                        break;
+                    case "ThumbLeft":
+                        joints.Add(J("ThumbLeft", shoulder.X + (dX * (ArmM + 0.05)), shoulder.Y + (dY * (ArmM + 0.05)), shoulder.Z));
+                        break;
+                    default:
+                        joints.Add(joint);
+                        break;
+                }
+            }
+
+            return new ReconstructedPose(pose.DeviceTimeUs, joints);
+        }
+
         /// <summary>Суставы стойки; каждый сдвинут на shift (система сенсора, метры).</summary>
         private static List<ReconstructedJoint> StanceJoints(Vec3 shift)
         {

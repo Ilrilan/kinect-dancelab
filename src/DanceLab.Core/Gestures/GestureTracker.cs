@@ -57,6 +57,16 @@ namespace DanceLab.Core.Gestures
         /// нулевые. directed — признак направленной руки кадра (T110h6, свойство Directed).
         /// </summary>
         public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 origin, Vec3 tip, bool still, Vec3 stillOrigin, Vec3 stillTip, Vec3 rawOrigin, Vec3 rawTip, bool directed)
+            : this(hand, yawRad, pitchRad, personVisible, origin, tip, still, stillOrigin, stillTip, rawOrigin, rawTip, directed, false, 0)
+        {
+        }
+
+        /// <summary>
+        /// Полный конструктор со второй рукой (specs/player/trial-gesture-menu-change.md,
+        /// T110ah1): sideArmOut — вторая (не указывающая) рука отведена от тела вбок и
+        /// вытянута; sideArmConfirmCount — сколько раз засчитано подтверждение второй рукой.
+        /// </summary>
+        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 origin, Vec3 tip, bool still, Vec3 stillOrigin, Vec3 stillTip, Vec3 rawOrigin, Vec3 rawTip, bool directed, bool sideArmOut, int sideArmConfirmCount)
         {
             Hand = hand;
             YawRad = yawRad;
@@ -70,6 +80,8 @@ namespace DanceLab.Core.Gestures
             RawOrigin = rawOrigin;
             RawTip = rawTip;
             Directed = directed;
+            SideArmOut = sideArmOut;
+            SideArmConfirmCount = sideArmConfirmCount;
         }
 
         /// <summary>Рука, указывающая на экран; None: курсор не показан.</summary>
@@ -132,6 +144,18 @@ namespace DanceLab.Core.Gestures
         /// на последних значениях, задержка HoldOffSec) и при Hand равном None (T110h6).
         /// </summary>
         public bool Directed { get; }
+
+        /// <summary>
+        /// Вторая (не указывающая) рука отведена от тела вбок и вытянута (S152, T110ah1):
+        /// угол «плечо → запястье» от вертикали вниз в пределах SideArmMinDeg..SideArmMaxDeg,
+        /// длина не меньше SideArmReachMinM и доля бокового направления не меньше
+        /// SideArmOutMin. При Hand равном None (включая кадры памяти указывания HoldOffSec)
+        /// ложь.
+        /// </summary>
+        public bool SideArmOut { get; }
+
+        /// <summary>Сколько раз засчитано подтверждение второй рукой; растёт на единицу на кадре (S152, T110ah1).</summary>
+        public int SideArmConfirmCount { get; }
     }
 
     /// <summary>Состояние жестов на одном кадре (specs/player/trial-gesture-menu.md, T74).</summary>
@@ -314,6 +338,39 @@ namespace DanceLab.Core.Gestures
         /// <summary>Человека нет столько: полный сброс, секунды.</summary>
         public const double GraceSec = 0.5;
 
+        // T110ah, подтверждение второй рукой в сторону (specs/player/trial-gesture-menu-change.md,
+        // S152, T110ah1; числа на глаз — калибруются живой пробой): пока одна рука указывает на
+        // экран, вторая (противоположная указывающей), отведённая от тела вбок и вытянутая,
+        // подтверждает — как кивок. Жест засчитывается один раз, когда рука непрерывно в стороне
+        // не меньше SideArmSettleSec; чтобы подтвердить снова, руку опускают (угол меньше
+        // SideArmRestDeg) и отводят заново. В начале наведения и при смене указывающей руки
+        // вторая рука считается «бывшей опущенной»: если она уже в стороне, подтверждение
+        // засчитывается через окно.
+
+        /// <summary>Вторая рука в стороне: угол «плечо → запястье» от вертикали вниз не ниже, градусы.</summary>
+        public const double SideArmMinDeg = 45.0;
+
+        /// <summary>Вторая рука в стороне: угол «плечо → запястье» от вертикали вниз не выше, градусы.</summary>
+        public const double SideArmMaxDeg = 115.0;
+
+        /// <summary>Вторая рука вытянута: плечо → запястье не короче, метры.</summary>
+        public const double SideArmReachMinM = ReachMinM;
+
+        /// <summary>
+        /// Доля бокового направления: проекция горизонтальной проекции «плечо → запястье» на
+        /// единичный горизонтальный вектор «наружу от тела» (горизонтальная проекция
+        /// «середина плеч → это плечо», нормализованная; длина меньше 1e-6 — вектор нулевой
+        /// и рука не в стороне) не меньше этой доли длины горизонтальной проекции
+        /// «плечо → запястье».
+        /// </summary>
+        public const double SideArmOutMin = 0.5;
+
+        /// <summary>Вторая рука считается опущенной, когда её угол от вертикали вниз меньше, градусы.</summary>
+        public const double SideArmRestDeg = 35.0;
+
+        /// <summary>Окно распознавания: рука непрерывно в стороне столько, прежде чем подтверждение засчитано, секунды.</summary>
+        public const double SideArmSettleSec = 0.3;
+
         private const double Epsilon = 1e-9;
 
         private double? _lastSec;
@@ -369,6 +426,12 @@ namespace DanceLab.Core.Gestures
         private double? _angleAbsentSince;
         private double? _lastGestureSec;
 
+        // Вторая рука в стороне (T110ah1): окно непрерывного SideArmOut, признак «была
+        // опущена» после предыдущего подтверждения и счётчик подтверждений.
+        private double? _sideArmOutSince;
+        private bool _sideArmWasRest = true;
+        private int _sideArmConfirmCount;
+
         /// <summary>Полный сброс: наведение, база головы и взводы жестов возвращаются в исходное.</summary>
         public void Reset()
         {
@@ -400,6 +463,9 @@ namespace DanceLab.Core.Gestures
             _shakeSideSec = null;
             ResetAngleState();
             _lastGestureSec = null;
+            _sideArmOutSince = null;
+            _sideArmWasRest = true;
+            _sideArmConfirmCount = 0;
         }
 
         /// <summary>Сброс баз и взводов углов головы (T110m): первый кадр с углами ставит базу в углы, окно размаха обнуляется (T110m2).</summary>
@@ -498,7 +564,13 @@ namespace DanceLab.Core.Gestures
                     Reset();
                 }
 
-                return new GestureFrame(new PointingState(PointingHand.None, 0.0, 0.0, false), false, false);
+                // Человека нет: рука не в стороне, окно сброшено; счётчик наружу идёт
+                // последним значением (пока Reset по GraceSec не обнулил его), чтобы окно
+                // не увидело ложный рост после короткого пропадания человека.
+                _sideArmOutSince = null;
+                return new GestureFrame(new PointingState(
+                    PointingHand.None, 0.0, 0.0, false, default, default, false, default, default,
+                    default, default, false, false, _sideArmConfirmCount), false, false);
             }
 
             var dt = _lastSec == null ? 0.0 : Math.Max(0.0, tSec - _lastSec.Value);
@@ -526,6 +598,7 @@ namespace DanceLab.Core.Gestures
                 hand = _hand;
             }
 
+            var handPrev = _hand;
             _hand = hand;
             var armDirected = hand == PointingHand.Left ? dirL : dirR;
             if (hand == PointingHand.None && _calmHand != PointingHand.None)
@@ -625,6 +698,52 @@ namespace DanceLab.Core.Gestures
                 (_lastYaw, _lastPitch) = Direction(_lastOrigin, _lastTip, shoulderLeft!, shoulderRight!);
             }
 
+            // 1b. Подтверждение второй рукой (S152, T110ah1): Hand не None — вторая рука
+            // противоположна указывающей; Hand None (включая кадры памяти HoldOffSec) —
+            // SideArmOut ложь, окно распознавания сброшено. Начало наведения и смена
+            // указывающей руки: вторая рука считается «бывшей опущенной», окно начинается
+            // с этого кадра.
+            var sideArmOut = false;
+            if (hand != PointingHand.None)
+            {
+                if (handPrev == PointingHand.None || handPrev != hand)
+                {
+                    _sideArmWasRest = true;
+                    _sideArmOutSince = null;
+                }
+
+                var sideShoulder = hand == PointingHand.Left ? shoulderRight! : shoulderLeft!;
+                var sideWrist = hand == PointingHand.Left ? wristRight! : wristLeft!;
+                sideArmOut = SideArmOut(new Vec3(sideShoulder.X, sideShoulder.Y, sideShoulder.Z),
+                    new Vec3(sideWrist.X, sideWrist.Y, sideWrist.Z),
+                    new Vec3(shoulderLeft!.X, shoulderLeft.Y, shoulderLeft.Z),
+                    new Vec3(shoulderRight!.X, shoulderRight.Y, shoulderRight.Z));
+                if (sideArmOut)
+                {
+                    _sideArmOutSince ??= tSec;
+                    if (_sideArmWasRest && tSec - _sideArmOutSince.Value >= SideArmSettleSec - Epsilon)
+                    {
+                        _sideArmConfirmCount++;
+                        _sideArmWasRest = false;
+                    }
+                }
+                else
+                {
+                    // Окно начинается заново при следующем входе в сторону; рука опущена —
+                    // взвод подтверждения возвращается.
+                    _sideArmOutSince = null;
+                    if (ArmAngleDeg(new Vec3(sideShoulder.X, sideShoulder.Y, sideShoulder.Z),
+                            new Vec3(sideWrist.X, sideWrist.Y, sideWrist.Z)) < SideArmRestDeg)
+                    {
+                        _sideArmWasRest = true;
+                    }
+                }
+            }
+            else
+            {
+                _sideArmOutSince = null;
+            }
+
             var pointing = new PointingState(
                 hand,
                 hand != PointingHand.None ? _lastYaw : 0.0,
@@ -637,7 +756,9 @@ namespace DanceLab.Core.Gestures
                 hand != PointingHand.None && _lastStill ? _lastStillTip : default,
                 rawOrigin,
                 rawTip,
-                hand != PointingHand.None && armDirected);
+                hand != PointingHand.None && armDirected,
+                sideArmOut,
+                _sideArmConfirmCount);
 
             // 2. Кивок и покачивание (T110m): когда у позы есть оба угла головы — только по углам;
             // хотя бы одного угла нет — прежний путь по сдвигу точки относительно середины плеч.
@@ -864,6 +985,51 @@ namespace DanceLab.Core.Gestures
             var len = Math.Sqrt((vX * vX) + (vY * vY) + (vZ * vZ));
             return elev >= PointElevMinRad && elev <= PointElevMaxRad
                 && len >= ReachMinM && (s.Z - w.Z) >= ForwardMinM;
+        }
+
+        /// <summary>Угол «плечо → запястье» от вертикали вниз, градусы (T110ah1).</summary>
+        private static double ArmAngleDeg(Vec3 s, Vec3 w)
+        {
+            var v = w - s;
+            var len = v.Length;
+            return len < Epsilon ? 0.0 : Math.Acos(Clamp(-v.Y / len, -1.0, 1.0)) * 180.0 / Math.PI;
+        }
+
+        /// <summary>
+        /// Вторая рука отведена от тела вбок и вытянута (T110ah1): угол «плечо → запястье»
+        /// от вертикали вниз в пределах SideArmMinDeg..SideArmMaxDeg, длина не меньше
+        /// SideArmReachMinM и проекция горизонтальной проекции «плечо → запястье» на
+        /// единичный горизонтальный вектор «наружу от тела» не меньше SideArmOutMin,
+        /// умноженного на длину этой горизонтальной проекции.
+        /// </summary>
+        private static bool SideArmOut(Vec3 s, Vec3 w, Vec3 shoulderLeft, Vec3 shoulderRight)
+        {
+            var v = w - s;
+            var len = v.Length;
+            if (len < SideArmReachMinM)
+            {
+                return false;
+            }
+
+            var deg = ArmAngleDeg(s, w);
+            if (deg < SideArmMinDeg || deg > SideArmMaxDeg)
+            {
+                return false;
+            }
+
+            var midX = (shoulderLeft.X + shoulderRight.X) / 2.0;
+            var midZ = (shoulderLeft.Z + shoulderRight.Z) / 2.0;
+            var outX = s.X - midX;
+            var outZ = s.Z - midZ;
+            var outLen = Math.Sqrt((outX * outX) + (outZ * outZ));
+            var hLen = Math.Sqrt((v.X * v.X) + (v.Z * v.Z));
+            if (outLen < 1e-6 || hLen < 1e-6)
+            {
+                return false;
+            }
+
+            var dot = ((v.X * outX) + (v.Z * outZ)) / outLen;
+            return dot >= SideArmOutMin * hLen;
         }
 
         /// <summary>
