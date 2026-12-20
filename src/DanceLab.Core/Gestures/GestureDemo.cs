@@ -39,6 +39,10 @@ namespace DanceLab.Core.Gestures
             "ShoulderRight", "ElbowRight", "WristRight", "HandRight", "HandTipRight", "ThumbRight",
         };
 
+        private static readonly string[] RightLegJoints = { "KneeRight", "AnkleRight", "FootRight" };
+
+        private static readonly string[] LeftLegJoints = { "KneeLeft", "AnkleLeft", "FootLeft" };
+
         /// <summary>
         /// Демо-сцена (specs/player/trial-scene.md, «Ядро: луч руки и курсор по сцене»): экран
         /// 65 дюймов 16:9, центр (0; 1,2; −2,5) — в DepthM метрах перед демо-человеком,
@@ -205,6 +209,36 @@ namespace DanceLab.Core.Gestures
                     default:
                         joints.Add(joint);
                         break;
+                }
+            }
+
+            return new ReconstructedPose(pose.DeviceTimeUs, joints);
+        }
+
+        /// <summary>
+        /// Копия позы с ногой, выдвинутой вперёд по глубине (S153, T153a): колено, голеностоп и
+        /// стопа ноги side сдвинуты на metres ближе к сенсору (Z уменьшается — вперёд, к экрану),
+        /// выдвижение SpineBase.Z − Ankle.Z растёт ровно на metres; другая нога и остальные
+        /// суставы без изменений. Образец — WithSideArm.
+        /// </summary>
+        public static ReconstructedPose WithFootOut(ReconstructedPose pose, FootSide side, double metres)
+        {
+            if (side == FootSide.None)
+            {
+                throw new ArgumentException("Нога не указана: FootSide.None", nameof(side));
+            }
+
+            var moved = side == FootSide.Right ? RightLegJoints : LeftLegJoints;
+            var joints = new List<ReconstructedJoint>(pose.Joints.Count);
+            foreach (var joint in pose.Joints)
+            {
+                if (Array.IndexOf(moved, joint.Name) >= 0)
+                {
+                    joints.Add(new ReconstructedJoint(joint.Name, joint.X, joint.Y, joint.Z - metres, joint.Origin, joint.Confidence));
+                }
+                else
+                {
+                    joints.Add(joint);
                 }
             }
 
