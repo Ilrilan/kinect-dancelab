@@ -5264,7 +5264,8 @@ namespace PlayerTrial
         /// ближайшего к сенсору, и игра держится его (gesturePersonId), пока он в кадре; он пропал —
         /// ближайший из оставшихся (GesturePerson.Pick).
         /// </summary>
-        private ReconstructedPose? NearestPoseForGestures()
+        // hold: ложь — вызывающий не в потоке интерфейса: поле удержания пишет только поток интерфейса (T110ab, замечание критика)
+        private ReconstructedPose? NearestPoseForGestures(bool hold = true)
         {
             var s = session;
             var frame = s?.Latest;
@@ -5298,6 +5299,13 @@ namespace PlayerTrial
             }
 
             var nearestId = NearestUserId(frame, s.TrackerId);
+            if (!hold)
+            {
+                // не в потоке интерфейса: поле не пишем; удерживаемое — текущее значение поля
+                var pickedId = GesturePerson.Pick(ids, nearestId, gesturePersonId);
+                return pickedId != null && s.TryGetUser(pickedId.Value, out var pickedPose, out _) ? pickedPose : null;
+            }
+
             gesturePersonId = GesturePerson.Pick(ids, nearestId, gesturePersonId);
             return gesturePersonId != null && s.TryGetUser(gesturePersonId.Value, out var pose, out _) ? pose : null;
         }
@@ -10088,7 +10096,7 @@ namespace PlayerTrial
             var inv = CultureInfo.InvariantCulture;
             var sec = ReplaySec();
             captureLastFrameTicks = DateTime.UtcNow.Ticks;
-            var pose = NearestPoseForGestures(); // поза первого человека кадра — тот же путь, что у жестов окна
+            var pose = NearestPoseForGestures(hold: false); // поток кадров записи, поле не трогает; поза первого человека кадра — тот же путь, что у жестов окна
             var frame = captureGestures.Update(sec, pose);
             string? nodLine = frame.Nod ? sec.ToString("0.00", inv) + " nod" : null;
             string? shakeLine = frame.Shake ? sec.ToString("0.00", inv) + " shake" : null;
