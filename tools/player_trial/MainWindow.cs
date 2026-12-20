@@ -14045,8 +14045,8 @@ namespace PlayerTrial
                     + " (левый край " + checkSlots[0].X.ToString("0", inv) + ")");
                 // Показ одной точки проверки: offsetXpx — горизонтальный сдвиг демо-луча в
                 // пикселях окна. Остановка луча наступает через StillHoldSec 0,3 с после смены
-                // позы (плюс разгон сглаживания), приём — ещё через SceneSetupRayHoldSec 4 с:
-                // 220 тиков (7,3 с) на точку покрывают запасом. UpdateGestures идёт рядом с
+                // позы (плюс разгон сглаживания), приём — ещё через SceneSetupRayHoldSec 3 с
+                // (S125, T110ac): 220 тиков (7,3 с) на точку покрывают запасом. UpdateGestures идёт рядом с
                 // тиком проверки: на проверке он подаёт пустую плоскость (курсор спрятан) —
                 // его проверка (в) ниже. Часы проверки — те же, что копят удержание (S114).
                 void CheckDrivePoint(int index, double offsetXpx)
@@ -14194,7 +14194,8 @@ namespace PlayerTrial
                     "screen=" + preGame.CurrentScreen);
 
                 // (г) показ не принят, пока рука двигалась первые 3 секунды; после остановки
-                // принят через 4 секунды часов проверки (те же часы, что копят удержание)
+                // принят через 3 секунды часов проверки (те же часы, что копят удержание;
+                // S125, T110ac: удержание 3 секунды)
                 StartSceneCheck();
                 shell.UpdateLayout();
                 var (chkMoveU, chkMoveV) = SceneCheckPoints[0];
@@ -14228,8 +14229,8 @@ namespace PlayerTrial
                 }
 
                 gestureDemoPose = null;
-                Assert(sceneCheckIndex == 1 && chkTicksToAccept >= 120,
-                    "после остановки показ принят не раньше 4 секунд часов проверки",
+                Assert(sceneCheckIndex == 1 && chkTicksToAccept >= 90,
+                    "после остановки показ принят не раньше 3 секунд часов проверки",
                     "index=" + sceneCheckIndex.ToString(inv)
                     + ", тиков до приёма=" + chkTicksToAccept.ToString(inv));
                 sceneCheckActive = false; // проверка (г) не прогоняется до конца: аккуратный сброс
@@ -14601,7 +14602,7 @@ namespace PlayerTrial
                 // Показ одного прохода: пять точек SceneSetupTargets, offsetXpx — горизонтальный
                 // сдвиг демо-луча в пикселях окна. Остановка луча наступает через StillHoldSec
                 // 0,3 с после смены позы (плюс разгон сглаживания), приём — ещё через
-                // SceneSetupRayHoldSec 4 с: 180 тиков (6 с) на точку покрывают запасом.
+                // SceneSetupRayHoldSec 3 с (S125, T110ac): 180 тиков (6 с) на точку покрывают запасом.
                 // UpdateGestures идёт рядом с тиком настройки: на шаге показов он подаёт пустую
                 // плоскость (курсор спрятан) — его проверка (г) ниже.
                 void SetupDrivePass(double offsetXpx)
@@ -14787,7 +14788,8 @@ namespace PlayerTrial
 
                 // голос «нет» на «Точность низка» (S84, S87, S121, T110c): то же, что покачивание, —
                 // «Сохранить как есть» (S121: кивок «Повторить настройку», покачивание «Сохранить
-                // как есть»): сцена сохранена с последним средним смещением, главное меню.
+                // как есть»): сцена сохранена с последним средним смещением, экран остаётся на
+                // шаге итога (S126, T110ac), кнопка «Готов» ведёт в главное меню.
                 // Нет модели или фикстуры: шаг голоса пропущен с записью в журнал, как прежние
                 // голосовые шаги, и «‹ Назад» выходит в меню без сохранения
                 var accuracyNetFixture = VoiceFixturePath("нет");
@@ -14795,13 +14797,28 @@ namespace PlayerTrial
                 {
                     var net = ReadWavPcm16(accuracyNetFixture);
                     voice.FeedFixture(net, net.Length); // команда придёт в поток окна через очередь диспетчера
-                    var kept = await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
+                    var kept = await WaitFor(() => sceneSetupStage == SceneSetupStage.Done,
                         TimeSpan.FromSeconds(3));
                     var keptScene = SceneStore.Load(scenePath).Current;
                     Assert(kept && !double.IsNaN(keptScene.CheckErrorM) && keptScene.CheckErrorM > 0.02,
-                        "голос «нет» на «Точность низка» сохраняет сцену как есть и ведёт в главное меню",
-                        "screen=" + preGame.CurrentScreen + ", active=" + sceneSetupActive
+                        "голос «нет» на «Точность низка» сохраняет сцену как есть",
+                        "stage=" + sceneSetupStage + ", screen=" + preGame.CurrentScreen
+                        + ", active=" + sceneSetupActive
                         + ", checkErrorM=" + keptScene.CheckErrorM.ToString("0.0000", inv) + " м");
+                    Assert(preGame.CurrentScreen == PreGameScreen.SceneSetup
+                            && preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
+                            && sceneSetupActive
+                            && preGame.SceneSetupHintText == "Сцена сохранена как есть"
+                            && preGame.SceneSetupResultText.StartsWith("Среднее смещение", StringComparison.Ordinal)
+                            && preGame.SceneSetupDoneButton != null,
+                        "после голоса «нет» итог стоит на шаге Done с кнопкой «Готов» (S126, T110ac)",
+                        "screen=" + preGame.CurrentScreen + ", hint=«" + preGame.SceneSetupHintText + "»"
+                        + ", result=«" + preGame.SceneSetupResultText + "»"
+                        + ", кнопка=" + (preGame.SceneSetupDoneButton != null));
+                    preGame.SceneSetupDoneButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
+                        "кнопка «Готов» шага итога открывает главное меню (S126, T110ac)",
+                        "screen=" + preGame.CurrentScreen + ", active=" + sceneSetupActive);
                 }
                 else
                 {
@@ -14813,7 +14830,8 @@ namespace PlayerTrial
                 }
 
                 // (д) показ не принят, пока рука двигалась первые 3 секунды; после остановки
-                // принят через 4 секунды часов настройки (те же часы, что вели удержание)
+                // принят через 3 секунды часов настройки (те же часы, что вели удержание;
+                // S125, T110ac: удержание 3 секунды)
                 SetupEnterPoints();
                 var (moveU, moveV) = SceneSetupTargets[0];
                 var moveX = moveU * shell.ActualWidth;
@@ -14847,8 +14865,8 @@ namespace PlayerTrial
                 }
 
                 gestureDemoPose = null;
-                Assert(sceneSetupAims.Count == moveAims + 1 && ticksToAccept >= 120,
-                    "после остановки показ принят не раньше 4 секунд часов настройки",
+                Assert(sceneSetupAims.Count == moveAims + 1 && ticksToAccept >= 90,
+                    "после остановки показ принят не раньше 3 секунд часов настройки",
                     "показов=" + sceneSetupAims.Count.ToString(inv)
                     + ", тиков до приёма=" + ticksToAccept.ToString(inv));
                 preGame.GoBack();
@@ -14919,7 +14937,7 @@ namespace PlayerTrial
 
                 // 1c-назад (S112, T109t2): «‹ Назад» полной настройки ведёт в главное меню
                 // без сохранения — файл сцены и число версий не меняются; показ за 20 тиков
-                // (0,67 с — меньше остановки 0,3 с и удержания 4 с) не принимается
+                // (0,67 с — меньше остановки 0,3 с и удержания 3 с, S125) не принимается
                 var sceneBeforeBack = SceneStore.Load(scenePath);
                 StartSceneSetup();
                 var backNext = FindButtonByText(preGame.Root, "Дальше ›");
@@ -14935,7 +14953,7 @@ namespace PlayerTrial
                 }
 
                 gestureDemoPose = null;
-                Assert(sceneSetupAims.Count == 0, "показ без удержания 4 секунды не принят",
+                Assert(sceneSetupAims.Count == 0, "показ без удержания 3 секунды не принят",
                     "показов=" + sceneSetupAims.Count.ToString(inv));
                 preGame.GoBack();
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu,
