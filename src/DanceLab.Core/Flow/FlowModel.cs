@@ -19,6 +19,30 @@ namespace DanceLab.Core.Flow
         {
             return new FlowState(Stage.Play, default(PreGameScreen), step);
         }
+
+        /// <summary>
+        /// Имя состояния для журнала и тестов (T111f2b1): части через точку, пустые
+        /// пропускаются — ступень, для PreGame экран, шаг, если не пуст.
+        /// Примеры: PreGame.Styles, PreGame.Login.duo, Play, Play.pause.
+        /// </summary>
+        public string Name
+        {
+            get
+            {
+                var name = Stage.ToString();
+                if (Stage == Stage.PreGame)
+                {
+                    name += "." + Screen;
+                }
+
+                if (!string.IsNullOrEmpty(Step))
+                {
+                    name += "." + Step;
+                }
+
+                return name;
+            }
+        }
     }
 
     /// <summary>Вид команды игрока (SA1): «да», «нет», «назад», нажатие цели, старт, продолжить, сначала, к трекам, повтор, листание.</summary>

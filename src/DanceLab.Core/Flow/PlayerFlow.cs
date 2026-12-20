@@ -2,10 +2,15 @@
 // Contract «Ядро: автомат состояний») — сегодняшнее поведение «да», «нет» и «назад».
 // Cancel на экранах без вопроса — сегодняшнее «нет» покачиванием как «назад» (OnGestureShake,
 // ветки 6-14); Back — сегодняшняя таблица PreGameChrome.GoBack. Цель, равная самому состоянию
-// (CloseProfiles, CancelEditor), состояние не меняет — исполняется только действие, как нынче:
-// закрытие профиля и отмена редактора сами решают, куда показать. Login, Tutorial и SceneSetup
-// в этой таблице получают только «назад»: их внутренние шаги — отдельная задача (T111f4).
-// Retry остаётся в CommandKind для шагов настройки сцены (отдельная задача), строк в таблице нет.
+// (CloseProfiles, CancelEditor, мосты Legacy…), состояние не меняет — исполняется только
+// действие: у моста путь решает прежний код окна (принцип 11, К2). Menu строк не имеет:
+// ключом таблицы не является; Login стал ключом — его Confirm и Cancel ведут в то же
+// состояние мостами LegacyHeadYes и LegacyHeadNo, внутренние шаги входа — отдельная
+// задача (T111f4). Tutorial и SceneSetup до T111f4 держат «назад» и мосты: у Tutorial
+// покачивание (LegacyTutorialShake), у SceneSetup «да» и «нет» экрана-вопроса
+// (LegacyHeadYes, LegacyHeadNo). Возврат ряда камеры по Cancel — тоже мост
+// (LegacyCameraRowBack): куда ведёт возврат, решает ряд внутри экрана. Retry остаётся
+// в CommandKind для шагов настройки сцены (отдельная задача), строк в таблице нет.
 
 namespace DanceLab.Core.Flow
 {
@@ -31,10 +36,16 @@ namespace DanceLab.Core.Flow
             return row;
         }
 
+        // Корень ступени Play: ключ таблицы, пока ход танца не перенесён (T111f3) — строка одна.
+        private static readonly FlowState PlayRoot = FlowState.Play(string.Empty);
+
         private static readonly Dictionary<FlowState, IReadOnlyDictionary<CommandKind, FlowEdge>> TableData =
             new Dictionary<FlowState, IReadOnlyDictionary<CommandKind, FlowEdge>>
         {
-            // Menu и Login строк не имеют: ключами таблицы не являются.
+            // Мосты (действие начинается с Legacy, цель — то же состояние): путь решает прежний код.
+            [S(PreGameScreen.Login)] = Row(
+                (CommandKind.Confirm, S(PreGameScreen.Login), "LegacyHeadYes"),
+                (CommandKind.Cancel, S(PreGameScreen.Login), "LegacyHeadNo")),
             [S(PreGameScreen.Styles)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
@@ -45,17 +56,17 @@ namespace DanceLab.Core.Flow
                 (CommandKind.Cancel, S(PreGameScreen.Records), "ShowRecords"),
                 (CommandKind.Back, S(PreGameScreen.Records), "LibraryFromCard")),
             [S(PreGameScreen.Camera)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Camera), "CameraRowBack"),
+                (CommandKind.Cancel, S(PreGameScreen.Camera), "LegacyCameraRowBack"),
                 (CommandKind.Back, S(PreGameScreen.Camera), "CameraRowBack")),
             [S(PreGameScreen.Views)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Camera), "ShowCamera"),
                 (CommandKind.Back, S(PreGameScreen.Camera), "ShowCamera")),
             [S(PreGameScreen.SceneCheck)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.SceneSetup), "StartSceneSetup"),
-                (CommandKind.Cancel, S(PreGameScreen.Menu), "SkipSceneCheck"),
+                (CommandKind.Confirm, S(PreGameScreen.SceneCheck), "LegacyHeadYes"),
+                (CommandKind.Cancel, S(PreGameScreen.SceneCheck), "LegacyHeadNo"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "LeaveSceneCheck")),
             [S(PreGameScreen.SceneParams)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.SceneSetup), "StartSceneSetup"),
+                (CommandKind.Confirm, S(PreGameScreen.SceneParams), "LegacyHeadYes"),
                 (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
             [S(PreGameScreen.Scene3d)] = Row(
@@ -95,12 +106,17 @@ namespace DanceLab.Core.Flow
                 (CommandKind.Cancel, S(PreGameScreen.Record), "CardBack"),
                 (CommandKind.Back, S(PreGameScreen.Record), "CardBack")),
             [S(PreGameScreen.Tutorial)] = Row(
+                (CommandKind.Cancel, S(PreGameScreen.Tutorial), "LegacyTutorialShake"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
             [S(PreGameScreen.SceneSetup)] = Row(
+                (CommandKind.Confirm, S(PreGameScreen.SceneSetup), "LegacyHeadYes"),
+                (CommandKind.Cancel, S(PreGameScreen.SceneSetup), "LegacyHeadNo"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "AbandonSceneSetup")),
             [S(PreGameScreen.Stub)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
+            [PlayRoot] = Row(
+                (CommandKind.Cancel, PlayRoot, "LegacyShake")),
         };
 
         public static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<CommandKind, FlowEdge>> Table
@@ -111,7 +127,7 @@ namespace DanceLab.Core.Flow
         /// <summary>Имена действий, которые называет таблица; собраны из неё же — второго списка нет.</summary>
         public static IReadOnlyList<string> Actions { get; } = CollectActions();
 
-        /// <summary>Все состояния уровня экранов до игры: 24 экрана, шаг пуст.</summary>
+        /// <summary>Все состояния уровня экранов: 24 экрана до игры с пустым шагом и корень ступени Play.</summary>
         public static IReadOnlyList<FlowState> States { get; } = new[]
         {
             S(PreGameScreen.Login),
@@ -138,6 +154,7 @@ namespace DanceLab.Core.Flow
             S(PreGameScreen.Scene3d),
             S(PreGameScreen.Settings),
             S(PreGameScreen.Stub),
+            PlayRoot,
         };
 
         private static IReadOnlyList<string> CollectActions()
