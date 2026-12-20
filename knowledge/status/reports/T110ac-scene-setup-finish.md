@@ -2,8 +2,21 @@
 
 ## Ход работы
 
-- 13:44 — читаю контракт `specs/player/trial-scene-change.md` (S124, S125, S126, T110ac1); создан отчётный файл. Дальше: чтение `tools/player_trial/MainWindow.cs` (OnGestureShake, SolveSceneSetup, KeepSceneSetupAsIs, StepSceneSetup, FinishSceneCheck, StepSceneCheck, регрессия pregame) и `tools/player_trial/PreGameChrome.cs` (RebuildSceneSetup).
+- 13:44 — читаю контракт `specs/player/trial-scene-change.md` (S124, S125, S126, T110ac1); создан отчётный файл.
+- 13:48 — пункт 1 сделан: `OnGestureShake` ветка SceneSetup пустая с комментарием (S124); комментарий `AbandonSceneSetup` поправлен (зовёт выход кнопкой шапки). Пункт 2: `SceneSetupRayHoldSec` = 3.0 с комментарием (S125).
+- 13:55 — пункт 3: PreGameChrome — событие `SceneSetupFinishRequested`, поле и аксессор `SceneSetupDoneButton`, ветка шага `Done` в `RebuildSceneSetup` (кнопка «Готов», HeadAnswer = (готово, null)). MainWindow — константа `SceneSetupDoneSec` 4.0, поле `sceneSetupDoneUntil`, метод `ShowSceneSetupDone` (порядок вызовов как в брифе), вызовы в `SolveSceneSetup` (успех) и `KeepSceneSetupAsIs`, ветка автоухода в `StepSceneSetup`, подписка рядом с прочими, сбросы в `StartSceneSetup`/`AbandonSceneSetup`.
+- 13:52 — пункт 4: константа `SceneCheckDoneSec` 3.0, поле `sceneCheckDoneUntil`; в `FinishSceneCheck` успех вместо немедленного меню ставит срок; в `StepSceneCheck` первой проверкой ветка простоя итога (часы идут, по сроку меню, затем return); в `OnPreGameScreenShown` уход с проверки сбрасывает `sceneCheckDoneUntil`.
+- 13:50 — пункт 5: регрессия pregame — прежние шаги успеха настройки и проверки переведены на новый порядок (шаг итога → кнопка «Готов» → автоуход 130 тиков; проверка: итог стоит, 100 тиков → меню); добавлены шаги «покачивание на шаге показов не выходит из настройки» и «покачивание на шаге диагонали не выходит из настройки» (стойка 26 тиков + покачивания 9+9, как в шагах обучения). Прежних шагов выхода из настройки «нет» головой в регрессии не нашлось: все выходы уже идут кнопкой шапки `preGame.GoBack()` с проверкой меню.
+- 13:52 — сборка копии: успешно, 0 ошибок, 0 предупреждений. Первый прогон тестов: 1 отказ — `GestureHeadTests.HeadAnswer_ByScreens_QuestionsGetButtonActions` (строка 256 «настройка закончена: вопроса нет»): тест закреплял старое поведение шага Done без ответа головой, противоречащее пункту 3а контракта (HeadAnswer = «готово», null). Тест обновлён на новое поведение (единственная правка вне двух файлов из брифа).
+- 13:52 — повторный прогон: сборка успешна (0/0), тесты всё решение: Core 405 пройдено, Capture 55 пройдено, View 274 пройдено, Voice 9 пройдено + 1 пропуск — числа совпали с базой.
 
 ## Итог
 
-(не заполнено)
+Сделано всё из брифа (пункты 1–5). Изменённые файлы копии `C:\work\dancelab-wt\t110ac`:
+- `tools/player_trial/MainWindow.cs` — пункты 1, 2, 3б, 4, 5;
+- `tools/player_trial/PreGameChrome.cs` — пункт 3а;
+- `tests/DanceLab.View.Tests/GestureHeadTests.cs` — отступление от «другие файлы не трогать», причина: существующий тест закреплял старое поведение шага Done (без ответа головой), прямо противоречащее контракту (S126: HeadAnswer = («Готов», null)); без правки тестов 1 отказ.
+
+Проверка: `dotnet build` — 0 ошибок, 0 предупреждений; `dotnet test` — 743 пройдено, 1 пропуск, 0 отказов (до: те же числа 405/55/274/9+1). Окна и регрессии не запускались (запрещено) — шаги регрессии pregame написаны, прогон за ведущим проекта.
+
+Замечание вне брифа: S124 упоминает выход голосом «назад», но в `OnVoiceCommand` нет ветки `VoiceAction.Back` для экрана настройки (только record/profile), и бриф правки голоса не содержит — не делал, не расширял.
