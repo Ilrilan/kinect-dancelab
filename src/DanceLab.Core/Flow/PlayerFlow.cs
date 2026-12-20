@@ -1,164 +1,121 @@
-// T111f1: таблица переходов уровня экранов до игры (specs/player/trial-architecture.md,
-// Contract «Ядро: автомат состояний») — сегодняшнее поведение «да», «нет» и «назад».
-// Cancel на экранах без вопроса — сегодняшнее «нет» покачиванием как «назад» (OnGestureShake,
-// ветки 6-14); Back — сегодняшняя таблица PreGameChrome.GoBack. Цель, равная самому состоянию
-// (CloseProfiles, CancelEditor, мосты Legacy…), состояние не меняет — исполняется только
-// действие: у моста путь решает прежний код окна (принцип 11, К2). Menu строк не имеет:
-// ключом таблицы не является; Login стал ключом — его Confirm и Cancel ведут в то же
-// состояние мостами LegacyHeadYes и LegacyHeadNo, внутренние шаги входа — отдельная
-// задача (T111f4). Tutorial и SceneSetup до T111f4 держат «назад» и мосты: у Tutorial
-// покачивание (LegacyTutorialShake), у SceneSetup «да» и «нет» экрана-вопроса
-// (LegacyHeadYes, LegacyHeadNo). Возврат ряда камеры по Cancel — тоже мост
-// (LegacyCameraRowBack): куда ведёт возврат, решает ряд внутри экрана. Так же по Cancel
-// ведут закрытие списка профилей (LegacyCloseProfiles: закрыв ведёт туда, откуда открыт,
-// ProfileReturnScreen; окно зовёт CloseProfiles) и «Отмена» редактора профиля
-// (LegacyCancelEditor: путь решают editBack и editBackCloses). Retry остаётся
-// в CommandKind для шагов настройки сцены (отдельная задача), строк в таблице нет.
+// T111f1+T111f2c1: таблица переходов уровня экранов до игры и корня ступени Play
+// (specs/player/trial-architecture.md, Contract «Ядро: автомат состояний») — сегодняшнее
+// поведение «да», «нет» и «назад». Таблица собрана из частей, чтобы параллельные задачи
+// добавляли строки в разные файлы: строки экранов до игры — PlayerFlow.Screens.cs, строка
+// ступени Play — PlayerFlow.Play.cs; этот файл один раз при первом обращении собирает
+// Table, Actions и States по всем частям. Ключ строки — FlowKey: вид команды, для Press —
+// цель (К8); Press-строк в таблице пока нет (цели нажатия — T111f5b). Cancel на экранах
+// без вопроса — сегодняшнее «нет» покачиванием как «назад» (OnGestureShake, ветки 6-14);
+// строки Back (ключ (Back, null)) — кнопка «‹ Назад» шапки: GoBack()
+// (PreGameChrome.cs:4404-4456) на экранах с безусловным выходом зовёт Show(...) одного
+// экрана — действие одной строкой HeaderBack; условные выходы — мосты Legacy…: Camera
+// (возврат по ряду — CameraRowBack), Profiles (закрытие туда, откуда открыт,
+// ProfileReturnScreen), ProfileEdit (путь решают editBack и editBackCloses). Цель, равная
+// самому состоянию (мосты Legacy…), состояние не меняет — исполняется только действие:
+// у моста путь решает прежний код окна (принцип 11, К2). Menu строк не имеет: ключом
+// таблицы не является; Login стал ключом — его Confirm и Cancel ведут в то же состояние
+// мостами LegacyHeadYes и LegacyHeadNo, внутренние шаги входа — отдельная задача (T111f4).
+// Tutorial и SceneSetup до T111f4 держат «да» и «нет» экрана-вопроса мостами
+// (LegacyHeadYes, LegacyHeadNo); у Tutorial, кроме того, покачивание (LegacyTutorialShake).
+// Retry остаётся в CommandKind для шагов настройки сцены (отдельная задача), строк в
+// таблице нет.
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
-    /// <summary>Таблица переходов пробы игрока и списки действий и состояний — единый источник (принцип 7).</summary>
-    public static class PlayerFlow
+    /// <summary>
+    /// Таблица переходов пробы игрока и списки действий и состояний — единый источник
+    /// (принцип 7). Таблица собирается из частей один раз при первом обращении: экраны до
+    /// игры — PlayerFlow.Screens.cs, ступень Play — PlayerFlow.Play.cs; внешняя поверхность
+    /// не меняется (T111f2c1).
+    /// </summary>
+    public static partial class PlayerFlow
     {
         private static FlowState S(PreGameScreen screen)
         {
             return FlowState.PreGame(screen);
         }
 
-        private static IReadOnlyDictionary<CommandKind, FlowEdge> Row(
+        /// <summary>Строка из клеток: ключ клетки — (вид, null) для всех видов, кроме Press
+        /// (Press-клетки с целью задаёт задача целей нажатия, T111f5b).</summary>
+        private static IReadOnlyDictionary<FlowKey, FlowEdge> Row(
             params (CommandKind Kind, FlowState To, string Action)[] cells)
         {
-            var row = new Dictionary<CommandKind, FlowEdge>(cells.Length);
+            var row = new Dictionary<FlowKey, FlowEdge>(cells.Length);
             foreach (var cell in cells)
             {
-                row.Add(cell.Kind, new FlowEdge(cell.To, cell.Action));
+                // не-Press: цель в ключ не входит (Send её тоже отбрасывает)
+                row.Add(new FlowKey(cell.Kind, null), new FlowEdge(cell.To, cell.Action));
             }
 
             return row;
         }
 
-        // Корень ступени Play: ключ таблицы, пока ход танца не перенесён (T111f3) — строка одна.
-        private static readonly FlowState PlayRoot = FlowState.Play(string.Empty);
+        private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> TableData;
 
-        private static readonly Dictionary<FlowState, IReadOnlyDictionary<CommandKind, FlowEdge>> TableData =
-            new Dictionary<FlowState, IReadOnlyDictionary<CommandKind, FlowEdge>>
+        static PlayerFlow()
         {
-            // Мосты (действие начинается с Legacy, цель — то же состояние): путь решает прежний код.
-            [S(PreGameScreen.Login)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.Login), "LegacyHeadYes"),
-                (CommandKind.Cancel, S(PreGameScreen.Login), "LegacyHeadNo")),
-            [S(PreGameScreen.Styles)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
-                (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
-            [S(PreGameScreen.Records)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Styles), "ShowStyles"),
-                (CommandKind.Back, S(PreGameScreen.Styles), "ShowStyles")),
-            [S(PreGameScreen.Record)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Records), "ShowRecords"),
-                (CommandKind.Back, S(PreGameScreen.Records), "LibraryFromCard")),
-            [S(PreGameScreen.Camera)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Camera), "LegacyCameraRowBack"),
-                (CommandKind.Back, S(PreGameScreen.Camera), "CameraRowBack")),
-            [S(PreGameScreen.Views)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Camera), "ShowCamera"),
-                (CommandKind.Back, S(PreGameScreen.Camera), "ShowCamera")),
-            [S(PreGameScreen.SceneCheck)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.SceneCheck), "LegacyHeadYes"),
-                (CommandKind.Cancel, S(PreGameScreen.SceneCheck), "LegacyHeadNo"),
-                (CommandKind.Back, S(PreGameScreen.Menu), "LeaveSceneCheck")),
-            [S(PreGameScreen.SceneParams)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.SceneParams), "LegacyHeadYes"),
-                (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
-                (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
-            [S(PreGameScreen.Scene3d)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
-                (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
-            [S(PreGameScreen.Settings)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
-                (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
-            [S(PreGameScreen.Profiles)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Profiles), "LegacyCloseProfiles"),
-                (CommandKind.Back, S(PreGameScreen.Profiles), "CloseProfiles")),
-            [S(PreGameScreen.Profile)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Profiles), "ProfileBack"),
-                (CommandKind.Back, S(PreGameScreen.Profiles), "ProfileBack")),
-            [S(PreGameScreen.ProfileEdit)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.ProfileEdit), "LegacyCancelEditor"),
-                (CommandKind.Back, S(PreGameScreen.ProfileEdit), "CancelEditor")),
-            [S(PreGameScreen.ProfileColours)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.ProfileEdit), "ShowProfileEdit"),
-                (CommandKind.Back, S(PreGameScreen.ProfileEdit), "ShowProfileEdit")),
-            [S(PreGameScreen.ProfileDelete)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Profile), "ProfileBack"),
-                (CommandKind.Back, S(PreGameScreen.Profile), "ProfileBack")),
-            [S(PreGameScreen.History)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Profile), "ProfileBack"),
-                (CommandKind.Back, S(PreGameScreen.Profile), "ProfileBack")),
-            [S(PreGameScreen.NextUp)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Profile), "ProfileBack"),
-                (CommandKind.Back, S(PreGameScreen.Profile), "ProfileBack")),
-            [S(PreGameScreen.Measures)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Profile), "ProfileBack"),
-                (CommandKind.Back, S(PreGameScreen.Profile), "ProfileBack")),
-            [S(PreGameScreen.PreviewOffer)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Record), "CardBack"),
-                (CommandKind.Back, S(PreGameScreen.Record), "CardBack")),
-            [S(PreGameScreen.PreviewDone)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Record), "CardBack"),
-                (CommandKind.Back, S(PreGameScreen.Record), "CardBack")),
-            [S(PreGameScreen.Tutorial)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Tutorial), "LegacyTutorialShake"),
-                (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
-            [S(PreGameScreen.SceneSetup)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.SceneSetup), "LegacyHeadYes"),
-                (CommandKind.Cancel, S(PreGameScreen.SceneSetup), "LegacyHeadNo"),
-                (CommandKind.Back, S(PreGameScreen.Menu), "AbandonSceneSetup")),
-            [S(PreGameScreen.Stub)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
-                (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
-            [PlayRoot] = Row(
-                (CommandKind.Cancel, PlayRoot, "LegacyShake")),
-        };
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>();
+            foreach (var pair in ScreensRows)
+            {
+                table.Add(pair.Key, pair.Value);
+            }
 
-        public static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<CommandKind, FlowEdge>> Table
+            foreach (var pair in PlayRows)
+            {
+                table.Add(pair.Key, pair.Value);
+            }
+
+            TableData = table;
+            Actions = CollectActions();
+            States = CollectStates();
+        }
+
+        /// <summary>Таблица переходов: состояние → (ключ строки → строка).</summary>
+        public static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> Table
         {
             get { return TableData; }
         }
 
         /// <summary>Имена действий, которые называет таблица; собраны из неё же — второго списка нет.</summary>
-        public static IReadOnlyList<string> Actions { get; } = CollectActions();
+        public static IReadOnlyList<string> Actions { get; }
 
-        /// <summary>Все состояния уровня экранов: 24 экрана до игры с пустым шагом и корень ступени Play.</summary>
-        public static IReadOnlyList<FlowState> States { get; } = new[]
+        /// <summary>Все состояния уровня экранов: 24 экрана до игры с пустым шагом и корень
+        /// ступени Play; собираются по всем частям таблицы, состояния без строк тоже (Menu).</summary>
+        public static IReadOnlyList<FlowState> States { get; }
+
+        // Состояния без строк: Menu — ключом таблицы не является (шапка файла).
+        private static readonly FlowState[] RowlessStates = { S(PreGameScreen.Menu) };
+
+        private static IReadOnlyList<FlowState> CollectStates()
         {
-            S(PreGameScreen.Login),
-            S(PreGameScreen.Menu),
-            S(PreGameScreen.Styles),
-            S(PreGameScreen.Records),
-            S(PreGameScreen.Record),
-            S(PreGameScreen.Camera),
-            S(PreGameScreen.Views),
-            S(PreGameScreen.Profiles),
-            S(PreGameScreen.Profile),
-            S(PreGameScreen.ProfileEdit),
-            S(PreGameScreen.ProfileColours),
-            S(PreGameScreen.ProfileDelete),
-            S(PreGameScreen.History),
-            S(PreGameScreen.NextUp),
-            S(PreGameScreen.Measures),
-            S(PreGameScreen.PreviewOffer),
-            S(PreGameScreen.PreviewDone),
-            S(PreGameScreen.Tutorial),
-            S(PreGameScreen.SceneCheck),
-            S(PreGameScreen.SceneParams),
-            S(PreGameScreen.SceneSetup),
-            S(PreGameScreen.Scene3d),
-            S(PreGameScreen.Settings),
-            S(PreGameScreen.Stub),
-            PlayRoot,
-        };
+            var states = new List<FlowState>();
+            AppendKeys(states, ScreensRows);
+            AppendKeys(states, PlayRows);
+            foreach (var state in RowlessStates)
+            {
+                if (!states.Contains(state))
+                {
+                    states.Add(state);
+                }
+            }
+
+            return states;
+        }
+
+        private static void AppendKeys(
+            List<FlowState> states,
+            IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> rows)
+        {
+            foreach (var key in rows.Keys)
+            {
+                if (!states.Contains(key))
+                {
+                    states.Add(key);
+                }
+            }
+        }
 
         private static IReadOnlyList<string> CollectActions()
         {

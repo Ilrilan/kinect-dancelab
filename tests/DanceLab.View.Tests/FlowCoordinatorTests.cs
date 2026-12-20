@@ -161,11 +161,11 @@ namespace DanceLab.View.Tests
         {
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
             var menu = FlowState.PreGame(PreGameScreen.Menu);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<CommandKind, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
             {
-                [menu] = new Dictionary<CommandKind, FlowEdge>
+                [menu] = new Dictionary<FlowKey, FlowEdge>
                 {
-                    [CommandKind.Press] = new FlowEdge(menu, "PressStart"),
+                    [new FlowKey(CommandKind.Press, "Start")] = new FlowEdge(menu, "PressStart"),
                 },
             };
             var machine = new FlowMachine(table, menu);

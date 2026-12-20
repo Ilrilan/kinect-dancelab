@@ -74,6 +74,12 @@ namespace DanceLab.Core.Flow
     /// <summary>Команда игрока (T111f1 без TargetId-реестра целей: Press оставлен в виде, TargetId может быть пуст).</summary>
     public readonly record struct FlowCommand(CommandKind Kind, string? TargetId, FlowSource Source);
 
+    /// <summary>
+    /// Ключ строки таблицы (T111f2c1): вид команды и для Press — цель. Ключ (Press, "Start") и
+    /// (Press, "SpeedDown") — разные строки (К8); у остальных видов цель в ключ не входит.
+    /// </summary>
+    public readonly record struct FlowKey(CommandKind Kind, string? TargetId);
+
     /// <summary>Одна строка таблицы: команда в состоянии ведёт в именованное состояние и исполняет действие.</summary>
     public sealed record FlowEdge(FlowState To, string Action);
 

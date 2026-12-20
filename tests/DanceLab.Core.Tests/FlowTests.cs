@@ -1,7 +1,9 @@
-// T111f1+T111f2b1: тесты ядра — автомат состояний (specs/player/trial-architecture.md,
+// T111f1+T111f2b1+T111f2c1: тесты ядра — автомат состояний (specs/player/trial-architecture.md,
 // «Проверки», FlowTests): каждая строка таблицы как фикстура, отсутствие строки, Jump,
-// полнота имён действий и состояний, мосты Legacy, имя состояния; ожидания буквальные
-// по таблице уровня экранов до игры и корня ступени Play.
+// полнота имён действий и состояний, мосты Legacy, ключ Press по цели и не-Press без цели,
+// строки Back по переключателю GoBack() шапки (HeaderBack и три моста), исчезнувшие прежние
+// имена строк Back, имя состояния; ожидания буквальные по таблице уровня экранов до игры
+// и корня ступени Play.
 
 using System;
 using System.Collections.Generic;
@@ -10,10 +12,11 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Ядро, Flow (T111f1, T111f2b1): таблица переходов уровня экранов до игры и машина.</summary>
+    /// <summary>Ядро, Flow (T111f1, T111f2b1, T111f2c1): таблица переходов уровня экранов до игры и машина.</summary>
     public class FlowTests
     {
-        /// <summary>Столбцы таблицы по брифу T111f2b1: разрешённые команды на каждом экране (буквально).</summary>
+        /// <summary>Столбцы таблицы по брифу T111f2b1: разрешённые команды на каждом экране (буквально);
+        /// T111f2c1 столбцы не менял — поменялся только ключ строки.</summary>
         private static readonly IReadOnlyDictionary<PreGameScreen, CommandKind[]> AllowedColumns =
             new Dictionary<PreGameScreen, CommandKind[]>
         {
@@ -43,10 +46,13 @@ namespace DanceLab.Core.Tests
             [PreGameScreen.Stub] = new[] { CommandKind.Cancel, CommandKind.Back },
         };
 
-        /// <summary>Мосты по брифу T111f2b1 и дополнению ведущего (T111f2b2): имя действия
-        /// начинается с Legacy, цель — то же состояние. LegacyCloseProfiles и LegacyCancelEditor —
-        /// Cancel списков профилей и редактора: путь ведёт по внутреннему состоянию экрана
-        /// (ProfileReturnScreen, editBack), куда решает прежний код окна.</summary>
+        /// <summary>Мосты по брифам T111f2b1 и T111f2c1: имя действия начинается с Legacy,
+        /// цель — то же состояние. Confirm/Cancel экранов-вопросов — прежние ветки «да»/«нет»
+        /// (Login, SceneCheck, SceneParams, SceneSetup); покачивания Tutorial и корня Play.
+        /// Условные выходы шапки (T111f2c1): Cancel и Back камеры — возврат по ряду
+        /// (CameraRowBack); Cancel и Back списков профилей — закрытие туда, откуда открыт
+        /// (ProfileReturnScreen); Cancel и Back редактора профиля — путь решают editBack и
+        /// editBackCloses.</summary>
         private static readonly (FlowState From, CommandKind Kind, string Action)[] Bridges =
         {
             (FlowState.PreGame(PreGameScreen.Login), CommandKind.Confirm, "LegacyHeadYes"),
@@ -58,9 +64,39 @@ namespace DanceLab.Core.Tests
             (FlowState.PreGame(PreGameScreen.SceneSetup), CommandKind.Confirm, "LegacyHeadYes"),
             (FlowState.PreGame(PreGameScreen.SceneSetup), CommandKind.Cancel, "LegacyHeadNo"),
             (FlowState.PreGame(PreGameScreen.Camera), CommandKind.Cancel, "LegacyCameraRowBack"),
+            (FlowState.PreGame(PreGameScreen.Camera), CommandKind.Back, "LegacyCameraRowBack"),
             (FlowState.PreGame(PreGameScreen.Profiles), CommandKind.Cancel, "LegacyCloseProfiles"),
+            (FlowState.PreGame(PreGameScreen.Profiles), CommandKind.Back, "LegacyCloseProfiles"),
             (FlowState.PreGame(PreGameScreen.ProfileEdit), CommandKind.Cancel, "LegacyCancelEditor"),
+            (FlowState.PreGame(PreGameScreen.ProfileEdit), CommandKind.Back, "LegacyCancelEditor"),
             (FlowState.Play(""), CommandKind.Cancel, "LegacyShake"),
+        };
+
+        /// <summary>Цели строк Back с безусловным выходом — буквально по переключателю GoBack()
+        /// (arch-facts-press.md, раздел C); условные выходы (Camera, Profiles, ProfileEdit) в
+        /// списке нет — они мосты (T111f2c1).</summary>
+        private static readonly IReadOnlyDictionary<PreGameScreen, PreGameScreen> BackTargets =
+            new Dictionary<PreGameScreen, PreGameScreen>
+        {
+            [PreGameScreen.Styles] = PreGameScreen.Menu,
+            [PreGameScreen.SceneCheck] = PreGameScreen.Menu,
+            [PreGameScreen.SceneParams] = PreGameScreen.Menu,
+            [PreGameScreen.Settings] = PreGameScreen.Menu,
+            [PreGameScreen.SceneSetup] = PreGameScreen.Menu,
+            [PreGameScreen.Scene3d] = PreGameScreen.Menu,
+            [PreGameScreen.Stub] = PreGameScreen.Menu,
+            [PreGameScreen.Tutorial] = PreGameScreen.Menu,
+            [PreGameScreen.Records] = PreGameScreen.Styles,
+            [PreGameScreen.Record] = PreGameScreen.Records,
+            [PreGameScreen.Views] = PreGameScreen.Camera,
+            [PreGameScreen.Profile] = PreGameScreen.Profiles,
+            [PreGameScreen.ProfileColours] = PreGameScreen.ProfileEdit,
+            [PreGameScreen.ProfileDelete] = PreGameScreen.Profile,
+            [PreGameScreen.History] = PreGameScreen.Profile,
+            [PreGameScreen.NextUp] = PreGameScreen.Profile,
+            [PreGameScreen.Measures] = PreGameScreen.Profile,
+            [PreGameScreen.PreviewOffer] = PreGameScreen.Record,
+            [PreGameScreen.PreviewDone] = PreGameScreen.Record,
         };
 
         /// <summary>(1) Каждая строка таблицы: Send возвращает шаг с указанными To и Action, машина перешла в To.</summary>
@@ -72,7 +108,7 @@ namespace DanceLab.Core.Tests
                 foreach (var cell in stateRow.Value)
                 {
                     var machine = new FlowMachine(PlayerFlow.Table, stateRow.Key);
-                    var command = new FlowCommand(cell.Key, null, FlowSource.Gesture);
+                    var command = new FlowCommand(cell.Key.Kind, cell.Key.TargetId, FlowSource.Gesture);
 
                     var step = machine.Send(command);
 
@@ -92,7 +128,12 @@ namespace DanceLab.Core.Tests
         {
             foreach (var stateRow in PlayerFlow.Table)
             {
-                var present = new HashSet<CommandKind>(stateRow.Value.Keys);
+                var present = new HashSet<CommandKind>();
+                foreach (var key in stateRow.Value.Keys)
+                {
+                    present.Add(key.Kind);
+                }
+
                 foreach (CommandKind kind in Enum.GetValues(typeof(CommandKind)))
                 {
                     if (present.Contains(kind))
@@ -181,7 +222,7 @@ namespace DanceLab.Core.Tests
         public void EmptyTable_AnyCommand_GivesNull()
         {
             var machine = new FlowMachine(
-                new Dictionary<FlowState, IReadOnlyDictionary<CommandKind, FlowEdge>>(),
+                new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>(),
                 FlowState.PreGame(PreGameScreen.Login));
 
             foreach (CommandKind kind in Enum.GetValues(typeof(CommandKind)))
@@ -216,7 +257,7 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(9, T111f2b1) Мосты: каждая строка брифа есть в таблице, имя с Legacy,
+        /// <summary>(9, T111f2b1+T111f2c1) Мосты: каждая строка брифа есть в таблице, имя с Legacy,
         /// цель — то же состояние; других строк с Legacy в таблице нет.</summary>
         [Fact]
         public void Bridges_NamedLegacy_LeadToSameState()
@@ -225,8 +266,8 @@ namespace DanceLab.Core.Tests
             {
                 Assert.Contains(from, (IEnumerable<FlowState>)PlayerFlow.States);
                 var row = PlayerFlow.Table[from];
-                Assert.True(row.ContainsKey(kind), "моста нет: " + from.Name + ", " + kind);
-                var edge = row[kind];
+                Assert.True(row.ContainsKey(new FlowKey(kind, null)), "моста нет: " + from.Name + ", " + kind);
+                var edge = row[new FlowKey(kind, null)];
                 Assert.Equal(action, edge.Action);
                 Assert.StartsWith("Legacy", edge.Action, StringComparison.Ordinal);
                 Assert.Equal(from, edge.To);
@@ -245,10 +286,6 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(Bridges.Length, legacyCount);
-
-            // возврат ряда камеры по Back остался прежней строкой (не мост)
-            var cameraRow = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Camera)];
-            Assert.Equal("CameraRowBack", cameraRow[CommandKind.Back].Action);
         }
 
         /// <summary>(10, T111f2b1) У корня ступени Play единственная строка: Cancel с LegacyShake
@@ -262,7 +299,7 @@ namespace DanceLab.Core.Tests
 
             var row = PlayerFlow.Table[play];
             var cell = Assert.Single(row);
-            Assert.Equal(CommandKind.Cancel, cell.Key);
+            Assert.Equal(CommandKind.Cancel, cell.Key.Kind);
             Assert.Equal("LegacyShake", cell.Value.Action);
             Assert.Equal(play, cell.Value.To);
         }
@@ -276,6 +313,156 @@ namespace DanceLab.Core.Tests
             Assert.Equal("PreGame.Login.duo", FlowState.PreGame(PreGameScreen.Login, "duo").Name);
             Assert.Equal("Play", FlowState.Play("").Name);
             Assert.Equal("Play.pause", FlowState.Play("pause").Name);
+        }
+
+        /// <summary>(12, а T111f2c1) Ключ Press с разными целями — разные строки: на учебной
+        /// таблице две клетки (Press, "A") и (Press, "B") одного состояния ведут в разные
+        /// состояния; Press с третьей целью строки не находит.</summary>
+        [Fact]
+        public void Send_PressKeysByTarget_DistinctRows()
+        {
+            var state = FlowState.PreGame(PreGameScreen.Menu);
+            var toA = FlowState.PreGame(PreGameScreen.Styles);
+            var toB = FlowState.PreGame(PreGameScreen.Records);
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            {
+                [state] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Press, "A")] = new FlowEdge(toA, "PressA"),
+                    [new FlowKey(CommandKind.Press, "B")] = new FlowEdge(toB, "PressB"),
+                },
+            };
+
+            var machineA = new FlowMachine(table, state);
+            var stepA = machineA.Send(new FlowCommand(CommandKind.Press, "A", FlowSource.Gesture));
+            Assert.NotNull(stepA);
+            Assert.Equal(toA, stepA.To);
+            Assert.Equal(toA, machineA.State);
+
+            var machineB = new FlowMachine(table, state);
+            var stepB = machineB.Send(new FlowCommand(CommandKind.Press, "B", FlowSource.Gesture));
+            Assert.NotNull(stepB);
+            Assert.Equal(toB, stepB.To);
+            Assert.Equal(toB, machineB.State);
+
+            var machineC = new FlowMachine(table, state);
+            Assert.Null(machineC.Send(new FlowCommand(CommandKind.Press, "C", FlowSource.Gesture)));
+            Assert.Equal(state, machineC.State);
+        }
+
+        /// <summary>(13, б T111f2c1) Вид, не равный Press, с непустой целью в команде находит
+        /// ту же строку, что и с пустой целью: ключ не-Press — (вид, null), цель отбрасывается.</summary>
+        [Fact]
+        public void Send_NonPressKind_TargetInCommandIgnored()
+        {
+            foreach (var stateRow in PlayerFlow.Table)
+            {
+                foreach (var key in stateRow.Value.Keys)
+                {
+                    if (key.Kind == CommandKind.Press)
+                    {
+                        continue;
+                    }
+
+                    var withNull = new FlowMachine(PlayerFlow.Table, stateRow.Key)
+                        .Send(new FlowCommand(key.Kind, null, FlowSource.Gesture));
+                    var withTarget = new FlowMachine(PlayerFlow.Table, stateRow.Key)
+                        .Send(new FlowCommand(key.Kind, "чужая-цель", FlowSource.Gesture));
+
+                    Assert.NotNull(withNull);
+                    Assert.NotNull(withTarget);
+                    Assert.Equal(withNull.To, withTarget.To);
+                    Assert.Equal(withNull.Action, withTarget.Action);
+                }
+            }
+        }
+
+        /// <summary>(14, в T111f2c1) Строки Back — по переключателю GoBack() шапки: у 19 экранов
+        /// с безусловным выходом действие HeaderBack и цель буквально из BackTargets; остальные
+        /// три (Camera, Profiles, ProfileEdit) — мосты Legacy с целью «то же состояние».</summary>
+        [Fact]
+        public void BackRows_UnconditionalHeaderBackByGoBack_ConditionalAreLegacyBridges()
+        {
+            var backRows = 0;
+            var legacyRows = 0;
+            foreach (var stateRow in PlayerFlow.Table)
+            {
+                if (stateRow.Key.Stage != Stage.PreGame
+                    || !stateRow.Value.TryGetValue(new FlowKey(CommandKind.Back, null), out var edge))
+                {
+                    continue;
+                }
+
+                backRows++;
+                if (BackTargets.TryGetValue(stateRow.Key.Screen, out var target))
+                {
+                    Assert.Equal("HeaderBack", edge.Action);
+                    Assert.Equal(FlowState.PreGame(target), edge.To);
+                }
+                else
+                {
+                    legacyRows++;
+                    Assert.True(
+                        edge.Action.StartsWith("Legacy", StringComparison.Ordinal),
+                        "условный Back без моста: " + stateRow.Key.Name + ", " + edge.Action);
+                    Assert.Equal(stateRow.Key, edge.To);
+                }
+            }
+
+            Assert.Equal(22, backRows); // 19 безусловных выходов плюс три моста
+            Assert.Equal(3, legacyRows);
+            Assert.Equal(19, BackTargets.Count);
+        }
+
+        /// <summary>(15, г T111f2c1) Прежние имена строк Back исчезли из таблицы; ProfileBack
+        /// остался только строками Cancel (экран Profile и четыре его подвэкрана), CardBack —
+        /// строками Cancel экранов показа (строки Cancel не менялись).</summary>
+        [Fact]
+        public void OldBackActionNames_GoneFromTable_ProfileBackOnlyOnCancelRows()
+        {
+            var gone = new[]
+            {
+                "LibraryFromCard",
+                "CloseProfiles",
+                "CancelEditor",
+                "AbandonSceneSetup",
+                "LeaveSceneCheck",
+                "CameraRowBack",
+            };
+
+            foreach (var row in PlayerFlow.Table.Values)
+            {
+                foreach (var edge in row.Values)
+                {
+                    foreach (var name in gone)
+                    {
+                        Assert.NotEqual(name, edge.Action);
+                    }
+                }
+            }
+
+            var profileBackRows = 0;
+            foreach (var stateRow in PlayerFlow.Table)
+            {
+                foreach (var pair in stateRow.Value)
+                {
+                    if (pair.Value.Action != "ProfileBack")
+                    {
+                        continue;
+                    }
+
+                    profileBackRows++;
+                    Assert.Equal(CommandKind.Cancel, pair.Key.Kind);
+                }
+            }
+
+            Assert.Equal(5, profileBackRows); // Cancel: Profile, ProfileDelete, History, NextUp, Measures
+            Assert.Equal(
+                "ProfileBack",
+                PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Profile)][new FlowKey(CommandKind.Cancel, null)].Action);
+            Assert.Equal(
+                "CardBack",
+                PlayerFlow.Table[FlowState.PreGame(PreGameScreen.PreviewOffer)][new FlowKey(CommandKind.Cancel, null)].Action);
         }
     }
 }
