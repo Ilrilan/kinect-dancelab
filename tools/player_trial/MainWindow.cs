@@ -11694,11 +11694,12 @@ namespace PlayerTrial
         private async Task RunMediaRegression()
         {
             var inv = CultureInfo.InvariantCulture;
-            var log = new List<string>();
+            var log = new RegressionLog(RepoPath("data/preview/trial-regress-media.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var failures = new List<string>();
-            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Say(string line) => log.Say(line);
             void Assert(bool ok, string name, string detail)
             {
+                log.StepName = name;
                 Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
                 if (!ok)
                 {
@@ -11902,11 +11903,11 @@ namespace PlayerTrial
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
+            log.Dispose();
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс media: PASS."
                 : "Регресс media: FAIL — " + failures[0]);
-            File.AppendAllLines(RepoPath("data/preview/trial-regress-media.log"), log);
             SavePng(RepoPath("data/preview/trial-regress-media.png"));
             Close();
         }
@@ -11925,11 +11926,12 @@ namespace PlayerTrial
         private async Task RunMusicRegression()
         {
             var inv = CultureInfo.InvariantCulture;
-            var log = new List<string>();
+            var log = new RegressionLog(RepoPath("data/preview/trial-regress-music.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var failures = new List<string>();
-            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Say(string line) => log.Say(line);
             void Assert(bool ok, string name, string detail)
             {
+                log.StepName = name;
                 Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
                 if (!ok)
                 {
@@ -12335,11 +12337,11 @@ namespace PlayerTrial
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
+            log.Dispose();
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс music: PASS."
                 : "Регресс music: FAIL — " + failures[0]);
-            File.AppendAllLines(RepoPath("data/preview/trial-regress-music.log"), log);
             Close();
         }
 
@@ -12469,11 +12471,12 @@ namespace PlayerTrial
         private async Task RunUiRegression()
         {
             var inv = CultureInfo.InvariantCulture;
-            var log = new List<string>();
+            var log = new RegressionLog(RepoPath("data/preview/trial-regress-ui.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var failures = new List<string>();
-            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Say(string line) => log.Say(line);
             void Assert(bool ok, string name, string detail)
             {
+                log.StepName = name;
                 Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
                 if (!ok)
                 {
@@ -13542,11 +13545,11 @@ namespace PlayerTrial
             }
 
             ApplyTuning(TuningSettings.Default); // демо-файл настроек возвращён к умолчанию (T110ae4)
+            log.Dispose();
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс ui: PASS."
                 : "Регресс ui: FAIL — " + failures[0]);
-            File.AppendAllLines(RepoPath("data/preview/trial-regress-ui.log"), log);
             Close();
         }
 
@@ -13583,12 +13586,12 @@ namespace PlayerTrial
         private async Task RunCaptureRegression()
         {
             var inv = CultureInfo.InvariantCulture;
-            var log = new List<string>();
+            var log = new RegressionLog(RepoPath("data/preview/trial-regress-capture.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var failures = new List<string>();
-            var logPath = RepoPath("data/preview/trial-regress-capture.log");
-            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Say(string line) => log.Say(line);
             void Assert(bool ok, string name, string detail)
             {
+                log.StepName = name;
                 Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
                 if (!ok)
                 {
@@ -13596,7 +13599,6 @@ namespace PlayerTrial
                 }
             }
 
-            void Flush() => File.WriteAllLines(logPath, log); // перезапись целиком: протокол переживёт падение окна
             string S(double sec) => sec.ToString("0.00", inv);
 
             Say("regress capture: старт (seq=" + opts.Seq + ", replay=" + Path.GetFileName(opts.Replay ?? string.Empty)
@@ -13705,8 +13707,6 @@ namespace PlayerTrial
 
                         captureEvents.Clear();
                     }
-
-                    Flush();
                 }
 
                 try
@@ -13846,12 +13846,12 @@ namespace PlayerTrial
                 }
             }
 
+            log.Dispose();
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс capture: PASS."
                 : "Регресс capture: FAIL — " + failures[0]);
             saySink = null;
-            Flush();
             Close();
         }
 
@@ -13861,11 +13861,12 @@ namespace PlayerTrial
         private async Task RunPreGameRegression()
         {
             var inv = CultureInfo.InvariantCulture;
-            var log = new List<string>();
+            var log = new RegressionLog(RepoPath("data/preview/trial-regress-pregame.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var failures = new List<string>();
-            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Say(string line) => log.Say(line);
             void Assert(bool ok, string name, string detail)
             {
+                log.StepName = name;
                 Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
                 if (!ok)
                 {
@@ -16943,12 +16944,12 @@ namespace PlayerTrial
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
+            log.Dispose();
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс pregame: PASS."
                 : "Регресс pregame: FAIL — " + failures[0]);
             saySink = null;
-            File.AppendAllLines(RepoPath("data/preview/trial-regress-pregame.log"), log);
             Close();
         }
 
@@ -16975,11 +16976,12 @@ namespace PlayerTrial
         private async Task RunDuoRegression()
         {
             var inv = CultureInfo.InvariantCulture;
-            var log = new List<string>();
+            var log = new RegressionLog(RepoPath("data/preview/trial-regress-duo.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var failures = new List<string>();
-            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Say(string line) => log.Say(line);
             void Assert(bool ok, string name, string detail)
             {
+                log.StepName = name;
                 Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
                 if (!ok)
                 {
@@ -18219,11 +18221,11 @@ namespace PlayerTrial
             }
 
             ApplyTuning(TuningSettings.Default); // демо-файл настроек возвращён к умолчанию (T110ae4)
+            log.Dispose();
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс duo: PASS."
                 : "Регресс duo: FAIL — " + failures[0]);
-            File.AppendAllLines(RepoPath("data/preview/trial-regress-duo.log"), log);
             Close();
         }
 
@@ -18268,11 +18270,12 @@ namespace PlayerTrial
         private async Task RunCatalogRegression()
         {
             var inv = CultureInfo.InvariantCulture;
-            var log = new List<string>();
+            var log = new RegressionLog(RepoPath("data/preview/trial-regress-catalog.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var failures = new List<string>();
-            void Say(string line) => log.Add("[" + DateTime.Now.ToString("HH:mm:ss.fff", inv) + "] " + line);
+            void Say(string line) => log.Say(line);
             void Assert(bool ok, string name, string detail)
             {
+                log.StepName = name;
                 Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
                 if (!ok)
                 {
@@ -19060,11 +19063,11 @@ namespace PlayerTrial
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
+            log.Dispose();
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс catalog: PASS."
                 : "Регресс catalog: FAIL — " + failures[0]);
-            File.AppendAllLines(RepoPath("data/preview/trial-regress-catalog.log"), log);
             Close();
         }
 
