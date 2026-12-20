@@ -1,0 +1,199 @@
+// T111f2b2: проверка подключения окна (specs/player/trial-architecture.md, «Проверки»):
+// окно собирает общий вход команд — после создания окна все действия таблицы для видов
+// Confirm и Cancel зарегистрированы в реестре; мост LegacyHeadYes зовёт прежний код
+// (голосовое «да» на экране-вопросе исполняет действие, кивок в первые полторы секунды
+// шага «Точность низка» — нет, S130); настоящая строка Cancel на «Стилях» ведёт в меню;
+// после перехода в журнале появляется строка flow. Окно в тестовом хосте без Show —
+// как в LoginLayoutTests; в игровое оформление переводится тем же путём, каким это
+// делают регрессии (SetUiMode + ShowPreGame). Поверхность проверок окна ещё не собрана
+// (T111f5a), поэтому частные методы, поле preGame и журнал координатора тест достаёт
+// отражением; в тестовом процессе окно журнал не создаёт (имя процесса testhost).
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using DanceLab.Core.Flow;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Коллекция без параллельности: создание MainWindow держит статические
+    /// незамороженные кисти окна (thread affinity), параллельные с STA-потоками создания
+    /// окна и работы с ним дают гонку стилей WPF — проверка окна идёт вне параллельной фазы.</summary>
+    [CollectionDefinition("MainWindowSerial", DisableParallelization = true)]
+    public class MainWindowSerialCollection
+    {
+    }
+
+    /// <summary>Подключение окна: регистрация действий, мост «зовёт прежний код»,
+    /// настоящая строка Cancel, строка flow в журнале.</summary>
+    [Collection("MainWindowSerial")]
+    public class MainWindowFlowWiringTests : IDisposable
+    {
+        private readonly string root;
+
+        public MainWindowFlowWiringTests()
+        {
+            root = Path.Combine(Path.GetTempPath(), "flow-wiring-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            catch (Exception)
+            {
+                // занятый файл не роняет тесты: временный каталог останется до конца сессии
+            }
+        }
+
+        /// <summary>Чтение строк журнала при открытом писателе: FileShare.ReadWrite (как в SessionJournalTests).</summary>
+        private static string[] ReadAll(string path)
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream, new UTF8Encoding(false));
+            var lines = new List<string>();
+            string? line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                lines.Add(line);
+            }
+
+            return lines.ToArray();
+        }
+
+        private static JournalLine[] ParseAll(string path)
+        {
+            return ReadAll(path).Select(JournalLine.Parse).ToArray();
+        }
+
+        /// <summary>Вызов частного метода окна (SetUiMode, ShowPreGame): поверхность проверок
+        /// окна собирается в T111f5a, до тех пор тест зовёт тем же путём, каким его зовут
+        /// регрессии и старт.</summary>
+        private static void CallPrivate(MainWindow window, string name, params object[] args)
+        {
+            typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(window, args);
+        }
+
+        /// <summary>Окно в тестовом хосте, в игровом оформлении и на ступени PreGame (S50, S69).</summary>
+        private MainWindow CreateWindowInGame(out PreGameChrome preGame, out FlowCoordinator coordinator, out FlowActions actions)
+        {
+            var window = new MainWindow(new Options()); // без Show: как в LoginLayoutTests
+            CallPrivate(window, "SetUiMode", UiMode.Game); // игровое оформление тем же путём, каким его ставят регрессии
+            CallPrivate(window, "ShowPreGame", true); // ступень PreGame (S69)
+            preGame = (PreGameChrome)typeof(MainWindow).GetField("preGame", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            coordinator = window.coordinator;
+            actions = window.actions;
+            return window;
+        }
+
+        /// <summary>Журнал в координаторе: окно в тестовом процессе журнал не создаёт
+        /// (имя процесса testhost), тест подставляет свой временный журнал.</summary>
+        private SessionJournal AttachJournal(FlowCoordinator coordinator)
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0.0)!;
+            typeof(FlowCoordinator).GetField("journal", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(coordinator, journal);
+            return journal;
+        }
+
+        /// <summary>(а) После создания окна все действия таблицы для видов Confirm и Cancel
+        /// зарегистрированы: у каждой строки этих видов действие найдено в реестре.</summary>
+        [Fact]
+        public void Window_Created_AllConfirmAndCancelActionsRegistered()
+        {
+            StaRunner.Run(() =>
+            {
+                CreateWindowInGame(out _, out _, out var actions);
+
+                foreach (var stateRow in PlayerFlow.Table)
+                {
+                    foreach (var kind in new[] { CommandKind.Confirm, CommandKind.Cancel })
+                    {
+                        if (stateRow.Value.TryGetValue(kind, out var edge))
+                        {
+                            Assert.True(actions.IsRegistered(edge.Action),
+                                "не зарегистрировано: " + stateRow.Key.Name + ", " + kind + ", " + edge.Action);
+                        }
+                    }
+                }
+            });
+        }
+
+        /// <summary>(б) Мост зовёт прежний код (Login, HeadAnswer от вопроса «Играем вдвоём?»):
+        /// Confirm с источником Voice исполняет «да» — вход переходит в режим вдвоём; Confirm
+        /// с источником Gesture на шаге «Точность низка» в первые полторы секунды — «да» не
+        /// зовётся (S130, T110af3b). Шаг в тесте выставляется полями окна, как их ставит
+        /// настройка сцены: sceneSetupActive, sceneSetupStage, часы шага.</summary>
+        [Fact]
+        public void Bridge_LegacyHeadYes_VoiceConfirms_GestureWithinDelayBlocked()
+        {
+            StaRunner.Run(() =>
+            {
+                var window = CreateWindowInGame(out var preGame, out var coordinator, out _);
+                preGame.Show(PreGameScreen.Login);
+                preGame.SetDuoConfirmOffer(true); // вопрос «Играем вдвоём?»: HeadAnswer = (Confirm, Decline)
+                Assert.True(preGame.HasHeadAnswer, "вопрос входа поставил ответ головой");
+
+                // шаг «Точность низка» открыт только что: полторы секунды не прошло (S130, T110af3b)
+                var type = typeof(MainWindow);
+                const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+                type.GetField("sceneSetupActive", Private)!.SetValue(window, true);
+                var stageField = type.GetField("sceneSetupStage", Private)!;
+                stageField.SetValue(window, Enum.Parse(stageField.FieldType, "AccuracyLow"));
+                type.GetField("sceneSetupClock", Private)!.SetValue(window, 0.0);
+                type.GetField("sceneSetupAccuracyLowOpenedAt", Private)!.SetValue(window, 0.0);
+
+                coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
+                Assert.False(preGame.LoginDuoMode, "кивок в первые полторы секунды шага «да» не зовёт");
+
+                type.GetField("sceneSetupActive", Private)!.SetValue(window, false); // задержка снята
+                coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Voice));
+                Assert.True(preGame.LoginDuoMode, "голосовое «да» задержки не имеет и зовёт действие вопроса");
+            });
+        }
+
+        /// <summary>(в) Настоящая строка: на «Стилях» Cancel с источником Gesture ведёт в меню.</summary>
+        [Fact]
+        public void CancelRow_OnStyles_GestureLeadsToMenu()
+        {
+            StaRunner.Run(() =>
+            {
+                CreateWindowInGame(out var preGame, out var coordinator, out _);
+                preGame.Show(PreGameScreen.Styles);
+
+                coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
+
+                Assert.Equal(PreGameScreen.Menu, preGame.CurrentScreen);
+            });
+        }
+
+        /// <summary>(г) Строка flow появляется в журнале после перехода: точный текст строки
+        /// от координатора окна (PreGame.Styles → PreGame.Menu; Cancel; Gesture).</summary>
+        [Fact]
+        public void CancelRow_WritesFlowLineToJournal()
+        {
+            StaRunner.Run(() =>
+            {
+                var window = CreateWindowInGame(out var preGame, out var coordinator, out _);
+                preGame.Show(PreGameScreen.Styles);
+                var journal = AttachJournal(coordinator);
+
+                coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
+
+                Assert.Equal(PreGameScreen.Menu, preGame.CurrentScreen);
+                var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
+                Assert.Equal("PreGame.Styles → PreGame.Menu; Cancel; Gesture", flow.Details);
+                journal.Dispose();
+            });
+        }
+    }
+}

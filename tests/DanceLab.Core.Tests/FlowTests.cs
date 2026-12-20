@@ -43,8 +43,10 @@ namespace DanceLab.Core.Tests
             [PreGameScreen.Stub] = new[] { CommandKind.Cancel, CommandKind.Back },
         };
 
-        /// <summary>Мосты по брифу T111f2b1 и дополнению ведущего: имя действия начинается
-        /// с Legacy, цель — то же состояние.</summary>
+        /// <summary>Мосты по брифу T111f2b1 и дополнению ведущего (T111f2b2): имя действия
+        /// начинается с Legacy, цель — то же состояние. LegacyCloseProfiles и LegacyCancelEditor —
+        /// Cancel списков профилей и редактора: путь ведёт по внутреннему состоянию экрана
+        /// (ProfileReturnScreen, editBack), куда решает прежний код окна.</summary>
         private static readonly (FlowState From, CommandKind Kind, string Action)[] Bridges =
         {
             (FlowState.PreGame(PreGameScreen.Login), CommandKind.Confirm, "LegacyHeadYes"),
@@ -56,6 +58,8 @@ namespace DanceLab.Core.Tests
             (FlowState.PreGame(PreGameScreen.SceneSetup), CommandKind.Confirm, "LegacyHeadYes"),
             (FlowState.PreGame(PreGameScreen.SceneSetup), CommandKind.Cancel, "LegacyHeadNo"),
             (FlowState.PreGame(PreGameScreen.Camera), CommandKind.Cancel, "LegacyCameraRowBack"),
+            (FlowState.PreGame(PreGameScreen.Profiles), CommandKind.Cancel, "LegacyCloseProfiles"),
+            (FlowState.PreGame(PreGameScreen.ProfileEdit), CommandKind.Cancel, "LegacyCancelEditor"),
             (FlowState.Play(""), CommandKind.Cancel, "LegacyShake"),
         };
 

@@ -56,15 +56,26 @@ namespace PlayerTrial
             "sceneOpaquePx", "curRootDx", "ghostRootDx",
         };
 
-        private static readonly Brush Panel = new SolidColorBrush(Color.FromRgb(0x1b, 0x1c, 0x22));
-        private static readonly Brush Text = new SolidColorBrush(Color.FromRgb(0xe6, 0xe6, 0xea));
-        private static readonly Brush RingIdle = new SolidColorBrush(Color.FromRgb(0x2a, 0x2c, 0x34));
+        // Статические кисти заморожены: RingIdle и Text стоят в сеттерах тёмного стиля кнопки
+        // (CreateDarkButtonStyle), Style.Seal в окне на другом потоке пытается их заморозить и
+        // инвалидирует элементы чужого потока — в параллельных тестах окна это гонка стилей
+        // (T111f2b2); заморозка кисти не меняет показ.
+
+        private static Brush Frozen(Brush brush)
+        {
+            brush.Freeze();
+            return brush;
+        }
+
+        private static readonly Brush Panel = Frozen(new SolidColorBrush(Color.FromRgb(0x1b, 0x1c, 0x22)));
+        private static readonly Brush Text = Frozen(new SolidColorBrush(Color.FromRgb(0xe6, 0xe6, 0xea)));
+        private static readonly Brush RingIdle = Frozen(new SolidColorBrush(Color.FromRgb(0x2a, 0x2c, 0x34)));
 
         /// <summary>Заливка активной кнопки камеры (primary, как LeftColor в SkeletonCanvas).</summary>
-        private static readonly Brush RingActive = new SolidColorBrush(Color.FromRgb(0x42, 0xa5, 0xf5));
+        private static readonly Brush RingActive = Frozen(new SolidColorBrush(Color.FromRgb(0x42, 0xa5, 0xf5)));
 
         /// <summary>Тёмная подпись на выбранной (синей) кнопке камеры (S24): тёмный текст на синем.</summary>
-        private static readonly Brush RingActiveText = new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
+        private static readonly Brush RingActiveText = Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14)));
 
         private Options opts; // не readonly: «Старт» из карточки меняет запись (specs/player/trial-pre-game.md, S66, T70)
         private readonly ComboBox trackerBox = new ComboBox { Width = 150, Margin = new Thickness(10, 8, 8, 8) };
@@ -1282,6 +1293,16 @@ namespace PlayerTrial
         // скелета сеанса (S2), кадры суммируются в sessionSkeletonFrames для строки закрытия;
         // время последнего кадра живого сенсора — для строки gap (S5, одна строка на пропуск)
         private SessionJournal? journal;
+
+        // Общий вход команд (T111f2b2, specs/player/trial-architecture.md, «Переходники: один
+        // вход команд»): части создаёт конструктор; internal — поверхность проверок окна
+        // (MainWindowFlowWiringTests), как GameGhost и другие гейты.
+        internal readonly InputOptions inputOptions;
+        internal readonly UserInput userInput;
+        internal readonly FlowMachine machine;
+        internal readonly FlowActions actions;
+        internal readonly FlowCoordinator coordinator;
+        internal readonly GestureInput gestureInput;
         private LiveRecorder? sessionRecorder;
         private int sessionSkeletonFrames;
         private DateTime? lastSensorFrameUtc;
@@ -1850,19 +1871,31 @@ namespace PlayerTrial
             // высоте не равен — размеры передаются так же, как PreGameChrome.UpdateGridMetrics
             shell.SizeChanged += (s, e) => game.SetWindowSize(shell.ActualWidth, shell.ActualHeight);
             preGame.DebugRequested += () => SetUiMode(UiMode.Debug);
-            gestures.Shake += OnGestureShake; // покачивание головой: «нет, назад» (S76, T76)
-            gestures.FreeNod += () => // кивок без наведённой кнопки: «да» экрана-вопроса (S121, T110b)
-            {
-                journal?.Input("nod", "кивок без выбранного элемента; " + gestures.JournalCursor() + "; " + gestures.JournalHead()); // ввод (T110ad2; курсор и голова — T110ai1)
-                if (sceneSetupActive && sceneSetupStage == SceneSetupStage.AccuracyLow
-                    && !SceneSetupAccuracyLowNodAllowed())
-                {
-                    return; // в первые AccuracyLowNodDelaySec шага кивок ничего не делает (S130, T110af3b);
-                            // кивок при наведённой кнопке идёт мимо FreeNod — без задержки
-                }
 
-                AnswerHead(true);
-            };
+            // Общий вход команд (T111f2b2, «Переходники: один вход команд»): окно только
+            // собирает части — включатели, вход, автомат, реестр действий, координатор —
+            // и источник жестов; куда ведут «да» и «нет», решает таблица переходов.
+            inputOptions = new InputOptions { Mode = uiMode, Gestures = gestures.Enabled, Microphone = true }; // голос включён по умолчанию (VoiceController.Enabled): сам голос создаётся ниже, включение переносит ToggleVoice
+            machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
+            actions = new FlowActions();
+            coordinator = new FlowCoordinator(machine, actions, journal, ReadFlowState);
+            userInput = new UserInput(
+                coordinator.Handle,
+                toRun =>
+                {
+                    if (Dispatcher.CheckAccess())
+                    {
+                        toRun(); // уже в потоке интерфейса: исполняется сразу
+                    }
+                    else
+                    {
+                        Dispatcher.BeginInvoke(toRun); // событие сенсора — в поток интерфейса (К9)
+                    }
+                },
+                inputOptions);
+            RegisterFlowActions();
+            gestureInput = new GestureInput(gestures, userInput, journal); // кивок и покачивание идут через общий вход: подписки окна на Shake и FreeNod сняты (T111f2b2)
+
             preGame.TutorialRequested += OpenTutorialFromHeader; // «✋ Обучение» в шапке (S80, T78)
             preGame.TutorialSkipRequested += FinishTutorial; // «Пропустить» (S80, T78)
             preGame.TutorialSpeakerToggled += ToggleTutorialSpeaker; // кнопка звука (S81, T78)
@@ -2042,6 +2075,7 @@ namespace PlayerTrial
                 {
                     e.Handled = true; // жесты включены и выключены клавишей G (S79)
                     gestures.Enabled = !gestures.Enabled;
+                    inputOptions.Gestures = gestures.Enabled; // включатель источника — в общий вход (T111f2b2)
                 }
                 else if (e.Key == Key.V && uiMode == UiMode.Game)
                 {
@@ -5861,86 +5895,94 @@ namespace PlayerTrial
             return true;
         }
 
-        /// <summary>Покачивание головой: «нет, назад» (S76, редакция 2): открытый экран «Ракурсы
-        /// эталона» ведёт на экран положений (S146), открытый экран положений закрывается в меню
-        /// паузы без выбора (S148, T109le), пауза — в том числе с открытым меню паузы — продолжает
-        /// танец (S76, S148), карточка записи ведёт в библиотеку, профиль закрывается, шаг
-        /// «Отмена» обучения засчитывается. На экране-вопросе «нет» головой — запасное действие
-        /// (S121, T110b).</summary>
+        /// <summary>Проверки зовут тот же путь, что событие жеста (T111f2b2): строку ввода
+        /// пишет источник (GestureInput), команду «нет, назад» ведёт общий вход по таблице.</summary>
         private void OnGestureShake()
         {
-            journal?.Input("shake", "покачивание головой; " + gestures.JournalCursor() + "; " + gestures.JournalHead()); // ввод (T110ad2; курсор и голова — T110ai1)
-            if (uiMode == UiMode.Game && stage == Stage.PreGame && AnswerHead(false))
-            {
-                return; // «нет» экрана-вопроса выполнено (S121, T110b)
-            }
+            gestureInput.Shake();
+        }
 
-            if (uiMode == UiMode.Game && stage == Stage.Play && game.PauseViewsOpen)
-            {
-                game.ClosePauseViewsToCamera(); // «нет» с «Ракурсов эталона» ведёт на «Ракурс» (S146)
-                return;
-            }
+        /// <summary>Временная линза состояния окна для координатора (T111f2b2, правило
+        /// «Временная линза»): экран пока пишет окно, поэтому координатор берёт состояние
+        /// здесь; снимается в T111f5d вместе с последним писателем экрана.</summary>
+        private FlowState ReadFlowState()
+        {
+            return stage == Stage.Play ? FlowState.Play(string.Empty) : FlowState.PreGame(preGame.CurrentScreen);
+        }
 
-            if (uiMode == UiMode.Game && stage == Stage.Play && game.PauseCameraOpen)
+        /// <summary>Регистрация действий по именам из таблицы переходов (T111f2b2, принцип 9):
+        /// мосты зовут прежний код окна (время действия не менялось, К2), настоящие строки
+        /// «нет» зовут тот же код, что сегодняшняя ветка покачивания. Строки Back и прочие
+        /// источники приходят в T111f2c — здесь не регистрируются.</summary>
+        private void RegisterFlowActions()
+        {
+            // мосты (принцип 11, К2): путь решает прежний код окна
+            actions.Register("LegacyHeadYes", step =>
             {
-                ClosePauseCameraScreens(); // «нет» закрывает экран положений в меню паузы (S148)
-                return;
-            }
+                if (step.Command.Source == FlowSource.Gesture
+                    && sceneSetupActive && sceneSetupStage == SceneSetupStage.AccuracyLow
+                    && !SceneSetupAccuracyLowNodAllowed())
+                {
+                    return; // в первые AccuracyLowNodDelaySec шага кивок ничего не делает (S130, T110af3b); голосовое «да» задержки не имеет и сегодня — различие живёт в мосте до T111f4
+                }
 
-            if (uiMode == UiMode.Game && stage == Stage.Play && paused && !finalShown)
+                AnswerHead(true);
+            });
+            actions.Register("LegacyHeadNo", step => AnswerHead(false));
+            actions.Register("LegacyTutorialShake", step =>
             {
-                ResumeFromPause(); // покачивание продолжает танец; пауза позой — с откатом и отсчётом (S102, S76)
-                return;
-            }
+                if (tutorialOn && tutorialStep == TutorialStep.Shake)
+                {
+                    NextTutorialStep(); // покачивание на шаге «Отмена»: обучение пройдено (S80, T78)
+                }
+            });
+            actions.Register("LegacyShake", step =>
+            {
+                if (uiMode == UiMode.Game && stage == Stage.Play && game.PauseViewsOpen)
+                {
+                    game.ClosePauseViewsToCamera(); // «нет» с «Ракурсов эталона» ведёт на «Ракурс» (S146)
+                    return;
+                }
 
-            if (uiMode != UiMode.Game || stage != Stage.PreGame)
-            {
-                return;
-            }
+                if (uiMode == UiMode.Game && stage == Stage.Play && game.PauseCameraOpen)
+                {
+                    ClosePauseCameraScreens(); // «нет» закрывает экран положений в меню паузы (S148)
+                    return;
+                }
 
-            if (preGame.CurrentScreen == PreGameScreen.Record)
+                if (uiMode == UiMode.Game && stage == Stage.Play && paused && !finalShown)
+                {
+                    ResumeFromPause(); // покачивание продолжает танец; пауза позой — с откатом и отсчётом (S102, S76)
+                }
+            });
+            actions.Register("LegacyCameraRowBack", step => preGame.CameraRowBack());
+            CancelRow("LegacyCloseProfiles", step => preGame.GoBack()); // путь ведёт по ProfileReturnScreen/remeasureProfileId: мост до внутренних шагов (T111f4)
+            CancelRow("LegacyCancelEditor", step => preGame.GoBack()); // путь ведёт по editBack/editBackCloses: мост до внутренних шагов (T111f4)
+
+            // настоящие строки «нет» (T111f2b2): общий порядок прежней цепочки — сначала «нет»
+            // экрана-вопроса (S121, T110b), потом действие экрана
+            CancelRow("ShowMenu", step => preGame.Show(PreGameScreen.Menu));
+            CancelRow("ShowStyles", step => preGame.Show(PreGameScreen.Styles));
+            CancelRow("ShowRecords", step => preGame.Show(PreGameScreen.Records));
+            CancelRow("ShowCamera", step => preGame.Show(PreGameScreen.Camera));
+            CancelRow("CardBack", step => preGame.GoBack());
+            CancelRow("ProfileBack", step => preGame.GoBack());
+            CancelRow("ShowProfileEdit", step => preGame.GoBack());
+        }
+
+        /// <summary>Настоящая строка «нет» (T111f2b2): прежний порядок цепочки покачивания —
+        /// сначала «нет» экрана-вопроса, оно было — действие экрана не исполняется.</summary>
+        private void CancelRow(string action, Action<FlowStep> code)
+        {
+            actions.Register(action, step =>
             {
-                preGame.Show(PreGameScreen.Records); // покачивание на карточке ведёт к записям стиля (S145)
-            }
-            else if (preGame.CurrentScreen == PreGameScreen.PreviewOffer
-                || preGame.CurrentScreen == PreGameScreen.PreviewDone)
-            {
-                preGame.GoBack(); // «нет» с экранов показа ведёт на карточку записи, как «‹ Назад» (S106, T109zg)
-            }
-            else if (preGame.CurrentScreen == PreGameScreen.Views)
-            {
-                preGame.Show(PreGameScreen.Camera); // покачивание с «Ракурсов эталона» ведёт в основной ряд (S146, T109zc2)
-            }
-            else if (preGame.CurrentScreen == PreGameScreen.Camera)
-            {
-                preGame.CameraRowBack(); // покачивание: из ряда второго ракурса в основной, из основного на карточку (S146, T109zc2)
-            }
-            else if (preGame.CurrentScreen == PreGameScreen.Records)
-            {
-                preGame.Show(PreGameScreen.Styles); // покачивание на «Записях» ведёт к «Стилю» (T109lb)
-            }
-            else if (preGame.CurrentScreen == PreGameScreen.SceneSetup)
-            {
-                // внутри настройки покачивание ничего не выключает (S124, T110ac);
-                // на шаге «Точность низка» «нет» уже выполнено выше через AnswerHead(false);
-                // выход — кнопка «‹ Главное» шапки (AbandonSceneSetup)
-            }
-            else if (preGame.CurrentScreen == PreGameScreen.Styles
-                || preGame.CurrentScreen == PreGameScreen.SceneParams // «нет» с параметров сцены ведёт в меню (S117, T109t1)
-                || preGame.CurrentScreen == PreGameScreen.Settings // «нет» с настроек ведёт в меню (S2, T110ae2)
-                || preGame.CurrentScreen == PreGameScreen.Scene3d // «нет» с 3D сцены ведёт в меню (S118, T109t2)
-                || preGame.CurrentScreen == PreGameScreen.Stub)
-            {
-                preGame.Show(PreGameScreen.Menu); // покачивание = «‹ Назад» (S142)
-            }
-            else if (PreGameChrome.IsProfileScreen(preGame.CurrentScreen))
-            {
-                preGame.GoBack(); // покачивание = «‹ Назад» шапки (S142, S147, T109ld)
-            }
-            else if (preGame.CurrentScreen == PreGameScreen.Tutorial && tutorialOn && tutorialStep == TutorialStep.Shake)
-            {
-                NextTutorialStep(); // покачивание на шаге «Отмена»: обучение пройдено (S80, T78)
-            }
+                if (AnswerHead(false))
+                {
+                    return; // «нет» экрана-вопроса выполнено (S121, T110b)
+                }
+
+                code(step);
+            });
         }
 
         /// <summary>Обучение открывается после входа: у текущего профиля оно не пройдено и сенсорная сессия запущена (S80).</summary>
@@ -6198,6 +6240,7 @@ namespace PlayerTrial
         private void ToggleVoice()
         {
             voice.Enabled = !voice.Enabled;
+            inputOptions.Microphone = voice.Enabled; // включатель источника — в общий вход (T111f2b2)
             journal?.Input("voice-toggle", voice.Enabled ? "вкл" : "выкл"); // выключение микрофона (S4, T110ad2, контракт «Ввод»)
         }
 
@@ -9054,6 +9097,7 @@ namespace PlayerTrial
             }
 
             uiMode = ui;
+            inputOptions.Mode = uiMode; // режим оформления — включатель источников: меняет только окно (К3, T111f2b2)
             var isGame = ui == UiMode.Game;
             if (!isGame)
             {

@@ -41,5 +41,12 @@ namespace PlayerTrial
 
             handler(step);
         }
+
+        /// <summary>Имя зарегистрировано (T111f2b2): поверхность проверки подключения окна —
+        /// после создания окна все действия таблицы для Confirm и Cancel зарегистрированы.</summary>
+        public bool IsRegistered(string action)
+        {
+            return handlers.ContainsKey(action);
+        }
     }
 }

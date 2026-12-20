@@ -9,7 +9,10 @@
 // задача (T111f4). Tutorial и SceneSetup до T111f4 держат «назад» и мосты: у Tutorial
 // покачивание (LegacyTutorialShake), у SceneSetup «да» и «нет» экрана-вопроса
 // (LegacyHeadYes, LegacyHeadNo). Возврат ряда камеры по Cancel — тоже мост
-// (LegacyCameraRowBack): куда ведёт возврат, решает ряд внутри экрана. Retry остаётся
+// (LegacyCameraRowBack): куда ведёт возврат, решает ряд внутри экрана. Так же по Cancel
+// ведут закрытие списка профилей (LegacyCloseProfiles: закрыв ведёт туда, откуда открыт,
+// ProfileReturnScreen; окно зовёт CloseProfiles) и «Отмена» редактора профиля
+// (LegacyCancelEditor: путь решают editBack и editBackCloses). Retry остаётся
 // в CommandKind для шагов настройки сцены (отдельная задача), строк в таблице нет.
 
 namespace DanceLab.Core.Flow
@@ -76,13 +79,13 @@ namespace DanceLab.Core.Flow
                 (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "ShowMenu")),
             [S(PreGameScreen.Profiles)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Profiles), "CloseProfiles"),
+                (CommandKind.Cancel, S(PreGameScreen.Profiles), "LegacyCloseProfiles"),
                 (CommandKind.Back, S(PreGameScreen.Profiles), "CloseProfiles")),
             [S(PreGameScreen.Profile)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Profiles), "ProfileBack"),
                 (CommandKind.Back, S(PreGameScreen.Profiles), "ProfileBack")),
             [S(PreGameScreen.ProfileEdit)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.ProfileEdit), "CancelEditor"),
+                (CommandKind.Cancel, S(PreGameScreen.ProfileEdit), "LegacyCancelEditor"),
                 (CommandKind.Back, S(PreGameScreen.ProfileEdit), "CancelEditor")),
             [S(PreGameScreen.ProfileColours)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.ProfileEdit), "ShowProfileEdit"),
