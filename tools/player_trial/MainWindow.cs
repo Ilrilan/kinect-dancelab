@@ -17509,6 +17509,14 @@ namespace PlayerTrial
                     var held13 = await WaitFor(
                         () => (DateTime.UtcNow - hoverHoldUtc).TotalSeconds >= 1.3, TimeSpan.FromSeconds(10));
                     gestureDemoPose = null; // после ожидания поза снята: тики окна жесты дальше не ведут
+
+                    // Пока у позы есть углы головы, трекер каждый кадр сбрасывает путь по положению
+                    // головы (GestureTracker, ветка hasAngles: ResetPointState) — следующий кивок
+                    // шага 3 идёт сдвигом головы в позе без углов, и первый кадр без углов ставил
+                    // бы базу уже на опущенную голову: отклонения нет, кивка нет. Десять кадров
+                    // позы наведения без углов возвращают базу пути на обычную высоту головы,
+                    // как до шага 3b.
+                    DriveGestures(startPointing, 10);
                     var startLabel = ButtonLabel(startButton!);
                     var sensorHover = false;
                     var hoverToStart = false;
