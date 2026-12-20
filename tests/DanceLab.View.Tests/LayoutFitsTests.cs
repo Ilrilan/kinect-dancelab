@@ -1616,9 +1616,10 @@ namespace DanceLab.View.Tests
             yield return ("Параметры сцены: без сцены", chrome => { DemoProfilesInto(chrome); chrome.SetScene(SceneSettings.Empty); chrome.Show(PreGameScreen.SceneParams); }, null);
             yield return ("Полная настройка: диагональ", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); }, null);
             yield return ("Полная настройка: готовность", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready); }, null);
+            yield return ("Полная настройка: шаг места", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Place); chrome.SetSceneSetupPlaceHint("Сместитесь на шаг влево", "Осталось 40 см"); }, null);
             yield return ("Полная настройка: показы точек", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points); }, null);
             yield return ("Полная настройка: повтор показа", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry); }, null);
-            yield return ("Полная настройка: точность низка", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow); }, null);
+            yield return ("Полная настройка: точность низка", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow); chrome.SetSceneSetupResult("Точность низка (12 см)"); }, null);
             yield return ("Полная настройка: настроено", chrome => { DemoProfilesInto(chrome); chrome.Show(PreGameScreen.SceneSetup); chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done); }, null);
             yield return ("3D сцена", chrome => { DemoProfilesInto(chrome); chrome.SetScene(DemoScene()); chrome.Show(PreGameScreen.Scene3d); }, null);
         }

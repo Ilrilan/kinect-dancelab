@@ -337,7 +337,44 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
-        // 7. Полная настройка, «Точность низка»: полоса из двух.
+        // 6b. Полная настройка, шаг места (S128, T110af3a): полосы нет, заголовок
+        //     и вторая строка в поле содержания, макет не рисуется, шапка — цель.
+        // ------------------------------------------------------------------
+
+        [Fact]
+        public void SceneSetupScreen_Place_NoBand_PlaceHintInField()
+        {
+            var layout = BuildScreen(RootWidth, chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneSetup);
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Place);
+                chrome.SetSceneSetupPlaceHint("Сместитесь на шаг влево", "Осталось 40 см");
+            });
+
+            Assert.Equal(2, layout.AllBounds.Count); // только шапка: «‹ Главное» и плашка профиля
+            Assert.Empty(layout.BandBounds); // полосы кнопок на шаге места нет
+            Assert.Equal("Сместитесь на шаг влево", layout.Chrome.SceneSetupPlaceTitleText);
+            Assert.Equal("Осталось 40 см", layout.Chrome.SceneSetupPlaceRemainingText);
+
+            var height = layout.Height;
+            var title = layout.TextRect("Сместитесь на шаг влево");
+            var remaining = layout.TextRect("Осталось 40 см");
+            Assert.True(!title.IsEmpty && !remaining.IsEmpty, "текстов шага места нет в поле содержания");
+            Assert.True(remaining.Top >= title.Bottom - Px, "вторая строка шага места выше заголовка");
+            Assert.True(layout.TextFont("Сместитесь на шаг влево") >= (0.03 * height) - 0.1,
+                "шрифт заголовка шага места меньше 0,03 H");
+            Assert.True(layout.TextFont("Осталось 40 см") >= (0.026 * height) - 0.1,
+                "шрифт второй строки шага места меньше 0,026 H");
+
+            // пары «макет + колонка» нет: макет телевизора на шаге места не рисуется
+            var mock = layout.SceneSetupMock;
+            Assert.True(mock.IsEmpty || mock.Width <= Px, "на шаге места рисуется макет: " + mock.ToString());
+        }
+
+        // ------------------------------------------------------------------
+        // 7. Полная настройка, «Точность низка»: полоса из двух, строка результата
+        //    и три строки инструкции в поле содержания (S130, T110af3a).
         // ------------------------------------------------------------------
 
         [Fact]
@@ -348,11 +385,27 @@ namespace DanceLab.View.Tests
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
                 chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+                chrome.SetSceneSetupResult("Точность низка (12 см)");
             });
 
             Assert.Equal(4, layout.AllBounds.Count); // шапка 2 + «Повторить настройку» + «Сохранить как есть»
             Assert.Equal(2, layout.BandBounds.Count);
             Assert.True(layout.StripFits, "полоса «Точность низка» не проходит Fits");
+
+            // инструкция шага (S130, T110af3a): строка результата и три строки постоянным
+            // текстом в поле содержания, по порядку сверху вниз
+            var height = layout.Height;
+            var result = layout.TextRect("Точность низка (12 см)");
+            Assert.True(!result.IsEmpty, "строки результата «Точность низка» нет");
+            var first = layout.TextRect("Кивок — повторить настройку");
+            var second = layout.TextRect("Покачивание головой — сохранить как есть");
+            var third = layout.TextRect("Можно голосом: „да“ или „нет“");
+            Assert.True(!first.IsEmpty && !second.IsEmpty && !third.IsEmpty, "строк инструкции «Точность низка» нет");
+            Assert.True(first.Top >= result.Bottom - Px, "инструкция начинается выше строки результата");
+            Assert.True(second.Top >= first.Bottom - Px && third.Top >= second.Bottom - Px,
+                "строки инструкции не идут по порядку сверху вниз");
+            Assert.True(layout.TextFont("Кивок — повторить настройку") >= (0.026 * height) - 0.1,
+                "шрифт инструкции «Точность низка» меньше 0,026 H");
         }
 
         // ------------------------------------------------------------------

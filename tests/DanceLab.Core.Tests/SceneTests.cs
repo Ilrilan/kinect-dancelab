@@ -453,13 +453,15 @@ namespace DanceLab.Core.Tests
             var empty = Path.Combine(_dir, "empty.json");
             var broken = Path.Combine(_dir, "broken.json");
             var otherVersion = Path.Combine(_dir, "version99.json");
+            var noVersion = Path.Combine(_dir, "no-version.json");
             var currentNotObject = Path.Combine(_dir, "current-not-object.json");
             File.WriteAllText(empty, "");
             File.WriteAllText(broken, "{ это не json");
             File.WriteAllText(otherVersion, "{\"formatVersion\": 99, \"current\": null, \"versions\": []}");
+            File.WriteAllText(noVersion, "{\"current\": {\"diagonalIn\": 70}, \"versions\": []}");
             File.WriteAllText(currentNotObject, "{\"formatVersion\": 1, \"current\": 5, \"versions\": []}");
 
-            foreach (var path in new[] { empty, broken, otherVersion, currentNotObject })
+            foreach (var path in new[] { empty, broken, otherVersion, noVersion, currentNotObject })
             {
                 var loaded = SceneStore.Load(path);
                 Assert.Null(loaded.Current.Screen);
@@ -509,6 +511,123 @@ namespace DanceLab.Core.Tests
             Assert.Equal(65.0, loaded.Versions[0].DiagonalIn);
             Assert.Equal(70.0, loaded.Versions[1].DiagonalIn);
             Assert.Equal(75.0, loaded.Current.DiagonalIn);
+        }
+
+        // Файл сцены версии 2 (specs/player/trial-scene-change.md, Contract «Ядро: хранилище
+        // сцены», S129): версия 1 читается без экрана, ошибки проверки и дат калибровки/проверки,
+        // версия 2 целиком, запись после чтения версии 1 пишет версию 2.
+
+        /// <summary>Файл версии 1: Screen null, CheckErrorM NaN, CalibratedUtc и CheckedUtc null
+        /// в текущей версии и во всех сохранённых версиях (экрана и проверки нет — дат быть
+        /// не должно, замечание первого контура T110af3a); диагональ, пол, направление корпуса
+        /// и точка игрока читаются как прежде.</summary>
+        [Fact]
+        public void Store_FormatVersion1_ScreenCheckErrorAndDatesNotRead()
+        {
+            var path = Path.Combine(_dir, "scene-v1.json");
+            File.WriteAllText(path, @"{
+  ""formatVersion"": 1,
+  ""current"": {
+    ""diagonalIn"": 70,
+    ""screen"": { ""centerX"": -0.4, ""centerY"": 1.1, ""centerZ"": 0.2, ""yawDeg"": 10, ""pitchDeg"": 3, ""widthM"": 1.439, ""heightM"": 0.809 },
+    ""floor"": { ""sensorHeightM"": 1.15, ""pitchDeg"": 2.5, ""rollDeg"": -1.5 },
+    ""facingDeg"": 12.5,
+    ""playerStart"": { ""x"": 0.1, ""y"": 0.0, ""z"": 2.5 },
+    ""checkErrorM"": 0.08,
+    ""calibratedUtc"": ""2026-12-18T10:00:00Z"",
+    ""checkedUtc"": ""2026-12-18T10:05:00Z"",
+    ""sensors"": [""kinect""]
+  },
+  ""versions"": [
+    { ""diagonalIn"": 65, ""screen"": { ""centerX"": 0, ""centerY"": 1.0, ""centerZ"": 0.3, ""yawDeg"": 0, ""pitchDeg"": 0, ""widthM"": 1.439, ""heightM"": 0.809 }, ""checkErrorM"": 0.11 }
+  ]
+}");
+
+            var loaded = SceneStore.Load(path);
+
+            Assert.Null(loaded.Current.Screen);
+            Assert.True(double.IsNaN(loaded.Current.CheckErrorM), "CheckErrorM текущей версии не NaN");
+            Assert.Null(loaded.Current.CalibratedUtc);
+            Assert.Null(loaded.Current.CheckedUtc);
+            Assert.Equal(70.0, loaded.Current.DiagonalIn);
+            Assert.NotNull(loaded.Current.Floor);
+            AssertNear(1.15, loaded.Current.Floor!.SensorHeightM, 1e-9, "высота сенсора пола");
+            AssertNear(2.5, loaded.Current.Floor.PitchDeg, 1e-9, "тангаж пола");
+            AssertNear(-1.5, loaded.Current.Floor.RollDeg, 1e-9, "крен пола");
+            Assert.Equal(12.5, loaded.Current.FacingDeg);
+            Assert.Equal(new Vec3(0.1, 0.0, 2.5), loaded.Current.PlayerStart);
+            Assert.Single(loaded.Versions);
+            Assert.Equal(65.0, loaded.Versions[0].DiagonalIn);
+            Assert.Null(loaded.Versions[0].Screen);
+            Assert.True(double.IsNaN(loaded.Versions[0].CheckErrorM), "CheckErrorM версии списка не NaN");
+            Assert.Null(loaded.Versions[0].CalibratedUtc);
+            Assert.Null(loaded.Versions[0].CheckedUtc);
+        }
+
+        /// <summary>Файл версии 2 читается полностью: экран и ошибка проверки на месте.</summary>
+        [Fact]
+        public void Store_FormatVersion2_ReadsFully()
+        {
+            var screen = new ScreenPlane(new Vec3(-0.4, 1.1, 0.2), 10.0, 3.0, 1.439, 0.809);
+            var settings = SceneSettings.Empty
+                .WithDiagonal(70.0)
+                .WithScreen(screen, Utc(2026, 12, 19, 9, 0, 0))
+                .WithCheck(0.07, Utc(2026, 12, 19, 9, 5, 0));
+            var path = Path.Combine(_dir, "scene-v2.json");
+
+            SceneStore.Save(path, new SceneStoreState(settings, new SceneSettings[0]));
+            var text = File.ReadAllText(path);
+            Assert.Contains("\"formatVersion\": 2", text, StringComparison.Ordinal);
+
+            var loaded = SceneStore.Load(path);
+
+            Assert.NotNull(loaded.Current.Screen);
+            AssertNear(10.0, loaded.Current.Screen!.YawDeg, 1e-9, "азимут экрана");
+            AssertNear(1.439, loaded.Current.Screen.WidthM, 1e-9, "ширина экрана");
+            Assert.Equal(0.07, loaded.Current.CheckErrorM);
+            AssertDate(Utc(2026, 12, 19, 9, 0, 0), loaded.Current.CalibratedUtc);
+            AssertDate(Utc(2026, 12, 19, 9, 5, 0), loaded.Current.CheckedUtc);
+        }
+
+        /// <summary>Запись после чтения версии 1 даёт файл версии 2; сохранённые старые версии
+        /// списка переносятся с уже обнулёнными экраном и ошибкой.</summary>
+        [Fact]
+        public void Store_SaveAfterLoadVersion1_WritesVersion2()
+        {
+            var path = Path.Combine(_dir, "scene-v1-upgrade.json");
+            File.WriteAllText(path, @"{
+  ""formatVersion"": 1,
+  ""current"": {
+    ""diagonalIn"": 70,
+    ""floor"": { ""sensorHeightM"": 1.15, ""pitchDeg"": 2.5, ""rollDeg"": -1.5 },
+    ""facingDeg"": 12.5,
+    ""playerStart"": { ""x"": 0.1, ""y"": 0.0, ""z"": 2.5 },
+    ""screen"": { ""centerX"": -0.4, ""centerY"": 1.1, ""centerZ"": 0.2, ""yawDeg"": 10, ""pitchDeg"": 3, ""widthM"": 1.439, ""heightM"": 0.809 },
+    ""checkErrorM"": 0.08
+  },
+  ""versions"": [
+    { ""diagonalIn"": 65, ""screen"": { ""centerX"": 0, ""centerY"": 1.0, ""centerZ"": 0.3, ""yawDeg"": 0, ""pitchDeg"": 0, ""widthM"": 1.439, ""heightM"": 0.809 }, ""checkErrorM"": 0.11 }
+  ]
+}");
+
+            var loaded = SceneStore.Load(path);
+            SceneStore.Save(path, loaded);
+
+            var text = File.ReadAllText(path);
+            Assert.Contains("\"formatVersion\": 2", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("\"formatVersion\": 1", text, StringComparison.Ordinal);
+            Assert.Contains("\"screen\": null", text, StringComparison.Ordinal);
+            Assert.Contains("\"checkErrorM\": null", text, StringComparison.Ordinal);
+
+            var reloaded = SceneStore.Load(path);
+            Assert.Null(reloaded.Current.Screen);
+            Assert.True(double.IsNaN(reloaded.Current.CheckErrorM), "CheckErrorM не NaN после перезаписи");
+            Assert.Equal(12.5, reloaded.Current.FacingDeg);
+            Assert.NotNull(reloaded.Current.Floor);
+            Assert.Single(reloaded.Versions);
+            Assert.Equal(65.0, reloaded.Versions[0].DiagonalIn);
+            Assert.Null(reloaded.Versions[0].Screen);
+            Assert.True(double.IsNaN(reloaded.Versions[0].CheckErrorM), "CheckErrorM версии не NaN после перезаписи");
         }
 
         // Экран по предположению (S120, T110a): формулы по контракту, допуск 0,001.

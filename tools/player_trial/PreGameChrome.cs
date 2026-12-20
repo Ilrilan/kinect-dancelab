@@ -360,6 +360,12 @@ namespace PlayerTrial
             /// <summary>Подсказка встать на своё место и «Готов».</summary>
             Ready,
 
+            /// <summary>Игра ждёт смещения игрока в зону места (S128, T110af3a): заголовок
+            /// («Сместитесь на шаг влево» и т. п.) и вторая строка («Осталось N см» /
+            /// «Стойте на месте») в поле содержания; полосы кнопок нет, кивок и покачивание
+            /// ничего не делают.</summary>
+            Place,
+
             /// <summary>Показы по пяти точкам: целей ряда 2 нет, точка подсвечена на площади,
             /// курсор жеста спрятан.</summary>
             Points,
@@ -502,6 +508,41 @@ namespace PlayerTrial
         private string sceneSetupPassLineText = string.Empty;
 
         private string sceneSetupResultText = string.Empty;
+
+        /// <summary>Панель шага места (S128, T110af3a): заголовок и вторая строка в поле
+        /// содержания вместо пары «макет + колонка»; в поле содержания её пересаживает
+        /// RebuildSceneSetup, видимость ведёт ApplySceneSetupStepVisuals.</summary>
+        private StackPanel sceneSetupPlacePanel = new StackPanel();
+
+        /// <summary>Заголовок шага места («Сместитесь на шаг влево», S128, T110af3a);
+        /// текст ведёт окно через SetSceneSetupPlaceHint, размер — UpdateSceneSetupMetrics.</summary>
+        private readonly TextBlock sceneSetupPlaceTitle =
+            GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.TextColor));
+
+        /// <summary>Вторая строка шага места («Осталось N см» / «Стойте на месте», S128,
+        /// T110af3a); текст ведёт окно через SetSceneSetupPlaceHint.</summary>
+        private readonly TextBlock sceneSetupPlaceRemaining =
+            GameStyle.MakeText(string.Empty, 16, GameStyle.Solid(GameStyle.DimColor));
+
+        /// <summary>Тексты заголовка и второй строки шага места — для проверок регрессии (S128, T110af3a).</summary>
+        private string sceneSetupPlaceTitleText = string.Empty;
+
+        private string sceneSetupPlaceRemainingText = string.Empty;
+
+        /// <summary>Панель инструкции шага «Точность низка» (S130, T110af3a): три строки
+        /// постоянным текстом под строкой результата в колонке текста; видна только на
+        /// шаге AccuracyLow (ведёт ApplySceneSetupStepVisuals).</summary>
+        private readonly StackPanel sceneSetupLowInstructions = new StackPanel();
+
+        /// <summary>Строки инструкции шага «Точность низка» (S130, T110af3a): «Кивок —
+        /// повторить настройку», «Покачивание головой — сохранить как есть», «Можно голосом:
+        /// „да“ или „нет“»; размер и отступы ведёт UpdateSceneSetupMetrics.</summary>
+        private readonly TextBlock[] sceneSetupLowInstructionLines =
+        {
+            GameStyle.MakeText("Кивок — повторить настройку", 16, GameStyle.Solid(GameStyle.TextColor)),
+            GameStyle.MakeText("Покачивание головой — сохранить как есть", 16, GameStyle.Solid(GameStyle.TextColor)),
+            GameStyle.MakeText("Можно голосом: „да“ или „нет“", 16, GameStyle.Solid(GameStyle.TextColor)),
+        };
 
         /// <summary>Экран 3D сцены (S118, T109t2): аксонометрия комнаты на SceneCanvas в строках
         /// 2-4, целей нет, кроме шапки; подпись «Сцена не настроена» без экрана в сцене.</summary>
@@ -1493,16 +1534,26 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Видимость пары «макет + колонка» по шагу (правки первого контура T110s2,
-        /// T110y3b): на шаге показов пара скрыта — макет телевизора не рисуется, тексты стоят
-        /// в верхней полосе; на диагонали — макет с колонкой текста; на готовности, повторе,
-        /// «Точность низка» и итоге — колонка текста без макета, пустого серого прямоугольника
-        /// слева нет.</summary>
+        /// <summary>Видимость пары «макет + колонка», панели шага места и инструкции «Точность
+        /// низка» по шагу (правки первого контура T110s2, T110y3b; место S128 и инструкция
+        /// S130, T110af3a): на шагах показов и места пара скрыта — макет телевизора не
+        /// рисуется, на показах тексты стоят в верхней полосе, на месте — панель шага места;
+        /// на диагонали — макет с колонкой текста; на готовности, повторе, «Точность низка»
+        /// и итоге — колонка текста без макета, пустого серого прямоугольника слева нет;
+        /// инструкция «Точность низка» видна только на этом шаге.</summary>
         private void ApplySceneSetupStepVisuals()
         {
-            sceneSetupPair.Visibility = sceneSetupStep == SceneSetupStep.Points
+            var pairHidden = sceneSetupStep == SceneSetupStep.Points
+                || sceneSetupStep == SceneSetupStep.Place;
+            sceneSetupPair.Visibility = pairHidden
                 ? Visibility.Collapsed
                 : Visibility.Visible;
+            sceneSetupPlacePanel.Visibility = sceneSetupStep == SceneSetupStep.Place
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            sceneSetupLowInstructions.Visibility = sceneSetupStep == SceneSetupStep.AccuracyLow
+                ? Visibility.Visible
+                : Visibility.Collapsed;
             sceneSetupFrame.Visibility = sceneSetupStep == SceneSetupStep.Diagonal
                 ? Visibility.Visible
                 : Visibility.Collapsed;
@@ -1599,6 +1650,24 @@ namespace PlayerTrial
             sceneSetupResult.Text = sceneSetupResultText;
             sceneSetupResult.Visibility = sceneSetupResultText.Length > 0 ? Visibility.Visible : Visibility.Hidden;
         }
+
+        /// <summary>Тексты шага места (S128, T110af3a): заголовок («Сместитесь на шаг влево»,
+        /// «Сместитесь на шаг вправо», «Вернитесь в центр») и вторая строка («Осталось N см» /
+        /// «Стойте на месте») в поле содержания; показывает их шаг Place вместо пары
+        /// «макет + колонка», заголовок экрана, шапка и «‹ Главное» — как на других шагах.</summary>
+        public void SetSceneSetupPlaceHint(string title, string remaining)
+        {
+            sceneSetupPlaceTitleText = title ?? string.Empty;
+            sceneSetupPlaceTitle.Text = sceneSetupPlaceTitleText;
+            sceneSetupPlaceRemainingText = remaining ?? string.Empty;
+            sceneSetupPlaceRemaining.Text = sceneSetupPlaceRemainingText;
+        }
+
+        /// <summary>Заголовок шага места из последнего SetSceneSetupPlaceHint — для проверок регрессии (S128, T110af3a).</summary>
+        public string SceneSetupPlaceTitleText => sceneSetupPlaceTitleText;
+
+        /// <summary>Вторая строка шага места из последнего SetSceneSetupPlaceHint — для проверок регрессии (S128, T110af3a).</summary>
+        public string SceneSetupPlaceRemainingText => sceneSetupPlaceRemainingText;
 
         /// <summary>Строка состояния шагов полной настройки (S112, S113, T109t2): подсказки,
         /// счётчик углов и точек, итог проверки; ведёт окно. На шаге показов «Точка N из 5»
@@ -2343,6 +2412,14 @@ namespace PlayerTrial
             sceneSetupTexts.Children.Add(sceneSetupHint);
             sceneSetupTexts.Children.Add(sceneSetupCounter);
             sceneSetupTexts.Children.Add(sceneSetupResult);
+            // инструкция шага «Точность низка» (S130, T110af3a): три строки постоянным текстом
+            // под строкой результата в колонке текста
+            foreach (var line in sceneSetupLowInstructionLines)
+            {
+                sceneSetupLowInstructions.Children.Add(line);
+            }
+
+            sceneSetupTexts.Children.Add(sceneSetupLowInstructions);
             var setupPanel = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -2362,6 +2439,20 @@ namespace PlayerTrial
             setupPanel.Children.Add(sceneSetupTexts);
             sceneSetupPair = setupPanel;
             sceneSetupScreen.Children.Add(setupPanel);
+
+            // шаг места (S128, T110af3a): заголовок и вторая строка по центру поля содержания
+            // вместо пары «макет + колонка»; панель текстовая, целей жеста и нажатий в ней нет;
+            // в поле содержания её пересаживает RebuildSceneSetup
+            sceneSetupPlaceTitle.TextWrapping = TextWrapping.Wrap;
+            sceneSetupPlacePanel = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false,
+            };
+            sceneSetupPlacePanel.Children.Add(sceneSetupPlaceTitle);
+            sceneSetupPlacePanel.Children.Add(sceneSetupPlaceRemaining);
+            sceneSetupScreen.Children.Add(sceneSetupPlacePanel);
 
             // шаг показов (S112, T110s2): кружки точек поверх экрана в долях игрового поля —
             // та же система координат, что у курсора жеста; слой и верхняя полоса текстов
@@ -5549,25 +5640,35 @@ namespace PlayerTrial
         }
 
         /// <summary>Экран полной настройки сцены (S112, S113, T110s2; рамка редакции 3,
-        /// T110y3b): кнопки шага стоят в полосе; пара «макет + колонка текста» — в поле
-        /// содержания по центру. Шаг диагонали: макет с колонкой и полоса из пяти ступеней
-        /// и «Дальше ›»; готовность: текст в поле и «Готов»; показы: полосы нет, пара скрыта;
-        /// повтор: «Повторить показ»; «Точность низка»: «Повторить настройку» и «Сохранить
-        /// как есть»; итог: «Готов» (S126, T110ac). По умолчанию подсвечена ступень текущей
-        /// диагонали сцены, не совпала — «65».</summary>
+        /// T110y3b; место S128 и инструкция S130, T110af3a): кнопки шага стоят в полосе;
+        /// пара «макет + колонка текста» — в поле содержания по центру. Шаг диагонали:
+        /// макет с колонкой и полоса из пяти ступеней и «Дальше ›»; готовность: текст в поле
+        /// и «Готов»; место: заголовок и вторая строка в поле, полосы нет; показы: полосы
+        /// нет, пара скрыта; повтор: «Повторить показ»; «Точность низка»: результат и три
+        /// строки инструкции, кнопки «Повторить настройку» и «Сохранить как есть»; итог:
+        /// «Готов» (S126, T110ac). По умолчанию подсвечена ступень текущей диагонали сцены,
+        /// не совпала — «65».</summary>
         private void RebuildSceneSetup()
         {
             sceneSetupDoneButton = null; // кнопка шага итога ставится заново на шаге Done (S126, T110ac)
             HeadAnswer = (null, null); // шаги Points, Done и AccuracyLow без «нет» задают свой ответ (S121, T110b)
 
-            // пара «макет + колонка» в поле содержания рамки (T110y3b); видимость по шагу
+            // пара «макет + колонка» или панель шага места в поле содержания рамки
+            // (T110y3b; место S128, T110af3a); видимость по шагу
             contentPanel.Children.Clear();
             if (!ReferenceEquals(sceneSetupPair.Parent, contentPanel))
             {
                 (sceneSetupPair.Parent as Panel)?.Children.Remove(sceneSetupPair);
             }
 
-            contentPanel.Children.Add(sceneSetupPair);
+            if (!ReferenceEquals(sceneSetupPlacePanel.Parent, contentPanel))
+            {
+                (sceneSetupPlacePanel.Parent as Panel)?.Children.Remove(sceneSetupPlacePanel);
+            }
+
+            contentPanel.Children.Add(sceneSetupStep == SceneSetupStep.Place
+                ? sceneSetupPlacePanel
+                : sceneSetupPair);
             ApplySceneSetupStepVisuals();
 
             var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -5668,8 +5769,10 @@ namespace PlayerTrial
                 return;
             }
 
-            // шаг Points полосы не имеет: точка подсвечена на площади (S112, T110s2);
-            // поле содержания растягивается до строки подсказки
+            // шаги Points и Place полосы не имеют (S112, T110s2; место S128, T110af3a):
+            // на показах точка подсвечена на площади, на шаге места подсказка стоит в поле
+            // содержания; HeadAnswer остаётся (null, null) — кивок и покачивание ничего
+            // не делают; поле содержания растягивается до строки подсказки
             SetBand(false);
         }
 
@@ -6330,6 +6433,19 @@ namespace PlayerTrial
             sceneSetupPassLine.FontSize = 0.023 * height;
             sceneSetupPointLine.FontSize = 0.023 * height;
             sceneSetupResult.FontSize = 0.026 * height;
+            // шаг места (S128, T110af3a): заголовок как подсказка шага 0,03 H полужирным,
+            // вторая строка 0,026 H с промежутком 0,012 H
+            sceneSetupPlaceTitle.FontSize = 0.03 * height;
+            sceneSetupPlaceTitle.FontWeight = FontWeights.SemiBold;
+            sceneSetupPlaceRemaining.FontSize = 0.026 * height;
+            sceneSetupPlaceRemaining.Margin = new Thickness(0, 0.012 * height, 0, 0);
+            // инструкция «Точность низка» (S130, T110af3a): три строки 0,026 H, первая с
+            // промежутком 0,012 H от результата, дальше 0,006 H между строками
+            foreach (var line in sceneSetupLowInstructionLines)
+            {
+                line.FontSize = 0.026 * height;
+                line.Margin = new Thickness(0, line == sceneSetupLowInstructionLines[0] ? 0.012 * height : 0.006 * height, 0, 0);
+            }
             sceneSetupTopStrip.Height = 0.12 * height; // верхние 0,12 высоты площади (S112, T110s2)
             sceneSetupTopStrip.VerticalAlignment = VerticalAlignment.Top;
             // верхняя полоса текстов начинается под шапкой 0,154 H: на плашки и заголовок она

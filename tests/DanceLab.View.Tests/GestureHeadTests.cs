@@ -252,6 +252,8 @@ namespace DanceLab.View.Tests
                 chrome.HeadAnswer.Yes!.Invoke();
                 Assert.True(ready, "готовность: кивок «Готов»");
                 Assert.Null(chrome.HeadAnswer.No);
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Place);
+                Assert.False(chrome.HasHeadAnswer, "шаг места: кивок и покачивание ничего не делают (S128, T110af3a)");
                 chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
                 chrome.HeadAnswer.Yes!.Invoke();
                 Assert.True(retry, "повтор решателя: кивок «Повторить показ»");
