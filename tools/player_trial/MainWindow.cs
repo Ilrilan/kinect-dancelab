@@ -4711,6 +4711,12 @@ namespace PlayerTrial
             var pre = stage == Stage.PreGame;
             preGame.Root.Visibility = pre ? Visibility.Visible : Visibility.Collapsed;
             playRoot.Visibility = pre ? Visibility.Collapsed : Visibility.Visible;
+            if (pre)
+            {
+                // показ свёрнутого корня (возврат из игры, из отладки F4): SizeChanged не
+                // придёт, если размер корня не изменился, — рамка пересчитывается от площади (T110y3d)
+                preGame.RefreshBandFrame();
+            }
         }
 
         /// <summary>Экран входа (S58, S59): ритуал начинается заново; remeasureProfileId задан: мерки допишутся в этот профиль.</summary>
@@ -15727,6 +15733,7 @@ namespace PlayerTrial
                 // после второго F11 ширина содержимого как до переключения
                 shell.UpdateLayout();
                 var contentWidthBefore = shell.ActualWidth;
+                var contentHeightBefore = shell.ActualHeight;
                 SendKey(Key.F11);
                 shell.UpdateLayout();
                 Assert(WindowStyle == WindowStyle.None && ResizeMode == ResizeMode.NoResize
@@ -15735,12 +15742,24 @@ namespace PlayerTrial
                     "style=" + WindowStyle + ", resize=" + ResizeMode + ", state=" + WindowState);
                 SendKey(Key.F11);
                 shell.UpdateLayout();
+                // фактический размер окна, как у реального пользователя (T110y3d): смена
+                // состояния окна доезжает асинхронно, дальше шаги меряют площадь
+                var windowRestored = await WaitFor(
+                    () => Math.Abs(shell.ActualHeight - contentHeightBefore) <= 1.0,
+                    TimeSpan.FromSeconds(3));
+                Assert(windowRestored, "повторный F11 вернул прежнюю высоту площади",
+                    "высота " + shell.ActualHeight.ToString("0.0", inv)
+                    + " против " + contentHeightBefore.ToString("0.0", inv));
                 Assert(WindowStyle == WindowStyle.SingleBorderWindow && ResizeMode == ResizeMode.CanResize
                         && WindowState == WindowState.Normal && Math.Abs(shell.ActualWidth - contentWidthBefore) <= 1.0,
                     "повторный F11 возвращает обычное окно той же ширины",
                     "style=" + WindowStyle + ", resize=" + ResizeMode + ", state=" + WindowState
                     + ", ширина " + shell.ActualWidth.ToString("0.0", inv)
                     + " против " + contentWidthBefore.ToString("0.0", inv));
+
+                // тот же экран до игры при уменьшившемся окне: рамка следует за площадью
+                // без смены экрана (T110y3d2)
+                AssertScreenFits("после полного экрана");
 
                 // 9: история попыток (specs/player/trial-history.md, раздел 2, T103c): профиль и история —
                 // во временном каталоге, рабочий profiles.json и его история не читаются и не меняются.
@@ -15913,23 +15932,6 @@ namespace PlayerTrial
                     // «Мерки»: таблица мерок, целей нет, кроме шапки
                     preGame.Show(PreGameScreen.Profile);
                     shell.UpdateLayout();
-                    // диагностика падения «сетка-профиль» (T110y3f): зоны кнопок полосы обрезаны
-                    // снизу (140 вместо 179) — одной строкой размеры площади и корня, положение
-                    // корня в площади, границы первой кнопки полосы и видимость полос HUD
-                    var profileBandButton = FindButtonByText(preGame.GestureRoot!, "Танцевать");
-                    var profileBandBounds = profileBandButton != null
-                        ? profileBandButton.TransformToAncestor(shell).TransformBounds(new Rect(profileBandButton.RenderSize))
-                        : Rect.Empty;
-                    var profileRootTop = preGame.Root.TransformToAncestor(shell)
-                        .TransformBounds(new Rect(0, 0, preGame.Root.ActualWidth, preGame.Root.ActualHeight)).Top;
-                    Say("шаг=диаг-профиль shell=" + shell.ActualWidth.ToString("0", inv) + "x" + shell.ActualHeight.ToString("0", inv)
-                        + " root=" + preGame.Root.ActualWidth.ToString("0", inv) + "x" + preGame.Root.ActualHeight.ToString("0", inv)
-                        + " rootTop=" + profileRootTop.ToString("0", inv)
-                        + " кнопка=" + (profileBandButton != null
-                            ? profileBandBounds.Left.ToString("0", inv) + "," + profileBandBounds.Top.ToString("0", inv) + " "
-                                + profileBandBounds.Width.ToString("0", inv) + "x" + profileBandBounds.Height.ToString("0", inv)
-                            : "нет")
-                        + " hudTop=" + game.Top.Visibility + " hudBottom=" + game.Bottom.Visibility);
                     AssertScreenFits("профиль");
                     var measuresTile = FindButtonByText(preGame.GestureRoot!, "Мерки");
                     Assert(measuresTile != null, "кнопка «Мерки» на «Профиле» найдена",

@@ -166,7 +166,7 @@ namespace PlayerTrial
         /// 733/33/8/164/62 (шапка с полем содержания, строка подсказки, зазор, полоса,
         /// нижнее поле), «Считалка» specs/player/trial-layout-gesture.md; прежняя сетка
         /// «ряд 1 / ряд 2» удалена (T110y3c).</summary>
-        private readonly Grid root = new Grid { Background = GameStyle.StageBrush() };
+        private readonly RootGrid root = new RootGrid { Background = GameStyle.StageBrush() };
 
         /// <summary>Поле содержания новой рамки (T110y1, «Считалка»: 0,154-0,733 H): превью,
         /// карточки, таблицы. Экран рамки кладёт содержание сам.</summary>
@@ -2244,6 +2244,9 @@ namespace PlayerTrial
 
             // размеры плашек шапки, колонок сетки и высоты целей ведёт размер окна
             root.SizeChanged += (s, e) => UpdateGridMetrics();
+            // смена размера площади (родителя корня) без смены экрана: выход из полного
+            // экрана, уменьшение окна мышью — рамка следует за площадью (T110y3d2)
+            root.AreaResized += (s, e) => UpdateGridMetrics();
 
             // экран «Мерки» (S147, T109ld): таблица мерок поверх строк 2-4, целей нет, кроме шапки
             Grid.SetRow(measuresScreen, 2);
@@ -4336,8 +4339,9 @@ namespace PlayerTrial
                 return;
             }
 
-            var height = root.ActualHeight;
-            var width = root.ActualWidth;
+            var area = FrameAreaSize(); // от площади: ActualHeight корня может остаться прежним (T110y3d)
+            var height = area.Height;
+            var width = area.Width;
             var hasBand = bandTitles.Count > 0;
             if (height <= 0 || width <= 0)
             {
@@ -5747,14 +5751,69 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Корень экранов до игры: следит за родителем-площадью (T110y3d2) — при
+        /// смене родителя подписка на SizeChanged площади переклеивается, при изменении
+        /// размера площади поднимается AreaResized. Сумма абсолютных строк держит высоту
+        /// корня прежней, поэтому SizeChanged у самого корня при уменьшении площади не
+        /// приходит — сигнал берут у родителя.</summary>
+        private sealed class RootGrid : Grid
+        {
+            /// <summary>Площадь (родитель корня) сменила размер (T110y3d2).</summary>
+            public event EventHandler? AreaResized;
+
+            /// <summary>Родитель сменился: отписаться от прежней площади, подписаться на
+            /// новую (корень без родителя — безоконные проверки — молча остаётся без подписки).</summary>
+            protected override void OnVisualParentChanged(DependencyObject oldParent)
+            {
+                base.OnVisualParentChanged(oldParent);
+                if (oldParent is FrameworkElement oldArea)
+                {
+                    oldArea.SizeChanged -= OnAreaSizeChanged;
+                }
+
+                if (Parent is FrameworkElement newArea)
+                {
+                    newArea.SizeChanged += OnAreaSizeChanged;
+                }
+            }
+
+            private void OnAreaSizeChanged(object sender, SizeChangedEventArgs e)
+            {
+                AreaResized?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>Пересчитать геометрию рамки от площади после показа корня (T110y3d): пока
+        /// корень свёрнут (игра, отладка), SizeChanged у него не приходит, и строки остаются
+        /// посчитанными от прежней высоты окна; после показа размер корня может не измениться
+        /// (он остаётся прежним, события нет), поэтому пересчёт меряет родителя корня — игровую
+        /// площадь. Зовёт окно при возврате на ступень PreGame (ApplyStage).</summary>
+        public void RefreshBandFrame()
+        {
+            UpdateGridMetrics();
+        }
+
+        /// <summary>Размер площади для расчётов рамки (T110y3d): родитель корня — игровая
+        /// площадь (shell у окна); после показа свёрнутого корня ActualHeight корня может
+        /// остаться от прежнего размера окна, а событие SizeChanged у свёрнутого корня не
+        /// приходит. Корень вне дерева — размеры самого корня (безоконные проверки).</summary>
+        private Size FrameAreaSize()
+        {
+            return VisualTreeHelper.GetParent(root) is FrameworkElement parent
+                    && parent.ActualWidth > 0 && parent.ActualHeight > 0
+                ? new Size(parent.ActualWidth, parent.ActualHeight)
+                : new Size(root.ActualWidth, root.ActualHeight);
+        }
+
         /// <summary>Размеры по окну: плашки шапки не ниже 0,05 H (растут, если содержимое
         /// выше, T109lm), шрифты экранов сцены и входа; в рамке строки, шапка и полоса
         /// ведутся ApplyBandFrameMetrics. Сдвиг плашек от краёв ведёт UpdatePlateOffsets
         /// (T109lb2).</summary>
         private void UpdateGridMetrics()
         {
-            var height = root.ActualHeight;
-            var width = root.ActualWidth;
+            var area = FrameAreaSize(); // от площади: ActualHeight корня может остаться прежним (T110y3d)
+            var height = area.Height;
+            var width = area.Width;
             if (height <= 0 || width <= 0)
             {
                 return; // окно ещё не разметлено
