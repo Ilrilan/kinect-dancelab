@@ -8,22 +8,22 @@ namespace PlayerTrial
 {
     /// <summary>Кадр жестов для честных метрик курсора (T110h5, specs/player/trial-replay.md,
     /// раздел «Спокойный курсор по записи владельца „pointing"»): секунда записи, рука наведения,
-    /// выданный луч (плечо и запястье выданного луча), сырой луч (RawShoulder → RawWrist),
+    /// выданный луч (плечо и запястье выданного луча), сырой луч (RawOrigin → RawTip),
     /// положение курсора в долях окна и признак направленной руки Directed (T110h6): истина,
     /// только когда трекер выдал новый луч; в кадрах удержания после опускания руки — ложь.
     /// Рука не указывает — лучи нулевые, доли NaN; луч не попал в плоскость экрана — доли NaN.</summary>
     internal readonly struct CursorFrameSample
     {
-        public CursorFrameSample(double sec, PointingHand hand, bool directed, Vec3 shoulder, Vec3 wrist,
-            Vec3 rawShoulder, Vec3 rawWrist, double u, double v)
+        public CursorFrameSample(double sec, PointingHand hand, bool directed, Vec3 origin, Vec3 tip,
+            Vec3 rawOrigin, Vec3 rawTip, double u, double v)
         {
             Sec = sec;
             Hand = hand;
             Directed = directed;
-            Shoulder = shoulder;
-            Wrist = wrist;
-            RawShoulder = rawShoulder;
-            RawWrist = rawWrist;
+            Origin = origin;
+            Tip = tip;
+            RawOrigin = rawOrigin;
+            RawTip = rawTip;
             U = u;
             V = v;
         }
@@ -39,16 +39,16 @@ namespace PlayerTrial
         public bool Directed { get; }
 
         /// <summary>Плечо выданного луча в системе сенсора, метры; наведения нет — нулевое.</summary>
-        public Vec3 Shoulder { get; }
+        public Vec3 Origin { get; }
 
         /// <summary>Запястье выданного луча в системе сенсора, метры; наведения нет — нулевое.</summary>
-        public Vec3 Wrist { get; }
+        public Vec3 Tip { get; }
 
-        /// <summary>Сырое плечо кадра (PointingState.RawShoulder), метры; наведения нет — нулевое.</summary>
-        public Vec3 RawShoulder { get; }
+        /// <summary>Сырое плечо кадра (PointingState.RawOrigin), метры; наведения нет — нулевое.</summary>
+        public Vec3 RawOrigin { get; }
 
-        /// <summary>Сырое запястье кадра (PointingState.RawWrist), метры; наведения нет — нулевое.</summary>
-        public Vec3 RawWrist { get; }
+        /// <summary>Сырое запястье кадра (PointingState.RawTip), метры; наведения нет — нулевое.</summary>
+        public Vec3 RawTip { get; }
 
         /// <summary>Курсор по выданному лучу, доля ширины окна; попадания в плоскость нет — NaN.</summary>
         public double U { get; }
@@ -114,7 +114,7 @@ namespace PlayerTrial
             var issuedAz = new double[count];
             for (var i = 0; i < count; i++)
             {
-                issuedAz[i] = AzimuthDeg(frames[i].Shoulder, frames[i].Wrist);
+                issuedAz[i] = AzimuthDeg(frames[i].Origin, frames[i].Tip);
             }
 
             // (а) прежнее правило разметки: скорость центрированного среднего направления
@@ -177,7 +177,7 @@ namespace PlayerTrial
                 }
 
                 var step = AngleBetweenDeg(
-                    frames[i - 1].Shoulder, frames[i - 1].Wrist, frames[i].Shoulder, frames[i].Wrist);
+                    frames[i - 1].Origin, frames[i - 1].Tip, frames[i].Origin, frames[i].Tip);
                 if (double.IsNaN(step))
                 {
                     continue;
@@ -260,10 +260,10 @@ namespace PlayerTrial
                     continue; // разрыв по времени
                 }
 
-                var rawAzPrev = AzimuthDeg(prev.RawShoulder, prev.RawWrist);
-                var rawAzCur = AzimuthDeg(cur.RawShoulder, cur.RawWrist);
-                var rawElPrev = ElevationDeg(prev.RawShoulder, prev.RawWrist);
-                var rawElCur = ElevationDeg(cur.RawShoulder, cur.RawWrist);
+                var rawAzPrev = AzimuthDeg(prev.RawOrigin, prev.RawTip);
+                var rawAzCur = AzimuthDeg(cur.RawOrigin, cur.RawTip);
+                var rawElPrev = ElevationDeg(prev.RawOrigin, prev.RawTip);
+                var rawElCur = ElevationDeg(cur.RawOrigin, cur.RawTip);
                 if (double.IsNaN(rawAzPrev) || double.IsNaN(rawAzCur)
                     || double.IsNaN(rawElPrev) || double.IsNaN(rawElCur))
                 {
@@ -278,7 +278,7 @@ namespace PlayerTrial
                 }
 
                 var lag = AngleBetweenDeg(
-                    cur.Shoulder, cur.Wrist, cur.RawShoulder, cur.RawWrist);
+                    cur.Origin, cur.Tip, cur.RawOrigin, cur.RawTip);
                 if (!double.IsNaN(lag))
                 {
                     lags.Add(lag);
@@ -332,9 +332,9 @@ namespace PlayerTrial
 
         /// <summary>Азимут луча плечо → запястье в градусах, как его считает трекер:
         /// Atan2(vX, −vZ); нулевой луч — NaN.</summary>
-        private static double AzimuthDeg(Vec3 shoulder, Vec3 wrist)
+        private static double AzimuthDeg(Vec3 origin, Vec3 tip)
         {
-            var v = wrist - shoulder;
+            var v = tip - origin;
             return v.Length < 1e-9
                 ? double.NaN
                 : Math.Atan2(v.X, -v.Z) * 180.0 / Math.PI;
@@ -342,19 +342,19 @@ namespace PlayerTrial
 
         /// <summary>Угол луча плечо → запястье над горизонтом в градусах, как его считает
         /// трекер: Atan2(vY, горизонтальная длина); нулевой луч — NaN (как у азимута).</summary>
-        private static double ElevationDeg(Vec3 shoulder, Vec3 wrist)
+        private static double ElevationDeg(Vec3 origin, Vec3 tip)
         {
-            var v = wrist - shoulder;
+            var v = tip - origin;
             return v.Length < 1e-9
                 ? double.NaN
                 : Math.Atan2(v.Y, Math.Sqrt((v.X * v.X) + (v.Z * v.Z))) * 180.0 / Math.PI;
         }
 
         /// <summary>Угол между направлениями двух лучей в градусах; нулевой луч — NaN.</summary>
-        private static double AngleBetweenDeg(Vec3 shoulderA, Vec3 wristA, Vec3 shoulderB, Vec3 wristB)
+        private static double AngleBetweenDeg(Vec3 originA, Vec3 tipA, Vec3 originB, Vec3 tipB)
         {
-            var a = (wristA - shoulderA).Normalized();
-            var b = (wristB - shoulderB).Normalized();
+            var a = (tipA - originA).Normalized();
+            var b = (tipB - originB).Normalized();
             if (a.Length < 0.5 || b.Length < 0.5)
             {
                 return double.NaN; // Normalized нулевого луча — нулевой вектор

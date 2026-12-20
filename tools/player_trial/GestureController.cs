@@ -297,7 +297,7 @@ namespace PlayerTrial
         /// </summary>
         private (double X, double Y) CursorFromRay(PointingState pointing, ScreenPlane screen, double width, double height)
         {
-            var ray = new AimRay(pointing.Shoulder, (pointing.Wrist - pointing.Shoulder).Normalized());
+            var ray = new AimRay(pointing.Origin, (pointing.Tip - pointing.Origin).Normalized());
             var hit = GestureMath.ToScreen(ray, screen, width, height);
             if (hit.HasValue)
             {

@@ -16,7 +16,7 @@ namespace DanceLab.View.Tests
     {
         private const double DtSec = 1.0 / 30.0; // шаг кадров записи, 30 кадров в секунду
         private const double ArmM = 0.6;         // длина луча от плеча, метры (произвольно)
-        private static readonly Vec3 Shoulder = new Vec3(0.0, 1.5, 0.0);
+        private static readonly Vec3 Origin = new Vec3(0.0, 1.5, 0.0);
 
         /// <summary>Единичное направление луча по азимуту и углу над горизонтом (градусы),
         /// согласованно с формулой трекера Atan2(vX, −vZ).</summary>
@@ -40,8 +40,8 @@ namespace DanceLab.View.Tests
             }
 
             return new CursorFrameSample(sec, hand, true,
-                Shoulder, Shoulder + (Dir(azDeg, elDeg) * ArmM),
-                Shoulder, Shoulder + (Dir(rawAzDeg, rawElDeg) * ArmM), u, v);
+                Origin, Origin + (Dir(azDeg, elDeg) * ArmM),
+                Origin, Origin + (Dir(rawAzDeg, rawElDeg) * ArmM), u, v);
         }
 
         /// <summary>Кадр удержания (T110h6): рука ещё показана, но опущена — Directed ложь,
@@ -50,8 +50,8 @@ namespace DanceLab.View.Tests
             double sec, PointingHand hand, double issuedAzDeg, double rawAzDeg, double rawElDeg, double u, double v)
         {
             return new CursorFrameSample(sec, hand, false,
-                Shoulder, Shoulder + (Dir(issuedAzDeg, 10.0) * ArmM),
-                Shoulder, Shoulder + (Dir(rawAzDeg, rawElDeg) * ArmM), u, v);
+                Origin, Origin + (Dir(issuedAzDeg, 10.0) * ArmM),
+                Origin, Origin + (Dir(rawAzDeg, rawElDeg) * ArmM), u, v);
         }
 
         /// <summary>Кадр наведения без сырого отставания (выданный луч равен сырому).</summary>

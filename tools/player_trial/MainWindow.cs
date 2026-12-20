@@ -8075,7 +8075,7 @@ namespace PlayerTrial
             var pointing = frame.Pointing;
             var still = pointing.Hand != PointingHand.None && pointing.Still;
             var stopDir = still
-                ? (pointing.StillWrist - pointing.StillShoulder).Normalized()
+                ? (pointing.StillTip - pointing.StillOrigin).Normalized()
                 : new DanceLab.Core.Scene.Vec3(0.0, 0.0, 1.0);
             var accepted = sceneCheckAccept.Feed(sceneCheckClock, still, stopDir);
             preGame.SetSceneCheckHold(sceneCheckAccept.Progress); // кольцо заполнения (S114, T110s3)
@@ -8092,7 +8092,7 @@ namespace PlayerTrial
             var aim = new ScreenAim(
                 circleX / shell.ActualWidth,
                 1.0 - (circleY / shell.ActualHeight),
-                new AimRay(pointing.StillShoulder, (pointing.StillWrist - pointing.StillShoulder).Normalized()));
+                new AimRay(pointing.StillOrigin, (pointing.StillTip - pointing.StillOrigin).Normalized()));
             var plane = GestureScreenPlane();
             sceneCheckErrors[sceneCheckIndex] = plane == null
                 ? double.NaN
@@ -8772,7 +8772,7 @@ namespace PlayerTrial
             var pointing = frame.Pointing;
             var still = pointing.Hand != PointingHand.None && pointing.Still;
             var stopDir = still
-                ? (pointing.StillWrist - pointing.StillShoulder).Normalized()
+                ? (pointing.StillTip - pointing.StillOrigin).Normalized()
                 : new DanceLab.Core.Scene.Vec3(0.0, 0.0, 1.0);
 
             // Зона места (S128, T110af3b): первое место — центр первого круга — без зоны,
@@ -8808,7 +8808,7 @@ namespace PlayerTrial
 
             var (u, v) = SceneSetupTargets[sceneSetupPoint];
             var aim = new ScreenAim(u, v, new AimRay(
-                pointing.StillShoulder, (pointing.StillWrist - pointing.StillShoulder).Normalized()));
+                pointing.StillOrigin, (pointing.StillTip - pointing.StillOrigin).Normalized()));
             sceneSetupAims.Add(aim);
             sceneSetupPassAims.Add(aim);
             // центр настройки (S128, T110af3b): середина плеч кадра принятого показа центра первого круга
@@ -8818,9 +8818,9 @@ namespace PlayerTrial
                 sceneSetupCenterSamples.Add((player.X, player.Z));
             }
 
-            var wrist = pointing.StillWrist - pointing.StillShoulder;
-            var az = Math.Atan2(wrist.X, -wrist.Z) * 180.0 / Math.PI;
-            var el = Math.Atan2(wrist.Y, Math.Sqrt((wrist.X * wrist.X) + (wrist.Z * wrist.Z))) * 180.0 / Math.PI;
+            var tip = pointing.StillTip - pointing.StillOrigin;
+            var az = Math.Atan2(tip.X, -tip.Z) * 180.0 / Math.PI;
+            var el = Math.Atan2(tip.Y, Math.Sqrt((tip.X * tip.X) + (tip.Z * tip.Z))) * 180.0 / Math.PI;
             SayDebug("Настройка сцены: круг " + sceneSetupRound.ToString(CultureInfo.InvariantCulture)
                 + ", место " + SceneSetupPlaceName(sceneSetupPlace)
                 + ", точка " + (sceneSetupPoint + 1).ToString(CultureInfo.InvariantCulture) + " из "
@@ -11213,10 +11213,10 @@ namespace PlayerTrial
             {
                 // направление луча в градусах, как их считает трекер: азимут Atan2(vX, −vZ),
                 // угол над горизонтом Atan2(vY, горизонтальная длина) по выданным плечу и запястью
-                var v = frame.Pointing.Wrist - frame.Pointing.Shoulder;
+                var v = frame.Pointing.Tip - frame.Pointing.Origin;
                 var az = Math.Atan2(v.X, -v.Z) * 180.0 / Math.PI;
                 var el = Math.Atan2(v.Y, Math.Sqrt((v.X * v.X) + (v.Z * v.Z))) * 180.0 / Math.PI;
-                var ray = new AimRay(frame.Pointing.Shoulder, v.Normalized());
+                var ray = new AimRay(frame.Pointing.Origin, v.Normalized());
                 var hit = GestureMath.ToScreen(ray, plane, captureWidth, captureHeight);
                 if (hit != null)
                 {
@@ -11237,8 +11237,8 @@ namespace PlayerTrial
             // T110h5: кадр честных метрик — каждый кадр протокола, включая кадры без руки и без
             // попадания луча: по ним метрики восстанавливают сбросы наведения (пара не честная)
             var frameSample = new CursorFrameSample(sec, frame.Pointing.Hand, frame.Pointing.Directed,
-                frame.Pointing.Shoulder, frame.Pointing.Wrist,
-                frame.Pointing.RawShoulder, frame.Pointing.RawWrist, uFrac, vFrac);
+                frame.Pointing.Origin, frame.Pointing.Tip,
+                frame.Pointing.RawOrigin, frame.Pointing.RawTip, uFrac, vFrac);
 
             lock (captureSync)
             {

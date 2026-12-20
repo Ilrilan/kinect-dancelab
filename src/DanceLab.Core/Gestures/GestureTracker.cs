@@ -126,29 +126,6 @@ namespace DanceLab.Core.Gestures
         /// </summary>
         public Vec3 RawTip { get; }
 
-        // Переходные, удалить в T110af2: прежние имена «плечо/запястье» читают окно
-        // (tools/player_trial) и регрессии; теперь это начало и конец луча указания.
-        // Атрибут Obsolete не ставится: в решении предупреждения считаются ошибками
-        // (specs/player/trial-scene-change.md, «Ядро: состояние наведения»).
-
-        /// <summary>Переходное, удалить в T110af2: прежнее имя начала луча, возвращает Origin.</summary>
-        public Vec3 Shoulder => Origin;
-
-        /// <summary>Переходное, удалить в T110af2: прежнее имя конца луча, возвращает Tip.</summary>
-        public Vec3 Wrist => Tip;
-
-        /// <summary>Переходное, удалить в T110af2: прежнее имя начала точки остановки, возвращает StillOrigin.</summary>
-        public Vec3 StillShoulder => StillOrigin;
-
-        /// <summary>Переходное, удалить в T110af2: прежнее имя конца точки остановки, возвращает StillTip.</summary>
-        public Vec3 StillWrist => StillTip;
-
-        /// <summary>Переходное, удалить в T110af2: прежнее имя сырого начала луча, возвращает RawOrigin.</summary>
-        public Vec3 RawShoulder => RawOrigin;
-
-        /// <summary>Переходное, удалить в T110af2: прежнее имя сырого конца луча, возвращает RawTip.</summary>
-        public Vec3 RawWrist => RawTip;
-
         /// <summary>
         /// Рука наведения направлена к экрану в этом кадре, и трекер выдал новый луч; ложь
         /// в кадрах удержания после опускания руки (Hand ещё не None, выданный луч стоит
