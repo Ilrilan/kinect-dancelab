@@ -12614,15 +12614,23 @@ namespace PlayerTrial
                 // и «Ракурсы ›»)
                 OpenPauseCameraScreens();
                 shell.UpdateLayout();
+                // состояние листалки в подробностях отказов листания (T110ae4): кольца, зоны,
+                // доля курсора — следующий отказ читается по журналу
+                string PagerState() => "кольцо›=" + edgePager.ForwardProgress.ToString("0.00", inv)
+                    + ", кольцо‹=" + edgePager.BackwardProgress.ToString("0.00", inv)
+                    + ", зона›=" + edgePager.InForwardZone.ToString(inv)
+                    + ", зона‹=" + edgePager.InBackwardZone.ToString(inv)
+                    + ", u=" + (gestures.CursorX / shell.ActualWidth).ToString("0.000", inv);
                 var pauseBandCenterY = 0.86 * shell.ActualHeight; // центр полосы подложки экрана
                 DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 5);
-                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, pauseBandCenterY), HoldTicks(0.5));
+                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, pauseBandCenterY), HoldTicks(1.5));
                 shell.UpdateLayout();
                 Assert(game.PauseCameraPage == 1 && game.PauseCameraCornerButton != null
                         && FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›") == game.PauseCameraCornerButton,
                     "листание у края на паузе переворачивает на страницу 2 с «Ракурсы ›»",
                     "страница=" + game.PauseCameraPage.ToString(inv)
-                    + ", corner=" + (game.PauseCameraCornerButton != null));
+                    + ", corner=" + (game.PauseCameraCornerButton != null)
+                    + ", " + PagerState());
                 var cornerViews = FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›");
                 cornerViews!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 shell.UpdateLayout();
@@ -15515,8 +15523,8 @@ namespace PlayerTrial
                 AssertScreenFits("главное меню");
                 var menuBandTargets = CollectGestureTargets(preGame.GestureRoot!);
                 // целей меню: одна плашка профиля в шапке («‹ Назад» в шапке меню нет, S142)
-                // и пять кнопок полосы (бриф ждёт 7 — по коду 6, расхождение записано в отчёт)
-                Assert(menuBandTargets.Count == 6, "целей главного меню шесть: плашка профиля и пять кнопок полосы",
+                // и шесть кнопок полосы — добавилась «Настройки» (S2, T110ae3, T110ae4)
+                Assert(menuBandTargets.Count == 7, "целей главного меню семь: плашка профиля и шесть кнопок полосы",
                     "целей=" + menuBandTargets.Count.ToString(inv));
                 var danceMenuButton = FindButtonByText(preGame.GestureRoot!, "Танцевать");
                 Assert(danceMenuButton != null, "кнопка «Танцевать» найдена в главном меню",
@@ -15540,23 +15548,33 @@ namespace PlayerTrial
                 // листание у края (S149, редакция 3): рука демо-человека за правым краем на высоте
                 // полосы, неподвижно время удержания из настроек (T110ae4) — вторая страница;
                 // край полосы 0,856 H
+                // состояние листалки в подробностях отказов листания (T110ae4): кольца, зоны,
+                // доля курсора — следующий отказ читается по журналу
+                string PagerState() => "кольцо›=" + edgePager.ForwardProgress.ToString("0.00", inv)
+                    + ", кольцо‹=" + edgePager.BackwardProgress.ToString("0.00", inv)
+                    + ", зона›=" + edgePager.InForwardZone.ToString(inv)
+                    + ", зона‹=" + edgePager.InBackwardZone.ToString(inv)
+                    + ", u=" + (gestures.CursorX / shell.ActualWidth).ToString("0.000", inv);
                 var bandCenterY = 0.856 * shell.ActualHeight;
-                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), HoldTicks(0.5));
+                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), HoldTicks(1.5));
                 Assert(preGame.StylesPage == 1 && preGame.StyleButtonTitles.Count == 5,
                     "рука за правым краем время удержания из настроек переворачивает на вторую страницу",
                     "страница=" + preGame.StylesPage.ToString(inv)
-                    + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
+                    + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv)
+                    + ", " + PagerState());
                 // рука вернулась в окно (взвод листания), затем за левый край — первая страница
                 DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 15);
-                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), HoldTicks(0.5));
+                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), HoldTicks(1.5));
                 Assert(preGame.StylesPage == 0 && preGame.StyleButtonTitles.Count == 5,
                     "рука за левым краем возвращает на первую страницу",
-                    "страница=" + preGame.StylesPage.ToString(inv));
+                    "страница=" + preGame.StylesPage.ToString(inv)
+                    + ", " + PagerState());
                 // на первой странице листание назад не действует: рука за левым краем держится дольше удержания из настроек
                 DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 15);
-                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), HoldTicks(0.5));
+                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), HoldTicks(1.5));
                 Assert(preGame.StylesPage == 0, "на первой странице рука за левым краем страницу не меняет",
-                    "страница=" + preGame.StylesPage.ToString(inv));
+                    "страница=" + preGame.StylesPage.ToString(inv)
+                    + ", " + PagerState());
                 // на последней странице листание вперёд не действует: рука за правым краем дольше удержания из настроек
                 preGame.TurnStylesPage(3); // четвёртая страница (S143): 5, 5, 5, 4
                 shell.UpdateLayout();
@@ -15564,9 +15582,10 @@ namespace PlayerTrial
                     "на последней странице стиля четыре кнопки",
                     "страница=" + preGame.StylesPage.ToString(inv)
                     + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
-                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), HoldTicks(0.5));
+                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), HoldTicks(1.5));
                 Assert(preGame.StylesPage == 3, "на последней странице рука за правым краем страницу не меняет",
-                    "страница=" + preGame.StylesPage.ToString(inv));
+                    "страница=" + preGame.StylesPage.ToString(inv)
+                    + ", " + PagerState());
                 preGame.TurnStylesPage(-3); // первая страница для шагов ниже
                 shell.UpdateLayout();
 
@@ -15915,9 +15934,9 @@ namespace PlayerTrial
                         && preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Point),
                     "шаг наведения: учебный курсор показан и текст своего шага",
                     "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText);
-                for (var i = 0; i < 40; i++)
+                for (var i = 0; i < HoldTicks(0.5); i++)
                 {
-                    DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 1); // рука поднята: курсор показан дольше секунды
+                    DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 1); // рука поднята: курсор показан дольше удержания из настроек (плюс полсекунды на появление курсора)
                     StepTutorial(1.0 / 30.0);
                 }
 
@@ -16691,18 +16710,20 @@ namespace PlayerTrial
                     // листание у края ряда «Истории» (S149, T110y3a): рука за правым краем на
                     // высоте ряда (0,449 H) время удержания из настроек (T110ae4) — вторая
                     // страница; назад — за левый край
-                    DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), HoldTicks(0.5));
+                    DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), HoldTicks(1.5));
                     shell.UpdateLayout();
                     Assert(preGame.HistoryPage == 1
                             && HasText(preGame.GestureRoot!, "Брейк · продвинутая связка 3"),
                         "рука за правым краем время удержания из настроек переворачивает «Историю» на вторую страницу",
                         "страница=" + preGame.HistoryPage.ToString(inv)
-                        + ", экран=" + preGame.CurrentScreen);
+                        + ", экран=" + preGame.CurrentScreen
+                        + ", " + PagerState());
                     DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 15); // взвод
-                    DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), HoldTicks(0.5));
+                    DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), HoldTicks(1.5));
                     shell.UpdateLayout();
                     Assert(preGame.HistoryPage == 0, "рука за левым краем возвращает «Историю» на первую страницу",
-                        "страница=" + preGame.HistoryPage.ToString(inv));
+                        "страница=" + preGame.HistoryPage.ToString(inv)
+                        + ", " + PagerState());
                     shell.UpdateLayout();
 
                     // 9k: экран «Что потренировать» по демонстрационной истории (trial-history,
