@@ -184,6 +184,43 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
+        // 2a. «Локинг» на второй странице «Стиля» (T110y3h, редакция 3): пять
+        //     стилей на странице, «Локинг» седьмой в GenreOrder; листание
+        //     TurnStylesPage(1) — тот же вызов, что окно делает в снимке
+        //     gesture-point.
+        // ------------------------------------------------------------------
+
+        [Fact]
+        public void StylesScreen_Locking_OnSecondPage_AfterTurnForward()
+        {
+            // состояние chrome читается и листается внутри STA-потока (BuildScreen):
+            // снаружи доступны только обычные данные, снимаем их копиями
+            (int PageBefore, int PageAfter, int PageCount, List<string> First, List<string> Second)? result = null;
+            BuildScreen(RootWidth, chrome =>
+            {
+                GameCatalogInto(chrome);
+                chrome.Show(PreGameScreen.Styles);
+                var first = new List<string>(chrome.BandTitles);
+                var pageBefore = chrome.StylesPage;
+                var pageCount = chrome.StylesPageCount;
+                // листание вперёд на одну страницу — вызов состояния gesture-point (T110y3h)
+                chrome.TurnStylesPage(1);
+                result = (pageBefore, chrome.StylesPage, pageCount, first, new List<string>(chrome.BandTitles));
+            });
+
+            Assert.True(result != null, "BuildScreen не выполнил feed");
+            var state = result!.Value;
+            // первая страница: пять кнопок, «Локинг» на ней нет (седьмой в GenreOrder)
+            Assert.Equal(0, state.PageBefore);
+            Assert.Equal(4, state.PageCount);
+            Assert.Equal(5, state.First.Count);
+            Assert.DoesNotContain("Локинг", state.First);
+            // листание вперёд на страницу 2 показывает «Локинг»
+            Assert.Equal(1, state.PageAfter);
+            Assert.Contains("Локинг", state.Second);
+        }
+
+        // ------------------------------------------------------------------
         // 3. Узкое окно 1287 на 780: площадь 1,65 к 1, полоса помещается.
         // ------------------------------------------------------------------
 

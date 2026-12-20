@@ -3667,8 +3667,16 @@ namespace PlayerTrial
                             preGame.TurnPage(1);
                             break;
                         case "styles":
+                            preGame.Show(PreGameScreen.Styles);
+                            break;
                         case "gesture-point":
                             preGame.Show(PreGameScreen.Styles);
+                            // «Локинг» седьмой в GenreOrder — на второй странице «Стиля»
+                            // (пять стилей на странице, редакция 3, T110y1): листаем тем же
+                            // вызовом, что и регрессия (TurnStylesPage(1)), иначе
+                            // ApplyGestureShot кнопку не находит и снимок остаётся без
+                            // курсора и ореолов
+                            preGame.TurnStylesPage(1);
                             break;
                         case "styles-page4":
                             // последняя страница «Стиля» (S143, T110y1): четыре кнопки полосы
