@@ -412,7 +412,7 @@ namespace PlayerTrial
             "profiles", "profile", "profile-edit", "profile-colours", "profile-delete",
             "history", "history-page2", "next-up",
             "measures", // «Мерки» демо-профиля (T110y3g)
-            "scene-params", "scene-params-empty", "scene-setup", "scene-setup-low", "scene-3d",
+            "scene-params", "scene-params-empty", "scene-setup", "scene-setup-low", "scene-setup-done", "scene-3d",
             "voice-heard", "record-duo", "login-duo", "login-duo-confirm", "login-duo-result",
             "game-duo", "game-duo-lost", "two-views-duo",
             "tutorial-point", "tutorial-nod", "tutorial-shake", "tutorial-stop",
@@ -439,7 +439,7 @@ namespace PlayerTrial
         /// <summary>Оформление окна (S50): debug или game.</summary>
         public string Ui { get; private set; } = "debug";
 
-        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1, S119/T109t2, T110y3b, T110y3a, T110y3g): play, pause, pause-menu, countdown, final, camera, camera-view-pause, stop-pose, library*, record, record-card, camera-view, main-menu, styles, records, records-page2 (S144/T110y3a), profiles, profile, profile-edit, profile-colours, profile-delete, history, history-page2 (S147/T110y3a), next-up, measures («Мерки» демо-профиля, T110y3g), scene-params, scene-params-empty, scene-setup, scene-3d, scene-setup-low, login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-., два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2); меню паузы pause-menu, экран положений на паузе camera-view-pause и поза остановки stop-pose — T109le (S101, S103, S148); полный перечень — Options.PreGameShotStates и Options.InGameShotStates, неизвестное значение — ошибка запуска.</summary>
+        /// <summary>Состояние игрового экрана или экранов до трека на снимке --shot (S57, S64/T68, S67/T71, S147/T109ld, S119/T109t1, S119/T109t2, T110y3b, T110y3a, T110y3g): play, pause, pause-menu, countdown, final, camera, camera-view-pause, stop-pose, library*, record, record-card, camera-view, main-menu, styles, records, records-page2 (S144/T110y3a), profiles, profile, profile-edit, profile-colours, profile-delete, history, history-page2 (S147/T110y3a), next-up, measures («Мерки» демо-профиля, T110y3g), scene-params, scene-params-empty, scene-setup, scene-3d, scene-setup-low, scene-setup-done (S126, T110ac), login*, login-duo*, record-duo, game-duo*, gesture-point, gesture-pause, voice-heard, tutorial-., два ракурса эталона two-views, two-views-duo, two-views-no-video (S131-S133, T109zb), экран «Ракурсы эталона» views, camera-view-second (S146, T109zc2); меню паузы pause-menu, экран положений на паузе camera-view-pause и поза остановки stop-pose — T109le (S101, S103, S148); полный перечень — Options.PreGameShotStates и Options.InGameShotStates, неизвестное значение — ошибка запуска.</summary>
         public string? GameState { get; private set; }
 
         /// <summary>Число игроков (specs/player/trial-duel.md, S12, T107c): 2 включает игру вдвоём
@@ -624,6 +624,7 @@ namespace PlayerTrial
             // scene-setup|scene-3d (specs/player/trial-scene.md, S119, T109t2: шаг полной
             // настройки с подсвеченным углом и аксонометрия комнаты), scene-setup-low
             // (S113, T110y3b: шаг «Точность низка» после четырёх проходов со смещением),
+            // scene-setup-done (S126, T110ac: шаг итога «Сцена настроена» с кнопкой «Готов»),
             // library* — записи стиля
             // (прежняя «Библиотека» разделена на «Стиль» и «Записи», S143-S144) или record (S64, S65/T68/T69),
             // library-advanced -- записи с открытой вкладкой «Продвинутые»,

@@ -681,8 +681,8 @@ namespace PlayerTrial
         private readonly GestureTracker sceneCheckTracker = new GestureTracker();
 
         /// <summary>Приём показа быстрой проверки (S114, T110s3): тот же счётчик удержаний, что
-        /// в полной настройке (SceneSetupShowAccept, T110s2) — 4 секунды остановленной руки,
-        /// сброс при дрейфе больше 3 градусов.</summary>
+        /// в полной настройке (SceneSetupShowAccept, T110s2) — 3 секунды остановленной руки
+        /// (S125, T110ac), сброс при дрейфе больше 3 градусов.</summary>
         private readonly SceneSetupShowAccept sceneCheckAccept = new(SceneSetupRayHoldSec, SceneSetupHoldDriftDeg);
 
         // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2): диагональ,
@@ -3719,6 +3719,15 @@ namespace PlayerTrial
                             GoSceneSetupNext();
                             GoSceneSetupReady();
                             break;
+                        case "scene-setup-done":
+                            // снимок шага итога (S126, T110ac): полная настройка открыта и стоит
+                            // на шаге Done с итогом «Сцена настроена»; часы настройки стоят
+                            // (gesturesFrozen ниже) — автоуход в меню не срабатывает
+                            StartSceneSetup();
+                            GoSceneSetupNext();
+                            GoSceneSetupReady();
+                            ShowSceneSetupDone("Сцена настроена", "Среднее смещение 2.4 см");
+                            break;
                         case "scene-3d":
                             // снимок 3D сцены (trial-scene S119, T109t2): телевизор, сенсоры, пол
                             // и игрок; у файла демо-сцены экрана может не быть — подставляется
@@ -3817,6 +3826,13 @@ namespace PlayerTrial
                     // демо-лучам — после ShowPreGame, размеры площади известны; часы жестов
                     // стоят — кадр стабилен
                     DriveSceneSetupLowShot();
+                    gesturesFrozen = true;
+                }
+
+                if (preGameState == "scene-setup-done")
+                {
+                    // снимок шага итога (S126, T110ac): часы жестов стоят — StepSceneSetup
+                    // не тикает и автоуход в меню через SceneSetupDoneSec не срабатывает
                     gesturesFrozen = true;
                 }
 
@@ -7615,8 +7631,8 @@ namespace PlayerTrial
         /// Тик быстрой проверки (specs/player/trial-scene.md, S114, T110s3): курсор жеста на этом
         /// экране спрятан, руку читает трекер проверки из кадра жестов. Приём показа — тот же
         /// механизм, что на шаге показов полной настройки (T110s2): удержание копится, пока луч
-        /// остановлен (Pointing.Still), SceneSetupRayHoldSec 4 секунды, сброс при дрейфе точки
-        /// остановки больше SceneSetupHoldDriftDeg; вокруг точки растёт кольцо заполнения.
+        /// остановлен (Pointing.Still), SceneSetupRayHoldSec 3 секунды (S125, T110ac), сброс при
+        /// дрейфе точки остановки больше SceneSetupHoldDriftDeg; вокруг точки растёт кольцо заполнения.
         /// Кружок стоит на макете в долях SceneCheckPoints; образец — положение кружка в системе
         /// координат курсора (u = x/ширина площади, v = 1 − y/высота). Ошибка точки —
         /// ScreenSolver.ResidualM по экрану, которым играл бы курсор (GestureScreenPlane()).
@@ -7893,7 +7909,7 @@ namespace PlayerTrial
         /// <summary>Проход показов для снимка и регрессии (S113, T110s2): пять точек
         /// SceneSetupTargets, offsetXpx — горизонтальный сдвиг демо-луча в пикселях окна.
         /// Остановка луча наступает через StillHoldSec 0,3 с после смены позы, приём — ещё
-        /// через SceneSetupRayHoldSec 4 с: 180 тиков (6 с) на точку покрывают запасом.
+        /// через SceneSetupRayHoldSec 3 с (S125, T110ac): 180 тиков (6 с) на точку покрывают запасом.
         /// UpdateGestures рядом с тиком настройки не зовётся: на шаге показов курсор спрятан.</summary>
         private void DriveSceneSetupPass(double offsetXpx)
         {
