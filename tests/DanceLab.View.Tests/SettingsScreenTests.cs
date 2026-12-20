@@ -101,9 +101,12 @@ namespace DanceLab.View.Tests
 
         /// <summary>Кнопка шапки возврата на экране «Настройки» подписана «‹ Главное»
         /// (S2, specs/player/trial-settings.md, T110ae4: экран первого уровня, открыт из
-        /// главного меню), и её нажатие ведёт в главное меню.</summary>
+        /// главного меню) и объявляет команду Back (specs/player/trial-architecture.md,
+        /// «Виды»: кнопка несёт FlowDecl.Kind, T111f2c2). Куда ведёт нажатие, решает таблица
+        /// окна: путь мыши и жеста покрыт проверками подключения окна
+        /// (MainWindowFlowWiringTests, «Настройки» — жестовый путь в меню).</summary>
         [Fact]
-        public void SettingsScreen_HeaderBackButton_SaysBackToMenu_AndGoesToMenu()
+        public void SettingsScreen_HeaderBackButton_SaysBackToMenu_AndDeclaresBack()
         {
             StaRunner.Run(() =>
             {
@@ -112,12 +115,7 @@ namespace DanceLab.View.Tests
 
                 var backButton = FindButtonByText(chrome.Root, "‹ Главное");
                 Assert.NotNull(backButton);
-
-                var backToMenu = false;
-                chrome.ScreenShown += s => { if (s == PreGameScreen.Menu) { backToMenu = true; } };
-                backButton!.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                Assert.True(backToMenu, "Click кнопки «‹ Главное» ведёт в главное меню");
-                Assert.Equal(PreGameScreen.Menu, chrome.CurrentScreen);
+                Assert.Equal(CommandKind.Back, FlowDecl.GetKind(backButton!));
             });
         }
 

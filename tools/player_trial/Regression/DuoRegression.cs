@@ -1302,6 +1302,33 @@ namespace PlayerTrial
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
+            // проверка «переходы без расхождений» (T111f2b3): с журналом — в нём нет строки
+            // flow, в подробностях которой есть «окно осталось» (детектор ошибки таблицы,
+            // правило «Временная линза» спеки trial-architecture); без журнала нечего проверять
+            if (opts.Journal)
+            {
+                var flowLines = ReadJournalLines(journal == null ? string.Empty : journal.Path);
+                var flowTotal = 0;
+                var flowMismatch = 0;
+                foreach (var raw in flowLines)
+                {
+                    var parsed = JournalLine.Parse(raw);
+                    if (parsed.Kind != "flow")
+                    {
+                        continue;
+                    }
+
+                    flowTotal++;
+                    if (parsed.Details.Contains("окно осталось"))
+                    {
+                        flowMismatch++;
+                    }
+                }
+
+                Assert(flowMismatch == 0, "переходы без расхождений",
+                    "строк flow=" + flowTotal.ToString(inv) + ", с «окно осталось»=" + flowMismatch.ToString(inv));
+            }
+
             ApplyTuning(TuningSettings.Default); // демо-файл настроек возвращён к умолчанию (T110ae4)
             log.Dispose();
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));

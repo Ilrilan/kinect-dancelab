@@ -1281,6 +1281,8 @@ namespace PlayerTrial
         internal readonly FlowActions actions;
         internal readonly FlowCoordinator coordinator;
         internal readonly GestureInput gestureInput;
+        internal readonly PointerInput pointerInput;
+        internal readonly VoiceInput voiceInput;
         private LiveRecorder? sessionRecorder;
         private int sessionSkeletonFrames;
         private DateTime? lastSensorFrameUtc;
@@ -1873,6 +1875,7 @@ namespace PlayerTrial
                 inputOptions);
             RegisterFlowActions();
             gestureInput = new GestureInput(gestures, userInput, journal); // кивок и покачивание идут через общий вход: подписки окна на Shake и FreeNod сняты (T111f2b2)
+            pointerInput = new PointerInput(this, userInput); // мышь по кнопкам с объявленной командой: «назад» шапки — через таблицу (T111f2c2); освобождается вместе с окном — как gestureInput, у окна нет Dispose-сайта
 
             preGame.TutorialRequested += OpenTutorialFromHeader; // «✋ Обучение» в шапке (S80, T78)
             preGame.TutorialSkipRequested += FinishTutorial; // «Пропустить» (S80, T78)
@@ -1881,7 +1884,7 @@ namespace PlayerTrial
             gestures.Activated += OnGestureActivated; // нажатия жестом: зачёт шагов обучения (S82, T78)
             voice = new VoiceController(RepoRoot()); // голосовые команды: модель, устройство, состояние (S86, T82)
             preGame.VoiceToggled += ToggleVoice; // кнопка микрофона в шапке (S90)
-            voice.Command += OnVoiceCommand; // маршрутизация фраз по экранам (S87)
+            voiceInput = new VoiceInput(voice, userInput, journal, LegacyVoiceCommand); // голос через общий вход: «да» — Confirm(Voice) по таблице, остальное — прежний маршрут окна (T111f2b3)
             voice.StatusChanged += OnVoiceStatusChanged; // индикатор шапки (S86)
             preGame.RecordOpened += seq => OpenRecord(ResolveTake(seq)); // из библиотеки берётся запомненное исполнение связки (T95, раздел 5)
             preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7)

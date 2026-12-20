@@ -1339,7 +1339,7 @@ namespace PlayerTrial
             backButton.HorizontalAlignment = HorizontalAlignment.Left;
             backButton.VerticalAlignment = VerticalAlignment.Top;
             backButton.Margin = new Thickness(8, 4, 0, 0);
-            backButton.Click += (s, e) => GoBack();
+            FlowDecl.SetKind(backButton, CommandKind.Back); // «назад» шапки — команда Back: мышь и жест ведёт таблица (T111f2c2)
             // сдвиг «‹ …» от левого края зависит от ширины плашки, а она своя на каждом
             // экране (текст уровня); SizeChanged переигрывает UpdatePlateOffsets (T109lb2)
             backButton.SizeChanged += (s, e) => UpdatePlateOffsets();

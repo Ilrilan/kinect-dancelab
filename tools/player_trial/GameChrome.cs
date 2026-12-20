@@ -281,7 +281,7 @@ namespace PlayerTrial
     /// (пауза, отсчёт, карточка результатов, меню ракурса).
     /// Только элементы и стиль; логики воспроизведения нет.
     /// </summary>
-    internal sealed class GameChrome
+    internal sealed partial class GameChrome
     {
         /// <summary>Ступени скорости «0,5×», «1×», «1,5×», «2×» (specs/player/trial-labels.md, раздел 1,
         /// запятая как десятичный разделитель — решение 18.12.2026, T109le):

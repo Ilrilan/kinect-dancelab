@@ -614,6 +614,13 @@ namespace PlayerTrial
             actions.Register("LegacyCameraRowBack", step => preGame.CameraRowBack());
             CancelRow("LegacyCloseProfiles", step => preGame.GoBack()); // путь ведёт по ProfileReturnScreen/remeasureProfileId: мост до внутренних шагов (T111f4)
             CancelRow("LegacyCancelEditor", step => preGame.GoBack()); // путь ведёт по editBack/editBackCloses: мост до внутренних шагов (T111f4)
+            // «назад» шапки (T111f2c2): команда Back кнопки ведёт через таблицу в тот же
+            // GoBack(), куда шапка звала прямо; переключатель внутри решает по текущему
+            // экрану. Повторы имён уже зарегистрированных строк «назад» не нужны: реестр
+            // запрещает, и обработчики зовут тот же код — LegacyCameraRowBack зовёт
+            // CameraRowBack (та же ветка, что Camera-случай GoBack()), LegacyCloseProfiles
+            // и LegacyCancelEditor зарегистрированы выше с preGame.GoBack().
+            actions.Register("HeaderBack", step => preGame.GoBack());
 
             // настоящие строки «нет» (T111f2b2): общий порядок прежней цепочки — сначала «нет»
             // экрана-вопроса (S121, T110b), потом действие экрана
@@ -705,15 +712,24 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Голосовая команда вызывает то же действие, что и кнопка текущего экрана (S87); чужая команда ничего не делает.</summary>
+        /// <summary>Голосовая команда вызывает то же действие, что и кнопка текущего экрана (S87); чужая команда ничего не делает.
+        /// Проверки зовут тот же путь, что событие голоса (T111f2b3).</summary>
         private void OnVoiceCommand(VoiceCommand command)
         {
-            journal?.Input("voice", "«" + command.Text + "»: " + command.Action); // фраза и действие команды (T110ad2, контракт «Ввод»)
-            if (uiMode != UiMode.Game)
-            {
-                return;
-            }
+            voiceInput.Command(command);
+        }
 
+
+        /// <summary>Временный маршрут голосовых действий, ещё не перенесённых в таблицу
+        /// (T111f3, T111f5c): «нет» и «назад» остаются здесь до решения владельца (заметка в
+        /// спеке под T111f2b2) — они сегодня действуют уже, чем покачивание и кнопка шапки,
+        /// проведение их через таблицу распространило бы их на все экраны, где действует
+        /// покачивание. Строку ввода «voice» и проверку режима оформления делает источник
+        /// (VoiceInput); голосовое «да» уходит в таблицу как Confirm(Voice). Дальше —
+        /// прежний OnVoiceCommand без первой строки, без проверки оформления и без случая
+        /// Yes: всё в том же порядке.</summary>
+        private void LegacyVoiceCommand(VoiceCommand command)
+        {
             var records = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Records;
             var record = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Record;
             var profile = stage == Stage.PreGame && PreGameChrome.IsProfileScreen(preGame.CurrentScreen);
@@ -779,9 +795,6 @@ namespace PlayerTrial
                     break;
                 case VoiceAction.Back when profile:
                     preGame.GoBack(); // «назад» голосом ведёт, куда ведёт «‹ Назад» шапки (S142, S147)
-                    break;
-                case VoiceAction.Yes when stage == Stage.PreGame: // «да» голосом — как кивок (S87, S121, T110d)
-                    AnswerHead(true);
                     break;
                 case VoiceAction.No when stage == Stage.PreGame: // «нет» голосом — как покачивание (S87, S121, T110d)
                     AnswerHead(false);

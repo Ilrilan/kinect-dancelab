@@ -8,10 +8,12 @@
 namespace PlayerTrial
 {
     using System;
+    using System.Windows;
     using DanceLab.Core.Flow;
 
     /// <summary>Перевод сырых жестов в команды: кивок без цели → Confirm(Gesture),
-    /// покачивание → Cancel(Gesture); нажатие цели — путь GestureController (T111f2c).</summary>
+    /// покачивание → Cancel(Gesture); кивок на элементе с объявленной командой (FlowDecl.Kind)
+    /// → команда этого вида с источником Gesture (T111f2c2).</summary>
     internal sealed class GestureInput : IDisposable
     {
         private readonly GestureController gestures;
@@ -26,6 +28,7 @@ namespace PlayerTrial
             this.journal = journal;
             gestures.Shake += Shake;
             gestures.FreeNod += Nod;
+            gestures.Activated += Activated;
         }
 
         /// <summary>Покачивание головой: строка ввода (T110ad2; курсор и голова — T110ai1),
@@ -54,6 +57,34 @@ namespace PlayerTrial
             input.Confirm(FlowSource.Gesture);
         }
 
+        /// <summary>Кивок на наведённом элементе (T111f2c2, «Нажатие цели — один путь»):
+        /// на элементе с объявленной командой — команда в единый вход (вид Press → Press с
+        /// целью, другой вид — команда вида) с источником Gesture; строки ввода «activate»
+        /// здесь нет: её пишет окно (OnGestureActivated, T110ad2). Без объявленной команды —
+        /// ничего: контроллер поднимает Click или зовёт Gesture.Action, как теперь (мост).</summary>
+        public void Activated(FrameworkElement element)
+        {
+            if (input.Options.Mode != UiMode.Game)
+            {
+                return;
+            }
+
+            var kind = FlowDecl.GetKind(element);
+            if (!kind.HasValue)
+            {
+                return;
+            }
+
+            if (kind.Value == CommandKind.Press)
+            {
+                input.Press(FlowDecl.GetTarget(element), FlowSource.Gesture);
+            }
+            else
+            {
+                input.Submit(new FlowCommand(kind.Value, null, FlowSource.Gesture));
+            }
+        }
+
         /// <summary>Снятие подписок на события контроллера.</summary>
         public void Dispose()
         {
@@ -65,6 +96,7 @@ namespace PlayerTrial
             disposed = true;
             gestures.Shake -= Shake;
             gestures.FreeNod -= Nod;
+            gestures.Activated -= Activated;
         }
     }
 }

@@ -494,9 +494,20 @@ namespace PlayerTrial
             return rayHitSeen ? (rayHitX, rayHitY) : (width / 2.0, height / 2.0);
         }
 
+        /// <summary>Нажатие цели (S76): событие Activated поднимается всегда (журнал и обучение
+        /// в окне); дальше — правило «Нажатие цели — один путь» (specs/player/
+        /// trial-architecture.md, T111f2c2): на элементе с объявленной командой (FlowDecl.Kind)
+        /// контроллер больше ничего не делает — команду контроллеру подаёт источник
+        /// GestureInput; элемент без команды — временный мост: Click кнопки или Gesture.Action,
+        /// как теперь.</summary>
         private void Activate(FrameworkElement element)
         {
             Activated?.Invoke(element);
+            if (FlowDecl.GetKind(element) != null)
+            {
+                return;
+            }
+
             if (element is Button button)
             {
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
