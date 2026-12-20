@@ -226,11 +226,13 @@ namespace DanceLab.View.Tests
                 var retry = false;
                 var restart = false;
                 var keep = false;
+                var finished = false;
                 chrome.SceneSetupNext += () => next = true;
                 chrome.SceneSetupReady += () => ready = true;
                 chrome.SceneSetupRetry += () => retry = true;
                 chrome.SceneSetupRestart += () => restart = true;
                 chrome.SceneSetupKeep += () => keep = true;
+                chrome.SceneSetupFinishRequested += () => finished = true;
                 chrome.Show(PreGameScreen.SceneSetup);
                 chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Diagonal);
                 Assert.True(chrome.HasHeadAnswer);
@@ -253,7 +255,10 @@ namespace DanceLab.View.Tests
                 chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
                 Assert.False(chrome.HasHeadAnswer, "показы точек: вопроса нет");
                 chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done);
-                Assert.False(chrome.HasHeadAnswer, "настройка закончена: вопроса нет");
+                Assert.True(chrome.HasHeadAnswer);
+                chrome.HeadAnswer.Yes!.Invoke();
+                Assert.True(finished, "итог настройки: кивок «Готов» (S126, T110ac)");
+                Assert.Null(chrome.HeadAnswer.No);
 
                 // быстрая проверка: обычная без вопроса, без экрана сцены — «да» и «нет» (S114, S121)
                 var checkSkipped = false;

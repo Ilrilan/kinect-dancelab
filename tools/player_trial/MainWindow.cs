@@ -655,6 +655,10 @@ namespace PlayerTrial
         /// <summary>Допуск средней ошибки быстрой проверки, м: не больше — сцена верна (S114, на глаз).</summary>
         private const double SceneCheckTolM = 0.10;
 
+        /// <summary>Сколько секунд итог быстрой проверки стоит с результатом, потом меню
+        /// открывается само (S126, T110ac).</summary>
+        private const double SceneCheckDoneSec = 3.0;
+
         /// <summary>Быстрая проверка сцены идёт (S114, T109s).</summary>
         private bool sceneCheckActive;
 
@@ -667,6 +671,10 @@ namespace PlayerTrial
         /// <summary>Часы быстрой проверки (S114, T110s3): ведут кадры трекера руки и удержания
         /// приёма — те же часы, что копят удержание.</summary>
         private double sceneCheckClock;
+
+        /// <summary>До каких часов проверки итог простоя стоит на экране, затем меню само
+        /// (S126, T110ac); итога нет — −1.</summary>
+        private double sceneCheckDoneUntil = -1.0;
 
         /// <summary>Трекер руки быстрой проверки (S114, T110s3): тот же GestureTracker, что на
         /// шаге показов полной настройки (T110s2); даёт признак остановки и точку остановки.</summary>
@@ -688,8 +696,9 @@ namespace PlayerTrial
         };
 
         /// <summary>Остановка луча удержана столько, прежде чем показ принят, секунды
-        /// (S112, «Удержания в игре»: 4 секунды).</summary>
-        private const double SceneSetupRayHoldSec = 4.0;
+        /// (S125, T110ac: владелец 20.12.2026 — руки затекают, прежние 4 секунды;
+        /// нижняя граница правила «Удержания в игре»).</summary>
+        private const double SceneSetupRayHoldSec = 3.0;
 
         /// <summary>Сдвиг направления точки остановки за удержание больше этого — удержание
         /// начинается заново, градусы (S112, на глаз).</summary>
@@ -700,6 +709,10 @@ namespace PlayerTrial
 
         /// <summary>Сколько секунд держится строка «Поправка внесена…» перед следующим проходом (S113, на глаз).</summary>
         private const double SceneSetupPauseSec = 4.0;
+
+        /// <summary>Сколько секунд шаг итога настройки ждёт кивок или кнопку «Готов»,
+        /// потом меню открывается само (S126, T110ac).</summary>
+        private const double SceneSetupDoneSec = 4.0;
 
         /// <summary>Этапы полной настройки сцены (S112, S113, T110s2).</summary>
         private enum SceneSetupStage
@@ -752,6 +765,10 @@ namespace PlayerTrial
         /// <summary>До каких часов настройки держится строка результата перед следующим проходом;
         /// паузы нет — −1 (S113).</summary>
         private double sceneSetupPauseUntil = -1.0;
+
+        /// <summary>До каких часов настройки шаг итога стоит на экране, затем меню само
+        /// (S126, T110ac); итога нет — −1.</summary>
+        private double sceneSetupDoneUntil = -1.0;
 
         /// <summary>Свой отслеживатель луча руки полной настройки: независим от часов слоя жестов.</summary>
         private readonly GestureTracker sceneSetupTracker = new GestureTracker();
@@ -1752,6 +1769,13 @@ namespace PlayerTrial
             preGame.SceneSetupRetry += RestartSceneSetupShow; // «Повторить показ» (S113, T110s2)
             preGame.SceneSetupRestart += RestartSceneSetup; // «Повторить настройку» (S113, T110s2)
             preGame.SceneSetupKeep += KeepSceneSetupAsIs; // «Сохранить как есть» (S113, T109t2)
+            preGame.SceneSetupFinishRequested += () =>
+            {
+                if (sceneSetupActive && sceneSetupStage == SceneSetupStage.Done)
+                {
+                    FinishSceneSetup(); // кивок, голос «да» или кнопка «Готов» шага итога (S126, T110ac)
+                }
+            };
             preGame.PlayersCountSelected += SetPlayersCount; // «Игроки: 1 · 2» на карточке записи (trial-duel, раздел 4)
             preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
@@ -2545,6 +2569,11 @@ namespace PlayerTrial
             {
                 sceneCheckActive = false; // уход с проверки шапкой («‹ Главное») — как «Позже», без записи (T109t4)
                 preGame.SetSceneCheckOverTolerance(false); // состояние ошибки сбрасывается (T110s3)
+            }
+
+            if (sceneCheckDoneUntil > 0.0 && screen != PreGameScreen.SceneCheck)
+            {
+                sceneCheckDoneUntil = -1.0; // уход с итога проверки шапкой: автоуход отменяется (S126, T110ac)
             }
 
             if (screen == PreGameScreen.NextUp)
@@ -5499,13 +5528,9 @@ namespace PlayerTrial
             }
             else if (preGame.CurrentScreen == PreGameScreen.SceneSetup)
             {
-                if (sceneSetupStage == SceneSetupStage.Ready)
-                {
-                    return; // на шаге готовности покачивание ничего не делает: игрок только что подошёл и поворачивает голову (S121, T110b)
-                }
-
-                AbandonSceneSetup(); // «нет» с полной настройки — выход без сохранения (S112, T109t3)
-                preGame.Show(PreGameScreen.Menu); // покачивание = «‹ Назад» (S142)
+                // внутри настройки покачивание ничего не выключает (S124, T110ac);
+                // на шаге «Точность низка» «нет» уже выполнено выше через AnswerHead(false);
+                // выход — кнопка «‹ Главное» шапки (AbandonSceneSetup)
             }
             else if (preGame.CurrentScreen == PreGameScreen.Styles
                 || preGame.CurrentScreen == PreGameScreen.SceneParams // «нет» с параметров сцены ведёт в меню (S117, T109t1)
@@ -7599,6 +7624,20 @@ namespace PlayerTrial
         /// </summary>
         private void StepSceneCheck(double dt)
         {
+            if (sceneCheckDoneUntil > 0.0)
+            {
+                // итог проверки простаивает на экране с результатом (S126, T110ac):
+                // часы проверки идут, по достижении срока меню открывается само
+                sceneCheckClock += dt;
+                if (sceneCheckClock >= sceneCheckDoneUntil)
+                {
+                    sceneCheckDoneUntil = -1.0;
+                    preGame.Show(PreGameScreen.Menu);
+                }
+
+                return;
+            }
+
             if (gesturesFrozen || !sceneCheckActive || preGame.CurrentScreen != PreGameScreen.SceneCheck)
             {
                 return;
@@ -7671,7 +7710,7 @@ namespace PlayerTrial
                 preGame.SetSceneCheck(0, SceneCheckPoints.Length, result);
                 scene = scene.WithCheck(mean, DateTime.UtcNow);
                 SaveScene();
-                preGame.Show(PreGameScreen.Menu);
+                sceneCheckDoneUntil = sceneCheckClock + SceneCheckDoneSec; // итог стоит с результатом, меню само (S126, T110ac)
                 return;
             }
 
@@ -7732,6 +7771,7 @@ namespace PlayerTrial
             sceneSetupSolved = null;
             sceneSetupLastMeanM = double.NaN;
             sceneSetupPauseUntil = -1.0;
+            sceneSetupDoneUntil = -1.0; // шага итога ещё нет (S126, T110ac)
             sceneSetupAccept.Reset();
             sceneSetupAcceptedUntil = -1.0;
             // T110i2: новый заход настройки — трекер луча с нуля: унаследованная остановка
@@ -7922,7 +7962,7 @@ namespace PlayerTrial
         }
 
         /// <summary>«Сохранить как есть» при низкой точности (S113, T110s2): последний экран и
-        /// последнее среднее смещение пишутся в сцену, главное меню.</summary>
+        /// последнее среднее смещение пишутся в сцену, показывается шаг итога (S126, T110ac).</summary>
         private void KeepSceneSetupAsIs()
         {
             if (!sceneSetupActive || sceneSetupStage != SceneSetupStage.AccuracyLow || sceneSetupSolved == null)
@@ -7934,9 +7974,26 @@ namespace PlayerTrial
                 .WithScreen(sceneSetupSolved, DateTime.UtcNow)
                 .WithCheck(sceneSetupLastMeanM, DateTime.UtcNow);
             SaveScene();
+            ShowSceneSetupDone("Сцена сохранена как есть",
+                "Среднее смещение "
+                + (sceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
+        }
+
+        /// <summary>Шаг итога настройки (S126, T110ac): экран настройки остаётся с итогом,
+        /// в полосе кнопка «Готов»; меню открывается по кивку, голосу или кнопке, а без них
+        /// само через SceneSetupDoneSec. Сначала SetSceneSetupStep — он перестраивает экран
+        /// и ставит кнопку, иначе перестройка сотрёт тексты (как в StartSceneSetup).</summary>
+        private void ShowSceneSetupDone(string hint, string result)
+        {
             sceneSetupStage = SceneSetupStage.Done;
             preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done);
-            FinishSceneSetup();
+            preGame.SetSceneSetupHint(hint);
+            preGame.SetSceneSetupCounter(0, SceneSetupTargets.Length);
+            preGame.SetSceneSetupPassLine(string.Empty);
+            preGame.SetSceneSetupHold(0.0);
+            preGame.SetSceneSetupResult(result);
+            preGame.SetSceneSetupStatus("Кивните или нажмите «Готов»");
+            sceneSetupDoneUntil = sceneSetupClock + SceneSetupDoneSec;
         }
 
         /// <summary>Тик полной настройки (S112, S113, T110s2): приём показов и пауза между
@@ -7955,6 +8012,12 @@ namespace PlayerTrial
             {
                 preGame.SetSceneSetupResult(string.Empty); // «Принято» гаснет (S112)
                 sceneSetupAcceptedUntil = -1.0;
+            }
+
+            if (sceneSetupStage == SceneSetupStage.Done && sceneSetupClock >= sceneSetupDoneUntil)
+            {
+                FinishSceneSetup(); // итог простоял SceneSetupDoneSec — меню открывается само (S126, T110ac)
+                return;
             }
 
             if (sceneSetupStage != SceneSetupStage.Points)
@@ -8092,10 +8155,9 @@ namespace PlayerTrial
                     .WithScreen(result.Plane, DateTime.UtcNow)
                     .WithCheck(mean, DateTime.UtcNow);
                 SaveScene();
-                preGame.SetSceneSetupResult("Сцена настроена");
-                sceneSetupStage = SceneSetupStage.Done;
-                preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done);
-                FinishSceneSetup();
+                ShowSceneSetupDone("Сцена настроена",
+                    "Среднее смещение "
+                    + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
                 return;
             }
 
@@ -8131,11 +8193,13 @@ namespace PlayerTrial
 
         /// <summary>Выход с полной настройки без сохранения (T109t3): флаг вниз, приём показа
         /// и пауза сброшены. Ничего не решает и в меню не ведёт — ведёт тот, кто зовёт
-        /// («нет» головой; «‹ Назад» шапки — через хук OnPreGameScreenShown).</summary>
+        /// (кнопка «‹ Главное» шапки; покачивание внутри настройки с T110ac ничего не выключает,
+        /// S124).</summary>
         private void AbandonSceneSetup()
         {
             sceneSetupActive = false;
             sceneSetupPauseUntil = -1.0;
+            sceneSetupDoneUntil = -1.0; // шага итога нет (S126, T110ac)
             sceneSetupAccept.Reset();
         }
 
@@ -14028,8 +14092,17 @@ namespace PlayerTrial
                     "средняя ошибка записана в файл сцены не больше допуска",
                     "checkErrorM=" + checkSavedScene.CheckErrorM.ToString("0.0000", inv)
                     + ", допуск=" + SceneCheckTolM.ToString("0.00", inv));
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneCheck,
+                    "после пройденной проверки итог стоит с результатом на экране проверки (S126, T110ac)",
+                    "screen=" + preGame.CurrentScreen);
+                for (var ticks = 0; ticks < 100; ticks++)
+                {
+                    StepSceneCheck(1.0 / 30.0);
+                }
+
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu,
-                    "после пройденной проверки открыто главное меню", "screen=" + preGame.CurrentScreen);
+                    "итог проверки уходит в меню сам через три секунды (S126, T110ac)",
+                    "screen=" + preGame.CurrentScreen);
 
                 // (в) во время проверки курсор жеста не показывается: окно подаёт пустую
                 // плоскость экрана, кивок и покачивание при этом работают (S114, T110s3)
@@ -14445,6 +14518,17 @@ namespace PlayerTrial
                 Assert(preGame.SelectedSetupDiagonalStep == 50.0,
                     "по умолчанию подсвечена ступень текущей диагонали сцены (50 записана «Сохранить» параметров)",
                     "выбрана=" + (preGame.SelectedSetupDiagonalStep?.ToString("0", inv) ?? "нет"));
+                // покачивание на шаге диагонали не выходит из настройки (S124, T110ac):
+                // пауза стойкой гасит кулдаун покачивания (CooldownSec 0,8 с = 24 тика)
+                DriveGestures(GestureDemo.Stance(), 26);
+                DriveGestures(GestureDemo.Shake(0.10), 9);
+                DriveGestures(GestureDemo.Shake(-0.10), 9);
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneSetup
+                        && preGame.SetupStep == PreGameChrome.SceneSetupStep.Diagonal
+                        && sceneSetupActive,
+                    "покачивание на шаге диагонали не выходит из настройки",
+                    "screen=" + preGame.CurrentScreen + ", step=" + preGame.SetupStep
+                    + ", active=" + sceneSetupActive);
                 var setupStep65 = FindButtonByText(preGame.Root, "65");
                 Assert(setupStep65 != null, "кнопка ступени «65» найдена", "screen=" + preGame.CurrentScreen);
                 setupStep65!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -14500,6 +14584,19 @@ namespace PlayerTrial
                 Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 0,
                     "на шаге показов целей нет: полосы нет, плашки шапки вне целей, курсор спрятан (T110y3b)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
+
+                // покачивание на шаге показов не выходит из настройки (S124, T110ac):
+                // на показах «нет» головой не задано, покачивание ничего не делает;
+                // пауза стойкой гасит кулдаун покачивания (CooldownSec 0,8 с = 24 тика)
+                DriveGestures(GestureDemo.Stance(), 26);
+                DriveGestures(GestureDemo.Shake(0.10), 9);
+                DriveGestures(GestureDemo.Shake(-0.10), 9);
+                Assert(preGame.CurrentScreen == PreGameScreen.SceneSetup
+                        && preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
+                        && sceneSetupActive,
+                    "покачивание на шаге показов не выходит из настройки",
+                    "screen=" + preGame.CurrentScreen + ", step=" + preGame.SetupStep
+                    + ", active=" + sceneSetupActive);
 
                 // Показ одного прохода: пять точек SceneSetupTargets, offsetXpx — горизонтальный
                 // сдвиг демо-луча в пикселях окна. Остановка луча наступает через StillHoldSec
@@ -14577,12 +14674,34 @@ namespace PlayerTrial
                     "курсор=" + gestures.CursorVisible);
                 SetupWaitPause();
                 SetupDrivePass(0.0);
+                Assert(sceneSetupActive && sceneSetupStage == SceneSetupStage.Done
+                        && preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
+                        && preGame.CurrentScreen == PreGameScreen.SceneSetup
+                        && preGame.SceneSetupDoneButton != null
+                        && preGame.SceneSetupHintText == "Сцена настроена"
+                        && preGame.SceneSetupResultText.StartsWith("Среднее смещение", StringComparison.Ordinal),
+                    "по окончании настройки показан итог: шаг Done, кнопка «Готов», «Среднее смещение» (S126, T110ac)",
+                    "screen=" + preGame.CurrentScreen + ", stage=" + sceneSetupStage
+                    + ", hint=«" + preGame.SceneSetupHintText + "»"
+                    + ", result=«" + preGame.SceneSetupResultText + "»"
+                    + ", кнопка=" + (preGame.SceneSetupDoneButton != null));
+                preGame.SceneSetupDoneButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert(!sceneSetupActive && preGame.CurrentScreen == PreGameScreen.Menu,
-                    "после второго прохода «Сцена настроена»: открыто главное меню",
-                    "screen=" + preGame.CurrentScreen + ", пройдено=" + sceneSetupPassesDone.ToString(inv));
-                Assert(preGame.SceneSetupResultText == "Сцена настроена",
-                    "итог полной настройки — «Сцена настроена»",
-                    "result=«" + preGame.SceneSetupResultText + "»");
+                    "после итога настройки кнопка «Готов» открывает главное меню (S126, T110ac)",
+                    "screen=" + preGame.CurrentScreen + ", active=" + sceneSetupActive);
+
+                // снова шаг итога: автоуход в меню через SceneSetupDoneSec 4 секунды
+                // (130 тиков по 1/30 с покрывают срок с запасом) (S126, T110ac)
+                StartSceneSetup();
+                ShowSceneSetupDone("Сцена настроена", "Среднее смещение 2.0 см");
+                for (var ticks = 0; ticks < 130; ticks++)
+                {
+                    StepSceneSetup(1.0 / 30.0);
+                }
+
+                Assert(!sceneSetupActive && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "итог настройки уходит в меню сам через четыре секунды (S126, T110ac)",
+                    "screen=" + preGame.CurrentScreen + ", active=" + sceneSetupActive);
                 var demoCenter = GestureDemo.Scene.Center;
                 var setupSavedScene = SceneStore.Load(scenePath).Current;
                 var savedCenterError = setupSavedScene.Screen == null ? double.MaxValue : Math.Sqrt(
@@ -14609,11 +14728,21 @@ namespace PlayerTrial
                     "active=" + sceneSetupActive + ", пройдено=" + sceneSetupPassesDone.ToString(inv));
                 SetupWaitPause();
                 SetupDrivePass(0.0);
-                Assert(!sceneSetupActive && preGame.CurrentScreen == PreGameScreen.Menu
-                        && sceneSetupLastMeanM >= 0.02 && sceneSetupLastMeanM <= 0.05,
+                Assert(sceneSetupActive && sceneSetupStage == SceneSetupStage.Done
+                        && preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
+                        && preGame.CurrentScreen == PreGameScreen.SceneSetup,
+                    "после сдвинутого прохода итог показан на шаге Done (S126, T110ac)",
+                    "stage=" + sceneSetupStage + ", screen=" + preGame.CurrentScreen);
+                Assert(sceneSetupLastMeanM >= 0.02 && sceneSetupLastMeanM <= 0.05,
                     "второй проход точных лучей после сдвинутого: среднее смещение от 0,02 до 0,05 метра",
-                    "среднее=" + sceneSetupLastMeanM.ToString("0.0000", inv) + " м"
-                    + ", screen=" + preGame.CurrentScreen);
+                    "среднее=" + sceneSetupLastMeanM.ToString("0.0000", inv) + " м");
+                for (var ticks = 0; ticks < 130; ticks++)
+                {
+                    StepSceneSetup(1.0 / 30.0);
+                }
+
+                Assert(!sceneSetupActive && preGame.CurrentScreen == PreGameScreen.Menu,
+                    "итог уходит в меню сам", "screen=" + preGame.CurrentScreen);
                 var offsetSavedScene = SceneStore.Load(scenePath).Current;
                 var offsetCenterError = offsetSavedScene.Screen == null ? double.MaxValue : Math.Sqrt(
                     Math.Pow(offsetSavedScene.Screen.Center.X - demoCenter.X, 2)

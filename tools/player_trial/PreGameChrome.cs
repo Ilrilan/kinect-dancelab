@@ -326,6 +326,9 @@ namespace PlayerTrial
         /// <summary>Кнопка «Сохранить» ряда 2 (S117, T109t1); экрана нет — null.</summary>
         private Button? sceneParamsSaveButton;
 
+        /// <summary>Кнопка «Готов» шага итога (S126, T110ac); другой шаг или экран — null.</summary>
+        private Button? sceneSetupDoneButton;
+
         /// <summary>Текст таблицы «Параметров сцены» из последнего RebuildSceneParams — для
         /// проверок регрессии; сцены нет — «Сцена не настроена».</summary>
         private string sceneParamsText = string.Empty;
@@ -1291,6 +1294,10 @@ namespace PlayerTrial
         /// решённый экран без результата проверки.</summary>
         public event Action? SceneSetupKeep;
 
+        /// <summary>«Готов» шага итога полной настройки (S126, T110ac): кивок, голос и кнопка
+        /// ведут в главное меню — решает окно, пока шаг Done.</summary>
+        public event Action? SceneSetupFinishRequested;
+
         /// <summary>Сцена из последнего SetScene (S110, T109t1): таблицу параметров строит окно.</summary>
         public void SetScene(SceneSettings scene)
         {
@@ -1323,6 +1330,10 @@ namespace PlayerTrial
 
         /// <summary>Кнопка «Сохранить» ряда 2 параметров сцены (S117, T109t1); экрана нет — null.</summary>
         public Button? SceneParamsSaveButton => sceneParamsSaveButton;
+
+        /// <summary>Кнопка «Готов» шага итога полной настройки (S126, T110ac) — для проверок
+        /// регрессии; другой шаг или экран — null.</summary>
+        public Button? SceneSetupDoneButton => sceneSetupDoneButton;
 
         /// <summary>Корень экрана полной настройки сцены (S112, T109t2) — для проверок регрессии.</summary>
         public Grid SceneSetupRoot => sceneSetupScreen;
@@ -5417,10 +5428,11 @@ namespace PlayerTrial
         /// содержания по центру. Шаг диагонали: макет с колонкой и полоса из пяти ступеней
         /// и «Дальше ›»; готовность: текст в поле и «Готов»; показы: полосы нет, пара скрыта;
         /// повтор: «Повторить показ»; «Точность низка»: «Повторить настройку» и «Сохранить
-        /// как есть». По умолчанию подсвечена ступень текущей диагонали сцены, не совпала —
-        /// «65».</summary>
+        /// как есть»; итог: «Готов» (S126, T110ac). По умолчанию подсвечена ступень текущей
+        /// диагонали сцены, не совпала — «65».</summary>
         private void RebuildSceneSetup()
         {
+            sceneSetupDoneButton = null; // кнопка шага итога ставится заново на шаге Done (S126, T110ac)
             HeadAnswer = (null, null); // шаги Points, Done и AccuracyLow без «нет» задают свой ответ (S121, T110b)
 
             // пара «макет + колонка» в поле содержания рамки (T110y3b); видимость по шагу
@@ -5518,7 +5530,20 @@ namespace PlayerTrial
                 return;
             }
 
-            // шаги Points и Done полосы не имеют: точка подсвечена на площади (S112, T110s2);
+            if (sceneSetupStep == SceneSetupStep.Done)
+            {
+                void GoDone()
+                {
+                    SceneSetupFinishRequested?.Invoke(); // меню открывает окно, пока шаг Done (S126, T110ac)
+                }
+
+                SetBand(false, new BandItem("Готов", (Action)GoDone));
+                sceneSetupDoneButton = FindBandButton("Готов"); // для проверок регрессии (S126, T110ac)
+                HeadAnswer = (GoDone, null); // кивок «Готов», покачивание ничего не делает (S124, T110ac)
+                return;
+            }
+
+            // шаг Points полосы не имеет: точка подсвечена на площади (S112, T110s2);
             // поле содержания растягивается до строки подсказки
             SetBand(false);
         }
