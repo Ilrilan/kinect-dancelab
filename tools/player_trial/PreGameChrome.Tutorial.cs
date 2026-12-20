@@ -24,8 +24,10 @@ namespace PlayerTrial
     /// <summary>
     /// Часть класса PreGameChrome: обучение (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
+    /// Вид реализует ITutorialView (T111f5b): члены поверхности — ShowTutorial, SetTutorialSpeaker,
+    /// Show, CurrentScreen, SetProfiles; все уже открыты (internal и выше), тел не меняли.
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : ITutorialView
     {
         /// <summary>Панель наставника обучения (T110y3g): безоконная проверка снимает левый
         /// край панели против первого слота ряда содержания.</summary>

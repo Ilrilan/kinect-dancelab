@@ -870,26 +870,20 @@ namespace PlayerTrial
         private string gestureFitsNote = string.Empty;           // последняя заметка о непомещающихся зонах (регрессия, S99)
 
         /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; редакция 3, S137: шаг «Остановка танца»): шаг, часы наставника, голос.</summary>
-        private bool tutorialOn;                               // обучение идёт (открыто потоком, а не снимком)
-        private TutorialStep tutorialStep = TutorialStep.Point;
-        private double tutorialT;                              // часы наставника внутри шага, секунды
-        private double tutorialPointSec;                       // шаг наведения: курсор показан непрерывно столько
-        private bool tutorialFrozen;                           // часы наставника стоят (снимки состояний)
-        private DateTime tutorialLastTickUtc = DateTime.MinValue;
+        private bool tutorialOn { get => tutorial.tutorialOn; } // пересылка: поле переехало в TutorialFeature (T111f5b); зовёт вход
+        private TutorialStep tutorialStep { get => tutorial.tutorialStep; } // пересылка: поле переехало в TutorialFeature (T111f5b); зовёт вход
+        private bool tutorialFrozen { get => tutorial.tutorialFrozen; set => tutorial.tutorialFrozen = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставят снимки
         private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
-        private readonly TutorialSpeaker tutorialSpeaker = new TutorialSpeaker();
 
         /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока; выдержка
         /// по умолчанию StopPoseParams.HoldSec (четыре секунды) — та же, что в танце, по правилу
         /// владельца о задержках на неподвижное положение 3-5 секунд (T109zg); сработал — шаг
         /// засчитан.</summary>
-        private readonly StopPoseTracker tutorialStopTracker; // создаётся в конструкторе с общими параметрами (T110ae2)
-
-        private double tutorialStopWallSec;                    // реальное время шага остановки, секунды
+        private readonly StopPoseTracker tutorialStopTracker; // создаётся в конструкторе с общими параметрами (T110ae2); живёт в окне, фича получает его в конструкторе (T111f5b)
 
         /// <summary>Канонический кадр игрока вместо сенсора на шаге остановки (регрессия подаёт
         /// StopPoseDemo.Pose(), T109ze): его видят сцена обучения и трекер шага; null — как обычно.</summary>
-        private CanonicalFrame? tutorialDemoFrame;
+        private CanonicalFrame? tutorialDemoFrame { get => tutorial.tutorialDemoFrame; set => tutorial.tutorialDemoFrame = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставит регрессия
 
         /// <summary>Голосовые команды (specs/player/trial-voice-menu.md, S84-S90, T82).</summary>
         private readonly VoiceController voice;
