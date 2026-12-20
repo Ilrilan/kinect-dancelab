@@ -2,6 +2,7 @@ using System;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
+using DanceLab.Core.Settings;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -10,7 +11,8 @@ namespace DanceLab.Core.Tests
     /// <summary>
     /// Призрак-руководитель и демо-человек (specs/player/trial-pre-game.md, S59, T72):
     /// счёты StepAt, ключевые углы и единичность костей руководителя в темпе удержаний
-    /// (LeaderHoldSec = RitualTracker.HoldSec + 0.5), прохождение ритуала демо-человеком
+    /// (LeaderHoldSec = HoldSec + 0.5, где HoldSec — умолчание настроек,
+    /// specs/player/trial-settings.md), прохождение ритуала демо-человеком
     /// с задержкой LagSec и завершение не позже чем за 2 c до TimeoutSec,
     /// мерки стойки и равенство углов через задержку.
     /// </summary>
@@ -18,6 +20,19 @@ namespace DanceLab.Core.Tests
     {
         /// <summary>Кадры подаются шагом 1/30 с.</summary>
         private const double Step = 1.0 / 30.0;
+
+        /// <summary>Удержание, от которого строятся руководитель и трекер: умолчание настроек.</summary>
+        private const double HoldSec = TuningSettings.DefaultHoldSec;
+
+        // Времена расписания руководителя от переданного удержания (константы стойки и
+        // переходов — из RitualLeader, удержания — от HoldSec).
+        private const double LeaderHoldSec = HoldSec + 0.5;
+        private const double OutHoldEndSec = RitualLeader.LiftOutEndSec + LeaderHoldSec;
+        private const double LiftUpEndSec = OutHoldEndSec + 0.4;
+        private const double UpHoldEndSec = LiftUpEndSec + LeaderHoldSec;
+        private const double DurationSec = RitualLeader.LiftOutEndSec + LeaderHoldSec + 0.4 + LeaderHoldSec + 0.5 + LeaderHoldSec;
+
+        private static readonly RitualLeader Leader = new RitualLeader(HoldSec);
 
         private readonly ITestOutputHelper _output;
 
@@ -29,32 +44,32 @@ namespace DanceLab.Core.Tests
         /// <summary>Угол левого плеча руководителя из кадра: atan2(x, −y) направления uArmL, градусы.</summary>
         private static double LeaderLeftAngleDeg(double tSec)
         {
-            var bone = RitualLeader.PoseAt(tSec).Bone("uArmL")!.Value;
+            var bone = Leader.PoseAt(tSec).Bone("uArmL")!.Value;
             return Math.Atan2(bone.X, -bone.Y) * 180.0 / Math.PI;
         }
 
         [Fact]
         public void StepAtGivesCountsAndCaptions()
         {
-            Assert.Equal(0, RitualLeader.StepAt(RitualLeader.StanceEndSec - 0.5).Count);
-            Assert.Equal(string.Empty, RitualLeader.StepAt(RitualLeader.StanceEndSec - 0.5).Caption);
-            Assert.Equal(1, RitualLeader.StepAt(RitualLeader.LiftOutEndSec + 0.1).Count);
-            Assert.Equal("в стороны", RitualLeader.StepAt(RitualLeader.LiftOutEndSec + 0.1).Caption);
-            Assert.Equal(2, RitualLeader.StepAt(RitualLeader.OutHoldEndSec + 0.1).Count);
-            Assert.Equal("вверх", RitualLeader.StepAt(RitualLeader.OutHoldEndSec + 0.1).Caption);
-            Assert.Equal(3, RitualLeader.StepAt(RitualLeader.UpHoldEndSec + 0.1).Count);
-            Assert.Equal("вниз", RitualLeader.StepAt(RitualLeader.UpHoldEndSec + 0.1).Caption);
-            Assert.Equal(0, RitualLeader.StepAt(RitualLeader.DurationSec + 0.1).Count);
-            Assert.Equal(string.Empty, RitualLeader.StepAt(RitualLeader.DurationSec + 0.1).Caption);
+            Assert.Equal(0, Leader.StepAt(RitualLeader.StanceEndSec - 0.5).Count);
+            Assert.Equal(string.Empty, Leader.StepAt(RitualLeader.StanceEndSec - 0.5).Caption);
+            Assert.Equal(1, Leader.StepAt(RitualLeader.LiftOutEndSec + 0.1).Count);
+            Assert.Equal("в стороны", Leader.StepAt(RitualLeader.LiftOutEndSec + 0.1).Caption);
+            Assert.Equal(2, Leader.StepAt(OutHoldEndSec + 0.1).Count);
+            Assert.Equal("вверх", Leader.StepAt(OutHoldEndSec + 0.1).Caption);
+            Assert.Equal(3, Leader.StepAt(UpHoldEndSec + 0.1).Count);
+            Assert.Equal("вниз", Leader.StepAt(UpHoldEndSec + 0.1).Caption);
+            Assert.Equal(0, Leader.StepAt(DurationSec + 0.1).Count);
+            Assert.Equal(string.Empty, Leader.StepAt(DurationSec + 0.1).Caption);
         }
 
         [Fact]
         public void LeaderArmAngleFollowsKeys()
         {
             Assert.Equal(8.0, LeaderLeftAngleDeg(RitualLeader.StanceEndSec - 0.5), 6);
-            Assert.Equal(8.0, LeaderLeftAngleDeg(RitualLeader.DurationSec + 0.5), 6);
+            Assert.Equal(8.0, LeaderLeftAngleDeg(DurationSec + 0.5), 6);
             Assert.Equal(90.0, LeaderLeftAngleDeg(RitualLeader.LiftOutEndSec + 0.6), 6);
-            Assert.Equal(150.0, LeaderLeftAngleDeg(RitualLeader.UpHoldEndSec - 0.2), 6);
+            Assert.Equal(150.0, LeaderLeftAngleDeg(UpHoldEndSec - 0.2), 6);
 
             // На подъёме StanceEndSec..LiftOutEndSec угол не убывает.
             var previous = double.NegativeInfinity;
@@ -69,12 +84,12 @@ namespace DanceLab.Core.Tests
         [Theory]
         [InlineData(RitualLeader.StanceEndSec - 0.5)]  // стартовая стойка
         [InlineData(RitualLeader.LiftOutEndSec + 0.6)] // удержание «в стороны»
-        [InlineData(RitualLeader.LiftUpEndSec + 0.2)]  // удержание «вверх»
-        [InlineData(RitualLeader.UpHoldEndSec + 0.2)]  // опускание
-        [InlineData(RitualLeader.DurationSec + 0.2)]   // финальная стойка
+        [InlineData(LiftUpEndSec + 0.2)]               // удержание «вверх»
+        [InlineData(UpHoldEndSec + 0.2)]               // опускание
+        [InlineData(DurationSec + 0.2)]                // финальная стойка
         public void AllLeaderBonesAreUnitAndValid(double tSec)
         {
-            var frame = RitualLeader.PoseAt(tSec);
+            var frame = Leader.PoseAt(tSec);
             for (var i = 0; i < CanonicalFrame.BoneCount; i++)
             {
                 Assert.True(frame.BoneValid[i], "Кость " + CanonicalFrame.BoneNames[i] + " невалидна");
@@ -89,10 +104,10 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void DemoPassesRitualWithLag()
         {
-            var tracker = new RitualTracker();
+            var tracker = new RitualTracker(HoldSec);
             RitualState state = null!;
             var doneAt = -1.0;
-            var lastFrame = (int)Math.Round((RitualLeader.DurationSec + RitualDemo.LagSec) / Step);
+            var lastFrame = (int)Math.Round((DurationSec + RitualDemo.LagSec) / Step);
             for (var k = 0; k <= lastFrame; k++)
             {
                 var t = k * Step;
@@ -111,7 +126,7 @@ namespace DanceLab.Core.Tests
             // задержка и HoldSec). Верхняя — не позже чем за 2 c до TimeoutSec от первого кадра.
             Assert.InRange(
                 doneAt,
-                RitualLeader.UpHoldEndSec + RitualDemo.LagSec + RitualTracker.HoldSec,
+                UpHoldEndSec + RitualDemo.LagSec + HoldSec,
                 RitualTracker.TimeoutSec - 2.0);
             Assert.NotNull(state.Measures);
             Assert.True(state.Measures!.IsValid);
@@ -136,9 +151,9 @@ namespace DanceLab.Core.Tests
 
         [Theory]
         [InlineData(RitualLeader.LiftOutEndSec + 0.6)] // удержание «в стороны»
-        [InlineData(RitualLeader.LiftUpEndSec + 0.2)]  // удержание «вверх»
-        [InlineData(RitualLeader.UpHoldEndSec + 0.2)]  // опускание
-        [InlineData(RitualLeader.DurationSec + 0.2)]   // финальная стойка
+        [InlineData(LiftUpEndSec + 0.2)]               // удержание «вверх»
+        [InlineData(UpHoldEndSec + 0.2)]               // опускание
+        [InlineData(DurationSec + 0.2)]                // финальная стойка
         public void DemoRepeatsLeaderWithLag(double tSec)
         {
             var demoDeg = BodyMeasures.ArmElevationDeg(RitualDemo.PoseAt(tSec)).LeftDeg;

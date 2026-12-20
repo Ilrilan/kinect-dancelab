@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DanceLab.Core.Profiles;
+using DanceLab.Core.Settings;
 using PlayerTrial;
 using Xunit;
 using Xunit.Abstractions;
@@ -120,7 +121,7 @@ namespace DanceLab.View.Tests
             Rect leaderBounds = Rect.Empty, userBounds = Rect.Empty;
             double chromeWidth = -1;
             BuildLogin(chrome2 =>
-                chrome2.SetRitualScene(RitualLeader.PoseAt(0), null, 0, string.Empty), (chrome, chromeRoot) =>
+                chrome2.SetRitualScene(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), null, 0, string.Empty), (chrome, chromeRoot) =>
             {
                 columns = chrome.LoginColumnCount;
                 var leader = chrome.LoginLeaderScene;
@@ -185,7 +186,7 @@ namespace DanceLab.View.Tests
             bool userDrawnInLeader = true;
             bool userDrawnInUser = false;
             BuildLogin(chrome2 => chrome2.SetRitualScene(
-                RitualLeader.PoseAt(0), RitualLeader.PoseAt(0.4), 1, "в стороны"), (chrome, _) =>
+                new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0.4), 1, "в стороны"), (chrome, _) =>
             {
                 standVisibility = chrome.LoginStandTextVisibility;
                 userDrawnInLeader = chrome.LoginLeaderScene.UserBounds().HasValue;

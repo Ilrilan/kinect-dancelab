@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DanceLab.Core.Profiles;
+using DanceLab.Core.Settings;
 using PlayerTrial;
 using Xunit;
 
@@ -160,7 +161,7 @@ namespace DanceLab.View.Tests
             bool digitHidden = true, captionHidden = true;
             BuildLogin(chrome =>
             {
-                chrome.SetRitualScene(RitualLeader.PoseAt(0), null, 3, "Три"); // счёт 3: цифра и подпись
+                chrome.SetRitualScene(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), null, 3, "Три"); // счёт 3: цифра и подпись
                 chrome.SetRitual(new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
                     new ProfileMatch(null, 0.0), string.Empty);
                 chrome.SetDuoConfirmOffer(true);

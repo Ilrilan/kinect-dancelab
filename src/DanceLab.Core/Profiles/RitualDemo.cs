@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Reconstruction;
+using DanceLab.Core.Settings;
 
 namespace DanceLab.Core.Profiles
 {
@@ -14,6 +15,10 @@ namespace DanceLab.Core.Profiles
         /// <summary>Задержка повторения за руководителем, секунды.</summary>
         public const double LagSec = 0.3;
 
+        // Руководитель в темпе умолчания настроек; окно позже подаст настройку (T110ae2),
+        // пока демо-человек и регрессии живут на одном умолчании.
+        private static readonly RitualLeader Leader = new RitualLeader(TuningSettings.DefaultHoldSec);
+
         private const double UpperArmM = 0.30;
         private const double ForearmM = 0.26;
         private const double FloorYm = 0.0;
@@ -21,7 +26,7 @@ namespace DanceLab.Core.Profiles
         /// <summary>Поза демо-человека в момент tSec: угол рук равен углу руководителя в tSec − LagSec.</summary>
         public static ReconstructedPose PoseAt(double tSec)
         {
-            var e = RitualLeader.ElevationDegAt(Math.Max(0.0, tSec - LagSec)) * Math.PI / 180.0;
+            var e = Leader.ElevationDegAt(Math.Max(0.0, tSec - LagSec)) * Math.PI / 180.0;
             var joints = new List<ReconstructedJoint>(25);
 
             joints.Add(J("Head", 0.0, 1.70, 0.0));

@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
+using DanceLab.Core.Settings;
 using PlayerTrial;
 using Xunit;
 using Xunit.Abstractions;
@@ -41,7 +42,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Сцена входа (specs/player/trial-pre-game.md): холст 420 на 520, статичный вид сцены,
-        /// длины костей FromLeg(0.85), эталон RitualLeader.PoseAt(0), часы подставлены.</summary>
+        /// длины костей FromLeg(0.85), эталон new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), часы подставлены.</summary>
         private static GhostCanvas BuildCanvas(CanonicalFrame reference, bool userAtReferenceRoot, FakeClock clock)
         {
             var canvas = new GhostCanvas
@@ -90,7 +91,7 @@ namespace DanceLab.View.Tests
         public void ShortBreak_03s_KeepsAnchor_FigureShiftedFromReferenceBy04m()
         {
             var clock = new FakeClock();
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame anchor = ReRoot(reference, -2.78, -0.04);
             CanonicalFrame returned = ReRoot(reference, -2.78, -0.04 + (0.4 / Leg)); // игрок встал на 0,4 м в сторону
             Rect? userBounds = null;
@@ -131,7 +132,7 @@ namespace DanceLab.View.Tests
         public void LongBreak_07s_ResetsAnchor_FigureAtReferenceRoot()
         {
             var clock = new FakeClock();
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame anchor = ReRoot(reference, -2.78, -0.04);
             CanonicalFrame returned = ReRoot(reference, -2.78, -0.04 + (0.4 / Leg));
             Rect? userBounds = null;
@@ -158,7 +159,7 @@ namespace DanceLab.View.Tests
         public void Boundary_Exactly05s_KeepsAnchor_Then051s_Resets()
         {
             var clock = new FakeClock();
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame anchor = ReRoot(reference, -2.78, -0.04);
             CanonicalFrame moved = ReRoot(reference, -2.28, 0.10);
             CanonicalFrame? afterExact = null;
@@ -189,7 +190,7 @@ namespace DanceLab.View.Tests
         public void ResetFrame_NewAnchor_RegardlessOfTime()
         {
             var clock = new FakeClock();
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame anchor = ReRoot(reference, -2.78, -0.04);
             CanonicalFrame returned = ReRoot(reference, -2.28, 0.10);
             Rect? userBounds = null;
@@ -218,7 +219,7 @@ namespace DanceLab.View.Tests
         public void SwitchOff_BreakChangesNothing_FigureAsBefore()
         {
             var clock = new FakeClock();
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame anchor = ReRoot(reference, -2.78, -0.04);
             CanonicalFrame returned = ReRoot(reference, -2.78, -0.04 + (0.4 / Leg));
             Rect? userBounds = null;
@@ -254,7 +255,7 @@ namespace DanceLab.View.Tests
         public void Alternation_NullThenFrameThenNull_GapCountedFromLastNonNull()
         {
             var clock = new FakeClock();
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame anchor = ReRoot(reference, -2.78, -0.04);
             CanonicalFrame returned = ReRoot(reference, -2.78, -0.04 + (0.4 / Leg));
             Rect? userBounds = null;

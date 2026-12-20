@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Profiles;
+using DanceLab.Core.Settings;
 using PlayerTrial;
 using Xunit;
 using Xunit.Abstractions;
@@ -154,7 +155,7 @@ namespace DanceLab.View.Tests
         {
             double leaderHeight = -1, userHeight = -1;
             BuildLogin(1920.0, 1080.0, chrome =>
-                chrome.SetRitualScene(RitualLeader.PoseAt(0), null, 0, string.Empty), (chrome, _) =>
+                chrome.SetRitualScene(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), null, 0, string.Empty), (chrome, _) =>
             {
                 leaderHeight = chrome.LoginLeaderScene.ActualHeight;
                 userHeight = chrome.LoginUserScene.ActualHeight;

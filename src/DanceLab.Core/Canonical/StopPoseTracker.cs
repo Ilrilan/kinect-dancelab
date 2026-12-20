@@ -1,4 +1,5 @@
 using System;
+using DanceLab.Core.Settings;
 
 namespace DanceLab.Core.Canonical
 {
@@ -8,7 +9,7 @@ namespace DanceLab.Core.Canonical
     /// </summary>
     public sealed class StopPoseParams
     {
-        public double HoldSec = 4.0;              // поза держится столько, прежде чем сработать (на глаз; владелец: «минимум секунд на 3-5, может даже 5-7»)
+        public double HoldSec = TuningSettings.DefaultHoldSec; // поза держится столько, прежде чем сработать (умолчание настроек, specs/player/trial-settings.md; трекер читает на каждом шаге)
         public double GraceSec = 0.3;             // условие может нарушаться не дольше (на глаз)
         public double ArmMinDeg = 30.0;           // правое плечо от вертикали мира: не меньше (на глаз)
         public double ArmMaxDeg = 65.0;           // ...и не больше (на глаз)

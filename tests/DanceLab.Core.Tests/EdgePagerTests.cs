@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Gestures;
+using DanceLab.Core.Settings;
 using Xunit;
 
 namespace DanceLab.Core.Tests
@@ -268,12 +269,12 @@ namespace DanceLab.Core.Tests
         }
 
         // T110y0b (замечание критика K3): новые тесты ведут EdgePager от констант ядра
-        // (GestureTracker.PageHoldSec и GestureTracker.PageEdgeZone), а не от локальных копий.
+        // (TuningSettings.DefaultHoldSec и GestureTracker.PageEdgeZone), а не от локальных копий.
 
         [Fact]
-        public void CoreConstants_Forward_At_1_05_OneEventAtTwoSeconds()
+        public void CoreConstants_Forward_At_1_05_OneEventAtDefaultHoldSec()
         {
-            var pager = new EdgePager(GestureTracker.PageHoldSec, GestureTracker.PageEdgeZone);
+            var pager = new EdgePager(TuningSettings.DefaultHoldSec, GestureTracker.PageEdgeZone);
             var events = new List<EdgePageEvent>();
             var times = new List<double>();
 
@@ -281,7 +282,7 @@ namespace DanceLab.Core.Tests
 
             Assert.Single(events);
             Assert.Equal(EdgePageEvent.Forward, events[0]);
-            Assert.True(Math.Abs(times[0] - 2.0) <= TimeEps, "событие на 2-й секунде, кадр " + times[0]);
+            Assert.True(Math.Abs(times[0] - TuningSettings.DefaultHoldSec) <= TimeEps, "событие через HoldSec настроек (2,5 с), кадр " + times[0]);
             Assert.True(pager.InForwardZone);
             Assert.Equal(0.0, pager.ForwardProgress, 9);
         }
@@ -291,7 +292,7 @@ namespace DanceLab.Core.Tests
         {
             // u = 1,02 за краем окна, но не дальше зоны ядра 0,03 (зона от 1 + 0,03 = 1,03):
             // ни событий, ни признака зоны.
-            var pager = new EdgePager(GestureTracker.PageHoldSec, GestureTracker.PageEdgeZone);
+            var pager = new EdgePager(TuningSettings.DefaultHoldSec, GestureTracker.PageEdgeZone);
             var events = new List<EdgePageEvent>();
             var times = new List<double>();
 
@@ -305,7 +306,7 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void CoreConstants_ReenterOnlyTo_0_99_NoSecondEvent()
         {
-            var pager = new EdgePager(GestureTracker.PageHoldSec, GestureTracker.PageEdgeZone);
+            var pager = new EdgePager(TuningSettings.DefaultHoldSec, GestureTracker.PageEdgeZone);
             var events = new List<EdgePageEvent>();
             var times = new List<double>();
 
@@ -329,7 +330,7 @@ namespace DanceLab.Core.Tests
             // Граница взвода по факту поведения кода: взвод возвращается при u < 1 − ReenterFrac,
             // то есть строго меньше 0,98 (в double 1 − 0,02 равно 0,98); возврат ровно на 0,98
             // взвод не возвращает — второго события нет.
-            var pager = new EdgePager(GestureTracker.PageHoldSec, GestureTracker.PageEdgeZone);
+            var pager = new EdgePager(TuningSettings.DefaultHoldSec, GestureTracker.PageEdgeZone);
             var events = new List<EdgePageEvent>();
             var times = new List<double>();
 
@@ -346,9 +347,9 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void CoreConstants_ReenterTo_0_97_SecondEvent()
         {
-            // u = 0,97 строго меньше 0,98: взвод возвращается, второе событие через 2 секунды
-            // покоя у края (удержание начинается заново с кадра возврата за край, 100/30 с).
-            var pager = new EdgePager(GestureTracker.PageHoldSec, GestureTracker.PageEdgeZone);
+            // u = 0,97 строго меньше 0,98: взвод возвращается, второе событие через HoldSec
+            // настроек (2,5 с) покоя у края (удержание начинается заново с кадра возврата за край, 100/30 с).
+            var pager = new EdgePager(TuningSettings.DefaultHoldSec, GestureTracker.PageEdgeZone);
             var events = new List<EdgePageEvent>();
             var times = new List<double>();
 
@@ -358,10 +359,10 @@ namespace DanceLab.Core.Tests
             CollectEvents(pager, 91, 99, RightIn, true, true, true, events, times);
             Assert.Single(events);
 
-            CollectEvents(pager, 100, 160, RightOut, true, true, true, events, times);
+            CollectEvents(pager, 100, 185, RightOut, true, true, true, events, times);
             Assert.Equal(2, events.Count);
             Assert.Equal(EdgePageEvent.Forward, events[1]);
-            Assert.True(Math.Abs(times[1] - 160.0 * FrameSec) <= 1e-9, "второе событие на 5,333 с, кадр " + times[1]);
+            Assert.True(Math.Abs(times[1] - ((100.0 * FrameSec) + TuningSettings.DefaultHoldSec)) <= 1e-9, "второе событие на 5,833 с, кадр " + times[1]);
         }
     }
 }

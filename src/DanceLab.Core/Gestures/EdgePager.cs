@@ -29,7 +29,6 @@ namespace DanceLab.Core.Gestures
         /// <summary>Страховка сравнений прогресса (как в GestureTargetsMath): вычитания времён кадров.</summary>
         private const double Eps = 1e-9;
 
-        private readonly double holdSec;
         private readonly double edgeZone;
         private bool armedForward;
         private bool armedBackward;
@@ -42,11 +41,16 @@ namespace DanceLab.Core.Gestures
         private bool inForwardZone;
         private bool inBackwardZone;
 
-        /// <summary>Создаёт листание: holdSec — время удержания у края (PageHoldSec), edgeZone —
-        /// глубина зоны у края в долях ширины площади (PageEdgeZone), оба из GestureTracker.</summary>
+        /// <summary>Время удержания у края, секунды; читается на каждом шаге, окно обновляет
+        /// при смене настройки (specs/player/trial-settings.md).</summary>
+        public double HoldSec { get; set; }
+
+        /// <summary>Создаёт листание: holdSec — время удержания у края (умолчание настроек; окно
+        /// подаёт значение из TuningSettings), edgeZone — глубина зоны у края в долях ширины
+        /// площади (PageEdgeZone) из GestureTracker.</summary>
         public EdgePager(double holdSec, double edgeZone)
         {
-            this.holdSec = holdSec;
+            HoldSec = holdSec;
             this.edgeZone = edgeZone;
             armedForward = true;
             armedBackward = true;
@@ -96,7 +100,7 @@ namespace DanceLab.Core.Gestures
                     holdStartForward = tSec;
                 }
 
-                forwardProgress = System.Math.Min(1.0, (tSec - holdStartForward) / holdSec);
+                forwardProgress = System.Math.Min(1.0, (tSec - holdStartForward) / HoldSec);
                 if (forwardProgress >= 1.0 - Eps)
                 {
                     result = EdgePageEvent.Forward;
@@ -122,7 +126,7 @@ namespace DanceLab.Core.Gestures
                     holdStartBackward = tSec;
                 }
 
-                backwardProgress = System.Math.Min(1.0, (tSec - holdStartBackward) / holdSec);
+                backwardProgress = System.Math.Min(1.0, (tSec - holdStartBackward) / HoldSec);
                 if (backwardProgress >= 1.0 - Eps)
                 {
                     result = EdgePageEvent.Backward;

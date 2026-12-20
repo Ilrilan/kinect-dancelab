@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
+using DanceLab.Core.Settings;
 using PlayerTrial;
 using Xunit;
 using Xunit.Abstractions;
@@ -31,7 +32,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Сцена входа (specs/player/trial-pre-game.md): холст 420 на 520, статичный вид сцены,
-        /// длины костей FromLeg(0.85), эталон RitualLeader.PoseAt(0), игрок та же поза с реальным корнем.</summary>
+        /// длины костей FromLeg(0.85), эталон new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), игрок та же поза с реальным корнем.</summary>
         private static GhostCanvas BuildScene(CanonicalFrame referenceFrame, CanonicalFrame? userFrame, bool userAtReferenceRoot)
         {
             var canvas = new GhostCanvas
@@ -81,9 +82,9 @@ namespace DanceLab.View.Tests
         [Fact]
         public void DisplayRoot_AddsUserMovementFromAnchorToReferenceRoot()
         {
-            var reference = ReRoot(RitualLeader.PoseAt(0), 0.3, -0.2);
-            var user = ReRoot(RitualLeader.PoseAt(0), -2.78, 0.06);
-            var anchor = ReRoot(RitualLeader.PoseAt(0), -2.60, 0.10);
+            var reference = ReRoot(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), 0.3, -0.2);
+            var user = ReRoot(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), -2.78, 0.06);
+            var anchor = ReRoot(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), -2.60, 0.10);
 
             var (fwd, side) = GhostCanvas.DisplayRoot(user, reference, anchor);
 
@@ -96,7 +97,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void UserAtReferenceRootOff_KeepsRealRootBehavior()
         {
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame user = ReRoot(reference, -2.78, -0.04);
             Rect? userBounds = null;
             Rect referenceBounds = Rect.Empty;
@@ -126,7 +127,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void UserAtReferenceRootOn_DrawsUserAtReferenceBounds()
         {
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame user = ReRoot(reference, -2.78, -0.04);
             Rect? userBounds = null;
             Rect referenceBounds = Rect.Empty;
@@ -147,7 +148,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Anchor_FirstUserFrame_ThenRootFollowsMovement()
         {
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame anchor = ReRoot(reference, -2.78, -0.04);
             CanonicalFrame moved = ReRoot(reference, -2.28, -0.04); // +0,5 длины ноги вперёд
             Rect? movedBounds = null;
@@ -177,7 +178,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ResetFrame_ClearsAnchor_NextUserFrameAnchorsAgain()
         {
-            CanonicalFrame reference = RitualLeader.PoseAt(0);
+            CanonicalFrame reference = new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0);
             CanonicalFrame first = ReRoot(reference, -2.78, -0.04);
             CanonicalFrame second = ReRoot(reference, -2.28, -0.04);
             Rect? userBounds = null;

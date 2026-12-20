@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Settings;
 using Xunit;
 
 namespace DanceLab.Core.Tests
@@ -41,9 +42,9 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(1, firedCount);
-            Assert.Equal(4.0, firedAtSec, 9);       // через HoldSec реального времени
+            Assert.Equal(TuningSettings.DefaultHoldSec, firedAtSec, 9);       // через HoldSec реального времени
             Assert.Equal(0.0, holdStartSec, 9);     // часы трека первого кадра
-            Assert.Equal(4.0, heldAtFireSec, 9);
+            Assert.Equal(TuningSettings.DefaultHoldSec, heldAtFireSec, 9);
             Assert.Equal(StopPoseState.Fired, tracker.State);
             Assert.Equal(0.0, tracker.HoldStartTrackSec, 9); // отметка осталась после срабатывания
         }
@@ -70,7 +71,7 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(1, firedCount);
-            Assert.Equal(14.0, firedAtWallSec, 9); // 10 + HoldSec: те же реальные секунды
+            Assert.Equal(10.0 + TuningSettings.DefaultHoldSec, firedAtWallSec, 9); // 10 + HoldSec: те же реальные секунды
             Assert.Equal(5.0, holdStartTrackSec, 9); // вдвое меньше отметки по реальным часам (10 / 2)
             Assert.Equal(StopPoseState.Fired, tracker.State);
         }
@@ -97,7 +98,7 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(1, firedCount);
-            Assert.Equal(7.0, firedAtSec, 9);   // возобновление 3,0 + HoldSec: на HoldSec позже
+            Assert.Equal(3.0 + TuningSettings.DefaultHoldSec, firedAtSec, 9);   // возобновление 3,0 + HoldSec: на HoldSec позже
             Assert.Equal(3.0, holdStartSec, 9); // счёт начался заново с кадра возобновления
         }
 
@@ -158,7 +159,7 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(1, firedCount);
-            Assert.Equal(4.0, firedAtSec, 1);
+            Assert.Equal(TuningSettings.DefaultHoldSec, firedAtSec, 1);
             Assert.Equal(0.0, holdStartSec, 1);
         }
 
@@ -185,7 +186,7 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(1, firedCount);
-            Assert.Equal(5.4, firedAtSec, 1);   // возобновление 1,4 + HoldSec
+            Assert.Equal(1.4 + TuningSettings.DefaultHoldSec, firedAtSec, 1);   // возобновление 1,4 + HoldSec
             Assert.Equal(1.4, holdStartSec, 1);
         }
 
@@ -231,7 +232,7 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(1, firedCount);
-            Assert.Equal(6.6, firedAtSec, 1);   // возобновление 2,6 + HoldSec
+            Assert.Equal(2.6 + TuningSettings.DefaultHoldSec, firedAtSec, 1);   // возобновление 2,6 + HoldSec
             Assert.Equal(2.6, holdStartSec, 1);
         }
 
@@ -257,7 +258,7 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(1, firedCount);
-            Assert.Equal(4.0, firedAtSec, 9);
+            Assert.Equal(TuningSettings.DefaultHoldSec, firedAtSec, 9);
         }
 
         /// <summary>Перемещение корня больше StillRootM нарушает неподвижность: попытка перезапускается, Fired нет.</summary>
@@ -268,9 +269,9 @@ namespace DanceLab.Core.Tests
             for (var k = 0; k <= 28; k++) // 0..7 с
             {
                 var t = k * Step;
-                // Корень уходит в сторону 0,05 доли длины ноги в секунду: 0,20 набирается за 4 с,
-                // порог StillRootM 0,18 проходится за 3,6 с, раньше HoldSec, и снова после перезапуска.
-                var frame = PoseFrame(t, 8.0, StopPoseDemo.ArmDeg, 0.0, 0.05 * t);
+                // Корень уходит в сторону 0,08 доли длины ноги в секунду: порог StillRootM 0,18
+                // проходится за 2,25 с, раньше HoldSec (2,5 с), и снова после перезапуска.
+                var frame = PoseFrame(t, 8.0, StopPoseDemo.ArmDeg, 0.0, 0.08 * t);
                 Assert.NotEqual(StopPoseState.Fired, tracker.Update(t, t, frame));
             }
 

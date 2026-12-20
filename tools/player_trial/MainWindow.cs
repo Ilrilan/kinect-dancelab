@@ -21,6 +21,7 @@ using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
+using DanceLab.Core.Settings;
 using DanceLab.View;
 using DanceLab.Voice;
 using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
@@ -356,9 +357,10 @@ namespace PlayerTrial
         /// ритуала, T110v): конец расписания руководителя, задержка демо-человека, удержание
         /// счёта, устаканивание и запас. Считается от констант ядра: правка времён ритуала
         /// (HoldSec/TimeoutSec, T110u) поднимает её сама; циклы с прерыванием (середина счёта,
-        /// Done, таймаут) выходят раньше границы.</summary>
-        private const double RitualDemoLimitSec = RitualLeader.DurationSec + RitualDemo.LagSec
-            + RitualTracker.HoldSec + RitualTracker.SettleSec + 2.0;
+        /// Done, таймаут) выходят раньше границы. Не const: расписание руководителя стало
+        /// экземплярным (T110ae1).</summary>
+        private static readonly double RitualDemoLimitSec = new RitualLeader(TuningSettings.DefaultHoldSec).DurationSec + RitualDemo.LagSec
+            + TuningSettings.DefaultHoldSec /* T110ae2 заменит на настройку */ + RitualTracker.SettleSec + 2.0;
 
         /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
         /// TimeoutSec с запасом на перестановку часов призрака; цикл выходит по TimedOut.</summary>
@@ -611,16 +613,17 @@ namespace PlayerTrial
         private readonly GestureController gestures = new GestureController();
 
         // Листание у края экрана (specs/player/trial-gesture-menu.md, «Листание у края экрана»,
-        // T110x; правило T110y3a): рука за краем окна держится GestureTracker.PageHoldSec —
-        // страница переворачивается, зона начинается за краем дальше GestureTracker.PageEdgeZone
-        // доли ширины. Константы живут в ядре (specs/player/trial-gesture-menu.md, блок T110x),
-        // локальных копий у окна больше нет.
+        // T110x; правило T110y3a): рука за краем окна держится время удержания из настроек
+        // (пока подставлено умолчание, T110ae2 заменит на настройку) — страница переворачивается,
+        // зона начинается за краем дальше GestureTracker.PageEdgeZone доли ширины. Константа
+        // зоны живёт в ядре (specs/player/trial-gesture-menu.md, блок T110x), локальных копий
+        // у окна больше нет.
 
         /// <summary>Листание у края листаемых экранов (T110y2, S149): на экране один листаемый
         /// список — один EdgePager; Reset при входе на экран. Покой руки — LastPointing
         /// основного контроллера жестов (второго трекера нет, пункт 10 брифа).</summary>
         private readonly EdgePager edgePager = new EdgePager(
-            GestureTracker.PageHoldSec, GestureTracker.PageEdgeZone);
+            TuningSettings.DefaultHoldSec /* T110ae2 заменит на настройку */, GestureTracker.PageEdgeZone);
 
         /// <summary>Экран положений паузы был листаемым на прошлом тике (правка T110y2f):
         /// смена входа-выхода сбрасывает EdgePager, прогресс у края не переносится.</summary>
@@ -3405,7 +3408,7 @@ namespace PlayerTrial
                     // таймаут — прерывание по фазе
                     var limit = ritualDemoStand
                         ? RitualTimeoutLimitSec
-                        : RitualLeader.DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec;
+                        : new RitualLeader(TuningSettings.DefaultHoldSec).DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec; // T110ae2 заменит на настройку
                     for (var spent = 0.0; spent < limit; spent += step)
                     {
                         StepRitual(step);
@@ -3558,7 +3561,7 @@ namespace PlayerTrial
                     duoLoginDemo = true;
                     ShowLogin();
                     var step = 1.0 / 30.0;
-                    for (var spent = 0.0; spent < RitualLeader.DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec; spent += step)
+                    for (var spent = 0.0; spent < new RitualLeader(TuningSettings.DefaultHoldSec).DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec; spent += step) // T110ae2 заменит на настройку
                     {
                         StepRitualDuo(step);
                         if (duoRitualState[0].Phase == RitualPhase.ArmsOut && duoRitualState[0].Progress01 >= 0.5)
@@ -4828,7 +4831,7 @@ namespace PlayerTrial
             leaderAbsentSec = 0;
             ritualDoneT = 0;
             ResetDuoLogin(); // вход вдвоём начинается с чистого листа (trial-duel, раздел 4, T107c)
-            preGame.SetRitualScene(RitualLeader.PoseAt(0), null, 0, string.Empty);
+            preGame.SetRitualScene(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), null, 0, string.Empty); // T110ae2 заменит на настройку
             preGame.SetRitual(lastRitualState, ritualMatch, string.Empty);
             preGame.Show(PreGameScreen.Login, remeasureProfileId);
             preGame.SetSensor(ritualDemo || session != null); // демо и живая сессия: плашки «Сенсор не подключён» нет (T72c)
@@ -6291,8 +6294,9 @@ namespace PlayerTrial
                 leaderT += dt;
             }
 
-            var (count, caption) = RitualLeader.StepAt(leaderT);
-            preGame.SetRitualScene(RitualLeader.PoseAt(leaderT), userFrame, count, caption);
+            var leader = new RitualLeader(TuningSettings.DefaultHoldSec); // T110ae2 заменит на настройку
+            var (count, caption) = leader.StepAt(leaderT);
+            preGame.SetRitualScene(leader.PoseAt(leaderT), userFrame, count, caption);
             if (lastRitualState.Phase == RitualPhase.Waiting && hint.Length == 0 && pose != null)
             {
                 hint = LegsMissing(pose) ? "Отойдите на шаг назад" : "Войдите в кадр целиком";
@@ -6485,9 +6489,10 @@ namespace PlayerTrial
                 }
             }
 
-            var (count, caption) = RitualLeader.StepAt(leaderT);
+            var leader = new RitualLeader(TuningSettings.DefaultHoldSec); // T110ae2 заменит на настройку
+            var (count, caption) = leader.StepAt(leaderT);
             preGame.SetRitualSceneDuo(
-                RitualLeader.PoseAt(leaderT),
+                leader.PoseAt(leaderT),
                 SlotUserFrame(views[0], poses, floor),
                 SlotUserFrame(views[1], poses, floor),
                 count, caption);
