@@ -80,5 +80,34 @@ namespace DanceLab.Core.Tests
             Assert.Equal(3.25, new TuningSettings(3.25).StepHold(0).HoldSec, 9);
             Assert.Equal(TuningSettings.DefaultHoldSec, TuningSettings.Default.StepHold(0).HoldSec, 9);
         }
+
+        [Fact]
+        public void HoldWords_OneSecond_GivesAccusative()
+        {
+            Assert.Equal("1 секунду", TuningSettings.HoldWords(1.0));
+        }
+
+        [Fact]
+        public void HoldWords_TwoToFourSeconds_GivePlural()
+        {
+            Assert.Equal("2 секунды", TuningSettings.HoldWords(2.0));
+            Assert.Equal("3 секунды", TuningSettings.HoldWords(3.0));
+            Assert.Equal("4 секунды", TuningSettings.HoldWords(4.0));
+        }
+
+        [Fact]
+        public void HoldWords_FiveAndSixSeconds_GiveGenitivePlural()
+        {
+            Assert.Equal("5 секунд", TuningSettings.HoldWords(5.0));
+            Assert.Equal("6 секунд", TuningSettings.HoldWords(6.0));
+        }
+
+        [Fact]
+        public void HoldWords_FractionalSeconds_GiveCommaAndPlural()
+        {
+            Assert.Equal("1,5 секунды", TuningSettings.HoldWords(1.5));
+            Assert.Equal("2,5 секунды", TuningSettings.HoldWords(2.5));
+            Assert.Equal("3,5 секунды", TuningSettings.HoldWords(3.5));
+        }
     }
 }

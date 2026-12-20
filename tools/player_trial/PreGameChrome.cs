@@ -1221,10 +1221,12 @@ namespace PlayerTrial
         /// числа шага кивка из снимка tutorial-nod не меняются (586 − 478 ≈ 108 px при 713).</summary>
         private const double TutorialColumnGapFrac = 0.15;
 
-        /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): «Держите 4 секунды»
-        /// под сценой наставника; виден только на этом шаге. Выдержка та же, что в танце —
-        /// StopPoseParams.HoldSec по умолчанию (T109zg).</summary>
-        private readonly TextBlock tutorialHoldText = GameStyle.MakeText("Держите 4 секунды", 20, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
+        /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): «Держите N,N секунды»
+        /// под сценой наставника; виден только на этом шаге. Число — время удержания из
+        /// настроек, окно подаёт его SetTutorialHoldText (specs/player/trial-settings.md,
+        /// S1, T110ae2, T110ae4); начальный текст — из умолчания.</summary>
+        private readonly TextBlock tutorialHoldText = GameStyle.MakeText(
+            "Держите " + TuningSettings.HoldWords(TuningSettings.DefaultHoldSec), 20, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
 
         private readonly Button tutorialSoundButton = GameStyle.MakeRoundButton("🔊", 40);
 
@@ -1542,7 +1544,7 @@ namespace PlayerTrial
         }
 
         /// <summary>Кольцо заполнения удержания вокруг подсвеченной точки (S112, T110s2):
-        /// progress — накопленное удержание к SceneSetupRayHoldSec, 0..1.</summary>
+        /// progress — накопленное удержание к времени удержания из настроек (T110ae2), 0..1.</summary>
         public void SetSceneSetupHold(double progress)
         {
             sceneSetupRingProgress = Math.Max(0.0, Math.Min(1.0, progress));
@@ -5193,6 +5195,13 @@ namespace PlayerTrial
             {
                 RebuildSettings();
             }
+        }
+
+        /// <summary>Окно подаёт счёт шага «Остановка танца» обучения (specs/player/trial-settings.md,
+        /// S1, T110ae4): подпись показывает время удержания из настроек.</summary>
+        public void SetTutorialHoldText(string text)
+        {
+            tutorialHoldText.Text = text;
         }
 
         /// <summary>Экран «Параметры сцены» (S117, T109t1; рамка редакции 3, T110y3b): таблица

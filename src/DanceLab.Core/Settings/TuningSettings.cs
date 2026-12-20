@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace DanceLab.Core.Settings
 {
@@ -45,6 +46,22 @@ namespace DanceLab.Core.Settings
         public TuningSettings StepHold(int steps)
         {
             return new TuningSettings(HoldSec + (steps * HoldStepSec));
+        }
+
+        /// <summary>Число секунд со словом «секунда» по-русски (specs/player/trial-settings.md,
+        /// подпись экрана настроек и счёт обучения, T110ae4): целое 1 — «1 секунду», целые 2..4 —
+        /// «N секунды», целые 5 и больше — «N секунд», дробное — «N,N секунды» (запятая, один
+        /// знак). Числа в инвариантной культуре.</summary>
+        public static string HoldWords(double holdSec)
+        {
+            if (holdSec == Math.Floor(holdSec))
+            {
+                var whole = (int)holdSec;
+                var word = whole == 1 ? "секунду" : whole >= 2 && whole <= 4 ? "секунды" : "секунд";
+                return whole.ToString(CultureInfo.InvariantCulture) + " " + word;
+            }
+
+            return holdSec.ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',') + " секунды";
         }
     }
 }

@@ -10,6 +10,7 @@ using System.Windows.Media;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
+using DanceLab.Core.Settings;
 using PlayerTrial;
 using Xunit;
 
@@ -1344,16 +1345,17 @@ namespace DanceLab.View.Tests
             Assert.Equal(Visibility.Collapsed, layout.TutorialPracticeVisibility);
         }
 
-        /// <summary>Шаг «Остановка танца» (редакция 3, S137, T109ze; выдержка T109zg):
-        /// счёт времени «Держите 4 секунды» виден, учебного курсора нет, наставник в позе
-        /// остановки (кадр StopPoseDemo.Pose(), как у окна).</summary>
+        /// <summary>Шаг «Остановка танца» (редакция 3, S137, T109ze; выдержка — время
+        /// удержания из настроек, T110ae4): счёт времени «Держите N,N секунды» виден,
+        /// учебного курсора нет, наставник в позе остановки (кадр StopPoseDemo.Pose(),
+        /// как у окна).</summary>
         [Fact]
         public void TutorialScreen_StopStep_GridFits_HoldCounterShown()
         {
             var layout = AssertTutorialStepFits(TutorialStep.Stop);
             Assert.Equal(Visibility.Collapsed, layout.TutorialPracticeVisibility);
             Assert.Equal(Visibility.Visible, layout.TutorialHoldVisibility);
-            Assert.Equal("Держите 4 секунды", layout.TutorialHoldText);
+            Assert.Equal("Держите " + TuningSettings.HoldWords(TuningSettings.DefaultHoldSec), layout.TutorialHoldText);
         }
 
         /// <summary>Общий прогон шага обучения по правилу сетки: Fits поля, до 12 целей,

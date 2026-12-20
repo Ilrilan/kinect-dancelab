@@ -1247,6 +1247,7 @@ namespace PlayerTrial
             stopPoseTrackers = new[] { new StopPoseTracker(stopPoseParams), new StopPoseTracker(stopPoseParams) };
             edgePager = new EdgePager(tuning.HoldSec, GestureTracker.PageEdgeZone);
             ritualLeader = new RitualLeader(tuning.HoldSec);
+            preGame.SetTutorialHoldText("Держите " + TuningSettings.HoldWords(tuning.HoldSec)); // счёт обучения из настройки (S1, T110ae4)
             // настройка вида «Ракурсы эталона» (S130, T109za): appearance.json читается при старте,
             // путь как у профилей (AppearanceStore.DefaultPath); --views и --camera2 перекрывают файл.
             // В регрессиях и снимках состояний файл настройки демонстрационный (T109zc): рабочий
@@ -9645,6 +9646,7 @@ namespace PlayerTrial
 
             ritualLeader = new RitualLeader(tuning.HoldSec);
             preGame.SetTuning(tuning);
+            preGame.SetTutorialHoldText("Держите " + TuningSettings.HoldWords(tuning.HoldSec)); // счёт обучения из настройки (S1, T110ae4)
             try
             {
                 TuningStore.Save(tuningPath, tuning);
@@ -9655,6 +9657,14 @@ namespace PlayerTrial
                     ? "Настройку удержания сохранить не удалось."
                     : "Настройку удержания сохранить не удалось: " + tuningPath + " (" + e.Message + ")");
             }
+        }
+
+        /// <summary>Число тиков 1/30 с для удержания демо-рукой с запасом marginSec секунд
+        /// (specs/player/trial-settings.md, «Регрессии», T110ae4): одна формула для всех мест
+        /// листания у края в регрессиях — без точного совпадения с удержанием.</summary>
+        private int HoldTicks(double marginSec)
+        {
+            return (int)Math.Ceiling((tuning.HoldSec + marginSec) * 30);
         }
 
         /// <summary>Ракурс голосом (S93, specs/player/trial-voice-menu.md, T108c): на карточке записи
@@ -12446,7 +12456,7 @@ namespace PlayerTrial
         /// кадра нет) открывает ожидание начальной позы (часы трека на нуле, отсчёта нет, «Войдите
         /// в кадр целиком»), стойка StopPoseDemo за 2 секунды не запускает отсчёт, даёт подсказку
         /// по конечностям и оставляет часы на нуле, кадр track.Sample(0), удержанный
-        /// StartGateHoldSec (4 с, T110v; 3 секунды — ещё нет),
+        /// время удержания из настроек (T110v, T110ae4; за секунду до него — ещё нет),
         /// запускает отсчёт и пуск с нуля; при --views 2 призрак второго вида показан с кадрами
         /// эталона и проецируется в панель (S133, T109zg); «Сначала» (R) открывает ожидание заново,
         /// «К трекам» выходит из ожидания, повторный «Старт» снова идёт через ожидание
@@ -12471,10 +12481,11 @@ namespace PlayerTrial
                 }
             }
 
-            // HoldSec (4 секунды реального времени) должен уложиться до конца видео: при ступени 1.5
-            // видео 7 с кончается через 4,7 с, распознавание на конце трека сбрасывается (S101) и
-            // пауза приходит от конца записи, а не от позы (находка T109li). Перед каждой позой:
-            // ступень 1.0 и носитель на targetSec дают запас не меньше 4,5 с; после срабатывания
+            // Время удержания из настроек (реальные секунды, T110ae4) должно уложиться до конца
+            // видео: при ступени 1.5 видео 7 с кончается через 4,7 с, распознавание на конце
+            // трека сбрасывается (S101) и пауза приходит от конца записи, а не от позы (находка
+            // T109li). Перед каждой позой: ступень 1.0 и носитель на targetSec дают запас
+            // не меньше 4,5 с; после срабатывания
             // ступень 1.5 возвращают (шаги после позы рассчитаны на неё). Проверки индикатора идут
             // отдельным эпизодом со своей взлётной полосой: записи не хватает на проверки и
             // срабатывание вместе
@@ -12487,6 +12498,7 @@ namespace PlayerTrial
                     "clock=" + ClockSeconds().ToString("0.000", inv) + "s, paused=" + paused);
             }
 
+            ApplyTuning(TuningSettings.Default); // страховка от грязного демо-файла настроек: прогон начинается с умолчания (T110ae4)
             Say("regress ui: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
             // сценарий написан из отладки (первое F4 включает игру): оформление старта от --ui сбрасывается
             if (uiMode != UiMode.Debug)
@@ -12598,12 +12610,13 @@ namespace PlayerTrial
                 // «Ракурсы ›» открывает экран «Ракурсы эталона» (S146): при открытом экране цели
                 // жеста — только его кнопки, ровно 2 при одном ракурсе, ровно 3 при двух.
                 // Листание у края на паузе (S148, S149, T110y2): рука за правым краем на высоте
-                // полосы 3 секунды — страница 2 (четыре положения и «Ракурсы ›»)
+                // полосы время удержания из настроек (T110ae4) — страница 2 (четыре положения
+                // и «Ракурсы ›»)
                 OpenPauseCameraScreens();
                 shell.UpdateLayout();
                 var pauseBandCenterY = 0.86 * shell.ActualHeight; // центр полосы подложки экрана
                 DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 5);
-                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, pauseBandCenterY), 75);
+                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, pauseBandCenterY), HoldTicks(0.5));
                 shell.UpdateLayout();
                 Assert(game.PauseCameraPage == 1 && game.PauseCameraCornerButton != null
                         && FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›") == game.PauseCameraCornerButton,
@@ -12728,17 +12741,22 @@ namespace PlayerTrial
                     "у записи регрессии нет эталонных интервалов позы (T109l)",
                     "интервалов=" + stopPoseIntervals.Count.ToString(inv) + ", clock=" + stopClock0.ToString("0.000", inv));
                 stopPoseDemoFrame = StopPoseDemo.Pose();
-                // T110p: во время удержания индикатор виден, число — оставшиеся секунды
-                // (округление вверх); два момента удержания — числа разные и убывают
-                var holdAt1 = await WaitFor(() => stopPoseTrackers[0].HeldSec >= 1.0, TimeSpan.FromSeconds(3));
-                Assert(holdAt1 && game.StopPoseHoldVisible && game.StopPoseHoldSeconds == 3,
-                    "во время удержания (после 1 с) индикатор виден, осталось 3 с",
+                // T110p: во время удержания индикатор виден, число — оставшиеся до удержания
+                // из настроек секунды (округление вверх); два момента удержания — числа
+                // разные и убывают (T110ae4)
+                var holdFirstMark = Math.Max(0.5, stopPoseParams.HoldSec - 2.0);
+                var holdSecondMark = Math.Max(1.0, stopPoseParams.HoldSec - 1.0);
+                var holdAt1 = await WaitFor(() => stopPoseTrackers[0].HeldSec >= holdFirstMark, TimeSpan.FromSeconds(3));
+                Assert(holdAt1 && game.StopPoseHoldVisible
+                        && game.StopPoseHoldSeconds == GameChrome.StopPoseSecondsLeft(holdFirstMark, stopPoseParams.HoldSec),
+                    "во время удержания индикатор виден, осталось до удержания из настроек",
                     "виден=" + game.StopPoseHoldVisible + ", осталось=" + game.StopPoseHoldSeconds.ToString(inv)
                     + ", держится=" + stopPoseTrackers[0].HeldSec.ToString("0.00", inv) + "s");
-                var holdAt2 = await WaitFor(() => stopPoseTrackers[0].HeldSec >= 2.0, TimeSpan.FromSeconds(3));
-                Assert(holdAt2 && game.StopPoseHoldVisible && game.StopPoseHoldSeconds == 2
-                        && game.StopPoseHoldSeconds < 3,
-                    "во время удержания (после 2 с) осталось 2 с — число убывает",
+                var holdAt2 = await WaitFor(() => stopPoseTrackers[0].HeldSec >= holdSecondMark, TimeSpan.FromSeconds(3));
+                Assert(holdAt2 && game.StopPoseHoldVisible
+                        && game.StopPoseHoldSeconds == GameChrome.StopPoseSecondsLeft(holdSecondMark, stopPoseParams.HoldSec)
+                        && game.StopPoseHoldSeconds < GameChrome.StopPoseSecondsLeft(holdFirstMark, stopPoseParams.HoldSec),
+                    "во время удержания число убывает к удержанию из настроек",
                     "виден=" + game.StopPoseHoldVisible + ", осталось=" + game.StopPoseHoldSeconds.ToString(inv)
                     + ", держится=" + stopPoseTrackers[0].HeldSec.ToString("0.00", inv) + "s");
                 // T110p: рука ушла (кадр не в позе) — индикатор скрыт, танец продолжается
@@ -12979,7 +12997,7 @@ namespace PlayerTrial
                 await StopPoseRunwayAsync("эталонным интервалом позы", 0.0);
                 stopPoseIntervals = new List<(double FromSec, double ToSec)> { (0.0, ClockSeconds() + 30.0) };
                 stopPoseDemoFrame = StopPoseDemo.Pose();
-                await Task.Delay(5500); // дольше HoldSec (4 с реального времени)
+                await Task.Delay((int)Math.Ceiling((tuning.HoldSec + 1.5) * 1000.0)); // дольше HoldSec из настроек
                 Say("шаг=эталонный-интервал clock=" + Pos() + "s paused=" + paused);
                 Assert(!paused && !pauseMenuOpen,
                     "на эталонном интервале позы распознавание не срабатывает",
@@ -13016,8 +13034,9 @@ namespace PlayerTrial
                 var uiHistoryPath = Path.Combine(uiHistoryDir, "history", profiles.CurrentId + ".jsonl");
                 countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1
                 // попытка с трети танка плюс 0,1 (T109li): прерванная пишется только с трети танца
-                // (trial-history, раздел 2), а с половины при 1.5 у HoldSec нет запаса до конца видео;
-                // на ступени 1.0 от трети поза срабатывает к 6,4 с — до конца записи 7 с
+                // (trial-history, раздел 2), а с половины при 1.5 у удержания из настройки нет
+                // запаса до конца видео; на ступени 1.0 от трети поза срабатывает к 6,4 с —
+                // до конца записи 7 с
                 await StopPoseRunwayAsync("R в отсчёте", TrackDurationSec() / 3.0 + 0.1);
                 attemptOpen = true;
                 lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0); // оценка задана руками (--no-sensor)
@@ -13106,9 +13125,9 @@ namespace PlayerTrial
 
                 // T109n: ожидание начальной позы (S104, S105): «Старт» при сенсорной сессии
                 // открывает ожидание вместо отсчёта; кадр, равный track.Sample(0), удержанный
-                // StartGateHoldSec (4 с, T110v), запускает отсчёт, а за 3 секунды — ещё нет;
-                // стойка не-начальной позы за 2 секунды не запускает; «К трекам» выходит
-                // из ожидания. Сенсора в регрессии нет: суррогат сессии и кадр игрока —
+                // время удержания из настроек (T110v, T110ae4), запускает отсчёт, а за полсекунды
+                // до него — ещё нет; стойка не-начальной позы за 2 секунды не запускает;
+                // «К трекам» выходит из ожидания. Сенсора в регрессии нет: суррогат сессии и кадр игрока —
                 // startGateDemoFrame, как stopPoseDemoFrame у позы остановки.
                 // Блок идёт на записи без видео и музыки (T109zg): носитель — резервные часы,
                 // тот случай, где ожидание раньше позволяло часам идти и призраку танцевать;
@@ -13182,17 +13201,18 @@ namespace PlayerTrial
                         + "x" + secondGhost.ActualHeight.ToString("0", inv));
                 }
 
-                // кадр, равный track.Sample(0): три секунды — ещё нет (меньше StartGateHoldSec,
-                // T110v), удержанный StartGateHoldSec — обычный отсчёт попытки. Удержание идёт
-                // по настоящим часам: предел ожидания не меньше 8 секунд (правило T110v)
+                // кадр, равный track.Sample(0): за секунду до времени удержания из настроек —
+                // ещё нет (T110v, T110ae4), удержанное время удержания — обычный отсчёт
+                // попытки. Удержание идёт по настоящим часам: предел ожидания
+                // не меньше 8 секунд (правило T110v)
                 startGateDemoFrame = track!.Sample(0);
-                await Task.Delay(3000);
+                await Task.Delay(Math.Max(0, (int)(tuning.HoldSec * 1000.0) - 1000)); // HoldSec из настроек минус секунда
                 Assert(startGate && countdownRemaining == 0,
-                    "кадр Sample(0) за 3 секунды (меньше StartGateHoldSec) отсчёт не запускает",
+                    "кадр Sample(0) за секунду до времени удержания из настроек отсчёт не запускает",
                     "gate=" + startGate + ", осталось=" + countdownRemaining.ToString(inv));
                 var gateCountdown = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(8));
                 Assert(gateCountdown && !startGate,
-                    "кадр Sample(0), удержанный StartGateHoldSec (4 с), запускает отсчёт",
+                    "кадр Sample(0), удержанный время удержания из настроек, запускает отсчёт",
                     "осталось=" + countdownRemaining.ToString(inv) + ", gate=" + startGate);
                 Assert(game.StartGateRoot.Visibility == Visibility.Collapsed,
                     "экран ожидания закрыт с началом отсчёта", "Root=" + game.StartGateRoot.Visibility);
@@ -13224,7 +13244,7 @@ namespace PlayerTrial
                 ShowPreGame(false);
                 startGateDemoFrame = track!.Sample(0);
                 gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                var gateCountdown2 = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(8)); // удержание StartGateHoldSec (T110v)
+                var gateCountdown2 = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(8)); // удержание из настроек (T110v, T110ae4)
                 Assert(gateCountdown2 && !startGate,
                     "после «К трекам» «Старт» снова идёт через ожидание",
                     "осталось=" + countdownRemaining.ToString(inv) + ", gate=" + startGate);
@@ -13451,7 +13471,7 @@ namespace PlayerTrial
                     Assert(previewPlaying2, "второй показ пошёл", "stage=" + stage + ", paused=" + paused);
                     stopPoseDemoFrame = StopPoseDemo.Pose();
                     var poseEndedPreview = await WaitFor(() => !previewMode && preGame.CurrentScreen == PreGameScreen.PreviewDone,
-                        TimeSpan.FromSeconds(12)); // HoldSec позы 4 с (S101)
+                        TimeSpan.FromSeconds(12)); // HoldSec позы из настройки с запасом (S101, T110ae4)
                     Assert(poseEndedPreview, "поза остановки остановила показ: «Показ закончен»",
                         "показ=" + previewMode + ", screen=" + preGame.CurrentScreen);
                     stopPoseDemoFrame = null;
@@ -13513,6 +13533,7 @@ namespace PlayerTrial
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
+            ApplyTuning(TuningSettings.Default); // демо-файл настроек возвращён к умолчанию (T110ae4)
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс ui: PASS."
@@ -13844,6 +13865,7 @@ namespace PlayerTrial
                 }
             }
 
+            ApplyTuning(TuningSettings.Default); // страховка от грязного демо-файла настроек: прогон начинается с умолчания (T110ae4)
             saySink = line => Say(line); // строки ритуала («сходство N») идут в лог регрессии (specs/player/trial-labels.md, S3)
             string Tr() => track == null ? "null" : "загружен";
 
@@ -14137,8 +14159,8 @@ namespace PlayerTrial
                     + " (левый край " + checkSlots[0].X.ToString("0", inv) + ")");
                 // Показ одной точки проверки: offsetXpx — горизонтальный сдвиг демо-луча в
                 // пикселях окна. Остановка луча наступает через StillHoldSec 0,3 с после смены
-                // позы (плюс разгон сглаживания), приём — ещё через SceneSetupRayHoldSec 3 с
-                // (S125, T110ac): 220 тиков (7,3 с) на точку покрывают запасом. UpdateGestures идёт рядом с
+                // позы (плюс разгон сглаживания), приём — ещё через время удержания из настроек
+                // (S125, T110ac, T110ae4): 220 тиков (7,3 с) на точку покрывают запасом. UpdateGestures идёт рядом с
                 // тиком проверки: на проверке он подаёт пустую плоскость (курсор спрятан) —
                 // его проверка (в) ниже. Часы проверки — те же, что копят удержание (S114).
                 void CheckDrivePoint(int index, double offsetXpx)
@@ -14285,9 +14307,9 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu, "выход с настройки ведёт в меню",
                     "screen=" + preGame.CurrentScreen);
 
-                // (г) показ не принят, пока рука двигалась первые 3 секунды; после остановки
-                // принят через 3 секунды часов проверки (те же часы, что копят удержание;
-                // S125, T110ac: удержание 3 секунды)
+                // (г) показ не принят, пока рука двигалась; после остановки принят через
+                // время удержания из настроек (те же часы, что копят удержание;
+                // S125, T110ac, T110ae4)
                 StartSceneCheck();
                 shell.UpdateLayout();
                 var (chkMoveU, chkMoveV) = SceneCheckPoints[0];
@@ -14310,7 +14332,7 @@ namespace PlayerTrial
                 }
 
                 Assert(sceneCheckIndex == 0,
-                    "показ не принят, пока рука двигалась первые 3 секунды",
+                    "показ не принят, пока рука двигалась",
                     "index=" + sceneCheckIndex.ToString(inv));
                 gestureDemoPose = GestureDemo.PointAt(chkMoveX, chkMoveY, shell.ActualWidth, shell.ActualHeight);
                 var chkTicksToAccept = 0;
@@ -14321,8 +14343,8 @@ namespace PlayerTrial
                 }
 
                 gestureDemoPose = null;
-                Assert(sceneCheckIndex == 1 && chkTicksToAccept >= 90,
-                    "после остановки показ принят не раньше 3 секунд часов проверки",
+                Assert(sceneCheckIndex == 1 && chkTicksToAccept >= (int)(tuning.HoldSec * 30),
+                    "после остановки показ принят не раньше времени удержания из настроек",
                     "index=" + sceneCheckIndex.ToString(inv)
                     + ", тиков до приёма=" + chkTicksToAccept.ToString(inv));
                 sceneCheckActive = false; // проверка (г) не прогоняется до конца: аккуратный сброс
@@ -14482,12 +14504,87 @@ namespace PlayerTrial
                 // подсвечивается, «Сохранить» пишет диагональ в файл сцены; «‹ Назад» — в меню
                 AssertScreenFits("главное меню");
                 var menuTargets = CollectGestureTargets(preGame.GestureRoot!);
-                foreach (var title in new[] { "Танцевать", "Обучение", "Настройка сцены", "Параметры сцены", "3D сцена" })
+                foreach (var title in new[] { "Танцевать", "Обучение", "Настройка сцены", "Параметры сцены", "3D сцена", "Настройки" })
                 {
                     Assert(menuTargets.Any(t => t.Element is Button menuButton
                             && menuButton.Content is TextBlock menuLabel && menuLabel.Text == title),
-                        "в главном меню пять кнопок-целей", "цели не содержат «" + title + "»");
+                        "в главном меню шесть кнопок-целей", "цели не содержат «" + title + "»");
                 }
+
+                // настройки игры (specs/player/trial-settings.md, «Регрессии», T110ae4): кнопка
+                // главного меню, экран со значением, «−» и «+» с записью демо-файла, граница,
+                // покачивание, удержание точки полной настройки по времени из настроек
+                ApplyTuning(TuningSettings.Default); // удержание сброшено к умолчанию для шагов ниже
+                Assert(Math.Abs(tuning.HoldSec - TuningSettings.DefaultHoldSec) < 1e-9,
+                    "настройки удержания сброшены к умолчанию",
+                    "holdSec=" + tuning.HoldSec.ToString("0.0", inv));
+                Assert(preGame.MenuSettingsButton != null,
+                    "в главном меню есть кнопка «Настройки»", "screen=" + preGame.CurrentScreen);
+                preGame.MenuSettingsButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.CurrentScreen == PreGameScreen.Settings
+                        && preGame.SettingsHoldValueText == "2,5 с",
+                    "экран «Настройки» показывает время удержания 2,5 с",
+                    "screen=" + preGame.CurrentScreen + ", значение=" + preGame.SettingsHoldValueText);
+                preGame.SettingsMinusButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SettingsHoldValueText == "2,0 с" && Math.Abs(tuning.HoldSec - 2.0) < 1e-9
+                        && Math.Abs(TuningStore.Load(tuningPath).HoldSec - 2.0) < 1e-9,
+                    "кнопка «−» уменьшает время удержания до 2,0 с и пишет демо-файл настроек",
+                    "значение=" + preGame.SettingsHoldValueText + ", holdSec=" + tuning.HoldSec.ToString("0.0", inv)
+                    + ", файл=" + TuningStore.Load(tuningPath).HoldSec.ToString("0.0", inv));
+                preGame.SettingsPlusButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SettingsHoldValueText == "2,5 с"
+                        && Math.Abs(tuning.HoldSec - TuningSettings.DefaultHoldSec) < 1e-9,
+                    "кнопка «+» возвращает 2,5 с",
+                    "значение=" + preGame.SettingsHoldValueText + ", holdSec=" + tuning.HoldSec.ToString("0.0", inv));
+                ApplyTuning(new TuningSettings(TuningSettings.MaxHoldSec));
+                preGame.SettingsPlusButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(preGame.SettingsHoldValueText == "6,0 с"
+                        && Math.Abs(tuning.HoldSec - TuningSettings.MaxHoldSec) < 1e-9,
+                    "на границе 6,0 с кнопка «+» ничего не делает",
+                    "значение=" + preGame.SettingsHoldValueText + ", holdSec=" + tuning.HoldSec.ToString("0.0", inv));
+                ApplyTuning(TuningSettings.Default);
+                preGame.Show(PreGameScreen.Settings); // покачивание проверяется на открытом экране настроек
+                shell.UpdateLayout();
+                DriveGestures(GestureDemo.Stance(), 30); // пауза стойкой гасит кулдаун (как в шагах T110ac)
+                DriveGestures(GestureDemo.Shake(0.10), 9);
+                DriveGestures(GestureDemo.Shake(-0.10), 9);
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "покачивание на экране настроек ведёт в главное меню",
+                    "screen=" + preGame.CurrentScreen);
+                ApplyTuning(new TuningSettings(2.0)); // удержание точки — из настройки (S3, T110ae4)
+                StartSceneSetup();
+                shell.UpdateLayout();
+                var tuneSetNext = FindButtonByText(preGame.Root, "Дальше ›");
+                Assert(tuneSetNext != null, "«Дальше ›» полной настройки найдена для проверки удержания из настроек",
+                    "screen=" + preGame.CurrentScreen);
+                tuneSetNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var tuneSetReady = FindButtonByText(preGame.Root, "Готов");
+                Assert(tuneSetReady != null, "«Готов» полной настройки найдена для проверки удержания из настроек",
+                    "screen=" + preGame.CurrentScreen);
+                tuneSetReady!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var tuneAimsBefore = sceneSetupAims.Count;
+                var (tuneU, tuneV) = SceneSetupTargets[0];
+                var tuneX = tuneU * shell.ActualWidth;
+                var tuneY = (1.0 - tuneV) * shell.ActualHeight;
+                gestureDemoPose = GestureDemo.PointAt(tuneX, tuneY, shell.ActualWidth, shell.ActualHeight);
+                var tuneTicksToAccept = 0;
+                for (var ticks = 0; ticks < 200 && sceneSetupAims.Count == tuneAimsBefore; ticks++)
+                {
+                    tuneTicksToAccept = ticks;
+                    StepSceneSetup(1.0 / 30.0);
+                }
+
+                gestureDemoPose = null;
+                Assert(sceneSetupAims.Count == tuneAimsBefore + 1
+                        && tuneTicksToAccept >= (int)(tuning.HoldSec * 30),
+                    "удержание точки настройки срабатывает по времени из настроек: принят не раньше 2,0 секунд часов настройки и принят",
+                    "показов=" + sceneSetupAims.Count.ToString(inv)
+                    + ", тиков до приёма=" + tuneTicksToAccept.ToString(inv));
+                preGame.GoBack(); // выход из настройки кнопкой шапки — без сохранения
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu,
+                    "выход из настройки после проверки удержания ведёт в меню",
+                    "screen=" + preGame.CurrentScreen);
+                ApplyTuning(TuningSettings.Default); // настройки возвращены к умолчанию для остальных шагов
 
                 // файл с известными числами (S117, T109t1): в регрессии это data/preview/scene-demo.json,
                 // как у быстрой проверки; известная сцена — демо-экран 65 дюймов, пол 1,2 метра,
@@ -14694,9 +14791,11 @@ namespace PlayerTrial
                 // Показ одного прохода: пять точек SceneSetupTargets, offsetXpx — горизонтальный
                 // сдвиг демо-луча в пикселях окна. Остановка луча наступает через StillHoldSec
                 // 0,3 с после смены позы (плюс разгон сглаживания), приём — ещё через
-                // SceneSetupRayHoldSec 3 с (S125, T110ac): 180 тиков (6 с) на точку покрывают запасом.
+                // время удержания из настроек (S125, T110ac, T110ae4): предел тика — удержание
+                // из настроек с запасом на остановку и разгон.
                 // UpdateGestures идёт рядом с тиком настройки: на шаге показов он подаёт пустую
                 // плоскость (курсор спрятан) — его проверка (г) ниже.
+                var setupPassTicks = (int)Math.Ceiling(tuning.HoldSec * 30) + 120;
                 void SetupDrivePass(double offsetXpx)
                 {
                     for (var i = 0; i < SceneSetupTargets.Length; i++)
@@ -14707,7 +14806,7 @@ namespace PlayerTrial
                             (targetU * shell.ActualWidth) + offsetXpx,
                             (1.0 - targetV) * shell.ActualHeight,
                             shell.ActualWidth, shell.ActualHeight);
-                        for (var ticks = 0; ticks < 180 && sceneSetupPassAims.Count == aimsBefore; ticks++)
+                        for (var ticks = 0; ticks < setupPassTicks && sceneSetupPassAims.Count == aimsBefore; ticks++)
                         {
                             UpdateGestures();
                             StepSceneSetup(1.0 / 30.0);
@@ -14921,9 +15020,9 @@ namespace PlayerTrial
                         "screen=" + preGame.CurrentScreen);
                 }
 
-                // (д) показ не принят, пока рука двигалась первые 3 секунды; после остановки
-                // принят через 3 секунды часов настройки (те же часы, что вели удержание;
-                // S125, T110ac: удержание 3 секунды)
+                // (д) показ не принят, пока рука двигалась; после остановки принят через
+                // время удержания из настроек (те же часы, что вели удержание;
+                // S125, T110ac, T110ae4)
                 SetupEnterPoints();
                 var (moveU, moveV) = SceneSetupTargets[0];
                 var moveX = moveU * shell.ActualWidth;
@@ -14945,7 +15044,7 @@ namespace PlayerTrial
                 }
 
                 Assert(sceneSetupAims.Count == 0,
-                    "показ не принят, пока рука двигалась первые 3 секунды",
+                    "показ не принят, пока рука двигалась",
                     "показов=" + sceneSetupAims.Count.ToString(inv));
                 gestureDemoPose = GestureDemo.PointAt(moveX, moveY, shell.ActualWidth, shell.ActualHeight);
                 var moveAims = sceneSetupAims.Count;
@@ -14957,8 +15056,8 @@ namespace PlayerTrial
                 }
 
                 gestureDemoPose = null;
-                Assert(sceneSetupAims.Count == moveAims + 1 && ticksToAccept >= 90,
-                    "после остановки показ принят не раньше 3 секунд часов настройки",
+                Assert(sceneSetupAims.Count == moveAims + 1 && ticksToAccept >= (int)(tuning.HoldSec * 30),
+                    "после остановки показ принят не раньше времени удержания из настроек",
                     "показов=" + sceneSetupAims.Count.ToString(inv)
                     + ", тиков до приёма=" + ticksToAccept.ToString(inv));
                 preGame.GoBack();
@@ -15045,7 +15144,7 @@ namespace PlayerTrial
                 }
 
                 gestureDemoPose = null;
-                Assert(sceneSetupAims.Count == 0, "показ без удержания 3 секунды не принят",
+                Assert(sceneSetupAims.Count == 0, "показ без удержания (рука движется время больше удержания из настроек) не принят",
                     "показов=" + sceneSetupAims.Count.ToString(inv));
                 preGame.GoBack();
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu,
@@ -15439,32 +15538,33 @@ namespace PlayerTrial
                     + ", выбран=" + (preGame.SelectedStyleButtonTitle ?? "нет"));
 
                 // листание у края (S149, редакция 3): рука демо-человека за правым краем на высоте
-                // полосы, неподвижно не меньше 2,5 секунды — вторая страница; край полосы 0,856 H
+                // полосы, неподвижно время удержания из настроек (T110ae4) — вторая страница;
+                // край полосы 0,856 H
                 var bandCenterY = 0.856 * shell.ActualHeight;
-                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), 90); // 3 секунды у края
+                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), HoldTicks(0.5));
                 Assert(preGame.StylesPage == 1 && preGame.StyleButtonTitles.Count == 5,
-                    "рука за правым краем 3 секунды переворачивает на вторую страницу",
+                    "рука за правым краем время удержания из настроек переворачивает на вторую страницу",
                     "страница=" + preGame.StylesPage.ToString(inv)
                     + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
                 // рука вернулась в окно (взвод листания), затем за левый край — первая страница
                 DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 15);
-                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), 90);
+                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), HoldTicks(0.5));
                 Assert(preGame.StylesPage == 0 && preGame.StyleButtonTitles.Count == 5,
                     "рука за левым краем возвращает на первую страницу",
                     "страница=" + preGame.StylesPage.ToString(inv));
-                // на первой странице листание назад не действует: рука за левым краем 3 секунды
+                // на первой странице листание назад не действует: рука за левым краем держится дольше удержания из настроек
                 DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 15);
-                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), 90);
+                DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, bandCenterY), HoldTicks(0.5));
                 Assert(preGame.StylesPage == 0, "на первой странице рука за левым краем страницу не меняет",
                     "страница=" + preGame.StylesPage.ToString(inv));
-                // на последней странице листание вперёд не действует: рука за правым краем 3 секунды
+                // на последней странице листание вперёд не действует: рука за правым краем дольше удержания из настроек
                 preGame.TurnStylesPage(3); // четвёртая страница (S143): 5, 5, 5, 4
                 shell.UpdateLayout();
                 Assert(preGame.StylesPage == 3 && preGame.StyleButtonTitles.Count == 4,
                     "на последней странице стиля четыре кнопки",
                     "страница=" + preGame.StylesPage.ToString(inv)
                     + ", стилей=" + preGame.StyleButtonTitles.Count.ToString(inv));
-                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), 90);
+                DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), HoldTicks(0.5));
                 Assert(preGame.StylesPage == 3, "на последней странице рука за правым краем страницу не меняет",
                     "страница=" + preGame.StylesPage.ToString(inv));
                 preGame.TurnStylesPage(-3); // первая страница для шагов ниже
@@ -15859,24 +15959,23 @@ namespace PlayerTrial
                     "step=" + preGame.CurrentTutorialStep);
                 Assert(preGame.TutorialCursorVisibility == Visibility.Collapsed
                         && preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Stop)
-                        && preGame.TutorialHoldText == "Держите 4 секунды"
+                        && preGame.TutorialHoldText == "Держите " + TuningSettings.HoldWords(tuning.HoldSec)
                         && preGame.TutorialHoldVisibility == Visibility.Visible,
-                    "шаг остановки: наставник в позе, счёт времени «Держите 4 секунды», курсора нет",
+                    "шаг остановки: наставник в позе, счёт времени из настройки, курсора нет",
                     "курсор=" + preGame.TutorialCursorVisibility + ", заголовок=" + preGame.TutorialTitleText
                     + ", счёт=" + preGame.TutorialHoldText + ", виден=" + preGame.TutorialHoldVisibility);
                 AssertScreenFits("обучение-остановка");
 
                 // четвёртый шаг (S137, T109ze): в трекер обучения подаётся StopPoseDemo.Pose();
-                // HoldSec по умолчанию StopPoseParams.HoldSec (4 секунды, как в танце — T109zg):
-                // шаг засчитан, обучение пройдено
+                // HoldSec — время удержания из настроек (T110ae4): шаг засчитан, обучение пройдено
                 tutorialDemoFrame = StopPoseDemo.Pose();
-                for (var i = 0; i < 150 && preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
+                for (var i = 0; i < (int)((tuning.HoldSec + 1.5) * 30) && preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
                 {
-                    StepTutorial(1.0 / 30.0); // 150 тиков по 1/30 с: 5 с удержания против 4 нужных
+                    StepTutorial(1.0 / 30.0); // удержание из настроек с запасом 1,5 с, тик 1/30 с
                 }
 
                 tutorialDemoFrame = null;
-                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "поза остановки держится четыре секунды: обучение пройдено, открыто главное меню",
+                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "поза остановки держится время удержания из настроек: обучение пройдено, открыто главное меню",
                     "screen=" + preGame.CurrentScreen);
                 Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc != null, "после обучения профиль помнит, что оно пройдено",
                     "profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
@@ -16590,16 +16689,17 @@ namespace PlayerTrial
                         "экран «История» показывает демонстрационные попытки первой страницы",
                         "экран=" + preGame.CurrentScreen);
                     // листание у края ряда «Истории» (S149, T110y3a): рука за правым краем на
-                    // высоте ряда (0,449 H) 3 секунды — вторая страница; назад — за левый край
-                    DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), 90);
+                    // высоте ряда (0,449 H) время удержания из настроек (T110ae4) — вторая
+                    // страница; назад — за левый край
+                    DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), HoldTicks(0.5));
                     shell.UpdateLayout();
                     Assert(preGame.HistoryPage == 1
                             && HasText(preGame.GestureRoot!, "Брейк · продвинутая связка 3"),
-                        "рука за правым краем 3 секунды переворачивает «Историю» на вторую страницу",
+                        "рука за правым краем время удержания из настроек переворачивает «Историю» на вторую страницу",
                         "страница=" + preGame.HistoryPage.ToString(inv)
                         + ", экран=" + preGame.CurrentScreen);
                     DriveGestures(GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 15); // взвод
-                    DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), 90);
+                    DriveGestures(GesturePointAt(-0.06 * shell.ActualWidth, 0.449 * shell.ActualHeight), HoldTicks(0.5));
                     shell.UpdateLayout();
                     Assert(preGame.HistoryPage == 0, "рука за левым краем возвращает «Историю» на первую страницу",
                         "страница=" + preGame.HistoryPage.ToString(inv));
@@ -16858,6 +16958,7 @@ namespace PlayerTrial
                 }
             }
 
+            ApplyTuning(TuningSettings.Default); // страховка от грязного демо-файла настроек: прогон начинается с умолчания (T110ae4)
             bool HasText(DependencyObject rootObject, string needle) // по образцу регрессии pregame
             {
                 var children = VisualTreeHelper.GetChildrenCount(rootObject);
@@ -18088,6 +18189,7 @@ namespace PlayerTrial
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
+            ApplyTuning(TuningSettings.Default); // демо-файл настроек возвращён к умолчанию (T110ae4)
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс duo: PASS."

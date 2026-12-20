@@ -1619,9 +1619,9 @@ namespace PlayerTrial
         }
 
         /// <summary>Полоса удержания начальной позы (S104, T110v): fraction01 — время удержания
-        /// в долях StartGateHoldSec; доля ограничена от 0 до 1, при 0 заполнения не видно.
-        /// Полоса скрыта вместе с экраном ожидания (ShowStartGate(false)); на паузе и в игре
-        /// ожидание закрыто — полосы нет.</summary>
+        /// в долях времени удержания из настроек (T110ae2); доля ограничена от 0 до 1, при 0
+        /// заполнения не видно. Полоса скрыта вместе с экраном ожидания (ShowStartGate(false));
+        /// на паузе и в игре ожидание закрыто — полосы нет.</summary>
         public void SetStartGateProgress(double fraction01)
         {
             var fraction = double.IsNaN(fraction01) ? 0.0 : Math.Max(0.0, Math.Min(1.0, fraction01));
