@@ -257,22 +257,26 @@ namespace PlayerTrial
             WriteLine(kind, details: details);
         }
 
-        /// <summary>Строка sensor не чаще раза в секунду (S5).</summary>
-        public void Heartbeat(string details)
+        /// <summary>
+        /// Строка sensor не чаще раза в секунду (S5). true — строка написана; false — секунда
+        /// с прошлой строки sensor не прошла (T110ai1, specs/player/trial-debug-journal-change.md).
+        /// </summary>
+        public bool Heartbeat(string details)
         {
             if (disabled)
             {
-                return;
+                return false;
             }
 
             var now = Now();
             if (lastSensor.HasValue && now - lastSensor.Value < 1.0)
             {
-                return;
+                return false;
             }
 
             lastSensor = now;
             WriteLine("sensor", details: details);
+            return true;
         }
 
         /// <summary>Строка error с местом, типом, сообщением и первыми пятью строками стека; сразу на диск (S6).</summary>

@@ -879,6 +879,31 @@ namespace PlayerTrial
         private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
         private string gestureFitsNote = string.Empty;           // последняя заметка о непомещающихся зонах (регрессия, S99)
 
+        // углы головы позы, поданной в gestures.Step на тике (T110ai1): запоминаются в
+        // UpdateGestures до Step — обработчики жестов зовутся из Step и читают их в журнале;
+        // NaN — позы или углов нет
+        private double journalHeadYawDeg = double.NaN;
+        private double journalHeadPitchDeg = double.NaN;
+
+        // размах углов головы между написанными тактами sensor (T110ai1): копится по тикам,
+        // когда человек виден (LastPointing с PersonVisible); сбрасывается, когда Heartbeat
+        // вернул true (строка написана)
+        private double hbHeadPitchMin = double.PositiveInfinity;
+        private double hbHeadPitchMax = double.NegativeInfinity;
+        private double hbHeadYawMin = double.PositiveInfinity;
+        private double hbHeadYawMax = double.NegativeInfinity;
+        private int hbHeadAngleFrames;   // кадры с человеком и углами лица
+        private int hbHeadNoAngleFrames; // кадры с человеком без углов лица
+
+        // проба головы тика (правка первого контура T110ai1): ставится только после реального
+        // вызова gestures.Step — GestureController.Reset() LastPointing не чистит, и без флага
+        // журнал копил бы углы тиков с выключенными, замороженными жестами и с раннего выхода
+        // UpdateGestures, где игра позу в Step не подавала
+        private bool journalHeadTickSet;
+        private bool journalHeadTickPersonVisible;
+        private double journalHeadTickYawDeg = double.NaN;
+        private double journalHeadTickPitchDeg = double.NaN;
+
         /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; редакция 3, S137: шаг «Остановка танца»): шаг, часы наставника, голос.</summary>
         private bool tutorialOn;                               // обучение идёт (открыто потоком, а не снимком)
         private TutorialStep tutorialStep = TutorialStep.Point;
@@ -1854,7 +1879,7 @@ namespace PlayerTrial
             gestures.Shake += OnGestureShake; // покачивание головой: «нет, назад» (S76, T76)
             gestures.FreeNod += () => // кивок без наведённой кнопки: «да» экрана-вопроса (S121, T110b)
             {
-                journal?.Input("nod", "кивок без выбранного элемента"); // ввод в журнал (T110ad2, контракт «Ввод»)
+                journal?.Input("nod", "кивок без выбранного элемента; " + JournalCursor() + "; " + JournalHead()); // ввод (T110ad2; курсор и голова — T110ai1)
                 if (sceneSetupActive && sceneSetupStage == SceneSetupStage.AccuracyLow
                     && !SceneSetupAccuracyLowNodAllowed())
                 {
@@ -2082,6 +2107,7 @@ namespace PlayerTrial
             journal?.Watch("paused", () => paused ? "да" : "нет", "поза остановки танца");
             journal?.Watch("final", () => finalShown ? "да" : "нет", "конец трека");
             journal?.Watch("people", PeopleWatch, "сенсор");
+            journal?.Watch("hover", HoverWatch, "курсор жеста"); // вход и выход курсора из кнопки (T110ai1, S13)
         }
 
         /// <summary>Значение наблюдателя people (T110ad2): номера людей в кадре, ближайший, человек
@@ -2111,7 +2137,9 @@ namespace PlayerTrial
 
         /// <summary>Сенсорная строка тика (T110ad2, S5): sensor не чаще раза в секунду — кадров/с,
         /// людей, курсор жеста в долях окна (если виден); тишина живого сенсора дольше полсекунды —
-        /// одна строка gap на пропуск с числом секунд без кадров.</summary>
+        /// одна строка gap на пропуск с числом секунд без кадров. T110ai1 (S13): в такте — курсор
+        /// в пикселях и кнопка под ним, размах наклона и поворота головы за секунду; накопители
+        /// сбрасываются, когда Heartbeat вернул true (строка написана).</summary>
         private void JournalSensor()
         {
             var s = session;
@@ -2133,12 +2161,125 @@ namespace PlayerTrial
 
             var inv = CultureInfo.InvariantCulture;
             var people = s?.Latest?.Users.Count ?? 0;
+
+            // размах головы между написанными тактами (T110ai1): только из пробы тика — тика,
+            // где gestures.Step реально вызван (правка первого контура), по человеку этого Step
+            if (journalHeadTickSet && journalHeadTickPersonVisible)
+            {
+                if (!double.IsNaN(journalHeadTickPitchDeg) && !double.IsNaN(journalHeadTickYawDeg))
+                {
+                    hbHeadPitchMin = Math.Min(hbHeadPitchMin, journalHeadTickPitchDeg);
+                    hbHeadPitchMax = Math.Max(hbHeadPitchMax, journalHeadTickPitchDeg);
+                    hbHeadYawMin = Math.Min(hbHeadYawMin, journalHeadTickYawDeg);
+                    hbHeadYawMax = Math.Max(hbHeadYawMax, journalHeadTickYawDeg);
+                    hbHeadAngleFrames++;
+                }
+                else
+                {
+                    hbHeadNoAngleFrames++;
+                }
+            }
+
             var cursor = gestures.CursorVisible
                 ? " курсор " + (gestures.CursorX / Math.Max(1.0, shell.ActualWidth)).ToString("0.000", inv)
                     + "," + (gestures.CursorY / Math.Max(1.0, shell.ActualHeight)).ToString("0.000", inv)
+                    + ", пикс " + Math.Round(gestures.CursorX).ToString("0", inv)
+                    + "," + Math.Round(gestures.CursorY).ToString("0", inv)
+                    + (gestures.HasTarget ? ", цель " + ButtonLabel(gestures.ActiveElement!) : ", цели нет")
                 : string.Empty;
-            journal?.Heartbeat("кадров/с " + (s?.SkeletonFps ?? 0.0).ToString("0.0", inv)
-                + ", людей " + people.ToString(inv) + cursor);
+            var written = journal?.Heartbeat("кадров/с " + (s?.SkeletonFps ?? 0.0).ToString("0.0", inv)
+                + ", людей " + people.ToString(inv) + cursor + JournalHeadRange()) ?? false;
+            if (written)
+            {
+                hbHeadPitchMin = double.PositiveInfinity;
+                hbHeadPitchMax = double.NegativeInfinity;
+                hbHeadYawMin = double.PositiveInfinity;
+                hbHeadYawMax = double.NegativeInfinity;
+                hbHeadAngleFrames = 0;
+                hbHeadNoAngleFrames = 0;
+            }
+        }
+
+        /// <summary>Часть головы такта sensor (T110ai1): размах наклона и поворота за секунду
+        /// по кадрам с человеком; были и кадры без углов — «, без углов K кадров»; только кадры
+        /// без углов — «положение головы»; кадров с человеком не было — часть опущена.</summary>
+        private string JournalHeadRange()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            if (hbHeadAngleFrames > 0)
+            {
+                return ", голова: углы лица, наклон " + hbHeadPitchMin.ToString("0.0", inv)
+                    + "…" + hbHeadPitchMax.ToString("0.0", inv)
+                    + ", поворот " + hbHeadYawMin.ToString("0.0", inv)
+                    + "…" + hbHeadYawMax.ToString("0.0", inv)
+                    + (hbHeadNoAngleFrames > 0
+                        ? ", без углов " + hbHeadNoAngleFrames.ToString(inv) + " кадров"
+                        : string.Empty);
+            }
+
+            return hbHeadNoAngleFrames > 0 ? ", голова: положение головы, углов лица нет" : string.Empty;
+        }
+
+        /// <summary>Состояние курсора для строк журнала (T110ai1, контракт «Окно»): показан —
+        /// пиксели и доли окна, цель под курсором или «цели нет», число целей; скрыт —
+        /// «курсор скрыт, целей 0».</summary>
+        private string JournalCursor()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            if (!gestures.CursorVisible)
+            {
+                return "курсор скрыт, целей 0";
+            }
+
+            return "курсор " + Math.Round(gestures.CursorX).ToString("0", inv)
+                + " пикс, " + Math.Round(gestures.CursorY).ToString("0", inv) + " пикс ("
+                + (gestures.CursorX / Math.Max(1.0, shell.ActualWidth)).ToString("0.000", inv) + "; "
+                + (gestures.CursorY / Math.Max(1.0, shell.ActualHeight)).ToString("0.000", inv) + "), "
+                + (gestures.HasTarget ? "цель " + ButtonLabel(gestures.ActiveElement!) : "цели нет")
+                + ", целей " + gestures.HaloBounds.Count.ToString(inv);
+        }
+
+        /// <summary>Голова для строк журнала (T110ai1): углы позы, поданной в gestures.Step на
+        /// этом тике (запоминает UpdateGestures до Step); один знак, инвариантная культура;
+        /// углов в позе нет — «голова: углов нет».</summary>
+        private string JournalHead()
+        {
+            if (double.IsNaN(journalHeadYawDeg) || double.IsNaN(journalHeadPitchDeg))
+            {
+                return "голова: углов нет";
+            }
+
+            var inv = CultureInfo.InvariantCulture;
+            return "голова наклон " + journalHeadPitchDeg.ToString("0.0", inv)
+                + "°, поворот " + journalHeadYawDeg.ToString("0.0", inv) + "°";
+        }
+
+        /// <summary>Запомнить углы головы позы перед gestures.Step (T110ai1): обработчики жестов
+        /// зовутся из Step и читают их через JournalHead; JournalHead строк ввода не менялся
+        /// (правка первого контура).</summary>
+        private void JournalRememberPose(ReconstructedPose? pose)
+        {
+            journalHeadYawDeg = pose?.HeadYawDeg ?? double.NaN;
+            journalHeadPitchDeg = pose?.HeadPitchDeg ?? double.NaN;
+        }
+
+        /// <summary>Проба головы тика для такта sensor (правка первого контура T110ai1): ставится
+        /// сразу после gestures.Step — человек виден по gestures.LastPointing этого Step, углы —
+        /// запомненные JournalRememberPose позы, поданной в Step. На тиках без Step проба снята
+        /// (UpdateGestures снимает в начале), и JournalSensor размах не копит.</summary>
+        private void JournalSampleHeadTick()
+        {
+            journalHeadTickSet = true;
+            journalHeadTickPersonVisible = gestures.LastPointing?.PersonVisible == true;
+            journalHeadTickYawDeg = journalHeadYawDeg;
+            journalHeadTickPitchDeg = journalHeadPitchDeg;
+        }
+
+        /// <summary>Значение наблюдателя hover (T110ai1): подпись выбранной цели, иначе «нет»;
+        /// причина строк наведения — «курсор жеста», поэтому Unexplained их не считает.</summary>
+        private string HoverWatch()
+        {
+            return gestures.HasTarget ? ButtonLabel(gestures.ActiveElement!) : "нет";
         }
 
         /// <summary>Подпись элемента для строк ввода (T110ad2): Name, иначе текст Content
@@ -2171,6 +2312,28 @@ namespace PlayerTrial
         {
             var dir = Path.Combine(RepoRoot(), "data", "preview", "sessions");
             return Directory.Exists(dir) ? Directory.GetDirectories(dir).Length : 0;
+        }
+
+        /// <summary>Чтение строк журнала сеанса, пока писатель держит файл открытым (T110ai1,
+        /// общий метод шагов регрессии): FileShare.ReadWrite — File.ReadAllLines на net48 даёт
+        /// IOException; файла нет — пустой список.</summary>
+        private static List<string> ReadJournalLines(string path)
+        {
+            var lines = new List<string>();
+            if (!File.Exists(path))
+            {
+                return lines;
+            }
+
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+            string? raw;
+            while ((raw = reader.ReadLine()) != null)
+            {
+                lines.Add(raw);
+            }
+
+            return lines;
         }
 
         /// <summary>Имена игроков для строки попытки (T110ad2): профиль входа или имена мест.</summary>
@@ -5372,6 +5535,7 @@ namespace PlayerTrial
         /// </summary>
         private void UpdateGestures()
         {
+            journalHeadTickSet = false; // пробу тика ставит только реальный gestures.Step (правка первого контура)
             if (gesturesFrozen)
             {
                 return; // часы жестов стоят: слой остаётся как нарисован (снимки состояний, S83)
@@ -5396,8 +5560,11 @@ namespace PlayerTrial
                 if (gestures.Enabled && uiMode == UiMode.Game && stage == Stage.PreGame
                     && preGame.CurrentScreen == PreGameScreen.Login && preGame.HasHeadAnswer)
                 {
-                    gestures.Step(1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(),
+                    var loginPose = gestureDemoPose ?? NearestPoseForGestures();
+                    JournalRememberPose(loginPose); // углы головы — до Step: обработчики зовутся из Step (T110ai1)
+                    gestures.Step(1.0 / 30.0, loginPose,
                         NoGestureTargets, shell.ActualWidth, shell.ActualHeight, null);
+                    JournalSampleHeadTick(); // проба тика — после Step (правка первого контура)
                 }
                 else
                 {
@@ -5422,8 +5589,11 @@ namespace PlayerTrial
             {
                 // Плоскости нет — сцены нет (S115, T110b), шаг показов (S112, T110s2) или
                 // проверка сцены (S114, T110s3): кивок и покачивание считаются, курсора и ореолов нет
-                gestures.Step(1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(),
+                var noPlanePose = gestureDemoPose ?? NearestPoseForGestures();
+                JournalRememberPose(noPlanePose); // углы головы — до Step: обработчики зовутся из Step (T110ai1)
+                gestures.Step(1.0 / 30.0, noPlanePose,
                     targets, shell.ActualWidth, shell.ActualHeight, null);
+                JournalSampleHeadTick(); // проба тика — после Step (правка первого контура)
                 gestureOverlay.Clear();
                 if (!cursorHidden && status.Text != GestureSceneMissingText)
                 {
@@ -5434,9 +5604,12 @@ namespace PlayerTrial
             }
 
 
+            var gesturePose = gestureDemoPose ?? NearestPoseForGestures();
+            JournalRememberPose(gesturePose); // углы головы — до Step: обработчики зовутся из Step (T110ai1)
             gestures.Step(
-                1.0 / 30.0, gestureDemoPose ?? NearestPoseForGestures(), targets,
+                1.0 / 30.0, gesturePose, targets,
                 shell.ActualWidth, shell.ActualHeight, screenPlane);
+            JournalSampleHeadTick(); // проба тика — после Step (правка первого контура)
             if (gestures.CursorVisible)
             {
                 gestureOverlay.SetCursor(gestures.CursorX, gestures.CursorY); // курсор строго под рукой (S73)
@@ -5873,7 +6046,7 @@ namespace PlayerTrial
         /// (S121, T110b).</summary>
         private void OnGestureShake()
         {
-            journal?.Input("shake", "покачивание головой"); // ввод в журнал (T110ad2, контракт «Ввод»)
+            journal?.Input("shake", "покачивание головой; " + JournalCursor() + "; " + JournalHead()); // ввод (T110ad2; курсор и голова — T110ai1)
             if (uiMode == UiMode.Game && stage == Stage.PreGame && AnswerHead(false))
             {
                 return; // «нет» экрана-вопроса выполнено (S121, T110b)
@@ -6094,7 +6267,8 @@ namespace PlayerTrial
         /// <summary>Нажатие жестом (S82, редакция 2): кивок на учебной кнопке в шаге кивка засчитывает шаг.</summary>
         private void OnGestureActivated(FrameworkElement element)
         {
-            journal?.Input("activate", "нажатие цели жестом: " + ButtonLabel(element)); // ввод (T110ad2, контракт «Ввод»)
+            journal?.Input("activate", "нажатие цели жестом: " + ButtonLabel(element)
+                + "; " + JournalCursor() + "; " + JournalHead()); // ввод (T110ad2; курсор и голова — T110ai1)
             if (!tutorialOn || !ReferenceEquals(element, preGame.TutorialPracticeButton))
             {
                 return;
@@ -17322,6 +17496,41 @@ namespace PlayerTrial
                         && gestureActivations.Count == 0,
                     "наведение на «Старт» выбирает кнопку и не нажимает её",
                     "hasTarget=" + gestures.HasTarget + ", нажатий=" + gestureActivations.Count.ToString(inv));
+
+                // 3b (T110ai1, S13, только с --journal): демо-поза наведения на «Старт» с углами
+                // головы лежит в gestureDemoPose не меньше 1,3 с по системным часам, пока идут
+                // тики окна; по журналу, прочитанному в этот момент, — такт sensor с курсором,
+                // «цель Старт» и углами лица, строка state hover со значением «Старт» (строка
+                // hover появляется на первом же тике после наведения: DriveGestures тики не порождает)
+                if (opts.Journal)
+                {
+                    var hoverHoldUtc = DateTime.UtcNow;
+                    gestureDemoPose = startPointing.WithHeadAngles(3.0, 4.0);
+                    var held13 = await WaitFor(
+                        () => (DateTime.UtcNow - hoverHoldUtc).TotalSeconds >= 1.3, TimeSpan.FromSeconds(10));
+                    gestureDemoPose = null; // после ожидания поза снята: тики окна жесты дальше не ведут
+                    var startLabel = ButtonLabel(startButton!);
+                    var sensorHover = false;
+                    var hoverToStart = false;
+                    foreach (var raw in ReadJournalLines(journal == null ? string.Empty : journal.Path))
+                    {
+                        var parsed = JournalLine.Parse(raw);
+                        sensorHover |= parsed.Kind == "sensor" && parsed.Details.Contains("курсор")
+                            && parsed.Details.Contains("цель " + startLabel)
+                            && parsed.Details.Contains("голова: углы лица");
+                        hoverToStart |= parsed.Kind == "state" && parsed.What == "hover" && parsed.To == startLabel;
+                    }
+
+                    Assert(held13, "наведение с углами головы продержалось 1,3 с по системным часам",
+                        "held=" + held13.ToString(inv));
+                    Assert(sensorHover, "в такте sensor есть курсор, «цель Старт» и «голова: углы лица»",
+                        "sensor=" + sensorHover.ToString(inv));
+                    Assert(hoverToStart, "есть строка state hover со значением «Старт»",
+                        "hover=" + hoverToStart.ToString(inv));
+                    Say("шаг=3b-журнал наведение=«" + startLabel + "» sensor=" + sensorHover.ToString(inv)
+                        + " hover=" + hoverToStart.ToString(inv));
+                }
+
                 DriveGestures(WithHeadShift(startPointing, 0.0, -0.10), 3);
                 previewOfferSeen |= HandlePreviewOffer("первый-старт"); // предложение показа у первого «Старта» запуска (S106, T109o2)
                 Assert(previewOfferSeen, "первый «Старт» карточки открыл предложение показа",
@@ -17989,23 +18198,15 @@ namespace PlayerTrial
             // выключен и число папок проверочных сеансов за прогон не изменилось
             if (opts.Journal)
             {
-                var journalLines = new List<string>();
-                if (journal != null && File.Exists(journal.Path))
-                {
-                    // писатель журнала ещё жив (журнал закрывается в StopNow при Close): чтение
-                    // с FileShare.ReadWrite — File.ReadAllLines на net48 даёт IOException
-                    using var stream = new FileStream(journal.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                    using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
-                    string? raw;
-                    while ((raw = reader.ReadLine()) != null)
-                    {
-                        journalLines.Add(raw);
-                    }
-                }
+                // писатель журнала ещё жив (журнал закрывается в StopNow при Close): общий
+                // метод читает с FileShare.ReadWrite — File.ReadAllLines на net48 даёт IOException
+                var journalLines = ReadJournalLines(journal == null ? string.Empty : journal.Path);
 
                 var truncated = 0;
                 var kinds = new HashSet<string>();
                 var hasScreen = false;
+                var hoverLines = 0; // строк state hover (T110ai1)
+                var activateStart = false; // строка activate с курсором и «цель Старт» (T110ai1)
                 foreach (var raw in journalLines)
                 {
                     var parsed = JournalLine.Parse(raw);
@@ -18016,6 +18217,13 @@ namespace PlayerTrial
 
                     kinds.Add(parsed.Kind);
                     hasScreen |= parsed.Kind == "state" && parsed.What == "screen";
+                    if (parsed.Kind == "state" && parsed.What == "hover")
+                    {
+                        hoverLines++; // наведение — строка state с именем hover (правка первого контура)
+                    }
+
+                    activateStart |= parsed.Kind == "input" && parsed.What == "activate"
+                        && parsed.Details.Contains("курсор") && parsed.Details.Contains("цель Старт");
                 }
 
                 Assert(journal != null && journalLines.Count > 0, "журнал сеанса существует и непуст",
@@ -18027,10 +18235,13 @@ namespace PlayerTrial
                     "start=" + kinds.Contains("start") + ", input=" + kinds.Contains("input")
                         + ", state=" + kinds.Contains("state") + ", event=" + kinds.Contains("event"));
                 Assert(hasScreen, "среди состояний журнала есть screen", "screen=" + hasScreen.ToString(inv));
+                Assert(activateStart, "в журнале есть строка activate с курсором и «цель Старт»",
+                    "activate=" + activateStart.ToString(inv));
                 Assert((journal?.Unexplained ?? 0) == 0, "в журнале сеанса нет необъяснённых смен",
                     "необъяснённых=" + (journal?.Unexplained ?? 0).ToString(inv)); // строгий шаг (T110ad4)
                 Say("журнал: строк " + journalLines.Count.ToString(inv)
-                    + ", необъяснённых смен " + (journal?.Unexplained ?? 0).ToString(inv));
+                    + ", необъяснённых смен " + (journal?.Unexplained ?? 0).ToString(inv)
+                    + ", наведений " + hoverLines.ToString(inv));
             }
             else
             {
