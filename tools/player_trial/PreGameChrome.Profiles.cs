@@ -24,8 +24,9 @@ namespace PlayerTrial
     /// <summary>
     /// Часть класса PreGameChrome: профили: список, карточки, редактор, цвета, удаление, история, следующие, замеры (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
+    /// Вид реализует поверхность показа фичи профилей (T111f5b, Features/ProfilesFeature.cs).
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : IProfilesView
     {
         /// <summary>Обновляет плашку профиля и видимый экран профилей (S67, T68, T71; S147, T109ld).</summary>
         public void SetProfiles(ProfileStoreState state)

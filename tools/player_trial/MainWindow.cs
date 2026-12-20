@@ -370,7 +370,7 @@ namespace PlayerTrial
         private bool ritualFinished;                              // Done обработан
         private bool ritualDemo;                                  // демо-человек вместо сенсора
         private bool ritualFrozen;                                // часы стоят (снимки состояний)
-        private string? remeasureProfileId;                       // перезапись мерок профиля; null: обычный вход
+        private string? remeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; }
         private DateTime ritualLastTickUtc = DateTime.MinValue;
         private double leaderAbsentSec;                             // человека нет, секунды (часы призрака)
         private double ritualDoneT;                                 // часы ритуала в момент завершения
@@ -443,13 +443,13 @@ namespace PlayerTrial
         /// <summary>Профили, закреплённые за местами (trial-duel, раздел 4, T107c2): узнанный
         /// сам при конце счёта, «Это я», выбранный или созданный; «Играть вдвоём» — только
         /// когда закреплены оба. null — место ещё без профиля.</summary>
-        private readonly UserProfile?[] duoSlotProfiles = { null, null };
+        private UserProfile?[] duoSlotProfiles => Profiles.duoSlotProfiles;
 
         /// <summary>Место, ждущее выбор профиля на экране профилей (T107c2): 0 — левое, 1 — правое.</summary>
-        private int? duoSlotChoosing;
+        private int? duoSlotChoosing { get => Profiles.duoSlotChoosing; set => Profiles.duoSlotChoosing = value; }
 
         /// <summary>Место, ждущее новый профиль на карточке создания (T107c2): 0 — левое, 1 — правое.</summary>
-        private int? duoSlotCreating;
+        private int? duoSlotCreating { get => Profiles.duoSlotCreating; set => Profiles.duoSlotCreating = value; }
 
         /// <summary>Смотрители головы мест входа вдвоём (T110aa, S18): по одному на место,
         /// кивок и покачивание читаются у тела своего места — чужой кивок место не переключает.</summary>
@@ -458,7 +458,7 @@ namespace PlayerTrial
         /// <summary>Вопрос «войти одному?» в строке места (T110aa, S21): покачивание места
         /// с профилем показывает вопрос, кивок этого места входит одним, повторное покачивание
         /// снимает. Снимается при закреплении профиля места и при сбросе входа (смена режима).</summary>
-        private readonly bool[] duoSoloAsked = { false, false };
+        private bool[] duoSoloAsked => Profiles.duoSoloAsked;
 
         /// <summary>Вариант узнавания демо-входа вдвоём (снимки и регрессия, T107c2): обычный —
         /// «Аня» слева и «Гость» справа; правый без совпадения — «выберите профиль»; правый
@@ -891,13 +891,13 @@ namespace PlayerTrial
         private bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния)
 
         /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
-        private ProfileStoreState profiles = ProfileStoreState.Empty;
+        private ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; }
 
         /// <summary>Файл хранилища профилей из --profiles; относительный путь от корня репозитория (S68, T71).</summary>
-        private string profilesPath = string.Empty;
+        private string profilesPath { get => Profiles.profilesPath; set => Profiles.profilesPath = value; }
 
         /// <summary>Текущий профиль из последнего применения хранилища: смена сбрасывает калибровку (S67, T71).</summary>
-        private string? appliedProfileId;
+        private string? appliedProfileId { get => Profiles.appliedProfileId; set => Profiles.appliedProfileId = value; }
 
         /// <summary>Текущая ступень окна (S66, T70): PreGame до «Старта», Play с загруженной записью.</summary>
         private Stage stage = Stage.Play;

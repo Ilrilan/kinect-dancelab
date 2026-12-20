@@ -1,0 +1,344 @@
+// T111f5b: безоконная проверка фичи профилей (specs/player/trial-architecture.md, раздел «Фичи»,
+// «Шаблон выноса фичи», п. 6): фича с подставными поверхностями — записывающие заглушки вида и
+// окна; после метода фичи заглушки записали ожидаемые вызовы вида и окна с ожидаемыми
+// аргументами и состояние фичи изменилось как в сегодняшнем коде. Методы, работающие с
+// медиа, устройствами и таймерами, без окна не проверяются: члены окна подставлены заглушками,
+// журнал null (строка журнала «профили сохранены» не пишется и не проверяется), файл хранилища —
+// во временном каталоге. Окно не создаётся.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using DanceLab.Core.Flow;
+using DanceLab.Core.Profiles;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Фича профилей, без окна: создание, выбор, правка, удаление, закрытие,
+    /// сохранение, места входа вдвоём (S67, S61, T107c2, T110aa).</summary>
+    public class ProfilesFeatureTests : IDisposable
+    {
+        private readonly string root;
+        private readonly RecordingView view;
+        private readonly RecordingHost host;
+        private readonly ProfilesFeature feature;
+
+        public ProfilesFeatureTests()
+        {
+            root = Path.Combine(Path.GetTempPath(), "profiles-feature-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            view = new RecordingView();
+            host = new RecordingHost();
+            feature = new ProfilesFeature(host, view, null); // журнал null: устройство не проверяется без окна
+            feature.profilesPath = Path.Combine(root, "profiles.json"); // файл хранилища во временном каталоге
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            catch (Exception)
+            {
+                // занятый файл не роняет тесты: временный каталог останется до конца сессии
+            }
+        }
+
+        /// <summary>Профили открываются: список в вид, история читается окном, экран профилей (S67, T103d2a).</summary>
+        [Fact]
+        public void OpenProfiles_ShowsProfilesAndEnsuresHistory()
+        {
+            var anya = NewProfile("Аня");
+            feature.profiles = new ProfileStoreState(new[] { anya }, null);
+
+            feature.OpenProfiles();
+
+            Assert.Equal(1, host.EnsureHistoryCalls);
+            Assert.Single(view.SetProfilesCalls);
+            Assert.Equal(feature.profiles, view.SetProfilesCalls[0]);
+            Assert.Equal(new[] { PreGameScreen.Profiles }, view.ShowCalls);
+            Assert.Equal(0, host.OpenTutorialCalls);
+        }
+
+        /// <summary>«Сохранить» карточки без мерок входа: новый профиль становится текущим,
+        /// калибровка сбрасывается, обучение не пора — открывается главное меню (S67, S80, S140).</summary>
+        [Fact]
+        public void CreateProfile_Solo_MakesCurrentAppliesAndOpensMenu()
+        {
+            host.TutorialDueResult = false;
+
+            feature.CreateProfile("Тест", "#7FD3FF");
+
+            var store = feature.profiles;
+            Assert.Single(store.Profiles);
+            Assert.Equal("Тест", store.Profiles[0].Name);
+            Assert.Equal("#7FD3FF", store.Profiles[0].ColorHex);
+            Assert.Empty(store.Profiles[0].Versions); // мерок входа не было (S61)
+            Assert.Equal(store.Profiles[0].Id, store.CurrentId);
+            Assert.Equal(store.CurrentId, feature.appliedProfileId); // смена текущего применена (S67, T71)
+            Assert.Equal(1, host.ResetBodyCalibrationCalls);
+            Assert.Equal(1, host.TutorialDueCalls);
+            Assert.Equal(0, host.OpenTutorialCalls);
+            Assert.Equal(new[] { PreGameScreen.Menu }, view.ShowCalls);
+            Assert.Single(view.SetProfilesCalls);
+            Assert.True(File.Exists(feature.profilesPath)); // хранилище записано (S68)
+            Assert.Empty(host.StatusCalls);
+        }
+
+        /// <summary>После ритуала на входе мерки входа дописываются версией нового профиля (S61).</summary>
+        [Fact]
+        public void CreateProfile_WithLoginMeasures_AppendsVersion()
+        {
+            host.LoginMeasuresResult = new BodyMeasures(1.70, 0.40, 0.30, 0.55, 0.85, 0.55, 0);
+
+            feature.CreateProfile("Тест", "#7FD3FF");
+
+            var profile = feature.profiles.Profiles.Single();
+            Assert.Single(profile.Versions);
+            Assert.Equal(1.70, profile.Versions[0].HeightM, 9);
+            Assert.Equal(1, host.LoginMeasuresCalls);
+        }
+
+        /// <summary>Профиль для места входа вдвоём: попадает в хранилище и закрепляется за местом,
+        /// окно возвращается на вход вдвоём, текущий и appliedProfileId не меняются (T107c2, T107c3).</summary>
+        [Fact]
+        public void CreateProfile_DuoSlot_BindsToSlotAndReturnsLogin()
+        {
+            feature.duoSlotCreating = 1;
+            var before = feature.profiles.CurrentId;
+
+            feature.CreateProfile("Гость", "#FFD37F");
+
+            Assert.Null(feature.duoSlotCreating); // режим создания снят
+            Assert.Equal(new[] { false }, view.DuoCreateModeCalls);
+            var duo = feature.profiles.Profiles.Single();
+            Assert.Equal("Гость", duo.Name);
+            Assert.NotNull(feature.duoSlotProfiles[1]);
+            Assert.Equal(duo.Id, feature.duoSlotProfiles[1]!.Id);
+            Assert.Null(feature.duoSlotProfiles[0]);
+            Assert.False(feature.duoSoloAsked[1]); // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)
+            Assert.Equal(1, host.UpdateDuoLoginPanelCalls);
+            Assert.Equal(new[] { PreGameScreen.Login }, view.ShowCalls);
+            Assert.Equal(before, feature.profiles.CurrentId); // правое место: текущим не становится (T107c2)
+            Assert.Null(feature.appliedProfileId);
+            Assert.Equal(0, host.ResetBodyCalibrationCalls);
+            Assert.True(File.Exists(feature.profilesPath));
+        }
+
+        /// <summary>«Изменить»: имя и цвет правятся, список в вид, переходов и сброса калибровки нет (S67).</summary>
+        [Fact]
+        public void EditProfile_ChangesNameAndColorWithoutNavigation()
+        {
+            var anya = NewProfile("Аня");
+            feature.profiles = new ProfileStoreState(new[] { anya }, anya.Id);
+            feature.appliedProfileId = anya.Id;
+
+            feature.EditProfile(anya.Id, "Аня Б", "#00FFAA");
+
+            var profile = feature.profiles.Profiles.Single();
+            Assert.Equal("Аня Б", profile.Name);
+            Assert.Equal("#00FFAA", profile.ColorHex);
+            Assert.Equal(anya.Id, feature.profiles.CurrentId); // текущий не менялся
+            Assert.Single(view.SetProfilesCalls);
+            Assert.Empty(view.ShowCalls); // openLibrary: false — переходов нет
+            Assert.Equal(0, host.ResetBodyCalibrationCalls);
+            Assert.True(File.Exists(feature.profilesPath));
+        }
+
+        /// <summary>«Выбрать»: профиль становится текущим, дата использования обновляется, библиотека
+        /// открывается заново (S67); мерки входа нет — версии не добавляются (S61).</summary>
+        [Fact]
+        public void SelectProfile_MakesCurrentAppliesAndOpensMenu()
+        {
+            var anya = NewProfile("Аня");
+            var guest = NewProfile("Гость");
+            feature.profiles = new ProfileStoreState(new[] { anya, guest }, anya.Id);
+            host.TutorialDueResult = false;
+
+            feature.SelectProfile(guest.Id);
+
+            Assert.Equal(guest.Id, feature.profiles.CurrentId);
+            Assert.True(feature.profiles.Profiles.Single(p => p.Id == guest.Id).LastUsedUtc >= guest.LastUsedUtc);
+            Assert.Equal(guest.Id, feature.appliedProfileId);
+            Assert.Equal(1, host.ResetBodyCalibrationCalls); // смена текущего сбрасывает калибровку (S67)
+            Assert.Equal(1, host.LoginMeasuresCalls);
+            Assert.Equal(1, host.TutorialDueCalls);
+            Assert.Equal(new[] { PreGameScreen.Menu }, view.ShowCalls);
+            Assert.Single(view.SetProfilesCalls);
+            Assert.Equal(2, feature.profiles.Profiles.Count); // состав не менялся
+        }
+
+        /// <summary>«Удалить»: история удаляется вместе с профилем, профиль исчезает, состав и шапка
+        /// обновляются без перехода (S67, trial-history S4).</summary>
+        [Fact]
+        public void DeleteProfile_RemovesProfileAndDeletesHistory()
+        {
+            var anya = NewProfile("Аня");
+            var guest = NewProfile("Гость");
+            feature.profiles = new ProfileStoreState(new[] { anya, guest }, anya.Id);
+
+            feature.DeleteProfile(guest.Id);
+
+            Assert.Equal(new[] { guest.Id }, host.DeleteHistoryFileCalls);
+            Assert.Equal(new[] { anya }, feature.profiles.Profiles);
+            Assert.Equal(anya.Id, feature.profiles.CurrentId); // текущий не менялся
+            Assert.Single(view.SetProfilesCalls);
+            Assert.Empty(view.ShowCalls);
+            Assert.True(File.Exists(feature.profilesPath));
+        }
+
+        /// <summary>«Назад» на экране профиля без перезаписи мерок: возврат на экран, откуда открыты
+        /// профили, режимы мест входа вдвоём сняты (S67, T107c2, T107c3).</summary>
+        [Fact]
+        public void CloseProfiles_ReturnsToReturnScreenAndClearsDuoState()
+        {
+            view.ProfileReturnScreen = PreGameScreen.Records;
+            feature.duoSlotChoosing = 0;
+            feature.duoSlotCreating = 1;
+
+            feature.CloseProfiles();
+
+            Assert.Null(feature.remeasureProfileId);
+            Assert.Null(feature.duoSlotChoosing);
+            Assert.Null(feature.duoSlotCreating);
+            Assert.Equal(new[] { false }, view.DuoCreateModeCalls);
+            Assert.Equal(new[] { PreGameScreen.Records }, view.ShowCalls); // preGame.ProfileReturnScreen
+            Assert.Equal(0, host.UpdateDuoLoginPanelCalls);
+        }
+
+        /// <summary>«Отмена» перезаписи мерок: возврат на экран профиля без записи (S67).</summary>
+        [Fact]
+        public void CloseProfiles_WithRemeasure_ReturnsToProfileScreen()
+        {
+            view.ProfileReturnScreen = PreGameScreen.Menu;
+            feature.remeasureProfileId = "abc";
+
+            feature.CloseProfiles();
+
+            Assert.Null(feature.remeasureProfileId);
+            Assert.Equal(new[] { PreGameScreen.Profile }, view.ShowCalls);
+        }
+
+        /// <summary>Хранилище не записалось: строка статуса с путём файла, исключение не выходит наружу (S68).</summary>
+        [Fact]
+        public void SaveProfiles_Failure_ReportsStatus()
+        {
+            feature.profiles = new ProfileStoreState(new[] { NewProfile("Аня") }, null);
+            // Save создаёт каталог сам, поэтому ломается на недопустимом символе пути (S68);
+            // путь собирается конкатенацией, чтобы сам тест не валидировал его
+            feature.profilesPath = root + Path.DirectorySeparatorChar + "bad|name" + Path.DirectorySeparatorChar + "profiles.json";
+
+            feature.SaveProfiles();
+
+            Assert.Single(host.StatusCalls);
+            Assert.Contains("bad|name", host.StatusCalls[0]);
+            Assert.False(File.Exists(feature.profilesPath));
+        }
+
+        /// <summary>Обучение пора (S80): после входа под профилем открывается обучение, а не меню.</summary>
+        [Fact]
+        public void ApplyProfiles_TutorialDue_OpensTutorial()
+        {
+            var anya = NewProfile("Аня");
+            feature.profiles = new ProfileStoreState(new[] { anya }, anya.Id);
+            host.TutorialDueResult = true;
+
+            feature.ApplyProfiles(openLibrary: true);
+
+            Assert.Equal(anya.Id, feature.appliedProfileId);
+            Assert.Equal(1, host.OpenTutorialCalls);
+            Assert.Empty(view.ShowCalls); // переход в меню не делается: открыт обучение (S80)
+        }
+
+        private static UserProfile NewProfile(string name)
+        {
+            return UserProfile.Create(name, "#7FD3FF", DateTime.UtcNow);
+        }
+
+        /// <summary>Записывающая заглушка вида: что фича показала.</summary>
+        private sealed class RecordingView : IProfilesView
+        {
+            public readonly List<ProfileStoreState> SetProfilesCalls = new List<ProfileStoreState>();
+            public readonly List<PreGameScreen> ShowCalls = new List<PreGameScreen>();
+            public readonly List<bool> DuoCreateModeCalls = new List<bool>();
+
+            public PreGameScreen ProfileReturnScreen { get; set; } = PreGameScreen.Records;
+
+            public void SetProfiles(ProfileStoreState profiles)
+            {
+                SetProfilesCalls.Add(profiles);
+            }
+
+            public void Show(PreGameScreen screen, string? remeasureProfileId = null)
+            {
+                ShowCalls.Add(screen);
+            }
+
+            public void SetLoginDuoCreateMode(bool on)
+            {
+                DuoCreateModeCalls.Add(on);
+            }
+        }
+
+        /// <summary>Записывающая заглушка окна: что фича позвала у окна.</summary>
+        private sealed class RecordingHost : IProfilesHost
+        {
+            public int EnsureHistoryCalls;
+            public int UpdateDuoLoginPanelCalls;
+            public int LoginMeasuresCalls;
+            public BodyMeasures? LoginMeasuresResult;
+            public readonly List<string> DeleteHistoryFileCalls = new List<string>();
+            public int ResetBodyCalibrationCalls;
+            public int TutorialDueCalls;
+            public bool TutorialDueResult;
+            public int OpenTutorialCalls;
+            public readonly List<string> StatusCalls = new List<string>();
+
+            public void EnsureHistory()
+            {
+                EnsureHistoryCalls++;
+            }
+
+            public void UpdateDuoLoginPanel()
+            {
+                UpdateDuoLoginPanelCalls++;
+            }
+
+            public BodyMeasures? LoginMeasures()
+            {
+                LoginMeasuresCalls++;
+                return LoginMeasuresResult;
+            }
+
+            public void DeleteHistoryFile(string profileId)
+            {
+                DeleteHistoryFileCalls.Add(profileId);
+            }
+
+            public void ResetBodyCalibration()
+            {
+                ResetBodyCalibrationCalls++;
+            }
+
+            public bool TutorialDue()
+            {
+                TutorialDueCalls++;
+                return TutorialDueResult;
+            }
+
+            public void OpenTutorial()
+            {
+                OpenTutorialCalls++;
+            }
+
+            public void SetStatus(string text)
+            {
+                StatusCalls.Add(text);
+            }
+        }
+    }
+}
