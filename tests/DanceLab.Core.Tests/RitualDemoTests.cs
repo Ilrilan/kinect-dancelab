@@ -111,7 +111,7 @@ namespace DanceLab.Core.Tests
             for (var k = 0; k <= lastFrame; k++)
             {
                 var t = k * Step;
-                state = tracker.Update(t, RitualDemo.PoseAt(t), 0.0);
+                state = tracker.Update(t, RitualDemo.PoseAt(t, Leader), 0.0);
                 if (doneAt < 0 && state.Phase == RitualPhase.Done)
                 {
                     doneAt = t;
@@ -156,7 +156,7 @@ namespace DanceLab.Core.Tests
         [InlineData(DurationSec + 0.2)]                // финальная стойка
         public void DemoRepeatsLeaderWithLag(double tSec)
         {
-            var demoDeg = BodyMeasures.ArmElevationDeg(RitualDemo.PoseAt(tSec)).LeftDeg;
+            var demoDeg = BodyMeasures.ArmElevationDeg(RitualDemo.PoseAt(tSec, Leader)).LeftDeg;
             var leaderDeg = LeaderLeftAngleDeg(tSec - RitualDemo.LagSec);
             Assert.True(Math.Abs(demoDeg - leaderDeg) < 0.5, $"t={tSec}: демо {demoDeg}, руководитель {leaderDeg}");
         }

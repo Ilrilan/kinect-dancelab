@@ -9,31 +9,35 @@ namespace PlayerTrial
     /// копится, пока луч руки остановлен (PointingState.Still); в момент начала удержания
     /// запоминается направление точки остановки (StillShoulder → StillWrist); если остановка
     /// кончилась или направление точки остановки отошло от запомненного больше допуска дрейфа,
-    /// удержание начинается заново. Показ принят, когда удержание длилось holdSec подряд.
+    /// удержание начинается заново. Показ принят, когда удержание длилось NeedHoldSec подряд.
     /// Показ на следующую точку принимается только после того, как рука сдвинулась
     /// (признак Still падал после приёма). Логика без окна: покрывается безоконным тестом.
     /// </summary>
     internal sealed class SceneSetupShowAccept
     {
-        private readonly double holdSec;
+        /// <summary>Сколько секунд рука держит остановку до приёма показа (specs/player/trial-settings.md,
+        /// «Окно», T110ae2): окно держит его равным настройке и меняет на лету — накопленные
+        /// секунды при смене порога сохраняются.</summary>
+        public double NeedHoldSec { get; set; }
+
         private readonly double driftDeg;
         private double holdStartSec = -1.0;
         private Vec3? holdDirection;
         private bool movedAfterAccept = true;
 
-        /// <param name="holdSec">Сколько секунд рука держит остановку до приёма показа (S112: 4 с).</param>
+        /// <param name="holdSec">Начальный порог удержания показа (окно держит его равным настройке).</param>
         /// <param name="driftDeg">Сдвиг направления точки остановки за удержание, с которого удержание начинается заново (S112: 3 градуса).</param>
         public SceneSetupShowAccept(double holdSec, double driftDeg)
         {
-            this.holdSec = holdSec;
+            NeedHoldSec = holdSec;
             this.driftDeg = driftDeg;
         }
 
         /// <summary>Накопленное удержание текущего показа, секунды (для кольца заполнения).</summary>
         public double HoldSec { get; private set; }
 
-        /// <summary>Доля заполнения кольца: накопленное удержание к holdSec, 0..1.</summary>
-        public double Progress => holdSec <= 0.0 ? 0.0 : Math.Min(HoldSec / holdSec, 1.0);
+        /// <summary>Доля заполнения кольца: накопленное удержание к NeedHoldSec, 0..1.</summary>
+        public double Progress => NeedHoldSec <= 0.0 ? 0.0 : Math.Min(HoldSec / NeedHoldSec, 1.0);
 
         /// <summary>Удержание сейчас копится.</summary>
         public bool Holding => holdStartSec >= 0.0;
@@ -57,7 +61,7 @@ namespace PlayerTrial
         /// Кадр показа. tSec — часы настройки; still — признак остановки луча трекера жестов
         /// (ложь и когда указывающей руки нет); stopDirection — направление точки остановки
         /// (StillWrist − StillShoulder; когда still ложь, не читается). Возвращает истину один раз,
-        /// когда удержание длилось holdSec; после приёма следующий показ ждёт сдвига руки.
+        /// когда удержание длилось NeedHoldSec; после приёма следующий показ ждёт сдвига руки.
         /// </summary>
         public bool Feed(double tSec, bool still, Vec3 stopDirection)
         {
@@ -87,7 +91,7 @@ namespace PlayerTrial
             }
 
             HoldSec = tSec - holdStartSec;
-            if (HoldSec < holdSec)
+            if (HoldSec < NeedHoldSec)
             {
                 return false;
             }

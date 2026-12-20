@@ -287,6 +287,23 @@ namespace PlayerTrial
         /// <summary>Путь файла настройки вида (T109zc): обычный запуск — AppearanceStore.DefaultPath,
         /// регрессия и снимки состояний — data/preview/appearance-demo.json (рабочий файл не пишется).</summary>
         private string appearancePath;
+
+        /// <summary>Настройка игры (specs/player/trial-settings.md, T110ae2): время удержания позы
+        /// и жеста. Читается при старте, меняется экраном «Настройки» (ApplyTuning), действует
+        /// сразу — потребители читают HoldSec на каждом шаге (S3).</summary>
+        private TuningSettings tuning = TuningSettings.Default;
+
+        /// <summary>Путь файла настройки (S4, S6): обычный запуск — TuningStore.DefaultPath,
+        /// регрессия и снимки состояний — data/preview/tuning-demo.json (рабочий файл не пишется).</summary>
+        private string tuningPath;
+
+        /// <summary>Общие параметры позы остановки (S3): один экземпляр на трекеры обучения и
+        /// танца, индикатор кольца и StopPoseSearch; HoldSec держит настройку.</summary>
+        private readonly StopPoseParams stopPoseParams = new StopPoseParams();
+
+        /// <summary>Наставник ритуала в темпе настройки (S3): один экземпляр на ритуал,
+        /// пересоздаётся в ApplyTuning.</summary>
+        private RitualLeader ritualLeader = new RitualLeader(TuningSettings.DefaultHoldSec);
         private string secondViewCamera = "c03";  // камера второго вида (S132): appearance.json, --camera2 перекрывает
         private bool media2Ok;                    // носитель второго вида открыл свой файл
         private int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131)
@@ -338,7 +355,7 @@ namespace PlayerTrial
 
         /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
         private readonly PreGameChrome preGame = new PreGameChrome();
-        private readonly RitualTracker ritual = new RitualTracker();
+        private RitualTracker ritual; // создаётся в конструкторе в темпе настройки (T110ae2)
         private double ritualT;                                   // часы ритуала, секунды
         private double leaderT;                                   // часы призрака-руководителя, секунды
         private ProfileMatch ritualMatch = new ProfileMatch(null, 0.0);
@@ -355,12 +372,11 @@ namespace PlayerTrial
 
         /// <summary>Верхняя граница прогона демо-ритуала в регрессиях и снимках (секунды
         /// ритуала, T110v): конец расписания руководителя, задержка демо-человека, удержание
-        /// счёта, устаканивание и запас. Считается от констант ядра: правка времён ритуала
-        /// (HoldSec/TimeoutSec, T110u) поднимает её сама; циклы с прерыванием (середина счёта,
-        /// Done, таймаут) выходят раньше границы. Не const: расписание руководителя стало
-        /// экземплярным (T110ae1).</summary>
-        private static readonly double RitualDemoLimitSec = new RitualLeader(TuningSettings.DefaultHoldSec).DurationSec + RitualDemo.LagSec
-            + TuningSettings.DefaultHoldSec /* T110ae2 заменит на настройку */ + RitualTracker.SettleSec + 2.0;
+        /// счёта, устаканивание и запас. Считается от настройки при обращении (T110ae2):
+        /// смена удержания поднимает её сама; циклы с прерыванием (середина счёта,
+        /// Done, таймаут) выходят раньше границы.</summary>
+        private double RitualDemoLimitSec => ritualLeader.DurationSec + RitualDemo.LagSec
+            + tuning.HoldSec + RitualTracker.SettleSec + 2.0;
 
         /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
         /// TimeoutSec с запасом на перестановку часов призрака; цикл выходит по TimedOut.</summary>
@@ -414,8 +430,9 @@ namespace PlayerTrial
         /// попытки, отдельный от мест входа; стороны и тела закреплены на старте попытки.</summary>
         private readonly PlayerSlots attemptSlots = new PlayerSlots();
 
-        /// <summary>Счёт «Три счёта» входа вдвоём: экземпляр на место (trial-duel, раздел 4).</summary>
-        private readonly RitualTracker[] duoRitual = { new RitualTracker(), new RitualTracker() };
+        /// <summary>Счёт «Три счёта» входа вдвоём: экземпляр на место (trial-duel, раздел 4);
+        /// создаётся в конструкторе в темпе настройки (T110ae2).</summary>
+        private readonly RitualTracker[] duoRitual;
 
         private readonly RitualState[] duoRitualState =
         {
@@ -613,17 +630,15 @@ namespace PlayerTrial
         private readonly GestureController gestures = new GestureController();
 
         // Листание у края экрана (specs/player/trial-gesture-menu.md, «Листание у края экрана»,
-        // T110x; правило T110y3a): рука за краем окна держится время удержания из настроек
-        // (пока подставлено умолчание, T110ae2 заменит на настройку) — страница переворачивается,
-        // зона начинается за краем дальше GestureTracker.PageEdgeZone доли ширины. Константа
-        // зоны живёт в ядре (specs/player/trial-gesture-menu.md, блок T110x), локальных копий
-        // у окна больше нет.
+        // T110x; правило T110y3a): рука за краем окна держится время удержания из настроек —
+        // страница переворачивается, зона начинается за краем дальше GestureTracker.PageEdgeZone
+        // доли ширины. Константа зоны живёт в ядре (specs/player/trial-gesture-menu.md, блок
+        // T110x), локальных копий у окна больше нет; HoldSec листалки обновляет ApplyTuning.
 
         /// <summary>Листание у края листаемых экранов (T110y2, S149): на экране один листаемый
         /// список — один EdgePager; Reset при входе на экран. Покой руки — LastPointing
         /// основного контроллера жестов (второго трекера нет, пункт 10 брифа).</summary>
-        private readonly EdgePager edgePager = new EdgePager(
-            TuningSettings.DefaultHoldSec /* T110ae2 заменит на настройку */, GestureTracker.PageEdgeZone);
+        private readonly EdgePager edgePager; // создаётся в конструкторе с удержанием из настройки (T110ae2)
 
         /// <summary>Экран положений паузы был листаемым на прошлом тике (правка T110y2f):
         /// смена входа-выхода сбрасывает EdgePager, прогресс у края не переносится.</summary>
@@ -684,9 +699,9 @@ namespace PlayerTrial
         private readonly GestureTracker sceneCheckTracker = new GestureTracker();
 
         /// <summary>Приём показа быстрой проверки (S114, T110s3): тот же счётчик удержаний, что
-        /// в полной настройке (SceneSetupShowAccept, T110s2) — 3 секунды остановленной руки
-        /// (S125, T110ac), сброс при дрейфе больше 3 градусов.</summary>
-        private readonly SceneSetupShowAccept sceneCheckAccept = new(SceneSetupRayHoldSec, SceneSetupHoldDriftDeg);
+        /// в полной настройке (SceneSetupShowAccept, T110s2) — время удержания из настроек,
+        /// сброс при дрейфе больше 3 градусов. Порог задаёт конструктор из настройки (T110ae2).</summary>
+        private readonly SceneSetupShowAccept sceneCheckAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg);
 
         // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2): диагональ,
         // итеративная калибровка по пяти точкам на экране: проходы показов, поправки, предел проходов. ---
@@ -698,13 +713,10 @@ namespace PlayerTrial
             (0.5, 0.5), (0.15, 0.85), (0.85, 0.85), (0.85, 0.15), (0.15, 0.15)
         };
 
-        /// <summary>Остановка луча удержана столько, прежде чем показ принят, секунды
-        /// (S125, T110ac: владелец 20.12.2026 — руки затекают, прежние 4 секунды;
-        /// нижняя граница правила «Удержания в игре»).</summary>
-        private const double SceneSetupRayHoldSec = 3.0;
-
         /// <summary>Сдвиг направления точки остановки за удержание больше этого — удержание
-        /// начинается заново, градусы (S112, на глаз).</summary>
+        /// начинается заново, градусы (S112, на глаз). Порог удержания показа — время
+        /// удержания из настроек (specs/player/trial-settings.md, S1, T110ae2); прежняя
+        /// константа SceneSetupRayHoldSec удалена.</summary>
         private const double SceneSetupHoldDriftDeg = 3.0;
 
         /// <summary>Столько проходов показов отводится на настройку; дальше — «Точность низка» (S113, на глаз).</summary>
@@ -779,8 +791,9 @@ namespace PlayerTrial
         /// <summary>Часы полной настройки для трекера луча и удержаний, секунды.</summary>
         private double sceneSetupClock;
 
-        /// <summary>Правило приёма показа (S112, T110s2): удержание при остановке, дрейф, сдвиг руки.</summary>
-        private readonly SceneSetupShowAccept sceneSetupAccept = new(SceneSetupRayHoldSec, SceneSetupHoldDriftDeg);
+        /// <summary>Правило приёма показа (S112, T110s2): удержание при остановке, дрейф, сдвиг
+        /// руки; порог из настройки задаёт конструктор (T110ae2).</summary>
+        private readonly SceneSetupShowAccept sceneSetupAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg);
 
         /// <summary>До каких часов настройки показывается «Принято» (S112, на глаз: 1,2 с).</summary>
         private double sceneSetupAcceptedUntil = -1.0;
@@ -823,7 +836,7 @@ namespace PlayerTrial
         /// по умолчанию StopPoseParams.HoldSec (четыре секунды) — та же, что в танце, по правилу
         /// владельца о задержках на неподвижное положение 3-5 секунд (T109zg); сработал — шаг
         /// засчитан.</summary>
-        private readonly StopPoseTracker tutorialStopTracker = new StopPoseTracker();
+        private readonly StopPoseTracker tutorialStopTracker; // создаётся в конструкторе с общими параметрами (T110ae2)
 
         private double tutorialStopWallSec;                    // реальное время шага остановки, секунды
 
@@ -1152,7 +1165,7 @@ namespace PlayerTrial
 
         // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
         // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
-        private readonly StopPoseTracker[] stopPoseTrackers = { new StopPoseTracker(), new StopPoseTracker() };
+        private readonly StopPoseTracker[] stopPoseTrackers; // создаётся в конструкторе с общими параметрами (T110ae2)
         private IReadOnlyList<(double FromSec, double ToSec)> stopPoseIntervals = Array.Empty<(double FromSec, double ToSec)>();
         private CanonicalFrame? stopPoseDemoFrame;  // синтетический кадр позы остановки вместо сенсора (регрессия, снимки состояний)
         private bool pauseMenuOpen;                 // меню паузы открыто (S103): открыто на любой паузе трека
@@ -1164,7 +1177,7 @@ namespace PlayerTrial
 
         // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
         // «Сначала» трек стоит на нуле, отсчёт начинается, когда поза игрока совпала с track.Sample(0)
-        // и держалась StartGateHoldSec (4 секунды, T110v) у каждого игрока
+        // и держалась время удержания из настроек (T110v, T110ae2) у каждого игрока
         private bool startGate;                     // идёт ожидание начальной позы (S104)
         private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
@@ -1217,6 +1230,23 @@ namespace PlayerTrial
         public MainWindow(Options options)
         {
             opts = options;
+            // настройка игры (specs/player/trial-settings.md, S4, T110ae2): tuning.json читается
+            // при старте, путь как у вида; в регрессиях и снимках файл демонстрационный (S6) —
+            // рабочий data/settings/tuning.json не читается и не пишется. Сначала настройка,
+            // затем объекты, которым нужно удержание (S3)
+            tuningPath = opts.Regress != null || opts.GameState != null
+                ? Path.Combine(RepoRoot(), "data", "preview", "tuning-demo.json")
+                : TuningStore.DefaultPath;
+            tuning = TuningStore.Load(tuningPath);
+            stopPoseParams.HoldSec = tuning.HoldSec;
+            sceneSetupAccept.NeedHoldSec = tuning.HoldSec;
+            sceneCheckAccept.NeedHoldSec = tuning.HoldSec;
+            ritual = new RitualTracker(tuning.HoldSec);
+            duoRitual = new[] { new RitualTracker(tuning.HoldSec), new RitualTracker(tuning.HoldSec) };
+            tutorialStopTracker = new StopPoseTracker(stopPoseParams);
+            stopPoseTrackers = new[] { new StopPoseTracker(stopPoseParams), new StopPoseTracker(stopPoseParams) };
+            edgePager = new EdgePager(tuning.HoldSec, GestureTracker.PageEdgeZone);
+            ritualLeader = new RitualLeader(tuning.HoldSec);
             // настройка вида «Ракурсы эталона» (S130, T109za): appearance.json читается при старте,
             // путь как у профилей (AppearanceStore.DefaultPath); --views и --camera2 перекрывают файл.
             // В регрессиях и снимках состояний файл настройки демонстрационный (T109zc): рабочий
@@ -1767,6 +1797,8 @@ namespace PlayerTrial
             preGame.SceneParamsSaveRequested += ApplySceneParamsSave; // «Сохранить» диагональ (S117, T109t1)
             preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2)
             preGame.Scene3dRequested += OpenScene3d; // «3D сцена» главного меню (S116, T109t2)
+            preGame.SettingsRequested += () => preGame.Show(PreGameScreen.Settings); // «Настройки» главного меню (S2, T110ae2)
+            preGame.SettingsHoldStepRequested += steps => ApplyTuning(tuning.StepHold(steps)); // «−»/«+» экрана настроек (S2, T110ae2)
             preGame.SceneSetupNext += GoSceneSetupNext; // «Дальше ›» диагонали (S112, T109t2)
             preGame.SceneSetupReady += GoSceneSetupReady; // «Готов» края зоны сенсора (S112, T109t2)
             preGame.SceneSetupRetry += RestartSceneSetupShow; // «Повторить показ» (S113, T110s2)
@@ -3408,7 +3440,7 @@ namespace PlayerTrial
                     // таймаут — прерывание по фазе
                     var limit = ritualDemoStand
                         ? RitualTimeoutLimitSec
-                        : new RitualLeader(TuningSettings.DefaultHoldSec).DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec; // T110ae2 заменит на настройку
+                        : ritualLeader.DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec;
                     for (var spent = 0.0; spent < limit; spent += step)
                     {
                         StepRitual(step);
@@ -3561,7 +3593,7 @@ namespace PlayerTrial
                     duoLoginDemo = true;
                     ShowLogin();
                     var step = 1.0 / 30.0;
-                    for (var spent = 0.0; spent < new RitualLeader(TuningSettings.DefaultHoldSec).DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec; spent += step) // T110ae2 заменит на настройку
+                    for (var spent = 0.0; spent < ritualLeader.DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec; spent += step)
                     {
                         StepRitualDuo(step);
                         if (duoRitualState[0].Phase == RitualPhase.ArmsOut && duoRitualState[0].Progress01 >= 0.5)
@@ -3680,6 +3712,11 @@ namespace PlayerTrial
                             break;
                         case "main-menu":
                             preGame.Show(PreGameScreen.Menu);
+                            break;
+                        case "settings":
+                            // снимок экрана настроек (specs/player/trial-settings.md, S7, T110ae3):
+                            // значение из демо-файла настройки или умолчание
+                            preGame.Show(PreGameScreen.Settings);
                             break;
                         case "scene-params":
                             // снимок параметров сцены (trial-scene S119, T109t1): у файла демо-сцены
@@ -4831,7 +4868,7 @@ namespace PlayerTrial
             leaderAbsentSec = 0;
             ritualDoneT = 0;
             ResetDuoLogin(); // вход вдвоём начинается с чистого листа (trial-duel, раздел 4, T107c)
-            preGame.SetRitualScene(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), null, 0, string.Empty); // T110ae2 заменит на настройку
+            preGame.SetRitualScene(ritualLeader.PoseAt(0), null, 0, string.Empty);
             preGame.SetRitual(lastRitualState, ritualMatch, string.Empty);
             preGame.Show(PreGameScreen.Login, remeasureProfileId);
             preGame.SetSensor(ritualDemo || session != null); // демо и живая сессия: плашки «Сенсор не подключён» нет (T72c)
@@ -5553,6 +5590,7 @@ namespace PlayerTrial
             }
             else if (preGame.CurrentScreen == PreGameScreen.Styles
                 || preGame.CurrentScreen == PreGameScreen.SceneParams // «нет» с параметров сцены ведёт в меню (S117, T109t1)
+                || preGame.CurrentScreen == PreGameScreen.Settings // «нет» с настроек ведёт в меню (S2, T110ae2)
                 || preGame.CurrentScreen == PreGameScreen.Scene3d // «нет» с 3D сцены ведёт в меню (S118, T109t2)
                 || preGame.CurrentScreen == PreGameScreen.Stub)
             {
@@ -5691,17 +5729,18 @@ namespace PlayerTrial
             ShowTutorialStep();
             if (tutorialStep == TutorialStep.Point)
             {
-                // наведение засчитывается, когда курсор показан непрерывно секунду (S80)
+                // наведение засчитывается, когда курсор показан непрерывно время удержания
+                // из настроек (S80, specs/player/trial-settings.md, T110ae2)
                 tutorialPointSec = gestures.CursorVisible ? tutorialPointSec + dt : 0.0;
-                if (tutorialPointSec >= 1.0)
+                if (tutorialPointSec >= tuning.HoldSec)
                 {
                     NextTutorialStep();
                 }
             }
             else if (tutorialStep == TutorialStep.Stop)
             {
-                // «Остановка танца» (S137, T109ze): трекер позы с HoldSec по умолчанию (4 с,
-                // T109zg) ведёт счёт по реальному времени на кадре игрока; сработал — шаг засчитан
+                // «Остановка танца» (S137, T109ze): трекер позы с HoldSec из настройки
+                // ведёт счёт по реальному времени на кадре игрока; сработал — шаг засчитан
                 tutorialStopWallSec += dt;
                 if (tutorialStopTracker.Update(tutorialStopWallSec, tutorialT, TutorialUserFrame())
                     == StopPoseState.Fired)
@@ -6225,7 +6264,7 @@ namespace PlayerTrial
                 }
                 else
                 {
-                    pose = ritualDemoStand ? RitualDemo.PoseAt(0.0) : RitualDemo.PoseAt(leaderT);
+                    pose = ritualDemoStand ? RitualDemo.PoseAt(0.0, ritualLeader) : RitualDemo.PoseAt(leaderT, ritualLeader);
                 }
             }
             else
@@ -6294,9 +6333,8 @@ namespace PlayerTrial
                 leaderT += dt;
             }
 
-            var leader = new RitualLeader(TuningSettings.DefaultHoldSec); // T110ae2 заменит на настройку
-            var (count, caption) = leader.StepAt(leaderT);
-            preGame.SetRitualScene(leader.PoseAt(leaderT), userFrame, count, caption);
+            var (count, caption) = ritualLeader.StepAt(leaderT);
+            preGame.SetRitualScene(ritualLeader.PoseAt(leaderT), userFrame, count, caption);
             if (lastRitualState.Phase == RitualPhase.Waiting && hint.Length == 0 && pose != null)
             {
                 hint = LegsMissing(pose) ? "Отойдите на шаг назад" : "Войдите в кадр целиком";
@@ -6376,7 +6414,7 @@ namespace PlayerTrial
             if (ritualDemo)
             {
                 // демо: два человека повторяют руководителя (тот же призрак), по одному на сторону
-                var demoPose = ritualDemoStand ? RitualDemo.PoseAt(0.0) : RitualDemo.PoseAt(leaderT);
+                var demoPose = ritualDemoStand ? RitualDemo.PoseAt(0.0, ritualLeader) : RitualDemo.PoseAt(leaderT, ritualLeader);
                 spots.Add(new BodySpot(DuoDemoLeftId, -0.9, 2.5));
                 spots.Add(new BodySpot(DuoDemoRightId, 0.9, 2.5));
                 poses[DuoDemoLeftId] = demoPose;
@@ -6489,10 +6527,9 @@ namespace PlayerTrial
                 }
             }
 
-            var leader = new RitualLeader(TuningSettings.DefaultHoldSec); // T110ae2 заменит на настройку
-            var (count, caption) = leader.StepAt(leaderT);
+            var (count, caption) = ritualLeader.StepAt(leaderT);
             preGame.SetRitualSceneDuo(
-                leader.PoseAt(leaderT),
+                ritualLeader.PoseAt(leaderT),
                 SlotUserFrame(views[0], poses, floor),
                 SlotUserFrame(views[1], poses, floor),
                 count, caption);
@@ -7636,7 +7673,7 @@ namespace PlayerTrial
         /// Тик быстрой проверки (specs/player/trial-scene.md, S114, T110s3): курсор жеста на этом
         /// экране спрятан, руку читает трекер проверки из кадра жестов. Приём показа — тот же
         /// механизм, что на шаге показов полной настройки (T110s2): удержание копится, пока луч
-        /// остановлен (Pointing.Still), SceneSetupRayHoldSec 3 секунды (S125, T110ac), сброс при
+        /// остановлен (Pointing.Still), время удержания из настроек (S125, T110ac, T110ae2), сброс при
         /// дрейфе точки остановки больше SceneSetupHoldDriftDeg; вокруг точки растёт кольцо заполнения.
         /// Кружок стоит на макете в долях SceneCheckPoints; образец — положение кружка в системе
         /// координат курсора (u = x/ширина площади, v = 1 − y/высота). Ошибка точки —
@@ -7914,7 +7951,7 @@ namespace PlayerTrial
         /// <summary>Проход показов для снимка и регрессии (S113, T110s2): пять точек
         /// SceneSetupTargets, offsetXpx — горизонтальный сдвиг демо-луча в пикселях окна.
         /// Остановка луча наступает через StillHoldSec 0,3 с после смены позы, приём — ещё
-        /// через SceneSetupRayHoldSec 3 с (S125, T110ac): 180 тиков (6 с) на точку покрывают запасом.
+        /// через время удержания из настроек (S125, T110ac, T110ae2): 180 тиков (6 с) на точку покрывают запасом.
         /// UpdateGestures рядом с тиком настройки не зовётся: на шаге показов курсор спрятан.</summary>
         private void DriveSceneSetupPass(double offsetXpx)
         {
@@ -8065,7 +8102,7 @@ namespace PlayerTrial
         /// <summary>
         /// Тик шага показов (S112, T110s2): рука читается из кадра трекера настройки; правило
         /// приёма ведёт SceneSetupShowAccept — удержание копится, пока луч остановлен, показ
-        /// принят через SceneSetupRayHoldSec с дрейфом не больше SceneSetupHoldDriftDeg, следующий
+        /// принят через время удержания из настроек с дрейфом не больше SceneSetupHoldDriftDeg, следующий
         /// показ ждёт сдвига руки. Принятый показ — ScreenAim с долями точки и лучом точки
         /// остановки; сигнал «Принято» (акцент и звук, 1,2 с); кольцо заполнения — по накоплению.
         /// Пять принятых показов — решатель прохода (SolveSceneSetup).
@@ -8492,7 +8529,7 @@ namespace PlayerTrial
 
             if (leader.State == StopPoseState.Holding)
             {
-                game.SetStopPoseHold(true, GameChrome.StopPoseSecondsLeft(leader.HeldSec, new StopPoseParams().HoldSec));
+                game.SetStopPoseHold(true, GameChrome.StopPoseSecondsLeft(leader.HeldSec, stopPoseParams.HoldSec));
             }
             else
             {
@@ -8539,7 +8576,7 @@ namespace PlayerTrial
         {
             stopPoseIntervals = track == null
                 ? Array.Empty<(double FromSec, double ToSec)>()
-                : StopPoseSearch.Find(track, new StopPoseParams(), speedFactor);
+                : StopPoseSearch.Find(track, stopPoseParams, speedFactor);
         }
 
         /// <summary>Часы трека внутри эталонного интервала позы: распознавание на отрезке не работает.</summary>
@@ -8614,12 +8651,13 @@ namespace PlayerTrial
         /// игрока (UserBody.LastFrame из UpdateLive; без сенсора — синтетический кадр
         /// startGateDemoFrame) с позой track.Sample(0). «Встал»: MeanDeviationRad не больше
         /// мёртвой зоны TrialParams.DeadZone и покрытие не меньше минимума (CoverageOk),
-        /// непрерывно не меньше StartGateHoldSec (4 секунды, правило удержаний, T110v), у
-        /// каждого игрока; тогда ожидание закрывается и идёт обычный отсчёт попытки (по его
-        /// конце RestartFromZero пускает трек с нуля). Человека нет в кадре — надпись «Войдите
-        /// в кадр целиком»; иначе — имена конечностей с отклонением больше мёртвой зоны, не
-        /// больше трёх. Полосу удержания ведёт SetStartGateProgress: доля — время, которое
-        /// условие держится, к StartGateHoldSec. Экран ожидания рисует GameChrome (надпись,
+        /// непрерывно не меньше времени удержания из настроек (правило удержаний, T110v,
+        /// specs/player/trial-settings.md, T110ae2), у каждого игрока; тогда ожидание
+        /// закрывается и идёт обычный отсчёт попытки (по его конце RestartFromZero пускает
+        /// трек с нуля). Человека нет в кадре — надпись «Войдите в кадр целиком»; иначе —
+        /// имена конечностей с отклонением больше мёртвой зоны, не больше трёх. Полосу
+        /// удержания ведёт SetStartGateProgress: доля — время, которое условие держится,
+        /// к времени удержания из настроек. Экран ожидания рисует GameChrome (надпись,
         /// подсказка, полоса), целей жеста он не создаёт.
         /// </summary>
         private void UpdateStartGateTick()
@@ -8656,8 +8694,8 @@ namespace PlayerTrial
 
             // условие держится у всех: отсчитываем от самого позднего начала удержания
             var heldSec = (now - startGateReadySince.Where(s => s.HasValue).Max()!.Value).TotalSeconds;
-            game.SetStartGateProgress(heldSec / StartGateHoldSec); // доля удержания, предел 0..1 ставит GameChrome (T110v)
-            if (heldSec >= StartGateHoldSec)
+            game.SetStartGateProgress(heldSec / tuning.HoldSec); // доля удержания, предел 0..1 ставит GameChrome (T110v)
+            if (heldSec >= tuning.HoldSec)
             {
                 startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
                 game.ShowStartGate(false);
@@ -8670,10 +8708,6 @@ namespace PlayerTrial
                 RestartAttemptCountdown();
             }
         }
-
-        /// <summary>Сколько реального времени поза должна держаться непрерывно, чтобы засчитаться
-        /// (S104; правило удержаний trial-gesture-menu.md, T110v: уверенное удержание 4 секунды).</summary>
-        private const double StartGateHoldSec = 4.0;
 
         /// <summary>Надпись, когда человека нет в кадре или его костей меньше минимума (S104, словарь).</summary>
         private const string StartGateNoPersonHint = "Войдите в кадр целиком";
@@ -9583,6 +9617,43 @@ namespace PlayerTrial
                 SetStatus(uiMode == UiMode.Game
                     ? "Настройку ракурсов сохранить не удалось."
                     : "Настройку ракурсов сохранить не удалось: " + appearancePath + " (" + e.Message + ")");
+            }
+        }
+
+        /// <summary>Применение настройки удержания (specs/player/trial-settings.md, S3, T110ae2):
+        /// значение действует сразу — потребители читают его на каждом шаге; накопленные секунды
+        /// приёмников показа сохраняются. Трекеры ритуала и наставник пересоздаются с новым
+        /// удержанием: экран настроек открывается только из главного меню, ритуал в это время
+        /// не идёт. Значение пишется в файл настройки; неудача записи — сообщение в строке
+        /// состояния, игру не ломает (как SaveAppearance).</summary>
+        private void ApplyTuning(TuningSettings next)
+        {
+            var changed = Math.Abs(next.HoldSec - tuning.HoldSec) > 1e-9;
+            tuning = next;
+            sceneSetupAccept.NeedHoldSec = tuning.HoldSec;
+            sceneCheckAccept.NeedHoldSec = tuning.HoldSec;
+            stopPoseParams.HoldSec = tuning.HoldSec;
+            edgePager.HoldSec = tuning.HoldSec;
+            if (changed)
+            {
+                ritual = new RitualTracker(tuning.HoldSec);
+                for (var i = 0; i < duoRitual.Length; i++)
+                {
+                    duoRitual[i] = new RitualTracker(tuning.HoldSec);
+                }
+            }
+
+            ritualLeader = new RitualLeader(tuning.HoldSec);
+            preGame.SetTuning(tuning);
+            try
+            {
+                TuningStore.Save(tuningPath, tuning);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                SetStatus(uiMode == UiMode.Game
+                    ? "Настройку удержания сохранить не удалось."
+                    : "Настройку удержания сохранить не удалось: " + tuningPath + " (" + e.Message + ")");
             }
         }
 
@@ -17402,7 +17473,7 @@ namespace PlayerTrial
                 Assert(preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoMode && !duo
                         && preGame.LoginDuoLeftLine == leftLinesBefore
                         && preGame.LoginDuoRightLine == rightLinesBefore,
-                    "голос ничего не делает, когда вопроса два",
+                    "голос ничего не делает, когда адресата два",
                     "screen=" + preGame.CurrentScreen + ", duo=" + duo
                     + ", left=" + preGame.LoginDuoLeftLine + " (до: " + leftLinesBefore + ")"
                     + ", right=" + preGame.LoginDuoRightLine + " (до: " + rightLinesBefore + ")");

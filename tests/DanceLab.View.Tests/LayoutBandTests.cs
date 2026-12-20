@@ -100,7 +100,8 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
-        // 1. Главное меню: полоса из пяти по счёту «Считалки».
+        // 1. Главное меню: полоса из шести по счёту «Считалки» — заполнена
+        // до предела шести полосных целей кнопкой «Настройки» (T110y1, T110ae3).
         // ------------------------------------------------------------------
 
         [Fact]
@@ -113,9 +114,9 @@ namespace DanceLab.View.Tests
             });
 
             Assert.True(layout.Chrome.IsBandFrame, "главное меню в новой рамке");
-            Assert.Equal(5, layout.BandBounds.Count);
-            var slots = StripMath.Slots(5, layout.Width, layout.Height, false);
-            var expectedX = new[] { 48.36, 297.85, 547.34, 796.84, 1046.33 };
+            Assert.Equal(6, layout.BandBounds.Count);
+            var slots = StripMath.Slots(6, layout.Width, layout.Height, false);
+            var expectedX = new[] { 35.88, 246.39, 456.90, 667.41, 877.92, 1088.43 };
             for (var i = 0; i < layout.BandBounds.Count; i++)
             {
                 var bound = layout.BandBounds[i];
@@ -141,9 +142,9 @@ namespace DanceLab.View.Tests
             // Fits по зонам полосы (BuildStrip)
             Assert.True(layout.StripFits, "полоса главного меню не проходит Fits по BuildStrip");
 
-            // целей на меню: 6 — плашка профиля в шапке и пять кнопок полосы («‹ Назад»
-            // в шапке меню нет, S142); бриф ждал 7 — расхождение записано в отчёт задачи
-            Assert.Equal(6, layout.AllBounds.Count);
+            // целей на меню: 7 — плашка профиля в шапке и шесть кнопок полосы («‹ Назад»
+            // в шапке меню нет, S142); полоса заполнена до предела шести (T110ae3)
+            Assert.Equal(7, layout.AllBounds.Count);
         }
 
         // ------------------------------------------------------------------

@@ -41,6 +41,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
+using DanceLab.Core.Settings;
 
 namespace PlayerTrial
 {
@@ -103,6 +104,10 @@ namespace PlayerTrial
         /// <summary>3D сцена (specs/player/trial-scene.md, S118, T109t2): аксонометрия комнаты
         /// на SceneCanvas — телевизор, сенсоры, пол, игрок, живые скелеты; целей нет, кроме шапки.</summary>
         Scene3d,
+        /// <summary>Настройки (specs/player/trial-settings.md, S2, T110ae3): строка «Удержание
+        /// позы и жеста», значение крупно («2,5 с»), полоса из кнопок «−» и «+»; открыт из
+        /// главного меню.</summary>
+        Settings,
         /// <summary>Заглушка экранов сцены («В разработке»); после T109t2 пунктов меню с заглушкой
         /// не осталось, панель и её построение убраны (T110y3c); значение держат ветки переходов
         /// окна и шапки (покачивание = «‹ Назад», «‹ Главное», хлебные крошки).</summary>
@@ -328,6 +333,18 @@ namespace PlayerTrial
 
         /// <summary>Кнопка «Готов» шага итога (S126, T110ac); другой шаг или экран — null.</summary>
         private Button? sceneSetupDoneButton;
+
+        /// <summary>Удержание, поданное окном через SetTuning (specs/player/trial-settings.md,
+        /// T110ae2); текст значения строит RebuildSettings.</summary>
+        private double holdSec = TuningSettings.DefaultHoldSec;
+
+        /// <summary>Кнопки «−» и «+» полосы экрана настроек (S2, T110ae3); другого экрана — null
+        /// (сбрасываются в Show, замечание критика T110ac, пункт 6).</summary>
+        private Button? settingsMinusButton;
+        private Button? settingsPlusButton;
+
+        /// <summary>Текст значения удержания из последнего RebuildSettings (S2) — для проверок.</summary>
+        private string settingsHoldValueText = string.Empty;
 
         /// <summary>Текст таблицы «Параметров сцены» из последнего RebuildSceneParams — для
         /// проверок регрессии; сцены нет — «Сцена не настроена».</summary>
@@ -1276,6 +1293,14 @@ namespace PlayerTrial
         /// (SetScene) и открывает аксонометрию.</summary>
         public event Action? Scene3dRequested;
 
+        /// <summary>Кнопка «Настройки» главного меню (specs/player/trial-settings.md, S2, T110ae2):
+        /// окно открывает экран настроек.</summary>
+        public event Action? SettingsRequested;
+
+        /// <summary>Кнопки «−» и «+» экрана настроек (S2, T110ae2): «−» даёт −1, «+» даёт +1;
+        /// границы решает окно.</summary>
+        public event Action<int>? SettingsHoldStepRequested;
+
         /// <summary>«Дальше ›» шага диагонали полной настройки (S112, T109t2): диагональ —
         /// SelectedSetupDiagonalStep.</summary>
         public event Action? SceneSetupNext;
@@ -1334,6 +1359,22 @@ namespace PlayerTrial
         /// <summary>Кнопка «Готов» шага итога полной настройки (S126, T110ac) — для проверок
         /// регрессии; другой шаг или экран — null.</summary>
         public Button? SceneSetupDoneButton => sceneSetupDoneButton;
+
+        /// <summary>Текст значения удержания экрана «Настройки» (specs/player/trial-settings.md,
+        /// S2, T110ae3) — для проверок; экрана нет — текст последнего показа.</summary>
+        public string SettingsHoldValueText => settingsHoldValueText;
+
+        /// <summary>Кнопка «−» полосы экрана настроек (S2, T110ae3) — для проверок;
+        /// другого экрана — null.</summary>
+        public Button? SettingsMinusButton => settingsMinusButton;
+
+        /// <summary>Кнопка «+» полосы экрана настроек (S2, T110ae3) — для проверок;
+        /// другого экрана — null.</summary>
+        public Button? SettingsPlusButton => settingsPlusButton;
+
+        /// <summary>Кнопка «Настройки» главного меню (S2, T110ae3) — для проверок;
+        /// меню не показано — null.</summary>
+        public Button? MenuSettingsButton => FindBandButton("Настройки");
 
         /// <summary>Корень экрана полной настройки сцены (S112, T109t2) — для проверок регрессии.</summary>
         public Grid SceneSetupRoot => sceneSetupScreen;
@@ -4136,6 +4177,7 @@ namespace PlayerTrial
                 || screen == PreGameScreen.ProfileColours || screen == PreGameScreen.ProfileDelete
                 || screen == PreGameScreen.SceneCheck || screen == PreGameScreen.SceneParams
                 || screen == PreGameScreen.SceneSetup || screen == PreGameScreen.Scene3d
+                || screen == PreGameScreen.Settings
                 || screen == PreGameScreen.Records
                 || screen == PreGameScreen.History
                 || screen == PreGameScreen.NextUp
@@ -4216,6 +4258,12 @@ namespace PlayerTrial
             // (S121, T110b); Show — единый вход смены экрана, перестройки ставят вопрос после него
             HeadAnswer = (null, null);
 
+            // кнопки-аксессоры экранов ставят перестройки и сбрасываются при любой смене экрана:
+            // после ухода с экрана они дают null (замечание критика T110ac, пункт 6, T110ae3)
+            sceneSetupDoneButton = null;
+            settingsMinusButton = null;
+            settingsPlusButton = null;
+
             switch (screen)
             {
                 case PreGameScreen.Menu:
@@ -4272,6 +4320,9 @@ namespace PlayerTrial
                 case PreGameScreen.Scene3d:
                     RebuildScene3d(); // 3D сцена (S118, T109t2)
                     break;
+                case PreGameScreen.Settings:
+                    RebuildSettings(); // настройки (specs/player/trial-settings.md, S2, T110ae3)
+                    break;
                 case PreGameScreen.Tutorial:
                     RebuildTutorial(); // обучение в сетке жестов (раскладка «Обучение», T109ze)
                     break;
@@ -4319,6 +4370,7 @@ namespace PlayerTrial
                 case PreGameScreen.Styles:
                 case PreGameScreen.SceneCheck: // общий выход шапки: как «Позже», без записи (T109t4)
                 case PreGameScreen.SceneParams: // «‹ Главное»: параметры открыты из меню (S117, T109t1)
+                case PreGameScreen.Settings: // «‹ Главное»: настройки открыты из меню (S2, T110ae3)
                 case PreGameScreen.SceneSetup: // выход без сохранения (S112, T109t2)
                 case PreGameScreen.Scene3d:
                 case PreGameScreen.Stub:
@@ -5066,7 +5118,8 @@ namespace PlayerTrial
             pageIndicator.Layout(width, height, margin, centerY);
         }
 
-        /// <summary>Главное меню (S140, T109lb; рамка редакции 3, T110y1): полоса из пяти кнопок,
+        /// <summary>Главное меню (S140, T109lb; рамка редакции 3, T110y1): полоса из шести кнопок
+        /// (полоса заполнена до предела шести полосных целей, specs/player/trial-gesture-targets.md),
         /// поле содержания пустое.</summary>
         private void RebuildMenu()
         {
@@ -5076,7 +5129,70 @@ namespace PlayerTrial
                 new BandItem("Обучение", () => TutorialRequested?.Invoke()),
                 new BandItem("Настройка сцены", () => SceneSetupRequested?.Invoke()), // полная настройка (S112, T109t2)
                 new BandItem("Параметры сцены", () => SceneParamsRequested?.Invoke()), // экран параметров (S117, T109t1)
-                new BandItem("3D сцена", () => Scene3dRequested?.Invoke())); // аксонометрия (S118, T109t2)
+                new BandItem("3D сцена", () => Scene3dRequested?.Invoke()), // аксонометрия (S118, T109t2)
+                new BandItem("Настройки", () => SettingsRequested?.Invoke())); // экран настроек (S2, T110ae2)
+        }
+
+        /// <summary>Экран «Настройки» (specs/player/trial-settings.md, S2, T110ae3): название,
+        /// строка «Удержание позы и жеста», значение крупно («2,5 с» — запятая, один знак),
+        /// полоса из кнопок «−» и «+» — обе цели жеста. Кнопка на границе остаётся видимой
+        /// и ничего не делает: границы решает окно (SettingsHoldStepRequested).</summary>
+        private void RebuildSettings()
+        {
+            // кивка без выбранного элемента на этом экране нет; «нет» головой (покачивание)
+            // ведёт в главное меню (specs/player/trial-settings.md, S2, T110ae3)
+            void GoToMenu()
+            {
+                Show(PreGameScreen.Menu);
+            }
+
+            HeadAnswer = (null, (Action)GoToMenu);
+            contentPanel.Children.Clear();
+
+            var box = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            box.Children.Add(GameStyle.MakeText("Удержание позы и жеста", 18, GameStyle.Solid(GameStyle.DimColor)));
+            var value = GameStyle.MakeText(FormatHoldSec(holdSec), 44, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            value.HorizontalAlignment = HorizontalAlignment.Center;
+            value.Margin = new Thickness(0, 12, 0, 0);
+            box.Children.Add(value);
+            contentPanel.Children.Add(box);
+            settingsHoldValueText = FormatHoldSec(holdSec);
+
+            void Minus()
+            {
+                SettingsHoldStepRequested?.Invoke(-1); // границы решает окно (S2, T110ae2)
+            }
+
+            void Plus()
+            {
+                SettingsHoldStepRequested?.Invoke(+1);
+            }
+
+            SetBand(false, new BandItem("−", (Action)Minus), new BandItem("+", (Action)Plus));
+            settingsMinusButton = FindBandButton("−");
+            settingsPlusButton = FindBandButton("+");
+        }
+
+        /// <summary>Значение удержания для экрана: «2,5 с» — запятая, один знак после запятой (S2).</summary>
+        private static string FormatHoldSec(double value)
+        {
+            return value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " с";
+        }
+
+        /// <summary>Окно подаёт значение удержания (specs/player/trial-settings.md, S3, T110ae2):
+        /// текст значения обновляется; экран настроек открыт — перестраивается сразу.</summary>
+        public void SetTuning(TuningSettings tuning)
+        {
+            holdSec = tuning.HoldSec;
+            settingsHoldValueText = FormatHoldSec(holdSec);
+            if (CurrentScreen == PreGameScreen.Settings)
+            {
+                RebuildSettings();
+            }
         }
 
         /// <summary>Экран «Параметры сцены» (S117, T109t1; рамка редакции 3, T110y3b): таблица
@@ -5900,6 +6016,9 @@ namespace PlayerTrial
                     break;
                 case PreGameScreen.Scene3d:
                     breadcrumbs.Text = "3D сцена"; // S118, T109t2
+                    break;
+                case PreGameScreen.Settings:
+                    breadcrumbs.Text = "Настройки"; // specs/player/trial-settings.md, S2, T110ae3
                     break;
                 case PreGameScreen.Profiles:
                     breadcrumbs.Text = "Кто играет"; // S147, T109ld

@@ -139,10 +139,11 @@ namespace DanceLab.View.Tests
             });
 
             AssertFieldFits(layout, "Главное меню");
-            // главное меню (S140, рамка редакции 3, T110y1): пять кнопок полосы,
+            // главное меню (S140, рамка редакции 3, T110y1): шесть кнопок полосы — заполнена
+            // до предела шести полосных целей кнопкой «Настройки» (T110ae3),
             // «‹ Назад» в шапке нет (S142) — только плашка профиля
-            Assert.Equal(5, layout.Chrome.BandCount);
-            Assert.Equal(5, layout.StripCount);
+            Assert.Equal(6, layout.Chrome.BandCount);
+            Assert.Equal(6, layout.StripCount);
             Assert.Equal(1, layout.RowCount(0)); // только плашка профиля
             Assert.True(layout.Chrome.IsBandFrame, "главное меню в новой рамке (полоса снизу)");
         }
@@ -1023,8 +1024,8 @@ namespace DanceLab.View.Tests
         // 0,062 H, крайние кнопки на равных полях.
         // ------------------------------------------------------------------
 
-        /// <summary>Боковые поля полосы главного меню: кнопки на равных полях
-        /// 0,062 H (48,36 в окне 1320x780).</summary>
+        /// <summary>Боковые поля полосы главного меню: у шести кнопок (T110ae3) поля
+        /// 0,046 H (35,88 в окне 1320x780), крайние кнопки на равных полях.</summary>
         [Fact]
         public void MainField_SideMargins_Menu()
         {
@@ -1034,12 +1035,12 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.Menu);
             });
 
-            // меню в новой рамке (T110y1): полоса по боковым полям 0,062 H (48,36 в окне 1320),
-            // крайние кнопки на равных полях
+            // меню в новой рамке (T110y1): полоса из шести по боковым полям 0,046 H
+            // (35,88 в окне 1320), крайние кнопки на равных полях
             var field = layout.StripZones.OrderBy(z => z.X).ToList();
-            Assert.Equal(5, field.Count);
-            Assert.Equal(48.36, field.First().X, 2);
-            Assert.Equal(48.36, layout.Width - field.Last().Right, 2);
+            Assert.Equal(6, field.Count);
+            Assert.Equal(35.88, field.First().X, 2);
+            Assert.Equal(35.88, layout.Width - field.Last().Right, 2);
         }
 
         // ------------------------------------------------------------------

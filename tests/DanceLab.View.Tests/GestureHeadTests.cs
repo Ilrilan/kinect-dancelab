@@ -220,6 +220,15 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.SceneParams);
                 Assert.False(chrome.HasHeadAnswer);
 
+                // «Настройки» (specs/player/trial-settings.md, S2, T110ae3): вопроса «да» нет,
+                // «нет» ведёт в главное меню
+                var settingsBack = false;
+                chrome.ScreenShown += s => { if (s == PreGameScreen.Menu) { settingsBack = true; } };
+                chrome.Show(PreGameScreen.Settings);
+                Assert.Null(chrome.HeadAnswer.Yes);
+                chrome.HeadAnswer.No!.Invoke();
+                Assert.True(settingsBack, "No — то же, что «‹ Главное»");
+
                 // полная настройка по шагам (S121)
                 var next = false;
                 var ready = false;

@@ -141,6 +141,25 @@ namespace DanceLab.View.Tests
             Assert.True(accept.Feed(14.0, still: true, Turned(5.0)));
         }
 
+        /// <summary>Порог NeedHoldSec меняется на лету (specs/player/trial-settings.md, «Окно»,
+        /// T110ae2): накопленные секунды сохраняются, приём считается уже от нового порога.</summary>
+        [Fact]
+        public void NeedHoldSec_ChangedOnTheFly_KeepsAccumulatedSeconds()
+        {
+            var accept = new SceneSetupShowAccept(4.0, 3.0);
+
+            // Две секунды накопления при пороге 4.
+            Assert.False(accept.Feed(0.0, still: true, Forward));
+            Assert.False(accept.Feed(2.0, still: true, Forward));
+            Assert.Equal(2.0, accept.HoldSec, 6);
+
+            // Порог снизили до 2,5: накопленные 2 секунды сохранились, приём на 2,5 от начала.
+            accept.NeedHoldSec = 2.5;
+            Assert.Equal(2.0, accept.HoldSec, 6);
+            Assert.False(accept.Feed(2.4, still: true, Forward));
+            Assert.True(accept.Feed(2.5, still: true, Forward));
+        }
+
         /// <summary>Угол между направлениями: 0 для совпадающих, 90 для перпендикулярных,
         /// не зависит от длины векторов.</summary>
         [Fact]
