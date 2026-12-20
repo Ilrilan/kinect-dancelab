@@ -846,6 +846,18 @@ namespace PlayerTrial
         /// <summary>«Войти вдвоём» на одиночном входе: счёт окончен, в кадре два человека и больше (T107c2).</summary>
         private bool duoJoinOffer;
 
+        /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1): в кадре
+        /// двое и больше, счёт одного не окончен; вход вдвоём только после явного «да». В режиме
+        /// перезаписи мерок и в режиме вдвоём вопрос не рисуется.</summary>
+        private bool loginDuoConfirmOffer;
+
+        /// <summary>«Да, вдвоём» вопроса — постоянная кнопка: ряд входа перестраивается каждым
+        /// тиком ритуала, клик ведёт событие один раз (trial-duel-change, T110z1).</summary>
+        private readonly Button duoConfirmButton;
+
+        /// <summary>«Нет, один» вопроса — постоянная кнопка, как duoConfirmButton (trial-duel-change, T110z1).</summary>
+        private readonly Button duoDeclineButton;
+
         /// <summary>Карточка создания профиля открыта для места входа вдвоём (trial-duel, раздел 4,
         /// T107c3): «Отмена» карточки ведёт на вход вдвоём, экран возврата решает окно.</summary>
         private bool loginDuoCreateMode;
@@ -1081,6 +1093,14 @@ namespace PlayerTrial
         /// <summary>«Войти вдвоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
         /// окончен, в кадре два человека и больше; вход вдвоём начинается с начала счёта.</summary>
         public event Action? DuoJoinRequested;
+
+        /// <summary>«Да, вдвоём» на вопросе входа (trial-duel-change, T110z1, S1): явное «да» —
+        /// вход вдвоём начинается с начала счёта; ведёт окно.</summary>
+        public event Action? DuoConfirmRequested;
+
+        /// <summary>«Нет, один» на вопросе входа (trial-duel-change, T110z1, S13): вопрос
+        /// закрывается, вход остаётся одиночным; отказ запоминает окно.</summary>
+        public event Action? DuoDeclineRequested;
 
         /// <summary>Кнопка переключателя игроков на карточке записи (trial-duel, раздел 4, T107c): 1 или 2.</summary>
         public event Action<int>? PlayersCountSelected;
@@ -1977,11 +1997,35 @@ namespace PlayerTrial
         /// <summary>Кнопка «Играть вдвоём» входа вдвоём; не показана — null (T107c).</summary>
         public Button? LoginDuoPlayButton => duoLoginOn && duoPlayButton.Visibility == Visibility.Visible ? duoPlayButton : null;
 
+        /// <summary>Кнопка «Да, вдвоём» вопроса входа; вопрос не показан — null (trial-duel-change, T110z1).</summary>
+        public Button? LoginDuoConfirmButton => loginDuoConfirmOffer && !duoLoginOn
+            && duoConfirmButton.Visibility == Visibility.Visible ? duoConfirmButton : null;
+
+        /// <summary>Кнопка «Нет, один» вопроса входа; вопрос не показан — null (trial-duel-change, T110z1).</summary>
+        public Button? LoginDuoDeclineButton => loginDuoConfirmOffer && !duoLoginOn
+            && duoDeclineButton.Visibility == Visibility.Visible ? duoDeclineButton : null;
+
+        /// <summary>Заголовок вопроса «Играем вдвоём?» — для проверок (trial-duel-change, T110z1);
+        /// вопрос не показан — пусто.</summary>
+        public string LoginDuoConfirmHeading => loginDuoConfirmOffer && !duoLoginOn && !remeasureMode
+            ? loginHeading.Text
+            : string.Empty;
+
+        /// <summary>Подсказка вопроса «Играем вдвоём?» — для проверок (trial-duel-change, T110z1);
+        /// вопрос не показан — пусто.</summary>
+        public string LoginDuoConfirmNote => loginDuoConfirmOffer && !duoLoginOn && !remeasureMode
+            ? loginNote.Text
+            : string.Empty;
+
         /// <summary>Кнопка «Войти одному» левого места; входа вдвоём нет — null (T107c).</summary>
         public Button? LoginDuoLeftSoloButton => duoLoginOn ? duoLeftSoloButton : null;
 
         /// <summary>Режим входа вдвоём: сцена и блок состояния на две строки (trial-duel, раздел 4, T107c2).</summary>
         public bool LoginDuoMode => duoLoginOn;
+
+        /// <summary>Показан вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1):
+        /// в режиме вдвоём и в перезаписи мерок вопрос не рисуется.</summary>
+        public bool LoginDuoConfirmOffer => loginDuoConfirmOffer && !duoLoginOn && !remeasureMode;
 
         /// <summary>Карточка создания открыта для места входа вдвоём (trial-duel, раздел 4, T107c3).</summary>
         public bool LoginDuoCreateMode => loginDuoCreateMode;
@@ -2459,6 +2503,15 @@ namespace PlayerTrial
             duoPlayButton = GameStyle.MakePrimaryButton("Играть вдвоём", 240);
             duoPlayButton.Margin = new Thickness(0, 16, 0, 0);
             duoPlayButton.Click += (s, e) => DuoPlayRequested?.Invoke();
+
+            // кнопки вопроса «Играем вдвоём?» (trial-duel-change, T110z1): постоянные, как кнопки
+            // мест; клики ведут события один раз, ряд входа перестраивается каждым тиком ритуала
+            duoConfirmButton = GameStyle.MakePrimaryButton("Да, вдвоём", 200);
+            duoConfirmButton.Margin = new Thickness(0, 0, 12, 0);
+            duoConfirmButton.Click += (s, e) => DuoConfirmRequested?.Invoke();
+            duoDeclineButton = GameStyle.MakeSecondaryButton("Нет, один", 200);
+            duoDeclineButton.Margin = new Thickness(0, 0, 12, 0);
+            duoDeclineButton.Click += (s, e) => DuoDeclineRequested?.Invoke();
             duoLeftBar = MakeDuoBar();
             duoRightBar = MakeDuoBar();
             BuildDuoSideRow(duoLeftRow, duoLeftLine, duoLeftSoloButton);
@@ -3265,6 +3318,23 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1, S1):
+        /// в кадре двое и больше, счёт одного не окончен, явного ответа ещё не было. Повторный
+        /// вызов с тем же значением ничего не меняет.</summary>
+        public void SetDuoConfirmOffer(bool on)
+        {
+            if (loginDuoConfirmOffer == on)
+            {
+                return;
+            }
+
+            loginDuoConfirmOffer = on;
+            if (CurrentScreen == PreGameScreen.Login && !duoLoginOn)
+            {
+                UpdateLoginState();
+            }
+        }
+
         /// <summary>Силуэт места на сцене входа вдвоём (T107c): копия призрака руководителя,
         /// масштаб вписывает позу в колонку силуэта; человека на месте нет — силуэт прячется.</summary>
         private void SetDuoSilhouette(GhostCanvas canvas, CanonicalFrame? frame)
@@ -3406,6 +3476,27 @@ namespace PlayerTrial
         /// полосу прогресса и кнопки по состоянию ритуала, совпадению и режиму перезаписи.</summary>
         private void UpdateLoginState()
         {
+            // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): показан вместо блока
+            // состояния — цифра счёта, полоса прогресса и подсказка окна не рисуются; в режиме
+            // перезаписи мерок вопроса нет
+            if (loginDuoConfirmOffer && !remeasureMode && !duoLoginOn)
+            {
+                loginDuoPanel.Visibility = Visibility.Collapsed;
+                loginProgress.Visibility = Visibility.Collapsed;
+                loginButtons.Visibility = Visibility.Visible;
+                loginHeading.Text = "В кадре двое. Играем вдвоём?";
+                loginNote.Text = "Кивните — да, покачайте головой — нет. Поодиношке — пусть второй выйдет из кадра";
+                loginDigit.Text = string.Empty;
+                loginDigitCaption.Text = string.Empty;
+                if (loginProgress.Child is Border confirmFill)
+                {
+                    confirmFill.Width = 0;
+                }
+
+                RebuildLoginButtons(false, false);
+                return;
+            }
+
             // блок входа вдвоём виден только в режиме duo (его ведёт UpdateLoginDuo)
             loginDuoPanel.Visibility = Visibility.Collapsed;
             loginProgress.Visibility = Visibility.Visible;
@@ -3508,6 +3599,29 @@ namespace PlayerTrial
         {
             loginButtons.Children.Clear();
             HeadAnswer = (null, null); // вопроса нет, пока его не поставит ветка после ритуала (S121)
+            // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): в ряду две кнопки, других
+            // кнопок входа нет; ответ головой — те же действия (S121): кивок «Да, вдвоём»,
+            // покачивание «Нет, один»
+            if (loginDuoConfirmOffer && !remeasureMode && !duoLoginOn)
+            {
+                void Confirm()
+                {
+                    DuoConfirmRequested?.Invoke(); // «Да, вдвоём»: вход вдвоём ведёт окно (T110z1)
+                }
+
+                void Decline()
+                {
+                    DuoDeclineRequested?.Invoke(); // «Нет, один»: вопрос закрывается (T110z1, S13)
+                }
+
+                HeadAnswer = (Confirm, Decline);
+                duoConfirmButton.Visibility = Visibility.Visible;
+                duoDeclineButton.Visibility = Visibility.Visible;
+                loginButtons.Children.Add(duoConfirmButton);
+                loginButtons.Children.Add(duoDeclineButton);
+                return;
+            }
+
             void Accept()
             {
                 LoginAccepted?.Invoke(); // «Это я» (S58, T72a)

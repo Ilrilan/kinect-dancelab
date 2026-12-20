@@ -413,7 +413,7 @@ namespace PlayerTrial
             "history", "history-page2", "next-up",
             "measures", // «Мерки» демо-профиля (T110y3g)
             "scene-params", "scene-params-empty", "scene-setup", "scene-setup-low", "scene-3d",
-            "voice-heard", "record-duo", "login-duo", "login-duo-result",
+            "voice-heard", "record-duo", "login-duo", "login-duo-confirm", "login-duo-result",
             "game-duo", "game-duo-lost", "two-views-duo",
             "tutorial-point", "tutorial-nod", "tutorial-shake", "tutorial-stop",
             "preview-offer", "preview-done",

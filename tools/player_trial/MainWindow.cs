@@ -400,6 +400,11 @@ namespace PlayerTrial
         /// <summary>Демо-вход вдвоём (состояния снимков login-duo и регрессия duo): два демо-человека по сторонам.</summary>
         private bool duoLoginDemo;
 
+        /// <summary>Отказ на вопросе «Играем вдвоём?» (trial-duel-change, T110z1, S13): «нет»
+        /// запоминается, пока в кадре двое и больше; людей меньше двух — сбрасывается, вопрос
+        /// появится снова (S14).</summary>
+        private bool duoConfirmDeclined;
+
         /// <summary>Места входа вдвоём: тела кадра раскладывает PlayerSlots (trial-duel, раздел 4).</summary>
         private PlayerSlots loginSlots = new PlayerSlots();
 
@@ -1714,6 +1719,12 @@ namespace PlayerTrial
             preGame.DuoSlotProfile += OpenDuoSlotProfiles; // «Выбрать профиль» места (T107c2)
             preGame.DuoSlotNewProfile += OpenDuoSlotNewProfile; // «Новый профиль» места (T107c2)
             preGame.DuoJoinRequested += () => SwitchLoginMode(toDuo: true); // «Войти вдвоём» с одиночного входа (T107c2)
+            preGame.DuoConfirmRequested += () => SwitchLoginMode(toDuo: true); // «Да, вдвоём» вопроса входа (trial-duel-change, T110z1)
+            preGame.DuoDeclineRequested += () => // «Нет, один» вопроса входа: отказ запоминается, вопрос скрыт (T110z1, S13)
+            {
+                duoConfirmDeclined = true;
+                preGame.SetDuoConfirmOffer(false);
+            };
             preGame.SceneParamsRequested += () => // «Параметры сцены» главного меню (S116, S117, T109t1)
             {
                 preGame.SetScene(scene); // таблица строится по свежей сцене
@@ -3279,6 +3290,7 @@ namespace PlayerTrial
                         : ProfileStore.Load(profilesPath)
                     : preGameState == "login" || preGameState == "login-count" || preGameState == "login-new"
                         || preGameState == "login-timeout-new" || preGameState == "login-duo"
+                        || preGameState == "login-duo-confirm" // вопрос «Играем вдвоём?»: на входе ещё никто не вошёл (T110z1)
                         || preGameState == "login-duo-result" || preGameState == "game-duo"
                         || preGameState == "game-duo-lost" || preGameState == "two-views-duo"
                         ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
@@ -3510,6 +3522,19 @@ namespace PlayerTrial
                         }
                     }
 
+                    ritualFrozen = true;
+                }
+                else if (preGameState == "login-duo-confirm")
+                {
+                    // снимок вопроса «Играем вдвоём?» (trial-duel-change, T110z1, S16): демо
+                    // ритуала с двумя демо-людьми зацепкой LoginDemoPeople, экран входа, тик
+                    // входа напрямую (UpdateLoginMode + StepRitual, как у состояний ритуала S71)
+                    // без общего UpdateRitual — вопрос показан, счёт одного не идёт, часы стоят
+                    ritualDemo = true;
+                    LoginDemoPeople = 2;
+                    ShowLogin();
+                    UpdateLoginMode(0.0);
+                    StepRitual(1.0 / 30.0);
                     ritualFrozen = true;
                 }
                 else if (preGameState == "login-duo-result")
@@ -4770,6 +4795,8 @@ namespace PlayerTrial
             duoSlotCreating = null;
             preGame.SetLoginDuoCreateMode(false);
             duoLeaderAbsentSec = 0;
+            duoConfirmDeclined = false; // отказ не переживает сброс входа (trial-duel-change, T110z1)
+            preGame.SetDuoConfirmOffer(false); // вопрос «Играем вдвоём?» скрыт (T110z1)
             preGame.SetLoginDuo(false);
         }
 
@@ -4815,37 +4842,58 @@ namespace PlayerTrial
             return preGame.LoginDuoMode;
         }
 
-        /// <summary>Смена режима входа по числу людей (trial-duel, раздел 4, T107c2): живой вход
-        /// вдвоём предлагается всякий раз, когда в кадре два человека и больше. Счёт одного ещё
-        /// не окончен — переключаемся на вход вдвоём, оба парных счёта начинаются с начала;
-        /// счёт окончен — режим не меняется, у кнопок результата появляется «Войти вдвоём».
-        /// Демо-вход ведут состояния снимков и регрессия.</summary>
+        /// <summary>Смена режима входа по числу людей (trial-duel, раздел 4, T107c2; дельта
+        /// trial-duel-change, T110z1): самопереключения больше нет — при двух и больше в кадре
+        /// показывается вопрос «Играем вдвоём?», вход вдвоём начинается только явным «да».
+        /// Число людей: в живой игре — число людей кадра сессии; в демо — зацепка
+        /// LoginDemoPeople, когда она задана; демо без зацепки метод не ведёт.</summary>
         private void UpdateLoginMode(double dt)
         {
             if (ritualDemo)
             {
+                if (LoginDemoPeople < 0)
+                {
+                    return; // демо-вход без зацепки ведут состояния снимков и регрессия (T107c2)
+                }
+
+                ApplyLoginPeople(LoginDemoPeople); // зацепка проверок: число людей на входе (T110z1, S16)
                 return;
             }
 
-            var s = session;
-            var frame = s?.Latest;
-            var people = frame?.Users.Count ?? 0;
+            ApplyLoginPeople(session?.Latest?.Users.Count ?? 0);
+        }
+
+        /// <summary>Число людей на входе ведёт вопрос и «Войти вдвоём» (trial-duel-change, T110z1):
+        /// двое и больше при неоконченном счёте — вопрос, если «нет» ещё не отвечали; режим входа
+        /// не меняется (S14). Счёт окончен — «Войти вдвоём» рядом с кнопками результата, как в
+        /// Revision 1, вопрос не показывается. Меньше двух — вопрос и «Войти вдвоём» скрыты,
+        /// отказ сброшен (S14). Перезапись мерок — вопроса нет.</summary>
+        private void ApplyLoginPeople(int people)
+        {
+            if (preGame.LoginDuoMode)
+            {
+                return; // вход вдвоём уже начат: число людей вопрос не ведёт (trial-duel-change, T110z1)
+            }
+
             var soloDone = lastRitualState.Phase == RitualPhase.Done || lastRitualState.Phase == RitualPhase.TimedOut;
-            if (people >= 2 && s != null && frame != null)
+            if (people >= 2)
             {
                 if (soloDone)
                 {
                     preGame.SetDuoJoinOffer(true); // «Войти вдвоём» рядом с кнопками результата
+                    preGame.SetDuoConfirmOffer(false); // вопрос не показывается (S1)
                 }
-                else
+                else if (!duoConfirmDeclined)
                 {
                     preGame.SetDuoJoinOffer(false);
-                    SwitchLoginMode(toDuo: true);
+                    preGame.SetDuoConfirmOffer(remeasureProfileId == null); // вопрос без самопереключения (T110z1)
                 }
             }
             else
             {
+                duoConfirmDeclined = false; // людей меньше двух: отказ сброшен, вопрос появится снова (S14)
                 preGame.SetDuoJoinOffer(false);
+                preGame.SetDuoConfirmOffer(false);
             }
         }
 
@@ -4864,6 +4912,8 @@ namespace PlayerTrial
             ritualT = 0;
             leaderT = 0;
             ResetDuoLogin(); // парные счёты и строки мест — с чистого листа
+            duoConfirmDeclined = false; // отказ не переживает смену режима (trial-duel-change, T110z1)
+            preGame.SetDuoConfirmOffer(false); // вопрос скрыт в обоих режимах входа (T110z1)
             preGame.SetLoginDuo(toDuo);
             if (!toDuo)
             {
@@ -5202,8 +5252,10 @@ namespace PlayerTrial
         /// тело левого места, если оно занято, иначе правого; места идут через PlayerSlots.Update
         /// на тиках меню (пауза попытки — attemptSlots, его каждый тик ведёт UpdateLiveDuo; экраны
         /// до трека — gestureMenuSlots). В кадре один человек — как сегодня. Без duo — как сегодня
-        /// (двое в кадре: жесты стоят). Экран входа: жесты выключены (GestureRoot пуст). Нет сессии,
-        /// кадра или человека: null.
+        /// (двое в кадре: жесты стоят). Экран входа с вопросом «Играем вдвоём?» (trial-duel-change,
+        /// T110z1, S15): поза ближайшего к сенсору человека и при двух и больше людях — ответ
+        /// головой читается у того, кто ближе, как на остальных экранах одного игрока. Экран входа
+        /// без вопроса: жесты выключены (GestureRoot пуст). Нет сессии, кадра или человека: null.
         /// </summary>
         private ReconstructedPose? NearestPoseForGestures()
         {
@@ -5212,6 +5264,14 @@ namespace PlayerTrial
             if (s == null || frame == null || frame.Users.Count == 0)
             {
                 return null;
+            }
+
+            // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S15): ответ головой читается у
+            // того, кто ближе к сенсору, — и при двух и больше людях в кадре
+            if (preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoConfirmOffer)
+            {
+                var confirmUserId = NearestUserId(frame, s.TrackerId);
+                return confirmUserId >= 0 && s.TryGetUser(confirmUserId, out var confirmPose, out _) ? confirmPose : null;
             }
 
             if (duo && frame.Users.Count >= 2)
@@ -6059,7 +6119,16 @@ namespace PlayerTrial
             var floor = ritualDemo ? 0.0 : floorYm;
             if (ritualDemo)
             {
-                pose = ritualDemoStand ? RitualDemo.PoseAt(0.0) : RitualDemo.PoseAt(leaderT);
+                if (LoginDemoPeople > 1)
+                {
+                    // зацепка проверок (trial-duel-change, T110z1): двое в демо — как живая ветка
+                    // при двух людях (S63): позы нет, счёт одного не идёт, окно зовёт оставить одного
+                    hint = "В кадре двое, пусть останется один";
+                }
+                else
+                {
+                    pose = ritualDemoStand ? RitualDemo.PoseAt(0.0) : RitualDemo.PoseAt(leaderT);
+                }
             }
             else
             {
@@ -6699,6 +6768,11 @@ namespace PlayerTrial
         {
             duoDemoRightBodyId = bodyId;
         }
+
+        /// <summary>Зацепка проверок без сенсора (trial-duel-change, T110z1, S16): число людей на
+        /// экране входа в демо — его ведут UpdateLoginMode и StepRitual; −1 (по умолчанию) — число
+        /// людей не подменяется, демо-вход ведут состояния снимков и регрессия, как прежде.</summary>
+        public int LoginDemoPeople { get; set; } = -1;
 
         /// <summary>Кадр демонстрационного игрока на полу (trial-duel, раздел 4 «Демонстрация без
         /// сенсора», T107f2): копия кадра эталона, у корня высота минус поправка пола — призрак
@@ -16309,6 +16383,117 @@ namespace PlayerTrial
             try
             {
                 var step = 1.0 / 30.0;
+
+                // Новые шаги T110z1 (trial-duel-change, S13-S16): вопрос «Играем вдвоём?» на
+                // одиночном входе с двумя людьми в кадре; вход вдвоём только после явного «да».
+                // Демо-вход с зацепкой LoginDemoPeople: число людей на входе подменено двойкой,
+                // тики входа идут как в живом окне (UpdateLoginMode + StepRitual, шаг 0,04 с).
+                duoLoginDemo = false;
+                SwitchLoginMode(toDuo: false); // старт новых шагов из одиночного входа: отказ и вопрос сброшены
+                LoginDemoPeople = 2;
+                void DuoTick(int ticks) // тик окна: UpdateRitual с фиксированным шагом 0,04 с (T110v)
+                {
+                    for (var i = 0; i < ticks; i++)
+                    {
+                        ritualLastTickUtc = DateTime.UtcNow.AddMilliseconds(-40.0);
+                        UpdateRitual();
+                    }
+                }
+
+                // 1 (T110z1): двое в кадре без ответа — вход остаётся одиночным, вопрос показан,
+                // строк места нет (S14: без ответа ничего не переключается)
+                DuoTick(60);
+                shell.UpdateLayout();
+                Say("шаг=двое-без-ответа duoMode=" + preGame.LoginDuoMode
+                    + " offer=" + preGame.LoginDuoConfirmOffer
+                    + " left=" + preGame.LoginDuoLeftLine + " right=" + preGame.LoginDuoRightLine);
+                Assert(!preGame.LoginDuoMode && preGame.LoginDuoConfirmOffer
+                        && preGame.LoginDuoLeftLine.Length == 0 && preGame.LoginDuoRightLine.Length == 0,
+                    "двое в кадре без ответа: вход остаётся одиночным",
+                    "duoMode=" + preGame.LoginDuoMode + ", offer=" + preGame.LoginDuoConfirmOffer
+                    + ", left=" + preGame.LoginDuoLeftLine + ", right=" + preGame.LoginDuoRightLine);
+
+                // 2 (T110z1): на входе показан вопрос «Играем вдвоём?» — заголовок и подсказка
+                // точные, кнопки «Да, вдвоём» и «Нет, один» видны, ответ «да» и «нет» задан,
+                // экран входа помещается в площадь (S16)
+                shell.UpdateLayout();
+                Say("шаг=вопрос heading=«" + preGame.LoginDuoConfirmHeading + "» note=«"
+                    + preGame.LoginDuoConfirmNote + "» yes=" + (preGame.LoginDuoConfirmButton != null)
+                    + " no=" + (preGame.LoginDuoDeclineButton != null));
+                Assert(preGame.LoginDuoConfirmHeading == "В кадре двое. Играем вдвоём?"
+                        && preGame.LoginDuoConfirmNote == "Кивните — да, покачайте головой — нет. Поодиношке — пусть второй выйдет из кадра",
+                    "на входе показан вопрос «Играем вдвоём?» с заголовком и подсказкой",
+                    "heading=«" + preGame.LoginDuoConfirmHeading + "», note=«"
+                    + preGame.LoginDuoConfirmNote + "»");
+                Assert(preGame.LoginDuoConfirmButton != null && preGame.LoginDuoDeclineButton != null
+                        && preGame.HeadAnswer.Yes != null && preGame.HeadAnswer.No != null,
+                    "у вопроса видны «Да, вдвоём» и «Нет, один», ответ «да» и «нет» задан",
+                    "yes=" + (preGame.LoginDuoConfirmButton != null) + ", no=" + (preGame.LoginDuoDeclineButton != null)
+                    + ", head=" + (preGame.HeadAnswer.Yes != null) + "/" + (preGame.HeadAnswer.No != null));
+                var (confirmAreaW, confirmAreaH, _) = PlayArea.Layout(playAreaHost.ActualWidth, playAreaHost.ActualHeight);
+                shell.UpdateLayout();
+                Assert(preGame.Root.ActualWidth <= confirmAreaW + 0.5 && preGame.Root.ActualHeight <= confirmAreaH + 0.5,
+                    "вход с вопросом помещается в площадь",
+                    "root=" + preGame.Root.ActualWidth.ToString("0", inv) + "x"
+                    + preGame.Root.ActualHeight.ToString("0", inv) + ", площадь="
+                    + confirmAreaW.ToString("0", inv) + "x" + confirmAreaH.ToString("0", inv));
+
+                // 3 (T110z1): голос «да» на вопросе включает вход вдвоём (S84, S87): тот же
+                // прямой путь OnVoiceCommand, что в регрессии pregame на экранах-вопросах;
+                // AnswerHead сам различает экраны-вопросы
+                OnVoiceCommand(new VoiceCommand("да", 1.0, 0.0, VoiceAction.Yes, null, null));
+                var duoStarted = await WaitFor(() => preGame.LoginDuoMode, TimeSpan.FromSeconds(3));
+                Assert(duoStarted && !preGame.LoginDuoConfirmOffer,
+                    "голос «да» на вопросе включает вход вдвоём",
+                    "duoMode=" + preGame.LoginDuoMode + ", offer=" + preGame.LoginDuoConfirmOffer);
+
+                // 4 (T110z1): голос «нет» закрывает вопрос, вход остаётся одиночным (S13): шаг
+                // начинается с возврата в одиночный вход, отказ запоминается, ещё тридцать тиков
+                // вопрос не возвращается, экрану передана подсказка про двоих
+                SwitchLoginMode(toDuo: false);
+                DuoTick(1); // вопрос снова показан: двое в кадре, отказа нет
+                shell.UpdateLayout();
+                OnVoiceCommand(new VoiceCommand("нет", 1.0, 0.0, VoiceAction.No, null, null));
+                await WaitFor(() => !preGame.LoginDuoConfirmOffer, TimeSpan.FromSeconds(3));
+
+                DuoTick(30); // ещё тридцать тиков: вопрос не возвращается, пока в кадре двое (S13)
+                shell.UpdateLayout();
+                Assert(!preGame.LoginDuoConfirmOffer && !preGame.LoginDuoMode
+                        && HasText(preGame.Root, "В кадре двое, пусть останется один"),
+                    "голос «нет» закрывает вопрос, вход остаётся одиночным",
+                    "offer=" + preGame.LoginDuoConfirmOffer + ", duoMode=" + preGame.LoginDuoMode
+                    + ", подсказка=" + HasText(preGame.Root, "В кадре двое, пусть останется один"));
+
+                // 5 (T110z1): второй вышел из кадра — вопрос закрылся сам (S14)
+                LoginDemoPeople = 1;
+                DuoTick(2);
+                Say("шаг=второй-вышел offer=" + preGame.LoginDuoConfirmOffer);
+                Assert(!preGame.LoginDuoConfirmOffer && !preGame.LoginDuoMode,
+                    "второй вышел из кадра — вопрос закрылся сам",
+                    "offer=" + preGame.LoginDuoConfirmOffer + ", duoMode=" + preGame.LoginDuoMode);
+
+                // 6 (T110z1): снова двое — вопрос показан снова (S14)
+                LoginDemoPeople = 2;
+                DuoTick(2);
+                Say("шаг=снова-двое offer=" + preGame.LoginDuoConfirmOffer);
+                Assert(preGame.LoginDuoConfirmOffer && !preGame.LoginDuoMode,
+                    "снова двое — вопрос показан снова",
+                    "offer=" + preGame.LoginDuoConfirmOffer + ", duoMode=" + preGame.LoginDuoMode);
+
+                // 7 (T110z1): кивок на вопросе включает вход вдвоём (S15) — тем же способом, каким
+                // pregame подаёт кивок на входе без курсора: демо-поза со сдвигом головы (S121)
+                gestures.Reset();
+                DriveGestures(GestureDemo.Stance(), 30); // стойка: часы трекера идут, жеста нет
+                DriveGestures(WithHeadShift(GestureDemo.Stance(), 0.0, -0.10), 3);
+                Say("шаг=кивок duoMode=" + preGame.LoginDuoMode + " offer=" + preGame.LoginDuoConfirmOffer);
+                Assert(preGame.LoginDuoMode && !preGame.LoginDuoConfirmOffer,
+                    "кивок на вопросе включает вход вдвоём",
+                    "duoMode=" + preGame.LoginDuoMode + ", offer=" + preGame.LoginDuoConfirmOffer);
+
+                // возврат прежних шагов: демо-вход вдвоём включается как прежде (T107c2)
+                LoginDemoPeople = -1;
+                duoLoginDemo = true;
+                SwitchLoginMode(toDuo: false);
 
                 // 1: на входе вдвоём видны обе строки «Слева:» и «Справа:», у строк мест кнопок
                 // нет, рамка сцены входа вдвоём внутри колонки сцены (S1, T107c2)
