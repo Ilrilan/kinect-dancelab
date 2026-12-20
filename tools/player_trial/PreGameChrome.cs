@@ -212,6 +212,11 @@ namespace PlayerTrial
         internal const string GestureHintBand = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад";
         internal const string GestureHintPause = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет";
 
+        // Подсказка шага места полной настройки (S128, T110af3c, пункт 15 брифа): кивок и
+        // покачивание на шаге места ничего не делают (S121, S128), кнопок-целей для головы
+        // нет — слова про голову вводят в заблуждение, остаётся только про руку.
+        internal const string GestureHintArmOnly = "Рука: наведите на кнопку";
+
         // Подсказка жестов на итогах (словарь specs/player/trial-labels.md, «Подсказка жестов
         // на итогах»): на итоговой карточке покачивание ничего не делает — слова про
         // покачивание не нужны (S151).
@@ -458,7 +463,7 @@ namespace PlayerTrial
         /// высоты площади ведёт UpdateSceneSetupMetrics (T109t4); текст ведёт окно.</summary>
         private readonly TextBlock sceneSetupCounter = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
 
-        /// <summary>Строка прохода («Проход K из 4», S113, T110s2); размер 0,023 высоты площади;
+        /// <summary>Строка прохода («Круг N из 2 · место», S113, T110s2); размер 0,023 высоты площади;
         /// текст ведёт окно.</summary>
         private readonly TextBlock sceneSetupPassLine = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
 
@@ -475,7 +480,7 @@ namespace PlayerTrial
         private string sceneSetupPointLineText = string.Empty;
 
         /// <summary>Верхняя полоса шага показов (S112, T110s2; правка первого контура T110s2,
-        /// T110y3b): подсказка, подписи «Точка N из 5» и «Проход K из 4» и результат стоят
+        /// T110y3b): подсказка, подписи «Точка N из 5» и «Круг N из 2 · место» и результат стоят
         /// колонкой в верхних 0,12 высоты площади — ниже шапки, на плашки, заголовок и кружки
         /// не наезжают; тексты переносит SetSceneSetupStep.</summary>
         private readonly StackPanel sceneSetupTopStrip = new StackPanel
@@ -1435,7 +1440,7 @@ namespace PlayerTrial
         /// <summary>Текст счётчика точек («Точка 2 из 5») — для проверок регрессии (T109t2).</summary>
         public string SceneSetupCounterText => sceneSetupCounterText;
 
-        /// <summary>Текст строки прохода («Проход K из 4») — для проверок регрессии (T110s2).</summary>
+        /// <summary>Текст строки прохода («Круг N из 2 · место») — для проверок регрессии (T110s2).</summary>
         public string SceneSetupPassLineText => sceneSetupPassLineText;
 
         /// <summary>Текст строки результата («Принято», «Сцена настроена», …) — для проверок регрессии.</summary>
@@ -1499,7 +1504,7 @@ namespace PlayerTrial
             if (points)
             {
                 // тексты шага показов — колонкой в верхней полосе ниже шапки (S112, T110s2;
-                // правка первого контура T110s2, T110y3b); «Точка N из 5» и «Проход K из 4» —
+                // правка первого контура T110s2, T110y3b); «Точка N из 5» и «Круг N из 2 · место» —
                 // раздельные подписи; WPF требует отсоединить элемент от прежнего родителя,
                 // прежде чем добавить в новый
                 MoveTo(sceneSetupHint, sceneSetupTopStrip);
@@ -1586,7 +1591,7 @@ namespace PlayerTrial
             sceneSetupCounter.Text = sceneSetupCounterText;
         }
 
-        /// <summary>Строка прохода полной настройки («Проход K из 4», S113, T110s2); пустая строка прячет.</summary>
+        /// <summary>Строка прохода полной настройки («Круг N из 2 · место», S113, T110s2); пустая строка прячет.</summary>
         public void SetSceneSetupPassLine(string text)
         {
             sceneSetupPassLineText = text ?? string.Empty;
@@ -1668,6 +1673,9 @@ namespace PlayerTrial
 
         /// <summary>Вторая строка шага места из последнего SetSceneSetupPlaceHint — для проверок регрессии (S128, T110af3a).</summary>
         public string SceneSetupPlaceRemainingText => sceneSetupPlaceRemainingText;
+
+        /// <summary>Строка «Точка N из 5» или «Вернитесь…» шага показов — для регрессии (T110af3c).</summary>
+        public string SceneSetupPointLineText => sceneSetupPointLineText;
 
         /// <summary>Строка состояния шагов полной настройки (S112, S113, T109t2): подсказки,
         /// счётчик углов и точек, итог проверки; ведёт окно. На шаге показов «Точка N из 5»
@@ -6451,7 +6459,7 @@ namespace PlayerTrial
             // верхняя полоса текстов начинается под шапкой 0,154 H: на плашки и заголовок она
             // не наезжает (правка первого контура T110s2, T110y3b)
             sceneSetupTopStrip.Margin = new Thickness(0.02 * width, 0.154 * height, 0.02 * width, 0);
-            // «Точка N из 5» и «Проход K из 4» — раздельные подписи с промежутком (T110y3b);
+            // «Точка N из 5» и «Круг N из 2 · место» — раздельные подписи с промежутком (T110y3b);
             // результат акцентом — следующая строка колонки
             sceneSetupPassLine.Margin = new Thickness(0, 0.012 * height, 0, 0);
             sceneSetupPointLine.Margin = new Thickness(0, 0.012 * height, 0, 0);
@@ -6795,6 +6803,15 @@ namespace PlayerTrial
             if (CurrentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Points)
             {
                 return text;
+            }
+
+            // шаг места полной настройки (S128, T110af3c, пункт 15 брифа): кивок и покачивание
+            // ничего не делают, кнопок-целей для головы нет — вместо общей подсказки жестов
+            // только слова про руку; непустое сообщение шага возвращается как есть
+            if (CurrentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Place
+                && string.IsNullOrEmpty(text))
+            {
+                return GestureHintArmOnly;
             }
 
             if (!bandFrame || !string.IsNullOrEmpty(text))

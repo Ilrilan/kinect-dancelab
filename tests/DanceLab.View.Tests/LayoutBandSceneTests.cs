@@ -373,6 +373,39 @@ namespace DanceLab.View.Tests
         }
 
         // ------------------------------------------------------------------
+        // 6c. Полная настройка, строка подсказки шага места (S128, T110af3c, пункт 15):
+        //     на месте — «Рука: наведите на кнопку» (кивок и покачивание ничего не делают,
+        //     S121), на показах — пустая, как прежде (правка первого контура T110y3f).
+        // ------------------------------------------------------------------
+
+        [Fact]
+        public void SceneSetupScreen_Place_ArmOnlyHint_PointsEmpty()
+        {
+            string? placeStatus = null;
+            BuildScreen(RootWidth, chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneSetup);
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Place);
+                chrome.SetSceneSetupPlaceHint("Сместитесь на шаг влево", "Осталось 40 см");
+                chrome.SetSceneSetupStatus(string.Empty); // строку состояния ставит BeginSceneSetupPlace
+                placeStatus = chrome.StatusLineText; // WPF-свойство читается внутри STA-потока
+            });
+            Assert.Equal("Рука: наведите на кнопку", placeStatus);
+
+            string? pointsStatus = null;
+            BuildScreen(RootWidth, chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.Show(PreGameScreen.SceneSetup);
+                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
+                chrome.SetSceneSetupStatus("Точка 1 из 5"); // на показах идёт в подпись полосы, не в строку подсказки
+                pointsStatus = chrome.StatusLineText;
+            });
+            Assert.Equal(string.Empty, pointsStatus);
+        }
+
+        // ------------------------------------------------------------------
         // 7. Полная настройка, «Точность низка»: полоса из двух, строка результата
         //    и три строки инструкции в поле содержания (S130, T110af3a).
         // ------------------------------------------------------------------
