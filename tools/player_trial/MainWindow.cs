@@ -10173,66 +10173,6 @@ namespace PlayerTrial
                 return result;
             }
 
-            /// <summary>Числа и счётчики кадров строки «cursor:» (спека trial-replay, «pointing»):
-            /// спокойные кадры — доля шагов больше 10 пикселей, 99-й процентиль шага, размах
-            /// выданного направления за 1 секунду (p90); кадры движения — отставание выданного
-            /// направления от центрированного среднего (p90). Пустой буфер — нули.</summary>
-            public static CursorMetrics ComputeCursorMetrics(IReadOnlyList<CaptureCursorSample> samples)
-            {
-                var metrics = new CursorMetrics();
-                var speeds = MeanSpeedsDegPerSec(samples);
-                var calmSteps = new List<double>();
-                var calmOver = 0;
-                var spread = new List<double>();
-                var lag = new List<double>();
-                for (var i = 0; i < samples.Count; i++)
-                {
-                    var speed = speeds[i];
-                    var isCalm = !double.IsNaN(speed) && speed < CalmSpeedDegPerSec;
-                    var isMove = !double.IsNaN(speed) && speed > MoveSpeedDegPerSec;
-                    if (isCalm)
-                    {
-                        metrics.CalmCount++;
-                        if (i > 0)
-                        {
-                            var step = Math.Sqrt(
-                                Math.Pow(samples[i].XPx - samples[i - 1].XPx, 2)
-                                + Math.Pow(samples[i].YPx - samples[i - 1].YPx, 2));
-                            calmSteps.Add(step);
-                            if (step > StepOverPx)
-                            {
-                                calmOver++;
-                            }
-                        }
-
-                        var later = SampleNear(samples, i, MeanWindowHalfSec);
-                        var earlier = SampleNear(samples, i, -MeanWindowHalfSec);
-                        if (later >= 0 && earlier >= 0)
-                        {
-                            spread.Add(Math.Abs(WrapDegrees(samples[later].AzimuthDeg - samples[earlier].AzimuthDeg)));
-                        }
-                    }
-                    else if (isMove)
-                    {
-                        metrics.MoveCount++;
-                        var mean = CenteredMeanAzimuthDeg(
-                            samples, samples[i].Sec - MeanWindowHalfSec, samples[i].Sec + MeanWindowHalfSec,
-                            samples[i].AzimuthDeg);
-                        if (!double.IsNaN(mean))
-                        {
-                            lag.Add(Math.Abs(WrapDegrees(samples[i].AzimuthDeg - mean)));
-                        }
-                    }
-                }
-
-                metrics.StepCount = calmSteps.Count;
-                metrics.ShareStepsOverPx = calmSteps.Count == 0 ? 0.0 : (double)calmOver / calmSteps.Count;
-                metrics.StepP99Px = Percentile(calmSteps, 0.99);
-                metrics.SpreadP90Deg = Percentile(spread, 0.90);
-                metrics.LagP90Deg = Percentile(lag, 0.90);
-                return metrics;
-            }
-
             /// <summary>Персентиль values по доле fraction (0..1) с линейной интерполяцией
             /// на отсортированной копии; пустой список — 0.</summary>
             public static double Percentile(IReadOnlyList<double> values, double fraction)

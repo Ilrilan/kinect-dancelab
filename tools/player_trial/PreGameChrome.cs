@@ -3722,19 +3722,14 @@ namespace PlayerTrial
         }
 
         /// <summary>Геометрия панели наставника обучения (T110y3g; T110y3e — общий источник
-        /// панели и колонки текста): левый край — первый слот ряда содержания без листания
-        /// StripMath.Row(5, W, H, false)[0].X, ширина — две колонки прежнего ряда плюс зазор.
-        /// Колонка ряда «Считалки» (числа прежние, T110y3c): зазор 0,10 H, боковое поле ряда
-        /// из пяти — минимум 0,05 H, иначе половина остатка ширины.</summary>
+        /// панели и колонки текста; T110y3i — панель ровно два слота ряда содержания): левый
+        /// край — первый слот ряда без листания StripMath.Row(5, W, H, false)[0].X, правый —
+        /// правый край второго слота, ширина — разность. Промежуток до колонки текста —
+        /// TutorialColumnGapFrac · H (PlaceTutorialColumn).</summary>
         private (double Left, double Width) MentorPanelGeometry(double width, double height)
         {
-            var gap = 0.10 * height;
-            var minMargin = 0.05 * height;
-            var sideMargin = (width - (4 * gap) - (2 * minMargin)) / 5 >= 0.25 * height
-                ? minMargin
-                : Math.Max(0.0, (width - (4 * gap) - (5 * 0.25 * height)) / 2.0);
-            var star = Math.Max(50.0, (width - (2 * sideMargin) - (4 * gap)) / 5); // колонка ряда с полями
-            return (StripMath.Row(5, width, height, false)[0].X, Math.Max(50.0, (2 * star) + gap));
+            var row = StripMath.Row(5, width, height, false);
+            return (row[0].X, row[1].Right - row[0].X);
         }
 
         /// <summary>Вкладка класса записей (S144; T95, разделы 3, 6, 9; T98, раздел 12):
@@ -5856,7 +5851,7 @@ namespace PlayerTrial
             loginNote.FontSize = 0.028 * height;
             UpdateSceneSetupMetrics();
             // панель наставника обучения (раскладка «Обучение», T109ze; рамка редакции 3,
-            // T110y3a: панель в поле содержания): ширина двух колонок прежнего ряда, высота —
+            // T110y3a: панель в поле содержания): два слота ряда содержания (T110y3i), высота —
             // фактическая панель (поле содержания 0,579 H с полосой), в старой рамке 0,60
             // высоты; сцена 420x520 вписывается в панель целым масштабом, поля рамки 12 и
             // линия 1 учтены

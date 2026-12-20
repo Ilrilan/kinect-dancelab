@@ -317,18 +317,32 @@ namespace DanceLab.View.Tests
                 "полоса шага кивка не «Пропустить» + «Нажмите жестом»: " + string.Join(", ", nodTitles));
         }
 
-        /// <summary>Панель наставника обучения (T110y3g): левый край панели стоит на левом
-        /// крае первого слота ряда содержания без листания StripMath.Row(5, W, H, false)
-        /// на корне 1320 на 780, допуск 1 пиксель.</summary>
+        /// <summary>Панель наставника обучения (T110y3g; T110y3i — панель ровно два слота
+        /// ряда): левый край панели на левом крае первого слота ряда содержания без листания
+        /// StripMath.Row(5, W, H, false), правый — на правом крае второго слота; корни
+        /// 1320 на 780 и 990 на 600, допуск 1 пиксель.</summary>
         [Fact]
         public void TutorialScreen_MentorPanel_AlignedWithFirstContentSlot()
         {
-            var layout = BuildScreen(RootWidth, chrome => TutorialInto(chrome, TutorialStep.Point));
-            Assert.True(layout.MentorLeft.HasValue, "панель наставника не видна на обучении");
-            var slots = StripMath.Row(5, layout.Width, layout.Height, paged: false);
-            Assert.True(Math.Abs(layout.MentorLeft!.Value - slots[0].X) <= Px,
-                "левый край панели наставника " + layout.MentorLeft!.Value.ToString(CultureInfo.InvariantCulture)
-                + " не на первом слоте ряда содержания " + slots[0].X.ToString(CultureInfo.InvariantCulture));
+            foreach (var (width, height) in new[]
+                     {
+                         (RootWidth, RootHeight),
+                         (TutorialNarrowRootWidth, TutorialNarrowRootHeight),
+                     })
+            {
+                var layout = BuildScreen(width, height, chrome => TutorialInto(chrome, TutorialStep.Point));
+                var place = "корень " + width.ToString("0", CultureInfo.InvariantCulture)
+                    + "x" + height.ToString("0", CultureInfo.InvariantCulture) + ": ";
+                Assert.True(layout.MentorLeft.HasValue && layout.MentorRight.HasValue,
+                    place + "панель наставника не видна на обучении");
+                var slots = StripMath.Row(5, layout.Width, layout.Height, paged: false);
+                Assert.True(Math.Abs(layout.MentorLeft!.Value - slots[0].X) <= Px,
+                    place + "левый край панели наставника " + layout.MentorLeft!.Value.ToString(CultureInfo.InvariantCulture)
+                    + " не на первом слоте ряда содержания " + slots[0].X.ToString(CultureInfo.InvariantCulture));
+                Assert.True(Math.Abs(layout.MentorRight!.Value - slots[1].Right) <= Px,
+                    place + "правый край панели наставника " + layout.MentorRight!.Value.ToString(CultureInfo.InvariantCulture)
+                    + " не на втором слоте ряда содержания " + slots[1].Right.ToString(CultureInfo.InvariantCulture));
+            }
         }
 
         /// <summary>Колонка текста шага обучения (T110y3e): при первом показе шага —

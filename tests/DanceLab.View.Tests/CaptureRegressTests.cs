@@ -8,7 +8,8 @@ namespace DanceLab.View.Tests
     /// <summary>
     /// Чистые расчёты ожиданий регрессии --regress capture (T111c, specs/player/trial-replay.md,
     /// разделы «Ожидания по записи владельца „movements"» и «Спокойный курсор по записи владельца
-    /// „pointing"»): подсчёт событий в интервале секунд записи и метрики курсора по буферу точек.
+    /// „pointing"»): подсчёт событий в интервале секунд записи (T110y3i: метрики курсора
+    /// считает честный CursorMetrics, проверки старого расчёта удалены).
     /// Окно не запускается: проверяется только математика MainWindow.CaptureRegression.
     /// </summary>
     public class CaptureRegressTests
@@ -48,44 +49,6 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void EmptyBuffer_GivesZeroMetrics()
-        {
-            var metrics = MainWindow.CaptureRegression.ComputeCursorMetrics(new List<MainWindow.CaptureCursorSample>());
-            Assert.Equal(0, metrics.CalmCount);
-            Assert.Equal(0, metrics.MoveCount);
-            Assert.Equal(0, metrics.StepCount);
-            Assert.Equal(0.0, metrics.ShareStepsOverPx, 10);
-            Assert.Equal(0.0, metrics.StepP99Px, 10);
-            Assert.Equal(0.0, metrics.SpreadP90Deg, 10);
-            Assert.Equal(0.0, metrics.LagP90Deg, 10);
-        }
-
-        [Fact]
-        public void CalmFramesWithoutNoise_GiveZeroShare()
-        {
-            // постоянное направление (скорость центрированного среднего 0), шаг курсора 3 пикселя
-            var samples = MakeSamples(61, 0.0, 0.05, 10.0, 100.0, 3.0);
-            var metrics = MainWindow.CaptureRegression.ComputeCursorMetrics(samples);
-            Assert.Equal(61, metrics.CalmCount);
-            Assert.Equal(0, metrics.MoveCount);
-            Assert.Equal(60, metrics.StepCount);
-            Assert.Equal(0.0, metrics.ShareStepsOverPx, 10); // шагов больше 10 пикселей нет
-            Assert.Equal(3.0, metrics.StepP99Px, 6);
-            Assert.Equal(0.0, metrics.SpreadP90Deg, 10);
-        }
-
-        [Fact]
-        public void Step12Px_GivesShareOne()
-        {
-            // тот же спокойный курсор, но шаг 12 пикселей: каждый шаг больше порога
-            var samples = MakeSamples(61, 0.0, 0.05, 10.0, 100.0, 12.0);
-            var metrics = MainWindow.CaptureRegression.ComputeCursorMetrics(samples);
-            Assert.Equal(60, metrics.StepCount);
-            Assert.Equal(1.0, metrics.ShareStepsOverPx, 10);
-            Assert.Equal(12.0, metrics.StepP99Px, 6);
-        }
-
-        [Fact]
         public void Jump30Deg_CountsAsMovementNotCalm()
         {
             // 0,6 с направление 10 градусов, потом разом 40: кадр после скачка — движение
@@ -101,10 +64,6 @@ namespace DanceLab.View.Tests
             // кадры в пределах окна среднего от скачка — переходные: ни спокойные, ни движение
             Assert.True(double.IsNaN(speeds[5]) || speeds[5] < MainWindow.CaptureRegression.MoveSpeedDegPerSec,
                 "кадр перед скачком не становится кадром движения, скорость=" + speeds[5]);
-
-            var metrics = MainWindow.CaptureRegression.ComputeCursorMetrics(samples);
-            Assert.True(metrics.MoveCount >= 1, "движений должен быть хотя бы один");
-            Assert.True(metrics.CalmCount < samples.Count, "не все кадры могут быть спокойными");
         }
 
         [Fact]
