@@ -562,17 +562,22 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.True(resumedAt >= 0, "второе наведение не показало курсор");
-            var rawShoulder = second.Find("ShoulderRight")!;
-            var rawWrist = second.Find("WristRight")!;
-            Assert.Equal(rawShoulder.X, resumed.Pointing.Shoulder.X, 9);
-            Assert.Equal(rawShoulder.Y, resumed.Pointing.Shoulder.Y, 9);
-            Assert.Equal(rawShoulder.Z, resumed.Pointing.Shoulder.Z, 9);
-            Assert.Equal(rawWrist.X, resumed.Pointing.Wrist.X, 9);
-            Assert.Equal(rawWrist.Y, resumed.Pointing.Wrist.Y, 9);
-            Assert.Equal(rawWrist.Z, resumed.Pointing.Wrist.Z, 9);
+            var rawTip = PointingRay.Tip(second, PointingHand.Right)!.Value;
+            var headJoint = second.Find("Head")!;
+            var shoulderJoint = second.Find("ShoulderRight")!;
+            var rawOrigin = PointingRay.Eye(
+                new Vec3(headJoint.X, headJoint.Y, headJoint.Z),
+                new Vec3(shoulderJoint.X, shoulderJoint.Y, shoulderJoint.Z),
+                rawTip);
+            Assert.Equal(rawOrigin.X, resumed.Pointing.Origin.X, 9);
+            Assert.Equal(rawOrigin.Y, resumed.Pointing.Origin.Y, 9);
+            Assert.Equal(rawOrigin.Z, resumed.Pointing.Origin.Z, 9);
+            Assert.Equal(rawTip.X, resumed.Pointing.Tip.X, 9);
+            Assert.Equal(rawTip.Y, resumed.Pointing.Tip.Y, 9);
+            Assert.Equal(rawTip.Z, resumed.Pointing.Tip.Z, 9);
             Assert.False(resumed.Pointing.Still);
-            Assert.Equal(default, resumed.Pointing.StillShoulder);
-            Assert.Equal(default, resumed.Pointing.StillWrist);
+            Assert.Equal(default, resumed.Pointing.StillOrigin);
+            Assert.Equal(default, resumed.Pointing.StillTip);
         }
     }
 }

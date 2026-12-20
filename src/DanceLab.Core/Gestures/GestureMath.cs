@@ -33,14 +33,15 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Луч руки на точку экрана, обратен ToScreen(AimRay, …): из плеча в точку экрана
-        /// с долями u = x / width и v = 1 − y / height; x и y — уже доли окна (0..1 внутри окна),
+        /// Луч указания на точку экрана, обратен ToScreen(AimRay, …): из точки origin (точка
+        /// глаз, specs/player/trial-scene-change.md, S127) в точку экрана с долями
+        /// u = x / width и v = 1 − y / height; x и y — уже доли окна (0..1 внутри окна),
         /// перевод пикселей в доли делает вызывающий код.
         /// </summary>
-        public static AimRay FromScreen(double x, double y, ScreenPlane screen, Vec3 shoulder)
+        public static AimRay FromScreen(double x, double y, ScreenPlane screen, Vec3 origin)
         {
             var target = screen.Point(x, y);
-            return new AimRay(shoulder, (target - shoulder).Normalized());
+            return new AimRay(origin, (target - origin).Normalized());
         }
 
         private static double Clamp(double value, double min, double max)

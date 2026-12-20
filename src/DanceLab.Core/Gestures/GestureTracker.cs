@@ -18,7 +18,7 @@ namespace DanceLab.Core.Gestures
         Right,
     }
 
-    /// <summary>Состояние наведения на одном кадре (specs/player/trial-gesture-menu.md, T74).</summary>
+    /// <summary>Состояние наведения на одном кадре (specs/player/trial-gesture-menu.md, T74; луч указания — specs/player/trial-scene-change.md, S127).</summary>
     public sealed class PointingState
     {
         public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible)
@@ -27,48 +27,48 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Полный конструктор (specs/player/trial-scene.md, «Ядро: луч руки и курсор по сцене»):
-        /// shoulder и wrist — плечо и запястье указывающей руки в системе сенсора, метры;
-        /// рука не указывает — оба нулевые.
+        /// Полный конструктор (specs/player/trial-scene-change.md, «Ядро: состояние наведения»):
+        /// origin и tip — успокоенные начало (точка глаз) и конец (кончик кисти) луча указания
+        /// в системе сенсора, метры; рука не указывает — оба нулевые.
         /// </summary>
-        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist)
-            : this(hand, yawRad, pitchRad, personVisible, shoulder, wrist, false, default, default)
+        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 origin, Vec3 tip)
+            : this(hand, yawRad, pitchRad, personVisible, origin, tip, false, default, default)
         {
         }
 
         /// <summary>
         /// Полный конструктор с точкой остановки (specs/player/trial-gesture-menu.md, T110h3):
         /// still — луч остановлен (скорость сглаженного направления ниже StillSpeedDegPerSec
-        /// дольше StillHoldSec); stillShoulder и stillWrist — плечо и запястье точки остановки
-        /// (плечо и длина руки — текущие сглаженные значения кадра, направление — среднее по
+        /// дольше StillHoldSec); stillOrigin и stillTip — начало и конец луча точки остановки
+        /// (начало и длина — текущие сглаженные значения кадра, направление — среднее по
         /// кадрам остановки), луч не остановлен — оба нулевые. Признак остановки и точка
-        /// остановки на выданный луч не влияют. Сырые плечо и запястье — нулевые.
+        /// остановки на выданный луч не влияют. Сырые начало и конец — нулевые.
         /// </summary>
-        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist, bool still, Vec3 stillShoulder, Vec3 stillWrist)
-            : this(hand, yawRad, pitchRad, personVisible, shoulder, wrist, still, stillShoulder, stillWrist, default, default, false)
+        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 origin, Vec3 tip, bool still, Vec3 stillOrigin, Vec3 stillTip)
+            : this(hand, yawRad, pitchRad, personVisible, origin, tip, still, stillOrigin, stillTip, default, default, false)
         {
         }
 
         /// <summary>
-        /// Полный конструктор с сырыми суставами (specs/player/trial-gesture-menu.md, T110h4):
-        /// rawShoulder и rawWrist — сырые плечо и запястье указывающей руки кадра в системе
-        /// сенсора, по ним регрессия считает отставание курсора в движении (trial-replay.md,
-        /// раздел о записи «pointing»); указывающей руки нет — оба нулевые. directed — признак
-        /// направленной руки кадра (T110h6, свойство Directed).
+        /// Полный конструктор с сырым лучом (specs/player/trial-scene-change.md, «Ядро: состояние
+        /// наведения»): rawOrigin и rawTip — точка глаз и кончик кисти кадра по PointingRay из
+        /// суставов кадра в системе сенсора, по ним регрессия считает отставание курсора в
+        /// движении (trial-replay.md, раздел о записи «pointing»); указывающей руки нет — оба
+        /// нулевые. directed — признак направленной руки кадра (T110h6, свойство Directed).
         /// </summary>
-        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 shoulder, Vec3 wrist, bool still, Vec3 stillShoulder, Vec3 stillWrist, Vec3 rawShoulder, Vec3 rawWrist, bool directed)
+        public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 origin, Vec3 tip, bool still, Vec3 stillOrigin, Vec3 stillTip, Vec3 rawOrigin, Vec3 rawTip, bool directed)
         {
             Hand = hand;
             YawRad = yawRad;
             PitchRad = pitchRad;
             PersonVisible = personVisible;
-            Shoulder = shoulder;
-            Wrist = wrist;
+            Origin = origin;
+            Tip = tip;
             Still = still;
-            StillShoulder = stillShoulder;
-            StillWrist = stillWrist;
-            RawShoulder = rawShoulder;
-            RawWrist = rawWrist;
+            StillOrigin = stillOrigin;
+            StillTip = stillTip;
+            RawOrigin = rawOrigin;
+            RawTip = rawTip;
             Directed = directed;
         }
 
@@ -84,11 +84,17 @@ namespace DanceLab.Core.Gestures
         /// <summary>Голова, оба плеча, оба локтя и оба запястья на месте.</summary>
         public bool PersonVisible { get; }
 
-        /// <summary>Плечо указывающей руки в системе сенсора, метры; рука не указывает — нулевое.</summary>
-        public Vec3 Shoulder { get; }
+        /// <summary>
+        /// Успокоенное начало луча указания (точка глаз) в системе сенсора, метры; рука не
+        /// указывает — нулевое (specs/player/trial-scene-change.md, S127).
+        /// </summary>
+        public Vec3 Origin { get; }
 
-        /// <summary>Запястье указывающей руки в системе сенсора, метры; рука не указывает — нулевое.</summary>
-        public Vec3 Wrist { get; }
+        /// <summary>
+        /// Успокоенный конец луча указания (кончик кисти): Origin плюс выданное направление,
+        /// умноженное на сглаженную длину луча; рука не указывает — нулевое.
+        /// </summary>
+        public Vec3 Tip { get; }
 
         /// <summary>
         /// Луч остановлен: скорость сглаженного направления ниже StillSpeedDegPerSec дольше
@@ -96,27 +102,52 @@ namespace DanceLab.Core.Gestures
         /// </summary>
         public bool Still { get; }
 
-        /// <summary>Плечо точки остановки — текущее сглаженное значение кадра, метры; луч не остановлен — нулевое (T110h3).</summary>
-        public Vec3 StillShoulder { get; }
+        /// <summary>Начало луча точки остановки — текущее сглаженное значение кадра, метры; луч не остановлен — нулевое (T110h3).</summary>
+        public Vec3 StillOrigin { get; }
 
         /// <summary>
-        /// Запястье точки остановки: плечо точки остановки плюс среднее по кадрам остановки
-        /// направление, умноженное на текущую сглаженную длину руки кадра; луч не остановлен —
+        /// Конец луча точки остановки: начало точки остановки плюс среднее по кадрам остановки
+        /// направление, умноженное на текущую сглаженную длину луча кадра; луч не остановлен —
         /// нулевое (T110h3).
         /// </summary>
-        public Vec3 StillWrist { get; }
+        public Vec3 StillTip { get; }
 
         /// <summary>
-        /// Сырое плечо указывающей руки кадра в системе сенсора, метры; указывающей руки нет —
-        /// нулевое (T110h4). Не сглаженное и не выданное: суставы позы кадра как есть.
+        /// Сырая точка глаз кадра (PointingRay.Eye из суставов кадра) в системе сенсора, метры;
+        /// указывающей руки нет — нулевая (T110h4). Не сглаженная и не выданная: суставы позы
+        /// кадра как есть.
         /// </summary>
-        public Vec3 RawShoulder { get; }
+        public Vec3 RawOrigin { get; }
 
         /// <summary>
-        /// Сырое запястье указывающей руки кадра в системе сенсора, метры; указывающей руки
-        /// нет — нулевое (T110h4). Не сглаженное и не выданное: суставы позы кадра как есть.
+        /// Сырой кончик кисти кадра (PointingRay.Tip по запасу) в системе сенсора, метры;
+        /// указывающей руки нет — нулевой (T110h4). Не сглаженный и не выданный: суставы позы
+        /// кадра как есть.
         /// </summary>
-        public Vec3 RawWrist { get; }
+        public Vec3 RawTip { get; }
+
+        // Переходные, удалить в T110af2: прежние имена «плечо/запястье» читают окно
+        // (tools/player_trial) и регрессии; теперь это начало и конец луча указания.
+        // Атрибут Obsolete не ставится: в решении предупреждения считаются ошибками
+        // (specs/player/trial-scene-change.md, «Ядро: состояние наведения»).
+
+        /// <summary>Переходное, удалить в T110af2: прежнее имя начала луча, возвращает Origin.</summary>
+        public Vec3 Shoulder => Origin;
+
+        /// <summary>Переходное, удалить в T110af2: прежнее имя конца луча, возвращает Tip.</summary>
+        public Vec3 Wrist => Tip;
+
+        /// <summary>Переходное, удалить в T110af2: прежнее имя начала точки остановки, возвращает StillOrigin.</summary>
+        public Vec3 StillShoulder => StillOrigin;
+
+        /// <summary>Переходное, удалить в T110af2: прежнее имя конца точки остановки, возвращает StillTip.</summary>
+        public Vec3 StillWrist => StillTip;
+
+        /// <summary>Переходное, удалить в T110af2: прежнее имя сырого начала луча, возвращает RawOrigin.</summary>
+        public Vec3 RawShoulder => RawOrigin;
+
+        /// <summary>Переходное, удалить в T110af2: прежнее имя сырого конца луча, возвращает RawTip.</summary>
+        public Vec3 RawWrist => RawTip;
 
         /// <summary>
         /// Рука наведения направлена к экрану в этом кадре, и трекер выдал новый луч; ложь
@@ -179,15 +210,16 @@ namespace DanceLab.Core.Gestures
         public const double HoldOffSec = 0.40;
 
         // T110h, спокойный курсор (правка 19.12.2026 по записи владельца и моделированию на ней,
-        // T110h3): направление луча (азимут и угол над горизонтом), плечо и длина руки проходят
+        // T110h3; луч указания — specs/player/trial-scene-change.md, S127): направление луча
+        // (азимут и угол над горизонтом), точка глаз (начало луча) и длина луча проходят
         // фильтр One Euro (SmoothMinCutoffHz, SmoothBeta; оценка скорости сглаживается с частотой
-        // SmoothDerivativeCutoffHz), затем заморозка с полосой StillDeadbandDeg (плечо —
+        // SmoothDerivativeCutoffHz), затем заморозка с полосой StillDeadbandDeg (точка глаз —
         // StillDeadbandM): пока сглаженный луч не вышел из полосы вокруг выданного, выданный луч
         // не меняется; при выходе выданный луч идёт по краю полосы, отставая ровно на полосу,
         // без скачка. Признак остановки (Still) и точка остановки нужны настройке сцены
         // (specs/player/trial-scene.md, S112): скорость сглаженного направления ниже
         // StillSpeedDegPerSec дольше StillHoldSec, точка остановки — среднее по кадрам остановки
-        // направление с текущими сглаженными плечом и длиной руки кадра (T110i4); на выданный
+        // направление с текущими сглаженными началом и длиной луча кадра (T110i4); на выданный
         // луч они не влияют. Числа по записи
         // владельца data/captures/20261219-173636_kinect_pointing (2698 спокойных кадров,
         // 1297 кадров движения; 41 пиксель на градус): доля шагов курсора больше 10 пикселей
@@ -217,7 +249,7 @@ namespace DanceLab.Core.Gestures
         /// <summary>One Euro: сглаживание оценки скорости, Гц, по записи владельца (T110h3).</summary>
         public const double SmoothDerivativeCutoffHz = 0.25;
 
-        /// <summary>Плечо ушло от выданного дальше этой полосы — движение, метры, по записи владельца (T110h3).</summary>
+        /// <summary>Точка глаз (начало луча) ушла от выданного дальше этой полосы — движение, метры, по записи владельца (T110h3).</summary>
         public const double StillDeadbandM = 0.02;
 
         // T110h4, подтягивание к центру дрожания (владелец, 19.12.2026; разборы
@@ -315,8 +347,8 @@ namespace DanceLab.Core.Gestures
         private double? _lastDirectedSec;
         private double _lastYaw;
         private double _lastPitch;
-        private Vec3 _lastShoulder;
-        private Vec3 _lastWrist;
+        private Vec3 _lastOrigin;
+        private Vec3 _lastTip;
         private readonly RaySmoother _smoother = new RaySmoother(SmoothMinCutoffHz, SmoothBeta, SmoothDerivativeCutoffHz);
         private readonly CursorFreeze _freeze = new CursorFreeze(StillDeadbandDeg, StillDeadbandM);
         private readonly StillPointDetector _stillDetector = new StillPointDetector(
@@ -334,8 +366,8 @@ namespace DanceLab.Core.Gestures
         private double _issuedEl;
         private PointingHand _calmHand = PointingHand.None;
         private bool _lastStill;
-        private Vec3 _lastStillShoulder;
-        private Vec3 _lastStillWrist;
+        private Vec3 _lastStillOrigin;
+        private Vec3 _lastStillTip;
         private double? _baseX;
         private double? _baseY;
         private bool _nodArmed = true;
@@ -371,8 +403,8 @@ namespace DanceLab.Core.Gestures
             _lastDirectedSec = null;
             _lastYaw = 0.0;
             _lastPitch = 0.0;
-            _lastShoulder = default;
-            _lastWrist = default;
+            _lastOrigin = default;
+            _lastTip = default;
             _smoother.Reset();
             _freeze.Reset();
             _stillDetector.Reset();
@@ -381,8 +413,8 @@ namespace DanceLab.Core.Gestures
             _issuedEl = 0.0;
             _calmHand = PointingHand.None;
             _lastStill = false;
-            _lastStillShoulder = default;
-            _lastStillWrist = default;
+            _lastStillOrigin = default;
+            _lastStillTip = default;
             _baseX = null;
             _baseY = null;
             _nodArmed = true;
@@ -532,20 +564,24 @@ namespace DanceLab.Core.Gestures
                 _issuedAz = 0.0;
                 _issuedEl = 0.0;
                 _lastStill = false;
-                _lastStillShoulder = default;
-                _lastStillWrist = default;
+                _lastStillOrigin = default;
+                _lastStillTip = default;
             }
 
-            // Сырые плечо и запястье указывающей руки кадра (T110h4): идут наружу в
-            // PointingState.RawShoulder/RawWrist; указывающей руки нет — нулевые.
-            Vec3 rawShoulder = default;
-            Vec3 rawWrist = default;
+            // Сырой луч указания кадра (specs/player/trial-scene-change.md, S127): кончик кисти
+            // по запасу (PointingRay.Tip), начало — точка глаз (PointingRay.Eye); идут наружу в
+            // PointingState.RawOrigin/RawTip; указывающей руки нет — нулевые.
+            Vec3 rawOrigin = default;
+            Vec3 rawTip = default;
             if (hand != PointingHand.None)
             {
-                var s = hand == PointingHand.Left ? shoulderLeft! : shoulderRight!;
-                var w = hand == PointingHand.Left ? wristLeft! : wristRight!;
-                rawShoulder = new Vec3(s.X, s.Y, s.Z);
-                rawWrist = new Vec3(w.X, w.Y, w.Z);
+                var tip = PointingRay.Tip(pose!, hand);
+                if (tip.HasValue)
+                {
+                    rawTip = tip.Value;
+                    var s = hand == PointingHand.Left ? shoulderLeft! : shoulderRight!;
+                    rawOrigin = PointingRay.Eye(new Vec3(head!.X, head.Y, head.Z), new Vec3(s.X, s.Y, s.Z), rawTip);
+                }
             }
 
             if (hand != PointingHand.None && armDirected)
@@ -563,53 +599,53 @@ namespace DanceLab.Core.Gestures
                     _issuedEl = 0.0;
                 }
 
-                var v = rawWrist - rawShoulder;
+                var v = rawTip - rawOrigin;
                 var rawAz = Math.Atan2(v.X, -v.Z) * 180.0 / Math.PI;
                 var rawEl = Math.Atan2(v.Y, Math.Sqrt((v.X * v.X) + (v.Z * v.Z))) * 180.0 / Math.PI;
                 var fresh = !_smoother.Started;
-                var sample = _smoother.Filter(tSec, rawAz, rawEl, rawShoulder, v.Length);
+                var sample = _smoother.Filter(tSec, rawAz, rawEl, rawOrigin, v.Length);
                 // Покой курсора считается до шага выданного направления: по сглаженному кадра
                 // и выданному направлению прошлого кадра (отставание — до подтягивания, T110h4).
                 var calm = _cursorCalm.Feed(sample.AzimuthDeg, sample.ElevationDeg, _issuedAz, _issuedEl, dt);
                 var frozen = _freeze.Feed(
-                    sample.AzimuthDeg, sample.ElevationDeg, sample.Shoulder,
+                    sample.AzimuthDeg, sample.ElevationDeg, sample.Origin,
                     calm, PullSpeedDegPerSec * dt);
                 _issuedAz = frozen.AzimuthDeg;
                 _issuedEl = frozen.ElevationDeg;
                 var still = _stillDetector.Feed(
-                    tSec, dt, sample.AzimuthDeg, sample.ElevationDeg, sample.Shoulder, sample.LengthM);
+                    tSec, dt, sample.AzimuthDeg, sample.ElevationDeg, sample.Origin, sample.LengthM);
                 if (fresh)
                 {
                     // Первый кадр наведения: луч наружу равен сырому, без разгона фильтра.
-                    _lastShoulder = rawShoulder;
-                    _lastWrist = rawWrist;
+                    _lastOrigin = rawOrigin;
+                    _lastTip = rawTip;
                     _lastStill = false;
-                    _lastStillShoulder = default;
-                    _lastStillWrist = default;
+                    _lastStillOrigin = default;
+                    _lastStillTip = default;
                 }
                 else
                 {
-                    // Наружу идут выданные заморозкой плечо и направление; запястье восстанавливается
-                    // по выданному направлению и сглаженной длине руки. Признак остановки и точка
-                    // остановки на выданный луч не влияют (T110h3).
-                    _lastShoulder = frozen.Shoulder;
-                    _lastWrist = frozen.Shoulder
+                    // Наружу идут выданные заморозкой начало луча (точка глаз) и направление;
+                    // кончик восстанавливается по выданному направлению и сглаженной длине луча.
+                    // Признак остановки и точка остановки на выданный луч не влияют (T110h3).
+                    _lastOrigin = frozen.Origin;
+                    _lastTip = frozen.Origin
                         + (DirectionVector(frozen.AzimuthDeg, frozen.ElevationDeg) * sample.LengthM);
                     _lastStill = still.Still;
                     if (still.Still)
                     {
-                        _lastStillShoulder = still.AnchorShoulder;
-                        _lastStillWrist = still.AnchorShoulder
+                        _lastStillOrigin = still.AnchorOrigin;
+                        _lastStillTip = still.AnchorOrigin
                             + (DirectionVector(still.AnchorAzimuthDeg, still.AnchorElevationDeg) * still.AnchorLengthM);
                     }
                     else
                     {
-                        _lastStillShoulder = default;
-                        _lastStillWrist = default;
+                        _lastStillOrigin = default;
+                        _lastStillTip = default;
                     }
                 }
 
-                (_lastYaw, _lastPitch) = Direction(_lastShoulder, _lastWrist, shoulderLeft!, shoulderRight!);
+                (_lastYaw, _lastPitch) = Direction(_lastOrigin, _lastTip, shoulderLeft!, shoulderRight!);
             }
 
             var pointing = new PointingState(
@@ -617,13 +653,13 @@ namespace DanceLab.Core.Gestures
                 hand != PointingHand.None ? _lastYaw : 0.0,
                 hand != PointingHand.None ? _lastPitch : 0.0,
                 true,
-                hand != PointingHand.None ? _lastShoulder : default,
-                hand != PointingHand.None ? _lastWrist : default,
+                hand != PointingHand.None ? _lastOrigin : default,
+                hand != PointingHand.None ? _lastTip : default,
                 hand != PointingHand.None && _lastStill,
-                hand != PointingHand.None && _lastStill ? _lastStillShoulder : default,
-                hand != PointingHand.None && _lastStill ? _lastStillWrist : default,
-                rawShoulder,
-                rawWrist,
+                hand != PointingHand.None && _lastStill ? _lastStillOrigin : default,
+                hand != PointingHand.None && _lastStill ? _lastStillTip : default,
+                rawOrigin,
+                rawTip,
                 hand != PointingHand.None && armDirected);
 
             // 2. Кивок и покачивание (T110m): когда у позы есть оба угла головы — только по углам;

@@ -163,17 +163,17 @@ namespace DanceLab.Core.Tests
         }
 
         [Fact]
-        public void PointingState_HandNone_ShoulderAndWristZero()
+        public void PointingState_HandNone_OriginAndTipZero()
         {
             var state = new PointingState(PointingHand.None, 0.0, 0.0, false);
-            Assert.Equal(default, state.Shoulder);
-            Assert.Equal(default, state.Wrist);
+            Assert.Equal(default, state.Origin);
+            Assert.Equal(default, state.Tip);
 
-            // Трекер на стойке (рука не указывает) тоже даёт нулевые плечо и запястье.
+            // Трекер на стойке (рука не указывает) тоже даёт нулевые начало и конец луча.
             var frame = DriveToPointer(GestureDemo.Stance());
             Assert.Equal(PointingHand.None, frame.Pointing.Hand);
-            Assert.Equal(default, frame.Pointing.Shoulder);
-            Assert.Equal(default, frame.Pointing.Wrist);
+            Assert.Equal(default, frame.Pointing.Origin);
+            Assert.Equal(default, frame.Pointing.Tip);
         }
 
         [Fact]
@@ -181,8 +181,8 @@ namespace DanceLab.Core.Tests
         {
             var frame = DriveToPointer(GestureDemo.PointAt(660.0, 390.0, WindowW, WindowH));
             Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
-            Assert.NotEqual(default, frame.Pointing.Shoulder);
-            Assert.NotEqual(default, frame.Pointing.Wrist);
+            Assert.NotEqual(default, frame.Pointing.Origin);
+            Assert.NotEqual(default, frame.Pointing.Tip);
 
             var cursor = Cursor(frame.Pointing);
             Assert.True(Math.Abs(cursor.X - 660.0) <= 3.0, "x центра " + cursor.X);
@@ -203,8 +203,8 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void PointAtScene_PlayerShiftedSideways_SameScreenPoint()
         {
-            // Игрок на метр правее демо-точки: луч строится из его плеча в ту же точку экрана.
-            var pose = GestureDemo.PointAt(200.0, 600.0, WindowW, WindowH, new DanceLab.Core.Scene.Vec3(1.0, 0.0, 0.0));
+            // Игрок на метр правее демо-точки: луч указания построен из его точки глаз в ту же точку экрана.
+            var pose = GestureDemo.PointAt(200.0, 600.0, WindowW, WindowH, 1.0);
             var frame = DriveToPointer(pose);
             Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
 
@@ -274,14 +274,14 @@ namespace DanceLab.Core.Tests
             return frame;
         }
 
-        /// <summary>Курсор по лучу плечо → запястье из состояния наведения на экране демо-сцены.</summary>
+        /// <summary>Курсор по лучу указания (Origin → Tip) из состояния наведения на экране демо-сцены.</summary>
         private static (double X, double Y) Cursor(PointingState pointing)
         {
             var ray = new DanceLab.Core.Scene.AimRay(
-                pointing.Shoulder,
-                (pointing.Wrist - pointing.Shoulder).Normalized());
+                pointing.Origin,
+                (pointing.Tip - pointing.Origin).Normalized());
             var cursor = GestureMath.ToScreen(ray, GestureDemo.Scene, WindowW, WindowH);
-            Assert.True(cursor.HasValue, "луч руки не пересёк экран");
+            Assert.True(cursor.HasValue, "луч указания не пересёк экран");
             return cursor!.Value;
         }
 

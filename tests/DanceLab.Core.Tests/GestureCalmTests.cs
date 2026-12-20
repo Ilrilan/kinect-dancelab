@@ -9,12 +9,12 @@ namespace DanceLab.Core.Tests
 {
     /// <summary>
     /// Спокойный курсор (specs/player/trial-gesture-menu.md, T110h3): фильтр One Euro направления
-    /// луча и плеча (оценка скорости сглаживается с SmoothDerivativeCutoffHz), заморозка с полосой
-    /// StillDeadbandDeg (плечо — StillDeadbandM), независимый признак остановки StillPointDetector,
-    /// который на выданный луч не влияет. Шум — по измерениям записи владельца 19.12.2026
-    /// (knowledge/status/reports/owner-live-run-2026-12-19.md): белый шум направления ±1,5 градуса,
-    /// медленное плавание синусом ±3 градуса с периодом 3 секунды, шум плеча ±0,015 метра.
-    /// Зерно шума фиксированное (LCG, seed 20261219).
+    /// луча и начала луча — точки глаз (оценка скорости сглаживается с SmoothDerivativeCutoffHz),
+    /// заморозка с полосой StillDeadbandDeg (точка глаз — StillDeadbandM), независимый признак
+    /// остановки StillPointDetector, который на выданный луч не влияет. Шум — по измерениям записи
+    /// владельца 19.12.2026 (knowledge/status/reports/owner-live-run-2026-12-19.md): белый шум
+    /// направления ±1,5 градуса, медленное плавание синусом ±3 градуса с периодом 3 секунды,
+    /// шум суставов ±0,015 метра. Зерно шума фиксированное (LCG, seed 20261219).
     /// </summary>
     public class GestureCalmTests
     {
@@ -53,20 +53,41 @@ namespace DanceLab.Core.Tests
             return new Vec3(cosEl * Math.Sin(az), Math.Sin(el), -cosEl * Math.Cos(az));
         }
 
-        /// <summary>Поза: правая рука лучом (azimuthDeg, elevationDeg) с шумом кадра.</summary>
+        /// <summary>Расстояние плечо → кончик кисти вытянутой руки, метры (как в GestureDemo.PointAt).</summary>
+        private const double ArmTipM = ArmM + 0.14;
+
+        /// <summary>
+        /// Поза: сырой луч указания кадра (точка глаз → кончик кисти, S127) под углами
+        /// (azTrue + nAz, elTrue + nEl), плечо правой руки с шумом (jx, jy, jz). Кончик стоит
+        /// на луче «точка глаз → направление» на расстоянии вытянутой руки от плеча: начало
+        /// луча зависит от кончика, неподвижная точка решается итерациями, поэтому углы
+        /// сырого луча равны заданным точно.
+        /// </summary>
         private static ReconstructedPose Pointing(double azTrue, double elTrue, double nAz, double nEl, double jx, double jy, double jz)
         {
             var shoulder = new Vec3(-0.20 + jx, 1.42 + jy, 2.5 + jz);
+            var head = new Vec3(0.0, GestureDemo.Stance().Find("Head")!.Y, 2.5);
             var dir = Dir(azTrue + nAz, elTrue + nEl);
-            var wrist = shoulder + (dir * ArmM);
+            var tip = shoulder + (dir * ArmTipM);
+            for (var i = 0; i < 32; i++)
+            {
+                var origin = PointingRay.Eye(head, shoulder, tip);
+                var eyeToShoulder = origin - shoulder;
+                var b = Vec3.Dot(eyeToShoulder, dir);
+                var c = (eyeToShoulder.Length * eyeToShoulder.Length) - (ArmTipM * ArmTipM);
+                var disc = (b * b) - c;
+                var t = disc <= 0.0 ? ArmTipM : -b + Math.Sqrt(disc);
+                tip = origin + (dir * t);
+            }
 
+            var armDir = (tip - shoulder).Normalized();
             var joints = new List<ReconstructedJoint>(GestureDemo.Stance().Joints);
             Replace(joints, "ShoulderRight", shoulder);
-            Replace(joints, "ElbowRight", shoulder + (dir * 0.30));
-            Replace(joints, "WristRight", wrist);
-            Replace(joints, "HandRight", shoulder + (dir * (ArmM + 0.08)));
-            Replace(joints, "HandTipRight", shoulder + (dir * (ArmM + 0.14)));
-            Replace(joints, "ThumbRight", shoulder + (dir * (ArmM + 0.05)));
+            Replace(joints, "ElbowRight", shoulder + (armDir * 0.30));
+            Replace(joints, "WristRight", shoulder + (armDir * ArmM));
+            Replace(joints, "HandRight", shoulder + (armDir * (ArmM + 0.08)));
+            Replace(joints, "HandTipRight", tip);
+            Replace(joints, "ThumbRight", shoulder + (armDir * (ArmM + 0.05)));
             return new ReconstructedPose(0, joints);
         }
 
@@ -77,14 +98,26 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>Азимут и угол над горизонтом луча, градусы.</summary>
-        private static (double Az, double El) RayAngles(Vec3 shoulder, Vec3 wrist)
+        private static (double Az, double El) RayAngles(Vec3 origin, Vec3 tip)
         {
-            var dx = wrist.X - shoulder.X;
-            var dy = wrist.Y - shoulder.Y;
-            var dz = wrist.Z - shoulder.Z;
+            var dx = tip.X - origin.X;
+            var dy = tip.Y - origin.Y;
+            var dz = tip.Z - origin.Z;
             return (
                 Math.Atan2(dx, -dz) * 180.0 / Math.PI,
                 Math.Atan2(dy, Math.Sqrt((dx * dx) + (dz * dz))) * 180.0 / Math.PI);
+        }
+
+        /// <summary>Сырой луч указания позы кадра (PointingRay, S127): точка глаз → кончик кисти, углы луча.</summary>
+        private static (Vec3 Origin, Vec3 Tip) RawRay(ReconstructedPose pose, PointingHand hand)
+        {
+            var tip = PointingRay.Tip(pose, hand)!.Value;
+            var head = pose.Find("Head")!;
+            var side = hand == PointingHand.Left ? "Left" : "Right";
+            var shoulder = pose.Find("Shoulder" + side)!;
+            var origin = PointingRay.Eye(
+                new Vec3(head.X, head.Y, head.Z), new Vec3(shoulder.X, shoulder.Y, shoulder.Z), tip);
+            return (origin, tip);
         }
 
         /// <summary>Кадр прогона с показанным курсором.</summary>
@@ -110,12 +143,12 @@ namespace DanceLab.Core.Tests
                 var frame = tracker.Update(t, poseAt(t));
                 if (frame.Pointing.Hand == PointingHand.Right)
                 {
-                    var (az, el) = RayAngles(frame.Pointing.Shoulder, frame.Pointing.Wrist);
+                    var (az, el) = RayAngles(frame.Pointing.Origin, frame.Pointing.Tip);
                     double anchorAz = 0.0;
                     double anchorEl = 0.0;
-                    if (frame.Pointing.Still && frame.Pointing.StillWrist.Length > 1e-9)
+                    if (frame.Pointing.Still && frame.Pointing.StillTip.Length > 1e-9)
                     {
-                        (anchorAz, anchorEl) = RayAngles(frame.Pointing.StillShoulder, frame.Pointing.StillWrist);
+                        (anchorAz, anchorEl) = RayAngles(frame.Pointing.StillOrigin, frame.Pointing.StillTip);
                     }
 
                     shown.Add(new ShownFrame { T = t, Az = az, El = el, Still = frame.Pointing.Still, AnchorAz = anchorAz, AnchorEl = anchorEl });
@@ -317,8 +350,7 @@ namespace DanceLab.Core.Tests
         {
             var tracker = new GestureTracker();
             var pose = Pointing(Az0, El0, 0.0, 0.0, 0.0, 0.0, 0.0);
-            var rawShoulder = new Vec3(-0.20, 1.42, 2.5);
-            var rawWrist = rawShoulder + (Dir(Az0, El0) * ArmM);
+            var (rawOrigin, rawTip) = RawRay(pose, PointingHand.Right);
             GestureFrame frame = default!;
 
             for (var i = 0; i <= 7; i++)
@@ -329,15 +361,15 @@ namespace DanceLab.Core.Tests
 
             frame = tracker.Update(8 * Step, pose);
             Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
-            Assert.Equal(rawShoulder.X, frame.Pointing.Shoulder.X, 9);
-            Assert.Equal(rawShoulder.Y, frame.Pointing.Shoulder.Y, 9);
-            Assert.Equal(rawShoulder.Z, frame.Pointing.Shoulder.Z, 9);
-            Assert.Equal(rawWrist.X, frame.Pointing.Wrist.X, 9);
-            Assert.Equal(rawWrist.Y, frame.Pointing.Wrist.Y, 9);
-            Assert.Equal(rawWrist.Z, frame.Pointing.Wrist.Z, 9);
+            Assert.Equal(rawOrigin.X, frame.Pointing.Origin.X, 9);
+            Assert.Equal(rawOrigin.Y, frame.Pointing.Origin.Y, 9);
+            Assert.Equal(rawOrigin.Z, frame.Pointing.Origin.Z, 9);
+            Assert.Equal(rawTip.X, frame.Pointing.Tip.X, 9);
+            Assert.Equal(rawTip.Y, frame.Pointing.Tip.Y, 9);
+            Assert.Equal(rawTip.Z, frame.Pointing.Tip.Z, 9);
             Assert.False(frame.Pointing.Still);
-            Assert.Equal(default, frame.Pointing.StillShoulder);
-            Assert.Equal(default, frame.Pointing.StillWrist);
+            Assert.Equal(default, frame.Pointing.StillOrigin);
+            Assert.Equal(default, frame.Pointing.StillTip);
         }
 
         [Fact]
@@ -468,13 +500,13 @@ namespace DanceLab.Core.Tests
         }
 
         [Fact]
-        public void Calm_StillAnchor_ShoulderIsCurrentAfterJump()
-        // Плечо и длина руки точки остановки — текущие сглаженные значения кадра (T110i4):
+        public void Calm_StillAnchor_OriginIsCurrentAfterJump()
+        // Начало луча и длина луча точки остановки — текущие сглаженные значения кадра (T110i4):
         // в регрессии pregame демо-поза прыгает с левого края на правый не опуская руки,
-        // и фильтр плеча (One Euro 0,3 Гц) ещё догоняет; среднее по кадрам остановки держало
-        // бы переходное плечо 0,620 вместо 0,900, и решатель настройки сцены не сходился
-        // (журнал прогона 19.12.2026). После скачка плеча на 1,5 метра и остановки руки
-        // плечо точки остановки отстоит от текущего сглаженного не больше чем на 0,02 метра.
+        // и фильтр начала луча (One Euro 0,3 Гц) ещё догоняет; среднее по кадрам остановки
+        // держало бы переходное начало, и решатель настройки сцены не сходился
+        // (журнал прогона 19.12.2026). После скачка начала луча на 1,5 метра и остановки руки
+        // начало луча точки остановки отстоит от текущего сглаженного не больше чем на 0,02 метра.
         {
             var smoother = new RaySmoother(
                 GestureTracker.SmoothMinCutoffHz,
@@ -484,22 +516,22 @@ namespace DanceLab.Core.Tests
                 GestureTracker.StillSpeedDegPerSec,
                 GestureTracker.StillHoldSec,
                 GestureTracker.StillMeanSec);
-            var jumpedShoulder = new Vec3(0.3, 1.42, 2.6); // правый край зоны: на 1,5 м правее левого
-            var currentShoulder = new Vec3();
+            var jumpedOrigin = new Vec3(0.3, 1.42, 2.6); // правый край зоны: на 1,5 м правее левого
+            var currentOrigin = new Vec3();
             StillDetection detection = default;
             var stillSince = -1.0;
             for (var i = 0; i <= (int)Math.Round(4.0 / Step); i++)
             {
                 var t = i * Step;
-                // до 0,9 с рука в левом краю, затем мгновенный скачок плеча на 1,5 м со
+                // до 0,9 с рука в левом краю, затем мгновенный скачок начала луча на 1,5 м со
                 // сменой направления (новый угол настройки), после скачка рука неподвижна
-                var shoulder = t < 0.9 ? new Vec3(-1.2, 1.42, 2.7) : jumpedShoulder;
+                var origin = t < 0.9 ? new Vec3(-1.2, 1.42, 2.7) : jumpedOrigin;
                 var az = t < 0.9 ? Az0 : Az0 - 23.0;
                 var el = t < 0.9 ? El0 : El0 - 1.2;
-                var sample = smoother.Filter(t, az, el, shoulder, ArmM);
+                var sample = smoother.Filter(t, az, el, origin, ArmM);
                 detection = detector.Feed(
-                    t, Step, sample.AzimuthDeg, sample.ElevationDeg, sample.Shoulder, sample.LengthM);
-                currentShoulder = sample.Shoulder;
+                    t, Step, sample.AzimuthDeg, sample.ElevationDeg, sample.Origin, sample.LengthM);
+                currentOrigin = sample.Origin;
                 if (detection.Still && stillSince < 0.0)
                 {
                     stillSince = t;
@@ -512,13 +544,13 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.True(detection.Still, "рука не остановилась за 4 секунды прогона");
-            var fromCurrent = (detection.AnchorShoulder - currentShoulder).Length;
-            Assert.True(fromCurrent <= 0.02, "плечо точки остановки от текущего сглаженного "
+            var fromCurrent = (detection.AnchorOrigin - currentOrigin).Length;
+            Assert.True(fromCurrent <= 0.02, "начало луча точки остановки от текущего сглаженного "
                 + fromCurrent.ToString("0.000") + " м (точка остановки "
-                + detection.AnchorShoulder.X.ToString("0.000") + "; " + detection.AnchorShoulder.Y.ToString("0.000")
-                + "; " + detection.AnchorShoulder.Z.ToString("0.000") + ", текущее "
-                + currentShoulder.X.ToString("0.000") + "; " + currentShoulder.Y.ToString("0.000")
-                + "; " + currentShoulder.Z.ToString("0.000") + ")");
+                + detection.AnchorOrigin.X.ToString("0.000") + "; " + detection.AnchorOrigin.Y.ToString("0.000")
+                + "; " + detection.AnchorOrigin.Z.ToString("0.000") + ", текущее "
+                + currentOrigin.X.ToString("0.000") + "; " + currentOrigin.Y.ToString("0.000")
+                + "; " + currentOrigin.Z.ToString("0.000") + ")");
         }
 
         [Fact]
@@ -612,8 +644,7 @@ namespace DanceLab.Core.Tests
 
             var tracker = new GestureTracker();
             var pose = Pointing(Az0, El0, 0.0, 0.0, 0.0, 0.0, 0.0);
-            var rawShoulder = new Vec3(-0.20, 1.42, 2.5);
-            var rawWrist = rawShoulder + (Dir(Az0, El0) * ArmM);
+            var (rawOrigin, rawTip) = RawRay(pose, PointingHand.Right);
             GestureFrame frame = default!;
             for (var i = 0; i <= 7; i++)
             {
@@ -622,12 +653,12 @@ namespace DanceLab.Core.Tests
 
             frame = tracker.Update(8 * Step, pose);
             Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
-            Assert.Equal(rawShoulder.X, frame.Pointing.Shoulder.X, 9);
-            Assert.Equal(rawShoulder.Y, frame.Pointing.Shoulder.Y, 9);
-            Assert.Equal(rawShoulder.Z, frame.Pointing.Shoulder.Z, 9);
-            Assert.Equal(rawWrist.X, frame.Pointing.Wrist.X, 9);
-            Assert.Equal(rawWrist.Y, frame.Pointing.Wrist.Y, 9);
-            Assert.Equal(rawWrist.Z, frame.Pointing.Wrist.Z, 9);
+            Assert.Equal(rawOrigin.X, frame.Pointing.Origin.X, 9);
+            Assert.Equal(rawOrigin.Y, frame.Pointing.Origin.Y, 9);
+            Assert.Equal(rawOrigin.Z, frame.Pointing.Origin.Z, 9);
+            Assert.Equal(rawTip.X, frame.Pointing.Tip.X, 9);
+            Assert.Equal(rawTip.Y, frame.Pointing.Tip.Y, 9);
+            Assert.Equal(rawTip.Z, frame.Pointing.Tip.Z, 9);
         }
 
         [Fact]
@@ -663,11 +694,17 @@ namespace DanceLab.Core.Tests
                     az = AzEnd;
                 }
 
-                var frame = tracker.Update(t, Pointing(az, El0, 0.0, 0.0, 0.0, 0.0, 0.0));
-                var sample = smoother.Filter(t, az, El0, new Vec3(-0.20, 1.42, 2.5), ArmM);
+                var pose = Pointing(az, El0, 0.0, 0.0, 0.0, 0.0, 0.0);
+                var frame = tracker.Update(t, pose);
+                // Сглаженное считается параллельным прогоном на тех же сырых величинах, что
+                // подаёт трекер: сырой луч указания позы (точка глаз → кончик кисти, S127).
+                var (rawOrigin, rawTip) = RawRay(pose, PointingHand.Right);
+                var (rawAz, rawEl) = RayAngles(rawOrigin, rawTip);
+                var sample = smoother.Filter(
+                    t, rawAz, rawEl, rawOrigin, (rawTip - rawOrigin).Length);
                 if (frame.Pointing.Hand == PointingHand.Right && t >= 4.0)
                 {
-                    var (issuedAz, issuedEl) = RayAngles(frame.Pointing.Shoulder, frame.Pointing.Wrist);
+                    var (issuedAz, issuedEl) = RayAngles(frame.Pointing.Origin, frame.Pointing.Tip);
                     diffAz = Math.Max(diffAz, Math.Abs(issuedAz - sample.AzimuthDeg));
                     diffEl = Math.Max(diffEl, Math.Abs(issuedEl - sample.ElevationDeg));
                 }
@@ -680,10 +717,10 @@ namespace DanceLab.Core.Tests
         }
 
         [Fact]
-        public void Pull_RawJoints_ArePoseJointsOrZeroWithoutHand()
-        // RawShoulder и RawWrist (T110h4) — сырые плечо и запястье указывающей руки кадра
-        // в системе сенсора: при наведении равны суставам позы кадра, при Hand None оба
-        // нулевые (до наведения и после HoldOffSec с опущенной рукой).
+        public void Pull_RawRay_IsPointingRayOfPoseOrZeroWithoutHand()
+        // RawOrigin и RawTip (S127, T110h4) — сырой луч указания кадра в системе сенсора:
+        // точка глаз (PointingRay.Eye) и кончик кисти (PointingRay.Tip по запасу) позы кадра;
+        // при Hand None оба нулевые (до наведения и после HoldOffSec с опущенной рукой).
         {
             var tracker = new GestureTracker();
             var pose = Pointing(Az0, El0, 0.0, 0.0, 0.0, 0.0, 0.0);
@@ -692,19 +729,19 @@ namespace DanceLab.Core.Tests
             {
                 frame = tracker.Update(i * Step, pose);
                 Assert.Equal(PointingHand.None, frame.Pointing.Hand);
-                Assert.Equal(default, frame.Pointing.RawShoulder);
-                Assert.Equal(default, frame.Pointing.RawWrist);
+                Assert.Equal(default, frame.Pointing.RawOrigin);
+                Assert.Equal(default, frame.Pointing.RawTip);
             }
 
             frame = tracker.Update(8 * Step, pose);
             Assert.Equal(PointingHand.Right, frame.Pointing.Hand);
-            Assert.Equal(-0.20, frame.Pointing.RawShoulder.X, 9);
-            Assert.Equal(1.42, frame.Pointing.RawShoulder.Y, 9);
-            Assert.Equal(2.5, frame.Pointing.RawShoulder.Z, 9);
-            var rawWrist = new Vec3(-0.20, 1.42, 2.5) + (Dir(Az0, El0) * ArmM);
-            Assert.Equal(rawWrist.X, frame.Pointing.RawWrist.X, 9);
-            Assert.Equal(rawWrist.Y, frame.Pointing.RawWrist.Y, 9);
-            Assert.Equal(rawWrist.Z, frame.Pointing.RawWrist.Z, 9);
+            var (rawOrigin, rawTip) = RawRay(pose, PointingHand.Right);
+            Assert.Equal(rawOrigin.X, frame.Pointing.RawOrigin.X, 9);
+            Assert.Equal(rawOrigin.Y, frame.Pointing.RawOrigin.Y, 9);
+            Assert.Equal(rawOrigin.Z, frame.Pointing.RawOrigin.Z, 9);
+            Assert.Equal(rawTip.X, frame.Pointing.RawTip.X, 9);
+            Assert.Equal(rawTip.Y, frame.Pointing.RawTip.Y, 9);
+            Assert.Equal(rawTip.Z, frame.Pointing.RawTip.Z, 9);
 
             // Рука опущена (стойка с руками вниз): после HoldOffSec Hand None, сырые нулевые.
             var stance = GestureDemo.Stance();
@@ -714,8 +751,8 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(PointingHand.None, frame.Pointing.Hand);
-            Assert.Equal(default, frame.Pointing.RawShoulder);
-            Assert.Equal(default, frame.Pointing.RawWrist);
+            Assert.Equal(default, frame.Pointing.RawOrigin);
+            Assert.Equal(default, frame.Pointing.RawTip);
         }
 
     }

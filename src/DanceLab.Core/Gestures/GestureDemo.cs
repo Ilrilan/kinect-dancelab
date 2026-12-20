@@ -8,8 +8,8 @@ namespace DanceLab.Core.Gestures
     /// <summary>
     /// Синтетический человек без сенсора (specs/player/trial-gesture-menu.md, T74): скелет в
     /// пропорциях демо-человека ритуала, все суставы на расстоянии DepthM от сенсора. PointAt
-    /// строит правую руку лучом из плеча в точку экрана демо-сцены (specs/player/trial-scene.md,
-    /// «Ядро: луч руки и курсор по сцене»).
+    /// строит правую руку лучом указания (specs/player/trial-scene-change.md, S127) из точки
+    /// глаз через кончик кисти в точку экрана демо-сцены.
     /// </summary>
     public static class GestureDemo
     {
@@ -49,28 +49,64 @@ namespace DanceLab.Core.Gestures
         /// <summary>Поза стойки: руки вдоль тела под 8 градусов, суставы «Left» на положительном X.</summary>
         public static ReconstructedPose Stance()
         {
-            return new ReconstructedPose(0, StanceJoints());
+            return new ReconstructedPose(0, StanceJoints(new Vec3(0.0, 0.0, 0.0)));
         }
 
         /// <summary>
-        /// Правая рука демо-человека направлена лучом из плеча в точку экрана демо-сцены
-        /// (specs/player/trial-scene.md, «Ядро: луч руки и курсор по сцене»), соответствующую
-        /// точке (x, y) окна шириной width и высотой height, пиксели.
+        /// Точка глаз демо-человека в стойке (specs/player/trial-scene-change.md, S127):
+        /// PointingRay.Eye по голове, правому плечу и кончику кисти опущенной правой руки.
         /// </summary>
-        public static ReconstructedPose PointAt(double x, double y, double width, double height)
+        public static Vec3 Eye()
         {
-            return PointAt(x, y, width, height, new Vec3(0.0, 0.0, 0.0));
+            var stance = Stance();
+            return PointingRay.Eye(
+                Point(stance.Find("Head")!),
+                Point(stance.Find("ShoulderRight")!),
+                Point(stance.Find("HandTipRight")!));
         }
 
         /// <summary>
-        /// То же с плечом, смещённым на shoulderShift (система сенсора, метры): игрок стоит не в
-        /// демо-точке, а луч всё равно построен из его плеча в ту же точку экрана.
+        /// Правая рука демо-человека направлена лучом указания (specs/player/trial-scene-change.md,
+        /// S127) из точки глаз через кончик кисти в точку экрана демо-сцены, соответствующую
+        /// точке (x, y) окна шириной width и высотой height, пиксели. shiftXM сдвигает все
+        /// суставы по X на это число метров: игрок стоит не в демо-точке, а луч указания всё
+        /// равно проходит в ту же точку экрана.
         /// </summary>
-        public static ReconstructedPose PointAt(double x, double y, double width, double height, Vec3 shoulderShift)
+        public static ReconstructedPose PointAt(double x, double y, double width, double height, double shiftXM = 0.0)
         {
-            var shoulder = new Vec3(-ShoulderXM + shoulderShift.X, ShoulderYm + shoulderShift.Y, DepthM + shoulderShift.Z);
-            var ray = GestureMath.FromScreen(x / width, 1.0 - (y / height), Scene, shoulder);
-            return PointAlongRay(shoulder, ray.Direction);
+            var shift = new Vec3(shiftXM, 0.0, 0.0);
+            var head = new Vec3(0.0, HeadYm, DepthM) + shift;
+            var shoulder = new Vec3(-ShoulderXM, ShoulderYm, DepthM) + shift;
+            var target = Scene.Point(x / width, 1.0 - (y / height));
+
+            // Начало луча указания зависит от кончика (точка глаз считается по направлению
+            // «голова → кончик»), а кончик стоит на луче «точка глаз → точка экрана» на
+            // фиксированном расстоянии вытянутой руки от плеча: неподвижная точка решается
+            // итерациями (сдвиг точки глаз от направления — не больше EyeSideM, сходится
+            // за несколько шагов).
+            var tip = target;
+            for (var i = 0; i < 32; i++)
+            {
+                var origin = PointingRay.Eye(head, shoulder, tip);
+                var dir = (target - origin).Normalized();
+                var eyeToShoulder = origin - shoulder;
+                var b = Vec3.Dot(eyeToShoulder, dir);
+                var c = (eyeToShoulder.Length * eyeToShoulder.Length) - (HandTipReachM * HandTipReachM);
+                var disc = (b * b) - c;
+                var t = disc <= 0.0 ? HandTipReachM : -b + Math.Sqrt(disc);
+                tip = origin + (dir * t);
+            }
+
+            var armDir = (tip - shoulder).Normalized();
+            return PointAlongRay(shift, shoulder, armDir);
+        }
+
+        /// <summary>Плечо → кончик кисти вытянутой руки демо-человека, метры (как в позе PointAt).</summary>
+        private const double HandTipReachM = ArmM + 0.14;
+
+        private static Vec3 Point(ReconstructedJoint joint)
+        {
+            return new Vec3(joint.X, joint.Y, joint.Z);
         }
 
         /// <summary>Экран демо-сцены: диагональ SceneDiagonalIn, стороны как у решателя сцены (16:9).</summary>
@@ -82,10 +118,10 @@ namespace DanceLab.Core.Gestures
             return new ScreenPlane(new Vec3(0.0, 1.20, -2.5), 0.0, 0.0, widthM, heightM);
         }
 
-        /// <summary>Стойка с правой рукой вдоль единичного направления dir из плеча shoulder.</summary>
-        private static ReconstructedPose PointAlongRay(Vec3 shoulder, Vec3 dir)
+        /// <summary>Стойка (все суставы сдвинуты на shift) с правой рукой вдоль единичного направления dir из плеча shoulder.</summary>
+        private static ReconstructedPose PointAlongRay(Vec3 shift, Vec3 shoulder, Vec3 dir)
         {
-            var joints = StanceJoints();
+            var joints = StanceJoints(shift);
             foreach (var name in RightArmJoints)
             {
                 joints.RemoveAll(j => j.Name == name);
@@ -103,7 +139,7 @@ namespace DanceLab.Core.Gestures
         /// <summary>Стойка с головой, опущенной или поднятой на dyM: кивок.</summary>
         public static ReconstructedPose Nod(double dyM)
         {
-            var joints = StanceJoints();
+            var joints = StanceJoints(new Vec3(0.0, 0.0, 0.0));
             ReplaceHead(joints, 0.0, HeadYm + dyM);
             return new ReconstructedPose(0, joints);
         }
@@ -111,7 +147,7 @@ namespace DanceLab.Core.Gestures
         /// <summary>Стойка с головой, сдвинутой вбок на dxM: покачивание.</summary>
         public static ReconstructedPose Shake(double dxM)
         {
-            var joints = StanceJoints();
+            var joints = StanceJoints(new Vec3(0.0, 0.0, 0.0));
             ReplaceHead(joints, dxM, HeadYm);
             return new ReconstructedPose(0, joints);
         }
@@ -132,33 +168,34 @@ namespace DanceLab.Core.Gestures
             return Shake(0.0).WithHeadAngles(yawDeg, 0.0);
         }
 
-        private static List<ReconstructedJoint> StanceJoints()
+        /// <summary>Суставы стойки; каждый сдвинут на shift (система сенсора, метры).</summary>
+        private static List<ReconstructedJoint> StanceJoints(Vec3 shift)
         {
             var joints = new List<ReconstructedJoint>(25);
-            joints.Add(J("Head", 0.0, HeadYm, DepthM));
-            joints.Add(J("Neck", 0.0, 1.52, DepthM));
-            joints.Add(J("SpineShoulder", 0.0, ShoulderYm, DepthM));
-            joints.Add(J("SpineMid", 0.0, 1.20, DepthM));
-            joints.Add(J("SpineBase", 0.0, 0.95, DepthM));
-            AddArm(joints, "Left", 1.0);
-            AddArm(joints, "Right", -1.0);
-            joints.Add(J("HipLeft", 0.10, 0.92, DepthM));
-            joints.Add(J("HipRight", -0.10, 0.92, DepthM));
-            joints.Add(J("KneeLeft", 0.11, 0.50, DepthM));
-            joints.Add(J("KneeRight", -0.11, 0.50, DepthM));
-            joints.Add(J("AnkleLeft", 0.11, 0.09, DepthM));
-            joints.Add(J("AnkleRight", -0.11, 0.09, DepthM));
-            joints.Add(J("FootLeft", 0.11, 0.02, DepthM));
-            joints.Add(J("FootRight", -0.11, 0.02, DepthM));
+            joints.Add(J("Head", 0.0 + shift.X, HeadYm, DepthM));
+            joints.Add(J("Neck", 0.0 + shift.X, 1.52, DepthM));
+            joints.Add(J("SpineShoulder", 0.0 + shift.X, ShoulderYm, DepthM));
+            joints.Add(J("SpineMid", 0.0 + shift.X, 1.20, DepthM));
+            joints.Add(J("SpineBase", 0.0 + shift.X, 0.95, DepthM));
+            AddArm(joints, "Left", 1.0, shift.X);
+            AddArm(joints, "Right", -1.0, shift.X);
+            joints.Add(J("HipLeft", 0.10 + shift.X, 0.92, DepthM));
+            joints.Add(J("HipRight", -0.10 + shift.X, 0.92, DepthM));
+            joints.Add(J("KneeLeft", 0.11 + shift.X, 0.50, DepthM));
+            joints.Add(J("KneeRight", -0.11 + shift.X, 0.50, DepthM));
+            joints.Add(J("AnkleLeft", 0.11 + shift.X, 0.09, DepthM));
+            joints.Add(J("AnkleRight", -0.11 + shift.X, 0.09, DepthM));
+            joints.Add(J("FootLeft", 0.11 + shift.X, 0.02, DepthM));
+            joints.Add(J("FootRight", -0.11 + shift.X, 0.02, DepthM));
             return joints;
         }
 
-        /// <summary>Одна рука стойки: плечо, локоть, запястье, кисть, кончик кисти и большой палец.</summary>
-        private static void AddArm(List<ReconstructedJoint> joints, string side, double sign)
+        /// <summary>Одна рука стойки: плечо, локоть, запястье, кисть, кончик кисти и большой палец; сдвинута по X на shiftX.</summary>
+        private static void AddArm(List<ReconstructedJoint> joints, string side, double sign, double shiftX)
         {
             var dX = sign * Math.Sin(StanceRad);
             var dY = -Math.Cos(StanceRad);
-            var shoulderX = sign * ShoulderXM;
+            var shoulderX = (sign * ShoulderXM) + shiftX;
 
             joints.Add(J("Shoulder" + side, shoulderX, ShoulderYm, DepthM));
             var elbowX = shoulderX + (UpperArmM * dX);

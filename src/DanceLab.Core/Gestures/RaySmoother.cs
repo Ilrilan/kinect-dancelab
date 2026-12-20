@@ -74,11 +74,11 @@ namespace DanceLab.Core.Gestures
     /// <summary>Отфильтрованные значения луча наведения на одном кадре.</summary>
     public readonly struct RaySample
     {
-        public RaySample(double azimuthDeg, double elevationDeg, Vec3 shoulder, double lengthM)
+        public RaySample(double azimuthDeg, double elevationDeg, Vec3 origin, double lengthM)
         {
             AzimuthDeg = azimuthDeg;
             ElevationDeg = elevationDeg;
-            Shoulder = shoulder;
+            Origin = origin;
             LengthM = lengthM;
         }
 
@@ -88,25 +88,26 @@ namespace DanceLab.Core.Gestures
         /// <summary>Угол луча над горизонтом, градусы.</summary>
         public double ElevationDeg { get; }
 
-        /// <summary>Отфильтрованное плечо, система сенсора, метры.</summary>
-        public Vec3 Shoulder { get; }
+        /// <summary>Отфильтрованное начало луча (точка глаз), система сенсора, метры.</summary>
+        public Vec3 Origin { get; }
 
-        /// <summary>Отфильтрованная длина руки плечо → запястье, метры.</summary>
+        /// <summary>Отфильтрованная длина луча (начало → кончик кисти), метры.</summary>
         public double LengthM { get; }
     }
 
     /// <summary>
-    /// Успокоение луча наведения (specs/player/trial-gesture-menu.md, T110h): азимут (с разворотом
-    /// скачков через 180) и угол над горизонтом, плечо (три координаты) и длина руки проходят
-    /// фильтры One Euro; первый кадр наведения инициализирует фильтры сырыми значениями.
+    /// Успокоение луча наведения (specs/player/trial-gesture-menu.md, T110h; начало луча — точка
+    /// глаз, specs/player/trial-scene-change.md, S127): азимут (с разворотом скачков через 180)
+    /// и угол над горизонтом, начало луча (три координаты) и длина луча проходят фильтры
+    /// One Euro; первый кадр наведения инициализирует фильтры сырыми значениями.
     /// </summary>
     public sealed class RaySmoother
     {
         private readonly OneEuroFilter _azimuth;
         private readonly OneEuroFilter _elevation;
-        private readonly OneEuroFilter _shoulderX;
-        private readonly OneEuroFilter _shoulderY;
-        private readonly OneEuroFilter _shoulderZ;
+        private readonly OneEuroFilter _originX;
+        private readonly OneEuroFilter _originY;
+        private readonly OneEuroFilter _originZ;
         private readonly OneEuroFilter _length;
         private double _azimuthUnwrapped;
 
@@ -114,9 +115,9 @@ namespace DanceLab.Core.Gestures
         {
             _azimuth = new OneEuroFilter(minCutoffHz, beta, derivativeCutoffHz);
             _elevation = new OneEuroFilter(minCutoffHz, beta, derivativeCutoffHz);
-            _shoulderX = new OneEuroFilter(minCutoffHz, beta, derivativeCutoffHz);
-            _shoulderY = new OneEuroFilter(minCutoffHz, beta, derivativeCutoffHz);
-            _shoulderZ = new OneEuroFilter(minCutoffHz, beta, derivativeCutoffHz);
+            _originX = new OneEuroFilter(minCutoffHz, beta, derivativeCutoffHz);
+            _originY = new OneEuroFilter(minCutoffHz, beta, derivativeCutoffHz);
+            _originZ = new OneEuroFilter(minCutoffHz, beta, derivativeCutoffHz);
             _length = new OneEuroFilter(minCutoffHz, beta, derivativeCutoffHz);
         }
 
@@ -128,17 +129,17 @@ namespace DanceLab.Core.Gestures
         {
             _azimuth.Reset();
             _elevation.Reset();
-            _shoulderX.Reset();
-            _shoulderY.Reset();
-            _shoulderZ.Reset();
+            _originX.Reset();
+            _originY.Reset();
+            _originZ.Reset();
             _length.Reset();
         }
 
         /// <summary>
-        /// Один кадр: сырой азимут и угол над горизонтом в градусах, плечо в метрах, длина руки
-        /// в метрах; возвращает отфильтрованные значения (первый кадр — сырые).
+        /// Один кадр: сырой азимут и угол над горизонтом в градусах, начало луча (точка глаз)
+        /// в метрах, длина луча в метрах; возвращает отфильтрованные значения (первый кадр — сырые).
         /// </summary>
-        public RaySample Filter(double tSec, double rawAzimuthDeg, double rawElevationDeg, Vec3 shoulder, double lengthM)
+        public RaySample Filter(double tSec, double rawAzimuthDeg, double rawElevationDeg, Vec3 origin, double lengthM)
         {
             if (!_azimuth.Started)
             {
@@ -163,21 +164,21 @@ namespace DanceLab.Core.Gestures
                 _azimuth.Filter(tSec, rawAzimuthDeg),
                 _elevation.Filter(tSec, rawElevationDeg),
                 new Vec3(
-                    _shoulderX.Filter(tSec, shoulder.X),
-                    _shoulderY.Filter(tSec, shoulder.Y),
-                    _shoulderZ.Filter(tSec, shoulder.Z)),
+                    _originX.Filter(tSec, origin.X),
+                    _originY.Filter(tSec, origin.Y),
+                    _originZ.Filter(tSec, origin.Z)),
                 _length.Filter(tSec, lengthM));
         }
     }
 
-    /// <summary>Выданное заморозкой направление и плечо на одном кадре.</summary>
+    /// <summary>Выданное заморозкой направление и начало луча на одном кадре.</summary>
     public readonly struct FrozenRay
     {
-        public FrozenRay(double azimuthDeg, double elevationDeg, Vec3 shoulder)
+        public FrozenRay(double azimuthDeg, double elevationDeg, Vec3 origin)
         {
             AzimuthDeg = azimuthDeg;
             ElevationDeg = elevationDeg;
-            Shoulder = shoulder;
+            Origin = origin;
         }
 
         /// <summary>Выданное направление: азимут, градусы.</summary>
@@ -186,16 +187,16 @@ namespace DanceLab.Core.Gestures
         /// <summary>Выданное направление: угол над горизонтом, градусы.</summary>
         public double ElevationDeg { get; }
 
-        /// <summary>Выданное плечо, метры.</summary>
-        public Vec3 Shoulder { get; }
+        /// <summary>Выданное начало луча (точка глаз), метры.</summary>
+        public Vec3 Origin { get; }
     }
 
     /// <summary>
     /// Заморозка курсора (specs/player/trial-gesture-menu.md, T110h3): питается сглаженным
-    /// (после One Euro) направлением и плечом; пока вход не вышел из полосы deadbandDeg вокруг
-    /// выданного (плечо — deadbandM), выданное не меняется; при выходе выданное сдвигается к
-    /// входу так, чтобы расстояние до входа стало равно полосе (непрерывно, без скачка).
-    /// Первый кадр (после создания или Reset) выдаёт вход как есть.
+    /// (после One Euro) направлением и началом луча; пока вход не вышел из полосы deadbandDeg
+    /// вокруг выданного (начало луча — deadbandM), выданное не меняется; при выходе выданное
+    /// сдвигается к входу так, чтобы расстояние до входа стало равно полосе (непрерывно, без
+    /// скачка). Первый кадр (после создания или Reset) выдаёт вход как есть.
     /// </summary>
     public sealed class CursorFreeze
     {
@@ -203,7 +204,7 @@ namespace DanceLab.Core.Gestures
         private readonly double _deadbandM;
         private double _azimuth;
         private double _elevation;
-        private Vec3 _shoulder;
+        private Vec3 _origin;
         private bool _valid;
 
         public CursorFreeze(double deadbandDeg, double deadbandM)
@@ -219,12 +220,12 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Один кадр: сглаженное направление (градусы, азимут развёрнут) и плечо; возвращает
-        /// выданные направление и плечо. Заморозка с полосой, без покоя курсора.
+        /// Один кадр: сглаженное направление (градусы, азимут развёрнут) и начало луча; возвращает
+        /// выданные направление и начало луча. Заморозка с полосой, без покоя курсора.
         /// </summary>
-        public FrozenRay Feed(double azimuthDeg, double elevationDeg, Vec3 shoulder)
+        public FrozenRay Feed(double azimuthDeg, double elevationDeg, Vec3 origin)
         {
-            return Feed(azimuthDeg, elevationDeg, shoulder, calm: false, pullStepDeg: 0.0);
+            return Feed(azimuthDeg, elevationDeg, origin, calm: false, pullStepDeg: 0.0);
         }
 
         /// <summary>
@@ -232,17 +233,17 @@ namespace DanceLab.Core.Gestures
         /// calm истинно — полоса заморозки на направление не действует, выданное направление
         /// идёт к сглаженному по кратчайшей дуге со шагом за кадр не больше pullStepDeg
         /// (и не больше угла до сглаженного); ложно — заморозка с полосой deadbandDeg, как
-        /// раньше. Плечо в обоих режимах идёт по полосе deadbandM.
+        /// раньше. Начало луча в обоих режимах идёт по полосе deadbandM.
         /// </summary>
-        public FrozenRay Feed(double azimuthDeg, double elevationDeg, Vec3 shoulder, bool calm, double pullStepDeg)
+        public FrozenRay Feed(double azimuthDeg, double elevationDeg, Vec3 origin, bool calm, double pullStepDeg)
         {
             if (!_valid)
             {
                 _valid = true;
                 _azimuth = azimuthDeg;
                 _elevation = elevationDeg;
-                _shoulder = shoulder;
-                return new FrozenRay(_azimuth, _elevation, _shoulder);
+                _origin = origin;
+                return new FrozenRay(_azimuth, _elevation, _origin);
             }
 
             var dAz = azimuthDeg - _azimuth;
@@ -272,14 +273,14 @@ namespace DanceLab.Core.Gestures
                 _elevation += dEl * k;
             }
 
-            var fromIssued = shoulder - _shoulder;
+            var fromIssued = origin - _origin;
             var ds = fromIssued.Length;
             if (ds > _deadbandM)
             {
-                _shoulder += fromIssued * ((ds - _deadbandM) / ds);
+                _origin += fromIssued * ((ds - _deadbandM) / ds);
             }
 
-            return new FrozenRay(_azimuth, _elevation, _shoulder);
+            return new FrozenRay(_azimuth, _elevation, _origin);
         }
     }
 
@@ -380,12 +381,12 @@ namespace DanceLab.Core.Gestures
     public readonly struct StillDetection
     {
         public StillDetection(
-            bool still, double anchorAzimuthDeg, double anchorElevationDeg, Vec3 anchorShoulder, double anchorLengthM)
+            bool still, double anchorAzimuthDeg, double anchorElevationDeg, Vec3 anchorOrigin, double anchorLengthM)
         {
             Still = still;
             AnchorAzimuthDeg = anchorAzimuthDeg;
             AnchorElevationDeg = anchorElevationDeg;
-            AnchorShoulder = anchorShoulder;
+            AnchorOrigin = anchorOrigin;
             AnchorLengthM = anchorLengthM;
         }
 
@@ -398,24 +399,24 @@ namespace DanceLab.Core.Gestures
         /// <summary>Точка остановки: угол над горизонтом (среднее по кадрам остановки), градусы.</summary>
         public double AnchorElevationDeg { get; }
 
-        /// <summary>Точка остановки: плечо (текущее сглаженное значение кадра), метры.</summary>
-        public Vec3 AnchorShoulder { get; }
+        /// <summary>Точка остановки: начало луча (текущее сглаженное значение кадра), метры.</summary>
+        public Vec3 AnchorOrigin { get; }
 
-        /// <summary>Точка остановки: длина руки (текущее сглаженное значение кадра), метры.</summary>
+        /// <summary>Точка остановки: длина луча (текущее сглаженное значение кадра), метры.</summary>
         public double AnchorLengthM { get; }
     }
 
     /// <summary>
     /// Признак остановки луча и точка остановки (specs/player/trial-gesture-menu.md, T110h3):
-    /// питается сглаженным (после One Euro, до заморозки) направлением, плечом и длиной руки.
-    /// Still истинно, когда скорость сглаженного направления ниже speedDegPerSec непрерывно
+    /// питается сглаженным (после One Euro, до заморозки) направлением, началом луча и длиной
+    /// луча. Still истинно, когда скорость сглаженного направления ниже speedDegPerSec непрерывно
     /// не меньше holdSec; любой кадр со скоростью не ниже порога сбрасывает счёт. Направление
     /// точки остановки — среднее сглаженного направления по кадрам от начала остановки (окно
     /// не длиннее meanSec): рука, которая только что подошла к точке, не тянет среднее за
-    /// собой (T110i). Плечо и длина руки точки остановки — текущие сглаженные значения кадра
-    /// (T110i4): One Euro их уже сгладил, при неподвижной руке они почти не меняются, а
-    /// среднее после скачка плеча (регрессия прыгает демо-позой между краями зоны) держало
-    /// бы чужое плечо, и решателю настройки сцены (specs/player/trial-scene.md, S112)
+    /// собой (T110i). Начало луча и длина луча точки остановки — текущие сглаженные значения
+    /// кадра (T110i4): One Euro их уже сгладил, при неподвижной руке они почти не меняются, а
+    /// среднее после скачка начала луча (регрессия прыгает демо-позой между краями зоны)
+    /// держало бы чужое начало, и решателю настройки сцены (specs/player/trial-scene.md, S112)
     /// доставался луч с началом не в том месте. На выданный луч не влияет.
     /// </summary>
     public sealed class StillPointDetector
@@ -445,11 +446,11 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Один кадр: сглаженное направление (градусы, азимут развёрнут), плечо и длина руки;
-        /// возвращает признак остановки и точку остановки: направление — среднее по кадрам
-        /// остановки, плечо и длина руки — текущие значения кадра (T110i4).
+        /// Один кадр: сглаженное направление (градусы, азимут развёрнут), начало луча и длина
+        /// луча; возвращает признак остановки и точку остановки: направление — среднее по кадрам
+        /// остановки, начало и длина луча — текущие значения кадра (T110i4).
         /// </summary>
-        public StillDetection Feed(double tSec, double dtSec, double azimuthDeg, double elevationDeg, Vec3 shoulder, double lengthM)
+        public StillDetection Feed(double tSec, double dtSec, double azimuthDeg, double elevationDeg, Vec3 origin, double lengthM)
         {
             var speed = 0.0;
             if (_hasPrev && dtSec > 1e-9)
@@ -477,7 +478,7 @@ namespace DanceLab.Core.Gestures
             _history.Add(new HistPoint(tSec, azimuthDeg, elevationDeg));
             // Направление точки остановки — среднее по кадрам от начала остановки (не раньше
             // _lowSpeedSince) и не длиннее _meanSec (T110i); пока остановки нет, окно прежнее —
-            // последние _meanSec. Плечо и длина руки в историю не попадают: они идут в точку
+            // последние _meanSec. Начало и длина луча в историю не попадают: они идут в точку
             // остановки текущими (T110i4).
             var windowStart = _lowSpeedSince != null
                 ? Math.Max(_lowSpeedSince.Value, tSec - _meanSec)
@@ -498,7 +499,7 @@ namespace DanceLab.Core.Gestures
             }
 
             var count = _history.Count;
-            return new StillDetection(still, sumAz / count, sumEl / count, shoulder, lengthM);
+            return new StillDetection(still, sumAz / count, sumEl / count, origin, lengthM);
         }
 
         private readonly struct HistPoint
