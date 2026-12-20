@@ -1,0 +1,25 @@
+# T110ae критик: второй контур
+
+## Ход проверки
+
+- 16:01 старт проверки; сборка и тесты в копии C:/work/dancelab-wt/t110aecrit.
+- 16:02 код пп.1-6 прочитан: TuningSettings/TuningStore+тесты, RitualTracker/Leader/Demo, EdgePager, MainWindow (tuningPath, ApplyTuning), PreGameChrome (RebuildSettings, BackButtonText «‹ Главное», шестая кнопка «Настройки»), Program PreGameShotStates «settings». Запрещённых имён в коде нет (только комментарий MainWindow.cs:719). Сборка копии: 0 предупреждений, 0 ошибок. Тесты идут повторно для сводки.
+- 16:05 тесты копии (свой прогон): Core 427, Capture 55, View 292, Voice 9+1 пропуск, 0 ошибок. Журналы: pregame последний прогон RESULT: PASS, ASSERT PASS=475 FAIL=0; ui PASS=176 FAIL=0; duo PASS=123 FAIL=0. Снимки t110ae-settings.png (88392 Б) и t110ae-main-menu.png (91933 Б) существуют. git show --stat: все пять коммитов только в src/DanceLab.Core, tests, tools/player_trial. Осталось: спека п.12, имена тестов View уточнить.
+
+## Вердикты
+
+1: подтверждено — TuningSettings.cs:14,17,20,23 константы 2,5/1,0/6,0/0,5; 32-37 конструктор прижимает и NaN -> умолчание; 40-43 WithHoldSec; 46-49 StepHold; 55-65 HoldWords; тесты TuningSettingsTests.cs:11-111 покрывают каждое правило.
+2: подтверждено — TuningStore.cs:17 FormatVersion=1; 20,123-133 DefaultPath <корень>/data/settings/tuning.json; 30-42 Load любая неудача -> Default; 81-111 Parse: другая версия, не число, NaN/Inf, вне границ -> исключение -> Default; 45-78 Save каталог+tmp+замена; тесты TuningStoreTests.cs:35-135 все правила (включая 1e400 как не конечное).
+3: подтверждено — StopPoseTracker.cs:12; RitualTracker.cs:92 HoldSec {get;}, 126 ctor с умолчанием, константы 72-105 без HoldSec; RitualLeader.cs:52-59 LeaderHoldSec=holdSec+0.5 и все пять свойств; RitualDemo.cs:28 PoseAt(double,RitualLeader); EdgePager.cs:46 HoldSec {get;set;}; PageHoldSec — 0 вхождений (grep -F).
+4: подтверждено — grep -F пяти имён/литерала: единственное вхождение MainWindow.cs:719, комментарий «константа SceneSetupRayHoldSec удалена» (историческое, допустимо). Потребители tuning.HoldSec: MainWindow.cs:1241-1250, 9634-9649, ворота 8698-8699, обучение 5736; SceneSetupShowAccept.cs:21 NeedHoldSec {get;set;}.
+5: подтверждено — MainWindow.cs:1237-1240 tuningPath (Regress/GameState -> data/preview/tuning-demo.json); 9630-9660 ApplyTuning: все потребители, пересоздание ритуалов при changed, SetTuning, SetTutorialHoldText, Save в try/catch (IOException, UnauthorizedAccessException) -> SetStatus; подпись обучения 1250 и 9649.
+6: подтверждено — PreGameChrome.cs:5159 «Удержание позы и жеста», 5196-5199 значение «2,5 с» (запятая, один знак), 5184 кнопки −/+, 5140-5141+5169/5174 на границе кнопка видима и границы решает окно; RebuildMenu 5127-5135 — шесть BandItem, шестая «Настройки»; BackButtonText 6072-6086 Settings -> «‹ Главное»; события 1300/1304; аксессоры 1367-1379, 1650; сброс кнопок 4264-4267 в Show; Program.cs:453 «settings» в PreGameShotStates.
+7: подтверждено — SettingsScreenTests.cs:37,77,105; SceneSetupShowAcceptTests.cs:147; GestureHeadTests.cs:161 (ветка Settings 222-229); LayoutFitsTests.cs:142-149; LayoutBandTests.cs:441 (2 плашки + 6 кнопок). Свой прогон: сборка 0/0; тесты Core 427, Capture 55, View 292, Voice 9+1 пропуск.
+8: подтверждено с оговоркой — pregame последний прогон (после RESULT: 17:24:16.134, строка 30226): последняя строка RESULT: PASS (30826); ASSERT PASS=475, FAIL=0; все десять новых шагов PASS («удержание точки настройки... не раньше 2,0 секунд и принят» PASS тиков=77; «целей главного меню семь» PASS целей=7); старые шаги: «после остановки показ принят...» x2, «показ не принят, пока рука двигалась» x2, «рука за правым краем...», «шаг остановки...», «поза остановки держится...» — PASS; «пять кнопок» и «Держите 4 секунды» в прогоне 0 вхождений. Оговорка: шага «кадр Sample(0)...» в pregame-журнале нет вовсе (0 вхождений «Sample») — он в ui-регрессии, trial-regress-ui.log:8729-8730, PASS.
+9: подтверждено — ui: RESULT: PASS (17:58:56.450), PASS=176 FAIL=0; duo: RESULT: PASS (17:59:48.929), PASS=123 FAIL=0.
+10: подтверждено — t110ae-settings.png 88392 Б, t110ae-main-menu.png 91933 Б (17:59), снимки не открывал.
+11: подтверждено — git show --stat пяти коммитов: только src/DanceLab.Core/, tests/, tools/player_trial/.
+12: подтверждено с оговоркой — S1-S7 и контракты соответствуют коду (семь удержаний читают настройку: sceneSetupAccept, sceneCheckAccept, stopPoseParams -> обучение/двое/кольцо 8533/StopPoseSearch 8580, ворота 8698, ритуал 1244-1245 и 9640-9643, курсор обучения 5736, EdgePager 9637). Словарь specs/player/trial-labels.md ещё не обновлён: строка 243 «...пять кнопок», строка 282 «Держите 4 секунды», строк «Настройки»/«Удержание позы и жеста»/«−»/«+»/«N,N с» нет — это шаг Integration, задача T110ae6 (Слияние) в Tasks спеки не выполнена.
+
+Полный прогон: dotnet build DanceLab.sln (копия) — 0 предупреждений, 0 ошибок; dotnet test DanceLab.sln --no-build — Core 427 passed, Capture 55 passed, View 292 passed, Voice 9 passed + 1 skipped; итого 783 passed, 0 failed, 1 skipped.
+Проверка завершена в 16:07
