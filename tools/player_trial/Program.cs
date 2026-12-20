@@ -26,6 +26,13 @@ namespace PlayerTrial
                 return 2;
             }
 
+            // печать журнала сеанса без окна (--journal-print, specs/player/trial-debug-journal.md
+            // S10, T110ad1): до создания Application — окно и сенсор не стартуют
+            if (opts.JournalPrint != null)
+            {
+                return RunJournalPrint(opts);
+            }
+
             // прогон кадрирования без окна (--scan, S49): до создания Application
             if (opts.Scan != null)
             {
@@ -378,6 +385,35 @@ namespace PlayerTrial
             return sw.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
         }
 
+        /// <summary>
+        /// Печать журнала сеанса в консоль (--journal-print, specs/player/trial-debug-journal.md
+        /// S10, T110ad1): без окна и сенсора; путь из аргумента, относительный — от корня
+        /// репозитория. Файла нет — сообщение и код выхода 1; есть — читаемый текст (SessionJournal.Print)
+        /// и итог по необъяснённым сменам, код 0.
+        /// </summary>
+        private static int RunJournalPrint(Options opts)
+        {
+            try
+            {
+                Console.OutputEncoding = System.Text.Encoding.UTF8; // кириллица в перенаправленный вывод
+            }
+            catch (IOException)
+            {
+                // нет консольного дескриптора: вывод остаётся в кодировке по умолчанию
+            }
+
+            var raw = opts.JournalPrint!;
+            var path = Path.IsPathRooted(raw) ? raw : Path.Combine(RepoRoot(), raw);
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("journal: файла нет: " + path);
+                return 1;
+            }
+
+            Console.WriteLine(SessionJournal.Print(File.ReadAllLines(path)));
+            return 0;
+        }
+
         /// <summary>Корень репозитория: ближайший предок каталога бинарника с DanceLab.sln (как MainWindow.RepoRoot).</summary>
         private static string RepoRoot()
         {
@@ -530,6 +566,18 @@ namespace PlayerTrial
         /// без флага регрессия и снимки модель не запускают.</summary>
         public bool LiveAdvisor { get; private set; }
 
+        /// <summary>Включить отладочную запись (--journal, specs/player/trial-debug-journal.md S9,
+        /// T110ad1): и в проверочном запуске; вместе с --no-journal — ошибка запуска.</summary>
+        public bool Journal { get; private set; }
+
+        /// <summary>Выключить отладочную запись (--no-journal, specs/player/trial-debug-journal.md
+        /// S9, T110ad1): и в обычном запуске; вместе с --journal — ошибка запуска.</summary>
+        public bool NoJournal { get; private set; }
+
+        /// <summary>Печать журнала сеанса без окна (--journal-print &lt;путь&gt;, S10, T110ad1);
+        /// путь сохраняется как есть (относительный считается от корня репозитория); null — ключа нет.</summary>
+        public string? JournalPrint { get; private set; }
+
         /// <summary>Окно скана в пикселях (S49) из --scan-window: ширина; умолчание — панель окна отладки.</summary>
         public double ScanWindowW { get; private set; } = 617.667;
 
@@ -580,6 +628,9 @@ namespace PlayerTrial
             ScanWindowW = ScanWindowW,
             ScanWindowH = ScanWindowH,
             Players = Players,
+            Journal = Journal,
+            NoJournal = NoJournal,
+            JournalPrint = JournalPrint,
         };
 
         public static Options Parse(string[] args)
@@ -830,6 +881,31 @@ namespace PlayerTrial
 
             // --live-advisor (T103d2b): живая проверка модели советом в регрессии pregame
             o.LiveAdvisor = Array.IndexOf(args, "--live-advisor") >= 0;
+
+            // --journal / --no-journal (specs/player/trial-debug-journal.md, S9, T110ad1): включить
+            // или выключить отладочную запись; оба вместе — ошибка запуска, как у прочих несовместимых пар
+            o.Journal = Array.IndexOf(args, "--journal") >= 0;
+            o.NoJournal = Array.IndexOf(args, "--no-journal") >= 0;
+            if (o.Journal && o.NoJournal)
+            {
+                o.ParseError = "--journal не работает вместе с --no-journal";
+                return o;
+            }
+
+            // --journal-print <путь> (specs/player/trial-debug-journal.md, S10, T110ad1): печать
+            // журнала в консоль без окна; путь обязателен (как у --replay), относительный считается
+            // от корня репозитория
+            var journalPrintAt = Array.IndexOf(args, "--journal-print");
+            if (journalPrintAt >= 0)
+            {
+                if (journalPrintAt + 1 >= args.Length || args[journalPrintAt + 1].StartsWith("--", StringComparison.Ordinal))
+                {
+                    o.ParseError = "--journal-print: не указан путь к журналу journal.jsonl";
+                    return o;
+                }
+
+                o.JournalPrint = args[journalPrintAt + 1];
+            }
 
             // --profiles <файл> (S68/T71): хранилище профилей запуска; путь сохраняется как есть
             // (относительный считается от корня репозитория), без аргумента — ProfileStore.DefaultPath
