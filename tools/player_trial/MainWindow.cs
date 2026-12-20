@@ -8548,8 +8548,10 @@ namespace PlayerTrial
 
         /// <summary>Проход показов места для снимка и регрессии (S113, T110s2; места T110af3c):
         /// точки SceneSetupTargets с текущей точки места, offsetXpx — горизонтальный сдвиг
-        /// демо-луча в пикселях окна, shiftXM — сдвиг демо-человека в зону места (S128): тот же
-        /// человек стоит в зоне и показывает. Остановка луча наступает через StillHoldSec 0,3 с
+        /// демо-луча в пикселях окна с чередованием знака по точкам внутри места (точки 1, 3, 5 —
+        /// со сдвигом, точки 2, 4 — в другую сторону; ноль — все точки точные), shiftXM — сдвиг
+        /// демо-человека в зону места (S128): тот же человек стоит в зоне и показывает.
+        /// Остановка луча наступает через StillHoldSec 0,3 с
         /// после смены позы, приём — ещё через время удержания из настроек (S125, T110ac,
         /// T110ae2): 180 тиков (6 с) на точку покрывают запасом. UpdateGestures рядом с тиком
         /// настройки не зовётся: на шаге показов курсор спрятан.</summary>
@@ -8559,10 +8561,12 @@ namespace PlayerTrial
             for (var i = 0; i < SceneSetupTargets.Length
                 && sceneSetupStage == SceneSetupStage.Points && sceneSetupPoint < SceneSetupTargets.Length; i++)
             {
-                var (targetU, targetV) = SceneSetupTargets[sceneSetupPoint];
+                var pointBefore = sceneSetupPoint;
+                var (targetU, targetV) = SceneSetupTargets[pointBefore];
                 var aimsBefore = sceneSetupPassAims.Count;
+                var pointOffsetPx = pointBefore % 2 == 0 ? offsetXpx : -offsetXpx; // точки 1, 3, 5 — со сдвигом, 2, 4 — в другую сторону
                 gestureDemoPose = GestureDemo.PointAt(
-                    (targetU * shell.ActualWidth) + offsetXpx,
+                    (targetU * shell.ActualWidth) + pointOffsetPx,
                     (1.0 - targetV) * shell.ActualHeight,
                     shell.ActualWidth, shell.ActualHeight, shiftXM);
                 for (var ticks = 0; ticks < 180 && sceneSetupPassAims.Count == aimsBefore; ticks++)
@@ -8612,14 +8616,15 @@ namespace PlayerTrial
 
         /// <summary>Шесть мест двух кругов со смещением до шага «Точность низка» (T110y3b;
         /// места T110af3c): перед показами каждого места демо-человек в зоне этого места
-        /// (S128), чередование показов ±0,20 ширины экрана демо-сцены, паузы кругов тикаются.</summary>
+        /// (S128), показы ±0,20 ширины экрана демо-сцены с чередованием знака по точкам
+        /// внутри места, паузы кругов тикаются.</summary>
         private void DriveSceneSetupLowShot()
         {
             var shiftPx = 0.20 / GestureDemo.Scene.WidthM * shell.ActualWidth;
             for (var pass = 0; pass < SetupMaxRounds * 3; pass++)
             {
                 DriveSceneSetupPlaceWait();
-                DriveSceneSetupPass(pass % 2 == 0 ? shiftPx : -shiftPx, SceneSetupDemoShiftM(sceneSetupPlace));
+                DriveSceneSetupPass(shiftPx, SceneSetupDemoShiftM(sceneSetupPlace));
                 for (var ticks = 0; ticks < 150 && sceneSetupPauseUntil > 0.0; ticks++)
                 {
                     StepSceneSetup(1.0 / 30.0);
@@ -15577,8 +15582,10 @@ namespace PlayerTrial
                     + ", active=" + sceneSetupActive);
 
                 // Показы места (S112, T110s2; места S128, T110af3c): точки с текущей точки места,
-                // offsetXpx — горизонтальный сдвиг демо-луча в пикселях окна, shiftXM — сдвиг
-                // демо-человека в зону места (S128): тот же человек стоит в зоне и показывает.
+                // offsetXpx — горизонтальный сдвиг демо-луча в пикселях окна с чередованием
+                // знака по точкам внутри места (точки 1, 3, 5 — со сдвигом, точки 2, 4 — в другую
+                // сторону; ноль — все точки точные), shiftXM — сдвиг демо-человека в зону места
+                // (S128): тот же человек стоит в зоне и показывает.
                 // Остановка луча наступает через StillHoldSec 0,3 с после смены позы (плюс разгон
                 // сглаживания), приём — ещё через время удержания из настроек (S125, T110ac,
                 // T110ae4): предел тика — удержание из настроек с запасом на остановку и разгон.
@@ -15594,8 +15601,9 @@ namespace PlayerTrial
                         var pointBefore = sceneSetupPoint;
                         var (targetU, targetV) = SceneSetupTargets[pointBefore];
                         var aimsBefore = sceneSetupAims.Count;
+                        var pointOffsetPx = pointBefore % 2 == 0 ? offsetXpx : -offsetXpx; // точки 1, 3, 5 — со сдвигом, 2, 4 — в другую сторону
                         gestureDemoPose = GestureDemo.PointAt(
-                            (targetU * shell.ActualWidth) + offsetXpx,
+                            (targetU * shell.ActualWidth) + pointOffsetPx,
                             (1.0 - targetV) * shell.ActualHeight,
                             shell.ActualWidth, shell.ActualHeight, shiftXM);
                         for (var ticks = 0; ticks < setupPassTicks && sceneSetupAims.Count == aimsBefore; ticks++)
@@ -15832,17 +15840,32 @@ namespace PlayerTrial
                 {
                     SetupPlaceWait();
                     SetupDrivePass(
-                        pass < 3 ? (pass % 2 == 0 ? setupShiftPx : -setupShiftPx) : 0.0,
+                        pass < 3 ? setupShiftPx : 0.0,
                         SceneSetupDemoShiftM(sceneSetupPlace));
                     if (pass == 2)
                     {
+                        // сразу после показов права первого круга — шаг показов с «Поправка
+                        // внесена…» и активной паузой (S113, как в шаге 7)
+                        Assert(sceneSetupActive && sceneSetupStage == SceneSetupStage.Points
+                                && sceneSetupPauseUntil > 0.0
+                                && preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
+                                && preGame.SceneSetupResultText.StartsWith("Поправка внесена", StringComparison.Ordinal),
+                            "неточный первый круг: после права строка «Поправка внесена…» на шаге показов, пауза",
+                            "active=" + sceneSetupActive + ", stage=" + sceneSetupStage
+                            + ", result=«" + preGame.SceneSetupResultText + "»");
+                        for (var ticks = 0; ticks < 120 && sceneSetupPauseUntil > 0.0; ticks++)
+                        {
+                            StepSceneSetup(1.0 / 30.0); // пауза SceneSetupPauseSec 4 с — 120 тиков
+                        }
+
                         Assert(sceneSetupStage == SceneSetupStage.Place
                                 && sceneSetupRound == 2 && sceneSetupPlace == SceneSetupPlace.Center
                                 && preGame.SceneSetupPlaceTitleText == SceneSetupPlaceTitleCenter,
-                            "неточный первый круг: пауза и второй круг с «Вернитесь в центр»",
+                            "неточный первый круг: после паузы второй круг с «Вернитесь в центр»",
                             "stage=" + sceneSetupStage + ", круг=" + sceneSetupRound.ToString(inv)
                             + ", место=" + sceneSetupPlace
                             + ", заголовок=«" + preGame.SceneSetupPlaceTitleText + "»");
+                        continue;
                     }
 
                     for (var ticks = 0; ticks < 120 && sceneSetupPauseUntil > 0.0; ticks++)
@@ -15875,15 +15898,15 @@ namespace PlayerTrial
                     + ", допуск=" + SceneCheckTolM.ToString("0.00", inv) + " м");
 
                 // (7) два круга из трёх мест (S113, S128, T110af3c): показы со сдвигом ±0,20
-                // ширины экрана демо-сцены поочерёдно, перед каждым местом — выдержка зоны;
-                // после права первого круга «Поправка внесена…» на шаге показов и пауза
-                // SceneSetupPauseSec, затем второй круг с «Вернитесь в центр»; после права
-                // второго — шаг «Точность низка»
+                // ширины экрана демо-сцены с чередованием знака по точкам внутри места,
+                // перед каждым местом — выдержка зоны; после права первого круга «Поправка
+                // внесена…» на шаге показов и пауза SceneSetupPauseSec, затем второй круг
+                // с «Вернитесь в центр»; после права второго — шаг «Точность низка»
                 SetupEnterPoints();
                 for (var pass = 0; pass < SetupMaxRounds * 3; pass++) // шесть мест двух кругов
                 {
                     SetupPlaceWait();
-                    SetupDrivePass(pass % 2 == 0 ? setupShiftPx : -setupShiftPx, SceneSetupDemoShiftM(sceneSetupPlace));
+                    SetupDrivePass(setupShiftPx, SceneSetupDemoShiftM(sceneSetupPlace));
                     if (pass == 2)
                     {
                         Assert(sceneSetupActive && sceneSetupStage == SceneSetupStage.Points
@@ -15965,7 +15988,7 @@ namespace PlayerTrial
                     for (var pass = 0; pass < SetupMaxRounds * 3; pass++) // шесть мест двух кругов
                     {
                         SetupPlaceWait();
-                        SetupDrivePass(pass % 2 == 0 ? setupShiftPx : -setupShiftPx, SceneSetupDemoShiftM(sceneSetupPlace));
+                        SetupDrivePass(setupShiftPx, SceneSetupDemoShiftM(sceneSetupPlace));
                         for (var ticks = 0; ticks < 120 && sceneSetupPauseUntil > 0.0; ticks++)
                         {
                             StepSceneSetup(1.0 / 30.0);
