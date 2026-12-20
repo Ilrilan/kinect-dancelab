@@ -37,6 +37,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
@@ -45,75 +46,6 @@ using DanceLab.Core.Settings;
 
 namespace PlayerTrial
 {
-    /// <summary>
-    /// Экраны до трека (S64, S140): вход, главное меню, стиль, записи стиля, карточка записи,
-    /// профиль, обучение; заглушки экранов сцены из главного меню.
-    /// </summary>
-    internal enum PreGameScreen
-    {
-        Login,
-        /// <summary>Главное меню (S140, T109lb): пять кнопок в ряд 1.</summary>
-        Menu,
-        /// <summary>Стиль (S143, T109lb): все стили страницами по восемь.</summary>
-        Styles,
-        /// <summary>Записи стиля (S144, T109lb): вкладки класса и пять карточек; место «Библиотеки».</summary>
-        Records,
-        /// <summary>Карточка записи (S145, T109lc): два ряда целей, сведения в строке состояния.</summary>
-        Record,
-        /// <summary>Ракурс (S146, T109lc): девять крупных кнопок положений, выбор закрывает экран;
-        /// пятая колонка ряда 2 — «Ракурсы ›» (основной ряд) или «Основной ›» (ряд второго
-        /// ракурса, T109zc2).</summary>
-        Camera,
-        /// <summary>Ракурсы эталона (S146, T109zc2): «Один ракурс», «Два ракурса» и «Второй ›»
-        /// (только при двух ракурсах); «‹ Назад» ведёт на «Ракурс».</summary>
-        Views,
-        /// <summary>Кто играет (S147, T109ld): карточки игроков страницами по девять, «Новый профиль»
-        /// в последней колонке ряда 2; выбор карточки открывает «Профиль».</summary>
-        Profiles,
-        /// <summary>Профиль (S147, T109ld): шесть действий вокруг выбранного игрока, сводка в строке состояния.</summary>
-        Profile,
-        /// <summary>Изменить (S147, T109ld): поле имени в строке состояния, «Цвет ›», мерки, сохранение.</summary>
-        ProfileEdit,
-        /// <summary>Цвет (S147, T109ld): шесть крупных пятен палитры, по три в ряду; выбор возвращает на «Изменить».</summary>
-        ProfileColours,
-        /// <summary>Удалить (S147, T109ld): подтверждение удаления профиля, «Удалить» и «Отмена».</summary>
-        ProfileDelete,
-        /// <summary>История (S147, T109ld): попытки строками-карточками, до восьми на страницу.</summary>
-        History,
-        /// <summary>Что потренировать (S147, T109ld): варианты строками-карточками, до восьми на страницу.</summary>
-        NextUp,
-        /// <summary>Мерки (S147, T109ld): таблица мерок выбранного игрока, целей нет, кроме шапки.</summary>
-        Measures,
-        /// <summary>Предложение показа (S106, trial-dance-flow.md, T109o2): первый «Старт» записи
-        /// по профилю — «Посмотреть» и «Сразу танцевать» в ряду 2.</summary>
-        PreviewOffer,
-        /// <summary>Показ закончен (S106, trial-dance-flow.md, T109o2): конец показа —
-        /// «Танцевать» и «К трекам» в ряду 2.</summary>
-        PreviewDone,
-        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80).</summary>
-        Tutorial,
-        /// <summary>Быстрая проверка сцены (specs/player/trial-scene.md, S114, T109s):
-        /// подсвеченная точка, счётчик, результат и «Позже».</summary>
-        SceneCheck,
-        /// <summary>Параметры сцены (specs/player/trial-scene.md, S117, T109t1): таблица величин
-        /// сцены в ряду 1 и строке состояния, ступени диагонали и «Сохранить» в ряду 2.</summary>
-        SceneParams,
-        /// <summary>Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T109t2):
-        /// диагональ, два края зоны сенсора по четыре угла, решатель и проверка в центре.</summary>
-        SceneSetup,
-        /// <summary>3D сцена (specs/player/trial-scene.md, S118, T109t2): аксонометрия комнаты
-        /// на SceneCanvas — телевизор, сенсоры, пол, игрок, живые скелеты; целей нет, кроме шапки.</summary>
-        Scene3d,
-        /// <summary>Настройки (specs/player/trial-settings.md, S2, T110ae3): строка «Удержание
-        /// позы и жеста», значение крупно («2,5 с»), полоса из кнопок «−» и «+»; открыт из
-        /// главного меню.</summary>
-        Settings,
-        /// <summary>Заглушка экранов сцены («В разработке»); после T109t2 пунктов меню с заглушкой
-        /// не осталось, панель и её построение убраны (T110y3c); значение держат ветки переходов
-        /// окна и шапки (покачивание = «‹ Назад», «‹ Главное», хлебные крошки).</summary>
-        Stub,
-    }
-
     /// <summary>
     /// Экраны до трека в игровом оформлении (specs/player/trial-pre-game.md, S64, S65, S67, S70, T68-T71;
     /// specs/player/trial-layout-gesture.md, «Считалка», контракт, T109lb-T109ld): корневая сетка строк

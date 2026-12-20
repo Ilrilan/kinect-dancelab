@@ -8,6 +8,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
 using PlayerTrial;
+using DanceLab.Core.Flow;
 using Xunit;
 
 namespace DanceLab.View.Tests

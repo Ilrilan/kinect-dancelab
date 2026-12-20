@@ -6,6 +6,7 @@ using System.Windows.Media;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
 using PlayerTrial;
+using DanceLab.Core.Flow;
 using Xunit;
 using Xunit.Abstractions;
 

@@ -1,0 +1,58 @@
+// T111f1: типы состояния, команды и переходов автомата состояний игры
+// (specs/player/trial-architecture.md, Contract «Ядро: автомат состояний»).
+
+namespace DanceLab.Core.Flow
+{
+    /// <summary>
+    /// Состояние игры: ступень, экран до игры и именованный шаг внутри экрана ("" — шага нет).
+    /// </summary>
+    public readonly record struct FlowState(Stage Stage, PreGameScreen Screen, string Step)
+    {
+        /// <summary>Состояние до игры: ступень PreGame, шаг по умолчанию пуст.</summary>
+        public static FlowState PreGame(PreGameScreen screen, string step = "")
+        {
+            return new FlowState(Stage.PreGame, screen, step);
+        }
+
+        /// <summary>Игровое состояние: ступень Play, экран не используется.</summary>
+        public static FlowState Play(string step)
+        {
+            return new FlowState(Stage.Play, default(PreGameScreen), step);
+        }
+    }
+
+    /// <summary>Вид команды игрока (SA1): «да», «нет», «назад», нажатие цели, старт, продолжить, сначала, к трекам, повтор, листание.</summary>
+    public enum CommandKind
+    {
+        Confirm,
+        Cancel,
+        Back,
+        Press,
+        Start,
+        Resume,
+        Restart,
+        ToTracks,
+        Retry,
+        PageNext,
+        PagePrev,
+    }
+
+    /// <summary>Откуда пришла команда (SA1): источники переводят сырой ввод в команду и больше ничего не решают.</summary>
+    public enum FlowSource
+    {
+        Gesture,
+        Voice,
+        Pointer,
+        Keyboard,
+        Program,
+    }
+
+    /// <summary>Команда игрока (T111f1 без TargetId-реестра целей: Press оставлен в виде, TargetId может быть пуст).</summary>
+    public readonly record struct FlowCommand(CommandKind Kind, string? TargetId, FlowSource Source);
+
+    /// <summary>Одна строка таблицы: команда в состоянии ведёт в именованное состояние и исполняет действие.</summary>
+    public sealed record FlowEdge(FlowState To, string Action);
+
+    /// <summary>Состояние и команда дают новое состояние и действие; Action — имя действия.</summary>
+    public sealed record FlowStep(FlowState From, FlowCommand Command, FlowState To, string Action);
+}

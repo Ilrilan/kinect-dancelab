@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using DanceLab.Core.Settings;
 using PlayerTrial;
+using DanceLab.Core.Flow;
 using Xunit;
 
 namespace DanceLab.View.Tests

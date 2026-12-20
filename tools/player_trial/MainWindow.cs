@@ -16,6 +16,7 @@ using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using DanceLab.Capture;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
@@ -939,9 +940,6 @@ namespace PlayerTrial
 
         /// <summary>Текущий профиль из последнего применения хранилища: смена сбрасывает калибровку (S67, T71).</summary>
         private string? appliedProfileId;
-
-        /// <summary>Ступень окна (specs/player/trial-pre-game.md, S66, T70): экраны до трека или игровой экран/отладка.</summary>
-        private enum Stage { PreGame, Play }
 
         /// <summary>Текущая ступень окна (S66, T70): PreGame до «Старта», Play с загруженной записью.</summary>
         private Stage stage = Stage.Play;

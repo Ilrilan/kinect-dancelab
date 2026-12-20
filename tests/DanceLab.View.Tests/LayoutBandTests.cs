@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using PlayerTrial;
+using DanceLab.Core.Flow;
 using Xunit;
 
 namespace DanceLab.View.Tests
