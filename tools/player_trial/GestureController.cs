@@ -33,13 +33,20 @@ namespace PlayerTrial
     /// или центр окна. Прилипания к кнопкам и нажатия задержкой нет, кольца задержки нет.
     /// Владелец жестового курсора (specs/player/trial-architecture.md, принципы 2 и 3, T111f2a):
     /// строки журнала о курсоре, голове и наведении пишет он сам — JournalCursor, JournalHead,
-    /// WriteSensorLine, наблюдатель hover.
+    /// WriteSensorLine, наблюдатель hover. Альтернативные подтверждения — тоже его события
+    /// (specs/player/trial-gesture-menu-change.md T110ah2; specs/player/trial-gesture-menu-confirmation.md
+    /// S153, T153b): вторая рука в сторону (фронт SideArmConfirmCount трекера) и нога
+    /// (свой FootConfirmTracker, Update позой того же вызова); с наведённой целью правая нога
+    /// и вторая рука нажимают её тем же путём, что кивок, иначе — события SideArm и Foot
+    /// со стороной, команды из них подаёт GestureInput. Строки ввода side-arm и foot пишет
+    /// контроллер.
     /// </summary>
     internal sealed class GestureController
     {
         public const double CursorSmooth = 0.3;
 
         private readonly GestureTracker tracker = new GestureTracker();
+        private readonly FootConfirmTracker footTracker = new FootConfirmTracker(); // нога (S153, T153b): своему курсору не нужен
         private readonly List<Rect> haloBounds = new List<Rect>();
         private double clockSec;
         private bool cursorVisible;
@@ -51,6 +58,8 @@ namespace PlayerTrial
         private int selectedIndex;
         private FrameworkElement? activeElement;
         private bool nodWasOn;                                 // сигнал Nod на прошлом кадре: нажатие по переднему фронту (строка 228)
+        private int lastSideArmConfirmCount;                   // счётчик второй руки прошлого кадра: фронт роста (T110ah2)
+        private int lastFootConfirmCount;                      // счётчик ноги прошлого кадра: фронт роста (S153, T153b)
         private Rect activeBounds;
         private PointingState? lastPointing;                   // покой и рука последнего кадра (S149, T110y2)
 
@@ -85,6 +94,15 @@ namespace PlayerTrial
 
         /// <summary>Сколько раз вызван Step (для регрессии: где жесты не должны вызываться).</summary>
         public int StepCount { get; private set; }
+
+        /// <summary>Подтверждения второй рукой, прошедшие через Step (T110ah2): растут на
+        /// фронте счётчика трекера; Reset обнуляет.</summary>
+        public int SideArmConfirmCount { get; private set; }
+
+        /// <summary>Источник последнего нажатия цели (T110ah2, раздел «Окно: слой жестов»):
+        /// «nod», «side-arm», «foot»; «hold» появится вместе с подтверждением удержанием
+        /// (S154). До первого нажатия — пустая строка.</summary>
+        public string LastConfirmSource { get; private set; } = string.Empty;
 
         public bool CursorVisible => cursorVisible;
         public double CursorX => cursorX;
@@ -123,6 +141,17 @@ namespace PlayerTrial
         /// по preGame.HeadAnswer; когда элемент выбран, кивок нажимает его, и события нет.</summary>
         public event Action? FreeNod;
 
+        /// <summary>Подтверждение второй рукой без выбранного элемента (S152, T110ah2):
+        /// команду Confirm(Gesture) из него подаёт источник жестов (trial-architecture,
+        /// GestureInput); строку ввода side-arm пишет контроллер — владелец журнала курсора.</summary>
+        public event Action? SideArm;
+
+        /// <summary>Подтверждение ногой без наведённой цели (S153, T153b): Right — «да»
+        /// (Confirm(Gesture)), Left — «нет» (Cancel(Gesture)); команда — у источника жестов,
+        /// строку ввода foot пишет контроллер. С наведённой целью правая нога нажимает её,
+        /// события нет.</summary>
+        public event Action<FootSide>? Foot;
+
         /// <summary>Покачивание головой: «нет, назад».</summary>
         public event Action? Shake;
 
@@ -141,6 +170,10 @@ namespace PlayerTrial
             rayHitX = 0.0;
             rayHitY = 0.0;
             nodWasOn = false;
+            footTracker.Reset();                 // нога: попытки и счётчик с начала наведения (S153, T153b)
+            lastSideArmConfirmCount = 0;         // фронты второй руки и ноги — с чистого листа (T110ah2)
+            lastFootConfirmCount = 0;
+            SideArmConfirmCount = 0;
             Select(-1, Array.Empty<GestureTarget>());
             haloBounds.Clear();
         }
@@ -162,9 +195,20 @@ namespace PlayerTrial
             clockSec += dtSec;
             var frame = tracker.Update(clockSec, pose);
             lastPointing = frame.Pointing; // покой руки последнего кадра — листанию у края (S149, T110y2)
+            footTracker.Update(dtSec, pose); // нога: поза того же вызова (S153, T153b), курсору и руке не нужна
             JournalSampleHeadTick(); // проба тика: кадр этого Step, человек виден по LastPointing (T111f2a)
             var nodPressed = frame.Nod && !nodWasOn; // передний фронт: сигнал Nod стал истиной (строка 228)
             nodWasOn = frame.Nod;
+            var sideArmPressed = frame.Pointing.SideArmConfirmCount > lastSideArmConfirmCount; // фронт счётчика второй руки (T110ah2)
+            lastSideArmConfirmCount = frame.Pointing.SideArmConfirmCount;
+            if (sideArmPressed)
+            {
+                SideArmConfirmCount++;
+            }
+
+            var footConfirmCount = footTracker.ConfirmCount;
+            var footPressed = footConfirmCount > lastFootConfirmCount; // фронт счётчика ноги (S153, T153b)
+            lastFootConfirmCount = footConfirmCount;
             if (frame.Shake)
             {
                 Shake?.Invoke();
@@ -184,7 +228,7 @@ namespace PlayerTrial
 
                 // Плоскости экрана нет (S115, T110b): кивок и покачивание считаются, курсора,
                 // ореолов и выбора нет — CursorVisible остаётся ложью, ореолы пусты
-                HandleNodPress(nodPressed);
+                HandlePresses(nodPressed, sideArmPressed, footPressed);
                 return;
             }
 
@@ -200,9 +244,9 @@ namespace PlayerTrial
 
                 // Плоскость есть, указывающей руки нет (T110i3, S76, S121): игрок на экранах-вопросах
                 // стоит с опущенными руками, кивок и покачивание считаются, как без плоскости, —
-                // тот же HandleNodPress; покачивание учтено выше, до веток. Курсора, ореолов и
-                // выбора нет — CursorVisible остаётся ложью
-                HandleNodPress(nodPressed);
+                // тот же HandlePresses; покачивание учтено выше, до веток. Курсора, ореолов и
+                // выбора нет — CursorVisible остаётся ложью. Ноге указывающая рука не нужна (S153)
+                HandlePresses(nodPressed, sideArmPressed, footPressed);
                 return;
             }
 
@@ -307,7 +351,16 @@ namespace PlayerTrial
             // держится истиной несколько кадров, нажатие одно. Отдельный кивок после паузы трекера
             // (0,8 секунды) нажимает ту же цель снова, отводить руку не нужно: так листают страницы.
             // Кивок без выбранного элемента зовёт FreeNod: «да» экрана-вопроса решает окно (S121, T110b)
+            HandlePresses(nodPressed, sideArmPressed, footPressed);
+        }
+
+        /// <summary>Нажатия этого тика (T110ah2, S153/T153b): кивок по фронту сигнала, вторая
+        /// рука и нога по фронту счётчиков — все по одному нажатию на выдвижение.</summary>
+        private void HandlePresses(bool nodPressed, bool sideArmPressed, bool footPressed)
+        {
             HandleNodPress(nodPressed);
+            HandleSideArmPress(sideArmPressed);
+            HandleFootPress(footPressed);
         }
 
         /// <summary>Кивок по переднему фронту (строка 228): с выбранным элементом — нажатие (S76),
@@ -321,12 +374,63 @@ namespace PlayerTrial
 
             if (activeElement != null)
             {
+                LastConfirmSource = "nod"; // источник последнего нажатия (T110ah2)
                 Activate(activeElement);
             }
             else
             {
                 FreeNod?.Invoke();
             }
+        }
+
+        /// <summary>Вторая рука по фронту счётчика (S152, T110ah2): с выбранным элементом —
+        /// нажатие тем же путём, что кивок (LastConfirmSource «side-arm»), без него — строка
+        /// ввода side-arm (пишет контроллер, владелец) и событие SideArm: команду Confirm
+        /// из него подаёт источник жестов. Строка — до всех проверок окна.</summary>
+        private void HandleSideArmPress(bool sideArmPressed)
+        {
+            if (!sideArmPressed)
+            {
+                return;
+            }
+
+            if (activeElement != null)
+            {
+                LastConfirmSource = "side-arm";
+                Activate(activeElement);
+                return;
+            }
+
+            Journal?.Input("side-arm", "вторая рука в сторону; " + JournalCursor() + "; " + JournalHead());
+            SideArm?.Invoke();
+        }
+
+        /// <summary>Нога по фронту счётчика (S153, T153b): правая с наведённой целью — нажатие
+        /// (LastConfirmSource «foot»), иначе событие Foot со стороной: Right — «да», Left —
+        /// всегда «нет» (цель не нажимает). Строку ввода foot пишет контроллер (владелец).</summary>
+        private void HandleFootPress(bool footPressed)
+        {
+            if (!footPressed)
+            {
+                return;
+            }
+
+            var side = footTracker.LastConfirm;
+            if (side == FootSide.None)
+            {
+                return; // страховка: фронт счётчика всегда несёт сторону подтверждения
+            }
+
+            if (side == FootSide.Right && activeElement != null)
+            {
+                LastConfirmSource = "foot";
+                Activate(activeElement);
+                return;
+            }
+
+            Journal?.Input("foot", (side == FootSide.Right ? "нога правая" : "нога левая")
+                + "; " + JournalCursor() + "; " + JournalHead());
+            Foot?.Invoke(side);
         }
 
         /// <summary>Строка такта sensor (T111f2a, T110ad2, T110ai1): вступление от окна

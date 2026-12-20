@@ -1,19 +1,25 @@
 // T111f2b2: источник жестов (specs/player/trial-architecture.md, Contract «Переходники: один
 // вход команд»): события GestureController переводит в команды Confirm/Cancel и подаёт в
 // единый вход UserInput; навигацию не решает. Строки ввода «shake» и «nod» пишет источник
-// (принцип 3): текст тот же, что писало окно до переноса. Задержку кивка на шаге «Точность
-// низка» здесь нет — она живёт в мосте LegacyHeadYes окна до T111f4: голосовое «да» задержки
-// не имеет, различие источников — в действии моста.
+// (принцип 3): текст тот же, что писало окно до переноса. Новые способы добавляются здесь
+// и только здесь (trial-architecture): вторая рука (T110ah2) → Confirm(Gesture), нога
+// (S153, T153b): правая → Confirm(Gesture), левая → Cancel(Gesture). Строки ввода
+// «side-arm» и «foot» пишет контроллер (владелец), здесь их не дублируем. Задержку кивка
+// на шаге «Точность низка» здесь нет — она живёт в мосте LegacyHeadYes окна до T111f4:
+// голосовое «да» задержки не имеет, различие источников — в действии моста.
 
 namespace PlayerTrial
 {
     using System;
     using System.Windows;
     using DanceLab.Core.Flow;
+    using DanceLab.Core.Gestures;
 
     /// <summary>Перевод сырых жестов в команды: кивок без цели → Confirm(Gesture),
-    /// покачивание → Cancel(Gesture); кивок на элементе с объявленной командой (FlowDecl.Kind)
-    /// → команда этого вида с источником Gesture (T111f2c2).</summary>
+    /// покачивание → Cancel(Gesture), вторая рука → Confirm(Gesture), нога правая →
+    /// Confirm(Gesture), нога левая → Cancel(Gesture); кивок на элементе с объявленной
+    /// командой (FlowDecl.Kind) → команда этого вида с источником Gesture
+    /// (T111f2c2).</summary>
     internal sealed class GestureInput : IDisposable
     {
         private readonly GestureController gestures;
@@ -29,6 +35,8 @@ namespace PlayerTrial
             gestures.Shake += Shake;
             gestures.FreeNod += Nod;
             gestures.Activated += Activated;
+            gestures.SideArm += SideArm;
+            gestures.Foot += Foot;
         }
 
         /// <summary>Покачивание головой: строка ввода (T110ad2; курсор и голова — T110ai1),
@@ -85,6 +93,43 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Вторая рука без выбранного элемента (T110ah2): строку ввода side-arm
+        /// пишет контроллер; в отладочном оформлении команд нет (К3), иначе Confirm(Gesture).</summary>
+        public void SideArm()
+        {
+            if (input.Options.Mode != UiMode.Game)
+            {
+                return;
+            }
+
+            input.Confirm(FlowSource.Gesture);
+        }
+
+        /// <summary>Нога (S153, T153b): правая — «да», левая — «нет»; строку ввода foot
+        /// пишет контроллер; в отладочном оформлении команд нет (К3), иначе Confirm/Cancel
+        /// с источником Gesture в единый вход.</summary>
+        public void Foot(FootSide side)
+        {
+            if (side == FootSide.None)
+            {
+                return;
+            }
+
+            if (input.Options.Mode != UiMode.Game)
+            {
+                return;
+            }
+
+            if (side == FootSide.Right)
+            {
+                input.Confirm(FlowSource.Gesture);
+            }
+            else
+            {
+                input.Cancel(FlowSource.Gesture);
+            }
+        }
+
         /// <summary>Снятие подписок на события контроллера.</summary>
         public void Dispose()
         {
@@ -97,6 +142,8 @@ namespace PlayerTrial
             gestures.Shake -= Shake;
             gestures.FreeNod -= Nod;
             gestures.Activated -= Activated;
+            gestures.SideArm -= SideArm;
+            gestures.Foot -= Foot;
         }
     }
 }

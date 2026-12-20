@@ -32,8 +32,9 @@ namespace DanceLab.Core.Gestures
     /// человек не пропал из кадра. Кадр без человека, с человеком без таза или без обеих
     /// голеностопов обнуляет накопление. Кадр, где таз или голеностоп не отслежен
     /// (предполагаемый или неизвестный), не растит и не обнуляет накопление, пока такие кадры
-    /// подряд идут не больше трети удержания, дольше — обнуляет. Сторона по имени сустава:
-    /// AnkleRight — правая, AnkleLeft — левая (нейминг реконструкции Kinect-трекера).
+    /// подряд идут не больше трети удержания, дольше — обнуляет. Сторона по каноническим
+    /// вариантам имени сустава (T153b, как в Canonicalizer): Kinect (AnkleRight/AnkleLeft,
+    /// SpineBase), Nuitrack (RightAnkle/LeftAnkle, Waist) — жест работает с любым трекером.
     /// </remarks>
     public sealed class FootConfirmTracker
     {
@@ -55,14 +56,15 @@ namespace DanceLab.Core.Gestures
         /// </summary>
         public const double FootUntrackedShare = 1.0 / 3.0;
 
-        /// <summary>Имя сустава таза в позе.</summary>
-        private const string SpineBaseJoint = "SpineBase";
+        /// <summary>Варианты имени сустава таза у трекеров (канонический доступ, как в
+        /// Canonicalizer): Kinect, Nuitrack и канонический.</summary>
+        private static readonly string[] SpineBaseNames = { "SpineBase", "Waist", "root" };
 
-        /// <summary>Имя сустава правого голеностопа: правая нога — «да».</summary>
-        private const string AnkleRightJoint = "AnkleRight";
+        /// <summary>Варианты имени правого голеностопа: правая нога — «да».</summary>
+        private static readonly string[] AnkleRightNames = { "AnkleRight", "RightAnkle", "ankle_r" };
 
-        /// <summary>Имя сустава левого голеностопа: левая нога — «нет».</summary>
-        private const string AnkleLeftJoint = "AnkleLeft";
+        /// <summary>Варианты имени левого голеностопа: левая нога — «нет».</summary>
+        private static readonly string[] AnkleLeftNames = { "AnkleLeft", "LeftAnkle", "ankle_l" };
 
         /// <summary>Допуск накопления: накопленная сумма кратных 1/30 долей секунды не добирает до 1,2 из-за ошибки double.</summary>
         private const double Epsilon = 1e-9;
@@ -97,9 +99,9 @@ namespace DanceLab.Core.Gestures
         /// <summary>Один кадр: pose null — человека нет; dtSec — длительность кадра, секунды.</summary>
         public void Update(double dtSec, ReconstructedPose? pose)
         {
-            var spine = pose?.Find(SpineBaseJoint);
-            var right = pose?.Find(AnkleRightJoint);
-            var left = pose?.Find(AnkleLeftJoint);
+            var spine = Find(pose, SpineBaseNames);
+            var right = Find(pose, AnkleRightNames);
+            var left = Find(pose, AnkleLeftNames);
 
             // Кадр без человека, с человеком без таза или без обеих голеностопов: накопление
             // обнуляется, человек пропал — подтверждение взводится заново.
@@ -242,6 +244,27 @@ namespace DanceLab.Core.Gestures
         {
             BreakAttempt(rearm: true);
             _lastHolding = FootSide.None;
+        }
+
+        /// <summary>Сустав по каноническим вариантам имени (T153b): первый найденный в позе;
+        /// Kinect-имя первое — у поз Kinect и Nuitrack вариант ровно один, смешанных поз нет.</summary>
+        private static ReconstructedJoint? Find(ReconstructedPose? pose, string[] names)
+        {
+            if (pose == null)
+            {
+                return null;
+            }
+
+            for (var i = 0; i < names.Length; i++)
+            {
+                var joint = pose.Find(names[i]);
+                if (joint != null)
+                {
+                    return joint;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Выдвижение стороны: SpineBase.Z − Ankle.Z, метры.</summary>
