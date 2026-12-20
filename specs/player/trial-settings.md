@@ -17,7 +17,7 @@
 
 **S4.** Значение сохраняется при каждом изменении в файле `data/settings/tuning.json` и читается при старте игры. Файла нет, он повреждён или число вне границ — 2,5 секунды.
 
-**S5.** Отдельных чисел удержания в коде больше нет: у каждого из семи удержаний значение приходит из настройки, единственное число по умолчанию живёт в одном месте (класс настроек). Прежние константы (`SceneSetupRayHoldSec`, `StartGateHoldSec`, `RitualTracker.HoldSec`, `GestureTracker.PageHoldSec`, литерал обучения наведению) удалены.
+**S5.** Отдельных чисел удержания в коде больше нет: у каждого из семи удержаний значение приходит из настройки, единственное число по умолчанию живёт в одном месте (класс настроек). Прежние константы (`SceneSetupRayHoldSec`, `StartGateHoldSec`, `RitualTracker.HoldSec`, `GestureTracker.PageHoldSec`, литерал обучения наведению) удалены; подпись счёта времени шага «Остановка танца» обучения («Держите 4 секунды») строится от настройки.
 
 **S6.** В проверочных запусках (регрессии, снимки, заданное состояние) настройка читается из демо-файла `data/preview/tuning-demo.json` и пишется в него; файл владельца не читается и не меняется. Демо-файла нет — 2,5 секунды.
 
@@ -77,6 +77,7 @@ namespace DanceLab.Core.Settings
         public TuningSettings(double holdSec);      // значение ограничивается границами
         public TuningSettings WithHoldSec(double holdSec);
         public TuningSettings StepHold(int steps);  // steps умножить на HoldStepSec от текущего, с ограничением границ; steps 0 — то же значение
+        public static string HoldWords(double holdSec);   // слово после числа: «1 секунду», «N секунды», «N секунд», дробное «N,N секунды» — для подписей
     }
 
     public static class TuningStore
@@ -97,7 +98,7 @@ namespace DanceLab.Core.Settings
   - `RitualLeader`: статические константы заменяются экземпляром `RitualLeader(double holdSec)` со свойствами `LeaderHoldSec` (на полсекунды больше `holdSec`), `OutHoldEndSec`, `LiftUpEndSec`, `UpHoldEndSec`, `LowerEndSec`, `DurationSec` и прежними методами, берущими время из экземпляра; неизменные константы (стойка, углы, переходы) остаются.
   - `EdgePager`: параметр конструктора `holdSec` становится свойством `public double HoldSec { get; set; }`, чтение на каждом шаге.
   - `GestureTracker.PageHoldSec` удаляется вместе с упоминаниями в комментариях.
-- Тесты ядра: `TuningSettingsTests` (умолчание 2,5; ограничение границ сверху и снизу; `StepHold` на шаг, на границе и с нулём; `WithHoldSec`), `TuningStoreTests` (запись и чтение тем же значением; файла нет — умолчание; повреждённый файл — умолчание; другая `formatVersion` — умолчание; вне границ и не число — умолчание), `RitualTrackerTests`, `RitualLeaderTests`, `StopPoseTests`, `EdgePagerTests` — числа шагов считаются от переданного удержания, инварианты прежние (счёт ровно на удержании, срабатывание ровно на удержании).
+- Тесты ядра: `TuningSettingsTests` (умолчание 2,5; ограничение границ сверху и снизу; `StepHold` на шаг, на границе и с нулём; `WithHoldSec`; `HoldWords` — целое 1 → «секунду», 2–4 → «секунды», 5–6 → «секунд», дробное → «2,5 секунды»), `TuningStoreTests` (запись и чтение тем же значением; файла нет — умолчание; повреждённый файл — умолчание; другая `formatVersion` — умолчание; вне границ и не число — умолчание), `RitualTrackerTests`, `RitualLeaderTests`, `StopPoseTests`, `EdgePagerTests` — числа шагов считаются от переданного удержания, инварианты прежние (счёт ровно на удержании, срабатывание ровно на удержании).
 
 ### Окно (`tools/player_trial/MainWindow.cs`, `tools/player_trial/SceneSetupShowAccept.cs`)
 
@@ -117,6 +118,7 @@ namespace DanceLab.Core.Settings
 - Экран «Настройки»: название «Настройки», строка «Удержание позы и жеста», значение крупно «2,5 с» (запятая, один знак после запятой), полоса из кнопок «−» и «+». Кнопка на границе остаётся видимой и ничего не делает. «‹ Главное» и покачивание головой ведут в главное меню; кивка без выбранного элемента на этом экране нет.
 - События: `public event Action? SettingsRequested;` (кнопка меню), `public event Action<int>? SettingsHoldStepRequested;` («−» даёт −1, «+» даёт +1).
 - Окно подаёт значение методом `SetTuning(TuningSettings tuning)`.
+- Подпись счёта времени шага «Остановка танца» обучения: «Держите N секунд» строится от настройки (`"Держите " + TuningSettings.HoldWords(holdSec)`); метод `SetTutorialHoldText(string text)`, окно подаёт текст при старте и в `ApplyTuning`; аксессор `TutorialHoldText` остаётся.
 - Аксессоры для проверок: `SettingsHoldValueText` (текст значения), `SettingsMinusButton`, `SettingsPlusButton`, `MenuSettingsButton`.
 - Снимок: `--game-state settings` — экран настроек со значением демо-файла или умолчанием.
 
@@ -134,7 +136,7 @@ namespace DanceLab.Core.Settings
 - [trial-gesture-menu.md](trial-gesture-menu.md): показ курсора в обучении наведению и листание у края — из настроек; правило «Удержания в игре» читается «одно время удержания из настроек».
 - [trial-pre-game.md](trial-pre-game.md): главное меню получает кнопку «Настройки»; позы счёта ритуала держатся время удержания из настроек.
 - [trial-gesture-targets.md](trial-gesture-targets.md): полоса главного меню заполнена (шесть целей).
-- [trial-labels.md](trial-labels.md): «Настройки», «Удержание позы и жеста», «−», «+», значение «N,N с».
+- [trial-labels.md](trial-labels.md): «Настройки», «Удержание позы и жеста», «−», «+», значение «N,N с»; строка «Счёт времени» обучения — «Держите N секунд» по настройке (прежде «Держите 4 секунды»); строка «Пункты главного меню» — шесть кнопок.
 - Отладочная запись ([trial-debug-journal.md](trial-debug-journal.md)): смена настройки — строка журнала с причиной `click:−` или `click:+` и заметка «настройка: удержание N,N с».
 
 ---
