@@ -49,7 +49,9 @@ StepTo(PlaySteps.Preview) (вне ступени StepTo молчит); LeaveToPr
   автомат не выравнивается.
 - tests/DanceLab.View.Tests/PlayerReturnTests.cs — 84 → 84: два факта NoteProgram обновлены —
   переход пишется автомату (machine.State == to), в том числе без журнала.
-- tests/DanceLab.View.Tests/AttemptFlowTests.cs — 149 → 157: факт Jump_LensDiffers... —
+- tests/DanceLab.View.Tests/AttemptFlowTests.cs — 149 → 123: факт Jump_LensDiffers... вынесен
+  в новый AttemptFlowMismatchTests.cs (поправка первого контура, ниже по тексту).
+- tests/DanceLab.View.Tests/AttemptFlowMismatchTests.cs — новый, 80: факт Jump_LensDiffers... —
   действие фичи пишет поля и шаг (как в живом окне), выравнивания нет.
 - tests/DanceLab.View.Tests/FlowCoordinatorBoundaryTests.cs — новый, 102 (лимит 150): 3 факта —
   вход на ступень (автомат вне, линза на Play — следует за окном), выход (автомат на Play,
@@ -110,7 +112,7 @@ StepTo(PlaySteps.Preview) (вне ступени StepTo молчит); LeaveToPr
 - dotnet build DanceLab.sln: 0 ошибок, 0 предупреждений.
 - dotnet test DanceLab.sln (прогон 3, одним вызовом): Core 557 всего — не пройдено 0 (555
   пройдено, 2 пропущены — фикстуры владельца, по дизайну), Capture 57 — 0, View 677 — 0
-  (было 666 в копии на 958bb15: +10 новых фактов), Voice 10 — 0 (9 + 1 пропуск по дизайну).
+  (было 667 в копии на 958bb15: +10 новых фактов), Voice 10 — 0 (9 + 1 пропуск по дизайну).
   GhostCanvasRootTests.Anchor_FirstUserFrame_ThenRootFollowsMovement не падал, повтор не нужен.
 - Прогон 1 (до правки моего теста): View 1 провал — AttemptProgramStepTests.LeaveToPreGame_
   OnPlayStage_NoStep (дефект самого теста, см. «Ход работы»); после исправления — 0.
@@ -119,3 +121,8 @@ StepTo(PlaySteps.Preview) (вне ступени StepTo молчит); LeaveToPr
 не удалось: отсутствие расхождений «флаги разошлись» на живых путях (п. 1 сверки) вне юнит-фактов —
 ждёт прогона регрессий ведущим.
 [21:36] Поправка первого контура: факт Jump_LensDiffers_NextFlowLineEndsWithMismatchOnce вынесен из AttemptFlowTests.cs в новый AttemptFlowMismatchTests.cs (со своей заглушкой-помощником: каталог, Dispose, FlowLines); шапка AttemptFlowTests.cs указывает на новый файл. Строки кода после поправки: AttemptFlowTests.cs 123 (149 на 958bb15, предел 150), AttemptFlowMismatchTests.cs 80 (новый, предел 150); остальные без изменений (Boundary 102, ProgramStep 108, CoordinatorMismatch 139, FlowCoordinator.cs 77, AttemptFeature.cs 1311). Число фактов View не изменилось: 677. Сборка решения с ключом: 0 ошибок, 0 предупреждений; тесты решения одним вызовом: не пройдено 0 (Core 557: 555+2 пропуска, Capture 57, View 677, Voice 10: 9+1 пропуск). CRLF во всех правленых и новых файлах проверен конвертером.
+
+## Поправка ведущего (критик партии 24 и прогон 75, 21.12.2026)
+
+- Строки в «Итоге» приведены к состоянию после поправки первого контура: `AttemptFlowTests.cs` 149 → 123 (факт вынесен в новый `AttemptFlowMismatchTests.cs`, 80 строк кода); число View в копии до задачи — 667 (не 666).
+- Прогон ведущего с окном после влива (прогон 75 на 1da602a, вместе с T111f8l): duo 124, ui 189, catalog 40, pregame 724 — отказов 0; строк flow 145 — столько же, сколько до снятия пересинхронизации (прогон 74), окончаний «флаги разошлись» и «окно осталось» — 0. Тесты в слитой ветке: Core 569, View 694, Capture 57, Voice 10.
