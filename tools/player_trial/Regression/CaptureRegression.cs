@@ -260,29 +260,29 @@ namespace PlayerTrial
                     Say("кадров протокола: кивков=" + nodSecs.Count.ToString(inv)
                         + " покачиваний=" + shakeSecs.Count.ToString(inv)
                         + " кадров курсора=" + buffer.Count.ToString(inv));
-                    var expectations = CaptureRegression.ExpectationsOf(opts.Replay);
+                    var expectations = CaptureMath.ExpectationsOf(opts.Replay);
                     var expectationsName = expectations switch
                     {
-                        CaptureRegression.Expectations.Movements => "movements",
-                        CaptureRegression.Expectations.Pointing => "pointing",
+                        CaptureMath.Expectations.Movements => "movements",
+                        CaptureMath.Expectations.Pointing => "pointing",
                         _ => "None"
                     };
                     Say("ожидания: " + expectationsName + " по пути " + (opts.Replay ?? string.Empty));
-                    if (expectations == CaptureRegression.Expectations.Movements)
+                    if (expectations == CaptureMath.Expectations.Movements)
                     {
                         // ожидания по записи владельца «movements» (спека trial-replay, T110m, T110n)
-                        Assert(CaptureRegression.CountEvents(nodSecs, 26.3, 47.0) >= 5,
+                        Assert(CaptureMath.CountEvents(nodSecs, 26.3, 47.0) >= 5,
                             "кивков в 26,3–47,0 с не меньше 5",
-                            "найдено=" + CaptureRegression.CountEvents(nodSecs, 26.3, 47.0).ToString(inv));
-                        Assert(CaptureRegression.CountEvents(nodSecs, 0.0, 26.2) == 0,
+                            "найдено=" + CaptureMath.CountEvents(nodSecs, 26.3, 47.0).ToString(inv));
+                        Assert(CaptureMath.CountEvents(nodSecs, 0.0, 26.2) == 0,
                             "кивков в 0–26,2 с нет",
-                            "найдено=" + CaptureRegression.CountEvents(nodSecs, 0.0, 26.2).ToString(inv));
-                        Assert(CaptureRegression.CountEvents(shakeSecs, 47.0, 81.9) >= 8,
+                            "найдено=" + CaptureMath.CountEvents(nodSecs, 0.0, 26.2).ToString(inv));
+                        Assert(CaptureMath.CountEvents(shakeSecs, 47.0, 81.9) >= 8,
                             "покачиваний в 47,0–81,9 с не меньше 8",
-                            "найдено=" + CaptureRegression.CountEvents(shakeSecs, 47.0, 81.9).ToString(inv));
-                        Assert(CaptureRegression.CountEvents(shakeSecs, 0.0, 47.0) == 0,
+                            "найдено=" + CaptureMath.CountEvents(shakeSecs, 47.0, 81.9).ToString(inv));
+                        Assert(CaptureMath.CountEvents(shakeSecs, 0.0, 47.0) == 0,
                             "покачиваний в 0–47,0 с нет",
-                            "найдено=" + CaptureRegression.CountEvents(shakeSecs, 0.0, 47.0).ToString(inv));
+                            "найдено=" + CaptureMath.CountEvents(shakeSecs, 0.0, 47.0).ToString(inv));
                         // пятая проверка (T111c3): кивков в 47,0–100 с ни одного —
                         // повороты головы не кивок (спека trial-replay, T110m2)
                         var nodsTailSecs = nodSecs.Where(t => t >= 47.0 && t <= 100.0).ToList();
@@ -295,7 +295,7 @@ namespace PlayerTrial
                                 : string.Empty));
                         Say("stoppose ожидания записи: 82,30–86,67; 89,84–93,47; 96,44–99,97 с (без утверждений)");
                     }
-                    else if (expectations == CaptureRegression.Expectations.Pointing)
+                    else if (expectations == CaptureMath.Expectations.Pointing)
                     {
                         // спокойный курсор по записи владельца «pointing» (спека trial-replay, T111c;
                         // честные метрики в градусах — T110h5): шаг и размах по выданному направлению,
