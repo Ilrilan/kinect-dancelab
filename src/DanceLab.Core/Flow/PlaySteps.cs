@@ -1,5 +1,5 @@
 // T111f3a: имена шагов ступени Play (specs/player/trial-play-states.md, «Шаги ступени Play»,
-// «Контракт» → «Новое публичное API»); строки таблицы — следующие этапы T111f3b.
+// «Контракт» → «Новое публичное API»); строки таблицы — PlayerFlow.Play*.cs (T111f3a, этап 2).
 
 namespace DanceLab.Core.Flow
 {

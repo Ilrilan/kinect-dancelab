@@ -137,5 +137,46 @@ namespace DanceLab.Core.Tests
             Assert.Null(machine.Send(new FlowCommand(CommandKind.CountdownTick, null, FlowSource.Program)));
             Assert.Equal(state, machine.State);
         }
+
+        /// <summary>(6, T111f3a2) Точный ключ с двоеточием и ключ-префикс в одной строке:
+        /// команда с целью PauseCamera:c03 идёт по точному ключу, PauseCamera:c07 — по
+        /// префиксу; в общей таблице у шага PauseCamera есть ключ-префикс PauseCamera:,
+        /// и составная цель по нему находит строку.</summary>
+        [Fact]
+        public void Send_ExactColonKeyAndPrefixKey_ExactFirst()
+        {
+            var state = FlowState.Play(PlaySteps.PauseCamera);
+            var exactTo = FlowState.Play(PlaySteps.PauseMenu);
+            var prefixTo = FlowState.Play(PlaySteps.Paused);
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            {
+                [state] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Press, Targets.PauseCamera("c03"))] = new FlowEdge(exactTo, "ExactPick"),
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(prefixTo, "PrefixPick"),
+                },
+            };
+
+            var exact = new FlowMachine(table, state)
+                .Send(new FlowCommand(CommandKind.Press, Targets.PauseCamera("c03"), FlowSource.Voice));
+            Assert.NotNull(exact);
+            Assert.Equal("ExactPick", exact.Action);
+            Assert.Equal(exactTo, exact.To);
+
+            var byPrefix = new FlowMachine(table, state)
+                .Send(new FlowCommand(CommandKind.Press, Targets.PauseCamera("c07"), FlowSource.Voice));
+            Assert.NotNull(byPrefix);
+            Assert.Equal("PrefixPick", byPrefix.Action);
+            Assert.Equal(prefixTo, byPrefix.To);
+
+            // в общей таблице: ключ-префикс у шага PauseCamera есть, составная цель по нему находит строку
+            Assert.Contains(
+                new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix),
+                (IEnumerable<FlowKey>)PlayerFlow.Table[state].Keys);
+            var inCommon = new FlowMachine(PlayerFlow.Table, state)
+                .Send(new FlowCommand(CommandKind.Press, Targets.PauseCamera("c03"), FlowSource.Voice));
+            Assert.NotNull(inCommon);
+            Assert.Equal("SwitchAngle", inCommon.Action);
+        }
     }
 }

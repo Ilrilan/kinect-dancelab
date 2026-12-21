@@ -1,10 +1,11 @@
-// T111f1+T111f2c1: таблица переходов уровня экранов до игры и корня ступени Play
-// (specs/player/trial-architecture.md, Contract «Ядро: автомат состояний») — сегодняшнее
-// поведение «да», «нет» и «назад». Таблица собрана из частей, чтобы параллельные задачи
-// добавляли строки в разные файлы: строки экранов до игры — PlayerFlow.Screens.cs, строка
-// ступени Play — PlayerFlow.Play.cs; этот файл один раз при первом обращении собирает
-// Table, Actions и States по всем частям. Ключ строки — FlowKey: вид команды, для Press —
-// цель (К8); Press-строк в таблице пока нет (цели нажатия — T111f5b). Cancel на экранах
+// T111f1+T111f2c1+T111f3a2: таблица переходов уровня экранов до игры и ступени Play
+// (specs/player/trial-architecture.md, Contract «Ядро: автомат состояний»; строки ступени
+// Play — specs/player/trial-play-states.md) — сегодняшнее поведение «да», «нет» и «назад».
+// Таблица собрана из частей, чтобы параллельные задачи добавляли строки в разные файлы:
+// строки экранов до игры — PlayerFlow.Screens.cs, строки ступени Play — PlayerFlow.Play*.cs;
+// этот файл один раз при первом обращении собирает Table, Actions и States по всем частям.
+// Ключ строки — FlowKey: вид команды, для Press — цель (К8); Press-строки ступени Play есть
+// (T111f3a), цели нажатия экранов до игры — T111f5b. Cancel на экранах
 // без вопроса — сегодняшнее «нет» покачиванием как «назад» (OnGestureShake, ветки 6-14);
 // строки Back (ключ (Back, null)) — кнопка «‹ Назад» шапки: GoBack()
 // (PreGameChrome.cs:4404-4456) на экранах с безусловным выходом зовёт Show(...) одного
@@ -27,8 +28,8 @@ namespace DanceLab.Core.Flow
     /// <summary>
     /// Таблица переходов пробы игрока и списки действий и состояний — единый источник
     /// (принцип 7). Таблица собирается из частей один раз при первом обращении: экраны до
-    /// игры — PlayerFlow.Screens.cs, ступень Play — PlayerFlow.Play.cs; внешняя поверхность
-    /// не меняется (T111f2c1).
+    /// игры — PlayerFlow.Screens.cs, ступень Play — PlayerFlow.Play*.cs (T111f3a2); внешняя
+    /// поверхность не меняется (T111f2c1).
     /// </summary>
     public static partial class PlayerFlow
     {
@@ -38,7 +39,8 @@ namespace DanceLab.Core.Flow
         }
 
         /// <summary>Строка из клеток: ключ клетки — (вид, null) для всех видов, кроме Press
-        /// (Press-клетки с целью задаёт задача целей нажатия, T111f5b).</summary>
+        /// (Press-клетки с целью — строки ступени Play, T111f3a; цели нажатия экранов до
+        /// игры — T111f5b).</summary>
         private static IReadOnlyDictionary<FlowKey, FlowEdge> Row(
             params (CommandKind Kind, FlowState To, string Action)[] cells)
         {
@@ -81,8 +83,9 @@ namespace DanceLab.Core.Flow
         /// <summary>Имена действий, которые называет таблица; собраны из неё же — второго списка нет.</summary>
         public static IReadOnlyList<string> Actions { get; }
 
-        /// <summary>Все состояния уровня экранов: 24 экрана до игры с пустым шагом и корень
-        /// ступени Play; собираются по всем частям таблицы, состояния без строк тоже (Menu).</summary>
+        /// <summary>Все состояния уровня экранов: 24 экрана до игры с пустым шагом, корень
+        /// ступени Play и 14 именованных шагов ступени Play; собираются по всем частям
+        /// таблицы, состояния без строк тоже (Menu).</summary>
         public static IReadOnlyList<FlowState> States { get; }
 
         // Состояния без строк: Menu — ключом таблицы не является (шапка файла).

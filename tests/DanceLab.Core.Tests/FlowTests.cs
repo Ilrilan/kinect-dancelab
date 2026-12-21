@@ -233,13 +233,13 @@ namespace DanceLab.Core.Tests
             Assert.Equal(FlowState.PreGame(PreGameScreen.Login), machine.State);
         }
 
-        /// <summary>(8) Ровно 25 состояний и 24 ключа; у PreGame-экранов строки только из своего
+        /// <summary>(8) Ровно 39 состояний и 38 ключей; у PreGame-экранов строки только из своего
         /// столбца таблицы.</summary>
         [Fact]
         public void Counts_And_ColumnsMatchSpec()
         {
-            Assert.Equal(25, PlayerFlow.States.Count);
-            Assert.Equal(24, PlayerFlow.Table.Count);
+            Assert.Equal(39, PlayerFlow.States.Count);
+            Assert.Equal(38, PlayerFlow.Table.Count);
 
             foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
             {

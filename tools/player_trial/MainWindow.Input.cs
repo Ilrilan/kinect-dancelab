@@ -626,6 +626,12 @@ namespace PlayerTrial
             CancelRow("CardBack", step => preGame.GoBack());
             CancelRow("ProfileBack", step => preGame.GoBack());
             CancelRow("ShowProfileEdit", step => preGame.GoBack());
+
+            // строки Cancel ступени Play (T111f3a2): имена из таблицы переходов; исполняются с T111f3b0 —
+            // до него автомат на ступени Play стоит на корне с мостом
+            CancelRow("PauseResume", step => ResumeFromPause());
+            CancelRow("PauseCameraClose", step => ClosePauseCameraScreens());
+            CancelRow("PauseViewsClose", step => game.ClosePauseViewsToCamera());
         }
 
 
