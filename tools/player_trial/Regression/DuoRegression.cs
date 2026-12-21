@@ -1136,16 +1136,16 @@ namespace PlayerTrial
                     SlotView.Empty(PlayerSide.Left),
                     SlotView.Empty(PlayerSide.Right),
                 };
-                Say("шаг=жесты-выбор оба=" + GestureBodyIdForDuo(viewsBothOccupied)?.ToString(inv)
-                    + " лев-пуст=" + GestureBodyIdForDuo(viewsLeftEmpty)?.ToString(inv)
-                    + " оба-пуст=" + (GestureBodyIdForDuo(viewsBothEmpty)?.ToString(inv) ?? "null"));
-                Assert(GestureBodyIdForDuo(viewsBothOccupied) == 11
-                        && GestureBodyIdForDuo(viewsLeftEmpty) == 12
-                        && GestureBodyIdForDuo(viewsBothEmpty) == null,
+                Say("шаг=жесты-выбор оба=" + DuoGestureBody.IdFor(viewsBothOccupied)?.ToString(inv)
+                    + " лев-пуст=" + DuoGestureBody.IdFor(viewsLeftEmpty)?.ToString(inv)
+                    + " оба-пуст=" + (DuoGestureBody.IdFor(viewsBothEmpty)?.ToString(inv) ?? "null"));
+                Assert(DuoGestureBody.IdFor(viewsBothOccupied) == 11
+                        && DuoGestureBody.IdFor(viewsLeftEmpty) == 12
+                        && DuoGestureBody.IdFor(viewsBothEmpty) == null,
                     "выбор позы жестов при duo: левое место занято — поза левого, левое пустое — поза правого",
-                    "оба=" + GestureBodyIdForDuo(viewsBothOccupied)?.ToString(inv)
-                    + ", лев-пуст=" + GestureBodyIdForDuo(viewsLeftEmpty)?.ToString(inv)
-                    + ", оба-пуст=" + (GestureBodyIdForDuo(viewsBothEmpty)?.ToString(inv) ?? "null"));
+                    "оба=" + DuoGestureBody.IdFor(viewsBothOccupied)?.ToString(inv)
+                    + ", лев-пуст=" + DuoGestureBody.IdFor(viewsLeftEmpty)?.ToString(inv)
+                    + ", оба-пуст=" + (DuoGestureBody.IdFor(viewsBothEmpty)?.ToString(inv) ?? "null"));
 
                 // демонстрационный кадр на полу (S12, T107f2): DemoFrameOnFloor опускает высоту
                 // корня на поправку, остальные поля те же, исходный кадр не изменён (клон массивов)

@@ -53,11 +53,11 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ConfirmSourceSuffix_BySource()
         {
-            Assert.Equal(" [вторая рука в сторону]", MainWindow.ConfirmSourceSuffix("side-arm"));
-            Assert.Equal(" [нога]", MainWindow.ConfirmSourceSuffix("foot"));
-            Assert.Equal(" [удержание]", MainWindow.ConfirmSourceSuffix("hold"));
-            Assert.Equal(string.Empty, MainWindow.ConfirmSourceSuffix("nod"));
-            Assert.Equal(string.Empty, MainWindow.ConfirmSourceSuffix(string.Empty));
+            Assert.Equal(" [вторая рука в сторону]", ConfirmSources.Suffix("side-arm"));
+            Assert.Equal(" [нога]", ConfirmSources.Suffix("foot"));
+            Assert.Equal(" [удержание]", ConfirmSources.Suffix("hold"));
+            Assert.Equal(string.Empty, ConfirmSources.Suffix("nod"));
+            Assert.Equal(string.Empty, ConfirmSources.Suffix(string.Empty));
         }
     }
 

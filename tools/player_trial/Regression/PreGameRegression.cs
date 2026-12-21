@@ -94,7 +94,7 @@ namespace PlayerTrial
             // зоне (S99); дамп зон пишется в лог регрессии (список экранов на переразбивку, T109g)
             (double X, double Y) ZoneAim(List<GestureTarget> targets, FrameworkElement element, string label)
             {
-                var zones = BuildScreenZones(targets); // полоса — BuildStrip, прочие — Build (T110y1)
+                var zones = ScreenZones.Build(targets, shell.ActualWidth, shell.ActualHeight); // полоса — BuildStrip, прочие — Build (T110y1)
                 var index = targets.FindIndex(t => ReferenceEquals(t.Element, element));
                 var zone = index >= 0 ? zones[index] : default(Zone);
                 var marginX = Math.Min(15.0, zone.Width / 4.0);
@@ -129,8 +129,8 @@ namespace PlayerTrial
                 }
 
                 var screenTargets = CollectGestureTargets(preGame.GestureRoot);
-                var screenZones = BuildScreenZones(screenTargets); // полоса — BuildStrip, прочие — Build (T110y1)
-                var fits = ScreenFits(screenZones, shell.ActualHeight);
+                var screenZones = ScreenZones.Build(screenTargets, shell.ActualWidth, shell.ActualHeight); // полоса — BuildStrip, прочие — Build (T110y1)
+                var fits = ScreenFit.Fits(screenZones, shell.ActualHeight);
                 Say("шаг=сетка-" + label + " целей=" + screenTargets.Count.ToString(inv)
                     + " Fits=" + fits.ToString(inv)
                     + " зоны=" + string.Join(";", screenZones.Select((z, i) => i + ":" + z.Width.ToString("0", inv) + "x" + z.Height.ToString("0", inv))));
@@ -2408,7 +2408,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
 
                 // 1g-вне-ореолов: точка вне всех зон: выбранного элемента нет, кивок ничего не нажимает (S75)
                 var targetsAfterPaging = CollectGestureTargets(preGame.GestureRoot!);
-                var builtZones = BuildScreenZones(targetsAfterPaging); // полоса — BuildStrip (T110y1)
+                var builtZones = ScreenZones.Build(targetsAfterPaging, shell.ActualWidth, shell.ActualHeight); // полоса — BuildStrip (T110y1)
                 var freeX = -1.0;
                 var freeY = -1.0;
                 for (var gy = 20.0; gy < shell.ActualHeight && freeX < 0.0; gy += 40.0)

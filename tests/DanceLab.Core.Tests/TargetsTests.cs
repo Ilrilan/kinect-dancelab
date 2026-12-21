@@ -46,5 +46,53 @@ namespace DanceLab.Core.Tests
             Assert.StartsWith(Targets.PauseViewsCountPrefix, Targets.PauseViewsCount(1), StringComparison.Ordinal);
             Assert.StartsWith(Targets.CameraPrefix, Targets.Camera("c01"), StringComparison.Ordinal);
         }
+
+        /// <summary>(4) Аргумент составной цели после двоеточия (T111f8o): «Camera:c03» → «c03».</summary>
+        [Fact]
+        public void AfterColon_VoiceCameraTarget()
+        {
+            var step = new FlowStep(
+                FlowState.PreGame(PreGameScreen.Menu),
+                new FlowCommand(CommandKind.Press, "Camera:c03", FlowSource.Voice),
+                FlowState.Play("dance"),
+                "SwitchAngle");
+            Assert.Equal("c03", Targets.AfterColon(step));
+        }
+
+        /// <summary>(5) Аргумент после двоеточия (T111f8o): «PauseCamera:c03» → «c03».</summary>
+        [Fact]
+        public void AfterColon_PauseCameraTarget()
+        {
+            var step = new FlowStep(
+                FlowState.Play("pause"),
+                new FlowCommand(CommandKind.Press, "PauseCamera:c03", FlowSource.Pointer),
+                FlowState.Play("pause"),
+                "PauseCamera");
+            Assert.Equal("c03", Targets.AfterColon(step));
+        }
+
+        /// <summary>(6) Число составной цели (T111f8o): «PauseViewsCount:2» → 2.</summary>
+        [Fact]
+        public void Number_PauseViewsCount()
+        {
+            var step = new FlowStep(
+                FlowState.Play("pause"),
+                new FlowCommand(CommandKind.Press, "PauseViewsCount:2", FlowSource.Pointer),
+                FlowState.Play("pause"),
+                "PauseViewsCount");
+            Assert.Equal(2, Targets.Number(step));
+        }
+
+        /// <summary>(7) Число составной цели (T111f8o): «PauseSecond:12» → 12 (двузначное).</summary>
+        [Fact]
+        public void Number_PauseSecond_TwoDigits()
+        {
+            var step = new FlowStep(
+                FlowState.Play("pause"),
+                new FlowCommand(CommandKind.Press, "PauseSecond:12", FlowSource.Gesture),
+                FlowState.Play("pause"),
+                "PauseSecond");
+            Assert.Equal(12, Targets.Number(step));
+        }
     }
 }

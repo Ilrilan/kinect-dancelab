@@ -73,5 +73,21 @@ namespace DanceLab.Core.Flow
         {
             return CameraPrefix + cNN;
         }
+
+        /// <summary>Аргумент составной цели «имя:значение» — часть после двоеточия:
+        /// «Camera:c03» и «PauseCamera:c03» → «c03» (T111f8o: тело прежнего AfterColon окна
+        /// слово в слово).</summary>
+        public static string AfterColon(FlowStep step)
+        {
+            return step.Command.TargetId!.Substring(step.Command.TargetId.LastIndexOf(':') + 1);
+        }
+
+        /// <summary>Число составной цели «имя:n» (PauseSecond, PauseViewsCount, номер
+        /// игрока события StopPoseFired; T111f8o: тело прежнего ActionNumber окна
+        /// слово в слово).</summary>
+        public static int Number(FlowStep step)
+        {
+            return int.Parse(AfterColon(step), CultureInfo.InvariantCulture);
+        }
     }
 }

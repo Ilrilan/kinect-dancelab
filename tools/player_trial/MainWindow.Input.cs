@@ -146,43 +146,17 @@ namespace PlayerTrial
                     zonesForFits[i] = new Zone(halo.Left, halo.Top, halo.Width, halo.Height);
                 }
 
-                if (!ScreenFits(zonesForFits, shell.ActualHeight) && gestureFitsNote.Length == 0)
+                if (!ScreenFit.Fits(zonesForFits, shell.ActualHeight) && gestureFitsNote.Length == 0)
                 {
                     gestureFitsNote = "Жесты: целей " + targets.Count.ToString(CultureInfo.InvariantCulture)
                         + ", зоны не помещаются: экран на переразбивку (S99)";
                     SetStatus(gestureFitsNote);
                 }
-                else if (ScreenFits(zonesForFits, shell.ActualHeight))
+                else if (ScreenFit.Fits(zonesForFits, shell.ActualHeight))
                 {
                     gestureFitsNote = string.Empty;
                 }
             }
-        }
-
-
-        /// <summary>
-        /// «Экран помещается в сетку» (specs/player/trial-layout-gesture.md, S141, «Считалка»):
-        /// целей не больше MaxTargets, и зоны основного поля проходят Fits. Зоны плашек шапки
-        /// стоят у верхнего края и по «Считалке» тянутся только до 0,17 H — это обрезка краем
-        /// окна, а не сжатие соседями, поэтому в проверку они не входят.
-        /// </summary>
-        private static bool ScreenFits(IReadOnlyList<Zone> zones, double height)
-        {
-            if (zones.Count > GestureTargetsMath.MaxTargets)
-            {
-                return false;
-            }
-
-            var mainField = new List<Zone>();
-            foreach (var zone in zones)
-            {
-                if (zone.Y > 0.5)
-                {
-                    mainField.Add(zone); // зона у верхнего края обрезана им: шапка, не основное поле
-                }
-            }
-
-            return GestureTargetsMath.Fits(mainField, height);
         }
 
 
@@ -294,56 +268,6 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Зоны целей экрана (T110y1, пункт E): кнопки полосы (Tag «band-target») —
-        /// GestureTargetsMath.BuildStrip, прочие — Build; группы между собой не расталкиваются,
-        /// как в слое жестов, зоны полосы не сжимаются прежним зазором 0,10 H.</summary>
-        private List<Zone> BuildScreenZones(List<GestureTarget> targets)
-        {
-            var zones = new Zone[targets.Count];
-            var strip = new List<int>();
-            var other = new List<int>();
-            for (var i = 0; i < targets.Count; i++)
-            {
-                var itemBounds = targets[i].Bounds;
-                zones[i] = new Zone(itemBounds.Left, itemBounds.Top, itemBounds.Width, itemBounds.Height);
-                if ((targets[i].Element.Tag as string) == "band-target")
-                {
-                    strip.Add(i);
-                }
-                else
-                {
-                    other.Add(i);
-                }
-            }
-
-            var stripBounds = new Zone[strip.Count];
-            for (var i = 0; i < strip.Count; i++)
-            {
-                stripBounds[i] = zones[strip[i]];
-            }
-
-            var otherBounds = new Zone[other.Count];
-            for (var i = 0; i < other.Count; i++)
-            {
-                otherBounds[i] = zones[other[i]];
-            }
-
-            var builtStrip = GestureTargetsMath.BuildStrip(stripBounds, shell.ActualWidth, shell.ActualHeight);
-            var builtOther = GestureTargetsMath.Build(otherBounds, shell.ActualWidth, shell.ActualHeight);
-            for (var i = 0; i < strip.Count; i++)
-            {
-                zones[strip[i]] = builtStrip[i];
-            }
-
-            for (var i = 0; i < other.Count; i++)
-            {
-                zones[other[i]] = builtOther[i];
-            }
-
-            return new List<Zone>(zones);
-        }
-
-
         /// <summary>Цели жестов на паузе и итогах (S103, S148, S151 trial-layout-gesture.md,
         /// T109le, T110y4): на итоговой карточке — только две кнопки полосы итогов («Старт» и
         /// «К трекам», жесты работают как на паузе); открытый экран «Ракурсы эталона» — только
@@ -433,7 +357,7 @@ namespace PlayerTrial
 
             if (duo && frame.Users.Count >= 2)
             {
-                var duoBodyId = GestureBodyIdForDuo(GestureDuoSlotViews());
+                var duoBodyId = DuoGestureBody.IdFor(GestureDuoSlotViews());
                 return duoBodyId != null && s.TryGetUser(duoBodyId.Value, out var duoPose, out _)
                     ? duoPose
                     : null;
@@ -444,26 +368,6 @@ namespace PlayerTrial
             // интерфейса и hold == false) читают одно и то же значение поля
             var personId = gesturePersonId;
             return personId != null && s.TryGetUser(personId.Value, out var pose, out _) ? pose : null;
-        }
-
-
-        /// <summary>Выбор тела для жестов при duo (trial-duel, S10, T107f): тело левого места, если
-        /// оно занято, иначе тело правого; оба места пусты — null. Отдельная функция — её зовёт
-        /// регрессия напрямую (проверка выбора позы, часть 4).</summary>
-        private static int? GestureBodyIdForDuo(IReadOnlyList<SlotView> views)
-        {
-            if (views.Count == 0)
-            {
-                return null;
-            }
-
-            var left = views[0];
-            if (left.IsOccupied)
-            {
-                return left.Id;
-            }
-
-            return views.Count > 1 && views[1].IsOccupied ? views[1].Id : null;
         }
 
 
@@ -658,18 +562,18 @@ namespace PlayerTrial
 
             // выбор положения, второй ракурс и число ракурсов: аргумент составной цели
             // «имя:значение» — часть цели после двоеточия
-            actions.Register("SwitchAngle", step => SwitchAngle(AfterColon(step)));
+            actions.Register("SwitchAngle", step => SwitchAngle(Targets.AfterColon(step)));
             actions.Register("PauseSecondView", step =>
             {
-                PickSecondView(ActionNumber(step)); // второй ракурс запоминается, сохраняется, второй вид сразу (S132, S134)
+                PickSecondView(Targets.Number(step)); // второй ракурс запоминается, сохраняется, второй вид сразу (S132, S134)
                 RefreshPauseCameraScreens(); // после второго ракурса — обновление экранов (спека, «Действия», T111f3b3)
             });
             actions.Register("PauseViewsCount", step =>
             {
-                SetViewsCount(ActionNumber(step)); // число ракурсов сразу и с сохранением (S130, S134)
+                SetViewsCount(Targets.Number(step)); // число ракурсов сразу и с сохранением (S130, S134)
                 RefreshPauseCameraScreens(); // «Второй ›» и подсветка числа — как у game.PauseViewsCountSelected
             });
-            actions.Register("StopPosePause", step => attemptFeature.FireStopPose(ActionNumber(step)));
+            actions.Register("StopPosePause", step => attemptFeature.FireStopPose(Targets.Number(step)));
 
             // тонкие методы экранов паузы (T111f3b3): вид поднимает событие, окно подаёт
             // команду Press, экран меняет действие таблицы
@@ -677,22 +581,6 @@ namespace PlayerTrial
             actions.Register("PauseSecondRowOpen", step => attemptFeature.OpenPauseSecondRow());
             actions.Register("PauseMainRow", step => attemptFeature.OpenPauseMainRow());
             actions.Register("PauseCameraPage", step => attemptFeature.TurnPauseCameraPage(step.Command.Kind == CommandKind.PageNext ? 1 : -1));
-        }
-
-
-        /// <summary>Аргумент составной цели «имя:значение» — часть после двоеточия:
-        /// «Camera:c03» и «PauseCamera:c03» → «c03».</summary>
-        private static string AfterColon(FlowStep step)
-        {
-            return step.Command.TargetId!.Substring(step.Command.TargetId.LastIndexOf(':') + 1);
-        }
-
-
-        /// <summary>Число составной цели «имя:n» (PauseSecond, PauseViewsCount, номер
-        /// игрока события StopPoseFired).</summary>
-        private static int ActionNumber(FlowStep step)
-        {
-            return int.Parse(AfterColon(step), CultureInfo.InvariantCulture);
         }
 
 
@@ -720,7 +608,7 @@ namespace PlayerTrial
         {
             journal?.Input("activate", "нажатие цели жестом: " + ElementLabels.Label(element)
                 + "; " + gestures.JournalCursor() + "; " + gestures.JournalHead()
-                + ConfirmSourceSuffix(gestures.LastConfirmSource)); // ввод (T110ad2; курсор и голова — T110ai1; суффикс — S154, T110ah2b)
+                + ConfirmSources.Suffix(gestures.LastConfirmSource)); // ввод (T110ad2; курсор и голова — T110ai1; суффикс — S154, T110ah2b)
             if (!tutorialOn || !ReferenceEquals(element, preGame.TutorialPracticeButton))
             {
                 return;
@@ -730,21 +618,6 @@ namespace PlayerTrial
             {
                 NextTutorialStep();
             }
-        }
-
-        /// <summary>Суффикс источника нажатия для строки activate (S154, T110ah2b):
-        /// «side-arm» → « [вторая рука в сторону]», «foot» → « [нога]», «hold» →
-        /// « [удержание]»; «nod», пусто и прочее — без суффикса. Отдельный внутренний
-        /// помощник — безоконная проверка текста (NoButtonTests).</summary>
-        internal static string ConfirmSourceSuffix(string source)
-        {
-            return source switch
-            {
-                "side-arm" => " [вторая рука в сторону]",
-                "foot" => " [нога]",
-                "hold" => " [удержание]",
-                _ => string.Empty,
-            };
         }
 
 
