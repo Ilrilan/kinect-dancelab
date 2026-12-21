@@ -185,10 +185,11 @@ namespace PlayerTrial
 
         /// <summary>
         /// Углы лица из кадра сенсора (S132, specs/player/trial-scene-players.md; правка правила T110n):
-        /// faceBodyId задан — истинно, когда сцена привязывает лицо к этому телу (ключ faceBodyId рядом с
-        /// углами ставит KinectPoseSource) и несёт faceTracked = true и конечные faceYawDeg и facePitchDeg
-        /// (значения лежат как double, float или строка); кадры без пометки тела (старые записи) — ложь.
-        /// faceBodyId не задан — прежнее правило: ровно один человек в кадре. Иначе ложь и нули.
+        /// faceBodyId задан и в кадре есть ключ faceBodyId — истинно, когда сцена привязывает лицо к этому
+        /// телу (ключ faceBodyId рядом с углами ставит KinectPoseSource) и несёт faceTracked = true и
+        /// конечные faceYawDeg и facePitchDeg (значения лежат как double, float или строка); кадр без
+        /// пометки тела (старые записи) — прежнее правило: ровно один человек в кадре. faceBodyId не
+        /// задан — то же прежнее правило. Иначе ложь и нули.
         /// Значения углов не меняются: без инверсии знаков и насыщения.
         /// </summary>
         internal static bool TryReadFaceAngles(SkeletonFrame? frame, out double yawDeg, out double pitchDeg, int? faceBodyId = null)
@@ -206,7 +207,7 @@ namespace PlayerTrial
                 return false;
             }
 
-            if (faceBodyId.HasValue)
+            if (faceBodyId.HasValue && other.ContainsKey("faceBodyId"))
             {
                 // S132: лицо должно быть привязано к телу игрока, сколько бы людей ни было в кадре.
                 if (!TryReadFaceBodyId(other, faceBodyId.Value))
@@ -216,7 +217,8 @@ namespace PlayerTrial
             }
             else if (frame.Users.Count != 1)
             {
-                // Прежнее правило (номер тела не задан): углы только при ровно одном человеке.
+                // Прежнее правило (номер не задан или кадр без пометки тела — записи до S132):
+                // углы только при ровно одном человеке.
                 return false;
             }
 

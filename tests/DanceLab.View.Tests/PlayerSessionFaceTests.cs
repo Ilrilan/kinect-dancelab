@@ -9,10 +9,11 @@ namespace DanceLab.View.Tests
     /// <summary>
     /// Безоконная проверка лица игрока (S132, specs/player/trial-scene-players.md, «Углы лица (S132)»):
     /// TryReadFaceAngles с заданным номером тела игрока читает углы при любом числе людей в кадре, когда
-    /// сцена помечает лицо этим телом (ключ faceBodyId рядом с углами); чужая пометка, кадр записи без
-    /// пометки и нечисловая пометка дают ложь; номер не задан — прежнее правило T110n (ровно один человек).
-    /// TryGetUser подмешивает углы только телу игрока; воспроизведение старой записи остаётся без углов
-    /// (грубый способ чтения головы). Окно не создаётся, сенсор не нужен.
+    /// сцена помечает лицо этим телом (ключ faceBodyId рядом с углами); чужая пометка и нечисловая
+    /// пометка дают ложь; кадр без пометки тела (записи до S132) и незаданный номер — прежнее правило
+    /// T110n (ровно один человек). TryGetUser подмешивает углы только телу игрока; старая запись
+    /// с двумя людьми в кадре остаётся без углов (грубый способ чтения головы). Окно не создаётся,
+    /// сенсор не нужен.
     /// </summary>
     public class PlayerSessionFaceTests
     {
@@ -88,13 +89,14 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void RecordingWithoutBodyMark_False_Zeros()
+        public void RecordingWithoutBodyMark_SingleUser_True_SameValues()
         {
-            // старая запись: углы лица есть, пометки тела лица нет; номер игрока задан — углов нет.
-            Assert.False(PlayerSession.TryReadFaceAngles(
+            // старая запись: углы лица есть, пометки тела лица нет; номер игрока задан, в кадре один
+            // человек — прежнее правило T110n читает углы.
+            Assert.True(PlayerSession.TryReadFaceAngles(
                 MakeFrame(1, FaceDict(true, -12.5, 27.25, null)), out var yaw, out var pitch, PlayerId));
-            Assert.Equal(0.0, yaw);
-            Assert.Equal(0.0, pitch);
+            Assert.Equal(-12.5, yaw);
+            Assert.Equal(27.25, pitch);
         }
 
         [Fact]
@@ -151,18 +153,38 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void Replay_OldRecordingWithoutMark_NoAngles_CoarseHeadPathStays()
+        public void Replay_OldRecordingWithoutMark_SingleUser_True_SameValues()
         {
             // воспроизведение старой записи: в кадрах пометки тела лица нет, окно номер игрока ставит —
-            // углов нет, остаётся грубый способ чтения головы (по положению головы).
+            // при одном человеке в кадре углы читаются прежним правилом T110n и подмешиваются телу игрока.
             var source = new FakeSource();
             using var session = MakeSession(source);
             session.FaceBodyId = PlayerId;
             source.Push(MakeFrame(1, FaceDict(true, -12.5, 27.25, null)));
 
             Assert.True(session.TryGetUser(PlayerId, out var user, out _));
-            Assert.True(double.IsNaN(user.HeadYawDeg));
-            Assert.True(double.IsNaN(user.HeadPitchDeg));
+            Assert.Equal(-12.5, user.HeadYawDeg);
+            Assert.Equal(27.25, user.HeadPitchDeg);
+        }
+
+        [Fact]
+        public void Replay_OldRecordingWithoutMark_TwoUsers_False_Zeros()
+        {
+            // воспроизведение старой записи: пометки тела лица нет, номер игрока задан, в кадре двое —
+            // углов нет, остаётся грубый способ чтения головы (по положению головы).
+            Assert.False(PlayerSession.TryReadFaceAngles(
+                MakeFrame(2, FaceDict(true, -12.5, 27.25, null)), out var yaw, out var pitch, PlayerId));
+            Assert.Equal(0.0, yaw);
+            Assert.Equal(0.0, pitch);
+
+            var source = new FakeSource();
+            using var session = MakeSession(source);
+            session.FaceBodyId = PlayerId;
+            source.Push(MakeFrame(2, FaceDict(true, -12.5, 27.25, null)));
+
+            Assert.True(session.TryGetUser(PlayerId, out var player, out _));
+            Assert.True(double.IsNaN(player.HeadYawDeg));
+            Assert.True(double.IsNaN(player.HeadPitchDeg));
         }
 
         [Fact]
