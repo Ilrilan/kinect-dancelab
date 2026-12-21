@@ -24,7 +24,7 @@
 | `tools/player_trial/Regression/MusicRegression.cs` | 506 | 506 | 1 замена |
 | `tools/player_trial/Flow/FlowCoordinator.cs` | 65 | 70 | +5: в `Handle` перед пересинхронизацией сверка `machine.State` с `readState()` без выравнивания (оба на ступени Play и не равны → `NoteFlagMismatch(lens.Step)`), затем прежний `machine.Jump(lens)`; шапка-комментарий дополнена T111f3c1b |
 | `tests/DanceLab.View.Tests/GameChecksTests.cs` | 36 | 36 | факты переведены на StagePlay: карта членов — 4 имени, лишних членов — 4 |
-| `tests/DanceLab.View.Tests/FlowCoordinatorMismatchTests.cs` | 90 | 143 | +2 факта: расхождение на ступени Play перед командой даёт окончание строке flow; вне ступени Play расхождения нет |
+| `tests/DanceLab.View.Tests/FlowCoordinatorMismatchTests.cs` | 92 | 143 | +2 факта: расхождение на ступени Play перед командой даёт окончание строке flow; вне ступени Play расхождения нет |
 | `tests/DanceLab.View.Tests/AttemptFlowTests.cs` | 145 | 151 | +6: сценарий факта Jump_LensDiffers доведён до нового поведения координатора (линза следует за действием, у второго шага строка «тот же шаг»); смысл факта сохранён |
 | `tests/DanceLab.View.Tests/AttemptStageTests.cs` | — | 99 | новый файл, 5 фактов (лимит 150 не превышен) |
 
@@ -84,4 +84,10 @@
 - (3) AttemptFlowTests.cs сокращён до предела: ключ Resume — локальная переменная, вторая строка таблицы — одной строкой; смысл фактов не менялся. AttemptStageTests.cs и AttemptFlowTests.cs обновлены под новое имя метода.
 - Проверки: grep «Staged|staged|PlayStage|AttemptFeature.Stage|feature.Stage(|.Stage(string» по правленным файлам — 0 вхождений (единственное вхождение подстроки PlayStage — имя существовавшего факта Step_OnPlayStage_NameWithoutPrefix_OutsideStage_Empty, было до этой задачи); сборка решения — 0 ошибок, 0 предупреждений; тесты решения одним вызовом — 0 не пройдено (View.Tests 666/666, Core.Tests 555 + 2 пропущено, Capture.Tests 57/57, Voice.Tests 9 + 1 пропущено). CRLF: отчётный файл был LF — приведён к CRLF (86 строк), во всех остальных правленых файлах CRLF подтверждён (число строк с CR = числу строк).
 - Строки кода после поправки: AttemptFeature.cs 1305 → 1304 (алиас удалён, больше прежних строк файл не меняет); AttemptFlowTests.cs 151 → 149 (предел 150 соблюдён); AttemptStageTests.cs 99; MainWindow.Play.cs 186; GameChecks.cs 14.
+
+## Поправка ведущего (критик партии 22 и прогон 74, 21.12.2026)
+
+- Число в таблице исправлено по замечанию критика: `FlowCoordinatorMismatchTests.cs` до задачи — 92 строки кода (не 90).
+- Числа отчёта даны от копии на базе 93f4536 (`AttemptFeature.cs` 1304, View 666); в слитой ветке — `AttemptFeature.cs` 1308 и View 675 (вместе с T111f8k).
+- Прогон ведущего с окном после влива (прогон 74): duo 124, ui 189, catalog 40, pregame 724 — отказов 0; строк flow 145, окончаний «флаги разошлись» и «окно осталось» — 0: сверка перед командой на живых прогонах расхождений не нашла. Тесты: Core 569, Capture 57, View 675, Voice 10.
 

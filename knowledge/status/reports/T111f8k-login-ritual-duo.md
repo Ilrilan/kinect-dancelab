@@ -97,9 +97,9 @@ LoginFeature.cs 720 → 721 строка кода, DuoLogin.cs 147 → 153 ст�
 
 | Файл | Код до | Код после | Всего строк после |
 |---|---|---|---|
-| tools/player_trial/Features/LoginFeature.cs | 944 | 720 | 916 |
+| tools/player_trial/Features/LoginFeature.cs | 944 | 721 | 917 |
 | tools/player_trial/Login/LoginRitual.cs | — | 135 | 197 |
-| tools/player_trial/Login/DuoLogin.cs | — | 147 | 214 |
+| tools/player_trial/Login/DuoLogin.cs | — | 153 | 225 |
 | tools/player_trial/Login/DuoLoginText.cs | — | 123 | 169 |
 | src/DanceLab.Core/Play/LoginRitualRule.cs | — | 37 | 52 |
 | tests/DanceLab.Core.Tests/LoginRitualRuleTests.cs | — | 98 (12 фактов) | 136 |
@@ -144,7 +144,7 @@ AttemptBodySpots, EnterAs, LoginMeasures, ProfileLegM) — вне перечня
 
 ### Отступления от проекта
 
-1. Ожидение «LoginFeature.cs около 944 → 450–500» не достиглось: 944 → 720. Причина: обвязка
+1. Ожидение «LoginFeature.cs около 944 → 450–500» не достиглось: 944 → 721. Причина: обвязка
    по проекту задачи обязана держать сбор входных (чтения хоста и сессии), записи в поля окна
    (результат значением), строки журнала/saySink и исполнение действий — по замеру это
    ~450 строк кода фичи. Все четыре новых файла — в лимите 200 (135, 147, 123, 37).
@@ -191,4 +191,9 @@ AttemptBodySpots, EnterAs, LoginMeasures, ProfileLegM) — вне перечня
   DuoLineText_WaitingPlace, DuoLineText_AskedSolo переведены на DuoLoginText с состоянием из
   заглушки окна; остальные факты (ApplyDuoAnswer, AcceptDuoSlot, EnterSolo, ResetDuoLogin,
   SwitchLoginMode, ApplyLoginPeople, DuoLoginEngaged) прошли без изменений.
+
+## Поправка ведущего (критик партии 22 и прогон 74, 21.12.2026)
+
+- Итоговая таблица раздела «Итог» обновлена после поправки первого контура (по замечанию критика): `LoginFeature.cs` — 721 строка кода (917 строк файла), `DuoLogin.cs` — 153 (225 строк файла).
+- Прогон ведущего с окном после влива (прогон 74): duo 124, ui 189, catalog 40, pregame 724 — отказов 0. Тесты: Core 569 (567 и 2 пропуска), View 675, Capture 57, Voice 10.
 
