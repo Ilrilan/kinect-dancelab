@@ -75,6 +75,7 @@ namespace PlayerTrial
             var shift = GestureLeader.HeadShift(step, 0.3);
             // наставник шага остановки стоит в позе остановки, как в потоке обучения (S137, T109ze)
             var leader = step == TutorialStep.Stop ? StopPoseDemo.Pose() : GestureLeader.PoseAt(step, 0.3);
+            preGame.SetConfirmMethods(tutorial.StepMethodsMask(step)); // подсказка снимка — по маске шага, как в настоящем потоке (T157b, T157c)
             preGame.Show(PreGameScreen.Tutorial);
             preGame.ShowTutorial(step, leader, null, shift.XM, shift.YM, 0.3);
             Checks.SetGesturesFrozen(true);

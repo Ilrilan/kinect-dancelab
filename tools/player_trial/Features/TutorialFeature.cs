@@ -226,7 +226,7 @@ namespace PlayerTrial
         /// не сужают — наведение засчитывается любым включённым нажатием (удержание в том
         /// числе), остановка ведётся позой, маске не подвластной. Шаг показываемого способа
         /// оставляет включённым только его: нажатие другим способом не возникает.</summary>
-        private ConfirmMethods StepMethodsMask(TutorialStep step)
+        internal ConfirmMethods StepMethodsMask(TutorialStep step)
         {
             var mask = MethodsMask(); // включатели из настройки (S156), как окно раздаёт их при старте
             if (step == TutorialStep.Point || step == TutorialStep.Stop)
