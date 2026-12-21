@@ -39,9 +39,10 @@ namespace PlayerTrial
     {
         private AttemptFeature? _attemptFeature;
 
-        /// <summary>Поверхность событий попытки (T111f3b4): окно реализует IAttemptFlow
+        /// <summary>Поверхность хода попытки (T111f3b4+T111f3c1a): окно реализует IAttemptFlow
         /// классом AttemptFlow и отдаёт фиче в конструкторе; создаётся в конструкторе окна
-        /// сразу после userInput — до RegisterFlowActions и до первого обращения фичи.</summary>
+        /// сразу после userInput с автоматом, читателем линзы ReadFlowState и координатором —
+        /// до RegisterFlowActions и до первого обращения фичи.</summary>
         private readonly AttemptFlow attemptFlow;
 
         /// <summary>Фича «ход танца» (запуск, пауза, отсчёт, ожидание позы, поза остановки, итоги,

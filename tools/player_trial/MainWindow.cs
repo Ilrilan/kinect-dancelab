@@ -1580,7 +1580,7 @@ namespace PlayerTrial
                     }
                 },
                 inputOptions);
-            attemptFlow = new AttemptFlow(userInput); // события попытки (T111f3b4): до RegisterFlowActions и до первого обращения фичи
+            attemptFlow = new AttemptFlow(userInput, machine, ReadFlowState, coordinator); // события попытки и шаг автомата (T111f3b4+T111f3c1a): автомат, линза и координатор созданы выше; до RegisterFlowActions и до первого обращения фичи
             RegisterFlowActions();
             gestureInput = new GestureInput(gestures, userInput, journal); // кивок и покачивание идут через общий вход: подписки окна на Shake и FreeNod сняты (T111f2b2)
             pointerInput = new PointerInput(this, userInput); // мышь по кнопкам с объявленной командой: «назад» шапки — через таблицу (T111f2c2); освобождается вместе с окном — как gestureInput, у окна нет Dispose-сайта
