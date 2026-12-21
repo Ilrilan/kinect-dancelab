@@ -314,24 +314,16 @@ namespace PlayerTrial
     }
 
     /// <summary>Личное состояние человека (UserBody — закрытый вложенный тип окна): ровно те члены,
-    /// которые перенесённый код читает и пишет (замер поиском T111f5b2, таблица в отчёте задачи).
-    /// Окно отдаёт адаптер над вложенным классом (MainWindow.Play.cs).</summary>
+    /// которые перенесённый код читает и пишет (замер поиском T111f5b2, таблица в отчёте задачи;
+    /// калибровка тела — одним членом Calibration, T111f8i). Окно отдаёт адаптер над вложенным
+    /// классом (MainWindow.Play.cs).</summary>
     internal interface IAttemptBody
     {
         HeadingUnwrapper Heading { get; }
-        bool Calibrated { get; set; }
-        DateTime? CalibStart { get; set; }
-        long LastCalibUs { get; set; }
-        IReadOnlyDictionary<string, LimbLengths>? Bones { get; set; }
-        double CalibLegM { get; set; }
-        List<double> ArmLU { get; }
-        List<double> ArmLL { get; }
-        List<double> ArmRU { get; }
-        List<double> ArmRL { get; }
-        List<double> LegLU { get; }
-        List<double> LegLL { get; }
-        List<double> LegRU { get; }
-        List<double> LegRL { get; }
+
+        /// <summary>Сущность «калибровка тела» (S61, T111f8i): буферы длин, готовность, длина ноги,
+        /// словарь длин — внутри типа; применение результата (призрак в соло) — во фиче.</summary>
+        BodyCalibration Calibration { get; }
         TrialScorer? Scorer { get; set; }
         TrialScore? LastScore { get; set; }
         double LastScoredT { get; set; }
@@ -471,19 +463,6 @@ namespace PlayerTrial
         private double coverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; }
         private int coverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; }
         private HeadingUnwrapper userHeading => soloBody.Heading;
-        private List<double> calArmLU => soloBody.ArmLU;
-        private List<double> calArmLL => soloBody.ArmLL;
-        private List<double> calArmRU => soloBody.ArmRU;
-        private List<double> calArmRL => soloBody.ArmRL;
-        private List<double> calLegLU => soloBody.LegLU;
-        private List<double> calLegLL => soloBody.LegLL;
-        private List<double> calLegRU => soloBody.LegRU;
-        private List<double> calLegRL => soloBody.LegRL;
-        private DateTime? calibStart { get => soloBody.CalibStart; set => soloBody.CalibStart = value; }
-        private long lastCalibUs { get => soloBody.LastCalibUs; set => soloBody.LastCalibUs = value; }
-        private bool calibrated { get => soloBody.Calibrated; set => soloBody.Calibrated = value; }
-        private IReadOnlyDictionary<string, LimbLengths>? userBones { get => soloBody.Bones; set => soloBody.Bones = value; }
-        private double userLegM { get => soloBody.CalibLegM; set => soloBody.CalibLegM = value; }
 
         // --- состояние области (перенесено из MainWindow.cs: строки полей одной области удалены
         // из главного файла окна; поле переезжает, если его пользователи — только файлы этой
@@ -505,9 +484,6 @@ namespace PlayerTrial
         internal bool StartGate => startGate;
         internal bool FinalShown => finalShown;
         internal bool PauseMenuOpen => pauseMenuOpen;
-
-        // калибровка: медианы длин костей по первым секундам живого скелета, потом фиксированы
-        private const double CalibrationSeconds = 5.0;
 
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2); контролы
         /// вида не передаются (T111f5e): показ — через IAttemptView.</summary>
@@ -714,10 +690,20 @@ namespace PlayerTrial
                     return null;
                 }
 
-                CollectCalibration(body, lengths, deviceTimeUs);
+                var done = body.Calibration.Collect(lengths, deviceTimeUs, DateTime.UtcNow);
+                if (done != null && ReferenceEquals(body, soloBody))
+                {
+                    // соло: длины призрака следуют за калибровкой человека, как раньше; в игре вдвоём
+                    // центральный призрак эталона от калибровки игроков не зависит (зоны — T107e)
+                    ghostLen = GhostLengths.FromLeg(done.Value.LegM);
+                    ghostLen.UpperArm = done.Value.UpperArm > 0 ? done.Value.UpperArm : ghostLen.UpperArm;
+                    ghostLen.LowerArm = done.Value.LowerArm > 0 ? done.Value.LowerArm : ghostLen.LowerArm;
+                    game.SetGhostLengths(ghostLen);
+                }
+
                 CollectFloorSample(pose, deviceTimeUs); // пол общий на кадр: дедуп по времени кадра
-                var legM = body.Calibrated && body.CalibLegM > 0 ? body.CalibLegM : profileLegM; // без своей калибровки — нога профиля (S61, T72b)
-                userFrame = Canonicalizer.ToCanonical(pose, body.Bones, legM, floorYm, body.Heading);
+                var legM = body.Calibration.Calibrated && body.Calibration.LegM > 0 ? body.Calibration.LegM : profileLegM; // без своей калибровки — нога профиля (S61, T72b)
+                userFrame = Canonicalizer.ToCanonical(pose, body.Calibration.Bones, legM, floorYm, body.Heading);
             }
 
             body.LastFrame = userFrame; // кадр последнего тика — распознаванию позы остановки
@@ -758,13 +744,7 @@ namespace PlayerTrial
         /// сессии триала этот сброс НЕ вызывает.</summary>
         internal void ResetBodyCalibration()
         {
-            calibrated = false;
-            calibStart = null;
-            lastCalibUs = -1;
-            userBones = null;
-            userLegM = 0;
-            calArmLU.Clear(); calArmLL.Clear(); calArmRU.Clear(); calArmRL.Clear();
-            calLegLU.Clear(); calLegLL.Clear(); calLegRU.Clear(); calLegRL.Clear();
+            soloBody.Calibration.Reset();
             lock (floorYSync)
             {
                 rawFloorY = null;
@@ -780,100 +760,6 @@ namespace PlayerTrial
                 ghostLen = GhostLengths.FromLeg(track.LegLengthM);
                 game.SetGhostLengths(ghostLen);
             }
-        }
-
-
-        /// <summary>Пока не откалибровано: копим длины костей реконструктора (раз на кадр); после CalibrationSeconds считаем медианы и фиксируем. Личное состояние человека — body (T107d).</summary>
-        internal void CollectCalibration(IAttemptBody body, IReadOnlyDictionary<string, LimbLengths> lengths, long deviceTimeUs)
-        {
-            if (body.Calibrated || deviceTimeUs == body.LastCalibUs)
-            {
-                return;
-            }
-
-            body.LastCalibUs = deviceTimeUs;
-            body.CalibStart ??= DateTime.UtcNow;
-            if (lengths.TryGetValue("ArmLeft", out var al))
-            {
-                body.ArmLU.Add(al.Upper);
-                body.ArmLL.Add(al.Lower);
-            }
-
-            if (lengths.TryGetValue("ArmRight", out var ar))
-            {
-                body.ArmRU.Add(ar.Upper);
-                body.ArmRL.Add(ar.Lower);
-            }
-
-            if (lengths.TryGetValue("LegLeft", out var ll))
-            {
-                body.LegLU.Add(ll.Upper);
-                body.LegLL.Add(ll.Lower);
-            }
-
-            if (lengths.TryGetValue("LegRight", out var lr))
-            {
-                body.LegRU.Add(lr.Upper);
-                body.LegRL.Add(lr.Lower);
-            }
-
-            if (body.CalibStart.HasValue && (DateTime.UtcNow - body.CalibStart.Value).TotalSeconds < CalibrationSeconds)
-            {
-                return;
-            }
-
-            var uArm = Median(body.ArmLU, body.ArmRU);
-            var lArm = Median(body.ArmLL, body.ArmRL);
-            var thigh = Median(body.LegLU, body.LegRU);
-            var shin = Median(body.LegLL, body.LegRL);
-            if (thigh <= 0 || shin <= 0)
-            {
-                // вырожденное окно (ноги не выучились): собираем заново, остаёмся на длинах эталона
-                body.CalibStart = DateTime.UtcNow;
-                body.LastCalibUs = -1;
-                body.ArmLU.Clear(); body.ArmLL.Clear(); body.ArmRU.Clear(); body.ArmRL.Clear();
-                body.LegLU.Clear(); body.LegLL.Clear(); body.LegRU.Clear(); body.LegRL.Clear();
-                return;
-            }
-
-            body.Calibrated = true;
-
-            body.CalibLegM = thigh + shin;
-            var dict = new Dictionary<string, LimbLengths>();
-            if (uArm > 0 && lArm > 0)
-            {
-                dict["ArmLeft"] = new LimbLengths(uArm, lArm);
-                dict["ArmRight"] = new LimbLengths(uArm, lArm);
-            }
-
-            dict["LegLeft"] = new LimbLengths(thigh, shin);
-            dict["LegRight"] = new LimbLengths(thigh, shin);
-            body.Bones = dict;
-            if (ReferenceEquals(body, soloBody))
-            {
-                // соло: длины призрака следуют за калибровкой человека, как раньше; в игре вдвоём
-                // центральный призрак эталона от калибровки игроков не зависит (зоны — T107e)
-                ghostLen = GhostLengths.FromLeg(body.CalibLegM);
-                ghostLen.UpperArm = uArm > 0 ? uArm : ghostLen.UpperArm;
-                ghostLen.LowerArm = lArm > 0 ? lArm : ghostLen.LowerArm;
-                game.SetGhostLengths(ghostLen);
-            }
-        }
-
-
-        /// <summary>Медиана объединения левой и правой конечности.</summary>
-        internal static double Median(List<double> a, List<double> b)
-        {
-            var all = new List<double>(a.Count + b.Count);
-            all.AddRange(a);
-            all.AddRange(b);
-            if (all.Count == 0)
-            {
-                return 0;
-            }
-
-            all.Sort((x, y) => x.CompareTo(y));
-            return all.Count % 2 == 1 ? all[all.Count / 2] : 0.5 * (all[(all.Count / 2) - 1] + all[all.Count / 2]);
         }
 
 
@@ -954,9 +840,9 @@ namespace PlayerTrial
 
 
         /// <summary>Статус калибровки длин ног в HUD (T18, аудит P1.7): сенсор жив и пользователь виден —
-        /// пока !calibrated строка «нога: калибрую N с» (N = прошло из CalibrationSeconds по calibStart;
-        /// перезапуск вырожденного окна сбрасывает calibStart — счёт снова с нуля), после —
-        /// «нога: X.XX м, готово» (userLegM, фактически откалиброванная длина ноги).
+        /// пока !Calibrated строка «нога: калибрую N с» (N = прошло из CalibrationSeconds по CalibStart;
+        /// перезапуск вырожденного окна сбрасывает CalibStart — счёт снова с нуля), после —
+        /// «нога: X.XX м, готово» (LegM, фактически откалиброванная длина ноги).
         /// Без сенсора или без видимого пользователя строки нет.</summary>
         internal string? LegHudLine(CultureInfo inv, bool seen)
         {
@@ -965,28 +851,28 @@ namespace PlayerTrial
                 return null;
             }
 
-            if (!calibrated)
+            if (!soloBody.Calibration.Calibrated)
             {
-                if (!calibStart.HasValue)
+                if (!soloBody.Calibration.CalibStart.HasValue)
                 {
                     return null;
                 }
 
-                var elapsed = (int)(DateTime.UtcNow - calibStart.Value).TotalSeconds;
+                var elapsed = (int)(DateTime.UtcNow - soloBody.Calibration.CalibStart.Value).TotalSeconds;
                 if (elapsed < 0)
                 {
                     elapsed = 0;
                 }
 
-                if (elapsed > (int)CalibrationSeconds)
+                if (elapsed > (int)BodyCalibration.CalibrationSeconds)
                 {
-                    elapsed = (int)CalibrationSeconds;
+                    elapsed = (int)BodyCalibration.CalibrationSeconds;
                 }
 
                 return "нога: калибрую " + elapsed.ToString(inv) + " с";
             }
 
-            return "нога: " + userLegM.ToString("0.00", inv) + " м, готово";
+            return "нога: " + soloBody.Calibration.LegM.ToString("0.00", inv) + " м, готово";
         }
 
 

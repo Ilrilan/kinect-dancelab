@@ -111,19 +111,10 @@ namespace PlayerTrial
             public AttemptBodyForward(UserBody body) { this.body = body; }
 
             public HeadingUnwrapper Heading => body.Heading;
-            public bool Calibrated { get => body.Calibrated; set => body.Calibrated = value; }
-            public DateTime? CalibStart { get => body.CalibStart; set => body.CalibStart = value; }
-            public long LastCalibUs { get => body.LastCalibUs; set => body.LastCalibUs = value; }
-            public IReadOnlyDictionary<string, LimbLengths>? Bones { get => body.Bones; set => body.Bones = value; }
-            public double CalibLegM { get => body.CalibLegM; set => body.CalibLegM = value; }
-            public List<double> ArmLU => body.ArmLU;
-            public List<double> ArmLL => body.ArmLL;
-            public List<double> ArmRU => body.ArmRU;
-            public List<double> ArmRL => body.ArmRL;
-            public List<double> LegLU => body.LegLU;
-            public List<double> LegLL => body.LegLL;
-            public List<double> LegRU => body.LegRU;
-            public List<double> LegRL => body.LegRL;
+
+            /// <summary>Сущность «калибровка тела» одним членом (T111f8i): буферы длин, готовность,
+            /// длина ноги и словарь — внутри типа.</summary>
+            public BodyCalibration Calibration => body.Calibration;
             public TrialScorer? Scorer { get => body.Scorer; set => body.Scorer = value; }
             public TrialScore? LastScore { get => body.LastScore; set => body.LastScore = value; }
             public double LastScoredT { get => body.LastScoredT; set => body.LastScoredT = value; }

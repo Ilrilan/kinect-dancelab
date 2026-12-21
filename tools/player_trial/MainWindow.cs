@@ -900,25 +900,9 @@ namespace PlayerTrial
         {
             public readonly HeadingUnwrapper Heading = new HeadingUnwrapper();
 
-            // калибровка: медианы длин костей по первым секундам живого скелета, потом фиксированы
-            public bool Calibrated;
-
-            public DateTime? CalibStart;
-
-            public long LastCalibUs = -1;
-
-            public IReadOnlyDictionary<string, LimbLengths>? Bones;
-
-            public double CalibLegM;
-
-            public readonly List<double> ArmLU = new List<double>();
-            public readonly List<double> ArmLL = new List<double>();
-            public readonly List<double> ArmRU = new List<double>();
-            public readonly List<double> ArmRL = new List<double>();
-            public readonly List<double> LegLU = new List<double>();
-            public readonly List<double> LegLL = new List<double>();
-            public readonly List<double> LegRU = new List<double>();
-            public readonly List<double> LegRL = new List<double>();
+            // калибровка тела: медианы длин костей по первым секундам живого скелета, потом фиксированы
+            // (T111f8i): буферы длин, готовность, длина ноги и словарь — внутри типа BodyCalibration
+            public readonly BodyCalibration Calibration = new BodyCalibration();
 
             public TrialScorer? Scorer;
 
@@ -1010,21 +994,6 @@ namespace PlayerTrial
         /// <summary>Измеренная сенсором высота пола прямо под камерой, м (S133); NaN — плоскости пола
         /// ещё не было. Служит разницей для сдвига запасного пола и показом «рядом» на параметрах сцены.</summary>
         private double measuredFloorHeightM = double.NaN;
-        // Буферы и итог калибровки одного человека: соло — поля окна soloBody с прежними именами
-        // (T107d), игрок пары держит свой набор в PlayerRun (наследует UserBody)
-        private List<double> calArmLU => soloBody.ArmLU;
-        private List<double> calArmLL => soloBody.ArmLL;
-        private List<double> calArmRU => soloBody.ArmRU;
-        private List<double> calArmRL => soloBody.ArmRL;
-        private List<double> calLegLU => soloBody.LegLU;
-        private List<double> calLegLL => soloBody.LegLL;
-        private List<double> calLegRU => soloBody.LegRU;
-        private List<double> calLegRL => soloBody.LegRL;
-        private DateTime? calibStart { get => soloBody.CalibStart; set => soloBody.CalibStart = value; }
-        private long lastCalibUs { get => soloBody.LastCalibUs; set => soloBody.LastCalibUs = value; }
-        private bool calibrated { get => soloBody.Calibrated; set => soloBody.Calibrated = value; }
-        private IReadOnlyDictionary<string, LimbLengths>? userBones { get => soloBody.Bones; set => soloBody.Bones = value; }
-        private double userLegM { get => soloBody.CalibLegM; set => soloBody.CalibLegM = value; }
 
         // управление воспроизведением (S12-S14, S17, S19)
         private string? currentVideoFile;

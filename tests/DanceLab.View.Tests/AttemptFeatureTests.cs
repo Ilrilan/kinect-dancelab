@@ -7,8 +7,9 @@
 //
 // Методы, работающие с медиа, устройствами и таймерами, без окна не проверяются: StepVideoFrame,
 // UpdateVideoFrame, UpdateLive (ход живого игрока и Duo-ветка), UpdateLiveDuo (через host),
-// StepUserBody, CollectCalibration, Median, ResetBodyCalibration (сброс калибровки сенсора),
-// LegHudLine (текст статуса калибровки), UpdateGameChrome, OpenPauseCameraScreens и
+// StepUserBody, ResetBodyCalibration (сброс калибровки сенсора), LegHudLine (текст статуса
+// калибровки; сбор калибровки — тип BodyCalibration, его факты в BodyCalibrationTests),
+// UpdateGameChrome, OpenPauseCameraScreens и
 // RefreshPauseCameraScreens (открытие экранов ракурсов на паузе), ResumeFromPause и TogglePlay
 // и PlayOrResume (носитель: media.Play/Pause/Position), FinishPlayback (конец носителя),
 // StartAttempt (пуск носителя и отсчёт по таймеру окна), ShowFinalOverlayDuo (итоговый экран
@@ -225,19 +226,9 @@ namespace DanceLab.View.Tests
     internal sealed class StubAttemptBody : IAttemptBody
     {
         public HeadingUnwrapper Heading { get; } = new HeadingUnwrapper();
-        public bool Calibrated { get; set; }
-        public DateTime? CalibStart { get; set; }
-        public long LastCalibUs { get; set; } = -1;
-        public IReadOnlyDictionary<string, LimbLengths>? Bones { get; set; }
-        public double CalibLegM { get; set; }
-        public List<double> ArmLU { get; } = new List<double>();
-        public List<double> ArmLL { get; } = new List<double>();
-        public List<double> ArmRU { get; } = new List<double>();
-        public List<double> ArmRL { get; } = new List<double>();
-        public List<double> LegLU { get; } = new List<double>();
-        public List<double> LegLL { get; } = new List<double>();
-        public List<double> LegRU { get; } = new List<double>();
-        public List<double> LegRL { get; } = new List<double>();
+
+        /// <summary>Сущность «калибровка тела» одним членом (T111f8i), как в UserBody окна.</summary>
+        public BodyCalibration Calibration { get; } = new BodyCalibration();
         public TrialScorer? Scorer { get; set; }
         public TrialScore? LastScore { get; set; }
         public double LastScoredT { get; set; } = double.NaN;
