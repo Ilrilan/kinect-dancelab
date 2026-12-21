@@ -1,7 +1,10 @@
 // LoginFeature.cs — фича входа: ритуал, места, вход вдвоём (specs/player/trial-architecture.md,
 // раздел «Фичи», шаблон выноса, T111f5b). Методы и поля области перенесены из
 // MainWindow.Login.cs / MainWindow.Ritual.cs / MainWindow.Duo.cs слово в слово; окно и вид
-// общаются с фичей через ILoginHost и ILoginView. Поведение игры не меняется.
+// общаются с фичей через ILoginHost и ILoginView. Поведение игры не меняется. Счёт
+// «три счёта» — тип Login/LoginRitual с правилом ядра LoginRitualRule, вход вдвоём —
+// типы Login/DuoLogin и Login/DuoLoginText (T111f8k); фича — обвязка показа, журнала
+// и действий окна.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -146,41 +149,13 @@ namespace PlayerTrial
         private IProfilesActions Profiles => profilesFactory();
 
         /// <summary>Меры входа вдвоём: их читают оставшиеся в окне методы входа (EnterDuo, EnterSolo).</summary>
-        internal BodyMeasures?[] DuoRitualMeasures => duoRitualMeasures;
+        internal BodyMeasures?[] DuoRitualMeasures => duoLogin.DuoRitualMeasures;
         private readonly ILoginView preGame;
         private readonly SessionJournal? journal;
 
         // --- Состояние области (перенесено из MainWindow.cs, слово в слово) ---
-        private double leaderAbsentSec;                             // человека нет, секунды (часы призрака)
-        private double ritualDoneT;                                 // часы ритуала в момент завершения
-        private readonly BodyMeasures?[] duoRitualMeasures = { null, null };
-
-        /// <summary>Смотрители головы мест входа вдвоём (T110aa, S18): по одному на место,
-        /// кивок и покачивание читаются у тела своего места — чужой кивок место не переключает.</summary>
-        private readonly HeadAnswerTracker[] duoHead = { new HeadAnswerTracker(), new HeadAnswerTracker() };
-
-        /// <summary>Последние виды мест входа вдвоём (T107c2): строки и кнопки панели можно
-        /// пересчитать вне тика (после закрепления профиля, смены режима).</summary>
-        private SlotView[] lastDuoViews =
-        {
-            SlotView.Empty(PlayerSide.Left),
-            SlotView.Empty(PlayerSide.Right),
-        };
-
-        private readonly Dictionary<int, ReconstructedPose> lastDuoPoses = new Dictionary<int, ReconstructedPose>();
-
-        private double lastDuoFloor;
-
-        private double duoLeaderAbsentSec;                          // на входе вдвоём: людей нет, секунды
-
-        /// <summary>Приветствие узнанного держится столько секунд часов ритуала, затем вход выполняется сам (S60).</summary>
-        private const double GreetHoldSec = 2.0;
-
-        /// <summary>Через сколько секунд после таймаута ритуал начинается сам (S111, на глаз).</summary>
-        private const double RitualRestartSec = 1.5;
-
-        /// <summary>Подсказка после таймаута ритуала (S111, T109s).</summary>
-        private const string RitualRestartHint = "Встаньте в кадр и повторите";
+        private readonly LoginRitual ritualCount = new LoginRitual(); // счёт «три счёта» (T111f8k)
+        private readonly DuoLogin duoLogin = new DuoLogin(); // вход вдвоём: места, счёт, ответы мест (T111f8k)
 
         public LoginFeature(ILoginHost host, ILoginView preGame, SessionJournal? journal,
             Func<IProfilesActions> profiles, ISceneCheckActions sceneCheck)
@@ -288,8 +263,7 @@ namespace PlayerTrial
             ritualMeasures = null;
             lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
             ritualLastTickUtc = DateTime.MinValue;
-            leaderAbsentSec = 0;
-            ritualDoneT = 0;
+            ritualCount.Reset(); // часы отсутствия и часы завершения — с чистого листа (T111f8k)
             ResetDuoLogin(); // вход вдвоём начинается с чистого листа (trial-duel, раздел 4, T107c)
             preGame.SetRitualScene(ritualLeader.PoseAt(0), null, 0, string.Empty);
             preGame.SetRitual(lastRitualState, ritualMatch, string.Empty);
@@ -309,8 +283,7 @@ namespace PlayerTrial
             duoRitualState[1] = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
             duoRitualMatch[0] = new ProfileMatch(null, 0.0);
             duoRitualMatch[1] = new ProfileMatch(null, 0.0);
-            duoRitualMeasures[0] = null;
-            duoRitualMeasures[1] = null;
+            duoLogin.Reset(); // мерки мест, смотрители голов и часы отсутствия — с чистого листа (T111f8k)
             duoRitualFinished[0] = false;
             duoRitualFinished[1] = false;
             duoSlotProfiles[0] = null;
@@ -320,10 +293,7 @@ namespace PlayerTrial
             duoSlotCreating = null;
             duoSoloAsked[0] = false; // вопрос «войти одному?» не переживает сброс входа (T110aa, S21)
             duoSoloAsked[1] = false;
-            duoHead[0].Reset(); // смотрители голов мест: база и взводы — с чистого листа (T110aa)
-            duoHead[1].Reset();
             preGame.SetLoginDuoCreateMode(false);
-            duoLeaderAbsentSec = 0;
             duoConfirmDeclined = false; // отказ не переживает сброс входа (trial-duel-change, T110z1)
             preGame.SetDuoConfirmOffer(false); // вопрос «Играем вдвоём?» скрыт (T110z1)
             preGame.SetLoginDuo(false);
@@ -437,8 +407,7 @@ namespace PlayerTrial
             ritualMatch = new ProfileMatch(null, 0.0);
             ritualMeasures = null;
             lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
-            leaderAbsentSec = 0;
-            ritualDoneT = 0;
+            ritualCount.Reset(); // часы отсутствия и часы завершения — с чистого листа (T111f8k)
             ritualT = 0;
             leaderT = 0;
             ResetDuoLogin(); // парные счёты и строки мест — с чистого листа
@@ -452,7 +421,8 @@ namespace PlayerTrial
         }
 
         /// <summary>Один шаг ритуала: человек из сенсора (или демо), отслеживатель, часы руководителя, узнавание,
-        /// сцена и блок состояния (S58-S63).</summary>
+        /// сцена и блок состояния (S58-S63). Входные собирает фича, счёт ведёт LoginRitual,
+        /// показ и действия окна — здесь (T111f8k).</summary>
         internal void StepRitual(double dt)
         {
             ritualT += dt;
@@ -499,100 +469,49 @@ namespace PlayerTrial
                 }
             }
 
-            lastRitualState = ritual.Update(ritualT, pose, floor);
-            CanonicalFrame? userFrame = null;
-            if (pose != null)
+            var step = ritualCount.Step(dt, ritual, ritualT, ritualFinished, pose, hint, floor,
+                leaderT, remeasureProfileId != null, ritualMatch, profiles.Profiles);
+            lastRitualState = step.State;
+            leaderT = step.LeaderT;
+            if (step.HasFacing)
             {
-                try
-                {
-                    userFrame = Canonicalizer.ToCanonical(pose, null, 0.85, floor);
-                }
-                catch (Exception)
-                {
-                    userFrame = null;
-                }
-            }
-
-            // стойка калибрует сцену (specs/player/trial-scene.md, S111, T109s): в фазе стойки и на
-            // финише окно запоминает азимут корпуса (heading канонического корня) и корень; в профиль
-            // по-прежнему пишутся только мерки
-            if ((lastRitualState.Phase == RitualPhase.Settle || lastRitualState.Phase == RitualPhase.Done)
-                && pose != null && userFrame != null)
-            {
-                ritualFacingRad = userFrame.HeadingRad;
-                ritualRootPos = RitualRootPosition(pose);
-            }
-
-            // часы руководителя (S59, S63): идут, пока человек в кадре (фаза не Waiting);
-            // человека нет дольше GraceSec — обнуляются, и счёт начнётся заново с появлением человека
-            if (lastRitualState.Phase == RitualPhase.Waiting)
-            {
-                leaderAbsentSec += dt;
-                if (leaderAbsentSec > RitualTracker.GraceSec)
-                {
-                    leaderT = 0;
-                }
-            }
-            else
-            {
-                leaderAbsentSec = 0;
-                leaderT += dt;
+                ritualFacingRad = step.FacingRad;
+                ritualRootPos = step.RootPos;
             }
 
             var (count, caption) = ritualLeader.StepAt(leaderT);
-            preGame.SetRitualScene(ritualLeader.PoseAt(leaderT), userFrame, count, caption);
-            if (lastRitualState.Phase == RitualPhase.Waiting && hint.Length == 0 && pose != null)
-            {
-                hint = LegsMissing(pose) ? "Отойдите на шаг назад" : "Войдите в кадр целиком";
-            }
-
-            if (lastRitualState.Phase == RitualPhase.TimedOut && hint.Length == 0)
-            {
-                hint = RitualRestartHint; // ритуал перезапустится сам (S111, T109s)
-            }
-
-            if ((lastRitualState.Phase == RitualPhase.Done || lastRitualState.Phase == RitualPhase.TimedOut) && !ritualFinished)
+            preGame.SetRitualScene(ritualLeader.PoseAt(leaderT), step.UserFrame, count, caption);
+            if (step.Outcome == LoginRitualOutcome.RemeasureFinished || step.Outcome == LoginRitualOutcome.Finished)
             {
                 ritualFinished = true;
-                ritualMeasures = lastRitualState.Measures;
-                if (lastRitualState.Phase == RitualPhase.Done && remeasureProfileId != null)
+                ritualMeasures = step.State.Measures;
+                if (step.Outcome == LoginRitualOutcome.RemeasureFinished)
                 {
                     CalibrateSceneFromRitual(frameScene); // ритуал калибрует сцену и в перезаписи мерок (S111)
                     FinishRemeasure();
                     return;
                 }
 
-                if (lastRitualState.Phase == RitualPhase.Done)
+                if (step.State.Phase == RitualPhase.Done)
                 {
                     CalibrateSceneFromRitual(frameScene); // направление, точка игрока и пол — в сцену (S111, T109s)
                 }
 
-                // узнавание по меркам состояния: Done — медиана «в стороны», TimedOut — мерки стойки (S60, S63)
-                ritualMatch = remeasureProfileId == null && lastRitualState.Measures is { IsValid: true } measures
-                    ? ProfileMatcher.Match(measures, profiles.Profiles)
-                    : new ProfileMatch(null, 0.0);
                 // сходство больше не на экране (specs/player/trial-labels.md, S3, раздел 5): одна строка в журнал окна
+                ritualMatch = step.Match;
                 saySink?.Invoke("сходство " + ritualMatch.Similarity.ToString("0.00", CultureInfo.InvariantCulture));
                 journal?.Note("event", "узнавание: соло профиль " + (ritualMatch.Profile?.Name ?? "нет")
                     + " сходство " + ritualMatch.Similarity.ToString("0.00", CultureInfo.InvariantCulture)
                     + " → " + (ritualMatch.Profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt
                         ? "узнан" : "не узнан")); // решение узнавания (T110ad2, контракт «Явные причины»)
-                ritualDoneT = ritualT;
             }
-
-            // приветствие узнанного держится GreetHoldSec, затем вход выполняется сам (S60); «Это я» — сразу
-            if (ritualFinished && lastRitualState.Phase == RitualPhase.Done && remeasureProfileId == null
-                && ritualMatch.Profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt
-                && ritualT - ritualDoneT >= GreetHoldSec)
+            else if (step.Outcome == LoginRitualOutcome.GreetReady)
             {
                 journal?.Reason("часы: приветствие"); // вход выполняется сам по истечении GreetHoldSec (T110ad4)
-                EnterAs(ritualMatch.Profile, ritualMeasures);
+                EnterAs(ritualMatch.Profile!, ritualMeasures); // профиль узнан в счёте (GreetReady) — не null
                 return;
             }
-
-            // таймаут перезапускает ритуал сам через 1,5 секунды (specs/player/trial-scene.md, S111,
-            // T109s): Reset и снова Waiting; кнопки «Повторить» на входе больше нет
-            if (lastRitualState.Phase == RitualPhase.TimedOut && ritualT - ritualDoneT >= RitualRestartSec)
+            else if (step.Outcome == LoginRitualOutcome.RestartDue)
             {
                 ritual.Reset();
                 ritualFinished = false;
@@ -601,19 +520,16 @@ namespace PlayerTrial
                 ritualFacingRad = double.NaN;
                 ritualRootPos = null;
                 leaderT = 0;
-                leaderAbsentSec = 0;
                 lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
             }
 
-            preGame.SetRitual(lastRitualState, ritualMatch, hint);
+            preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
         }
 
         /// <summary>
         /// Один шаг входа вдвоём (specs/player/trial-duel.md, раздел 4, T107c): тела кадра собирает
-        /// CollectBodySpots и раскладывает PlayerSlots; поза тела места идёт в свой RitualTracker,
-        /// мерки и узнавание считаются для каждого отдельно. Часы руководителя общие, идут, пока
-        /// есть хоть одно тело на местах. Строки «Слева/Справа», прогресс мест и кнопки ведёт
-        /// PreGameChrome.SetRitualDuo.
+        /// DuoLoginText.CollectBodySpots, счёт мест ведёт DuoLogin; показ и записи в состояние
+        /// окна — здесь (T111f8k).
         /// </summary>
         internal void StepRitualDuo(double dt)
         {
@@ -637,7 +553,7 @@ namespace PlayerTrial
                 var frame = s?.Latest;
                 if (s != null && frame != null)
                 {
-                    spots = CollectBodySpots(frame, s.TrackerId);
+                    spots = DuoLoginText.CollectBodySpots(frame, s.TrackerId);
                     foreach (var u in frame.Users)
                     {
                         if (s.TryGetUser(u.Id, out var live, out _))
@@ -648,76 +564,38 @@ namespace PlayerTrial
                 }
             }
 
-            var views = loginSlots.Update(spots, ritualT);
-
-            // часы руководителя: идут, пока есть хоть одно тело на местах. В живом входе тел нет
-            // дольше GraceSec — вход вдвоём выключается (режим выберется по числу людей, T107c2);
-            // в демо людей всегда двое, просто обнуляются часы
-            if (!views[0].IsOccupied && !views[1].IsOccupied)
+            var tick = duoLogin.Step(dt, loginSlots, ritualT, floor, spots, poses, ritualDemo, leaderT,
+                duoRitual, duoRitualFinished, profiles.Profiles, DemoDuoMatch);
+            leaderT = tick.LeaderT;
+            if (tick.SwitchedSolo)
             {
-                duoLeaderAbsentSec += dt;
-                if (ritualDemo)
-                {
-                    if (duoLeaderAbsentSec > RitualTracker.GraceSec)
-                    {
-                        leaderT = 0;
-                    }
-                }
-                else if (duoLeaderAbsentSec > RitualTracker.GraceSec)
-                {
-                    SwitchLoginMode(toDuo: false);
-                    return;
-                }
-            }
-            else
-            {
-                duoLeaderAbsentSec = 0;
-                leaderT += dt;
+                SwitchLoginMode(toDuo: false); // тел нет дольше GraceSec: вход вдвоём выключается (T107c2)
+                return;
             }
 
-            var duoHeadNod = new bool[2]; // сработавшие кивки и покачивания мест этого тика (T110aa)
-            var duoHeadShake = new bool[2];
             for (var i = 0; i < 2; i++)
             {
-                ReconstructedPose? pose = null;
-                if (views[i].Id is int bodyId)
+                duoRitualState[i] = tick.States[i];
+                if (!tick.JustFinished[i])
                 {
-                    poses.TryGetValue(bodyId, out pose);
+                    continue;
                 }
 
-                // голова места отвечает за своё место (T110aa, S18): поза тела места — в
-                // смотритель места, чужой кивок место не переключает
-                var (nod, shake) = duoHead[i].Step(dt, pose);
-                duoHeadNod[i] = nod;
-                duoHeadShake[i] = shake;
-
-                duoRitualState[i] = duoRitual[i].Update(ritualT, pose, floor);
-                if ((duoRitualState[i].Phase == RitualPhase.Done || duoRitualState[i].Phase == RitualPhase.TimedOut)
-                    && !duoRitualFinished[i])
+                duoRitualFinished[i] = true;
+                duoRitualMatch[i] = tick.Matches[i];
+                if (tick.Pin[i] != null)
                 {
-                    duoRitualFinished[i] = true;
-                    duoRitualMeasures[i] = duoRitualState[i].Measures;
-                    duoRitualMatch[i] = ritualDemo
-                        ? DemoDuoMatch(i)
-                        : duoRitualState[i].Measures is { IsValid: true } measures
-                            ? ProfileMatcher.Match(measures, profiles.Profiles)
-                            : new ProfileMatch(null, 0.0);
-                    if (duoRitualMatch[i].Profile != null && duoRitualMatch[i].Similarity >= ProfileMatcher.KnownAt)
-                    {
-                        // узнан: профиль закрепляется за местом сам, строка называет имя (T107c2);
-                        // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)
-                        duoSlotProfiles[i] = duoRitualMatch[i].Profile;
-                        duoSoloAsked[i] = false;
-                    }
-
-                    saySink?.Invoke("сходство " + (i == 0 ? "слева " : "справа ")
-                        + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture));
-                    journal?.Note("event", "узнавание: " + (i == 0 ? "слева" : "справа")
-                        + " профиль " + (duoRitualMatch[i].Profile?.Name ?? "нет")
-                        + " сходство " + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture)
-                        + " → " + (duoRitualMatch[i].Profile != null && duoRitualMatch[i].Similarity >= ProfileMatcher.KnownAt
-                            ? "узнан" : "не узнан")); // решение узнавания места (T110ad2, контракт «Явные причины»)
+                    duoSlotProfiles[i] = tick.Pin[i];
+                    duoSoloAsked[i] = false;
                 }
+
+                saySink?.Invoke("сходство " + (i == 0 ? "слева " : "справа ")
+                    + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture));
+                journal?.Note("event", "узнавание: " + (i == 0 ? "слева" : "справа")
+                    + " профиль " + (duoRitualMatch[i].Profile?.Name ?? "нет")
+                    + " сходство " + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture)
+                    + " → " + (duoRitualMatch[i].Profile != null && duoRitualMatch[i].Similarity >= ProfileMatcher.KnownAt
+                        ? "узнан" : "не узнан")); // решение узнавания места (T110ad2, контракт «Явные причины»)
             }
 
             // ответы мест исполняются после счёта обоих: действие может переключить экран
@@ -732,12 +610,12 @@ namespace PlayerTrial
                     break; // вход уже сменился ответом первого места: второе в этом тике не отвечает
                 }
 
-                if (duoHeadNod[i])
+                if (tick.HeadNod[i])
                 {
                     ApplyDuoAnswer(i, yes: true);
                 }
 
-                if (duoHeadShake[i])
+                if (tick.HeadShake[i])
                 {
                     ApplyDuoAnswer(i, yes: false);
                 }
@@ -746,25 +624,18 @@ namespace PlayerTrial
             var (count, caption) = ritualLeader.StepAt(leaderT);
             preGame.SetRitualSceneDuo(
                 ritualLeader.PoseAt(leaderT),
-                SlotUserFrame(views[0], poses, floor),
-                SlotUserFrame(views[1], poses, floor),
+                tick.LeftFrame,
+                tick.RightFrame,
                 count, caption);
 
-            lastDuoViews = new[] { views[0], views[1] };
-            lastDuoPoses.Clear();
-            foreach (var pair in poses)
-            {
-                lastDuoPoses[pair.Key] = pair.Value;
-            }
-
-            lastDuoFloor = floor;
+            duoLogin.Remember(tick.Views, poses); // последние виды и позы мест — после ответов, как в прежнем тике (T107c2)
             UpdateDuoLoginPanel();
         }
 
         /// <summary>Блок состояния входа вдвоём (trial-duel, раздел 4, T107c): заголовок, пояснение,
         /// строки мест, кнопки мест по результату счёта и «Играть вдвоём» — только когда за обоими
         /// местами закреплены профили (T107c2). Пересчитывается и вне тика: после закрепления
-        /// профиля, смены режима.</summary>
+        /// профиля, смены режима. Тексты мест и кнопки считает DuoLoginText (T111f8k).</summary>
         internal void UpdateDuoLoginPanel()
         {
             string heading;
@@ -785,101 +656,31 @@ namespace PlayerTrial
             }
 
             preGame.SetRitualDuo(heading, note,
-                DuoLineText(0), duoRitualState[0].Progress01, DuoSlotButtonsFor(0),
-                DuoLineText(1), duoRitualState[1].Progress01, DuoSlotButtonsFor(1),
+                DuoLoginText.DuoLineText(0, duoRitualState[0], duoRitualFinished[0], duoSoloAsked[0],
+                    duoSlotProfiles[0], duoRitualMatch[0], duoLogin.LastView(0), duoLogin.LastPoses),
+                duoRitualState[0].Progress01,
+                DuoLoginText.DuoSlotButtonsFor(duoRitualFinished[0], duoSlotProfiles[0], duoRitualMatch[0]),
+                DuoLoginText.DuoLineText(1, duoRitualState[1], duoRitualFinished[1], duoSoloAsked[1],
+                    duoSlotProfiles[1], duoRitualMatch[1], duoLogin.LastView(1), duoLogin.LastPoses),
+                duoRitualState[1].Progress01,
+                DuoLoginText.DuoSlotButtonsFor(duoRitualFinished[1], duoSlotProfiles[1], duoRitualMatch[1]),
                 duoSlotProfiles[0] != null && duoSlotProfiles[1] != null);
         }
 
-        /// <summary>Кнопки места по результату счёта (trial-duel, раздел 4, T107c2): до конца счёта
-        /// кнопок нет; с закреплённым или узнанным профилем — «Войти одному»; предложение —
-        /// «Это я» и «Выбрать профиль»; без узнавания — «Выбрать профиль» и «Новый профиль».</summary>
-        internal DuoSlotButtons DuoSlotButtonsFor(int side)
-        {
-            if (!duoRitualFinished[side])
-            {
-                return DuoSlotButtons.None;
-            }
-
-            if (duoSlotProfiles[side] != null)
-            {
-                return DuoSlotButtons.Solo;
-            }
-
-            var match = duoRitualMatch[side];
-            if (match.Profile == null)
-            {
-                return DuoSlotButtons.Choose;
-            }
-
-            return match.Similarity >= ProfileMatcher.KnownAt ? DuoSlotButtons.Solo : DuoSlotButtons.Confirm;
-        }
-
-        /// <summary>Вид места для правила ответов (T110aa): те же состояния, что у кнопок места
-        /// (DuoSlotButtonsFor) — счёт, профиль, предложение, без совпадения.</summary>
-        internal DuoPlaceKind DuoPlaceKindFor(int side)
-        {
-            if (!duoRitualFinished[side])
-            {
-                return DuoPlaceKind.Counting;
-            }
-
-            if (duoSlotProfiles[side] != null)
-            {
-                return DuoPlaceKind.Profile;
-            }
-
-            var match = duoRitualMatch[side];
-            if (match.Profile == null)
-            {
-                return DuoPlaceKind.NoMatch;
-            }
-
-            return match.Similarity >= ProfileMatcher.KnownAt ? DuoPlaceKind.Profile : DuoPlaceKind.Suggest;
-        }
-
-        /// <summary>
-        /// Корень позы в системе сенсора, м (S111, T109s): SpineBase/Waist напрямую, иначе середина
-        /// бёдер — как считает корень Canonicalizer; суставов корня нет — null.
-        /// </summary>
-        private static DanceLab.Core.Scene.Vec3? RitualRootPosition(ReconstructedPose pose)
-        {
-            foreach (var name in new[] { "SpineBase", "Waist", "root" })
-            {
-                var joint = pose.Find(name);
-                if (joint is { Origin: not JointOrigin.Invalid })
-                {
-                    return new DanceLab.Core.Scene.Vec3(joint.X, joint.Y, joint.Z);
-                }
-            }
-
-            var hipLeft = pose.Find("HipLeft") ?? pose.Find("LeftHip");
-            var hipRight = pose.Find("HipRight") ?? pose.Find("RightHip");
-            if (hipLeft is { Origin: not JointOrigin.Invalid } && hipRight is { Origin: not JointOrigin.Invalid })
-            {
-                return new DanceLab.Core.Scene.Vec3(
-                    (hipLeft.X + hipRight.X) / 2.0,
-                    (hipLeft.Y + hipRight.Y) / 2.0,
-                    (hipLeft.Z + hipRight.Z) / 2.0);
-            }
-
-            return null;
-        }
-
         /// <summary>Ответ «да»/«нет» места входа вдвоём или без места — голос (T110aa, S18-S23):
-        /// состояния мест собирает окно, решение принимает DuoLoginAnswers.Decide, действие
-        /// исполняют те же методы, что и кнопки места. None при показанном вопросе снимает
-        /// вопрос (S21).</summary>
+        /// решение принимает DuoLogin (DuoLoginAnswers.Decide), действие исполняют те же методы,
+        /// что и кнопки места; журнал и показ — здесь (T111f8k). None при показанном вопросе
+        /// снимает вопрос (S21).</summary>
         internal void ApplyDuoAnswer(int? place, bool yes)
         {
             journal?.Input(yes ? "nod" : "shake", place == 0 ? "место: слева"
                 : place == 1 ? "место: справа" : "место: не указано"); // ответ места головой (T110ad2, контракт «Ввод»)
             var places = new[]
             {
-                new DuoPlaceState(DuoPlaceKindFor(0), duoSoloAsked[0]),
-                new DuoPlaceState(DuoPlaceKindFor(1), duoSoloAsked[1]),
+                new DuoPlaceState(DuoLoginText.DuoPlaceKindFor(duoRitualFinished[0], duoSlotProfiles[0], duoRitualMatch[0]), duoSoloAsked[0]),
+                new DuoPlaceState(DuoLoginText.DuoPlaceKindFor(duoRitualFinished[1], duoSlotProfiles[1], duoRitualMatch[1]), duoSoloAsked[1]),
             };
-            var side = place == 0 ? PlayerSide.Left : place == 1 ? PlayerSide.Right : (PlayerSide?)null;
-            var action = DuoLoginAnswers.Decide(places, side, yes);
+            var action = duoLogin.Answer(place, yes, places);
             switch (action.Kind)
             {
                 case DuoLoginActionKind.PlayDuo:
@@ -914,10 +715,10 @@ namespace PlayerTrial
         }
 
         /// <summary>Один тик смотрителя головы места (T110aa): сработавший кивок — «да» места,
-        /// покачивание — «нет».</summary>
+        /// покачивание — «нет». Смотритель — DuoLogin, исполнение ответа — здесь (T111f8k).</summary>
         internal void StepDuoHead(int side, double dtSec, ReconstructedPose? pose)
         {
-            var (nod, shake) = duoHead[side].Step(dtSec, pose);
+            var (nod, shake) = duoLogin.StepDuoHead(side, dtSec, pose);
             if (nod)
             {
                 ApplyDuoAnswer(side, yes: true);
@@ -929,106 +730,11 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Строка места входа вдвоём (trial-duel, раздел 4, T107c, T107c2): «Слева:/Справа:»,
-        /// далее состояние счёта и результат узнавания — имя профиля (закреплённого или узнанного),
-        /// «похоже, вы Имя» или просьба выбрать.</summary>
-        internal string DuoLineText(int side)
-        {
-            var prefix = side == 0 ? "Слева: " : "Справа: ";
-            var state = duoRitualState[side];
-            if (duoRitualFinished[side])
-            {
-                // вопрос «войти одному?» показан в строке места (T110aa, S21): кивок этого места
-                // входит одним, повторное покачивание снимает вопрос
-                if (duoSoloAsked[side])
-                {
-                    return prefix + "войти одному? Кивните — да, покачайте — нет";
-                }
-
-                var pinned = duoSlotProfiles[side];
-                if (pinned != null)
-                {
-                    return prefix + pinned.Name;
-                }
-
-                var match = duoRitualMatch[side];
-                if (match.Profile == null)
-                {
-                    return prefix + "выберите профиль";
-                }
-
-                return match.Similarity >= ProfileMatcher.KnownAt
-                    ? prefix + match.Profile.Name
-                    : prefix + "похоже, вы " + match.Profile.Name;
-            }
-
-            var slot = lastDuoViews[side];
-            ReconstructedPose? pose = null;
-            if (slot.Id is int bodyId)
-            {
-                lastDuoPoses.TryGetValue(bodyId, out pose);
-            }
-
-            if (pose == null)
-            {
-                return prefix + "встаньте на место";
-            }
-
-            if (state.Phase == RitualPhase.Settle)
-            {
-                return prefix + (LegsMissing(pose) ? "отойдите на шаг назад" : "повторяйте за призраком");
-            }
-
-            if (state.Count > 0)
-            {
-                return prefix + "счёт " + state.Count.ToString(CultureInfo.InvariantCulture) + " из 3";
-            }
-
-            return prefix + "повторяйте за призраком";
-        }
-
-        /// <summary>Поза тела места в каноническом виде для силуэта сцены (T107c); тела нет — null.</summary>
-        private CanonicalFrame? SlotUserFrame(SlotView slot, Dictionary<int, ReconstructedPose> poses, double floor)
-        {
-            if (!(slot.Id is int bodyId) || !poses.TryGetValue(bodyId, out var pose))
-            {
-                return null;
-            }
-
-            try
-            {
-                return Canonicalizer.ToCanonical(pose, null, 0.85, floor);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// Тела кадра для PlayerSlots (specs/player/trial-duel.md, раздел 4, T107c): единственное
-        /// место окна со знаком горизонтали. X = -Topology.ScreenXSign(trackerId) * x корня — игра
-        /// рисует вид от сенсора без зеркала, так что игрок, стоящий слева от напарника, если
-        /// смотреть на экран, даёт X меньше; Z — расстояние корня от сенсора.
-        /// </summary>
+        /// <summary>Тела кадра для мест и попытки: зовут окно и попытка (MainWindow.Duo.cs,
+        /// AttemptBodySpots); вычисление — DuoLoginText (T111f8k).</summary>
         internal static List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId)
         {
-            var rootJoint = Topology.Root(trackerId);
-            var sign = Topology.ScreenXSign(trackerId);
-            var spots = new List<BodySpot>(frame.Users.Count);
-            foreach (var u in frame.Users)
-            {
-                foreach (var j in u.Joints)
-                {
-                    if (j.Name == rootJoint && !double.IsNaN(j.X) && !double.IsNaN(j.Z))
-                    {
-                        spots.Add(new BodySpot(u.Id, -sign * j.X, Math.Abs(j.Z)));
-                        break;
-                    }
-                }
-            }
-
-            return spots;
+            return DuoLoginText.CollectBodySpots(frame, trackerId);
         }
 
         /// <summary>«Войти одному» под именем места (trial-duel, раздел 4, T107c, T107c2): вход
@@ -1039,7 +745,7 @@ namespace PlayerTrial
             var i = side == PlayerSide.Left ? 0 : 1;
             // закрепление и мерки читаются до ResetDuoLogin: сброс входа их обнуляет
             var profile = duoSlotProfiles[i];
-            var measures = duoRitualMeasures[i];
+            var measures = duoLogin.DuoRitualMeasures[i];
             duo = false;
             playersCount = 1;
             ResetDuoLogin();
@@ -1058,17 +764,18 @@ namespace PlayerTrial
         }
 
         /// <summary>«Это я» под строкой места (trial-duel, раздел 4, T107c2): предложенный
-        /// профиль закрепляется за местом, кнопки сменяются на «Войти одному».</summary>
+        /// профиль закрепляется за местом, кнопки сменяются на «Войти одному». Профиль предлагает
+        /// DuoLogin, записи и панель — здесь (T111f8k).</summary>
         internal void AcceptDuoSlot(PlayerSide side)
         {
-            var i = side == PlayerSide.Left ? 0 : 1;
-            var match = duoRitualMatch[i];
-            if (match.Profile == null)
+            var profile = duoLogin.AcceptDuoSlot(side, duoRitualMatch);
+            if (profile == null)
             {
                 return;
             }
 
-            duoSlotProfiles[i] = match.Profile;
+            var i = side == PlayerSide.Left ? 0 : 1;
+            duoSlotProfiles[i] = profile;
             duoSoloAsked[i] = false; // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)
             UpdateDuoLoginPanel();
         }
@@ -1123,7 +830,7 @@ namespace PlayerTrial
             var frame = s?.Latest;
             if (!opts.NoSensor && s != null && frame != null)
             {
-                return CollectBodySpots(frame, s.TrackerId);
+                return DuoLoginText.CollectBodySpots(frame, s.TrackerId);
             }
 
             var spots = new List<BodySpot> { new BodySpot(DuoDemoLeftId, -0.6, 2.5) };
@@ -1204,17 +911,6 @@ namespace PlayerTrial
             return preGame.ProfileReturnScreen == PreGameScreen.Login && ritualFinished && ritualMeasures is { IsValid: true }
                 ? ritualMeasures
                 : null;
-        }
-
-        /// <summary>Голова на месте, а лодыжки нет: человек стоит слишком близко, ног не видно (S63).</summary>
-        private static bool LegsMissing(ReconstructedPose pose)
-        {
-            var head = pose.Find("Head");
-            var ankleLeft = pose.Find("AnkleLeft");
-            var ankleRight = pose.Find("AnkleRight");
-            return head != null && head.Origin != JointOrigin.Invalid
-                && (ankleLeft == null || ankleRight == null
-                    || ankleLeft.Origin == JointOrigin.Invalid || ankleRight.Origin == JointOrigin.Invalid);
         }
 
     }

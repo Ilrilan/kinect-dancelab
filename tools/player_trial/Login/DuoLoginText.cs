@@ -1,0 +1,169 @@
+// Login/DuoLoginText.cs — чистые вычисления входа вдвоём (T111f8k, specs/player/trial-architecture.md,
+// задача T111f8, перечень сущностей Features/LoginFeature.cs): строки мест, род занятия места,
+// кнопки места, канонический кадр тела места, тела кадра для раскладки по местам. Тела
+// перенесены из LoginFeature.cs слово в слово; отличия — имена полей и параметров (таблица
+// в отчёте T111f8k). Показ панели и команды остаются во фиче (Features/LoginFeature.cs).
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using DanceLab.Capture;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Play;
+using DanceLab.Core.Profiles;
+using DanceLab.Core.Reconstruction;
+using DanceLab.View;
+using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
+
+namespace PlayerTrial
+{
+    /// <summary>Чистые вычисления входа вдвоём (trial-duel, раздел 4, T107c2, T110aa): без вида
+    /// и окна — состояние места считается от переданных данных (счёт окончен, закреплённый
+    /// профиль, совпадение, последний вид места).</summary>
+    internal static class DuoLoginText
+    {
+        /// <summary>Кнопки места по результату счёта (trial-duel, раздел 4, T107c2): до конца счёта
+        /// кнопок нет; с закреплённым или узнанным профилем — «Войти одному»; предложение —
+        /// «Это я» и «Выбрать профиль»; без узнавания — «Выбрать профиль» и «Новый профиль».</summary>
+        internal static DuoSlotButtons DuoSlotButtonsFor(bool finished, UserProfile? pinned, ProfileMatch match)
+        {
+            if (!finished)
+            {
+                return DuoSlotButtons.None;
+            }
+
+            if (pinned != null)
+            {
+                return DuoSlotButtons.Solo;
+            }
+
+            if (match.Profile == null)
+            {
+                return DuoSlotButtons.Choose;
+            }
+
+            return match.Similarity >= ProfileMatcher.KnownAt ? DuoSlotButtons.Solo : DuoSlotButtons.Confirm;
+        }
+
+        /// <summary>Вид места для правила ответов (T110aa): те же состояния, что у кнопок места
+        /// (DuoSlotButtonsFor) — счёт, профиль, предложение, без совпадения.</summary>
+        internal static DuoPlaceKind DuoPlaceKindFor(bool finished, UserProfile? pinned, ProfileMatch match)
+        {
+            if (!finished)
+            {
+                return DuoPlaceKind.Counting;
+            }
+
+            if (pinned != null)
+            {
+                return DuoPlaceKind.Profile;
+            }
+
+            if (match.Profile == null)
+            {
+                return DuoPlaceKind.NoMatch;
+            }
+
+            return match.Similarity >= ProfileMatcher.KnownAt ? DuoPlaceKind.Profile : DuoPlaceKind.Suggest;
+        }
+
+        /// <summary>Строка места входа вдвоём (trial-duel, раздел 4, T107c, T107c2): «Слева:/Справа:»,
+        /// далее состояние счёта и результат узнавания — имя профиля (закреплённого или узнанного),
+        /// «похоже, вы Имя» или просьба выбрать. slot и poses — последние виды и позы мест (DuoLogin).</summary>
+        internal static string DuoLineText(int side, RitualState state, bool finished, bool soloAsked,
+            UserProfile? pinned, ProfileMatch match, SlotView slot,
+            IReadOnlyDictionary<int, ReconstructedPose> poses)
+        {
+            var prefix = side == 0 ? "Слева: " : "Справа: ";
+            if (finished)
+            {
+                // вопрос «войти одному?» показан в строке места (T110aa, S21): кивок этого места
+                // входит одним, повторное покачивание снимает вопрос
+                if (soloAsked)
+                {
+                    return prefix + "войти одному? Кивните — да, покачайте — нет";
+                }
+
+                if (pinned != null)
+                {
+                    return prefix + pinned.Name;
+                }
+
+                if (match.Profile == null)
+                {
+                    return prefix + "выберите профиль";
+                }
+
+                return match.Similarity >= ProfileMatcher.KnownAt
+                    ? prefix + match.Profile.Name
+                    : prefix + "похоже, вы " + match.Profile.Name;
+            }
+
+            ReconstructedPose? pose = null;
+            if (slot.Id is int bodyId)
+            {
+                poses.TryGetValue(bodyId, out pose);
+            }
+
+            if (pose == null)
+            {
+                return prefix + "встаньте на место";
+            }
+
+            if (state.Phase == RitualPhase.Settle)
+            {
+                return prefix + (LoginRitualRule.LegsMissing(pose) ? "отойдите на шаг назад" : "повторяйте за призраком");
+            }
+
+            if (state.Count > 0)
+            {
+                return prefix + "счёт " + state.Count.ToString(CultureInfo.InvariantCulture) + " из 3";
+            }
+
+            return prefix + "повторяйте за призраком";
+        }
+
+        /// <summary>Поза тела места в каноническом виде для силуэта сцены (T107c); тела нет — null.</summary>
+        internal static CanonicalFrame? SlotUserFrame(SlotView slot, Dictionary<int, ReconstructedPose> poses, double floor)
+        {
+            if (!(slot.Id is int bodyId) || !poses.TryGetValue(bodyId, out var pose))
+            {
+                return null;
+            }
+
+            try
+            {
+                return Canonicalizer.ToCanonical(pose, null, 0.85, floor);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Тела кадра для PlayerSlots (specs/player/trial-duel.md, раздел 4, T107c): единственное
+        /// место окна со знаком горизонтали. X = -Topology.ScreenXSign(trackerId) * x корня — игра
+        /// рисует вид от сенсора без зеркала, так что игрок, стоящий слева от напарника, если
+        /// смотреть на экран, даёт X меньше; Z — расстояние корня от сенсора.
+        /// </summary>
+        internal static List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId)
+        {
+            var rootJoint = Topology.Root(trackerId);
+            var sign = Topology.ScreenXSign(trackerId);
+            var spots = new List<BodySpot>(frame.Users.Count);
+            foreach (var u in frame.Users)
+            {
+                foreach (var j in u.Joints)
+                {
+                    if (j.Name == rootJoint && !double.IsNaN(j.X) && !double.IsNaN(j.Z))
+                    {
+                        spots.Add(new BodySpot(u.Id, -sign * j.X, Math.Abs(j.Z)));
+                        break;
+                    }
+                }
+            }
+
+            return spots;
+        }
+    }
+}

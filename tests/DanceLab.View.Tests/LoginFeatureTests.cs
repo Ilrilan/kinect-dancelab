@@ -138,21 +138,21 @@ namespace DanceLab.View.Tests
         {
             StaRunner.Run(() =>
             {
-                var (feature, _, host) = Make();
+                var (_, _, host) = Make();
 
-                Assert.Equal(DuoSlotButtons.None, feature.DuoSlotButtonsFor(0)); // счёт не окончен
+                Assert.Equal(DuoSlotButtons.None, DuoLoginText.DuoSlotButtonsFor(host.DuoRitualFinished[0], host.DuoSlotProfiles[0], host.DuoRitualMatch[0])); // счёт не окончен
 
                 host.DuoRitualFinished[0] = true;
-                Assert.Equal(DuoSlotButtons.Choose, feature.DuoSlotButtonsFor(0)); // без совпадения
+                Assert.Equal(DuoSlotButtons.Choose, DuoLoginText.DuoSlotButtonsFor(host.DuoRitualFinished[0], host.DuoSlotProfiles[0], host.DuoRitualMatch[0])); // без совпадения
 
                 host.DuoRitualMatch[0] = new ProfileMatch(null, ProfileMatcher.SuggestAt);
-                Assert.Equal(DuoSlotButtons.Choose, feature.DuoSlotButtonsFor(0));
+                Assert.Equal(DuoSlotButtons.Choose, DuoLoginText.DuoSlotButtonsFor(host.DuoRitualFinished[0], host.DuoSlotProfiles[0], host.DuoRitualMatch[0]));
 
                 host.DuoRitualMatch[0] = new ProfileMatch(Profile("Гость"), (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0);
-                Assert.Equal(DuoSlotButtons.Confirm, feature.DuoSlotButtonsFor(0)); // предложение «Это я»
+                Assert.Equal(DuoSlotButtons.Confirm, DuoLoginText.DuoSlotButtonsFor(host.DuoRitualFinished[0], host.DuoSlotProfiles[0], host.DuoRitualMatch[0])); // предложение «Это я»
 
                 host.DuoSlotProfiles[0] = Profile("Аня");
-                Assert.Equal(DuoSlotButtons.Solo, feature.DuoSlotButtonsFor(0)); // закреплён — «Войти одному»
+                Assert.Equal(DuoSlotButtons.Solo, DuoLoginText.DuoSlotButtonsFor(host.DuoRitualFinished[0], host.DuoSlotProfiles[0], host.DuoRitualMatch[0])); // закреплён — «Войти одному»
             });
         }
 
@@ -161,18 +161,18 @@ namespace DanceLab.View.Tests
         {
             StaRunner.Run(() =>
             {
-                var (feature, _, host) = Make();
+                var (_, _, host) = Make();
 
-                Assert.Equal(DuoPlaceKind.Counting, feature.DuoPlaceKindFor(1));
+                Assert.Equal(DuoPlaceKind.Counting, DuoLoginText.DuoPlaceKindFor(host.DuoRitualFinished[1], host.DuoSlotProfiles[1], host.DuoRitualMatch[1]));
 
                 host.DuoRitualFinished[1] = true;
-                Assert.Equal(DuoPlaceKind.NoMatch, feature.DuoPlaceKindFor(1));
+                Assert.Equal(DuoPlaceKind.NoMatch, DuoLoginText.DuoPlaceKindFor(host.DuoRitualFinished[1], host.DuoSlotProfiles[1], host.DuoRitualMatch[1]));
 
                 host.DuoRitualMatch[1] = new ProfileMatch(Profile("Гость"), (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0);
-                Assert.Equal(DuoPlaceKind.Suggest, feature.DuoPlaceKindFor(1));
+                Assert.Equal(DuoPlaceKind.Suggest, DuoLoginText.DuoPlaceKindFor(host.DuoRitualFinished[1], host.DuoSlotProfiles[1], host.DuoRitualMatch[1]));
 
                 host.DuoSlotProfiles[1] = Profile("Гость");
-                Assert.Equal(DuoPlaceKind.Profile, feature.DuoPlaceKindFor(1));
+                Assert.Equal(DuoPlaceKind.Profile, DuoLoginText.DuoPlaceKindFor(host.DuoRitualFinished[1], host.DuoSlotProfiles[1], host.DuoRitualMatch[1]));
             });
         }
 
@@ -181,9 +181,14 @@ namespace DanceLab.View.Tests
         {
             StaRunner.Run(() =>
             {
-                var (feature, _, _) = Make();
-                Assert.Equal("Слева: встаньте на место", feature.DuoLineText(0));
-                Assert.Equal("Справа: встаньте на место", feature.DuoLineText(1));
+                var (_, _, host) = Make();
+                var duo = new DuoLogin(); // последние виды мест: до тика оба места пустые (T111f8k)
+                Assert.Equal("Слева: встаньте на место", DuoLoginText.DuoLineText(0,
+                    host.DuoRitualState[0], host.DuoRitualFinished[0], host.DuoSoloAsked[0],
+                    host.DuoSlotProfiles[0], host.DuoRitualMatch[0], duo.LastView(0), duo.LastPoses));
+                Assert.Equal("Справа: встаньте на место", DuoLoginText.DuoLineText(1,
+                    host.DuoRitualState[1], host.DuoRitualFinished[1], host.DuoSoloAsked[1],
+                    host.DuoSlotProfiles[1], host.DuoRitualMatch[1], duo.LastView(1), duo.LastPoses));
             });
         }
 
@@ -192,14 +197,19 @@ namespace DanceLab.View.Tests
         {
             StaRunner.Run(() =>
             {
-                var (feature, _, host) = Make();
+                var (_, _, host) = Make();
+                var duo = new DuoLogin();
                 host.DuoRitualFinished[0] = true;
                 host.DuoSoloAsked[0] = true;
-                Assert.Equal("Слева: войти одному? Кивните — да, покачайте — нет", feature.DuoLineText(0));
+                Assert.Equal("Слева: войти одному? Кивните — да, покачайте — нет", DuoLoginText.DuoLineText(0,
+                    host.DuoRitualState[0], host.DuoRitualFinished[0], host.DuoSoloAsked[0],
+                    host.DuoSlotProfiles[0], host.DuoRitualMatch[0], duo.LastView(0), duo.LastPoses));
 
                 host.DuoSoloAsked[0] = false;
                 host.DuoSlotProfiles[0] = Profile("Аня");
-                Assert.Equal("Слева: Аня", feature.DuoLineText(0));
+                Assert.Equal("Слева: Аня", DuoLoginText.DuoLineText(0,
+                    host.DuoRitualState[0], host.DuoRitualFinished[0], host.DuoSoloAsked[0],
+                    host.DuoSlotProfiles[0], host.DuoRitualMatch[0], duo.LastView(0), duo.LastPoses));
             });
         }
 
