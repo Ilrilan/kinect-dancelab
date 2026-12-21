@@ -37,7 +37,6 @@ namespace PlayerTrial
         };
 
         private const string NoTimeText = "--:--";
-        private const string MenuDimColor = "#990B0C10";
         private const string CountdownFillColor = "#B30B0C10";
 
         private TextBlock _title = null!;
@@ -124,68 +123,11 @@ namespace PlayerTrial
         /// UpdatePauseMenuLayout.</summary>
         private Grid _pauseMenuBand = null!;
 
-        // --- Экраны ракурсов на паузе (S148, T109le): те же экраны, что на карточке записи ---
-        // «Ракурс» (ряды положений через общий CameraRowsBuilder) и «Ракурсы эталона»
-        // (число ракурсов). Строит GameChrome по состоянию, которое передаёт окно
-        // (SetPauseCameraScreens); действия выбора уходят окну событиями.
-
-        /// <summary>Корень экрана положений на паузе (затемнение и планшет с рядами).</summary>
-        private Grid _pauseCameraMenu = null!;
-
-        /// <summary>Корень экрана «Ракурсы эталона» на паузе.</summary>
-        private Grid _pauseViewsMenu = null!;
-
-        /// <summary>Подложка экрана положений паузы (T110y2): заголовок, полоса, индикатор.</summary>
-        private Grid _pauseCameraHost = null!;
-
-        /// <summary>Подложка экрана «Ракурсы эталона» паузы (T110y2).</summary>
-        private Grid _pauseViewsHost = null!;
-
-        /// <summary>Полосы кнопок экранов паузы (T110y2): слоты StripMath.Slots, размеры ведёт
-        /// UpdatePauseCameraLayout.</summary>
-        private Grid _pauseCameraBand = null!;
-        private Grid _pauseViewsBand = null!;
-
-        /// <summary>Кнопки полос экранов паузы в порядке слотов (T110y2).</summary>
-        private readonly List<Button> _pauseCameraBandButtons = new List<Button>();
-        private readonly List<Button> _pauseViewsBandButtons = new List<Button>();
-
-        /// <summary>Индикаторы листания экранов паузы (S149, T110y2): тот же класс PageIndicator,
-        /// что у экранов до трека (правка первого контура T110y2f); у «Ракурсов эталона» листания нет.</summary>
-        private PageIndicator _pausePageIndicatorCamera = null!;
-        private PageIndicator _pausePageIndicatorViews = null!;
-
-        /// <summary>Последние размеры и боковое поле полосы положений для индикатора (правка
-        /// T110y2f): SetPausePageIndicator перекладывает индикатор без полной раскладки полосы.</summary>
-        private double _pauseIndicatorLayoutWidth;
-        private double _pauseIndicatorLayoutHeight;
-        private double _pauseIndicatorMargin;
-
-        /// <summary>Страница экрана положений паузы (S146, T110y2): положения страницами по
-        /// пять, первая при входе (OpenPauseCamera).</summary>
-        private int _pauseCameraPage;
-
-        /// <summary>Листаемая ли полоса экрана положений (страниц больше одной): поля 0,113 H.</summary>
-        private bool _pauseCameraPaged;
-
-        /// <summary>Последний показ индикатора экрана положений (S149): ставит окно
-        /// SetPausePageIndicator каждый тик листания у края.</summary>
-        private bool _pauseIndicatorForward;
-        private bool _pauseIndicatorBackward;
-        private double _pauseIndicatorForwardProgress;
-        private double _pauseIndicatorBackwardProgress;
-
-        /// <summary>Состояние экранов ракурсов паузы: доступные положения, выбранное, число
-        /// ракурсов, второй ракурс, ряд второго ракурса открыт.</summary>
-        private List<int> _pauseCameraPositions = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
-        private int _pauseCameraCurrent = 1;
-        private int _pauseViewCount = 1;
-        private int _pauseSecondCamera = 3;
-        private bool _pauseSecondRowOpen;
-
-        /// <summary>Ряды экранов паузы всегда из пяти колонок (T109lf, как на карточке записи);
-        /// флаг: ряды уже построены по переданным положениям (до первого размера окна).</summary>
-        private bool _pauseRowsBuilt;
+        /// <summary>Экраны ракурсов на паузе (S148, T109le) — подвид PauseCameraScreens
+        /// (T111f8j): элементы, состояние и операции экранов «Ракурс» и «Ракурсы эталона»
+        /// живут в отдельном классе; связь — три действия (скрыть планшет меню паузы,
+        /// вернуть меню по запрошенному состоянию, обновить таблетку) и восемь событий.</summary>
+        private readonly PauseCameraScreens screens = null!;
 
         /// <summary>Меню паузы открыто (SetPauseMenu): экран положений прячет его планшет,
         /// закрытие экрана возвращает.</summary>
@@ -195,10 +137,6 @@ namespace PlayerTrial
         /// значение, переданное окном в UpdateBottomVisibility; нижняя полоса HUD видна только
         /// при нём и закрытом меню паузы. По умолчанию игра показана — как до правки.</summary>
         private bool _bottomGameUi = true;
-
-        /// <summary>Кнопка пятой колонки ряда 2 экрана положений («Ракурсы ›»/«Основной ›») —
-        /// для проверок регрессии.</summary>
-        private Button? _pauseCameraCorner;
 
         /// <summary>Ожидание начальной позы (S104, trial-dance-flow.md): планшет по центру с
         /// надписью «Встаньте, как призрак» и подсказкой по костям; кнопок нет — выход только
@@ -260,32 +198,37 @@ namespace PlayerTrial
         public FrameworkElement Overlay { get; }
 
         /// <summary>Корень экрана положений на паузе (S148, T109le): цели жестов при открытом
-        /// экране — только его кнопки.</summary>
-        public Panel PauseCameraRoot => _pauseCameraMenu;
+        /// экране — только его кнопки (подвид `PauseCameraScreens`, T111f8j).</summary>
+        public Panel PauseCameraRoot => screens.CameraRoot;
 
-        /// <summary>Корень экрана «Ракурсы эталона» на паузе (S134, S146, T109le).</summary>
-        public Panel PauseViewsRoot => _pauseViewsMenu;
+        /// <summary>Корень экрана «Ракурсы эталона» на паузе (S134, S146, T109le)
+        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
+        public Panel PauseViewsRoot => screens.ViewsRoot;
 
         /// <summary>Экран положений на паузе открыт (S148, T109le) — для проверок регрессии
-        /// и «нет» головой.</summary>
-        public bool PauseCameraOpen => _pauseCameraMenu.Visibility == Visibility.Visible;
+        /// и «нет» головой (подвид `PauseCameraScreens`, T111f8j).</summary>
+        public bool PauseCameraOpen => screens.CameraOpen;
 
-        /// <summary>Экран «Ракурсы эталона» на паузе открыт (S134, T109le).</summary>
-        public bool PauseViewsOpen => _pauseViewsMenu.Visibility == Visibility.Visible;
+        /// <summary>Экран «Ракурсы эталона» на паузе открыт (S134, T109le)
+        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
+        public bool PauseViewsOpen => screens.ViewsOpen;
 
         /// <summary>Угловая кнопка текущей страницы экрана положений («Ракурсы ›»/«Основной ›»,
-        /// S146) — для проверок регрессии; на страницах без угла — null (правка T110y2f).</summary>
-        public FrameworkElement? PauseCameraCornerButton => _pauseCameraCorner;
+        /// S146) — для проверок регрессии; на страницах без угла — null (правка T110y2f)
+        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
+        public FrameworkElement? PauseCameraCornerButton => screens.CornerButton;
 
         /// <summary>Индикатор листания показан на паузе (S149, правка T110y2f) — для безоконных
-        /// проверок раскладки.</summary>
-        internal bool PausePageIndicatorVisible => _pausePageIndicatorCamera.IsVisible;
+        /// проверок раскладки (подвид `PauseCameraScreens`, T111f8j).</summary>
+        internal bool PausePageIndicatorVisible => screens.IndicatorVisible;
 
-        /// <summary>Контур кольца «›» индикатора паузы — для безоконных проверок раскладки.</summary>
-        internal FrameworkElement PausePageRingForwardElement => _pausePageIndicatorCamera.RingForwardElement;
+        /// <summary>Контур кольца «›» индикатора паузы — для безоконных проверок раскладки
+        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
+        internal FrameworkElement PausePageRingForwardElement => screens.RingForwardElement;
 
-        /// <summary>Стрелка «›» индикатора паузы — для безоконных проверок раскладки.</summary>
-        internal FrameworkElement PausePageArrowForwardElement => _pausePageIndicatorCamera.ArrowForwardElement;
+        /// <summary>Стрелка «›» индикатора паузы — для безоконных проверок раскладки
+        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
+        internal FrameworkElement PausePageArrowForwardElement => screens.ArrowForwardElement;
 
         /// <summary>Панель меню паузы (S103, S148): корень целей жестов на паузе — кнопки меню;
         /// полосы HUD целей жеста не имеют (их Tag «no-gesture» целиком).</summary>
@@ -329,15 +272,18 @@ namespace PlayerTrial
         public event EventHandler? PauseResumeClick, PauseRestartClick, PauseCameraClick, PauseBackClick;
 
         /// <summary>Выбор положения основного ракурса на экране паузы (S146, S148, T109le):
-        /// экран уже закрыт в меню паузы, окно меняет ракурс с сохранением времени трека.</summary>
+        /// экран уже закрыт в меню паузы, окно меняет ракурс с сохранением времени трека
+        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
         public event Action<int>? PauseCameraPicked;
 
         /// <summary>Выбор положения второго ракурса на экране паузы (S132, S146, T109le):
-        /// экран остаётся открытым, окно запоминает и показывает второй вид.</summary>
+        /// экран остаётся открытым, окно запоминает и показывает второй вид
+        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
         public event Action<int>? PauseSecondPicked;
 
         /// <summary>Число ракурсов на экране «Ракурсы эталона» паузы (S130, S134, T109le):
-        /// окно применяет сразу (панель второго вида) и сохраняет.</summary>
+        /// окно применяет сразу (панель второго вида) и сохраняет
+        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
         public event Action<int>? PauseViewsCountSelected;
 
         /// <summary>Экраны ракурсов паузы, вид только поднимает событие, окно подаёт команду
@@ -345,7 +291,7 @@ namespace PlayerTrial
         /// PauseViewsScreenClick, «Второй ›» экрана «Ракурсы эталона» — PauseSecondRowClick,
         /// «Основной ›» ряда второго ракурса — PauseMainRowClick, щелчок по затемнению экрана
         /// положений (S148) — PauseScreensCloseClick, по затемнению «Ракурсов эталона» (S146) —
-        /// PauseViewsCloseClick.</summary>
+        /// PauseViewsCloseClick (подвид `PauseCameraScreens`, T111f8j).</summary>
         public event EventHandler? PauseViewsScreenClick, PauseSecondRowClick, PauseMainRowClick,
             PauseScreensCloseClick, PauseViewsCloseClick;
 
@@ -370,6 +316,23 @@ namespace PlayerTrial
                 SetZoneScore(i, string.Empty, false, 0);
                 _zoneHints[i] = MakeZoneHint();
             }
+
+            // Экраны ракурсов паузы — подвид PauseCameraScreens (T111f8j): связь — три
+            // действия (скрыть планшет меню паузы, вернуть меню по запрошенному состоянию,
+            // обновить таблетку «Пауза») и восемь событий, которые вид поднимает своим
+            // подписчикам.
+            screens = new PauseCameraScreens(
+                hidePauseMenu: () => _pauseMenu.Visibility = Visibility.Collapsed,
+                restorePauseMenu: () => _pauseMenu.Visibility = _pauseMenuRequested ? Visibility.Visible : Visibility.Collapsed,
+                updatePill: UpdatePausePill);
+            screens.PauseCameraPicked += position => PauseCameraPicked?.Invoke(position);
+            screens.PauseSecondPicked += position => PauseSecondPicked?.Invoke(position);
+            screens.PauseViewsCountSelected += count => PauseViewsCountSelected?.Invoke(count);
+            screens.PauseViewsScreenClick += (sender, e) => PauseViewsScreenClick?.Invoke(this, EventArgs.Empty);
+            screens.PauseSecondRowClick += (sender, e) => PauseSecondRowClick?.Invoke(this, EventArgs.Empty);
+            screens.PauseMainRowClick += (sender, e) => PauseMainRowClick?.Invoke(this, EventArgs.Empty);
+            screens.PauseScreensCloseClick += (sender, e) => PauseScreensCloseClick?.Invoke(this, EventArgs.Empty);
+            screens.PauseViewsCloseClick += (sender, e) => PauseViewsCloseClick?.Invoke(this, EventArgs.Empty);
 
             Top = BuildTop();
             Bottom = BuildBottom();
@@ -1035,79 +998,12 @@ namespace PlayerTrial
             _startGate.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_startGate);
 
-            // Экраны ракурсов на паузе (S146, S148, T109le; рамка редакции 3, T110y2): те же
-            // экраны, что на карточке записи, — полоса кнопок снизу по StripMath.Slots, кнопки
-            // положений строит общий CameraRowsBuilder.BuildBandItems (BuildViewsItems у числа
-            // ракурсов). Затемнение на всю площадь (клик закрывает в меню паузы), поверх —
-            // тёмная подложка с заголовком, полосой и индикатором листания. Добавлены
-            // последними: поверх меню паузы.
-            var pauseCameraDim = new Border
-            {
-                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(MenuDimColor)),
-            };
-            pauseCameraDim.MouseLeftButtonDown += (sender, e) => PauseScreensCloseClick?.Invoke(this, EventArgs.Empty); // команда через окно (T111f3b3)
-
-            _pauseCameraHost = BuildPauseScreenHost("Ракурс", out var pauseCameraBand);
-            _pauseCameraBand = pauseCameraBand;
-            _pausePageIndicatorCamera = new PageIndicator();
-            Grid.SetRowSpan(_pausePageIndicatorCamera.Canvas, 4);
-            _pauseCameraHost.Children.Add(_pausePageIndicatorCamera.Canvas);
-            _pauseCameraMenu = new Grid { Tag = "pause-camera" };
-            _pauseCameraMenu.Children.Add(pauseCameraDim);
-            _pauseCameraMenu.Children.Add(_pauseCameraHost);
-            _pauseCameraMenu.Visibility = Visibility.Collapsed;
-            overlay.Children.Add(_pauseCameraMenu);
-
-            var pauseViewsDim = new Border
-            {
-                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(MenuDimColor)),
-            };
-            pauseViewsDim.MouseLeftButtonDown += (sender, e) => PauseViewsCloseClick?.Invoke(this, EventArgs.Empty); // команда через окно (T111f3b3)
-
-            _pauseViewsHost = BuildPauseScreenHost("Ракурсы эталона", out var pauseViewsBand);
-            _pauseViewsBand = pauseViewsBand;
-            _pausePageIndicatorViews = new PageIndicator();
-            Grid.SetRowSpan(_pausePageIndicatorViews.Canvas, 4);
-            _pauseViewsHost.Children.Add(_pausePageIndicatorViews.Canvas);
-            _pauseViewsMenu = new Grid { Tag = "pause-views" };
-            _pauseViewsMenu.Children.Add(pauseViewsDim);
-            _pauseViewsMenu.Children.Add(_pauseViewsHost);
-            _pauseViewsMenu.Visibility = Visibility.Collapsed;
-            overlay.Children.Add(_pauseViewsMenu);
+            // Экраны ракурсов на паузе (S146, S148, T109le) — подвид PauseCameraScreens
+            // (T111f8j): построение в классе подвида, сюда — только добавление в слой.
+            // Порядок важен: экраны добавлены последними, поверх меню паузы.
+            screens.Attach(overlay);
 
             return overlay;
-        }
-
-        /// <summary>Подложка экрана ракурсов паузы в рамке снизу (S148, T110y2): строка
-        /// заголовка, зазор, полоса кнопок и нижнее поле (0,05/0,008/0,164/0,062 H);
-        /// над полосой — Canvas индикатора листания (стрелки и кольца в боковых полях).</summary>
-        private Grid BuildPauseScreenHost(string title, out Grid band)
-        {
-            var host = new Grid { VerticalAlignment = VerticalAlignment.Bottom };
-            for (var i = 0; i < 4; i++)
-            {
-                host.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            }
-
-            var backdrop = new Border
-            {
-                Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x0A, 0x0E, 0x14)),
-                Tag = "no-gesture", // подложка не цель жеста
-            };
-            Grid.SetRowSpan(backdrop, 4);
-            host.Children.Add(backdrop);
-
-            var heading = GameStyle.MakeText(title, 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            heading.HorizontalAlignment = HorizontalAlignment.Center;
-            heading.VerticalAlignment = VerticalAlignment.Center;
-            heading.Tag = "no-gesture";
-            Grid.SetRow(heading, 0);
-            host.Children.Add(heading);
-
-            band = new Grid();
-            Grid.SetRow(band, 2);
-            host.Children.Add(band);
-            return host;
         }
 
         /// <summary>Название трека: «LO · базовый · mLO5».</summary>
@@ -1272,8 +1168,8 @@ namespace PlayerTrial
                 && _countdown.Visibility != Visibility.Visible
                 && _finalCard.Visibility != Visibility.Visible
                 && _pauseMenu.Visibility != Visibility.Visible
-                && _pauseCameraMenu.Visibility != Visibility.Visible
-                && _pauseViewsMenu.Visibility != Visibility.Visible
+                && !screens.CameraOpen
+                && !screens.ViewsOpen
                 && _startGate.Visibility != Visibility.Visible
                 ? Visibility.Visible
                 : Visibility.Collapsed;
@@ -1340,7 +1236,7 @@ namespace PlayerTrial
             }
 
             _finalHint.FontSize = 0.023 * height;
-            SizePauseBand(_finalBand, new List<Button>(_finalBandButtons), false, width, height);
+            PauseBandLayout.SizePauseBand(_finalBand, new List<Button>(_finalBandButtons), false, width, height);
         }
 
         /// <summary>Текст строки подсказки меню паузы (S148, редакция 3, T110y1): окно ставит
@@ -1414,7 +1310,7 @@ namespace PlayerTrial
             _windowHeight = height;
             UpdatePauseMenuLayout();
             UpdateFinalBandLayout();
-            UpdatePauseCameraLayout();
+            screens.Layout(width, height); // размеры и раскладку ведёт подвид (T111f8j)
             UpdateStartGateLayout();
         }
 
@@ -1621,334 +1517,67 @@ namespace PlayerTrial
         /// Состояние экранов ракурсов паузы (S146, S148, T109le): окно отдаёт доступные
         /// положения, выбранное положение, число ракурсов и второй ракурс — экраны
         /// перестраиваются. Зовёт окно при открытии и после каждой смены (выбор положения,
-        /// второй ракурс, число ракурсов, голос).
+        /// второй ракурс, число ракурсов, голос). Пересылка подвиду
+        /// `PauseCameraScreens` (T111f8j).
         /// </summary>
         public void SetPauseCameraScreens(IReadOnlyList<int> positions, int currentCamera, int viewCount, int secondCamera)
-        {
-            _pauseCameraPositions = new List<int>(positions);
-            _pauseCameraCurrent = currentCamera;
-            _pauseViewCount = viewCount == 2 ? 2 : 1;
-            _pauseSecondCamera = secondCamera;
-            if (!_pauseRowsBuilt)
-            {
-                return; // окно ещё не передало размер: ряды построит UpdatePauseCameraLayout
-            }
-
-            RebuildPauseCameraRows();
-            RebuildPauseViewsRow();
-            UpdatePauseCameraLayout();
-        }
+            => screens.SetState(positions, currentCamera, viewCount, secondCamera);
 
         /// <summary>Открыть экран положений на паузе (S148, T109le): основной ряд, планшет
-        /// меню паузы спрятан — цели жестов только у кнопок экрана.</summary>
+        /// меню паузы спрятан — цели жестов только у кнопок экрана. Пересылка подвиду
+        /// `PauseCameraScreens` (T111f8j).</summary>
         public void OpenPauseCamera()
-        {
-            _pauseSecondRowOpen = false;
-            _pauseCameraPage = 0; // вход на экран — первая страница (S146, контракт «Листание», T110y2)
-            if (!_pauseRowsBuilt)
-            {
-                UpdatePauseCameraLayout(); // построить ряды до первого показа
-            }
-            else
-            {
-                RebuildPauseCameraRows();
-            }
-
-            UpdatePauseCameraLayout();
-            _pauseViewsMenu.Visibility = Visibility.Collapsed;
-            _pauseCameraMenu.Visibility = Visibility.Visible;
-            _pauseMenu.Visibility = Visibility.Collapsed; // открытый экран заменяет меню (S148)
-            UpdatePausePill();
-            UpdatePauseIndicatorPresence(); // стрелки по странице сразу при входе (S149, T110y2f)
-        }
+            => screens.Open();
 
         /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): возврат в меню паузы, если
         /// оно было открыто; зовут окно («нет» головой, продолжение, уход из записи) и
-        /// затемнение экрана по клику.</summary>
+        /// затемнение экрана по клику. Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
         public void ClosePauseCameraScreens()
-        {
-            _pauseCameraMenu.Visibility = Visibility.Collapsed;
-            _pauseViewsMenu.Visibility = Visibility.Collapsed;
-            _pauseMenu.Visibility = _pauseMenuRequested ? Visibility.Visible : Visibility.Collapsed;
-            UpdatePausePill();
-            UpdatePauseIndicatorPresence(); // экран закрыт — индикатор скрыт (S149, T110y2f)
-        }
+            => screens.Close();
 
         /// <summary>С экрана «Ракурсы эталона» на экран положений (S146, T109le): ряд
-        /// второго ракурса не трогается — как «‹ Назад» и «нет» головой на карточке.</summary>
+        /// второго ракурса не трогается — как «‹ Назад» и «нет» головой на карточке.
+        /// Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
         public void ClosePauseViewsToCamera()
-        {
-            _pauseViewsMenu.Visibility = Visibility.Collapsed;
-            _pauseCameraMenu.Visibility = Visibility.Visible;
-            UpdatePausePill();
-            UpdatePauseIndicatorPresence(); // возврат на листаемый экран — стрелки по странице
-        }
-
-        /// <summary>Полоса положений экрана паузы: тот же построитель, что на карточке записи
-        /// (S146, T109le; рамка редакции 3, T110y2) — страницы по пять, «Ракурсы ›» на последней
-        /// странице (в ряду второго ракурса «Основной ›»). Вид только поднимает события
-        /// (T111f3b3): PauseCameraPicked (экран закрывает действие SwitchAngle в ViewsFeature),
-        /// PauseSecondPicked (экран остаётся), PauseViewsScreenClick и PauseMainRowClick.</summary>
-        private void RebuildPauseCameraRows()
-        {
-            _pauseCameraBand.Children.Clear();
-            _pauseCameraBandButtons.Clear();
-            _pauseCameraCorner = null;
-            var secondRow = _pauseViewCount == 2 && _pauseSecondRowOpen;
-            var (pageItems, cornerIndex) = CameraRowsBuilder.BuildBandItems(
-                _pauseCameraPositions, secondRow ? _pauseSecondCamera : _pauseCameraCurrent, secondRow,
-                _pauseCameraPage,
-                PickPauseMainCamera, position => PauseSecondPicked?.Invoke(position),
-                () => PauseViewsScreenClick?.Invoke(this, EventArgs.Empty), // «Ракурсы ›» (S146, T111f3b3)
-                () => PauseMainRowClick?.Invoke(this, EventArgs.Empty)); // «Основной ›» (S146, T111f3b3)
-            _pauseCameraPaged = PauseCameraPagesCount() > 1;
-            PlacePauseBand(_pauseCameraBand, pageItems, _pauseCameraBandButtons);
-            // угловая кнопка текущей страницы (правка T110y2f): «Ракурсы ›»/«Основной ›» стоит
-            // только на последней странице. Построитель отдаёт индекс углового элемента, ссылку
-            // берём у созданной кнопки: все элементы построителя имеют надпись, поэтому кнопки
-            // в placed стоят в порядке items; на остальных страницах null
-            // (T111f2c3: подпись кнопки значением не служит)
-            _pauseCameraCorner = cornerIndex >= 0 && cornerIndex < _pauseCameraBandButtons.Count
-                ? _pauseCameraBandButtons[cornerIndex]
-                : null;
-            // направление положения — 0,025 высоты площади сразу при построении
-            // («Размеры шрифтов», 19.12.2026); смену размера ведёт UpdatePauseCameraLayout
-            CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraBand, _pauseCameraBand, 0.025 * _windowHeight);
-            UpdatePauseIndicatorPresence(); // стрелка видна без руки, пока есть страница (S149, T110y2f)
-        }
-
-        /// <summary>Показ индикатора положений без руки (S149, правка T110y2f): при открытом
-        /// экране положений стрелка с кольцом видна, пока есть страница в ту сторону; при
-        /// закрытом экране и на «Ракурсах эталона» индикатор скрыт. Прогресс колец ведёт окно
-        /// каждый тик листания.</summary>
-        private void UpdatePauseIndicatorPresence()
-        {
-            if (_pauseCameraMenu.Visibility == Visibility.Visible)
-            {
-                SetPausePageIndicator(_pauseCameraPage < PauseCameraPagesCount() - 1, _pauseCameraPage > 0, 0.0, 0.0);
-            }
-            else
-            {
-                SetPausePageIndicator(false, false, 0.0, 0.0);
-            }
-        }
+            => screens.CloseViewsToCamera();
 
         /// <summary>Число страниц экрана положений паузы (S146, T110y2): положения и «Ракурсы ›»
-        /// страницами по пять.</summary>
+        /// страницами по пять. Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
         public int PauseCameraPagesCount()
-        {
-            return (_pauseCameraPositions.Count + 1 + CameraRowsBuilder.PerPage - 1) / CameraRowsBuilder.PerPage;
-        }
+            => screens.PagesCount();
 
         /// <summary>Листание экрана положений паузы (S146, T110y2): шаг −1 или +1, за границей —
-        /// ничего; событие переворота от листания у края (S149).</summary>
+        /// ничего; событие переворота от листания у края (S149). Пересылка подвиду
+        /// `PauseCameraScreens` (T111f8j).</summary>
         public void TurnPauseCameraPage(int delta)
-        {
-            var page = _pauseCameraPage + delta;
-            if (page < 0 || page >= PauseCameraPagesCount())
-            {
-                return;
-            }
+            => screens.TurnPage(delta);
 
-            _pauseCameraPage = page;
-            RebuildPauseCameraRows();
-            UpdatePauseCameraLayout();
-        }
-
-        /// <summary>Страница экрана положений паузы с нуля (T110y2) — для проверок регрессии.</summary>
-        public int PauseCameraPage => _pauseCameraPage;
+        /// <summary>Страница экрана положений паузы с нуля (T110y2) — для проверок регрессии.
+        /// Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
+        public int PauseCameraPage => screens.Page;
 
         /// <summary>Индикатор листания экрана положений паузы (S149, T110y2): «›» есть следующая
         /// страница, «‹» — предыдущая; прогресс колец ведёт окно. Зовёт каждый тик листания и
         /// UpdatePauseIndicatorPresence; полной раскладки полосы не делает (правка T110y2f:
-        /// тик жестов идёт 30 раз в секунду).</summary>
+        /// тик жестов идёт 30 раз в секунду). Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
         public void SetPausePageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
-        {
-            _pauseIndicatorForward = showForward;
-            _pauseIndicatorBackward = showBackward;
-            _pauseIndicatorForwardProgress = forwardProgress;
-            _pauseIndicatorBackwardProgress = backwardProgress;
-            _pausePageIndicatorCamera.Set(showForward, showBackward, forwardProgress, backwardProgress);
-            _pausePageIndicatorCamera.Layout(_pauseIndicatorLayoutWidth, _pauseIndicatorLayoutHeight,
-                _pauseIndicatorMargin, PauseIndicatorCenterY(_pauseIndicatorLayoutHeight));
-        }
-
-        /// <summary>Раскладка кнопок полосы экрана паузы (T110y2): слоты StripMath.Slots, кнопка
-        /// TargetButtons.MakeBandButton (тот же вид, что на экранах до трека), Tag «band-target»,
-        /// клик мышью и жест зовут одно действие (S74).</summary>
-        private void PlacePauseBand(Grid band, IReadOnlyList<BandItem> items, List<Button> placed)
-        {
-            band.Children.Clear();
-            placed.Clear();
-            var width = _windowWidth;
-            var height = _windowHeight;
-            var fallbackHeight = StripMath.BandHeightFrac * Math.Max(1.0, Math.Max(height, 780.0));
-            foreach (var item in items)
-            {
-                if (string.IsNullOrEmpty(item.Text) && item.View == null)
-                {
-                    continue;
-                }
-
-                var button = TargetButtons.MakeBandButton(item.Text, StripMath.BandHeightFrac * Math.Max(1.0, height), fallbackHeight, item.View);
-                button.Tag = "band-target";
-                var click = item.Click;
-                if (click != null)
-                {
-                    button.Click += (s, e) => click();
-                    Gesture.SetAction(button, click); // клик мышью и жест зовут одно действие (S74)
-                }
-
-                TargetButtons.MarkTargetSelected(button, item.Selected);
-                band.Children.Add(button);
-                placed.Add(button);
-            }
-        }
-
-        /// <summary>Выбор основного положения (S146, S148): вид только зовёт PauseCameraPicked
-        /// (T111f3b3); экраны закрывает действие SwitchAngle — ViewsFeature.SwitchAngle.</summary>
-        private void PickPauseMainCamera(int position)
-        {
-            PauseCameraPicked?.Invoke(position);
-        }
+            => screens.SetPageIndicator(showForward, showBackward, forwardProgress, backwardProgress);
 
         /// <summary>Операция вида: «Ракурсы ›» (S146) — экран «Ракурсы эталона» поверх
-        /// (T111f3b3: зовёт тонкий метод фичи попытки через IAttemptView).</summary>
+        /// (T111f3b3: зовёт тонкий метод фичи попытки через IAttemptView). Пересылка подвиду
+        /// `PauseCameraScreens` (T111f8j).</summary>
         public void OpenPauseViews()
-        {
-            if (_pauseRowsBuilt)
-            {
-                RebuildPauseViewsRow();
-                UpdatePauseCameraLayout();
-            }
+            => screens.OpenViews();
 
-            _pauseCameraMenu.Visibility = Visibility.Collapsed;
-            _pauseViewsMenu.Visibility = Visibility.Visible;
-            UpdatePausePill();
-            UpdatePauseIndicatorPresence(); // «Ракурсы эталона» не листаются — индикатор скрыт
-        }
-
-        /// <summary>Операция вида: «Второй ›» (S146) — ряд второго ракурса (T111f3b3).</summary>
+        /// <summary>Операция вида: «Второй ›» (S146) — ряд второго ракурса (T111f3b3).
+        /// Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
         public void OpenPauseSecondRow()
-        {
-            _pauseSecondRowOpen = true; // «Второй ›»: ряд второго ракурса (S146)
-            RebuildPauseCameraRows();
-            _pauseViewsMenu.Visibility = Visibility.Collapsed;
-            _pauseCameraMenu.Visibility = Visibility.Visible;
-            UpdatePauseCameraLayout();
-        }
+            => screens.OpenSecondRow();
 
-        /// <summary>Операция вида: «Основной ›» (S146) — возврат в основной ряд (T111f3b3).</summary>
+        /// <summary>Операция вида: «Основной ›» (S146) — возврат в основной ряд (T111f3b3).
+        /// Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
         public void OpenPauseMainRow()
-        {
-            _pauseSecondRowOpen = false; // «Основной ›»: возврат в основной ряд (S146)
-            RebuildPauseCameraRows();
-            UpdatePauseCameraLayout();
-        }
-
-        /// <summary>Ряд числа ракурсов экрана «Ракурсы эталона» паузы — тот же построитель,
-        /// что на карточке записи (S146, T109le).</summary>
-        private void RebuildPauseViewsRow()
-        {
-            _pauseViewsBand.Children.Clear();
-            _pauseViewsBandButtons.Clear();
-            var items = CameraRowsBuilder.BuildViewsItems(_pauseViewCount,
-                count => PauseViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
-                () => PauseSecondRowClick?.Invoke(this, EventArgs.Empty)); // «Второй ›» (S146, T111f3b3)
-            PlacePauseBand(_pauseViewsBand, items, _pauseViewsBandButtons);
-        }
-
-        /// <summary>Размеры экрана положений паузы в рамке снизу (S148, T110y2): подложка
-        /// строками 0,05 H заголовок + 0,008 H зазор + 0,164 H полоса + 0,062 H нижнее поле;
-        /// полосы кнопок — слоты StripMath (SizePauseBand), индикатор листания в боковых
-        /// полях полосы (S149, правило T110y1b). Первый вызов строит ряды экранов, далее
-        /// только пересчёт размеров.</summary>
-        private void UpdatePauseCameraLayout()
-        {
-            var width = _windowWidth;
-            var height = _windowHeight;
-            if (width <= 0 || height <= 0)
-            {
-                return; // окно ещё не передало размер
-            }
-
-            // направление положения экрана «Ракурс» — 0,025 высоты площади («Размеры
-            // шрифтов», 19.12.2026, T109t5): пересчёт при смене размера окна
-            CameraRowsBuilder.ApplyDirectionFonts(_pauseCameraBand, _pauseCameraBand, 0.025 * height);
-            if (!_pauseRowsBuilt)
-            {
-                _pauseRowsBuilt = true;
-                RebuildPauseCameraRows();
-                RebuildPauseViewsRow();
-            }
-
-            // подложки экранов в рамке снизу (S148, T110y2): заголовок 0,05 H, зазор 0,008 H,
-            // полоса 0,164 H, нижнее поле 0,062 H
-            var rows = new[] { 0.05, 0.008, StripMath.BandHeightFrac, 0.062 };
-            var hostHeight = rows[0] + rows[1] + rows[2] + rows[3];
-            foreach (var host in new[] { _pauseCameraHost, _pauseViewsHost })
-            {
-                host.Height = hostHeight * height;
-                for (var i = 0; i < rows.Length && i < host.RowDefinitions.Count; i++)
-                {
-                    host.RowDefinitions[i].Height = new GridLength(rows[i] * height);
-                }
-            }
-
-            SizePauseBand(_pauseCameraBand, _pauseCameraBandButtons, _pauseCameraPaged, width, height);
-            SizePauseBand(_pauseViewsBand, _pauseViewsBandButtons, false, width, height);
-            // индикатор листания в боковых полях полосы (S149; правило T110y1b — кольцо
-            // min(0,113 H; поле − 12)): поле — отступ первого слота полосы, центр по высоте
-            // полосы (0,05 заголовка + 0,008 зазор + половина полосы от верха подложки)
-            _pauseIndicatorLayoutWidth = width;
-            _pauseIndicatorLayoutHeight = height;
-            _pauseIndicatorMargin = PauseBandSideMargin(width, height);
-            _pausePageIndicatorCamera.Layout(width, height, _pauseIndicatorMargin, PauseIndicatorCenterY(height));
-            _pausePageIndicatorViews.Set(false, false, 0.0, 0.0); // «Ракурсы эталона» не листаются
-        }
-
-        /// <summary>Боковое поле полосы положений для индикатора (S149): отступ первого слота
-        /// по StripMath.Slots; кнопок нет — 0,113 H на листаемой полосе, иначе 0,062 H.</summary>
-        private double PauseBandSideMargin(double width, double height)
-        {
-            return _pauseCameraBandButtons.Count > 0
-                ? StripMath.Slots(_pauseCameraBandButtons.Count, width, height, _pauseCameraPaged)[0].X
-                : (_pauseCameraPaged ? 0.113 : 0.062) * height;
-        }
-
-        /// <summary>Центр полосы экранов паузы от верха подложки (T110y2): 0,05 заголовка +
-        /// 0,008 зазор + половина полосы.</summary>
-        private static double PauseIndicatorCenterY(double height)
-        {
-            return (0.05 + 0.008 + StripMath.BandHeightFrac / 2.0) * height;
-        }
-
-        /// <summary>Размеры кнопок полосы экрана паузы от размеров площади (T110y2): слоты
-        /// StripMath.Slots, высота кнопки 0,164 H, шрифт 0,028 H.</summary>
-        private void SizePauseBand(Grid band, List<Button> buttons, bool paged, double width, double height)
-        {
-            if (buttons.Count == 0)
-            {
-                return;
-            }
-
-            var slots = StripMath.Slots(buttons.Count, width, height, paged);
-            var font = 0.028 * height;
-            for (var i = 0; i < buttons.Count && i < slots.Count; i++)
-            {
-                var button = buttons[i];
-                button.Width = slots[i].Width;
-                button.Height = StripMath.BandHeightFrac * height;
-                button.HorizontalAlignment = HorizontalAlignment.Left;
-                button.VerticalAlignment = VerticalAlignment.Top;
-                button.Margin = new Thickness(slots[i].X, 0, 0, 0);
-                if (button.Content is TextBlock label)
-                {
-                    label.FontSize = font;
-                }
-            }
-        }
-
+            => screens.OpenMainRow();
 
         /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы,
         /// экраны ракурсов паузы и ожидание начальной позы закрыты, режим показа выключен.</summary>
