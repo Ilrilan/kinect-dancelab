@@ -90,5 +90,5 @@ internal sealed class GestureController
 
 - [ ] T110ah1 Ядро: `PointingState.SideArmOut` и `SideArmConfirmCount`, константы, правило, `GestureDemo.WithSideArm`, тесты `GestureSideArmTests`.
 - [x] T110ah2 `GestureController` (счётчик, `SideArm`, `LastConfirmSource`), `GestureInput` (`Confirm(Gesture)`), тесты View — сделано 21.12.2026; подписка окна и общий метод с `FreeNod` не понадобились: команда идёт через таблицу в мост `LegacyHeadYes`.
-- [ ] T110ah2b Окно: строка `activate` с суффиксом источника, шаги регрессии pregame (готовность полной настройки; «Точность низка» в первые 1,5 секунды) — вместе с T154a + T155 ([trial-gesture-menu-confirmation.md](trial-gesture-menu-confirmation.md)).
+- [ ] T110ah2b Окно: строка `activate` с суффиксом источника, шаги регрессии pregame (готовность полной настройки; «Точность низка» в первые 1,5 секунды) — вместе с T154a + T155 ([trial-gesture-menu.md](trial-gesture-menu.md), раздел контракта о способах подтверждения, S154).
 - [ ] T110ah3 Сборка основной папки, прогоны, снимки не нужны (экран не меняется), критик; сборка владельцу на пробу.
