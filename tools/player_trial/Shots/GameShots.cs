@@ -59,13 +59,17 @@ namespace PlayerTrial
 
         /// <summary>
         /// Снимок шага обучения (specs/player/trial-gesture-menu.md, S83, редакция 2; редакция 3,
-        /// T109ze: добавлен tutorial-stop): шаг по имени состояния, наставник на 0.3 секунде
+        /// T109ze: добавлен tutorial-stop; S157, T157: шаги новых способов tutorial-sidearm,
+        /// tutorial-foot, tutorial-hold): шаг по имени состояния, наставник на 0.3 секунде
         /// показа, часы потом стоят.
         /// </summary>
         private void ApplyTutorialShot(string state)
         {
             var step = state == "tutorial-point" ? TutorialStep.Point
                 : state == "tutorial-nod" ? TutorialStep.Nod
+                : state == "tutorial-sidearm" ? TutorialStep.SideArm
+                : state == "tutorial-foot" ? TutorialStep.Foot
+                : state == "tutorial-hold" ? TutorialStep.Hold
                 : state == "tutorial-shake" ? TutorialStep.Shake
                 : TutorialStep.Stop;
             var shift = GestureLeader.HeadShift(step, 0.3);
@@ -218,6 +222,12 @@ namespace PlayerTrial
                     // «Остановить показ»; оценка не считается (сенсора на снимке нет)
                     previewMode = true;
                     game.SetPreview(true);
+                    break;
+                case "settings-methods":
+                    // Снимок страницы «Способы подтверждения» настроек (S156, S157, T157):
+                    // экран открывается программно, без жеста, затем — вторая страница кнопкой «›» полосы
+                    preGame.Show(PreGameScreen.Settings);
+                    preGame.SettingsMethodsForwardButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     break;
             }
 

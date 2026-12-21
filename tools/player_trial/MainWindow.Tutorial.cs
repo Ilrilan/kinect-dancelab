@@ -5,6 +5,7 @@
 // явным интерфейсом, чтобы закрытые члены окна остались закрытыми и чужие файлы не правились.
 using System.Windows;
 using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Settings;
@@ -38,6 +39,7 @@ namespace PlayerTrial
         double ITutorialHost.FloorYm => floorYm;
         Options ITutorialHost.Opts => opts;
         TuningSettings ITutorialHost.Tuning => tuning;
+        ConfirmMethods ITutorialHost.MethodsMask() => MethodsMask(); // тот же метод окна, что раздаёт включатели (S156, T156)
         ReconstructedPose? ITutorialHost.NearestPoseForGestures() => NearestPoseForGestures();
         void ITutorialHost.SaveProfiles() => SaveProfiles();
         void ITutorialHost.OpenSceneCheckAfterLogin() => OpenSceneCheckAfterLogin();

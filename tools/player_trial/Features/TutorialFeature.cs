@@ -5,6 +5,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
@@ -32,6 +34,14 @@ namespace PlayerTrial
 
         /// <summary>Хранилище профилей обновилось после зачёта обучения.</summary>
         void SetProfiles(ProfileStoreState state);
+
+        /// <summary>Учебная кнопка «Нажмите жестом» (S82): фича сверяет с ней нажатия шагов
+        /// «да» новых способов (S157). Вид отдаёт уже показанную кнопку; вне экрана обучения — null.</summary>
+        Button? TutorialPracticeButton { get; }
+
+        /// <summary>План шагов обучения (S157, T157): фича передаёт построенный по включателям
+        /// план ядра; вид по нему строит точки и подпись оставшихся шагов и сам план не считает.</summary>
+        void ShowTutorialPlan(IReadOnlyList<TutorialStep> plan);
     }
 
     /// <summary>Поверхность окна на время переноса (шаблон выноса, п. 3): члены окна вне области обучения,
@@ -58,6 +68,11 @@ namespace PlayerTrial
 
         /// <summary>Настройка игры: удержание шага наведения (S80, T110ae2).</summary>
         TuningSettings Tuning { get; }
+
+        /// <summary>Маска способов из включателей настройки (S156, T156): тот же метод окна,
+        /// которым окно раздаёт включатели контроллеру. Фича читает её для плана обучения
+        /// (S157) и возвращает ею маску после обучения и при обрыве.</summary>
+        ConfirmMethods MethodsMask();
 
         /// <summary>Ближайший человек по жестовым целям: силуэт обучения (S81).</summary>
         ReconstructedPose? NearestPoseForGestures();
@@ -89,6 +104,7 @@ namespace PlayerTrial
         private double floorYm => host.FloorYm;
         private Options opts => host.Opts;
         private TuningSettings tuning => host.Tuning;
+        private ConfirmMethods MethodsMask() => host.MethodsMask();
         private ReconstructedPose? NearestPoseForGestures() => host.NearestPoseForGestures();
         private void SaveProfiles() => host.SaveProfiles();
         private void OpenSceneCheckAfterLogin() => host.OpenSceneCheckAfterLogin();
@@ -96,6 +112,7 @@ namespace PlayerTrial
         // состояние области (перенесено из MainWindow.cs; tutorialStopTracker передан через конструктор)
         internal bool tutorialOn;                               // обучение идёт (открыто потоком, а не снимком)
         internal TutorialStep tutorialStep = TutorialStep.Point;
+        internal IReadOnlyList<TutorialStep> tutorialPlan = GestureLeader.TutorialPlan(ConfirmMethods.All); // план шагов по включателям (S157), строится в OpenTutorial
         private double tutorialT;                              // часы наставника внутри шага, секунды
         private double tutorialPointSec;                       // шаг наведения: курсор показан непрерывно столько
         internal bool tutorialFrozen;                           // часы наставника стоят (снимки состояний)
@@ -104,7 +121,8 @@ namespace PlayerTrial
         private double tutorialStopWallSec;                    // реальное время шага остановки, секунды
         internal CanonicalFrame? tutorialDemoFrame;            // кадр вместо сенсора на шаге остановки (регрессия подаёт его)
 
-        /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2).</summary>
+        /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2) и
+        /// подписывается на нажатия целей: шаги «да» новых способов засчитывает фича (S157).</summary>
         public TutorialFeature(ITutorialHost host, ITutorialView preGame, SessionJournal? journal,
             GestureController gestures, StopPoseTracker tutorialStopTracker)
         {
@@ -113,6 +131,7 @@ namespace PlayerTrial
             this.journal = journal;
             this.gestures = gestures;
             this.tutorialStopTracker = tutorialStopTracker;
+            gestures.Activated += OnTutorialMethodActivated;
         }
 
         /// <summary>Обучение открывается после входа: у текущего профиля оно не пройдено и сенсорная сессия запущена (S80).</summary>
@@ -133,7 +152,8 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Обучение жестам с первого шага (S80, T78): кнопка шапки открывает его с любого экрана до трека.</summary>
+        /// <summary>Обучение жестам с первого шага (S80, T78): кнопка шапки открывает его с любого экрана до трека.
+        /// План шагов — из ядра по текущим включателям (S157, T157).</summary>
         internal void OpenTutorial()
         {
             if (uiMode != UiMode.Game || stage != Stage.PreGame)
@@ -142,6 +162,7 @@ namespace PlayerTrial
             }
 
             tutorialOn = true;
+            tutorialPlan = GestureLeader.TutorialPlan(MethodsMask());
             StartTutorialStep(TutorialStep.Point);
         }
 
@@ -152,7 +173,8 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Начало шага обучения (S80, S81): часы с нуля, жесты сброшены, показ наставника, пояснение голосом.</summary>
+        /// <summary>Начало шага обучения (S80, S81): часы с нуля, жесты сброшены, показ наставника, пояснение голосом.
+        /// На время шага маска способов сужается до показываемого (S157, T157), наведение руки — не способ и остаётся.</summary>
         private void StartTutorialStep(TutorialStep step)
         {
             tutorialStep = step;
@@ -161,6 +183,8 @@ namespace PlayerTrial
             tutorialStopTracker.Reset(); // счёт позы остановки начинается заново (S137, T109ze)
             tutorialStopWallSec = 0.0;
             gestures.Reset(); // на каждом шаге курсор и выбор начинаются заново (S80)
+            gestures.Methods = StepMethodsMask(step); // работает только показываемый способ (S157, T157)
+            preGame.ShowTutorialPlan(tutorialPlan); // план вида — до показа экрана: точки строит его перестройка (S157, T157)
             preGame.Show(PreGameScreen.Tutorial);
             preGame.SetTutorialSpeaker(tutorialSpeaker.Enabled);
             ShowTutorialStep();
@@ -168,6 +192,35 @@ namespace PlayerTrial
             {
                 tutorialSpeaker.Speak(GestureLeader.Caption(step)); // в регрессиях и на снимках наставник молчит
             }
+        }
+
+
+        /// <summary>Маска на время шага (S157, T157): шаги наведения и остановки показ способа
+        /// не сужают — наведение засчитывается любым включённым нажатием (удержание в том
+        /// числе), остановка ведётся позой, маске не подвластной. Шаг показываемого способа
+        /// оставляет включённым только его: нажатие другим способом не возникает.</summary>
+        private ConfirmMethods StepMethodsMask(TutorialStep step)
+        {
+            var mask = MethodsMask(); // включатели из настройки (S156), как окно раздаёт их при старте
+            if (step == TutorialStep.Point || step == TutorialStep.Stop)
+            {
+                return mask;
+            }
+
+            mask.Nod = step == TutorialStep.Nod;
+            mask.Shake = step == TutorialStep.Shake;
+            mask.SideArm = step == TutorialStep.SideArm;
+            mask.Foot = step == TutorialStep.Foot;
+            mask.CursorHold = step == TutorialStep.Hold;
+            return mask;
+        }
+
+
+        /// <summary>Маска способов — обратно к настройкам (S157, T157): тем же методом, которым
+        /// окно раздаёт включатели (T156). Зовётся после обучения и при любом обрыве.</summary>
+        private void RestoreMethodsMask()
+        {
+            gestures.Methods = MethodsMask();
         }
 
 
@@ -221,6 +274,7 @@ namespace PlayerTrial
             {
                 tutorialOn = false;
                 tutorialSpeaker.Stop();
+                RestoreMethodsMask(); // обрыв, в том числе «назад»: маска — к настройкам (S157, T157)
                 return;
             }
 
@@ -255,24 +309,63 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Шаг засчитан (S80): следующий; после четвёртого обучение закончено (редакция 3,
-        /// S137-S138: шаги Point, Nod, Shake, Stop).</summary>
+        /// <summary>Шаг засчитан (S80): следующий по плану обучения (S157, T157); последний шаг
+        /// плана (всегда Stop) завершает обучение (редакция 3, S137-S138).</summary>
         internal void NextTutorialStep()
         {
-            if (tutorialStep == TutorialStep.Stop)
+            if (!tutorialOn)
+            {
+                return;
+            }
+
+            var index = -1;
+            for (var i = 0; i < tutorialPlan.Count; i++)
+            {
+                if (tutorialPlan[i] == tutorialStep)
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            if (index < 0 || index + 1 >= tutorialPlan.Count)
             {
                 journal?.Reason("обучение пройдено"); // последний шаг засчитан, завершение не от ввода (T110ad4)
                 FinishTutorial();
                 return;
             }
 
-            // редакция 3 (S137, T109ze): четыре шага; покачивание на шаге «Отмена» открывает
-            // шаг остановки танца. Прежний тернарник Point ? Nod : Shake возвращал шаг «Отмена»
-            // на себя самого: четвёртый шаг был недостижим жестом, обучение не завершалось
-            // (находка T109lk: покачивание засчитано, step остаётся Shake)
-            StartTutorialStep(tutorialStep == TutorialStep.Point ? TutorialStep.Nod
-                : tutorialStep == TutorialStep.Nod ? TutorialStep.Shake
-                : TutorialStep.Stop);
+            StartTutorialStep(tutorialPlan[index + 1]);
+        }
+
+
+        /// <summary>Засчёт шагов «да» новых способов (S157, T157): рука наведена на учебную
+        /// кнопку, показываемый способ нажал её. Шаг кивка считает окно (S82, OnGestureActivated),
+        /// шаг наведения — счёт курсора (StepTutorial); шаги второй руки, ноги и удержания —
+        /// фича: маска шага оставляет один способ, и нажать кнопку может только он. Источник
+        /// нажатия сверяется с шагом: обработчик окна на том же событии уже перевёл шаг кивка —
+        /// без сверки его нажатие засчиталось бы фичей второй раз (уже на новом шаге).</summary>
+        private void OnTutorialMethodActivated(FrameworkElement element)
+        {
+            var source = tutorialStep switch
+            {
+                TutorialStep.SideArm => "side-arm",
+                TutorialStep.Foot => "foot",
+                TutorialStep.Hold => "hold",
+                _ => string.Empty, // шаги кивка и наведения считает не фича (S82, StepTutorial)
+            };
+
+            if (!tutorialOn || source == string.Empty || gestures.LastConfirmSource != source)
+            {
+                return;
+            }
+
+            if (!ReferenceEquals(element, preGame.TutorialPracticeButton))
+            {
+                return;
+            }
+
+            NextTutorialStep();
         }
 
 
@@ -287,6 +380,7 @@ namespace PlayerTrial
 
             tutorialOn = false;
             tutorialSpeaker.Stop();
+            RestoreMethodsMask(); // после обучения маска способов — к настройкам (S157, T157)
             var current = profiles.Current;
             if (current != null && current.TutorialDoneUtc == null)
             {

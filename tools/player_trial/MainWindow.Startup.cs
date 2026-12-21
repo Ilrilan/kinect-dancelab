@@ -365,6 +365,8 @@ namespace PlayerTrial
                     ritualFrozen = true;
                 }
                 else if (preGameState == "tutorial-point" || preGameState == "tutorial-nod"
+                    || preGameState == "tutorial-sidearm" || preGameState == "tutorial-foot"
+                    || preGameState == "tutorial-hold"
                     || preGameState == "tutorial-shake" || preGameState == "tutorial-stop")
                 {
                     preGame.Show(PreGameScreen.Tutorial);
@@ -442,6 +444,12 @@ namespace PlayerTrial
                         case "settings":
                             // снимок экрана настроек (specs/player/trial-settings.md, S7, T110ae3):
                             // значение из демо-файла настройки или умолчание
+                            preGame.Show(PreGameScreen.Settings);
+                            break;
+                        case "settings-methods":
+                            // снимок страницы «Способы подтверждения» (S156, S157, T157):
+                            // экран открывается программно; на вторую страницу переводит
+                            // ApplyGameStateForShot (Shots/GameShots.cs), перед снимком
                             preGame.Show(PreGameScreen.Settings);
                             break;
                         case "scene-params":
@@ -637,9 +645,12 @@ namespace PlayerTrial
                 }
 
                 if (preGameState == "tutorial-point" || preGameState == "tutorial-nod"
+                    || preGameState == "tutorial-sidearm" || preGameState == "tutorial-foot"
+                    || preGameState == "tutorial-hold"
                     || preGameState == "tutorial-shake" || preGameState == "tutorial-stop")
                 {
-                    // снимки обучения (S83, T78; T109ze): экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
+                    // снимки обучения (S83, T78; T109ze; S157, T157 — шаги новых способов):
+                    // экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
                     ApplyTutorialShot(preGameState);
                 }
 

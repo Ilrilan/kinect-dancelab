@@ -1159,16 +1159,13 @@ namespace PlayerTrial
         /// <summary>Текущий шаг обучения: панель шага перестраивается только при смене шага; null: панель ещё не построена.</summary>
         private TutorialStep? tutorialStep;
 
-        /// <summary>Шаги обучения по порядку (S80, редакция 2; редакция 3, S137: добавлен шаг
-        /// «Остановка танца»): Point, Nod, Shake, Stop.
-        /// Номера значений перечисления больше не идут подряд: позиции шагов берутся из этого списка.</summary>
-        private static readonly TutorialStep[] TutorialOrder =
-        {
-            TutorialStep.Point,
-            TutorialStep.Nod,
-            TutorialStep.Shake,
-            TutorialStep.Stop,
-        };
+        /// <summary>План шагов обучения (S157, T157): подаёт фича методом ShowTutorialPlan —
+        /// вид план не считает, состояние фичи виду не принадлежит (принципы спеки). По
+        /// умолчанию — полный план (все способы включены, как до чтения настройки): снимки
+        /// обучения (ApplyTutorialShot) показывают шаг без фичи. Позиция шага и число точек —
+        /// из этого списка (RebuildTutorialPanel); прежний фиксированный TutorialOrder
+        /// удалён (S157).</summary>
+        private IReadOnlyList<TutorialStep> tutorialPlan = GestureLeader.TutorialPlan(ConfirmMethods.All);
 
         private readonly TextBlock tutorialTitle = GameStyle.MakeText(string.Empty, 28, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
 
@@ -1178,8 +1175,16 @@ namespace PlayerTrial
         /// подсказка и точки шагов в колонках 3-5 ряда 1; в ряды сетки ставит RebuildTutorial.</summary>
         private readonly StackPanel tutorialInfoPanel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
 
-        /// <summary>Точки шагов (S80, редакция 3: четыре): пройденные, текущая, будущие; по числу шагов TutorialOrder.</summary>
-        private readonly Ellipse[] tutorialDots = new Ellipse[4];
+        /// <summary>Точки шагов (S80; S157, T157 — по плану): пройденные, текущая, будущие;
+        /// число точек — числу шагов плана (BuildTutorialDots).</summary>
+        private readonly List<Ellipse> tutorialDots = new List<Ellipse>();
+
+        /// <summary>Ряд точек шагов обучения: точки по плану перестраивает BuildTutorialDots.</summary>
+        private readonly StackPanel tutorialDotsPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 32, 0, 0) };
+
+        /// <summary>Подпись оставшихся шагов обучения (S157, T157): «Осталось шагов: N», N —
+        /// число шагов после текущего по плану; текст ведёт RebuildTutorialPanel.</summary>
+        private readonly TextBlock tutorialStepsLeft = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
 
         /// <summary>Промежуток панель наставника → колонка текста шага, доля H (T110y3e):
         /// числа шага кивка из снимка tutorial-nod не меняются (586 − 478 ≈ 108 px при 713).</summary>
@@ -1827,15 +1832,10 @@ namespace PlayerTrial
             tutorialCaption.Margin = new Thickness(0, 16, 24, 0);
             tutorialInfoPanel.Children.Add(tutorialCaption);
 
-            var dots = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 32, 0, 0) };
-            for (var i = 0; i < tutorialDots.Length; i++)
-            {
-                var dot = new Ellipse { Width = 10, Height = 10, Margin = new Thickness(4) };
-                tutorialDots[i] = dot;
-                dots.Children.Add(dot);
-            }
-
-            tutorialInfoPanel.Children.Add(dots);
+            tutorialInfoPanel.Children.Add(tutorialDotsPanel);
+            BuildTutorialDots(); // точки по умолчанию — полный план (S157); по плану фичи перестраивает ShowTutorialPlan
+            tutorialStepsLeft.Margin = new Thickness(0, 8, 0, 0);
+            tutorialInfoPanel.Children.Add(tutorialStepsLeft);
 
             // кнопки ряда 2 (раскладка «Обучение», T109ze): «Пропустить» в колонке 4, учебная
             // кнопка «Нажмите жестом» в колонке 5; обе размером в ячейку, как цели сетки

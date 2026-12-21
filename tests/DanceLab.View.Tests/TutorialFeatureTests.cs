@@ -10,6 +10,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
@@ -30,7 +32,20 @@ namespace DanceLab.View.Tests
         internal readonly List<bool> SpeakerStates = new List<bool>();
         internal readonly List<ProfileStoreState> ProfilesShown = new List<ProfileStoreState>();
 
+        /// <summary>Учебная кнопка для проверок нажатий шагов «да» (S157); по умолчанию — null.</summary>
+        internal Button? PracticeButton;
+
+        /// <summary>Планы, переданные видом фичи (S157, T157): последний — текущий план вида.</summary>
+        internal List<IReadOnlyList<TutorialStep>> Plans = new List<IReadOnlyList<TutorialStep>>();
+
         public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.Tutorial;
+
+        public Button? TutorialPracticeButton => PracticeButton;
+
+        public void ShowTutorialPlan(IReadOnlyList<TutorialStep> plan)
+        {
+            Plans.Add(plan);
+        }
 
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
@@ -73,6 +88,19 @@ namespace DanceLab.View.Tests
             return null;
         }
 
+        /// <summary>Тот же сбор маски из включателей, что у окна (S156, T156).</summary>
+        public ConfirmMethods MethodsMask()
+        {
+            return new ConfirmMethods
+            {
+                Nod = Tuning.Nod,
+                Shake = Tuning.Shake,
+                SideArm = Tuning.SideArm,
+                Foot = Tuning.Foot,
+                CursorHold = Tuning.CursorHold
+            };
+        }
+
         public void SaveProfiles()
         {
             SaveProfilesCalls++;
@@ -84,12 +112,39 @@ namespace DanceLab.View.Tests
         }
     }
 
-    /// <summary>Фича обучения без окна: шаги области и завершение (T111f5b).</summary>
+    /// <summary>Фича обучения без окна: шаги области и завершение (T111f5b); план по включателям,
+    /// маска шага и засчёт шагов «да» новых способов — S157, T157.</summary>
     public class TutorialFeatureTests
     {
+        /// <summary>Размер окна тестов: как в раскладке (окно по умолчанию 1320 на 780).</summary>
+        private const double RootWidth = 1320.0;
+
+        private const double RootHeight = 780.0;
+
+        /// <summary>Тик жестов окна: 1/30 секунды.</summary>
+        private const double Step = 1.0 / 30.0;
+
+        /// <summary>Время удержания из настроек игры для тестов (TuningSettings.DefaultHoldSec).</summary>
+        private const double HoldSec = 2.5;
+
+        /// <summary>Кадров удержания до нажатия: 2,5 с по 1/30 (как в GestureHoldTests).</summary>
+        private const int HoldFrames = 80;
+
         private static TutorialFeature MakeFeature(TutorialHostStub host, TutorialViewStub view)
         {
-            return new TutorialFeature(host, view, null, new GestureController(), new StopPoseTracker(new StopPoseParams()));
+            return MakeFeature(host, view, new GestureController());
+        }
+
+        private static TutorialFeature MakeFeature(TutorialHostStub host, TutorialViewStub view, GestureController controller)
+        {
+            controller.HoldSec = HoldSec;
+            return new TutorialFeature(host, view, null, controller, new StopPoseTracker(new StopPoseParams()));
+        }
+
+        /// <summary>Включатели настройки (полный конструктор TuningSettings, S156).</summary>
+        private static TuningSettings Tuning(bool nod, bool shake, bool sideArm, bool foot, bool cursorHold)
+        {
+            return new TuningSettings(HoldSec, nod, shake, sideArm, foot, cursorHold, voice: true);
         }
 
         private static TutorialHostStub HostWithOpenProfile()
@@ -275,6 +330,282 @@ namespace DanceLab.View.Tests
 
             Assert.Equal(0.0, feature.TutorialDt());
             Assert.InRange(feature.TutorialDt(), 0.0, 0.1);
+        }
+
+        /// <summary>S157: план шагов — из ядра по включателям настройки; все включены — семь шагов
+        /// в порядке контракта, шаги идут по плану без пропусков.</summary>
+        [Fact]
+        public void OpenTutorial_AllMethodsOn_PlanInContractOrder()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
+            var view = new TutorialViewStub();
+            var feature = MakeFeature(host, view);
+
+            feature.OpenTutorial();
+
+            Assert.Equal(
+                new[]
+                {
+                    TutorialStep.Point,
+                    TutorialStep.Nod,
+                    TutorialStep.SideArm,
+                    TutorialStep.Foot,
+                    TutorialStep.Hold,
+                    TutorialStep.Shake,
+                    TutorialStep.Stop,
+                },
+                feature.tutorialPlan);
+            Assert.Equal(TutorialStep.Point, feature.tutorialStep);
+            Assert.Single(view.Plans); // план передан виду при открытии (S157, T157)
+            Assert.Equal(feature.tutorialPlan, view.Plans[0]);
+
+            feature.NextTutorialStep();
+            Assert.Equal(TutorialStep.Nod, feature.tutorialStep);
+            feature.NextTutorialStep();
+            Assert.Equal(TutorialStep.SideArm, feature.tutorialStep);
+            feature.NextTutorialStep();
+            Assert.Equal(TutorialStep.Foot, feature.tutorialStep);
+            feature.NextTutorialStep();
+            Assert.Equal(TutorialStep.Hold, feature.tutorialStep);
+            feature.NextTutorialStep();
+            Assert.Equal(TutorialStep.Shake, feature.tutorialStep);
+        }
+
+        /// <summary>S157: кивок и нога выключены — их шагов в плане нет; порядок остальных сохранён.</summary>
+        [Fact]
+        public void OpenTutorial_NodAndFootOff_PlanSkipsThem()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: false, shake: true, sideArm: true, foot: false, cursorHold: true);
+            var view = new TutorialViewStub();
+            var feature = MakeFeature(host, view);
+
+            feature.OpenTutorial();
+
+            Assert.Equal(
+                new[]
+                {
+                    TutorialStep.Point,
+                    TutorialStep.SideArm,
+                    TutorialStep.Hold,
+                    TutorialStep.Shake,
+                    TutorialStep.Stop,
+                },
+                feature.tutorialPlan);
+        }
+
+        /// <summary>S157: выключено всё, что могло бы дать шаг, кроме наведения, — обучение из
+        /// Point и Stop: после шага наведения обучение завершается.</summary>
+        [Fact]
+        public void OpenTutorial_AllOff_PlanIsPointAndStop_AndFinishesAfterPoint()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: false, shake: false, sideArm: false, foot: false, cursorHold: false);
+            var view = new TutorialViewStub();
+            var feature = MakeFeature(host, view);
+
+            feature.OpenTutorial();
+            Assert.Equal(new[] { TutorialStep.Point, TutorialStep.Stop }, feature.tutorialPlan);
+
+            feature.NextTutorialStep();
+
+            Assert.Equal(TutorialStep.Stop, feature.tutorialStep); // из шагов остался только шаг остановки танца
+            Assert.True(feature.tutorialOn);
+
+            feature.NextTutorialStep();
+
+            Assert.False(feature.tutorialOn); // последний шаг плана засчитан — обучение завершено
+            Assert.NotNull(host.Profiles.Current!.TutorialDoneUtc);
+        }
+
+        /// <summary>S157, T157: на время шага маска способов контроллеру сужается до
+        /// показываемого (наведение остаётся); шаг наведения не сужает; при выходе из
+        /// обучения («назад» — вид ушёл с экрана) маска возвращается к настройкам тем же
+        /// методом окна, которым раздаются включатели (T156).</summary>
+        [Fact]
+        public void StepMethods_NarrowsPerStep_RestoresSettingsOnExit()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: true, shake: true, sideArm: false, foot: true, cursorHold: true);
+            var view = new TutorialViewStub();
+            var controller = new GestureController();
+            var feature = MakeFeature(host, view, controller);
+
+            feature.OpenTutorial();
+
+            // шаг наведения: маска — из настроек, любое включённое нажатие (удержание в том числе)
+            AssertMask(controller.Methods, host.MethodsMask(), "шаг наведения");
+
+            feature.NextTutorialStep(); // шаг кивка
+
+            // шаг кивка: только кивок, хотя покачивание и удержание включены в настройках
+            Assert.True(controller.Methods.Nod, "шаг кивка: кивок включён");
+            Assert.False(controller.Methods.Shake, "шаг кивка: покачивание выключено");
+            Assert.False(controller.Methods.SideArm, "шаг кивка: вторая рука выключена");
+            Assert.False(controller.Methods.Foot, "шаг кивка: нога выключена");
+            Assert.False(controller.Methods.CursorHold, "шаг кивка: удержание выключено");
+
+            view.CurrentScreen = PreGameScreen.Menu; // «назад»: вид покинул экран обучения
+            feature.StepTutorial(0.1);
+
+            Assert.False(feature.tutorialOn);
+            AssertMask(controller.Methods, host.MethodsMask(), "после выхода");
+        }
+
+        /// <summary>S157, T157: на шаге кивка удержание кнопку не нажимает — реальный контроллер
+        /// с кнопкой-целью, время удержания из настроек тактами по 1/30 с (окно не создаётся,
+        /// StaRunner). Маска шага кивка оставляет один кивок, накопление не идёт.</summary>
+        [Fact]
+        public void NodStep_HoldDoesNotPressButton()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
+            var view = new TutorialViewStub();
+            var controller = new GestureController();
+            var feature = MakeFeature(host, view, controller);
+            feature.OpenTutorial();
+            feature.NextTutorialStep(); // шаг кивка
+            Assert.Equal(TutorialStep.Nod, feature.tutorialStep);
+
+            StaRunner.Run(() =>
+            {
+                var (targets, button, clicks) = BuildTarget();
+                view.PracticeButton = button;
+
+                var aim = AimPose(targets[0]);
+                StepFrames(controller, aim, targets, 10); // курсор на кнопке
+                Assert.True(controller.HasTarget, "наведению нужна цель");
+
+                StepFrames(controller, aim, targets, HoldFrames); // дольше времени удержания
+
+                Assert.Empty(clicks); // на шаге кивка удержание кнопку не нажимает
+                Assert.Equal(0.0, controller.HoldElapsedSec); // накопление не велось
+                Assert.Equal(TutorialStep.Nod, feature.tutorialStep); // шаг не засчитан
+            });
+        }
+
+        /// <summary>S157, T157: на шаге удержания кивок кнопку не нажимает (маска шага оставляет
+        /// только удержание), а само удержание на кнопке шаг засчитывает — после нажатия
+        /// открыт следующий шаг плана, покачивание.</summary>
+        [Fact]
+        public void HoldStep_NodDoesNotPress_HoldDoes()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
+            var view = new TutorialViewStub();
+            var controller = new GestureController();
+            var feature = MakeFeature(host, view, controller);
+            feature.OpenTutorial();
+            feature.NextTutorialStep(); // Nod
+            feature.NextTutorialStep(); // SideArm
+            feature.NextTutorialStep(); // Foot
+            feature.NextTutorialStep(); // Hold
+            Assert.Equal(TutorialStep.Hold, feature.tutorialStep);
+
+            StaRunner.Run(() =>
+            {
+                var (targets, button, clicks) = BuildTarget();
+                view.PracticeButton = button;
+
+                var aim = AimPose(targets[0]);
+                StepFrames(controller, aim, targets, 10); // курсор на кнопке
+                StepFrames(controller, AimingWithNod(targets[0]), targets, 3); // кивок, не отпуская наведения
+
+                Assert.Empty(clicks); // на шаге удержания кивок кнопку не нажимает
+                Assert.Equal(TutorialStep.Hold, feature.tutorialStep);
+
+                StepFrames(controller, aim, targets, HoldFrames + 40); // удержание из настроек; после кивка сглаженному курсору нужно время вернуться в ореол
+
+                Assert.Single(clicks); // удержание нажало кнопку — шаг засчитан
+                Assert.Equal("hold", controller.LastConfirmSource);
+                Assert.Equal(TutorialStep.Shake, feature.tutorialStep); // следующий шаг плана
+            });
+        }
+
+        /// <summary>S157, T157: шаг второй руки засчитывается, когда рука наведена на учебную
+        /// кнопку и вторая рука нажимает её — как шаг кивка.</summary>
+        [Fact]
+        public void SideArmStep_SideArmPressOnButton_CountsStep()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
+            var view = new TutorialViewStub();
+            var controller = new GestureController();
+            var feature = MakeFeature(host, view, controller);
+            feature.OpenTutorial();
+            feature.NextTutorialStep(); // шаг кивка
+            feature.NextTutorialStep(); // шаг второй руки
+            Assert.Equal(TutorialStep.SideArm, feature.tutorialStep);
+
+            StaRunner.Run(() =>
+            {
+                var (targets, button, clicks) = BuildTarget();
+                view.PracticeButton = button;
+
+                var aim = AimPose(targets[0]);
+                StepFrames(controller, aim, targets, 10); // курсор на кнопке
+                StepFrames(controller, GestureDemo.WithSideArm(aim, 90.0), targets, 20); // вторая рука в стороне
+
+                Assert.Single(clicks); // вторая рука нажала учебную кнопку
+                Assert.Equal("side-arm", controller.LastConfirmSource);
+                Assert.Equal(TutorialStep.Foot, feature.tutorialStep); // следующий шаг плана
+            });
+        }
+
+        /// <summary>Сверка всех включателей маски контроллера с ожидаемой (S157, T157).</summary>
+        private static void AssertMask(ConfirmMethods actual, ConfirmMethods expected, string at)
+        {
+            Assert.True(actual.Nod == expected.Nod, at + ": кивок");
+            Assert.True(actual.Shake == expected.Shake, at + ": покачивание");
+            Assert.True(actual.SideArm == expected.SideArm, at + ": вторая рука");
+            Assert.True(actual.Foot == expected.Foot, at + ": нога");
+            Assert.True(actual.CursorHold == expected.CursorHold, at + ": удержание");
+        }
+
+        /// <summary>Цель с кнопкой 220 на 64 в левом верхнем квадранте и счётчиком Click (как в GestureSideArmFootInputTests).</summary>
+        private static (GestureTarget[] Targets, Button Button, List<int> Clicks) BuildTarget()
+        {
+            var rootGrid = new Grid { Width = RootWidth, Height = RootHeight };
+            var button = new Button { Width = 220, Height = 64, Content = "Цель" };
+            rootGrid.Children.Add(button);
+            rootGrid.Measure(new Size(RootWidth, RootHeight));
+            rootGrid.Arrange(new Rect(0, 0, RootWidth, RootHeight));
+            rootGrid.UpdateLayout();
+            var bounds = button.TransformToAncestor(rootGrid).TransformBounds(new Rect(button.RenderSize));
+            var clicks = new List<int>();
+            button.Click += (_, _) => clicks.Add(1);
+            return (new GestureTarget[] { new(button, bounds) }, button, clicks);
+        }
+
+        /// <summary>Поза указывания в центр цели (по лучу руки на плоскость демо-сцены, S115).</summary>
+        private static ReconstructedPose AimPose(GestureTarget target)
+        {
+            var bounds = target.Bounds;
+            return GestureDemo.PointAt(bounds.Left + (bounds.Width / 2.0), bounds.Top + (bounds.Height / 2.0), RootWidth, RootHeight);
+        }
+
+        /// <summary>Поза наведения с головой, опущенной на dyM: кивок, не отпуская наведения (T76).</summary>
+        private static ReconstructedPose AimingWithNod(GestureTarget target)
+        {
+            var aim = AimPose(target);
+            var joints = new List<ReconstructedJoint>(aim.Joints.Count);
+            foreach (var joint in aim.Joints)
+            {
+                joints.Add(joint.Name == "Head"
+                    ? new ReconstructedJoint(joint.Name, joint.X, joint.Y - 0.10, joint.Z, joint.Origin, joint.Confidence)
+                    : joint);
+            }
+
+            return new ReconstructedPose(0, joints);
+        }
+
+        private static void StepFrames(GestureController controller, ReconstructedPose pose, GestureTarget[] targets, int frames)
+        {
+            for (var i = 0; i < frames; i++)
+            {
+                controller.Step(Step, pose, targets, RootWidth, RootHeight, GestureDemo.Scene);
+            }
         }
     }
 }

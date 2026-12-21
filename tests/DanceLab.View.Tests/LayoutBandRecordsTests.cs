@@ -90,6 +90,17 @@ namespace DanceLab.View.Tests
             public Rect? TutorialTitleRect;
             public Rect? TutorialCaptionRect;
             public Rect? TutorialDotsRect;
+
+            /// <summary>Прямоугольник подписи оставшихся шагов обучения в координатах
+            /// площади (снят внутри STA; S157, T157).</summary>
+            public Rect? TutorialStepsLeftRect;
+
+            /// <summary>Текст подписи оставшихся шагов (снят внутри STA; S157, T157).</summary>
+            public string TutorialStepsLeftText = string.Empty;
+
+            /// <summary>Заливка точек по индексу (снята внутри STA; S157, T157):
+            /// true — точка пройденная (залита).</summary>
+            public List<bool> TutorialDotsFilled = new List<bool>();
         }
 
         // ------------------------------------------------------------------
@@ -297,8 +308,9 @@ namespace DanceLab.View.Tests
                 "таблица мерок не в поле содержания");
         }
 
-        /// <summary>Обучение (раскладка «Обучение», T110y3a): полоса — «Пропустить», в шаге
-        /// кивка ещё «Нажмите жестом»; наставник и колонка текста шага в поле содержания.</summary>
+        /// <summary>Обучение (раскладка «Обучение», T110y3a; S157, T157): полоса —
+        /// «Пропустить», на шагах «да» (кивок, вторая рука, нога, удержание) ещё
+        /// «Нажмите жестом»; наставник и колонка текста шага в поле содержания.</summary>
         [Fact]
         public void TutorialScreen_BandButtons_ToggledByStep()
         {
@@ -310,12 +322,75 @@ namespace DanceLab.View.Tests
                 "наставник и текст шага не в поле содержания");
             Assert.True(point.StripFits, "полоса обучения не проходит Fits по BuildStrip");
 
-            var nod = BuildScreen(RootWidth, chrome => TutorialInto(chrome, TutorialStep.Nod));
-            Assert.Equal(2, nod.BandBounds.Count); // «Пропустить» и «Нажмите жестом»
-            var nodTitles = nod.Chrome.BandTitles;
-            Assert.True(nodTitles.Count == 2 && nodTitles[0] == "Пропустить"
-                    && nodTitles[1] == "Нажмите жестом",
-                "полоса шага кивка не «Пропустить» + «Нажмите жестом»: " + string.Join(", ", nodTitles));
+            foreach (var yesStep in new[] { TutorialStep.Nod, TutorialStep.SideArm, TutorialStep.Foot, TutorialStep.Hold })
+            {
+                var yes = BuildScreen(RootWidth, chrome => TutorialInto(chrome, yesStep));
+                Assert.Equal(2, yes.BandBounds.Count); // «Пропустить» и «Нажмите жестом»
+                var yesTitles = yes.Chrome.BandTitles;
+                Assert.True(yesTitles.Count == 2 && yesTitles[0] == "Пропустить"
+                        && yesTitles[1] == "Нажмите жестом",
+                    "полоса шага " + yesStep + " не «Пропустить» + «Нажмите жестом»: " + string.Join(", ", yesTitles));
+            }
+        }
+
+        /// <summary>Точки и подпись оставшихся шагов по плану (S157, T157): число точек равно
+        /// числу шагов плана, текущая подсвечена, пройденные залиты, будущие с обводкой;
+        /// подпись «Осталось шагов: N» сходится с планом. Самый длинный план (все способы —
+        /// семь шагов) и самый короткий (Point и Stop) — точки и подпись правее панели
+        /// наставника и левее правого края площади, корни 1320 на 780 и 990 на 600.</summary>
+        [Fact]
+        public void TutorialScreen_DotsAndStepsLeft_FollowPlan_LongestAndShortest()
+        {
+            var fullPlan = new[]
+            {
+                TutorialStep.Point, TutorialStep.Nod, TutorialStep.SideArm, TutorialStep.Foot,
+                TutorialStep.Hold, TutorialStep.Shake, TutorialStep.Stop,
+            };
+            var shortPlan = new[] { TutorialStep.Point, TutorialStep.Stop };
+            foreach (var (width, height) in new[]
+                     {
+                         (RootWidth, RootHeight),
+                         (TutorialNarrowRootWidth, TutorialNarrowRootHeight),
+                     })
+            {
+                foreach (var (plan, step, stepIndex, left) in new[]
+                         {
+                             (fullPlan, TutorialStep.SideArm, 2, 4), // самый длинный план: после SideArm — 4 шага
+                             (shortPlan, TutorialStep.Point, 0, 1), // самый короткий: после Point — Stop
+                         })
+                {
+                    var layout = BuildScreen(width, height, chrome =>
+                    {
+                        chrome.ShowTutorialPlan(plan);
+                        TutorialInto(chrome, step);
+                    });
+                    var place = "шаг " + step + ", корень " + width.ToString("0", CultureInfo.InvariantCulture)
+                        + "x" + height.ToString("0", CultureInfo.InvariantCulture) + ": ";
+                    Assert.True(layout.Chrome.IsBandFrame, place + "обучение не в новой рамке");
+                    Assert.Equal(plan.Length, layout.TutorialDotsFilled.Count); // точек — по плану
+                    Assert.Equal("Осталось шагов: " + left.ToString(CultureInfo.InvariantCulture),
+                        layout.TutorialStepsLeftText); // подпись сходится с планом
+
+                    // пройденные залиты, текущая и будущие — без заливки
+                    for (var i = 0; i < layout.TutorialDotsFilled.Count; i++)
+                    {
+                        Assert.True((i < stepIndex) == layout.TutorialDotsFilled[i],
+                            place + "точка " + i.ToString(CultureInfo.InvariantCulture) + ": заливка не по позиции шага");
+                    }
+
+                    // точки и подпись в границах: правее панели наставника, левее правого края площади
+                    Assert.True(layout.TutorialDotsRect.HasValue && layout.TutorialStepsLeftRect.HasValue,
+                        place + "точки или подпись оставшихся шагов не найдены");
+                    var mentorRight = layout.MentorRight!.Value;
+                    var dots = layout.TutorialDotsRect!.Value;
+                    var label = layout.TutorialStepsLeftRect.Value;
+                    Assert.True(dots.Left >= mentorRight - Px, place + "точки левее панели наставника");
+                    Assert.True(dots.Right <= width + Px, place + "точки дальше правого края площади");
+                    Assert.True(label.Left >= mentorRight - Px, place + "подпись шагов левее панели наставника");
+                    Assert.True(label.Right <= width + Px, place + "подпись шагов дальше правого края площади");
+                    Assert.True(label.Top >= dots.Bottom - Px, place + "подпись выше точек");
+                }
+            }
         }
 
         /// <summary>Панель наставника обучения (T110y3g; T110y3i — панель ровно два слота
@@ -622,6 +697,12 @@ namespace DanceLab.View.Tests
 
                     layout.TutorialDotsRect = dots;
                 }
+
+                layout.TutorialStepsLeftRect = chrome.TutorialStepsLeftVisual.TransformToAncestor(area)
+                    .TransformBounds(new Rect(chrome.TutorialStepsLeftVisual.RenderSize));
+                layout.TutorialStepsLeftText = chrome.TutorialStepsLeftText; // чтение внутри STA (сродство потоков)
+                layout.TutorialDotsFilled = chrome.TutorialDotVisuals
+                    .Select(d => ((System.Windows.Shapes.Ellipse)d).Fill != null).ToList();
             }
 
             return layout;

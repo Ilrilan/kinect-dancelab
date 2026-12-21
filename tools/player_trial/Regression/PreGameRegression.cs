@@ -2444,16 +2444,27 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                 Assert(!gestures.CursorVisible && !gestures.HasTarget, "опущенная рука прячет курсор",
                     "cursor=" + gestures.CursorVisible + ", target=" + gestures.HasTarget);
 
-                // 1g-обучение: четыре шага подряд жестами демо-человека (trial-gesture-menu S80, S82,
-                // редакция 3, S137-S138): Point, Nod, Shake, Stop; на каждом шаге учебный курсор
-                // (на Point и Nod) и текст своего шага; после обучения профиль помнит, что оно
-                // пройдено, отметка записана, открыто главное меню
+                // 1g-обучение: шаги подряд жестами демо-человека (trial-gesture-menu S80, S82,
+                // редакция 3, S137-S138; S157, T157 — план по включателям): Point, Nod, SideArm,
+                // Foot, Hold, Shake, Stop; на каждом шаге учебный курсор (на Point и шагах «да»)
+                // и текст своего шага; после обучения профиль помнит, что оно пройдено, отметка
+                // записана, открыто главное меню. S157, T157: перед обучением включены все способы
+                // (умолчание настройки), после — возвращены; шаги «да» проходят нажатием учебной
+                // кнопки своим способом (вторая рука и нога — источники GestureDemo, как в
+                // GestureSideArmFootInputTests; удержание — тактами по 1/30 с по времени из настройки)
+                ApplyTuning(TuningSettings.Default);
                 Assert(profiles.Current != null && profiles.Current.TutorialDoneUtc == null, "до обучения оно не пройдено",
                     "profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
                 OpenTutorial();
                 Assert(preGame.CurrentScreen == PreGameScreen.Tutorial && preGame.CurrentTutorialStep == TutorialStep.Point,
                     "обучение открыто с шага наведения", "screen=" + preGame.CurrentScreen + ", step=" + preGame.CurrentTutorialStep);
                 AssertScreenFits("обучение");
+                Assert(gestures.Methods.Nod && gestures.Methods.Shake
+                        && gestures.Methods.SideArm && gestures.Methods.Foot && gestures.Methods.CursorHold,
+                    "шаг наведения: маска способов — из настроек (не сужена)",
+                    "nod=" + gestures.Methods.Nod + ", shake=" + gestures.Methods.Shake
+                    + ", sideArm=" + gestures.Methods.SideArm + ", foot=" + gestures.Methods.Foot
+                    + ", hold=" + gestures.Methods.CursorHold);
                 Assert(preGame.HeaderText == "Обучение", "шапка обучения называет экран", "header=" + preGame.HeaderText);
                 Assert(preGame.TutorialCursorVisibility == Visibility.Visible
                         && preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Point),
@@ -2491,8 +2502,68 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                 DriveGestures(practicePointing, 12); // после смены шага курсор появляется заново на учебной кнопке
                 Say("шаг=обучение-кивок курсор=" + gestures.CursorVisible + ", цель=" + gestures.HasTarget
                     + ", кнопка=" + (ReferenceEquals(gestures.ActiveElement, preGame.TutorialPracticeButton) ? "учебная" : "другая"));
+
+                // S157, T157: на шаге кивка работает только кивок — удержание курсора, включённое
+                // в настройках, кнопку не нажимает (маска шага сужена), шаг кивка остаётся
+                DriveGestures(practicePointing, HoldTicks(0.5));
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Nod,
+                    "на шаге кивка удержание кнопку не нажимает: шаг кива остаётся",
+                    "step=" + preGame.CurrentTutorialStep);
+                Assert(!gestures.Methods.Shake && gestures.Methods.Nod
+                        && !gestures.Methods.SideArm && !gestures.Methods.Foot && !gestures.Methods.CursorHold,
+                    "на шаге кивка маска сужена до показываемого способа",
+                    "nod=" + gestures.Methods.Nod + ", shake=" + gestures.Methods.Shake
+                    + ", sideArm=" + gestures.Methods.SideArm + ", foot=" + gestures.Methods.Foot
+                    + ", hold=" + gestures.Methods.CursorHold);
+
                 DriveGestures(WithHeadShift(practicePointing, 0.0, -0.10), 1); // кивок одним тиком: голова сразу возвращена
-                Assert(preGame.CurrentTutorialStep == TutorialStep.Shake, "кивок на учебной кнопке засчитан: открыт шаг покачивания",
+                Assert(preGame.CurrentTutorialStep == TutorialStep.SideArm, "кивок на учебной кнопке засчитан: открыт шаг второй руки",
+                    "step=" + preGame.CurrentTutorialStep);
+                Assert(preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.SideArm),
+                    "шаг второй руки: текст своего шага", "заголовок=" + preGame.TutorialTitleText);
+
+                // шаг второй руки (S157, T157): учебная кнопка и курсор на шаге «да», нажатие
+                // второй рукой — источник GestureDemo (как в GestureSideArmFootInputTests):
+                // рука в стороне 90 градусов, подтверждение на ~18-м кадре
+                shell.UpdateLayout();
+                var sideArmAim = GestureAimAt(preGame.TutorialPracticeButton);
+                var sideArmPointing = GesturePointAt(sideArmAim.X, sideArmAim.Y);
+                DriveGestures(sideArmPointing, 12);
+                Assert(preGame.TutorialCursorVisibility == Visibility.Visible
+                        && ReferenceEquals(gestures.ActiveElement, preGame.TutorialPracticeButton),
+                    "шаг второй руки: курсор на учебной кнопке",
+                    "курсор=" + preGame.TutorialCursorVisibility + ", кнопка="
+                    + (ReferenceEquals(gestures.ActiveElement, preGame.TutorialPracticeButton) ? "учебная" : "другая"));
+                DriveGestures(GestureDemo.WithSideArm(sideArmPointing, 90.0), 20);
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Foot, "вторая рука на учебной кнопке засчитана: открыт шаг ноги",
+                    "step=" + preGame.CurrentTutorialStep);
+                Assert(preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Foot),
+                    "шаг ноги: текст своего шага", "заголовок=" + preGame.TutorialTitleText);
+
+                // шаг ноги (S157, T157): правая нога вперёд, подтверждение через ~1,2 с
+                // удержания выдвижения (36-й кадр, как в GestureSideArmFootInputTests)
+                shell.UpdateLayout();
+                var footAim = GestureAimAt(preGame.TutorialPracticeButton);
+                var footPointing = GesturePointAt(footAim.X, footAim.Y);
+                DriveGestures(footPointing, 12);
+                DriveGestures(GestureDemo.WithFootOut(footPointing, FootSide.Right, 0.30), 45);
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Hold, "нога на учебной кнопке засчитана: открыт шаг удержания",
+                    "step=" + preGame.CurrentTutorialStep);
+                Assert(preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Hold),
+                    "шаг удержания: текст своего шага", "заголовок=" + preGame.TutorialTitleText);
+
+                // шаг удержания (S157, T157): кивок кнопку не нажимает (маска шага сужена),
+                // удержание курсора из настройки нажимает — шаг засчитан
+                shell.UpdateLayout();
+                var holdAim = GestureAimAt(preGame.TutorialPracticeButton);
+                var holdPointing = GesturePointAt(holdAim.X, holdAim.Y);
+                DriveGestures(holdPointing, 12);
+                DriveGestures(WithHeadShift(holdPointing, 0.0, -0.10), 3);
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Hold,
+                    "на шаге удержания кивок кнопку не нажимает: шаг остаётся",
+                    "step=" + preGame.CurrentTutorialStep);
+                DriveGestures(holdPointing, HoldTicks(1.5));
+                Assert(preGame.CurrentTutorialStep == TutorialStep.Shake, "удержание на учебной кнопке засчитано: открыт шаг покачивания",
                     "step=" + preGame.CurrentTutorialStep);
                 Assert(preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Shake),
                     "шаг покачивания: текст своего шага", "заголовок=" + preGame.TutorialTitleText);
@@ -2529,6 +2600,17 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                 Assert(savedProfiles.Current != null && savedProfiles.Current.TutorialDoneUtc != null,
                     "отметка обучения записана в хранилище", "path=" + profilesPath);
 
+                // S157, T157: после обучения маска способов возвращена к настройкам
+                Assert(gestures.Methods.Nod == tuning.Nod && gestures.Methods.Shake == tuning.Shake
+                        && gestures.Methods.SideArm == tuning.SideArm && gestures.Methods.Foot == tuning.Foot
+                        && gestures.Methods.CursorHold == tuning.CursorHold,
+                    "после обучения маска способов равна настройкам",
+                    "nod=" + gestures.Methods.Nod + "/" + tuning.Nod + ", shake=" + gestures.Methods.Shake + "/" + tuning.Shake
+                    + ", sideArm=" + gestures.Methods.SideArm + "/" + tuning.SideArm
+                    + ", foot=" + gestures.Methods.Foot + "/" + tuning.Foot
+                    + ", hold=" + gestures.Methods.CursorHold + "/" + tuning.CursorHold);
+                ApplyTuning(TuningSettings.Default); // включатели способов возвращены: шаги ниже идут с умолчанием (S156)
+
                 // «Пропустить» отмечает обучение; выход иначе обучение не отмечает (S80)
                 SelectProfile(profiles.Profiles.First(p => p.Name == "Аня").Id);
                 OpenTutorial();
@@ -2548,6 +2630,16 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                     && profiles.Current.Name == "Гость" && profiles.Current.TutorialDoneUtc == null,
                     "выход из обучения иначе обучение не отмечает",
                     "screen=" + preGame.CurrentScreen + ", profile=" + (profiles.Current != null ? profiles.Current.Name : "нет"));
+
+                // S157, T157: обрыв обучения («назад») возвращает маску способов к настройкам
+                Assert(gestures.Methods.Nod == tuning.Nod && gestures.Methods.Shake == tuning.Shake
+                        && gestures.Methods.SideArm == tuning.SideArm && gestures.Methods.Foot == tuning.Foot
+                        && gestures.Methods.CursorHold == tuning.CursorHold,
+                    "выход из обучения возвращает маску способов к настройкам",
+                    "nod=" + gestures.Methods.Nod + "/" + tuning.Nod + ", shake=" + gestures.Methods.Shake + "/" + tuning.Shake
+                    + ", sideArm=" + gestures.Methods.SideArm + "/" + tuning.SideArm
+                    + ", foot=" + gestures.Methods.Foot + "/" + tuning.Foot
+                    + ", hold=" + gestures.Methods.CursorHold + "/" + tuning.CursorHold);
 
                 // 1g-голос: основная фраза «связка пять» из звуковой фикстуры, без микрофона, открывает карточку
                 // записи выбранного стиля со связкой 5 (trial-labels T87, T82); имя файла — из manifest.json.

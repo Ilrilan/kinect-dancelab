@@ -456,7 +456,8 @@ namespace PlayerTrial
             "settings", // экран настроек (specs/player/trial-settings.md, S7, T110ae3)
             "voice-heard", "record-duo", "login-duo", "login-duo-confirm", "login-duo-result",
             "game-duo", "game-duo-lost", "two-views-duo",
-            "tutorial-point", "tutorial-nod", "tutorial-shake", "tutorial-stop",
+            "tutorial-point", "tutorial-nod", "tutorial-sidearm", "tutorial-foot", "tutorial-hold", "tutorial-shake", "tutorial-stop",
+            "settings-methods", // страница «Способы подтверждения» настроек (S156, S157, T157)
             "preview-offer", "preview-done",
         };
 

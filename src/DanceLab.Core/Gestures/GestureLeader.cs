@@ -4,7 +4,8 @@ using DanceLab.Core.Canonical;
 
 namespace DanceLab.Core.Gestures
 {
-    /// <summary>Шаг обучения жестам (specs/player/trial-gesture-menu.md, T74).</summary>
+    /// <summary>Шаг обучения жестам (specs/player/trial-gesture-menu.md, T74; S157, T157 —
+    /// шаги новых способов).</summary>
     public enum TutorialStep
     {
         /// <summary>Наведение: рука поднимается в сторону экрана, появляется курсор.</summary>
@@ -12,6 +13,16 @@ namespace DanceLab.Core.Gestures
 
         /// <summary>Кивок: быстрое нажатие.</summary>
         Nod,
+
+        /// <summary>Вторая рука в сторону: «да» (S157, T157).</summary>
+        SideArm,
+
+        /// <summary>Нога: правая вперёд — «да», левая — «нет»; отдельного шага левой ноги нет —
+        /// шаг учит правой, текст называет и левую (S157, T157).</summary>
+        Foot,
+
+        /// <summary>Удержание курсора на кнопке: «да» (S157, T157).</summary>
+        Hold,
 
         /// <summary>Покачивание: «нет» и «назад».</summary>
         Shake,
@@ -112,6 +123,46 @@ namespace DanceLab.Core.Gestures
             }
         }
 
+        /// <summary>
+        /// План шагов обучения по маске включённых способов (S157, T157): наведение, по каждому
+        /// включённому способу «да» в порядке кивок, вторая рука, нога, удержание, по каждому
+        /// включённому способу «нет» (покачивание; отдельного шага для левой ноги нет — шаг
+        /// «Нога» учит правой, текст называет и левую), остановка танца. Выключенный способ
+        /// шага не получает; если выключено всё, что могло бы дать шаг, кроме наведения,
+        /// обучение состоит из Point и Stop. Чистая функция: маску не меняет.
+        /// </summary>
+        public static IReadOnlyList<TutorialStep> TutorialPlan(ConfirmMethods methods)
+        {
+            var plan = new List<TutorialStep> { TutorialStep.Point };
+            if (methods.Nod)
+            {
+                plan.Add(TutorialStep.Nod);
+            }
+
+            if (methods.SideArm)
+            {
+                plan.Add(TutorialStep.SideArm);
+            }
+
+            if (methods.Foot)
+            {
+                plan.Add(TutorialStep.Foot);
+            }
+
+            if (methods.CursorHold)
+            {
+                plan.Add(TutorialStep.Hold);
+            }
+
+            if (methods.Shake)
+            {
+                plan.Add(TutorialStep.Shake);
+            }
+
+            plan.Add(TutorialStep.Stop);
+            return plan;
+        }
+
         /// <summary>Заголовок шага.</summary>
         public static string Title(TutorialStep step)
         {
@@ -122,6 +173,16 @@ namespace DanceLab.Core.Gestures
 
                 case TutorialStep.Nod:
                     return "Кивок";
+
+                case TutorialStep.SideArm:
+                    // имена способов — как строки блока «Способы подтверждения» настроек (S156)
+                    return "Вторая рука в сторону";
+
+                case TutorialStep.Foot:
+                    return "Нога";
+
+                case TutorialStep.Hold:
+                    return "Удержание курсора";
 
                 case TutorialStep.Shake:
                     return "Отмена";
@@ -144,6 +205,17 @@ namespace DanceLab.Core.Gestures
 
                 case TutorialStep.Nod:
                     return "Доведите курсор до кнопки и кивните: кивок нажимает выбранную кнопку.";
+
+                case TutorialStep.SideArm:
+                    return "Поднимите вторую руку в сторону и подержите"; // S157, T157
+
+                case TutorialStep.Foot:
+                    return "Выдвиньте правую ногу вперёд и подержите: правая — „да“, левая — „нет“"; // S157, T157
+
+                case TutorialStep.Hold:
+                    // время удержания — из настроек, как в шаге наведения (S157, T157);
+                    // слова «Удержите» и «удержива» запрещены проверкой текстов (GestureTests)
+                    return "Подержите курсор на кнопке";
 
                 case TutorialStep.Shake:
                     return "Покачайте головой в стороны: это „нет“ и „назад“.";

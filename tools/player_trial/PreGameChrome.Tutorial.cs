@@ -59,6 +59,34 @@ namespace PlayerTrial
         public Visibility TutorialHoldVisibility => tutorialHoldText.Visibility;
         /// <summary>Сцена обучения жестам (S80-S82, T78) — для проверки переключателя S123 (T110g).</summary>
         public GhostCanvas TutorialScene => tutorialScene;
+        /// <summary>Подпись оставшихся шагов обучения (S157, T157) — для проверок раскладки и регрессии.</summary>
+        internal FrameworkElement TutorialStepsLeftVisual => tutorialStepsLeft;
+        /// <summary>Текст подписи оставшихся шагов (S157, T157) — для проверок: сходится с планом.</summary>
+        internal string TutorialStepsLeftText => tutorialStepsLeft.Text;
+        /// <summary>
+        /// План шагов обучения (S157, T157): подаёт фича; вид план не считает — по переданному
+        /// списку строит точки и подпись оставшихся шагов (RebuildTutorialPanel). Тот же план —
+        /// перестройки нет. При уже построенной панели шага она перестраивается по новому плану.
+        /// </summary>
+        public void ShowTutorialPlan(IReadOnlyList<TutorialStep> plan)
+        {
+            var next = new TutorialStep[plan.Count];
+            for (var i = 0; i < next.Length; i++)
+            {
+                next[i] = plan[i]; // своя копия: состояние фичи виду не принадлежит
+            }
+
+            if (SamePlan(tutorialPlan, next))
+            {
+                return;
+            }
+
+            tutorialPlan = next;
+            if (tutorialStep != null)
+            {
+                RebuildTutorialPanel(); // панель шага построена: точки и подпись — по новому плану (S157)
+            }
+        }
         /// <summary>
         /// Экран обучения (specs/player/trial-gesture-menu.md, S80-S82, T78): шаг, наставник, силуэт человека
         /// (null: человека нет), сдвиг головы наставника в метрах и часы наставника. Панель шага перестраивается
@@ -82,9 +110,10 @@ namespace PlayerTrial
             // счёт времени шага «Остановка танца» (S137, T109ze): виден только на этом шаге
             tutorialHoldText.Visibility = step == TutorialStep.Stop ? Visibility.Visible : Visibility.Collapsed;
 
-            // учебный курсор (S81): на шагах наведения и кивка кольцо на высоте кисти наставника, 151 пиксель
-            // от верха сцены, с отступом от центра; на остальных шагах курсора нет (редакция 2)
-            var cursorStep = step == TutorialStep.Point || step == TutorialStep.Nod;
+            // учебный курсор (S81; S157, T157 — на всех шагах «да»): кольцо на высоте кисти
+            // наставника, 151 пиксель от верха сцены, с отступом от центра; на шагах покачивания
+            // и остановки курсора нет
+            var cursorStep = step == TutorialStep.Point || IsYesStep(step);
             tutorialCursorLayer.Visibility = cursorStep ? Visibility.Visible : Visibility.Collapsed;
             if (cursorStep)
             {
@@ -127,13 +156,14 @@ namespace PlayerTrial
             contentPanel.Children.Add(tutorialInfoPanel);
             RebuildTutorialPanel(); // тексты шага, точки и состав полосы
         }
-        /// <summary>Полоса обучения (T110y3a): «Пропустить» всегда, «Нажмите жестом» только
-        /// в шаге кивка (S82), иначе одна кнопка. Кнопки построены в конструкторе и держатся
-        /// ссылками окна и проверками жестов, поэтому собирает их SetBandButtons.</summary>
+        /// <summary>Полоса обучения (T110y3a; S157, T157): «Пропустить» всегда, «Нажмите
+        /// жестом» на шагах «да» — кивок, вторая рука, нога, удержание, иначе одна кнопка.
+        /// Кнопки построены в конструкторе и держатся ссылками окна и проверками жестов,
+        /// поэтому собирает их SetBandButtons.</summary>
         private void PlaceTutorialBand()
         {
             var step = tutorialStep ?? TutorialStep.Point;
-            if (step == TutorialStep.Nod)
+            if (IsYesStep(step))
             {
                 SetBandButtons(tutorialSkipButton!, tutorialPracticeButton!);
             }
@@ -142,14 +172,17 @@ namespace PlayerTrial
                 SetBandButtons(tutorialSkipButton!);
             }
         }
-        /// <summary>Панель шага обучения (S80, S82): заголовок, пояснение, точки и кнопки; вызывается при смене шага.</summary>
+        /// <summary>Панель шага обучения (S80, S82; S157, T157 — точки и подпись по плану,
+        /// учебная кнопка на всех шагах «да»): заголовок, пояснение, точки и кнопки;
+        /// вызывается при смене шага и при подаче нового плана.</summary>
         private void RebuildTutorialPanel()
         {
             var step = tutorialStep ?? TutorialStep.Point;
-            var stepIndex = Array.IndexOf(TutorialOrder, step);
+            var stepIndex = IndexInPlan(step);
             tutorialTitle.Text = GestureLeader.Title(step);
             tutorialCaption.Text = GestureLeader.Caption(step);
-            for (var i = 0; i < tutorialDots.Length; i++)
+            BuildTutorialDots(); // число точек — по плану (S157)
+            for (var i = 0; i < tutorialDots.Count; i++)
             {
                 // 0 пройдено, 1 текущая, 2 будущее
                 var state = i < stepIndex ? 0 : i == stepIndex ? 1 : 2;
@@ -161,11 +194,71 @@ namespace PlayerTrial
                     : state == 2 ? GameStyle.Solid(GameStyle.PanelBorder) : null;
             }
 
-            // учебная кнопка только на шаге кивка (S82, редакция 2): состав полосы (T110y3a)
-            tutorialPracticeButton!.Visibility = step == TutorialStep.Nod
+            // подпись оставшихся шагов (S157, T157): число шагов после текущего по плану
+            tutorialStepsLeft.Text = "Осталось шагов: " + Math.Max(0, tutorialPlan.Count - 1 - stepIndex)
+                .ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+            // учебная кнопка на шагах «да» (S82, редакция 2; S157, T157): состав полосы (T110y3a)
+            tutorialPracticeButton!.Visibility = IsYesStep(step)
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             PlaceTutorialBand();
+        }
+        /// <summary>Точки шагов по плану (S157, T157): число точек равно числу шагов плана;
+        /// при другом числе план прежние точки перестраиваются.</summary>
+        private void BuildTutorialDots()
+        {
+            if (tutorialDots.Count == tutorialPlan.Count)
+            {
+                return;
+            }
+
+            tutorialDotsPanel.Children.Clear();
+            tutorialDots.Clear();
+            for (var i = 0; i < tutorialPlan.Count; i++)
+            {
+                var dot = new Ellipse { Width = 10, Height = 10, Margin = new Thickness(4) };
+                tutorialDots.Add(dot);
+                tutorialDotsPanel.Children.Add(dot);
+            }
+        }
+        /// <summary>Позиция шага в текущем плане (S157): шаг вне плана — −1 (все точки будущие).</summary>
+        private int IndexInPlan(TutorialStep step)
+        {
+            for (var i = 0; i < tutorialPlan.Count; i++)
+            {
+                if (tutorialPlan[i] == step)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+        /// <summary>Шаг «да» (S157, T157): кивок, вторая рука, нога, удержание — на них
+        /// работают учебная кнопка и учебный курсор.</summary>
+        private static bool IsYesStep(TutorialStep step)
+        {
+            return step == TutorialStep.Nod || step == TutorialStep.SideArm
+                || step == TutorialStep.Foot || step == TutorialStep.Hold;
+        }
+        /// <summary>Планы совпадают поэлементно (S157): тот же план — перестройки нет.</summary>
+        private static bool SamePlan(IReadOnlyList<TutorialStep> first, IReadOnlyList<TutorialStep> second)
+        {
+            if (first.Count != second.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < first.Count; i++)
+            {
+                if (first[i] != second[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
         /// <summary>Колонка текста шага обучения (T110y3e): левый край — правый край панели
         /// наставника плюс промежуток шага кивка TutorialColumnGapFrac · H, правое поле —
