@@ -53,11 +53,11 @@
 Файлы:
 - `tools/player_trial/MainWindow.cs` — удалены три блока (файл 1964 -> 1872 строки,
   код 1197 -> 1153 строк: UserBody 12, PlayerRun 11, StopwatchLike 21);
-- `tools/player_trial/UserBody.cs` — новый, 43 строки (16 кода): `internal class UserBody`,
+- `tools/player_trial/UserBody.cs` — новый, 42 строки (16 кода): `internal class UserBody`,
   using `DanceLab.Core.Canonical`;
-- `tools/player_trial/PlayerRun.cs` — новый, 42 строки (17 кода): `internal sealed class PlayerRun : UserBody`,
+- `tools/player_trial/PlayerRun.cs` — новый, 41 строка (17 кода): `internal sealed class PlayerRun : UserBody`,
   using Canonical, Play, Profiles;
-- `tools/player_trial/StopwatchLike.cs` — новый, 37 строк (24 кода): `internal sealed class StopwatchLike`,
+- `tools/player_trial/StopwatchLike.cs` — новый, 36 строк (24 кода): `internal sealed class StopwatchLike`,
   usings не нужны (System.Diagnostics.Stopwatch в теле — полное имя, как в оригинале);
 - `tests/DanceLab.View.Tests/AttemptFeatureTests.cs` — три замены квалифицированных обращений
   на короткие имена в XML-комментариях (строки 230, 247, 258);
@@ -96,3 +96,16 @@
   правками (af26b41 — перенос, 813c73c — тесты); прежнее состояние взято из 4f0bd47
   (1964 строки, три объявления). Коммиты делал ведущий, мной git не изменялся.
 - Регрессии с окном не запускались (по брифу), прогоны pregame/ui/catalog остаются за ведущим.
+
+## Поправка ведущего (первый контур и критик партии 21, 21.12.2026)
+
+- Полные строки новых файлов в разделе «Итог» исправлены по факту (`wc -l`): UserBody.cs — 42,
+  PlayerRun.cs — 41, StopwatchLike.cs — 36; в «Ходе работы» числа были верные.
+- Строки кода без комментариев и пустых строк (единое правило счёта): `MainWindow.cs` — 1153
+  (до задачи 1197), `UserBody.cs` — 16, `PlayerRun.cs` — 17, `StopwatchLike.cs` — 24. Числа
+  «12/11/21» выше — другой подсчёт; в спеке и коммите записаны 16/17/24, перечень сущностей в
+  спеке (`critic-night21.md` не вправе менять спеку) поправлен ведущим.
+- Сверка тел скриптом ведущего и скриптом критика партии 21: 11 + 10 + 20 строк без комментариев
+  и объявления — отличий нет; единственное отличие — строка объявления (`private` → `internal`).
+- Независимый прогон критика на 93f4536 (эта задача плюс T111f3c1a): сборка 0 ошибок, 0
+  предупреждений; тесты Core 557, View 659, Capture 57, Voice 10 — не пройдено 0.
