@@ -25,7 +25,7 @@ namespace PlayerTrial
     /// Часть класса PreGameChrome: сцена: параметры сцены (таблица величин), быстрая проверка знания диагонали (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : ISceneSetupView
     {
         /// <summary>Текст таблицы «Параметров сцены» — для проверок регрессии (S117, T109t1);
         /// сцены нет — «Сцена не настроена».</summary>

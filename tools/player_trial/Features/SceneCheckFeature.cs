@@ -118,10 +118,19 @@ namespace PlayerTrial
         Grid shell { get; }
     }
 
+    /// <summary>Узкая поверхность фичи быстрой проверки для фичи настройки сцены: ровно те методы
+    /// проверки, которые зовёт перенесённый код настройки (правка после влива T111f5b-SceneCheck).
+    /// Реализует SceneCheckFeature.</summary>
+    internal interface ISceneCheckActions
+    {
+        /// <summary>Пишет сцену в файл этого запуска (S110, T109s): зовёт «Сохранить как есть» полной настройки.</summary>
+        void SaveScene();
+    }
+
     /// <summary>Быстрая проверка сцены и параметры сцены (specs/player/trial-scene.md, S114, S117,
     /// S133): фича области «scene check» окна (T111f5b). Журнал и счётчик приёма показа фича
     /// получает напрямую; остальные члены окна — через ISceneCheckHost, показ — через ISceneCheckView.</summary>
-    internal sealed class SceneCheckFeature
+    internal sealed class SceneCheckFeature : ISceneCheckActions
     {
         private readonly ISceneCheckHost host;
         private readonly ISceneCheckView preGame; // поверхность показа; имя прежнее — тела методов не менялись
@@ -188,6 +197,9 @@ namespace PlayerTrial
         }
 
         // --- Методы области (перенесены из MainWindow.SceneCheck.cs слово в слово) ---
+
+        // явная реализация узкой поверхности для фичи настройки: метод остаётся internal
+        void ISceneCheckActions.SaveScene() => SaveScene();
 
         /// <summary>
         /// Ритуал калибрует сцену (specs/player/trial-scene.md, S111, T109s): направление корпуса и

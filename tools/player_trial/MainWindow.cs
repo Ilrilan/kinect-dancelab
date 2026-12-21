@@ -665,14 +665,6 @@ namespace PlayerTrial
         /// константа SceneSetupRayHoldSec удалена.</summary>
         private const double SceneSetupHoldDriftDeg = 3.0;
 
-        /// <summary>Смещение игрока для зон мест настройки (S128, на глаз): влево и вправо —
-        /// не меньше этого от центра, зона центра — не дальше разности с гистерезисом (T110af3b).</summary>
-        private const double SetupPlaceShiftM = 0.40;
-
-        /// <summary>Гистерезис зоны места (S128, на глаз): показы места принимаются, пока игрок
-        /// не вышел из зоны больше чем на это (T110af3b).</summary>
-        private const double SetupPlaceHysteresisM = 0.10;
-
         /// <summary>Сколько секунд игрок непрерывно стоит в зоне места, чтобы начались показы
         /// (S128, на глаз; T110af3b).</summary>
         private const double SetupPlaceSettleSec = 1.0;
@@ -690,35 +682,6 @@ namespace PlayerTrial
         /// <summary>Сколько секунд шаг итога настройки ждёт кивок или кнопку «Готов»,
         /// потом меню открывается само (S126, T110ac).</summary>
         private const double SceneSetupDoneSec = 4.0;
-
-        /// <summary>Этапы полной настройки сцены (S112, S113, T110s2; шаг места S128, T110af3b).</summary>
-        private enum SceneSetupStage
-        {
-            Diagonal,
-
-            Ready,
-
-            Place,
-
-            Points,
-
-            Retry,
-
-            AccuracyLow,
-
-            Done,
-        }
-
-        /// <summary>Места круга настройки (S113, S128, T110af3b): центр — где игрок показывал
-        /// первое место, лево и право — шаг в сторону от центра.</summary>
-        private enum SceneSetupPlace
-        {
-            Center,
-
-            Left,
-
-            Right,
-        }
 
         /// <summary>Полная настройка идёт (S112, T109t2).</summary>
         private bool sceneSetupActive;
@@ -764,14 +727,6 @@ namespace PlayerTrial
         /// по пяти пробам после показов считается центр; показы места сброшены — пробы тоже.</summary>
         private readonly List<(double X, double Z)> sceneSetupCenterSamples = new();
 
-        /// <summary>Момент входа игрока в зону места на часах настройки (S128, T110af3b);
-        /// игрок вне зоны — null.</summary>
-        private double? sceneSetupZoneSince;
-
-        /// <summary>Текущее смещение игрока от центра настройки, м со знаком: плюс — в сторону
-        /// левой руки игрока (S128, T110af3b); человека нет или центр не определён — NaN.</summary>
-        private double sceneSetupPlayerOffsetM = double.NaN;
-
         /// <summary>Строка состояния шага показов зовёт вернуться в зону (S128, T110af3b):
         /// игрок вернулся — строка снова «Точка N из 5».</summary>
         private bool sceneSetupZoneAsked;
@@ -784,22 +739,12 @@ namespace PlayerTrial
         /// паузы нет — −1 (S113).</summary>
         private double sceneSetupPauseUntil = -1.0;
 
-        /// <summary>До каких часов настройки шаг итога стоит на экране, затем меню само
-        /// (S126, T110ac); итога нет — −1.</summary>
-        private double sceneSetupDoneUntil = -1.0;
-
-        /// <summary>Свой отслеживатель луча руки полной настройки: независим от часов слоя жестов.</summary>
-        private readonly GestureTracker sceneSetupTracker = new GestureTracker();
-
         /// <summary>Часы полной настройки для трекера луча и удержаний, секунды.</summary>
         private double sceneSetupClock;
 
         /// <summary>Правило приёма показа (S112, T110s2): удержание при остановке, дрейф, сдвиг
         /// руки; порог из настройки задаёт конструктор (T110ae2).</summary>
         private readonly SceneSetupShowAccept sceneSetupAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg);
-
-        /// <summary>До каких часов настройки показывается «Принято» (S112, на глаз: 1,2 с).</summary>
-        private double sceneSetupAcceptedUntil = -1.0;
 
         /// <summary>Отладочная строка, когда сцены нет и курсор жеста не показывается (S115).</summary>
         private const string GestureSceneMissingText = "жесты: сцена не настроена";
@@ -2024,8 +1969,6 @@ namespace PlayerTrial
         private const string SceneSetupHintReady =
             "Встаньте на своё место, лицом к телевизору. Показы делаются три раза: отсюда, затем на шаг влево и на шаг вправо.";
 
-        private const string SceneSetupHintPoints = "Покажите рукой на точку и держите, пока не заполнится кольцо";
-
         private const string SceneSetupHintRetry = "Не получилось, покажите на точки ещё раз";
 
         /// <summary>Тексты шага места (S128, T110af3b): заголовки подсказки, строка «Стойте
@@ -2036,11 +1979,7 @@ namespace PlayerTrial
 
         private const string SceneSetupPlaceTitleCenter = "Вернитесь в центр";
 
-        private const string SceneSetupPlaceStay = "Стойте на месте";
-
         private const string SceneSetupZoneReturnLeft = "Вернитесь на шаг влево";
-
-        private const string SceneSetupZoneReturnRight = "Вернитесь на шаг вправо";
 
         private const string SceneSetupZoneReturnCenter = "Вернитесь в центр";
 

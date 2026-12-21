@@ -25,7 +25,7 @@ namespace PlayerTrial
     /// Часть класса PreGameChrome: сцена: полная настройка сцены (шаги, диагональ, точки, кольца, макет) (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : ISceneSetupView
     {
         /// <summary>Кнопка «Готов» шага итога полной настройки (S126, T110ac) — для проверок
         /// регрессии; другой шаг или экран — null.</summary>
