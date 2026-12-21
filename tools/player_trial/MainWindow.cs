@@ -905,10 +905,6 @@ namespace PlayerTrial
         /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
         private string cardSeq = string.Empty;
 
-        /// <summary>Запомненное исполнение связки «стиль, класс, номер → имя» на время запуска окна
-        /// (specs/player/trial-catalog.md, раздел 5, T95): открытие связки из библиотеки берёт его,
-        /// иначе первое.</summary>
-        private readonly Dictionary<string, string> takeSelection = new Dictionary<string, string>();
 
         /// <summary>Корень игровой площади (S69, T68): игровой экран или экраны до трека;
         /// размеры задаёт обёртка (ApplyPlayArea), все расчёты размеров меряют shell, то есть
@@ -928,7 +924,6 @@ namespace PlayerTrial
 
         /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
         private List<RecordEntry> catalog = new List<RecordEntry>();
-        private List<RecordEntry>? gameCatalog; // каталог игры для заголовков записей мимо библиотеки (T98c): снимки --game-state, отладка
 
         /// <summary>Текущее оформление окна (S50): отладка или игра.</summary>
         private UiMode uiMode = UiMode.Debug;

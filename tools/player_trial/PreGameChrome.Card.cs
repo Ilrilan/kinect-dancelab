@@ -25,7 +25,7 @@ namespace PlayerTrial
     /// Часть класса PreGameChrome: карточка записи: скорость, ряд ракурса, показ (предложение показа и его итог) (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : IRecordCardView
     {
         /// <summary>Номер положения из кода «c0N»; чужой код — 1 «актёр лицом в камеру» (S146, T109lc).</summary>
         private static int ViewCameraNumber(string camera)

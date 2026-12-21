@@ -1,0 +1,408 @@
+// T111f5b: безоконная проверка фичи «карточка записи и каталог» (specs/player/trial-architecture.md,
+// раздел «Фичи», шаблон выноса, шаг 6): фича с подставными поверхностями — записывающие заглушки
+// вида (IRecordCardView, IRecordCardGameView) и окна (IRecordCardHost). После вызова метода фичи
+// заглушки записали ожидаемые вызовы с ожидаемыми аргументами, состояние фичи меняется как в
+// прежнем коде окна (доказательство поведением: ResolveTake помнит исполнение, повторный
+// «Старт» не показывает предложение). Окно не создаётся; конструктор фичи строит носители
+// записи и призраков — элементы WPF требуют STA (StaRunner, как в LayoutFitsTests), поэтому
+// и действия фичи, и снятие показаний заглушек идут в STA-потоке, наружу выходят строки.
+// Методы с медиа и файлами (LoadRecord в части видео/эталона, EnsureMusicOpenedAsync,
+// ApplySpeedSound, PopulateAngles) без окна не проверяются — заглушки окна фиксируют только
+// сам факт вызова.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Threading;
+using System.Windows.Controls;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Profiles;
+using DanceLab.Core.Flow;
+using DanceLab.View;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    public class RecordCardFeatureTests
+    {
+        /// <summary>Записывающая заглушка вида карточки (PreGameChrome).</summary>
+        private sealed class StubView : IRecordCardView
+        {
+            public readonly List<string> Log = new List<string>();
+            public RecordEntry? LastRecord;
+            public IReadOnlyList<RecordEntry>? LastTakes;
+
+            public void SetRecord(RecordEntry entry) { LastRecord = entry; Log.Add("SetRecord " + entry.Seq); }
+            public void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current) { LastTakes = takes; Log.Add("SetTakes " + takes.Count); }
+            public void Show(PreGameScreen screen, string? remeasureProfileId = null) { Log.Add("Show " + screen); }
+            public void SetSpeed(double speed) { Log.Add("SetSpeed " + speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
+        }
+
+        /// <summary>Записывающая заглушка игрового вида (GameChrome).</summary>
+        private sealed class StubGameView : IRecordCardGameView
+        {
+            public readonly List<string> Log = new List<string>();
+
+            public void SetTrack(string title) { Log.Add("SetTrack " + title); }
+            public void SetPreview(bool on) { Log.Add("SetPreview " + on); }
+            public void SetSpeed(double speed) { Log.Add("SetSpeed " + speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
+            public void HideAllOverlays() { Log.Add("HideAllOverlays"); }
+        }
+
+        /// <summary>Заглушка часов (StopwatchLike остаётся в окне).</summary>
+        private sealed class StubClock : IRecordCardClock
+        {
+            public readonly List<string> Log = new List<string>();
+            public void Restart() { Log.Add("Restart"); }
+            public void SetRate(double rate) { Log.Add("SetRate " + rate.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
+        }
+
+        /// <summary>Записывающая заглушка окна (все члены вне области карточки).</summary>
+        private sealed class StubHost : IRecordCardHost
+        {
+            public readonly List<string> Log = new List<string>();
+            public readonly TextBlock StatusBlock = new TextBlock();
+            public readonly TextBlock SpeedValueBlock = new TextBlock { Text = "x1.0" };
+            public Options OptsValue = new Options();
+            public List<RecordEntry> CatalogValue = new List<RecordEntry>();
+            public TrialScorer? ScorerValue;
+            public TrialScore? LastScoreValue;
+            public bool AttemptOpenValue;
+            public double CoverageSumValue;
+            public int CoverageCountValue;
+            public double LastScoredTValue;
+            public GhostLengths GhostLenValue = GhostLengths.FromLeg(0.8);
+            public string CardSeqValue = "";
+            public double SpeedFactorValue = 1.0;
+            public string? PreviewOfferShownSeqValue;
+            public int SecondViewCorrectionsValue;
+            public string? CurrentVideoFile2Value;
+            public string? CurrentVideoFileValue;
+            public int ViewCountValue = 1;
+            public double ReferenceGroundShiftValue;
+            public IReadOnlyList<TrialAttempt> HistoryValue = Array.Empty<TrialAttempt>();
+            public CanonicalTrack? TrackValue;
+            public Dictionary<string, CamTrack> CamTracksValue = new Dictionary<string, CamTrack>();
+            public FrameFollower FollowerValue = new FrameFollower(new Dictionary<string, CamTrack>());
+            public TrialParams TrialParamsValue = new TrialParams();
+            public string? CurrentMusicFileValue;
+            public bool MusicEndedValue;
+            public int MediaGenerationValue;
+            public double LastVideoSecondsValue;
+            public bool StopPoseRollbackValue;
+            public bool ResumeCountdownValue;
+            public bool StartGateValue;
+            public bool PreviewModeValue;
+            public readonly Slider SpeedSliderValue = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
+            public readonly System.Windows.Threading.DispatcherTimer CountdownTimerValue = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            public readonly MediaElement MediaValue = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true };
+            public readonly MediaElement Media2Value = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, IsMuted = true, Volume = 0 };
+            public readonly MediaElement SpeedMediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, Visibility = Visibility.Collapsed };
+            public readonly GhostCanvas GhostValue = new GhostCanvas { UserAtReferenceRoot = true };
+            public readonly GhostCanvas SecondGhostValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false };
+            public readonly GhostCanvas ZoneGhostLeftValue = new GhostCanvas();
+            public readonly GhostCanvas ZoneGhostRightValue = new GhostCanvas();
+            public bool PausedValue;
+            public bool MediaOkValue;
+            public bool VideoOkValue;
+            public bool Media2OkValue;
+            public string? SpeedSoundFileValue = null;
+            public string? CurrentCameraValue;
+            public string? ViewCameraValue = null;
+            public UiMode UiModeValue = UiMode.Debug;
+            public DateTime RestartClockGuardUtcValue;
+            public readonly StubClock Fallback = new StubClock();
+            public readonly StubClock MusicTail = new StubClock();
+
+            TextBlock IRecordCardHost.Status => StatusBlock;
+            TextBlock IRecordCardHost.SpeedValue => SpeedValueBlock;
+            Options IRecordCardHost.Opts { get => OptsValue; set { OptsValue = value; Log.Add("Opts=" + value.Seq); } }
+            List<RecordEntry> IRecordCardHost.Catalog { get => CatalogValue; set => CatalogValue = value; }
+            TrialScorer? IRecordCardHost.Scorer { get => ScorerValue; set => ScorerValue = value; }
+            TrialScore? IRecordCardHost.LastScore { get => LastScoreValue; set => LastScoreValue = value; }
+            bool IRecordCardHost.AttemptOpen { get => AttemptOpenValue; set => AttemptOpenValue = value; }
+            double IRecordCardHost.CoverageSum { get => CoverageSumValue; set => CoverageSumValue = value; }
+            int IRecordCardHost.CoverageCount { get => CoverageCountValue; set => CoverageCountValue = value; }
+            double IRecordCardHost.LastScoredT { get => LastScoredTValue; set => LastScoredTValue = value; }
+            GhostLengths IRecordCardHost.GhostLen { get => GhostLenValue; set => GhostLenValue = value; }
+            string IRecordCardHost.CardSeq { get => CardSeqValue; set => CardSeqValue = value; }
+            double IRecordCardHost.SpeedFactor { get => SpeedFactorValue; set => SpeedFactorValue = value; }
+            string? IRecordCardHost.PreviewOfferShownSeq { get => PreviewOfferShownSeqValue; set => PreviewOfferShownSeqValue = value; }
+            int IRecordCardHost.SecondViewCorrections { get => SecondViewCorrectionsValue; set => SecondViewCorrectionsValue = value; }
+            string? IRecordCardHost.CurrentVideoFile2 { get => CurrentVideoFile2Value; set => CurrentVideoFile2Value = value; }
+            string? IRecordCardHost.CurrentVideoFile { get => CurrentVideoFileValue; set => CurrentVideoFileValue = value; }
+            int IRecordCardHost.ViewCount => ViewCountValue;
+            double IRecordCardHost.ReferenceGroundShift { get => ReferenceGroundShiftValue; set => ReferenceGroundShiftValue = value; }
+            IReadOnlyList<TrialAttempt> IRecordCardHost.History => HistoryValue;
+            CanonicalTrack? IRecordCardHost.Track { get => TrackValue; set => TrackValue = value; }
+            Dictionary<string, CamTrack> IRecordCardHost.CamTracks { get => CamTracksValue; set => CamTracksValue = value; }
+            FrameFollower IRecordCardHost.Follower { get => FollowerValue; set => FollowerValue = value; }
+            TrialParams IRecordCardHost.TrialParams => TrialParamsValue;
+            string? IRecordCardHost.CurrentMusicFile { get => CurrentMusicFileValue; set => CurrentMusicFileValue = value; }
+            bool IRecordCardHost.MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
+            int IRecordCardHost.MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }
+            double IRecordCardHost.LastVideoSeconds { get => LastVideoSecondsValue; set => LastVideoSecondsValue = value; }
+            bool IRecordCardHost.StopPoseRollback { get => StopPoseRollbackValue; set => StopPoseRollbackValue = value; }
+            bool IRecordCardHost.ResumeCountdown { get => ResumeCountdownValue; set => ResumeCountdownValue = value; }
+            bool IRecordCardHost.StartGate { get => StartGateValue; set => StartGateValue = value; }
+            bool IRecordCardHost.PreviewMode { get => PreviewModeValue; set => PreviewModeValue = value; }
+            Slider IRecordCardHost.SpeedSlider => SpeedSliderValue;
+            System.Windows.Threading.DispatcherTimer IRecordCardHost.CountdownTimer => CountdownTimerValue;
+            MediaElement IRecordCardHost.Media => MediaValue;
+            MediaElement IRecordCardHost.Media2 => Media2Value;
+            MediaElement IRecordCardHost.SpeedMedia => SpeedMediaValue;
+            GhostCanvas IRecordCardHost.Ghost => GhostValue;
+            GhostCanvas IRecordCardHost.SecondGhost => SecondGhostValue;
+            GhostCanvas IRecordCardHost.ZoneGhostLeft => ZoneGhostLeftValue;
+            GhostCanvas IRecordCardHost.ZoneGhostRight => ZoneGhostRightValue;
+            bool IRecordCardHost.Paused { get => PausedValue; set => PausedValue = value; }
+            bool IRecordCardHost.MediaOk { get => MediaOkValue; set => MediaOkValue = value; }
+            bool IRecordCardHost.VideoOk { get => VideoOkValue; set => VideoOkValue = value; }
+            bool IRecordCardHost.Media2Ok { get => Media2OkValue; set => Media2OkValue = value; }
+            string? IRecordCardHost.SpeedSoundFile => SpeedSoundFileValue;
+            string? IRecordCardHost.CurrentCamera { get => CurrentCameraValue; set => CurrentCameraValue = value; }
+            string? IRecordCardHost.ViewCamera => ViewCameraValue;
+            UiMode IRecordCardHost.UiMode => UiModeValue;
+            DateTime IRecordCardHost.RestartClockGuardUtc { get => RestartClockGuardUtcValue; set => RestartClockGuardUtcValue = value; }
+            IRecordCardClock IRecordCardHost.FallbackClock => Fallback;
+            IRecordCardClock IRecordCardHost.MusicTailClock => MusicTail;
+            IRecordCardDuoRun[] IRecordCardHost.DuoPlayers => new IRecordCardDuoRun[0];
+
+            void IRecordCardHost.EnsureHistory() { Log.Add("EnsureHistory"); }
+            void IRecordCardHost.UpdateCardViewCamera() { Log.Add("UpdateCardViewCamera"); }
+            void IRecordCardHost.UpdatePlayButton() { Log.Add("UpdatePlayButton"); }
+            void IRecordCardHost.ShowPreGame(bool on) { Log.Add("ShowPreGame " + on); }
+            void IRecordCardHost.StartAttempt() { Log.Add("StartAttempt"); }
+            double IRecordCardHost.ClockSeconds() => 7.5;
+            void IRecordCardHost.AppendAttemptsForAll(bool done, double sec) { Log.Add("AppendAttemptsForAll " + done + " " + sec.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
+            void IRecordCardHost.ResetStartGateHold() { Log.Add("ResetStartGateHold"); }
+            void IRecordCardHost.SetPauseMenu(bool open) { Log.Add("SetPauseMenu " + open); }
+            void IRecordCardHost.ClosePauseCameraScreens() { Log.Add("ClosePauseCameraScreens"); }
+            void IRecordCardHost.ResetStopPoseTrackers() { Log.Add("ResetStopPoseTrackers"); }
+            void IRecordCardHost.HideFinalOverlay() { Log.Add("HideFinalOverlay"); }
+            void IRecordCardHost.RecomputeStopPoseIntervals() { Log.Add("RecomputeStopPoseIntervals"); }
+            void IRecordCardHost.ApplySecondViewSource() { Log.Add("ApplySecondViewSource"); }
+            void IRecordCardHost.ApplyVideoLayout() { Log.Add("ApplyVideoLayout"); }
+            void IRecordCardHost.PopulateAngles(string? videoPath) { Log.Add("PopulateAngles"); }
+            void IRecordCardHost.RestartFromZero() { Log.Add("RestartFromZero"); }
+            Task IRecordCardHost.EnsureMusicOpenedAsync(int generation, string musicPath) => Task.CompletedTask;
+            void IRecordCardHost.ApplySpeedSound() { Log.Add("ApplySpeedSound"); }
+            void IRecordCardHost.RemoveSpeedSound() { Log.Add("RemoveSpeedSound"); }
+            string? IRecordCardHost.FindVideo(string? fileName) => null;
+            string? IRecordCardHost.FindMusic(string seq) => null;
+            string? IRecordCardHost.MusicFromCatalog(string seq) => null;
+            Dictionary<string, CamTrack> IRecordCardHost.LoadCamRoot(string path) => new Dictionary<string, CamTrack>();
+            string IRecordCardHost.RepoRoot() => System.IO.Path.Combine(System.IO.Path.GetTempPath(), "record-card-tests-" + Guid.NewGuid().ToString("N"));
+            bool IRecordCardHost.DuoAttemptOn() => false;
+            string IRecordCardHost.HistoryPath(string profileId) => "history-" + profileId + ".tsv";
+        }
+
+        private static RecordEntry Entry(string seq, string genre, bool advanced, string typeNo, string dancer = "")
+        {
+            return new RecordEntry(seq, genre, advanced, typeNo, "smpl", full: false, dancer: dancer);
+        }
+
+        private static T InSta<T>(Func<RecordCardFeature, StubView, StubGameView, StubHost, T> action)
+        {
+            T result = default!;
+            StaRunner.Run(() =>
+            {
+                var view = new StubView();
+                var game = new StubGameView();
+                var host = new StubHost();
+                var feature = new RecordCardFeature(host, view, game);
+                result = action(feature, view, game, host);
+            });
+            return result;
+        }
+
+        [Fact]
+        public void OpenRecord_ShowsCard_AndRemembersTakeSelection()
+        {
+            var (viewLog, hostLog, gameLog, lastRecordSeq, takesCount) = InSta((feature, view, game, host) =>
+            {
+                host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
+                feature.OpenRecord("gLO_sBM_cAll_d04_mLO5_ch02");
+                return (view.Log.ToArray(), host.Log.ToArray(), game.Log.ToArray(), view.LastRecord?.Seq, view.LastTakes?.Count ?? 0);
+            });
+            Assert.Equal(new[] { "SetRecord gLO_sBM_cAll_d04_mLO5_ch02", "SetTakes 1", "Show Record", "SetSpeed 1.0" }, viewLog);
+            Assert.Equal("gLO_sBM_cAll_d04_mLO5_ch02", lastRecordSeq);
+            Assert.Equal(1, takesCount); // полный ряд исполнений связки того же стиля, класса и номера (T95, раздел 5)
+            Assert.Contains("EnsureHistory", hostLog); // история читается при первом показе карточки
+            Assert.Contains("UpdateCardViewCamera", hostLog);
+            Assert.Empty(gameLog); // игровой вид карточкой не трогается
+        }
+
+        [Fact]
+        public void OpenRecord_UnknownSeq_DoesNothing()
+        {
+            var (viewLog, hostLog) = InSta((feature, view, game, host) =>
+            {
+                feature.OpenRecord("gXX_sBM_cAll_d01_mXX1_ch01");
+                return (view.Log.ToArray(), host.Log.ToArray());
+            });
+            Assert.Empty(viewLog);
+            Assert.DoesNotContain("UpdateCardViewCamera", hostLog);
+        }
+
+        [Fact]
+        public void ResolveTake_ReturnsRememberedTake_OfSameGroup()
+        {
+            var resolved = InSta((feature, view, game, host) =>
+            {
+                var first = Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5", "d04");
+                var second = Entry("gLO_sBM_cAll_d14_mLO5_ch02", "LO", false, "5", "d14");
+                host.CatalogValue.AddRange(new[] { first, second });
+                feature.OpenRecord(second.Seq); // выбрано исполнение d14
+                return feature.ResolveTake(first.Seq); // из библиотеки берётся запомненное (T95, раздел 5)
+            });
+            Assert.Equal("gLO_sBM_cAll_d14_mLO5_ch02", resolved);
+        }
+
+        [Fact]
+        public void ResolveTake_WithoutSelection_ReturnsRequestedSeq()
+        {
+            var resolved = InSta((feature, view, game, host) =>
+            {
+                host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
+                return feature.ResolveTake("gLO_sBM_cAll_d04_mLO5_ch02");
+            });
+            Assert.Equal("gLO_sBM_cAll_d04_mLO5_ch02", resolved);
+        }
+
+        [Fact]
+        public void TakesOf_FullRecord_IsSingleItself()
+        {
+            var (count, allFull, firstSeq) = InSta((feature, view, game, host) =>
+            {
+                var full = new RecordEntry("gLO_fd052", "LO", false, "fd052", "smpl", full: true);
+                host.CatalogValue.Add(full);
+                host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5", "d04"));
+                var takes = feature.TakesOf(full);
+                return (takes.Count, takes.All(t => t.Full), takes[0].Seq);
+            });
+            Assert.Equal(1, count); // полный танец — единственное исполнение сам (trial-catalog, раздел 12)
+            Assert.True(allFull);
+            Assert.Equal("gLO_fd052", firstSeq);
+        }
+
+        [Fact]
+        public void TakesOf_SameGenreClassNumber_SortedByDancer()
+        {
+            var (count, firstDancer, secondDancer) = InSta((feature, view, game, host) =>
+            {
+                host.CatalogValue.Add(Entry("gLO_sBM_cAll_d14_mLO5_ch02", "LO", false, "5", "d14"));
+                host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5", "d04"));
+                var takes = feature.TakesOf(host.CatalogValue[0]);
+                return (takes.Count, takes[0].Dancer, takes[1].Dancer);
+            });
+            Assert.Equal(2, count);
+            Assert.Equal("d04", firstDancer); // порядок CompareTakes: по номеру танцора (T95, раздел 5)
+            Assert.Equal("d14", secondDancer);
+        }
+
+        [Fact]
+        public void StartFromCard_FirstStart_ShowsPreviewOffer_AndRecordsIt()
+        {
+            var (viewLog, hostLog, gameLog, optsSeq) = InSta((feature, view, game, host) =>
+            {
+                host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
+                feature.OpenRecord("gLO_sBM_cAll_d04_mLO5_ch02");
+                host.Log.Clear();
+                view.Log.Clear();
+                game.Log.Clear();
+                feature.StartFromCard();
+                return (view.Log.ToArray(), host.Log.ToArray(), game.Log.ToArray(), host.OptsValue.Seq);
+            });
+            // предложение показа (S106, T109o2): история пуста — запись ещё не протанцована
+            Assert.Contains("Show PreviewOffer", viewLog);
+            Assert.DoesNotContain("StartAttempt", hostLog);
+            Assert.DoesNotContain("ShowPreGame False", hostLog);
+            Assert.Contains("UpdatePlayButton", hostLog);
+            // «Старт» карточки грузит запись карточки (S66): opts.Seq = cardSeq
+            Assert.Equal("gLO_sBM_cAll_d04_mLO5_ch02", optsSeq);
+            Assert.Contains("SetTrack LO · базовый · mLO5", gameLog); // заголовок в отладке по имени (S52)
+            Assert.Contains("RemoveSpeedSound", hostLog); // запись сменилась: второй элемент закрыт (T106b)
+            Assert.Contains("RestartFromZero", hostLog);
+            Assert.Contains("PopulateAngles", hostLog);
+        }
+
+        [Fact]
+        public void StartFromCard_SecondStart_GoesToAttempt_NotPreviewAgain()
+        {
+            var (viewLog, hostLog) = InSta((feature, view, game, host) =>
+            {
+                host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
+                feature.OpenRecord("gLO_sBM_cAll_d04_mLO5_ch02");
+                feature.StartFromCard(); // первый «Старт» — предложение показа
+                host.Log.Clear();
+                view.Log.Clear();
+                feature.StartFromCard(); // второй — предложения больше нет
+                return (view.Log.ToArray(), host.Log.ToArray());
+            });
+            Assert.DoesNotContain("Show PreviewOffer", viewLog); // один раз на запись за запуск окна (S106)
+            Assert.Contains("ShowPreGame False", hostLog);
+            Assert.Contains("StartAttempt", hostLog);
+        }
+
+        [Fact]
+        public void BackToLibrary_ResetsPlaybackState_AndRoutesToMenu()
+        {
+            var (viewLog, hostLog, gameLog, fallbackLog) = InSta((feature, view, game, host) =>
+            {
+                feature.BackToLibrary();
+                return (view.Log.ToArray(), host.Log.ToArray(), game.Log.ToArray(), host.Fallback.Log.ToArray());
+            });
+            // неоконченная попытка пишется в историю (trial-history, раздел 2) с часами носителя
+            Assert.Contains("AppendAttemptsForAll False 7.5", hostLog);
+            Assert.Contains("ResetStartGateHold", hostLog);
+            Assert.Contains("SetPauseMenu False", hostLog); // меню паузы закрыто (S103)
+            Assert.Contains("ClosePauseCameraScreens", hostLog); // экраны ракурсов паузы (T109le)
+            Assert.Contains("HideAllOverlays", gameLog);
+            Assert.Contains("UpdatePlayButton", hostLog);
+            Assert.Contains("Show Menu", viewLog); // «К трекам» — главное меню (S140, T109lb)
+            Assert.Contains("ShowPreGame True", hostLog);
+            Assert.Empty(fallbackLog); // часы резервные «К трекам» не трогает (Restart лишь в LoadRecord)
+        }
+
+        [Fact]
+        public void OnSpeedChanged_DefaultSliderValue_AppliesSpeedEverywhere()
+        {
+            var (viewLog, gameLog, hostLog, fallbackLog, speedText) = InSta((feature, view, game, host) =>
+            {
+                feature.OnSpeedChanged();
+                return (view.Log.ToArray(), game.Log.ToArray(), host.Log.ToArray(), host.Fallback.Log.ToArray(), host.SpeedValueBlock.Text);
+            });
+            Assert.Equal("x1.0", speedText);
+            Assert.Contains("SetSpeed 1.0", gameLog); // игровой экран
+            Assert.Contains("SetSpeed 1.0", viewLog); // ряд «Скорость» карточки (S92, T93)
+            Assert.Contains("SetRate 1.0", fallbackLog); // коэффициент резервных часов (S17)
+            Assert.Contains("RecomputeStopPoseIntervals", hostLog); // порог интервалов позы (S102)
+            Assert.Contains("ApplySpeedSound", hostLog); // подготовленный звук (T106b)
+        }
+
+        [Fact]
+        public void SetStatus_WritesStatusLineText_AndToolTip()
+        {
+            var (text, toolTip) = InSta((feature, view, game, host) =>
+            {
+                feature.SetStatus("проверка");
+                return (host.StatusBlock.Text, host.StatusBlock.ToolTip as string);
+            });
+            Assert.Equal("проверка", text);
+            Assert.Equal("проверка", toolTip);
+        }
+
+        [Fact]
+        public void GameTrackTitle_DebugForm_BuildsFromName()
+        {
+            // статический разбор имени без окна и без экземпляра фичи (S52)
+            var title = RecordCardFeature.GameTrackTitle("gLO_sBM_cAll_d14_mLO5_ch02", gameForm: false, entry: null);
+            Assert.Equal("LO · базовый · mLO5", title);
+        }
+    }
+}
