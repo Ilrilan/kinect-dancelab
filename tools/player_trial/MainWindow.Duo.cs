@@ -51,7 +51,6 @@ namespace PlayerTrial
         private void SetDuoDemoRightBody(int? bodyId) => login.SetDuoDemoRightBody(bodyId);
         private static ProfileStoreState DuoDemoProfiles() => LoginFeature.DuoDemoProfiles();
         private void EnterAs(UserProfile profile, BodyMeasures? measures) => login.EnterAs(profile, measures);
-        private double ProfileLegM() => login.ProfileLegM();
         private BodyMeasures? LoginMeasures() => login.LoginMeasures();
         private List<BodySpot> AttemptBodySpots() => login.AttemptBodySpots();
 

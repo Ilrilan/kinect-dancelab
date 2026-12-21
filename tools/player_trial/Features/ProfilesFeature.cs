@@ -38,14 +38,8 @@ namespace PlayerTrial
     /// бы файл AttemptFeature.cs.</summary>
     internal interface IProfilesHost
     {
-        /// <summary>Смена текущего профиля сбрасывает калибровку тела (S67).</summary>
-        void ResetBodyCalibration();
-
         /// <summary>Сложения игроков — пикеру выбора игрока (S131, T131b1).</summary>
         void ApplyKnownBuilds();
-
-        /// <summary>Строка статуса под окном (T68).</summary>
-        void SetStatus(string text);
     }
 
     /// <summary>Узкая поверхность фичи профилей для чужих фич (правило 9 шаблона выноса):
@@ -76,6 +70,13 @@ namespace PlayerTrial
         private readonly IHistoryActions history; // фича истории: чтение и удаление истории (T111f5b3)
         private readonly ILoginActions login;     // фича входа: панель входа вдвоём и мерки (T111f5b3)
         private readonly ITutorialActions tutorial; // фича обучения: пора и открытие (T111f5b3)
+        private readonly Func<IRecordCardActions> cardFactory; // лениво: карточка зовёт профили в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IAttemptActions> attemptFactory; // лениво: ход танца (правило 9, T111f5b3-2)
+
+        /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
+        /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
+        private IRecordCardActions Card => cardFactory();
+        private IAttemptActions Attempt => attemptFactory();
 
         internal ProfileStoreState profiles = ProfileStoreState.Empty;
 
@@ -94,7 +95,8 @@ namespace PlayerTrial
         internal readonly bool[] duoSoloAsked = { false, false };
 
         internal ProfilesFeature(IProfilesHost host, IProfilesView preGame, SessionJournal? journal,
-            ITutorialActions tutorial, ILoginActions login, IHistoryActions history)
+            ITutorialActions tutorial, ILoginActions login, IHistoryActions history,
+            Func<IRecordCardActions> card, Func<IAttemptActions> attempt)
         {
             this.host = host;
             this.preGame = preGame;
@@ -102,6 +104,8 @@ namespace PlayerTrial
             this.tutorial = tutorial;
             this.login = login;
             this.history = history;
+            this.cardFactory = card;
+            this.attemptFactory = attempt;
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
@@ -122,13 +126,13 @@ namespace PlayerTrial
 
         private void DeleteHistoryFile(string profileId) => history.DeleteHistoryFile(profileId);
 
-        private void ResetBodyCalibration() => host.ResetBodyCalibration();
+        private void ResetBodyCalibration() => Attempt.ResetBodyCalibration();
 
         private bool TutorialDue() => tutorial.TutorialDue();
 
         private void OpenTutorial() => tutorial.OpenTutorial();
 
-        private void SetStatus(string text) => host.SetStatus(text);
+        private void SetStatus(string text) => Card.SetStatus(text);
 
         // === Методы области профилей: перенесены из MainWindow.Profiles.cs слово в слово (T111f5b). ===
         /// <summary>Профили открываются с того экрана, где их позвали (S67); история читается

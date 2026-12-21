@@ -123,6 +123,12 @@ namespace PlayerTrial
 
         /// <summary>Мерки входа после ритуала на входе (S61) или null.</summary>
         BodyMeasures? LoginMeasures();
+
+        /// <summary>Калиброванная длина ноги текущего профиля, м (S67; T111f5b3-2).</summary>
+        double ProfileLegM();
+
+        /// <summary>Показ экранов до игры или игрового экрана (S13; T111f5b3-2).</summary>
+        void ShowPreGame(bool on);
     }
 
     /// <summary>Фича входа (T111f5b): состояние и методы области «вход» — ритуал, места,
@@ -191,6 +197,10 @@ namespace PlayerTrial
         void ILoginActions.UpdateDuoLoginPanel() => UpdateDuoLoginPanel();
 
         BodyMeasures? ILoginActions.LoginMeasures() => LoginMeasures();
+
+        double ILoginActions.ProfileLegM() => ProfileLegM();
+
+        void ILoginActions.ShowPreGame(bool on) => ShowPreGame(on);
 
         // --- Общее состояние окна: читается и пишется через ILoginHost (шаблон выноса, пункт 3) ---
         private Stage stage { get => host.Stage; set => host.Stage = value; }

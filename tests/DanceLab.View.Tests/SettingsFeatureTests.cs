@@ -74,8 +74,6 @@ namespace DanceLab.View.Tests
         public SceneSetupShowAccept SceneCheckAcceptValue = null!;
         public StopPoseParams StopPoseParamsValue = null!;
         public EdgePager EdgePagerValue = null!;
-        public List<string> StatusCalls { get; } = new List<string>();
-
         public TuningSettings Tuning { get => TuningValue; set => TuningValue = value; }
 
         public string TuningPath => TuningPathValue;
@@ -125,8 +123,19 @@ namespace DanceLab.View.Tests
         public StopPoseParams StopPoseParams => StopPoseParamsValue;
 
         public EdgePager EdgePager => EdgePagerValue;
+    }
+
+    /// <summary>Заглушка фичи карточки записи (правило 9, T111f5b3-2): настройка зовёт строку
+    /// состояния карточки на прежнем месте.</summary>
+    internal sealed class StubSettingsCard : IRecordCardActions
+    {
+        public List<string> StatusCalls { get; } = new List<string>();
 
         public void SetStatus(string text) => StatusCalls.Add(text);
+
+        public void BackToLibrary() { }
+
+        public RecordEntry? TitleEntry(string seq) => null;
     }
 
     /// <summary>Фича настроек, без окна: включатели способов экрана «Настройки», применение
@@ -137,6 +146,7 @@ namespace DanceLab.View.Tests
         private readonly string root;
         private readonly StubSettingsView view;
         private readonly StubSettingsHost host;
+        private readonly StubSettingsCard card;
         private readonly GestureController gestures;
         private readonly VoiceController voice;
         private readonly InputOptions inputOptions;
@@ -159,7 +169,8 @@ namespace DanceLab.View.Tests
             sceneCheckAccept = new SceneSetupShowAccept(1.0, 1.0);
             stopPoseParams = new StopPoseParams();
             edgePager = new EdgePager(1.0, 1.0);
-            feature = new SettingsFeature(host, view);
+            card = new StubSettingsCard();
+            feature = new SettingsFeature(host, view, () => card); // строка состояния — поверхность карточки (T111f5b3-2)
             host.TuningPathValue = Path.Combine(root, "tuning.json");
             host.GesturesValue = gestures;
             host.VoiceValue = voice;
@@ -330,13 +341,13 @@ namespace DanceLab.View.Tests
 
             feature.ApplyTuning(next);
 
-            Assert.Equal(new[] { "Настройку удержания сохранить не удалось." }, host.StatusCalls);
+            Assert.Equal(new[] { "Настройку удержания сохранить не удалось." }, card.StatusCalls);
             Assert.Same(next, host.TuningValue); // настройка применена, несмотря на неудачу записи
 
             host.UiModeValue = UiMode.Debug;
             feature.ApplyTuning(host.TuningValue.WithHoldSec(3.5));
 
-            var second = Assert.Single(host.StatusCalls.Skip(1));
+            var second = Assert.Single(card.StatusCalls.Skip(1));
             Assert.StartsWith("Настройку удержания сохранить не удалось: ", second);
             Assert.Contains("blocker", second);
         }

@@ -74,9 +74,6 @@ namespace PlayerTrial
         Brush RingIdle { get; }                         // кисть спокойного кольца: стиль кнопки
         Brush Text { get; }                             // кисть текста: стиль кнопки
 
-        // --- Поведение окна вне области ---
-        void SetStatus(string text);
-
         // --- Устройства и члены окна, создаваемые в конструкторе окна: фича читает их
         // в момент вызова (правка после влива 03c8cd4: конструктор фичи не запоминает
         // члены окна, создаваемые позже первого обращения к свойству фичи) ---
@@ -150,19 +147,27 @@ namespace PlayerTrial
         private DependencyProperty OpacityProperty => UIElement.OpacityProperty;
         private DependencyProperty IsEnabledProperty => UIElement.IsEnabledProperty;
         private DependencyProperty TemplateProperty => Control.TemplateProperty;
-        private void SetStatus(string text) => host.SetStatus(text);
+        private void SetStatus(string text) => Card.SetStatus(text);
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): метод
         // остаётся internal, член поверхности ведёт к нему. ---
         ConfirmMethods ISettingsActions.MethodsMask() => MethodsMask();
 
-        /// <summary>Конструктор фичи запоминает только host и вид; устройства окно отдаёт
+        private readonly Func<IRecordCardActions> cardFactory; // лениво: настройка зовёт карточку записи в ответ (правило 9, T111f5b3-2)
+
+        /// <summary>Фича карточки записи: resolving в момент вызова, не в конструкторе
+        /// (правило 9, T111f5b3-2).</summary>
+        private IRecordCardActions Card => cardFactory();
+
+        /// <summary>Конструктор фичи запоминает только host, вид и отложенную поверхность карточки
+        /// записи (Func&lt;IRecordCardActions&gt;); устройства окно отдаёт
         /// в момент вызова через ISettingsHost (правка после влива: члены окна, создаваемые
         /// позже первого обращения к фиче, в конструкторе запоминать нельзя).</summary>
-        public SettingsFeature(ISettingsHost host, ISettingsView preGame)
+        public SettingsFeature(ISettingsHost host, ISettingsView preGame, Func<IRecordCardActions> card)
         {
             this.host = host;
             this.preGame = preGame;
+            this.cardFactory = card;
         }
 
 

@@ -87,17 +87,9 @@ namespace DanceLab.View.Tests
             SecondViewPanelValue = new Grid();
         }
 
-        public void SetStatus(string text) => Calls.Add("SetStatus " + text);
-        public void ShowPreGame(bool on) => Calls.Add("ShowPreGame " + on);
+        // Поверхности чужих фич — заглушки StubMediaCard, StubMediaHistory, StubMediaLogin ниже.
         public double ClockSeconds() => ClockSecondsValue;
-        public void UpdatePlayButton() => Calls.Add("UpdatePlayButton");
         public bool DuoAttemptOn() => DuoAttemptOnValue;
-        public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
-        {
-            style = "style"; level = "level"; typeNo = "type"; title = "title";
-            Calls.Add("CatalogHistoryFields");
-        }
-        public string HistoryPath(string profileId) => Path.Combine(TempRoot, "history-" + profileId + ".txt");
         public void SayDebug(string line) => Calls.Add("SayDebug " + line);
         public string RepoRoot() => TempRoot;
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
@@ -161,6 +153,52 @@ namespace DanceLab.View.Tests
         public void PreviewEnded() { host.PreviewModeValue = false; Calls.Add("PreviewEnded"); }
         public void ResumeOrHold(bool resume) { PausedState = !resume; Calls.Add("ResumeOrHold " + resume); }
         public bool HoldAtZero(bool previewScreenOpen) { Calls.Add("HoldAtZero " + previewScreenOpen); return true; }
+        public void UpdatePlayButton() { Calls.Add("UpdatePlayButton"); }
+        public void StartAttempt() { Calls.Add("StartAttempt"); }
+        public void HideFinalOverlay() { Calls.Add("HideFinalOverlay"); }
+        public void RecomputeStopPoseIntervals() { Calls.Add("RecomputeStopPoseIntervals"); }
+        public void RestartFromZero() { Calls.Add("RestartFromZero"); }
+        public void ClosePauseCameraScreens() { Calls.Add("ClosePauseCameraScreens"); }
+        public void ResetBodyCalibration() { Calls.Add("ResetBodyCalibration"); }
+    }
+
+    /// <summary>Записывающая заглушка фичи карточки записи (правило 9, T111f5b3-2): носители
+    /// зовут строку состояния карточки на прежнем месте (сторож музыки).</summary>
+    internal sealed class StubMediaCard : IRecordCardActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public void SetStatus(string text) => Calls.Add("SetStatus " + text);
+        public void BackToLibrary() => Calls.Add("BackToLibrary");
+        public RecordEntry? TitleEntry(string seq) => null;
+    }
+
+    /// <summary>Заглушка фичи истории (правило 9, T111f5b3-2): путь строки истории показа —
+    /// тот же файл, что в окне.</summary>
+    internal sealed class StubMediaHistory : IHistoryActions
+    {
+        private readonly string root;
+
+        public StubMediaHistory(string root) => this.root = root;
+
+        public void EnsureHistory() { }
+        public void DeleteHistoryFile(string profileId) { }
+        public void AppendAttemptsForAll(bool done, double sec) { }
+        public string HistoryPath(string profileId) => Path.Combine(root, "history-" + profileId + ".txt");
+        public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
+        {
+            style = "style"; level = "level"; typeNo = "type"; title = "title";
+        }
+    }
+
+    /// <summary>Записывающая заглушка фичи входа (правило 9, T111f5b3-2): носители зовут
+    /// показ экранов до игры на прежнем месте.</summary>
+    internal sealed class StubMediaLogin : ILoginActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public void UpdateDuoLoginPanel() { }
+        public BodyMeasures? LoginMeasures() => null;
+        public double ProfileLegM() => 0.9;
+        public void ShowPreGame(bool on) => Calls.Add("ShowPreGame " + on);
     }
 
     /// <summary>Фича «носители» без окна (T111f5b): поведение показа, скорости и поиска музыки;
@@ -187,16 +225,24 @@ namespace DanceLab.View.Tests
             }
         }
 
+        // Поверхности чужих фич этой попытки (правило 9, T111f5b3-2): без WPF — создаются вне STA.
+        private StubMediaCard Card = null!;
+        private StubMediaHistory History = null!;
+        private StubMediaLogin Login = null!;
+
         /// <summary>Фича с заглушками создаётся и вызывается в одном STA-потоке (владение WPF).</summary>
         private void Run(Action<MediaFeature, StubMediaView, StubMediaHost, StubMediaAttempt> body, bool videoOk = false, int viewCount = 1)
         {
+            Card = new StubMediaCard();
+            History = new StubMediaHistory(root);
+            Login = new StubMediaLogin();
             StaRunner.Run(() =>
             {
                 var view = new StubMediaView();
                 var host = new StubMediaHost(root);
                 host.SetupWpf();
                 var attempt = new StubMediaAttempt(host);
-                var feature = new MediaFeature(host, view, host.MediaValue, host.SoundValueValue, () => attempt);
+                var feature = new MediaFeature(host, view, host.MediaValue, host.SoundValueValue, () => attempt, () => Card, () => History, () => Login);
                 host.VideoOkValue = videoOk;
                 host.ViewCountValue = viewCount;
                 body(feature, view, host, attempt);
@@ -245,7 +291,8 @@ namespace DanceLab.View.Tests
                 feature.StartPreview();
                 Assert.True(host.PreviewMode); // владелец включил режим показа: его читает StopPreviewByButton
                 Assert.Equal(new[] { "BeginPreview" }, attempt.Calls);
-                Assert.Equal(new[] { "ShowPreGame False" }, host.Calls);
+                Assert.Equal(new[] { "ShowPreGame False" }, Login.Calls); // показ — поверхность входа (T111f5b3-2)
+                Assert.Empty(host.Calls);
                 Assert.Empty(view.Calls); // SetPreview, отсчёт и финал — часть команды BeginPreview
             });
         }
@@ -264,12 +311,14 @@ namespace DanceLab.View.Tests
                 view.Calls.Clear();
                 host.Calls.Clear();
                 attempt.Calls.Clear();
+                Login.Calls.Clear();
                 host.ClockSecondsValue = 12.25;
                 feature.StopPreviewByButton();
                 Assert.False(host.PreviewMode);
-                Assert.Equal(new[] { "PreviewEnded", "Hold" }, attempt.Calls); // конец показа и пауза рядом с media.Pause()
+                Assert.Equal(new[] { "PreviewEnded", "Hold", "UpdatePlayButton" }, attempt.Calls); // конец показа, пауза и кнопка на прежних местах
                 Assert.Equal(new[] { "HideAllOverlays" }, view.Calls);
-                Assert.Equal(new[] { "UpdatePlayButton", "ShowPreGame True", "ShowPreviewDoneScreen" }, host.Calls);
+                Assert.Equal(new[] { "ShowPreGame True" }, Login.Calls); // показ — поверхность входа (T111f5b3-2)
+                Assert.Equal(new[] { "ShowPreviewDoneScreen" }, host.Calls);
                 Assert.DoesNotContain(host.Calls, c => c.StartsWith("SetTailClockRate")); // musicEnded=false: часы не тронуты
                 Assert.DoesNotContain(host.Calls, c => c.StartsWith("PreviewHistoryUpdated"));
             });
@@ -393,8 +442,8 @@ namespace DanceLab.View.Tests
                 host.DemoHistoryValue = false;
                 host.HistoryOwnerValue = "p1";
                 feature.WritePreviewRows(12.25, done: true);
-                Assert.True(File.Exists(host.HistoryPath("p1")));
-                Assert.True(File.Exists(host.HistoryPath("p2")));
+                Assert.True(File.Exists(History.HistoryPath("p1"))); // путь строки — поверхность истории (T111f5b3-2)
+                Assert.True(File.Exists(History.HistoryPath("p2")));
                 Assert.Contains("PreviewHistoryUpdated 1", host.Calls); // владелец p1: одна строка в памяти окна
                 Assert.Single(host.History); // та же строка в списке в памяти окна
                 Assert.DoesNotContain(host.Calls, c => c.StartsWith("SayDebug")); // ошибок записи нет

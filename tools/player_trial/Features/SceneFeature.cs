@@ -81,10 +81,22 @@ namespace PlayerTrial
         int NearestUserId(SkeletonFrame frame, string trackerId);
     }
 
+    /// <summary>Узкая поверхность фичи сцены для чужих фич (правило 9 шаблона выноса,
+    /// T111f5b3-2): сэмплы пола и строка HUD пола. Реализует SceneFeature явно; зовёт попытка.</summary>
+    internal interface ISceneActions
+    {
+        /// <summary>Сэмпл высоты пола по лодыжкам кадра (S15, T17).</summary>
+        void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs);
+
+        /// <summary>Строка HUD «Пол: …» (S15).</summary>
+        string FloorHudLine(CultureInfo inv);
+    }
+
     /// <summary>Фича «3D сцена и привязка сцены» (T111f5b): живой вид сцены сенсора (S16) и расчёт
     /// пола (S15, T17, S133). Устройств и таймеров у фичи нет: сырой пол приходит вызовом TrackFloorY
-    /// из обработчика кадров окна, сессия читается через ISceneHost; действий таблицы у области нет.</summary>
-    internal sealed class SceneFeature
+    /// из обработчика кадров окна, сессия читается через ISceneHost; попытка зовёт сэмплы пола и
+    /// строку HUD через узкую поверхность ISceneActions (T111f5b3-2).</summary>
+    internal sealed class SceneFeature : ISceneActions
     {
         private readonly ISceneHost host;
         private readonly ISceneView view;
@@ -131,6 +143,12 @@ namespace PlayerTrial
             this.host = host;
             this.view = view;
         }
+
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3-2): методы
+        // остаются internal, члены поверхности ведут к ним. ---
+        void ISceneActions.CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => CollectFloorSample(pose, deviceTimeUs);
+
+        string ISceneActions.FloorHudLine(CultureInfo inv) => FloorHudLine(inv);
 
         /// <summary>Пол сцены (S15): за кадр — минимум высот валидных лодыжек ближайшего пользователя, окно до 300 значений.</summary>
         internal void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs)

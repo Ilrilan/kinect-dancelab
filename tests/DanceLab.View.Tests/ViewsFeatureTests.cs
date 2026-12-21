@@ -87,10 +87,7 @@ namespace DanceLab.View.Tests
             public List<string> Calls { get; } = new List<string>();
 
             public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
-            public string? FindVideo(string? fileName) => null;
-            public void ApplyVideoLayout() => Calls.Add("ApplyVideoLayout");
-            public void ClosePauseCameraScreens() => Calls.Add("ClosePauseCameraScreens");
-            public void SetStatus(string text) => Calls.Add("SetStatus " + text);
+            // Поверхности чужих фич — заглушки FakeCard, FakeAttempt, FakeMedia ниже.
 
             public int ViewCount { get; set; } = 1;
             public Grid Views { get; } = null!;
@@ -132,19 +129,70 @@ namespace DanceLab.View.Tests
             public Brush RingActiveText { get; } = null!;
         }
 
+        /// <summary>Записывающая заглушка фичи карточки записи (правило 9, T111f5b3-2): ракурсы
+        /// зовут строку состояния карточки на прежнем месте (сохранение оформления).</summary>
+        private sealed class FakeCard : IRecordCardActions
+        {
+            public List<string> Calls { get; } = new List<string>();
+            public void SetStatus(string text) => Calls.Add("SetStatus " + text);
+            public void BackToLibrary() { }
+            public RecordEntry? TitleEntry(string seq) => null;
+        }
+
+        /// <summary>Записывающая заглушка фичи хода танца (правило 9, T111f5b3-2): ракурсы зовут
+        /// закрытие экранов ракурсов на прежнем месте.</summary>
+        private sealed class FakeAttempt : IAttemptActions
+        {
+            public List<string> Calls { get; } = new List<string>();
+            public bool Paused => false;
+            public void Hold() { }
+            public void ResetForNewRecord() { }
+            public void LeaveToPreGame() { }
+            public void BeginPreview() { }
+            public void PreviewEnded() { }
+            public void ResumeOrHold(bool resume) { }
+            public bool HoldAtZero(bool previewScreenOpen) => false;
+            public void UpdatePlayButton() { }
+            public void StartAttempt() { }
+            public void HideFinalOverlay() { }
+            public void RecomputeStopPoseIntervals() { }
+            public void RestartFromZero() { }
+            public void ClosePauseCameraScreens() => Calls.Add("ClosePauseCameraScreens");
+            public void ResetBodyCalibration() { }
+        }
+
+        /// <summary>Записывающая заглушка фичи носителей (правило 9, T111f5b3-2): ракурсы зовут
+        /// раскладку и поиск видео на прежнем месте.</summary>
+        private sealed class FakeMedia : IMediaActions
+        {
+            public List<string> Calls { get; } = new List<string>();
+            public string Pos() => "0.000";
+            public void EndPreview(bool done, double sec) { }
+            public void ApplyVideoLayout() => Calls.Add("ApplyVideoLayout");
+            public System.Threading.Tasks.Task EnsureMusicOpenedAsync(int generation, string musicPath) => System.Threading.Tasks.Task.CompletedTask;
+            public void ApplySpeedSound() { }
+            public void RemoveSpeedSound() { }
+            public string? FindVideo(string? fileName) => null;
+            public string? FindMusic(string seq) => null;
+            public string? MusicFromCatalog(string seq) => null;
+        }
+
         /// <summary>Фича с заглушками: каталог записи пуст — все девять положений доступны.</summary>
-        private static (ViewsFeature Feature, FakeHost Host, FakeGame Game, FakePreGame PreGame) Make()
+        private static (ViewsFeature Feature, FakeHost Host, FakeGame Game, FakePreGame PreGame, FakeCard Card, FakeAttempt Attempt, FakeMedia Media) Make()
         {
             var host = new FakeHost();
             var game = new FakeGame();
             var preGame = new FakePreGame();
-            return (new ViewsFeature(host, game, preGame), host, game, preGame);
+            var card = new FakeCard();
+            var attempt = new FakeAttempt();
+            var media = new FakeMedia();
+            return (new ViewsFeature(host, game, preGame, () => card, () => attempt, () => media), host, game, preGame, card, attempt, media);
         }
 
         [Fact]
         public void AngleButtonLabel_Game_ShowsNumberWithoutLeadingZero()
         {
-            var (feature, host, _, _) = Make();
+            var (feature, host, _, _, _, _, _) = Make();
             host.UiMode = UiMode.Game;
 
             Assert.Equal("5", feature.AngleButtonLabel("c05"));
@@ -154,7 +202,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void AngleButtonLabel_Debug_ShowsCameraCode()
         {
-            var (feature, host, _, _) = Make();
+            var (feature, host, _, _, _, _, _) = Make();
             host.UiMode = UiMode.Debug;
 
             Assert.Equal("c05", feature.AngleButtonLabel("c05"));
@@ -173,7 +221,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void PickCardView_StoresCamera_AndShowsCardRows()
         {
-            var (feature, host, _, preGame) = Make();
+            var (feature, host, _, preGame, _, _, _) = Make();
             host.UiMode = UiMode.Game;
 
             feature.PickCardView(3);
@@ -190,7 +238,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void UpdateCardViewCamera_AlienCameraCode_ShowsDefaultC01_KeepsPick()
         {
-            var (feature, host, _, preGame) = Make();
+            var (feature, host, _, preGame, _, _, _) = Make();
             host.ViewCamera = "c99"; // чужой код камеры
 
             feature.UpdateCardViewCamera();
@@ -206,7 +254,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void VoiceViewAngle_OnCard_StoresCamera_AndUpdatesLabel()
         {
-            var (feature, host, game, preGame) = Make();
+            var (feature, host, game, preGame, _, _, _) = Make();
             host.UiMode = UiMode.Debug;
 
             feature.VoiceViewAngle(7, onPause: false);
@@ -219,14 +267,14 @@ namespace DanceLab.View.Tests
         [Fact]
         public void VoiceViewAngle_OnPause_SameCamera_ClosesCameraScreensOnly()
         {
-            var (feature, host, game, _) = Make();
+            var (feature, host, game, _, _, attempt, _) = Make();
             host.UiMode = UiMode.Game;
             host.VideoOk = false;      // запись без видео: меняются только ракурс и экраны
             host.CurrentCamera = "c05";
 
             feature.VoiceViewAngle(5, onPause: true); // выбор текущего положения
 
-            Assert.Contains("ClosePauseCameraScreens", host.Calls); // экраны ракурсов закрыты (S55)
+            Assert.Contains("ClosePauseCameraScreens", attempt.Calls); // экраны ракурсов закрыты (S55, поверхность хода танца T111f5b3-2)
             Assert.Equal("c05", host.CurrentCamera); // ракурс не менялся
             Assert.Empty(game.Calls); // SetCamera не зовётся
         }
@@ -234,15 +282,15 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SetViewsCount_SameCount_KeepsLayout_SavesAppearance()
         {
-            var (feature, host, _, preGame) = Make();
+            var (feature, host, _, preGame, card, _, media) = Make();
             host.UiMode = UiMode.Debug;
             host.ViewCount = 1;
             host.AppearancePath = Path.Combine(root, "appearance.json");
 
             feature.SetViewsCount(1); // число ракурсов не меняется: носитель второго вида не трогается
 
-            Assert.Contains("ApplyVideoLayout", host.Calls); // видимость панели согласована
-            Assert.DoesNotContain(host.Calls, c => c.StartsWith("SetStatus")); // сохранение удалось без сообщений
+            Assert.Contains("ApplyVideoLayout", media.Calls); // видимость панели согласована (поверхность носителей T111f5b3-2)
+            Assert.Empty(card.Calls); // сохранение удалось без сообщений (строка состояния — поверхность карточки)
             Assert.True(File.Exists(host.AppearancePath)); // выбор сохранён в хранилище сразу (S130)
             Assert.Contains("SetViewsState 1 c02", preGame.Calls);
             Assert.Equal(1, host.ViewCount);

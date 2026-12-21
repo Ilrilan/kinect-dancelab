@@ -35,13 +35,8 @@ namespace PlayerTrial
     /// реализациями (одноимённые члены окна private в файлах других областей).</summary>
     internal interface IMediaHost
     {
-        void SetStatus(string text);
-        void ShowPreGame(bool on);
         double ClockSeconds();
-        void UpdatePlayButton();
         bool DuoAttemptOn();
-        void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title);
-        string HistoryPath(string profileId);
         void SayDebug(string line);
         string RepoRoot();
         void RestartDiag(string who, string extra);
@@ -88,10 +83,43 @@ namespace PlayerTrial
         int SpeedSoundRetries { get; set; }
     }
 
+    /// <summary>Узкая поверхность фичи носителей для чужих фич (правило 9 шаблона выноса,
+    /// T111f5b3-2): позиция носителя, конец показа, раскладка, музыка и звук скорости, поиск
+    /// файлов. Реализует MediaFeature явно; зовут попытка, карточка записи и ракурсы.</summary>
+    internal interface IMediaActions
+    {
+        /// <summary>Позиция носителя, секунды (строки диагностики рестарта).</summary>
+        string Pos();
+
+        /// <summary>Конец показа (S106): экран «Показ закончен» и строка истории preview.</summary>
+        void EndPreview(bool done, double sec);
+
+        /// <summary>Раскладка игровой сцены по наличию видео (T96).</summary>
+        void ApplyVideoLayout();
+
+        /// <summary>Открытие музыки записи со сторожем (T91b).</summary>
+        Task EnsureMusicOpenedAsync(int generation, string musicPath);
+
+        /// <summary>Применить подготовленный звук скорости (T106b).</summary>
+        void ApplySpeedSound();
+
+        /// <summary>Снять подготовленный звук скорости (T106b).</summary>
+        void RemoveSpeedSound();
+
+        /// <summary>Видео записи в каталоге AIST++ (раздел 13).</summary>
+        string? FindVideo(string? fileName);
+
+        /// <summary>Музыка записи по токену mXXN (trial-sound, раздел 1).</summary>
+        string? FindMusic(string seq);
+
+        /// <summary>Музыка из строки каталога игры (trial-catalog, раздел 1).</summary>
+        string? MusicFromCatalog(string seq);
+    }
+
     /// <summary>Фича «носители»: поиск и открытие видео и музыки, сторож музыки, показ записи,
     /// подготовленный звук ступеней скорости, раскладка по наличию видео. Поведение не менялось:
     /// методы перенесены слово в слово, состояние — через IMediaHost.</summary>
-    internal sealed class MediaFeature
+    internal sealed class MediaFeature : IMediaActions
     {
         private const double SpeedSoundOpenTimeoutSec = 3.0; // как шаг сторожа музыки
         private const int SpeedSoundOpenRetries = 5;         // как лимит сторожа музыки
@@ -99,21 +127,54 @@ namespace PlayerTrial
         private readonly IMediaHost host;
         private readonly IMediaView game;
         private readonly Func<IAttemptActions> attemptFactory; // лениво: ход танца зовёт носители в ответ (правило 9, T111f3-lite)
+        private readonly Func<IRecordCardActions> cardFactory; // лениво: карточка зовёт носители в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IHistoryActions> historyFactory; // лениво: история (правило 9, T111f5b3-2)
+        private readonly Func<ILoginActions> loginFactory;     // лениво: вход (правило 9, T111f5b3-2)
         private readonly MediaElement media;   // носитель: поле окна, передано в конструктор
         private readonly TextBlock soundValue; // подпись звука: поле окна (инициализатор зовёт Text окна)
 
         /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
         private IAttemptActions Attempt => attemptFactory();
 
+        /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
+        /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
+        private IRecordCardActions Card => cardFactory();
+        private IHistoryActions History => historyFactory();
+        private ILoginActions Login => loginFactory();
+
         internal MediaFeature(IMediaHost host, IMediaView game, MediaElement media, TextBlock soundValue,
-            Func<IAttemptActions> attempt)
+            Func<IAttemptActions> attempt, Func<IRecordCardActions> card, Func<IHistoryActions> history,
+            Func<ILoginActions> login)
         {
             this.host = host;
             this.game = game;
             this.attemptFactory = attempt;
+            this.cardFactory = card;
+            this.historyFactory = history;
+            this.loginFactory = login;
             this.media = media;
             this.soundValue = soundValue;
         }
+
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3-2): методы
+        // остаются internal, члены поверхности ведут к ним. ---
+        string IMediaActions.Pos() => Pos();
+
+        void IMediaActions.EndPreview(bool done, double sec) => EndPreview(done, sec);
+
+        void IMediaActions.ApplyVideoLayout() => ApplyVideoLayout();
+
+        Task IMediaActions.EnsureMusicOpenedAsync(int generation, string musicPath) => EnsureMusicOpenedAsync(generation, musicPath);
+
+        void IMediaActions.ApplySpeedSound() => ApplySpeedSound();
+
+        void IMediaActions.RemoveSpeedSound() => RemoveSpeedSound();
+
+        string? IMediaActions.FindVideo(string? fileName) => FindVideo(fileName);
+
+        string? IMediaActions.FindMusic(string seq) => FindMusic(seq);
+
+        string? IMediaActions.MusicFromCatalog(string seq) => MusicFromCatalog(seq);
 
         /// <summary>
         /// Раскладка игровой сцены по наличию видео (T96, specs/player/trial-catalog.md, раздел 8):
@@ -171,7 +232,7 @@ namespace PlayerTrial
                 media.Close();
                 media.Source = new Uri(musicPath);
                 media.Play();
-                host.SetStatus(host.UiMode == UiMode.Game
+                Card.SetStatus(host.UiMode == UiMode.Game
                     ? "Музыка не открылась, открываю заново."
                     : "Музыка не открылась за 3 с (была попытка " + (attempt - 1) + "), открываю заново: " + musicPath);
             }
@@ -184,7 +245,7 @@ namespace PlayerTrial
                 return;
             }
 
-            host.SetStatus(host.UiMode == UiMode.Game
+            Card.SetStatus(host.UiMode == UiMode.Game
                 ? "Музыка не открылась. Попытка пойдёт без звука."
                 : "Музыка не открылась за 15 с, пять попыток: " + musicPath);
         }
@@ -203,7 +264,7 @@ namespace PlayerTrial
         internal void StartPreview()
         {
             Attempt.BeginPreview(); // ход танца: финал, меню, отсчёт и трекеры сброшены, носитель с нуля, показ включён (T111f3-lite)
-            host.ShowPreGame(false);
+            Login.ShowPreGame(false);
         }
 
 
@@ -252,9 +313,9 @@ namespace PlayerTrial
                 host.SetTailClockRate(0); // часы после конца файла музыки останавливаются (S4, T98c)
             }
 
-            host.UpdatePlayButton();
+            Attempt.UpdatePlayButton();
             game.HideAllOverlays();
-            host.ShowPreGame(true);
+            Login.ShowPreGame(true);
             host.ShowPreviewDoneScreen();
         }
 
@@ -302,11 +363,11 @@ namespace PlayerTrial
             var owner = profileId!; // не пусто: проверено выше, как в AppendAttemptCore
             try
             {
-                host.CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
+                History.CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
                 var attempt = new TrialAttempt(
                     DateTime.UtcNow, host.Opts.Seq, style, level, typeNo, title,
                     0.0, 0, 0.0, sec, host.SpeedFactor, done, preview: true);
-                TrialHistory.Append(host.HistoryPath(owner), attempt);
+                TrialHistory.Append(History.HistoryPath(owner), attempt);
                 // строка дописывается и в список в памяти окна ([trial-history.md](trial-history.md), раздел 6):
                 // карточка записи и предложение показа видят её без перечитывания файла
                 if (host.HistoryOwner == owner)

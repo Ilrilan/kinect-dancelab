@@ -163,23 +163,14 @@ namespace DanceLab.View.Tests
         }
 
         // поведение окна вне области
+        // Поверхности чужих фич — заглушки ниже (StubAttemptCard, StubAttemptMedia и другие).
         public bool DuoAttemptOn() => DuoAttemptOnValue;
         public void UpdateLiveDuo(double t) => Calls.Add("UpdateLiveDuo");
-        public void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => Calls.Add("CollectFloorSample");
-        public string FloorHudLine(CultureInfo inv) => "пол: оцениваю";
         public bool CoverageOk(TrialComparison comparison) => true;
         public double PoseScore01(double meanDevRad) => 0.5;
-        public double ProfileLegM() => 0.9;
-        public List<int> CardViewCameras() => new List<int> { 1, 2, 3 };
-        public int CameraNumber(string? camera) => 1;
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
-        public string Pos() => "0.000";
         public double ClockSeconds() => ClockSecondsValue;
-        public void EndPreview(bool done, double sec) => Calls.Add("EndPreview " + done + " " + sec.ToString("0.0", CultureInfo.InvariantCulture));
-        public void AppendAttemptsForAll(bool done, double sec) => Calls.Add("AppendAttemptsForAll " + done);
         public string AttemptPlayersText() => "1";
-        public void BackToLibrary() => Calls.Add("BackToLibrary");
-        public void SetStatus(string text) => Calls.Add("SetStatus " + text);
         public void StartDuoAttempt() => Calls.Add("StartDuoAttempt");
 
         // состояние
@@ -277,6 +268,77 @@ namespace DanceLab.View.Tests
         public void Restart() { }
     }
 
+    /// <summary>Записывающая заглушка фичи карточки записи (правило 9, T111f5b3-2): ход танца
+    /// зовёт «К трекам» и строку состояния карточки на прежнем месте.</summary>
+    internal sealed class StubAttemptCard : IRecordCardActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public void SetStatus(string text) => Calls.Add("SetStatus " + text);
+        public void BackToLibrary() => Calls.Add("BackToLibrary");
+        public RecordEntry? TitleEntry(string seq) => null;
+    }
+
+    /// <summary>Записывающая заглушка фичи носителей (правило 9, T111f5b3-2): ход танца зовёт
+    /// позицию и конец показа на прежнем месте.</summary>
+    internal sealed class StubAttemptMedia : IMediaActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public string Pos() { Calls.Add("Pos"); return "0.000"; }
+        public void EndPreview(bool done, double sec) => Calls.Add("EndPreview " + done + " " + sec.ToString("0.0", CultureInfo.InvariantCulture));
+        public void ApplyVideoLayout() { }
+        public System.Threading.Tasks.Task EnsureMusicOpenedAsync(int generation, string musicPath) => System.Threading.Tasks.Task.CompletedTask;
+        public void ApplySpeedSound() { }
+        public void RemoveSpeedSound() { }
+        public string? FindVideo(string? fileName) => null;
+        public string? FindMusic(string seq) => null;
+        public string? MusicFromCatalog(string seq) => null;
+    }
+
+    /// <summary>Заглушка фичи истории (правило 9, T111f5b3-2): попытка пишет строки истории
+    /// на прежнем месте.</summary>
+    internal sealed class StubAttemptHistory : IHistoryActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public void EnsureHistory() { }
+        public void DeleteHistoryFile(string profileId) { }
+        public void AppendAttemptsForAll(bool done, double sec) => Calls.Add("AppendAttemptsForAll " + done);
+        public string HistoryPath(string profileId) => string.Empty;
+        public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
+        { style = ""; level = ""; typeNo = ""; title = ""; }
+    }
+
+    /// <summary>Записывающая заглушка фичи входа (правило 9, T111f5b3-2): попытка зовёт
+    /// мерки входа на прежнем месте.</summary>
+    internal sealed class StubAttemptLogin : ILoginActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public void UpdateDuoLoginPanel() { }
+        public DanceLab.Core.Profiles.BodyMeasures? LoginMeasures() => null;
+        public double ProfileLegM() { Calls.Add("ProfileLegM"); return 0.9; }
+        public void ShowPreGame(bool on) { }
+    }
+
+    /// <summary>Записывающая заглушка фичи ракурсов (правило 9, T111f5b3-2): попытка зовёт
+    /// положения и номера камер на прежнем месте (экраны ракурсов паузы).</summary>
+    internal sealed class StubAttemptViews : IViewsActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public List<int> CardViewCameras() { Calls.Add("CardViewCameras"); return new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 }; }
+        public int CameraNumber(string? camera) { Calls.Add("CameraNumber " + (camera ?? "null")); return 1; }
+        public void UpdateCardViewCamera() { }
+        public void PopulateAngles(string? videoPath) { }
+        public void ApplySecondViewSource() { }
+    }
+
+    /// <summary>Записывающая заглушка фичи сцены (правило 9, T111f5b3-2): попытка зовёт сэмплы
+    /// пола и строку HUD пола на прежнем месте.</summary>
+    internal sealed class StubAttemptScene : ISceneActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => Calls.Add("CollectFloorSample");
+        public string FloorHudLine(CultureInfo inv) { Calls.Add("FloorHudLine"); return "пол: оцениваю"; }
+    }
+
     /// <summary>Фича «ход танца» без окна (T111f5b): меню паузы, отсчёт, ожидание позы, поза
     /// остановки; состояние — в заглушке окна.</summary>
     public class AttemptFeatureTests
@@ -285,9 +347,23 @@ namespace DanceLab.View.Tests
         /// по три на восемь костей, восемь пометок валидности).</summary>
         private static CanonicalFrame EmptyFrame() => new CanonicalFrame(0.0, new double[24], new bool[8], 0, 0, 0, 0, 0, 0, 0);
 
+        // Поверхности чужих фич этой попытки (правило 9, T111f5b3-2): без WPF — создаются вне STA.
+        private StubAttemptCard card = null!;
+        private StubAttemptMedia media = null!;
+        private StubAttemptHistory history = null!;
+        private StubAttemptLogin login = null!;
+        private StubAttemptViews views = null!;
+        private StubAttemptScene scene = null!;
+
         /// <summary>Фича с заглушками создаётся и вызывается в одном STA-потоке (владение WPF).</summary>
         private void Run(Action<AttemptFeature, StubAttemptView, StubAttemptHost> body)
         {
+            card = new StubAttemptCard();
+            media = new StubAttemptMedia();
+            history = new StubAttemptHistory();
+            login = new StubAttemptLogin();
+            views = new StubAttemptViews();
+            scene = new StubAttemptScene();
             StaRunner.Run(() =>
             {
                 var view = new StubAttemptView();
@@ -296,7 +372,8 @@ namespace DanceLab.View.Tests
                 var feature = new AttemptFeature(host, view, null, host.MediaValue, host.Media2Value,
                     host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
                     host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
-                    host.CountdownTimerValue);
+                    host.CountdownTimerValue, () => card, () => media, () => history, () => login,
+                    () => views, () => scene);
                 body(feature, view, host);
             });
         }
@@ -420,7 +497,7 @@ namespace DanceLab.View.Tests
                 Assert.Equal(0, host.SoloBodyValue.CoverageCount);
                 Assert.Contains("SetFinalCardVisible False", view.Calls); // HideFinalOverlay: карточка скрыта
                 Assert.Contains("ShowFinal null null null", view.Calls);
-                Assert.Contains("AppendAttemptsForAll False", host.Calls); // прерванная попытка в историю (trial-history)
+                Assert.Contains("AppendAttemptsForAll False", history.Calls); // прерванная попытка в историю (trial-history, поверхность истории T111f5b3-2)
                 Assert.Contains("SetPlaying True", view.Calls);
                 Assert.Contains("SetPaused False", view.Calls);
                 Assert.Contains("SetPlayButton False", view.Calls); // трек идёт: кнопка «⏸ Пауза»
@@ -626,6 +703,76 @@ namespace DanceLab.View.Tests
                 Assert.True(feature.StartGate);
                 Assert.True(actions.HoldAtZero(previewScreenOpen: false)); // ожидание держит носитель на нуле
                 Assert.True(feature.Paused);
+            });
+        }
+
+        /// <summary>Факт 19: поверхность карточки записи (T111f5b3-2) — «К трекам» с финала зовёт
+        /// Card.BackToLibrary на прежнем месте: после прятанья финальной карточки.</summary>
+        [Fact]
+        public void FinalToTracks_CallsCardBackToLibrary()
+        {
+            Run((feature, view, host) =>
+            {
+                feature.ShowFinalOverlay();
+                view.Calls.Clear();
+                feature.FinalToTracks();
+                Assert.Contains("SetFinalCardVisible False", view.Calls); // HideFinalOverlay на прежнем месте (T20)
+                Assert.Equal(new[] { "BackToLibrary" }, card.Calls); // «К трекам» — поверхность карточки (S66, T70)
+            });
+        }
+
+        /// <summary>Факт 20: поверхность носителей (T111f5b3-2) — конец показа зовёт
+        /// Media.EndPreview на прежнем месте (ветка показа конца носителя, S106).</summary>
+        [Fact]
+        public void FinishPlayback_InPreview_CallsMediaEndPreview()
+        {
+            Run((feature, view, host) =>
+            {
+                feature.PreviewMode = true;
+                host.ClockSecondsValue = 12.5;
+                feature.FinishPlayback();
+                Assert.Equal(new[] { "EndPreview True 12.5" }, media.Calls); // конец показа (S106, T109o2)
+            });
+        }
+
+        /// <summary>Факт 21: поверхность носителей, позиция (T111f5b3-2) — диагностика позы
+        /// остановки берёт позицию носителя Media.Pos на прежнем месте.</summary>
+        [Fact]
+        public void FireStopPose_CallsMediaPosForDiag()
+        {
+            Run((feature, view, host) =>
+            {
+                feature.FireStopPose(0);
+                Assert.Contains("Pos", media.Calls); // RestartDiag("поза-остановки", "clock=" + Pos())
+            });
+        }
+
+        /// <summary>Факт 22: поверхность ракурсов (T111f5b3-2) — экраны ракурсов паузы берут
+        /// положения и номера камер у ракурсов на прежнем месте (S148).</summary>
+        [Fact]
+        public void OpenPauseCameraScreens_CallsViewsSurfaces()
+        {
+            Run((feature, view, host) =>
+            {
+                host.UiModeValue = UiMode.Game;
+                feature.Paused = true;
+                feature.OpenPauseCameraScreens();
+                Assert.Contains("CardViewCameras", views.Calls);
+                Assert.Equal(2, views.Calls.Count(c => c.StartsWith("CameraNumber"))); // текущий и второй ракурс
+                Assert.Contains("OpenPauseCamera", view.Calls);
+            });
+        }
+
+        /// <summary>Факт 23: поверхность сцены (T111f5b3-2) — строка HUD пола берётся у сцены
+        /// на прежнем месте: до ветки «без сенсора» (S15, S30).</summary>
+        [Fact]
+        public void UpdateHud_CallsSceneFloorHudLine()
+        {
+            Run((feature, view, host) =>
+            {
+                feature.UpdateHud(75.0);
+                Assert.Equal(new[] { "FloorHudLine" }, scene.Calls); // S15: строка пола у сцены
+                Assert.Contains("без сенсора", view.Calls[0]);
             });
         }
     }

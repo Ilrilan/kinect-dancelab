@@ -25,7 +25,8 @@ namespace PlayerTrial
         /// <summary>Фича карточки записи и каталога (T111f5b): вид и окно передаются поверхностями.
         /// Поверхность хода танца — отложенно (правило 9, T111f3-lite): resolving в момент вызова,
         /// ленивые свойства окна не зацикливаются.</summary>
-        private RecordCardFeature recordCard => _recordCard ??= new RecordCardFeature(this, preGame, game, () => attemptFeature);
+        private RecordCardFeature recordCard => _recordCard ??= new RecordCardFeature(this, preGame, game, () => attemptFeature,
+            () => mediaFeature, () => historyFeature, () => viewsFeature, () => login);
 
         // --- пересылки (шаблон выноса, шаг 5): зовут другие области окна и проверки ---
         private void SetStatus(string text) => recordCard.SetStatus(text);
@@ -87,29 +88,10 @@ namespace PlayerTrial
         IRecordCardClock IRecordCardHost.FallbackClock => fallbackClockForward;
         IRecordCardClock IRecordCardHost.MusicTailClock => musicTailClockForward;
         IRecordCardDuoRun[] IRecordCardHost.DuoPlayers => duoPlayersForward;
-        void IRecordCardHost.EnsureHistory() => EnsureHistory();
-        void IRecordCardHost.UpdateCardViewCamera() => UpdateCardViewCamera();
-        void IRecordCardHost.PopulateAngles(string? videoPath) => PopulateAngles(videoPath);
-        void IRecordCardHost.UpdatePlayButton() => UpdatePlayButton();
-        void IRecordCardHost.ShowPreGame(bool on) => ShowPreGame(on);
-        void IRecordCardHost.StartAttempt() => StartAttempt();
         double IRecordCardHost.ClockSeconds() => ClockSeconds();
-        void IRecordCardHost.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
-        void IRecordCardHost.HideFinalOverlay() => HideFinalOverlay();
-        void IRecordCardHost.RecomputeStopPoseIntervals() => RecomputeStopPoseIntervals();
-        void IRecordCardHost.ApplySecondViewSource() => ApplySecondViewSource();
-        void IRecordCardHost.ApplyVideoLayout() => ApplyVideoLayout();
-        void IRecordCardHost.RestartFromZero() => RestartFromZero();
-        Task IRecordCardHost.EnsureMusicOpenedAsync(int generation, string musicPath) => EnsureMusicOpenedAsync(generation, musicPath);
-        void IRecordCardHost.ApplySpeedSound() => ApplySpeedSound();
-        void IRecordCardHost.RemoveSpeedSound() => RemoveSpeedSound();
-        string? IRecordCardHost.FindVideo(string? fileName) => FindVideo(fileName);
-        string? IRecordCardHost.FindMusic(string seq) => FindMusic(seq);
-        string? IRecordCardHost.MusicFromCatalog(string seq) => MusicFromCatalog(seq);
         Dictionary<string, CamTrack> IRecordCardHost.LoadCamRoot(string path) => LoadCamRoot(path);
         string IRecordCardHost.RepoRoot() => RepoRoot();
         bool IRecordCardHost.DuoAttemptOn() => DuoAttemptOn();
-        string IRecordCardHost.HistoryPath(string profileId) => HistoryPath(profileId);
 
         /// <summary>Часы носителя: StopwatchLike — закрытый вложенный тип окна, фича зовёт Restart/SetRate
         /// через IRecordCardClock; адаптер пересылает к полю окна (поведение то же).</summary>

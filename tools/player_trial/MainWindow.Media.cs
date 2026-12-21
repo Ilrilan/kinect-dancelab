@@ -25,33 +25,25 @@ namespace PlayerTrial
         /// <summary>Фича «носители» (видео, музыка, скорость) и показ (T111f5b): создаётся
         /// лениво, при первом обращении из пересылок. Поверхность хода танца передаётся отложенно
         /// (правило 9, T111f3-lite): resolving в момент вызова, ленивые свойства окна не зацикливаются.</summary>
-        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, media, soundValue, () => attemptFeature);
+        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, media, soundValue, () => attemptFeature,
+            () => recordCard, () => historyFeature, () => login);
 
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
         private void ApplyVideoLayout() => mediaFeature.ApplyVideoLayout();
-        private Task EnsureMusicOpenedAsync(int generation, string musicPath) => mediaFeature.EnsureMusicOpenedAsync(generation, musicPath);
         private void StartPreview() => mediaFeature.StartPreview();
         private void StopPreviewByButton() => mediaFeature.StopPreviewByButton();
-        private void EndPreview(bool done, double sec) => mediaFeature.EndPreview(done, sec);
         private void ApplySpeedSound() => mediaFeature.ApplySpeedSound();
         private void RemoveSpeedSound() => mediaFeature.RemoveSpeedSound();
         private void TrackSpeedSound() => mediaFeature.TrackSpeedSound();
         private string? FindVideo(string? fileName) => mediaFeature.FindVideo(fileName);
-        private string? FindMusic(string seq) => mediaFeature.FindMusic(seq);
-        private string? MusicFromCatalog(string seq) => mediaFeature.MusicFromCatalog(seq);
         private string Pos() => mediaFeature.Pos();
         private string Dur() => mediaFeature.Dur();
 
         // --- Поведение окна вне области, которое зовёт переносимый код фичи. Явные
         // реализации: одноимённые методы окна private в файлах других областей (Card,
         // Play, Login, Startup, Journal, Duo, Other) — задача их видимость не меняет. ---
-        void IMediaHost.SetStatus(string text) => SetStatus(text);
-        void IMediaHost.ShowPreGame(bool on) => ShowPreGame(on);
         double IMediaHost.ClockSeconds() => ClockSeconds();
-        void IMediaHost.UpdatePlayButton() => UpdatePlayButton();
         bool IMediaHost.DuoAttemptOn() => DuoAttemptOn();
-        void IMediaHost.CatalogHistoryFields(out string style, out string level, out string typeNo, out string title) => CatalogHistoryFields(out style, out level, out typeNo, out title);
-        string IMediaHost.HistoryPath(string profileId) => HistoryPath(profileId);
         void IMediaHost.SayDebug(string line) => SayDebug(line);
         string IMediaHost.RepoRoot() => RepoRoot();
         void IMediaHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);

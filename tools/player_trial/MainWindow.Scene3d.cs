@@ -20,12 +20,10 @@ namespace PlayerTrial
         /// поверхности и передаётся фиче дважды (host и view).</summary>
         private SceneFeature sceneFeature => _sceneFeature ??= new SceneFeature(this, this);
 
-        // --- Пересылки: методы зовутся из других областей окна (Capture, Startup, Play; шаблон, шаг 5) ---
-        private void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => sceneFeature.CollectFloorSample(pose, deviceTimeUs);
+        // --- Пересылки: методы зовутся из других областей окна (Capture, Startup; шаблон, шаг 5) ---
         private void RecalcFloor() => sceneFeature.RecalcFloor();
         private void TrackFloorY(SkeletonFrame f) => sceneFeature.TrackFloorY(f);
         private void UpdateFloor() => sceneFeature.UpdateFloor();
-        private string FloorHudLine(CultureInfo inv) => sceneFeature.FloorHudLine(inv);
         private void UpdateScene() => sceneFeature.UpdateScene();
 
         // --- Поверхности: показ живой сцены (ISceneView) и члены окна вне области (ISceneHost),

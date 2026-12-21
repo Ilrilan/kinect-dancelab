@@ -52,10 +52,6 @@ namespace PlayerTrial
     {
         // члены окна вне области
         void RestartDiag(string who, string extra);
-        string? FindVideo(string? fileName);
-        void ApplyVideoLayout();
-        void ClosePauseCameraScreens();
-        void SetStatus(string text);
 
         // общее состояние приложения (читают и пишут разные области)
         int ViewCount { get; set; }
@@ -98,30 +94,76 @@ namespace PlayerTrial
         Brush RingActiveText { get; }
     }
 
+    /// <summary>Узкая поверхность фичи ракурсов для чужих фич (правило 9 шаблона выноса,
+    /// T111f5b3-2): положения карточки, номера камер, ряд ракурсов и источники видов.
+    /// Реализует ViewsFeature явно; зовут попытка и карточка записи.</summary>
+    internal interface IViewsActions
+    {
+        /// <summary>Доступные положения карточки записи (раздел 13, T108c).</summary>
+        List<int> CardViewCameras();
+
+        /// <summary>Номер камеры по коду cXX, вне 1..9 — 1 (раздел 13, T108b).</summary>
+        int CameraNumber(string? camera);
+
+        /// <summary>Подпись «Ракурс» карточки по исполнению cardSeq (раздел 13, T108c).</summary>
+        void UpdateCardViewCamera();
+
+        /// <summary>Ряд ракурсов эталона по файлу видео (S131).</summary>
+        void PopulateAngles(string? videoPath);
+
+        /// <summary>Источник второго вида новой записи (S132, S133).</summary>
+        void ApplySecondViewSource();
+    }
+
     /// <summary>Фича «Ракурсы и второй ракурс» (S13, S19, S130-S136): кольцо кнопок камер, смена
     /// ракурса видео и камер сцены, второй вид эталона, число ракурсов, подписи ракурсов карточки
     /// и экранов ракурсов, сохранение выбора в хранилище оформления.</summary>
-    internal sealed class ViewsFeature
+    internal sealed class ViewsFeature : IViewsActions
     {
         private readonly IViewsHost host;
         private readonly IViewsView game;
         private readonly IViewsPreGameView preGame;
+        private readonly Func<IRecordCardActions> cardFactory;   // лениво: карточка зовёт ракурсы в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IAttemptActions> attemptFactory;   // лениво: ход танца зовёт ракурсы в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IMediaActions> mediaFactory;       // лениво: носители зовут ракурсы в ответ (правило 9, T111f5b3-2)
 
-        public ViewsFeature(IViewsHost host, IViewsView game, IViewsPreGameView preGame)
+        /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
+        /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
+        private IRecordCardActions Card => cardFactory();
+        private IAttemptActions Attempt => attemptFactory();
+        private IMediaActions Media => mediaFactory();
+
+        public ViewsFeature(IViewsHost host, IViewsView game, IViewsPreGameView preGame,
+            Func<IRecordCardActions> card, Func<IAttemptActions> attempt, Func<IMediaActions> media)
         {
             this.host = host;
             this.game = game;
             this.preGame = preGame;
+            this.cardFactory = card;
+            this.attemptFactory = attempt;
+            this.mediaFactory = media;
         }
+
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3-2): методы
+        // остаются internal, члены поверхности ведут к ним. ---
+        List<int> IViewsActions.CardViewCameras() => CardViewCameras();
+
+        int IViewsActions.CameraNumber(string? camera) => CameraNumber(camera);
+
+        void IViewsActions.UpdateCardViewCamera() => UpdateCardViewCamera();
+
+        void IViewsActions.PopulateAngles(string? videoPath) => PopulateAngles(videoPath);
+
+        void IViewsActions.ApplySecondViewSource() => ApplySecondViewSource();
 
         // --- Поверхность окна: общее состояние и члены вне области. Имена шимов — как поля окна,
         // чтобы перенесённые тела остались слово в слово (шаблон выноса фичи, п. 3); члены
         // поверхности — в PascalCase (T111f5b2).
         private void RestartDiag(string who, string extra) => host.RestartDiag(who, extra);
-        private string? FindVideo(string? fileName) => host.FindVideo(fileName);
-        private void ApplyVideoLayout() => host.ApplyVideoLayout();
-        private void ClosePauseCameraScreens() => host.ClosePauseCameraScreens();
-        private void SetStatus(string text) => host.SetStatus(text);
+        private string? FindVideo(string? fileName) => Media.FindVideo(fileName);
+        private void ApplyVideoLayout() => Media.ApplyVideoLayout();
+        private void ClosePauseCameraScreens() => Attempt.ClosePauseCameraScreens();
+        private void SetStatus(string text) => Card.SetStatus(text);
 
         private int viewCount { get => host.ViewCount; set => host.ViewCount = value; }
         private Grid views => host.Views;

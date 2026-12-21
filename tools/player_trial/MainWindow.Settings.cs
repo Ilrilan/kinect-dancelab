@@ -22,7 +22,7 @@ namespace PlayerTrial
         /// лениво, при первом обращении из пересылок (T111f5b). Вид передан напрямую; устройства
         /// и остальные члены окна фича читает в момент вызова через ISettingsHost (правка после
         /// влива 03c8cd4: первое обращение к фиче — в конструкторе окна, до создания устройств).</summary>
-        private SettingsFeature settingsFeature => _settingsFeature ??= new SettingsFeature(this, preGame);
+        private SettingsFeature settingsFeature => _settingsFeature ??= new SettingsFeature(this, preGame, () => recordCard);
 
         // Пересылки области настроек (T111f5b): тела — в SettingsFeature; пересылки остаются,
         // пока методы зовут другие области окна и проверки (шаблон выноса фичи, п. 5).
@@ -80,8 +80,6 @@ namespace PlayerTrial
         System.Windows.ResizeMode ISettingsHost.ResizeMode { set => ResizeMode = value; }
 
         System.Windows.WindowState ISettingsHost.WindowState { set => WindowState = value; }
-
-        void ISettingsHost.SetStatus(string text) => SetStatus(text);
 
         // --- Устройства и члены окна, создаваемые в конструкторе окна: фича читает их
         // в момент вызова (правка после влива 03c8cd4) ---

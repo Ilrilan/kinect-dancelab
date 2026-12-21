@@ -164,21 +164,11 @@ namespace PlayerTrial
         // --- поведение окна вне области, которое перенесённый код зовёт ---
         bool DuoAttemptOn();
         void UpdateLiveDuo(double t);
-        void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs);
-        string FloorHudLine(CultureInfo inv);
         bool CoverageOk(TrialComparison comparison);
         double PoseScore01(double meanDevRad);
-        double ProfileLegM();
-        List<int> CardViewCameras();
-        int CameraNumber(string? camera);
         void RestartDiag(string who, string extra);
-        string Pos();
         double ClockSeconds();
-        void EndPreview(bool done, double sec);
-        void AppendAttemptsForAll(bool done, double sec);
         string AttemptPlayersText();
-        void BackToLibrary();
-        void SetStatus(string text);
         void StartDuoAttempt();
 
         // --- общее состояние приложения (живёт в окне) ---
@@ -277,6 +267,30 @@ namespace PlayerTrial
         /// ожидание начальной позы или экран показа; true — носитель держится на нуле.
         /// Экран показа (stage PreGame и экран PreviewOffer/PreviewDone) считает окно.</summary>
         bool HoldAtZero(bool previewScreenOpen);
+
+        /// <summary>Кнопка «Плей/Пауза» и игровое оформление по флагам хода (S102): носители
+        /// после смены носителей и карточка после смены состояния (T111f5b3-2).</summary>
+        void UpdatePlayButton();
+
+        /// <summary>Старт попытки (S66): «Старт» карточки и «Сразу танцевать» (T111f5b3-2).</summary>
+        void StartAttempt();
+
+        /// <summary>Спрятать финальную карточку (T20): повтор и «К трекам» (T111f5b3-2).</summary>
+        void HideFinalOverlay();
+
+        /// <summary>Пересчитать интервалы позы остановки: загрузка записи и смена скорости
+        /// (контракт «Замер по каталогу»; T111f5b3-2).</summary>
+        void RecomputeStopPoseIntervals();
+
+        /// <summary>Рестарт с нуля (S102): носитель, счётчики и кнопка (T111f5b3-2).</summary>
+        void RestartFromZero();
+
+        /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): зовёт область ракурсов
+        /// (T111f5b3-2).</summary>
+        void ClosePauseCameraScreens();
+
+        /// <summary>Сброс калибровки тела при смене профиля (S67; T111f5b3-2).</summary>
+        void ResetBodyCalibration();
     }
 
     /// <summary>Часы трека окна (StopwatchLike — закрытый вложенный тип окна): ровно те члены,
@@ -359,6 +373,12 @@ namespace PlayerTrial
         private readonly StopPoseTracker[] stopPoseTrackers;
         private readonly StopPoseParams stopPoseParams;
         private readonly DispatcherTimer countdownTimer;
+        private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ход танца в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IHistoryActions> historyFactory;  // лениво: история пишется попыткой (правило 9, T111f5b3-2)
+        private readonly Func<ILoginActions> loginFactory;      // лениво: вход (правило 9, T111f5b3-2)
+        private readonly Func<IViewsActions> viewsFactory;      // лениво: ракурсы (правило 9, T111f5b3-2)
+        private readonly Func<ISceneActions> sceneFactory;      // лениво: сцена (правило 9, T111f5b3-2)
 
         // --- члены окна вне области, которые перенесённые тела зовут по именам: чтение и запись
         // через поверхность, имена сохранены — перенесённые тела не менялись (как в TutorialFeature) ---
@@ -416,21 +436,21 @@ namespace PlayerTrial
         private bool startGateSessionDemo { get => host.StartGateSessionDemo; set => host.StartGateSessionDemo = value; }
         private bool DuoAttemptOn() => host.DuoAttemptOn();
         private void UpdateLiveDuo(double t) => host.UpdateLiveDuo(t);
-        private void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => host.CollectFloorSample(pose, deviceTimeUs);
-        private string FloorHudLine(CultureInfo inv) => host.FloorHudLine(inv);
+        private void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => Scene.CollectFloorSample(pose, deviceTimeUs);
+        private string FloorHudLine(CultureInfo inv) => Scene.FloorHudLine(inv);
         private bool CoverageOk(TrialComparison comparison) => host.CoverageOk(comparison);
         private double PoseScore01(double meanDevRad) => host.PoseScore01(meanDevRad);
-        private double ProfileLegM() => host.ProfileLegM();
-        private List<int> CardViewCameras() => host.CardViewCameras();
-        private int CameraNumber(string? camera) => host.CameraNumber(camera);
+        private double ProfileLegM() => Login.ProfileLegM();
+        private List<int> CardViewCameras() => Views.CardViewCameras();
+        private int CameraNumber(string? camera) => Views.CameraNumber(camera);
         private void RestartDiag(string who, string extra) => host.RestartDiag(who, extra);
-        private string Pos() => host.Pos();
+        private string Pos() => Media.Pos();
         private double ClockSeconds() => host.ClockSeconds();
-        private void EndPreview(bool done, double sec) => host.EndPreview(done, sec);
-        private void AppendAttemptsForAll(bool done, double sec) => host.AppendAttemptsForAll(done, sec);
+        private void EndPreview(bool done, double sec) => Media.EndPreview(done, sec);
+        private void AppendAttemptsForAll(bool done, double sec) => History.AppendAttemptsForAll(done, sec);
         private string AttemptPlayersText() => host.AttemptPlayersText();
-        private void BackToLibrary() => host.BackToLibrary();
-        private void SetStatus(string text) => host.SetStatus(text);
+        private void BackToLibrary() => Card.BackToLibrary();
+        private void SetStatus(string text) => Card.SetStatus(text);
         private void StartDuoAttempt() => host.StartDuoAttempt();
 
         // --- личное состояние одиночной игры (soloBody передан окном): прежние имена полей окна ---
@@ -509,7 +529,13 @@ namespace PlayerTrial
             IAttemptDuoRun[] duoPlayers,
             StopPoseTracker[] stopPoseTrackers,
             StopPoseParams stopPoseParams,
-            DispatcherTimer countdownTimer)
+            DispatcherTimer countdownTimer,
+            Func<IRecordCardActions> card,
+            Func<IMediaActions> mediaActions,
+            Func<IHistoryActions> history,
+            Func<ILoginActions> login,
+            Func<IViewsActions> views,
+            Func<ISceneActions> scene)
         {
             this.host = host;
             this.game = game;
@@ -524,7 +550,22 @@ namespace PlayerTrial
             this.stopPoseTrackers = stopPoseTrackers;
             this.stopPoseParams = stopPoseParams;
             this.countdownTimer = countdownTimer;
+            this.cardFactory = card;
+            this.mediaFactory = mediaActions;
+            this.historyFactory = history;
+            this.loginFactory = login;
+            this.viewsFactory = views;
+            this.sceneFactory = scene;
         }
+
+        /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
+        /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
+        private IRecordCardActions Card => cardFactory();
+        private IMediaActions Media => mediaFactory();
+        private IHistoryActions History => historyFactory();
+        private ILoginActions Login => loginFactory();
+        private IViewsActions Views => viewsFactory();
+        private ISceneActions Scene => sceneFactory();
 
         /// <summary>
         /// Один тик следящего кадра с результатом (S21, T12 → T22 → S34): авто-зум и панорама видео
@@ -1914,10 +1955,10 @@ namespace PlayerTrial
         void IAttemptActions.ResetForNewRecord()
         {
             paused = false;
-            SetPauseMenu(false);
+            SetPauseMenu(false); // новая запись: меню паузы закрыто, отметка отката и отсчёт сброшены (S103)
             stopPoseRollback = false;
             resumeCountdown = false;
-            countdownTimer.Stop();
+            countdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
             ResetStopPoseTrackers();
         }
 
@@ -1965,5 +2006,21 @@ namespace PlayerTrial
             paused = hold;
             return hold;
         }
+
+        // --- Дополнение поверхности (T111f5b3-2): методы, которые чужие фичи зовут у хода
+        // танца через проходные члены своих хостов. ---
+        void IAttemptActions.UpdatePlayButton() => UpdatePlayButton();
+
+        void IAttemptActions.StartAttempt() => StartAttempt();
+
+        void IAttemptActions.HideFinalOverlay() => HideFinalOverlay();
+
+        void IAttemptActions.RecomputeStopPoseIntervals() => RecomputeStopPoseIntervals();
+
+        void IAttemptActions.RestartFromZero() => RestartFromZero();
+
+        void IAttemptActions.ClosePauseCameraScreens() => ClosePauseCameraScreens();
+
+        void IAttemptActions.ResetBodyCalibration() => ResetBodyCalibration();
     }
 }

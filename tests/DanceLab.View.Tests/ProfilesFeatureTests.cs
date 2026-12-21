@@ -24,6 +24,8 @@ namespace DanceLab.View.Tests
         private readonly string root;
         private readonly RecordingView view;
         private readonly RecordingHost host;
+        private readonly ProfilesCardStub card;
+        private readonly ProfilesAttemptStub attempt;
         private readonly ProfilesFeature feature;
 
         public ProfilesFeatureTests()
@@ -32,7 +34,10 @@ namespace DanceLab.View.Tests
             Directory.CreateDirectory(root);
             view = new RecordingView();
             host = new RecordingHost();
-            feature = new ProfilesFeature(host, view, null, host.TutorialActions, host.LoginActions, host.HistoryActions); // журнал null: устройство не проверяется без окна
+            card = new ProfilesCardStub();
+            attempt = new ProfilesAttemptStub();
+            feature = new ProfilesFeature(host, view, null, host.TutorialActions, host.LoginActions, host.HistoryActions,
+                () => card, () => attempt); // журнал null: устройство не проверяется без окна
             feature.profilesPath = Path.Combine(root, "profiles.json"); // файл хранилища во временном каталоге
         }
 
@@ -80,13 +85,13 @@ namespace DanceLab.View.Tests
             Assert.Empty(store.Profiles[0].Versions); // мерок входа не было (S61)
             Assert.Equal(store.Profiles[0].Id, store.CurrentId);
             Assert.Equal(store.CurrentId, feature.appliedProfileId); // смена текущего применена (S67, T71)
-            Assert.Equal(1, host.ResetBodyCalibrationCalls);
+            Assert.Equal(1, attempt.ResetBodyCalibrationCalls); // сброс калибровки — поверхность хода танца (T111f5b3-2)
             Assert.Equal(1, host.TutorialActions.TutorialDueCalls);
             Assert.Equal(0, host.TutorialActions.OpenTutorialCalls);
             Assert.Equal(new[] { PreGameScreen.Menu }, view.ShowCalls);
             Assert.Single(view.SetProfilesCalls);
             Assert.True(File.Exists(feature.profilesPath)); // хранилище записано (S68)
-            Assert.Empty(host.StatusCalls);
+            Assert.Empty(card.StatusCalls); // строка состояния — поверхность карточки (T111f5b3-2)
         }
 
         /// <summary>После ритуала на входе мерки входа дописываются версией нового профиля (S61).</summary>
@@ -125,7 +130,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(new[] { PreGameScreen.Login }, view.ShowCalls);
             Assert.Equal(before, feature.profiles.CurrentId); // правое место: текущим не становится (T107c2)
             Assert.Null(feature.appliedProfileId);
-            Assert.Equal(0, host.ResetBodyCalibrationCalls);
+            Assert.Equal(0, attempt.ResetBodyCalibrationCalls);
             Assert.True(File.Exists(feature.profilesPath));
         }
 
@@ -145,7 +150,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(anya.Id, feature.profiles.CurrentId); // текущий не менялся
             Assert.Single(view.SetProfilesCalls);
             Assert.Empty(view.ShowCalls); // openLibrary: false — переходов нет
-            Assert.Equal(0, host.ResetBodyCalibrationCalls);
+            Assert.Equal(0, attempt.ResetBodyCalibrationCalls);
             Assert.True(File.Exists(feature.profilesPath));
         }
 
@@ -164,7 +169,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(guest.Id, feature.profiles.CurrentId);
             Assert.True(feature.profiles.Profiles.Single(p => p.Id == guest.Id).LastUsedUtc >= guest.LastUsedUtc);
             Assert.Equal(guest.Id, feature.appliedProfileId);
-            Assert.Equal(1, host.ResetBodyCalibrationCalls); // смена текущего сбрасывает калибровку (S67)
+            Assert.Equal(1, attempt.ResetBodyCalibrationCalls); // смена текущего сбрасывает калибровку (S67)
             Assert.Equal(1, host.LoginActions.LoginMeasuresCalls);
             Assert.Equal(1, host.TutorialActions.TutorialDueCalls);
             Assert.Equal(new[] { PreGameScreen.Menu }, view.ShowCalls);
@@ -234,8 +239,8 @@ namespace DanceLab.View.Tests
 
             feature.SaveProfiles();
 
-            Assert.Single(host.StatusCalls);
-            Assert.Contains("bad|name", host.StatusCalls[0]);
+            Assert.Single(card.StatusCalls);
+            Assert.Contains("bad|name", card.StatusCalls[0]);
             Assert.False(File.Exists(feature.profilesPath));
         }
 
@@ -292,24 +297,52 @@ namespace DanceLab.View.Tests
             internal readonly ProfilesLoginStub LoginActions = new ProfilesLoginStub();
             internal readonly ProfilesTutorialStub TutorialActions = new ProfilesTutorialStub();
 
-            public int ResetBodyCalibrationCalls;
+            // Поверхности хода танца и карточки — заглушки ProfilesAttemptStub и ProfilesCardStub ниже.
             public int ApplyKnownBuildsCalls;
-            public readonly List<string> StatusCalls = new List<string>();
-
-            public void ResetBodyCalibration()
-            {
-                ResetBodyCalibrationCalls++;
-            }
 
             public void ApplyKnownBuilds()
             {
                 ApplyKnownBuildsCalls++;
             }
+        }
+
+        /// <summary>Заглушка фичи карточки записи (правило 9, T111f5b3-2): профили зовут строку
+        /// состояния карточки на прежнем месте.</summary>
+        private sealed class ProfilesCardStub : IRecordCardActions
+        {
+            public readonly List<string> StatusCalls = new List<string>();
 
             public void SetStatus(string text)
             {
                 StatusCalls.Add(text);
             }
+
+            public void BackToLibrary() { }
+
+            public RecordEntry? TitleEntry(string seq) => null;
+        }
+
+        /// <summary>Заглушка фичи хода танца (правило 9, T111f5b3-2): профили зовут сброс
+        /// калибровки тела на прежнем месте.</summary>
+        private sealed class ProfilesAttemptStub : IAttemptActions
+        {
+            public int ResetBodyCalibrationCalls;
+
+            public bool Paused => false;
+            public void Hold() { }
+            public void ResetForNewRecord() { }
+            public void LeaveToPreGame() { }
+            public void BeginPreview() { }
+            public void PreviewEnded() { }
+            public void ResumeOrHold(bool resume) { }
+            public bool HoldAtZero(bool previewScreenOpen) => false;
+            public void UpdatePlayButton() { }
+            public void StartAttempt() { }
+            public void HideFinalOverlay() { }
+            public void RecomputeStopPoseIntervals() { }
+            public void RestartFromZero() { }
+            public void ClosePauseCameraScreens() { }
+            public void ResetBodyCalibration() => ResetBodyCalibrationCalls++;
         }
 
         /// <summary>Заглушка фичи истории (правило 9, T111f5b3).</summary>
@@ -321,6 +354,13 @@ namespace DanceLab.View.Tests
             public void EnsureHistory() => EnsureHistoryCalls++;
 
             public void DeleteHistoryFile(string profileId) => DeleteHistoryFileCalls.Add(profileId);
+
+            public void AppendAttemptsForAll(bool done, double sec) { }
+
+            public string HistoryPath(string profileId) => string.Empty;
+
+            public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
+            { style = ""; level = ""; typeNo = ""; title = ""; }
         }
 
         /// <summary>Заглушка фичи входа (правило 9, T111f5b3).</summary>
@@ -337,6 +377,10 @@ namespace DanceLab.View.Tests
                 LoginMeasuresCalls++;
                 return LoginMeasuresResult;
             }
+
+            public double ProfileLegM() => 0.9;
+
+            public void ShowPreGame(bool on) { }
         }
 
         /// <summary>Заглушка фичи обучения (правило 9, T111f5b3).</summary>

@@ -40,7 +40,8 @@ namespace PlayerTrial
 
         /// <summary>Фича области ракурсов и второго вида (T111f5b): создаётся лениво при первом
         /// обращении — конструктор окна не знает о фиче (шаблон выноса фичи, п. 4).</summary>
-        private ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, game, preGame);
+        private ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, game, preGame,
+            () => recordCard, () => attemptFeature, () => mediaFeature);
 
         // --- Пересылки: методы области зовут другие области окна и проверки; вызывающий
         // код в чужих файлах не менялся (шаблон выноса фичи, п. 5) ---
@@ -53,20 +54,12 @@ namespace PlayerTrial
         private void OnZoomChanged() => viewsFeature.OnZoomChanged();
         private void UpdateCardViewCamera() => viewsFeature.UpdateCardViewCamera();
         private string AngleButtonLabel(string cam) => viewsFeature.AngleButtonLabel(cam);
-        private void ApplySecondViewSource() => viewsFeature.ApplySecondViewSource();
-        private void PopulateAngles(string? videoPath) => viewsFeature.PopulateAngles(videoPath);
-        private List<int> CardViewCameras() => viewsFeature.CardViewCameras();
-        private static int CameraNumber(string? camera) => ViewsFeature.CameraNumber(camera);
         private void VoiceViewAngle(int number, bool onPause) => viewsFeature.VoiceViewAngle(number, onPause);
         private static double YawRad(string cam) => ViewsFeature.YawRad(cam);
 
         // --- IViewsHost: окно отдаёт фиче общее состояние и члены вне области; явная
         // реализация — поля окна остаются закрытыми ---
         void IViewsHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
-        string? IViewsHost.FindVideo(string? fileName) => FindVideo(fileName);
-        void IViewsHost.ApplyVideoLayout() => ApplyVideoLayout();
-        void IViewsHost.ClosePauseCameraScreens() => ClosePauseCameraScreens();
-        void IViewsHost.SetStatus(string text) => SetStatus(text);
 
         int IViewsHost.ViewCount { get => viewCount; set => viewCount = value; }
         Grid IViewsHost.Views => views;

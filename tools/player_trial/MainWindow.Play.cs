@@ -72,7 +72,8 @@ namespace PlayerTrial
                 finalDuoStats, finalDuoDuration, ghost, zoomSlider, videoPanel, videoZoom, videoPan);
             return new AttemptFeature(this, game, journal, media, media2, speedMedia, follower,
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, stopPoseParams,
-                countdownTimer);
+                countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,
+                () => login, () => viewsFeature, () => sceneFeature);
         }
 
         // --- Адаптеры над вложенными классами окна (образец — ClockForward/DuoRunForward в
@@ -216,21 +217,11 @@ namespace PlayerTrial
         // их видимость не меняет. ---
         bool IAttemptHost.DuoAttemptOn() => DuoAttemptOn();
         void IAttemptHost.UpdateLiveDuo(double t) => UpdateLiveDuo(t);
-        void IAttemptHost.CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => CollectFloorSample(pose, deviceTimeUs);
-        string IAttemptHost.FloorHudLine(CultureInfo inv) => FloorHudLine(inv);
         bool IAttemptHost.CoverageOk(TrialComparison comparison) => CoverageOk(comparison);
         double IAttemptHost.PoseScore01(double meanDevRad) => PoseScore01(meanDevRad);
-        double IAttemptHost.ProfileLegM() => ProfileLegM();
-        List<int> IAttemptHost.CardViewCameras() => CardViewCameras();
-        int IAttemptHost.CameraNumber(string? camera) => CameraNumber(camera);
         void IAttemptHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
-        string IAttemptHost.Pos() => Pos();
         double IAttemptHost.ClockSeconds() => ClockSeconds();
-        void IAttemptHost.EndPreview(bool done, double sec) => EndPreview(done, sec);
-        void IAttemptHost.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
         string IAttemptHost.AttemptPlayersText() => AttemptPlayersText();
-        void IAttemptHost.BackToLibrary() => BackToLibrary();
-        void IAttemptHost.SetStatus(string text) => SetStatus(text);
         void IAttemptHost.StartDuoAttempt() => StartDuoAttempt();
         Options IAttemptHost.Opts => opts;
         UiMode IAttemptHost.UiMode => uiMode;

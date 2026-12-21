@@ -76,7 +76,6 @@ namespace DanceLab.View.Tests
         public AdvisorClient? AdvisorValue = null;
         public bool DuoAttemptOnValue;
         public StubHistoryDuoRun[] DuoPlayersValue = { new StubHistoryDuoRun(), new StubHistoryDuoRun() };
-        public RecordEntry? TitleEntryValue;
         public Dispatcher DispatcherValue = Dispatcher.CurrentDispatcher;
 
         public StubHistoryHost(string tempRoot) => ProfilesPathValue = Path.Combine(tempRoot, "profiles.json");
@@ -88,8 +87,7 @@ namespace DanceLab.View.Tests
         public void SayDebug(string line) => Calls.Add("SayDebug " + line);
 
         public bool DuoAttemptOn() => DuoAttemptOnValue;
-
-        public RecordEntry? TitleEntry(string seq) => TitleEntryValue;
+        // Поверхность карточки записи — заглушка StubHistoryCard ниже.
 
         // --- Общее состояние приложения (живёт в окне) ---
         public Options Opts => OptsValue;
@@ -158,6 +156,19 @@ namespace DanceLab.View.Tests
         public int CoverageCount { get; set; }
     }
 
+    /// <summary>Заглушка фичи карточки записи (правило 9, T111f5b3-2): запись для заголовка
+    /// строки истории.</summary>
+    internal sealed class StubHistoryCard : IRecordCardActions
+    {
+        public RecordEntry? TitleEntryValue;
+
+        public void SetStatus(string text) { }
+
+        public void BackToLibrary() { }
+
+        public RecordEntry? TitleEntry(string seq) => TitleEntryValue;
+    }
+
     /// <summary>Фича «история попыток, рекомендации и советчик» без окна (T111f5c): запись и
     /// чтение истории профиля, пересчёт вариантов, названия карточки танца.</summary>
     public class HistoryFeatureTests : IDisposable
@@ -167,6 +178,7 @@ namespace DanceLab.View.Tests
         private readonly StubHistoryHost host;
         private readonly StubHistorySceneSetupActions sceneSetup;
         private readonly StubHistorySceneCheckActions sceneCheck;
+        private readonly StubHistoryCard card;
         private readonly HistoryFeature feature;
 
         public HistoryFeatureTests()
@@ -177,7 +189,8 @@ namespace DanceLab.View.Tests
             host = new StubHistoryHost(root);
             sceneSetup = new StubHistorySceneSetupActions();
             sceneCheck = new StubHistorySceneCheckActions();
-            feature = new HistoryFeature(host, view, sceneSetup, sceneCheck); // правило 9, T111f5b3
+            card = new StubHistoryCard();
+            feature = new HistoryFeature(host, view, sceneSetup, sceneCheck, () => card); // правило 9, T111f5b3 (+ T111f5b3-2)
         }
 
         public void Dispose()
@@ -458,7 +471,7 @@ namespace DanceLab.View.Tests
         public void CatalogHistoryFields_FromCatalogEntry()
         {
             var advanced = new RecordEntry("gLO_sFM_c01_r01", "LO", advanced: true, typeNo: "01", source: "smpl", dancer: "01");
-            host.TitleEntryValue = advanced;
+            card.TitleEntryValue = advanced; // запись — поверхность карточки (T111f5b3-2)
 
             feature.CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
 
@@ -473,7 +486,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void CatalogHistoryFields_FromSeqNameWhenNoEntry()
         {
-            host.TitleEntryValue = null; // opts.Seq по умолчанию: gLO_sBM_cAll_d14_mLO5_ch02
+            card.TitleEntryValue = null; // opts.Seq по умолчанию: gLO_sBM_cAll_d14_mLO5_ch02
 
             feature.CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
 

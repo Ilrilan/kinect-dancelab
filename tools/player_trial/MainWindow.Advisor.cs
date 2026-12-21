@@ -17,7 +17,7 @@ namespace PlayerTrial
         /// <summary>Фича истории попыток, рекомендаций и советчика: создаётся при первом
         /// обращении к области (T111f5c); чужие фичи переданы ленивыми свойствами окна, как
         /// у настройки и проверки (правило 9, T111f5b3).</summary>
-        private HistoryFeature historyFeature => _historyFeature ??= new HistoryFeature(this, preGame, sceneSetupFeature, sceneCheckFeature);
+        private HistoryFeature historyFeature => _historyFeature ??= new HistoryFeature(this, preGame, sceneSetupFeature, sceneCheckFeature, () => recordCard);
 
         private HistoryFeature? _historyFeature;
 
@@ -74,8 +74,6 @@ namespace PlayerTrial
         bool IHistoryHost.DuoAttemptOn() => DuoAttemptOn();
 
         IRecordCardDuoRun[] IHistoryHost.DuoPlayers => duoPlayersForward; // те же кешированные адаптеры, что у карточки (T111f5b2)
-
-        RecordEntry? IHistoryHost.TitleEntry(string seq) => TitleEntry(seq);
 
         Options IHistoryHost.Opts => opts;
 

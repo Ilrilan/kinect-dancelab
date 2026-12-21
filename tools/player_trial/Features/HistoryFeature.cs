@@ -71,8 +71,6 @@ namespace PlayerTrial
         /// кешированный набор, что у карточки записи (T111f5b2).</summary>
         IRecordCardDuoRun[] DuoPlayers { get; }
 
-        RecordEntry? TitleEntry(string seq);
-
         Options Opts { get; }
 
         double SpeedFactor { get; }
@@ -88,6 +86,16 @@ namespace PlayerTrial
 
         /// <summary>История принадлежит профилю и удаляется вместе с ним (trial-history, S4).</summary>
         void DeleteHistoryFile(string profileId);
+
+        /// <summary>Строка попытки каждому игроку пары или в историю текущего профиля
+        /// (trial-history, раздел 2; T111f5b3-2).</summary>
+        void AppendAttemptsForAll(bool done, double sec);
+
+        /// <summary>Путь файла истории профиля (trial-history, раздел 1; T111f5b3-2).</summary>
+        string HistoryPath(string profileId);
+
+        /// <summary>Стиль, класс, номер и название записи для строки истории (T103c; T111f5b3-2).</summary>
+        void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title);
     }
 
     /// <summary>Фича «история попыток, рекомендации и советчик»: чтение и запись истории
@@ -102,14 +110,21 @@ namespace PlayerTrial
 
         private readonly ISceneSetupActions sceneSetup; // фича настройки сцены: признак и выход без сохранения (T111f5b3)
         private readonly ISceneCheckActions sceneCheck; // фича быстрой проверки: признаки проверки и итога (T111f5b3)
+        private readonly Func<IRecordCardActions> cardFactory; // лениво: карточка зовёт историю в ответ (правило 9, T111f5b3-2)
+
+        /// <summary>Фича карточки записи: resolving в момент вызова, не в конструкторе
+        /// (правило 9, T111f5b3-2).</summary>
+        private IRecordCardActions Card => cardFactory();
 
         internal HistoryFeature(IHistoryHost host, IHistoryView view,
-            ISceneSetupActions sceneSetup, ISceneCheckActions sceneCheck)
+            ISceneSetupActions sceneSetup, ISceneCheckActions sceneCheck,
+            Func<IRecordCardActions> card)
         {
             this.host = host;
             this.view = view;
             this.sceneSetup = sceneSetup;
             this.sceneCheck = sceneCheck;
+            this.cardFactory = card;
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
@@ -117,6 +132,13 @@ namespace PlayerTrial
         void IHistoryActions.EnsureHistory() => EnsureHistory();
 
         void IHistoryActions.DeleteHistoryFile(string profileId) => DeleteHistoryFile(profileId);
+
+        void IHistoryActions.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
+
+        string IHistoryActions.HistoryPath(string profileId) => HistoryPath(profileId);
+
+        void IHistoryActions.CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
+            => CatalogHistoryFields(out style, out level, out typeNo, out title);
 
         // --- Поля области (переехали из MainWindow.cs слово в слово; internal — их зовут
         // пересылки окна: свойства history/historyOwner/demoHistory и пересылки проверок) ---
@@ -270,7 +292,7 @@ namespace PlayerTrial
         /// (AppendAttemptCore) и показов (WritePreviewRow, S106, T109o2).</summary>
         internal void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
         {
-            var entry = host.TitleEntry(host.Opts.Seq);
+            var entry = Card.TitleEntry(host.Opts.Seq);
             if (entry != null)
             {
                 style = entry.GenreCode;

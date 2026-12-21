@@ -36,6 +36,24 @@ namespace DanceLab.View.Tests
             return UserProfile.Create(name, "#224488", new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc));
         }
 
+        /// <summary>Факт: поверхность входа (T111f5b3-2) — ShowPreGame и ProfileLegM ведут к
+        /// методам фичи: ступень меняется тем же путём, длина ноги — из эталона трека.</summary>
+        [Fact]
+        public void LoginActions_SurfaceMembers_ForwardToFeature()
+        {
+            StaRunner.Run(() =>
+            {
+                var (feature, _, host) = Make();
+                host.Track = new DanceLab.Core.Canonical.CanonicalTrack(30, 0.9,
+                    new[] { new DanceLab.Core.Canonical.CanonicalFrame(0.0, new double[24], new bool[8], 0, 0, 0, 0, 0, 0, 0) });
+
+                ILoginActions actions = feature;
+                actions.ShowPreGame(true);
+                Assert.Equal(Stage.PreGame, host.Stage); // ступень — как у метода фичи (S66, T70)
+                Assert.Equal(0.9, actions.ProfileLegM()); // длина ноги из эталона трека (S61)
+            });
+        }
+
         [Fact]
         public void DuoLoginEngaged_FollowsViewMode()
         {
@@ -420,7 +438,7 @@ namespace DanceLab.View.Tests
             public PlayerSession? Session => null;
             public UiMode UiMode => UiMode.Debug;
             public ProfileStoreState Profiles { get; set; } = ProfileStoreState.Empty;
-            public DanceLab.Core.Canonical.CanonicalTrack? Track => null;
+            public DanceLab.Core.Canonical.CanonicalTrack? Track { get; set; }
             public bool Duo { get; set; }
             public int PlayersCount { get; set; }
             public PlayerSlots LoginSlots { get; set; } = new PlayerSlots();

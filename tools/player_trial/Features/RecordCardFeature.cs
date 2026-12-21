@@ -56,6 +56,21 @@ namespace PlayerTrial
         void HideAllOverlays();
     }
 
+    /// <summary>Узкая поверхность фичи карточки записи для чужих фич (правило 9 шаблона выноса,
+    /// T111f5b3-2): строка состояния, «К трекам» и запись для заголовка трека. Реализует
+    /// RecordCardFeature явно; зовут попытка, носители, профили, ракурсы, настройка и история.</summary>
+    internal interface IRecordCardActions
+    {
+        /// <summary>Строка состояния под окном (S25).</summary>
+        void SetStatus(string text);
+
+        /// <summary>«К трекам»: уход с попытки в библиотеку (S66, S140).</summary>
+        void BackToLibrary();
+
+        /// <summary>Запись для заголовка трека (T98c).</summary>
+        RecordEntry? TitleEntry(string seq);
+    }
+
     /// <summary>Поверхность окна на время переноса (шаблон выноса фичи, T111f5b): члены окна
     /// вне области, которые зовёт перенесённый код. Реализует окно (явные реализации в
     /// MainWindow.Card.cs); сужается с каждым шагом, к T111f7 — пустая.</summary>
@@ -116,29 +131,10 @@ namespace PlayerTrial
         IRecordCardDuoRun[] DuoPlayers { get; }
 
         // методы окна вне области
-        void EnsureHistory();
-        void UpdateCardViewCamera();
-        void PopulateAngles(string? videoPath);
-        void UpdatePlayButton();
-        void ShowPreGame(bool on);
-        void StartAttempt();
         double ClockSeconds();
-        void AppendAttemptsForAll(bool done, double sec);
-        void HideFinalOverlay();
-        void RecomputeStopPoseIntervals();
-        void ApplySecondViewSource();
-        void ApplyVideoLayout();
-        void RestartFromZero();
-        Task EnsureMusicOpenedAsync(int generation, string musicPath);
-        void ApplySpeedSound();
-        void RemoveSpeedSound();
-        string? FindVideo(string? fileName);
-        string? FindMusic(string seq);
-        string? MusicFromCatalog(string seq);
         Dictionary<string, CamTrack> LoadCamRoot(string path);
         string RepoRoot();
         bool DuoAttemptOn();
-        string HistoryPath(string profileId);
     }
 
     /// <summary>Часы окна (StopwatchLike — закрытый вложенный тип окна): ровно те члены,
@@ -168,27 +164,51 @@ namespace PlayerTrial
     /// <summary>Фича карточки записи и каталога: стили, записи, скорость (specs/player/trial-pre-game.md,
     /// S65–S66; specs/player/trial-catalog.md). Владеет состоянием области; окно и вид общаются
     /// с ней через поверхности IRecordCardHost и IRecordCardView / IRecordCardGameView.</summary>
-    internal sealed class RecordCardFeature
+    internal sealed class RecordCardFeature : IRecordCardActions
     {
         private readonly IRecordCardHost host;
         private readonly IRecordCardView preGame;
         private readonly IRecordCardGameView game;
         private readonly Func<IAttemptActions> attemptFactory; // лениво: ход танца зовёт карточку в ответ (правило 9, T111f3-lite)
+        private readonly Func<IMediaActions> mediaFactory;     // лениво: носители зовут карточку в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IHistoryActions> historyFactory; // лениво: история зовёт карточку в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IViewsActions> viewsFactory;     // лениво: ракурсы зовут карточку в ответ (правило 9, T111f5b3-2)
+        private readonly Func<ILoginActions> loginFactory;     // лениво: вход зовёт карточку в ответ (правило 9, T111f5b3-2)
 
         /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
         private IAttemptActions Attempt => attemptFactory();
 
+        /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
+        /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
+        private IMediaActions Media => mediaFactory();
+        private IHistoryActions History => historyFactory();
+        private IViewsActions Views => viewsFactory();
+        private ILoginActions Login => loginFactory();
+
         /// <summary>Конструктор только запоминает переданное (шаблон выноса фичи).</summary>
         public RecordCardFeature(IRecordCardHost host, IRecordCardView preGame, IRecordCardGameView game,
-            Func<IAttemptActions> attempt)
+            Func<IAttemptActions> attempt, Func<IMediaActions> media, Func<IHistoryActions> history,
+            Func<IViewsActions> views, Func<ILoginActions> login)
         {
             this.host = host;
             this.preGame = preGame;
             this.game = game;
             this.attemptFactory = attempt;
+            this.mediaFactory = media;
+            this.historyFactory = history;
+            this.viewsFactory = views;
+            this.loginFactory = login;
             fallbackClock = host.FallbackClock;
             musicTailClock = host.MusicTailClock;
         }
+
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3-2): методы
+        // остаются internal, члены поверхности ведут к ним. ---
+        void IRecordCardActions.SetStatus(string text) => SetStatus(text);
+
+        void IRecordCardActions.BackToLibrary() => BackToLibrary();
+
+        RecordEntry? IRecordCardActions.TitleEntry(string seq) => TitleEntry(seq);
 
         // --- члены окна вне области, чьи имена зовёт перенесённый код (через поверхности host) ---
         private TextBlock status => host.Status;
@@ -243,29 +263,29 @@ namespace PlayerTrial
         private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
 
         // --- методы окна вне области, чьи имена зовёт перенесённый код (через host) ---
-        private void EnsureHistory() => host.EnsureHistory();
-        private void UpdateCardViewCamera() => host.UpdateCardViewCamera();
-        private void PopulateAngles(string? videoPath) => host.PopulateAngles(videoPath);
-        private void UpdatePlayButton() => host.UpdatePlayButton();
-        private void ShowPreGame(bool on) => host.ShowPreGame(on);
-        private void StartAttempt() => host.StartAttempt();
+        private void EnsureHistory() => History.EnsureHistory();
+        private void UpdateCardViewCamera() => Views.UpdateCardViewCamera();
+        private void PopulateAngles(string? videoPath) => Views.PopulateAngles(videoPath);
+        private void UpdatePlayButton() => Attempt.UpdatePlayButton();
+        private void ShowPreGame(bool on) => Login.ShowPreGame(on);
+        private void StartAttempt() => Attempt.StartAttempt();
         private double ClockSeconds() => host.ClockSeconds();
-        private void AppendAttemptsForAll(bool done, double sec) => host.AppendAttemptsForAll(done, sec);
-        private void HideFinalOverlay() => host.HideFinalOverlay();
-        private void RecomputeStopPoseIntervals() => host.RecomputeStopPoseIntervals();
-        private void ApplySecondViewSource() => host.ApplySecondViewSource();
-        private void ApplyVideoLayout() => host.ApplyVideoLayout();
-        private void RestartFromZero() => host.RestartFromZero();
-        private Task EnsureMusicOpenedAsync(int generation, string musicPath) => host.EnsureMusicOpenedAsync(generation, musicPath);
-        private void ApplySpeedSound() => host.ApplySpeedSound();
-        private void RemoveSpeedSound() => host.RemoveSpeedSound();
-        private string? FindVideo(string? fileName) => host.FindVideo(fileName);
-        private string? FindMusic(string seq) => host.FindMusic(seq);
-        private string? MusicFromCatalog(string seq) => host.MusicFromCatalog(seq);
+        private void AppendAttemptsForAll(bool done, double sec) => History.AppendAttemptsForAll(done, sec);
+        private void HideFinalOverlay() => Attempt.HideFinalOverlay();
+        private void RecomputeStopPoseIntervals() => Attempt.RecomputeStopPoseIntervals();
+        private void ApplySecondViewSource() => Views.ApplySecondViewSource();
+        private void ApplyVideoLayout() => Media.ApplyVideoLayout();
+        private void RestartFromZero() => Attempt.RestartFromZero();
+        private Task EnsureMusicOpenedAsync(int generation, string musicPath) => Media.EnsureMusicOpenedAsync(generation, musicPath);
+        private void ApplySpeedSound() => Media.ApplySpeedSound();
+        private void RemoveSpeedSound() => Media.RemoveSpeedSound();
+        private string? FindVideo(string? fileName) => Media.FindVideo(fileName);
+        private string? FindMusic(string seq) => Media.FindMusic(seq);
+        private string? MusicFromCatalog(string seq) => Media.MusicFromCatalog(seq);
         private Dictionary<string, CamTrack> LoadCamRoot(string path) => host.LoadCamRoot(path);
         private string RepoRoot() => host.RepoRoot();
         private bool DuoAttemptOn() => host.DuoAttemptOn();
-        private string HistoryPath(string profileId) => host.HistoryPath(profileId);
+        private string HistoryPath(string profileId) => History.HistoryPath(profileId);
 
         // --- поля области (перенесены из MainWindow.cs слово в слово) ---
         // --- поля области карточки (перенесены из MainWindow.cs слово в слово) ---
