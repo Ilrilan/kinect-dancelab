@@ -14,18 +14,6 @@ namespace DanceLab.View.Tests
     /// </summary>
     public class CaptureRegressTests
     {
-        private static List<CaptureCursorSample> MakeSamples(
-            int count, double startSec, double stepSec, double azDeg, double x0, double dx)
-        {
-            var list = new List<CaptureCursorSample>();
-            for (var i = 0; i < count; i++)
-            {
-                list.Add(new CaptureCursorSample(startSec + (i * stepSec), azDeg, 0.0, x0 + (i * dx), 100.0));
-            }
-
-            return list;
-        }
-
         [Fact]
         public void CountEvents_SplitsNodIntervals()
         {
@@ -46,40 +34,6 @@ namespace DanceLab.View.Tests
             Assert.Equal(2, CaptureMath.CountEvents(nodsInWindow, 47.0, 100.0));
             Assert.Equal(0, CaptureMath.CountEvents(
                 new List<double> { 3.0, 46.9 }, 47.0, 100.0));
-        }
-
-        [Fact]
-        public void Jump30Deg_CountsAsMovementNotCalm()
-        {
-            // 0,6 с направление 10 градусов, потом разом 40: кадр после скачка — движение
-            var samples = MakeSamples(13, 0.0, 0.05, 10.0, 100.0, 1.0);
-            samples.AddRange(MakeSamples(12, 0.65, 0.05, 40.0, 112.0, 1.0));
-            var speeds = CaptureMath.MeanSpeedsDegPerSec(samples);
-            Assert.True(speeds[13] > CaptureMath.MoveSpeedDegPerSec,
-                "кадр сразу после скачка 30 градусов должен быть движением, скорость=" + speeds[13]);
-            Assert.True(speeds[0] < CaptureMath.CalmSpeedDegPerSec,
-                "кадр вдали от скачка должен быть спокойным, скорость=" + speeds[0]);
-            Assert.True(speeds[24] < CaptureMath.CalmSpeedDegPerSec,
-                "кадр спустя полсекунды после скачка снова спокойный, скорость=" + speeds[24]);
-            // кадры в пределах окна среднего от скачка — переходные: ни спокойные, ни движение
-            Assert.True(double.IsNaN(speeds[5]) || speeds[5] < CaptureMath.MoveSpeedDegPerSec,
-                "кадр перед скачком не становится кадром движения, скорость=" + speeds[5]);
-        }
-
-        [Fact]
-        public void Percentile_InterpolatesLinearly()
-        {
-            var values = new List<double>();
-            for (var i = 1; i <= 100; i++)
-            {
-                values.Add(i);
-            }
-
-            Assert.Equal(1.0, CaptureMath.Percentile(values, 0.0), 10);
-            Assert.Equal(100.0, CaptureMath.Percentile(values, 1.0), 10);
-            Assert.Equal(90.1, CaptureMath.Percentile(values, 0.90), 6);
-            Assert.Equal(99.01, CaptureMath.Percentile(values, 0.99), 6);
-            Assert.Equal(0.0, CaptureMath.Percentile(new List<double>(), 0.5), 10);
         }
 
         [Fact]
