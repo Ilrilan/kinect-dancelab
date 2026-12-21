@@ -8,10 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Media;
 using System.Windows.Threading;
 using DanceLab.Capture;
 using DanceLab.Core.Canonical;
@@ -89,6 +86,70 @@ namespace PlayerTrial
 
         /// <summary>Полоса удержания начальной позы (T110v).</summary>
         void SetStartGateProgress(double fraction01);
+
+        // --- отладочный слой окна и призрак (T111f5e): операции показа, прежде шедшие мимо
+        // поверхности через поля-контролы фичи. Элементы отладочного слоя, призрак и
+        // видео-трансформы окно передаёт виду один раз при создании фичи
+        // (GameChrome.UseAttemptElements); тела операций — прежние обращения к контролам
+        // слово в слово. Имена — в стиле соседних членов. ---
+
+        /// <summary>HUD отладки: строка состояния (S15, T18).</summary>
+        void SetHud(string text);
+
+        /// <summary>HUD отладки на паузе (S22): строки, первая — крупная «поза: NN%».</summary>
+        void SetPauseHud(string poseLine, string totalLine, string errorsLine, string timeLine,
+            string floorLine, string? legLine);
+
+        /// <summary>Отсчёт попытки в отладке: число секунд (S14).</summary>
+        void SetCountdown(int seconds);
+
+        /// <summary>Оверлей отсчёта в отладке: виден вне игрового оформления (в игре рисует игровой слой).</summary>
+        void SetCountdownOverlay(bool visible);
+
+        /// <summary>Кнопка «Плей/Пауза» отладки (S102).</summary>
+        void SetPlayButton(bool paused);
+
+        /// <summary>Отладочная карточка итога (T20): титул, итог, статистика, размер итога.</summary>
+        void SetFinalCard(string title, string total, string stats, double totalFontSize);
+
+        /// <summary>Отладочная карточка итога вдвоём (trial-duel, T107d): те же две колонки и длительность.</summary>
+        void SetFinalDuoCard(IReadOnlyList<GameChrome.DuoFinalColumn> columns, string duration);
+
+        /// <summary>Раскладка отладочного итога: вариант вдвоём или соло (T107d).</summary>
+        void SetFinalLayout(bool duo);
+
+        /// <summary>Отладочная карточка итога: видна вне игрового оформления (в игре рисует игровой слой).</summary>
+        void SetFinalCardVisible(bool visible);
+
+        /// <summary>Зум кадра видео (S21): масштаб по обеим осям.</summary>
+        void SetVideoZoom(double zoom);
+
+        /// <summary>Панорама кадра видео (S21, T12): сдвиг по осям.</summary>
+        void SetVideoPan(double x, double y);
+
+        /// <summary>Кадр сцены у призрака (S26, S44-S47): рамка танцора и текущего кадра в пикселях
+        /// сцены; ширину и высоту панели призрака вид подставляет сам.</summary>
+        void SetGhostFrame(bool hasBox, double topPx, double bottomPx, double leftPx, double rightPx,
+            double feetYPx, double rootXpx, double curTopPx, double curBottomPx, double curFeetYPx,
+            double curLeftPx, double curRightPx, double sliderZoom);
+
+        /// <summary>Фигура пользователя у призрака: кадр и отклонения костей для краски (T14).</summary>
+        void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad);
+
+        /// <summary>Пропорции призрака (S123, T110g).</summary>
+        void SetGhostLengths(GhostLengths lengths);
+
+        /// <summary>Значение слайдера зума (S21): вход следящего кадра и игрового зума.</summary>
+        double ZoomValue { get; }
+
+        /// <summary>Высота панели видео (S21): вход следящего кадра.</summary>
+        double VideoPanelHeight { get; }
+
+        /// <summary>Ширина призрака в пикселях сцены (S26): вход пересчёта рамки.</summary>
+        double GhostWidth { get; }
+
+        /// <summary>Высота призрака в пикселях сцены (S26): вход пересчёта рамки.</summary>
+        double GhostHeight { get; }
     }
 
     /// <summary>Поверхность окна на время переноса (шаблон выноса, п. 3): члены окна вне области,
@@ -154,11 +215,10 @@ namespace PlayerTrial
         List<string> RestartDiagLines { get; }
         IAttemptClock MusicTailClock { get; }
         IAttemptClock FallbackClock { get; }
-        DispatcherTimer CountdownTimer { get; }
-        Slider ZoomSlider { get; }
-        Grid VideoPanel { get; }
-        ScaleTransform VideoZoom { get; }
-        TranslateTransform VideoPan { get; }
+
+        /// <summary>Выбранная длительность отсчёта в «Отсчёт» (индекс списка, T109m5): вход фичи,
+        /// контрол окну не передаётся (T111f5e).</summary>
+        int CountdownIndex { get; }
         string? CurrentCamera { get; }
         int ViewCount { get; }
         string SecondViewCamera { get; }
@@ -244,10 +304,11 @@ namespace PlayerTrial
 
     /// <summary>Фича хода танца: живой ход и HUD, пауза и продолжить, попытка и отсчёт, ожидание
     /// начальной позы, поза остановки, итоги, экрани паузы, следящий кадр и калибровка одного
-    /// игрока (specs/player/trial-dance-flow.md; T111f5b). Устройства (журнал, носители, призрак,
+    /// игрока (specs/player/trial-dance-flow.md; T111f5b). Устройства (журнал, носители,
     /// следящий кадр, пикер, трекеры позы) фича получает напрямую; личное состояние игроков —
     /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
-    /// вложенных типов окна), остальные члены окна — через IAttemptHost.</summary>
+    /// вложенных типов окна), остальные члены окна — через IAttemptHost. Контролы вида фиче
+    /// не передаются (T111f5e, правило 9 шаблона): весь показ — через IAttemptView.</summary>
     internal sealed class AttemptFeature
     {
         private readonly IAttemptHost host;
@@ -256,29 +317,13 @@ namespace PlayerTrial
         private readonly MediaElement media;
         private readonly MediaElement media2;
         private readonly MediaElement speedMedia;
-        private readonly GhostCanvas ghost;
         private readonly FrameFollower follower;
         private readonly PlayerPicker playerPicker;
         private readonly IAttemptBody soloBody;
         private readonly IAttemptDuoRun[] duoPlayers;
         private readonly StopPoseTracker[] stopPoseTrackers;
         private readonly StopPoseParams stopPoseParams;
-        private readonly TextBlock countdownText;
-        private readonly ComboBox countdownBox;
         private readonly DispatcherTimer countdownTimer;
-        private readonly Button playButton;
-        private readonly TextBlock hud;
-        private readonly Border finalCard;
-        private readonly TextBlock finalTitle;
-        private readonly TextBlock finalTotal;
-        private readonly TextBlock finalStats;
-        private readonly StackPanel finalSoloStack;
-        private readonly Grid finalDuoGrid;
-        private readonly TextBlock[] finalDuoNames;
-        private readonly TextBlock[] finalDuoTitles;
-        private readonly TextBlock[] finalDuoBigs;
-        private readonly TextBlock[] finalDuoStats;
-        private readonly TextBlock finalDuoDuration;
 
         // --- члены окна вне области, которые перенесённые тела зовут по именам: чтение и запись
         // через поверхность, имена сохранены — перенесённые тела не менялись (как в TutorialFeature) ---
@@ -315,10 +360,7 @@ namespace PlayerTrial
         private List<string> restartDiagLines => host.RestartDiagLines;
         private IAttemptClock musicTailClock => host.MusicTailClock;
         private IAttemptClock fallbackClock => host.FallbackClock;
-        private Slider zoomSlider => host.ZoomSlider;
-        private Grid videoPanel => host.VideoPanel;
-        private ScaleTransform videoZoom => host.VideoZoom;
-        private TranslateTransform videoPan => host.VideoPan;
+        private int countdownIndex => host.CountdownIndex;
         private string? currentCamera => host.CurrentCamera;
         private int viewCount => host.ViewCount;
         private string secondViewCamera => host.SecondViewCamera;
@@ -389,9 +431,6 @@ namespace PlayerTrial
         private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         internal GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
 
-        // строка «поза: NN%» в HUD паузы (S22): на 6 пунктов крупнее обычных строк (базовый FontSize 15)
-        private const double PoseLineFontSize = 21.0;
-
         // калибровка: медианы длин костей по первым секундам живого скелета, потом фиксированы
         private const double CalibrationSeconds = 5.0;
 
@@ -409,36 +448,21 @@ namespace PlayerTrial
         /// <summary>Надпись, когда человека нет в кадре или его костей меньше минимума (S104, словарь).</summary>
         private const string StartGateNoPersonHint = "Войдите в кадр целиком";
 
-        /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2).</summary>
+        /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2); контролы
+        /// вида не передаются (T111f5e): показ — через IAttemptView.</summary>
         public AttemptFeature(IAttemptHost host,
             IAttemptView game,
             SessionJournal? journal,
             MediaElement media,
             MediaElement media2,
             MediaElement speedMedia,
-            GhostCanvas ghost,
             FrameFollower follower,
             PlayerPicker playerPicker,
             IAttemptBody soloBody,
             IAttemptDuoRun[] duoPlayers,
             StopPoseTracker[] stopPoseTrackers,
             StopPoseParams stopPoseParams,
-            TextBlock countdownText,
-            ComboBox countdownBox,
-            DispatcherTimer countdownTimer,
-            Button playButton,
-            TextBlock hud,
-            Border finalCard,
-            TextBlock finalTitle,
-            TextBlock finalTotal,
-            TextBlock finalStats,
-            StackPanel finalSoloStack,
-            Grid finalDuoGrid,
-            TextBlock[] finalDuoNames,
-            TextBlock[] finalDuoTitles,
-            TextBlock[] finalDuoBigs,
-            TextBlock[] finalDuoStats,
-            TextBlock finalDuoDuration)
+            DispatcherTimer countdownTimer)
         {
             this.host = host;
             this.game = game;
@@ -446,29 +470,13 @@ namespace PlayerTrial
             this.media = media;
             this.media2 = media2;
             this.speedMedia = speedMedia;
-            this.ghost = ghost;
             this.follower = follower;
             this.playerPicker = playerPicker;
             this.soloBody = soloBody;
             this.duoPlayers = duoPlayers;
             this.stopPoseTrackers = stopPoseTrackers;
             this.stopPoseParams = stopPoseParams;
-            this.countdownText = countdownText;
-            this.countdownBox = countdownBox;
             this.countdownTimer = countdownTimer;
-            this.playButton = playButton;
-            this.hud = hud;
-            this.finalCard = finalCard;
-            this.finalTitle = finalTitle;
-            this.finalTotal = finalTotal;
-            this.finalStats = finalStats;
-            this.finalSoloStack = finalSoloStack;
-            this.finalDuoGrid = finalDuoGrid;
-            this.finalDuoNames = finalDuoNames;
-            this.finalDuoTitles = finalDuoTitles;
-            this.finalDuoBigs = finalDuoBigs;
-            this.finalDuoStats = finalDuoStats;
-            this.finalDuoDuration = finalDuoDuration;
         }
 
         /// <summary>
@@ -481,25 +489,22 @@ namespace PlayerTrial
         /// </summary>
         internal (double Zoom, double PanX, double PanY, ScreenBox Box) StepVideoFrame(double t)
         {
-            var sliderZoom = Math.Max(1.0, Math.Min(3.0, Math.Round(zoomSlider.Value, 1)));
-            var winH = videoPanel.ActualHeight;
+            var sliderZoom = Math.Max(1.0, Math.Min(3.0, Math.Round(game.ZoomValue, 1)));
+            var winH = game.VideoPanelHeight;
             if (!videoOk || !mediaOk || media.NaturalVideoWidth <= 0 ||
                     media.ActualWidth < 10 || media.ActualHeight < 10 || winH < 10)
             {
                 follower.Reset(sliderZoom);
-                videoPan.X = 0;
-                videoPan.Y = 0;
-                ghost.SetFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ghost.ActualWidth, ghost.ActualHeight, sliderZoom);
+                game.SetVideoPan(0, 0);
+                game.SetGhostFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, sliderZoom);
                 return (sliderZoom, 0, 0, default(ScreenBox));
             }
 
             var frame = follower.Update(t, currentCamera,
                 media.ActualWidth, winH,
                 media.NaturalVideoWidth, media.NaturalVideoHeight, sliderZoom);
-            videoZoom.ScaleX = frame.Zoom;
-            videoZoom.ScaleY = frame.Zoom;
-            videoPan.X = frame.PanX;
-            videoPan.Y = frame.PanY;
+            game.SetVideoZoom(frame.Zoom);
+            game.SetVideoPan(frame.PanX, frame.PanY);
 
             // кадр сцены (S26, S44, S45): рамка танцора (верх, низ, бока), линия обуви (S32), экранная
             // X корня танцора текущего кадра (S45; ближайшего кадра нет — центр рамки) и рамка текущего
@@ -507,15 +512,15 @@ namespace PlayerTrial
             // дальше сцену ведёт SceneFollower целиком
             var vw = media.ActualWidth;
             var vh = winH;
-            var gw = ghost.ActualWidth;
-            var gh = ghost.ActualHeight;
+            var gw = game.GhostWidth;
+            var gh = game.GhostHeight;
             var kx = vw > 0 ? gw / vw : 1.0;
             var ky = vh > 0 ? gh / vh : 1.0;
             var rootX = double.IsNaN(frame.Box.RootX) ? frame.Box.CenterX * kx : frame.Box.RootX * kx;
-            ghost.SetFrame(frame.Box.IsValid, frame.Box.Top * ky, frame.Box.Bottom * ky,
+            game.SetGhostFrame(frame.Box.IsValid, frame.Box.Top * ky, frame.Box.Bottom * ky,
                     frame.Box.Left * kx, frame.Box.Right * kx, frame.Box.FeetY * ky, rootX,
                     frame.Box.CurTop * ky, frame.Box.CurBottom * ky, frame.Box.CurFeetY * ky,
-                    frame.Box.CurLeft * kx, frame.Box.CurRight * kx, gw, gh, sliderZoom);
+                    frame.Box.CurLeft * kx, frame.Box.CurRight * kx, sliderZoom);
             return frame;
         }
 
@@ -566,7 +571,7 @@ namespace PlayerTrial
                 out var userFrame, score: !previewMode);
             if (previewMode)
             {
-                ghost.SetUser(null, null); // призрак игрока в показе отключён (S106)
+                game.SetGhostUser(null, null); // призрак игрока в показе отключён (S106)
                 return;
             }
 
@@ -579,7 +584,7 @@ namespace PlayerTrial
             // гейт подсветки (T14/P0.4, хвост E12): валидных костей меньше MinCoverageBones — кадр
             // без краски, призрак пользователя остаётся нейтральным
             var covered = CoverageOk(comparison);
-            ghost.SetUser(userFrame, covered ? comparison.BoneDeviationRad : null);
+            game.SetGhostUser(userFrame, covered ? comparison.BoneDeviationRad : null);
 
             // мгновенный процент позы (S22): та же кривая мёртвой зоны/насыщения, что у скорера,
             // но по текущему кадру без окна истории; живёт только для отображения в HUD паузы
@@ -653,7 +658,7 @@ namespace PlayerTrial
         /// кадр игрока сбрасывается, чтобы поза остановки не держалась на застывшем кадре.</summary>
         internal void ResetUserDisplay()
         {
-            ghost.SetUser(null, null);
+            game.SetGhostUser(null, null);
             soloBody.LastFrame = null;
             livePose01 = 0;
             livePoseValid = false;
@@ -686,7 +691,7 @@ namespace PlayerTrial
             if (track != null)
             {
                 ghostLen = GhostLengths.FromLeg(track.LegLengthM);
-                ghost.SetLengths(ghostLen);
+                game.SetGhostLengths(ghostLen);
             }
         }
 
@@ -764,7 +769,7 @@ namespace PlayerTrial
                 ghostLen = GhostLengths.FromLeg(body.CalibLegM);
                 ghostLen.UpperArm = uArm > 0 ? uArm : ghostLen.UpperArm;
                 ghostLen.LowerArm = lArm > 0 ? lArm : ghostLen.LowerArm;
-                ghost.SetLengths(ghostLen);
+                game.SetGhostLengths(ghostLen);
             }
         }
 
@@ -793,7 +798,7 @@ namespace PlayerTrial
             if (opts.NoSensor || session == null)
             {
                 // S30: пол здесь не оценивается — строки «пол: оцениваю» нет
-                hud.Text = "без сенсора" + Environment.NewLine + timeLine;
+                game.SetHud("без сенсора" + Environment.NewLine + timeLine);
                 return;
             }
 
@@ -802,8 +807,8 @@ namespace PlayerTrial
             var score = lastScore;
             if (!seen || score == null)
             {
-                hud.Text = "не вижу" + Environment.NewLine + timeLine + Environment.NewLine + floorLine
-                    + (legLine == null ? "" : Environment.NewLine + legLine);
+                game.SetHud("не вижу" + Environment.NewLine + timeLine + Environment.NewLine + floorLine
+                    + (legLine == null ? "" : Environment.NewLine + legLine));
                 return;
             }
 
@@ -813,25 +818,18 @@ namespace PlayerTrial
                 // процента позы по текущему кадру (сдвиг заморожен с момента паузы); ниже гейта покрытия —
                 // «поза: —». Остальные строки (итог, грубые, время, пол) остаются на замороженных значениях.
                 var poseText = livePoseValid ? (livePose01 * 100).ToString("0", inv) + "%" : "—";
-                hud.Inlines.Clear();
-                hud.Inlines.Add(new Run("поза: " + poseText + Environment.NewLine) { FontSize = PoseLineFontSize });
-                hud.Inlines.Add(new Run("Итог: " + (score.Total01 * 100).ToString("0", inv) + "%" + Environment.NewLine));
-                hud.Inlines.Add(new Run("Грубые: " + score.Errors.ToString(inv) + Environment.NewLine));
-                hud.Inlines.Add(new Run(timeLine + Environment.NewLine));
-                hud.Inlines.Add(new Run(floorLine));
-                if (legLine != null)
-                {
-                    hud.Inlines.Add(new Run(Environment.NewLine + legLine));
-                }
-
+                var poseLine = "поза: " + poseText + Environment.NewLine;
+                var totalLine = "Итог: " + (score.Total01 * 100).ToString("0", inv) + "%" + Environment.NewLine;
+                var errorsLine = "Грубые: " + score.Errors.ToString(inv) + Environment.NewLine;
+                game.SetPauseHud(poseLine, totalLine, errorsLine, timeLine + Environment.NewLine, floorLine, legLine);
                 return;
             }
 
-            hud.Text = "Бегущий: " + (score.Running01 * 100).ToString("0", inv) + "%   Итог: " + (score.Total01 * 100).ToString("0", inv) + "%" + Environment.NewLine
+            game.SetHud("Бегущий: " + (score.Running01 * 100).ToString("0", inv) + "%   Итог: " + (score.Total01 * 100).ToString("0", inv) + "%" + Environment.NewLine
                 + "Грубые: " + score.Errors.ToString(inv) + "   Покрытие: " + (score.Coverage * 100).ToString("0", inv) + "%" + Environment.NewLine
                 + "Сдвиг: " + score.ShiftSec.ToString("0.00", inv) + " с   " + timeLine + Environment.NewLine
                 + floorLine
-                + (legLine == null ? "" : Environment.NewLine + legLine);
+                + (legLine == null ? "" : Environment.NewLine + legLine));
         }
 
 
@@ -864,7 +862,7 @@ namespace PlayerTrial
             game.SetPlaying(!paused);
             game.SetPaused(paused);
             game.SetSpeed(speedFactor);
-            game.SetZoom(Math.Round(zoomSlider.Value, 1));
+            game.SetZoom(Math.Round(game.ZoomValue, 1));
         }
 
 
@@ -1037,8 +1035,8 @@ namespace PlayerTrial
             ClosePauseCameraScreens(); // экраны ракурсов паузы тоже (T109le)
             resumeCountdown = true;
             countdownRemaining = 3;
-            countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
-            countdownText.Visibility = uiMode == UiMode.Game ? Visibility.Collapsed : Visibility.Visible; // в игре отсчёт рисует игровой слой
+            game.SetCountdown(countdownRemaining);
+            game.SetCountdownOverlay(uiMode != UiMode.Game); // в игре отсчёт рисует игровой слой
             game.ShowCountdown(countdownRemaining);
             game.ShowPrepare("Приготовиться");
             countdownTimer.Stop(); // повторное «Продолжить» во время отсчёта перезапускает отсчёт
@@ -1136,7 +1134,7 @@ namespace PlayerTrial
         /// <summary>Текст кнопки плей/пауза всегда синхронен состоянию (кнопка и Space меняют одно и то же).</summary>
         internal void UpdatePlayButton()
         {
-            playButton.Content = paused ? "▶ Плей" : "⏸ Пауза";
+            game.SetPlayButton(paused);
             game.SetPlaying(!paused);
             game.SetPaused(paused);
         }
@@ -1192,10 +1190,10 @@ namespace PlayerTrial
         /// кольцо с полного значения, таймер перезапускается — тики прежнего отсчёта не долетают.</summary>
         internal void RestartAttemptCountdown()
         {
-            var idx = countdownBox.SelectedIndex;
+            var idx = countdownIndex;
             countdownRemaining = idx == 0 ? 3 : idx == 1 ? 4 : 5;
-            countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
-            countdownText.Visibility = uiMode == UiMode.Game ? Visibility.Collapsed : Visibility.Visible; // в игре отсчёт рисует игровой слой
+            game.SetCountdown(countdownRemaining);
+            game.SetCountdownOverlay(uiMode != UiMode.Game); // в игре отсчёт рисует игровой слой
             game.ShowCountdown(countdownRemaining);
             countdownTimer.Stop(); // старые тики прежнего отсчёта не долетают (T109m5)
             countdownTimer.Start();
@@ -1249,14 +1247,14 @@ namespace PlayerTrial
             countdownRemaining--;
             if (countdownRemaining > 0)
             {
-                countdownText.Text = countdownRemaining.ToString(CultureInfo.InvariantCulture);
+                game.SetCountdown(countdownRemaining);
                 game.ShowCountdown(countdownRemaining);
                 return;
             }
 
             countdownTimer.Stop();
             journal?.Reason("часы: отсчёт"); // возобновление и рестарт по нулю отсчёта — не ввод (T110ad2, контракт «Явные причины»)
-            countdownText.Visibility = Visibility.Collapsed;
+            game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
             game.ShowCountdown(null);
             if (resumeCountdown)
             {
@@ -1287,47 +1285,49 @@ namespace PlayerTrial
                 return;
             }
 
-            finalSoloStack.Visibility = Visibility.Visible; // вариант вдвоём не показывать (T107d)
-            finalDuoGrid.Visibility = Visibility.Collapsed;
+            game.SetFinalLayout(false); // вариант вдвоём не показывать (T107d)
             var score = lastScore;
             var isGame = uiMode == UiMode.Game;
+            string title, total, stats;
+            double totalFontSize;
             if (score == null)
             {
-                finalTitle.Text = "Трек закончен";
+                title = "Трек закончен";
                 if (isGame)
                 {
-                    finalTotal.Text = "Подключите сенсор, чтобы получить оценку";
-                    finalTotal.FontSize = 32; // длинное пояснение: размер итога 88 не влезает в экран
-                    finalStats.Text = "«Старт» запускает попытку с отсчётом, «К трекам» ведёт в библиотеку.";
+                    total = "Подключите сенсор, чтобы получить оценку";
+                    totalFontSize = 32; // длинное пояснение: размер итога 88 не влезает в экран
+                    stats = "«Старт» запускает попытку с отсчётом, «К трекам» ведёт в библиотеку.";
                 }
                 else
                 {
-                    finalTotal.Text = "без оценки";
-                    finalTotal.FontSize = 40;
-                    finalStats.Text = "Сенсор не видел танцора, итог не накоплен." + Environment.NewLine
+                    total = "без оценки";
+                    totalFontSize = 40;
+                    stats = "Сенсор не видел танцора, итог не накоплен." + Environment.NewLine
                         + "«Старт» или Space: попытка заново.";
                 }
             }
             else
             {
-                finalTitle.Text = "Трек пройден";
-                finalTotal.FontSize = 72;
+                title = "Трек пройден";
+                totalFontSize = 72;
                 var inv = CultureInfo.InvariantCulture;
-                finalTotal.Text = (score.Total01 * 100).ToString("0", inv) + "%";
+                total = (score.Total01 * 100).ToString("0", inv) + "%";
                 var coverage = coverageCount > 0 ? coverageSum / coverageCount : score.Coverage;
-                finalStats.Text = "Грубые ошибки: " + score.Errors.ToString(inv) + Environment.NewLine
+                stats = "Грубые ошибки: " + score.Errors.ToString(inv) + Environment.NewLine
                     + "Покрытие: " + (coverage * 100).ToString("0", inv) + "%" + Environment.NewLine
                     + "Длительность: " + TimeSpan.FromSeconds(finalDurationSec).ToString(@"mm\:ss", inv);
             }
 
-            finalCard.Visibility = isGame ? Visibility.Collapsed : Visibility.Visible; // в игре карточку рисует игровой слой
+            game.SetFinalCard(title, total, stats, totalFontSize);
+            game.SetFinalCardVisible(!isGame); // в игре карточку рисует игровой слой
             if (isGame && score == null)
             {
-                game.ShowFinal(finalTitle.Text, finalTotal.Text, finalStats.Text, finalTotal.FontSize);
+                game.ShowFinal(title, total, stats, totalFontSize);
             }
             else
             {
-                game.ShowFinal(finalTitle.Text, finalTotal.Text, finalStats.Text);
+                game.ShowFinal(title, total, stats);
             }
 
             finalShown = true;
@@ -1366,18 +1366,12 @@ namespace PlayerTrial
                 }
 
                 columns.Add(column);
-                // отладочная карточка — те же две колонки
-                finalDuoNames[i].Text = column.Name;
-                finalDuoTitles[i].Text = column.Title;
-                finalDuoBigs[i].Text = column.Big;
-                finalDuoStats[i].Text = column.Stats;
             }
 
             var duration = "Длительность: " + TimeSpan.FromSeconds(finalDurationSec).ToString(@"mm\:ss", inv);
-            finalDuoDuration.Text = duration;
-            finalSoloStack.Visibility = Visibility.Collapsed;
-            finalDuoGrid.Visibility = Visibility.Visible;
-            finalCard.Visibility = isGame ? Visibility.Collapsed : Visibility.Visible; // в игре карточку рисует игровой слой
+            game.SetFinalDuoCard(columns, duration); // отладочная карточка — те же две колонки
+            game.SetFinalLayout(true);
+            game.SetFinalCardVisible(!isGame); // в игре карточку рисует игровой слой
             game.ShowFinalDuo(columns, duration);
             finalShown = true;
         }
@@ -1404,7 +1398,7 @@ namespace PlayerTrial
         /// смена ракурса оверлей сознательно не прячет (T20, решение ПМ).</summary>
         internal void HideFinalOverlay()
         {
-            finalCard.Visibility = Visibility.Collapsed;
+            game.SetFinalCardVisible(false); // итог спрятан: отладочная карточка скрыта
             game.ShowFinal(null, null, null);
             finalShown = false;
         }
@@ -1571,7 +1565,7 @@ namespace PlayerTrial
                 // когда поза будет удержана (UpdateStartGateTick), тики прежнего не долетают
                 countdownTimer.Stop();
                 countdownRemaining = 0;
-                countdownText.Visibility = Visibility.Collapsed;
+                game.SetCountdownOverlay(false); // ожидание позы: отсчёта нет, оверлей скрыт
                 game.ShowCountdown(null);
             }
             else if (duringCountdown)

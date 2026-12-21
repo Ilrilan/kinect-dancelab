@@ -7,22 +7,22 @@
 // Методы, работающие с медиа, устройствами и таймерами, без окна не проверяются: StepVideoFrame,
 // UpdateVideoFrame, UpdateLive (ход живого игрока и Duo-ветка), UpdateLiveDuo (через host),
 // StepUserBody, CollectCalibration, Median, ResetBodyCalibration (сброс калибровки сенсора),
-// UpdateHud и LegHudLine (текст HUD), UpdateGameChrome, OpenPauseCameraScreens и
+// LegHudLine (текст статуса калибровки), UpdateGameChrome, OpenPauseCameraScreens и
 // RefreshPauseCameraScreens (открытие экранов ракурсов на паузе), ResumeFromPause и TogglePlay
 // и PlayOrResume (носитель: media.Play/Pause/Position), FinishPlayback (конец носителя),
-// RestartAttemptCountdown и StartAttempt (пуск носителя и отсчёт по таймеру окна),
-// ShowFinalOverlay и ShowFinalOverlayDuo (итоговый экран с WPF-карточкой и последним счётом),
-// FinalRetry и FinalToTracks (переходы из итога), HideFinalOverlay (вызывается в проверенных
+// StartAttempt (пуск носителя и отсчёт по таймеру окна), ShowFinalOverlayDuo (итоговый экран
+// вдвоём), FinalRetry и FinalToTracks (переходы из итога), HideFinalOverlay (вызывается в проверенных
 // путях как побочный эффект), RestartFromZero (носитель: Stop/Play/Close и переоткрытие;
 // его конец без носителя покрыт фактом CountdownTick), UpdateStopPoseTick и FireStopPose
 // (тик и срабатывание позы остановки на кадрах трекера), UpdateStartGateTick полный путь
-// (сравнение кадров сенсора по тикам).
+// (сравнение кадров сенсора по тикам). Показ отладочного слоя (T111f5e) проверяется записями
+// заглушки вида: SetHud, SetCountdown, SetCountdownOverlay, SetPlayButton, SetFinalCard,
+// SetFinalCardVisible.
 
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -58,13 +58,39 @@ namespace DanceLab.View.Tests
         public void ShowCountdown(int? seconds) => Calls.Add("ShowCountdown " + (seconds?.ToString() ?? "null"));
         public void ShowPrepare(string? text) => Calls.Add("ShowPrepare " + (text ?? "null"));
         public void ShowFinal(string? title, string? bigText, string? stats, double bigFontSize = 88)
-            => Calls.Add("ShowFinal " + (title ?? "null") + " " + (bigText ?? "null") + " " + (stats ?? "null"));
+            => Calls.Add("ShowFinal " + (title ?? "null") + " " + (bigText ?? "null") + " "
+                + (stats == null ? "null" : stats.Replace(Environment.NewLine, " | ")));
         public void ShowFinalDuo(IReadOnlyList<GameChrome.DuoFinalColumn> columns, string duration)
             => Calls.Add("ShowFinalDuo " + columns.Count);
         public void SetStopPoseHold(bool visible, int secondsLeft) => Calls.Add("SetStopPoseHold " + visible + " " + secondsLeft);
         public void SetStartGateHint(string hint) => Calls.Add("SetStartGateHint " + hint);
         public void ShowStartGate(bool open) => Calls.Add("ShowStartGate " + open);
         public void SetStartGateProgress(double fraction01) => Calls.Add("SetStartGateProgress " + fraction01.ToString("0.0", CultureInfo.InvariantCulture));
+        public void SetHud(string text) => Calls.Add("SetHud " + text.Replace(Environment.NewLine, " | "));
+        public void SetPauseHud(string poseLine, string totalLine, string errorsLine, string timeLine, string floorLine, string? legLine)
+            => Calls.Add("SetPauseHud " + poseLine + "| " + totalLine + "| " + errorsLine + "| " + timeLine + "| " + floorLine + "| " + (legLine ?? "null"));
+        public void SetCountdown(int seconds) => Calls.Add("SetCountdown " + seconds);
+        public void SetCountdownOverlay(bool visible) => Calls.Add("SetCountdownOverlay " + visible);
+        public void SetPlayButton(bool paused) => Calls.Add("SetPlayButton " + paused);
+        public void SetFinalCard(string title, string total, string stats, double totalFontSize)
+            => Calls.Add("SetFinalCard " + title + " " + total + " "
+                + stats.Replace(Environment.NewLine, " | ") + " " + totalFontSize);
+        public void SetFinalDuoCard(IReadOnlyList<GameChrome.DuoFinalColumn> columns, string duration)
+            => Calls.Add("SetFinalDuoCard " + columns.Count + " " + duration);
+        public void SetFinalLayout(bool duo) => Calls.Add("SetFinalLayout " + duo);
+        public void SetFinalCardVisible(bool visible) => Calls.Add("SetFinalCardVisible " + visible);
+        public void SetVideoZoom(double zoom) => Calls.Add("SetVideoZoom " + zoom.ToString("0.0", CultureInfo.InvariantCulture));
+        public void SetVideoPan(double x, double y) => Calls.Add("SetVideoPan " + x.ToString("0.0", CultureInfo.InvariantCulture) + " " + y.ToString("0.0", CultureInfo.InvariantCulture));
+        public void SetGhostFrame(bool hasBox, double topPx, double bottomPx, double leftPx, double rightPx,
+            double feetYPx, double rootXpx, double curTopPx, double curBottomPx, double curFeetYPx,
+            double curLeftPx, double curRightPx, double sliderZoom)
+            => Calls.Add("SetGhostFrame " + hasBox);
+        public void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad) => Calls.Add("SetGhostUser " + (frame != null));
+        public void SetGhostLengths(GhostLengths lengths) => Calls.Add("SetGhostLengths");
+        public double ZoomValue => 1.0;
+        public double VideoPanelHeight => 500.0;
+        public double GhostWidth => 300.0;
+        public double GhostHeight => 400.0;
     }
 
     /// <summary>Записывающая заглушка окна: члены IAttemptHost; состояние (поля области живут
@@ -103,64 +129,35 @@ namespace DanceLab.View.Tests
         public double StopPoseStartClockValue;
         public IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervalsValue = Array.Empty<(double FromSec, double ToSec)>();
 
-        // устройства и элементы окна: создаются в STA-потоке (SetupWpf)
+        // устройства: создаются в STA-потоке (SetupWpf); контролы вида фиче не передаются (T111f5e)
         public MediaElement MediaValue = null!;
         public MediaElement Media2Value = null!;
         public MediaElement SpeedMediaValue = null!;
-        public GhostCanvas GhostValue = null!;
         public FrameFollower FollowerValue = null!;
         public PlayerPicker PlayerPickerValue = null!;
         public StubAttemptBody SoloBodyValue = null!;
         public StubAttemptDuoRun[] DuoPlayersValue = null!;
         public StopPoseTracker[] StopPoseTrackersValue = null!;
         public StopPoseParams StopPoseParamsValue = new StopPoseParams();
-        public TextBlock CountdownTextValue = null!;
-        public ComboBox CountdownBoxValue = null!;
         public DispatcherTimer CountdownTimerValue = null!;
-        public Button PlayButtonValue = null!;
-        public TextBlock HudValue = null!;
-        public Border FinalCardValue = null!;
-        public TextBlock FinalTitleValue = null!;
-        public TextBlock FinalTotalValue = null!;
-        public TextBlock FinalStatsValue = null!;
-        public StackPanel FinalSoloStackValue = null!;
-        public Grid FinalDuoGridValue = null!;
-        public TextBlock[] FinalDuoNamesValue = null!;
-        public TextBlock[] FinalDuoTitlesValue = null!;
-        public TextBlock[] FinalDuoBigsValue = null!;
-        public TextBlock[] FinalDuoStatsValue = null!;
-        public TextBlock FinalDuoDurationValue = null!;
         public StubAttemptClock MusicTailClockValue = null!;
         public StubAttemptClock FallbackClockValue = null!;
         public System.Diagnostics.Stopwatch RestartDiagClockValue = System.Diagnostics.Stopwatch.StartNew();
+
+        // вход длительности отсчёта (T111f5e): в окне читается из «Отсчёта» (countdownBox.SelectedIndex)
+        public int CountdownIndexValue = 2;
 
         public void SetupWpf()
         {
             MediaValue = new MediaElement();
             Media2Value = new MediaElement();
             SpeedMediaValue = new MediaElement();
-            GhostValue = new GhostCanvas();
             FollowerValue = new FrameFollower(new Dictionary<string, CamTrack>());
             PlayerPickerValue = new PlayerPicker();
             SoloBodyValue = new StubAttemptBody();
             DuoPlayersValue = new[] { new StubAttemptDuoRun(), new StubAttemptDuoRun() };
             StopPoseTrackersValue = new[] { new StopPoseTracker(StopPoseParamsValue), new StopPoseTracker(StopPoseParamsValue) };
-            CountdownTextValue = new TextBlock();
-            CountdownBoxValue = new ComboBox();
             CountdownTimerValue = new DispatcherTimer();
-            PlayButtonValue = new Button { Content = "⏸ Пауза" };
-            HudValue = new TextBlock();
-            FinalCardValue = new Border();
-            FinalTitleValue = new TextBlock();
-            FinalTotalValue = new TextBlock();
-            FinalStatsValue = new TextBlock();
-            FinalSoloStackValue = new StackPanel();
-            FinalDuoGridValue = new Grid();
-            FinalDuoNamesValue = new[] { new TextBlock(), new TextBlock() };
-            FinalDuoTitlesValue = new[] { new TextBlock(), new TextBlock() };
-            FinalDuoBigsValue = new[] { new TextBlock(), new TextBlock() };
-            FinalDuoStatsValue = new[] { new TextBlock(), new TextBlock() };
-            FinalDuoDurationValue = new TextBlock();
             MusicTailClockValue = new StubAttemptClock();
             FallbackClockValue = new StubAttemptClock();
         }
@@ -219,11 +216,7 @@ namespace DanceLab.View.Tests
         public List<string> RestartDiagLines => RestartDiagLinesValue;
         public IAttemptClock MusicTailClock => MusicTailClockValue;
         public IAttemptClock FallbackClock => FallbackClockValue;
-        public DispatcherTimer CountdownTimer => CountdownTimerValue;
-        public Slider ZoomSlider => null!;
-        public Grid VideoPanel => null!;
-        public ScaleTransform VideoZoom => null!;
-        public TranslateTransform VideoPan => null!;
+        public int CountdownIndex => CountdownIndexValue;
         public string? CurrentCamera => "c01";
         public int ViewCount => 1;
         public string SecondViewCamera => "c03";
@@ -309,12 +302,9 @@ namespace DanceLab.View.Tests
                 var host = new StubAttemptHost();
                 host.SetupWpf();
                 var feature = new AttemptFeature(host, view, null, host.MediaValue, host.Media2Value,
-                    host.SpeedMediaValue, host.GhostValue, host.FollowerValue, host.PlayerPickerValue,
+                    host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
                     host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
-                    host.CountdownTextValue, host.CountdownBoxValue, host.CountdownTimerValue, host.PlayButtonValue,
-                    host.HudValue, host.FinalCardValue, host.FinalTitleValue, host.FinalTotalValue, host.FinalStatsValue,
-                    host.FinalSoloStackValue, host.FinalDuoGridValue, host.FinalDuoNamesValue, host.FinalDuoTitlesValue,
-                    host.FinalDuoBigsValue, host.FinalDuoStatsValue, host.FinalDuoDurationValue);
+                    host.CountdownTimerValue);
                 body(feature, view, host);
             });
         }
@@ -435,12 +425,12 @@ namespace DanceLab.View.Tests
                 Assert.False(host.Paused);
                 Assert.True(double.IsNaN(host.SoloBodyValue.LastScoredT));
                 Assert.Equal(0, host.SoloBodyValue.CoverageCount);
-                Assert.Equal(Visibility.Collapsed, host.FinalCardValue.Visibility);
+                Assert.Contains("SetFinalCardVisible False", view.Calls); // HideFinalOverlay: карточка скрыта
                 Assert.Contains("ShowFinal null null null", view.Calls);
                 Assert.Contains("AppendAttemptsForAll False", host.Calls); // прерванная попытка в историю (trial-history)
                 Assert.Contains("SetPlaying True", view.Calls);
                 Assert.Contains("SetPaused False", view.Calls);
-                Assert.Equal("⏸ Пауза", host.PlayButtonValue.Content); // трек идёт: кнопка предлагает паузу
+                Assert.Contains("SetPlayButton False", view.Calls); // трек идёт: кнопка «⏸ Пауза»
                 Assert.Contains("SetStopPoseHold False 0", view.Calls); // ResetStopPoseTrackers на рестарте
             });
         }
@@ -456,6 +446,64 @@ namespace DanceLab.View.Tests
                 Assert.Equal(StopPoseState.None, host.StopPoseTrackersValue[0].State);
                 Assert.Equal(StopPoseState.None, host.StopPoseTrackersValue[1].State);
                 Assert.Contains("SetStopPoseHold False 0", view.Calls);
+            });
+        }
+
+        /// <summary>Факт 9: строка состояния HUD без сессии (S30) — вид получил «без сенсора»
+        /// и время; в отладке HUD и есть строка состояния (T111f5e: показ через IAttemptView).</summary>
+        [Fact]
+        public void UpdateHud_NoSession_RecordsHudText()
+        {
+            Run((feature, view, _) =>
+            {
+                feature.UpdateHud(75.0);
+                Assert.Equal(new[] { "SetHud без сенсора | Время: 01:15" }, view.Calls);
+            });
+        }
+
+        /// <summary>Факт 10: полный отсчёт заново (S14, T109m5) — длительность берётся из «Отсчёта»
+        /// окна (индекс 1 — 4 с), вид получил число секунд, оверлей отладки виден вне игры.</summary>
+        [Fact]
+        public void RestartAttemptCountdown_RecordsCountdownAndOverlay()
+        {
+            Run((feature, view, host) =>
+            {
+                host.CountdownIndexValue = 1;
+                feature.RestartAttemptCountdown();
+                Assert.Equal(4, host.CountdownRemaining);
+                Assert.Contains("SetCountdown 4", view.Calls);
+                Assert.Contains("SetCountdownOverlay True", view.Calls); // отладка: оверлей виден
+                Assert.Contains("ShowCountdown 4", view.Calls); // игровой слой
+            });
+        }
+
+        /// <summary>Факт 11: кнопка «Плей/Пауза» синхронна состоянию (S102) — на паузе вид получил
+        /// подпись «▶ Плей» (SetPlayButton True) и признаки остановленного трека.</summary>
+        [Fact]
+        public void UpdatePlayButton_RecordsButtonAndChrome()
+        {
+            Run((feature, view, host) =>
+            {
+                host.Paused = true;
+                feature.UpdatePlayButton();
+                Assert.Equal(new[] { "SetPlayButton True", "SetPlaying False", "SetPaused True" }, view.Calls);
+            });
+        }
+
+        /// <summary>Факт 12: итог без оценки в отладке (S28) — отладочная карточка получила титул
+        /// «Трек закончен», «без оценки» (размер 40) и видима; игровой слой получил ShowFinal.</summary>
+        [Fact]
+        public void ShowFinalOverlay_NoScore_DebugRecordsCard()
+        {
+            Run((feature, view, host) =>
+            {
+                host.FinalShown = true;
+                feature.ShowFinalOverlay();
+                Assert.True(host.FinalShown);
+                Assert.Contains("SetFinalLayout False", view.Calls); // вариант вдвоём не показывать (T107d)
+                Assert.Contains("SetFinalCard Трек закончен без оценки Сенсор не видел танцора, итог не накоплен. | «Старт» или Space: попытка заново. 40", view.Calls);
+                Assert.Contains("SetFinalCardVisible True", view.Calls); // отладка: карточка видна
+                Assert.Contains("ShowFinal Трек закончен без оценки Сенсор не видел танцора, итог не накоплен. | «Старт» или Space: попытка заново.", view.Calls);
             });
         }
     }

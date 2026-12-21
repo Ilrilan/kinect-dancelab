@@ -39,15 +39,25 @@ namespace PlayerTrial
     {
         private AttemptFeature? _attemptFeature;
 
-        /// <summary>Фича «ход танца» (запуск, пауза, отсчёт, ожидание позы, поза остановки, итоги,
+        /// <summary>Фича «ход танца» (запуск, пауза, отсчёт, ожидание позы, поза остановка, итоги,
         /// экрани паузы) (T111f5b): создаётся лениво, при первом обращении из пересылок. Личное
         /// состояние человека и игроки пары идут адаптерами над вложенными классами окна
-        /// (T111f5b2): типы soloBody/duoPlayers фиче не видны.</summary>
-        private AttemptFeature attemptFeature => _attemptFeature ??= new AttemptFeature(this, game, journal,
-            media, media2, speedMedia, ghost, follower, playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers,
-            stopPoseParams, countdownText, countdownBox, countdownTimer, playButton, hud, finalCard, finalTitle,
-            finalTotal, finalStats, finalSoloStack, finalDuoGrid, finalDuoNames, finalDuoTitles, finalDuoBigs,
-            finalDuoStats, finalDuoDuration);
+        /// (T111f5b2): типы soloBody/duoPlayers фиче не видны. Контролы вида фиче не передаются
+        /// (T111f5e, правило 9 шаблона): элементы отладочного слоя, призрак и видео-трансформы
+        /// окно соединяет с видом (UseAttemptElements), показ идёт через IAttemptView.</summary>
+        private AttemptFeature attemptFeature => _attemptFeature ??= CreateAttemptFeature();
+
+        /// <summary>Создание фичи хода танца (T111f5e): вид получает элементы отладочного слоя,
+        /// призрак и видео-трансформы до первого показа; фича — устройства и поверхности.</summary>
+        private AttemptFeature CreateAttemptFeature()
+        {
+            game.UseAttemptElements(hud, countdownText, playButton, finalCard, finalTitle, finalTotal,
+                finalStats, finalSoloStack, finalDuoGrid, finalDuoNames, finalDuoTitles, finalDuoBigs,
+                finalDuoStats, finalDuoDuration, ghost, zoomSlider, videoPanel, videoZoom, videoPan);
+            return new AttemptFeature(this, game, journal, media, media2, speedMedia, follower,
+                playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, stopPoseParams,
+                countdownTimer);
+        }
 
         // --- Адаптеры над вложенными классами окна (образец — ClockForward/DuoRunForward в
         // MainWindow.Card.cs): фича видит узкие поверхности IAttemptBody/IAttemptDuoRun/
@@ -239,11 +249,7 @@ namespace PlayerTrial
         List<string> IAttemptHost.RestartDiagLines => restartDiagLines;
         IAttemptClock IAttemptHost.MusicTailClock => attemptMusicTailClock;
         IAttemptClock IAttemptHost.FallbackClock => attemptFallbackClock;
-        DispatcherTimer IAttemptHost.CountdownTimer => countdownTimer;
-        Slider IAttemptHost.ZoomSlider => zoomSlider;
-        Grid IAttemptHost.VideoPanel => videoPanel;
-        ScaleTransform IAttemptHost.VideoZoom => videoZoom;
-        TranslateTransform IAttemptHost.VideoPan => videoPan;
+        int IAttemptHost.CountdownIndex => countdownBox.SelectedIndex;
         string? IAttemptHost.CurrentCamera => currentCamera;
         int IAttemptHost.ViewCount => viewCount;
         string IAttemptHost.SecondViewCamera => secondViewCamera;
