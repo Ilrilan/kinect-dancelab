@@ -98,7 +98,7 @@ namespace PlayerTrial
         {
             foreach (var (button, step) in recordSpeedButtons)
             {
-                MarkTargetSelected(button, shownSpeed != null && Math.Abs(step - shownSpeed.Value) <= 0.01);
+                TargetButtons.MarkTargetSelected(button, shownSpeed != null && Math.Abs(step - shownSpeed.Value) <= 0.01);
             }
         }
         /// <summary>Доступные положения ракурса карточки (S146, T109lc): окно зовёт при открытии
@@ -170,7 +170,7 @@ namespace PlayerTrial
                     shownViewCount == 2 && secondRowOpen ? shownSecondCamera : shownViewCamera);
                 foreach (var pair in cameraButtons)
                 {
-                    MarkTargetSelected(pair.Value, pair.Key == number);
+                    TargetButtons.MarkTargetSelected(pair.Value, pair.Key == number);
                 }
             }
 

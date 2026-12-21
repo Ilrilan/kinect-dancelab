@@ -2517,7 +2517,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                     + ", hold=" + gestures.Methods.CursorHold);
                 // правка первого контура T157b: подсказка экрана обучения — по маске шага,
                 // слова про покачивание на шаге кива нет
-                Assert(preGame.StatusLineText == PreGameChrome.GestureHint(false, nod: true, shake: false),
+                Assert(preGame.StatusLineText == GestureHints.GestureHint(false, nod: true, shake: false),
                     "шаг кивка: подсказка экрана собрана по маске шага",
                     "подсказка=" + preGame.StatusLineText);
 
@@ -2528,7 +2528,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                     "шаг второй руки: текст своего шага", "заголовок=" + preGame.TutorialTitleText);
                 // правка первого контура T157b: на шаге второй руки подсказка — только про руку
                 // (второй способ в сборщике подсказок не называется, слова про голову из маски шага пропали)
-                Assert(preGame.StatusLineText == PreGameChrome.GestureHintArmOnly,
+                Assert(preGame.StatusLineText == GestureHints.GestureHintArmOnly,
                     "шаг второй руки: подсказка экрана собрана по маске шага",
                     "подсказка=" + preGame.StatusLineText);
 
@@ -2621,7 +2621,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                     + ", hold=" + gestures.Methods.CursorHold + "/" + tuning.CursorHold);
                 // правка первого контура T157b: вид получил маску настроек обратно — подсказка
                 // главного меню снова собрана по включателям (кивок и покачивание включены)
-                Assert(preGame.StatusLineText == PreGameChrome.GestureHintMenu,
+                Assert(preGame.StatusLineText == GestureHints.GestureHintMenu,
                     "после обучения подсказка экранов собрана по включателям из настроек",
                     "подсказка=" + preGame.StatusLineText);
                 ApplyTuning(TuningSettings.Default); // включатели способов возвращены: шаги ниже идут с умолчанием (S156)

@@ -285,37 +285,37 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 // сборщик — единственный источник текста; прежние константы ему равны
-                Assert.Equal("Рука: наведите на кнопку", PreGameChrome.GestureHint(false, false, false));
-                Assert.Equal("Рука: наведите на кнопку · Покачивание: нет и назад", PreGameChrome.GestureHint(false, false, true));
-                Assert.Equal("Рука: наведите на кнопку · Кивок: да", PreGameChrome.GestureHint(false, true, false));
-                Assert.Equal(PreGameChrome.GestureHintBand, PreGameChrome.GestureHint(false, true, true));
-                Assert.Equal(PreGameChrome.GestureHintPause, PreGameChrome.GestureHint(true, true, true));
-                Assert.Equal(PreGameChrome.GestureHintFinal, PreGameChrome.GestureHint(false, true, false));
-                Assert.Equal(PreGameChrome.GestureHintMenu, PreGameChrome.GestureHintPause);
+                Assert.Equal("Рука: наведите на кнопку", GestureHints.GestureHint(false, false, false));
+                Assert.Equal("Рука: наведите на кнопку · Покачивание: нет и назад", GestureHints.GestureHint(false, false, true));
+                Assert.Equal("Рука: наведите на кнопку · Кивок: да", GestureHints.GestureHint(false, true, false));
+                Assert.Equal(GestureHints.GestureHintBand, GestureHints.GestureHint(false, true, true));
+                Assert.Equal(GestureHints.GestureHintPause, GestureHints.GestureHint(true, true, true));
+                Assert.Equal(GestureHints.GestureHintFinal, GestureHints.GestureHint(false, true, false));
+                Assert.Equal(GestureHints.GestureHintMenu, GestureHints.GestureHintPause);
 
                 var chrome = BuildChrome();
 
                 // случай 1: все включены — прежняя подсказка
                 chrome.SetConfirmMethods(ConfirmMethods.All);
                 chrome.Show(PreGameScreen.Menu);
-                Assert.Equal(PreGameChrome.GestureHintMenu, chrome.StatusLineText);
+                Assert.Equal(GestureHints.GestureHintMenu, chrome.StatusLineText);
 
                 // случай 2: кивок выключен — «Кивок: да» пропадает, покачивание остаётся
                 var nodOff = new ConfirmMethods { Nod = false, Shake = true, SideArm = true, Foot = true, CursorHold = true };
                 chrome.SetConfirmMethods(nodOff);
-                Assert.Equal(PreGameChrome.GestureHint(true, false, true), chrome.StatusLineText); // пересборка без смены экрана (текущий экран — меню)
+                Assert.Equal(GestureHints.GestureHint(true, false, true), chrome.StatusLineText); // пересборка без смены экрана (текущий экран — меню)
                 chrome.Show(PreGameScreen.Settings);
-                Assert.Equal(PreGameChrome.GestureHint(false, false, true), chrome.StatusLineText);
+                Assert.Equal(GestureHints.GestureHint(false, false, true), chrome.StatusLineText);
                 chrome.Show(PreGameScreen.Menu);
-                Assert.Equal(PreGameChrome.GestureHint(true, false, true), chrome.StatusLineText); // в меню покачивание только «нет»
+                Assert.Equal(GestureHints.GestureHint(true, false, true), chrome.StatusLineText); // в меню покачивание только «нет»
 
                 // случай 3: выключены кивок и покачивание — одна строка про руку
                 var onlyArm = new ConfirmMethods { Nod = false, Shake = false, SideArm = true, Foot = true, CursorHold = true };
                 chrome.SetConfirmMethods(onlyArm);
                 chrome.Show(PreGameScreen.Settings);
-                Assert.Equal(PreGameChrome.GestureHintArmOnly, chrome.StatusLineText);
+                Assert.Equal(GestureHints.GestureHintArmOnly, chrome.StatusLineText);
                 chrome.Show(PreGameScreen.Menu);
-                Assert.Equal(PreGameChrome.GestureHintArmOnly, chrome.StatusLineText);
+                Assert.Equal(GestureHints.GestureHintArmOnly, chrome.StatusLineText);
             });
         }
 

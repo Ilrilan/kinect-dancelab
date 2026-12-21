@@ -148,9 +148,9 @@ namespace PlayerTrial
             cardsRowElements.Clear();
             // наставник и колонка текста в поле содержания (правило перевоза: отвязать от
             // прежнего хозяина — корня прежней рамки и ряда 1 — перед добавлением)
-            DetachFromParent(tutorialMentorPanel);
+            TargetButtons.DetachFromParent(tutorialMentorPanel);
             contentPanel.Children.Add(tutorialMentorPanel);
-            DetachFromParent(tutorialInfoPanel);
+            TargetButtons.DetachFromParent(tutorialInfoPanel);
             tutorialInfoPanel.VerticalAlignment = VerticalAlignment.Center;
             PlaceTutorialColumn(); // колонка справа от панели уже при первом показе (T110y3e)
             contentPanel.Children.Add(tutorialInfoPanel);

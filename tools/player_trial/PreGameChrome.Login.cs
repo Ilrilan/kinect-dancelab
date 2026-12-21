@@ -838,8 +838,8 @@ namespace PlayerTrial
         /// акценте; клик и жест зовут PlayersCountSelected.</summary>
         private Button MakePlayersTarget(string title, bool selected, int count)
         {
-            var button = MakeTargetButton(title);
-            MarkTargetSelected(button, selected);
+            var button = TargetButtons.MakeTargetButton(title);
+            TargetButtons.MarkTargetSelected(button, selected);
             void Pick()
             {
                 PlayersCountSelected?.Invoke(count);

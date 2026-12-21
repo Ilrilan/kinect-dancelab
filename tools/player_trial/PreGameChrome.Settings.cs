@@ -228,7 +228,7 @@ namespace PlayerTrial
                     SettingsMethodToggled?.Invoke(method, !MethodOn(method)); // новое значение (S156, T156)
                 }
 
-                var button = MakeTemplatedButton(10.0, new Thickness(12, 4, 12, 4), true);
+                var button = TargetButtons.MakeTemplatedButton(10.0, new Thickness(12, 4, 12, 4), true);
                 button.Width = 88; // одна ширина: прежняя MinWidth (T157b)
                 button.Height = 40;
                 button.Margin = new Thickness(18, 10, 0, 0); // прежний зазор 18 до подписи, строка 10 сверху
@@ -286,7 +286,7 @@ namespace PlayerTrial
         /// Особое сообщение экрана не трогается.</summary>
         public void SetConfirmMethods(ConfirmMethods methods)
         {
-            var shown = HintTextFor(CurrentScreen, confirmMethods); // что видно игроку при пустом сообщении
+            var shown = GestureHints.HintTextFor(CurrentScreen, confirmMethods); // что видно игроку при пустом сообщении
             confirmMethods = methods;
             if (bandFrame && statusHint.Text == shown)
             {

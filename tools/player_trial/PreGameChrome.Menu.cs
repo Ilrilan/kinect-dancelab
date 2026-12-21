@@ -34,7 +34,7 @@ namespace PlayerTrial
         /// GameChrome.SetPauseMenuHint при открытии меню. Как подсказка полосы, но без
         /// «и назад»: на паузе покачивание продолжает танец (словарь
         /// specs/player/trial-labels.md, правка первого контура T110y1b).</summary>
-        public string MenuHintText => GestureHintPause;
+        public string MenuHintText => GestureHints.GestureHintPause;
         /// <summary>Главное меню (S140, T109lb; рамка редакции 3, T110y1): полоса из шести кнопок
         /// (полоса заполнена до предела шести полосных целей, specs/player/trial-gesture-targets.md),
         /// поле содержания пустое.</summary>

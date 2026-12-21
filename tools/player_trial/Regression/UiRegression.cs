@@ -1157,7 +1157,7 @@ namespace PlayerTrial
                 Assert(preGame.SettingsPage == 2
                         && PreGameChrome.MethodRows.All(row => preGame.SettingsMethodButton(row.Method) != null
                             && (preGame.SettingsMethodButton(row.Method)!.Content is TextBlock onLabel && onLabel.Text == "вкл"))
-                        && preGame.StatusLineText == PreGameChrome.GestureHintBand,
+                        && preGame.StatusLineText == GestureHints.GestureHintBand,
                     "страница способов: шесть строк-переключателей «вкл», подсказка прежняя",
                     "страница=" + preGame.SettingsPage + ", подсказка=" + preGame.StatusLineText);
 
@@ -1173,14 +1173,14 @@ namespace PlayerTrial
                     "Methods.Nod=" + gestures.Methods.Nod
                     + ", файл.Nod=" + TuningStore.Load(tuningPath).Nod
                     + ", holdSec=" + tuning.HoldSec.ToString("0.0", inv));
-                Assert(preGame.StatusLineText == PreGameChrome.GestureHint(pause: false, nod: false, shake: true),
+                Assert(preGame.StatusLineText == GestureHints.GestureHint(pause: false, nod: false, shake: true),
                     "подсказка после выключения кивка без «Кивок: да»",
                     "подсказка=" + preGame.StatusLineText);
 
                 // обратное нажатие возвращает кивок (S156, T156)
                 preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 shell.UpdateLayout();
-                Assert(gestures.Methods.Nod && preGame.StatusLineText == PreGameChrome.GestureHintBand,
+                Assert(gestures.Methods.Nod && preGame.StatusLineText == GestureHints.GestureHintBand,
                     "обратное нажатие включило кивок: маска и подсказка прежние",
                     "Methods.Nod=" + gestures.Methods.Nod + ", подсказка=" + preGame.StatusLineText);
 

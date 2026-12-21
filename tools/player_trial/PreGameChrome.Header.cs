@@ -31,7 +31,7 @@ namespace PlayerTrial
         /// команда Cancel — нажатие идёт через PointerInput и таблицу, как покачивание.
         /// Видимость — из таблицы переходов (NoButtonShown), ставит SetBreadcrumbs при смене
         /// экрана. Цель жеста: с любым способом подтверждения нажимается как наведённая.</summary>
-        private readonly Button noButton = MakePlateButton();
+        private readonly Button noButton = TargetButtons.MakePlateButton();
 
         /// <summary>Подписка доводки отступа «‹ Назад» в правой группе ставится один раз
         /// (SetBreadcrumbs): LayoutUpdated — отступ меняется без смены размера кнопки,

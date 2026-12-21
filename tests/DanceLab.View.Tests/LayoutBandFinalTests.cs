@@ -20,7 +20,7 @@ namespace DanceLab.View.Tests
     ///   StripMath.Slots(2, W, H, false): ширина 390 (кнопки не шире 0,50 H), ряд по центру,
     ///   верх 0,774 H, высота 0,164 H (допуск 1 пиксель); Fits по BuildStrip истинно;
     /// - кнопки полосы — цели жеста (Tag «band-target»), строка подсказки над полосой —
-    ///   текст словаря PreGameChrome.GestureHintFinal («Рука: наведите на кнопку ·
+    ///   текст словаря GestureHints.GestureHintFinal («Рука: наведите на кнопку ·
     ///   Кивок: да»: на итогах покачивание ничего не делает, S151);
     /// - нижняя полоса HUD на итогах скрыта (правило UpdateBottomVisibility, T110y1b),
     ///   верхняя видна; уход с итогов ShowFinal(null) возвращает нижнюю полосу.
@@ -106,9 +106,9 @@ namespace DanceLab.View.Tests
                     var hint = Descendants(game.FinalBandRoot)
                         .OfType<TextBlock>()
                         .FirstOrDefault(t => (t.Tag as string) == "no-gesture"
-                            && t.Text == PreGameChrome.GestureHintFinal);
+                            && t.Text == GestureHints.GestureHintFinal);
                     Assert.True(hint != null, "строка подсказки полосы итогов не найдена");
-                    Assert.Equal("Рука: наведите на кнопку · Кивок: да", PreGameChrome.GestureHintFinal);
+                    Assert.Equal("Рука: наведите на кнопку · Кивок: да", GestureHints.GestureHintFinal);
 
                     // нижняя полоса HUD на итогах скрыта, верхняя видна (S151, T110y1b)
                     Assert.Equal(Visibility.Collapsed, game.Bottom.Visibility);

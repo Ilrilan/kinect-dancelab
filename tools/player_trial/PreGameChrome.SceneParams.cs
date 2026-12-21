@@ -346,7 +346,7 @@ namespace PlayerTrial
             var bySensor = FindBandButton("по сенсору");
             if (bySensor != null)
             {
-                MarkTargetSelected(bySensor, selectedHeightBySensor
+                TargetButtons.MarkTargetSelected(bySensor, selectedHeightBySensor
                     || (selectedSensorHeight == null && sceneData.SensorHeightManualM == null));
             }
         }
@@ -411,7 +411,7 @@ namespace PlayerTrial
             selectedDiagonalButtonTitle = title;
             for (var i = 0; i < diagonalButtons.Count; i++)
             {
-                MarkTargetSelected(diagonalButtons[i], diagonalButtonTitles[i] == title);
+                TargetButtons.MarkTargetSelected(diagonalButtons[i], diagonalButtonTitles[i] == title);
             }
         }
         /// <summary>Строки таблицы параметров (S117): диагональ внесена, остальные величины

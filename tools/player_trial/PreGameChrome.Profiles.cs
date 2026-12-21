@@ -623,7 +623,7 @@ namespace PlayerTrial
         /// слота ряда ставит PlaceCardsRow.</summary>
         private Button MakeRowCard(string text, string tooltip, Action onClick)
         {
-            var button = MakeTemplatedButton(10.0, new Thickness(10), true);
+            var button = TargetButtons.MakeTemplatedButton(10.0, new Thickness(10), true);
             button.HorizontalAlignment = HorizontalAlignment.Stretch;
             button.VerticalAlignment = VerticalAlignment.Stretch;
             button.ToolTip = tooltip + ": " + text;
@@ -666,7 +666,7 @@ namespace PlayerTrial
             SetBand(false); // полосы нет: поле содержания растянуто (T110y3a)
             // таблица стоит в поле содержания: экран мерок переносят из корня прежней рамки
             // (правило перевоза: отвязать от прежнего хозяина перед добавлением)
-            DetachFromParent(measuresScreen);
+            TargetButtons.DetachFromParent(measuresScreen);
             contentPanel.Children.Add(measuresScreen);
             measuresScreen.Children.Clear();
             var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);

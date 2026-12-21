@@ -308,7 +308,7 @@ namespace PlayerTrial
                 // (T111f2c3: подпись кнопки значением не служит)
                 for (var i = 0; i < bandButtons.Count; i++)
                 {
-                    MarkTargetSelected(bandButtons[i], i < setupDiagonalSteps.Count
+                    TargetButtons.MarkTargetSelected(bandButtons[i], i < setupDiagonalSteps.Count
                         && setupDiagonalSteps[i] == selectedSetupDiagonal.Value);
                 }
 
@@ -385,7 +385,7 @@ namespace PlayerTrial
         {
             for (var i = 0; i < bandButtons.Count; i++)
             {
-                MarkTargetSelected(bandButtons[i], i < setupDiagonalSteps.Count
+                TargetButtons.MarkTargetSelected(bandButtons[i], i < setupDiagonalSteps.Count
                     && setupDiagonalSteps[i] == step);
             }
         }
