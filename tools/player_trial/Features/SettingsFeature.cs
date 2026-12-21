@@ -177,7 +177,7 @@ namespace PlayerTrial
             return brush;
         }
 
-        /// <summary>Размеры игровой площади в окне (T109lf): считает PreGameChrome.PlayArea.
+        /// <summary>Размеры игровой площади в окне (T109lf): считает PlayArea.
         /// Окно не уже 1,65 к 1 — площадь равна окну; окно уже — площадь ниже и по центру
         /// по вертикали, сверху и снизу полосы цвета фона окна (фон окна и так заливает).</summary>
         internal void ApplyPlayArea()

@@ -2029,7 +2029,7 @@ namespace PlayerTrial
         /// <summary>Раскладка кнопок полосы экрана паузы (T110y2): слоты StripMath.Slots, кнопка
         /// PreGameChrome.MakeBandButton (тот же вид, что на экранах до трека), Tag «band-target»,
         /// клик мышью и жест зовут одно действие (S74).</summary>
-        private void PlacePauseBand(Grid band, IReadOnlyList<PreGameChrome.BandItem> items, List<Button> placed)
+        private void PlacePauseBand(Grid band, IReadOnlyList<BandItem> items, List<Button> placed)
         {
             band.Children.Clear();
             placed.Clear();
