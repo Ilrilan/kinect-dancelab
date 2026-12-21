@@ -137,17 +137,23 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Линза разошлась с записанным шагом: Jump сообщает шаг линзы, следующая строка flow
-        /// получает окончание «; флаги разошлись: Paused» ровно один раз, дальше — без окончания.</summary>
+        /// получает окончание «; флаги разошлись: Paused» ровно один раз, дальше — без окончания.
+        /// Действие доводит линзу до исхода строки (как в живом окне): вторая команда входит
+        /// с автоматом, равным линзе, — сверка перед командой (T111f3c1b) нового замечания не ставит.</summary>
         [Fact]
         public void Jump_LensDiffers_NextFlowLineEndsWithMismatchOnce()
         {
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
             var paused = FlowState.Play(PlaySteps.Paused);
             var pauseMenu = FlowState.Play(PlaySteps.PauseMenu);
-            var machine = new FlowMachine(Row(paused, pauseMenu), paused);
+            var resume = new FlowKey(CommandKind.Resume, null);
+            var table = Row(paused, pauseMenu);
+            table[pauseMenu] = new Dictionary<FlowKey, FlowEdge> { [resume] = new FlowEdge(pauseMenu, "StayMenu") }; // «тот же шаг»: вторая команда находит строку
+            var machine = new FlowMachine(table, paused);
             var lens = paused; // линза стоит на Paused: поля окна не совпали с шагом фичи
             var actions = new FlowActions();
-            actions.Register("PauseResume", _ => { });
+            actions.Register("PauseResume", _ => lens = pauseMenu); // действие записывает поля: линза = исход строки
+            actions.Register("StayMenu", _ => { });
             var coordinator = new FlowCoordinator(machine, actions, journal, () => lens);
             var input = new UserInput(coordinator.Handle, run => run(), new InputOptions());
             var flow = new AttemptFlow(input, machine, () => lens, coordinator);

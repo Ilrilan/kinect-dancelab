@@ -1045,6 +1045,25 @@ namespace PlayerTrial
                 PauseMenuOpen: pauseMenuOpen, StopPoseRollback: stopPoseRollback)));
         }
 
+        /// <summary>Состояние хода, которое ставят проверки и снимки (T111f3c1b, спека
+        /// trial-play-states.md, «Этап T111f3c1»): пишет ровно то, что писали водители снятыми
+        /// установщиками IGameChecks, и больше ничего — без носителей, вида и журнала. Шаг
+        /// автомата не пишет: его пишет окно (IGameChecks.StagePlay) тем же единственным
+        /// методом записи AttemptFlow.Jump. Шаги без постановки водителем (в том числе с
+        /// суффиксом .Stop) — ArgumentException: их водители ставят настоящими методами
+        /// (SetPauseMenu, ShowFinalOverlay, OpenPauseCameraScreens), которые и пишут шаг.</summary>
+        internal void StagePlay(string step)
+        {
+            switch (step)
+            {
+                case PlaySteps.Playing: paused = false; break;
+                case PlaySteps.Paused: paused = true; break;
+                case PlaySteps.Countdown: countdownRemaining = 3; break;
+                case PlaySteps.Preview: previewMode = true; break;
+                default: throw new ArgumentException("шаг без постановки водителем: " + step, nameof(step));
+            }
+        }
+
 
         /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем
         /// треке — пауза. Продолжение идёт одним путём с «Продолжить» меню (S102): пауза,

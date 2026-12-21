@@ -112,7 +112,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        Checks.SetPaused(true);
+                        Checks.StagePlay(PlaySteps.Paused);
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
@@ -122,7 +122,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        Checks.SetPaused(true);
+                        Checks.StagePlay(PlaySteps.Paused);
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
@@ -134,7 +134,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        Checks.SetPaused(true);
+                        Checks.StagePlay(PlaySteps.Paused);
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
@@ -149,14 +149,14 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        Checks.SetPaused(true);
+                        Checks.StagePlay(PlaySteps.Paused);
                     }
 
                     UpdatePlayButton();
                     break;
                 case "countdown":
                     StartAttempt();
-                    Checks.SetCountdownRemaining(3);
+                    Checks.StagePlay(PlaySteps.Countdown);
                     countdownText.Text = "3";
                     game.ShowCountdown(3);
                     break;
@@ -164,7 +164,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        Checks.SetPaused(true);
+                        Checks.StagePlay(PlaySteps.Paused);
                     }
                     ShowFinalOverlay();
                     break;
@@ -175,7 +175,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        Checks.SetPaused(true);
+                        Checks.StagePlay(PlaySteps.Paused);
                     }
 
                     UpdatePlayButton();
@@ -199,7 +199,7 @@ namespace PlayerTrial
                     if (mediaOk && paused)
                     {
                         media.Play();
-                        Checks.SetPaused(false);
+                        Checks.StagePlay(PlaySteps.Playing);
                     }
                     UpdatePlayButton();
                     break;
@@ -221,7 +221,7 @@ namespace PlayerTrial
                     // Режим показа (S106, T109o2): носитель уже играет с нуля (прямой пуск без
                     // состояния — запись грузится при старте окна), надпись «Показ» и кнопка
                     // «Остановить показ»; оценка не считается (сенсора на снимке нет)
-                    Checks.SetPreviewMode(true);
+                    Checks.StagePlay(PlaySteps.Preview);
                     game.SetPreview(true);
                     break;
                 case "settings-methods":
@@ -298,7 +298,7 @@ namespace PlayerTrial
                 timer.Stop();
                 if (uiMode != UiMode.Debug) { SetUiMode(UiMode.Debug); } // тур всегда работает в отладке (S57)
                 media.Pause();
-                Checks.SetPaused(true);
+                Checks.StagePlay(PlaySteps.Paused);
                 UpdatePlayButton();
                 if (speedSoundFile != null)
                 {

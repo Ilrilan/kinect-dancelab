@@ -270,11 +270,18 @@ namespace PlayerTrial
         bool IAttemptHost.StartGateSessionDemo { get => startGateSessionDemo; set => startGateSessionDemo = value; }
         string IAttemptHost.MenuHintText => preGame.MenuHintText;
 
-        // --- Поверхность проверок IGameChecks (T111f5a2): записи флагов хода танца от водителей
-        // проверок и снимков. Флаги живут у владельца (AttemptFeature, T111f3-lite) — записи идут
-        // в его внутренние свойства с записью ровно трёх флагов; водители зовут IGameChecks. ---
-        void IGameChecks.SetPaused(bool value) => attemptFeature.Paused = value;
-        void IGameChecks.SetPreviewMode(bool value) => attemptFeature.PreviewMode = value;
-        void IGameChecks.SetCountdownRemaining(int value) => attemptFeature.CountdownRemaining = value;
+        // --- Поверхность проверок IGameChecks (T111f5a2): записи состояния хода танца от водителей
+        // проверок и снимков. Флаги живут у владельца (AttemptFeature, T111f3-lite) — постановку
+        // шага ведёт AttemptFeature.StagePlay (T111f3c1b); на ступени Play тот же шаг пишет автомат
+        // тем же единственным методом записи (AttemptFlow.Jump, со сверкой с линзой); вне ступени
+        // это данные о носителе (пауза в библиотеке), автомат не трогается. ---
+        void IGameChecks.StagePlay(string step)
+        {
+            attemptFeature.StagePlay(step);
+            if (stage == Stage.Play)
+            {
+                attemptFlow.Jump(step);
+            }
+        }
     }
 }

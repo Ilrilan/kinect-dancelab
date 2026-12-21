@@ -28,7 +28,7 @@ namespace DanceLab.View.Tests
         public void InterfaceMap_EveryMember_ImplementedByWindow()
         {
             var map = typeof(MainWindow).GetInterfaceMap(typeof(IGameChecks));
-            var members = new[] { "SetPaused", "SetPreviewMode", "SetCountdownRemaining", "SetMediaOk", "SetMusicEnded", "SetGesturesFrozen" };
+            var members = new[] { "StagePlay", "SetMediaOk", "SetMusicEnded", "SetGesturesFrozen" };
             Assert.Equal(members.Length, map.InterfaceMethods.Length);
             foreach (var name in members)
             {
@@ -38,13 +38,13 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>На поверхности нет лишних членов сверх шести записей водителей (принцип 5:
+        /// <summary>На поверхности нет лишних членов сверх четырёх записей водителей (принцип 5:
         /// «все ли потребители используют все его члены?»).</summary>
         [Fact]
         public void Interface_HasNoExtraMembers()
         {
             var members = typeof(IGameChecks).GetMethods();
-            Assert.Equal(6, members.Length);
+            Assert.Equal(4, members.Length);
             Assert.All(members, m => Assert.True(m.ReturnType == typeof(void)));
         }
     }

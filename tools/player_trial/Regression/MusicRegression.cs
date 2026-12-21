@@ -469,7 +469,7 @@ namespace PlayerTrial
                     Checks.SetMusicEnded(false);
                     Checks.SetMediaOk(false); // часы трека на резерв, пока носитель не открылся
                     fallbackClock.Restart();
-                    Checks.SetPaused(false);
+                    Checks.StagePlay(PlaySteps.Playing);
                     media.Source = new Uri(shortPath9);
                     media.Play();
                     var opened9 = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(5));

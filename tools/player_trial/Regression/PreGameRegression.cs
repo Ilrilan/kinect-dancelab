@@ -3020,7 +3020,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                 if (mediaOk && !paused)
                 {
                     media.Pause();
-                    Checks.SetPaused(true);
+                    Checks.StagePlay(PlaySteps.Paused);
                     UpdatePlayButton();
                 }
 
@@ -3050,7 +3050,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                 if (mediaOk && !paused)
                 {
                     media.Pause();
-                    Checks.SetPaused(true);
+                    Checks.StagePlay(PlaySteps.Paused);
                     UpdatePlayButton();
                 }
 
@@ -3211,7 +3211,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        Checks.SetPaused(true);
+                        Checks.StagePlay(PlaySteps.Paused);
                         UpdatePlayButton();
                     }
 
@@ -3247,7 +3247,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        Checks.SetPaused(true);
+                        Checks.StagePlay(PlaySteps.Paused);
                         UpdatePlayButton();
                     }
 

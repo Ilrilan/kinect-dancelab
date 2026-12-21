@@ -112,5 +112,67 @@ namespace DanceLab.View.Tests
             Assert.Equal("PreGame.Menu → PreGame.Login; Program; тест", lines[1]); // без окончания
             journal.Dispose();
         }
+
+        /// <summary>Сверка перед командой без выравнивания (T111f3c1b): автомат и линза оба на
+        /// ступени Play и шаги разные — строка flow команды получает окончание
+        /// «; флаги разошлись: <шаг линзы>»; пересинхронизация по линзе идёт как раньше.</summary>
+        [Fact]
+        public void Handle_PlayStageMachineDiffersFromLens_FlowLineGetsSuffix()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var playing = FlowState.Play(PlaySteps.Playing);
+            var paused = FlowState.Play(PlaySteps.Paused);
+            var window = paused; // линза окна: шаг, которого автомат не знает
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            {
+                [playing] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Cancel, null)] = new FlowEdge(paused, "EnterPause"),
+                },
+                [paused] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Cancel, null)] = new FlowEdge(playing, "ResumePlay"),
+                },
+            };
+            var machine = new FlowMachine(table, playing);
+            var actions = new FlowActions();
+            actions.Register("EnterPause", _ => { });
+            actions.Register("ResumePlay", step => window = step.To); // окно пришло: сверка исхода сходится
+            var coordinator = new FlowCoordinator(machine, actions, journal, () => window);
+
+            coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
+
+            var line = Assert.Single(FlowLines(journal));
+            Assert.Equal("Play.Paused → Play.Playing; Cancel; Gesture; флаги разошлись: Paused", line);
+            journal.Dispose();
+        }
+
+        /// <summary>Вне ступени Play расхождения нет (T111f3c1b): автомат и линза оба на PreGame
+        /// с разными состояниями — строка flow без окончания.</summary>
+        [Fact]
+        public void Handle_OutsidePlayStage_NoMismatchSuffix()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var login = FlowState.PreGame(PreGameScreen.Login);
+            var styles = FlowState.PreGame(PreGameScreen.Styles);
+            var window = styles; // состояния разные, но оба вне ступени Play
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            {
+                [styles] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Cancel, null)] = new FlowEdge(login, "ShowMenu"),
+                },
+            };
+            var machine = new FlowMachine(table, login);
+            var actions = new FlowActions();
+            actions.Register("ShowMenu", step => window = step.To);
+            var coordinator = new FlowCoordinator(machine, actions, journal, () => window);
+
+            coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
+
+            var line = Assert.Single(FlowLines(journal));
+            Assert.Equal("PreGame.Styles → PreGame.Login; Cancel; Gesture", line);
+            journal.Dispose();
+        }
     }
 }
