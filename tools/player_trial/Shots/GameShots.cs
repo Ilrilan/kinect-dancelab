@@ -53,7 +53,7 @@ namespace PlayerTrial
 
             var aim = GestureAimAt(button);
             DriveGestures(GesturePointAt(aim.X, aim.Y), 9);
-            gesturesFrozen = true;
+            Checks.SetGesturesFrozen(true);
         }
 
 
@@ -77,7 +77,7 @@ namespace PlayerTrial
             var leader = step == TutorialStep.Stop ? StopPoseDemo.Pose() : GestureLeader.PoseAt(step, 0.3);
             preGame.Show(PreGameScreen.Tutorial);
             preGame.ShowTutorial(step, leader, null, shift.XM, shift.YM, 0.3);
-            gesturesFrozen = true;
+            Checks.SetGesturesFrozen(true);
             tutorialFrozen = true;
         }
 
@@ -111,7 +111,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        paused = true;
+                        Checks.SetPaused(true);
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
@@ -121,7 +121,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        paused = true;
+                        Checks.SetPaused(true);
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
@@ -133,7 +133,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        paused = true;
+                        Checks.SetPaused(true);
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
@@ -148,14 +148,14 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        paused = true;
+                        Checks.SetPaused(true);
                     }
 
                     UpdatePlayButton();
                     break;
                 case "countdown":
                     StartAttempt();
-                    countdownRemaining = 3;
+                    Checks.SetCountdownRemaining(3);
                     countdownText.Text = "3";
                     game.ShowCountdown(3);
                     break;
@@ -163,7 +163,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        paused = true;
+                        Checks.SetPaused(true);
                     }
                     ShowFinalOverlay();
                     break;
@@ -174,7 +174,7 @@ namespace PlayerTrial
                     if (mediaOk && !paused)
                     {
                         media.Pause();
-                        paused = true;
+                        Checks.SetPaused(true);
                     }
 
                     UpdatePlayButton();
@@ -185,7 +185,7 @@ namespace PlayerTrial
                     {
                         var aim = GestureAimAt(tracks);
                         DriveGestures(GesturePointAt(aim.X, aim.Y), 9);
-                        gesturesFrozen = true;
+                        Checks.SetGesturesFrozen(true);
                     }
 
                     break;
@@ -198,7 +198,7 @@ namespace PlayerTrial
                     if (mediaOk && paused)
                     {
                         media.Play();
-                        paused = false;
+                        Checks.SetPaused(false);
                     }
                     UpdatePlayButton();
                     break;
@@ -220,7 +220,7 @@ namespace PlayerTrial
                     // Режим показа (S106, T109o2): носитель уже играет с нуля (прямой пуск без
                     // состояния — запись грузится при старте окна), надпись «Показ» и кнопка
                     // «Остановить показ»; оценка не считается (сенсора на снимке нет)
-                    previewMode = true;
+                    Checks.SetPreviewMode(true);
                     game.SetPreview(true);
                     break;
                 case "settings-methods":
@@ -297,7 +297,7 @@ namespace PlayerTrial
                 timer.Stop();
                 if (uiMode != UiMode.Debug) { SetUiMode(UiMode.Debug); } // тур всегда работает в отладке (S57)
                 media.Pause();
-                paused = true;
+                Checks.SetPaused(true);
                 UpdatePlayButton();
                 if (speedSoundFile != null)
                 {
@@ -364,7 +364,7 @@ namespace PlayerTrial
                 {
                     currentCamera = cam;
                     ghost.CameraYawRad = YawRad(cam);
-                    mediaOk = false;
+                    Checks.SetMediaOk(false);
                     media.Source = new Uri(videoPath);
                     media.Play();
                     var opened = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));

@@ -896,7 +896,7 @@ namespace PlayerTrial
                 if (mediaOk && !paused)
                 {
                     media.Pause(); // итог показывают на паузе, как в конце носителя (T20, FinishPlayback)
-                    paused = true;
+                    Checks.SetPaused(true);
                 }
 
                 ShowFinalOverlay(); // без сенсора — «Трек закончен», итоговый путь тот же (T20)

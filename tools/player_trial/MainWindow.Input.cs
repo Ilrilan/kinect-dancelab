@@ -32,7 +32,7 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window
+    internal sealed partial class MainWindow : Window, IGameChecks
     {
 
         /// <summary>
@@ -1004,5 +1004,10 @@ namespace PlayerTrial
             ghost.ResetFrame();
             SetStatus(isGame ? "Игровое оформление: F4 или шестерёнка возвращают отладку." : "Режим пробы: " + opts.Seq + ".");
         }
+
+        // --- Поверхность проверок IGameChecks (T111f5a2): запись заморозки часов жестов от водителей
+        // снимков. Когда поле переедет к владельцу, поменяется только эта строка — водители зовут
+        // IGameChecks. ---
+        void IGameChecks.SetGesturesFrozen(bool value) => gesturesFrozen = value;
     }
 }

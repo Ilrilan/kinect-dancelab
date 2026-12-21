@@ -18,7 +18,7 @@ using DanceLab.Core.Profiles;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window, IMediaHost
+    internal sealed partial class MainWindow : Window, IMediaHost, IGameChecks
     {
         private MediaFeature? _mediaFeature;
 
@@ -100,5 +100,11 @@ namespace PlayerTrial
         DateTime IMediaHost.SpeedSoundAppliedUtc { get => speedSoundAppliedUtc; set => speedSoundAppliedUtc = value; }
         string? IMediaHost.SpeedSoundPendingSource { get => speedSoundPendingSource; set => speedSoundPendingSource = value; }
         int IMediaHost.SpeedSoundRetries { get => speedSoundRetries; set => speedSoundRetries = value; }
+
+        // --- Поверхность проверок IGameChecks (T111f5a2): записи флагов носителей от водителей
+        // проверок и снимков. Когда флаги переедут к владельцу (MediaFeature, T111f3-lite),
+        // поменяются только эти строки — водители зовут IGameChecks. ---
+        void IGameChecks.SetMediaOk(bool value) => mediaOk = value;
+        void IGameChecks.SetMusicEnded(bool value) => musicEnded = value;
     }
 }

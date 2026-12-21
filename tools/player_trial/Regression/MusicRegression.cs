@@ -466,10 +466,10 @@ namespace PlayerTrial
                     Say("шаг=короткаяМузыка файл=" + shortPath9 + " размер=" + new FileInfo(shortPath9).Length.ToString(inv) + "Б");
                     // переоткрытие записи с тестовым файлом: тот же путь, что загрузка записи без видео
                     HideFinalOverlay();
-                    musicEnded = false;
-                    mediaOk = false; // часы трека на резерв, пока носитель не открылся
+                    Checks.SetMusicEnded(false);
+                    Checks.SetMediaOk(false); // часы трека на резерв, пока носитель не открылся
                     fallbackClock.Restart();
-                    paused = false;
+                    Checks.SetPaused(false);
                     media.Source = new Uri(shortPath9);
                     media.Play();
                     var opened9 = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(5));

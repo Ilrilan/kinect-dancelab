@@ -35,7 +35,7 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window, IAttemptHost
+    internal sealed partial class MainWindow : Window, IAttemptHost, IGameChecks
     {
         private AttemptFeature? _attemptFeature;
 
@@ -263,5 +263,12 @@ namespace PlayerTrial
         bool IAttemptHost.StartGateSessionDemo { get => startGateSessionDemo; set => startGateSessionDemo = value; }
         bool IAttemptHost.PauseMenuOpen { get => pauseMenuOpen; set => pauseMenuOpen = value; }
         string IAttemptHost.MenuHintText => preGame.MenuHintText;
+
+        // --- Поверхность проверок IGameChecks (T111f5a2): записи флагов хода танца от водителей
+        // проверок и снимков. Когда флаги переедут к владельцу (AttemptFeature, T111f3-lite),
+        // поменяются только эти строки — водители зовут IGameChecks. ---
+        void IGameChecks.SetPaused(bool value) => paused = value;
+        void IGameChecks.SetPreviewMode(bool value) => previewMode = value;
+        void IGameChecks.SetCountdownRemaining(int value) => countdownRemaining = value;
     }
 }
