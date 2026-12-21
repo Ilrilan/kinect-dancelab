@@ -28,9 +28,10 @@ namespace PlayerTrial
     /// <summary>
     /// Часть класса PreGameChrome: настройки (specs/player/trial-settings.md,
     /// specs/player/trial-gesture-menu-confirmation.md). Удержание — specs/player/
-    /// trial-settings.md; включатели способов — S156, T156.
+    /// trial-settings.md; включатели способов — S156, T156. Реализует поверхность показа
+    /// фичи настроек ISettingsView (T111f5b): члены уже открыты, доступность не менялась.
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : ISettingsView
     {
         /// <summary>Метод подтверждения включателя экрана настроек (S156, T156): событие окна
         /// SettingsMethodToggled несёт метод и новое значение; границы («нельзя выключить всё»)
