@@ -3,9 +3,9 @@
 > Status: scenarios
 > Parent: [trial-architecture.md](trial-architecture.md) (задача T111f3)
 
-Ход танца (ожидание начальной позы, отсчёт, танец, пауза с меню и экранами ракурсов, итоги, показ записи) сегодня описан восемью полями-флагами фичи попытки, а ступень `Play` таблицы переходов содержит одну строку-мост (`Cancel` → `LegacyShake`). Этот контракт описывает, как те же состояния становятся именованными шагами ступени `Play` и какие строки таблицы их связывают. Поведение игры не меняется: каждое действие таблицы зовёт тот же код фичи попытки, что и сегодня.
+Ход танца (ожидание начальной позы, отсчёт, танец, пауза с меню и экранами ракурсов, итоги, показ записи) сегодня описан восемью полями-флагами фичи попытки, а ступень `Play` таблицы переходов содержит одну строку-мост (`Cancel` → `LegacyShake`). Этот контракт описывает, как те же состояния становятся именованными шагами ступени `Play` и какие строки таблицы их связывают. Поведение игры не меняется (отличия перечислены явно, раздел «Отличия от сегодняшнего поведения»): каждое действие таблицы зовёт тот же код, что и сегодня.
 
-Сценарии поведения — существующие, новых нет: [trial-dance-flow.md](trial-dance-flow.md) (S101–S107), [trial.md](trial.md) (S14, S20, S28), [trial-gesture-menu.md](trial-gesture-menu.md) (S103, S146, S148), [trial-layout-gesture.md](trial-layout-gesture.md) (S145–S149). Проект контракта составлен ведущим проекта 21.12.2026 по ночному заказу владельца (решения по умолчанию, показаны владельцу); к реализации — после разбора архитектурным критиком.
+Сценарии поведения — существующие, новых нет: [trial-dance-flow.md](trial-dance-flow.md) (S101–S107), [trial.md](trial.md) (S14, S20, S28), [trial-gesture-menu.md](trial-gesture-menu.md) (S103, S146, S148), [trial-layout-gesture.md](trial-layout-gesture.md) (S145–S149), [trial-voice-menu.md](trial-voice-menu.md) (пауза и итоги голосом). Проект контракта составлен ведущим проекта 21.12.2026 по ночному заказу владельца (решения по умолчанию, показан владельцу) и переработан по разбору архитектурного критика того же дня (`knowledge/status/reports/arch-critic-play-states.md`, вердикт «переработать»): в редакции 2 закрыты путь событий попытки, полнота таблицы против кода и определение записи шага. К реализации — после показа владельцу редакции 2.
 
 ---
 
@@ -19,7 +19,7 @@
 | `Countdown` | отсчёт попытки 3–5 с (S14) | `countdownRemaining > 0`, `resumeCountdown == false` |
 | `Prepare` | «Приготовиться» и отсчёт 3 с после паузы с откатом (S102) | `countdownRemaining > 0`, `resumeCountdown == true` |
 | `Playing` | танец идёт | `paused == false`, остальные признаки ложны |
-| `Paused` | трек на паузе, ничего не открыто (планшет паузы) | `paused`, меню и экраны закрыты |
+| `Paused` | трек на паузе, меню и экраны закрыты | `paused`, меню и экраны закрыты |
 | `PauseMenu` | меню паузы (S103) | `pauseMenuOpen` |
 | `PauseCamera` | экран положений паузы (S146, S148) | вид: `PauseCameraOpen` |
 | `PauseViews` | экран «Ракурсы эталона» паузы (S148) | вид: `PauseViewsOpen` |
@@ -28,7 +28,11 @@
 
 Пауза после позы остановки несёт отметку отката к началу позы (S102, сегодня `stopPoseRollback`) — это отдельное подсостояние паузы: к имени шага добавляется суффикс `.Stop` (`Paused.Stop`, `PauseMenu.Stop`, `PauseCamera.Stop`, `PauseViews.Stop`). Всего 14 шагов.
 
-## Правило чтения шага по сегодняшним полям (линза, этап подключения)
+Шаг `Paused` (с суффиксом и без) — пауза трека с закрытыми меню и экранами. Из живого ввода он сегодня недостижим: любая пауза открывает меню (`TogglePlay`), конец трека даёт итоги, смена ракурса закрывает экраны в меню. В него приходят только водители проверок (`IGameChecks.SetPaused`) и промежуточное состояние внутри `StartAttempt` (носитель на паузе до отсчёта). Строки из него заведены, чтобы прогоны проверок через него шли по таблице, а не мимо неё.
+
+Состояния вида, шагом не являющиеся, — страница экрана положений и раскрытый ряд второго ракурса: они меняются строками с исходом «тот же шаг» и в шаг не входят.
+
+## Правило чтения шага по сегодняшним полям (линза, этапы b)
 
 Порядок проверки — сверху вниз, первая подошедшая строка даёт шаг:
 
@@ -45,7 +49,7 @@
 | 9 | `pauseMenuOpen` | `PauseMenu` |
 | 10 | иначе | `Paused` |
 
-Для строк 7–10: `stopPoseRollback` даёт суффикс `.Stop`. На этапе, когда автомат станет источником истины (задача T111f3c), линза снимается: шаг читается у автомата, а поля становятся производными от шага.
+Для строк 7–10: `stopPoseRollback` даёт суффикс `.Stop`. Линза живёт до задачи T111f3c1: пока автомат не стал источником истины, координатор читает шаг по этому правилу.
 
 ## Команды и события ступени Play
 
@@ -56,144 +60,203 @@
 | `Cancel` | покачивание (жест), голосовое «нет» |
 | `Press` с целью `PlayPause` | кнопка «Плей/Пауза» нижней полосы, клавиша `Space` |
 | `Resume` | кнопка «Продолжить» меню паузы, голосовое «продолжить» |
-| `Restart` | кнопка «Сначала», клавиша `R`, голосовое «сначала» |
-| `Retry` | кнопка «Старт» итогов, голосовое «старт» на итогах |
-| `Start` | голосовое «старт» на паузе, кнопка «Попытка» |
-| `ToTracks` | «К трекам» меню паузы и итогов, голосовое «к трекам» |
-| `Press` с целями `PauseCamera`, `PauseViews`, `PauseCamera:<cNN>`, `PauseSecond:<n>`, `PauseViewsCount:<n>` | кнопки экранов ракурсов паузы |
+| `Restart` | кнопка «Сначала» нижней полосы и меню паузы, клавиша `R`, голосовое «сначала» (на паузе) |
+| `Retry` | кнопка «Старт» итоговой карточки |
+| `Start` | кнопка «Старт» нижней полосы, голосовое «старт» (на паузе и на итогах) |
+| `ToTracks` | «К трекам» шапки (на любом шаге ступени), меню паузы и итоговой карточки, голосовое «к трекам» |
+| `Press` с целью `PauseCameraScreen` | кнопка ракурса «◉» нижней полосы, «Ракурс» меню паузы |
+| `Press` с целью `PauseViewsScreen` | «Ракурсы ›» экрана положений |
+| `Press` с целью `PauseSecondRow` | «Второй ›» экрана «Ракурсы эталона» |
+| `Press` с целью `PauseMainRow` | «Основной ›» ряда второго ракурса |
+| `Press` с целями `PauseCamera:<cNN>`, `PauseSecond:<n>` | положение в основном ряду и в ряду второго ракурса |
+| `Press` с целями `PauseViewsCount:<n>` | «Один ракурс»/«Два ракурса», голосовые «один ракурс»/«два ракурса» |
 | `Press` с целью `Camera:<cNN>` | голосовое «ракурс N» на паузе |
+| `Press` с целями `PauseScreensClose`, `PauseViewsClose` | щелчок по затемнению экрана положений и экрана «Ракурсы эталона» |
+| `Press` с целью `StopPreview` | кнопка «Остановить показ» |
 | `PageNext`, `PagePrev` | голосовые «дальше» и «назад» на экране положений, листание у края |
 | `Confirm` | кивок (жест), голосовое «да» — на ступени Play строк нет |
 
-События попытки — новые виды команд с единственным источником `Program` (источники ввода подать их не могут): `CountdownTick` (секундный тик отсчёта), `StartPoseHeld` (начальная поза удержана), `PlaybackEnded` (конец носителя: видео, музыка или движение), `StopPoseFired` (сработала поза остановки, с номером игрока в `TargetId`).
+В игровом оформлении нижняя полоса (`PlayPause`, `Restart`, `Start`, `PauseCameraScreen`) видна, когда меню паузы не запрошено и итоги не показаны (`GameChrome.UpdateBottomVisibility`): на `WaitStartPose`, `Countdown`, `Prepare`, `Playing`, `Preview` и `Paused` с суффиксом и без. На `PauseMenu`, `PauseCamera`, `PauseViews` и `Final` этих кнопок на экране нет; те же команды туда приходят с клавиатуры и голосом.
 
-Кнопки: до задачи T111f5d2 (кнопки с объявленными командами) обработчики нажатий окна подают команды `Press` с источником `Pointer` через общий вход `UserInput`; после T111f5d2 то же делает `PointerInput` по объявлению на кнопке — таблица не меняется.
+События попытки — новые виды команд с единственным источником `Program`: `CountdownTick` (секундный тик отсчёта), `StartPoseHeld` (начальная поза удержана), `PlaybackEnded` (конец носителя: видео, музыка или движение), `StopPoseFired` (сработала поза остановки, с номером игрока в `TargetId`). Источники ввода (`GestureInput`, `VoiceInput`, `PointerInput`, `KeyboardInput`) подать их не могут: `UserInput` принимает виды-события только с источником `Program`.
+
+Путь события: фича попытки не знает переходников ввода (принцип 1 родительского контракта, К7: от `FlowCoordinator` и источников ввода фичи не зависят). Она подаёт событие через поверхность `IAttemptFlow`, объявленную в файле фичи и переданную окном (образец — `IAttemptActions`); реализация окна ставит источник `Program` и подаёт команду в общий вход. Фича держит состояние событий (секунды отсчёта, удержание позы, сработавший игрок), автомат — только маршрут.
+
+Кнопки: до задачи T111f5d2 обработчики нажатий окна подают команды через общий вход `UserInput`: кнопки с видовым смыслом — своим видом команды (`Resume`, `Restart`, `Start`, `Retry`, `ToTracks`), остальные — `Press` с целью; жест по кнопке-цели зовёт тот же обработчик. После T111f5d2 то же делает `PointerInput` по объявлению на кнопке; таблица не меняется.
+
+Внутренние переходы экранов ракурсов паузы («Ракурсы ›», «Второй ›», «Основной ›», щелчок по затемнению) сегодня меняют экран внутри `GameChrome` напрямую. По этому контракту вид только поднимает событие, окно подаёт команду, экран меняет действие через операцию фичи попытки: иначе шаг и экран разойдутся, когда автомат станет источником истины.
 
 ## Таблица переходов ступени Play
 
-Запись `A → B`: действие `A`, допустимые исходы `B` (первый — ожидаемый, остальные — также допустимые; сверка состояния после действия допускает любой из перечисленных, в журнале пишется фактический). «—» — строки нет: команда на этом шаге ничего не делает. Суффикс `*` у шага паузы означает оба варианта — без суффикса и `.Stop`; исход сохраняет суффикс, если не сказано иное.
+Запись `A → B`: действие `A`, допустимые исходы `B` (первый — ожидаемый, остальные — также допустимые). Сверка состояния после действия допускает любой из перечисленных исходов; в журнале пишется фактический. «—» — строки нет: команда на этом шаге ничего не делает. Суффикс `*` у шага паузы означает оба варианта — без суффикса и `.Stop`; «тот же суффикс» — исход носит суффикс шага из первой колонки; «тот же шаг» — состояние не меняется (в том числе страница и раскрытый ряд). Запись «`X` / `.Stop: Y`» в колонке исходов: без суффикса исход `X`, с суффиксом — `Y`.
 
 | Шаг | Команда | Действие | Исходы |
 |---|---|---|---|
-| `WaitStartPose` | `Restart` | `AttemptRestart` | `Countdown`, `WaitStartPose`, `Playing` |
-| `WaitStartPose` | `Start` | `AttemptStart` | `Countdown`, `WaitStartPose` |
+| `WaitStartPose` | `Restart` | `AttemptRestart` | `WaitStartPose`, `Playing` |
+| `WaitStartPose` | `Start` | `AttemptStart` | `WaitStartPose`, `Countdown` |
 | `WaitStartPose` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
 | `WaitStartPose` | `StartPoseHeld` | `CountdownRestart` | `Countdown` |
 | `Countdown` | `Restart` | `AttemptRestart` | `Countdown`, `WaitStartPose` |
+| `Countdown` | `Start` | `AttemptStart` | `Countdown`, `WaitStartPose` |
 | `Countdown` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
 | `Countdown` | `CountdownTick` | `CountdownTick` | `Countdown`, `Playing` |
 | `Countdown` | `PlaybackEnded` | `AttemptFinish` | `Final` |
 | `Prepare` | `Restart` | `AttemptRestart` | `Countdown`, `WaitStartPose` |
+| `Prepare` | `Start` | `AttemptStart` | `Countdown`, `WaitStartPose` |
 | `Prepare` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
 | `Prepare` | `CountdownTick` | `CountdownTick` | `Prepare`, `Playing` |
 | `Prepare` | `PlaybackEnded` | `AttemptFinish` | `Final` |
-| `Playing` | `Press: PlayPause` | `AttemptPlayPause` | `PauseMenu` |
-| `Playing` | `Restart` | `AttemptRestartFromZero` | `Playing` |
+| `Playing` | `Press: PlayPause` | `AttemptPlayPause` | `PauseMenu`, `Playing` |
+| `Playing` | `Restart` | `AttemptRestart` | `Playing`, `WaitStartPose` |
+| `Playing` | `Start` | `AttemptStart` | `Countdown`, `WaitStartPose` |
+| `Playing` | `Press: PauseCameraScreen` | `PauseCameraOpen` | `PauseCamera`, `Playing` |
 | `Playing` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
 | `Playing` | `StopPoseFired` | `StopPosePause` | `PauseMenu.Stop` |
 | `Playing` | `PlaybackEnded` | `AttemptFinish` | `Final` |
-| `Paused*` | `Cancel` | `PauseResume` | `Playing`, `Prepare` |
-| `Paused*` | `Press: PlayPause` | `AttemptPlayPause` | `Playing`, `Prepare` |
-| `Paused*` | `Resume` | `PauseResume` | `Playing`, `Prepare` |
-| `Paused*` | `Restart` | `AttemptRestart` | `Playing`, `Countdown`, `WaitStartPose` |
+| `Paused*` | `Cancel` | `PauseResume` | `Playing` / `.Stop: Prepare`; без суффикса — также тот же шаг (носитель не открыт) |
+| `Paused*` | `Press: PlayPause` | `AttemptPlayPause` | как для `Cancel` |
+| `Paused*` | `Resume` | `PauseResume` | как для `Cancel` |
+| `Paused*` | `Restart` | `AttemptRestart` | `Playing`, `WaitStartPose` |
 | `Paused*` | `Start` | `AttemptStart` | `Countdown`, `WaitStartPose` |
+| `Paused*` | `Press: PauseCameraScreen` | `PauseCameraOpen` | `PauseCamera` (тот же суффикс) |
+| `Paused*` | `Press: Camera:<cNN>` | `SwitchAngle` | тот же шаг |
+| `Paused*` | `Press: PauseViewsCount:<n>` | `PauseViewsCount` | тот же шаг |
 | `Paused*` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
-| `Paused*` | `Press: PauseCamera` | `PauseCameraOpen` | `PauseCamera` (с тем же суффиксом) |
-| `Paused*` | `Press: Camera:<cNN>` | `SwitchAngle` | тот же шаг, `PauseMenu` (тот же суффикс) |
-| `PauseMenu*` | `Cancel` | `PauseResume` | `Playing`, `Prepare` |
-| `PauseMenu*` | `Press: PlayPause` | `AttemptPlayPause` | `Playing`, `Prepare` |
-| `PauseMenu*` | `Resume` | `PauseResume` | `Playing`, `Prepare` |
-| `PauseMenu*` | `Restart` | `AttemptRestart` | `Playing`, `Countdown`, `WaitStartPose` |
+| `PauseMenu*` | `Cancel` | `PauseResume` | `Playing` / `.Stop: Prepare`; без суффикса — также тот же шаг (носитель не открыт) |
+| `PauseMenu*` | `Press: PlayPause` | `AttemptPlayPause` | как для `Cancel` |
+| `PauseMenu*` | `Resume` | `PauseResume` | как для `Cancel` |
+| `PauseMenu*` | `Restart` | `AttemptRestart` | `Playing`, `WaitStartPose` |
 | `PauseMenu*` | `Start` | `AttemptStart` | `Countdown`, `WaitStartPose` |
+| `PauseMenu*` | `Press: PauseCameraScreen` | `PauseCameraOpen` | `PauseCamera` (тот же суффикс) |
+| `PauseMenu*` | `Press: PauseViewsCount:<n>` | `PauseViewsCount` | тот же шаг |
+| `PauseMenu*` | `Press: Camera:<cNN>` | `SwitchAngle` | тот же шаг |
 | `PauseMenu*` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
-| `PauseMenu*` | `Press: PauseCamera` | `PauseCameraOpen` | `PauseCamera` (с тем же суффиксом) |
-| `PauseMenu*` | `Press: Camera:<cNN>` | `SwitchAngle` | `PauseMenu` (тот же суффикс) |
 | `PauseCamera*` | `Cancel` | `PauseCameraClose` | `PauseMenu` (тот же суффикс) |
-| `PauseCamera*` | `Press: PlayPause` | `AttemptPlayPause` | `Playing`, `Prepare` |
-| `PauseCamera*` | `Resume` | `PauseResume` | `Playing`, `Prepare` |
-| `PauseCamera*` | `Restart` | `AttemptRestart` | `Playing`, `Countdown`, `WaitStartPose` |
+| `PauseCamera*` | `Press: PlayPause` | `AttemptPlayPause` | `Playing` / `.Stop: Prepare`; без суффикса — также тот же шаг (носитель не открыт) |
+| `PauseCamera*` | `Resume` | `PauseResume` | как для `Press: PlayPause` |
+| `PauseCamera*` | `Restart` | `AttemptRestart` | `Playing`, `WaitStartPose` |
 | `PauseCamera*` | `Start` | `AttemptStart` | `Countdown`, `WaitStartPose` |
-| `PauseCamera*` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
-| `PauseCamera*` | `Press: PauseViews` | `PauseViewsOpen` | `PauseViews` (с тем же суффиксом) |
+| `PauseCamera*` | `Press: PauseViewsScreen` | `PauseViewsOpen` | `PauseViews` (тот же суффикс) |
+| `PauseCamera*` | `Press: PauseMainRow` | `PauseMainRow` | тот же шаг |
 | `PauseCamera*` | `Press: PauseCamera:<cNN>` | `SwitchAngle` | `PauseMenu` (тот же суффикс) |
-| `PauseCamera*` | `Press: PauseSecond:<n>`, `Press: PauseViewsCount:<n>` | `PauseSecondView`, `PauseViewsCount` | тот же шаг |
+| `PauseCamera*` | `Press: PauseSecond:<n>` | `PauseSecondView` | тот же шаг |
+| `PauseCamera*` | `Press: PauseViewsCount:<n>` | `PauseViewsCount` | тот же шаг |
+| `PauseCamera*` | `Press: PauseScreensClose` | `PauseCameraClose` | `PauseMenu` (тот же суффикс) |
+| `PauseCamera*` | `Press: Camera:<cNN>` | `SwitchAngle` | `PauseMenu` (тот же суффикс), тот же шаг (положение недоступно) |
 | `PauseCamera*` | `PageNext`, `PagePrev` | `PauseCameraPage` | тот же шаг |
-| `PauseCamera*` | `Press: Camera:<cNN>` | `SwitchAngle` | `PauseMenu` (тот же суффикс) |
+| `PauseCamera*` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
 | `PauseViews*` | `Cancel` | `PauseViewsClose` | `PauseCamera` (тот же суффикс) |
-| `PauseViews*` | `Press: PlayPause` | `AttemptPlayPause` | `Playing`, `Prepare` |
-| `PauseViews*` | `Resume` | `PauseResume` | `Playing`, `Prepare` |
-| `PauseViews*` | `Restart` | `AttemptRestart` | `Playing`, `Countdown`, `WaitStartPose` |
+| `PauseViews*` | `Press: PlayPause` | `AttemptPlayPause` | `Playing` / `.Stop: Prepare`; без суффикса — также тот же шаг (носитель не открыт) |
+| `PauseViews*` | `Resume` | `PauseResume` | как для `Press: PlayPause` |
+| `PauseViews*` | `Restart` | `AttemptRestart` | `Playing`, `WaitStartPose` |
 | `PauseViews*` | `Start` | `AttemptStart` | `Countdown`, `WaitStartPose` |
+| `PauseViews*` | `Press: PauseViewsCount:<n>` | `PauseViewsCount` | тот же шаг |
+| `PauseViews*` | `Press: PauseSecondRow` | `PauseSecondRowOpen` | `PauseCamera` (тот же суффикс) |
+| `PauseViews*` | `Press: PauseViewsClose` | `PauseViewsClose` | `PauseCamera` (тот же суффикс) |
+| `PauseViews*` | `Press: Camera:<cNN>` | `SwitchAngle` | `PauseMenu` (тот же суффикс), тот же шаг (положение недоступно) |
 | `PauseViews*` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
 | `Final` | `Retry` | `AttemptStart` | `Countdown`, `WaitStartPose` |
 | `Final` | `Start` | `AttemptStart` | `Countdown`, `WaitStartPose` |
 | `Final` | `ToTracks` | `LeaveFinal` | `PreGame.Menu` |
-| `Final` | `Restart` | `AttemptRestart` | `Playing`, `Countdown`, `WaitStartPose` |
+| `Final` | `Restart` | `AttemptRestart` | `Playing`, `WaitStartPose` |
 | `Final` | `Press: PlayPause` | `AttemptPlayPause` | `Playing`, `Final` |
-| `Preview` | `PlaybackEnded` | `PreviewEnd` | `PreGame.PreviewDone` |
-| `Preview` | `StopPoseFired` | `PreviewEnd` | `PreGame.PreviewDone` |
+| `Final` | `PlaybackEnded` | `AttemptFinish` | `Final` |
+| `Preview` | `PlaybackEnded` | `AttemptFinish` | `PreGame.PreviewDone` |
+| `Preview` | `StopPoseFired` | `StopPosePause` | `PreGame.PreviewDone` |
 | `Preview` | `Press: StopPreview` | `PreviewEnd` | `PreGame.PreviewDone` |
+| `Preview` | `ToTracks` | `LeaveAttempt` | `PreGame.Menu` |
+| `Preview` | `Start` | `AttemptStart` | `Preview` |
 
-Вход в ступень и выход из неё вне этих строк — программные переходы окна (загрузка записи, начало показа, возврат в начало), как сегодня; они пишутся в журнал отдельной записью (`NoteProgram`) и в этом контракте не таблицируются.
+В таблице 74 строки; в ядре каждая строка с `*` даёт две (без суффикса и с `.Stop`) — 116 строк, строка листания — два вида команды. Вход в ступень и выход из неё вне этих строк — программные переходы окна (загрузка записи, начало показа, «Танцевать» экрана «Показ закончен», возврат в начало); они пишутся в автомат и в журнал отдельной записью (`NoteProgram`, T111f3c1) и в этом контракте не таблицируются.
 
 Уточнения к строкам:
 
-- `PauseResume`: на шаге с суффиксом `.Stop` — продолжение с откатом к началу позы и отсчётом «Приготовиться» (исход `Prepare`); без суффикса — продолжение с места (исход `Playing`).
-- `AttemptStart` (S14, T20): ожидание начальной позы включается, когда есть сенсорная сессия и задан режим входа через ожидание (`StartGateWanted`) — исход `WaitStartPose`; иначе полный отсчёт — `Countdown`.
-- `AttemptRestart`: «Сначала» во время отсчёта перезапускает отсчёт (`Countdown`), при ожидании позы — остаётся в ожидании (`WaitStartPose`), из паузы и танца — пуск с нуля (`Playing`) или ожидание позы (`WaitStartPose`).
-- `AttemptPlayPause` на `Final`: `Space` на итоге рестартует с нуля (T20); если носитель не на конце — продолжение под итоговой карточкой (`Final`).
-- `SwitchAngle` голосом на паузе закрывает экран положений, если он был открыт (сегодня так делает смена ракурса).
-- `PlaybackEnded` на шагах паузы и отсчёта переводит в `Final` тем же действием `AttemptFinish` (`FinishPlayback`); на `WaitStartPose` носитель стоит на нуле, события не бывает — строки нет.
+- Исход по суффиксу. `PauseResume` и `AttemptPlayPause` на паузе с отметкой отката ведут отсчёт «Приготовиться» (исход `Prepare`), без отметки — продолжение с места (`Playing`). Список исходов сужен по суффиксу: сверка после действия не должна пропускать исход, невозможный при данном суффиксе. Исход «тот же шаг» без суффикса — продолжение с паузы, где носитель не открыт (только проверки: из живого ввода пауза без носителя не возникает).
+- `AttemptStart` (S14, T20): ожидание начальной позы включается, когда есть сенсорная сессия или суррогат (`StartGateWanted`) — исход `WaitStartPose`; иначе полный отсчёт — `Countdown`.
+- `AttemptRestart`: все пользовательские «Сначала» (кнопки, `R`, голос) идут через ожидание позы (`RestartFromZero(viaStartGate: true)`). Во время отсчёта — перезапуск отсчёта (`Countdown`); при ожидании позы — ожидание (`WaitStartPose`); из танца, паузы и итогов — ожидание позы или пуск с нуля (`Playing`). Вызов `RestartFromZero()` без ожидания — внутренний, по концу отсчёта, строкой не является.
+- `AttemptPlayPause` (`PlayOrResume`): на паузе — `ResumeFromPause` (как `PauseResume`); на танце и итогах — `TogglePlay`: пауза с меню (`PauseMenu`); `Space` на итогах рестартует с нуля (T20), а если носитель не на конце — продолжает под итоговой карточкой (`Final`). Танец без открытого носителя паузе не поддаётся (тот же шаг).
+- `PauseCameraOpen` (`OpenPauseCameraScreens`): в танце сначала ставит паузу с меню (без отметки отката), затем открывает экран положений; в ожидании позы и во время отсчётов экран не открывается (строк нет); пауза без носителя не встаёт (тот же шаг).
+- `SwitchAngle` (S55, S134): выбор положения на экране положений сначала закрывает экраны в меню, затем меняет ракурс — исход `PauseMenu` всегда. Голосовой «ракурс N» меняет ракурс тем же путём: доступное положение или текущее закрывает экраны в меню; недоступное (или запись без видеофайла) ничего не меняет. С меню без экранов и с паузей без экранов шаг не меняется.
+- `PauseViewsCount`, `PauseSecondView`, `PauseMainRow`, `PauseCameraPage`: шаг не меняют (число ракурсов, второй ракурс, ряд и страница — состояние вида и настроек ракурсов).
+- `PlaybackEnded` (`FinishPlayback`): на `WaitStartPose` носитель стоит на нуле — события не бывает; на шагах паузы носитель стоит — события не бывает. На `Final` событие бывает, когда танец продолжили под итоговой карточкой: итоги показываются снова.
+- `Start` на `Preview`: кнопка «Старт» нижней полосы в показе видна и сегодня ставит носитель показа на паузу (отсчёт и рестарт в показе ничего не делают). Поведение сохранено строкой с исходом «тот же шаг»; вопрос владельцу — в конце контракта.
 
 ## Действия
 
-Имя действия — ключ, по которому окно (`FlowActions`) зовёт код. Все тела — существующие методы, новых решений о ходе танца нет.
+Имя действия — ключ, по которому окно (`FlowActions`) зовёт код. Все тела — существующие методы; новые методы — тонкие операции экранов паузы.
 
 | Действие | Что зовёт |
 |---|---|
 | `AttemptStart` | `AttemptFeature.StartAttempt()` |
 | `AttemptRestart` | `AttemptFeature.RestartFromZero(viaStartGate: true)` |
-| `AttemptRestartFromZero` | `AttemptFeature.RestartFromZero()` |
 | `AttemptPlayPause` | `AttemptFeature.PlayOrResume()` |
 | `PauseResume` | `AttemptFeature.ResumeFromPause()` |
 | `PauseCameraOpen`, `PauseCameraClose` | `AttemptFeature.OpenPauseCameraScreens()`, `ClosePauseCameraScreens()` |
-| `PauseViewsOpen`, `PauseViewsClose` | открытие и закрытие экрана «Ракурсы эталона» паузы (сегодня — у вида `GameChrome`; фича попытки получает две операции) |
-| `SwitchAngle`, `PauseSecondView`, `PauseViewsCount`, `PauseCameraPage` | `ViewsFeature`: смена ракурса, второй ракурс, число ракурсов, страница экрана положений |
-| `StopPosePause` | `AttemptFeature.FireStopPose(номер игрока)` |
-| `AttemptFinish` | `AttemptFeature.FinishPlayback()` |
+| `PauseViewsOpen`, `PauseViewsClose`, `PauseSecondRowOpen`, `PauseMainRow` | операции фичи попытки над экранами паузы: `OpenPauseViewsScreen()`, `ClosePauseViewsToCamera()`, `OpenPauseSecondRow()`, `OpenPauseMainRow()` (новые тонкие методы — вызовы вида) |
+| `PauseCameraPage` | `AttemptFeature.TurnPauseCameraPage(шаг)`: `+1` для `PageNext`, `-1` для `PagePrev` (новый тонкий метод — вызов вида) |
+| `SwitchAngle`, `PauseSecondView`, `PauseViewsCount` | `ViewsFeature`: `SwitchAngle(<цель>)`, `PickSecondView(<н>)`, `SetViewsCount(<н>)`; после двух последних — `AttemptFeature.RefreshPauseCameraScreens()` |
+| `StopPosePause` | `AttemptFeature.FireStopPose(номер игрока)`; в показе поза остановки кончает показ тем же методом |
+| `AttemptFinish` | `AttemptFeature.FinishPlayback()`; в показе конец носителя кончает показ тем же методом |
+| `PreviewEnd` | `MediaFeature.StopPreviewByButton()` |
 | `CountdownTick`, `CountdownRestart` | `AttemptFeature.CountdownTick()`, `RestartAttemptCountdown()` |
-| `LeaveAttempt`, `LeaveFinal` | `RecordCardFeature.BackToLibrary()` (второе — после `HideFinalOverlay`) |
-| `PreviewEnd` | `MediaFeature.EndPreview(…)` |
+| `LeaveAttempt` | `RecordCardFeature.BackToLibrary()` |
+| `LeaveFinal` | `AttemptFeature.HideFinalOverlay()`, затем `RecordCardFeature.BackToLibrary()` |
 
 ## Контракт (проект)
 
 ### Новое публичное API
 
 - `PlaySteps` (ядро, `DanceLab.Core/Flow`): имена шагов и правило суффикса `.Stop`; `FlowState.Play(step)`.
+- `Targets` (ядро, `DanceLab.Core/Flow`): единый список имён целей нажатия (принцип 7 родительского контракта): `PlayPause`, `PauseCameraScreen`, `PauseViewsScreen`, `PauseSecondRow`, `PauseMainRow`, `PauseScreensClose`, `PauseViewsClose`, `StopPreview`; составные цели строятся функциями с аргументом: `PauseCamera(cNN)`, `PauseSecond(n)`, `PauseViewsCount(n)`, `Camera(cNN)` — вид `имя:аргумент`.
+- Составные цели в таблице: строка задаётся ключом с префиксом `имя:`; машина ищет точный ключ, затем (для `Press`) ключ по префиксу до последнего двоеточия включительно; действие получает полный `TargetId` (имя и аргумент). Цели без двоеточия работают как раньше.
 - `CommandKind` дополняется видами-событиями: `CountdownTick`, `StartPoseHeld`, `PlaybackEnded`, `StopPoseFired`; `UserInput` принимает их только с источником `Program`.
 - `FlowEdge` получает список допустимых исходов (кроме первого): сверка после действия допускает любой из них, журнал пишет фактический.
-- `PlayerFlow`: строки ступени `Play` по таблице выше; строка-мост `LegacyShake` и корневой ключ с пустым шагом снимаются.
-- `KeyboardInput` (переходник): `Space` → `Press: PlayPause`, `R` → `Restart`, источник `Keyboard`.
+- `PlayerFlow`: строки ступени `Play` по таблице выше; строки с `*` задаются одним описанием на оба варианта суффикса; строка-мост `LegacyShake` и корневой ключ с пустым шагом снимаются.
+- `KeyboardInput` (переходник): `Space` → `Press: PlayPause`, `R` → `Restart`, источник `Keyboard`; строку ввода `key` командных клавиш пишет он сам (принцип 3 родительского контракта: строку ввода пишет источник), окно оставляет себе некомандные клавиши (`F4`, `F11`, `G`, `V`) и их строку `key`.
+
+### Поверхность хода фичи попытки
+
+`IAttemptFlow` — внутренний интерфейс, объявленный в файле фичи попытки рядом с `IAttemptActions`; реализует окно и передаёт фиче в конструкторе (новый параметр конструктора; зависимость направлена от окна к фиче, как у `IAttemptActions`).
+
+| Член | Этап | Что делает |
+|---|---|---|
+| `void Emit(CommandKind kind, string targetId)` | T111f3b4 | подаёт событие попытки в автомат с источником `Program` |
+| `string Step { get; }` | T111f3c1 | текущий шаг ступени `Play` у автомата (имя без `Play.`); вне ступени `Play` — пустая строка |
+| `void Jump(string step)` | T111f3c1 | запись шага автомата: тот же единственный метод записи `FlowMachine.Jump`, что у водителей проверок; строку журнала не пишет |
+
+Фича поля шага не держит: шаг хранит только автомат, `Jump` — единственная запись. Строку перехода `flow` пишет координатор после действия таблицы; программные переходы окна пишет `NoteProgram` (образец `MainWindow.Login.cs`). Второго писателя строки `flow` нет.
 
 ### Изменения существующего API
 
-- `FlowCoordinator`: линза состояния на ступени `Play` возвращает именованный шаг по правилу выше; после действия сверяет фактический шаг с допустимыми исходами строки.
-- `VoiceInput`: голосовые команды паузы и итогов («продолжить», «сначала», «старт», «к трекам», «ракурс N», «два ракурса», «один ракурс», «дальше», «назад» на экране положений) идут командами через общий вход; из `LegacyVoiceCommand` эти ветки удаляются. Голосовые «нет» и «назад» вне экрана положений остаются прежним маршрутом до решения владельца (заметка в задаче T111f2b2 родительского контракта).
-- `GestureInput`: покачивание на ступени `Play` идёт командой `Cancel` в настоящие строки; из моста `LegacyShake` ветки удаляются.
-- Обработчики нажатий окна (кнопки паузы и итогов, «Плей/Пауза», «Старт», «К трекам», «Остановить показ») подают `Press` с источником `Pointer`.
-- Фича попытки подаёт события `CountdownTick`, `StartPoseHeld`, `PlaybackEnded`, `StopPoseFired` с источником `Program`.
+- `FlowCoordinator`: линза состояния на ступени `Play` возвращает именованный шаг по правилу выше (T111f3b0); после действия сверяет фактический шаг с допустимыми исходами строки. На T111f3c1 линза снимается: перед командой координатор не пересинхронизирует автомат по окну, фактический шаг читается у автомата; `NoteProgram` кроме строки журнала пишет переход в автомат тем же `Jump`.
+- `IAttemptView` (фича попытки → вид): добавляются операции экранов паузы `OpenPauseViews`, `ClosePauseViewsToCamera`, `OpenPauseSecondRow`, `OpenPauseMainRow`, `TurnPauseCameraPage`.
+- `GameChrome`: кнопки и затемнения экранов ракурсов паузы перестают звать свои методы экрана напрямую и поднимают события (`PauseViewsScreenClick`, `PauseSecondRowClick`, `PauseMainRowClick`, `PauseScreensCloseClick`, `PauseViewsCloseClick`, `PauseCameraPicked`, `PauseSecondPicked`, `PauseViewsCountSelected`); окно подаёт по ним команды `Press`.
+- `VoiceInput`: голосовые команды паузы и итогов («продолжить», «сначала», «старт», «к трекам», «ракурс N», «два ракурса», «один ракурс», «дальше», «назад» на экране положений) идут командами через общий вход; из `LegacyVoiceCommand` эти ветки удаляются. Голосовые «нет» и «назад» остаются прежним маршрутом до решения владельца (заметка в задаче T111f2b2 родительского контракта).
+- `GestureInput`: покачивание на ступени `Play` идёт командой `Cancel` в настоящие строки; листание у края на экране положений — командами `PageNext`/`PagePrev`; мост `LegacyShake` снимается.
+- Обработчики нажатий окна (полоса, меню паузы, итоги, «Остановить показ», «К трекам» шапки, экраны паузы) подают команды через общий вход вместо прямых вызовов фич.
 
-### Этап, когда автомат становится источником истины (задача T111f3c)
+### Этап T111f3c1: автомат — источник истины, фича пишет шаг
 
-- Фича попытки получает узкую поверхность хода: текущий шаг и переход `Go(step)`; каждое место, где сегодня пишутся поля-флаги, пишет шаг.
-- Поля `paused`, `pauseMenuOpen`, `finalShown`, `previewMode`, `startGate`, `resumeCountdown`, `stopPoseRollback` становятся свойствами только для чтения, производными от шага; `countdownRemaining` остаётся счётчиком (данные), но значим только на `Countdown` и `Prepare`.
+- В каждом месте, где сегодня пишутся поля-флаги хода, фича пишет шаг: `flow.Jump(<шаг>)`. Группы записей одного метода заменяются одним переходом: например, `RestartFromZero` пишет один шаг по своим условиям — ожидание позы, отсчёт или танец. Промежуточные состояния, которые сегодня читаются внутри метода (носитель на паузе до отсчёта в `StartAttempt`), — тоже шаг (`Paused`).
+- Поля-флаги на этом этапе остаются полями, но пишутся только рядом с переходом и только в фиче. Сверка на каждом переходе: правило линзы (десять строк выше) остаётся чистой функцией; реализация `Jump` в окне после записи сверяет «шаг автомата = линза(поля)» (всегда, не только в прогонах), расхождение пишется в журнал строкой `flow` с окончанием «; флаги разошлись: <шаг>».
 - `IGameChecks`: установщики `SetPaused`, `SetPreviewMode`, `SetCountdownRemaining` снимаются; водители проверок и снимков переводятся на `Jump(FlowState.Play(step))` (задача T111f5a2 родительского контракта).
 - Линза на ступени `Play` снимается: координатор читает шаг у автомата.
 
+### Этап T111f3c2: поля — производные
+
+- Поля `paused`, `pauseMenuOpen`, `finalShown`, `previewMode`, `startGate`, `resumeCountdown`, `stopPoseRollback` становятся свойствами только для чтения, производными от шага; `countdownRemaining` остаётся счётчиком (данные), но значим только на `Countdown` и `Prepare`.
+- Пауза носителя вне ступени `Play` (носитель стоит или идёт в библиотеке) — не шаг хода танца: остаётся данным о носителе и в этом этапе отделяется от флага `paused`.
+- Задача режется на части после T111f3c1 и выноса сущностей «отсчёт и рестарт» и «управление воспроизведением» (перечень сущностей `AttemptFeature.cs` в родительском контракте): их методы переписываются один раз — сразу с переходами и без полей-флагов. Замечание критика о пределе метода в 80 строк (`RestartFromZero` — 166 строк, `TogglePlay` — 84) закрывается этим выносом: T111f3c1 методов не удлиняет (группы записей схлопываются в переходы).
+
 ### Интеграция
 
-- Журнал: каждая строка таблицы — переход автомата; запись `flow` получает имена вида `Play.PauseMenu.Stop → Play.Prepare; Gesture; PauseResume`.
-- Проверки: водители `ui`, `duo`, `catalog` проходят без строк `flow` с «окно осталось» — доказательство, что таблица и код согласованы на каждом шаге.
+- Журнал: каждая строка таблицы — переход автомата; запись `flow` получает имена вида `Play.PauseMenu.Stop → Play.Prepare; Gesture; PauseResume`; при исходе, отличном от ожидаемого, пишется фактический.
+- Проверки: водители `ui`, `duo`, `catalog` проходят без строк `flow` с «окно осталось» и «флаги разошлись» — доказательство, что таблица и код согласованы на каждом шаге.
+
+### Отличия от сегодняшнего поведения
+
+- «К трекам» шапки на итогах сегодня зовёт `BackToLibrary` напрямую и не снимает отметку итогов; по таблице обе кнопки («К трекам» карточки и шапки) ведут действие `LeaveFinal`, которое отметку снимает. Видимой разницы нет: отметка снимается на любом следующем пуске.
+- Строка `flow` для жеста по кнопке-цели до T111f5d2 пишется с источником `Pointer` (жест и щелчок зовут один обработчик окна); строку ввода `gesture` пишет `GestureInput` как сегодня.
 
 ### Out of scope
 
@@ -202,12 +265,20 @@
 - Правила носителей (конец музыки, защита часов, второй носитель) — внутри действий, не в таблице.
 - «Пауза планшета без меню» как отдельный экран: шаг `Paused` описывает состояние, новых экранов нет.
 
+### Вопросы владельцу (не блокируют: принято «сохранить как есть»)
+
+- Кнопка «Старт» нижней полосы во время показа сегодня ставит показ на паузу; продолжить показ нельзя, только «Остановить показ». Сохранено. Нужно ли, чтобы в показе кнопка ничего не делала?
+- `Space` на итогах, если носитель не на конце, продолжает танец под итоговой карточкой; дойдя до конца, танец показывает итоги снова (и, судя по коду, записывает их в историю ещё раз — не подтверждено). Сохранено. Нужно ли иное?
+
 ---
 
 ## Tasks
 
-_(добавляется после разбора архитектурным критиком)_
-
-- [ ] T111f3a Ядро: `PlaySteps`, события в `CommandKind`, допустимые исходы `FlowEdge`, таблица ступени `Play`, тесты ядра (полнота таблицы: у каждого шага ровно строки из контракта; все исходы — существующие шаги или экраны до игры).
-- [ ] T111f3b Подключение окна: линза шага, регистрация действий, голос и жесты паузы и итогов — командами, `KeyboardInput`, кнопки — `Press` из обработчиков окна, события попытки; мост `LegacyShake` снят. Доказательство — прогоны `ui`, `duo`, `catalog` без расхождений.
-- [ ] T111f3c Автомат — источник истины: фича пишет шаг, поля — производные, установщики `IGameChecks` заменены на `Jump`, линза снята. Доказательство — те же прогоны и полный прогон.
+- [ ] T111f3a Ядро: `PlaySteps`, `Targets` и составные цели, события в `CommandKind`, допустимые исходы `FlowEdge`, подбор строки по префиксу цели, таблица ступени `Play`, тесты ядра (полнота таблицы: у каждого шага ровно строки из контракта, все исходы — существующие шаги или экраны до игры; составные цели; суффикс `.Stop`).
+- [ ] T111f3b0 Координатор: линза именованных шагов, регистрация действий ступени `Play` (с тонкими методами фичи попытки для строк `Cancel`: `ClosePauseViewsToCamera`), сверка с допустимыми исходами, `UserInput` пропускает виды-события только от `Program`; мост `LegacyShake` снят (все его ветки покрыты настоящими строками `Cancel`). Доказательство — прогоны `ui`, `duo` без расхождений.
+- [ ] T111f3b1 Клавиатура и кнопки окна: `KeyboardInput` (`Space`, `R`, строка `key`), обработчики полосы, меню паузы, итогов, показа и шапки подают команды; `PreviewKeyDown` окна оставляет некомандные клавиши.
+- [ ] T111f3b2 Голос: команды паузы и итогов через `VoiceInput`, ветки `LegacyVoiceCommand` удалены.
+- [ ] T111f3b3 Экраны ракурсов паузы: кнопки и затемнения поднимают события, операции `IAttemptView`, тонкие методы фичи попытки, листание у края командами.
+- [ ] T111f3b4 События попытки: `IAttemptFlow` (объявление в файле фичи, реализация окна, параметр конструктора фичи); `CountdownTick`, `StartPoseHeld`, `PlaybackEnded`, `StopPoseFired` подаются через `IAttemptFlow.Emit` вместо прямых вызовов.
+- [ ] T111f3c1 Фича пишет шаг: `Jump` в точках записи флагов, стекло сверки «шаг = линза(поля)», установщики `IGameChecks` заменены на `Jump`, линза снята, `NoteProgram` пишет переход в автомат. Доказательство — те же прогоны и полный прогон.
+- [ ] T111f3c2 Поля — производные от шага; режется на части после T111f3c1 и выноса сущностей «отсчёт и рестарт» и «управление воспроизведением».
