@@ -44,6 +44,13 @@ namespace DanceLab.View.Tests
     internal sealed class StubAttemptView : IAttemptView
     {
         public List<string> Calls { get; } = new List<string>();
+
+        // T111f8q: полная запись аргументов табло (числа, терявшиеся в строках Calls)
+        public (double TSec, double DurationSec)? TimeArgs;
+        public (bool HasScore, double Running01, double Total01, int Errors)? ScoreArgs;
+        public double? LastSpeed;
+        public double? LastZoom;
+        public double ZoomValueValue = 1.0;
         public void SetPauseMenuHint(string text) => Calls.Add("SetPauseMenuHint " + text);
         public void SetPauseMenu(bool open) => Calls.Add("SetPauseMenu " + open);
         public void SetPauseCameraScreens(IReadOnlyList<int> positions, int currentCamera, int viewCount, int secondCamera)
@@ -57,12 +64,28 @@ namespace DanceLab.View.Tests
         public void TurnPauseCameraPage(int delta) => Calls.Add("TurnPauseCameraPage " + (delta >= 0 ? "+" : string.Empty) + delta);
         public bool PauseCameraOpen => false;
         public bool PauseViewsOpen => false;
-        public void SetTime(double tSec, double durationSec) => Calls.Add("SetTime " + tSec.ToString("0.0", CultureInfo.InvariantCulture));
-        public void SetScore(bool hasScore, double running01, double total01, int errors) => Calls.Add("SetScore " + hasScore);
+        public void SetTime(double tSec, double durationSec)
+        {
+            TimeArgs = (tSec, durationSec);
+            Calls.Add("SetTime " + tSec.ToString("0.0", CultureInfo.InvariantCulture));
+        }
+        public void SetScore(bool hasScore, double running01, double total01, int errors)
+        {
+            ScoreArgs = (hasScore, running01, total01, errors);
+            Calls.Add("SetScore " + hasScore);
+        }
         public void SetPlaying(bool playing) => Calls.Add("SetPlaying " + playing);
         public void SetPaused(bool paused) => Calls.Add("SetPaused " + paused);
-        public void SetSpeed(double speed) => Calls.Add("SetSpeed " + speed.ToString("0.0", CultureInfo.InvariantCulture));
-        public void SetZoom(double zoom) => Calls.Add("SetZoom " + zoom.ToString("0.0", CultureInfo.InvariantCulture));
+        public void SetSpeed(double speed)
+        {
+            LastSpeed = speed;
+            Calls.Add("SetSpeed " + speed.ToString("0.0", CultureInfo.InvariantCulture));
+        }
+        public void SetZoom(double zoom)
+        {
+            LastZoom = zoom;
+            Calls.Add("SetZoom " + zoom.ToString("0.0", CultureInfo.InvariantCulture));
+        }
         public void ShowCountdown(int? seconds) => Calls.Add("ShowCountdown " + (seconds?.ToString() ?? "null"));
         public void ShowPrepare(string? text) => Calls.Add("ShowPrepare " + (text ?? "null"));
         public void SetPreview(bool on) => Calls.Add("SetPreview " + on);
@@ -96,7 +119,7 @@ namespace DanceLab.View.Tests
             => Calls.Add("SetGhostFrame " + hasBox);
         public void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad) => Calls.Add("SetGhostUser " + (frame != null));
         public void SetGhostLengths(GhostLengths lengths) => Calls.Add("SetGhostLengths");
-        public double ZoomValue => 1.0;
+        public double ZoomValue => ZoomValueValue;
         public double VideoPanelHeight => 500.0;
         public double GhostWidth => 300.0;
         public double GhostHeight => 400.0;

@@ -807,43 +807,9 @@ namespace PlayerTrial
         internal void UpdateHud(double t)
         {
             var inv = CultureInfo.InvariantCulture;
-            var timeLine = "Время: " + TimeSpan.FromSeconds(t).ToString(@"mm\:ss", inv);
-            var floorLine = FloorHudLine(inv); // S15: оценка пола или «оцениваю»
-            if (opts.NoSensor || session == null)
-            {
-                // S30: пол здесь не оценивается — строки «пол: оцениваю» нет
-                game.SetHud("без сенсора" + Environment.NewLine + timeLine);
-                return;
-            }
-
             var seen = lastUserSeen.HasValue && (DateTime.UtcNow - lastUserSeen.Value).TotalSeconds <= 1.0;
-            var legLine = LegHudLine(inv, seen); // T18: статус калибровки ног, только при видимом пользователе
-            var score = lastScore;
-            if (!seen || score == null)
-            {
-                game.SetHud("не вижу" + Environment.NewLine + timeLine + Environment.NewLine + floorLine
-                    + (legLine == null ? "" : Environment.NewLine + legLine));
-                return;
-            }
-
-            if (paused)
-            {
-                // S22: пауза — режим подгонки позы. Бегущий процент заменён крупной строкой мгновенного
-                // процента позы по текущему кадру (сдвиг заморожен с момента паузы); ниже гейта покрытия —
-                // «поза: —». Остальные строки (итог, грубые, время, пол) остаются на замороженных значениях.
-                var poseText = livePoseValid ? (livePose01 * 100).ToString("0", inv) + "%" : "—";
-                var poseLine = "поза: " + poseText + Environment.NewLine;
-                var totalLine = "Итог: " + (score.Total01 * 100).ToString("0", inv) + "%" + Environment.NewLine;
-                var errorsLine = "Грубые: " + score.Errors.ToString(inv) + Environment.NewLine;
-                game.SetPauseHud(poseLine, totalLine, errorsLine, timeLine + Environment.NewLine, floorLine, legLine);
-                return;
-            }
-
-            game.SetHud("Бегущий: " + (score.Running01 * 100).ToString("0", inv) + "%   Итог: " + (score.Total01 * 100).ToString("0", inv) + "%" + Environment.NewLine
-                + "Грубые: " + score.Errors.ToString(inv) + "   Покрытие: " + (score.Coverage * 100).ToString("0", inv) + "%" + Environment.NewLine
-                + "Сдвиг: " + score.ShiftSec.ToString("0.00", inv) + " с   " + timeLine + Environment.NewLine
-                + floorLine
-                + (legLine == null ? "" : Environment.NewLine + legLine));
+            HudTexts.ShowHud(game, t, opts.NoSensor || session == null, seen, FloorHudLine(inv), LegHudLine(inv, seen),
+                lastScore, paused, livePoseValid, livePose01);
         }
 
 
@@ -869,52 +835,14 @@ namespace PlayerTrial
                 duration = track.Frames[track.Frames.Count - 1].TSec;
             }
 
-            game.SetTime(t, duration);
             var score = lastScore;
-            game.SetScore(!opts.NoSensor && session != null && score != null,
-                    score?.Running01 ?? 0, score?.Total01 ?? 0, score?.Errors ?? 0);
-            game.SetPlaying(!paused);
-            game.SetPaused(paused);
-            game.SetSpeed(speedFactor);
-            game.SetZoom(Math.Round(game.ZoomValue, 1));
+            HudTexts.ShowChrome(game, t, duration, score, !opts.NoSensor && session != null && score != null,
+                paused, speedFactor);
         }
 
 
-        /// <summary>Статус калибровки длин ног в HUD (T18, аудит P1.7): сенсор жив и пользователь виден —
-        /// пока !Calibrated строка «нога: калибрую N с» (N = прошло из CalibrationSeconds по CalibStart;
-        /// перезапуск вырожденного окна сбрасывает CalibStart — счёт снова с нуля), после —
-        /// «нога: X.XX м, готово» (LegM, фактически откалиброванная длина ноги).
-        /// Без сенсора или без видимого пользователя строки нет.</summary>
-        internal string? LegHudLine(CultureInfo inv, bool seen)
-        {
-            if (opts.NoSensor || session == null || !seen)
-            {
-                return null;
-            }
-
-            if (!soloBody.Calibration.Calibrated)
-            {
-                if (!soloBody.Calibration.CalibStart.HasValue)
-                {
-                    return null;
-                }
-
-                var elapsed = (int)(DateTime.UtcNow - soloBody.Calibration.CalibStart.Value).TotalSeconds;
-                if (elapsed < 0)
-                {
-                    elapsed = 0;
-                }
-
-                if (elapsed > (int)BodyCalibration.CalibrationSeconds)
-                {
-                    elapsed = (int)BodyCalibration.CalibrationSeconds;
-                }
-
-                return "нога: калибрую " + elapsed.ToString(inv) + " с";
-            }
-
-            return "нога: " + soloBody.Calibration.LegM.ToString("0.00", inv) + " м, готово";
-        }
+        internal string? LegHudLine(CultureInfo inv, bool seen) =>
+            HudTexts.LegLine(inv, opts.NoSensor || session == null, seen, soloBody.Calibration);
 
 
         /// <summary>Экраны ракурсов на паузе (S146, S148, T109le): окно отдаёт состояние
