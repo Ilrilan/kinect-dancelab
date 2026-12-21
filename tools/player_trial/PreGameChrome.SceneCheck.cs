@@ -25,7 +25,7 @@ namespace PlayerTrial
     /// Часть класса PreGameChrome: сцена: быстрая проверка (макет 16:9, точки, кольцо удержания, «Позже») (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : ISceneCheckView
     {
         /// <summary>Корень экрана быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s) —
         /// для проверок регрессии.</summary>

@@ -626,35 +626,23 @@ namespace PlayerTrial
 
         /// <summary>Точки быстрой проверки на экране (S114, T109s): левый верхний квадрант,
         /// правый нижний, центр; u — 0 левый край, v — 0 низ.</summary>
-        private static readonly (double U, double V)[] SceneCheckPoints = { (0.25, 0.75), (0.75, 0.25), (0.5, 0.5) };
+        private static (double U, double V)[] SceneCheckPoints => SceneCheckFeature.SceneCheckPoints;
 
         /// <summary>Допуск средней ошибки быстрой проверки, м: не больше — сцена верна (S114, на глаз).</summary>
-        private const double SceneCheckTolM = 0.10;
-
-        /// <summary>Сколько секунд итог быстрой проверки стоит с результатом, потом меню
-        /// открывается само (S126, T110ac).</summary>
-        private const double SceneCheckDoneSec = 3.0;
+        private static double SceneCheckTolM => SceneCheckFeature.SceneCheckTolM;
 
         /// <summary>Быстрая проверка сцены идёт (S114, T109s).</summary>
-        private bool sceneCheckActive;
+        private bool sceneCheckActive { get => sceneCheckFeature.sceneCheckActive; set => sceneCheckFeature.sceneCheckActive = value; }
 
         /// <summary>Номер подсвеченной точки быстрой проверки, 0..2.</summary>
-        private int sceneCheckIndex;
+        private int sceneCheckIndex => sceneCheckFeature.sceneCheckIndex;
 
         /// <summary>Ошибки зафиксированных точек, м (S114).</summary>
-        private readonly double[] sceneCheckErrors = new double[SceneCheckPoints.Length];
-
-        /// <summary>Часы быстрой проверки (S114, T110s3): ведут кадры трекера руки и удержания
-        /// приёма — те же часы, что копят удержание.</summary>
-        private double sceneCheckClock;
+        private double[] sceneCheckErrors => sceneCheckFeature.sceneCheckErrors;
 
         /// <summary>До каких часов проверки итог простоя стоит на экране, затем меню само
         /// (S126, T110ac); итога нет — −1.</summary>
-        private double sceneCheckDoneUntil = -1.0;
-
-        /// <summary>Трекер руки быстрой проверки (S114, T110s3): тот же GestureTracker, что на
-        /// шаге показов полной настройки (T110s2); даёт признак остановки и точку остановки.</summary>
-        private readonly GestureTracker sceneCheckTracker = new GestureTracker();
+        private double sceneCheckDoneUntil { get => sceneCheckFeature.sceneCheckDoneUntil; set => sceneCheckFeature.sceneCheckDoneUntil = value; }
 
         /// <summary>Приём показа быстрой проверки (S114, T110s3): тот же счётчик удержаний, что
         /// в полной настройке (SceneSetupShowAccept, T110s2) — время удержания из настроек,
