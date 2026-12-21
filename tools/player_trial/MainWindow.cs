@@ -1685,7 +1685,7 @@ namespace PlayerTrial
             gestures.Activated += OnGestureActivated; // нажатия жестом: зачёт шагов обучения (S82, T78)
             voice = new VoiceController(RepoRoot()); // голосовые команды: модель, устройство, состояние (S86, T82)
             preGame.VoiceToggled += ToggleVoice; // кнопка микрофона в шапке (S90)
-            voiceInput = new VoiceInput(voice, userInput, journal, LegacyVoiceCommand); // голос через общий вход: «да» — Confirm(Voice) по таблице, остальное — прежний маршрут окна (T111f2b3)
+            voiceInput = new VoiceInput(voice, userInput, journal, LegacyVoiceCommand, () => stage == Stage.Play); // голос через общий вход: «да» — Confirm(Voice), команды ступени Play — по таблице PlayCommandOf (T111f3b2), «назад» и экраны до игры — прежний маршрут окна (T111f2b3)
             voice.StatusChanged += OnVoiceStatusChanged; // индикатор шапки (S86)
             voice.VoiceAllowed = tuning.Voice; // выключатель голоса из настройки при старте (S156, T156); подписка выше — статус дойдёт до шапки
             preGame.RecordOpened += seq => OpenRecord(ResolveTake(seq)); // из библиотеки берётся запомненное исполнение связки (T95, раздел 5)

@@ -77,7 +77,7 @@ namespace DanceLab.View.Tests
                 commands.Add,
                 action => action(), // маршалер «исполнить сразу»: источник и раковина в одном потоке
                 new InputOptions { Mode = mode });
-            var source = new VoiceInput(null, input, journal, routed.Add);
+            var source = new VoiceInput(null, input, journal, routed.Add, () => false); // вне ступени Play (T111f3b2): прежний маршрут
             return (source, commands, routed, journal);
         }
 

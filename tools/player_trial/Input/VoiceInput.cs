@@ -1,35 +1,46 @@
-// T111f2b3 + T155: источник голоса (specs/player/trial-architecture.md, Contract «Переходники:
-// один вход команд», правило про VoiceInput): голосовые «да» (Yes → Confirm) и «нет»
+// T111f2b3 + T111f3b2: источник голоса (specs/player/trial-architecture.md, Contract «Переходники:
+// один вход команд», правило про VoiceInput; specs/player/trial-play-states.md, «Контракт» →
+// «Изменения существующего API», пункт VoiceInput): голосовые «да» (Yes → Confirm) и «нет»
 // (No → Cancel, S155) идут через единый вход и таблицу переходов — тот же путь, что кивок,
-// покачивание и кнопка «Нет» шапки. Голосовые «назад» и все прочие голосовые действия
-// остаются прежним маршрутом окна (legacyRouter). Строку ввода «voice» с текстом фразы
-// и действием пишет источник (принцип 3) — тот же текст, что писало окно. В отладочном
-// оформлении команд нет (К3), строка ввода есть. Проверки зовут тот же путь, что событие
-// голоса, открытым методом Command.
+// покачивание и кнопка «Нет» шапки. На ступени Play команды паузы и итогов («продолжить»,
+// «сначала», «старт», «к трекам», «ракурс N», «два/один ракурс», «дальше» и «назад» на экране
+// положений) решает таблица PlayCommandOf: переходник подаёт команду в общий вход с источником
+// Voice, куда идти — таблица. Голосовое «назад» и все команды экранов до игры остаются прежним
+// маршрутом окна (legacyRouter) — до решения владельца (заметка под T111f2b2) и до T111f4.
+// Строку ввода «voice» с текстом фразы и действием пишет источник (принцип 3) — тот же текст,
+// что писало окно. В отладочном оформлении команд нет (К3), строка ввода есть. Проверки зовут
+// тот же путь, что событие голоса, открытым методом Command.
 
 namespace PlayerTrial
 {
     using System;
+    using System.Globalization;
     using DanceLab.Core.Flow;
     using DanceLab.Voice;
 
     /// <summary>Перевод голосовых фраз в команды: Yes → Confirm(Voice), No → Cancel(Voice)
-    /// (S155, T155), остальное — прежнему маршрутизатору окна.</summary>
+    /// (S155, T155); на ступени Play — команды паузы и итогов по таблице PlayCommandOf
+    /// (T111f3b2), вне её и для неперенесённых команд («назад», экраны до игры) — прежнему
+    /// маршрутизатору окна.</summary>
     internal sealed class VoiceInput : IDisposable
     {
         private readonly VoiceController? voice;
         private readonly UserInput input;
         private readonly SessionJournal? journal;
         private readonly Action<VoiceCommand> legacyRouter;
+        private readonly Func<bool> onPlayStage;
         private bool disposed;
 
         /// <summary>Контроллер голоса допускает null: безоконные проверки подают команды
-        /// прямым вызовом Command; подписка ставится только на реальный контроллер.</summary>
-        public VoiceInput(VoiceController? voice, UserInput input, SessionJournal? journal, Action<VoiceCommand> legacyRouter)
+        /// прямым вызовом Command; подписка ставится только на реальный контроллер.
+        /// onPlayStage — проверка окна «автомат на ступени Play» (T111f3b2): окно передаёт
+        /// () =&gt; stage == Stage.Play.</summary>
+        public VoiceInput(VoiceController? voice, UserInput input, SessionJournal? journal, Action<VoiceCommand> legacyRouter, Func<bool> onPlayStage)
         {
             this.input = input ?? throw new ArgumentNullException(nameof(input));
             this.journal = journal;
             this.legacyRouter = legacyRouter ?? throw new ArgumentNullException(nameof(legacyRouter));
+            this.onPlayStage = onPlayStage ?? throw new ArgumentNullException(nameof(onPlayStage));
             if (voice != null)
             {
                 this.voice = voice;
@@ -39,7 +50,8 @@ namespace PlayerTrial
 
         /// <summary>Голосовая команда (событие контроллера и путь проверок): строка ввода,
         /// проверка режима оформления, «да» — Confirm(Voice) и «нет» — Cancel(Voice) в
-        /// единый вход (S155), остальное — прежний маршрут окна.</summary>
+        /// единый вход (S155), на ступени Play — команда паузы и итогов по таблице
+        /// PlayCommandOf (T111f3b2), остальное — прежний маршрут окна.</summary>
         public void Command(VoiceCommand command)
         {
             journal?.Input("voice", "«" + command.Text + "»: " + command.Action); // фраза и действие команды (T110ad2, контракт «Ввод»)
@@ -60,7 +72,60 @@ namespace PlayerTrial
                 return;
             }
 
-            legacyRouter(command); // «назад» и прочие — прежний маршрут окна до T111f3/T111f5c
+            if (onPlayStage() && PlayCommandOf(command, out var flowCommand))
+            {
+                input.Submit(flowCommand); // команду ступени Play решает таблица: переходник только переводит фразу (T111f3b2)
+                return;
+            }
+
+            legacyRouter(command); // «назад» и команды экранов до игры — прежний маршрут окна до T111f4
+        }
+
+        /// <summary>Таблица голосовых команд ступени Play (T111f3b2, specs/player/trial-play-states.md,
+        /// «Команды и события ступени Play» и «Таблица переходов ступени Play»): «продолжить» →
+        /// Resume, «сначала» → Restart, «старт» → Start, «к трекам» → ToTracks, «дальше» и «назад»
+        /// на экране положений → PageNext/PagePrev, «ракурс N» → Press: Camera:cNN, «два ракурса» →
+        /// Press: PauseViewsCount:2, «один ракурс» → Press: PauseViewsCount:1; источник каждой
+        /// команды — Voice. Команды без строк на ступени Play («назад», «стиль», фильтры,
+        /// «тип N», «профиль», «скорость») возвращают false — прежний маршрут окна.</summary>
+        internal static bool PlayCommandOf(VoiceCommand command, out FlowCommand flowCommand)
+        {
+            switch (command.Action)
+            {
+                case VoiceAction.Resume:
+                    flowCommand = new FlowCommand(CommandKind.Resume, null, FlowSource.Voice);
+                    return true;
+                case VoiceAction.Restart:
+                    flowCommand = new FlowCommand(CommandKind.Restart, null, FlowSource.Voice);
+                    return true;
+                case VoiceAction.Start:
+                    flowCommand = new FlowCommand(CommandKind.Start, null, FlowSource.Voice);
+                    return true;
+                case VoiceAction.ToTracks:
+                    flowCommand = new FlowCommand(CommandKind.ToTracks, null, FlowSource.Voice);
+                    return true;
+                case VoiceAction.PageNext:
+                    flowCommand = new FlowCommand(CommandKind.PageNext, null, FlowSource.Voice);
+                    return true;
+                case VoiceAction.PagePrev:
+                    flowCommand = new FlowCommand(CommandKind.PagePrev, null, FlowSource.Voice);
+                    return true;
+                case VoiceAction.ViewAngle when command.TypeNumber != null:
+                    flowCommand = new FlowCommand(
+                        CommandKind.Press,
+                        Targets.Camera("c" + command.TypeNumber.Value.ToString("00", CultureInfo.InvariantCulture)),
+                        FlowSource.Voice);
+                    return true;
+                case VoiceAction.ViewsTwo:
+                    flowCommand = new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(2), FlowSource.Voice);
+                    return true;
+                case VoiceAction.ViewsOne:
+                    flowCommand = new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(1), FlowSource.Voice);
+                    return true;
+                default:
+                    flowCommand = default;
+                    return false;
+            }
         }
 
         /// <summary>Снятие подписки на событие контроллера.</summary>

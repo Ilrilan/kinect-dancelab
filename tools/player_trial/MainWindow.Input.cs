@@ -807,27 +807,25 @@ namespace PlayerTrial
 
 
         /// <summary>Временный маршрут голосовых действий, ещё не перенесённых в таблицу
-        /// (T111f3, T111f5c): «нет» и «назад» остаются здесь до решения владельца (заметка в
-        /// спеке под T111f2b2) — они сегодня действуют уже, чем покачивание и кнопка шапки,
-        /// проведение их через таблицу распространило бы их на все экраны, где действует
-        /// покачивание. Строку ввода «voice» и проверку режима оформления делает источник
-        /// (VoiceInput); голосовое «да» уходит в таблицу как Confirm(Voice). Дальше —
-        /// прежний OnVoiceCommand без первой строки, без проверки оформления и без случая
-        /// Yes: всё в том же порядке.</summary>
+        /// (T111f3, T111f5c): голосовое «назад» остаётся здесь до решения владельца (заметка
+        /// в спеке под T111f2b2), команды экранов до игры — до T111f4; команды ступени Play
+        /// («продолжить», «сначала», «старт», «к трекам», «ракурс N», «два/один ракурс»,
+        /// «дальше» и «назад» на экране положений) переводит VoiceInput по таблице
+        /// PlayCommandOf (T111f3b2). «Нет» ушёл в таблицу как Cancel(Voice) (S155, T155).
+        /// Строку ввода «voice» и проверку режима оформления делает источник (VoiceInput).
+        /// Дальше — прежний OnVoiceCommand без первой строки, без проверки оформления и без
+        /// случаев Yes, No и команд ступени Play: всё в том же порядке.</summary>
         private void LegacyVoiceCommand(VoiceCommand command)
         {
             var records = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Records;
             var record = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Record;
             var profile = stage == Stage.PreGame && PreGameChrome.IsProfileScreen(preGame.CurrentScreen);
-            var onPause = stage == Stage.Play && paused && countdownRemaining <= 0 && !finalShown;
-            var onFinal = stage == Stage.Play && finalShown; // итоговая карточка (S151, T110y4): «старт» и «к трекам» голосом
-            // листание голосом (T110x2, T110y3a): на листаемом экране до игры зовёт TurnPage,
-            // на паузе при открытом экране положений — TurnPauseCameraPage; на «Ракурсах
-            // эталона» и в меню паузы, как и вне листаемых экранов, игнорируется. Курсор и
-            // направленная рука не нужны: листание голосом работает и с опущенной рукой.
+            // листание голосом (T110x2, T110y3a): на листаемом экране до игры зовёт TurnPage;
+            // на паузе при открытом экране положений листание ушла в таблицу (PageNext/PagePrev
+            // ступени Play, T111f3b2); на «Ракурсах эталона» и в меню паузы, как и вне листаемых
+            // экранов, игнорируется. Курсор и направленная рука не нужны: листание голосом
+            // работает и с опущенной рукой.
             var pagedPreGame = stage == Stage.PreGame && preGame.HasPages;
-            var pauseCameraList = stage == Stage.Play && onPause
-                && game.PauseCameraOpen && !game.PauseViewsOpen;
             switch (command.Action)
             {
                 case VoiceAction.Style when records:
@@ -868,51 +866,28 @@ namespace PlayerTrial
                 case VoiceAction.SpeedNormal when record:
                     speedSlider.Value = 1.0;
                     break;
-                case VoiceAction.ViewAngle when command.TypeNumber != null && (record || onPause): // ракурс голосом (S93, T108c)
-                    VoiceViewAngle(command.TypeNumber.Value, onPause);
+                case VoiceAction.ViewAngle when command.TypeNumber != null && record: // ракурс голосом на карточке записи (S93, T108c); на паузе ракурс уходит в таблицу (T111f3b2)
+                    VoiceViewAngle(command.TypeNumber.Value, onPause: false);
                     break;
-                case VoiceAction.ViewsTwo when record || onPause: // «два ракурса» (S134, T109zc)
+                case VoiceAction.ViewsTwo when record: // «два ракурса» на карточке записи (S134, T109zc); на паузе — таблица (T111f3b2)
                     SetViewsCount(2);
-                    RefreshPauseCameraScreens(); // открытый экран «Ракурсы эталона» паузы: «Второй ›» и подсветка (T109le)
                     break;
-                case VoiceAction.ViewsOne when record || onPause: // «один ракурс» (S134, T109zc)
+                case VoiceAction.ViewsOne when record: // «один ракурс» на карточке записи (S134, T109zc); на паузе — таблица (T111f3b2)
                     SetViewsCount(1);
-                    RefreshPauseCameraScreens(); // открытый экран «Ракурсы эталона» паузы (T109le)
                     break;
                 case VoiceAction.Back when profile:
                     preGame.GoBack(); // «назад» голосом ведёт, куда ведёт «‹ Назад» шапки (S142, S147)
                     break;
                 // случай VoiceAction.No убран (S155, T155): «нет» голосом идёт через таблицу
                 // как Cancel(Voice) — тот же путь, что покачивание и кнопка «Нет» шапки
-                case VoiceAction.Resume when onPause:
-                    ResumeFromPause(); // «продолжить» — тот же путь, что кнопка меню паузы (S102, S103)
-                    break;
-                case VoiceAction.Restart when onPause:
-                    RestartFromZero(viaStartGate: true); // «сначала» через ожидание позы (S104)
-                    break;
-                case VoiceAction.Start when onPause:
-                    StartAttempt();
-                    break;
-                case VoiceAction.ToTracks when onPause:
-                    BackToLibrary();
-                    break;
-                case VoiceAction.Start when onFinal:
-                    FinalRetry(); // «старт» на итогах повторяет попытку — та же кнопка полосы (S151, T110y4)
-                    break;
-                case VoiceAction.ToTracks when onFinal:
-                    FinalToTracks(); // «к трекам» на итогах ведёт к записям — та же кнопка полосы (S151, T110y4)
-                    break;
+                // ветки команд ступени Play убраны (T111f3b2): «продолжить», «сначала», «старт»,
+                // «к трекам», «ракурс N», «два/один ракурс» и листание экрана положений переводит
+                // VoiceInput таблицей PlayCommandOf — путь решает таблица переходов
                 case VoiceAction.PageNext when pagedPreGame:
                     preGame.TurnPage(1); // следующая страница листаемого экрана (T110x2, T110y3a)
                     break;
                 case VoiceAction.PagePrev when pagedPreGame:
                     preGame.TurnPage(-1); // предыдущая страница; на первой TurnPage ничего не делает
-                    break;
-                case VoiceAction.PageNext when pauseCameraList:
-                    game.TurnPauseCameraPage(1); // страница положений на паузе (T110x2)
-                    break;
-                case VoiceAction.PagePrev when pauseCameraList:
-                    game.TurnPauseCameraPage(-1);
                     break;
             }
         }
