@@ -263,7 +263,7 @@ internal sealed class FlowActions
 - [trial.md](trial.md): ссылка на эту спеку как на описание устройства пробы.
 - [../decisions.md](../decisions.md), Д21: оговорка снята 20.12.2026.
 - [trial-debug-journal.md](trial-debug-journal.md): строка `flow` перехода описана там и пишется координатором (T111f2b1); причина перехода рождается в автомате — правка после шага журнала (T111f6).
-- [trial-gesture-menu-confirmation.md](trial-gesture-menu-confirmation.md), [trial-scene-players.md](trial-scene-players.md), [trial-scene-height.md](trial-scene-height.md): новое поведение строится на этой спеке (SA8); выбор игрока — через `PlayerPicker`.
+- [trial-gesture-menu-confirmation.md](trial-gesture-menu-confirmation.md), [trial-scene-players.md](trial-scene-players.md), изменение [trial-scene.md](trial-scene.md) S133 (высота сенсора рулеткой, T133) слито в оригиналы 21.12.2026: новое поведение строится на этой спеке (SA8); выбор игрока — через `PlayerPicker`.
 - `AGENTS.md`: роль архитектурного критика в ролевой модели.
 
 ---
