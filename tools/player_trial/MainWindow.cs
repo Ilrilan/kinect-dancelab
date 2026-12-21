@@ -227,8 +227,6 @@ namespace PlayerTrial
         };
         private readonly TextBlock finalDuoDuration = new TextBlock { Foreground = Text, FontSize = 18, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 18, 0, 0) };
 
-        private double finalDurationSec; // длительность трека, ClockSeconds на момент MediaEnded
-
         // Сумма и счётчик покрытий оценённых кадров одного игрока (T20): TrialScore.Coverage —
         // покрытие последнего сравнения, не среднее, поэтому копятся по кадрам. Одиночная игра
         // держит их в soloBody, у окна прежние имена полей (T107d); игрок пары — своё в PlayerRun.
@@ -555,7 +553,7 @@ namespace PlayerTrial
         /// тело, мерки и длина ноги из профиля, время потери; личное состояние человека (калибровка,
         /// разворот взгляда, счётчик оценки, накопители покрытия, признак «попытка в ходу») — в
         /// унаследованном UserBody (T107d).</summary>
-        private sealed class PlayerRun : UserBody
+        internal sealed class PlayerRun : UserBody
         {
             public PlayerSide Side;
 
@@ -916,8 +914,6 @@ namespace PlayerTrial
         private readonly Grid views = new Grid();
         private readonly Grid sceneView = new Grid { Visibility = Visibility.Collapsed };
 
-        // строка «поза: NN%» в HUD паузы (S22): на 6 пунктов крупнее обычных строк (базовый FontSize 15)
-        private const double PoseLineFontSize = 21.0;
         private readonly TextBlock hud = new TextBlock
         {
             Foreground = Text,
@@ -967,7 +963,7 @@ namespace PlayerTrial
         /// даёт к нему прежние имена полей), игроки пары наследуют тот же набор в PlayerRun; общее
         /// на кадр (пол floorYm и его калибровка) остаётся на окне.
         /// </summary>
-        private class UserBody
+        internal class UserBody
         {
             public readonly HeadingUnwrapper Heading = new HeadingUnwrapper();
 
@@ -1105,13 +1101,7 @@ namespace PlayerTrial
         // время трека последней оценки одного игрока (пауза и повторный кадр оценку не повторяют, T107d):
         // соло — из soloBody, игрок пары держит своё
         private double lastScoredT { get => soloBody.LastScoredT; set => soloBody.LastScoredT = value; }
-        private DateTime? lastUserSeen;
-        private double livePose01;   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
-        private bool livePoseValid;  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
-        private GhostLengths ghostLen = GhostLengths.FromLeg(0.8);
-
-        // калибровка: медианы длин костей по первым секундам живого скелета, потом фиксированы
-        private const double CalibrationSeconds = 5.0;
+        private GhostLengths ghostLen { get => attemptFeature.ghostLen; set => attemptFeature.ghostLen = value; } // пересылка: поле переехало в AttemptFeature (T111f5b); зовут Duo и Card
 
         // пол сцены (S15 + T17): валидный FloorY Kinect-кадра приоритетен, fallback — лодыжки
         // (2-й перцентиль высот, скользящее окно)
@@ -1170,14 +1160,11 @@ namespace PlayerTrial
         private bool stopPoseRollback;              // отметка отката: пауза пришла от позы остановки (S102)
         private double stopPoseStartClock;          // часы трека на начало позы (HoldStartTrackSec сработавшего трекера)
         private bool resumeCountdown;               // идёт отсчёт «Приготовиться» после отката, а не старт попытки
-        private double stopPoseWallSec;             // реальное время тиков: удержание позы не зависит от скорости трека
-        private DateTime stopPoseLastTickUtc = DateTime.MinValue;
 
         // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
         // «Сначала» трек стоит на нуле, отсчёт начинается, когда поза игрока совпала с track.Sample(0)
         // и держалась время удержания из настроек (T110v, T110ae2) у каждого игрока
         private bool startGate;                     // идёт ожидание начальной позы (S104)
-        private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
         private bool startGateSessionDemo;          // суррогат сенсорной сессии без человека в кадре: ожидание
                                                     // открывается, подсказка «Войдите в кадр целиком» (регрессия ui, T109zg)
@@ -1195,7 +1182,7 @@ namespace PlayerTrial
         /// Мини-часы на случай, когда видео не нашлось: призраки всё равно двигаются по реальному времени.
         /// Прошедшее время умножается на коэффициент скорости (S17), смена коэффициента не даёт скачка.
         /// </summary>
-        private sealed class StopwatchLike
+        internal sealed class StopwatchLike
         {
             private readonly System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             private double accumulated;
@@ -2072,20 +2059,6 @@ namespace PlayerTrial
         // --- Поза остановки (specs/player/trial-dance-flow.md, S101-S103) ---
 
         // --- Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105, T109n) ---
-
-        /// <summary>Имена конечностей для подсказки (specs/player/trial-labels.md): плечо и
-        /// предплечье одной руки, бедро и голень одной ноги — одно имя; индексы — порядок
-        /// CanonicalFrame.BoneNames.</summary>
-        private static readonly (string Name, int[] Bones)[] StartGateLimbs =
-        {
-            ("Правая рука", new[] { 1, 3 }), // uArmR, lArmR
-            ("Левая рука", new[] { 0, 2 }), // uArmL, lArmL
-            ("Правая нога", new[] { 5, 7 }), // thighR, shinR
-            ("Левая нога", new[] { 4, 6 }), // thighL, shinL
-        };
-
-        /// <summary>Надпись, когда человека нет в кадре или его костей меньше минимума (S104, словарь).</summary>
-        private const string StartGateNoPersonHint = "Войдите в кадр целиком";
 
         // --- Показ перед первым прохождением (specs/player/trial-dance-flow.md, S106, T109o2) ---
 
