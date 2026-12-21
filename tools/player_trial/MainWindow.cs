@@ -949,61 +949,22 @@ namespace PlayerTrial
         /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
         /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
         /// окна), держится до смены профиля и пополняется после каждой записанной попытки.</summary>
-        private IReadOnlyList<TrialAttempt> history = Array.Empty<TrialAttempt>();
+        private IReadOnlyList<TrialAttempt> history { get => historyFeature.history; set => historyFeature.history = value; }
 
         /// <summary>Чей список в history: id профиля, в состояниях снимков — с префиксом демо-
         /// режима; смена профиля сбрасывает список при следующем EnsureHistory.</summary>
-        private string historyOwner = string.Empty;
+        private string historyOwner { get => historyFeature.historyOwner; set => historyFeature.historyOwner = value; }
 
         /// <summary>Признак демонстрационной истории (trial-history, раздел 7, S12): в состояниях
         /// снимков history и next-up список берётся из DemoHistory.Build(), рабочий файл истории
         /// не читается и не меняется.</summary>
-        private bool demoHistory;
+        private bool demoHistory { get => historyFeature.demoHistory; set => historyFeature.demoHistory = value; }
+
 
         /// <summary>Клиент локальной модели для советов (trial-history, раздел 5, T103d2b): живёт
         /// с окном, запуск при показе экрана «Что потренировать», отложенная выгрузка при уходе
         /// с него, остановка при закрытии окна.</summary>
         private AdvisorClient? advisor;
-
-        /// <summary>Танцы каталога для правил рекомендаций (DanceRef, trial-history, раздел 4,
-        /// T103d2b): строится один раз на каталог окна; catalogSource — какой каталог строил.</summary>
-        private List<DanceRef>? danceRefs;
-
-        private List<RecordEntry>? danceRefsSource;
-
-        /// <summary>Текущие варианты «Что потренировать дальше» (trial-history, раздел 4): пересчитываются
-        /// при каждой смене истории; adviseGen растёт вместе с ними.</summary>
-        private IReadOnlyList<Recommendation> recommendations = Array.Empty<Recommendation>();
-
-        private int recommendGen;
-
-        /// <summary>Генерация вариантов, для которой запрос к модели уже ушёл: ответ применяется
-        /// только если варианты с тех пор не изменились (trial-history, раздел 5).</summary>
-        private int advisorAskGen = -1;
-
-        /// <summary>Модель запускалась хотя бы раз за прогон окна: проверка снимков в регрессии (T103d2b).</summary>
-        private bool advisorEverOpened;
-
-        /// <summary>Шаблонная фраза текущих вариантов: ею раздел отвечает на неудачу модели (S9).</summary>
-        private string advisorFallback = string.Empty;
-
-        /// <summary>Исход последнего запроса к модели; шаг --live-advisor пишет его строкой журнала (T103d2b).</summary>
-        private AdvisorAskOutcome? advisorLast;
-
-        /// <summary>Исход запроса к модели для шага живой проверки: ответ или причина, секунды,
-        /// итог проверки ответа (T103d2b).</summary>
-        private sealed class AdvisorAskOutcome
-        {
-            public bool Answered;
-
-            public double Seconds;
-
-            public string Text = string.Empty;
-
-            public bool CheckOk;
-
-            public string CheckReason = string.Empty;
-        }
 
         private PlayerSession? session;
 

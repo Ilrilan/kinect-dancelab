@@ -26,7 +26,7 @@ namespace PlayerTrial
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// Вид реализует поверхность показа фичи профилей (T111f5b, Features/ProfilesFeature.cs).
     /// </summary>
-    internal sealed partial class PreGameChrome : IProfilesView
+    internal sealed partial class PreGameChrome : IProfilesView, IHistoryView
     {
         /// <summary>Обновляет плашку профиля и видимый экран профилей (S67, T68, T71; S147, T109ld).</summary>
         public void SetProfiles(ProfileStoreState state)
