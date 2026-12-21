@@ -757,8 +757,8 @@ namespace PlayerTrial
         /// демо-подмены нет даже без сенсора.</summary>
         private bool gesturePlaneFromScene;
 
-        /// <summary>Тело, которое даёт позу жестов до игры (S123, T110ab): ближайший к сенсору,
-        /// и игра держится его, пока оно в кадре; выбор обновляет GesturePerson.Pick.</summary>
+        /// <summary>Тело, которое даёт позу жестов до игры (S131, T131b1): человек игрока от
+        /// PlayerPicker.PlayerId; поле каждый тик пишет UpdatePlayerPicker.</summary>
         private int? gesturePersonId;
 
         /// <summary>Пустой список целей (S121, T110b): вход-вопрос подаёт его в Step — курсора

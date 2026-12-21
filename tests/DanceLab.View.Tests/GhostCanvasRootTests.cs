@@ -24,6 +24,11 @@ namespace DanceLab.View.Tests
         private const double FloorScreenY = 520 * 0.92;
         private const double CenterScreenX = 210;
 
+        /// <summary>Фиксированные часы якоря для BuildScene (приём GhostCanvasAnchorResetTests): зазор
+        /// между кадрами SetUser всегда 0, подмену якоря по перерыву UserAnchorResetSec (0,5 с) реальные
+        /// часы под нагрузкой исключают — иначе второй SetUser теста мог молча сменить якорь первого кадра.</summary>
+        private static readonly DateTime FixedUtcNow = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+
         private readonly ITestOutputHelper output;
 
         public GhostCanvasRootTests(ITestOutputHelper output)
@@ -32,7 +37,9 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Сцена входа (specs/player/trial-pre-game.md): холст 420 на 520, статичный вид сцены,
-        /// длины костей FromLeg(0.85), эталон new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), игрок та же поза с реальным корнем.</summary>
+        /// длины костей FromLeg(0.85), эталон new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), игрок та же поза с реальным корнем.
+        /// Часы якоря подставлены фиксированные: якорь первого кадра игрока при построении сцены детерминирован.
+        /// Раскладка запрошена явно (Measure, Arrange, UpdateLayout) до чтения границ.</summary>
         private static GhostCanvas BuildScene(CanonicalFrame referenceFrame, CanonicalFrame? userFrame, bool userAtReferenceRoot)
         {
             var canvas = new GhostCanvas
@@ -45,6 +52,7 @@ namespace DanceLab.View.Tests
                 CameraYawRad = 0,
                 UserAtReferenceRoot = userAtReferenceRoot
             };
+            canvas.AnchorUtcNow = () => FixedUtcNow;
             canvas.SetLengths(GhostLengths.FromLeg(0.85));
             canvas.SetGroundShift(0);
             canvas.SetReference(referenceFrame);
@@ -56,6 +64,7 @@ namespace DanceLab.View.Tests
             canvas.SetStaticView(ScalePxPerM, FloorScreenY, CenterScreenX);
             canvas.Measure(new Size(420, 520));
             canvas.Arrange(new Rect(0, 0, 420, 520));
+            canvas.UpdateLayout();
             return canvas;
         }
 
