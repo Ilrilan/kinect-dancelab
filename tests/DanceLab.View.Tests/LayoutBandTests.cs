@@ -439,7 +439,7 @@ namespace DanceLab.View.Tests
 
             Assert.Empty(layout.RowBounds); // вне duo и с одним исполнением ряда нет (S145)
             Assert.True(layout.StripFits, "полоса карточки записи не проходит Fits по BuildStrip");
-            Assert.Equal(8, layout.AllBounds.Count); // две плашки шапки и шесть кнопок полосы
+            Assert.Equal(9, layout.AllBounds.Count); // две плашки шапки и шесть кнопок полосы
         }
 
         /// <summary>Ряд целей над карточкой записи в парном запуске с несколькими исполнениями
@@ -579,7 +579,7 @@ namespace DanceLab.View.Tests
             Assert.True(Math.Abs(leftMargin - rightMargin) <= Px,
                 "полоса из двух не по центру: слева " + leftMargin.ToString("0.00", CultureInfo.InvariantCulture)
                 + ", справа " + rightMargin.ToString("0.00", CultureInfo.InvariantCulture));
-            Assert.Equal(4, layout.AllBounds.Count); // две плашки шапки и две кнопки
+            Assert.Equal(5, layout.AllBounds.Count); // две плашки шапки и две кнопки
             Assert.True(layout.StripFits, "полоса «Удалить» не проходит Fits по BuildStrip");
         }
 

@@ -411,10 +411,35 @@ namespace PlayerTrial
                     break;
             }
         }
-        /// <summary>Шапка по текущему экрану (S142): слева «‹ Назад» с текстом уровня, по центру
-        /// заголовок экрана, справа индикатор голоса; на входе и в главном меню «Назад» нет.</summary>
+        /// <summary>Шапка по текущему экрану (S142): слева «Нет» (S155, T155) и «‹ Назад»
+        /// с текстом уровня, по центру заголовок экрана, справа индикатор голоса; на входе
+        /// и в главном меню «Назад» нет.</summary>
         private void SetBreadcrumbs()
         {
+            // кнопка «Нет» (S155, T155): первое место слева, видна на экране, у состояния
+            // которого в таблице переходов есть строка Cancel; своя подписка Click не нужна —
+            // команда Cancel ведёт таблица (PointerInput и жесты нажимают наведённую цель)
+            if (noButton.Parent == null)
+            {
+                noButton.HorizontalAlignment = HorizontalAlignment.Left;
+                noButton.VerticalAlignment = VerticalAlignment.Top;
+                noButton.Margin = new Thickness(8, 4, 0, 0);
+                noButton.Content = GameStyle.MakeText("Нет", 15, GameStyle.Solid(GameStyle.TextColor));
+                FlowDecl.SetKind(noButton, CommandKind.Cancel);
+                noButton.SizeChanged += (s, e) => UpdatePlateOffsets(); // «‹ Назад» уходит правее (T109lb2)
+                // доводка отступа «‹ Назад» в правой группе: промежуточные кнопки меняют
+                // ширину после разметки, SizeChanged от смены отступа не приходит (S155)
+                if (!backLayoutHooked)
+                {
+                    backLayoutHooked = true;
+                    backButton.LayoutUpdated += (s, e) => UpdatePlateOffsets();
+                }
+
+                header.Children.Add(noButton);
+            }
+
+            noButton.Visibility = NoButtonShown(CurrentScreen) ? Visibility.Visible : Visibility.Collapsed;
+            UpdatePlateOffsets(); // отступы плашек слева по видимой «Нет» (S155, T155)
             // кнопка звука обучения (S81): только на обучении
             tutorialSoundButton.Visibility = CurrentScreen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
             // индикатор голоса (S86): виден на экранах стиля, записей, карточки записи, экранах

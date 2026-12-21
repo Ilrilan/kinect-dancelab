@@ -284,6 +284,7 @@ namespace PlayerTrial
         {
             var changed = Math.Abs(next.HoldSec - tuning.HoldSec) > 1e-9;
             tuning = next;
+            gestures.HoldSec = tuning.HoldSec; // удержание курсора — из настройки (S154, T154a)
             sceneSetupAccept.NeedHoldSec = tuning.HoldSec;
             sceneCheckAccept.NeedHoldSec = tuning.HoldSec;
             stopPoseParams.HoldSec = tuning.HoldSec;

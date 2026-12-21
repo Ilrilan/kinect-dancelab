@@ -131,7 +131,7 @@ namespace DanceLab.View.Tests
             });
 
             Assert.True(layout.Chrome.IsBandFrame, "проверка сцены в новой рамке");
-            Assert.Equal(3, layout.AllBounds.Count); // шапка 2 + «Позже» в полосе (S114, T110y3b)
+            Assert.Equal(4, layout.AllBounds.Count); // шапка 2 + «Позже» в полосе (S114, T110y3b)
             Assert.Single(layout.BandBounds);
             Assert.True(layout.StripFits, "полоса проверки сцены не проходит Fits по BuildStrip");
 
@@ -181,7 +181,7 @@ namespace DanceLab.View.Tests
                     }
                 });
 
-                Assert.Equal(4, layout.AllBounds.Count); // шапка 2 + «Настроить сцену» + «Позже» (T110y3b)
+                Assert.Equal(5, layout.AllBounds.Count); // шапка 2 + «Настроить сцену» + «Позже» (T110y3b)
                 Assert.Equal(2, layout.BandBounds.Count);
                 Assert.True(layout.StripFits, "полоса из двух не проходит Fits (noScreen=" + noScreen + ")");
                 Assert.True(layout.Names.Contains("Настроить сцену") && layout.Names.Contains("Позже"),
@@ -204,7 +204,7 @@ namespace DanceLab.View.Tests
             });
 
             Assert.True(layout.Chrome.IsBandFrame, "параметры сцены в новой рамке");
-            Assert.Equal(8, layout.AllBounds.Count); // шапка 2 + четыре ступени + «Высота сенсора ›» + «Сохранить» (T110y3b; S133)
+            Assert.Equal(9, layout.AllBounds.Count); // шапка 2 + четыре ступени + «Высота сенсора ›» + «Сохранить» (T110y3b; S133)
             Assert.Equal(6, layout.BandBounds.Count);
             Assert.True(layout.StripFits, "полоса параметров сцены не проходит Fits по BuildStrip");
             foreach (var title in new[] { "43", "50", "55", "65", "Высота сенсора ›", "Сохранить" })
@@ -244,7 +244,7 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.SceneParams);
             });
 
-            Assert.Equal(3, layout.AllBounds.Count); // шапка 2 + «Настроить сцену» (T110y3b)
+            Assert.Equal(4, layout.AllBounds.Count); // шапка 2 + «Настроить сцену» (T110y3b)
             Assert.Single(layout.BandBounds);
             Assert.True(layout.StripFits, "полоса из одной кнопки не проходит Fits");
 
@@ -274,7 +274,7 @@ namespace DanceLab.View.Tests
             });
 
             Assert.True(layout.Chrome.IsBandFrame, "полная настройка в новой рамке");
-            Assert.Equal(7, layout.AllBounds.Count); // шапка 2 + четыре ступени + «Дальше ›» (T110y3b)
+            Assert.Equal(8, layout.AllBounds.Count); // шапка 2 + четыре ступени + «Дальше ›» (T110y3b)
             Assert.Equal(5, layout.BandBounds.Count);
             Assert.True(layout.StripFits, "полоса диагонали не проходит Fits по BuildStrip");
 
@@ -323,7 +323,7 @@ namespace DanceLab.View.Tests
                         : "Не получилось, покажите на точки ещё раз");
                 });
 
-                Assert.Equal(3, layout.AllBounds.Count); // шапка 2 + кнопка шага (T110y3b)
+                Assert.Equal(4, layout.AllBounds.Count); // шапка 2 + кнопка шага (T110y3b)
                 Assert.Single(layout.BandBounds);
                 Assert.True(layout.StripFits, "полоса шага " + step.Item1 + " не проходит Fits");
                 Assert.True(layout.BandBounds[0].Width >= (0.25 * layout.Height) - Px,
@@ -353,7 +353,7 @@ namespace DanceLab.View.Tests
                 chrome.SetSceneSetupPlaceHint("Сместитесь на шаг влево", "Осталось 40 см");
             });
 
-            Assert.Equal(2, layout.AllBounds.Count); // только шапка: «‹ Главное» и плашка профиля
+            Assert.Equal(3, layout.AllBounds.Count); // только шапка: «‹ Главное» и плашка профиля
             Assert.Empty(layout.BandBounds); // полосы кнопок на шаге места нет
             Assert.Equal("Сместитесь на шаг влево", layout.Chrome.SceneSetupPlaceTitleText);
             Assert.Equal("Осталось 40 см", layout.Chrome.SceneSetupPlaceRemainingText);
@@ -422,7 +422,7 @@ namespace DanceLab.View.Tests
                 chrome.SetSceneSetupResult("Точность низка (12 см)");
             });
 
-            Assert.Equal(4, layout.AllBounds.Count); // шапка 2 + «Повторить настройку» + «Сохранить как есть»
+            Assert.Equal(5, layout.AllBounds.Count); // шапка 2 + «Повторить настройку» + «Сохранить как есть»
             Assert.Equal(2, layout.BandBounds.Count);
             Assert.True(layout.StripFits, "полоса «Точность низка» не проходит Fits");
 
@@ -545,7 +545,7 @@ namespace DanceLab.View.Tests
             });
 
             Assert.True(layout.Chrome.IsBandFrame, "«3D сцена» в новой рамке");
-            Assert.Equal(2, layout.AllBounds.Count); // только шапка (S118, T110y3b)
+            Assert.Equal(3, layout.AllBounds.Count); // только шапка (S118, T110y3b)
             Assert.Empty(layout.BandBounds); // полосы нет
 
             // холст растянут на поле содержания (0,154-0,733 H): без полосы поле содержания

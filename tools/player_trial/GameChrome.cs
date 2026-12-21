@@ -756,6 +756,8 @@ namespace PlayerTrial
             Grid.SetColumn(rightStack, 2);
             top.Children.Add(rightStack);
 
+            AttachNoButton(top); // «Нет» на паузе и итогах (S155, T155b) — кнопка и её раскладка в GameChrome.NoButton.cs
+
             return top;
         }
 
@@ -1524,6 +1526,7 @@ namespace PlayerTrial
                 && _startGate.Visibility != Visibility.Visible
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+            UpdateNoButton(); // «Нет» на паузе и итогах (S155, T155b) — видимость ведёт частица GameChrome.NoButton.cs
         }
 
         /// <summary>Меню паузы (S103, S148): открыть или закрыть; открывается на любой паузе

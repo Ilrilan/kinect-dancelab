@@ -27,8 +27,9 @@ namespace DanceLab.Core.Gestures
         /// <summary>Гистерезис выбора, доля высоты окна (на глаз); применяется окном.</summary>
         public const double HystFrac = 0.015;
 
-        /// <summary>Наибольшее число целей жеста на одном экране (S98).</summary>
-        public const int MaxTargets = 12;
+        /// <summary>Наибольшее число целей жеста на одном экране (S98): 12 плюс кнопка
+        /// «Нет» в шапке (S155).</summary>
+        public const int MaxTargets = 13;
 
         /// <summary>Допуск сравнений: страхует вычитания, равные зазору с точностью double.</summary>
         private const double Eps = 1e-9;

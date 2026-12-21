@@ -21,6 +21,7 @@ namespace PlayerTrial
         private const byte NormalStrokeAlpha = 115;   // 45 процентов
         private const byte NormalFillAlpha = 26;      // 10 процентов
         private const byte SelectedFillAlpha = 64;    // 25 процентов
+        private const byte HoldFillAlpha = 90;        // заполнение удержания: полупрозрачное (S154, T154a)
 
         private readonly Ellipse cursor = new Ellipse
         {
@@ -33,6 +34,16 @@ namespace PlayerTrial
 
         private readonly List<Rectangle> halos = new List<Rectangle>();
 
+        /// <summary>Заполнение удержания (S154, T154a): полупрозрачный прямоугольник на цели,
+        /// снизу вверх, цветом активного кольца; виден при HoldProgress больше нуля.</summary>
+        private readonly Rectangle holdFill = new Rectangle
+        {
+            Fill = new SolidColorBrush(Color.FromArgb(HoldFillAlpha, GameStyle.AccentColor.R, GameStyle.AccentColor.G, GameStyle.AccentColor.B)),
+            RadiusX = HaloRadius,
+            RadiusY = HaloRadius,
+            Visibility = Visibility.Collapsed,
+        };
+
         /// <summary>Слой в корневой сетке окна; пустой слой ничего не рисует и мышь не перехватывает.
         /// Root всегда видим: у свернутого Canvas размеры не считаются, и ShowHalos не смог бы
         /// построить ореолы до первого прохода разметки.</summary>
@@ -42,6 +53,7 @@ namespace PlayerTrial
         {
             cursor.Visibility = Visibility.Collapsed;
             Root.Children.Add(cursor); // ореолы вставляются перед курсором
+            Root.Children.Add(holdFill); // заполнение удержания поверх ореолов, под курсором (S154)
         }
 
         /// <summary>Курсор в координатах окна: строго под рукой, без переноса к кнопке (S73).</summary>
@@ -100,6 +112,50 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Заполнение удержания (S154, T154a): на цели holdTarget — поверх её границ,
+        /// снизу вверх, полупрозрачное, цветом активного кольца; высота — доля HoldProgress
+        /// от зоны цели. Прогресс 0 или цели нет — заполнение скрыто. Границы берутся те же,
+        /// что у ореола цели (Build по границам целей).</summary>
+        public void SetHold(IReadOnlyList<GestureTarget> targets, FrameworkElement? holdTarget, double progress)
+        {
+            var width = Root.ActualWidth;
+            var height = Root.ActualHeight;
+            var index = -1;
+            if (holdTarget != null && progress > 0.0 && width > 0.0 && height > 0.0)
+            {
+                for (var i = 0; i < targets.Count; i++)
+                {
+                    if (ReferenceEquals(targets[i].Element, holdTarget))
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+            }
+
+            if (index < 0)
+            {
+                holdFill.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var bounds = targets[index].Bounds;
+            var built = GestureTargetsMath.Build(
+                new[] { new Zone(bounds.Left, bounds.Top, bounds.Width, bounds.Height) }, width, height);
+            if (built.Count == 0)
+            {
+                holdFill.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var zone = built[0];
+            holdFill.Height = Math.Max(0.0, Math.Min(1.0, progress)) * zone.Height;
+            holdFill.Width = zone.Width;
+            holdFill.Visibility = Visibility.Visible;
+            Canvas.SetLeft(holdFill, zone.X);
+            Canvas.SetTop(holdFill, zone.Bottom - holdFill.Height);
+        }
+
         /// <summary>Слой пуст: курсора и ореолов нет.</summary>
         public void Clear()
         {
@@ -108,6 +164,7 @@ namespace PlayerTrial
                 halo.Visibility = Visibility.Collapsed;
             }
 
+            holdFill.Visibility = Visibility.Collapsed;
             cursor.Visibility = Visibility.Collapsed;
         }
 

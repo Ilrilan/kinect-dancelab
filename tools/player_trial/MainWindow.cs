@@ -1323,6 +1323,7 @@ namespace PlayerTrial
                 : TuningStore.DefaultPath;
             tuning = TuningStore.Load(tuningPath);
             stopPoseParams.HoldSec = tuning.HoldSec;
+            gestures.HoldSec = tuning.HoldSec; // удержание курсора — из настройки при старте (S154, T154a)
             sceneSetupAccept.NeedHoldSec = tuning.HoldSec;
             sceneCheckAccept.NeedHoldSec = tuning.HoldSec;
             ritual = new RitualTracker(tuning.HoldSec);

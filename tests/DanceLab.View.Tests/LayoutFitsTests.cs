@@ -67,7 +67,8 @@ namespace DanceLab.View.Tests
     /// в пятой колонке ряда 2 кнопка «Ракурсы ›» (основной ряд) или «Основной ›» (ряд
     /// второго ракурса), строк-сегментов под кнопками больше нет; новый экран «Ракурсы
     /// эталона» — ряд 1 «Один ракурс», «Два ракурса», «Второй ›» (только при двух ракурсах),
-    /// ряд 2 пуст. Числа целей: «Ракурс» девять положений 2+9+1=12 (граница MaxTargets),
+    /// ряд 2 пуст. Числа целей: «Ракурс» девять положений 2+9+1+1=13 (граница MaxTargets:
+    /// 12 плюс кнопка «Нет» в шапке, S155),
     /// «Ракурсы эталона» при двух ракурсах 2+3=5, при одном 2+2=4. Узкое окно 990 на 780
     /// для новых состояний замеряется тем же тестом правила (T109lf).
     /// Экраны сцены в сетке (T109t4, S112-S118): «Проверка сцены» — 3 цели (шапка и «Позже»),
@@ -160,8 +161,8 @@ namespace DanceLab.View.Tests
             // полосы, шапка из двух плашек; индикатор: «›» есть, «‹» нет
             Assert.Equal(5, layout.Chrome.BandCount);
             Assert.Equal(5, layout.StripCount);
-            Assert.Equal(2, layout.RowCount(0));
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(3, layout.RowCount(0));
+            Assert.Equal(8, layout.TotalCount);
             Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан на странице 1");
         }
 
@@ -173,7 +174,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Стиль, страница 2");
             // страница 2 — пять кнопок полосы и обе стрелки индикатора
             Assert.Equal(5, layout.Chrome.BandCount);
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
             Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан на странице 2");
         }
 
@@ -185,7 +186,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Стиль, страница 3");
             // 19 стилей: страница 3 — пять кнопок полосы, обе стрелки индикатора
             Assert.Equal(5, layout.Chrome.BandCount);
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
         }
 
         [Fact]
@@ -244,7 +245,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Полная настройка: диагональ");
             Assert.Equal(5, layout.StripCount); // четыре ступени и «Дальше ›» в полосе (T110y3b)
-            Assert.Equal(7, layout.TotalCount); // шапка: «‹ Главное», плашка профиля
+            Assert.Equal(8, layout.TotalCount); // шапка: «‹ Главное», плашка профиля
             AssertPlates(layout, "Полная настройка: диагональ");
         }
 
@@ -262,7 +263,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Полная настройка: готовность");
             Assert.Equal(1, layout.StripCount);
-            Assert.Equal(3, layout.TotalCount);
+            Assert.Equal(4, layout.TotalCount);
             AssertPlates(layout, "Полная настройка: готовность");
         }
 
@@ -280,7 +281,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Полная настройка: точность низка");
             Assert.Equal(2, layout.StripCount);
-            Assert.Equal(4, layout.TotalCount);
+            Assert.Equal(5, layout.TotalCount);
             AssertPlates(layout, "Полная настройка: точность низка");
         }
 
@@ -298,7 +299,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "3D сцена");
             Assert.Equal(0, layout.FieldCount);
             Assert.Equal(0, layout.StripCount); // полосы нет (S118, T110y3b)
-            Assert.Equal(2, layout.TotalCount); // только «‹ Главное» и плашка профиля
+            Assert.Equal(3, layout.TotalCount); // только «‹ Главное» и плашка профиля
             AssertPlates(layout, "3D сцена");
         }
 
@@ -318,7 +319,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "3D сцена после главного меню");
             Assert.Equal(0, layout.FieldCount);
-            Assert.Equal(2, layout.TotalCount); // только «‹ Главное» и плашка профиля
+            Assert.Equal(3, layout.TotalCount); // только «‹ Главное» и плашка профиля
             AssertPlates(layout, "3D сцена после главного меню");
         }
 
@@ -344,7 +345,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Проверка сцены");
             AssertPlates(layout, "Проверка сцены");
-            Assert.Equal(3, layout.TotalCount); // шапка: «‹ Главное», профиль; полоса: «Позже»
+            Assert.Equal(4, layout.TotalCount); // шапка: «‹ Главное», профиль; полоса: «Позже»
             Assert.Equal(1, layout.StripCount); // «Позже» в полосе (T110y3b)
 
             var height = layout.Height;
@@ -399,7 +400,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Проверка сцены: ошибка выше допуска");
             AssertPlates(layout, "Проверка сцены: ошибка выше допуска");
-            Assert.Equal(4, layout.TotalCount); // шапка: «‹ Главное», профиль; полоса: «Настроить сцену», «Позже»
+            Assert.Equal(5, layout.TotalCount); // шапка: «‹ Главное», профиль; полоса: «Настроить сцену», «Позже»
             Assert.Equal(2, layout.StripCount); // обе кнопки в полосе (T110y3b)
             Assert.True(layout.FieldNames.Contains("«Настроить сцену»"),
                 "кнопки «Настроить сцену» нет среди целей: " + string.Join(", ", layout.FieldNames));
@@ -427,7 +428,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Параметры сцены (со сценой)");
             AssertPlates(layout, "Параметры сцены (со сценой)");
-            Assert.Equal(8, layout.TotalCount); // шапка 2 + ступени 4 + «Высота сенсора ›» + «Сохранить» (полоса, T110y3b; S133)
+            Assert.Equal(9, layout.TotalCount); // шапка 2 + ступени 4 + «Высота сенсора ›» + «Сохранить» (полоса, T110y3b; S133)
             Assert.Equal(6, layout.StripCount);
 
             var height = layout.Height;
@@ -526,7 +527,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Параметры сцены без сцены");
             AssertPlates(layout, "Параметры сцены без сцены");
-            Assert.Equal(3, layout.TotalCount); // шапка 2 + «Настроить сцену» в полосе
+            Assert.Equal(4, layout.TotalCount); // шапка 2 + «Настроить сцену» в полосе
             Assert.Equal(1, layout.StripCount); // «Настроить сцену» — единственная кнопка полосы (T110y3b)
 
             var height = layout.Height;
@@ -720,7 +721,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Карточка записи: три исполнения, парный режим");
             Assert.Equal(4, layout.RowCount(2)); // ряд: «Один», «Вдвоём», «‹», «›» (подпись не цель)
             Assert.Equal(6, layout.StripCount - layout.RowCount(2)); // полоса из шести
-            Assert.Equal(12, layout.TotalCount);
+            Assert.Equal(13, layout.TotalCount);
             AssertPlates(layout, "Карточка записи: три исполнения, парный режим");
         }
 
@@ -734,7 +735,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Карточка записи: три исполнения, вне парного");
             Assert.Equal(2, layout.RowCount(2)); // ряд: «‹», «›» и подпись-не-цель
             Assert.Equal(6, layout.StripCount - layout.RowCount(2)); // полоса из шести
-            Assert.Equal(10, layout.TotalCount);
+            Assert.Equal(11, layout.TotalCount);
             AssertPlates(layout, "Карточка записи: три исполнения, вне парного");
         }
 
@@ -749,7 +750,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Карточка записи: одно исполнение, парный режим");
             Assert.Equal(2, layout.RowCount(2)); // ряд: «Один», «Вдвоём»
             Assert.Equal(6, layout.StripCount - layout.RowCount(2)); // полоса из шести
-            Assert.Equal(10, layout.TotalCount);
+            Assert.Equal(11, layout.TotalCount);
             AssertPlates(layout, "Карточка записи: одно исполнение, парный режим");
         }
 
@@ -762,7 +763,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Карточка записи: одно исполнение, вне парного");
             Assert.Equal(0, layout.RowCount(2)); // ряда нет: вне duo и исполнение одно (S145)
             Assert.Equal(6, layout.StripCount); // полоса из шести
-            Assert.Equal(8, layout.TotalCount);
+            Assert.Equal(9, layout.TotalCount);
             AssertPlates(layout, "Карточка записи: одно исполнение, вне парного");
         }
 
@@ -777,7 +778,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурс: девять положений (без видео)");
             Assert.Equal(9, layout.CameraButtonCount);
             Assert.Equal(5, layout.StripCount); // страница 1: положения 1-5 (S146, T110y2)
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
             Assert.True(layout.FieldNames.Any(n => n.Contains("1 Спереди")), "подпись «1 Спереди» не найдена: "
                 + string.Join(", ", layout.FieldNames));
             Assert.True(layout.FieldNames.Any(n => n.Contains("5 Сзади")), "подпись «5 Сзади» не найдена: "
@@ -801,7 +802,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурс: положения 1, 3, 5, 7 (с видео)");
             Assert.Equal(4, layout.CameraButtonCount);
             Assert.Equal(5, layout.StripCount); // одна страница: четыре положения и «Ракурсы ›»
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
             AssertPlates(layout, "Ракурс: положения 1, 3, 5, 7 (с видео)");
         }
 
@@ -822,7 +823,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурс: ряд второго ракурса, страница 2");
             Assert.Equal(9, layout.CameraButtonCount);
             Assert.Equal(5, layout.StripCount); // положения 6-9 и «Основной ›»
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
             Assert.True(layout.FieldNames.Any(n => n.Contains("Основной ›")), "кнопка «Основной ›» не найдена: "
                 + string.Join(", ", layout.FieldNames));
             Assert.True(layout.FieldNames.Any(n => n.Contains("7 Слева")), "положение второго вида «7 Слева» не найдено: "
@@ -840,7 +841,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурсы эталона: два ракурса");
             Assert.Equal(3, layout.StripCount); // полоса из трёх (S146, T110y2)
             Assert.Equal(3, layout.FieldCount);
-            Assert.Equal(5, layout.TotalCount);
+            Assert.Equal(6, layout.TotalCount);
             Assert.True(layout.FieldNames.Any(n => n.Contains("Один ракурс")), "кнопка «Один ракурс» не найдена: "
                 + string.Join(", ", layout.FieldNames));
             Assert.True(layout.FieldNames.Any(n => n.Contains("Два ракурса")), "кнопка «Два ракурса» не найдена: "
@@ -861,7 +862,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурсы эталона: один ракурс");
             Assert.Equal(2, layout.StripCount); // «Второй ›» скрыта (S146, T110y2)
             Assert.Equal(2, layout.FieldCount);
-            Assert.Equal(4, layout.TotalCount);
+            Assert.Equal(5, layout.TotalCount);
             Assert.True(layout.FieldNames.All(n => !n.Contains("Второй ›")), "«Второй ›» видна при одном ракурсе: "
                 + string.Join(", ", layout.FieldNames));
             AssertPlates(layout, "Ракурсы эталона: один ракурс");
@@ -889,7 +890,7 @@ namespace DanceLab.View.Tests
             Assert.True(layout.Chrome.IsBandFrame, "предложение показа в новой рамке");
             Assert.Equal(0, layout.RowCount(2)); // вопрос — текст, целей нет
             Assert.Equal(2, layout.RowCount(3)); // полоса: «Посмотреть» и «Сразу танцевать»
-            Assert.Equal(4, layout.TotalCount); // + две плашки шапки («‹ Записи», профиль)
+            Assert.Equal(5, layout.TotalCount); // + две плашки шапки («‹ Записи», профиль)
             var watch = layout.Targets.FirstOrDefault(t => t.Name.Contains("Посмотреть"));
             var dance = layout.Targets.FirstOrDefault(t => t.Name.Contains("Сразу танцевать"));
             Assert.True(watch != null, "кнопка «Посмотреть» не найдена: " + string.Join(", ", layout.FieldNames));
@@ -917,7 +918,7 @@ namespace DanceLab.View.Tests
             Assert.True(layout.Chrome.IsBandFrame, "«Показ закончен» в новой рамке");
             Assert.Equal(0, layout.RowCount(2)); // карточка — текст, целей нет
             Assert.Equal(2, layout.RowCount(3)); // полоса: «Танцевать» и «К трекам»
-            Assert.Equal(4, layout.TotalCount); // + две плашки шапки
+            Assert.Equal(5, layout.TotalCount); // + две плашки шапки
             var danceTile = layout.Targets.FirstOrDefault(t => t.Name.Contains("Танцевать"));
             var tracksTile = layout.Targets.FirstOrDefault(t => t.Name.Contains("К трекам"));
             Assert.True(danceTile != null, "кнопка «Танцевать» не найдена: " + string.Join(", ", layout.FieldNames));
@@ -1068,7 +1069,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Кто играет: три профиля, одна страница");
             Assert.Equal(4, layout.StripCount); // три карточки и «Новый профиль» (S147, T110y2)
             Assert.Equal(4, layout.FieldCount);
-            Assert.Equal(6, layout.TotalCount);
+            Assert.Equal(7, layout.TotalCount);
             AssertPlates(layout, "Кто играет: три профиля, одна страница");
         }
 
@@ -1089,7 +1090,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Кто играет: десять профилей, страница 1");
             Assert.Equal(5, layout.StripCount); // пять карточек, «Новый профиль» на последней странице
             Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан на «Кто играет»");
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
             AssertPlates(layout, "Кто играет: десять профилей, страница 1");
         }
 
@@ -1107,7 +1108,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Кто играет: десять профилей, страница 2");
             Assert.Equal(5, layout.StripCount);
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
             AssertPlates(layout, "Кто играет: десять профилей, страница 2");
         }
 
@@ -1126,7 +1127,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Профиль: шесть плиток");
             Assert.Equal(6, layout.StripCount); // полоса из шести (S147, T110y2)
             Assert.Equal(6, layout.FieldCount);
-            Assert.Equal(8, layout.TotalCount);
+            Assert.Equal(9, layout.TotalCount);
             AssertPlates(layout, "Профиль: шесть плиток");
         }
 
@@ -1149,7 +1150,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Изменить: поле имени");
             Assert.Equal(4, layout.StripCount); // «Цвет ›», «Перезаписать мерки», «Сохранить», «Отмена»
             Assert.Equal(4, layout.FieldCount);
-            Assert.Equal(6, layout.TotalCount);
+            Assert.Equal(7, layout.TotalCount);
             Assert.True(layout.NameFieldFound, "поле имени (TextBox) в строке состояния не найдено");
             AssertPlates(layout, "Изменить: поле имени");
         }
@@ -1169,7 +1170,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Цвет: шесть пятен");
             Assert.Equal(6, layout.StripCount); // шесть пятен полосы (S147, T110y2)
             Assert.Equal(6, layout.FieldCount);
-            Assert.Equal(8, layout.TotalCount);
+            Assert.Equal(9, layout.TotalCount);
             Assert.True(layout.FieldNames.Any(n => n.Contains("Выбран")), "выбранное пятно подсвечено словом «Выбран»: "
                 + string.Join(", ", layout.FieldNames));
             AssertPlates(layout, "Цвет: шесть пятен");
@@ -1189,7 +1190,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Удалить: подтверждение");
             Assert.Equal(2, layout.StripCount); // «Удалить» и «Отмена» (S147, T110y2)
             Assert.Equal(2, layout.FieldCount);
-            Assert.Equal(4, layout.TotalCount);
+            Assert.Equal(5, layout.TotalCount);
             AssertPlates(layout, "Удалить: подтверждение");
         }
 
@@ -1210,7 +1211,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(3, layout.RowCount(2));
             Assert.Equal(0, layout.RowCount(4));
             Assert.Equal(3, layout.FieldCount);
-            Assert.Equal(5, layout.TotalCount);
+            Assert.Equal(6, layout.TotalCount);
             AssertPlates(layout, "История: три попытки, одна страница");
         }
 
@@ -1226,7 +1227,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(0, layout.Chrome.BandCount); // полосы нет, поле растянуто (T110y3a)
             Assert.Equal(5, layout.RowCount(2));
             Assert.Equal(5, layout.FieldCount);
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
             Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан");
             AssertPlates(layout, "История: 22 попытки, страница 1");
         }
@@ -1241,7 +1242,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "История: 22 попытки, страница 3");
             Assert.Equal(5, layout.RowCount(2));
             Assert.Equal(5, layout.FieldCount);
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
             AssertPlates(layout, "История: 22 попытки, страница 3");
         }
 
@@ -1258,7 +1259,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(3, layout.RowCount(2));
             Assert.Equal(0, layout.RowCount(4));
             Assert.Equal(3, layout.FieldCount);
-            Assert.Equal(5, layout.TotalCount);
+            Assert.Equal(6, layout.TotalCount);
             AssertPlates(layout, "Что потренировать: варианты по демо-истории");
         }
 
@@ -1276,7 +1277,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(0, layout.Chrome.BandCount); // полосы нет, поле растянуто (T110y3a)
             Assert.Equal(5, layout.RowCount(2));
             Assert.Equal(5, layout.FieldCount);
-            Assert.Equal(7, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount);
             Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан");
             AssertPlates(layout, "Что потренировать: десять вариантов, страница 1");
         }
@@ -1295,7 +1296,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Мерки: таблица");
             Assert.Equal(0, layout.FieldCount);
-            Assert.Equal(2, layout.TotalCount); // только плашки шапки
+            Assert.Equal(3, layout.TotalCount); // только плашки шапки
             AssertPlates(layout, "Мерки: таблица");
         }
 
@@ -1314,7 +1315,7 @@ namespace DanceLab.View.Tests
 
             AssertFieldFits(layout, "Мерки после «Профиля»");
             Assert.Equal(0, layout.FieldCount);
-            Assert.Equal(2, layout.TotalCount); // только плашки шапки
+            Assert.Equal(3, layout.TotalCount); // только плашки шапки
             AssertPlates(layout, "Мерки после «Профиля»");
         }
 
@@ -1336,7 +1337,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(Visibility.Visible, layout.TutorialPracticeVisibility);
             Assert.Equal(2, layout.RowCount(3)); // «Пропустить» и «Нажмите жестом» в полосе
             Assert.Equal(2, layout.FieldCount);
-            Assert.Equal(4, layout.TotalCount);
+            Assert.Equal(5, layout.TotalCount);
         }
 
         [Fact]
@@ -1375,7 +1376,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, label);
             AssertPlates(layout, label);
             Assert.Equal("Обучение", layout.HeaderText);
-            Assert.Equal(step == TutorialStep.Nod ? 4 : 3, layout.TotalCount);
+            Assert.Equal(step == TutorialStep.Nod ? 5 : 4, layout.TotalCount);
             return layout;
         }
 
@@ -2343,8 +2344,14 @@ namespace DanceLab.View.Tests
             }
 
             AppendPlateCenterProblems(layout, problems);
+            AppendNoButtonProblems(layout, problems);
             foreach (var plate in plates)
             {
+                if (plate.Name.Contains("Нет"))
+                {
+                    continue; // «Нет» в углу по S155: правило зоны 0,25 H к ней не применяется, её правило — AppendNoButtonProblems
+                }
+
                 var name = plate.Name;
                 var requiredWidth = Math.Max(minSide, plate.Bound.Width);
                 if (plate.Zone.Width < requiredWidth - Eps)
@@ -2386,12 +2393,20 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Нарушения правила T109lb2 по всем плашкам строки 0: у каждой расстояние
-        /// центра кнопки до ближайшего бокового края площади не меньше 0,125 высоты площади.</summary>
+        /// центра кнопки до ближайшего бокового края площади не меньше 0,125 высоты площади.
+        /// Кнопка «Нет» (S155, T155) — исключение по решению владельца: первое место слева,
+        /// в углу (отступ 8), место делегировано («Где именно, продумай сам»); её собственное
+        /// правило проверяет AppendNoButtonProblems.</summary>
         private static void AppendPlateCenterProblems(Layout layout, List<string> problems)
         {
             var minCenter = GestureTargetsMath.MinZoneFrac / 2.0 * layout.Height;
             foreach (var plate in layout.Targets.Where(t => t.Row == 0))
             {
+                if (plate.Name.Contains("Нет"))
+                {
+                    continue; // «Нет» в углу по S155: общее правило центра к ней не применяется
+                }
+
                 var left = plate.Bound.CenterX;
                 var right = layout.Width - left;
                 if (Math.Min(left, right) < minCenter - Eps)
@@ -2400,6 +2415,38 @@ namespace DanceLab.View.Tests
                         + " от левого края и в " + FormatNumber(right) + " от правого, нужно не меньше "
                         + FormatNumber(minCenter));
                 }
+            }
+        }
+
+        /// <summary>Правило кнопки «Нет» (S155, T155): на экране с «Нет» она стоит в левом
+        /// верхнем углу шапки (отступ 8) и левее всех прочих плашек строки 0; нарушения
+        /// добавляются в problems. «Нет» на экране нет — ничего не проверяется.</summary>
+        private static void AppendNoButtonProblems(Layout layout, List<string> problems)
+        {
+            var noButton = layout.Targets.Where(t => t.Row == 0 && t.Name.Contains("Нет")).ToList();
+            if (noButton.Count == 0)
+            {
+                return;
+            }
+
+            if (noButton.Count > 1)
+            {
+                problems.Add("кнопок Нет в шапке больше одной: " + noButton.Count);
+                return;
+            }
+
+            var plate = noButton[0];
+            if (Math.Abs(plate.Bound.X - 8.0) > 2.0)
+            {
+                problems.Add("кнопка «Нет» не в углу шапки: отступ " + FormatNumber(plate.Bound.X) + ", нужно 8");
+            }
+
+            var otherLeft = layout.Targets.Where(t => t.Row == 0 && t.Name != "Нет")
+                .Select(t => t.Bound.X).DefaultIfEmpty(layout.Width).Min();
+            if (plate.Bound.X > otherLeft + Eps)
+            {
+                problems.Add("кнопка «Нет» не первое место слева: левее стоит плашка с отступом "
+                    + FormatNumber(otherLeft));
             }
         }
 

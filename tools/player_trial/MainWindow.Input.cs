@@ -123,6 +123,9 @@ namespace PlayerTrial
                 }
 
                 gestureOverlay.ShowHalos(targets, selected); // ореолы всех целей, выбранный горит ярче (S95)
+                // заполнение удержания на цели (S154, T154a): рисует GestureOverlay по
+                // состоянию контроллера — единственная строка связи, остальное в оверлее
+                gestureOverlay.SetHold(targets, gestures.HoldTarget, gestures.HoldProgress);
             }
             else
             {
@@ -342,31 +345,36 @@ namespace PlayerTrial
         /// T109le, T110y4): на итоговой карточке — только две кнопки полосы итогов («Старт» и
         /// «К трекам», жесты работают как на паузе); открытый экран «Ракурсы эталона» — только
         /// его кнопки, открытый экран положений — только его кнопки; иначе открытое меню паузы —
-        /// четыре главные кнопки по центру. Полосы HUD целей жеста не имеют (Tag «no-gesture»
-        /// целиком): остаются видимыми и кликаются мышью и клавиатурой, жест с ними не работает.</summary>
+        /// четыре главные кнопки по центру. Исключение из «полосы HUD вне жестов» (решение
+        /// ведущего, S155: кнопка «работает с любым способом подтверждения»): кнопка «Нет»
+        /// шапки — первая цель, когда видима (все ветки паузы: меню, экран положений,
+        /// «Ракурсы эталона»); на итогах и в танце она скрыта и среди целей её нет. Полосы HUD
+        /// прочие целей не имеют (Tag «no-gesture» целиком).</summary>
         private List<GestureTarget> CollectPauseGestureTargets()
         {
-            if (game.FinalShown)
+            var targets = game.FinalShown
+                ? CollectGestureTargets(game.FinalBandRoot) // итоги: две кнопки полосы (S151)
+                : game.PauseViewsOpen
+                    ? CollectGestureTargets(game.PauseViewsRoot)
+                    : game.PauseCameraOpen
+                        ? CollectGestureTargets(game.PauseCameraRoot)
+                        : pauseMenuOpen
+                            ? CollectGestureTargets(game.PauseMenuRoot)
+                            : new List<GestureTarget>(); // без меню паузы целей жеста нет (S148)
+            if (game.NoButton.Visibility == Visibility.Visible)
             {
-                return CollectGestureTargets(game.FinalBandRoot); // итоги: две кнопки полосы (S151)
+                try
+                {
+                    targets.Insert(0, new GestureTarget(game.NoButton,
+                        game.NoButton.TransformToAncestor(shell).TransformBounds(new Rect(game.NoButton.RenderSize))));
+                }
+                catch (InvalidOperationException)
+                {
+                    // ещё не в визуальном дереве корня: цели нет
+                }
             }
 
-            if (game.PauseViewsOpen)
-            {
-                return CollectGestureTargets(game.PauseViewsRoot);
-            }
-
-            if (game.PauseCameraOpen)
-            {
-                return CollectGestureTargets(game.PauseCameraRoot);
-            }
-
-            if (pauseMenuOpen)
-            {
-                return CollectGestureTargets(game.PauseMenuRoot);
-            }
-
-            return new List<GestureTarget>(); // без меню паузы целей жеста нет (S148)
+            return targets;
         }
 
 
@@ -637,11 +645,15 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Нажатие жестом (S82, редакция 2): кивок на учебной кнопке в шаге кивка засчитывает шаг.</summary>
+        /// <summary>Нажатие жестом (S82, редакция 2): кивок на учебной кнопке в шаге кивка засчитывает шаг.
+        /// Строка activate того же текста, в конце — суффикс источника нажатия по
+        /// LastConfirmSource (S154, T110ah2b): «side-arm» — вторая рука, «foot» — нога,
+        /// «hold» — удержание; «nod» и пусто — без суффикса.</summary>
         private void OnGestureActivated(FrameworkElement element)
         {
             journal?.Input("activate", "нажатие цели жестом: " + ElementLabels.Label(element)
-                + "; " + gestures.JournalCursor() + "; " + gestures.JournalHead()); // ввод (T110ad2; курсор и голова — T110ai1)
+                + "; " + gestures.JournalCursor() + "; " + gestures.JournalHead()
+                + ConfirmSourceSuffix(gestures.LastConfirmSource)); // ввод (T110ad2; курсор и голова — T110ai1; суффикс — S154, T110ah2b)
             if (!tutorialOn || !ReferenceEquals(element, preGame.TutorialPracticeButton))
             {
                 return;
@@ -651,6 +663,21 @@ namespace PlayerTrial
             {
                 NextTutorialStep();
             }
+        }
+
+        /// <summary>Суффикс источника нажатия для строки activate (S154, T110ah2b):
+        /// «side-arm» → « [вторая рука в сторону]», «foot» → « [нога]», «hold» →
+        /// « [удержание]»; «nod», пусто и прочее — без суффикса. Отдельный внутренний
+        /// помощник — безоконная проверка текста (NoButtonTests).</summary>
+        internal static string ConfirmSourceSuffix(string source)
+        {
+            return source switch
+            {
+                "side-arm" => " [вторая рука в сторону]",
+                "foot" => " [нога]",
+                "hold" => " [удержание]",
+                _ => string.Empty,
+            };
         }
 
 
@@ -783,9 +810,8 @@ namespace PlayerTrial
                 case VoiceAction.Back when profile:
                     preGame.GoBack(); // «назад» голосом ведёт, куда ведёт «‹ Назад» шапки (S142, S147)
                     break;
-                case VoiceAction.No when stage == Stage.PreGame: // «нет» голосом — как покачивание (S87, S121, T110d)
-                    AnswerHead(false);
-                    break;
+                // случай VoiceAction.No убран (S155, T155): «нет» голосом идёт через таблицу
+                // как Cancel(Voice) — тот же путь, что покачивание и кнопка «Нет» шапки
                 case VoiceAction.Resume when onPause:
                     ResumeFromPause(); // «продолжить» — тот же путь, что кнопка меню паузы (S102, S103)
                     break;

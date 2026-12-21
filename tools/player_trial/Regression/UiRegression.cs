@@ -181,8 +181,8 @@ namespace PlayerTrial
                     + ", camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen
                     + ", Root=" + game.PauseMenuRoot.Visibility);
                 var pauseCamTargets = CollectPauseGestureTargets();
-                Assert(pauseCamTargets.Count == 5 && pauseCamTargets.All(t => t.Element is Button),
-                    "цели экрана положений на паузе, страница 1 — пять положений (S146, T110y2)",
+                Assert(pauseCamTargets.Count == 6 && pauseCamTargets.All(t => t.Element is Button),
+                    "цели экрана положений на паузе, страница 1 — пять положений и «Нет» шапки (S146, T110y2; S155)",
                     "целей=" + pauseCamTargets.Count.ToString(inv));
                 Assert(FindButtonByText(game.PauseCameraRoot!, "Ракурсы ›") == null
                         && game.PauseCameraPage == 0 && game.PauseCameraPagesCount() == 2,
@@ -239,11 +239,11 @@ namespace PlayerTrial
                     "«Ракурсы ›» открыл экран «Ракурсы эталона»",
                     "views=" + game.PauseViewsOpen + ", camera=" + game.PauseCameraOpen);
                 var viewsTargets = CollectPauseGestureTargets();
-                var expectedViewsButtons = viewCount == 2 ? 3 : 2; // «Второй ›» только при двух ракурсах (S146)
+                var expectedViewsButtons = (viewCount == 2 ? 3 : 2) + 1; // «Второй ›» только при двух ракурсах (S146); плюс «Нет» шапки (S155)
                 Assert(viewsTargets.Count == expectedViewsButtons
                         && FindButtonByText(game.PauseViewsRoot!, "Один ракурс") != null
                         && FindButtonByText(game.PauseViewsRoot!, "Два ракурса") != null,
-                    "экран «Ракурсы эталона»: кнопки числа ракурсов (ровно 2 при одном ракурсе, ровно 3 при двух)",
+                    "экран «Ракурсы эталона»: кнопки числа ракурсов и «Нет» (3 при одном ракурсе, 4 при двух)",
                     "целей=" + viewsTargets.Count.ToString(inv)
                     + ", ожидалось=" + expectedViewsButtons.ToString(inv));
 
@@ -297,6 +297,25 @@ namespace PlayerTrial
                 Assert(hudPlate.Visibility == Visibility.Collapsed, "HUD отладки скрыт", "hudPlate=" + hudPlate.Visibility);
                 Assert(ghost.ShowLabels == false, "подписи сцены скрыты", "ShowLabels=" + ghost.ShowLabels);
                 Assert(!paused, "видео не на паузе", "paused=" + paused);
+
+                // «Нет» шапки игрового экрана (S155, T155b): пауза ставится заново, кнопка
+                // видима и объявляет Cancel; нажатие мышью идёт через PointerInput и таблицу —
+                // строка Cancel состояния Play («LegacyShake») на паузе с закрытыми экранами
+                // ракурсов означает продолжение с места паузы, как у покачивания
+                SendKey(Key.Space); // пауза заново, с меню паузы (S103)
+                await Task.Delay(300);
+                Assert(paused && pauseMenuOpen, "пауза поставлена заново для шага «Нет» шапки",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen);
+                var playNoButton = game.NoButton;
+                Assert(playNoButton.Visibility == Visibility.Visible
+                        && FlowDecl.GetKind(playNoButton) == CommandKind.Cancel,
+                    "«Нет» шапки видима на паузе и объявляет Cancel (S155)",
+                    "видимость=" + playNoButton.Visibility + ", команда=" + FlowDecl.GetKind(playNoButton));
+                playNoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // путь мыши: PointerInput → таблица
+                await Task.Delay(300);
+                Assert(!paused && !pauseMenuOpen,
+                    "«Нет» на паузе продолжила танец: Cancel(Play) → LegacyShake → продолжение с места (S155)",
+                    "paused=" + paused + ", menu=" + pauseMenuOpen);
 
                 // за 1.2 с видео прошло дальше, скорость, «Кадр» и ракурс сохранены
                 await Task.Delay(1200);
@@ -395,8 +414,9 @@ namespace PlayerTrial
                     "виден=" + game.StopPoseHoldVisible + ", paused=" + paused);
                 shell.UpdateLayout();
                 var pauseMenuTargets = CollectPauseGestureTargets();
-                Assert(pauseMenuTargets.Count == 4 && pauseMenuTargets.All(t => t.Element is Button),
-                    "в меню паузы четыре кнопки-цели жеста",
+                Assert(pauseMenuTargets.Count == 5 && pauseMenuTargets.All(t => t.Element is Button)
+                        && ReferenceEquals(pauseMenuTargets[0].Element, game.NoButton),
+                    "в меню паузы целей пять: «Нет» шапки первой и четыре кнопки меню (S155)",
                     "целей=" + pauseMenuTargets.Count.ToString(inv));
                 Assert(FindButtonByText(game.PauseMenuRoot!, "Продолжить") != null
                     && FindButtonByText(game.PauseMenuRoot!, "Сначала") != null
@@ -420,9 +440,12 @@ namespace PlayerTrial
                     "camera=" + game.PauseCameraOpen + ", views=" + game.PauseViewsOpen
                     + ", Root=" + game.PauseMenuRoot.Visibility);
                 var pauseCamMenuTargets = CollectPauseGestureTargets();
-                Assert(pauseCamMenuTargets.Count <= 12 && pauseCamMenuTargets.All(t => t.Element is Button),
-                    "на экране положений целей жеста не больше двенадцати и только его кнопки",
-                    "целей=" + pauseCamMenuTargets.Count.ToString(inv));
+                Assert(pauseCamMenuTargets.Count <= GestureTargetsMath.MaxTargets
+                        && pauseCamMenuTargets.All(t => t.Element is Button
+                            || ReferenceEquals(t.Element, game.NoButton)),
+                    "на экране положений целей жеста не больше предела 13: его кнопки и «Нет» шапки (S155)",
+                    "целей=" + pauseCamMenuTargets.Count.ToString(inv)
+                    + ", предел=" + GestureTargetsMath.MaxTargets.ToString(inv));
                 Assert(!menuCameraButton.IsVisible,
                     "кнопка «Ракурс» меню паузы вне целей открытого экрана",
                     "видимость=" + menuCameraButton.Visibility + ", IsVisible=" + menuCameraButton.IsVisible);
@@ -434,8 +457,8 @@ namespace PlayerTrial
                     + ", Root=" + game.PauseMenuRoot.Visibility + ", paused=" + paused);
                 shell.UpdateLayout();
                 var menuTargetsBack = CollectPauseGestureTargets();
-                Assert(menuTargetsBack.Count == 4,
-                    "после закрытия экрана цели паузы — снова четыре кнопки меню",
+                Assert(menuTargetsBack.Count == 5,
+                    "после закрытия экрана цели паузы — снова «Нет» и четыре кнопки меню (S155)",
                     "целей=" + menuTargetsBack.Count.ToString(inv));
 
                 // «Продолжить» с отметкой: носитель на время начала позы, отсчёт «Приготовиться» (S102)

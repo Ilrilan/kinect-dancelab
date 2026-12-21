@@ -34,7 +34,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal(0.10, GestureTargetsMath.GapFrac);
             Assert.Equal(0.011, GestureTargetsMath.StripGapFrac);
             Assert.Equal(0.015, GestureTargetsMath.HystFrac);
-            Assert.Equal(12, GestureTargetsMath.MaxTargets);
+            Assert.Equal(13, GestureTargetsMath.MaxTargets);
         }
 
         [Fact]
@@ -193,24 +193,10 @@ namespace DanceLab.Core.Tests
         }
 
         [Fact]
-        public void Fits_TwelveZones_TrueByCount()
+        public void Fits_ThirteenZones_TrueByCount()
         {
-            // Двенадцать зон 195 на 195, разнесённые шире любого окна: ровно MaxTargets (S98),
-            // по числу проходят; ширина окна в Fits не входит.
-            var zones = new List<Zone>();
-            for (var i = 0; i < 12; i++)
-            {
-                zones.Add(new Zone(i * 1000.0, 0.0, MinSide, MinSide));
-            }
-
-            Assert.Equal(12, zones.Count);
-            Assert.True(GestureTargetsMath.Fits(zones, Height));
-        }
-
-        [Fact]
-        public void Fits_ThirteenZones_FalseByCount()
-        {
-            // Тринадцать зон 195 на 195: больше MaxTargets.
+            // Тринадцать зон 195 на 195, разнесённые шире любого окна: ровно MaxTargets —
+            // 12 плюс кнопка «Нет» в шапке (S155); по числу проходят; ширина окна в Fits не входит.
             var zones = new List<Zone>();
             for (var i = 0; i < 13; i++)
             {
@@ -218,6 +204,20 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(13, zones.Count);
+            Assert.True(GestureTargetsMath.Fits(zones, Height));
+        }
+
+        [Fact]
+        public void Fits_FourteenZones_FalseByCount()
+        {
+            // Четырнадцать зон 195 на 195: больше MaxTargets (13 с кнопкой «Нет», S155).
+            var zones = new List<Zone>();
+            for (var i = 0; i < 14; i++)
+            {
+                zones.Add(new Zone(i * 1000.0, 0.0, MinSide, MinSide));
+            }
+
+            Assert.Equal(14, zones.Count);
             Assert.False(GestureTargetsMath.Fits(zones, Height));
         }
 

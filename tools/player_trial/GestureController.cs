@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
+using DanceLab.Core.Settings;
 
 namespace PlayerTrial
 {
@@ -38,9 +39,11 @@ namespace PlayerTrial
     /// S153, T153b): вторая рука в сторону (фронт SideArmConfirmCount трекера) и нога
     /// (свой FootConfirmTracker, Update позой того же вызова); с наведённой целью правая нога
     /// и вторая рука нажимают её тем же путём, что кивок, иначе — события SideArm и Foot
-    /// со стороной, команды из них подаёт GestureInput. Строки ввода side-arm и foot пишет
-    /// контроллер.
-    /// </summary>
+/// со стороной, команды из них подаёт GestureInput. Строки ввода side-arm и foot пишет
+/// контроллер. Удержание курсора в ореоле цели (specs/player/trial-gesture-menu-confirmation.md
+/// S154, T154a): состояние HoldTarget, HoldElapsedSec, HoldProgress, HoldArmed — время
+/// HoldSec ставит окно из настроек; строку ввода hold пишет контроллер.
+/// </summary>
     internal sealed class GestureController
     {
         public const double CursorSmooth = 0.3;
@@ -60,6 +63,9 @@ namespace PlayerTrial
         private bool nodWasOn;                                 // сигнал Nod на прошлом кадре: нажатие по переднему фронту (строка 228)
         private int lastSideArmConfirmCount;                   // счётчик второй руки прошлого кадра: фронт роста (T110ah2)
         private int lastFootConfirmCount;                      // счётчик ноги прошлого кадра: фронт роста (S153, T153b)
+        private FrameworkElement? holdTarget;                  // цель, на которой копится удержание (S154, T154a)
+        private double holdElapsedSec;                         // накопленные секунды удержания на HoldTarget
+        private bool holdArmed;                                // может ли удержание нажать: ложь после нажатия до ухода курсора
         private Rect activeBounds;
         private PointingState? lastPointing;                   // покой и рука последнего кадра (S149, T110y2)
 
@@ -98,6 +104,26 @@ namespace PlayerTrial
         /// <summary>Подтверждения второй рукой, прошедшие через Step (T110ah2): растут на
         /// фронте счётчика трекера; Reset обнуляет.</summary>
         public int SideArmConfirmCount { get; private set; }
+
+        /// <summary>Время удержания из настроек игры (S154, T154a): окно — единственный
+        /// писатель — ставит его из TuningSettings.HoldSec при старте и в ApplyTuning.
+        /// До первой установки — умолчание настройки.</summary>
+        public double HoldSec { get; set; } = TuningSettings.DefaultHoldSec;
+
+        /// <summary>Цель, на которой копится удержание (S154, T154a); курсор вне ореолов — null.</summary>
+        public FrameworkElement? HoldTarget => holdTarget;
+
+        /// <summary>Накопленные секунды удержания на HoldTarget (S154): растёт тактами, пока
+        /// курсор на той же цели; уход с цели или нажатие другим способом обнуляют.</summary>
+        public double HoldElapsedSec => holdElapsedSec;
+
+        /// <summary>Прогресс удержания 0…1 (S154): доля накопления от HoldSec; нажатие другим
+        /// способом и нажатие удержанием сбрасывают в 0.</summary>
+        public double HoldProgress { get; private set; }
+
+        /// <summary>Может ли удержание нажать текущую цель (S154): ложь от нажатия (удержанием,
+        /// кивком, второй рукой, ногой) до ухода курсора из ореола цели.</summary>
+        public bool HoldArmed => holdArmed;
 
         /// <summary>Источник последнего нажатия цели (T110ah2, раздел «Окно: слой жестов»):
         /// «nod», «side-arm», «foot»; «hold» появится вместе с подтверждением удержанием
@@ -170,6 +196,7 @@ namespace PlayerTrial
             rayHitX = 0.0;
             rayHitY = 0.0;
             nodWasOn = false;
+            ResetHold();                         // удержание курсора: смена экрана начинает накопление заново (S154, T154a)
             footTracker.Reset();                 // нога: попытки и счётчик с начала наведения (S153, T153b)
             lastSideArmConfirmCount = 0;         // фронты второй руки и ноги — с чистого листа (T110ah2)
             lastFootConfirmCount = 0;
@@ -227,7 +254,9 @@ namespace PlayerTrial
                 }
 
                 // Плоскости экрана нет (S115, T110b): кивок и покачивание считаются, курсора,
-                // ореолов и выбора нет — CursorVisible остаётся ложью, ореолы пусты
+                // ореолов и выбора нет — CursorVisible остаётся ложью, ореолы пусты.
+                // Курсора нет — удержание сброшено и взведено (S154, T154a)
+                ResetHold();
                 HandlePresses(nodPressed, sideArmPressed, footPressed);
                 return;
             }
@@ -245,7 +274,9 @@ namespace PlayerTrial
                 // Плоскость есть, указывающей руки нет (T110i3, S76, S121): игрок на экранах-вопросах
                 // стоит с опущенными руками, кивок и покачивание считаются, как без плоскости, —
                 // тот же HandlePresses; покачивание учтено выше, до веток. Курсора, ореолов и
-                // выбора нет — CursorVisible остаётся ложью. Ноге указывающая рука не нужна (S153)
+                // выбора нет — CursorVisible остаётся ложью. Ноге указывающая рука не нужна (S153).
+                // Курсора нет — удержание сброшено и взведено (S154, T154a)
+                ResetHold();
                 HandlePresses(nodPressed, sideArmPressed, footPressed);
                 return;
             }
@@ -346,12 +377,20 @@ namespace PlayerTrial
 
             Select(keep, targets);
 
+            // удержание курсора (S154, T154a): курсор вне ореолов — цель потеряна, накопление
+            // сброшено и удержание взведено; курсор пришёл на другую цель — накопление заново
+            UpdateHoldArrival();
+
             // нажатие только кивком при выбранном элементе, по переднему фронту сигнала (строка 228):
             // сигнал Nod держится ложью и становится истиной, тогда цель нажимается; если сигнал
             // держится истиной несколько кадров, нажатие одно. Отдельный кивок после паузы трекера
             // (0,8 секунды) нажимает ту же цель снова, отводить руку не нужно: так листают страницы.
             // Кивок без выбранного элемента зовёт FreeNod: «да» экрана-вопроса решает окно (S121, T110b)
             HandlePresses(nodPressed, sideArmPressed, footPressed);
+
+            // накопление удержания — после нажатий: нажавшая этот тик цель другим способом
+            // (кивок, вторая рука, нога) обнулила накопление и разрядила удержание (S154)
+            UpdateHoldTick(dtSec);
         }
 
         /// <summary>Нажатия этого тика (T110ah2, S153/T153b): кивок по фронту сигнала, вторая
@@ -375,6 +414,7 @@ namespace PlayerTrial
             if (activeElement != null)
             {
                 LastConfirmSource = "nod"; // источник последнего нажатия (T110ah2)
+                DisarmHold(); // нажатие другим способом сбрасывает накопление и разряжает (S154, T154a)
                 Activate(activeElement);
             }
             else
@@ -397,6 +437,7 @@ namespace PlayerTrial
             if (activeElement != null)
             {
                 LastConfirmSource = "side-arm";
+                DisarmHold(); // нажатие другим способом сбрасывает накопление и разряжает (S154, T154a)
                 Activate(activeElement);
                 return;
             }
@@ -424,6 +465,7 @@ namespace PlayerTrial
             if (side == FootSide.Right && activeElement != null)
             {
                 LastConfirmSource = "foot";
+                DisarmHold(); // нажатие другим способом сбрасывает накопление и разряжает (S154, T154a)
                 Activate(activeElement);
                 return;
             }
@@ -431,6 +473,82 @@ namespace PlayerTrial
             Journal?.Input("foot", (side == FootSide.Right ? "нога правая" : "нога левая")
                 + "; " + JournalCursor() + "; " + JournalHead());
             Foot?.Invoke(side);
+        }
+
+        /// <summary>Удержание курсора (S154, задача T154a): пока курсор в ореоле одной цели
+        /// HoldSec из настроек игры, цель нажимается тем же путём, что кивок (Activate) с
+        /// источником «hold»; чтобы нажать ту же цель ещё раз, курсор уводят и наводят снова.
+        /// Без наведённой цели удержание ничего не делает; листанию у края не мешает (у края
+        /// курсор не на цели).</summary>
+
+        /// <summary>Сброс удержания с взводом (курсор ушёл с цели, пропал или Reset): цель
+        /// потеряна, накопление обнулено, удержание может нажать следующую пришедшую цель.</summary>
+        private void ResetHold()
+        {
+            holdTarget = null;
+            holdElapsedSec = 0.0;
+            HoldProgress = 0.0;
+            holdArmed = true;
+        }
+
+        /// <summary>Разряд удержания с сохранением цели (нажатие наведённой цели другим
+        /// способом — кивком, второй рукой, ногой или самим удержанием): накопление обнулено,
+        /// удержание не нажимает, пока курсор не уйдёт из ореола и не вернётся (S154).</summary>
+        private void DisarmHold()
+        {
+            holdElapsedSec = 0.0;
+            HoldProgress = 0.0;
+            holdArmed = false;
+        }
+
+        /// <summary>Приход курсора на цель этого тика (S154): та же цель — накопление продолжается;
+        /// другая цель или потеря цели — накопление заново, удержание взведено.</summary>
+        private void UpdateHoldArrival()
+        {
+            if (activeElement == null)
+            {
+                if (holdTarget != null)
+                {
+                    ResetHold(); // курсор ушёл с цели: взвод до возврата (S154)
+                }
+
+                return;
+            }
+
+            if (!ReferenceEquals(holdTarget, activeElement))
+            {
+                holdTarget = activeElement; // курсор пришёл на новую цель: накопление с нуля (S154)
+                holdElapsedSec = 0.0;
+                HoldProgress = 0.0;
+                holdArmed = true;
+            }
+        }
+
+        /// <summary>Накопление такта (S154): с наведённой и взведённой целью HoldElapsedSec
+        /// растёт на такт, HoldProgress идёт от 0 к 1 за HoldSec; когда накопление достигло
+        /// HoldSec — строка ввода hold, нажатие тем же путём, что кивок (Activate), разряд
+        /// до ухода курсора из ореола. Нажатая этим тиком другим способом цель уже разряжена
+        /// (DisarmHold в обработчиках нажатий) и не накапливает.</summary>
+        private void UpdateHoldTick(double dtSec)
+        {
+            var target = holdTarget;
+            if (target == null || !holdArmed)
+            {
+                return;
+            }
+
+            holdElapsedSec += dtSec;
+            HoldProgress = HoldSec > 0.0 ? Math.Min(1.0, holdElapsedSec / HoldSec) : 1.0;
+            if (holdElapsedSec < HoldSec)
+            {
+                return;
+            }
+
+            Journal?.Input("hold", "удержание курсора: " + ElementLabels.Label(target)
+                + "; " + holdElapsedSec.ToString("0.0", CultureInfo.InvariantCulture));
+            LastConfirmSource = "hold"; // источник последнего нажатия (S154, T154a)
+            DisarmHold(); // повторное нажатие той же цели — только после ухода и возврата курсора (S154)
+            Activate(target);
         }
 
         /// <summary>Строка такта sensor (T111f2a, T110ad2, T110ai1): вступление от окна

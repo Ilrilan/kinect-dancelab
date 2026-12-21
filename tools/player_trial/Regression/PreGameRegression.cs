@@ -304,11 +304,11 @@ namespace PlayerTrial
                 Assert(preGame.SceneCheckCounterText == "1 из 3", "счётчик показывает «1 из 3»",
                     "counter=" + preGame.SceneCheckCounterText);
 
-                // раскладка проверки в рамке (S114, T110y3b; правка T110y3f): целей три (шапка
-                // и «Позже» в полосе), «Позже» — кнопка полосы из одной кнопки, макет —
+                // раскладка проверки в рамке (S114, T110y3b; правка T110y3f): целей четыре (шапка
+                // с «Нет» и «Позже» в полосе, S155/T155), «Позже» — кнопка полосы из одной кнопки, макет —
                 // наибольший прямоугольник 16:9 левых трёх слотов поля содержания
                 var checkTargets = CollectGestureTargets(preGame.GestureRoot!);
-                Assert(checkTargets.Count == 3, "на быстрой проверке целей жеста три: шапка и «Позже»",
+                Assert(checkTargets.Count == 4, "на быстрой проверке целей жеста четыре: шапка, «Нет» и «Позже»",
                     "целей=" + checkTargets.Count.ToString(inv));
                 var checkLater = preGame.SceneCheckLaterButton;
                 Assert(checkLater != null, "кнопка «Позже» быстрой проверки найдена",
@@ -459,8 +459,8 @@ namespace PlayerTrial
                     + ", допуск=" + SceneCheckTolM.ToString("0.00", inv)
                     + ", result=" + preGame.SceneCheckResultText);
                 shell.UpdateLayout(); // подсчёт после раскладки: полоса построена, цели на месте (T110y3f)
-                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
-                    "на проверке выше допуска целей четыре: шапка, «Настроить сцену» и «Позже» (T110y3b)",
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 5,
+                    "на проверке выше допуска целей пять: шапка с «Нет», «Настроить сцену» и «Позже» (T110y3b, S155)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 Assert(SceneStore.Load(scenePath).Current.CheckErrorM.Equals(checkErrorBeforeFail),
                     "при ошибке выше допуска проверка в файл сцены не пишется",
@@ -574,8 +574,8 @@ namespace PlayerTrial
                 preGame.SetSceneCheckNoScreen(true);
                 shell.UpdateLayout();
                 AssertScreenFits("проверка без сцены");
-                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
-                    "на проверке без сцены целей четыре: шапка, «Настроить сцену» и «Позже» (T110y3b)",
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 5,
+                    "на проверке без сцены целей пять: шапка с «Нет», «Настроить сцену» и «Позже» (T110y3b, S155)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 Assert(preGame.SceneCheckNoScreen && preGame.SceneCheckSetupButton != null
                         && FindButtonByText(preGame.Root, "Настроить сцену") != null
@@ -805,8 +805,8 @@ namespace PlayerTrial
                     "screen=" + preGame.CurrentScreen);
                 shell.UpdateLayout();
                 AssertScreenFits("параметры сцены");
-                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 8,
-                    "на «Параметрах сцены» целей восемь: шапка, четыре ступени, «Высота сенсора ›» и «Сохранить» (T110y3b)",
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 9,
+                    "на «Параметрах сцены» целей девять: шапка с «Нет», четыре ступени, «Высота сенсора ›» и «Сохранить» (T110y3b, S133, S155)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 Assert(preGame.SceneParamsText.Contains("65") && preGame.SceneParamsText.Contains("1.44")
                         && preGame.SceneParamsText.Contains("0.81") && preGame.SceneParamsText.Contains("1.20")
@@ -865,8 +865,8 @@ namespace PlayerTrial
                 Assert(preGame.DiagonalButtonTitles.Count == 0 && FindButtonByText(preGame.Root, "Сохранить") == null,
                     "без сцены ступеней диагонали и «Сохранить» нет",
                     "ступеней=" + preGame.DiagonalButtonTitles.Count.ToString(inv));
-                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 3,
-                    "на «Параметрах сцены» без сцены целей три: шапка и «Настроить сцену»",
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
+                    "на «Параметрах сцены» без сцены целей четыре: шапка с «Нет» и «Настроить сцену» (S155)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 var setupFromEmpty = FindButtonByText(preGame.Root, "Настроить сцену");
                 Assert(setupFromEmpty != null, "без сцены на «Параметрах сцены» есть кнопка «Настроить сцену»",
@@ -897,8 +897,8 @@ namespace PlayerTrial
                     "screen=" + preGame.CurrentScreen);
                 shell.UpdateLayout();
                 AssertScreenFits("полная настройка: диагональ");
-                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 7,
-                    "на шаге диагонали целей семь: шапка, четыре ступени и «Дальше ›» (T110y3b)",
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 8,
+                    "на шаге диагонали целей восемь: шапка с «Нет», четыре ступени и «Дальше ›» (T110y3b, S155)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 Assert(preGame.HeaderText == "Настройка сцены", "заголовок экрана — «Настройка сцены»",
                     "header=" + preGame.HeaderText);
@@ -935,8 +935,8 @@ namespace PlayerTrial
                     "«Дальше ›» открывает шаг готовности",
                     "hint=" + preGame.SceneSetupHintText);
                 shell.UpdateLayout(); // подсчёт после раскладки: полоса построена, цели на месте (T110y3f)
-                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 3,
-                    "на шаге готовности целей три: шапка и «Готов» (T110y3b)",
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
+                    "на шаге готовности целей четыре: шапка с «Нет» и «Готов» (T110y3b, S155)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 var setupReady = FindButtonByText(preGame.Root, "Готов");
                 Assert(setupReady != null, "кнопка «Готов» шага готовности найдена", "screen=" + preGame.CurrentScreen);
@@ -1369,8 +1369,8 @@ namespace PlayerTrial
                     + ", yes=" + (preGame.HeadAnswer.Yes != null) + ", no=" + (preGame.HeadAnswer.No != null));
                 shell.UpdateLayout();
                 AssertScreenFits("полная настройка: точность низка");
-                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
-                    "на шаге «Точность низка» целей четыре: шапка, «Повторить настройку» и «Сохранить как есть» (T110y3b)",
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 5,
+                    "на шаге «Точность низка» целей пять: шапка с «Нет», «Повторить настройку» и «Сохранить как есть» (T110y3b, S155)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
 
                 // (8) кивок без выбранной кнопки на «Точность низка» (S130, T110af3c): в первые
@@ -1397,6 +1397,36 @@ namespace PlayerTrial
                         && preGame.SceneSetupHintText == SceneSetupHintReady,
                     "кивок после задержки выполняет «Повторить настройку»: шаг готовности",
                     "step=" + preGame.SetupStep + ", hint=«" + preGame.SceneSetupHintText + "»");
+
+                // (8b) вторая рука на шаге готовности (S152, контракт «Окно: проверки»
+                // specs/player/trial-gesture-menu-change.md, T110ah2b): рука на «Готов», вторая
+                // рука в стороне — кнопка нажата тем же путём, что кивком: шаг показов с первой
+                // точки; в журнале activate с суффиксом « [вторая рука в сторону]» (S154, T110ah2b)
+                shell.UpdateLayout();
+                var readySideArmButton = FindButtonByText(preGame.Root, "Готов");
+                Assert(readySideArmButton != null, "кнопка «Готов» найдена для второй руки",
+                    "step=" + preGame.SetupStep);
+                var readySideAim = ZoneAim(CollectGestureTargets(preGame.GestureRoot!), readySideArmButton!, "жесты-настройка");
+                DriveGestures(GestureDemo.WithSideArm(GesturePointAt(readySideAim.X, readySideAim.Y), 90.0), 30);
+                Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
+                        && preGame.SceneSetupCounterText == "1 из 5",
+                    "вторая рука на наведённом «Готов» открывает шаг показов (S152, T110ah2b)",
+                    "step=" + preGame.SetupStep + ", счётчик=" + preGame.SceneSetupCounterText);
+                if (opts.Journal)
+                {
+                    var sideArmActivate = false;
+                    foreach (var raw in ReadJournalLines(journal == null ? string.Empty : journal.Path))
+                    {
+                        var parsed = JournalLine.Parse(raw);
+                        sideArmActivate |= parsed.Kind == "input" && parsed.What == "activate"
+                            && parsed.Details.Contains("нажатие цели жестом: Готов")
+                            && parsed.Details.EndsWith(" [вторая рука в сторону]", StringComparison.Ordinal);
+                    }
+
+                    Assert(sideArmActivate, "в журнале activate «Готов» с суффиксом « [вторая рука в сторону]» (T110ah2b)",
+                        "activate=" + sideArmActivate.ToString(inv));
+                    Say("шаг=8b-вторая-рука готовность=«Готов» activate=" + sideArmActivate.ToString(inv));
+                }
 
                 // (9) ответы на «Точность низка» без мыши (S121, S130, T110af3c): покачивание —
                 // «Сохранить как есть», голос «нет» — «Сохранить как есть», голос «да» —
@@ -1438,6 +1468,34 @@ namespace PlayerTrial
                     + ", checkErrorM=" + keptAsIsScene.CheckErrorM.ToString("0.0000", inv)
                     + " м, среднее=" + sceneSetupLastMeanM.ToString("0.0000", inv)
                     + " м, разница=" + keptAsIsDiff.ToString("0.0000", inv) + " м");
+
+                // (9b) вторая рука без выбранной кнопки на «Точность низка» (S152, T110af3b,
+                // контракт «Окно: проверки» specs/player/trial-gesture-menu-change.md): рука
+                // указывает в центр без цели, вторая в стороне — в первые AccuracyLowNodDelaySec
+                // 1,5 с шага ничего не делает, позже «Повторить настройку» — шаг готовности
+                SetupReachAccuracyLow();
+                for (var ticks = 0; ticks < 30; ticks++)
+                {
+                    StepSceneSetup(1.0 / 30.0); // 1,0 с после открытия шага (часы настройки)
+                }
+
+                DriveGestures(GestureDemo.WithSideArm(
+                    GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 90.0), 20);
+                Assert(sceneSetupStage == SceneSetupStage.AccuracyLow
+                        && preGame.SetupStep == PreGameChrome.SceneSetupStep.AccuracyLow,
+                    "вторая рука без кнопки в первые 1,5 с «Точность низка» ничего не делает (S152, T110ah2b)",
+                    "stage=" + sceneSetupStage + ", step=" + preGame.SetupStep);
+                for (var ticks = 0; ticks < 36; ticks++)
+                {
+                    StepSceneSetup(1.0 / 30.0); // ещё 1,2 с: суммарно 2,2 с после открытия
+                }
+
+                DriveGestures(GestureDemo.WithSideArm(
+                    GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 90.0), 20);
+                Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
+                        && preGame.SceneSetupHintText == SceneSetupHintReady,
+                    "вторая рука после задержки выполняет «Повторить настройку»: шаг готовности (S152, T110ah2b)",
+                    "step=" + preGame.SetupStep + ", hint=«" + preGame.SceneSetupHintText + "»");
 
                 // голос «нет» на «Точность низка» (S84, S87, S121, T110c): то же, что покачивание, —
                 // «Сохранить как есть». Нет модели или фикстуры: шаг голоса пропущен с записью
@@ -1535,14 +1593,14 @@ namespace PlayerTrial
                     "screen=" + preGame.CurrentScreen);
 
                 // число целей шага повтора показа (решатель не сошёлся, S113; T110y3b):
-                // шапка и «Повторить показ» — три; полоса строит RebuildSceneSetup
+                // шапка с «Нет» и «Повторить показ» — четыре; полоса строит RebuildSceneSetup
                 StartSceneSetup();
                 shell.UpdateLayout();
                 preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
                 shell.UpdateLayout();
                 AssertScreenFits("полная настройка: повтор показа");
-                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 3,
-                    "на шаге повтора показа целей три: шапка и «Повторить показ» (T110y3b)",
+                Assert(CollectGestureTargets(preGame.GestureRoot!).Count == 4,
+                    "на шаге повтора показа целей четыре: шапка с «Нет» и «Повторить показ» (T110y3b, S155)",
                     "целей=" + CollectGestureTargets(preGame.GestureRoot!).Count.ToString(inv));
                 preGame.GoBack();
                 Assert(preGame.CurrentScreen == PreGameScreen.Menu && !sceneSetupActive,
@@ -1996,7 +2054,7 @@ namespace PlayerTrial
                     "«Танцевать» открывает экран стиля", "screen=" + preGame.CurrentScreen + ", header=" + preGame.HeaderText);
                 AssertScreenFits("стиль");
                 var stylesTargets = CollectGestureTargets(preGame.GestureRoot!);
-                Assert(stylesTargets.Count == 7, "целей «Стиля» семь: две в шапке и пять в полосе",
+                Assert(stylesTargets.Count == 8, "целей «Стиля» восемь: три в шапке («Нет», «‹ Главное», профиль) и пять в полосе (S155)",
                     "целей=" + stylesTargets.Count.ToString(inv));
                 Assert(preGame.StylesPage == 0 && preGame.StylesPageCount == 4
                         && preGame.StyleButtonTitles.Count == 5 && preGame.SelectedStyleButtonTitle == null,
@@ -2770,6 +2828,53 @@ namespace PlayerTrial
                     Say("шаг=3b-журнал наведение=«" + startLabel + "» sensor=" + sensorHover.ToString(inv)
                         + " hover=" + hoverToStart.ToString(inv));
                 }
+
+                // 3c (T154a, S154): удержание курсора на «Старт» нажимает кнопку тем же путём,
+                // что кивок — в журнале строка ввода hold и activate с суффиксом « [удержание]»
+                // (S154, T110ah2b); повторного нажатия без ухода курсора нет (S154). Стойкой
+                // перед удержанием сбрасываем недодержанное накопление шагов 3 и 3b
+                DriveGestures(GestureDemo.Stance(), 3);
+                var holdActivationsBefore = gestureActivations.Count;
+                for (var ticks = 0; ticks < HoldTicks(0.5) && gestureActivations.Count == holdActivationsBefore; ticks += 10)
+                {
+                    DriveGestures(startPointing, 10); // наведение и держание; выход сразу после нажатия
+                }
+
+                Assert(gestureActivations.Count == holdActivationsBefore + 1
+                        && ReferenceEquals(gestureActivations[gestureActivations.Count - 1], startButton),
+                    "удержание курсора на «Старт» нажимает кнопку тем же путём, что кивок (S154)",
+                    "нажатий=" + (gestureActivations.Count - holdActivationsBefore).ToString(inv)
+                    + ", источник=" + gestures.LastConfirmSource);
+                var holdRecheck = gestureActivations.Count;
+                DriveGestures(startPointing, 25); // курсор не уходил: меньше нижней границы времени удержания
+                Assert(gestureActivations.Count == holdRecheck,
+                    "повторного нажатия удержанием без ухода курсора нет (S154)",
+                    "нажатий=" + (gestureActivations.Count - holdRecheck).ToString(inv));
+                if (opts.Journal)
+                {
+                    var holdStartLabel = ElementLabels.Label(startButton!);
+                    var holdInput = false;
+                    var holdActivate = false;
+                    foreach (var raw in ReadJournalLines(journal == null ? string.Empty : journal.Path))
+                    {
+                        var parsed = JournalLine.Parse(raw);
+                        holdInput |= parsed.Kind == "input" && parsed.What == "hold"
+                            && parsed.Details.Contains("удержание курсора: " + holdStartLabel);
+                        holdActivate |= parsed.Kind == "input" && parsed.What == "activate"
+                            && parsed.Details.Contains("нажатие цели жестом: " + holdStartLabel)
+                            && parsed.Details.EndsWith(" [удержание]", StringComparison.Ordinal);
+                    }
+
+                    Assert(holdInput, "в журнале строка ввода hold от удержания «Старта» (S154)", "hold=" + holdInput.ToString(inv));
+                    Assert(holdActivate, "в журнале activate с суффиксом « [удержание]» (S154, T110ah2b)",
+                        "activate=" + holdActivate.ToString(inv));
+                    Say("шаг=3c-удержание наведение=«" + holdStartLabel + "» hold=" + holdInput.ToString(inv)
+                        + " activate=" + holdActivate.ToString(inv));
+                }
+
+                // удержание «Старта» уже открыло предложение показа и ступень Play; прежний
+                // кивок ниже и его проверки остаются как были: на ступени Play с отсчётом
+                // жесты не читаются, кивок ничего не делает (S72)
 
                 DriveGestures(WithHeadShift(startPointing, 0.0, -0.10), 3);
                 previewOfferSeen |= HandlePreviewOffer("первый-старт"); // предложение показа у первого «Старта» запуска (S106, T109o2)
