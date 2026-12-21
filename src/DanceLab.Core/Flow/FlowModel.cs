@@ -3,6 +3,8 @@
 
 namespace DanceLab.Core.Flow
 {
+    using System.Collections.Generic;
+
     /// <summary>
     /// Состояние игры: ступень, экран до игры и именованный шаг внутри экрана ("" — шага нет).
     /// </summary>
@@ -45,7 +47,11 @@ namespace DanceLab.Core.Flow
         }
     }
 
-    /// <summary>Вид команды игрока (SA1): «да», «нет», «назад», нажатие цели, старт, продолжить, сначала, к трекам, повтор, листание.</summary>
+    /// <summary>
+    /// Вид команды игрока (SA1): «да», «нет», «назад», нажатие цели, старт, продолжить,
+    /// сначала, к трекам, повтор, листание; события попытки (T111f3a) — источник только
+    /// Program, источники ввода их подать не могут.
+    /// </summary>
     public enum CommandKind
     {
         Confirm,
@@ -59,6 +65,10 @@ namespace DanceLab.Core.Flow
         Retry,
         PageNext,
         PagePrev,
+        CountdownTick,
+        StartPoseHeld,
+        PlaybackEnded,
+        StopPoseFired,
     }
 
     /// <summary>Откуда пришла команда (SA1): источники переводят сырой ввод в команду и больше ничего не решают.</summary>
@@ -80,8 +90,12 @@ namespace DanceLab.Core.Flow
     /// </summary>
     public readonly record struct FlowKey(CommandKind Kind, string? TargetId);
 
-    /// <summary>Одна строка таблицы: команда в состоянии ведёт в именованное состояние и исполняет действие.</summary>
-    public sealed record FlowEdge(FlowState To, string Action);
+    /// <summary>
+    /// Одна строка таблицы: команда в состоянии ведёт в именованное состояние и исполняет
+    /// действие. AlsoTo (T111f3a) — допустимые исходы, кроме первого (To — ожидаемый);
+    /// null или пусто — исход один.
+    /// </summary>
+    public sealed record FlowEdge(FlowState To, string Action, IReadOnlyList<FlowState>? AlsoTo = null);
 
     /// <summary>Состояние и команда дают новое состояние и действие; Action — имя действия.</summary>
     public sealed record FlowStep(FlowState From, FlowCommand Command, FlowState To, string Action);

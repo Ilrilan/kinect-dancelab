@@ -1,0 +1,141 @@
+// T111f3a: тесты ядра — подбор строки Press по префиксу составной цели
+// (specs/player/trial-play-states.md, «Контракт» → «Новое публичное API»):
+// строка-префикс ловит любую цель с ним, точный ключ сильнее префикса, цели
+// без двоеточия и не-Press виды ищутся только точно, после null состояние прежнее.
+
+using System.Collections.Generic;
+using DanceLab.Core.Flow;
+using Xunit;
+
+namespace DanceLab.Core.Tests
+{
+    /// <summary>Ядро, Flow (T111f3a): Send подбирает строку Press по префиксу цели.</summary>
+    public class FlowMachineTargetsTests
+    {
+        /// <summary>(1) Строка с ключом-префиксом ловит любую составную цель с этим префиксом;
+        /// в FlowStep.Command остаётся прежняя команда с полным TargetId.</summary>
+        [Fact]
+        public void Send_PressByPrefixRow_AnyTargetWithPrefixFound()
+        {
+            var state = FlowState.Play(PlaySteps.PauseCamera);
+            var to = FlowState.Play(PlaySteps.PauseMenu);
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            {
+                [state] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(to, "SwitchAngle"),
+                },
+            };
+
+            foreach (var target in new[]
+            {
+                Targets.PauseCamera("c03"),
+                Targets.PauseCamera("c07"),
+                Targets.PauseCamera("c12"),
+            })
+            {
+                var machine = new FlowMachine(table, state);
+                var step = machine.Send(new FlowCommand(CommandKind.Press, target, FlowSource.Voice));
+
+                Assert.NotNull(step);
+                Assert.Equal(state, step.From);
+                Assert.Equal(to, step.To);
+                Assert.Equal("SwitchAngle", step.Action);
+                Assert.Equal(target, step.Command.TargetId);
+                Assert.Equal(to, machine.State);
+            }
+        }
+
+        /// <summary>(2) Точный ключ (Press, PlayPause) имеет приоритет перед строкой-префиксом.</summary>
+        [Fact]
+        public void Send_ExactKeyHasPriorityOverPrefix()
+        {
+            var state = FlowState.Play(PlaySteps.Paused);
+            var prefixTo = FlowState.Play(PlaySteps.PauseMenu);
+            var exactTo = FlowState.Play(PlaySteps.PauseCamera);
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            {
+                [state] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Press, Targets.PlayPause)] = new FlowEdge(exactTo, "AttemptPlayPause"),
+                    [new FlowKey(CommandKind.Press, Targets.CameraPrefix)] = new FlowEdge(prefixTo, "SwitchAngle"),
+                },
+            };
+
+            var exact = new FlowMachine(table, state)
+                .Send(new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Keyboard));
+            Assert.NotNull(exact);
+            Assert.Equal(exactTo, exact.To);
+            Assert.Equal("AttemptPlayPause", exact.Action);
+
+            var byPrefix = new FlowMachine(table, state)
+                .Send(new FlowCommand(CommandKind.Press, Targets.Camera("c01"), FlowSource.Voice));
+            Assert.NotNull(byPrefix);
+            Assert.Equal(prefixTo, byPrefix.To);
+            Assert.Equal("SwitchAngle", byPrefix.Action);
+        }
+
+        /// <summary>(3) Цель без двоеточия без точной строки — null; после null состояние прежнее.</summary>
+        [Fact]
+        public void Send_TargetWithoutColon_OnlyExactRow()
+        {
+            var state = FlowState.Play(PlaySteps.Paused);
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            {
+                [state] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(state, "SwitchAngle"),
+                },
+            };
+
+            var machine = new FlowMachine(table, state);
+            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, "PauseSecond", FlowSource.Pointer)));
+            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Pointer)));
+            Assert.Equal(state, machine.State);
+        }
+
+        /// <summary>(4) Неизвестный префикс — null; ключ-префикс берётся до последнего
+        /// двоеточия: у цели с двумя двоеточиями ключ не совпадает со строкой первого.</summary>
+        [Fact]
+        public void Send_UnknownPrefix_NullAndStateKept()
+        {
+            var state = FlowState.Play(PlaySteps.PauseCamera);
+            var to = FlowState.Play(PlaySteps.PauseMenu);
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            {
+                [state] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(to, "SwitchAngle"),
+                },
+            };
+
+            var machine = new FlowMachine(table, state);
+            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, Targets.PauseSecond(2), FlowSource.Pointer)));
+            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(1), FlowSource.Pointer)));
+
+            // «PauseCamera:c03:x» → ключ «PauseCamera:c03:», а не строка «PauseCamera:»
+            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, Targets.PauseCamera("c03") + ":x", FlowSource.Voice)));
+            Assert.Equal(state, machine.State);
+        }
+
+        /// <summary>(5) Виды, не равные Press, по префиксу не ищутся.</summary>
+        [Fact]
+        public void Send_NonPressKind_PrefixNotSearched()
+        {
+            var state = FlowState.Play(PlaySteps.PauseCamera);
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            {
+                [state] = new Dictionary<FlowKey, FlowEdge>
+                {
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(state, "SwitchAngle"),
+                },
+            };
+
+            var machine = new FlowMachine(table, state);
+            Assert.Null(machine.Send(new FlowCommand(CommandKind.Cancel, Targets.PauseCamera("c03"), FlowSource.Gesture)));
+            Assert.Null(machine.Send(new FlowCommand(CommandKind.Resume, Targets.PauseCamera("c03"), FlowSource.Voice)));
+            Assert.Null(machine.Send(new FlowCommand(CommandKind.CountdownTick, null, FlowSource.Program)));
+            Assert.Equal(state, machine.State);
+        }
+    }
+}
