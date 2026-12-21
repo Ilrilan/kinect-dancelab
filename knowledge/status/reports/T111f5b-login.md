@@ -184,3 +184,31 @@ CalibrateSceneFromRitual/OpenSceneCheckAfterLogin/ApplyProfiles/OpenProfiles/Nea
 вызовом: Core 491 пройдено (2 пропущено — владельческие фикстуры), Capture 55, View 425 / 0
 не пройдено (включая 18 фактов фичи входа), Voice 9 (1 пропущено — старый пропуск). Окно и
 регрессии не запускались.
+
+## Правка по замечанию критика партии 3
+
+- 05:54 — копия перебазирована ПМ (добавились выносы карточки записи, ракурсов, 3D сцены, хода
+  танца); git не трогал. Правка: `SetProfiles` из `ILoginView` удалён (Features/LoginFeature.cs,
+  строка интерфейса после SetRitualDuo, ~строка 143) — перенесённый код фичи его не зовёт (0
+  вызовов в файле фичи); его зовут окно: MainWindow.Duo.cs:525 и MainWindow.Startup.cs:110 —
+  вызовы не менялись. Вид: PreGameChrome.SetProfiles (MainWindow.Profiles-файл хрома
+  PreGameChrome.Profiles.cs:31) был обычным public-методом (не явной реализацией) — остался без
+  изменений. Из заглушки теста StubView метод SetProfiles тоже удалён (тест его не читал).
+
+Таблица «член ILoginView — число вызовов из фичи» (grep `preGame.<член>` по
+Features/LoginFeature.cs после правки): SetDuoConfirmOffer 5, Show 4, SetDuoJoinOffer 4,
+SetLoginDuo 3, LoginDuoMode 3, SetPlayersSwitch 3, SetRitualScene 2, SetRitual 2,
+SetLoginDuoCreateMode 2, CurrentScreen 2, SetDuoHeader 2, Root 1, RefreshBandFrame 1, SetSensor 1,
+SetRitualSceneDuo 1, SetRitualDuo 1, OpenNewProfileScreen 1, ProfileReturnScreen 1 — все 18
+оставшихся членов используются; убран только SetProfiles (был 0).
+
+Проверка: сборка решения 0 ошибок / 0 предупреждений; dotnet test DanceLab.sln --no-build одним
+вызовом: Core 491 (2 пропущено — владельческие), Capture 57, View 477 / 0 не пройдено (18 фактов
+фичи входа в числе), Voice 9 (1 пропущено — старое). Окно и регрессии не запускались.
+
+Замечание по нестабильности: в промежуточном прогоне этой правки (test7) один раз упал чужой
+тест DanceLab.View.Tests.GhostCanvasRootTests.Anchor_FirstUserFrame_ThenRootFollowsMovement
+(GhostCanvasRootTests.cs:173, зона scene3d после перебазирования, не моя область). Повторные
+прогоны — изолированно на базовом состоянии (5/5), полный прогон на базовом состоянии (477/0) и
+финальный полный прогон с правкой (477/0) — зелёные: разовое стечение, тест чувствителен ко
+времени/порядку; к правке SetProfiles отношения не имеет.

@@ -392,11 +392,6 @@ namespace DanceLab.View.Tests
                 Calls.Add("SetRitualDuo");
             }
 
-            public void SetProfiles(ProfileStoreState state)
-            {
-                Calls.Add("SetProfiles");
-            }
-
             public void SetDuoHeader(bool on, string text)
             {
                 Calls.Add("SetDuoHeader(" + on + ", " + text + ")");

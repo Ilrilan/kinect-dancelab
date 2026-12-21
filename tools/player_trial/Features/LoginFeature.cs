@@ -53,7 +53,6 @@ namespace PlayerTrial
         void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01,
             DuoSlotButtons leftButtons, string rightLine, double rightProgress01,
             DuoSlotButtons rightButtons, bool playVisible);
-        void SetProfiles(ProfileStoreState state);
         void SetDuoHeader(bool on, string text);
         void SetPlayersSwitch(bool duo, int playersCount);
         void OpenNewProfileScreen();
