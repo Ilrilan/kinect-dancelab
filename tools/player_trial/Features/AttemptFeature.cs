@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Capture;
@@ -382,6 +381,9 @@ namespace PlayerTrial
         private readonly StopPoseParams stopPoseParams;
         private readonly StopPoseWatcher stopPose;  // сущность «поза остановки» (T111f8c): тики, интервалы, лидер
         private readonly CanonicalFrame?[] stopPoseFrames; // переиспользуемый массив кадров тика: без выделения памяти на тик
+        private readonly StartGateWatcher startGateWatcher; // сущность «ожидание начальной позы» (T111f8h): удержание, подсказки, время удержания
+        private readonly CanonicalFrame?[] startGateFrames; // переиспользуемый массив кадров тика: без выделения памяти на тик
+        private readonly string?[] startGateNames; // переиспользуемый массив имён тика: без выделения памяти на тик
         private readonly DispatcherTimer countdownTimer;
         private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
         private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ход танца в ответ (правило 9, T111f5b3-2)
@@ -490,7 +492,6 @@ namespace PlayerTrial
         private DateTime? lastUserSeen;
         private double livePose01;   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
         private bool livePoseValid;  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
-        private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         internal GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
 
         // --- владельцы флагов хода танца (T111f3-lite): снаружи флаги пишут только команды
@@ -507,20 +508,6 @@ namespace PlayerTrial
 
         // калибровка: медианы длин костей по первым секундам живого скелета, потом фиксированы
         private const double CalibrationSeconds = 5.0;
-
-        /// <summary>Имена конечностей для подсказки (specs/player/trial-labels.md): плечо и
-        /// предплечье одной руки, бедро и голень одной ноги — одно имя; индексы — порядок
-        /// CanonicalFrame.BoneNames.</summary>
-        private static readonly (string Name, int[] Bones)[] StartGateLimbs =
-        {
-            ("Правая рука", new[] { 1, 3 }), // uArmR, lArmR
-            ("Левая рука", new[] { 0, 2 }), // uArmL, lArmL
-            ("Правая нога", new[] { 5, 7 }), // thighR, shinR
-            ("Левая нога", new[] { 4, 6 }), // thighL, shinL
-        };
-
-        /// <summary>Надпись, когда человека нет в кадре или его костей меньше минимума (S104, словарь).</summary>
-        private const string StartGateNoPersonHint = "Войдите в кадр целиком";
 
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2); контролы
         /// вида не передаются (T111f5e): показ — через IAttemptView.</summary>
@@ -558,6 +545,9 @@ namespace PlayerTrial
             this.stopPoseParams = stopPoseParams;
             stopPose = new StopPoseWatcher(stopPoseTrackers, stopPoseParams); // T111f8c: из уже переданных трекеров и параметров
             stopPoseFrames = new CanonicalFrame?[stopPoseTrackers.Length];
+            startGateWatcher = new StartGateWatcher(CoverageOk); // T111f8h: правило покрытия — от фичи (CoverageOk)
+            startGateFrames = new CanonicalFrame?[2]; // переиспользуемые массивы тика ожидания: два игрока
+            startGateNames = new string?[2];
             this.countdownTimer = countdownTimer;
             this.cardFactory = card;
             this.mediaFactory = mediaActions;
@@ -1772,52 +1762,21 @@ namespace PlayerTrial
         /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>
         internal void ResetStartGateHold()
         {
-            for (var i = 0; i < startGateReadySince.Length; i++)
-            {
-                startGateReadySince[i] = null;
-            }
-        }
-
-
-        /// <summary>Что не совпадает у кадра игрока с начальной позой (S105): конечности, у которых
-        /// хоть одна кость отклоняется больше мёртвой зоны, не больше трёх имён, в порядке словаря.</summary>
-        internal List<string> StartGateMismatchedLimbs(TrialComparison comparison)
-        {
-            var names = new List<string>();
-            foreach (var (name, bones) in StartGateLimbs)
-            {
-                foreach (var bone in bones)
-                {
-                    if (comparison.BoneDeviationRad[bone] > trialParams.DeadZone)
-                    {
-                        names.Add(name);
-                        break;
-                    }
-                }
-
-                if (names.Count >= 3)
-                {
-                    break;
-                }
-            }
-
-            return names;
+            startGateWatcher.Reset(); // состояние удержания — у наблюдателя StartGateWatcher (T111f8h)
         }
 
 
         /// <summary>
-        /// Тик ожидания начальной позы (S104-S105): на каждом тике окно сравнивает кадр каждого
-        /// игрока (IAttemptBody.LastFrame из UpdateLive; без сенсора — синтетический кадр
-        /// startGateDemoFrame) с позой track.Sample(0). «Встал»: MeanDeviationRad не больше
-        /// мёртвой зоны TrialParams.DeadZone и покрытие не меньше минимума (CoverageOk),
-        /// непрерывно не меньше времени удержания из настроек (правило удержаний, T110v,
-        /// specs/player/trial-settings.md, T110ae2), у каждого игрока; тогда ожидание
-        /// закрывается и идёт обычный отсчёт попытки (по его конце RestartFromZero пускает
-        /// трек с нуля). Человека нет в кадре — надпись «Войдите в кадр целиком»; иначе —
-        /// имена конечностей с отклонением больше мёртвой зоны, не больше трёх. Полосу
-        /// удержания ведёт SetStartGateProgress: доля — время, которое условие держится,
-        /// к времени удержания из настроек. Экран ожидания рисует GameChrome (надпись,
-        /// подсказка, полоса), целей жеста он не создаёт.
+        /// Тик ожидания начальной позы (S104-S105): сравнение кадров игроков с позой
+        /// track.Sample(0), непрерывное удержание каждого игрока и строки подсказки ведёт
+        /// StartGateWatcher (T111f8h) — результат тика значением; без сенсора кадр игрока —
+        /// синтетический startGateDemoFrame. Здесь — решения о ходе танца: надпись и подсказка
+        /// живут, пока идёт ожидание; полосу удержания ведёт SetStartGateProgress (доля —
+        /// время, которое условие держится, к времени удержания из настроек, правило
+        /// удержаний, T110v, specs/player/trial-settings.md, T110ae2); когда условие
+        /// удержано у каждого игрока, ожидание закрывается и идёт обычный отсчёт попытки
+        /// (по его конце RestartFromZero пускает трек с нуля). Экран ожидания рисует
+        /// GameChrome (надпись, подсказка, полоса), целей жеста он не создаёт.
         /// </summary>
         internal void UpdateStartGateTick()
         {
@@ -1827,34 +1786,34 @@ namespace PlayerTrial
             }
 
             var start = track.Sample(0);
-            var now = DateTime.UtcNow;
             var demo = startGateDemoFrame;
-            var hints = new List<string>();
-            var allReady = true;
+            var players = 1;
             if (DuoAttemptOn())
             {
-                for (var i = 0; i < duoPlayers.Length; i++)
+                players = duoPlayers.Length;
+                for (var i = 0; i < players; i++)
                 {
-                    allReady &= StartGatePlayerReady(demo ?? duoPlayers[i].LastFrame, start, now, i, duoPlayers[i].Name, hints);
+                    startGateFrames[i] = demo ?? duoPlayers[i].LastFrame;
+                    startGateNames[i] = duoPlayers[i].Name;
                 }
             }
             else
             {
-                allReady = StartGatePlayerReady(demo ?? soloBody.LastFrame, start, now, 0, null, hints);
+                startGateFrames[0] = demo ?? soloBody.LastFrame;
+                startGateNames[0] = null;
             }
 
-            game.SetStartGateHint(string.Join(Environment.NewLine, hints));
+            var tick = startGateWatcher.Update(DateTime.UtcNow, start, trialParams.DeadZone, players, startGateFrames, startGateNames);
+            game.SetStartGateHint(string.Join(Environment.NewLine, tick.Hints));
             game.ShowStartGate(true); // надпись и подсказка живут, пока идёт ожидание
-            if (!allReady)
+            if (!tick.AllReady)
             {
                 game.SetStartGateProgress(0); // условие пропало: заполнения нет (T110v)
                 return;
             }
 
-            // условие держится у всех: отсчитываем от самого позднего начала удержания
-            var heldSec = (now - startGateReadySince.Where(s => s.HasValue).Max()!.Value).TotalSeconds;
-            game.SetStartGateProgress(heldSec / tuning.HoldSec); // доля удержания, предел 0..1 ставит GameChrome (T110v)
-            if (heldSec >= tuning.HoldSec)
+            game.SetStartGateProgress(tick.HeldSec / tuning.HoldSec); // доля удержания, предел 0..1 ставит GameChrome (T110v)
+            if (tick.HeldSec >= tuning.HoldSec)
             {
                 startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
                 game.ShowStartGate(false);
@@ -1866,47 +1825,6 @@ namespace PlayerTrial
 
                 RestartAttemptCountdown();
             }
-        }
-
-
-        /// <summary>Состояние одного игрока в ожидании (S104-S105): сравнение с Sample(0), счёт
-        /// непрерывного удержания с нуля; строка подсказки игрока идёт в hints. false — ещё не встал.
-        /// Условие «встал» — только среднее и покрытие (S104); несовпадение отдельной конечности
-        /// подсказкой не мешает удержанию, если среднее в мёртвой зоне.</summary>
-        internal bool StartGatePlayerReady(CanonicalFrame? frame, CanonicalFrame start, DateTime now,
-            int index, string? name, List<string> hints)
-        {
-            string Prefix() => name == null ? string.Empty : name + ": ";
-            if (frame == null)
-            {
-                startGateReadySince[index] = null;
-                hints.Add(Prefix() + StartGateNoPersonHint);
-                return false;
-            }
-
-            var comparison = TrialComparer.Compare(start, frame);
-            if (!CoverageOk(comparison))
-            {
-                // валидных костей меньше минимума: игрока видно не целиком (S105)
-                startGateReadySince[index] = null;
-                hints.Add(Prefix() + StartGateNoPersonHint);
-                return false;
-            }
-
-            var limbs = StartGateMismatchedLimbs(comparison);
-            if (limbs.Count > 0)
-            {
-                hints.Add(Prefix() + string.Join(", ", limbs)); // подсказка костью за костью (S105)
-            }
-
-            if (comparison.MeanDeviationRad > trialParams.DeadZone)
-            {
-                startGateReadySince[index] = null; // условие нарушено: удержание с нуля (S104)
-                return false;
-            }
-
-            startGateReadySince[index] ??= now; // непрерывное удержание: нарушение выше сбрасывает
-            return true;
         }
 
         // --- IAttemptActions: команды хода танца чужим фичам и окну (T111f3-lite). Тела — прежние

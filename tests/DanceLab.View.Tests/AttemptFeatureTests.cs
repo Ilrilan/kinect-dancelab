@@ -16,7 +16,8 @@
 // путях как побочный эффект), RestartFromZero (носитель: Stop/Play/Close и переоткрытие;
 // его конец без носителя покрыт фактом CountdownTick), UpdateStopPoseTick и FireStopPose
 // (тик и срабатывание позы остановки на кадрах трекера), UpdateStartGateTick полный путь
-// (сравнение кадров сенсора по тикам). Показ отладочного слоя (T111f5e) проверяется записями
+// (сравнение кадров сенсора по тикам — с T111f8h в StartGateWatcherTests; фича здесь покрывает
+// StartGateWanted, сброс удержания и команды хода через ожидание). Показ отладочного слоя (T111f5e) проверяется записями
 // заглушки вида: SetHud, SetCountdown, SetCountdownOverlay, SetPlayButton, SetFinalCard,
 // SetFinalCardVisible.
 
@@ -443,19 +444,9 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт 5: игрока нет в кадре в ожидании начальной позы (S105) — место сброшено,
-        /// подсказка «Войдите в кадр целиком» (словарь trial-labels.md).</summary>
-        [Fact]
-        public void StartGatePlayerReady_NoFrame_ResetsAndHints()
-        {
-            Run((feature, _, host) =>
-            {
-                var hints = new List<string>();
-                var ready = feature.StartGatePlayerReady(null, EmptyFrame(), DateTime.UtcNow, 0, null, hints);
-                Assert.False(ready);
-                Assert.Equal(new[] { "Войдите в кадр целиком" }, hints);
-            });
-        }
+        // Факт 5 (игрока нет в кадре в ожидании начальной позы (S105) — место сброшено,
+        // подсказка «Войдите в кадр целиком») с T111f8h проверяется на наблюдателе
+        // StartGateWatcher в StartGateWatcherTests: StartGatePlayerReady ушла из фичи.
 
         /// <summary>Факт 6: конец отсчёта «Приготовиться» (S102): отметка снимается, отчёт и
         /// плашка уходят, «Продолжить» с места — пуск носителя (здесь нет носителя: попытка
