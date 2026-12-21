@@ -116,19 +116,11 @@ namespace PlayerTrial
         // кольцо камер (S13; ориентация T108e): кнопки ракурсов по окружности вокруг «танцора» —
         // вид сверху, камера 1 вверху (лицо), камера 5 внизу (спина), шаг 40°;
         // позиция кнопки на кольце = ракурс камеры, недоступные камеры (нет файла) не рисуются
-        private const double CameraYawStepDeg = 40.0;
 
         /// <summary>Подсказка на стрелке танцора и её подписи (T108e, specs/player/trial-labels.md,
         /// строка «Центр кольца ракурса»); регрессии сверяют её с подсказкой элемента.</summary>
         private const string RingArrowToolTip = "Стрелка показывает, куда смотрит танцор: камера у острия видит лицо";
 
-        /// <summary>
-        /// Знак азимутов сцены: -1, подобран по данным. Реальные относительные азимуты AIST++ (setting7_1):
-        /// c01 +180, c02 +135, c03 +92, c04 +42, c06 -45, c07 -89, c08 -135 — знак -1 даёт yaw = +40..+160 для
-        /// c01..c04 и -40..-160 для c06..c09, совпадающие с видео (сверка формы скелета с keypoints2d; знак +1
-        /// расходится по всем камерам).
-        /// </summary>
-        private const double CameraYawSign = -1.0;
         private readonly Canvas angleRing = new Canvas { Width = CameraRing.CanvasW, Height = CameraRing.CanvasH, Margin = new Thickness(10, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly List<Button> ringButtons = new List<Button>();
 

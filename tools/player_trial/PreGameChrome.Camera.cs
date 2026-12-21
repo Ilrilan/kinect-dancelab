@@ -24,8 +24,11 @@ namespace PlayerTrial
     /// <summary>
     /// Часть класса PreGameChrome: ракурсы: основной ряд, второй ряд, «Ракурсы эталона» (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
+    /// Часть объявляет поверхность показа IViewsPreGameView фичи ракурсов (T111f5b, шаблон выноса
+    /// фичи, п. 3): интерфейс объявлен в Features/ViewsFeature.cs, члены реализуются классом целиком
+    /// (SetCameraPositions, SetViewCamera, SetViewsState — в PreGameChrome.Card.cs).
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : IViewsPreGameView
     {
         /// <summary>Открыть ряд второго ракурса на экране «Ракурс» (S146, T109zc2): зовут окно
         /// для снимка camera-view-second и кнопка «Второй ›» экрана «Ракурсы эталона».</summary>
