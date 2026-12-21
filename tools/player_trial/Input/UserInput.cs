@@ -8,7 +8,8 @@ namespace PlayerTrial
     using System;
     using DanceLab.Core.Flow;
 
-    /// <summary>Единственный вход команд: Confirm/Cancel/Back/Press и прямая подача команды.</summary>
+    /// <summary>Единственный вход команд: Confirm/Cancel/Back/Press и прямая подача
+    /// команды; виды-события попытки принимаются только с источником Program (T111f3b0).</summary>
     internal sealed class UserInput
     {
         private readonly Action<FlowCommand> sink;
@@ -56,11 +57,30 @@ namespace PlayerTrial
         }
 
         /// <summary>Прямая подача команды: в раковину уходит только через маршалер —
-        /// ровно один вызов маршалера на команду (Contract «Переходники»).</summary>
+        /// ровно один вызов маршалера на команду (Contract «Переходники»). Виды-события
+        /// попытки (T111f3b0) принимаются только с источником Program — источники ввода
+        /// подать их не могут (спека trial-play-states.md, «Команды и события ступени Play»);
+        /// чужой источник — ArgumentException, в раковину ничего не уходит.</summary>
         public void Submit(in FlowCommand command)
         {
+            if (IsAttemptEvent(command.Kind) && command.Source != FlowSource.Program)
+            {
+                throw new ArgumentException(
+                    "событие попытки подаётся только с источником Program: " + command.Kind,
+                    nameof(command));
+            }
+
             var copy = command; // параметр in нельзя замкнуть в лямбде
             marshalToUi(() => sink(copy));
+        }
+
+        /// <summary>Вид команды — событие попытки: единственный источник — Program.</summary>
+        private static bool IsAttemptEvent(CommandKind kind)
+        {
+            return kind == CommandKind.CountdownTick
+                || kind == CommandKind.StartPoseHeld
+                || kind == CommandKind.PlaybackEnded
+                || kind == CommandKind.StopPoseFired;
         }
     }
 }

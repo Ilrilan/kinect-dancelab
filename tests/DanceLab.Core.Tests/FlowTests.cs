@@ -2,8 +2,7 @@
 // «Проверки», FlowTests): каждая строка таблицы как фикстура, отсутствие строки, Jump,
 // полнота имён действий и состояний, мосты Legacy, ключ Press по цели и не-Press без цели,
 // строки Back по переключателю GoBack() шапки (HeaderBack и три моста), исчезнувшие прежние
-// имена строк Back, имя состояния; ожидания буквальные по таблице уровня экранов до игры
-// и корня ступени Play.
+// имена строк Back, имя состояния; ожидания буквальные по таблице уровня экранов до игры.
 
 using System;
 using System.Collections.Generic;
@@ -48,11 +47,11 @@ namespace DanceLab.Core.Tests
 
         /// <summary>Мосты по брифам T111f2b1 и T111f2c1: имя действия начинается с Legacy,
         /// цель — то же состояние. Confirm/Cancel экранов-вопросов — прежние ветки «да»/«нет»
-        /// (Login, SceneCheck, SceneParams, SceneSetup); покачивания Tutorial и корня Play.
-        /// Условные выходы шапки (T111f2c1): Cancel и Back камеры — возврат по ряду
+        /// (Login, SceneCheck, SceneParams, SceneSetup); покачивание Tutorial. Условные
+        /// выходы шапки (T111f2c1): Cancel и Back камеры — возврат по ряду
         /// (CameraRowBack); Cancel и Back списков профилей — закрытие туда, откуда открыт
         /// (ProfileReturnScreen); Cancel и Back редактора профиля — путь решают editBack и
-        /// editBackCloses.</summary>
+        /// editBackCloses. Мост корня Play снят T111f3b0: строк «Legacy» на ступени Play нет.</summary>
         private static readonly (FlowState From, CommandKind Kind, string Action)[] Bridges =
         {
             (FlowState.PreGame(PreGameScreen.Login), CommandKind.Confirm, "LegacyHeadYes"),
@@ -69,7 +68,6 @@ namespace DanceLab.Core.Tests
             (FlowState.PreGame(PreGameScreen.Profiles), CommandKind.Back, "LegacyCloseProfiles"),
             (FlowState.PreGame(PreGameScreen.ProfileEdit), CommandKind.Cancel, "LegacyCancelEditor"),
             (FlowState.PreGame(PreGameScreen.ProfileEdit), CommandKind.Back, "LegacyCancelEditor"),
-            (FlowState.Play(""), CommandKind.Cancel, "LegacyShake"),
         };
 
         /// <summary>Цели строк Back с безусловным выходом — буквально по переключателю GoBack()
@@ -233,13 +231,14 @@ namespace DanceLab.Core.Tests
             Assert.Equal(FlowState.PreGame(PreGameScreen.Login), machine.State);
         }
 
-        /// <summary>(8) Ровно 39 состояний и 38 ключей; у PreGame-экранов строки только из своего
+        /// <summary>(8) Ровно 38 состояний и 37 ключей (корень ступени Play снят T111f3b0 —
+        /// остались 24 экрана до игры и 14 шагов); у PreGame-экранов строки только из своего
         /// столбца таблицы.</summary>
         [Fact]
         public void Counts_And_ColumnsMatchSpec()
         {
-            Assert.Equal(39, PlayerFlow.States.Count);
-            Assert.Equal(38, PlayerFlow.Table.Count);
+            Assert.Equal(38, PlayerFlow.States.Count);
+            Assert.Equal(37, PlayerFlow.Table.Count);
 
             foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
             {
@@ -286,22 +285,6 @@ namespace DanceLab.Core.Tests
             }
 
             Assert.Equal(Bridges.Length, legacyCount);
-        }
-
-        /// <summary>(10, T111f2b1) У корня ступени Play единственная строка: Cancel с LegacyShake
-        /// в тот же корень.</summary>
-        [Fact]
-        public void PlayRoot_SingleRow_CancelWithLegacyShake()
-        {
-            var play = FlowState.Play("");
-            Assert.Contains(play, (IEnumerable<FlowState>)PlayerFlow.States);
-            Assert.Contains(play, PlayerFlow.Table.Keys);
-
-            var row = PlayerFlow.Table[play];
-            var cell = Assert.Single(row);
-            Assert.Equal(CommandKind.Cancel, cell.Key.Kind);
-            Assert.Equal("LegacyShake", cell.Value.Action);
-            Assert.Equal(play, cell.Value.To);
         }
 
         /// <summary>(11, T111f2b1) FlowState.Name: части через точку, пустые пропускаются —

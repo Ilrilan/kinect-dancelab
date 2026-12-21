@@ -53,7 +53,7 @@ namespace DanceLab.Core.Flow
 
             var from = State;
             State = edge.To;
-            return new FlowStep(from, command, edge.To, edge.Action);
+            return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo);
         }
 
         /// <summary>

@@ -1,0 +1,144 @@
+// T111f3b0: безоконная проверка сверки фактического состояния окна с допустимыми исходами
+// строки (specs/player/trial-play-states.md, «Таблица переходов ступени Play»; Contract
+// «Переходники: один вход команд» в specs/player/trial-architecture.md): состояние окна
+// равно To строки — окончания «окно осталось» нет; равно одному из AlsoTo — окончания нет;
+// не равно ни To, ни AlsoTo — строка кончается «; окно осталось: <имя>»; у строки-моста
+// (действие на Legacy) сверка не делается. Журнал — SessionJournal.Start во временном
+// каталоге. Окно не создаётся. Факты перенесены из FlowCoordinatorTests (правило владельца
+// о размерах файлов); помощники чтения журнала у каждого файла свои.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using DanceLab.Core.Flow;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Координатор, без окна: сверка фактического состояния окна с допустимыми исходами строки.</summary>
+    public class FlowCoordinatorOutcomeTests : IDisposable
+    {
+        private readonly string root;
+
+        public FlowCoordinatorOutcomeTests()
+        {
+            root = Path.Combine(Path.GetTempPath(), "flow-coordinator-outcome-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            catch (Exception)
+            {
+                // занятый файл не роняет тесты: временный каталог останется до конца сессии
+            }
+        }
+
+        /// <summary>Чтение строк журнала при открытом писателе: FileShare.ReadWrite (как в SessionJournalTests).</summary>
+        private static string[] ReadAll(string path)
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream, new UTF8Encoding(false));
+            var lines = new List<string>();
+            string? line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                lines.Add(line);
+            }
+
+            return lines.ToArray();
+        }
+
+        private static JournalLine[] ParseAll(string path)
+        {
+            return ReadAll(path).Select(JournalLine.Parse).ToArray();
+        }
+
+        /// <summary>(а, T111f3b0) Сверка с допустимыми исходами: фактическое состояние окна
+        /// равно To строки — окончания «окно осталось» нет. Строка Play.Playing | Restart →
+        /// AttemptRestart (To = Playing).</summary>
+        [Fact]
+        public void Handle_WindowStateEqualsTo_NoWindowRemainedText()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
+            var windowState = FlowState.Play(PlaySteps.Playing);
+            var actions = new FlowActions();
+            actions.Register("AttemptRestart", _ => { }); // действие окно не трогает: шаг остаётся Playing
+            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+
+            coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
+
+            Assert.Equal(FlowState.Play(PlaySteps.Playing), windowState);
+            var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
+            Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
+            journal.Dispose();
+        }
+
+        /// <summary>(б, T111f3b0) Фактическое состояние окна равно одному из AlsoTo строки
+        /// (Play.Playing | Restart → To Playing, AlsoTo WaitStartPose) — окончания нет.</summary>
+        [Fact]
+        public void Handle_WindowStateInAlsoTo_NoWindowRemainedText()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
+            var windowState = FlowState.Play(PlaySteps.Playing);
+            var actions = new FlowActions();
+            actions.Register("AttemptRestart", _ => windowState = FlowState.Play(PlaySteps.WaitStartPose));
+            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+
+            coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
+
+            Assert.Equal(FlowState.Play(PlaySteps.WaitStartPose), windowState);
+            var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
+            Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
+            journal.Dispose();
+        }
+
+        /// <summary>(в, T111f3b0) Фактическое состояние окна не равно ни To, ни AlsoTo —
+        /// строка кончается «; окно осталось: Play.Final».</summary>
+        [Fact]
+        public void Handle_WindowStateOutsideOutcomes_FlowLineEndsWithWindowRemained()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
+            var windowState = FlowState.Play(PlaySteps.Playing);
+            var actions = new FlowActions();
+            actions.Register("AttemptRestart", _ => windowState = FlowState.Play(PlaySteps.Final));
+            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+
+            coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
+
+            var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
+            Assert.EndsWith("; окно осталось: Play.Final", flow.Details, StringComparison.Ordinal);
+            journal.Dispose();
+        }
+
+        /// <summary>(г, T111f3b0) Строка-мост (действие на Legacy): сверка с исходами не
+        /// делается — окно осталось не в To (Login), а «окно осталось» в строке нет.</summary>
+        [Fact]
+        public void Handle_Bridge_WindowStateDiffersFromTo_NoCheck()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
+            var windowState = FlowState.PreGame(PreGameScreen.Login);
+            var actions = new FlowActions();
+            actions.Register("LegacyHeadYes", _ => windowState = FlowState.PreGame(PreGameScreen.Styles));
+            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+
+            coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
+
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Styles), windowState);
+            var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
+            Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
+            journal.Dispose();
+        }
+    }
+}

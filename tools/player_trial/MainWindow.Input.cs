@@ -554,17 +554,37 @@ namespace PlayerTrial
 
         /// <summary>Временная линза состояния окна для координатора (T111f2b2, правило
         /// «Временная линза»): экран пока пишет окно, поэтому координатор берёт состояние
-        /// здесь; снимается в T111f5d вместе с последним писателем экрана.</summary>
+        /// здесь; снимается в T111f5d вместе с последним писателем экрана. На ступени Play —
+        /// линза именованных шагов (T111f3b0): шаг по правилу чтения шага
+        /// (specs/player/trial-play-states.md, PlayLens.StepOf) из сегодняшних флагов хода;
+        /// снимается как пересинхронизация в T111f3c1 — координатор будет читать шаг у
+        /// автомата, а не выравнивать его по окну.</summary>
         private FlowState ReadFlowState()
         {
-            return stage == Stage.Play ? FlowState.Play(string.Empty) : FlowState.PreGame(preGame.CurrentScreen);
+            if (stage != Stage.Play)
+            {
+                return FlowState.PreGame(preGame.CurrentScreen);
+            }
+
+            return FlowState.Play(PlayLens.StepOf(new PlayFlags(
+                PreviewMode: previewMode,
+                FinalShown: finalShown,
+                StartGate: startGate,
+                CountdownRemaining: countdownRemaining,
+                ResumeCountdown: resumeCountdown,
+                Paused: paused,
+                PauseViewsOpen: game.PauseViewsOpen,
+                PauseCameraOpen: game.PauseCameraOpen,
+                PauseMenuOpen: pauseMenuOpen,
+                StopPoseRollback: stopPoseRollback)));
         }
 
 
         /// <summary>Регистрация действий по именам из таблицы переходов (T111f2b2, принцип 9):
-        /// мосты зовут прежний код окна (время действия не менялось, К2), настоящие строки
-        /// «нет» зовут тот же код, что сегодняшняя ветка покачивания. Строки Back и прочие
-        /// источники приходят в T111f2c — здесь не регистрируются.</summary>
+        /// мосты зовут прежний код окна (время действия не менялось, К2); строки «нет» ступени
+        /// Play зовут код веток снятого моста LegacyShake (T111f3b0), остальные действия
+        /// ступени Play — существующие методы окна. Строки Back и прочие источники приходят
+        /// в T111f2c — здесь не регистрируются.</summary>
         private void RegisterFlowActions()
         {
             // мосты (принцип 11, К2): путь решает прежний код окна
@@ -585,25 +605,6 @@ namespace PlayerTrial
                 if (tutorialOn && tutorialStep == TutorialStep.Shake)
                 {
                     NextTutorialStep(); // покачивание на шаге «Отмена»: обучение пройдено (S80, T78)
-                }
-            });
-            actions.Register("LegacyShake", step =>
-            {
-                if (uiMode == UiMode.Game && stage == Stage.Play && game.PauseViewsOpen)
-                {
-                    game.ClosePauseViewsToCamera(); // «нет» с «Ракурсов эталона» ведёт на «Ракурс» (S146)
-                    return;
-                }
-
-                if (uiMode == UiMode.Game && stage == Stage.Play && game.PauseCameraOpen)
-                {
-                    ClosePauseCameraScreens(); // «нет» закрывает экран положений в меню паузы (S148)
-                    return;
-                }
-
-                if (uiMode == UiMode.Game && stage == Stage.Play && paused && !finalShown)
-                {
-                    ResumeFromPause(); // покачивание продолжает танец; пауза позой — с откатом и отсчётом (S102, S76)
                 }
             });
             actions.Register("LegacyCameraRowBack", step => preGame.CameraRowBack());
@@ -627,11 +628,56 @@ namespace PlayerTrial
             CancelRow("ProfileBack", step => preGame.GoBack());
             CancelRow("ShowProfileEdit", step => preGame.GoBack());
 
-            // строки Cancel ступени Play (T111f3a2): имена из таблицы переходов; исполняются с T111f3b0 —
-            // до него автомат на ступени Play стоит на корне с мостом
+            // строки Cancel ступени Play (T111f3a2): имена из таблицы переходов; с T111f3b0
+            // покачивание и «Нет» идут по настоящим строкам — мост LegacyShake снят
             CancelRow("PauseResume", step => ResumeFromPause());
             CancelRow("PauseCameraClose", step => ClosePauseCameraScreens());
             CancelRow("PauseViewsClose", step => game.ClosePauseViewsToCamera());
+
+            // действия ступени Play (T111f3b0): тела — существующие методы окна и фичи попытки;
+            // тонкие методы экранов паузы и события кнопок приходят в T111f3b3 — PauseViewsOpen,
+            // PauseSecondRowOpen, PauseMainRow, PauseCameraPage здесь не регистрируются
+            actions.Register("AttemptStart", step => StartAttempt());
+            actions.Register("AttemptRestart", step => RestartFromZero(viaStartGate: true));
+            actions.Register("AttemptPlayPause", step => PlayOrResume());
+            actions.Register("PauseCameraOpen", step => OpenPauseCameraScreens());
+            actions.Register("AttemptFinish", step => FinishPlayback());
+            actions.Register("PreviewEnd", step => StopPreviewByButton());
+            actions.Register("CountdownTick", step => attemptFeature.CountdownTick());
+            actions.Register("CountdownRestart", step => attemptFeature.RestartAttemptCountdown());
+            actions.Register("LeaveAttempt", step => BackToLibrary());
+            actions.Register("LeaveFinal", step =>
+            {
+                HideFinalOverlay(); // отметка итогов снимается: действие LeaveFinal (спека, «Отличия»)
+                BackToLibrary();
+            });
+
+            // выбор положения, второй ракурс и число ракурсов: аргумент составной цели
+            // «имя:значение» — часть цели после двоеточия
+            actions.Register("SwitchAngle", step => SwitchAngle(AfterColon(step)));
+            actions.Register("PauseSecondView", step => PickSecondView(ActionNumber(step)));
+            actions.Register("PauseViewsCount", step =>
+            {
+                SetViewsCount(ActionNumber(step)); // число ракурсов сразу и с сохранением (S130, S134)
+                RefreshPauseCameraScreens(); // «Второй ›» и подсветка числа — как у game.PauseViewsCountSelected
+            });
+            actions.Register("StopPosePause", step => attemptFeature.FireStopPose(ActionNumber(step)));
+        }
+
+
+        /// <summary>Аргумент составной цели «имя:значение» — часть после двоеточия:
+        /// «Camera:c03» и «PauseCamera:c03» → «c03».</summary>
+        private static string AfterColon(FlowStep step)
+        {
+            return step.Command.TargetId!.Substring(step.Command.TargetId.LastIndexOf(':') + 1);
+        }
+
+
+        /// <summary>Число составной цели «имя:n» (PauseSecond, PauseViewsCount, номер
+        /// игрока события StopPoseFired).</summary>
+        private static int ActionNumber(FlowStep step)
+        {
+            return int.Parse(AfterColon(step), CultureInfo.InvariantCulture);
         }
 
 

@@ -1,34 +1,31 @@
-// T111f2c1+T111f3a2: часть таблицы PlayerFlow — корень ступени Play и помощники строк
-// её шагов (specs/player/trial-play-states.md, «Таблица переходов ступени Play»). Пока
-// ход танца не перенесён (T111f3b0), на корне остаётся строка-мост LegacyShake (цель —
-// тот же корень, состояние не меняется, путь решает прежний код окна), и окно читает
-// ступень Play как корень. Строки шагов задаются описаниями (строка с * — одно описание
-// на оба варианта суффикса .Stop) и собираются по частям: WaitStartPose, Countdown,
-// Prepare, Playing, Final, Preview — PlayerFlow.PlayStart.cs; Paused, PauseMenu —
-// PlayerFlow.PlayPause.cs; PauseCamera, PauseViews — PlayerFlow.PlayScreens.cs.
+// T111f2c1+T111f3a2+T111f3b0: часть таблицы PlayerFlow — помощники строк шагов ступени
+// Play (specs/player/trial-play-states.md, «Таблица переходов ступени Play»). Таблица
+// ступени Play — единственный источник хода танца: строк-мостов на ней нет (мост
+// LegacyShake и корневой ключ сняты T111f3b0 — «нет» покачиванием и кнопкой идут
+// настоящими строками Cancel шагов паузы). Строки шагов задаются описаниями (строка
+// с * — одно описание на оба варианта суффикса .Stop) и собираются по частям:
+// WaitStartPose, Countdown, Prepare, Playing, Final, Preview — PlayerFlow.PlayStart.cs;
+// Paused, PauseMenu — PlayerFlow.PlayPause.cs; PauseCamera, PauseViews —
+// PlayerFlow.PlayScreens.cs.
 
 namespace DanceLab.Core.Flow
 {
     using System;
     using System.Collections.Generic;
 
-    /// <summary>Часть таблицы: корень ступени Play, помощники строк шагов и сборка PlayRows.</summary>
+    /// <summary>Часть таблицы: помощники строк шагов ступени Play и сборка PlayRows.</summary>
     public static partial class PlayerFlow
     {
         private const string SameStep = "=same";
 
-        // Корень ступени Play: ключ таблицы, пока ход танца не перенесён (T111f3b0) — строка одна.
-        private static readonly FlowState PlayRoot = FlowState.Play(string.Empty);
-
         private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> PlayRows =
             BuildPlayRows();
 
-        /// <summary>Сборка PlayRows по частям: корень с мостом, затем строки шагов.</summary>
+        /// <summary>Сборка PlayRows по частям: только строки шагов — таблица ступени Play
+        /// единственный источник хода танца, корня и строк-мостов на ней нет.</summary>
         private static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> BuildPlayRows()
         {
             var play = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>();
-            play[PlayRoot] = Row(
-                (CommandKind.Cancel, PlayRoot, "LegacyShake"));
             PlayStartRows(play);
             PlayPauseRows(play);
             PlayScreensRows(play);

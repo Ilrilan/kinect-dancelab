@@ -1,14 +1,17 @@
-// T111f2b1: проведение команды (specs/player/trial-architecture.md, Contract «Переходники:
-// один вход команд»): вход → FlowMachine → действие по имени → строка журнала перехода.
-// readState — временная линза состояния окна (правило «Временная линза», снимается в T111f5d):
-// перед каждой командой координатор берёт состояние у окна и делает Jump; после действия
-// сверяет состояние окна с To строки (у строк-мостов сверка не делается: их путь решает
-// прежний код) и при расхождении дописывает «; окно осталось: <имя>» — детектор ошибки
-// таблицы. Строка flow описана в specs/player/trial-debug-journal.md (Contract, «Строка flow»).
+// T111f2b1+T111f3b0: проведение команды (specs/player/trial-architecture.md, Contract
+// «Переходники: один вход команд»): вход → FlowMachine → действие по имени → строка
+// журнала перехода. readState — временная линза состояния окна (правило «Временная
+// линза», снимается в T111f5d): перед каждой командой координатор берёт состояние у окна
+// и делает Jump (на ступени Play окно отдаёт именованный шаг — линза PlayLens, T111f3b0);
+// после действия сверяет состояние окна с допустимыми исходами строки — To или один из
+// AlsoTo (у строк-мостов сверка не делается: их путь решает прежний код) и при
+// расхождении дописывает «; окно осталось: <имя>» — детектор ошибки таблицы. Строка flow
+// описана в specs/player/trial-debug-journal.md (Contract, «Строка flow»).
 
 namespace PlayerTrial
 {
     using System;
+    using System.Linq;
     using DanceLab.Core.Flow;
 
     /// <summary>Раковина UserInput: проводит команду через автомат, действие и журнал.</summary>
@@ -65,7 +68,7 @@ namespace PlayerTrial
             if (!isBridge)
             {
                 var windowState = readState();
-                if (!windowState.Equals(step.To))
+                if (!windowState.Equals(step.To) && !(step.AlsoTo?.Contains(windowState) ?? false))
                 {
                     details += "; окно осталось: " + windowState.Name;
                 }

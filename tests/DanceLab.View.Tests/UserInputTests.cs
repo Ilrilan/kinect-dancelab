@@ -1,8 +1,9 @@
-// T111f2b1: безоконная проверка единственного входа команд (specs/player/trial-architecture.md,
+// T111f2b1+T111f3b0: безоконная проверка единственного входа команд (specs/player/trial-architecture.md,
 // Contract «Переходники: один вход команд»): Confirm, Cancel, Back, Press доходят до раковины
 // по одному разу с верными Kind, TargetId и Source; пустая цель Press — ArgumentException и
-// раковина не звана; маршалер зван ровно один раз на команду, раковина не звана, пока
-// маршалер не исполнил переданное; Options — тот же экземпляр. Окно не создаётся.
+// раковина не звана; виды-события попытки принимаются только с источником Program (T111f3b0);
+// маршалер зван ровно один раз на команду, раковина не звана, пока маршалер не исполнил
+// переданное; Options — тот же экземпляр. Окно не создаётся.
 
 using System;
 using System.Collections.Generic;
@@ -63,6 +64,71 @@ namespace DanceLab.View.Tests
             Assert.Throws<ArgumentException>(() => input.Press(string.Empty, FlowSource.Gesture));
             Assert.Throws<ArgumentException>(() => input.Press(null!, FlowSource.Gesture));
             Assert.Empty(commands);
+        }
+
+        /// <summary>(T111f3b0) Виды-события попытки с источником Program доходят до раковины:
+        /// CountdownTick, StartPoseHeld, PlaybackEnded, StopPoseFired — с номером игрока в цели
+        /// у последнего.</summary>
+        [Fact]
+        public void Submit_AttemptEventsFromProgram_ReachSink()
+        {
+            var commands = new List<FlowCommand>();
+            var input = new UserInput(commands.Add, action => action(), new InputOptions());
+
+            input.Submit(new FlowCommand(CommandKind.CountdownTick, null, FlowSource.Program));
+            input.Submit(new FlowCommand(CommandKind.StartPoseHeld, null, FlowSource.Program));
+            input.Submit(new FlowCommand(CommandKind.PlaybackEnded, null, FlowSource.Program));
+            input.Submit(new FlowCommand(CommandKind.StopPoseFired, "1", FlowSource.Program));
+
+            Assert.Equal(4, commands.Count);
+            Assert.Equal(
+                new[]
+                {
+                    CommandKind.CountdownTick,
+                    CommandKind.StartPoseHeld,
+                    CommandKind.PlaybackEnded,
+                    CommandKind.StopPoseFired,
+                },
+                new[] { commands[0].Kind, commands[1].Kind, commands[2].Kind, commands[3].Kind });
+            Assert.Null(commands[2].TargetId);
+            Assert.Equal("1", commands[3].TargetId);
+        }
+
+        /// <summary>(T111f3b0) Виды-события попытки с источниками ввода (Gesture, Voice,
+        /// Pointer, Keyboard) — ArgumentException, в раковину и маршалер ничего не уходит:
+        /// источники ввода подать их не могут.</summary>
+        [Fact]
+        public void Submit_AttemptEventsFromInputSources_ThrowAndSinkNotCalled()
+        {
+            var commands = new List<FlowCommand>();
+            var marshaled = new List<Action>();
+            var input = new UserInput(commands.Add, marshaled.Add, new InputOptions());
+
+            foreach (var kind in new[]
+                     {
+                         CommandKind.CountdownTick,
+                         CommandKind.StartPoseHeld,
+                         CommandKind.PlaybackEnded,
+                         CommandKind.StopPoseFired,
+                     })
+            {
+                foreach (var source in new[]
+                         {
+                             FlowSource.Gesture,
+                             FlowSource.Voice,
+                             FlowSource.Pointer,
+                             FlowSource.Keyboard,
+                         })
+                {
+                    Assert.Throws<ArgumentException>(
+                        () => input.Submit(new FlowCommand(kind, null, source)));
+                    Assert.Throws<ArgumentException>(
+                        () => input.Submit(new FlowCommand(kind, "1", source)));
+                }
+            }
+
+            Assert.Empty(commands);
+            Assert.Empty(marshaled);
         }
 
         /// <summary>На каждую команду маршалер зван ровно один раз; раковина не звана, пока

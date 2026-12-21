@@ -97,6 +97,16 @@ namespace DanceLab.Core.Flow
     /// </summary>
     public sealed record FlowEdge(FlowState To, string Action, IReadOnlyList<FlowState>? AlsoTo = null);
 
-    /// <summary>Состояние и команда дают новое состояние и действие; Action — имя действия.</summary>
-    public sealed record FlowStep(FlowState From, FlowCommand Command, FlowState To, string Action);
+    /// <summary>
+    /// Состояние и команда дают новое состояние и действие; Action — имя действия.
+    /// AlsoTo (T111f3b0) — допустимые исходы исполненной строки, кроме ожидаемого To:
+    /// координатор сверяет фактическое состояние окна с To или с одним из AlsoTo;
+    /// null или пусто — исход один.
+    /// </summary>
+    public sealed record FlowStep(
+        FlowState From,
+        FlowCommand Command,
+        FlowState To,
+        string Action,
+        IReadOnlyList<FlowState>? AlsoTo = null);
 }

@@ -300,8 +300,8 @@ namespace PlayerTrial
 
                 // «Нет» шапки игрового экрана (S155, T155b): пауза ставится заново, кнопка
                 // видима и объявляет Cancel; нажатие мышью идёт через PointerInput и таблицу —
-                // строка Cancel состояния Play («LegacyShake») на паузе с закрытыми экранами
-                // ракурсов означает продолжение с места паузы, как у покачивания
+                // строка Cancel шага Play.PauseMenu (покачивание с источником Gesture идёт по
+                // той же строке) ведёт действие PauseResume — продолжение с места паузы
                 SendKey(Key.Space); // пауза заново, с меню паузы (S103)
                 await Task.Delay(300);
                 Assert(paused && pauseMenuOpen, "пауза поставлена заново для шага «Нет» шапки",
@@ -314,7 +314,7 @@ namespace PlayerTrial
                 playNoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // путь мыши: PointerInput → таблица
                 await Task.Delay(300);
                 Assert(!paused && !pauseMenuOpen,
-                    "«Нет» на паузе продолжила танец: Cancel(Play) → LegacyShake → продолжение с места (S155)",
+                    "«Нет» на паузе продолжила танец: Cancel → Play.PauseMenu, действие PauseResume (S155)",
                     "paused=" + paused + ", menu=" + pauseMenuOpen);
 
                 // за 1.2 с видео прошло дальше, скорость, «Кадр» и ракурс сохранены

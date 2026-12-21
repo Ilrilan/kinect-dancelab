@@ -25,13 +25,14 @@ namespace PlayerTrial
         /// <summary>Кнопка «Нет» для проверок (S155): видимость, команда, нажатие.</summary>
         internal Button NoButton => _noButton;
 
-        /// <summary>Видна ли «Нет» на ступени Play (S155): у состояния Play в PlayerFlow.Table
-        /// есть строка Cancel — тот же источник списка, что на экранах до игры, без второго
-        /// ручного списка.</summary>
+        /// <summary>Видна ли «Нет» на ступени Play (S155): хоть у одного шага ступени Play в
+        /// PlayerFlow.Table есть строка Cancel — тот же источник списка, что на экранах до
+        /// игры, без второго ручного списка (корня у ступени Play больше нет, T111f3b0).</summary>
         internal static bool PlayNoButtonShown()
         {
-            return PlayerFlow.Table.TryGetValue(FlowState.Play(string.Empty), out var row)
-                && row.ContainsKey(new FlowKey(CommandKind.Cancel, null));
+            return PlaySteps.All.Any(step =>
+                PlayerFlow.Table.TryGetValue(PlaySteps.State(step), out var row)
+                && row.ContainsKey(new FlowKey(CommandKind.Cancel, null)));
         }
 
         /// <summary>Кнопка «Нет» в шапке (S155, T155b): первое место слева, новой колонкой 0 —

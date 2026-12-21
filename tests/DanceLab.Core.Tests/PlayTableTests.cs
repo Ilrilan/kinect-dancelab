@@ -44,14 +44,14 @@ namespace DanceLab.Core.Tests
                 + "; лишние: " + string.Join("; ", actualSorted.Except(expectedSorted)));
         }
 
-        /// <summary>(б) Числа: 39 состояний — 24 экрана до игры, корень ступени Play
-        /// и 14 шагов; 38 ключей таблицы; каждый из 14 шагов — ключ таблицы и входит
+        /// <summary>(б) Числа: 38 состояний — 24 экрана до игры и 14 шагов (корень ступени
+        /// Play снят T111f3b0); 37 ключей таблицы; каждый из 14 шагов — ключ таблицы и входит
         /// в States.</summary>
         [Fact]
-        public void Counts_39States_38TableKeys_14StepsPresent()
+        public void Counts_38States_37TableKeys_14StepsPresent()
         {
-            Assert.Equal(39, PlayerFlow.States.Count);
-            Assert.Equal(38, PlayerFlow.Table.Count);
+            Assert.Equal(38, PlayerFlow.States.Count);
+            Assert.Equal(37, PlayerFlow.Table.Count);
             foreach (var step in PlaySteps.All)
             {
                 var state = PlaySteps.State(step);
@@ -95,6 +95,29 @@ namespace DanceLab.Core.Tests
                     {
                         Assert.DoesNotContain(edge.To, edge.AlsoTo);
                     }
+                }
+            }
+        }
+
+        /// <summary>(д, T111f3b0) Мост снят: ни одна строка таблицы на ступени Play не имеет
+        /// действия с именем на Legacy, и корневой ключ FlowState.Play("") не является ключом
+        /// таблицы (строки ступени Play есть только у 14 именованных шагов).</summary>
+        [Fact]
+        public void PlayStage_NoLegacyActions_RootKeyAbsent()
+        {
+            Assert.DoesNotContain(FlowState.Play(string.Empty), PlayerFlow.Table.Keys);
+            foreach (var stateRow in PlayerFlow.Table)
+            {
+                if (stateRow.Key.Stage != Stage.Play)
+                {
+                    continue;
+                }
+
+                foreach (var edge in stateRow.Value.Values)
+                {
+                    Assert.False(
+                        edge.Action.StartsWith("Legacy", StringComparison.Ordinal),
+                        "мост остался на ступени Play: " + stateRow.Key.Name + ", " + edge.Action);
                 }
             }
         }
