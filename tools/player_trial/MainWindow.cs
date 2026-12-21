@@ -549,36 +549,6 @@ namespace PlayerTrial
         /// <summary>Часы мест жестов, секунды: монотонные, для EmptySinceSec мест меню.</summary>
         private double gestureMenuSec;
 
-        /// <summary>Игрок пары (specs/player/trial-duel.md, раздел 4, T107c): сторона, профиль, имя,
-        /// тело, мерки и длина ноги из профиля, время потери; личное состояние человека (калибровка,
-        /// разворот взгляда, счётчик оценки, накопители покрытия, признак «попытка в ходу») — в
-        /// унаследованном UserBody (T107d).</summary>
-        private sealed class PlayerRun : UserBody
-        {
-            public PlayerSide Side;
-
-            public string? ProfileId;
-
-            public string Name = string.Empty;
-
-            public int? BodyId;
-
-            public BodyMeasures? Measures;
-
-            public double LegM;
-
-            /// <summary>Время трека первого пустого тика игрока (S8, T107f2): подсказка «игрока
-            /// не видно» считается по нему, не по времени пустоты места EmptySinceSec — то
-            /// переживает «Сначала». null — тело в кадре; обнуляется в StartDuoAttempt и при
-            /// возврате тела.</summary>
-            public double? LostSinceSec;
-
-            // Результат последнего тика для зоны игрока (trial-duel, S5, T107e): сравнение из
-            // StepUserBody; места нет — сравнение сбрасывается, призрак в зоне не рисуется.
-            // Канонический кадр того же тика — унаследованный UserBody.LastFrame.
-            public TrialComparison? LastComparison;
-        }
-
         /// <summary>
         /// Журнал окна (specs/player/trial-labels.md, S3, раздел 5): куда уходят строки Say из кода
         /// окна; в обычном прогоне журнала нет (null — строка не пишется), регрессия pregame
@@ -889,39 +859,6 @@ namespace PlayerTrial
         private TrialScorer? scorer { get => soloBody.Scorer; set => soloBody.Scorer = value; }
         private TrialScore? lastScore { get => soloBody.LastScore; set => soloBody.LastScore = value; }
 
-        /// <summary>
-        /// Личное состояние одного человека (specs/player/trial-duel.md, раздел 4, T107d): разворот
-        /// взгляда, калибровка длин костей и ноги, счётчик оценки, последняя оценка, накопители
-        /// покрытия и личный признак «попытка в ходу». Одиночная игра держит состояние здесь (окно
-        /// даёт к нему прежние имена полей), игроки пары наследуют тот же набор в PlayerRun; общее
-        /// на кадр (пол floorYm и его калибровка) остаётся на окне.
-        /// </summary>
-        private class UserBody
-        {
-            public readonly HeadingUnwrapper Heading = new HeadingUnwrapper();
-
-            // калибровка тела: медианы длин костей по первым секундам живого скелета, потом фиксированы
-            // (T111f8i): буферы длин, готовность, длина ноги и словарь — внутри типа BodyCalibration
-            public readonly BodyCalibration Calibration = new BodyCalibration();
-
-            public TrialScorer? Scorer;
-
-            public TrialScore? LastScore;
-
-            public double LastScoredT = double.NaN;
-
-            public bool AttemptOpen;
-
-            public double CoverageSum;
-
-            public int CoverageCount;
-
-            /// <summary>Канонический кадр последнего тика кода игрока (StepUserBody): тот же кадр,
-            /// что идёт в оценку; им кормится распознавание позы остановки (trial-dance-flow.md).
-            /// Места нет или кадра не было — null (сбрасывается, чтобы застывший кадр не держал позу).</summary>
-            public CanonicalFrame? LastFrame;
-        }
-
         /// <summary>Личное состояние одиночной игры (T107d): окно даёт к нему прежние имена полей.</summary>
         private readonly UserBody soloBody = new UserBody();
 
@@ -1030,35 +967,6 @@ namespace PlayerTrial
         {
             Probe,
             Scene,
-        }
-
-        /// <summary>
-        /// Мини-часы на случай, когда видео не нашлось: призраки всё равно двигаются по реальному времени.
-        /// Прошедшее время умножается на коэффициент скорости (S17), смена коэффициента не даёт скачка.
-        /// </summary>
-        private sealed class StopwatchLike
-        {
-            private readonly System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
-            private double accumulated;
-            private double lastMark;
-            private double rate = 1.0;
-
-            public double TotalSeconds => accumulated + ((sw.Elapsed.TotalSeconds - lastMark) * rate);
-
-            public void SetRate(double newRate)
-            {
-                var now = sw.Elapsed.TotalSeconds;
-                accumulated += (now - lastMark) * rate;
-                lastMark = now;
-                rate = newRate;
-            }
-
-            public void Restart()
-            {
-                sw.Restart();
-                accumulated = 0;
-                lastMark = 0;
-            }
         }
 
         // Отладочная запись сеанса (specs/player/trial-debug-journal.md, T110ad2): null — записи нет,

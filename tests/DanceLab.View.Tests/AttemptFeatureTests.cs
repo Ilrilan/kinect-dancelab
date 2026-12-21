@@ -227,7 +227,7 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Заглушка личного состояния человека (T111f5b2): узкая поверхность IAttemptBody
-    /// вместо вложенного типа окна MainWindow.UserBody.</summary>
+    /// вместо вложенного типа окна UserBody.</summary>
     internal sealed class StubAttemptBody : IAttemptBody
     {
         public HeadingUnwrapper Heading { get; } = new HeadingUnwrapper();
@@ -244,7 +244,7 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Заглушка игрока пары (T111f5b2): узкая поверхность IAttemptDuoRun вместо
-    /// вложенного типа окна MainWindow.PlayerRun.</summary>
+    /// вложенного типа окна PlayerRun.</summary>
     internal sealed class StubAttemptDuoRun : IAttemptDuoRun
     {
         public string Name { get; set; } = string.Empty;
@@ -255,7 +255,7 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Заглушка часов (T111f5b2): узкая поверхность IAttemptClock вместо вложенного
-    /// типа окна MainWindow.StopwatchLike.</summary>
+    /// типа окна StopwatchLike.</summary>
     internal sealed class StubAttemptClock : IAttemptClock
     {
         public void SetRate(double rate) { }

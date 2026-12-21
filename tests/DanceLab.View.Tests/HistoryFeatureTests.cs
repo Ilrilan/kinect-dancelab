@@ -142,7 +142,7 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Заглушка игрока пары (T111f5b2): поверхность IRecordCardDuoRun вместо вложенного
-    /// типа окна MainWindow.PlayerRun.</summary>
+    /// типа окна PlayerRun.</summary>
     internal sealed class StubHistoryDuoRun : IRecordCardDuoRun
     {
         public string? ProfileId { get; set; }
