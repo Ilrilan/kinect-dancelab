@@ -35,7 +35,7 @@
 | была (MainWindow.Input.cs) | стала | кто зовёт |
 | --- | --- | --- |
 | ScreenFits | ScreenFit.Fits — src/DanceLab.Core/Gestures/ScreenFit.cs | окно UpdateGestures (2), CatalogRegression (3), PreGameRegression AssertScreenFits (1) |
-| GestureBodyIdForDuo | DuoGestureBody.IdFor — src/DanceLab.Core/Play/DuoGestureBody.cs | окно NearestPoseForGestures (1), DuoRegression (6) |
+| GestureBodyIdForDuo | DuoGestureBody.IdFor — src/DanceLab.Core/Play/DuoGestureBody.cs | окно NearestPoseForGestures (1), DuoRegression (9) |
 | AfterColon | Targets.AfterColon — src/DanceLab.Core/Flow/Targets.cs | окно RegisterFlowActions: SwitchAngle (1); внутри Targets.Number |
 | ActionNumber | Targets.Number — src/DanceLab.Core/Flow/Targets.cs | окно RegisterFlowActions: PauseSecondView, PauseViewsCount, StopPosePause (3) |
 | ConfirmSourceSuffix | ConfirmSources.Suffix — tools/player_trial/Input/ConfirmSources.cs | окно OnGestureActivated (1), NoButtonTests (5) |
@@ -83,3 +83,4 @@
 - В пункте «Не подтвердил» было «1330 зелёными тестами» — это сумма без голосового проекта (579 + 57 + 694); всего зелёных 1339 (579 + 57 + 694 + 9). В отчёте исправлено.
 - Отчёт был записан с концами строк LF; перед вливом переведён на CRLF (код проекта — CRLF).
 - Сверка ведущего удалённых строк кода окна с новыми файлами: из 95 удалённых строк кода 16 не совпали дословно — шесть подписей переносимых методов (в том числе BuildScreenZones), восемь замен обращений в самом окне на новые места и две строки с размерами окна (стали параметрами width и height); тела совпали полностью. Замены обращений в трёх файлах регрессий и в NoButtonTests сверены по диффу: каждая — то же выражение с новым именем.
+- 22:32, второй контур (критик партии 26, critic-night26.md): в `DuoRegression.cs` замен обращений 9, а не 6 (в диффе 9 удалённых и 9 добавленных строк); в таблице выше исправлено. Прогоны с окном в основной папке: 78 — duo 124, ui 189, catalog 40, pregame 724 без отказов, расхождений 0.
