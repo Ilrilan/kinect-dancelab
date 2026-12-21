@@ -4,8 +4,8 @@
 // Program); маршалер зовётся ровно один раз на команду (К9, контракт «Переходники»).
 // С T111f3c1a: Step читает шаг ступени Play у автомата (имя без Play., суффикс .Stop как есть,
 // вне ступени — пустая строка); Jump пишет шаг автомату и сверяет с линзой — при совпадении
-// координатор не зван, при расхождении сообщает шаг линзы, и следующая строка flow получает
-// окончание «; флаги разошлись» (пишет координатор).
+// координатор не зван; факт расхождения («; флаги разошлись» один раз, T111f3c1b) —
+// в AttemptFlowMismatchTests.
 
 using System;
 using System.Collections.Generic;
@@ -133,39 +133,6 @@ namespace DanceLab.View.Tests
 
             var line = Assert.Single(FlowLines(journal));
             Assert.Equal("Play.Playing → Play.PauseMenu; Resume; Voice", line);
-            journal.Dispose();
-        }
-
-        /// <summary>Линза разошлась с записанным шагом: Jump сообщает шаг линзы, следующая строка flow
-        /// получает окончание «; флаги разошлись: Paused» ровно один раз, дальше — без окончания.
-        /// Действие доводит линзу до исхода строки (как в живом окне): вторая команда входит
-        /// с автоматом, равным линзе, — сверка перед командой (T111f3c1b) нового замечания не ставит.</summary>
-        [Fact]
-        public void Jump_LensDiffers_NextFlowLineEndsWithMismatchOnce()
-        {
-            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
-            var paused = FlowState.Play(PlaySteps.Paused);
-            var pauseMenu = FlowState.Play(PlaySteps.PauseMenu);
-            var resume = new FlowKey(CommandKind.Resume, null);
-            var table = Row(paused, pauseMenu);
-            table[pauseMenu] = new Dictionary<FlowKey, FlowEdge> { [resume] = new FlowEdge(pauseMenu, "StayMenu") }; // «тот же шаг»: вторая команда находит строку
-            var machine = new FlowMachine(table, paused);
-            var lens = paused; // линза стоит на Paused: поля окна не совпали с шагом фичи
-            var actions = new FlowActions();
-            actions.Register("PauseResume", _ => lens = pauseMenu); // действие записывает поля: линза = исход строки
-            actions.Register("StayMenu", _ => { });
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => lens);
-            var input = new UserInput(coordinator.Handle, run => run(), new InputOptions());
-            var flow = new AttemptFlow(input, machine, () => lens, coordinator);
-
-            flow.Jump(PlaySteps.Playing); // записан Playing, линза Paused — расхождение
-            coordinator.Handle(new FlowCommand(CommandKind.Resume, null, FlowSource.Voice));
-            coordinator.Handle(new FlowCommand(CommandKind.Resume, null, FlowSource.Voice)); // замечание снято
-
-            var lines = FlowLines(journal);
-            Assert.Equal(2, lines.Length);
-            Assert.EndsWith("; флаги разошлись: Paused", lines[0], StringComparison.Ordinal);
-            Assert.DoesNotContain("флаги разошлись", lines[1], StringComparison.Ordinal);
             journal.Dispose();
         }
 

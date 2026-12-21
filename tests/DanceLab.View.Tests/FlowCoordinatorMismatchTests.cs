@@ -114,10 +114,10 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Сверка перед командой без выравнивания (T111f3c1b): автомат и линза оба на
-        /// ступени Play и шаги разные — строка flow команды получает окончание
-        /// «; флаги разошлись: <шаг линзы>»; пересинхронизация по линзе идёт как раньше.</summary>
+        /// ступени Play и шаги разные — записи нет, команда ищется по шагу автомата, строка flow
+        /// получает окончание «; флаги разошлись: <шаг линзы>».</summary>
         [Fact]
-        public void Handle_PlayStageMachineDiffersFromLens_FlowLineGetsSuffix()
+        public void Handle_PlayStageMachineDiffersFromLens_CommandByMachineStep()
         {
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
             var playing = FlowState.Play(PlaySteps.Playing);
@@ -129,21 +129,17 @@ namespace DanceLab.View.Tests
                 {
                     [new FlowKey(CommandKind.Cancel, null)] = new FlowEdge(paused, "EnterPause"),
                 },
-                [paused] = new Dictionary<FlowKey, FlowEdge>
-                {
-                    [new FlowKey(CommandKind.Cancel, null)] = new FlowEdge(playing, "ResumePlay"),
-                },
             };
             var machine = new FlowMachine(table, playing);
             var actions = new FlowActions();
-            actions.Register("EnterPause", _ => { });
-            actions.Register("ResumePlay", step => window = step.To); // окно пришло: сверка исхода сходится
+            actions.Register("EnterPause", step => window = step.To); // окно пришло: сверка исхода сходится
             var coordinator = new FlowCoordinator(machine, actions, journal, () => window);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
             var line = Assert.Single(FlowLines(journal));
-            Assert.Equal("Play.Paused → Play.Playing; Cancel; Gesture; флаги разошлись: Paused", line);
+            Assert.Equal("Play.Playing → Play.Paused; Cancel; Gesture; флаги разошлись: Paused", line);
+            Assert.Equal(FlowState.Play(PlaySteps.Paused), machine.State); // исход строки таблицы, не выравнивание
             journal.Dispose();
         }
 

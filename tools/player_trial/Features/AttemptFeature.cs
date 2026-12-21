@@ -258,18 +258,22 @@ namespace PlayerTrial
 
         /// <summary>Загружена новая запись (RecordCardFeature.LoadRecord): пауза снята, меню паузы закрыто,
         /// отметка отката и отсчёт «Приготовиться» сброшены, таймер отсчёта остановлен, трекеры позы
-        /// остановки сброшены.</summary>
+        /// остановки сброшены. На ступени Play группа записей кончается шагом по полям; вне её —
+        /// только данные о носителе (T111f3c1b).</summary>
         void ResetForNewRecord();
 
         /// <summary>Уход в библиотеку (RecordCardFeature.BackToLibrary): ожидание начальной позы и режим
-        /// показа закрыты, меню паузы и экраны ракурсов закрыты, таймер отсчёта остановлен.</summary>
+        /// показа закрыты, меню паузы и экраны ракурсов закрыты, таймер отсчёта остановлен. Шаг
+        /// не пишет: следом окно меняет ступень (T111f3c1b).</summary>
         void LeaveToPreGame();
 
         /// <summary>Показ начался (MediaFeature.StartPreview): финал, меню, отсчёт и трекеры позы
-        /// сброшены, носитель с нуля, режим показа включён.</summary>
+        /// сброшены, носитель с нуля, режим показа включён. На ступени Play пишет шаг Preview;
+        /// из библиотеки шага нет — автомат ещё вне ступени (T111f3c1b).</summary>
         void BeginPreview();
 
-        /// <summary>Показ кончился (MediaFeature.EndPreview): режим показа выключен.</summary>
+        /// <summary>Показ кончился (MediaFeature.EndPreview): режим показа выключен. На ступени Play
+        /// группа записей кончается шагом по полям; вне её — только данные о носителе (T111f3c1b).</summary>
         void PreviewEnded();
 
         /// <summary>Носитель открылся после смены ракурса (окно, MediaOpened, ветка pendingRestore):
@@ -1948,6 +1952,7 @@ namespace PlayerTrial
             resumeCountdown = false;
             countdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
             ResetStopPoseTrackers();
+            StepByFlags(); // T111f3c1b: на ступени группа записей кончается шагом по полям; вне её StepTo молчит — данные о носителе
         }
 
         void IAttemptActions.LeaveToPreGame()
@@ -1978,12 +1983,14 @@ namespace PlayerTrial
             RestartFromZeroCore(); // носитель с нуля и играет; счётчик и оценка сброшены, «Сначала» в показе не работает
             previewMode = true;
             game.SetPreview(true);
+            StepTo(PlaySteps.Preview); // T111f3c1b: шаг входа в показ; из библиотеки StepTo молчит — автомат ещё вне ступени, его ведёт правило границы координатора
         }
 
         void IAttemptActions.PreviewEnded()
         {
             previewMode = false;
             game.SetPreview(false);
+            StepByFlags(); // T111f3c1b: на ступени группа записей кончается шагом по полям; вне её StepTo молчит — данные о носителе
         }
 
         void IAttemptActions.ResumeOrHold(bool resume) => paused = !resume;

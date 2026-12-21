@@ -1,9 +1,9 @@
-// T131b2: безоконная проверка программного перехода (specs/player/trial-debug-journal.md,
+// T131b2+T111f3c1b: безоконная проверка программного перехода (specs/player/trial-debug-journal.md,
 // строка flow, NoteProgram; specs/player/trial-scene-players.md, «Возврат в начало»):
 // строка «<откуда>.Name → <куда>.Name; Program; <причина>» через Note("flow", …), без
-// окончания «окно осталось»; таблицу не спрашивает и состояние машины не меняет;
-// журнала нет (null) — исключений нет. ReturnToStart без окна не зовётся (окно) — его
-// видимое поведение покрывает шаг --regress pregame (PreGameRegression.cs, T131b2).
+// окончания «окно осталось»; таблицу не спрашивает, а переход пишет в автомат тем же
+// Jump (T111f3c1b); журнала нет (null) — исключений нет. ReturnToStart без окна не зовётся
+// (окно) — его видимое поведение покрывает шаг --regress pregame (PreGameRegression.cs, T131b2).
 
 using System;
 using System.Collections.Generic;
@@ -60,9 +60,10 @@ namespace DanceLab.View.Tests
             return ReadAll(path).Select(JournalLine.Parse).ToArray();
         }
 
-        /// <summary>Программный переход из игры в начало: точный текст строки, машина в том же состоянии.</summary>
+        /// <summary>Программный переход из игры в начало: точный текст строки, машина пишет
+        /// переход тем же Jump (T111f3c1b).</summary>
         [Fact]
-        public void NoteProgram_WritesProgramFlowLine_MachineUntouched()
+        public void NoteProgram_WritesProgramFlowLine_MachineFollows()
         {
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(string.Empty));
@@ -75,7 +76,7 @@ namespace DanceLab.View.Tests
             var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
             Assert.Equal("Play → PreGame.Login; Program; новичок в центре, человек 401", flow.Details);
             Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
-            Assert.Equal(FlowState.Play(string.Empty), machine.State); // таблицу не спрашивает, состояние не меняет
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Login), machine.State); // переход записан автомату
             journal.Dispose();
         }
 
@@ -96,7 +97,7 @@ namespace DanceLab.View.Tests
             journal.Dispose();
         }
 
-        /// <summary>Журнала нет (null): исключений нет, состояние машины не меняется.</summary>
+        /// <summary>Журнала нет (null): исключений нет, переход в автомат пишется и без журнала.</summary>
         [Fact]
         public void NoteProgram_NullJournal_NoExceptions()
         {
@@ -107,7 +108,7 @@ namespace DanceLab.View.Tests
             coordinator.NoteProgram(FlowState.PreGame(PreGameScreen.Styles), FlowState.PreGame(PreGameScreen.Login),
                 "новичок в центре, человек 401");
 
-            Assert.Equal(FlowState.PreGame(PreGameScreen.Styles), machine.State);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Login), machine.State);
         }
     }
 }
