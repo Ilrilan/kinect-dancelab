@@ -111,7 +111,7 @@ namespace DanceLab.View.Tests
                     }
                 }
 
-                Assert.Equal(118, checkedRows); // 74 строки контракта + 42 суффикса .Stop + 2 вида листания
+                Assert.Equal(121, checkedRows); // 77 строк контракта + 42 суффикса .Stop + 2 вида листания
             });
         }
 

@@ -644,10 +644,10 @@ namespace PlayerTrial
             actions.Register("AttemptRestart", step => RestartFromZero(viaStartGate: true));
             actions.Register("AttemptPlayPause", step => PlayOrResume());
             actions.Register("PauseCameraOpen", step => OpenPauseCameraScreens());
-            actions.Register("AttemptFinish", step => FinishPlayback());
+            actions.Register("AttemptFinish", step => attemptFeature.FinishPlayback()); // метод фичи напрямую: пересылка окна с T111f3b4 подаёт событие — циклом было бы
             actions.Register("PreviewEnd", step => StopPreviewByButton());
             actions.Register("CountdownTick", step => attemptFeature.CountdownTick());
-            actions.Register("CountdownRestart", step => attemptFeature.RestartAttemptCountdown());
+            actions.Register("CountdownRestart", step => attemptFeature.CountdownRestart()); // выход из ожидания позы (редакция 4, T111f3b4)
             actions.Register("LeaveAttempt", step => BackToLibrary());
             actions.Register("LeaveFinal", step =>
             {

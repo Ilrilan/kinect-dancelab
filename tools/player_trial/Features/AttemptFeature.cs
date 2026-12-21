@@ -315,6 +315,17 @@ namespace PlayerTrial
         void ResetBodyCalibration();
     }
 
+    /// <summary>Поверхность хода фичи попытки (specs/player/trial-play-states.md, «Контракт
+    /// (проект)» → «Поверхность хода фичи попытки», T111f3b4): фича подаёт события попытки
+    /// через окно, переходников ввода она не знает (принцип 1 родительского контракта, К7).
+    /// Реализует окно и передаёт фиче в конструкторе (образец — IAttemptActions).</summary>
+    internal interface IAttemptFlow
+    {
+        /// <summary>Подаёт событие попытки в автомат с источником Program; члены Step и Jump —
+        /// задача T111f3c1.</summary>
+        void Emit(CommandKind kind, string? targetId);
+    }
+
     /// <summary>Часы трека окна (StopwatchLike — закрытый вложенный тип окна): ровно те члены,
     /// которые перенесённый код зовёт (замер T111f5b2: SetRate у musicTailClock — 3, Restart
     /// у fallbackClock — 2; образец IRecordCardClock). Окно отдаёт адаптеры над вложенным классом
@@ -376,6 +387,7 @@ namespace PlayerTrial
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
+        private readonly IAttemptFlow flow; // поверхность событий попытки (T111f3b4): окно реализует, Emit ведёт строку таблицы
         private readonly SessionJournal? journal;
         private readonly MediaElement media;
         private readonly MediaElement media2;
@@ -520,10 +532,12 @@ namespace PlayerTrial
             Func<IHistoryActions> history,
             Func<ILoginActions> login,
             Func<IViewsActions> views,
-            Func<ISceneActions> scene)
+            Func<ISceneActions> scene,
+            IAttemptFlow flow)
         {
             this.host = host;
             this.game = game;
+            this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             this.journal = journal;
             this.media = media;
             this.media2 = media2;
@@ -1625,7 +1639,10 @@ namespace PlayerTrial
 
             if (tick.Fired)
             {
-                FireStopPose(tick.PlayerIndex); // срабатывание любого игрока ставит паузу (S101)
+                // Событие попытки (T111f3b4): сработал игрок — команда в автомат с номером
+                // игрока в цели, строка Playing/Preview | StopPoseFired; паузу ставит действие
+                // StopPosePause (FireStopPose с номером игрока из цели)
+                flow.Emit(CommandKind.StopPoseFired, tick.PlayerIndex.ToString(CultureInfo.InvariantCulture));
                 return;
             }
 
@@ -1740,16 +1757,29 @@ namespace PlayerTrial
             game.SetStartGateProgress(tick.HeldSec / tuning.HoldSec); // доля удержания, предел 0..1 ставит GameChrome (T110v)
             if (tick.HeldSec >= tuning.HoldSec)
             {
-                startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
-                game.ShowStartGate(false);
-                ResetStartGateHold();
-                if (!mediaOk)
-                {
-                    fallbackClock.Restart(); // часы резерва снова с нуля: отсчёт после ожидания без скачка времени (T109zg)
-                }
-
-                RestartAttemptCountdown();
+                // Событие попытки (T111f3b4): условие удержано — команда в автомат, строка
+                // WaitStartPose | StartPoseHeld; выход из ожидания и отсчёт ведёт действие
+                // CountdownRestart (ниже), когда автомат прочитал шаг WaitStartPose
+                flow.Emit(CommandKind.StartPoseHeld, null);
             }
+        }
+
+
+        /// <summary>Выход из ожидания начальной позы и полный отсчёт попытки — действие
+        /// CountdownRestart строки WaitStartPose | StartPoseHeld (S104, T111f3b4): тело —
+        /// прежние строки места удержания слово в слово, в прежнем порядке; зовёт регистрация
+        /// действия в окне и двойник поверхности в проверках, внутри фичи вызовов нет.</summary>
+        internal void CountdownRestart()
+        {
+            startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
+            game.ShowStartGate(false);
+            ResetStartGateHold();
+            if (!mediaOk)
+            {
+                fallbackClock.Restart(); // часы резерва снова с нуля: отсчёт после ожидания без скачка времени (T109zg)
+            }
+
+            RestartAttemptCountdown();
         }
 
         // --- IAttemptActions: команды хода танца чужим фичам и окну (T111f3-lite). Тела — прежние

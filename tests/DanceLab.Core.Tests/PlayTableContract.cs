@@ -1,5 +1,5 @@
 // T111f3a2: буквальный список строк таблицы ступени Play — данные для PlayTableTests
-// (specs/player/trial-play-states.md, «Таблица переходов ступени Play»): 118 строк
+// (specs/player/trial-play-states.md, «Таблица переходов ступени Play»): 121 строка
 // канонического вида «шаг | вид[:цель] | действие -> исход (+ исход, исход)» и
 // заполнители ключей-префиксов составных целей; тела массивов дословные, собраны
 // ведущим из таблицы контракта, меняются только вместе с таблицей ядра.
@@ -21,13 +21,15 @@ namespace DanceLab.Core.Tests
             (Targets.CameraPrefix, "Camera:<cNN>"),
         };
 
-        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (118 строк).</summary>
+        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (121 строка).</summary>
         internal static readonly string[] Expected =
         {
             "WaitStartPose | Restart | AttemptRestart -> WaitStartPose (+ Playing)",
             "WaitStartPose | Start | AttemptStart -> WaitStartPose (+ Countdown)",
             "WaitStartPose | ToTracks | LeaveAttempt -> PreGame.Menu",
             "WaitStartPose | StartPoseHeld | CountdownRestart -> Countdown",
+            "WaitStartPose | Press:Camera:<cNN> | SwitchAngle -> WaitStartPose",
+            "WaitStartPose | Press:PauseViewsCount:<n> | PauseViewsCount -> WaitStartPose",
             "Countdown | Restart | AttemptRestart -> Countdown (+ WaitStartPose)",
             "Countdown | Start | AttemptStart -> Countdown (+ WaitStartPose)",
             "Countdown | ToTracks | LeaveAttempt -> PreGame.Menu",
@@ -142,6 +144,7 @@ namespace DanceLab.Core.Tests
             "Preview | Press:StopPreview | PreviewEnd -> PreGame.PreviewDone",
             "Preview | ToTracks | LeaveAttempt -> PreGame.Menu",
             "Preview | Start | AttemptStart -> Preview",
+            "Preview | CountdownTick | CountdownTick -> Preview",
         };
     }
 }

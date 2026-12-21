@@ -3215,7 +3215,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                         UpdatePlayButton();
                     }
 
-                    FinishPlayback();
+                    attemptFeature.FinishPlayback(); // драйвер 9a: метод фичи напрямую — событие на ступени PreGame строки не имеет (T111f3b4)
                     var finished = TrialHistory.Load(historyPath);
                     Say("шаг=история-финиш строк=" + finished.Count + (finished.Count > 0
                         ? " done=" + finished[0].Done

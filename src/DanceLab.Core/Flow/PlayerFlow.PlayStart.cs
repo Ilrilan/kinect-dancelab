@@ -7,8 +7,8 @@ namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
-    /// <summary>Часть таблицы: WaitStartPose (4 клетки), Countdown (5), Prepare (5),
-    /// Playing (7), Final (6), Preview (5).</summary>
+    /// <summary>Часть таблицы: WaitStartPose (6 клеток), Countdown (5), Prepare (5),
+    /// Playing (7), Final (6), Preview (6).</summary>
     public static partial class PlayerFlow
     {
         /// <summary>Строки шагов начала и конца попытки — по списку контракта.</summary>
@@ -18,7 +18,9 @@ namespace DanceLab.Core.Flow
                 Cell(CommandKind.Restart, null, "AttemptRestart", SameStep, PlaySteps.Playing),
                 Cell(CommandKind.Start, null, "AttemptStart", SameStep, PlaySteps.Countdown),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"),
-                Cell(CommandKind.StartPoseHeld, null, "CountdownRestart", PlaySteps.Countdown));
+                Cell(CommandKind.StartPoseHeld, null, "CountdownRestart", PlaySteps.Countdown),
+                Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", SameStep), // голосовой «ракурс N» в ожидании позы (редакция 4)
+                Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", SameStep)); // «два/один ракурс» в ожидании позы (редакция 4)
             AddRow(table, PlaySteps.Countdown,
                 Cell(CommandKind.Restart, null, "AttemptRestart", SameStep, PlaySteps.WaitStartPose),
                 Cell(CommandKind.Start, null, "AttemptStart", SameStep, PlaySteps.WaitStartPose),
@@ -51,7 +53,8 @@ namespace DanceLab.Core.Flow
                 Cell(CommandKind.StopPoseFired, null, "StopPosePause", "PreGame.PreviewDone"),
                 Cell(CommandKind.Press, Targets.StopPreview, "PreviewEnd", "PreGame.PreviewDone"),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"),
-                Cell(CommandKind.Start, null, "AttemptStart", SameStep));
+                Cell(CommandKind.Start, null, "AttemptStart", SameStep),
+                Cell(CommandKind.CountdownTick, null, "CountdownTick", SameStep)); // отсчёт поверх показа тикает без смены шага (редакция 4)
         }
     }
 }

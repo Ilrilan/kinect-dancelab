@@ -350,6 +350,10 @@ namespace DanceLab.View.Tests
         private StubAttemptViews views = null!;
         private StubAttemptScene scene = null!;
 
+        /// <summary>Двойник поверхности событий попытки (T111f3b4): фича получает его
+        /// в конструкторе, поданные события здесь никто не читает.</summary>
+        private StubAttemptFlow flow = null!;
+
         /// <summary>Фича с заглушками создаётся и вызывается в одном STA-потоке (владение WPF).</summary>
         private void Run(Action<AttemptFeature, StubAttemptView, StubAttemptHost> body)
         {
@@ -359,6 +363,7 @@ namespace DanceLab.View.Tests
             login = new StubAttemptLogin();
             views = new StubAttemptViews();
             scene = new StubAttemptScene();
+            flow = new StubAttemptFlow();
             StaRunner.Run(() =>
             {
                 var view = new StubAttemptView();
@@ -368,7 +373,7 @@ namespace DanceLab.View.Tests
                     host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
                     host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
                     host.CountdownTimerValue, () => card, () => media, () => history, () => login,
-                    () => views, () => scene);
+                    () => views, () => scene, flow);
                 body(feature, view, host);
             });
         }

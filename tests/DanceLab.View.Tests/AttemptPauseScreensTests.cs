@@ -33,7 +33,7 @@ namespace DanceLab.View.Tests
                     host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
                     host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
                     host.CountdownTimerValue, () => card, () => media, () => history, () => login,
-                    () => views, () => scene);
+                    () => views, () => scene, new StubAttemptFlow()); // двойник событий попытки (T111f3b4)
                 body(feature, view);
             });
         }

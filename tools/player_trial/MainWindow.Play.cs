@@ -39,6 +39,11 @@ namespace PlayerTrial
     {
         private AttemptFeature? _attemptFeature;
 
+        /// <summary>Поверхность событий попытки (T111f3b4): окно реализует IAttemptFlow
+        /// классом AttemptFlow и отдаёт фиче в конструкторе; создаётся в конструкторе окна
+        /// сразу после userInput — до RegisterFlowActions и до первого обращения фичи.</summary>
+        private readonly AttemptFlow attemptFlow;
+
         /// <summary>Фича «ход танца» (запуск, пауза, отсчёт, ожидание позы, поза остановки, итоги,
         /// экрани паузы) (T111f5b): создаётся лениво, при первом обращении из пересылок. Личное
         /// состояние человека и игроки пары идут адаптерами над вложенными классами окна
@@ -73,7 +78,7 @@ namespace PlayerTrial
             return new AttemptFeature(this, game, journal, media, media2, speedMedia, follower,
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, stopPoseParams,
                 countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,
-                () => login, () => viewsFeature, () => sceneFeature);
+                () => login, () => viewsFeature, () => sceneFeature, attemptFlow);
         }
 
         // --- Адаптеры над вложенными классами окна (образец — ClockForward/DuoRunForward в
@@ -187,11 +192,16 @@ namespace PlayerTrial
 
         private void UpdatePlayButton() => attemptFeature.UpdatePlayButton();
 
-        private void FinishPlayback() => attemptFeature.FinishPlayback();
+        /// <summary>Конец носителя (T111f3b4): таймер и обработчики конца носителя подают
+        /// событие PlaybackEnded в автомат — тело ведёт действие AttemptFinish строки таблицы.
+        /// Прямой метод фичи зовут регистрация AttemptFinish и драйверы внутренних путей.</summary>
+        private void FinishPlayback() => attemptFlow.Emit(CommandKind.PlaybackEnded, null);
 
         private void StartAttempt() => attemptFeature.StartAttempt();
 
-        private void CountdownTick() => attemptFeature.CountdownTick();
+        /// <summary>Тик отсчёта (T111f3b4): таймер отсчёта подаёт событие CountdownTick
+        /// в автомат; тело ведёт действие CountdownTick строки таблицы.</summary>
+        private void CountdownTick() => attemptFlow.Emit(CommandKind.CountdownTick, null);
 
         private void ShowFinalOverlay() => attemptFeature.ShowFinalOverlay();
 
