@@ -987,7 +987,6 @@ namespace PlayerTrial
         private int trialRestarts;                        // перезапуски за запуск окна, сброс ручным Стоп/Старт
         private bool trialRestarting;                     // цикл Stop->Start идёт, сторож молчит
         private bool trialRestartLimitHit;                // лимит достигнут, ждём ручного включения
-        private bool paused;
         private bool mediaOk;  // в средстве воспроизведения открыт файл: видео или музыка (specs/player/trial-sound.md, раздел 2)
         private bool videoOk;  // есть видео танцора: рисование видео, размер кадра, следящий кадр (кольцо ракурсов есть и без видео, T108b)
         private int tick;
@@ -1040,8 +1039,6 @@ namespace PlayerTrial
         private TimeSpan? pendingRestore;
         private bool pendingResume;
         private double speedFactor = 1.0;
-        private int countdownRemaining;
-        private bool finalShown;                              // итоговая карточка показана: жесты на паузе не читаются (S72, T77)
         private bool switchingCamera;
         private double lastVideoSeconds;
 
@@ -1050,19 +1047,14 @@ namespace PlayerTrial
         private readonly StopPoseTracker[] stopPoseTrackers; // создаётся в конструкторе с общими параметрами (T110ae2)
         private IReadOnlyList<(double FromSec, double ToSec)> stopPoseIntervals = Array.Empty<(double FromSec, double ToSec)>();
         private CanonicalFrame? stopPoseDemoFrame;  // синтетический кадр позы остановки вместо сенсора (регрессия, снимки состояний)
-        private bool pauseMenuOpen;                 // меню паузы открыто (S103): открыто на любой паузе трека
-        private bool stopPoseRollback;              // отметка отката: пауза пришла от позы остановки (S102)
         private double stopPoseStartClock;          // часы трека на начало позы (HoldStartTrackSec сработавшего трекера)
-        private bool resumeCountdown;               // идёт отсчёт «Приготовиться» после отката, а не старт попытки
 
         // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
         // «Сначала» трек стоит на нуле, отсчёт начинается, когда поза игрока совпала с track.Sample(0)
         // и держалась время удержания из настроек (T110v, T110ae2) у каждого игрока
-        private bool startGate;                     // идёт ожидание начальной позы (S104)
         private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
         private bool startGateSessionDemo;          // суррогат сенсорной сессии без человека в кадре: ожидание
                                                     // открывается, подсказка «Войдите в кадр целиком» (регрессия ui, T109zg)
-        private bool previewMode;                   // идёт показ записи (S106, T109o2): без оценки и призрака игрока
         private string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2)
 
         /// <summary>Режимы одного окна (S16): проба с видео и оценкой либо сцена сенсора без видео.</summary>
@@ -1371,7 +1363,7 @@ namespace PlayerTrial
                     switchingCamera = false; // часы призраков снова идут по позиции видео (S19)
                     var resume = pendingResume;
                     pendingResume = false;
-                    paused = !resume;
+                    attempt.ResumeOrHold(resume); // команда хода вместо прямой записи паузы (T111f3-lite)
                     if (resume)
                     {
                         media.Play();
@@ -1386,12 +1378,11 @@ namespace PlayerTrial
                     // Ожидание начальной позы (S104, T109n) и экраны показа (S106, T109o2):
                     // носитель, открывшийся во время ожидания или за экраном предложения и
                     // «Показа закончен», стоит на нуле — автоплей разорвал бы ожидание и звучал
-                    // бы за экраном показа (пауза после «Старта» при mediaOk=false носитель не ставит)
-                    var holdAtZero = startGate
-                        || (stage == Stage.PreGame
-                            && (preGame.CurrentScreen == PreGameScreen.PreviewOffer
-                                || preGame.CurrentScreen == PreGameScreen.PreviewDone));
-                    paused = holdAtZero;
+                    // бы за экраном показа (пауза после «Старта» при mediaOk=false носитель не ставит).
+                    // Экран показа считает окно и передаёт команде одним значением (T111f3-lite)
+                    var holdAtZero = attempt.HoldAtZero(stage == Stage.PreGame
+                        && (preGame.CurrentScreen == PreGameScreen.PreviewOffer
+                            || preGame.CurrentScreen == PreGameScreen.PreviewDone));
                     if (holdAtZero)
                     {
                         media.Pause();

@@ -61,6 +61,33 @@ namespace DanceLab.View.Tests
             public void SetRate(double rate) { Log.Add("SetRate " + rate.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
         }
 
+        /// <summary>Записывающая заглушка команд хода танца (T111f3-lite): фича зовёт команды,
+        /// заглушка пишет факт и ведёт признак паузы, как владелец; общий журнал с заглушкой окна —
+        /// для проверки порядка «история, затем команда».</summary>
+        private sealed class StubAttempt : IAttemptActions
+        {
+            public readonly List<string> Log = new List<string>();
+            private readonly List<string>? shared;
+
+            public StubAttempt(List<string>? shared = null) => this.shared = shared;
+
+            private void Note(string entry)
+            {
+                Log.Add(entry);
+                shared?.Add("attempt:" + entry);
+            }
+
+            public bool Paused => PausedState;
+            public bool PausedState;
+            public void Hold() { PausedState = true; Note("Hold"); }
+            public void ResetForNewRecord() { PausedState = false; Note("ResetForNewRecord"); }
+            public void LeaveToPreGame() { Note("LeaveToPreGame"); }
+            public void BeginPreview() { Note("BeginPreview"); }
+            public void PreviewEnded() { Note("PreviewEnded"); }
+            public void ResumeOrHold(bool resume) { PausedState = !resume; Note("ResumeOrHold " + resume); }
+            public bool HoldAtZero(bool previewScreenOpen) { Note("HoldAtZero " + previewScreenOpen); return true; }
+        }
+
         /// <summary>Записывающая заглушка окна (все члены вне области карточки).</summary>
         private sealed class StubHost : IRecordCardHost
         {
@@ -93,12 +120,7 @@ namespace DanceLab.View.Tests
             public bool MusicEndedValue;
             public int MediaGenerationValue;
             public double LastVideoSecondsValue;
-            public bool StopPoseRollbackValue;
-            public bool ResumeCountdownValue;
-            public bool StartGateValue;
-            public bool PreviewModeValue;
             public readonly Slider SpeedSliderValue = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
-            public readonly System.Windows.Threading.DispatcherTimer CountdownTimerValue = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             public readonly MediaElement MediaValue = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true };
             public readonly MediaElement Media2Value = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, IsMuted = true, Volume = 0 };
             public readonly MediaElement SpeedMediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, Visibility = Visibility.Collapsed };
@@ -106,7 +128,6 @@ namespace DanceLab.View.Tests
             public readonly GhostCanvas SecondGhostValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false };
             public readonly GhostCanvas ZoneGhostLeftValue = new GhostCanvas();
             public readonly GhostCanvas ZoneGhostRightValue = new GhostCanvas();
-            public bool PausedValue;
             public bool MediaOkValue;
             public bool VideoOkValue;
             public bool Media2OkValue;
@@ -146,12 +167,7 @@ namespace DanceLab.View.Tests
             bool IRecordCardHost.MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
             int IRecordCardHost.MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }
             double IRecordCardHost.LastVideoSeconds { get => LastVideoSecondsValue; set => LastVideoSecondsValue = value; }
-            bool IRecordCardHost.StopPoseRollback { get => StopPoseRollbackValue; set => StopPoseRollbackValue = value; }
-            bool IRecordCardHost.ResumeCountdown { get => ResumeCountdownValue; set => ResumeCountdownValue = value; }
-            bool IRecordCardHost.StartGate { get => StartGateValue; set => StartGateValue = value; }
-            bool IRecordCardHost.PreviewMode { get => PreviewModeValue; set => PreviewModeValue = value; }
             Slider IRecordCardHost.SpeedSlider => SpeedSliderValue;
-            System.Windows.Threading.DispatcherTimer IRecordCardHost.CountdownTimer => CountdownTimerValue;
             MediaElement IRecordCardHost.Media => MediaValue;
             MediaElement IRecordCardHost.Media2 => Media2Value;
             MediaElement IRecordCardHost.SpeedMedia => SpeedMediaValue;
@@ -159,7 +175,6 @@ namespace DanceLab.View.Tests
             GhostCanvas IRecordCardHost.SecondGhost => SecondGhostValue;
             GhostCanvas IRecordCardHost.ZoneGhostLeft => ZoneGhostLeftValue;
             GhostCanvas IRecordCardHost.ZoneGhostRight => ZoneGhostRightValue;
-            bool IRecordCardHost.Paused { get => PausedValue; set => PausedValue = value; }
             bool IRecordCardHost.MediaOk { get => MediaOkValue; set => MediaOkValue = value; }
             bool IRecordCardHost.VideoOk { get => VideoOkValue; set => VideoOkValue = value; }
             bool IRecordCardHost.Media2Ok { get => Media2OkValue; set => Media2OkValue = value; }
@@ -179,10 +194,6 @@ namespace DanceLab.View.Tests
             void IRecordCardHost.StartAttempt() { Log.Add("StartAttempt"); }
             double IRecordCardHost.ClockSeconds() => 7.5;
             void IRecordCardHost.AppendAttemptsForAll(bool done, double sec) { Log.Add("AppendAttemptsForAll " + done + " " + sec.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
-            void IRecordCardHost.ResetStartGateHold() { Log.Add("ResetStartGateHold"); }
-            void IRecordCardHost.SetPauseMenu(bool open) { Log.Add("SetPauseMenu " + open); }
-            void IRecordCardHost.ClosePauseCameraScreens() { Log.Add("ClosePauseCameraScreens"); }
-            void IRecordCardHost.ResetStopPoseTrackers() { Log.Add("ResetStopPoseTrackers"); }
             void IRecordCardHost.HideFinalOverlay() { Log.Add("HideFinalOverlay"); }
             void IRecordCardHost.RecomputeStopPoseIntervals() { Log.Add("RecomputeStopPoseIntervals"); }
             void IRecordCardHost.ApplySecondViewSource() { Log.Add("ApplySecondViewSource"); }
@@ -206,7 +217,7 @@ namespace DanceLab.View.Tests
             return new RecordEntry(seq, genre, advanced, typeNo, "smpl", full: false, dancer: dancer);
         }
 
-        private static T InSta<T>(Func<RecordCardFeature, StubView, StubGameView, StubHost, T> action)
+        private static T InSta<T>(Func<RecordCardFeature, StubView, StubGameView, StubHost, StubAttempt, T> action)
         {
             T result = default!;
             StaRunner.Run(() =>
@@ -214,8 +225,9 @@ namespace DanceLab.View.Tests
                 var view = new StubView();
                 var game = new StubGameView();
                 var host = new StubHost();
-                var feature = new RecordCardFeature(host, view, game);
-                result = action(feature, view, game, host);
+                var attempt = new StubAttempt(host.Log);
+                var feature = new RecordCardFeature(host, view, game, () => attempt);
+                result = action(feature, view, game, host, attempt);
             });
             return result;
         }
@@ -223,7 +235,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void OpenRecord_ShowsCard_AndRemembersTakeSelection()
         {
-            var (viewLog, hostLog, gameLog, lastRecordSeq, takesCount) = InSta((feature, view, game, host) =>
+            var (viewLog, hostLog, gameLog, lastRecordSeq, takesCount) = InSta((feature, view, game, host, attempt) =>
             {
                 host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
                 feature.OpenRecord("gLO_sBM_cAll_d04_mLO5_ch02");
@@ -240,7 +252,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void OpenRecord_UnknownSeq_DoesNothing()
         {
-            var (viewLog, hostLog) = InSta((feature, view, game, host) =>
+            var (viewLog, hostLog) = InSta((feature, view, game, host, attempt) =>
             {
                 feature.OpenRecord("gXX_sBM_cAll_d01_mXX1_ch01");
                 return (view.Log.ToArray(), host.Log.ToArray());
@@ -252,7 +264,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ResolveTake_ReturnsRememberedTake_OfSameGroup()
         {
-            var resolved = InSta((feature, view, game, host) =>
+            var resolved = InSta((feature, view, game, host, attempt) =>
             {
                 var first = Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5", "d04");
                 var second = Entry("gLO_sBM_cAll_d14_mLO5_ch02", "LO", false, "5", "d14");
@@ -266,7 +278,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ResolveTake_WithoutSelection_ReturnsRequestedSeq()
         {
-            var resolved = InSta((feature, view, game, host) =>
+            var resolved = InSta((feature, view, game, host, attempt) =>
             {
                 host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
                 return feature.ResolveTake("gLO_sBM_cAll_d04_mLO5_ch02");
@@ -277,7 +289,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void TakesOf_FullRecord_IsSingleItself()
         {
-            var (count, allFull, firstSeq) = InSta((feature, view, game, host) =>
+            var (count, allFull, firstSeq) = InSta((feature, view, game, host, attempt) =>
             {
                 var full = new RecordEntry("gLO_fd052", "LO", false, "fd052", "smpl", full: true);
                 host.CatalogValue.Add(full);
@@ -297,7 +309,7 @@ namespace DanceLab.View.Tests
             // не вида g.._s.._cAll_… (RecordCatalog.VideoCameras) — список камер пуст без единого
             // обращения к диску, HasVideo ложь у обеих записей; номер танцора — цифры, как даёт
             // RecordCatalog («04»), TryParse сравнивает 4 < 14 (T95, раздел 5: «затем по номеру танцора»)
-            var (count, firstDancer, secondDancer) = InSta((feature, view, game, host) =>
+            var (count, firstDancer, secondDancer) = InSta((feature, view, game, host, attempt) =>
             {
                 host.CatalogValue.Add(Entry("gXX_sBM_cXX_d14_mXX5_ch02", "XX", false, "5", "14"));
                 host.CatalogValue.Add(Entry("gXX_sBM_cXX_d04_mXX5_ch01", "XX", false, "5", "04"));
@@ -312,15 +324,17 @@ namespace DanceLab.View.Tests
         [Fact]
         public void StartFromCard_FirstStart_ShowsPreviewOffer_AndRecordsIt()
         {
-            var (viewLog, hostLog, gameLog, optsSeq) = InSta((feature, view, game, host) =>
+            var (viewLog, hostLog, gameLog, optsSeq, attemptLog) = InSta((feature, view, game, host, attempt) =>
             {
                 host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
+                host.MediaOkValue = true; // носитель открыт: предложение показа ставит его на паузу командой хода
                 feature.OpenRecord("gLO_sBM_cAll_d04_mLO5_ch02");
                 host.Log.Clear();
                 view.Log.Clear();
                 game.Log.Clear();
+                attempt.Log.Clear();
                 feature.StartFromCard();
-                return (view.Log.ToArray(), host.Log.ToArray(), game.Log.ToArray(), host.OptsValue.Seq);
+                return (view.Log.ToArray(), host.Log.ToArray(), game.Log.ToArray(), host.OptsValue.Seq, attempt.Log.ToArray());
             });
             // предложение показа (S106, T109o2): история пуста — запись ещё не протанцована
             Assert.Contains("Show PreviewOffer", viewLog);
@@ -333,12 +347,17 @@ namespace DanceLab.View.Tests
             Assert.Contains("RemoveSpeedSound", hostLog); // запись сменилась: второй элемент закрыт (T106b)
             Assert.Contains("RestartFromZero", hostLog);
             Assert.Contains("PopulateAngles", hostLog);
+            // команды хода на прежнем месте (T111f3-lite): загрузка записи — ResetForNewRecord;
+            // в ветке предложения показа Hold не звенит: LoadRecord закрыл носитель (mediaOk=false,
+            // MediaOpened асинхронный и в тесте не приходит) — как и в прежнем коде окна
+            Assert.Contains("ResetForNewRecord", attemptLog);
+            Assert.DoesNotContain("Hold", attemptLog);
         }
 
         [Fact]
         public void StartFromCard_SecondStart_GoesToAttempt_NotPreviewAgain()
         {
-            var (viewLog, hostLog) = InSta((feature, view, game, host) =>
+            var (viewLog, hostLog) = InSta((feature, view, game, host, attempt) =>
             {
                 host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
                 feature.OpenRecord("gLO_sBM_cAll_d04_mLO5_ch02");
@@ -356,16 +375,19 @@ namespace DanceLab.View.Tests
         [Fact]
         public void BackToLibrary_ResetsPlaybackState_AndRoutesToMenu()
         {
-            var (viewLog, hostLog, gameLog, fallbackLog) = InSta((feature, view, game, host) =>
+            var (viewLog, hostLog, gameLog, fallbackLog, attemptLog) = InSta((feature, view, game, host, attempt) =>
             {
+                host.MediaOkValue = true; // носитель открыт: «К трекам» ставит его на паузу командой хода
                 feature.BackToLibrary();
-                return (view.Log.ToArray(), host.Log.ToArray(), game.Log.ToArray(), host.Fallback.Log.ToArray());
+                return (view.Log.ToArray(), host.Log.ToArray(), game.Log.ToArray(), host.Fallback.Log.ToArray(), attempt.Log.ToArray());
             });
-            // неоконченная попытка пишется в историю (trial-history, раздел 2) с часами носителя
+            // неоконченная попытка пишется в историю (trial-history, раздел 2) с часами носителя —
+            // запись истории предшествует команде хода (T111f3-lite): общий журнал заглушек
             Assert.Contains("AppendAttemptsForAll False 7.5", hostLog);
-            Assert.Contains("ResetStartGateHold", hostLog);
-            Assert.Contains("SetPauseMenu False", hostLog); // меню паузы закрыто (S103)
-            Assert.Contains("ClosePauseCameraScreens", hostLog); // экраны ракурсов паузы (T109le)
+            Assert.True(Array.IndexOf(hostLog, "AppendAttemptsForAll False 7.5") < Array.IndexOf(hostLog, "attempt:LeaveToPreGame"));
+            // команда хода на прежнем месте (T111f3-lite): ожидание позы, показ, меню и отсчёт закрыты
+            Assert.Contains("LeaveToPreGame", attemptLog);
+            Assert.Contains("Hold", attemptLog); // рядом с media.Pause()
             Assert.Contains("HideAllOverlays", gameLog);
             Assert.Contains("UpdatePlayButton", hostLog);
             Assert.Contains("Show Menu", viewLog); // «К трекам» — главное меню (S140, T109lb)
@@ -376,7 +398,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void OnSpeedChanged_DefaultSliderValue_AppliesSpeedEverywhere()
         {
-            var (viewLog, gameLog, hostLog, fallbackLog, speedText) = InSta((feature, view, game, host) =>
+            var (viewLog, gameLog, hostLog, fallbackLog, speedText) = InSta((feature, view, game, host, attempt) =>
             {
                 feature.OnSpeedChanged();
                 return (view.Log.ToArray(), game.Log.ToArray(), host.Log.ToArray(), host.Fallback.Log.ToArray(), host.SpeedValueBlock.Text);
@@ -392,7 +414,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SetStatus_WritesStatusLineText_AndToolTip()
         {
-            var (text, toolTip) = InSta((feature, view, game, host) =>
+            var (text, toolTip) = InSta((feature, view, game, host, attempt) =>
             {
                 feature.SetStatus("проверка");
                 return (host.StatusBlock.Text, host.StatusBlock.ToolTip as string);

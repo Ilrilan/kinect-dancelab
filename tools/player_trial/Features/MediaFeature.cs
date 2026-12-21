@@ -36,10 +36,6 @@ namespace PlayerTrial
     internal interface IMediaHost
     {
         void SetStatus(string text);
-        void HideFinalOverlay();
-        void SetPauseMenu(bool open);
-        void ResetStopPoseTrackers();
-        void RestartFromZero();
         void ShowPreGame(bool on);
         double ClockSeconds();
         void UpdatePlayButton();
@@ -63,12 +59,9 @@ namespace PlayerTrial
         string HistoryOwner { get; }
         bool DemoHistory { get; }
 
-        // --- Флаги хода танца (живут в окне; их заберёт фича «ход танца») ---
-        bool Paused { get; set; }
-        bool PreviewMode { get; set; }
-        bool ResumeCountdown { get; set; }
-        bool StopPoseRollback { get; set; }
-        int CountdownRemaining { get; set; }
+        // --- Флаг хода танца (T111f3-lite: флаги переехали в AttemptFeature; остался один читатель —
+        // StopPreviewByButton, запись идёт командами IAttemptActions) ---
+        bool PreviewMode { get; }
 
         // --- Состояние носителей, скорости и раскладки (живёт в окне) ---
         bool MediaOk { get; }
@@ -79,7 +72,6 @@ namespace PlayerTrial
         string? CurrentMusicFile { get; }
         int MediaGeneration { get; }
         double SpeedFactor { get; }
-        DispatcherTimer CountdownTimer { get; }
         MediaElement Media2 { get; }
         MediaElement SpeedMedia { get; }
         Grid VideoPanel { get; }
@@ -106,17 +98,21 @@ namespace PlayerTrial
 
         private readonly IMediaHost host;
         private readonly IMediaView game;
-        private readonly MediaElement media;      // носитель: поле окна, передано в конструктор
-        private readonly TextBlock soundValue;    // подпись звука: поле окна (инициализатор зовёт Text окна)
-        private readonly TextBlock countdownText; // отсчёт: поле окна (инициализатор зовёт Text окна)
+        private readonly Func<IAttemptActions> attemptFactory; // лениво: ход танца зовёт носители в ответ (правило 9, T111f3-lite)
+        private readonly MediaElement media;   // носитель: поле окна, передано в конструктор
+        private readonly TextBlock soundValue; // подпись звука: поле окна (инициализатор зовёт Text окна)
 
-        internal MediaFeature(IMediaHost host, IMediaView game, MediaElement media, TextBlock soundValue, TextBlock countdownText)
+        /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
+        private IAttemptActions Attempt => attemptFactory();
+
+        internal MediaFeature(IMediaHost host, IMediaView game, MediaElement media, TextBlock soundValue,
+            Func<IAttemptActions> attempt)
         {
             this.host = host;
             this.game = game;
+            this.attemptFactory = attempt;
             this.media = media;
             this.soundValue = soundValue;
-            this.countdownText = countdownText;
         }
 
         /// <summary>
@@ -206,19 +202,7 @@ namespace PlayerTrial
         /// </summary>
         internal void StartPreview()
         {
-            host.HideFinalOverlay();
-            host.SetPauseMenu(false);
-            host.StopPoseRollback = false;
-            host.ResumeCountdown = false; // показ перебивает отсчёт «Приготовиться», если шёл
-            host.CountdownTimer.Stop();
-            host.CountdownRemaining = 0;
-            countdownText.Visibility = Visibility.Collapsed;
-            game.ShowCountdown(null);
-            game.ShowPrepare(null);
-            host.ResetStopPoseTrackers();
-            host.RestartFromZero(); // носитель с нуля и играет; счётчик и оценка сброшены, «Сначала» в показе не работает
-            host.PreviewMode = true;
-            game.SetPreview(true);
+            Attempt.BeginPreview(); // ход танца: финал, меню, отсчёт и трекеры сброшены, носитель с нуля, показ включён (T111f3-lite)
             host.ShowPreGame(false);
         }
 
@@ -245,13 +229,12 @@ namespace PlayerTrial
         /// </summary>
         internal void EndPreview(bool done, double sec)
         {
-            host.PreviewMode = false;
-            game.SetPreview(false);
+            Attempt.PreviewEnded(); // ход танца: режим показа выключен (T111f3-lite)
             WritePreviewRows(sec, done);
-            if (host.MediaOk && !host.Paused)
+            if (host.MediaOk && !Attempt.Paused)
             {
                 media.Pause();
-                host.Paused = true;
+                Attempt.Hold(); // пауза — команда хода (T111f3-lite)
             }
 
             if (host.ViewCount == 2 && host.Media2Ok)
@@ -484,7 +467,7 @@ namespace PlayerTrial
                 return; // не активен или ещё открывается
             }
 
-            if (!host.MediaOk || host.Paused || host.MusicEnded)
+            if (!host.MediaOk || Attempt.Paused || host.MusicEnded)
             {
                 host.RestartDiag("тик-пауза-второго", string.Empty);
                 host.SpeedMedia.Pause(); // носитель стоит — второй стоит (у хвоста часов файл уже закончился)

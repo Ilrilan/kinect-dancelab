@@ -30,7 +30,8 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Записывающая заглушка окна: члены IMediaHost с их аргументами; состояние
-    /// (поля области в окне) хранят простые поля и WPF-элементы из SetupWpf.</summary>
+    /// (поля области в окне) хранят простые поля и WPF-элементы из SetupWpf. Флаги хода танца
+    /// с T111f3-lite живут в AttemptFeature — остался только читатель PreviewMode.</summary>
     internal sealed class StubMediaHost : IMediaHost
     {
         public List<string> Calls { get; } = new List<string>();
@@ -47,8 +48,7 @@ namespace DanceLab.View.Tests
         public IReadOnlyList<TrialAttempt> HistoryValue = Array.Empty<TrialAttempt>();
         public string HistoryOwnerValue = string.Empty;
         public bool DemoHistoryValue;
-        public bool PausedValue = false, PreviewModeValue = false, ResumeCountdownValue = false, StopPoseRollbackValue = false;
-        public int CountdownRemainingValue;
+        public bool PreviewModeValue; // флаг читается владельцем-фичей; заглушка команд ведёт его, как AttemptFeature
         public bool MediaOkValue = false, VideoOkValue = false, MusicEndedValue = false, Media2OkValue = false;
         public int ViewCountValue = 1;
         public string? CurrentMusicFileValue;
@@ -64,11 +64,10 @@ namespace DanceLab.View.Tests
         public string? SpeedSoundPendingSourceValue = null;
         public int SpeedSoundRetriesValue = 0;
 
-        // WPF-элементы окна: создаются в STA-потоке (SetupWpf)
+        // WPF-элементы окна: создаются в STA-потоке (SetupWpf); носитель с Manual —
+        // конец показа зовёт media.Pause() (заглушка команд Hold рядом с ним)
         public MediaElement MediaValue = null!;
         public TextBlock SoundValueValue = null!;
-        public TextBlock CountdownTextValue = null!;
-        public DispatcherTimer CountdownTimerValue = null!;
         public MediaElement Media2Value = null!;
         public MediaElement SpeedMediaValue = null!;
         public Grid VideoPanelValue = null!;
@@ -79,10 +78,8 @@ namespace DanceLab.View.Tests
 
         public void SetupWpf()
         {
-            MediaValue = new MediaElement();
+            MediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
             SoundValueValue = new TextBlock();
-            CountdownTextValue = new TextBlock();
-            CountdownTimerValue = new DispatcherTimer();
             Media2Value = new MediaElement();
             SpeedMediaValue = new MediaElement();
             VideoPanelValue = new Grid();
@@ -91,10 +88,6 @@ namespace DanceLab.View.Tests
         }
 
         public void SetStatus(string text) => Calls.Add("SetStatus " + text);
-        public void HideFinalOverlay() => Calls.Add("HideFinalOverlay");
-        public void SetPauseMenu(bool open) => Calls.Add("SetPauseMenu " + open);
-        public void ResetStopPoseTrackers() => Calls.Add("ResetStopPoseTrackers");
-        public void RestartFromZero() => Calls.Add("RestartFromZero");
         public void ShowPreGame(bool on) => Calls.Add("ShowPreGame " + on);
         public double ClockSeconds() => ClockSecondsValue;
         public void UpdatePlayButton() => Calls.Add("UpdatePlayButton");
@@ -124,11 +117,7 @@ namespace DanceLab.View.Tests
         public IReadOnlyList<TrialAttempt> History { get => HistoryValue; set => HistoryValue = value; }
         public string HistoryOwner => HistoryOwnerValue;
         public bool DemoHistory => DemoHistoryValue;
-        public bool Paused { get => PausedValue; set => PausedValue = value; }
-        public bool PreviewMode { get => PreviewModeValue; set => PreviewModeValue = value; }
-        public bool ResumeCountdown { get => ResumeCountdownValue; set => ResumeCountdownValue = value; }
-        public bool StopPoseRollback { get => StopPoseRollbackValue; set => StopPoseRollbackValue = value; }
-        public int CountdownRemaining { get => CountdownRemainingValue; set => CountdownRemainingValue = value; }
+        public bool PreviewMode => PreviewModeValue; // только чтение: запись — команды IAttemptActions
         public bool MediaOk => MediaOkValue;
         public bool VideoOk => VideoOkValue;
         public bool MusicEnded => MusicEndedValue;
@@ -137,7 +126,6 @@ namespace DanceLab.View.Tests
         public string? CurrentMusicFile => CurrentMusicFileValue;
         public int MediaGeneration => MediaGenerationValue;
         public double SpeedFactor => SpeedFactorValue;
-        public DispatcherTimer CountdownTimer => CountdownTimerValue;
         public MediaElement Media2 => Media2Value;
         public MediaElement SpeedMedia => SpeedMediaValue;
         public Grid VideoPanel => VideoPanelValue;
@@ -152,6 +140,27 @@ namespace DanceLab.View.Tests
         public DateTime SpeedSoundAppliedUtc { get => SpeedSoundAppliedUtcValue; set => SpeedSoundAppliedUtcValue = value; }
         public string? SpeedSoundPendingSource { get => SpeedSoundPendingSourceValue; set => SpeedSoundPendingSourceValue = value; }
         public int SpeedSoundRetries { get => SpeedSoundRetriesValue; set => SpeedSoundRetriesValue = value; }
+    }
+
+    /// <summary>Записывающая заглушка команд хода танца (T111f3-lite): фича зовёт команды,
+    /// заглушка пишет факт и ведёт признаки владельца (пауза, режим показа на IMediaHost).</summary>
+    internal sealed class StubMediaAttempt : IAttemptActions
+    {
+        private readonly StubMediaHost host;
+
+        public StubMediaAttempt(StubMediaHost host) => this.host = host;
+
+        public List<string> Calls { get; } = new List<string>();
+        public bool PausedState;
+
+        public bool Paused => PausedState;
+        public void Hold() { PausedState = true; Calls.Add("Hold"); }
+        public void ResetForNewRecord() { PausedState = false; Calls.Add("ResetForNewRecord"); }
+        public void LeaveToPreGame() { Calls.Add("LeaveToPreGame"); }
+        public void BeginPreview() { PausedState = false; host.PreviewModeValue = true; Calls.Add("BeginPreview"); }
+        public void PreviewEnded() { host.PreviewModeValue = false; Calls.Add("PreviewEnded"); }
+        public void ResumeOrHold(bool resume) { PausedState = !resume; Calls.Add("ResumeOrHold " + resume); }
+        public bool HoldAtZero(bool previewScreenOpen) { Calls.Add("HoldAtZero " + previewScreenOpen); return true; }
     }
 
     /// <summary>Фича «носители» без окна (T111f5b): поведение показа, скорости и поиска музыки;
@@ -179,17 +188,18 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Фича с заглушками создаётся и вызывается в одном STA-потоке (владение WPF).</summary>
-        private void Run(Action<MediaFeature, StubMediaView, StubMediaHost> body, bool videoOk = false, int viewCount = 1)
+        private void Run(Action<MediaFeature, StubMediaView, StubMediaHost, StubMediaAttempt> body, bool videoOk = false, int viewCount = 1)
         {
             StaRunner.Run(() =>
             {
                 var view = new StubMediaView();
                 var host = new StubMediaHost(root);
                 host.SetupWpf();
-                var feature = new MediaFeature(host, view, host.MediaValue, host.SoundValueValue, host.CountdownTextValue);
+                var attempt = new StubMediaAttempt(host);
+                var feature = new MediaFeature(host, view, host.MediaValue, host.SoundValueValue, () => attempt);
                 host.VideoOkValue = videoOk;
                 host.ViewCountValue = viewCount;
-                body(feature, view, host);
+                body(feature, view, host, attempt);
             });
         }
 
@@ -197,7 +207,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ApplyVideoLayout_WithVideo_PlacesVideoAndGhost()
         {
-            Run((feature, _, host) =>
+            Run((feature, _, host, _) =>
             {
                 feature.ApplyVideoLayout();
                 Assert.Equal(0, Grid.GetColumn(host.VideoPanel));
@@ -213,7 +223,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ApplyVideoLayout_WithoutVideo_GhostTakesViews_TwoViewsShowsSecondPanel()
         {
-            Run((feature, _, host) =>
+            Run((feature, _, host, _) =>
             {
                 feature.ApplyVideoLayout();
                 Assert.Equal(0, Grid.GetColumn(host.GhostPanel));
@@ -224,42 +234,42 @@ namespace DanceLab.View.Tests
             }, viewCount: 2);
         }
 
-        /// <summary>Факт 3: «Посмотреть» (S106) — показ начинается: вид и окно получили свои вызовы
-        /// в порядке исполнения, отсчёт сброшен, состояние показа включено.</summary>
+        /// <summary>Факт 3: «Посмотреть» (S106) — показ начинается командой хода (T111f3-lite):
+        /// фича носителей зовёт BeginPreview и сразу ShowPreGame(false); носители вида и финала,
+        /// меню и отсчёта больше не касаются — всё это внутри команды владельца.</summary>
         [Fact]
         public void StartPreview_ShowsPreviewStateAndCalls()
         {
-            Run((feature, view, host) =>
+            Run((feature, view, host, attempt) =>
             {
-                host.ResumeCountdown = true; // показ перебивает отсчёт «Приготовиться»
-                host.CountdownRemaining = 4;
                 feature.StartPreview();
-                Assert.True(host.PreviewMode);
-                Assert.False(host.ResumeCountdown);
-                Assert.Equal(0, host.CountdownRemaining);
-                Assert.Equal(new[]
-                {
-                    "ShowCountdown null", "ShowPrepare null", "SetPreview True",
-                    "HideFinalOverlay", "SetPauseMenu False", "ResetStopPoseTrackers", "RestartFromZero", "ShowPreGame False",
-                }, view.Calls.Concat(host.Calls).ToArray());
+                Assert.True(host.PreviewMode); // владелец включил режим показа: его читает StopPreviewByButton
+                Assert.Equal(new[] { "BeginPreview" }, attempt.Calls);
+                Assert.Equal(new[] { "ShowPreGame False" }, host.Calls);
+                Assert.Empty(view.Calls); // SetPreview, отсчёт и финал — часть команды BeginPreview
             });
         }
 
-        /// <summary>Факт 4: конец показа (S106) — состояние снято, экран «Показ закончен»; в состоянии
-        /// снимков история не пишется (S12), часы хвоста музыки не тронуты (музыка не закончилась).</summary>
+        /// <summary>Факт 4: конец показа (S106) — команда PreviewEnded и состояние снято, экран
+        /// «Показ закончен»; в состоянии снимков история не пишется (S12), часы хвоста музыки
+        /// не тронуты (музыка не закончилась).</summary>
         [Fact]
         public void StopPreviewByButton_EndsPreviewWithExpectedCalls()
         {
-            Run((feature, view, host) =>
+            Run((feature, view, host, attempt) =>
             {
                 host.DemoHistoryValue = true; // состояние снимков: история в памяти, файл не пишется (S12)
                 feature.StartPreview();
+                host.MediaOkValue = true; // носитель открыт: конец показа ставит его на паузу командой хода
                 view.Calls.Clear();
                 host.Calls.Clear();
+                attempt.Calls.Clear();
                 host.ClockSecondsValue = 12.25;
                 feature.StopPreviewByButton();
                 Assert.False(host.PreviewMode);
-                Assert.Equal(new[] { "SetPreview False", "HideAllOverlays", "UpdatePlayButton", "ShowPreGame True", "ShowPreviewDoneScreen" }, view.Calls.Concat(host.Calls).ToArray());
+                Assert.Equal(new[] { "PreviewEnded", "Hold" }, attempt.Calls); // конец показа и пауза рядом с media.Pause()
+                Assert.Equal(new[] { "HideAllOverlays" }, view.Calls);
+                Assert.Equal(new[] { "UpdatePlayButton", "ShowPreGame True", "ShowPreviewDoneScreen" }, host.Calls);
                 Assert.DoesNotContain(host.Calls, c => c.StartsWith("SetTailClockRate")); // musicEnded=false: часы не тронуты
                 Assert.DoesNotContain(host.Calls, c => c.StartsWith("PreviewHistoryUpdated"));
             });
@@ -269,12 +279,13 @@ namespace DanceLab.View.Tests
         [Fact]
         public void StopPreviewByButton_OutsidePreview_DoesNothing()
         {
-            Run((feature, view, host) =>
+            Run((feature, view, host, attempt) =>
             {
                 feature.StopPreviewByButton();
                 Assert.False(host.PreviewMode);
                 Assert.Empty(view.Calls);
                 Assert.Empty(host.Calls);
+                Assert.Empty(attempt.Calls); // команд хода нет
             });
         }
 
@@ -283,7 +294,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SpeedSoundStep_MatchesSpeedStepsOnly()
         {
-            Run((feature, _, host) =>
+            Run((feature, _, host, _) =>
             {
                 host.SpeedFactorValue = 1.5;
                 Assert.Equal(1.5, feature.SpeedSoundStep());
@@ -298,7 +309,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SpeedStepDir_FormatsStep()
         {
-            Run((_, _, _) =>
+            Run((_, _, _, _) =>
             {
                 Assert.Equal("0.5", MediaFeature.SpeedStepDir(0.5));
                 Assert.Equal("1.5", MediaFeature.SpeedStepDir(1.5));
@@ -310,7 +321,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SpeedSoundName_FromMusicFileOrSeq()
         {
-            Run((feature, _, host) =>
+            Run((feature, _, host, _) =>
             {
                 host.CurrentMusicFileValue = Path.Combine(root, "mLO1.wav");
                 Assert.Equal("mLO1", feature.SpeedSoundName());
@@ -324,7 +335,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void UpdateSoundStatusLine_SwitchesCaption()
         {
-            Run((feature, _, host) =>
+            Run((feature, _, host, _) =>
             {
                 host.SpeedSoundFile = "x.wav";
                 feature.UpdateSoundStatusLine();
@@ -346,7 +357,7 @@ namespace DanceLab.View.Tests
         {
             Directory.CreateDirectory(Path.Combine(root, "data", "aist", "audio", "wav"));
             File.WriteAllText(Path.Combine(root, "data", "aist", "audio", "wav", "mXX1.wav"), "wav");
-            Run((feature, _, _) =>
+            Run((feature, _, _, _) =>
             {
                 Assert.Equal(Path.Combine(root, "data", "aist", "audio", "wav", "mXX1.wav"), feature.FindMusic("mXX1_hogehoge"));
                 Assert.Null(feature.FindMusic("hogehoge"));
@@ -360,7 +371,7 @@ namespace DanceLab.View.Tests
         public void MusicFromCatalog_ResolvesCatalogEntry()
         {
             File.WriteAllText(Path.Combine(root, "music.wav"), "wav");
-            Run((feature, _, host) =>
+            Run((feature, _, host, _) =>
             {
                 var entry = new RecordEntry("mZZ3_hogehoge", "ZZ", false, "3", "smpl", music: "music.wav");
                 host.CatalogValue = new List<RecordEntry> { entry };
@@ -374,7 +385,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void WritePreviewRows_Duo_WritesRowPerProfile()
         {
-            Run((feature, _, host) =>
+            Run((feature, _, host, _) =>
             {
                 host.DuoAttemptOnValue = true;
                 host.DuoProfileIdsValue = new string?[] { "p1", "p2" };
@@ -395,7 +406,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void WritePreviewRows_Single_EmptyProfileSkipped()
         {
-            Run((feature, _, host) =>
+            Run((feature, _, host, _) =>
             {
                 host.DuoAttemptOnValue = false;
                 host.DemoHistoryValue = false;
@@ -411,7 +422,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void RemoveSpeedSound_WithoutActiveSound_IsNoop()
         {
-            Run((feature, _, host) =>
+            Run((feature, _, host, _) =>
             {
                 feature.RemoveSpeedSound();
                 Assert.Null(host.SpeedSoundFile);

@@ -1,8 +1,9 @@
-// T111f5b: безоконная проверка фичи «ход танца» (specs/player/trial-architecture.md, раздел
-// «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями — записывающие
+// T111f5b (+ T111f3-lite): безоконная проверка фичи «ход танца» (specs/player/trial-architecture.md,
+// раздел «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями — записывающие
 // заглушки IAttemptView и IAttemptHost; после вызова метода фичи заглушки записали ожидаемые
-// вызовы вида и окна, состояние окна (поля области живут в окне) изменилось как в сегодняшнем
-// коде. Фича создаётся и вызывается в одном STA-потоке StaRunner (владение WPF), окно не создаётся.
+// вызовы вида и окна, флаги хода танца живут в самой фиче (T111f3-lite) и меняются как в
+// сегодняшнем коде. Фича создаётся и вызывается в одном STA-потоке StaRunner (владение WPF),
+// окно не создаётся; команды IAttemptActions — факты 13-18.
 //
 // Методы, работающие с медиа, устройствами и таймерами, без окна не проверяются: StepVideoFrame,
 // UpdateVideoFrame, UpdateLive (ход живого игрока и Duo-ветка), UpdateLiveDuo (через host),
@@ -57,6 +58,7 @@ namespace DanceLab.View.Tests
         public void SetZoom(double zoom) => Calls.Add("SetZoom " + zoom.ToString("0.0", CultureInfo.InvariantCulture));
         public void ShowCountdown(int? seconds) => Calls.Add("ShowCountdown " + (seconds?.ToString() ?? "null"));
         public void ShowPrepare(string? text) => Calls.Add("ShowPrepare " + (text ?? "null"));
+        public void SetPreview(bool on) => Calls.Add("SetPreview " + on);
         public void ShowFinal(string? title, string? bigText, string? stats, double bigFontSize = 88)
             => Calls.Add("ShowFinal " + (title ?? "null") + " " + (bigText ?? "null") + " "
                 + (stats == null ? "null" : stats.Replace(Environment.NewLine, " | ")));
@@ -102,14 +104,12 @@ namespace DanceLab.View.Tests
         public bool DuoAttemptOnValue = false;
         public string MenuHintTextValue = "подсказка паузы";
 
-        // общее состояние приложения и флаги хода танца (живут в окне)
+        // общее состояние приложения (флаги хода танца с T111f3-lite живут в AttemptFeature)
         public Options OptsValue = new Options();
         public UiMode UiModeValue = UiMode.Debug;
         public PlayerSession? SessionValue = null;
         public TuningSettings TuningValue = TuningSettings.Default;
         public CanonicalTrack? TrackValue = null;
-        public bool PausedValue = false, PreviewModeValue = false, ResumeCountdownValue = false, StopPoseRollbackValue = false, StartGateValue = false, FinalShownValue = false;
-        public int CountdownRemainingValue;
         public bool MediaOkValue = false, VideoOkValue = false, Media2OkValue = false, MusicEndedValue = false;
         public double SpeedFactorValue = 1.0;
         public int MediaGenerationValue;
@@ -120,7 +120,7 @@ namespace DanceLab.View.Tests
         public DateTime RestartClockGuardUtcValue = DateTime.MinValue, RestartClockStartUtcValue = DateTime.MinValue;
         public int RestartClockFixesValue, RestartDiagRunValue;
         public List<string> RestartDiagLinesValue = new List<string>();
-        public bool AnkleReadyValue = false, StartGateSessionDemoValue = false, PauseMenuOpenValue = false;
+        public bool AnkleReadyValue = false, StartGateSessionDemoValue = false;
         public double AnkleFloorYmValue, FloorYmValue = 0.9;
         public double? RawFloorYValue = null;
         public long LastFloorSampleUsValue = -1;
@@ -189,13 +189,6 @@ namespace DanceLab.View.Tests
         public PlayerSession? Session => SessionValue;
         public TuningSettings Tuning => TuningValue;
         public CanonicalTrack? Track => TrackValue;
-        public bool Paused { get => PausedValue; set => PausedValue = value; }
-        public bool PreviewMode { get => PreviewModeValue; set => PreviewModeValue = value; }
-        public bool ResumeCountdown { get => ResumeCountdownValue; set => ResumeCountdownValue = value; }
-        public bool StopPoseRollback { get => StopPoseRollbackValue; set => StopPoseRollbackValue = value; }
-        public bool StartGate { get => StartGateValue; set => StartGateValue = value; }
-        public int CountdownRemaining { get => CountdownRemainingValue; set => CountdownRemainingValue = value; }
-        public bool FinalShown { get => FinalShownValue; set => FinalShownValue = value; }
         public bool MediaOk => MediaOkValue;
         public bool Media2Ok => Media2OkValue;
         public bool VideoOk => VideoOkValue;
@@ -234,7 +227,6 @@ namespace DanceLab.View.Tests
         public IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals { get => StopPoseIntervalsValue; set => StopPoseIntervalsValue = value; }
         public CanonicalFrame? StartGateDemoFrame { get => StartGateDemoFrameValue; set => StartGateDemoFrameValue = value; }
         public bool StartGateSessionDemo { get => StartGateSessionDemoValue; set => StartGateSessionDemoValue = value; }
-        public bool PauseMenuOpen { get => PauseMenuOpenValue; set => PauseMenuOpenValue = value; }
         public string MenuHintText => MenuHintTextValue;
     }
 
@@ -317,12 +309,12 @@ namespace DanceLab.View.Tests
             Run((feature, view, host) =>
             {
                 feature.SetPauseMenu(true);
-                Assert.True(host.PauseMenuOpen);
+                Assert.True(feature.PauseMenuOpen); // владелец флага — фича (T111f3-lite)
                 Assert.Equal(new[] { "SetPauseMenuHint подсказка паузы", "SetPauseMenu True" }, view.Calls);
 
                 view.Calls.Clear();
                 feature.SetPauseMenu(false);
-                Assert.False(host.PauseMenuOpen);
+                Assert.False(feature.PauseMenuOpen);
                 Assert.Equal(new[] { "SetPauseMenu False" }, view.Calls);
             });
         }
@@ -395,13 +387,13 @@ namespace DanceLab.View.Tests
         {
             Run((feature, view, host) =>
             {
-                host.ResumeCountdown = true;
-                host.Paused = true;
-                host.CountdownRemaining = 1;
+                feature.ResumeCountdown = true;
+                feature.Paused = true;
+                feature.CountdownRemaining = 1;
                 feature.CountdownTick();
-                Assert.False(host.ResumeCountdown);
-                Assert.Equal(0, host.CountdownRemaining);
-                Assert.True(host.Paused); // носителя нет: TogglePlay выходит, пауза остаётся
+                Assert.False(feature.ResumeCountdown);
+                Assert.Equal(0, feature.CountdownRemaining);
+                Assert.True(feature.Paused); // носителя нет: TogglePlay выходит, пауза остаётся
                 Assert.Contains("ShowCountdown null", view.Calls);
                 Assert.Contains("ShowPrepare null", view.Calls);
             });
@@ -414,15 +406,16 @@ namespace DanceLab.View.Tests
         {
             Run((feature, view, host) =>
             {
-                host.ResumeCountdown = false;
-                host.Paused = false;
-                host.FinalShown = true;
-                host.StopPoseRollback = true;
-                host.CountdownRemaining = 1;
+                feature.ResumeCountdown = false;
+                feature.Paused = false;
+                feature.ShowFinalOverlay(); // финал показан: рестарт его прячет (T20)
+                feature.StopPoseRollback = true;
+                feature.CountdownRemaining = 1;
+                view.Calls.Clear();
                 feature.CountdownTick();
-                Assert.False(host.FinalShown);
-                Assert.False(host.StopPoseRollback);
-                Assert.False(host.Paused);
+                Assert.False(feature.FinalShown);
+                Assert.False(feature.StopPoseRollback);
+                Assert.False(feature.Paused);
                 Assert.True(double.IsNaN(host.SoloBodyValue.LastScoredT));
                 Assert.Equal(0, host.SoloBodyValue.CoverageCount);
                 Assert.Contains("SetFinalCardVisible False", view.Calls); // HideFinalOverlay: карточка скрыта
@@ -470,7 +463,7 @@ namespace DanceLab.View.Tests
             {
                 host.CountdownIndexValue = 1;
                 feature.RestartAttemptCountdown();
-                Assert.Equal(4, host.CountdownRemaining);
+                Assert.Equal(4, feature.CountdownRemaining);
                 Assert.Contains("SetCountdown 4", view.Calls);
                 Assert.Contains("SetCountdownOverlay True", view.Calls); // отладка: оверлей виден
                 Assert.Contains("ShowCountdown 4", view.Calls); // игровой слой
@@ -484,7 +477,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, view, host) =>
             {
-                host.Paused = true;
+                feature.Paused = true;
                 feature.UpdatePlayButton();
                 Assert.Equal(new[] { "SetPlayButton True", "SetPlaying False", "SetPaused True" }, view.Calls);
             });
@@ -497,13 +490,142 @@ namespace DanceLab.View.Tests
         {
             Run((feature, view, host) =>
             {
-                host.FinalShown = true;
                 feature.ShowFinalOverlay();
-                Assert.True(host.FinalShown);
+                Assert.True(feature.FinalShown);
                 Assert.Contains("SetFinalLayout False", view.Calls); // вариант вдвоём не показывать (T107d)
                 Assert.Contains("SetFinalCard Трек закончен без оценки Сенсор не видел танцора, итог не накоплен. | «Старт» или Space: попытка заново. 40", view.Calls);
                 Assert.Contains("SetFinalCardVisible True", view.Calls); // отладка: карточка видна
                 Assert.Contains("ShowFinal Трек закончен без оценки Сенсор не видел танцора, итог не накоплен. | «Старт» или Space: попытка заново.", view.Calls);
+            });
+        }
+
+        // --- Команды хода танца IAttemptActions (T111f3-lite): фича реализует интерфейс явно,
+        // чужие фичи и окно зовут команды вместо записей флагов — факт на каждую команду. ---
+
+        /// <summary>Факт 13: чтение Paused и Hold — пауза ставится командой, читается тем же интерфейсом.</summary>
+        [Fact]
+        public void AttemptActions_PausedRead_AndHold()
+        {
+            Run((feature, _, _) =>
+            {
+                IAttemptActions actions = feature;
+                Assert.False(actions.Paused);
+                actions.Hold();
+                Assert.True(actions.Paused);
+                Assert.True(feature.Paused); // то же поле, что читает фича
+            });
+        }
+
+        /// <summary>Факт 14: ResetForNewRecord (T111f3-lite) — пауза снята, меню паузы закрыто,
+        /// отметка отката и отсчёт «Приготовиться» сброшены, таймер остановлен, трекеры позы
+        /// остановки сброшены.</summary>
+        [Fact]
+        public void AttemptActions_ResetForNewRecord()
+        {
+            Run((feature, view, host) =>
+            {
+                IAttemptActions actions = feature;
+                feature.SetPauseMenu(true); // меню открыто: загрузка записи его закрывает (S103)
+                feature.Paused = true;
+                feature.StopPoseRollback = true;
+                feature.ResumeCountdown = true;
+                host.CountdownTimerValue.Start(); // загрузка во время отсчёта: его конец не должен запустить трек (S102)
+                view.Calls.Clear();
+                actions.ResetForNewRecord();
+                Assert.False(feature.Paused);
+                Assert.False(feature.StopPoseRollback);
+                Assert.False(feature.ResumeCountdown);
+                Assert.False(host.CountdownTimerValue.IsEnabled);
+                Assert.Equal(new[] { "SetPauseMenu False", "SetStopPoseHold False 0" }, view.Calls);
+            });
+        }
+
+        /// <summary>Факт 15: LeaveToPreGame (T111f3-lite) — ожидание начальной позы и режим показа
+        /// закрыты, меню паузы и экраны ракурсов закрыты.</summary>
+        [Fact]
+        public void AttemptActions_LeaveToPreGame()
+        {
+            Run((feature, view, host) =>
+            {
+                IAttemptActions actions = feature;
+                host.StartGateSessionDemoValue = true; // суррогат сессии: ожидание включается (T109zg)
+                feature.RestartFromZero(viaStartGate: true); // «Старт» через ожидание начальной позы (S104)
+                Assert.True(feature.StartGate);
+                feature.PreviewMode = true;
+                view.Calls.Clear();
+                actions.LeaveToPreGame();
+                Assert.False(feature.StartGate);
+                Assert.False(feature.PreviewMode);
+                Assert.Contains("SetPreview False", view.Calls);
+                Assert.Contains("SetPauseMenu False", view.Calls);
+                Assert.Contains("ClosePauseCameraScreens", view.Calls);
+            });
+        }
+
+        /// <summary>Факт 16: BeginPreview и PreviewEnded (T111f3-lite) — финал, меню, отсчёт
+        /// «Приготовиться» и трекеры сброшены, подпись отсчёта скрыта, носитель с нуля, режим
+        /// показа включён и затем выключен тем же интерфейсом.</summary>
+        [Fact]
+        public void AttemptActions_BeginPreview_AndPreviewEnded()
+        {
+            Run((feature, view, host) =>
+            {
+                IAttemptActions actions = feature;
+                feature.SetPauseMenu(true); // меню паузы открыто: показ его закрывает
+                feature.ResumeCountdown = true; // показ перебивает отсчёт «Приготовиться», если шёл
+                feature.CountdownRemaining = 4;
+                view.Calls.Clear();
+                actions.BeginPreview();
+                Assert.True(feature.PreviewMode);
+                Assert.False(feature.ResumeCountdown);
+                Assert.Equal(0, feature.CountdownRemaining);
+                Assert.False(feature.Paused); // носителя нет: рестарт снял паузу, часы резерва с нуля
+                Assert.Contains("SetCountdownOverlay False", view.Calls); // скрытие подписи отсчёта
+                Assert.Contains("ShowCountdown null", view.Calls);
+                Assert.Contains("ShowPrepare null", view.Calls);
+                Assert.Contains("SetPreview True", view.Calls);
+                Assert.Contains("SetStopPoseHold False 0", view.Calls); // ResetStopPoseTrackers
+                view.Calls.Clear();
+                actions.PreviewEnded();
+                Assert.False(feature.PreviewMode);
+                Assert.Equal(new[] { "SetPreview False" }, view.Calls);
+            });
+        }
+
+        /// <summary>Факт 17: ResumeOrHold (T111f3-lite) — носитель открылся после смены ракурса:
+        /// resume true снимает паузу, false ставит.</summary>
+        [Fact]
+        public void AttemptActions_ResumeOrHold()
+        {
+            Run((feature, _, _) =>
+            {
+                IAttemptActions actions = feature;
+                feature.Paused = true;
+                actions.ResumeOrHold(resume: true);
+                Assert.False(feature.Paused);
+                actions.ResumeOrHold(resume: false);
+                Assert.True(feature.Paused);
+            });
+        }
+
+        /// <summary>Факт 18: HoldAtZero (T111f3-lite) — истина на экране показа и в ожидании
+        /// начальной позы, ложь вне их; носитель держится на нуле.</summary>
+        [Fact]
+        public void AttemptActions_HoldAtZero()
+        {
+            Run((feature, _, host) =>
+            {
+                IAttemptActions actions = feature;
+                Assert.False(actions.HoldAtZero(previewScreenOpen: false));
+                Assert.False(feature.Paused);
+                Assert.True(actions.HoldAtZero(previewScreenOpen: true)); // экран предложения/«Показ закончен»
+                Assert.True(feature.Paused);
+
+                host.StartGateSessionDemoValue = true;
+                feature.RestartFromZero(viaStartGate: true); // ожидание начальной позы (S104)
+                Assert.True(feature.StartGate);
+                Assert.True(actions.HoldAtZero(previewScreenOpen: false)); // ожидание держит носитель на нуле
+                Assert.True(feature.Paused);
             });
         }
     }

@@ -22,8 +22,10 @@ namespace PlayerTrial
     {
         private RecordCardFeature? _recordCard;
 
-        /// <summary>Фича карточки записи и каталога (T111f5b): вид и окно передаются поверхностями.</summary>
-        private RecordCardFeature recordCard => _recordCard ??= new RecordCardFeature(this, preGame, game);
+        /// <summary>Фича карточки записи и каталога (T111f5b): вид и окно передаются поверхностями.
+        /// Поверхность хода танца — отложенно (правило 9, T111f3-lite): resolving в момент вызова,
+        /// ленивые свойства окна не зацикливаются.</summary>
+        private RecordCardFeature recordCard => _recordCard ??= new RecordCardFeature(this, preGame, game, () => attemptFeature);
 
         // --- пересылки (шаблон выноса, шаг 5): зовут другие области окна и проверки ---
         private void SetStatus(string text) => recordCard.SetStatus(text);
@@ -66,12 +68,7 @@ namespace PlayerTrial
         bool IRecordCardHost.MusicEnded { get => musicEnded; set => musicEnded = value; }
         int IRecordCardHost.MediaGeneration { get => mediaGeneration; set => mediaGeneration = value; }
         double IRecordCardHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
-        bool IRecordCardHost.StopPoseRollback { get => stopPoseRollback; set => stopPoseRollback = value; }
-        bool IRecordCardHost.ResumeCountdown { get => resumeCountdown; set => resumeCountdown = value; }
-        bool IRecordCardHost.StartGate { get => startGate; set => startGate = value; }
-        bool IRecordCardHost.PreviewMode { get => previewMode; set => previewMode = value; }
         Slider IRecordCardHost.SpeedSlider => speedSlider;
-        System.Windows.Threading.DispatcherTimer IRecordCardHost.CountdownTimer => countdownTimer;
         MediaElement IRecordCardHost.Media => media;
         MediaElement IRecordCardHost.Media2 => media2;
         MediaElement IRecordCardHost.SpeedMedia => speedMedia;
@@ -79,7 +76,6 @@ namespace PlayerTrial
         GhostCanvas IRecordCardHost.SecondGhost => secondGhost;
         GhostCanvas IRecordCardHost.ZoneGhostLeft => zoneGhostLeft;
         GhostCanvas IRecordCardHost.ZoneGhostRight => zoneGhostRight;
-        bool IRecordCardHost.Paused { get => paused; set => paused = value; }
         bool IRecordCardHost.MediaOk { get => mediaOk; set => mediaOk = value; }
         bool IRecordCardHost.VideoOk { get => videoOk; set => videoOk = value; }
         bool IRecordCardHost.Media2Ok { get => media2Ok; set => media2Ok = value; }
@@ -99,10 +95,6 @@ namespace PlayerTrial
         void IRecordCardHost.StartAttempt() => StartAttempt();
         double IRecordCardHost.ClockSeconds() => ClockSeconds();
         void IRecordCardHost.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
-        void IRecordCardHost.ResetStartGateHold() => ResetStartGateHold();
-        void IRecordCardHost.SetPauseMenu(bool open) => SetPauseMenu(open);
-        void IRecordCardHost.ClosePauseCameraScreens() => ClosePauseCameraScreens();
-        void IRecordCardHost.ResetStopPoseTrackers() => ResetStopPoseTrackers();
         void IRecordCardHost.HideFinalOverlay() => HideFinalOverlay();
         void IRecordCardHost.RecomputeStopPoseIntervals() => RecomputeStopPoseIntervals();
         void IRecordCardHost.ApplySecondViewSource() => ApplySecondViewSource();

@@ -69,6 +69,10 @@ namespace PlayerTrial
         /// <summary>Плашка «Приготовиться» или null (S102).</summary>
         void ShowPrepare(string? text);
 
+        /// <summary>Режим показа (S106, T109o2): надпись «Показ» и кнопка «Остановить показ».
+        /// Член вида носителей (IMediaView.SetPreview) ведёт в ту же операцию GameChrome.SetPreview.</summary>
+        void SetPreview(bool on);
+
         /// <summary>Итоговый экран (T20): титул, итог, статистика, размер итога.</summary>
         void ShowFinal(string? title, string? bigText, string? stats, double bigFontSize = 88);
 
@@ -185,15 +189,6 @@ namespace PlayerTrial
         TuningSettings Tuning { get; }
         CanonicalTrack? Track { get; }
 
-        // --- флаги хода танца (живут в окне; общее состояние по букве задачи) ---
-        bool Paused { get; set; }
-        bool PreviewMode { get; set; }
-        bool ResumeCountdown { get; set; }
-        bool StopPoseRollback { get; set; }
-        bool StartGate { get; set; }
-        int CountdownRemaining { get; set; }
-        bool FinalShown { get; set; }
-
         // --- состояние носителей, звука, диагностики (живёт в окне: потребители вне области) ---
         bool MediaOk { get; }
         bool Media2Ok { get; }
@@ -240,8 +235,48 @@ namespace PlayerTrial
         IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals { get; set; }
         CanonicalFrame? StartGateDemoFrame { get; set; }
         bool StartGateSessionDemo { get; set; }
-        bool PauseMenuOpen { get; set; }
         string MenuHintText { get; }
+    }
+
+    /// <summary>Узкая поверхность фичи хода танца для чужих фич и окна (правило 9 шаблона выноса,
+    /// T111f3-lite): команды хода вместо чужих записей флагов. Состав — ровно по букве задачи.
+    /// Реализует AttemptFeature явно; RecordCardFeature и MediaFeature получают её отложенно
+    /// (Func&lt;IAttemptActions&gt; в конструкторе, как Func&lt;IProfilesActions&gt;), окно зовёт
+    /// из обработчика MediaOpened.</summary>
+    internal interface IAttemptActions
+    {
+        /// <summary>Трек на паузе: читают RecordCardFeature (часы скорости, ветки media.Pause)
+        /// и MediaFeature (конец показа, тик второго вида).</summary>
+        bool Paused { get; }
+
+        /// <summary>Поставить паузу (`paused = true`): предложение показа («Старт» карточки) и «К трекам»
+        /// в RecordCardFeature, конец показа в MediaFeature — рядом с их media.Pause().</summary>
+        void Hold();
+
+        /// <summary>Загружена новая запись (RecordCardFeature.LoadRecord): пауза снята, меню паузы закрыто,
+        /// отметка отката и отсчёт «Приготовиться» сброшены, таймер отсчёта остановлен, трекеры позы
+        /// остановки сброшены.</summary>
+        void ResetForNewRecord();
+
+        /// <summary>Уход в библиотеку (RecordCardFeature.BackToLibrary): ожидание начальной позы и режим
+        /// показа закрыты, меню паузы и экраны ракурсов закрыты, таймер отсчёта остановлен.</summary>
+        void LeaveToPreGame();
+
+        /// <summary>Показ начался (MediaFeature.StartPreview): финал, меню, отсчёт и трекеры позы
+        /// сброшены, носитель с нуля, режим показа включён.</summary>
+        void BeginPreview();
+
+        /// <summary>Показ кончился (MediaFeature.EndPreview): режим показа выключен.</summary>
+        void PreviewEnded();
+
+        /// <summary>Носитель открылся после смены ракурса (окно, MediaOpened, ветка pendingRestore):
+        /// пауза снята или поставлена по resume; media.Play()/Pause() остаются в обработчике.</summary>
+        void ResumeOrHold(bool resume);
+
+        /// <summary>Носитель открылся в ожидании (окно, MediaOpened, ветка ожидания): пауза под
+        /// ожидание начальной позы или экран показа; true — носитель держится на нуле.
+        /// Экран показа (stage PreGame и экран PreviewOffer/PreviewDone) считает окно.</summary>
+        bool HoldAtZero(bool previewScreenOpen);
     }
 
     /// <summary>Часы трека окна (StopwatchLike — закрытый вложенный тип окна): ровно те члены,
@@ -309,7 +344,7 @@ namespace PlayerTrial
     /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
     /// вложенных типов окна), остальные члены окна — через IAttemptHost. Контролы вида фиче
     /// не передаются (T111f5e, правило 9 шаблона): весь показ — через IAttemptView.</summary>
-    internal sealed class AttemptFeature
+    internal sealed class AttemptFeature : IAttemptActions
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -333,16 +368,17 @@ namespace PlayerTrial
         private Options opts => host.Opts;
         private TuningSettings tuning => host.Tuning;
         private CanonicalTrack? track => host.Track;
-        private bool paused { get => host.Paused; set => host.Paused = value; }
-        private bool previewMode { get => host.PreviewMode; set => host.PreviewMode = value; }
-        private bool resumeCountdown { get => host.ResumeCountdown; set => host.ResumeCountdown = value; }
-        private bool stopPoseRollback { get => host.StopPoseRollback; set => host.StopPoseRollback = value; }
-        private bool startGate { get => host.StartGate; set => host.StartGate = value; }
+        private bool paused; // флаги хода танца с T111f3-lite живут здесь (владелец — эта фича), не в окне
+        private bool previewMode;
+        private bool resumeCountdown;
+        private bool stopPoseRollback;
+        private bool startGate;
         private bool mediaOk => host.MediaOk;
         private bool media2Ok => host.Media2Ok;
         private bool videoOk => host.VideoOk;
-        private int countdownRemaining { get => host.CountdownRemaining; set => host.CountdownRemaining = value; }
-        private bool finalShown { get => host.FinalShown; set => host.FinalShown = value; }
+        private int countdownRemaining;
+        private bool finalShown;
+        private bool pauseMenuOpen;
         private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
         private double speedFactor => host.SpeedFactor;
         private int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
@@ -378,7 +414,6 @@ namespace PlayerTrial
         private IReadOnlyList<(double FromSec, double ToSec)> stopPoseIntervals { get => host.StopPoseIntervals; set => host.StopPoseIntervals = value; }
         private CanonicalFrame? startGateDemoFrame { get => host.StartGateDemoFrame; set => host.StartGateDemoFrame = value; }
         private bool startGateSessionDemo { get => host.StartGateSessionDemo; set => host.StartGateSessionDemo = value; }
-        private bool pauseMenuOpen { get => host.PauseMenuOpen; set => host.PauseMenuOpen = value; }
         private bool DuoAttemptOn() => host.DuoAttemptOn();
         private void UpdateLiveDuo(double t) => host.UpdateLiveDuo(t);
         private void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => host.CollectFloorSample(pose, deviceTimeUs);
@@ -430,6 +465,18 @@ namespace PlayerTrial
         private DateTime stopPoseLastTickUtc = DateTime.MinValue;
         private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         internal GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
+
+        // --- владельцы флагов хода танца (T111f3-lite): снаружи флаги пишут только команды
+        // IAttemptActions и реализация IGameChecks в окне (через три свойства с записью ниже).
+        // Запись в ResumeCountdown/StopPoseRollback осталась фактам тестов фичи ---
+        internal bool Paused { get => paused; set => paused = value; }
+        internal bool PreviewMode { get => previewMode; set => previewMode = value; }
+        internal int CountdownRemaining { get => countdownRemaining; set => countdownRemaining = value; }
+        internal bool ResumeCountdown { get => resumeCountdown; set => resumeCountdown = value; }
+        internal bool StopPoseRollback { get => stopPoseRollback; set => stopPoseRollback = value; }
+        internal bool StartGate => startGate;
+        internal bool FinalShown => finalShown;
+        internal bool PauseMenuOpen => pauseMenuOpen;
 
         // калибровка: медианы длин костей по первым секундам живого скелета, потом фиксированы
         private const double CalibrationSeconds = 5.0;
@@ -1857,6 +1904,66 @@ namespace PlayerTrial
 
             startGateReadySince[index] ??= now; // непрерывное удержание: нарушение выше сбрасывает
             return true;
+        }
+
+        // --- IAttemptActions: команды хода танца чужим фичам и окну (T111f3-lite). Тела — прежние
+        // строки мест записи слово в слово, в прежнем порядке; носители (media.Pause() и другие)
+        // остаются у зовущих на своих местах ---
+        bool IAttemptActions.Paused => paused;
+        void IAttemptActions.Hold() => paused = true;
+        void IAttemptActions.ResetForNewRecord()
+        {
+            paused = false;
+            SetPauseMenu(false);
+            stopPoseRollback = false;
+            resumeCountdown = false;
+            countdownTimer.Stop();
+            ResetStopPoseTrackers();
+        }
+
+        void IAttemptActions.LeaveToPreGame()
+        {
+            startGate = false; // «К трекам» — выход из ожидания начальной позы (S104)
+            ResetStartGateHold();
+            previewMode = false; // «К трекам» закрывает и режим показа (S106, T109o2)
+            game.SetPreview(false);
+            SetPauseMenu(false); // уход в библиотеку закрывает меню паузы (S103)
+            ClosePauseCameraScreens(); // и экраны ракурсов паузы (T109le)
+            stopPoseRollback = false;
+            resumeCountdown = false;
+            countdownTimer.Stop();
+        }
+
+        void IAttemptActions.BeginPreview()
+        {
+            HideFinalOverlay();
+            SetPauseMenu(false);
+            stopPoseRollback = false;
+            resumeCountdown = false; // показ перебивает отсчёт «Приготовиться», если шёл
+            countdownTimer.Stop();
+            countdownRemaining = 0;
+            game.SetCountdownOverlay(false); // скрытие подписи отсчёта: тот же элемент, что был у MediaFeature
+            game.ShowCountdown(null);
+            game.ShowPrepare(null);
+            ResetStopPoseTrackers();
+            RestartFromZero(); // носитель с нуля и играет; счётчик и оценка сброшены, «Сначала» в показе не работает
+            previewMode = true;
+            game.SetPreview(true);
+        }
+
+        void IAttemptActions.PreviewEnded()
+        {
+            previewMode = false;
+            game.SetPreview(false);
+        }
+
+        void IAttemptActions.ResumeOrHold(bool resume) => paused = !resume;
+
+        bool IAttemptActions.HoldAtZero(bool previewScreenOpen)
+        {
+            var hold = startGate || previewScreenOpen;
+            paused = hold;
+            return hold;
         }
     }
 }

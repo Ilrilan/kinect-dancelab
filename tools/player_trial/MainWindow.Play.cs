@@ -47,6 +47,22 @@ namespace PlayerTrial
         /// окно соединяет с видом (UseAttemptElements), показ идёт через IAttemptView.</summary>
         private AttemptFeature attemptFeature => _attemptFeature ??= CreateAttemptFeature();
 
+        // --- флаги хода танца переехали в AttemptFeature (T111f3-lite): окно только читает
+        // (читатели — Input, Journal, Views, Duo, Startup и MediaOpened); записи остаются в
+        // реализации IGameChecks ниже и в командах попытки/обработчике MediaOpened ---
+        private bool paused => attemptFeature.Paused;
+        private bool previewMode => attemptFeature.PreviewMode;
+        private int countdownRemaining => attemptFeature.CountdownRemaining;
+        private bool finalShown => attemptFeature.FinalShown;
+        private bool pauseMenuOpen => attemptFeature.PauseMenuOpen;
+        private bool startGate => attemptFeature.StartGate;
+        private bool resumeCountdown => attemptFeature.ResumeCountdown;   // читают водители проверок (UiRegression, DuoRegression)
+        private bool stopPoseRollback => attemptFeature.StopPoseRollback; // читают водители проверок (UiRegression, DuoRegression)
+
+        /// <summary>Команды хода танца (T111f3-lite): обработчик MediaOpened и чужие фичи зовут их
+        /// вместо записей флагов; реализация фичей явная, поэтому присваивание интерфейсу.</summary>
+        private IAttemptActions attempt => attemptFeature;
+
         /// <summary>Создание фичи хода танца (T111f5e): вид получает элементы отладочного слоя,
         /// призрак и видео-трансформы до первого показа; фича — устройства и поверхности.</summary>
         private AttemptFeature CreateAttemptFeature()
@@ -222,13 +238,6 @@ namespace PlayerTrial
         PlayerSession? IAttemptHost.Session => session;
         TuningSettings IAttemptHost.Tuning => tuning;
         CanonicalTrack? IAttemptHost.Track => track;
-        bool IAttemptHost.Paused { get => paused; set => paused = value; }
-        bool IAttemptHost.PreviewMode { get => previewMode; set => previewMode = value; }
-        bool IAttemptHost.ResumeCountdown { get => resumeCountdown; set => resumeCountdown = value; }
-        bool IAttemptHost.StopPoseRollback { get => stopPoseRollback; set => stopPoseRollback = value; }
-        bool IAttemptHost.StartGate { get => startGate; set => startGate = value; }
-        int IAttemptHost.CountdownRemaining { get => countdownRemaining; set => countdownRemaining = value; }
-        bool IAttemptHost.FinalShown { get => finalShown; set => finalShown = value; }
         bool IAttemptHost.MediaOk => mediaOk;
         bool IAttemptHost.Media2Ok => media2Ok;
         bool IAttemptHost.VideoOk => videoOk;
@@ -267,14 +276,13 @@ namespace PlayerTrial
         IReadOnlyList<(double FromSec, double ToSec)> IAttemptHost.StopPoseIntervals { get => stopPoseIntervals; set => stopPoseIntervals = value; }
         CanonicalFrame? IAttemptHost.StartGateDemoFrame { get => startGateDemoFrame; set => startGateDemoFrame = value; }
         bool IAttemptHost.StartGateSessionDemo { get => startGateSessionDemo; set => startGateSessionDemo = value; }
-        bool IAttemptHost.PauseMenuOpen { get => pauseMenuOpen; set => pauseMenuOpen = value; }
         string IAttemptHost.MenuHintText => preGame.MenuHintText;
 
         // --- Поверхность проверок IGameChecks (T111f5a2): записи флагов хода танца от водителей
-        // проверок и снимков. Когда флаги переедут к владельцу (AttemptFeature, T111f3-lite),
-        // поменяются только эти строки — водители зовут IGameChecks. ---
-        void IGameChecks.SetPaused(bool value) => paused = value;
-        void IGameChecks.SetPreviewMode(bool value) => previewMode = value;
-        void IGameChecks.SetCountdownRemaining(int value) => countdownRemaining = value;
+        // проверок и снимков. Флаги живут у владельца (AttemptFeature, T111f3-lite) — записи идут
+        // в его внутренние свойства с записью ровно трёх флагов; водители зовут IGameChecks. ---
+        void IGameChecks.SetPaused(bool value) => attemptFeature.Paused = value;
+        void IGameChecks.SetPreviewMode(bool value) => attemptFeature.PreviewMode = value;
+        void IGameChecks.SetCountdownRemaining(int value) => attemptFeature.CountdownRemaining = value;
     }
 }

@@ -92,12 +92,7 @@ namespace PlayerTrial
         bool MusicEnded { get; set; }
         int MediaGeneration { get; set; }
         double LastVideoSeconds { get; set; }
-        bool StopPoseRollback { get; set; }
-        bool ResumeCountdown { get; set; }
-        bool StartGate { get; set; }
-        bool PreviewMode { get; set; }
         Slider SpeedSlider { get; }
-        System.Windows.Threading.DispatcherTimer CountdownTimer { get; }
         MediaElement Media { get; }
         MediaElement Media2 { get; }
         MediaElement SpeedMedia { get; }
@@ -105,7 +100,6 @@ namespace PlayerTrial
         GhostCanvas SecondGhost { get; }
         GhostCanvas ZoneGhostLeft { get; }
         GhostCanvas ZoneGhostRight { get; }
-        bool Paused { get; set; }
         bool MediaOk { get; set; }
         bool VideoOk { get; set; }
         bool Media2Ok { get; set; }
@@ -130,10 +124,6 @@ namespace PlayerTrial
         void StartAttempt();
         double ClockSeconds();
         void AppendAttemptsForAll(bool done, double sec);
-        void ResetStartGateHold();
-        void SetPauseMenu(bool open);
-        void ClosePauseCameraScreens();
-        void ResetStopPoseTrackers();
         void HideFinalOverlay();
         void RecomputeStopPoseIntervals();
         void ApplySecondViewSource();
@@ -183,13 +173,19 @@ namespace PlayerTrial
         private readonly IRecordCardHost host;
         private readonly IRecordCardView preGame;
         private readonly IRecordCardGameView game;
+        private readonly Func<IAttemptActions> attemptFactory; // лениво: ход танца зовёт карточку в ответ (правило 9, T111f3-lite)
+
+        /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
+        private IAttemptActions Attempt => attemptFactory();
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса фичи).</summary>
-        public RecordCardFeature(IRecordCardHost host, IRecordCardView preGame, IRecordCardGameView game)
+        public RecordCardFeature(IRecordCardHost host, IRecordCardView preGame, IRecordCardGameView game,
+            Func<IAttemptActions> attempt)
         {
             this.host = host;
             this.preGame = preGame;
             this.game = game;
+            this.attemptFactory = attempt;
             fallbackClock = host.FallbackClock;
             musicTailClock = host.MusicTailClock;
         }
@@ -228,12 +224,7 @@ namespace PlayerTrial
         private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
         private int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
         private double lastVideoSeconds { get => host.LastVideoSeconds; set => host.LastVideoSeconds = value; }
-        private bool stopPoseRollback { get => host.StopPoseRollback; set => host.StopPoseRollback = value; }
-        private bool resumeCountdown { get => host.ResumeCountdown; set => host.ResumeCountdown = value; }
-        private bool startGate { get => host.StartGate; set => host.StartGate = value; }
-        private bool previewMode { get => host.PreviewMode; set => host.PreviewMode = value; }
         private Slider speedSlider => host.SpeedSlider;
-        private System.Windows.Threading.DispatcherTimer countdownTimer => host.CountdownTimer;
         private MediaElement media => host.Media;
         private MediaElement media2 => host.Media2;
         private MediaElement speedMedia => host.SpeedMedia;
@@ -241,7 +232,7 @@ namespace PlayerTrial
         private GhostCanvas secondGhost => host.SecondGhost;
         private GhostCanvas zoneGhostLeft => host.ZoneGhostLeft;
         private GhostCanvas zoneGhostRight => host.ZoneGhostRight;
-        private bool paused { get => host.Paused; set => host.Paused = value; }
+        private bool paused => Attempt.Paused; // флаг у владельца — AttemptFeature (T111f3-lite), только чтение
         private bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
         private bool videoOk { get => host.VideoOk; set => host.VideoOk = value; }
         private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
@@ -260,10 +251,6 @@ namespace PlayerTrial
         private void StartAttempt() => host.StartAttempt();
         private double ClockSeconds() => host.ClockSeconds();
         private void AppendAttemptsForAll(bool done, double sec) => host.AppendAttemptsForAll(done, sec);
-        private void ResetStartGateHold() => host.ResetStartGateHold();
-        private void SetPauseMenu(bool open) => host.SetPauseMenu(open);
-        private void ClosePauseCameraScreens() => host.ClosePauseCameraScreens();
-        private void ResetStopPoseTrackers() => host.ResetStopPoseTrackers();
         private void HideFinalOverlay() => host.HideFinalOverlay();
         private void RecomputeStopPoseIntervals() => host.RecomputeStopPoseIntervals();
         private void ApplySecondViewSource() => host.ApplySecondViewSource();
@@ -368,7 +355,7 @@ namespace PlayerTrial
                 // открывшийся за экраном, ставится на нуль и стоит (ветка MediaOpened держит и
                 // более позднее открытие). Предложение один раз на запись за запуск окна.
                 previewOfferShownSeq = opts.Seq;
-                if (mediaOk && !paused) { media.Pause(); paused = true; }
+                if (mediaOk && !paused) { media.Pause(); Attempt.Hold(); } // пауза — команда хода (T111f3-lite)
                 if (viewCount == 2 && media2Ok) { media2.Pause(); }
                 if (speedSoundFile != null) { speedMedia.Pause(); }
                 UpdatePlayButton();
@@ -413,16 +400,8 @@ namespace PlayerTrial
         internal void BackToLibrary()
         {
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (trial-duel, T107d)
-            startGate = false; // «К трекам» — выход из ожидания начальной позы (S104)
-            ResetStartGateHold();
-            previewMode = false; // «К трекам» закрывает и режим показа (S106, T109o2)
-            game.SetPreview(false);
-            SetPauseMenu(false); // уход в библиотеку закрывает меню паузы (S103)
-            ClosePauseCameraScreens(); // и экраны ракурсов паузы (T109le)
-            stopPoseRollback = false;
-            resumeCountdown = false;
-            countdownTimer.Stop(); // уход во время отсчёта «Приготовиться»: его конец не должен пустить трек в библиотеке (S102)
-            if (mediaOk && !paused) { media.Pause(); paused = true; }
+            Attempt.LeaveToPreGame(); // ход танца: ожидание позы, показ, меню паузы и отсчёт закрыты (T111f3-lite)
+            if (mediaOk && !paused) { media.Pause(); Attempt.Hold(); }
             if (viewCount == 2 && media2Ok) { media2.Pause(); } // уход во время игры: оба вида стоят (S131)
             if (speedSoundFile != null) { speedMedia.Pause(); } // носитель стоит — и второй стоит (T106b)
             // сторож музыки останавливается, музыка не должна заиграть после ухода с карточки записи
@@ -462,12 +441,7 @@ namespace PlayerTrial
             coverageCount = 0;
             fallbackClock.Restart();
             lastVideoSeconds = 0;
-            paused = false;
-            SetPauseMenu(false); // новая запись: меню паузы закрыто, отметка отката и отсчёт сброшены (S103)
-            stopPoseRollback = false;
-            resumeCountdown = false;
-            countdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
-            ResetStopPoseTrackers();
+            Attempt.ResetForNewRecord(); // новая запись: пауза снята, меню, отметка отката и отсчёт сброшены (T111f3-lite)
             ghost.SetUser(null, null);
             ghost.ResetFrame();
             HideFinalOverlay();

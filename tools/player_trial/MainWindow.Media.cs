@@ -23,8 +23,9 @@ namespace PlayerTrial
         private MediaFeature? _mediaFeature;
 
         /// <summary>Фича «носители» (видео, музыка, скорость) и показ (T111f5b): создаётся
-        /// лениво, при первом обращении из пересылок.</summary>
-        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, media, soundValue, countdownText);
+        /// лениво, при первом обращении из пересылок. Поверхность хода танца передаётся отложенно
+        /// (правило 9, T111f3-lite): resolving в момент вызова, ленивые свойства окна не зацикливаются.</summary>
+        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, media, soundValue, () => attemptFeature);
 
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
         private void ApplyVideoLayout() => mediaFeature.ApplyVideoLayout();
@@ -45,10 +46,6 @@ namespace PlayerTrial
         // реализации: одноимённые методы окна private в файлах других областей (Card,
         // Play, Login, Startup, Journal, Duo, Other) — задача их видимость не меняет. ---
         void IMediaHost.SetStatus(string text) => SetStatus(text);
-        void IMediaHost.HideFinalOverlay() => HideFinalOverlay();
-        void IMediaHost.SetPauseMenu(bool open) => SetPauseMenu(open);
-        void IMediaHost.ResetStopPoseTrackers() => ResetStopPoseTrackers();
-        void IMediaHost.RestartFromZero() => RestartFromZero();
         void IMediaHost.ShowPreGame(bool on) => ShowPreGame(on);
         double IMediaHost.ClockSeconds() => ClockSeconds();
         void IMediaHost.UpdatePlayButton() => UpdatePlayButton();
@@ -72,11 +69,7 @@ namespace PlayerTrial
         IReadOnlyList<TrialAttempt> IMediaHost.History { get => history; set => history = value; }
         string IMediaHost.HistoryOwner => historyOwner;
         bool IMediaHost.DemoHistory => demoHistory;
-        bool IMediaHost.Paused { get => paused; set => paused = value; }
-        bool IMediaHost.PreviewMode { get => previewMode; set => previewMode = value; }
-        bool IMediaHost.ResumeCountdown { get => resumeCountdown; set => resumeCountdown = value; }
-        bool IMediaHost.StopPoseRollback { get => stopPoseRollback; set => stopPoseRollback = value; }
-        int IMediaHost.CountdownRemaining { get => countdownRemaining; set => countdownRemaining = value; }
+        bool IMediaHost.PreviewMode => previewMode; // только чтение: флаг у AttemptFeature, запись — команды (T111f3-lite)
         bool IMediaHost.MediaOk => mediaOk;
         bool IMediaHost.VideoOk => videoOk;
         bool IMediaHost.MusicEnded => musicEnded;
@@ -85,7 +78,6 @@ namespace PlayerTrial
         string? IMediaHost.CurrentMusicFile => currentMusicFile;
         int IMediaHost.MediaGeneration => mediaGeneration;
         double IMediaHost.SpeedFactor => speedFactor;
-        DispatcherTimer IMediaHost.CountdownTimer => countdownTimer;
         MediaElement IMediaHost.Media2 => media2;
         MediaElement IMediaHost.SpeedMedia => speedMedia;
         Grid IMediaHost.VideoPanel => videoPanel;
