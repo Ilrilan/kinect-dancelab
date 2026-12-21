@@ -76,28 +76,33 @@ namespace PlayerTrial
 
         // --- Поведение окна вне области ---
         void SetStatus(string text);
+
+        // --- Устройства и члены окна, создаваемые в конструкторе окна: фича читает их
+        // в момент вызова (правка после влива 03c8cd4: конструктор фичи не запоминает
+        // члены окна, создаваемые позже первого обращения к свойству фичи) ---
+        SessionJournal? Journal { get; }                // журнал занятия: назначается окном, может остаться null
+        GestureController Gestures { get; }             // владелец курсора жестов
+        VoiceController Voice { get; }                  // владелец голосового управления
+        InputOptions InputOptions { get; }              // включатели источников команд на сеанс
+        SceneSetupShowAccept SceneSetupAccept { get; }  // приёмник удержания проверки сцены (T110ae2)
+        SceneSetupShowAccept SceneCheckAccept { get; }  // приёмник удержания быстрой проверки сцены (T110ae2)
+        StopPoseParams StopPoseParams { get; }          // общие параметры счётчика позы остановки
+        EdgePager EdgePager { get; }                    // листалка краёв: удержание из настройки
     }
 
     /// <summary>Фича «настройки игры»: экран «Настройки» и применение настройки (T111f5b).
     /// Устройства — журнал, курсор жестов, голос, вход, приёмники удержания проверки сцены
-    /// и быстрой проверки сцены, счётчик позы остановки, листалка краёв — получены напрямую;
-    /// состояние настройки живёт в окне и читается и пишется через ISettingsHost. Поведение
-    /// не менялось: методы перенесены слово в слово.</summary>
+    /// и быстрой проверки сцены, счётчик позы остановки, листалка краёв — читаются в момент
+    /// вызова через ISettingsHost (правка после влива: фича создаётся в конструкторе окна
+    /// раньше, чем окно создаёт устройства); состояние настройки живёт в окне и читается
+    /// и пишется через ISettingsHost. Поведение не менялось: методы перенесены слово в слово.</summary>
     internal sealed class SettingsFeature
     {
         private readonly ISettingsHost host;
         private readonly ISettingsView preGame; // поверхность показа; имя прежнее — тела методов не менялись
-        private readonly SessionJournal? journal;               // устройство: назначается в конструкторе окна до создания фичи
-        private readonly GestureController gestures;            // устройство: владелец курсора, ссылка постоянная
-        private readonly VoiceController voice;                 // устройство: владелец голосового управления
-        private readonly InputOptions inputOptions;             // устройство: включатели источников команд на сеанс
-        private readonly SceneSetupShowAccept sceneSetupAccept; // приёмник удержания проверки сцены (T110ae2)
-        private readonly SceneSetupShowAccept sceneCheckAccept; // приёмник удержания быстрой проверки сцены (T110ae2)
-        private readonly StopPoseParams stopPoseParams;         // общие параметры счётчика позы остановки
-        private readonly EdgePager edgePager;                   // листалка краёв: удержание из настройки
 
-        // члены окна вне области, которые перенесённые тела зовут по именам: чтение и запись
-        // через поверхность, имена сохранены — перенесённые тела не менялись
+        // члены окна вне области, которые перенесённые тела зовут по именам: чтение в момент
+        // вызова через поверхность, имена сохранены — перенесённые тела не менялись
         private TuningSettings tuning { get => host.Tuning; set => host.Tuning = value; }
         private string tuningPath => host.TuningPath;
         private UiMode uiMode => host.UiMode;
@@ -110,6 +115,14 @@ namespace PlayerTrial
         private Brush Text => host.Text;
         private Grid playAreaHost => host.PlayAreaHost;
         private Grid playArea => host.PlayArea;
+        private SessionJournal? journal => host.Journal;                // устройство: назначается окном, может остаться null
+        private GestureController gestures => host.Gestures;            // устройство: владелец курсора, ссылка постоянная
+        private VoiceController voice => host.Voice;                    // устройство: владелец голосового управления
+        private InputOptions inputOptions => host.InputOptions;         // устройство: включатели источников команд на сеанс
+        private SceneSetupShowAccept sceneSetupAccept => host.SceneSetupAccept; // приёмник удержания проверки сцены (T110ae2)
+        private SceneSetupShowAccept sceneCheckAccept => host.SceneCheckAccept; // приёмник удержания быстрой проверки сцены (T110ae2)
+        private StopPoseParams stopPoseParams => host.StopPoseParams;   // общие параметры счётчика позы остановки
+        private EdgePager edgePager => host.EdgePager;                  // листалка краёв: удержание из настройки
         private double MaxWidth { set => host.MaxWidth = value; }
         private double MaxHeight { set => host.MaxHeight = value; }
         private System.Windows.WindowStyle WindowStyle { set => host.WindowStyle = value; }
@@ -129,22 +142,13 @@ namespace PlayerTrial
         private DependencyProperty TemplateProperty => Control.TemplateProperty;
         private void SetStatus(string text) => host.SetStatus(text);
 
-        /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public SettingsFeature(ISettingsHost host, ISettingsView preGame, SessionJournal? journal,
-            GestureController gestures, VoiceController voice, InputOptions inputOptions,
-            SceneSetupShowAccept sceneSetupAccept, SceneSetupShowAccept sceneCheckAccept,
-            StopPoseParams stopPoseParams, EdgePager edgePager)
+        /// <summary>Конструктор фичи запоминает только host и вид; устройства окно отдаёт
+        /// в момент вызова через ISettingsHost (правка после влива: члены окна, создаваемые
+        /// позже первого обращения к фиче, в конструкторе запоминать нельзя).</summary>
+        public SettingsFeature(ISettingsHost host, ISettingsView preGame)
         {
             this.host = host;
             this.preGame = preGame;
-            this.journal = journal;
-            this.gestures = gestures;
-            this.voice = voice;
-            this.inputOptions = inputOptions;
-            this.sceneSetupAccept = sceneSetupAccept;
-            this.sceneCheckAccept = sceneCheckAccept;
-            this.stopPoseParams = stopPoseParams;
-            this.edgePager = edgePager;
         }
 
 

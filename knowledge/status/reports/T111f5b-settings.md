@@ -181,3 +181,80 @@ ApplyTuning в Input даёт пусто); единственные подпис
   сохранности строк идёт против них. Содержательно перенос подтверждён дважды (до и после
   правки подписей) — числа 263 + 36 совпадали.
 - Числа «пропущено» (2 в Core, 1 в Voice) — ручные фикстуры, не связаны с задачей.
+
+## Правка после влива: устройства через поверхность
+
+- 07:05 Начата правка после влива 03c8cd4 (main): NRE в SettingsFeature.cs:398
+  (`voice.VoiceAllowed = tuning.Voice`) при `--regress pregame` — фича создаётся лениво,
+  первое обращение рано (CreateDarkButtonStyle в MainWindow.cs:1250), конструктор запомнил
+  устройства, ещё не созданные окном (voice — MainWindow.cs:1724, inputOptions — 1697,
+  journal — 1154). Устройства переезжают на чтение в момент вызова через ISettingsHost.
+
+### Причина (file:line)
+
+Первое обращение к свойству `settingsFeature` — в конструкторе окна: `gestures.Methods = MethodsMask()`
+(MainWindow.cs:1203) и `CreateDarkButtonStyle()`/`CreateDarkComboBoxStyle()`/`CreateDarkComboBoxItemStyle()`
+(MainWindow.cs:1250, 1258-1259). Конструктор фичи запоминал устройства в момент создания:
+`inputOptions` окно создаёт строкой 1697, `voice` — строкой 1724, то есть ПОСЛЕ 1203/1250, —
+в фиче оставались null. Прежний код окна читал поля в момент вызова, поэтому работало.
+`journal` (MainWindow.cs:1154, может остаться null) и `gestures` (поле с инициализатором,
+MainWindow.cs:592) попадали корректно. NRE поднималась в начале `--regress pregame`:
+`voice.VoiceAllowed = tuning.Voice` (SettingsFeature.cs:398) ← `MainWindow.ApplyTuning`
+(MainWindow.Settings.cs:44) ← `RunPreGameRegression` (Regression/PreGameRegression.cs:58).
+
+### Что изменено
+
+- `Features/SettingsFeature.cs`: в `ISettingsHost` добавлены 8 членов-чтений устройств —
+  `Journal`, `Gestures`, `Voice`, `InputOptions`, `SceneSetupAccept`, `SceneCheckAccept`,
+  `StopPoseParams`, `EdgePager`; readonly-поля устройств заменены shim-свойствами с прежними
+  именами (`private VoiceController voice => host.Voice;` и т. д.) — тела перенесённых методов
+  не менялись; конструктор фичи — только `(host, preGame)`.
+- `MainWindow.Settings.cs`: свойство создания — `new SettingsFeature(this, preGame)`; 8 явных
+  реализаций новых членов ISettingsHost ведут к существующим членам окна; добавлен using
+  DanceLab.Core.Canonical (StopPoseParams).
+- `tests/DanceLab.View.Tests/SettingsFeatureTests.cs`: заглушка StubSettingsHost отдаёт те же
+  настоящие устройства через новые члены; фича создаётся как `new SettingsFeature(host, view)`.
+- Поведение не менялось: значения те же (устройства назначаются окном один раз до первого
+  вызова методов области; journal в регрессиях null, как и было — вызовы через `?.`).
+
+### Аудит остальных фич по тому же признаку
+
+Первое обращение к свойству фичи против присваивания его аргументов-членов окна.
+Присваивания в MainWindow.cs: preGame — поле с инициализатором (353), game — то же (350),
+gestures — 592, journal — ctor 1154 (или null: `SessionJournal.Start` в ветке записи),
+tutorialStopTracker — ctor 1210, stopPoseTrackers — ctor 1211, edgePager — ctor 1212,
+sceneCheckAccept — 650 (инициализатор), sceneSetupAccept — 747 (инициализатор),
+inputOptions — ctor 1697, voice — ctor 1724; WPF-элементы Attempt/Media — поля с
+инициализаторами (109-228, 850, 942, 389); playerPicker — Capture.cs:79 (инициализатор).
+Обход конструктора окна (MainWindow.cs:1135-1905): свойств фич касаются только
+`MethodsMask()` (1203) и стили (1250, 1258-1259) → Settings, и запись `profilesPath` (1747) →
+Profiles; `RegisterFlowActions` (1715) и `RegisterJournalWatchers` (1163) регистрируют только
+лямбды, вызываемые после конструктора; `Loaded → ApplyStartup`, `timer.Start → OnTick`,
+подписки ввода — тоже после конструктора. Полевых инициализаторов, касающихся свойств фич,
+нет.
+
+| Фича (свойство создания) | Аргументы-члены окна | Присваивание | Первое обращение | Раньше присваивания? |
+| --- | --- | --- | --- | --- |
+| Settings (`settingsFeature`, MainWindow.Settings.cs) | до правки: journal, gestures, voice, inputOptions, sceneSetupAccept, sceneCheckAccept, stopPoseParams, edgePager; после правки: только host и вид | journal 1154, gestures 592 (иниц.), voice 1724, inputOptions 1697, accepts 650/747 (иниц.), stopPoseParams (иниц.), edgePager 1212 | конструктор окна: 1203 (MethodsMask), 1250/1258/1259 (стили) | ДА (voice 1724, inputOptions 1697) — исправлено |
+| Profiles (`Profiles`, MainWindow.Profiles.cs) | preGame, journal | 353 (иниц.), 1154 | конструктор окна 1747 (запись `profilesPath`) | нет (1154 < 1747) |
+| History (`historyFeature`, MainWindow.Advisor.cs) | preGame | 353 (иниц.) | после конструктора | нет |
+| RecordCard (`recordCard`, MainWindow.Card.cs) | preGame, game | 353, 350 (иниц.) | после конструктора | нет |
+| Login (`login`, MainWindow.Login.cs) | preGame, journal | 353 (иниц.), 1154 | после конструктора | нет |
+| Attempt (`attemptFeature`, MainWindow.Play.cs) | game, journal, media, media2, speedMedia, ghost, follower, playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, stopPoseParams + 18 WPF-элементов | все — инициализаторы полей (350, 240, 310, 249, 272, 879, Capture.cs:79, адаптеры над 942/389, 109-228, 850); journal 1154; stopPoseTrackers 1211 | после конструктора | нет |
+| Media (`mediaFeature`, MainWindow.Media.cs) | game, media, soundValue, countdownText | 350, 240, 144, 151 (иниц.) | после конструктора | нет |
+| SceneCheck (`sceneCheckFeature`, MainWindow.SceneCheck.cs) | preGame, journal, sceneCheckAccept | 353 (иниц.), 1154, 650 (иниц.) | после конструктора (и цепочкой при создании SceneSetup) | нет |
+| Scene (`sceneFeature`, MainWindow.Scene3d.cs) | членов окна нет — `(this, this)` | — | после конструктора | нет |
+| SceneSetup (`sceneSetupFeature`, MainWindow.SceneSetup.cs) | preGame, journal, sceneSetupAccept, sceneCheckFeature (свойство окна) | 353 (иниц.), 1154, 747 (иниц.); sceneCheckFeature — цепочкой | после конструктора | нет |
+| Views (`viewsFeature`, MainWindow.Views.cs) | game, preGame | 350, 353 (иниц.) | после конструктора | нет |
+| Tutorial (`tutorial`, MainWindow.Tutorial.cs) | preGame, journal, gestures, tutorialStopTracker | 353 (иниц.), 1154, 592 (иниц.), 1210 | после конструктора | нет |
+
+Случаев «первое обращение раньше присваивания», кроме Settings, нет; правились только файлы
+задачи (SettingsFeature.cs, MainWindow.Settings.cs) и тесты SettingsFeatureTests.cs.
+
+### Прогон после правки
+
+- Сборка решения: 0 ошибок, 0 предупреждений.
+- Тесты решения одним вызовом: Core.Tests 508 пройдено / 2 пропущено (ручные фикстуры) / 0
+  упало; View.Tests 567 / 0 / 0; Capture.Tests 57 / 0 / 0; Voice.Tests 9 / 1 (ручная) / 0.
+  GhostCanvasRootTests.Anchor_FirstUserFrame_ThenRootFollowsMovement не упал — повтор не
+  требовался.

@@ -1,11 +1,12 @@
-// T111f5b: безоконная проверка фичи «настройки игры» (specs/player/trial-architecture.md,
-// раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с подставными поверхностями — записывающие
-// заглушки ISettingsView и ISettingsHost; после вызова метода фичи заглушки записали ожидаемые
-// вызовы вида и окна с ожидаемыми аргументами, состояние окна (настройка, ритуалы, включатели)
-// изменилось как в сегодняшнем коде. Устройства (журнал, курсор жестов, голос, вход, приёмники
-// удержания, счётчик позы остановки, листалка) — настоящие объекты, созданные в обходе окна,
-// журнал null (строка журнала «настройка: удержание …» не пишется и не проверяется), файл
-// настройки — во временном каталоге. Окно не создаётся.
+// T111f5b (+ правка после влива): безоконная проверка фичи «настройки игры»
+// (specs/player/trial-architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
+// подставными поверхностями — записывающие заглушки ISettingsView и ISettingsHost; после
+// вызова метода фичи заглушки записали ожидаемые вызовы вида и окна с ожидаемыми аргументами,
+// состояние окна (настройка, ритуалы, включатели) изменилось как в сегодняшнем коде.
+// Устройства (журнал, курсор жестов, голос, вход, приёмники удержания, счётчик позы остановки,
+// листалка) — настоящие объекты, окно (заглушка) отдаёт их фиче в момент вызова через
+// ISettingsHost, как живое окно; журнал null (строка журнала «настройка: удержание …»
+// не пишется и не проверяется), файл настройки — во временном каталоге. Окно не создаётся.
 //
 // Без окна не проверяются: ApplyPlayArea (зависит от реальной разметки окна — ActualWidth и
 // ActualHeight обёртки игровой площади), строка журнала при смене удержания (журнал null),
@@ -66,6 +67,13 @@ namespace DanceLab.View.Tests
         public System.Windows.WindowState WindowStateValue = System.Windows.WindowState.Normal;
         public Brush RingIdleValue = null!;
         public Brush TextValue = null!;
+        public GestureController GesturesValue = null!;
+        public VoiceController VoiceValue = null!;
+        public InputOptions InputOptionsValue = null!;
+        public SceneSetupShowAccept SceneSetupAcceptValue = null!;
+        public SceneSetupShowAccept SceneCheckAcceptValue = null!;
+        public StopPoseParams StopPoseParamsValue = null!;
+        public EdgePager EdgePagerValue = null!;
         public List<string> StatusCalls { get; } = new List<string>();
 
         public TuningSettings Tuning { get => TuningValue; set => TuningValue = value; }
@@ -102,6 +110,22 @@ namespace DanceLab.View.Tests
 
         public Brush Text => TextValue;
 
+        public SessionJournal? Journal => null; // журнал не проверяется без окна: строка журнала не пишется
+
+        public GestureController Gestures => GesturesValue;
+
+        public VoiceController Voice => VoiceValue;
+
+        public InputOptions InputOptions => InputOptionsValue;
+
+        public SceneSetupShowAccept SceneSetupAccept => SceneSetupAcceptValue;
+
+        public SceneSetupShowAccept SceneCheckAccept => SceneCheckAcceptValue;
+
+        public StopPoseParams StopPoseParams => StopPoseParamsValue;
+
+        public EdgePager EdgePager => EdgePagerValue;
+
         public void SetStatus(string text) => StatusCalls.Add(text);
     }
 
@@ -135,9 +159,15 @@ namespace DanceLab.View.Tests
             sceneCheckAccept = new SceneSetupShowAccept(1.0, 1.0);
             stopPoseParams = new StopPoseParams();
             edgePager = new EdgePager(1.0, 1.0);
-            feature = new SettingsFeature(host, view, null, gestures, voice, inputOptions,
-                sceneSetupAccept, sceneCheckAccept, stopPoseParams, edgePager);
+            feature = new SettingsFeature(host, view);
             host.TuningPathValue = Path.Combine(root, "tuning.json");
+            host.GesturesValue = gestures;
+            host.VoiceValue = voice;
+            host.InputOptionsValue = inputOptions;
+            host.SceneSetupAcceptValue = sceneSetupAccept;
+            host.SceneCheckAcceptValue = sceneCheckAccept;
+            host.StopPoseParamsValue = stopPoseParams;
+            host.EdgePagerValue = edgePager;
         }
 
         public void Dispose()

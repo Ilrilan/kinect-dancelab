@@ -7,6 +7,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
@@ -18,12 +19,10 @@ namespace PlayerTrial
         private SettingsFeature? _settingsFeature;
 
         /// <summary>Фича настроек игры (экран «Настройки», применение настроек): создаётся
-        /// лениво, при первом обращении из пересылок (T111f5b). Вид и устройства (журнал,
-        /// курсор жестов, голос, вход, приёмники удержания, счётчик позы остановки, листалка)
-        /// переданы напрямую.</summary>
-        private SettingsFeature settingsFeature => _settingsFeature ??= new SettingsFeature(
-            this, preGame, journal, gestures, voice, inputOptions,
-            sceneSetupAccept, sceneCheckAccept, stopPoseParams, edgePager);
+        /// лениво, при первом обращении из пересылок (T111f5b). Вид передан напрямую; устройства
+        /// и остальные члены окна фича читает в момент вызова через ISettingsHost (правка после
+        /// влива 03c8cd4: первое обращение к фиче — в конструкторе окна, до создания устройств).</summary>
+        private SettingsFeature settingsFeature => _settingsFeature ??= new SettingsFeature(this, preGame);
 
         // Пересылки области настроек (T111f5b): тела — в SettingsFeature; пересылки остаются,
         // пока методы зовут другие области окна и проверки (шаблон выноса фичи, п. 5).
@@ -83,5 +82,23 @@ namespace PlayerTrial
         System.Windows.WindowState ISettingsHost.WindowState { set => WindowState = value; }
 
         void ISettingsHost.SetStatus(string text) => SetStatus(text);
+
+        // --- Устройства и члены окна, создаваемые в конструкторе окна: фича читает их
+        // в момент вызова (правка после влива 03c8cd4) ---
+        SessionJournal? ISettingsHost.Journal => journal;
+
+        GestureController ISettingsHost.Gestures => gestures;
+
+        VoiceController ISettingsHost.Voice => voice;
+
+        InputOptions ISettingsHost.InputOptions => inputOptions;
+
+        SceneSetupShowAccept ISettingsHost.SceneSetupAccept => sceneSetupAccept;
+
+        SceneSetupShowAccept ISettingsHost.SceneCheckAccept => sceneCheckAccept;
+
+        StopPoseParams ISettingsHost.StopPoseParams => stopPoseParams;
+
+        EdgePager ISettingsHost.EdgePager => edgePager;
     }
 }
