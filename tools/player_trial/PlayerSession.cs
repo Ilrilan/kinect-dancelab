@@ -26,12 +26,16 @@ namespace PlayerTrial
         private readonly MultiUserReconstructor reconstructor;
         private SkeletonFrame? latest;
 
-        // T110n: углы лица последнего кадра (TryReadFaceAngles); TryGetUser подмешивает их в позу.
+        // S132: углы лица последнего кадра (TryReadFaceAngles); TryGetUser подмешивает их только телу игрока.
         private bool faceValid;
         private double faceYaw;
         private double facePitch;
 
-        private PlayerSession(string key, IPoseSource pose, Func<string?> lastError, Func<string> version)
+        // S132: номер тела игрока (TrackedUser.Id) для лица; единственный писатель — окно (UpdatePlayerPicker).
+        private int? faceBodyId;
+
+        // internal: синтетические тесты без сенсора (PlayerSessionFaceTests) собирают сессию на фейковом источнике.
+        internal PlayerSession(string key, IPoseSource pose, Func<string?> lastError, Func<string> version)
         {
             Key = key;
             TrackerId = Topology.TrackerId(key);
@@ -46,6 +50,36 @@ namespace PlayerTrial
 
         /// <summary>Живой источник кадров: нужен LiveRecorder для записи сессии.</summary>
         public IPoseSource Source => pose;
+
+        /// <summary>
+        /// Номер тела игрока для привязки лица (S132, specs/player/trial-scene-players.md): передаётся источнику
+        /// лица (KinectPoseSource.FaceBodyId; источники без такой настройки — Nuitrack, запись — пропускаются,
+        /// как соседняя настройка EnableFace) и сужает TryReadFaceAngles и TryGetUser на тело игрока при любом
+        /// числе людей в кадре. Не задан — прежнее правило: углы только при ровно одном человеке в кадре.
+        /// </summary>
+        public int? FaceBodyId
+        {
+            get
+            {
+                lock (sync)
+                {
+                    return faceBodyId;
+                }
+            }
+
+            set
+            {
+                lock (sync)
+                {
+                    faceBodyId = value;
+                }
+
+                if (pose is KinectPoseSource kinect)
+                {
+                    kinect.FaceBodyId = value;
+                }
+            }
+        }
 
         public string TrackerId { get; }
 
@@ -77,7 +111,7 @@ namespace PlayerTrial
                 return new PlayerSession(key, n, () => n.LastError, () => n.Version);
             }
 
-            // T110n: лицо Kinect нужно в игре — кивок и покачивание считаются по углам головы.
+            // S132: лицо Kinect нужно в игре — кивок и покачивание считаются по углам головы; тело игрока для лица окно ставит через FaceBodyId.
             var k = new KinectPoseSource("viewer") { EnableFace = true };
             return new PlayerSession(key, k, () => null, () => k.Version);
         }
@@ -125,8 +159,9 @@ namespace PlayerTrial
                     return false;
                 }
 
-                // T110n: углы из того же кадра (замок общий), значения не меняются.
-                if (faceValid)
+                // S132: углы из того же кадра (замок общий), значения не меняются; подмешиваются только телу игрока.
+                // faceBodyId не задан — прежнее правило: в кадре ровно один человек, и достроенный id и есть он.
+                if (faceValid && (faceBodyId == null || faceBodyId == id))
                 {
                     pose = pose.WithHeadAngles(faceYaw, facePitch);
                 }
@@ -149,16 +184,18 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Углы лица из кадра сенсора (T110n, specs/player/trial-replay.md): истинно только когда
-        /// в кадре ровно один человек и сцена несёт faceTracked = true и конечные faceYawDeg и
-        /// facePitchDeg (значения лежат как double, float или строка). Иначе ложь и нули.
+        /// Углы лица из кадра сенсора (S132, specs/player/trial-scene-players.md; правка правила T110n):
+        /// faceBodyId задан — истинно, когда сцена привязывает лицо к этому телу (ключ faceBodyId рядом с
+        /// углами ставит KinectPoseSource) и несёт faceTracked = true и конечные faceYawDeg и facePitchDeg
+        /// (значения лежат как double, float или строка); кадры без пометки тела (старые записи) — ложь.
+        /// faceBodyId не задан — прежнее правило: ровно один человек в кадре. Иначе ложь и нули.
         /// Значения углов не меняются: без инверсии знаков и насыщения.
         /// </summary>
-        internal static bool TryReadFaceAngles(SkeletonFrame? frame, out double yawDeg, out double pitchDeg)
+        internal static bool TryReadFaceAngles(SkeletonFrame? frame, out double yawDeg, out double pitchDeg, int? faceBodyId = null)
         {
             yawDeg = 0.0;
             pitchDeg = 0.0;
-            if (frame == null || frame.Users.Count != 1)
+            if (frame == null)
             {
                 return false;
             }
@@ -166,6 +203,20 @@ namespace PlayerTrial
             var other = frame.Scene?.Other;
             if (other == null)
             {
+                return false;
+            }
+
+            if (faceBodyId.HasValue)
+            {
+                // S132: лицо должно быть привязано к телу игрока, сколько бы людей ни было в кадре.
+                if (!TryReadFaceBodyId(other, faceBodyId.Value))
+                {
+                    return false;
+                }
+            }
+            else if (frame.Users.Count != 1)
+            {
+                // Прежнее правило (номер тела не задан): углы только при ровно одном человеке.
                 return false;
             }
 
@@ -182,6 +233,24 @@ namespace PlayerTrial
             }
 
             return true;
+        }
+
+        /// <summary>Номер тела лица из сцены: ключ faceBodyId, целое значение (double, float или строка, как углы), равное номеру игрока; ключа нет, значение не читается или чужое — ложь.</summary>
+        private static bool TryReadFaceBodyId(IReadOnlyDictionary<string, object> other, int expected)
+        {
+            if (!other.TryGetValue("faceBodyId", out var raw))
+            {
+                return false;
+            }
+
+            try
+            {
+                return Convert.ToInt64(raw, CultureInfo.InvariantCulture) == expected;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         /// <summary>Число угла из double, float или строки (инвариантная культура); не приводится, NaN или бесконечность — ложь.</summary>
@@ -228,7 +297,7 @@ namespace PlayerTrial
             {
                 latest = rebuilt ?? f;
                 skeleton.Add(f.DeviceTimeUs);
-                faceValid = TryReadFaceAngles(f, out faceYaw, out facePitch);
+                faceValid = TryReadFaceAngles(f, out faceYaw, out facePitch, faceBodyId);
             }
         }
     }

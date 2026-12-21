@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Microsoft.Kinect;
 using Microsoft.Kinect.Face;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("DanceLab.Capture.Tests")]
+
 namespace DanceLab.Capture.Kinect
 {
     /// <summary>
@@ -50,9 +52,17 @@ namespace DanceLab.Capture.Kinect
 
         /// <summary>
         /// Включить определение лица (Kinect Face API): лицо находится, только когда обращено к сенсору, поэтому это признак «лицом» (S6 просмотрщика).
-        /// Результат попадает в Scene.Other каждого кадра: faceTracked, faceYawDeg, facePitchDeg, faceLookingAway, faceEngaged. Задаётся до Start.
+        /// Результат попадает в Scene.Other каждого кадра: faceTracked, faceYawDeg, facePitchDeg, faceLookingAway, faceEngaged,
+        /// faceBodyId (S132: номер тела, к которому привязано лицо, — рядом с углами). Задаётся до Start.
         /// </summary>
         public bool EnableFace { get; set; }
+
+        /// <summary>
+        /// Номер тела игрока (TrackedUser.Id кадра), к которому привязывается лицо Kinect (S132); задаёт владелец
+        /// сессии, можно в любой момент. Задан — лицо ведёт тело с этим номером при любом числе людей в кадре
+        /// (соответствие «номер человека кадра → TrackingId тела»); не задан — прежнее правило: единственное тело кадра.
+        /// </summary>
+        public int? FaceBodyId { get; set; }
 
         public string TrackerId => Id;
 
@@ -214,6 +224,17 @@ namespace DanceLab.Capture.Kinect
             yawDeg = Math.Asin(Math.Max(-1, Math.Min(1, 2 * ((w * y) - (x * z))))) * 180.0 / Math.PI;
         }
 
+        /// <summary>
+        /// Выбор тела для лица Kinect (S132): FaceBodyId задан — лицо ведёт тело кадра с этим номером при любом
+        /// числе людей; не задан — прежнее правило, первое отслеживаемое тело кадра (firstTracked). Чистая функция
+        /// без сенсора — проверяется тестом FaceBindingTests; сама перепривязка FaceFrameSource (IsTrackingIdValid,
+        /// смена TrackingId при отличии от текущего) — на месте вызова, без сенсора не проверяется.
+        /// </summary>
+        internal static bool FaceBindsToBody(int? faceBodyId, int userId, bool firstTracked)
+        {
+            return faceBodyId.HasValue ? userId == faceBodyId.Value : firstTracked;
+        }
+
         private void OnFaceFrame(object? sender, FaceFrameArrivedEventArgs e)
         {
             using (var frame = e.FrameReference.AcquireFrame())
@@ -283,8 +304,13 @@ namespace DanceLab.Capture.Kinect
                         joints.Add(new RawJoint(kv.Key.ToString(), j.Position.X, j.Position.Y, j.Position.Z, null, StateName(j.TrackingState)));
                     }
 
-                    users.Add(new TrackedUser(unchecked((int)body.TrackingId), joints));
-                    if (faceSource != null && users.Count == 1 && (!faceSource.IsTrackingIdValid || faceSource.TrackingId != body.TrackingId))
+                    var userId = unchecked((int)body.TrackingId);
+                    users.Add(new TrackedUser(userId, joints));
+                    // Лицо ведёт тело игрока (S132): FaceBodyId задан — привязка по номеру тела кадра при любом
+                    // числе людей; не задан — прежнее правило, единственное тело кадра. Перепривязка — только
+                    // когда номер у FaceFrameSource другой.
+                    if (faceSource != null && FaceBindsToBody(FaceBodyId, userId, users.Count == 1)
+                            && (!faceSource.IsTrackingIdValid || faceSource.TrackingId != body.TrackingId))
                     {
                         faceSource.TrackingId = body.TrackingId;
                     }
@@ -323,6 +349,10 @@ namespace DanceLab.Capture.Kinect
                         {
                             other["faceYawDeg"] = faceYawDeg;
                             other["facePitchDeg"] = facePitchDeg;
+                            if (faceSource.IsTrackingIdValid)
+                            {
+                                other["faceBodyId"] = unchecked((int)faceSource.TrackingId); // S132: чьё лицо — номер тела кадра, тем же способом записи, что углы
+                            }
                         }
                     }
                 }

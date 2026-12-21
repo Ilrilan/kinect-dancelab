@@ -102,6 +102,7 @@ namespace PlayerTrial
             // перезапуск сессии — время идёт назад, пикер сам сбрасывает наблюдения (контракт ядра)
             playerPicker.Update(s.Elapsed.TotalSeconds, people);
             gesturePersonId = playerPicker.PlayerId; // поле жестов — единственный мост к читателям вне потока интерфейса
+            s.FaceBodyId = playerPicker.PlayerId; // S132: лицо Kinect ведёт тело игрока; сессии нет — выход выше
         }
 
 
