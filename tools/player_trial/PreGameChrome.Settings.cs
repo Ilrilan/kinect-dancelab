@@ -183,11 +183,7 @@ namespace PlayerTrial
             else
             {
                 box.Children.Add(GameStyle.MakeText("Способы подтверждения", 18, GameStyle.Solid(GameStyle.DimColor)));
-                foreach (var (method, label) in MethodRows)
-                {
-                    AddMethodRow(box, method, label);
-                }
-
+                box.Children.Add(BuildMethodTable()); // таблица из двух столбцов (правка первого контура T157b)
                 contentPanel.Children.Add(box);
                 SetBand(false, new BandItem("‹", (Action)ShowHoldPage));
                 settingsMinusButton = null;
@@ -201,33 +197,51 @@ namespace PlayerTrial
             box.Children.Add(settingsErrorBlock);
         }
 
-        /// <summary>Строка включателя (S156, T156): подпись и одна кнопка-переключатель вида
-        /// полосы с текстом «вкл»/«выкл»; нажатие поднимает SettingsMethodToggled с методом и
-        /// новым значением, границы решает окно. Кнопка — цель жеста, как кнопки полосы.</summary>
-        private void AddMethodRow(StackPanel box, SettingsMethod method, string label)
+        /// <summary>Таблица включателей (правка первого контура T157b): два столбца — подписи
+        /// выровнены правым краем по границе первого столбца, кнопки-переключатели «вкл»/«выкл»
+        /// в одном втором столбце, одной ширины, левые края равны. Отступы и высоты строк
+        /// прежние: строка 10 сверху, кнопка высоты 40. Кнопка — цель жеста, как кнопки
+        /// полосы; нажатие поднимает SettingsMethodToggled с методом и новым значением,
+        /// границы решает окно.</summary>
+        private Grid BuildMethodTable()
         {
-            var row = new StackPanel
+            var table = new Grid
             {
-                Orientation = Orientation.Horizontal,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 10, 0, 0)
+                VerticalAlignment = VerticalAlignment.Center
             };
-            row.Children.Add(GameStyle.MakeText(label, 18, GameStyle.Solid(GameStyle.TextColor)));
-            void Toggle()
+            table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // подписи
+            table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // кнопки
+            for (var row = 0; row < MethodRows.Length; row++)
             {
-                SettingsMethodToggled?.Invoke(method, !MethodOn(method)); // новое значение (S156, T156)
+                table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var (method, label) = MethodRows[row];
+                var labelBlock = GameStyle.MakeText(label, 18, GameStyle.Solid(GameStyle.TextColor));
+                labelBlock.HorizontalAlignment = HorizontalAlignment.Right; // правым краем к границе столбца (T157b)
+                labelBlock.Margin = new Thickness(0, 10, 0, 0); // прежний отступ строки
+                Grid.SetRow(labelBlock, row);
+                Grid.SetColumn(labelBlock, 0);
+                table.Children.Add(labelBlock);
+
+                void Toggle()
+                {
+                    SettingsMethodToggled?.Invoke(method, !MethodOn(method)); // новое значение (S156, T156)
+                }
+
+                var button = MakeTemplatedButton(10.0, new Thickness(12, 4, 12, 4), true);
+                button.Width = 88; // одна ширина: прежняя MinWidth (T157b)
+                button.Height = 40;
+                button.Margin = new Thickness(18, 10, 0, 0); // прежний зазор 18 до подписи, строка 10 сверху
+                button.Content = GameStyle.MakeText(MethodOn(method) ? "вкл" : "выкл", 18, GameStyle.Solid(GameStyle.TextColor));
+                button.Click += (s, e) => Toggle();
+                Gesture.SetAction(button, (Action)Toggle); // клик мышью и жест зовут одно действие (S74)
+                Grid.SetRow(button, row);
+                Grid.SetColumn(button, 1);
+                table.Children.Add(button);
+                settingsMethodButtons[method] = button;
             }
 
-            var button = MakeTemplatedButton(10.0, new Thickness(12, 4, 12, 4), true);
-            button.MinWidth = 88;
-            button.Height = 40;
-            button.Margin = new Thickness(18, 0, 0, 0);
-            button.Content = GameStyle.MakeText(MethodOn(method) ? "вкл" : "выкл", 18, GameStyle.Solid(GameStyle.TextColor));
-            button.Click += (s, e) => Toggle();
-            Gesture.SetAction(button, (Action)Toggle); // клик мышью и жест зовут одно действие (S74)
-            row.Children.Add(button);
-            settingsMethodButtons[method] = button;
-            box.Children.Add(row);
+            return table;
         }
 
         /// <summary>Включён ли метод в последней подаче окна (S156): текст кнопки «вкл»/«выкл».</summary>

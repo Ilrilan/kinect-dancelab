@@ -233,6 +233,48 @@ namespace DanceLab.View.Tests
             });
         }
 
+        /// <summary>Таблица включателей (правка первого контура T157b): кнопки «вкл»/«выкл»
+        /// в одном столбце — левые края всех шести равны и ширины равны; подписи выровнены
+        /// по правому краю первого столбца — правые края подписей равны.</summary>
+        [Fact]
+        public void SettingsMethodsPage_ButtonsOneColumn_LabelsRightEdge()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = BuildChrome();
+                chrome.SetTuning(new TuningSettings(2.5));
+                chrome.Show(PreGameScreen.Settings);
+                Click(chrome.SettingsMethodsForwardButton!);
+                chrome.Root.UpdateLayout();
+
+                var visible = CollectButtons(chrome.Root, chrome.Root)
+                    .Where(b => b.Button.Visibility == Visibility.Visible).ToList();
+                var switchBounds = PreGameChrome.MethodRows.Select(row => visible.Single(b =>
+                    ReferenceEquals(b.Button, chrome.SettingsMethodButton(row.Method))).Bounds).ToList();
+                Assert.Equal(6, switchBounds.Count);
+
+                foreach (var bounds in switchBounds.Skip(1))
+                {
+                    Assert.True(Math.Abs(bounds.Left - switchBounds[0].Left) < 0.5,
+                        "левые края кнопок не равны: " + switchBounds[0].Left.ToString("0.0")
+                        + " против " + bounds.Left.ToString("0.0"));
+                    Assert.True(Math.Abs(bounds.Width - switchBounds[0].Width) < 0.5,
+                        "ширины кнопок не равны: " + switchBounds[0].Width.ToString("0.0")
+                        + " против " + bounds.Width.ToString("0.0"));
+                }
+
+                var texts = CollectTexts(chrome.Root, chrome.Root).ToList();
+                var labelRights = PreGameChrome.MethodRows.Select(row =>
+                    texts.Single(t => t.Block.Text == row.Label).Bounds.Right).ToList();
+                foreach (var right in labelRights.Skip(1))
+                {
+                    Assert.True(Math.Abs(right - labelRights[0]) < 0.5,
+                        "правые края подписей не равны: " + labelRights[0].ToString("0.0")
+                        + " против " + right.ToString("0.0"));
+                }
+            });
+        }
+
         /// <summary>Подсказки по включателям (S156, T156), три случая: все включены — прежние
         /// тексты; выключен кивок — слова про кивок нет; выключены кивок и покачивание — одна
         /// строка про руку. Оба контекста: «нет и назад» на экранах рамки и «нет» в главном

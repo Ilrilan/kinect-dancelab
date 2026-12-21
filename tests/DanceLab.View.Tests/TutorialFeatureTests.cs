@@ -39,6 +39,10 @@ namespace DanceLab.View.Tests
         /// <summary>Планы, переданные видом фичи (S157, T157): последний — текущий план вида.</summary>
         internal List<IReadOnlyList<TutorialStep>> Plans = new List<IReadOnlyList<TutorialStep>>();
 
+        /// <summary>Маски, переданные виду (SetConfirmMethods, правка первого контура T157b):
+        /// подсказки экранов собираются по последней.</summary>
+        internal List<ConfirmMethods> ConfirmMethodsCalls = new List<ConfirmMethods>();
+
         public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.Tutorial;
 
         public Button? TutorialPracticeButton => PracticeButton;
@@ -46,6 +50,11 @@ namespace DanceLab.View.Tests
         public void ShowTutorialPlan(IReadOnlyList<TutorialStep> plan)
         {
             Plans.Add(plan);
+        }
+
+        public void SetConfirmMethods(ConfirmMethods methods)
+        {
+            ConfirmMethodsCalls.Add(methods);
         }
 
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
@@ -490,6 +499,55 @@ namespace DanceLab.View.Tests
 
             Assert.False(feature.tutorialOn);
             AssertMask(controller.Methods, host.SettingsActions.MethodsMask(), "после выхода");
+        }
+
+        /// <summary>Правка первого контура T157b: подсказка экрана обучения собирается по маске
+        /// шага — фича передаёт виду маску шага тем же путём, каким окно передаёт включатели
+        /// (SetConfirmMethods, T156): шаг наведения — маска настроек, шаг кивка — только кивок,
+        /// шаг второй руки — только вторая рука; при обрыве обучения виду возвращается маска
+        /// настроек.</summary>
+        [Fact]
+        public void StepHint_FeaturePassesStepMaskToView_RestoresSettingsOnAbort()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
+            var view = new TutorialViewStub();
+            var feature = MakeFeature(host, view);
+            var settingsMask = host.SettingsActions.MethodsMask();
+
+            feature.OpenTutorial(); // шаг наведения: маска не сужена, подсказка как раньше
+            feature.NextTutorialStep(); // шаг кивка
+            feature.NextTutorialStep(); // шаг второй руки
+
+            Assert.Equal(3, view.ConfirmMethodsCalls.Count);
+            AssertMask(view.ConfirmMethodsCalls[0], settingsMask, "шаг наведения: вид");
+            AssertMask(view.ConfirmMethodsCalls[1], new ConfirmMethods { Nod = true }, "шаг кивка: вид");
+            AssertMask(view.ConfirmMethodsCalls[2], new ConfirmMethods { SideArm = true }, "шаг второй руки: вид");
+
+            view.CurrentScreen = PreGameScreen.Menu; // «назад»: вид покинул экран обучения
+            feature.StepTutorial(0.1);
+
+            Assert.Equal(4, view.ConfirmMethodsCalls.Count);
+            AssertMask(view.ConfirmMethodsCalls[3], settingsMask, "после обрыва: вид");
+        }
+
+        /// <summary>Правка первого контура T157b: завершение обучения возвращает виду маску
+        /// настроек (SetConfirmMethods) — подсказки после обучения собраны по включателям.</summary>
+        [Fact]
+        public void FinishTutorial_ViewGetsSettingsMaskBack()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
+            var view = new TutorialViewStub();
+            var feature = MakeFeature(host, view);
+            feature.OpenTutorial();
+            feature.tutorialStep = TutorialStep.Stop;
+
+            feature.NextTutorialStep(); // последний шаг плана — обучение завершено
+
+            Assert.False(feature.tutorialOn);
+            Assert.Equal(2, view.ConfirmMethodsCalls.Count);
+            AssertMask(view.ConfirmMethodsCalls[1], host.SettingsActions.MethodsMask(), "после обучения: вид");
         }
 
         /// <summary>S157, T157: на шаге кивка удержание кнопку не нажимает — реальный контроллер

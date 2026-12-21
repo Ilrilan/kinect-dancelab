@@ -42,6 +42,11 @@ namespace PlayerTrial
         /// <summary>План шагов обучения (S157, T157): фича передаёт построенный по включателям
         /// план ядра; вид по нему строит точки и подпись оставшихся шагов и сам план не считает.</summary>
         void ShowTutorialPlan(IReadOnlyList<TutorialStep> plan);
+
+        /// <summary>Маска способов для подсказок экранов (правка первого контура T157b): фича
+        /// передаёт маску шага тем же путём, каким окно передаёт включатели (SetConfirmMethods,
+        /// S156, T156); реализация у вида общая с окном, тел файл окна не добавляет.</summary>
+        void SetConfirmMethods(ConfirmMethods methods);
     }
 
     /// <summary>Поверхность окна на время переноса (шаблон выноса, п. 3): члены окна вне области обучения,
@@ -203,7 +208,9 @@ namespace PlayerTrial
             tutorialStopTracker.Reset(); // счёт позы остановки начинается заново (S137, T109ze)
             tutorialStopWallSec = 0.0;
             gestures.Reset(); // на каждом шаге курсор и выбор начинаются заново (S80)
-            gestures.Methods = StepMethodsMask(step); // работает только показываемый способ (S157, T157)
+            var stepMask = StepMethodsMask(step); // работает только показываемый способ (S157, T157)
+            gestures.Methods = stepMask;
+            preGame.SetConfirmMethods(stepMask); // подсказка экрана обучения — по маске шага (T157b), тем же путём, каким окно передаёт включатели (T156)
             preGame.ShowTutorialPlan(tutorialPlan); // план вида — до показа экрана: точки строит его перестройка (S157, T157)
             preGame.Show(PreGameScreen.Tutorial);
             preGame.SetTutorialSpeaker(tutorialSpeaker.Enabled);
@@ -240,7 +247,9 @@ namespace PlayerTrial
         /// окно раздаёт включатели (T156). Зовётся после обучения и при любом обрыве.</summary>
         private void RestoreMethodsMask()
         {
-            gestures.Methods = MethodsMask();
+            var mask = MethodsMask();
+            gestures.Methods = mask;
+            preGame.SetConfirmMethods(mask); // подсказка — обратно к настройкам (T157b)
         }
 
 
