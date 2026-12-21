@@ -1107,8 +1107,9 @@ namespace PlayerTrial
                     "начало=" + stopPoseStartClock.ToString("0.000", inv) + ", старт=" + duoStopClock.ToString("0.000", inv));
                 shell.UpdateLayout();
                 var duoMenuTargets = CollectPauseGestureTargets();
-                Assert(duoMenuTargets.Count == 4 && duoMenuTargets.All(t => t.Element is Button),
-                    "в меню паузы вдвоём четыре кнопки-цели жеста",
+                Assert(duoMenuTargets.Count == 5 && duoMenuTargets.All(t => t.Element is Button)
+                    && ReferenceEquals(duoMenuTargets[0].Element, game.NoButton),
+                    "в меню паузы вдвоём целей пять: «Нет» шапки первой и четыре кнопки меню (S155)",
                     "целей=" + duoMenuTargets.Count.ToString(inv));
                 var duoResumeButton = FindButtonByText(game.PauseMenuRoot!, "Продолжить");
                 duoResumeButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // откат к началу позы (S102)

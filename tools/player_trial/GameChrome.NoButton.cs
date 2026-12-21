@@ -58,12 +58,14 @@ namespace PlayerTrial
 
         /// <summary>Видимость «Нет» (S155, T155b): пауза без отсчёта — включая открытые с
         /// паузы экраны положений и «Ракурсы эталона» (там покачивание действует), — и у
-        /// состояния Play есть строка Cancel в таблице. На итоговой карточке покачивание
-        /// ничего не делает — кнопки нет; на ходу танца тоже. Зовёт UpdatePausePill
+        /// состояния Play есть строка Cancel в таблице. Итоговая карточка прячет кнопку даже
+        /// при активной паузе (ветка LegacyShake требует paused && !finalShown — на итогах
+        /// покачивание ничего не делает); на ходу танца кнопки тоже нет. Зовёт UpdatePausePill
         /// (общий файл) — она вызывается при всех сменах паузы и итогов.</summary>
         private void UpdateNoButton()
         {
-            var onPause = _pausePaused && _countdown.Visibility != Visibility.Visible;
+            var onPause = _pausePaused && _countdown.Visibility != Visibility.Visible
+                && _finalCard.Visibility != Visibility.Visible;
             _noButton.Visibility = PlayNoButtonShown() && onPause
                 ? Visibility.Visible
                 : Visibility.Collapsed;

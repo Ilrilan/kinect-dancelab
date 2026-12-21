@@ -159,15 +159,15 @@ namespace PlayerTrial
                     + ", базовые=" + IsSelected(FindButtonByText(preGame.Root, "Базовые 6"))
                     + ", продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6")));
 
-                // 2: «экран помещается в сетку» (S141; рамка T110y3a): целей десять (шапка 2,
+                // 2: «экран помещается в сетку» (S141; рамка T110y3a): целей одиннадцать (шапка с «Нет» 3,
                 // вкладки полосы 3, карточки ряда 5; листания-кнопок больше нет), Fits истинно
                 var recordTargets = CollectGestureTargets(preGame.GestureRoot!);
                 var recordZones = BuildScreenZones(recordTargets); // полоса — BuildStrip, прочие — Build (T110y3g)
                 Say("шаг=сетка-записи целей=" + recordTargets.Count.ToString(inv)
                     + " Fits=" + ScreenFits(recordZones, shell.ActualHeight).ToString(inv)
                     + " зоны=" + string.Join(";", recordZones.Select((z, i) => i + ":" + z.Width.ToString("0", inv) + "x" + z.Height.ToString("0", inv))));
-                Assert(recordTargets.Count == 10 && ScreenFits(recordZones, shell.ActualHeight),
-                    "на записях десять целей (шапка 2, вкладки 3, карточки 5) и экран помещается в сетку",
+                Assert(recordTargets.Count == 11 && ScreenFits(recordZones, shell.ActualHeight),
+                    "на записях одиннадцать целей (шапка с «Нет» 3, вкладки 3, карточки 5) и экран помещается в сетку (S155)",
                     "целей=" + recordTargets.Count.ToString(inv)
                     + ", Fits=" + ScreenFits(recordZones, shell.ActualHeight).ToString(inv));
 

@@ -120,7 +120,7 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Раскладка игровой сцены по наличию видео (T96, specs/player/trial-host.Catalog.md, раздел 8):
+        /// Раскладка игровой сцены по наличию видео (T96, specs/player/trial-catalog.md, раздел 8):
         /// есть видео — видео в колонке 0, призрак в колонке 1, обе панели видимы; нет видео — призрак
         /// занимает обе колонки views (колонка 0, протяжение 2), панель видео скрыта. Кнопка ракурса
         /// и подпись «Ракурс» видны у любой записи (T108b, раздел 13).
@@ -324,7 +324,7 @@ namespace PlayerTrial
                     DateTime.UtcNow, host.Opts.Seq, style, level, typeNo, title,
                     0.0, 0, 0.0, sec, host.SpeedFactor, done, preview: true);
                 TrialHistory.Append(host.HistoryPath(owner), attempt);
-                // строка дописывается и в список в памяти окна (trial-host.History, раздел 6):
+                // строка дописывается и в список в памяти окна ([trial-history.md](trial-history.md), раздел 6):
                 // карточка записи и предложение показа видят её без перечитывания файла
                 if (host.HistoryOwner == owner)
                 {
@@ -630,7 +630,7 @@ namespace PlayerTrial
 
 
 
-        /// <summary>Музыка записи из строки каталога игры (specs/player/trial-host.Catalog.md, раздел 1,
+        /// <summary>Музыка записи из строки каталога игры (specs/player/trial-catalog.md, раздел 1,
         /// токен music=): путь от корня репозитория у записи с этим именем, когда файл существует;
         /// записи нет в каталоге, токена нет или файла нет — null.</summary>
         internal string? MusicFromCatalog(string seq)

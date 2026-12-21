@@ -35,13 +35,15 @@ namespace PlayerTrial
         private readonly List<Rectangle> halos = new List<Rectangle>();
 
         /// <summary>Заполнение удержания (S154, T154a): полупрозрачный прямоугольник на цели,
-        /// снизу вверх, цветом активного кольца; виден при HoldProgress больше нуля.</summary>
+        /// снизу вверх, цветом активного кольца; виден при HoldProgress больше нуля. Tag
+        /// «hold-fill» отделяет его от ореолов: ровно один прямоугольник-ореол на цель.</summary>
         private readonly Rectangle holdFill = new Rectangle
         {
             Fill = new SolidColorBrush(Color.FromArgb(HoldFillAlpha, GameStyle.AccentColor.R, GameStyle.AccentColor.G, GameStyle.AccentColor.B)),
             RadiusX = HaloRadius,
             RadiusY = HaloRadius,
             Visibility = Visibility.Collapsed,
+            Tag = "hold-fill",
         };
 
         /// <summary>Слой в корневой сетке окна; пустой слой ничего не рисует и мышь не перехватывает.

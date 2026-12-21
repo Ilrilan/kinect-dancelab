@@ -181,7 +181,26 @@ namespace DanceLab.View.Tests
                 game.ShowFinal("Трек пройден", "82%", "статистика"); // итоги: покачивание ничего
                 Assert.Equal(Visibility.Collapsed, game.NoButton.Visibility); // не делает — кнопки нет
 
-                game.ShowFinal(null, null, null); // итоги скрыты: танец идёт — кнопки нет
+                // (в) итоги при активной паузе (пауза позой/клавишей до конца трека не снята):
+                // кнопка скрыта и среди целей итогов её нет — ровно две кнопки полосы (S151)
+                game.SetPaused(true);
+                game.SetPauseMenu(true);
+                game.ShowFinal("Трек пройден", "82%", "статистика");
+                Assert.Equal(Visibility.Collapsed, game.NoButton.Visibility);
+
+                var finalTargets = new List<Zone>();
+                CollectVisibleButtons(game.FinalBandRoot, finalTargets);
+                if (game.NoButton.Visibility == Visibility.Visible)
+                {
+                    finalTargets.Add(new Zone(0, 0, game.NoButton.ActualWidth, game.NoButton.ActualHeight));
+                }
+
+                Assert.Equal(2, finalTargets.Count); // «Старт» и «К трекам» — «Нет» среди целей нет (S155)
+
+                // итоги скрыты, пауза снята: танец идёт — кнопки нет (при активной паузе
+                // после закрытия итогов кнопка законно возвращается: там покачивание работает)
+                game.SetPaused(false);
+                game.ShowFinal(null, null, null);
                 Assert.Equal(Visibility.Collapsed, game.NoButton.Visibility);
             });
         }

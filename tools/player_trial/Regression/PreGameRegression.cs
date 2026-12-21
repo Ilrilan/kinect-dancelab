@@ -1472,7 +1472,11 @@ namespace PlayerTrial
                 // (9b) вторая рука без выбранной кнопки на «Точность низка» (S152, T110af3b,
                 // контракт «Окно: проверки» specs/player/trial-gesture-menu-change.md): рука
                 // указывает в центр без цели, вторая в стороне — в первые AccuracyLowNodDelaySec
-                // 1,5 с шага ничего не делает, позже «Повторить настройку» — шаг готовности
+                // 1,5 с шага ничего не делает, позже «Повторить настройку» — шаг готовности.
+                // Часы настройки идут только в StepSceneSetup: пока ticks < 1,5 с, мост
+                // LegacyHeadYes блокирует Confirm(Gesture). Подтверждение второй руки — одно
+                // на выдвижение: перед повторной подачей рука опускается стойкой (26 кадров
+                // гасят угол ниже SideArmRestDeg), иначе второй фронт не приходит
                 SetupReachAccuracyLow();
                 for (var ticks = 0; ticks < 30; ticks++)
                 {
@@ -1490,6 +1494,7 @@ namespace PlayerTrial
                     StepSceneSetup(1.0 / 30.0); // ещё 1,2 с: суммарно 2,2 с после открытия
                 }
 
+                DriveGestures(GestureDemo.Stance(), 26); // рука вниз: новое выдвижение взводится
                 DriveGestures(GestureDemo.WithSideArm(
                     GesturePointAt(shell.ActualWidth / 2.0, shell.ActualHeight / 2.0), 90.0), 20);
                 Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
@@ -1718,12 +1723,12 @@ namespace PlayerTrial
                     "«3D сцена» открывает аксонометрию, не заглушку", "screen=" + preGame.CurrentScreen);
                 shell.UpdateLayout();
                 AssertScreenFits("3D сцена");
-                // целей ровно две (шапка: «‹ Главное» и плашка профиля), кнопки главного меню
-                // чужими целями не остались (дефект критика T109t5d)
-                var scene3dTargets = CollectGestureTargets(preGame.GestureRoot!);
-                Assert(scene3dTargets.Count == 2,
-                    "на «3D сцене» целей две: шапка «‹ Главное» и плашка профиля",
-                    "целей=" + scene3dTargets.Count.ToString(inv));
+// целей ровно три (шапка с «Нет»: «Нет», «‹ Главное» и плашка профиля, S155), кнопки главного меню
+// чужими целями не остались (дефект критика T109t5d)
+var scene3dTargets = CollectGestureTargets(preGame.GestureRoot!);
+Assert(scene3dTargets.Count == 3,
+"на «3D сцене» целей три: шапка с «Нет», «‹ Главное» и плашка профиля (S155)",
+"целей=" + scene3dTargets.Count.ToString(inv));
                 var scene3dMenuLeftovers = scene3dTargets
                     .Select(t => t.Element as Button)
                     .Where(b => b != null && b.Content is TextBlock menuLabel
@@ -2283,14 +2288,15 @@ namespace PlayerTrial
                 var aimPoint = ZoneAim(libTargets, locButton!, "жесты-стиль");
                 var aimPointing = GesturePointAt(aimPoint.X, aimPoint.Y);
                 DriveGestures(aimPointing, 10);
-                var visibleHalos = gestureOverlay.Root.Children.OfType<System.Windows.Shapes.Rectangle>()
-                    .Count(rectangle => rectangle.Visibility == Visibility.Visible);
-                Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTargets.Count,
-                    "на стиле показаны ореолы всех целей",
-                    "прямоугольников=" + visibleHalos.ToString(inv)
-                    + ", целей=" + libTargets.Count.ToString(inv)
-                    + ", зон=" + gestures.HaloBounds.Count.ToString(inv)
-                    + ", курсор=" + gestures.CursorVisible);
+var visibleHalos = gestureOverlay.Root.Children.OfType<System.Windows.Shapes.Rectangle>()
+.Count(rectangle => rectangle.Visibility == Visibility.Visible
+&& (rectangle.Tag as string) != "hold-fill"); // заполнение удержания (S154) — не ореол: растёт на цели при HoldProgress > 0, считаются только ореолы
+Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTargets.Count,
+"на стиле показаны ореолы всех целей (заполнение удержания не считается)",
+"прямоугольников=" + visibleHalos.ToString(inv)
++ ", целей=" + libTargets.Count.ToString(inv)
++ ", зон=" + gestures.HaloBounds.Count.ToString(inv)
++ ", курсор=" + gestures.CursorVisible);
                 Assert(ReferenceEquals(gestures.ActiveElement, locButton) && gestures.HasTarget,
                     "наведение выбирает «Локинг» по его ореолу",
                     "hasTarget=" + gestures.HasTarget
@@ -3207,15 +3213,15 @@ namespace PlayerTrial
                     // (дефект критика T109ld2: плитки «Профиля» оставались целями жеста);
                     // профиль сценария носит имя «История», как плитка ряда 2, поэтому среди
                     // двух целей имя плашки носит ровно одна цель шапки (ProfilePlateText)
-                    var measuresTargets = CollectGestureTargets(preGame.GestureRoot!);
-                    Assert(measuresTargets.Count == 2
-                            && FindButtonByText(preGame.GestureRoot!, "Танцевать") == null
-                            && FindButtonByText(preGame.GestureRoot!, "Изменить") == null
-                            && FindButtonByText(preGame.GestureRoot!, "Удалить") == null
-                            && FindButtonByText(preGame.GestureRoot!, "Что потренировать") == null
-                            && measuresTargets.Count(t => t.Element is Button plateButton
-                                && ButtonContentText(plateButton) == preGame.ProfilePlateText) == 1,
-                        "на «Мерках» целей жеста две шапки, плиток «Профиля» среди них нет",
+var measuresTargets = CollectGestureTargets(preGame.GestureRoot!);
+Assert(measuresTargets.Count == 3
+&& FindButtonByText(preGame.GestureRoot!, "Танцевать") == null
+&& FindButtonByText(preGame.GestureRoot!, "Изменить") == null
+&& FindButtonByText(preGame.GestureRoot!, "Удалить") == null
+&& FindButtonByText(preGame.GestureRoot!, "Что потренировать") == null
+&& measuresTargets.Count(t => t.Element is Button plateButton
+&& ButtonContentText(plateButton) == preGame.ProfilePlateText) == 1,
+"на «Мерках» целей жеста три шапки («Нет», «‹ Профиль», плашка профиля), плиток «Профиля» среди них нет",
                         "целей=" + measuresTargets.Count.ToString(inv)
                         + ", плашка=" + preGame.ProfilePlateText
                         + ", screen=" + preGame.CurrentScreen);
