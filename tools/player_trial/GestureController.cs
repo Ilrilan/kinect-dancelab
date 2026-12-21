@@ -43,6 +43,9 @@ namespace PlayerTrial
 /// контроллер. Удержание курсора в ореоле цели (specs/player/trial-gesture-menu-confirmation.md
 /// S154, T154a): состояние HoldTarget, HoldElapsedSec, HoldProgress, HoldArmed — время
 /// HoldSec ставит окно из настроек; строку ввода hold пишет контроллер.
+/// Включатели способов (specs/player/trial-gesture-menu-confirmation.md, S156, T156):
+/// Methods — маска ConfirmMethods, окно — единственный писатель — собирает её из настроек;
+/// выключенный способ не даёт ни нажатия, ни события, ни строки ввода.
 /// </summary>
     internal sealed class GestureController
     {
@@ -109,6 +112,12 @@ namespace PlayerTrial
         /// писатель — ставит его из TuningSettings.HoldSec при старте и в ApplyTuning.
         /// До первой установки — умолчание настройки.</summary>
         public double HoldSec { get; set; } = TuningSettings.DefaultHoldSec;
+
+        /// <summary>Маска включённых способов подтверждения (S156, T156): окно — единственный
+        /// писатель — собирает её из TuningSettings при старте и в ApplyTuning. Выключенный
+        /// способ не даёт ни нажатия, ни события, ни строки ввода. До первой установки —
+        /// все способы включены.</summary>
+        public ConfirmMethods Methods { get; set; } = ConfirmMethods.All;
 
         /// <summary>Цель, на которой копится удержание (S154, T154a); курсор вне ореолов — null.</summary>
         public FrameworkElement? HoldTarget => holdTarget;
@@ -220,23 +229,35 @@ namespace PlayerTrial
             }
 
             clockSec += dtSec;
+            var methods = Methods; // маска этого тика (S156): выключенный способ молчит весь тик
             var frame = tracker.Update(clockSec, pose);
             lastPointing = frame.Pointing; // покой руки последнего кадра — листанию у края (S149, T110y2)
-            footTracker.Update(dtSec, pose); // нога: поза того же вызова (S153, T153b), курсору и руке не нужна
+            if (methods.Foot)
+            {
+                footTracker.Update(dtSec, pose); // нога: поза того же вызова (S153, T153b), курсору и руке не нужна; выключенная нога счётчик не ведёт (S156)
+            }
+
             JournalSampleHeadTick(); // проба тика: кадр этого Step, человек виден по LastPointing (T111f2a)
-            var nodPressed = frame.Nod && !nodWasOn; // передний фронт: сигнал Nod стал истиной (строка 228)
-            nodWasOn = frame.Nod;
+            var nodPressed = methods.Nod && frame.Nod && !nodWasOn; // передний фронт: сигнал Nod стал истиной (строка 228); выключенный кивок не нажимает и не зовёт FreeNod (S156)
+            nodWasOn = frame.Nod; // сигнал ведётся и при выключенном кивке: включение не даёт фантомного нажатия (S156)
             var sideArmPressed = frame.Pointing.SideArmConfirmCount > lastSideArmConfirmCount; // фронт счётчика второй руки (T110ah2)
             lastSideArmConfirmCount = frame.Pointing.SideArmConfirmCount;
             if (sideArmPressed)
             {
-                SideArmConfirmCount++;
+                if (methods.SideArm)
+                {
+                    SideArmConfirmCount++;
+                }
+                else
+                {
+                    sideArmPressed = false; // выключенная вторая рука: ни счётчика, ни нажатия, ни строки (S156)
+                }
             }
 
             var footConfirmCount = footTracker.ConfirmCount;
             var footPressed = footConfirmCount > lastFootConfirmCount; // фронт счётчика ноги (S153, T153b)
             lastFootConfirmCount = footConfirmCount;
-            if (frame.Shake)
+            if (frame.Shake && methods.Shake)
             {
                 Shake?.Invoke();
             }
@@ -378,8 +399,12 @@ namespace PlayerTrial
             Select(keep, targets);
 
             // удержание курсора (S154, T154a): курсор вне ореолов — цель потеряна, накопление
-            // сброшено и удержание взведено; курсор пришёл на другую цель — накопление заново
-            UpdateHoldArrival();
+            // сброшено и удержание взведено; курсор пришёл на другую цель — накопление заново;
+            // выключенное удержание цели не читает (S156)
+            if (methods.CursorHold)
+            {
+                UpdateHoldArrival();
+            }
 
             // нажатие только кивком при выбранном элементе, по переднему фронту сигнала (строка 228):
             // сигнал Nod держится ложью и становится истиной, тогда цель нажимается; если сигнал
@@ -531,6 +556,11 @@ namespace PlayerTrial
         /// (DisarmHold в обработчиках нажатий) и не накапливает.</summary>
         private void UpdateHoldTick(double dtSec)
         {
+            if (!Methods.CursorHold)
+            {
+                return; // выключенное удержание не накапливает и не нажимает (S156, T156)
+            }
+
             var target = holdTarget;
             if (target == null || !holdArmed)
             {

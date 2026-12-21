@@ -717,9 +717,15 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Клавиша V и кнопка микрофона: голос включается и выключается (S90).</summary>
+        /// <summary>Клавиша V и кнопка микрофона: голос включается и выключается (S90).
+        /// Голос, выключенный в настройках игры (S156, T156), не переключается.</summary>
         private void ToggleVoice()
         {
+            if (!voice.VoiceAllowed)
+            {
+                return; // выключен в «Настройках»: клавиша V и кнопка микрофона не действуют (S156)
+            }
+
             voice.Enabled = !voice.Enabled;
             inputOptions.Microphone = voice.Enabled; // включатель источника — в общий вход (T111f2b2)
             journal?.Input("voice-toggle", voice.Enabled ? "вкл" : "выкл"); // выключение микрофона (S4, T110ad2, контракт «Ввод»)

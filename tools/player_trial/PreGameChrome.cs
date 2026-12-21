@@ -137,27 +137,61 @@ namespace PlayerTrial
         /// Прежней сетки «ряд 1 / ряд 2» больше нет (T110y3c).</summary>
         private bool bandFrame;
 
+        /// <summary>Сборка подсказки жестов по включённым способам (S156, T156): рука — всегда;
+        /// «Кивок: да» — только при включённом кивке, «Покачивание: нет [и назад]» — только при
+        /// включённом покачивании; оба выключены — одна строка про руку. pause — экраны, где
+        /// покачивание отвечает только «нет» (главное меню, пауза), прочие экраны рамки —
+        /// «нет и назад». Единственный сборщик текста: его же зовут селектор подсказок
+        /// и проверки. Новые способы (вторая рука, нога, удержание) в подсказках не называются,
+        /// как теперь.</summary>
+        internal static string GestureHint(bool pause, bool nod, bool shake)
+        {
+            var hint = "Рука: наведите на кнопку"; // база словаря — тоже GestureHintArmOnly (ниже)
+            if (nod)
+            {
+                hint += " · Кивок: да";
+            }
+
+            if (shake)
+            {
+                hint += pause ? " · Покачивание: нет" : " · Покачивание: нет и назад";
+            }
+
+            return hint;
+        }
+
+        /// <summary>Подсказка жестов для экрана по маске способов (S156, T156): единственная
+        /// развилка контекста — главное меню (слов «и назад» нет — покачивание отвечает «нет»
+        /// на вопрос «Это вы?», правка первого контура T110y2f), прочие экраны рамки — «нет
+        /// и назад». Селектор подсказок и проверки зовут её.</summary>
+        internal static string HintTextFor(PreGameScreen screen, ConfirmMethods methods)
+        {
+            return GestureHint(screen == PreGameScreen.Menu, methods.Nod, methods.Shake);
+        }
+
         // Подсказка жестов в рамке с полосой (словарь specs/player/trial-labels.md,
         // «Подсказка жестов в рамке с полосой», правка первого контура T110y1b): стоит в строке
         // подсказки на экранах с полосой, пока строку не заняло особое сообщение экрана;
         // на главном меню слов «и назад» нет, в меню паузы покачивание продолжает танец (S148).
-        internal const string GestureHintBand = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад";
-        internal const string GestureHintPause = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет";
+        // Тексты собраны сборщиком GestureHint (S156, T156): база — одна строка про руку,
+        // при всех включённых способах это прежние строки словаря.
+        internal const string GestureHintArmOnly = "Рука: наведите на кнопку";
+        internal static readonly string GestureHintBand = GestureHint(false, true, true);
+        internal static readonly string GestureHintPause = GestureHint(true, true, true);
+        internal static readonly string GestureHintFinal = GestureHint(false, true, false);
 
         // Подсказка шага места полной настройки (S128, T110af3c, пункт 15 брифа): кивок и
         // покачивание на шаге места ничего не делают (S121, S128), кнопок-целей для головы
         // нет — слова про голову вводят в заблуждение, остаётся только про руку.
-        internal const string GestureHintArmOnly = "Рука: наведите на кнопку";
+        // (текст совпадает со сборкой при выключенных кивке и покачивании)
 
         // Подсказка жестов на итогах (словарь specs/player/trial-labels.md, «Подсказка жестов
         // на итогах»): на итоговой карточке покачивание ничего не делает — слова про
         // покачивание не нужны (S151).
-        internal const string GestureHintFinal = "Рука: наведите на кнопку · Кивок: да";
 
-        /// <summary>Подсказка главного меню (словарь specs/player/trial-labels.md): слов «и назад»
-        /// нет — покачивание отвечает «нет» на вопрос «Это вы?» (правка первого контура T110y2f).
-        /// Текст совпадает с подсказкой паузы, но по словарю это отдельная строка словаря.</summary>
-        internal const string GestureHintMenu = GestureHintPause;
+        /// <summary>Подсказка главного меню (словарь specs/player/trial-labels.md): совпадает
+        /// с подсказкой паузы, но по словарю это отдельная строка словаря.</summary>
+        internal static readonly string GestureHintMenu = GestureHintPause;
 
         /// <summary>Шапка (S142): «‹ Назад», заголовок, голос, звук обучения, плашка профиля,
         /// кнопка отладки. Высоту ведёт рамка (0,154 H, T110y1).</summary>
@@ -2634,7 +2668,7 @@ namespace PlayerTrial
                 return text;
             }
 
-            return CurrentScreen == PreGameScreen.Menu ? GestureHintMenu : GestureHintBand;
+            return HintTextFor(CurrentScreen, confirmMethods); // подсказка по включённым способам (S156, T156)
         }
 
         /// <summary>Фактический верх поля содержания в координатах корня (T110y3f): поле стоит

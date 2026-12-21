@@ -38,6 +38,23 @@ namespace PlayerTrial
         /// SizeChanged доводку не ведёт.</summary>
         private bool backLayoutHooked;
 
+        /// <summary>Голос разрешён настройками игры (S156, T156): ложь — кнопки микрофона
+        /// в шапке нет. Окно подаёт через SetTuning (TuningSettings.Voice); по умолчанию
+        /// включён.</summary>
+        private bool voiceAllowed = true;
+
+        /// <summary>Кнопка микрофона видна только на экранах голоса и при включённом в
+        /// настройках голосе (S156, T156): UpdatePlateOffsets идёт после расстановки
+        /// видимости шапки (SetBreadcrumbs), поэтому выключенный голос скрывается в том же
+        /// проходе разметки.</summary>
+        private void UpdateVoiceButtonVisibility()
+        {
+            if (!voiceAllowed)
+            {
+                voiceButton.Visibility = Visibility.Collapsed; // выключен в «Настройках»: кнопки микрофона в шапке нет
+            }
+        }
+
         /// <summary>Видна ли кнопка «Нет» на экране (S155, T155): у состояния экрана в
         /// PlayerFlow.Table есть строка с ключом (Cancel, null) — тот же список, что у
         /// покачивания; второго ручного списка нет. Безоконная проверка видимости зовёт этот
@@ -62,6 +79,9 @@ namespace PlayerTrial
         public string ProfilePlateText => profilePlateText;
         /// <summary>Кнопка «Нет» шапки для проверок (S155, T155): видимость и нажатие в безоконных тестах.</summary>
         internal Button NoButton => noButton;
+        /// <summary>Видимость кнопки микрофона в шапке — для безоконных проверок S156 (T156):
+        /// голос, выключенный в настройках, кнопку прячет.</summary>
+        internal Visibility VoiceButtonVisibility => voiceButton.Visibility;
         /// <summary>Плашка профиля в шапке (S67, T68; T107c): при duo — имена обоих игроков
         /// («Аня и Михаил»), иначе имя текущего профиля или приглашение выбрать.</summary>
         private void RebuildProfilePlate()
@@ -143,6 +163,10 @@ namespace PlayerTrial
             voiceText.Text = text;
             voiceButton.Opacity = status == VoiceStatus.Listening ? 1.0 : 0.5;
             voiceLevelFill.Width = Math.Max(0.0, Math.Min(1.0, level01)) * 60.0;
+            if (!voiceAllowed)
+            {
+                voiceButton.Visibility = Visibility.Collapsed; // выключен в «Настройках»: кнопки микрофона в шапке нет (S156, T156)
+            }
         }
         /// <summary>Плашки шапки, видимые на показанном экране («‹ Назад», заголовок, шестерёнка,
         /// профиль) — для безоконных проверок раскладки (T110y1b); голос, звук обучения и прочие
@@ -195,6 +219,7 @@ namespace PlayerTrial
 
             var minCenter = 0.125 * root.ActualHeight;
             noButton.Margin = new Thickness(8.0, 4, 0, 0); // «Нет» — в левом верхнем углу (S155, T155)
+            UpdateVoiceButtonVisibility(); // после расстановки видимости шапки (SetBreadcrumbs): голос выключен в настройках — кнопки нет (S156, T156)
             var gearStack = headerGearButton.ActualWidth + headerGearButton.Margin.Left;
             if (noButton.Visibility == Visibility.Visible)
             {

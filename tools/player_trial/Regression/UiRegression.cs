@@ -1135,6 +1135,97 @@ namespace PlayerTrial
                     }
                 }
 
+                // T156 (S156): экран «Настройки» — включатели способов: шесть строк на второй
+                // странице с кнопками «‹»/«›»; нажатие выключает кивок — маска контроллера и
+                // подсказка меняются сразу, обратное нажатие возвращает; попытка выключить
+                // все способы «да» (кивок, вторая рука, нога, удержание, голос) — на последнем
+                // экран показывает ошибку контракта и в настройках остаётся прежний набор;
+                // демонстрационный файл настроек (без новых полей) читается как все включены —
+                // покрыто тестом ядра TuningSwitchesTests
+                Assert(Math.Abs(tuning.HoldSec - TuningSettings.DefaultHoldSec) < 1e-9,
+                    "перед проверкой включателей время удержания по умолчанию",
+                    "holdSec=" + tuning.HoldSec.ToString("0.0", inv));
+                preGame.Show(PreGameScreen.Settings);
+                shell.UpdateLayout();
+                Assert(preGame.SettingsPage == 1
+                        && preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod) == null
+                        && preGame.SettingsMethodsForwardButton != null,
+                    "экран «Настройки» открыт на странице удержания, «›» ведёт к способам",
+                    "страница=" + preGame.SettingsPage + ", «›»=" + (preGame.SettingsMethodsForwardButton != null));
+                preGame.SettingsMethodsForwardButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(preGame.SettingsPage == 2
+                        && PreGameChrome.MethodRows.All(row => preGame.SettingsMethodButton(row.Method) != null
+                            && (preGame.SettingsMethodButton(row.Method)!.Content is TextBlock onLabel && onLabel.Text == "вкл"))
+                        && preGame.StatusLineText == PreGameChrome.GestureHintBand,
+                    "страница способов: шесть строк-переключателей «вкл», подсказка прежняя",
+                    "страница=" + preGame.SettingsPage + ", подсказка=" + preGame.StatusLineText);
+
+                // нажатие выключает кивок: маска контроллера ложь, файл настройки пишет nod:false,
+                // подсказка без «Кивок: да» (S156, T156)
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(!gestures.Methods.Nod && gestures.Methods.Shake && gestures.Methods.SideArm
+                        && gestures.Methods.Foot && gestures.Methods.CursorHold
+                        && Math.Abs(tuning.HoldSec - TuningSettings.DefaultHoldSec) < 1e-9
+                        && !TuningStore.Load(tuningPath).Nod,
+                    "нажатие выключило кивок: маска и демо-файл настроек",
+                    "Methods.Nod=" + gestures.Methods.Nod
+                    + ", файл.Nod=" + TuningStore.Load(tuningPath).Nod
+                    + ", holdSec=" + tuning.HoldSec.ToString("0.0", inv));
+                Assert(preGame.StatusLineText == PreGameChrome.GestureHint(pause: false, nod: false, shake: true),
+                    "подсказка после выключения кивка без «Кивок: да»",
+                    "подсказка=" + preGame.StatusLineText);
+
+                // обратное нажатие возвращает кивок (S156, T156)
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(gestures.Methods.Nod && preGame.StatusLineText == PreGameChrome.GestureHintBand,
+                    "обратное нажатие включило кивок: маска и подсказка прежние",
+                    "Methods.Nod=" + gestures.Methods.Nod + ", подсказка=" + preGame.StatusLineText);
+
+                // попытка выключить все способы «да»: кивок, вторая рука, нога, удержание
+                // применяются, на последнем (голос) экран показывает ошибку и настройки
+                // не меняются — голос остаётся включённым (S156, T156)
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.SideArm)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Foot)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.CursorHold)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(!gestures.Methods.Nod && !gestures.Methods.SideArm && !gestures.Methods.Foot
+                        && !gestures.Methods.CursorHold && gestures.Methods.Shake
+                        && string.IsNullOrEmpty(preGame.SettingsErrorText),
+                    "четыре способа «да» выключаются по одному",
+                    "Nod=" + gestures.Methods.Nod + ", SideArm=" + gestures.Methods.SideArm
+                    + ", Foot=" + gestures.Methods.Foot + ", CursorHold=" + gestures.Methods.CursorHold
+                    + ", ошибка=" + preGame.SettingsErrorText);
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(preGame.SettingsErrorText == PreGameChrome.SettingsConfirmMethodsError
+                        && tuning.Voice // голос остаётся включённым: прежний набор в настройках
+                        && !gestures.Methods.Nod && !gestures.Methods.SideArm && !gestures.Methods.Foot
+                        && !gestures.Methods.CursorHold
+                        && TuningStore.Load(tuningPath).Voice,
+                    "выключение последнего способа «да»: ошибка на экране, настройки не меняются",
+                    "ошибка=" + (preGame.SettingsErrorText.Length == 0 ? "нет" : preGame.SettingsErrorText)
+                    + ", голос=" + tuning.Voice + ", файл.голос=" + TuningStore.Load(tuningPath).Voice);
+
+                // включатели возвращаются: кивок, вторая рука, нога, удержание; ошибка сброшена
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.SideArm)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Foot)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.CursorHold)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.UpdateLayout();
+                Assert(gestures.Methods.Nod && gestures.Methods.SideArm && gestures.Methods.Foot
+                        && gestures.Methods.CursorHold && gestures.Methods.Shake && tuning.Voice
+                        && string.IsNullOrEmpty(preGame.SettingsErrorText),
+                    "включатели возвращены: все способы «да» включены, ошибки нет",
+                    "Nod=" + gestures.Methods.Nod + ", SideArm=" + gestures.Methods.SideArm
+                    + ", Foot=" + gestures.Methods.Foot + ", CursorHold=" + gestures.Methods.CursorHold
+                    + ", голос=" + tuning.Voice + ", ошибка=" + preGame.SettingsErrorText);
+                preGame.Show(PreGameScreen.Menu);
+                shell.UpdateLayout();
+
                 // F4 возвращает отладку
                 var p1 = media.Position.TotalSeconds;
                 SendKey(Key.F4);

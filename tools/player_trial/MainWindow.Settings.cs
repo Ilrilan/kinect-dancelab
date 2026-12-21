@@ -274,17 +274,22 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Применение настройки удержания (specs/player/trial-settings.md, S3, T110ae2):
-        /// значение действует сразу — потребители читают его на каждом шаге; накопленные секунды
-        /// приёмников показа сохраняются. Трекеры ритуала и наставник пересоздаются с новым
-        /// удержанием: экран настроек открывается только из главного меню, ритуал в это время
-        /// не идёт. Значение пишется в файл настройки; неудача записи — сообщение в строке
-        /// состояния, игру не ломает (как SaveAppearance).</summary>
+        /// <summary>Применение настройки удержания и включателей способов (specs/player/
+        /// trial-settings.md, S3, T110ae2; specs/player/trial-gesture-menu-confirmation.md, S156,
+        /// T156): значение действует сразу — потребители читают его на каждом шаге; накопленные
+        /// секунды приёмников показа сохраняются. Трекеры ритуала и наставник пересоздаются с
+        /// новым удержанием: экран настроек открывается только из главного меню, ритуал в это
+        /// время не идёт. Маска способов и выключатель голоса раздаются сразу; значение пишется
+        /// в файл настройки; неудача записи — сообщение в строке состояния, игру не ломает
+        /// (как SaveAppearance).</summary>
         private void ApplyTuning(TuningSettings next)
         {
             var changed = Math.Abs(next.HoldSec - tuning.HoldSec) > 1e-9;
             tuning = next;
             gestures.HoldSec = tuning.HoldSec; // удержание курсора — из настройки (S154, T154a)
+            gestures.Methods = MethodsMask(); // маска способов — из настройки, действует сразу (S156, T156)
+            voice.VoiceAllowed = tuning.Voice; // выключатель голоса (S156, T156): выключен — управление отключено целиком
+            inputOptions.Microphone = tuning.Voice && voice.Enabled; // источник голоса молчит при выключенном в настройках (S156)
             sceneSetupAccept.NeedHoldSec = tuning.HoldSec;
             sceneCheckAccept.NeedHoldSec = tuning.HoldSec;
             stopPoseParams.HoldSec = tuning.HoldSec;
@@ -301,6 +306,7 @@ namespace PlayerTrial
             }
 
             ritualLeader = new RitualLeader(tuning.HoldSec);
+            preGame.SetConfirmMethods(gestures.Methods); // подсказки собираются по включённым способам (S156, T156)
             preGame.SetTuning(tuning);
             preGame.SetTutorialHoldText("Держите " + TuningSettings.HoldWords(tuning.HoldSec)); // счёт обучения из настройки (S1, T110ae4)
             try
@@ -313,6 +319,47 @@ namespace PlayerTrial
                     ? "Настройку удержания сохранить не удалось."
                     : "Настройку удержания сохранить не удалось: " + tuningPath + " (" + e.Message + ")");
             }
+        }
+
+        /// <summary>Маска способов подтверждения из настройки (S156, T156): пять полей настройки,
+        /// окно — единственный писатель маски контроллеру.</summary>
+        private ConfirmMethods MethodsMask()
+        {
+            return new ConfirmMethods
+            {
+                Nod = tuning.Nod,
+                Shake = tuning.Shake,
+                SideArm = tuning.SideArm,
+                Foot = tuning.Foot,
+                CursorHold = tuning.CursorHold
+            };
+        }
+
+        /// <summary>Нажатие включателя способа на экране настроек (S156, T156): действует сразу
+        /// и сохраняется, как время удержания. Если после переключения не остаётся ни одного
+        /// способа сказать «да» (TuningSettings.HasConfirmMethod), настройки не меняются и не
+        /// сохраняются — на экране настроек вместо сообщения о сохранении показывается ошибка
+        /// контракта, до следующего успешного нажатия.</summary>
+        private void ApplyMethodToggle(PreGameChrome.SettingsMethod method, bool value)
+        {
+            var next = method switch
+            {
+                PreGameChrome.SettingsMethod.Nod => new TuningSettings(tuning.HoldSec, nod: value, shake: tuning.Shake, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: tuning.Voice),
+                PreGameChrome.SettingsMethod.Shake => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: value, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: tuning.Voice),
+                PreGameChrome.SettingsMethod.SideArm => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: value, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: tuning.Voice),
+                PreGameChrome.SettingsMethod.Foot => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: tuning.SideArm, foot: value, cursorHold: tuning.CursorHold, voice: tuning.Voice),
+                PreGameChrome.SettingsMethod.CursorHold => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: value, voice: tuning.Voice),
+                PreGameChrome.SettingsMethod.Voice => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: value),
+                _ => tuning
+            };
+
+            if (!next.HasConfirmMethod)
+            {
+                preGame.ShowSettingsError(PreGameChrome.SettingsConfirmMethodsError); // нельзя выключить всё (S156, T156)
+                return;
+            }
+
+            ApplyTuning(next);
         }
     }
 }

@@ -1306,6 +1306,9 @@ namespace PlayerTrial
             tuning = TuningStore.Load(tuningPath);
             stopPoseParams.HoldSec = tuning.HoldSec;
             gestures.HoldSec = tuning.HoldSec; // удержание курсора — из настройки при старте (S154, T154a)
+            gestures.Methods = MethodsMask(); // маска способов — из настройки при старте (S156, T156)
+            preGame.SetConfirmMethods(gestures.Methods); // подсказки собираются по включённым способам (S156, T156)
+            preGame.SetTuning(tuning); // экран настроек при старте показывает значения из файла, включатели тоже (S4, S156)
             sceneSetupAccept.NeedHoldSec = tuning.HoldSec;
             sceneCheckAccept.NeedHoldSec = tuning.HoldSec;
             ritual = new RitualTracker(tuning.HoldSec);
@@ -1797,7 +1800,7 @@ namespace PlayerTrial
             // Общий вход команд (T111f2b2, «Переходники: один вход команд»): окно только
             // собирает части — включатели, вход, автомат, реестр действий, координатор —
             // и источник жестов; куда ведут «да» и «нет», решает таблица переходов.
-            inputOptions = new InputOptions { Mode = uiMode, Gestures = gestures.Enabled, Microphone = true }; // голос включён по умолчанию (VoiceController.Enabled): сам голос создаётся ниже, включение переносит ToggleVoice
+            inputOptions = new InputOptions { Mode = uiMode, Gestures = gestures.Enabled, Microphone = tuning.Voice }; // голос включён по умолчанию, но выключен в настройках — источник молчит (S156, T156): сам голос создаётся ниже, включение переносит ToggleVoice
             machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
             actions = new FlowActions();
             coordinator = new FlowCoordinator(machine, actions, journal, ReadFlowState);
@@ -1828,6 +1831,7 @@ namespace PlayerTrial
             preGame.VoiceToggled += ToggleVoice; // кнопка микрофона в шапке (S90)
             voiceInput = new VoiceInput(voice, userInput, journal, LegacyVoiceCommand); // голос через общий вход: «да» — Confirm(Voice) по таблице, остальное — прежний маршрут окна (T111f2b3)
             voice.StatusChanged += OnVoiceStatusChanged; // индикатор шапки (S86)
+            voice.VoiceAllowed = tuning.Voice; // выключатель голоса из настройки при старте (S156, T156); подписка выше — статус дойдёт до шапки
             preGame.RecordOpened += seq => OpenRecord(ResolveTake(seq)); // из библиотеки берётся запомненное исполнение связки (T95, раздел 5)
             preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7)
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Records); // «Назад» карточки и шапки ведут к записям стиля (S145)
@@ -1891,6 +1895,7 @@ namespace PlayerTrial
             preGame.Scene3dRequested += OpenScene3d; // «3D сцена» главного меню (S116, T109t2)
             preGame.SettingsRequested += () => preGame.Show(PreGameScreen.Settings); // «Настройки» главного меню (S2, T110ae2)
             preGame.SettingsHoldStepRequested += steps => ApplyTuning(tuning.StepHold(steps)); // «−»/«+» экрана настроек (S2, T110ae2)
+            preGame.SettingsMethodToggled += ApplyMethodToggle; // включатели способов экрана настроек (S156, T156)
             preGame.SceneSetupNext += GoSceneSetupNext; // «Дальше ›» диагонали (S112, T109t2)
             preGame.SceneSetupReady += GoSceneSetupReady; // «Готов» края зоны сенсора (S112, T109t2)
             preGame.SceneSetupRetry += RestartSceneSetupShow; // «Повторить показ» (S113, T110s2)

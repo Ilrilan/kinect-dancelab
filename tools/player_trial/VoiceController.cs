@@ -45,6 +45,7 @@ namespace PlayerTrial
         private bool loading;
         private bool enabled = true;
         private bool allowed;
+        private bool voiceAllowed = true;
         private string lastPhrase = string.Empty;
         private DateTime lastPhraseUtc = DateTime.MinValue;
 
@@ -98,6 +99,26 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Голос разрешён настройками игры (S156, T156): окно — единственный писатель —
+        /// ставит из TuningSettings.Voice при старте и в ApplyTuning. Ложь — голосовое управление
+        /// отключено целиком: клавиша V и кнопка микрофона не действуют (проверка в ToggleVoice),
+        /// слушатель остановлен, статус «выключен»; кнопки микрофона в шапке нет. По умолчанию
+        /// включён.</summary>
+        public bool VoiceAllowed
+        {
+            get => voiceAllowed;
+            set
+            {
+                if (voiceAllowed == value)
+                {
+                    return;
+                }
+
+                voiceAllowed = value;
+                UpdateState();
+            }
+        }
+
         /// <summary>Экран входит в список S84 (меню или пауза): там слушает, иначе остановлен.</summary>
         public void SetAllowed(bool value)
         {
@@ -138,12 +159,13 @@ namespace PlayerTrial
             listener?.Dispose();
         }
 
-        /// <summary>Состояние по фактам: модель, устройство, включён, экран.</summary>
+        /// <summary>Состояние по фактам: разрешён настройками, включён, модель, устройство, экран.
+        /// Голос, выключенный в настройках (S156), — статус «выключен» независимо от остального.</summary>
         private void UpdateState()
         {
-            var next = !ModelPresent ? VoiceStatus.NoModel
+            var next = !voiceAllowed || !enabled ? VoiceStatus.Off
+                : !ModelPresent ? VoiceStatus.NoModel
                 : !HasDevice ? VoiceStatus.NoDevice
-                : !enabled ? VoiceStatus.Off
                 : allowed ? VoiceStatus.Listening
                 : VoiceStatus.Disabled;
             Status = next;

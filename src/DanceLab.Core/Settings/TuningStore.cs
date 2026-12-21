@@ -10,7 +10,10 @@ namespace DanceLab.Core.Settings
     /// (specs/player/trial-settings.md, Contract), по образцу AppearanceStore. Load при любой
     /// неудаче (нет файла, ошибка чтения, повреждённый JSON, другая formatVersion, holdSec не
     /// число, NaN/бесконечность или вне границ) даёт умолчание. Save создаёт каталог, пишет
-    /// JSON во временный файл и заменяет целевой. Неизвестные поля игнорируются.
+    /// JSON во временный файл и заменяет целевой. Неизвестные поля игнорируются. Включатели
+    /// способов (S156, T156) читаются и пишутся в том же файле camelCase (nod, shake, sideArm,
+    /// foot, cursorHold, voice); отсутствующее поле читается как включённый — старые файлы и
+    /// демонстрационный tuning-demo.json дают все способы включёнными. formatVersion не меняется.
     /// </summary>
     public static class TuningStore
     {
@@ -107,7 +110,34 @@ namespace DanceLab.Core.Settings
                 throw new InvalidDataException("tuning.json: holdSec не конечное число в границах.");
             }
 
-            return new TuningSettings(holdSec);
+            // включатели способов (S156, T156): отсутствующее поле — включён (старые файлы и
+            // демонстрационный tuning-demo.json читаются как все способы включены)
+            return new TuningSettings(
+                holdSec,
+                BoolField(root, "nod"),
+                BoolField(root, "shake"),
+                BoolField(root, "sideArm"),
+                BoolField(root, "foot"),
+                BoolField(root, "cursorHold"),
+                BoolField(root, "voice"));
+        }
+
+        /// <summary>Логическое поле включателя (S156, T156): нет поля — истина (умолчание
+        /// «включен»); поле не true/false — файл повреждён, Load даёт умолчание целиком
+        /// (та же строгость, что у holdSec).</summary>
+        private static bool BoolField(JsonElement root, string name)
+        {
+            if (!root.TryGetProperty(name, out var element))
+            {
+                return true;
+            }
+
+            if (element.ValueKind != JsonValueKind.True && element.ValueKind != JsonValueKind.False)
+            {
+                throw new InvalidDataException("tuning.json: " + name + " не логическое поле.");
+            }
+
+            return element.GetBoolean();
         }
 
         private static StoreDto ToDto(TuningSettings settings)
@@ -115,7 +145,13 @@ namespace DanceLab.Core.Settings
             return new StoreDto
             {
                 FormatVersion = FormatVersion,
-                HoldSec = settings.HoldSec
+                HoldSec = settings.HoldSec,
+                Nod = settings.Nod,
+                Shake = settings.Shake,
+                SideArm = settings.SideArm,
+                Foot = settings.Foot,
+                CursorHold = settings.CursorHold,
+                Voice = settings.Voice
             };
         }
 
@@ -137,6 +173,20 @@ namespace DanceLab.Core.Settings
             public int FormatVersion { get; set; }
 
             public double HoldSec { get; set; }
+
+            // включатели способов (S156, T156): имена полей даёт CamelCase — nod, shake,
+            // sideArm, foot, cursorHold, voice
+            public bool Nod { get; set; }
+
+            public bool Shake { get; set; }
+
+            public bool SideArm { get; set; }
+
+            public bool Foot { get; set; }
+
+            public bool CursorHold { get; set; }
+
+            public bool Voice { get; set; }
         }
     }
 }
