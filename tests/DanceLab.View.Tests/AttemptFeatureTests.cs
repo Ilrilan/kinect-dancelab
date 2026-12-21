@@ -50,6 +50,11 @@ namespace DanceLab.View.Tests
             => Calls.Add("SetPauseCameraScreens " + string.Join(",", positions) + " cur=" + currentCamera + " views=" + viewCount + " second=" + secondCamera);
         public void OpenPauseCamera() => Calls.Add("OpenPauseCamera");
         public void ClosePauseCameraScreens() => Calls.Add("ClosePauseCameraScreens");
+        public void OpenPauseViews() => Calls.Add("OpenPauseViews");
+        public void ClosePauseViewsToCamera() => Calls.Add("ClosePauseViewsToCamera");
+        public void OpenPauseSecondRow() => Calls.Add("OpenPauseSecondRow");
+        public void OpenPauseMainRow() => Calls.Add("OpenPauseMainRow");
+        public void TurnPauseCameraPage(int delta) => Calls.Add("TurnPauseCameraPage " + (delta >= 0 ? "+" : string.Empty) + delta);
         public bool PauseCameraOpen => false;
         public bool PauseViewsOpen => false;
         public void SetTime(double tSec, double durationSec) => Calls.Add("SetTime " + tSec.ToString("0.0", CultureInfo.InvariantCulture));

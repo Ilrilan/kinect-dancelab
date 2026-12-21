@@ -38,6 +38,21 @@ namespace PlayerTrial
         /// <summary>Закрыть экраны ракурсов паузы (S148).</summary>
         void ClosePauseCameraScreens();
 
+        /// <summary>Экран «Ракурсы эталона» паузы поверх экрана положений (S146, S148, T111f3b3).</summary>
+        void OpenPauseViews();
+
+        /// <summary>С экрана «Ракурсы эталона» на экран положений (S146, T109le, T111f3b3).</summary>
+        void ClosePauseViewsToCamera();
+
+        /// <summary>«Второй ›»: ряд второго ракурса экрана «Ракурсы эталона» (S146, T111f3b3).</summary>
+        void OpenPauseSecondRow();
+
+        /// <summary>«Основной ›»: возврат в основной ряд экрана положений (S146, T111f3b3).</summary>
+        void OpenPauseMainRow();
+
+        /// <summary>Листание экрана положений паузы: шаг −1 или +1 (S146, T110y2, T111f3b3).</summary>
+        void TurnPauseCameraPage(int delta);
+
         /// <summary>Экран положений паузы открыт (S148).</summary>
         bool PauseCameraOpen { get; }
 
@@ -926,6 +941,30 @@ namespace PlayerTrial
         {
             game.ClosePauseCameraScreens();
         }
+
+
+        // --- Тонкие методы экранов паузы (T111f3b3, спека trial-play-states.md, «Действия»):
+        // шаг уже решён таблицей, никаких проверок состояния — только операция вида. ---
+
+        /// <summary>Действие PauseViewsOpen (S146, S148): экран «Ракурсы эталона» поверх экрана
+        /// положений — операция вида OpenPauseViews.</summary>
+        internal void OpenPauseViewsScreen() => game.OpenPauseViews();
+
+        /// <summary>Действия PauseViewsClose и Cancel шага PauseViews (S146, T111f3b3):
+        /// возврат с «Ракурсов эталона» на экран положений — операция вида.</summary>
+        internal void ClosePauseViewsToCamera() => game.ClosePauseViewsToCamera();
+
+        /// <summary>Действие PauseSecondRowOpen (S146, T111f3b3): ряд второго ракурса —
+        /// операция вида OpenPauseSecondRow.</summary>
+        internal void OpenPauseSecondRow() => game.OpenPauseSecondRow();
+
+        /// <summary>Действие PauseMainRow (S146, T111f3b3): возврат в основной ряд —
+        /// операция вида OpenPauseMainRow.</summary>
+        internal void OpenPauseMainRow() => game.OpenPauseMainRow();
+
+        /// <summary>Действие PauseCameraPage (S146, T110y2, T111f3b3): листание экрана
+        /// положений, шаг +1 (PageNext) или −1 (PagePrev) — операция вида.</summary>
+        internal void TurnPauseCameraPage(int step) => game.TurnPauseCameraPage(step);
 
 
         /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем

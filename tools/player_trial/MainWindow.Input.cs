@@ -195,7 +195,8 @@ namespace PlayerTrial
         /// «Кто играет» индикатор — в PreGameChrome на высоте полосы; на «Записях», «Истории» и
         /// «Что потренировать» — на высоте ряда карточек (T110y3a); на паузе, когда открыт экран
         /// положений (не «Ракурсы эталона»), — GameChrome.SetPausePageIndicator, событие зовёт
-        /// game.TurnPauseCameraPage. На прочих экранах индикатор скрыт.
+        /// gestureInput.TurnPage (команда через общий вход, T111f3b3). На прочих экранах
+        /// индикатор скрыт.
         /// </summary>
         private void UpdateEdgePager(PreGameScreen? screen)
         {
@@ -243,8 +244,10 @@ namespace PlayerTrial
 
 
         /// <summary>Листание у края на паузе (S148, S149, T110y2): экран положений открыт —
-        /// EdgePager кормит game.TurnPauseCameraPage и индикатор GameChrome; «Ракурсы эталона»
-        /// и прочие экраны паузы не листаются.</summary>
+        /// EdgePager кормит gestureInput.TurnPage (команды PageNext/PagePrev через общий
+        /// вход, T111f3b3) и индикатор GameChrome; «Ракурсы эталона» и прочие экраны паузы
+        /// не листаются. Чтение страницы и индикатора после листания — сразу в потоке
+        /// интерфейса: команда исполняется синхронно.</summary>
         private void UpdatePauseEdgePager()
         {
             var pauseCameraList = game.PauseCameraOpen && !game.PauseViewsOpen;
@@ -277,11 +280,11 @@ namespace PlayerTrial
                 canBackward);
             if (pageEvent == EdgePageEvent.Forward)
             {
-                game.TurnPauseCameraPage(1);
+                gestureInput.TurnPage(1); // команда PageNext через общий вход (T111f3b3)
             }
             else if (pageEvent == EdgePageEvent.Backward)
             {
-                game.TurnPauseCameraPage(-1);
+                gestureInput.TurnPage(-1); // команда PagePrev через общий вход (T111f3b3)
             }
 
             game.SetPausePageIndicator(
@@ -632,11 +635,11 @@ namespace PlayerTrial
             // покачивание и «Нет» идут по настоящим строкам — мост LegacyShake снят
             CancelRow("PauseResume", step => ResumeFromPause());
             CancelRow("PauseCameraClose", step => ClosePauseCameraScreens());
-            CancelRow("PauseViewsClose", step => game.ClosePauseViewsToCamera());
+            CancelRow("PauseViewsClose", step => attemptFeature.ClosePauseViewsToCamera()); // тонкий метод фичи (T111f3b3)
 
-            // действия ступени Play (T111f3b0): тела — существующие методы окна и фичи попытки;
-            // тонкие методы экранов паузы и события кнопок приходят в T111f3b3 — PauseViewsOpen,
-            // PauseSecondRowOpen, PauseMainRow, PauseCameraPage здесь не регистрируются
+            // действия ступени Play (T111f3b0, T111f3b3): тела — существующие методы окна и
+            // фичи попытки; с T111f3b3 зарегистрированы все действия ступени Play, включая
+            // тонкие методы экранов паузы
             actions.Register("AttemptStart", step => StartAttempt());
             actions.Register("AttemptRestart", step => RestartFromZero(viaStartGate: true));
             actions.Register("AttemptPlayPause", step => PlayOrResume());
@@ -655,13 +658,24 @@ namespace PlayerTrial
             // выбор положения, второй ракурс и число ракурсов: аргумент составной цели
             // «имя:значение» — часть цели после двоеточия
             actions.Register("SwitchAngle", step => SwitchAngle(AfterColon(step)));
-            actions.Register("PauseSecondView", step => PickSecondView(ActionNumber(step)));
+            actions.Register("PauseSecondView", step =>
+            {
+                PickSecondView(ActionNumber(step)); // второй ракурс запоминается, сохраняется, второй вид сразу (S132, S134)
+                RefreshPauseCameraScreens(); // после второго ракурса — обновление экранов (спека, «Действия», T111f3b3)
+            });
             actions.Register("PauseViewsCount", step =>
             {
                 SetViewsCount(ActionNumber(step)); // число ракурсов сразу и с сохранением (S130, S134)
                 RefreshPauseCameraScreens(); // «Второй ›» и подсветка числа — как у game.PauseViewsCountSelected
             });
             actions.Register("StopPosePause", step => attemptFeature.FireStopPose(ActionNumber(step)));
+
+            // тонкие методы экранов паузы (T111f3b3): вид поднимает событие, окно подаёт
+            // команду Press, экран меняет действие таблицы
+            actions.Register("PauseViewsOpen", step => attemptFeature.OpenPauseViewsScreen());
+            actions.Register("PauseSecondRowOpen", step => attemptFeature.OpenPauseSecondRow());
+            actions.Register("PauseMainRow", step => attemptFeature.OpenPauseMainRow());
+            actions.Register("PauseCameraPage", step => attemptFeature.TurnPauseCameraPage(step.Command.Kind == CommandKind.PageNext ? 1 : -1));
         }
 
 

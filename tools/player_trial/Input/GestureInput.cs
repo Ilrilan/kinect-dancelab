@@ -130,6 +130,19 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Листание у края на экране положений паузы (S148, T111f3b3): идёт командой
+        /// через общий вход — PageNext при delta &gt; 0, иначе PagePrev, источник Gesture;
+        /// строку ввода не пишет: листание — не разовое нажатие, как и сегодня.</summary>
+        public void TurnPage(int delta)
+        {
+            if (input.Options.Mode != UiMode.Game)
+            {
+                return;
+            }
+
+            input.Submit(new FlowCommand(delta > 0 ? CommandKind.PageNext : CommandKind.PagePrev, null, FlowSource.Gesture));
+        }
+
         /// <summary>Снятие подписок на события контроллера.</summary>
         public void Dispose()
         {

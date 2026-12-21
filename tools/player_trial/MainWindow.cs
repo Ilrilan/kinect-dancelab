@@ -1797,20 +1797,18 @@ namespace PlayerTrial
             game.PauseCameraClick += (s, e) => userInput.Press(Targets.PauseCameraScreen, FlowSource.Pointer); // команда через общий вход (T111f3b1)
             game.PauseBackClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); // «К трекам» меню паузы (S103); команда через общий вход (T111f3b1)
             game.PreviewStopClick += (s, e) => userInput.Press(Targets.StopPreview, FlowSource.Pointer); // «Остановить показ» (S106, T109o2); команда через общий вход (T111f3b1)
-            // Экраны ракурсов на паузе (S146, S148, T109le): выбор положения меняет ракурс тем же
-            // путём, что кнопка ракурса (время трека сохраняется, S134); второй ракурс и число
-            // ракурсов — те же методы, что карточка и голос (применяются сразу и сохраняются)
-            game.PauseCameraPicked += number => SwitchAngle("c" + number.ToString("00", CultureInfo.InvariantCulture));
-            game.PauseSecondPicked += number =>
-            {
-                PickSecondView(number); // второй ракурс запоминается, сохраняется, второй вид сразу (S132, S134)
-                RefreshPauseCameraScreens(); // подсветка ряда второго ракурса
-            };
-            game.PauseViewsCountSelected += count =>
-            {
-                SetViewsCount(count); // число ракурсов сразу и с сохранением (S130, S134)
-                RefreshPauseCameraScreens(); // «Второй ›» и подсветка числа
-            };
+            // Экраны ракурсов на паузе (S146, S148, T109le): вид только поднимает события,
+            // окно подаёт команду через общий вход (T111f3b3) — экран меняет действие таблицы:
+            // выбор положения ведёт SwitchAngle (время трека сохраняется, S134), второй ракурс
+            // и число ракурсов — те же методы, что карточка и голос (применяются сразу и сохраняются)
+            game.PauseCameraPicked += number => userInput.Press(Targets.PauseCamera("c" + number.ToString("00", CultureInfo.InvariantCulture)), FlowSource.Pointer);
+            game.PauseSecondPicked += number => userInput.Press(Targets.PauseSecond(number), FlowSource.Pointer);
+            game.PauseViewsCountSelected += count => userInput.Press(Targets.PauseViewsCount(count), FlowSource.Pointer);
+            game.PauseViewsScreenClick += (s, e) => userInput.Press(Targets.PauseViewsScreen, FlowSource.Pointer); // «Ракурсы ›» (S146)
+            game.PauseSecondRowClick += (s, e) => userInput.Press(Targets.PauseSecondRow, FlowSource.Pointer); // «Второй ›» (S146)
+            game.PauseMainRowClick += (s, e) => userInput.Press(Targets.PauseMainRow, FlowSource.Pointer); // «Основной ›» (S146)
+            game.PauseScreensCloseClick += (s, e) => userInput.Press(Targets.PauseScreensClose, FlowSource.Pointer); // затемнение экрана положений (S148)
+            game.PauseViewsCloseClick += (s, e) => userInput.Press(Targets.PauseViewsClose, FlowSource.Pointer); // затемнение «Ракурсов эталона» (S146)
 
             if (opts.Mode == "scene")
             {

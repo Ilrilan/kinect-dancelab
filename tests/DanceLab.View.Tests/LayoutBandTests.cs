@@ -619,6 +619,7 @@ namespace DanceLab.View.Tests
                 try
                 {
                     var game = new GameChrome();
+                    game.PauseViewsScreenClick += (s, e) => game.OpenPauseViews(); // вид сам экран не меняет: проводка окна (T111f3b3)
                     game.SetWindowSize(RootWidth, RootHeight);
                     game.SetPauseCameraScreens(new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 1, 1, 3);
                     game.OpenPauseCamera();
