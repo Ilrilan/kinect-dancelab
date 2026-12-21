@@ -1115,15 +1115,7 @@ namespace PlayerTrial
 
         // пол сцены (S15 + T17): валидный FloorY Kinect-кадра приоритетен, fallback — лодыжки
         // (2-й перцентиль высот, скользящее окно)
-        private const int FloorSampleCap = 300;
-        private const int FloorMinSamples = 30;
         private const int FloorRecalcTicks = 30; // пересчёт по лодыжкам не чаще раза в секунду (тики по 33 мс)
-        private const double KinectFloorAlpha = 0.3; // сглаживание FloorY на тик (T17)
-        private static readonly string[][] AnkleNames =
-        {
-            new[] { "AnkleLeft", "LeftAnkle", "ankle_l" },
-            new[] { "AnkleRight", "RightAnkle", "ankle_r" },
-        };
         private readonly List<double> floorAnkleHeights = new List<double>();
         private double ankleFloorYm;   // 2-й перцентиль лодыжек (S15)
         private bool ankleReady;
@@ -1132,6 +1124,9 @@ namespace PlayerTrial
         private long lastFloorSampleUs = -1;
         private readonly object floorYSync = new object();
         private double? rawFloorY; // FloorY последнего сырого кадра сенсора (T17)
+        /// <summary>Измеренная сенсором высота пола прямо под камерой, м (S133); NaN — плоскости пола
+        /// ещё не было. Служит разницей для сдвига запасного пола и показом «рядом» на параметрах сцены.</summary>
+        private double measuredFloorHeightM = double.NaN;
         // Буферы и итог калибровки одного человека: соло — поля окна soloBody с прежними именами
         // (T107d), игрок пары держит свой набор в PlayerRun (наследует UserBody)
         private List<double> calArmLU => soloBody.ArmLU;
@@ -2302,3 +2297,4 @@ namespace PlayerTrial
 
     }
 }
+
