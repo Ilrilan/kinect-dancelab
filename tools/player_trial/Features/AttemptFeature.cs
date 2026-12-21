@@ -1291,7 +1291,7 @@ namespace PlayerTrial
             finalDurationSec = ClockSeconds(); // длительность трека на конец (T20)
             AppendAttemptsForAll(done: true, sec: finalDurationSec); // оконченная попытка в историю (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             ClosePauseCameraScreensCore(); // конец трека закрывает экраны ракурсов: итог не остаётся под ними (S103, T109le3)
-            ShowFinalOverlayCore(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28)
+            ShowFinalOverlayByMode(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28); вдвоём — две колонки (T107d)
             StepTo(PlaySteps.Final); // итог попытки (T20, S28; T111f3c1a)
             UpdatePlayButton();
         }
@@ -1403,8 +1403,16 @@ namespace PlayerTrial
         /// </summary>
         internal void ShowFinalOverlay()
         {
-            if (DuoAttemptOn()) { ShowFinalOverlayDuoCore(); } else { ShowFinalOverlayCore(); } // итог вдвоём: две колонки (trial-duel, T107d)
+            ShowFinalOverlayByMode();
             StepTo(PlaySteps.Final); // итоги показаны (T20, S28)
+        }
+
+        /// <summary>Ядро показа итога по режиму игры (T111f3c1a): вдвоём — две колонки
+        /// (trial-duel, T107d), иначе — одиночная карточка; перехода не пишет — зовут вход
+        /// и чужая группа (конец носителя).</summary>
+        private void ShowFinalOverlayByMode()
+        {
+            if (DuoAttemptOn()) { ShowFinalOverlayDuoCore(); } else { ShowFinalOverlayCore(); }
         }
 
         /// <summary>Ядро итога одиночной игры (T111f3c1a): прежнее тело без перехода;

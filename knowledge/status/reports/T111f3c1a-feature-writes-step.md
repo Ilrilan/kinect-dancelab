@@ -122,6 +122,51 @@ FlowCoordinatorMismatchTests.cs — новый, 92 (лимит 150 соблюд�
 154→149 (лимит 150 соблюдён); AttemptFeature.cs — без изменений по объёму (+67, StepTo
 заменён на StepByFlags без роста).
 
+Поправка после прогона ведущего (регрессия дуэта, T111f3c1a):
+
+Что было: в FinishPlayback по брифу стояло ядро ShowFinalOverlayCore() — только одиночная
+карточка; при игре вдвоём итоговая карточка вдвоём (ShowFinalDuo, две колонки) не
+показывалась — 3 отказа регрессии дуэта (карточка итога с двумя именами, колонки в
+оверлее, отладочная карточка: left и right пустые). Ошибка брифа, не исполнителя.
+
+Исправлено: в AttemptFeature.cs заведено закрытое ядро ShowFinalOverlayByMode()
+(DuoAttemptOn → ShowFinalOverlayDuoCore, иначе ShowFinalOverlayCore, без перехода);
+оно зовётся из FinishPlayback (вместо ShowFinalOverlayCore) и из входа ShowFinalOverlay
+(вместо развилки) — прежнее поведение восстановлено слово в слово. Комментарии обновлены.
+
+Сверка по коду с e045011 (git show, только чтение) — прежние места ShowFinalOverlay и что
+зовётся теперь:
+- AttemptFeature.cs: FinishPlayback (стр. 1210 старого) — звал вход ShowFinalOverlay() →
+  теперь ShowFinalOverlayByMode() (та же развилка);
+- AttemptFeature.cs: вход ShowFinalOverlay (стр. 1306) — развилка DuoAttemptOn →
+  ShowFinalOverlayDuo / тело соло → теперь ShowFinalOverlayByMode() + StepTo(Final);
+  развилка переехала в ByMode без изменений;
+- AttemptFeature.cs: ShowFinalOverlayDuo (стр. 1370) — внутри фичи звался только из
+  развилки; теперь это ядро ShowFinalOverlayDuoCore; снаружи фичи ShowFinalOverlayDuo
+  никто не звал (grep: только упоминание в комментарии AttemptFeatureTests);
+- внешние вызыватели входа (через attemptFeature.ShowFinalOverlay(), развилка сохранена):
+  GameShots.cs:169; UiRegression.cs:902 и 935; AttemptFeatureTests.cs:481, 563, 709;
+  пересылка окна MainWindow.Play.cs:207 — поведение прежнее у всех.
+Режим игры больше нигде не потерян.
+
+Тест против повторения: новый tests/DanceLab.View.Tests/AttemptFinalModeTests.cs
+(51 строка кода, лимит 150; AttemptStepTests.cs оставлен на 149 — туда факт не влезал):
+FinishPlayback при duo=true записывает ShowFinalDuo 2, SetFinalDuoCard 2, SetFinalLayout
+True и не записывает соло-оверлей ShowFinal; при duo=false — ShowFinal «Трек закончен»,
+SetFinalCard, SetFinalLayout False и без ShowFinalDuo; в обоих случаях шаг Final.
+
+Строки кода: AttemptFeature.cs дельта к старту задачи 67→71 (+4 — ядро ByMode;
+прежний лимит 70 превышен на 1 строку ценой правки ведущего); AttemptFinalModeTests.cs
+новый — 51. Замечено внешнее изменение копии: MainWindow.cs 1153 строк кода (дельта −44
+относительно старой точки сравнения) — не моя правка; моя правка там по-прежнему одна
+строка создания AttemptFlow.
+
+Прогоны: dotnet build --no-incremental — Сборка успешна, 0 предупреждений, 0 ошибок;
+dotnet test одним вызовом: Voice 9/1 skip, Core 555/2 skip, Capture 57, View 660
+(+1 факт) — 0 падений. Промежуточный отказ нового факта: ассерт ожидал «ShowFinalDuo 2 »
+с пробелом, а заглушка пишет «ShowFinalDuo 2» без длительности — ассерт исправлен на
+точное равенство, повторный прогон зелёный. CRLF подтверждены.
+
 Не подтвердил / отступления:
 - Место создания AttemptFlow — MainWindow.cs:1675 (конструктор окна), не MainWindow.Play.cs:
   правка одной строки необходима для сборки (сигнатура конструктора), перечислено как
