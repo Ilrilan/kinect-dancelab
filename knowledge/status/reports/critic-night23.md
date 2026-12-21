@@ -1,0 +1,33 @@
+# Критик, партия 23: рамка с полосой и рядами экранов до трека — полоса, ряды и рамка в своих типах (T111f8l)
+
+Копия `C:\work\dancelab-wt\crit23` на 1463ef1 (задача — коммит 1463ef1, «до» 1f32480). Чек-лист ведущего — 10 пунктов.
+
+Прогоны с окном у ведущего (основная папка, после влива; прогон 75 на 1da602a — задача T111f8l вместе с T111f3c1b, часть 2): duo 124, ui 189, catalog 40, pregame 724 — отказов 0; строк flow 145, окончаний «флаги разошлись» и «окно осталось» — 0; тесты: Core 569, Capture 57, View 694 (684 после этой задачи и ещё 10 фактов задачи T111f3c1b, часть 2), Voice 10; сборка 0 ошибок, 0 предупреждений.
+
+Разбор замечаний ведущим просмотром (21.12.2026, 21:45 мск). Замечаний к коду нет — все 10 пунктов подтверждены. Неточности: в сообщении коммита 1463ef1 ведущий написал «View 675 → 679» — по факту 684 (добавлено девять фактов; история коммитов не переписывается, поправка записана здесь и в спеке); к трём переименованным строкам добавлены поясняющие комментарии в конце строки, которых не было в прежнем файле, — код строк тот же. Задача шла двумя кругами: первый вынес рамку одним классом на 343 строки кода (первый контур ведущего принял перенос, но по правилу владельца о размерах отправил на деление по сущностям: полоса, ряды, рамка); во втором круге первый контур вернул покрытие нулевого размера для третьей геометрии и пустых списков.
+
+## Отчёт критика, партия 23 — T111f8l, копия C:\work\dancelab-wt\crit23 на 1463ef1
+
+**Подтверждено**
+
+1: подтверждено — `git diff --numstat 1f32480 1463ef1` выдал ровно 11 файлов, все add/del совпали с чек-листом (168/0, 172/0, 100/0, 106/0, 37/0, 182/0, 296/0, 158/0, 221/0, 48/0, PreGameChrome 73/501); ни одного `.csproj` и ни одного партиала `PreGameChrome.*.cs` в диффе нет.
+2: подтверждено — код без пустых/комментариев: 992 (скрипт `node .pm/count.cjs`), старый 1346; объявлений `class BandFrame/Band/ContentRows/BandFrameGeometry/StatusTexts` в `tools/player_trial/PreGameChrome.cs` нет (grep, 0 совпадений); конструктор `band = new BandFrame(root, header, statusHint, contentPanel, SetStatusLine, UpdateGridMetrics, UpdateRecordCardGeometry, () => CurrentScreen, () => HasPages)` — строки 1227-1229, `band.Attach()` — строка 1253, та же позиция, что блок подключения старого конструктора (старый файл, строки 1268-1273); 11 тонких пересылок к `band` (строки 1819-1916); `SetStatusLine` — строка 2027: `StatusTexts.Resolve(text, CurrentScreen, sceneSetupStep, bandFrame, confirmMethods)`; 8 частных свойств-пересылок (78, 81, 85, 90, 801, 805, 809-813 — `contentRowLabel` с get и set, 817); 5 публичных пересылок (1794, 1797, 1801, 1805, 1807).
+3: подтверждено — тела `SetBand`, `SetBandButtons`, `FindBandButton` (`Band.cs` 95-180, 77-88), `SetContentRow`, `PlaceContentRowItems`, `PlaceCardsRow` (`ContentRows.cs` 93-176, 185-219), `ApplyBandFrameMetrics`, `SetPageIndicator`, `RefreshBandFrame`, `FrameAreaSize`, `Attach` (`BandFrame.cs` 169-211, 260-294, 82-90), четыре геометрии (`BandFrameGeometry.cs` 27-156), `ResolveStatusText`→`StatusTexts.Resolve` (`StatusTexts.cs` 21-46) — построчно сверены с `git show 1f32480:...`; отличия только из списка допустимых (`applyMetrics()`, `layoutHeight()`, `bandVisible()`, `band.*`/`rows.*`, `heights`, поля→параметры) плюс делегаты `updateGridMetrics()/updateRecordCardGeometry()/hasPages()/currentScreen()`, которые прямо следуют из строки конструктора, зафиксированной в самом пункте 2.
+4: подтверждено — порядок при уходе с рамки: `contentPanel.Children.Clear()` (151), `Collapsed` (152), `band.Clear()` (153), `rows.Clear()` (154), `SetPageIndicator(false,false,0.0,0.0)` (155), `setStatusLine(string.Empty)` (156), затем `ApplyBandFrameMetrics()` (159); `Band.Clear` — 5 строк (`Band.cs` 68-72), `ContentRows.Clear` — 4 строки (`ContentRows.cs` 81-84), текст совпал с чек-листом.
+5: подтверждено — все 12 внутренних свойств (`BandFrame.cs` 94-125, `ContentRowLabel` с сеттером на 110) и все 12 методов (82-288) на месте; `new BandFrame(` — только `PreGameChrome.cs:1227` и `BandFrameTests.cs:55`; `new Band(` — только `BandFrame.cs:74` и `BandTests.cs:43`; `new ContentRows(` — только `BandFrame.cs:75` и `ContentRowsTests.cs:39` (grep по всему репо без obj).
+6: подтверждено — факты 2/2/1/4 = 9 (grep по `Fact]`/`Test]`); `StaRunner.Run` во всех фактах с WPF (Band 2, ContentRows 2, BandFrame 4), `StatusTextsTests` — чистая функция без STA и окна; `BindingFlags`/`GetField`/`GetMethod`/`GetProperty` в четырёх файлах — 0.
+7: подтверждено — `node .pm/count.cjs`: PreGameChrome 992, Band 121, ContentRows 140, BandFrame 169, BandFrameGeometry 116, StatusTexts 26, BandTests 72, ContentRowsTests 76, StatusTextsTests 25, BandFrameTests 127; лимиты (200 новые, 150 тесты) соблюдены.
+8: подтверждено — `dotnet build ... -p:NuitrackNet=...`: Ошибок 0, Предупреждений 0 (`.pm/build.log`); `dotnet test --no-build`: Core всего 569 (пройдено 567, пропущено 2), View 684 (0 пропусков), Capture 57, Voice 10 (пройдено 9, пропущено 1), не пройдено 0 везде, exit 0 — все четыре ожидания ведущего совпали.
+9: подтверждено — `node .pm/eol.cjs` по всем 11 файлам: BOM=false, только CRLF (одиночных LF/CR — 0), файл заканчивается CRLF, UTF-8 валиден.
+10: подтверждено — все числа отчёта совпали с моими подсчётами (BandFrame 343→169, Band 121, ContentRows 140, BandFrameTests 154→117 и после правки ведущего 127, BandTests 72, ContentRowsTests 76, StatusTextsTests 25, геометрия 116, StatusTexts 26, PreGameChrome 1346→992); разделы «Итог» и «Второй круг» согласованы (5 фактов первого круга переложены в 9 по сущностям, оговорка об превышении BandFrame 169 над 150 присутствует); числа тестов в отчёте (View 653, Core 555+2, Voice 9+1) — из копии исполнителя с меньшей базой, в отчёте это не скрываетс­я; мой прогон даёт View 684.
+
+**Неверно или неточно**
+
+- Пункт 10, сообщение коммита 1463ef1: «View 675 → 679» неверно — по факту добавлено 9 фактов, мой прогон даёт 684 (`.pm/test.log`, строка «View.Tests … 684»), то есть 675 → 684.
+- Пункт 3, нюанс (не код): к трём переименованным строкам добавлены хвостовые комментарии, которых не было в старом файле — `BandFrame.cs:185` («прежний локал rows…»), `ContentRows.cs:118` и `198` («высота раскладки рамки…»), `ContentRows.cs:204` («с полосой верх поля ниже шапки…»); сами строки кода идентичны с учётом разрешённых переименований, комментарии стоят только на переименованных строках.
+
+**Пропущено**
+
+- Нет.
+
+Полный прогон: `dotnet build DanceLab.sln -v q -nologo -p:NuitrackNet=...` — 0 ошибок / 0 предупреждений; `dotnet test DanceLab.sln --no-build -p:NuitrackNet=...` — Core 569 (2 пропуска), View 684, Capture 57, Voice 10 (1 пропуск), не пройдено 0, exit 0.
