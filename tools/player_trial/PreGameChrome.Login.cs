@@ -25,7 +25,7 @@ namespace PlayerTrial
     /// Часть класса PreGameChrome: экран входа: ритуал, вопросы «вдвоём?», выбор места, кнопки входа, вдвоём (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : ILoginView
     {
         /// <summary>Кнопки места (trial-duel, раздел 4, T107c2): None — счёт идёт, Solo — «Войти одному»,
         /// Confirm — «Это я» и «Выбрать профиль», Choose — «Выбрать профиль» и «Новый профиль».</summary>

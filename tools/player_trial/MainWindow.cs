@@ -372,8 +372,6 @@ namespace PlayerTrial
         private bool ritualFrozen;                                // часы стоят (снимки состояний)
         private string? remeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; }
         private DateTime ritualLastTickUtc = DateTime.MinValue;
-        private double leaderAbsentSec;                             // человека нет, секунды (часы призрака)
-        private double ritualDoneT;                                 // часы ритуала в момент завершения
         private bool ritualDemoStand;                               // демо-человек стоит неподвижно (таймаут)
 
         /// <summary>Верхняя граница прогона демо-ритуала в регрессиях и снимках (секунды
@@ -436,7 +434,6 @@ namespace PlayerTrial
             new ProfileMatch(null, 0.0),
         };
 
-        private readonly BodyMeasures?[] duoRitualMeasures = { null, null };
 
         private readonly bool[] duoRitualFinished = { false, false };
 
@@ -451,9 +448,6 @@ namespace PlayerTrial
         /// <summary>Место, ждущее новый профиль на карточке создания (T107c2): 0 — левое, 1 — правое.</summary>
         private int? duoSlotCreating { get => Profiles.duoSlotCreating; set => Profiles.duoSlotCreating = value; }
 
-        /// <summary>Смотрители головы мест входа вдвоём (T110aa, S18): по одному на место,
-        /// кивок и покачивание читаются у тела своего места — чужой кивок место не переключает.</summary>
-        private readonly HeadAnswerTracker[] duoHead = { new HeadAnswerTracker(), new HeadAnswerTracker() };
 
         /// <summary>Вопрос «войти одному?» в строке места (T110aa, S21): покачивание места
         /// с профилем показывает вопрос, кивок этого места входит одним, повторное покачивание
@@ -474,19 +468,9 @@ namespace PlayerTrial
 
         private DuoDemoMatchKind duoDemoMatchKind = DuoDemoMatchKind.Normal;
 
-        /// <summary>Последние виды мест входа вдвоём (T107c2): строки и кнопки панели можно
-        /// пересчитать вне тика (после закрепления профиля, смены режима).</summary>
-        private SlotView[] lastDuoViews =
-        {
-            SlotView.Empty(PlayerSide.Left),
-            SlotView.Empty(PlayerSide.Right),
-        };
 
-        private readonly Dictionary<int, ReconstructedPose> lastDuoPoses = new Dictionary<int, ReconstructedPose>();
 
-        private double lastDuoFloor;
 
-        private double duoLeaderAbsentSec;                          // на входе вдвоём: людей нет, секунды
 
         // --- Игровой экран вдвоём (trial-duel, раздел 4, S4-S6, T107e) ---
 
@@ -612,8 +596,6 @@ namespace PlayerTrial
         /// </summary>
         private Action<string>? saySink;
 
-        /// <summary>Приветствие узнанного держится столько секунд часов ритуала, затем вход выполняется сам (S60).</summary>
-        private const double GreetHoldSec = 2.0;
 
         /// <summary>Жесты (specs/player/trial-gesture-menu.md, редакция 2, S72-S77): курсор строго за рукой,
         /// выбор по ореолу, нажатие кивком, покачивание.</summary>
@@ -650,11 +632,7 @@ namespace PlayerTrial
         /// <summary>Корень игрока в стойке (S111, T109s), м; null — стойки ещё не было.</summary>
         private DanceLab.Core.Scene.Vec3? ritualRootPos;
 
-        /// <summary>Через сколько секунд после таймаута ритуал начинается сам (S111, на глаз).</summary>
-        private const double RitualRestartSec = 1.5;
 
-        /// <summary>Подсказка после таймаута ритуала (S111, T109s).</summary>
-        private const string RitualRestartHint = "Встаньте в кадр и повторите";
 
         /// <summary>Точки быстрой проверки на экране (S114, T109s): левый верхний квадрант,
         /// правый нижний, центр; u — 0 левый край, v — 0 низ.</summary>
