@@ -4,7 +4,8 @@
 // Показ — через IHistoryView (реализует PreGameChrome, файл PreGameChrome.Profiles.cs),
 // члены окна вне области — через IHistoryHost (реализует MainWindow явными реализациями
 // в MainWindow.Advisor.cs). Общее состояние приложения и флаги хода танца — в окне,
-// доступ через IHistoryHost.
+// доступ через IHistoryHost. Чужие фичи — через узкие поверхности, переданные
+// конструктором: ISceneSetupActions и ISceneCheckActions (правило 9, T111f5b3).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -46,14 +47,6 @@ namespace PlayerTrial
 
         void SayDebug(string line);
 
-        bool SceneSetupActive { get; }
-
-        void AbandonSceneSetup();
-
-        bool SceneCheckActive { get; set; }
-
-        double SceneCheckDoneUntil { get; set; }
-
         List<RecordEntry> Catalog { get; }
 
         string ProfilesPath { get; }
@@ -85,21 +78,45 @@ namespace PlayerTrial
         double SpeedFactor { get; }
     }
 
+    /// <summary>Узкая поверхность фичи истории для чужих фич (правило 9 шаблона выноса):
+    /// чтение истории при первом показе и удаление истории вместе с профилем. Реализует
+    /// HistoryFeature; профили зовут ProfilesFeature (T111f5b3).</summary>
+    internal interface IHistoryActions
+    {
+        /// <summary>История читается при первом показе экрана профиля (trial-history, раздел 6, T103d2a).</summary>
+        void EnsureHistory();
+
+        /// <summary>История принадлежит профилю и удаляется вместе с ним (trial-history, S4).</summary>
+        void DeleteHistoryFile(string profileId);
+    }
+
     /// <summary>Фича «история попыток, рекомендации и советчик»: чтение и запись истории
     /// профиля, пересчёт вариантов «Что потренировать дальше», запуск локальной модели
     /// советчика и ответ её применением. Поведение не менялось: методы перенесены
     /// слово в слово (T111f5c).</summary>
-    internal sealed class HistoryFeature
+    internal sealed class HistoryFeature : IHistoryActions
     {
         private readonly IHistoryHost host;
 
         private readonly IHistoryView view;
 
-        internal HistoryFeature(IHistoryHost host, IHistoryView view)
+        private readonly ISceneSetupActions sceneSetup; // фича настройки сцены: признак и выход без сохранения (T111f5b3)
+        private readonly ISceneCheckActions sceneCheck; // фича быстрой проверки: признаки проверки и итога (T111f5b3)
+
+        internal HistoryFeature(IHistoryHost host, IHistoryView view,
+            ISceneSetupActions sceneSetup, ISceneCheckActions sceneCheck)
         {
             this.host = host;
             this.view = view;
+            this.sceneSetup = sceneSetup;
+            this.sceneCheck = sceneCheck;
         }
+
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
+        // остаются internal, члены поверхности ведут к ним. ---
+        void IHistoryActions.EnsureHistory() => EnsureHistory();
+
+        void IHistoryActions.DeleteHistoryFile(string profileId) => DeleteHistoryFile(profileId);
 
         // --- Поля области (переехали из MainWindow.cs слово в слово; internal — их зовут
         // пересылки окна: свойства history/historyOwner/demoHistory и пересылки проверок) ---
@@ -446,20 +463,20 @@ namespace PlayerTrial
         /// через пять минут.</summary>
         internal void OnPreGameScreenShown(PreGameScreen screen)
         {
-            if (host.SceneSetupActive && screen != PreGameScreen.SceneSetup)
+            if (sceneSetup.SceneSetupActive && screen != PreGameScreen.SceneSetup)
             {
-                host.AbandonSceneSetup(); // «‹ Назад» с полной настройки — выход без сохранения (S112, T109t3); шапка ведёт сама
+                sceneSetup.AbandonSceneSetup(); // «‹ Назад» с полной настройки — выход без сохранения (S112, T109t3); шапка ведёт сама
             }
 
-            if (host.SceneCheckActive && screen != PreGameScreen.SceneCheck)
+            if (sceneCheck.SceneCheckActive && screen != PreGameScreen.SceneCheck)
             {
-                host.SceneCheckActive = false; // уход с проверки шапкой («‹ Главное») — как «Позже», без записи (T109t4)
+                sceneCheck.SceneCheckActive = false; // уход с проверки шапкой («‹ Главное») — как «Позже», без записи (T109t4)
                 view.SetSceneCheckOverTolerance(false); // состояние ошибки сбрасывается (T110s3)
             }
 
-            if (host.SceneCheckDoneUntil > 0.0 && screen != PreGameScreen.SceneCheck)
+            if (sceneCheck.SceneCheckDoneUntil > 0.0 && screen != PreGameScreen.SceneCheck)
             {
-                host.SceneCheckDoneUntil = -1.0; // уход с итога проверки шапкой: автоуход отменяется (S126, T110ac)
+                sceneCheck.SceneCheckDoneUntil = -1.0; // уход с итога проверки шапкой: автоуход отменяется (S126, T110ac)
             }
 
             if (screen == PreGameScreen.NextUp)

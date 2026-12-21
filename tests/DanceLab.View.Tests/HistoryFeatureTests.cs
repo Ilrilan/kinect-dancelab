@@ -74,9 +74,6 @@ namespace DanceLab.View.Tests
         public double SpeedFactorValue = 1.0;
         public bool AdvisorAutoEnabledValue;
         public AdvisorClient? AdvisorValue = null;
-        public bool SceneSetupActiveValue;
-        public bool SceneCheckActiveValue;
-        public double SceneCheckDoneUntilValue;
         public bool DuoAttemptOnValue;
         public StubHistoryDuoRun[] DuoPlayersValue = { new StubHistoryDuoRun(), new StubHistoryDuoRun() };
         public RecordEntry? TitleEntryValue;
@@ -89,8 +86,6 @@ namespace DanceLab.View.Tests
         public string HistoryFile(string profileId) => Path.Combine(TempHistoryDir, profileId + ".jsonl");
 
         public void SayDebug(string line) => Calls.Add("SayDebug " + line);
-
-        public void AbandonSceneSetup() => Calls.Add("AbandonSceneSetup");
 
         public bool DuoAttemptOn() => DuoAttemptOnValue;
 
@@ -106,15 +101,46 @@ namespace DanceLab.View.Tests
         public double SpeedFactor => SpeedFactorValue;
         public bool AdvisorAutoEnabled => AdvisorAutoEnabledValue;
         public AdvisorClient? Advisor => AdvisorValue;
-        public bool SceneSetupActive => SceneSetupActiveValue;
-        public bool SceneCheckActive { get => SceneCheckActiveValue; set => SceneCheckActiveValue = value; }
-        public double SceneCheckDoneUntil { get => SceneCheckDoneUntilValue; set => SceneCheckDoneUntilValue = value; }
         public bool AttemptOpen { get; set; }
         public TrialScore? LastScore { get; set; }
         public double CoverageSum { get; set; }
         public int CoverageCount { get; set; }
         public IRecordCardDuoRun[] DuoPlayers => DuoPlayersValue;
         public Dispatcher Dispatcher => DispatcherValue;
+    }
+
+    /// <summary>Заглушка фичи настройки сцены (правило 9, T111f5b3): признак «настройка идёт»
+    /// и запись вызова выхода без сохранения.</summary>
+    internal sealed class StubHistorySceneSetupActions : ISceneSetupActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+
+        public bool SceneSetupActiveValue;
+
+        public bool SceneSetupActive => SceneSetupActiveValue;
+
+        public void AbandonSceneSetup() => Calls.Add("AbandonSceneSetup");
+    }
+
+    /// <summary>Заглушка фичи быстрой проверки сцены (правило 9, T111f5b3): признаки проверки
+    /// и итога — простые поля.</summary>
+    internal sealed class StubHistorySceneCheckActions : ISceneCheckActions
+    {
+        public bool SceneCheckActive { get; set; }
+
+        public double SceneCheckDoneUntil { get; set; }
+
+        public void SaveScene()
+        {
+        }
+
+        public void OpenSceneCheckAfterLogin()
+        {
+        }
+
+        public void CalibrateSceneFromRitual(DanceLab.Capture.SceneInfo? frameScene)
+        {
+        }
     }
 
     /// <summary>Заглушка игрока пары (T111f5b2): поверхность IRecordCardDuoRun вместо вложенного
@@ -139,6 +165,8 @@ namespace DanceLab.View.Tests
         private readonly string root;
         private readonly StubHistoryView view;
         private readonly StubHistoryHost host;
+        private readonly StubHistorySceneSetupActions sceneSetup;
+        private readonly StubHistorySceneCheckActions sceneCheck;
         private readonly HistoryFeature feature;
 
         public HistoryFeatureTests()
@@ -147,7 +175,9 @@ namespace DanceLab.View.Tests
             Directory.CreateDirectory(root);
             view = new StubHistoryView();
             host = new StubHistoryHost(root);
-            feature = new HistoryFeature(host, view);
+            sceneSetup = new StubHistorySceneSetupActions();
+            sceneCheck = new StubHistorySceneCheckActions();
+            feature = new HistoryFeature(host, view, sceneSetup, sceneCheck); // правило 9, T111f5b3
         }
 
         public void Dispose()
@@ -454,19 +484,20 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: выход с проверки шапкой гасит её состояние и ошибку допуска
-        /// (T110s3, S126, T110ac); полная настройка сцены — выход без сохранения (S112).</summary>
+        /// (T110s3, S126, T110ac); полная настройка сцены — выход без сохранения (S112).
+        /// Чужие фичи зовутся через переданные поверхности (правило 9, T111f5b3).</summary>
         [Fact]
         public void OnPreGameScreenShown_LeavingChecks_ResetsTheirState()
         {
-            host.SceneSetupActiveValue = true;
-            host.SceneCheckActiveValue = true;
-            host.SceneCheckDoneUntilValue = 42.0;
+            sceneSetup.SceneSetupActiveValue = true;
+            sceneCheck.SceneCheckActive = true;
+            sceneCheck.SceneCheckDoneUntil = 42.0;
 
             feature.OnPreGameScreenShown(PreGameScreen.Records);
 
-            Assert.Contains("AbandonSceneSetup", host.Calls);
-            Assert.False(host.SceneCheckActiveValue);
-            Assert.Equal(-1.0, host.SceneCheckDoneUntilValue);
+            Assert.Contains("AbandonSceneSetup", sceneSetup.Calls);
+            Assert.False(sceneCheck.SceneCheckActive);
+            Assert.Equal(-1.0, sceneCheck.SceneCheckDoneUntil);
             Assert.Contains("SetSceneCheckOverTolerance False", view.Calls);
         }
 

@@ -13,8 +13,9 @@ namespace PlayerTrial
     {
         /// <summary>Фича профилей: создаётся при первом обращении к области (T111f5b). Имя
         /// в единственном числе занято пересылкой хранилища <see cref="profiles"/>, поэтому
-        /// свойство фичи названо во множественном числе.</summary>
-        private ProfilesFeature Profiles => _profiles ??= new ProfilesFeature(this, preGame, journal);
+        /// свойство фичи названо во множественном числе. Чужие фичи — узкие поверхности
+        /// (правило 9, T111f5b3): обучение, вход и история.</summary>
+        private ProfilesFeature Profiles => _profiles ??= new ProfilesFeature(this, preGame, journal, tutorial, login, historyFeature);
 
         private ProfilesFeature? _profiles;
 
@@ -37,21 +38,9 @@ namespace PlayerTrial
         private void CloseProfiles() => Profiles.CloseProfiles();
 
         // Поверхность окна IProfilesHost: явные реализации ведут к существующим членам окна.
-        void IProfilesHost.EnsureHistory() => EnsureHistory();
-
-        void IProfilesHost.UpdateDuoLoginPanel() => UpdateDuoLoginPanel();
-
-        BodyMeasures? IProfilesHost.LoginMeasures() => LoginMeasures();
-
-        void IProfilesHost.DeleteHistoryFile(string profileId) => DeleteHistoryFile(profileId);
-
         void IProfilesHost.ResetBodyCalibration() => ResetBodyCalibration();
 
         void IProfilesHost.ApplyKnownBuilds() => ApplyKnownBuilds();
-
-        bool IProfilesHost.TutorialDue() => TutorialDue();
-
-        void IProfilesHost.OpenTutorial() => OpenTutorial();
 
         void IProfilesHost.SetStatus(string text) => SetStatus(text);
     }

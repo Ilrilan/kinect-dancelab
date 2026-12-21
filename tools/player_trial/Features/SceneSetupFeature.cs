@@ -162,11 +162,25 @@ namespace PlayerTrial
         string SceneSetupZoneReturnLeft { get; }
     }
 
+    /// <summary>Узкая поверхность фичи настройки сцены для чужих фич (правило 9 шаблона
+    /// выноса): чтение признака «настройка идёт» и выход без сохранения. Реализует
+    /// SceneSetupFeature; историю зовёт HistoryFeature (T111f5b3).</summary>
+    internal interface ISceneSetupActions
+    {
+        /// <summary>Полная настройка сцены идёт (S112, T109t2): поле области окна, им пользуются
+        /// и другие области окна — фича отдаёт его чтением.</summary>
+        bool SceneSetupActive { get; }
+
+        /// <summary>Выход с полной настройки без сохранения (T109t3): флаг вниз, приём показа
+        /// и пауза сброшены.</summary>
+        void AbandonSceneSetup();
+    }
+
     /// <summary>Фича «настройка сцены»: владеет ходом полной настройки (шаги, места, показы,
     /// «Точность низка», итог) и 3D-сценой; показывает результат через ISceneSetupView, члены
     /// окна вне области зовёт через ISceneSetupHost, запись сцены — через ISceneCheckActions
     /// фичи быстрой проверки.</summary>
-    internal sealed class SceneSetupFeature
+    internal sealed class SceneSetupFeature : ISceneSetupActions
     {
         private readonly ISceneSetupHost host;
         private readonly ISceneSetupView preGame;
@@ -229,6 +243,12 @@ namespace PlayerTrial
             this.sceneSetupAccept = sceneSetupAccept;
             this.sceneCheck = sceneCheck;
         }
+
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): метод
+        // остаётся internal, член поверхности ведёт к нему. ---
+        bool ISceneSetupActions.SceneSetupActive => sceneSetupActive;
+
+        void ISceneSetupActions.AbandonSceneSetup() => AbandonSceneSetup();
 
         // --- Члены окна вне области — через ISceneSetupHost: перенесённый код остаётся слово в слово. ---
         private Stage stage => host.Stage;

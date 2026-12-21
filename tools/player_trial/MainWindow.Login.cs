@@ -35,9 +35,11 @@ namespace PlayerTrial
     internal sealed partial class MainWindow : Window, ILoginHost
     {
 
-        // --- Фича входа (шаблон выноса, T111f5b, пункт 4): ленивое создание, конструктор окна не правится ---
+        // --- Фича входа (шаблон выноса, T111f5b, пункт 4): ленивое создание, конструктор окна не правится.
+        // Чужие фичи — узкие поверхности (правило 9, T111f5b3): профили — лениво через Func,
+        // фичи профилей и входа зовут друг друга в ответ. ---
         private LoginFeature? _login;
-        private LoginFeature login => _login ??= new LoginFeature(this, preGame, journal);
+        private LoginFeature login => _login ??= new LoginFeature(this, preGame, journal, () => Profiles, sceneCheckFeature);
 
         // --- ILoginHost: явная реализация окна (шаблон выноса, пункт 3; члены окна остаются на месте) ---
         Stage ILoginHost.Stage { get => stage; set => stage = value; }
@@ -85,10 +87,6 @@ namespace PlayerTrial
         void ILoginHost.EnterDuo() => EnterDuo();
         string ILoginHost.DuoHeaderText() => DuoHeaderText();
         void ILoginHost.FillDemoPlayer(int index, PlayerSide side, UserProfile? profile) => FillDemoPlayer(index, side, profile);
-        void ILoginHost.OpenProfiles() => OpenProfiles();
-        void ILoginHost.ApplyProfiles(bool openLibrary) => ApplyProfiles(openLibrary);
-        void ILoginHost.OpenSceneCheckAfterLogin() => OpenSceneCheckAfterLogin();
-        void ILoginHost.CalibrateSceneFromRitual(SceneInfo? frameScene) => CalibrateSceneFromRitual(frameScene);
         void ILoginHost.ApplyKnownBuilds() => ApplyKnownBuilds();
         int? ILoginHost.PlayerId => playerPicker.PlayerId;
 

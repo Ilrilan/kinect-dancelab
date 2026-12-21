@@ -12,7 +12,6 @@ using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -114,17 +113,38 @@ namespace PlayerTrial
         /// <summary>Отладочная строка окна: неудача сохранения сцены.</summary>
         void SayDebug(string line);
 
-        /// <summary>Игровое поле окна: доли точки проверки переводятся в координаты курсора (S114, T109s).</summary>
-        Grid shell { get; }
+        /// <summary>Ширина игровой площадки окна в пикселях (S114, T109s): доли точки проверки
+        /// переводятся в координаты курсора.</summary>
+        double ShellWidth { get; }
+
+        /// <summary>Высота игровой площадки окна в пикселях (S114, T109s).</summary>
+        double ShellHeight { get; }
     }
 
-    /// <summary>Узкая поверхность фичи быстрой проверки для фичи настройки сцены: ровно те методы
-    /// проверки, которые зовёт перенесённый код настройки (правка после влива T111f5b-SceneCheck).
-    /// Реализует SceneCheckFeature.</summary>
+    /// <summary>Узкая поверхность фичи быстрой проверки для чужих фич (правило 9 шаблона
+    /// выноса; правка после влива T111f5b-SceneCheck, проходные члены сняты T111f5b3):
+    /// запись сцены для фичи настройки, признаки проверки для фичи истории, открытие
+    /// проверки и калибровка для фич входа и обучения. Реализует SceneCheckFeature.</summary>
     internal interface ISceneCheckActions
     {
         /// <summary>Пишет сцену в файл этого запуска (S110, T109s): зовёт «Сохранить как есть» полной настройки.</summary>
         void SaveScene();
+
+        /// <summary>Быстрая проверка сцены идёт (S114, T109s): поле области, его читает и пишет
+        /// фича истории при уходе шапкой с проверки (T109t4).</summary>
+        bool SceneCheckActive { get; set; }
+
+        /// <summary>До каких часов проверки стоит итог, затем меню само (S126, T110ac); итога
+        /// нет — −1. Читает и пишет фича истории: уход с итога шапкой отменяет автоуход (T110ac).</summary>
+        double SceneCheckDoneUntil { get; set; }
+
+        /// <summary>Быстрая проверка сцены открывается после входа с пройденным ритуалом (S114,
+        /// T109s): зовут фичи входа и обучения (S114, T110d).</summary>
+        void OpenSceneCheckAfterLogin();
+
+        /// <summary>Ритуал калибрует сцену (S111, T109s): направление корпуса и точка игрока из
+        /// стойки, пол — из плоскости пола сенсора; зовёт фича входа (S111).</summary>
+        void CalibrateSceneFromRitual(SceneInfo? frameScene);
     }
 
     /// <summary>Быстрая проверка сцены и параметры сцены (specs/player/trial-scene.md, S114, S117,
@@ -150,7 +170,8 @@ namespace PlayerTrial
         private ReconstructedPose? NearestPoseForGestures() => host.NearestPoseForGestures();
         private ScreenPlane? GestureScreenPlane() => host.GestureScreenPlane();
         private void SayDebug(string line) => host.SayDebug(line);
-        private Grid shell => host.shell;
+        private double shellWidth => host.ShellWidth;
+        private double shellHeight => host.ShellHeight;
 
         // состояние области (перенесено из MainWindow.cs; sceneCheckAccept передан через конструктор)
         /// <summary>Точки быстрой проверки на экране (S114, T109s): левый верхний квадрант,
@@ -198,8 +219,17 @@ namespace PlayerTrial
 
         // --- Методы области (перенесены из MainWindow.SceneCheck.cs слово в слово) ---
 
-        // явная реализация узкой поверхности для фичи настройки: метод остаётся internal
+        // явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы и
+        // признаки остаются internal, члены поверхности ведут к ним
         void ISceneCheckActions.SaveScene() => SaveScene();
+
+        bool ISceneCheckActions.SceneCheckActive { get => sceneCheckActive; set => sceneCheckActive = value; }
+
+        double ISceneCheckActions.SceneCheckDoneUntil { get => sceneCheckDoneUntil; set => sceneCheckDoneUntil = value; }
+
+        void ISceneCheckActions.OpenSceneCheckAfterLogin() => OpenSceneCheckAfterLogin();
+
+        void ISceneCheckActions.CalibrateSceneFromRitual(SceneInfo? frameScene) => CalibrateSceneFromRitual(frameScene);
 
         /// <summary>
         /// Ритуал калибрует сцену (specs/player/trial-scene.md, S111, T109s): направление корпуса и
@@ -425,8 +455,8 @@ namespace PlayerTrial
             var circleX = mock.Left + (targetU * mock.Width);
             var circleY = mock.Top + ((1.0 - targetV) * mock.Height);
             var aim = new ScreenAim(
-                circleX / shell.ActualWidth,
-                1.0 - (circleY / shell.ActualHeight),
+                circleX / shellWidth,
+                1.0 - (circleY / shellHeight),
                 new AimRay(pointing.StillOrigin, (pointing.StillTip - pointing.StillOrigin).Normalized()));
             var plane = GestureScreenPlane();
             sceneCheckErrors[sceneCheckIndex] = plane == null

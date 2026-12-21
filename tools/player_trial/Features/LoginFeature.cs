@@ -109,19 +109,35 @@ namespace PlayerTrial
         void EnterDuo();
         string DuoHeaderText();
         void FillDemoPlayer(int index, PlayerSide side, UserProfile? profile);
-        void OpenProfiles();
-        void ApplyProfiles(bool openLibrary);
-        void OpenSceneCheckAfterLogin();
-        void CalibrateSceneFromRitual(SceneInfo? frameScene);
         void ApplyKnownBuilds();
         int? PlayerId { get; }
     }
 
+    /// <summary>Узкая поверхность фичи входа для чужих фич (правило 9 шаблона выноса):
+    /// панель входа вдвоём и мерки после ритуала. Реализует LoginFeature; профили зовут
+    /// ProfilesFeature (T111f5b3).</summary>
+    internal interface ILoginActions
+    {
+        /// <summary>Обновляет строки мест входа вдвоём (T107c2).</summary>
+        void UpdateDuoLoginPanel();
+
+        /// <summary>Мерки входа после ритуала на входе (S61) или null.</summary>
+        BodyMeasures? LoginMeasures();
+    }
+
     /// <summary>Фича входа (T111f5b): состояние и методы области «вход» — ритуал, места,
-    /// вход вдвоём; демо-вход. Показ — через ILoginView, общее состояние окна — через ILoginHost.</summary>
-    internal sealed class LoginFeature
+    /// вход вдвоём; демо-вход. Показ — через ILoginView, общее состояние окна — через
+    /// ILoginHost, чужие фичи — через узкие поверхности из конструктора: ISceneCheckActions
+    /// и ленивая IProfilesActions — окно передаёт Func, потому что фича профилей зовёт вход
+    /// в ответ (правило 9, T111f5b3).</summary>
+    internal sealed class LoginFeature : ILoginActions
     {
         private readonly ILoginHost host;
+        private readonly Func<IProfilesActions> profilesFactory; // лениво: профили зовут вход в ответ (T111f5b3)
+        private readonly ISceneCheckActions sceneCheck; // открытие проверки и калибровка — владелец SceneCheckFeature
+
+        /// <summary>Фича профилей: resolving в момент вызова, не в конструкторе (T111f5b3).</summary>
+        private IProfilesActions Profiles => profilesFactory();
 
         /// <summary>Меры входа вдвоём: их читают оставшиеся в окне методы входа (EnterDuo, EnterSolo).</summary>
         internal BodyMeasures?[] DuoRitualMeasures => duoRitualMeasures;
@@ -160,12 +176,21 @@ namespace PlayerTrial
         /// <summary>Подсказка после таймаута ритуала (S111, T109s).</summary>
         private const string RitualRestartHint = "Встаньте в кадр и повторите";
 
-        public LoginFeature(ILoginHost host, ILoginView preGame, SessionJournal? journal)
+        public LoginFeature(ILoginHost host, ILoginView preGame, SessionJournal? journal,
+            Func<IProfilesActions> profiles, ISceneCheckActions sceneCheck)
         {
             this.host = host;
             this.preGame = preGame;
             this.journal = journal;
+            this.profilesFactory = profiles;
+            this.sceneCheck = sceneCheck;
         }
+
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
+        // остаются internal, члены поверхности ведут к ним. ---
+        void ILoginActions.UpdateDuoLoginPanel() => UpdateDuoLoginPanel();
+
+        BodyMeasures? ILoginActions.LoginMeasures() => LoginMeasures();
 
         // --- Общее состояние окна: читается и пишется через ILoginHost (шаблон выноса, пункт 3) ---
         private Stage stage { get => host.Stage; set => host.Stage = value; }
@@ -215,10 +240,10 @@ namespace PlayerTrial
         private void EnterDuo() => host.EnterDuo();
         private string DuoHeaderText() => host.DuoHeaderText();
         private void FillDemoPlayer(int index, PlayerSide side, UserProfile? profile) => host.FillDemoPlayer(index, side, profile);
-        private void OpenProfiles() => host.OpenProfiles();
-        private void ApplyProfiles(bool openLibrary) => host.ApplyProfiles(openLibrary);
-        private void OpenSceneCheckAfterLogin() => host.OpenSceneCheckAfterLogin();
-        private void CalibrateSceneFromRitual(SceneInfo? frameScene) => host.CalibrateSceneFromRitual(frameScene);
+        private void OpenProfiles() => Profiles.OpenProfiles();
+        private void ApplyProfiles(bool openLibrary) => Profiles.ApplyProfiles(openLibrary);
+        private void OpenSceneCheckAfterLogin() => sceneCheck.OpenSceneCheckAfterLogin();
+        private void CalibrateSceneFromRitual(SceneInfo? frameScene) => sceneCheck.CalibrateSceneFromRitual(frameScene);
 
         /// <summary>Ступень окна (specs/player/trial-pre-game.md, S69, T68): экраны до трека вместо игрового экрана.</summary>
         internal void ShowPreGame(bool on)

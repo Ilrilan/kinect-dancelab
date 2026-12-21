@@ -44,6 +44,7 @@ namespace PlayerTrial
         ReconstructedPose? ISceneCheckHost.NearestPoseForGestures() => NearestPoseForGestures();
         ScreenPlane? ISceneCheckHost.GestureScreenPlane() => GestureScreenPlane();
         void ISceneCheckHost.SayDebug(string line) => SayDebug(line);
-        Grid ISceneCheckHost.shell => shell;
+        double ISceneCheckHost.ShellWidth => shell.ActualWidth;
+        double ISceneCheckHost.ShellHeight => shell.ActualHeight;
     }
 }

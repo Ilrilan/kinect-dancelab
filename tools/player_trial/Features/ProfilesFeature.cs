@@ -1,9 +1,10 @@
 // Features/ProfilesFeature.cs — фича профилей: список, создание, выбор, правка, удаление,
-// сохранение, история возвращается окном, замеры входа зовутся через поверхность окна (T111f5b).
-// Вынос из MainWindow.Profiles.cs по шаблону выноса фичи (specs/player/trial-architecture.md,
-// раздел «Фичи»): методы и поля области переехали слово в слово (подписи методов — только
-// private→internal); зависимости — две узкие поверхности IProfilesView и IProfilesHost,
-// журнал фича получает напрямую. Вид реализует IProfilesView в PreGameChrome.Profiles.cs.
+// сохранение (T111f5b). Вынос из MainWindow.Profiles.cs по шаблону выноса фичи
+// (specs/player/trial-architecture.md, раздел «Фичи»): методы и поля области переехали слово
+// в слово (подписи методов — только private→internal); зависимости — две узкие поверхности
+// IProfilesView и IProfilesHost, журнал фича получает напрямую, чужие фичи — поверхности
+// IHistoryActions, ILoginActions, ITutorialActions из конструктора (правило 9, T111f5b3).
+// Вид реализует IProfilesView в PreGameChrome.Profiles.cs.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -31,46 +32,50 @@ namespace PlayerTrial
     }
 
     /// <summary>Поверхность окна на время переноса: члены окна вне области, которые зовёт
-    /// перенесённый код (история попыток, панель входа вдвоём, мерки входа, обучение,
-    /// калибровка, строка статуса). Сужается с каждым шагом, к T111f7 — пустая.</summary>
+    /// перенесённый код (калибровка тела, сложения игроков, строка статуса). Сужается с
+    /// каждым шагом, к T111f7 — пустая. Сброс калибровки — проходной член к фиче попытки:
+    /// снимет задача владельцев флагов (T111f3-lite), поверхность IAttemptActions объявила
+    /// бы файл AttemptFeature.cs.</summary>
     internal interface IProfilesHost
     {
-        /// <summary>История читается при первом показе экрана профиля (trial-history, T103d2a).</summary>
-        void EnsureHistory();
-
-        /// <summary>Обновляет строки мест входа вдвоём (T107c2).</summary>
-        void UpdateDuoLoginPanel();
-
-        /// <summary>Мерки входа после ритуала на входе (S61) или null.</summary>
-        BodyMeasures? LoginMeasures();
-
-        /// <summary>История принадлежит профилю и удаляется вместе с ним (trial-history, S4).</summary>
-        void DeleteHistoryFile(string profileId);
-
         /// <summary>Смена текущего профиля сбрасывает калибровку тела (S67).</summary>
         void ResetBodyCalibration();
 
         /// <summary>Сложения игроков — пикеру выбора игрока (S131, T131b1).</summary>
         void ApplyKnownBuilds();
 
-        /// <summary>Обучение ещё не пройдено и пора его показать (S80).</summary>
-        bool TutorialDue();
-
-        /// <summary>Открывает обучение (S80).</summary>
-        void OpenTutorial();
-
         /// <summary>Строка статуса под окном (T68).</summary>
         void SetStatus(string text);
     }
 
+    /// <summary>Узкая поверхность фичи профилей для чужих фич (правило 9 шаблона выноса):
+    /// сохранение хранилища и открытие/применение профилей. Реализует ProfilesFeature;
+    /// обучение зовёт TutorialFeature, вход — LoginFeature (T111f5b3).</summary>
+    internal interface IProfilesActions
+    {
+        /// <summary>Запись хранилища профилей в файл (S67): зовёт обучение после зачёта (S80).</summary>
+        void SaveProfiles();
+
+        /// <summary>Открывает экран профилей с текущего экрана (S67).</summary>
+        void OpenProfiles();
+
+        /// <summary>Применяет профили и места входа; openLibrary — открыть библиотеку (S67).</summary>
+        void ApplyProfiles(bool openLibrary);
+    }
+
     /// <summary>Фича профилей: владеет хранилищем профилей запуска и методами области
     /// (создание, выбор, правка, удаление, сохранение, закрытие, места входа вдвоём);
-    /// показывает результат через IProfilesView, члены окна вне области зовёт через IProfilesHost.</summary>
-    internal sealed class ProfilesFeature
+    /// показывает результат через IProfilesView, члены окна вне области зовёт через
+    /// IProfilesHost, чужие фичи — через узкие поверхности из конструктора: история,
+    /// вход и обучение (правило 9, T111f5b3).</summary>
+    internal sealed class ProfilesFeature : IProfilesActions
     {
         private readonly IProfilesHost host;
         private readonly IProfilesView preGame;
         private readonly SessionJournal? journal;
+        private readonly IHistoryActions history; // фича истории: чтение и удаление истории (T111f5b3)
+        private readonly ILoginActions login;     // фича входа: панель входа вдвоём и мерки (T111f5b3)
+        private readonly ITutorialActions tutorial; // фича обучения: пора и открытие (T111f5b3)
 
         internal ProfileStoreState profiles = ProfileStoreState.Empty;
 
@@ -88,28 +93,40 @@ namespace PlayerTrial
 
         internal readonly bool[] duoSoloAsked = { false, false };
 
-        internal ProfilesFeature(IProfilesHost host, IProfilesView preGame, SessionJournal? journal)
+        internal ProfilesFeature(IProfilesHost host, IProfilesView preGame, SessionJournal? journal,
+            ITutorialActions tutorial, ILoginActions login, IHistoryActions history)
         {
             this.host = host;
             this.preGame = preGame;
             this.journal = journal;
+            this.tutorial = tutorial;
+            this.login = login;
+            this.history = history;
         }
 
-        // Члены окна вне области — через IProfilesHost. Пересылки нужны, чтобы перенесённый
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
+        // остаются internal, члены поверхности ведут к ним. ---
+        void IProfilesActions.SaveProfiles() => SaveProfiles();
+
+        void IProfilesActions.OpenProfiles() => OpenProfiles();
+
+        void IProfilesActions.ApplyProfiles(bool openLibrary) => ApplyProfiles(openLibrary);
+
+        // Члены окна и чужих фич — через поверхности. Пересылки нужны, чтобы перенесённый
         // код остался слово в слово.
-        private void EnsureHistory() => host.EnsureHistory();
+        private void EnsureHistory() => history.EnsureHistory();
 
-        private void UpdateDuoLoginPanel() => host.UpdateDuoLoginPanel();
+        private void UpdateDuoLoginPanel() => login.UpdateDuoLoginPanel();
 
-        private BodyMeasures? LoginMeasures() => host.LoginMeasures();
+        private BodyMeasures? LoginMeasures() => login.LoginMeasures();
 
-        private void DeleteHistoryFile(string profileId) => host.DeleteHistoryFile(profileId);
+        private void DeleteHistoryFile(string profileId) => history.DeleteHistoryFile(profileId);
 
         private void ResetBodyCalibration() => host.ResetBodyCalibration();
 
-        private bool TutorialDue() => host.TutorialDue();
+        private bool TutorialDue() => tutorial.TutorialDue();
 
-        private void OpenTutorial() => host.OpenTutorial();
+        private void OpenTutorial() => tutorial.OpenTutorial();
 
         private void SetStatus(string text) => host.SetStatus(text);
 

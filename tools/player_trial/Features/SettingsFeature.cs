@@ -90,13 +90,23 @@ namespace PlayerTrial
         EdgePager EdgePager { get; }                    // листалка краёв: удержание из настройки
     }
 
+    /// <summary>Узкая поверхность фичи настроек для чужих фич (правило 9 шаблона выноса):
+    /// маска способов подтверждения из включателей настройки. Реализует SettingsFeature;
+    /// обучение зовёт TutorialFeature (T111f5b3).</summary>
+    internal interface ISettingsActions
+    {
+        /// <summary>Маска способов из включателей настройки (S156, T156): пять полей настройки,
+        /// окно — единственный писатель маски контроллеру.</summary>
+        ConfirmMethods MethodsMask();
+    }
+
     /// <summary>Фича «настройки игры»: экран «Настройки» и применение настройки (T111f5b).
     /// Устройства — журнал, курсор жестов, голос, вход, приёмники удержания проверки сцены
     /// и быстрой проверки сцены, счётчик позы остановки, листалка краёв — читаются в момент
     /// вызова через ISettingsHost (правка после влива: фича создаётся в конструкторе окна
     /// раньше, чем окно создаёт устройства); состояние настройки живёт в окне и читается
     /// и пишется через ISettingsHost. Поведение не менялось: методы перенесены слово в слово.</summary>
-    internal sealed class SettingsFeature
+    internal sealed class SettingsFeature : ISettingsActions
     {
         private readonly ISettingsHost host;
         private readonly ISettingsView preGame; // поверхность показа; имя прежнее — тела методов не менялись
@@ -141,6 +151,10 @@ namespace PlayerTrial
         private DependencyProperty IsEnabledProperty => UIElement.IsEnabledProperty;
         private DependencyProperty TemplateProperty => Control.TemplateProperty;
         private void SetStatus(string text) => host.SetStatus(text);
+
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): метод
+        // остаётся internal, член поверхности ведёт к нему. ---
+        ConfirmMethods ISettingsActions.MethodsMask() => MethodsMask();
 
         /// <summary>Конструктор фичи запоминает только host и вид; устройства окно отдаёт
         /// в момент вызова через ISettingsHost (правка после влива: члены окна, создаваемые

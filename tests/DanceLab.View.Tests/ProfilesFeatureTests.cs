@@ -32,7 +32,7 @@ namespace DanceLab.View.Tests
             Directory.CreateDirectory(root);
             view = new RecordingView();
             host = new RecordingHost();
-            feature = new ProfilesFeature(host, view, null); // журнал null: устройство не проверяется без окна
+            feature = new ProfilesFeature(host, view, null, host.TutorialActions, host.LoginActions, host.HistoryActions); // журнал null: устройство не проверяется без окна
             feature.profilesPath = Path.Combine(root, "profiles.json"); // файл хранилища во временном каталоге
         }
 
@@ -57,11 +57,11 @@ namespace DanceLab.View.Tests
 
             feature.OpenProfiles();
 
-            Assert.Equal(1, host.EnsureHistoryCalls);
+            Assert.Equal(1, host.HistoryActions.EnsureHistoryCalls);
             Assert.Single(view.SetProfilesCalls);
             Assert.Equal(feature.profiles, view.SetProfilesCalls[0]);
             Assert.Equal(new[] { PreGameScreen.Profiles }, view.ShowCalls);
-            Assert.Equal(0, host.OpenTutorialCalls);
+            Assert.Equal(0, host.TutorialActions.OpenTutorialCalls);
         }
 
         /// <summary>«Сохранить» карточки без мерок входа: новый профиль становится текущим,
@@ -69,7 +69,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void CreateProfile_Solo_MakesCurrentAppliesAndOpensMenu()
         {
-            host.TutorialDueResult = false;
+            host.TutorialActions.TutorialDueResult = false;
 
             feature.CreateProfile("Тест", "#7FD3FF");
 
@@ -81,8 +81,8 @@ namespace DanceLab.View.Tests
             Assert.Equal(store.Profiles[0].Id, store.CurrentId);
             Assert.Equal(store.CurrentId, feature.appliedProfileId); // смена текущего применена (S67, T71)
             Assert.Equal(1, host.ResetBodyCalibrationCalls);
-            Assert.Equal(1, host.TutorialDueCalls);
-            Assert.Equal(0, host.OpenTutorialCalls);
+            Assert.Equal(1, host.TutorialActions.TutorialDueCalls);
+            Assert.Equal(0, host.TutorialActions.OpenTutorialCalls);
             Assert.Equal(new[] { PreGameScreen.Menu }, view.ShowCalls);
             Assert.Single(view.SetProfilesCalls);
             Assert.True(File.Exists(feature.profilesPath)); // хранилище записано (S68)
@@ -93,14 +93,14 @@ namespace DanceLab.View.Tests
         [Fact]
         public void CreateProfile_WithLoginMeasures_AppendsVersion()
         {
-            host.LoginMeasuresResult = new BodyMeasures(1.70, 0.40, 0.30, 0.55, 0.85, 0.55, 0);
+            host.LoginActions.LoginMeasuresResult = new BodyMeasures(1.70, 0.40, 0.30, 0.55, 0.85, 0.55, 0);
 
             feature.CreateProfile("Тест", "#7FD3FF");
 
             var profile = feature.profiles.Profiles.Single();
             Assert.Single(profile.Versions);
             Assert.Equal(1.70, profile.Versions[0].HeightM, 9);
-            Assert.Equal(1, host.LoginMeasuresCalls);
+            Assert.Equal(1, host.LoginActions.LoginMeasuresCalls);
         }
 
         /// <summary>Профиль для места входа вдвоём: попадает в хранилище и закрепляется за местом,
@@ -121,7 +121,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(duo.Id, feature.duoSlotProfiles[1]!.Id);
             Assert.Null(feature.duoSlotProfiles[0]);
             Assert.False(feature.duoSoloAsked[1]); // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)
-            Assert.Equal(1, host.UpdateDuoLoginPanelCalls);
+            Assert.Equal(1, host.LoginActions.UpdateDuoLoginPanelCalls);
             Assert.Equal(new[] { PreGameScreen.Login }, view.ShowCalls);
             Assert.Equal(before, feature.profiles.CurrentId); // правое место: текущим не становится (T107c2)
             Assert.Null(feature.appliedProfileId);
@@ -157,7 +157,7 @@ namespace DanceLab.View.Tests
             var anya = NewProfile("Аня");
             var guest = NewProfile("Гость");
             feature.profiles = new ProfileStoreState(new[] { anya, guest }, anya.Id);
-            host.TutorialDueResult = false;
+            host.TutorialActions.TutorialDueResult = false;
 
             feature.SelectProfile(guest.Id);
 
@@ -165,8 +165,8 @@ namespace DanceLab.View.Tests
             Assert.True(feature.profiles.Profiles.Single(p => p.Id == guest.Id).LastUsedUtc >= guest.LastUsedUtc);
             Assert.Equal(guest.Id, feature.appliedProfileId);
             Assert.Equal(1, host.ResetBodyCalibrationCalls); // смена текущего сбрасывает калибровку (S67)
-            Assert.Equal(1, host.LoginMeasuresCalls);
-            Assert.Equal(1, host.TutorialDueCalls);
+            Assert.Equal(1, host.LoginActions.LoginMeasuresCalls);
+            Assert.Equal(1, host.TutorialActions.TutorialDueCalls);
             Assert.Equal(new[] { PreGameScreen.Menu }, view.ShowCalls);
             Assert.Single(view.SetProfilesCalls);
             Assert.Equal(2, feature.profiles.Profiles.Count); // состав не менялся
@@ -183,7 +183,7 @@ namespace DanceLab.View.Tests
 
             feature.DeleteProfile(guest.Id);
 
-            Assert.Equal(new[] { guest.Id }, host.DeleteHistoryFileCalls);
+            Assert.Equal(new[] { guest.Id }, host.HistoryActions.DeleteHistoryFileCalls);
             Assert.Equal(new[] { anya }, feature.profiles.Profiles);
             Assert.Equal(anya.Id, feature.profiles.CurrentId); // текущий не менялся
             Assert.Single(view.SetProfilesCalls);
@@ -207,7 +207,7 @@ namespace DanceLab.View.Tests
             Assert.Null(feature.duoSlotCreating);
             Assert.Equal(new[] { false }, view.DuoCreateModeCalls);
             Assert.Equal(new[] { PreGameScreen.Records }, view.ShowCalls); // preGame.ProfileReturnScreen
-            Assert.Equal(0, host.UpdateDuoLoginPanelCalls);
+            Assert.Equal(0, host.LoginActions.UpdateDuoLoginPanelCalls);
         }
 
         /// <summary>«Отмена» перезаписи мерок: возврат на экран профиля без записи (S67).</summary>
@@ -245,12 +245,12 @@ namespace DanceLab.View.Tests
         {
             var anya = NewProfile("Аня");
             feature.profiles = new ProfileStoreState(new[] { anya }, anya.Id);
-            host.TutorialDueResult = true;
+            host.TutorialActions.TutorialDueResult = true;
 
             feature.ApplyProfiles(openLibrary: true);
 
             Assert.Equal(anya.Id, feature.appliedProfileId);
-            Assert.Equal(1, host.OpenTutorialCalls);
+            Assert.Equal(1, host.TutorialActions.OpenTutorialCalls);
             Assert.Empty(view.ShowCalls); // переход в меню не делается: открыт обучение (S80)
         }
 
@@ -284,41 +284,17 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Записывающая заглушка окна: что фича позвала у окна.</summary>
+        /// <summary>Записывающая заглушка окна: что фича позвала у окна; чужие фичи — заглушки
+        /// узких поверхностей (правило 9, T111f5b3).</summary>
         private sealed class RecordingHost : IProfilesHost
         {
-            public int EnsureHistoryCalls;
-            public int UpdateDuoLoginPanelCalls;
-            public int LoginMeasuresCalls;
-            public BodyMeasures? LoginMeasuresResult;
-            public readonly List<string> DeleteHistoryFileCalls = new List<string>();
+            internal readonly ProfilesHistoryStub HistoryActions = new ProfilesHistoryStub();
+            internal readonly ProfilesLoginStub LoginActions = new ProfilesLoginStub();
+            internal readonly ProfilesTutorialStub TutorialActions = new ProfilesTutorialStub();
+
             public int ResetBodyCalibrationCalls;
             public int ApplyKnownBuildsCalls;
-            public int TutorialDueCalls;
-            public bool TutorialDueResult;
-            public int OpenTutorialCalls;
             public readonly List<string> StatusCalls = new List<string>();
-
-            public void EnsureHistory()
-            {
-                EnsureHistoryCalls++;
-            }
-
-            public void UpdateDuoLoginPanel()
-            {
-                UpdateDuoLoginPanelCalls++;
-            }
-
-            public BodyMeasures? LoginMeasures()
-            {
-                LoginMeasuresCalls++;
-                return LoginMeasuresResult;
-            }
-
-            public void DeleteHistoryFile(string profileId)
-            {
-                DeleteHistoryFileCalls.Add(profileId);
-            }
 
             public void ResetBodyCalibration()
             {
@@ -330,21 +306,53 @@ namespace DanceLab.View.Tests
                 ApplyKnownBuildsCalls++;
             }
 
+            public void SetStatus(string text)
+            {
+                StatusCalls.Add(text);
+            }
+        }
+
+        /// <summary>Заглушка фичи истории (правило 9, T111f5b3).</summary>
+        internal sealed class ProfilesHistoryStub : IHistoryActions
+        {
+            public int EnsureHistoryCalls;
+            public readonly List<string> DeleteHistoryFileCalls = new List<string>();
+
+            public void EnsureHistory() => EnsureHistoryCalls++;
+
+            public void DeleteHistoryFile(string profileId) => DeleteHistoryFileCalls.Add(profileId);
+        }
+
+        /// <summary>Заглушка фичи входа (правило 9, T111f5b3).</summary>
+        internal sealed class ProfilesLoginStub : ILoginActions
+        {
+            public int UpdateDuoLoginPanelCalls;
+            public int LoginMeasuresCalls;
+            public BodyMeasures? LoginMeasuresResult;
+
+            public void UpdateDuoLoginPanel() => UpdateDuoLoginPanelCalls++;
+
+            public BodyMeasures? LoginMeasures()
+            {
+                LoginMeasuresCalls++;
+                return LoginMeasuresResult;
+            }
+        }
+
+        /// <summary>Заглушка фичи обучения (правило 9, T111f5b3).</summary>
+        internal sealed class ProfilesTutorialStub : ITutorialActions
+        {
+            public int TutorialDueCalls;
+            public bool TutorialDueResult;
+            public int OpenTutorialCalls;
+
             public bool TutorialDue()
             {
                 TutorialDueCalls++;
                 return TutorialDueResult;
             }
 
-            public void OpenTutorial()
-            {
-                OpenTutorialCalls++;
-            }
-
-            public void SetStatus(string text)
-            {
-                StatusCalls.Add(text);
-            }
+            public void OpenTutorial() => OpenTutorialCalls++;
         }
     }
 }

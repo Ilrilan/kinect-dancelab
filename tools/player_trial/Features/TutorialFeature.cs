@@ -69,31 +69,41 @@ namespace PlayerTrial
         /// <summary>Настройка игры: удержание шага наведения (S80, T110ae2).</summary>
         TuningSettings Tuning { get; }
 
-        /// <summary>Маска способов из включателей настройки (S156, T156): тот же метод окна,
-        /// которым окно раздаёт включатели контроллеру. Фича читает её для плана обучения
-        /// (S157) и возвращает ею маску после обучения и при обрыве.</summary>
-        ConfirmMethods MethodsMask();
-
         /// <summary>Ближайший человек по жестовым целям: силуэт обучения (S81).</summary>
         ReconstructedPose? NearestPoseForGestures();
+    }
 
-        /// <summary>Запись хранилища профилей после зачёта обучения (S80).</summary>
-        void SaveProfiles();
+    /// <summary>Узкая поверхность фичи обучения для чужих фич (правило 9 шаблона выноса):
+    /// пора ли обучение и его открытие. Реализует TutorialFeature; профили зовут
+    /// ProfilesFeature (T111f5b3).</summary>
+    internal interface ITutorialActions
+    {
+        /// <summary>Обучение ещё не пройдено и пора его показать (S80).</summary>
+        bool TutorialDue();
 
-        /// <summary>Быстрая проверка сцены после главного меню (S114, T110d).</summary>
-        void OpenSceneCheckAfterLogin();
+        /// <summary>Открывает обучение (S80).</summary>
+        void OpenTutorial();
     }
 
     /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; редакция 3, S137:
     /// шаг «Остановка танца»): фича области «tutorial» окна (T111f5b). Устройства (журнал, курсор,
-    /// трекер позы) и вид фича получает напрямую; остальные члены окна — через ITutorialHost.</summary>
-    internal sealed class TutorialFeature
+    /// трекер позы) и вид фича получает напрямую; остальные члены окна — через ITutorialHost,
+    /// чужие фичи — через узкие поверхности из конструктора: ISettingsActions, ISceneCheckActions
+    /// и ленивую IProfilesActions — окно передаёт Func, потому что фича профилей зовёт обучение
+    /// в ответ (правило 9, T111f5b3).</summary>
+    internal sealed class TutorialFeature : ITutorialActions
     {
         private readonly ITutorialHost host;
         private readonly ITutorialView preGame; // поверхность показа; имя прежнее — тела методов не менялись
         private readonly SessionJournal? journal; // устройство: назначается в конструкторе окна до создания фичи
         private readonly GestureController gestures; // устройство: владелец курсора, ссылка постоянная
         private readonly StopPoseTracker tutorialStopTracker; // передан из окна: создаётся в его конструкторе с общими параметрами (T110ae2)
+        private readonly Func<IProfilesActions> profilesFactory; // лениво: профили зовут обучение в ответ (T111f5b3)
+        private readonly ISettingsActions settings;              // маска способов — владелец SettingsFeature
+        private readonly ISceneCheckActions sceneCheck;          // открытие проверки — владелец SceneCheckFeature
+
+        /// <summary>Фича профилей: resolving в момент вызова, не в конструкторе (T111f5b3).</summary>
+        private IProfilesActions Profiles => profilesFactory();
 
         // члены окна вне области, которые перенесённые тела зовут по именам: чтение через поверхность,
         // имена сохранены — перенесённые тела не менялись
@@ -104,10 +114,10 @@ namespace PlayerTrial
         private double floorYm => host.FloorYm;
         private Options opts => host.Opts;
         private TuningSettings tuning => host.Tuning;
-        private ConfirmMethods MethodsMask() => host.MethodsMask();
+        private ConfirmMethods MethodsMask() => settings.MethodsMask();
         private ReconstructedPose? NearestPoseForGestures() => host.NearestPoseForGestures();
-        private void SaveProfiles() => host.SaveProfiles();
-        private void OpenSceneCheckAfterLogin() => host.OpenSceneCheckAfterLogin();
+        private void SaveProfiles() => Profiles.SaveProfiles();
+        private void OpenSceneCheckAfterLogin() => sceneCheck.OpenSceneCheckAfterLogin();
 
         // состояние области (перенесено из MainWindow.cs; tutorialStopTracker передан через конструктор)
         internal bool tutorialOn;                               // обучение идёт (открыто потоком, а не снимком)
@@ -124,15 +134,25 @@ namespace PlayerTrial
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2) и
         /// подписывается на нажатия целей: шаги «да» новых способов засчитывает фича (S157).</summary>
         public TutorialFeature(ITutorialHost host, ITutorialView preGame, SessionJournal? journal,
-            GestureController gestures, StopPoseTracker tutorialStopTracker)
+            GestureController gestures, StopPoseTracker tutorialStopTracker,
+            Func<IProfilesActions> profiles, ISettingsActions settings, ISceneCheckActions sceneCheck)
         {
             this.host = host;
             this.preGame = preGame;
             this.journal = journal;
             this.gestures = gestures;
             this.tutorialStopTracker = tutorialStopTracker;
+            this.profilesFactory = profiles;
+            this.settings = settings;
+            this.sceneCheck = sceneCheck;
             gestures.Activated += OnTutorialMethodActivated;
         }
+
+        // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
+        // остаются internal, члены поверхности ведут к ним. ---
+        bool ITutorialActions.TutorialDue() => TutorialDue();
+
+        void ITutorialActions.OpenTutorial() => OpenTutorial();
 
         /// <summary>Обучение открывается после входа: у текущего профиля оно не пройдено и сенсорная сессия запущена (S80).</summary>
         internal bool TutorialDue()

@@ -15,8 +15,9 @@ namespace PlayerTrial
     internal sealed partial class MainWindow : Window, IHistoryHost
     {
         /// <summary>Фича истории попыток, рекомендаций и советчика: создаётся при первом
-        /// обращении к области (T111f5c).</summary>
-        private HistoryFeature historyFeature => _historyFeature ??= new HistoryFeature(this, preGame);
+        /// обращении к области (T111f5c); чужие фичи переданы ленивыми свойствами окна, как
+        /// у настройки и проверки (правило 9, T111f5b3).</summary>
+        private HistoryFeature historyFeature => _historyFeature ??= new HistoryFeature(this, preGame, sceneSetupFeature, sceneCheckFeature);
 
         private HistoryFeature? _historyFeature;
 
@@ -51,14 +52,6 @@ namespace PlayerTrial
         System.Windows.Threading.Dispatcher IHistoryHost.Dispatcher => Dispatcher;
 
         void IHistoryHost.SayDebug(string line) => SayDebug(line);
-
-        bool IHistoryHost.SceneSetupActive => sceneSetupActive;
-
-        void IHistoryHost.AbandonSceneSetup() => AbandonSceneSetup();
-
-        bool IHistoryHost.SceneCheckActive { get => sceneCheckActive; set => sceneCheckActive = value; }
-
-        double IHistoryHost.SceneCheckDoneUntil { get => sceneCheckDoneUntil; set => sceneCheckDoneUntil = value; }
 
         List<RecordEntry> IHistoryHost.Catalog => catalog;
 

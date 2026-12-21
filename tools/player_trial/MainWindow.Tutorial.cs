@@ -16,9 +16,12 @@ namespace PlayerTrial
     {
         private TutorialFeature? _tutorial;
 
-        /// <summary>Фича обучения создаётся при первом обращении; конструктор окна не правился (шаблон выноса, п. 4).</summary>
+        /// <summary>Фича обучения создаётся при первом обращении; конструктор окна не правился
+        /// (шаблон выноса, п. 4). Чужие фичи — узкие поверхности (правило 9, T111f5b3): профили —
+        /// лениво через Func, фичи профилей и обучения зовут друг друга в ответ.</summary>
         private TutorialFeature tutorial => _tutorial ??= new TutorialFeature(
-            this, preGame, journal, gestures, tutorialStopTracker);
+            this, preGame, journal, gestures, tutorialStopTracker,
+            () => Profiles, settingsFeature, sceneCheckFeature);
 
         // Пересылки (шаблон выноса, п. 5): зовутся из других областей окна (Profiles, Input, Startup),
         // из подписок окна и из проверок (Regression/, Shots/).
@@ -39,9 +42,6 @@ namespace PlayerTrial
         double ITutorialHost.FloorYm => floorYm;
         Options ITutorialHost.Opts => opts;
         TuningSettings ITutorialHost.Tuning => tuning;
-        ConfirmMethods ITutorialHost.MethodsMask() => MethodsMask(); // тот же метод окна, что раздаёт включатели (S156, T156)
         ReconstructedPose? ITutorialHost.NearestPoseForGestures() => NearestPoseForGestures();
-        void ITutorialHost.SaveProfiles() => SaveProfiles();
-        void ITutorialHost.OpenSceneCheckAfterLogin() => OpenSceneCheckAfterLogin();
     }
 }

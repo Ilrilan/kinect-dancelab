@@ -10,6 +10,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DanceLab.Capture;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Canonical;
@@ -69,11 +70,15 @@ namespace DanceLab.View.Tests
         }
     }
 
-    /// <summary>Заглушка окна: члены ITutorialHost с записью вызовов процедур окна.</summary>
+    /// <summary>Заглушка окна: члены ITutorialHost с записью вызовов процедур окна; чужие фичи —
+    /// заглушки узких поверхностей (правило 9, T111f5b3).</summary>
     internal sealed class TutorialHostStub : ITutorialHost
     {
-        internal int SaveProfilesCalls;
-        internal int SceneCheckCalls;
+        internal readonly TutorialProfilesStub ProfilesActions = new TutorialProfilesStub();
+        internal readonly TutorialSceneCheckStub SceneCheckActions = new TutorialSceneCheckStub();
+
+        /// <summary>Заглушка настроек собирает маску из текущих включателей хоста (S156, T156).</summary>
+        internal TutorialSettingsStub SettingsActions => new TutorialSettingsStub(Tuning);
 
         public UiMode UiMode { get; set; } = UiMode.Game;
         public Stage Stage { get; set; } = Stage.PreGame;
@@ -87,28 +92,61 @@ namespace DanceLab.View.Tests
         {
             return null;
         }
+    }
 
-        /// <summary>Тот же сбор маски из включателей, что у окна (S156, T156).</summary>
+    /// <summary>Заглушка фичи профилей: считает записи хранилища после зачёта обучения (S80).</summary>
+    internal sealed class TutorialProfilesStub : IProfilesActions
+    {
+        internal int SaveProfilesCalls;
+
+        public void SaveProfiles() => SaveProfilesCalls++;
+
+        public void OpenProfiles()
+        {
+        }
+
+        public void ApplyProfiles(bool openLibrary)
+        {
+        }
+    }
+
+    /// <summary>Заглушка фичи настроек: маска способов из включателей, как у окна (S156, T156).</summary>
+    internal sealed class TutorialSettingsStub : ISettingsActions
+    {
+        private readonly TuningSettings tuning;
+
+        public TutorialSettingsStub(TuningSettings tuning) => this.tuning = tuning;
+
         public ConfirmMethods MethodsMask()
         {
             return new ConfirmMethods
             {
-                Nod = Tuning.Nod,
-                Shake = Tuning.Shake,
-                SideArm = Tuning.SideArm,
-                Foot = Tuning.Foot,
-                CursorHold = Tuning.CursorHold
+                Nod = tuning.Nod,
+                Shake = tuning.Shake,
+                SideArm = tuning.SideArm,
+                Foot = tuning.Foot,
+                CursorHold = tuning.CursorHold
             };
         }
+    }
 
-        public void SaveProfiles()
+    /// <summary>Заглушка фичи быстрой проверки: считает открытия проверки после обучения (S114, T110d).</summary>
+    internal sealed class TutorialSceneCheckStub : ISceneCheckActions
+    {
+        internal int SceneCheckCalls;
+
+        public bool SceneCheckActive { get; set; }
+
+        public double SceneCheckDoneUntil { get; set; }
+
+        public void SaveScene()
         {
-            SaveProfilesCalls++;
         }
 
-        public void OpenSceneCheckAfterLogin()
+        public void OpenSceneCheckAfterLogin() => SceneCheckCalls++;
+
+        public void CalibrateSceneFromRitual(SceneInfo? frameScene)
         {
-            SceneCheckCalls++;
         }
     }
 
@@ -138,7 +176,8 @@ namespace DanceLab.View.Tests
         private static TutorialFeature MakeFeature(TutorialHostStub host, TutorialViewStub view, GestureController controller)
         {
             controller.HoldSec = HoldSec;
-            return new TutorialFeature(host, view, null, controller, new StopPoseTracker(new StopPoseParams()));
+            return new TutorialFeature(host, view, null, controller, new StopPoseTracker(new StopPoseParams()),
+                () => host.ProfilesActions, host.SettingsActions, host.SceneCheckActions); // правило 9, T111f5b3
         }
 
         /// <summary>Включатели настройки (полный конструктор TuningSettings, S156).</summary>
@@ -225,11 +264,11 @@ namespace DanceLab.View.Tests
             var updated = host.Profiles.Current;
             Assert.NotNull(updated);
             Assert.NotNull(updated!.TutorialDoneUtc); // зачёт обучения записан в профиль (S80, T75)
-            Assert.Equal(1, host.SaveProfilesCalls);
+            Assert.Equal(1, host.ProfilesActions.SaveProfilesCalls);
             Assert.Single(view.ProfilesShown); // вид получил обновлённое хранилище
             Assert.Same(host.Profiles, view.ProfilesShown[0]);
             Assert.Equal(new[] { PreGameScreen.Tutorial, PreGameScreen.Menu }, view.Shown);
-            Assert.Equal(1, host.SceneCheckCalls);
+            Assert.Equal(1, host.SceneCheckActions.SceneCheckCalls);
         }
 
         /// <summary>Обучение уже завершено: повторное завершение ничего не делает (S80).</summary>
@@ -248,8 +287,8 @@ namespace DanceLab.View.Tests
 
             Assert.Equal(shownAfterOpen, view.Shown.Count);
             Assert.Empty(view.ProfilesShown);
-            Assert.Equal(0, host.SaveProfilesCalls);
-            Assert.Equal(0, host.SceneCheckCalls);
+            Assert.Equal(0, host.ProfilesActions.SaveProfilesCalls);
+            Assert.Equal(0, host.SceneCheckActions.SceneCheckCalls);
             Assert.Equal(profilesWrites, host.Profiles.Profiles.Count);
         }
 
@@ -435,7 +474,7 @@ namespace DanceLab.View.Tests
             feature.OpenTutorial();
 
             // шаг наведения: маска — из настроек, любое включённое нажатие (удержание в том числе)
-            AssertMask(controller.Methods, host.MethodsMask(), "шаг наведения");
+            AssertMask(controller.Methods, host.SettingsActions.MethodsMask(), "шаг наведения");
 
             feature.NextTutorialStep(); // шаг кивка
 
@@ -450,7 +489,7 @@ namespace DanceLab.View.Tests
             feature.StepTutorial(0.1);
 
             Assert.False(feature.tutorialOn);
-            AssertMask(controller.Methods, host.MethodsMask(), "после выхода");
+            AssertMask(controller.Methods, host.SettingsActions.MethodsMask(), "после выхода");
         }
 
         /// <summary>S157, T157: на шаге кивка удержание кнопку не нажимает — реальный контроллер

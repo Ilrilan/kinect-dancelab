@@ -43,7 +43,7 @@ namespace DanceLab.View.Tests
             {
                 var view = new StubView { LoginDuoMode = false };
                 var host = new StubHost();
-                var feature = new LoginFeature(host, view, null);
+                var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions);
                 Assert.False(feature.DuoLoginEngaged());
                 view.LoginDuoMode = true;
                 Assert.True(feature.DuoLoginEngaged());
@@ -57,7 +57,7 @@ namespace DanceLab.View.Tests
             {
                 var view = new StubView();
                 var host = new StubHost { RitualDemo = true };
-                var feature = new LoginFeature(host, view, null);
+                var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions);
                 host.DuoLoginDemo = true;
                 Assert.True(feature.DuoLoginEngaged());
                 host.DuoLoginDemo = false;
@@ -213,7 +213,7 @@ namespace DanceLab.View.Tests
                 host.DuoRitualMatch[1] = new ProfileMatch(Profile("Гость"), (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0);
 
                 feature.ApplyDuoAnswer(1, yes: false); // покачивание места с предложением — «Выбрать профиль» (S19)
-                Assert.Contains("OpenProfiles", host.Calls);
+                Assert.Contains("OpenProfiles", host.ProfilesActions.Calls); // фича входа зовёт фичу профилей напрямую (правило 9, T111f5b3)
                 Assert.Equal(1, host.DuoSlotChoosing); // выбор профиля — для правого места (T107c2)
                 Assert.Equal(0, view.SetRitualDuoCount);
             });
@@ -322,7 +322,7 @@ namespace DanceLab.View.Tests
         {
             var view = new StubView { LoginDuoMode = loginDuoMode };
             var host = new StubHost { RitualDemo = ritualDemo, LastRitualState = last ?? Waiting() };
-            var feature = new LoginFeature(host, view, null);
+            var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions);
             return (feature, view, host);
         }
 
@@ -470,32 +470,48 @@ namespace DanceLab.View.Tests
                 Calls.Add("FillDemoPlayer(" + index + ")");
             }
 
-            public void OpenProfiles()
-            {
-                Calls.Add("OpenProfiles");
-            }
-
-            public void ApplyProfiles(bool openLibrary)
-            {
-                Calls.Add("ApplyProfiles(" + openLibrary + ")");
-            }
-
-            public void OpenSceneCheckAfterLogin()
-            {
-                Calls.Add("OpenSceneCheckAfterLogin");
-            }
-
-            public void CalibrateSceneFromRitual(DanceLab.Capture.SceneInfo? frameScene)
-            {
-                Calls.Add("CalibrateSceneFromRitual");
-            }
-
             public int? PlayerId { get; set; }
 
             public void ApplyKnownBuilds()
             {
                 Calls.Add("ApplyKnownBuilds");
             }
+
+            // Чужие фичи — заглушки узких поверхностей (правило 9, T111f5b3).
+            internal readonly LoginProfilesStub ProfilesActions = new LoginProfilesStub();
+            internal readonly LoginSceneCheckStub SceneCheckActions = new LoginSceneCheckStub();
+        }
+
+        /// <summary>Заглушка фичи профилей: зовётся фичей входа (правило 9, T111f5b3).</summary>
+        internal sealed class LoginProfilesStub : IProfilesActions
+        {
+            public List<string> Calls { get; } = new List<string>();
+
+            public void SaveProfiles()
+            {
+            }
+
+            public void OpenProfiles() => Calls.Add("OpenProfiles");
+
+            public void ApplyProfiles(bool openLibrary) => Calls.Add("ApplyProfiles(" + openLibrary + ")");
+        }
+
+        /// <summary>Заглушка фичи быстрой проверки: зовётся фичей входа (правило 9, T111f5b3).</summary>
+        internal sealed class LoginSceneCheckStub : ISceneCheckActions
+        {
+            public List<string> Calls { get; } = new List<string>();
+
+            public bool SceneCheckActive { get; set; }
+
+            public double SceneCheckDoneUntil { get; set; }
+
+            public void SaveScene()
+            {
+            }
+
+            public void OpenSceneCheckAfterLogin() => Calls.Add("OpenSceneCheckAfterLogin");
+
+            public void CalibrateSceneFromRitual(DanceLab.Capture.SceneInfo? frameScene) => Calls.Add("CalibrateSceneFromRitual");
         }
     }
 }

@@ -11,7 +11,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
-using System.Windows.Controls;
 using DanceLab.Capture;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Reconstruction;
@@ -49,7 +48,8 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Записывающая заглушка окна: члены ISceneCheckHost с их аргументами; состояние
-    /// (общие поля окна) хранят простые поля, shell создаётся в STA-потоке.</summary>
+    /// (общие поля окна) хранят простые поля, площадка — числа без элемента окна (правило 9,
+    /// T111f5b3).</summary>
     internal sealed class StubSceneCheckHost : ISceneCheckHost
     {
         public List<string> Calls { get; } = new List<string>();
@@ -63,7 +63,8 @@ namespace DanceLab.View.Tests
         public PlayerSession? SessionValue;
         public bool GesturesFrozenValue = false;
         public ReconstructedPose? GestureDemoPoseValue = null;
-        public Grid ShellValue = null!;
+        public double ShellWidthValue = 100.0;
+        public double ShellHeightValue = 100.0;
 
         public SceneSettings Scene { get => SceneValue; set { SceneWrites++; SceneValue = value; } }
         public string ScenePath => ScenePathValue;
@@ -76,7 +77,8 @@ namespace DanceLab.View.Tests
         public ReconstructedPose? NearestPoseForGestures() => null;
         public ScreenPlane? GestureScreenPlane() => null;
         public void SayDebug(string line) => Calls.Add("SayDebug " + line);
-        public Grid shell => ShellValue;
+        public double ShellWidth => ShellWidthValue;
+        public double ShellHeight => ShellHeightValue;
     }
 
     /// <summary>Фича «быстрая проверка сцены» без окна (T111f5b): предложение без экрана, старт,
@@ -96,7 +98,7 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 var view = new StubSceneCheckView();
-                var host = new StubSceneCheckHost { ShellValue = new Grid() };
+                var host = new StubSceneCheckHost();
                 var feature = new SceneCheckFeature(host, view, null, new SceneSetupShowAccept(1.0, 3.0));
                 body(feature, view, host);
             });
