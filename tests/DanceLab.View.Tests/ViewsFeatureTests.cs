@@ -92,40 +92,40 @@ namespace DanceLab.View.Tests
             public void ClosePauseCameraScreens() => Calls.Add("ClosePauseCameraScreens");
             public void SetStatus(string text) => Calls.Add("SetStatus " + text);
 
-            public int viewCount { get; set; } = 1;
-            public Grid views { get; } = null!;
-            public Grid duoViews { get; } = null!;
-            public Grid ghostPanel { get; } = null!;
-            public Grid duoCenter { get; } = null!;
-            public Grid secondViewPanel { get; } = null!;
-            public TextBlock secondViewLabel { get; } = null!;
-            public TextBlock zoomValue { get; } = null!;
-            public Slider zoomSlider { get; } = null!;
-            public Canvas angleRing { get; } = null!;
-            public List<Button> ringButtons { get; } = new List<Button>();
-            public MediaElement media { get; } = null!;
-            public MediaElement media2 { get; } = null!;
-            public GhostCanvas ghost { get; } = null!;
-            public GhostCanvas secondGhost { get; } = null!;
-            public bool videoOk { get; set; }
-            public bool mediaOk { get; set; }
-            public bool paused { get; set; }
-            public bool musicEnded { get; set; }
-            public bool switchingCamera { get; set; }
-            public bool pendingResume { get; set; }
-            public TimeSpan? pendingRestore { get; set; }
-            public DateTime restartClockGuardUtc { get; set; }
-            public string? currentCamera { get; set; } = "c05";
-            public string? viewCamera { get; set; } = "c09";
-            public string? currentVideoFile { get; set; }
-            public string? currentVideoFile2 { get; set; }
-            public bool media2Ok { get; set; }
-            public int secondViewCorrections { get; set; }
-            public string secondViewCamera { get; set; } = "c02";
-            public string cardSeq { get; } = "mXX1";
-            public string appearancePath { get; set; } = string.Empty;
-            public List<RecordEntry> catalog { get; } = new List<RecordEntry>();
-            public UiMode uiMode { get; set; } = UiMode.Debug;
+            public int ViewCount { get; set; } = 1;
+            public Grid Views { get; } = null!;
+            public Grid DuoViews { get; } = null!;
+            public Grid GhostPanel { get; } = null!;
+            public Grid DuoCenter { get; } = null!;
+            public Grid SecondViewPanel { get; } = null!;
+            public TextBlock SecondViewLabel { get; } = null!;
+            public TextBlock ZoomValue { get; } = null!;
+            public Slider ZoomSlider { get; } = null!;
+            public Canvas AngleRing { get; } = null!;
+            public List<Button> RingButtons { get; } = new List<Button>();
+            public MediaElement Media { get; } = null!;
+            public MediaElement Media2 { get; } = null!;
+            public GhostCanvas Ghost { get; } = null!;
+            public GhostCanvas SecondGhost { get; } = null!;
+            public bool VideoOk { get; set; }
+            public bool MediaOk { get; set; }
+            public bool Paused { get; set; }
+            public bool MusicEnded { get; set; }
+            public bool SwitchingCamera { get; set; }
+            public bool PendingResume { get; set; }
+            public TimeSpan? PendingRestore { get; set; }
+            public DateTime RestartClockGuardUtc { get; set; }
+            public string? CurrentCamera { get; set; } = "c05";
+            public string? ViewCamera { get; set; } = "c09";
+            public string? CurrentVideoFile { get; set; }
+            public string? CurrentVideoFile2 { get; set; }
+            public bool Media2Ok { get; set; }
+            public int SecondViewCorrections { get; set; }
+            public string SecondViewCamera { get; set; } = "c02";
+            public string CardSeq { get; } = "mXX1";
+            public string AppearancePath { get; set; } = string.Empty;
+            public List<RecordEntry> Catalog { get; } = new List<RecordEntry>();
+            public UiMode UiMode { get; set; } = UiMode.Debug;
             public Brush Text { get; } = null!;
             public Brush RingIdle { get; } = null!;
             public Brush RingActive { get; } = null!;
@@ -145,7 +145,7 @@ namespace DanceLab.View.Tests
         public void AngleButtonLabel_Game_ShowsNumberWithoutLeadingZero()
         {
             var (feature, host, _, _) = Make();
-            host.uiMode = UiMode.Game;
+            host.UiMode = UiMode.Game;
 
             Assert.Equal("5", feature.AngleButtonLabel("c05"));
             Assert.Equal("1", feature.AngleButtonLabel("c01"));
@@ -155,7 +155,7 @@ namespace DanceLab.View.Tests
         public void AngleButtonLabel_Debug_ShowsCameraCode()
         {
             var (feature, host, _, _) = Make();
-            host.uiMode = UiMode.Debug;
+            host.UiMode = UiMode.Debug;
 
             Assert.Equal("c05", feature.AngleButtonLabel("c05"));
         }
@@ -174,11 +174,11 @@ namespace DanceLab.View.Tests
         public void PickCardView_StoresCamera_AndShowsCardRows()
         {
             var (feature, host, _, preGame) = Make();
-            host.uiMode = UiMode.Game;
+            host.UiMode = UiMode.Game;
 
             feature.PickCardView(3);
 
-            Assert.Equal("c03", host.viewCamera); // выбор положения запомнен
+            Assert.Equal("c03", host.ViewCamera); // выбор положения запомнен
             Assert.Equal(new[]
             {
                 "SetCameraPositions 9",       // каталог без видео: все девять положений
@@ -191,14 +191,14 @@ namespace DanceLab.View.Tests
         public void UpdateCardViewCamera_AlienCameraCode_ShowsDefaultC01_KeepsPick()
         {
             var (feature, host, _, preGame) = Make();
-            host.viewCamera = "c99"; // чужой код камеры
+            host.ViewCamera = "c99"; // чужой код камеры
 
             feature.UpdateCardViewCamera();
 
             // чужой код CameraNumber сжимает к 1: экран «Ракурс» показывает умолчание c01,
             // сохранённый выбор не переписывается (откат к c01 — только когда 1 нет среди
             // доступных положений с файлами; без файлов данных этот путь не проверяется)
-            Assert.Equal("c99", host.viewCamera);
+            Assert.Equal("c99", host.ViewCamera);
             Assert.Contains("SetViewCamera c01 9 False", preGame.Calls);
             Assert.Contains("SetCameraPositions 9", preGame.Calls);
         }
@@ -207,11 +207,11 @@ namespace DanceLab.View.Tests
         public void VoiceViewAngle_OnCard_StoresCamera_AndUpdatesLabel()
         {
             var (feature, host, game, preGame) = Make();
-            host.uiMode = UiMode.Debug;
+            host.UiMode = UiMode.Debug;
 
             feature.VoiceViewAngle(7, onPause: false);
 
-            Assert.Equal("c07", host.viewCamera);
+            Assert.Equal("c07", host.ViewCamera);
             Assert.Contains("SetViewCamera c07 9 False", preGame.Calls);
             Assert.Empty(game.Calls); // игровое оформление не трогается
         }
@@ -220,14 +220,14 @@ namespace DanceLab.View.Tests
         public void VoiceViewAngle_OnPause_SameCamera_ClosesCameraScreensOnly()
         {
             var (feature, host, game, _) = Make();
-            host.uiMode = UiMode.Game;
-            host.videoOk = false;      // запись без видео: меняются только ракурс и экраны
-            host.currentCamera = "c05";
+            host.UiMode = UiMode.Game;
+            host.VideoOk = false;      // запись без видео: меняются только ракурс и экраны
+            host.CurrentCamera = "c05";
 
             feature.VoiceViewAngle(5, onPause: true); // выбор текущего положения
 
             Assert.Contains("ClosePauseCameraScreens", host.Calls); // экраны ракурсов закрыты (S55)
-            Assert.Equal("c05", host.currentCamera); // ракурс не менялся
+            Assert.Equal("c05", host.CurrentCamera); // ракурс не менялся
             Assert.Empty(game.Calls); // SetCamera не зовётся
         }
 
@@ -235,17 +235,17 @@ namespace DanceLab.View.Tests
         public void SetViewsCount_SameCount_KeepsLayout_SavesAppearance()
         {
             var (feature, host, _, preGame) = Make();
-            host.uiMode = UiMode.Debug;
-            host.viewCount = 1;
-            host.appearancePath = Path.Combine(root, "appearance.json");
+            host.UiMode = UiMode.Debug;
+            host.ViewCount = 1;
+            host.AppearancePath = Path.Combine(root, "appearance.json");
 
             feature.SetViewsCount(1); // число ракурсов не меняется: носитель второго вида не трогается
 
             Assert.Contains("ApplyVideoLayout", host.Calls); // видимость панели согласована
             Assert.DoesNotContain(host.Calls, c => c.StartsWith("SetStatus")); // сохранение удалось без сообщений
-            Assert.True(File.Exists(host.appearancePath)); // выбор сохранён в хранилище сразу (S130)
+            Assert.True(File.Exists(host.AppearancePath)); // выбор сохранён в хранилище сразу (S130)
             Assert.Contains("SetViewsState 1 c02", preGame.Calls);
-            Assert.Equal(1, host.viewCount);
+            Assert.Equal(1, host.ViewCount);
         }
     }
 }

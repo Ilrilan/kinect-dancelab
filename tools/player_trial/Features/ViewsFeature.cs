@@ -46,7 +46,8 @@ namespace PlayerTrial
 
     /// <summary>Поверхность окна на время переноса (шаблон выноса фичи, п. 3): общее состояние
     /// приложения и члены окна вне области, которые перенесённый код зовёт; сужается с каждым
-    /// шагом, к T111f7 — пустая. Реализуется окном явной реализацией интерфейса.</summary>
+    /// шагом, к T111f7 — пустая. Реализуется окном явной реализацией интерфейса. Имена членов —
+    /// в PascalCase (T111f5b2); поля окна за поверхностью остаются с прежними именами.</summary>
     internal interface IViewsHost
     {
         // члены окна вне области
@@ -57,40 +58,40 @@ namespace PlayerTrial
         void SetStatus(string text);
 
         // общее состояние приложения (читают и пишут разные области)
-        int viewCount { get; set; }
-        Grid views { get; }
-        Grid duoViews { get; }
-        Grid ghostPanel { get; }
-        Grid duoCenter { get; }
-        Grid secondViewPanel { get; }
-        TextBlock secondViewLabel { get; }
-        TextBlock zoomValue { get; }
-        Slider zoomSlider { get; }
-        Canvas angleRing { get; }
-        List<Button> ringButtons { get; }
-        MediaElement media { get; }
-        MediaElement media2 { get; }
-        GhostCanvas ghost { get; }
-        GhostCanvas secondGhost { get; }
-        bool videoOk { get; }
-        bool mediaOk { get; }
-        bool paused { get; }
-        bool musicEnded { get; }
-        bool switchingCamera { get; set; }
-        bool pendingResume { get; set; }
-        TimeSpan? pendingRestore { get; set; }
-        DateTime restartClockGuardUtc { get; set; }
-        string? currentCamera { get; set; }
-        string? viewCamera { get; set; }
-        string? currentVideoFile { get; set; }
-        string? currentVideoFile2 { get; set; }
-        bool media2Ok { get; set; }
-        int secondViewCorrections { get; set; }
-        string secondViewCamera { get; set; }
-        string cardSeq { get; }
-        string appearancePath { get; }
-        List<RecordEntry> catalog { get; }
-        UiMode uiMode { get; }
+        int ViewCount { get; set; }
+        Grid Views { get; }
+        Grid DuoViews { get; }
+        Grid GhostPanel { get; }
+        Grid DuoCenter { get; }
+        Grid SecondViewPanel { get; }
+        TextBlock SecondViewLabel { get; }
+        TextBlock ZoomValue { get; }
+        Slider ZoomSlider { get; }
+        Canvas AngleRing { get; }
+        List<Button> RingButtons { get; }
+        MediaElement Media { get; }
+        MediaElement Media2 { get; }
+        GhostCanvas Ghost { get; }
+        GhostCanvas SecondGhost { get; }
+        bool VideoOk { get; }
+        bool MediaOk { get; }
+        bool Paused { get; }
+        bool MusicEnded { get; }
+        bool SwitchingCamera { get; set; }
+        bool PendingResume { get; set; }
+        TimeSpan? PendingRestore { get; set; }
+        DateTime RestartClockGuardUtc { get; set; }
+        string? CurrentCamera { get; set; }
+        string? ViewCamera { get; set; }
+        string? CurrentVideoFile { get; set; }
+        string? CurrentVideoFile2 { get; set; }
+        bool Media2Ok { get; set; }
+        int SecondViewCorrections { get; set; }
+        string SecondViewCamera { get; set; }
+        string CardSeq { get; }
+        string AppearancePath { get; }
+        List<RecordEntry> Catalog { get; }
+        UiMode UiMode { get; }
         Brush Text { get; }
         Brush RingIdle { get; }
         Brush RingActive { get; }
@@ -113,48 +114,49 @@ namespace PlayerTrial
             this.preGame = preGame;
         }
 
-        // --- Поверхность окна: общее состояние и члены вне области. Имена — как в окне,
-        // чтобы перенесённые тела остались слово в слово (шаблон выноса фичи, п. 3).
+        // --- Поверхность окна: общее состояние и члены вне области. Имена шимов — как поля окна,
+        // чтобы перенесённые тела остались слово в слово (шаблон выноса фичи, п. 3); члены
+        // поверхности — в PascalCase (T111f5b2).
         private void RestartDiag(string who, string extra) => host.RestartDiag(who, extra);
         private string? FindVideo(string? fileName) => host.FindVideo(fileName);
         private void ApplyVideoLayout() => host.ApplyVideoLayout();
         private void ClosePauseCameraScreens() => host.ClosePauseCameraScreens();
         private void SetStatus(string text) => host.SetStatus(text);
 
-        private int viewCount { get => host.viewCount; set => host.viewCount = value; }
-        private Grid views => host.views;
-        private Grid duoViews => host.duoViews;
-        private Grid ghostPanel => host.ghostPanel;
-        private Grid duoCenter => host.duoCenter;
-        private Grid secondViewPanel => host.secondViewPanel;
-        private TextBlock secondViewLabel => host.secondViewLabel;
-        private TextBlock zoomValue => host.zoomValue;
-        private Slider zoomSlider => host.zoomSlider;
-        private Canvas angleRing => host.angleRing;
-        private List<Button> ringButtons => host.ringButtons;
-        private MediaElement media => host.media;
-        private MediaElement media2 => host.media2;
-        private GhostCanvas ghost => host.ghost;
-        private GhostCanvas secondGhost => host.secondGhost;
-        private bool videoOk => host.videoOk;
-        private bool mediaOk => host.mediaOk;
-        private bool paused => host.paused;
-        private bool musicEnded => host.musicEnded;
-        private bool switchingCamera { get => host.switchingCamera; set => host.switchingCamera = value; }
-        private bool pendingResume { get => host.pendingResume; set => host.pendingResume = value; }
-        private TimeSpan? pendingRestore { get => host.pendingRestore; set => host.pendingRestore = value; }
-        private DateTime restartClockGuardUtc { get => host.restartClockGuardUtc; set => host.restartClockGuardUtc = value; }
-        private string? currentCamera { get => host.currentCamera; set => host.currentCamera = value; }
-        private string? viewCamera { get => host.viewCamera; set => host.viewCamera = value; }
-        private string? currentVideoFile { get => host.currentVideoFile; set => host.currentVideoFile = value; }
-        private string? currentVideoFile2 { get => host.currentVideoFile2; set => host.currentVideoFile2 = value; }
-        private bool media2Ok { get => host.media2Ok; set => host.media2Ok = value; }
-        private int secondViewCorrections { get => host.secondViewCorrections; set => host.secondViewCorrections = value; }
-        private string secondViewCamera { get => host.secondViewCamera; set => host.secondViewCamera = value; }
-        private string cardSeq => host.cardSeq;
-        private string appearancePath => host.appearancePath;
-        private List<RecordEntry> catalog => host.catalog;
-        private UiMode uiMode => host.uiMode;
+        private int viewCount { get => host.ViewCount; set => host.ViewCount = value; }
+        private Grid views => host.Views;
+        private Grid duoViews => host.DuoViews;
+        private Grid ghostPanel => host.GhostPanel;
+        private Grid duoCenter => host.DuoCenter;
+        private Grid secondViewPanel => host.SecondViewPanel;
+        private TextBlock secondViewLabel => host.SecondViewLabel;
+        private TextBlock zoomValue => host.ZoomValue;
+        private Slider zoomSlider => host.ZoomSlider;
+        private Canvas angleRing => host.AngleRing;
+        private List<Button> ringButtons => host.RingButtons;
+        private MediaElement media => host.Media;
+        private MediaElement media2 => host.Media2;
+        private GhostCanvas ghost => host.Ghost;
+        private GhostCanvas secondGhost => host.SecondGhost;
+        private bool videoOk => host.VideoOk;
+        private bool mediaOk => host.MediaOk;
+        private bool paused => host.Paused;
+        private bool musicEnded => host.MusicEnded;
+        private bool switchingCamera { get => host.SwitchingCamera; set => host.SwitchingCamera = value; }
+        private bool pendingResume { get => host.PendingResume; set => host.PendingResume = value; }
+        private TimeSpan? pendingRestore { get => host.PendingRestore; set => host.PendingRestore = value; }
+        private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
+        private string? currentCamera { get => host.CurrentCamera; set => host.CurrentCamera = value; }
+        private string? viewCamera { get => host.ViewCamera; set => host.ViewCamera = value; }
+        private string? currentVideoFile { get => host.CurrentVideoFile; set => host.CurrentVideoFile = value; }
+        private string? currentVideoFile2 { get => host.CurrentVideoFile2; set => host.CurrentVideoFile2 = value; }
+        private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
+        private int secondViewCorrections { get => host.SecondViewCorrections; set => host.SecondViewCorrections = value; }
+        private string secondViewCamera { get => host.SecondViewCamera; set => host.SecondViewCamera = value; }
+        private string cardSeq => host.CardSeq;
+        private string appearancePath => host.AppearancePath;
+        private List<RecordEntry> catalog => host.Catalog;
+        private UiMode uiMode => host.UiMode;
         private Brush Text => host.Text;
         private Brush RingIdle => host.RingIdle;
         private Brush RingActive => host.RingActive;

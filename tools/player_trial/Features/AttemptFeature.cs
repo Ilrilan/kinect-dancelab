@@ -20,9 +20,6 @@ using DanceLab.Core.Play;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Settings;
 using DanceLab.View;
-using UserBody = PlayerTrial.MainWindow.UserBody;
-using PlayerRun = PlayerTrial.MainWindow.PlayerRun;
-using StopwatchLike = PlayerTrial.MainWindow.StopwatchLike;
 
 namespace PlayerTrial
 {
@@ -155,8 +152,8 @@ namespace PlayerTrial
         System.Diagnostics.Stopwatch RestartDiagClock { get; }
         int RestartDiagRun { get; set; }
         List<string> RestartDiagLines { get; }
-        StopwatchLike MusicTailClock { get; }
-        StopwatchLike FallbackClock { get; }
+        IAttemptClock MusicTailClock { get; }
+        IAttemptClock FallbackClock { get; }
         DispatcherTimer CountdownTimer { get; }
         Slider ZoomSlider { get; }
         Grid VideoPanel { get; }
@@ -187,11 +184,70 @@ namespace PlayerTrial
         string MenuHintText { get; }
     }
 
+    /// <summary>Часы трека окна (StopwatchLike — закрытый вложенный тип окна): ровно те члены,
+    /// которые перенесённый код зовёт (замер T111f5b2: SetRate у musicTailClock — 3, Restart
+    /// у fallbackClock — 2; образец IRecordCardClock). Окно отдаёт адаптеры над вложенным классом
+    /// (MainWindow.Play.cs), тип окна фиче не виден.</summary>
+    internal interface IAttemptClock
+    {
+        /// <summary>Сменить коэффициент скорости часов без скачка времени.</summary>
+        void SetRate(double rate);
+
+        /// <summary>Часы с нуля.</summary>
+        void Restart();
+    }
+
+    /// <summary>Личное состояние человека (UserBody — закрытый вложенный тип окна): ровно те члены,
+    /// которые перенесённый код читает и пишет (замер поиском T111f5b2, таблица в отчёте задачи).
+    /// Окно отдаёт адаптер над вложенным классом (MainWindow.Play.cs).</summary>
+    internal interface IAttemptBody
+    {
+        HeadingUnwrapper Heading { get; }
+        bool Calibrated { get; set; }
+        DateTime? CalibStart { get; set; }
+        long LastCalibUs { get; set; }
+        IReadOnlyDictionary<string, LimbLengths>? Bones { get; set; }
+        double CalibLegM { get; set; }
+        List<double> ArmLU { get; }
+        List<double> ArmLL { get; }
+        List<double> ArmRU { get; }
+        List<double> ArmRL { get; }
+        List<double> LegLU { get; }
+        List<double> LegLL { get; }
+        List<double> LegRU { get; }
+        List<double> LegRL { get; }
+        TrialScorer? Scorer { get; set; }
+        TrialScore? LastScore { get; set; }
+        double LastScoredT { get; set; }
+
+        /// <summary>Попытка в ходу (trial-history, раздел 2): фича только поднимает, читают окно и карточка.</summary>
+        bool AttemptOpen { set; }
+
+        double CoverageSum { get; set; }
+        int CoverageCount { get; set; }
+
+        /// <summary>Кадр последнего тика кода игрока: его же кормится распознавание позы остановки.</summary>
+        CanonicalFrame? LastFrame { get; set; }
+    }
+
+    /// <summary>Игрок пары (PlayerRun — закрытый вложенный тип окна): ровно те члены, которые
+    /// перенесённый код читает (замер T111f5b2; записей нет — состав и личные поля пары ведёт окно).
+    /// Окно отдаёт адаптеры над вложенным классом (MainWindow.Play.cs).</summary>
+    internal interface IAttemptDuoRun
+    {
+        string Name { get; }
+        TrialScore? LastScore { get; }
+        double CoverageSum { get; }
+        int CoverageCount { get; }
+        CanonicalFrame? LastFrame { get; }
+    }
+
     /// <summary>Фича хода танца: живой ход и HUD, пауза и продолжить, попытка и отсчёт, ожидание
     /// начальной позы, поза остановки, итоги, экрани паузы, следящий кадр и калибровка одного
     /// игрока (specs/player/trial-dance-flow.md; T111f5b). Устройства (журнал, носители, призрак,
-    /// следящий кадр, пикер, трекеры позы) и soloBody/duoPlayers фича получает напрямую;
-    /// остальные члены окна — через IAttemptHost.</summary>
+    /// следящий кадр, пикер, трекеры позы) фича получает напрямую; личное состояние игроков —
+    /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
+    /// вложенных типов окна), остальные члены окна — через IAttemptHost.</summary>
     internal sealed class AttemptFeature
     {
         private readonly IAttemptHost host;
@@ -203,8 +259,8 @@ namespace PlayerTrial
         private readonly GhostCanvas ghost;
         private readonly FrameFollower follower;
         private readonly PlayerPicker playerPicker;
-        private readonly UserBody soloBody;
-        private readonly PlayerRun[] duoPlayers;
+        private readonly IAttemptBody soloBody;
+        private readonly IAttemptDuoRun[] duoPlayers;
         private readonly StopPoseTracker[] stopPoseTrackers;
         private readonly StopPoseParams stopPoseParams;
         private readonly TextBlock countdownText;
@@ -257,8 +313,8 @@ namespace PlayerTrial
         private System.Diagnostics.Stopwatch restartDiagClock => host.RestartDiagClock;
         private int restartDiagRun { get => host.RestartDiagRun; set => host.RestartDiagRun = value; }
         private List<string> restartDiagLines => host.RestartDiagLines;
-        private StopwatchLike musicTailClock => host.MusicTailClock;
-        private StopwatchLike fallbackClock => host.FallbackClock;
+        private IAttemptClock musicTailClock => host.MusicTailClock;
+        private IAttemptClock fallbackClock => host.FallbackClock;
         private Slider zoomSlider => host.ZoomSlider;
         private Grid videoPanel => host.VideoPanel;
         private ScaleTransform videoZoom => host.VideoZoom;
@@ -363,8 +419,8 @@ namespace PlayerTrial
             GhostCanvas ghost,
             FrameFollower follower,
             PlayerPicker playerPicker,
-            UserBody soloBody,
-            PlayerRun[] duoPlayers,
+            IAttemptBody soloBody,
+            IAttemptDuoRun[] duoPlayers,
             StopPoseTracker[] stopPoseTrackers,
             StopPoseParams stopPoseParams,
             TextBlock countdownText,
@@ -548,7 +604,7 @@ namespace PlayerTrial
         /// Возвращает сравнение последнего кадра для краски и канонический кадр для призрака;
         /// null — кадра не было.
         /// </summary>
-        internal TrialComparison? StepUserBody(UserBody body, double t, ReconstructedPose? pose,
+        internal TrialComparison? StepUserBody(IAttemptBody body, double t, ReconstructedPose? pose,
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score = true)
         {
@@ -636,7 +692,7 @@ namespace PlayerTrial
 
 
         /// <summary>Пока не откалибровано: копим длины костей реконструктора (раз на кадр); после CalibrationSeconds считаем медианы и фиксируем. Личное состояние человека — body (T107d).</summary>
-        internal void CollectCalibration(UserBody body, IReadOnlyDictionary<string, LimbLengths> lengths, long deviceTimeUs)
+        internal void CollectCalibration(IAttemptBody body, IReadOnlyDictionary<string, LimbLengths> lengths, long deviceTimeUs)
         {
             if (body.Calibrated || deviceTimeUs == body.LastCalibUs)
             {
@@ -1531,7 +1587,7 @@ namespace PlayerTrial
         /// <summary>
         /// Тик распознавания позы остановки (S101): пока трек идёт (не пауза, не отсчёт, не итоговая
         /// карточка), каждый тик кормит StopPoseTracker кадром игрока — тем же каноническим кадром,
-        /// что идёт в оценку (UserBody.LastFrame из StepUserBody); реальное время тика копится здесь
+        /// что идёт в оценку (IAttemptBody.LastFrame из StepUserBody); реальное время тика копится здесь
         /// (удержание не зависит от скорости трека). В игре вдвоём по трекеру на игрока, срабатывание
         /// любого ставит паузу. На отрезках, где позу держит сам эталон (интервалы StopPoseSearch.Find,
         /// пересчитываются при загрузке записи и смене скорости, контракт «Замер по каталогу»), Update
@@ -1707,7 +1763,7 @@ namespace PlayerTrial
 
         /// <summary>
         /// Тик ожидания начальной позы (S104-S105): на каждом тике окно сравнивает кадр каждого
-        /// игрока (UserBody.LastFrame из UpdateLive; без сенсора — синтетический кадр
+        /// игрока (IAttemptBody.LastFrame из UpdateLive; без сенсора — синтетический кадр
         /// startGateDemoFrame) с позой track.Sample(0). «Встал»: MeanDeviationRad не больше
         /// мёртвой зоны TrialParams.DeadZone и покрытие не меньше минимума (CoverageOk),
         /// непрерывно не меньше времени удержания из настроек (правило удержаний, T110v,

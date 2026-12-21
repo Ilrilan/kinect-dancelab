@@ -159,11 +159,20 @@ namespace PlayerTrial
         void SetRate(double rate);
     }
 
-    /// <summary>Игрок пары (PlayerRun — закрытый вложенный тип окна): ровно тот член,
-    /// который зовёт перенесённый код (ProfileId).</summary>
+    /// <summary>Игрок пары (PlayerRun — закрытый вложенный тип окна): ровно те члены, которые
+    /// зовёт перенесённый код — карточка (ProfileId) и история (T111f5b2: запись попытки игрока
+    /// читает его оценку и накопители и гасит «попытку в ходу»).</summary>
     internal interface IRecordCardDuoRun
     {
         string? ProfileId { get; }
+
+        bool AttemptOpen { get; set; }
+
+        TrialScore? LastScore { get; }
+
+        double CoverageSum { get; }
+
+        int CoverageCount { get; }
     }
 
     /// <summary>Фича карточки записи и каталога: стили, записи, скорость (specs/player/trial-pre-game.md,

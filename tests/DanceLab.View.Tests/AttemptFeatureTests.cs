@@ -110,8 +110,8 @@ namespace DanceLab.View.Tests
         public GhostCanvas GhostValue = null!;
         public FrameFollower FollowerValue = null!;
         public PlayerPicker PlayerPickerValue = null!;
-        public MainWindow.UserBody SoloBodyValue = null!;
-        public MainWindow.PlayerRun[] DuoPlayersValue = null!;
+        public StubAttemptBody SoloBodyValue = null!;
+        public StubAttemptDuoRun[] DuoPlayersValue = null!;
         public StopPoseTracker[] StopPoseTrackersValue = null!;
         public StopPoseParams StopPoseParamsValue = new StopPoseParams();
         public TextBlock CountdownTextValue = null!;
@@ -130,8 +130,8 @@ namespace DanceLab.View.Tests
         public TextBlock[] FinalDuoBigsValue = null!;
         public TextBlock[] FinalDuoStatsValue = null!;
         public TextBlock FinalDuoDurationValue = null!;
-        public MainWindow.StopwatchLike MusicTailClockValue = null!;
-        public MainWindow.StopwatchLike FallbackClockValue = null!;
+        public StubAttemptClock MusicTailClockValue = null!;
+        public StubAttemptClock FallbackClockValue = null!;
         public System.Diagnostics.Stopwatch RestartDiagClockValue = System.Diagnostics.Stopwatch.StartNew();
 
         public void SetupWpf()
@@ -142,8 +142,8 @@ namespace DanceLab.View.Tests
             GhostValue = new GhostCanvas();
             FollowerValue = new FrameFollower(new Dictionary<string, CamTrack>());
             PlayerPickerValue = new PlayerPicker();
-            SoloBodyValue = new MainWindow.UserBody();
-            DuoPlayersValue = new[] { new MainWindow.PlayerRun(), new MainWindow.PlayerRun() };
+            SoloBodyValue = new StubAttemptBody();
+            DuoPlayersValue = new[] { new StubAttemptDuoRun(), new StubAttemptDuoRun() };
             StopPoseTrackersValue = new[] { new StopPoseTracker(StopPoseParamsValue), new StopPoseTracker(StopPoseParamsValue) };
             CountdownTextValue = new TextBlock();
             CountdownBoxValue = new ComboBox();
@@ -161,8 +161,8 @@ namespace DanceLab.View.Tests
             FinalDuoBigsValue = new[] { new TextBlock(), new TextBlock() };
             FinalDuoStatsValue = new[] { new TextBlock(), new TextBlock() };
             FinalDuoDurationValue = new TextBlock();
-            MusicTailClockValue = new MainWindow.StopwatchLike();
-            FallbackClockValue = new MainWindow.StopwatchLike();
+            MusicTailClockValue = new StubAttemptClock();
+            FallbackClockValue = new StubAttemptClock();
         }
 
         // поведение окна вне области
@@ -217,8 +217,8 @@ namespace DanceLab.View.Tests
         public System.Diagnostics.Stopwatch RestartDiagClock => RestartDiagClockValue;
         public int RestartDiagRun { get => RestartDiagRunValue; set => RestartDiagRunValue = value; }
         public List<string> RestartDiagLines => RestartDiagLinesValue;
-        public MainWindow.StopwatchLike MusicTailClock => MusicTailClockValue;
-        public MainWindow.StopwatchLike FallbackClock => FallbackClockValue;
+        public IAttemptClock MusicTailClock => MusicTailClockValue;
+        public IAttemptClock FallbackClock => FallbackClockValue;
         public DispatcherTimer CountdownTimer => CountdownTimerValue;
         public Slider ZoomSlider => null!;
         public Grid VideoPanel => null!;
@@ -243,6 +243,53 @@ namespace DanceLab.View.Tests
         public bool StartGateSessionDemo { get => StartGateSessionDemoValue; set => StartGateSessionDemoValue = value; }
         public bool PauseMenuOpen { get => PauseMenuOpenValue; set => PauseMenuOpenValue = value; }
         public string MenuHintText => MenuHintTextValue;
+    }
+
+    /// <summary>Заглушка личного состояния человека (T111f5b2): узкая поверхность IAttemptBody
+    /// вместо вложенного типа окна MainWindow.UserBody.</summary>
+    internal sealed class StubAttemptBody : IAttemptBody
+    {
+        public HeadingUnwrapper Heading { get; } = new HeadingUnwrapper();
+        public bool Calibrated { get; set; }
+        public DateTime? CalibStart { get; set; }
+        public long LastCalibUs { get; set; } = -1;
+        public IReadOnlyDictionary<string, LimbLengths>? Bones { get; set; }
+        public double CalibLegM { get; set; }
+        public List<double> ArmLU { get; } = new List<double>();
+        public List<double> ArmLL { get; } = new List<double>();
+        public List<double> ArmRU { get; } = new List<double>();
+        public List<double> ArmRL { get; } = new List<double>();
+        public List<double> LegLU { get; } = new List<double>();
+        public List<double> LegLL { get; } = new List<double>();
+        public List<double> LegRU { get; } = new List<double>();
+        public List<double> LegRL { get; } = new List<double>();
+        public TrialScorer? Scorer { get; set; }
+        public TrialScore? LastScore { get; set; }
+        public double LastScoredT { get; set; } = double.NaN;
+        public bool AttemptOpen { set { } }
+        public double CoverageSum { get; set; }
+        public int CoverageCount { get; set; }
+        public CanonicalFrame? LastFrame { get; set; }
+    }
+
+    /// <summary>Заглушка игрока пары (T111f5b2): узкая поверхность IAttemptDuoRun вместо
+    /// вложенного типа окна MainWindow.PlayerRun.</summary>
+    internal sealed class StubAttemptDuoRun : IAttemptDuoRun
+    {
+        public string Name { get; set; } = string.Empty;
+        public TrialScore? LastScore { get; set; }
+        public double CoverageSum { get; set; }
+        public int CoverageCount { get; set; }
+        public CanonicalFrame? LastFrame { get; set; }
+    }
+
+    /// <summary>Заглушка часов (T111f5b2): узкая поверхность IAttemptClock вместо вложенного
+    /// типа окна MainWindow.StopwatchLike.</summary>
+    internal sealed class StubAttemptClock : IAttemptClock
+    {
+        public void SetRate(double rate) { }
+
+        public void Restart() { }
     }
 
     /// <summary>Фича «ход танца» без окна (T111f5b): меню паузы, отсчёт, ожидание позы, поза

@@ -40,12 +40,97 @@ namespace PlayerTrial
         private AttemptFeature? _attemptFeature;
 
         /// <summary>Фича «ход танца» (запуск, пауза, отсчёт, ожидание позы, поза остановки, итоги,
-        /// экрани паузы) (T111f5b): создаётся лениво, при первом обращении из пересылок.</summary>
+        /// экрани паузы) (T111f5b): создаётся лениво, при первом обращении из пересылок. Личное
+        /// состояние человека и игроки пары идут адаптерами над вложенными классами окна
+        /// (T111f5b2): типы soloBody/duoPlayers фиче не видны.</summary>
         private AttemptFeature attemptFeature => _attemptFeature ??= new AttemptFeature(this, game, journal,
-            media, media2, speedMedia, ghost, follower, playerPicker, soloBody, duoPlayers, stopPoseTrackers,
+            media, media2, speedMedia, ghost, follower, playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers,
             stopPoseParams, countdownText, countdownBox, countdownTimer, playButton, hud, finalCard, finalTitle,
             finalTotal, finalStats, finalSoloStack, finalDuoGrid, finalDuoNames, finalDuoTitles, finalDuoBigs,
             finalDuoStats, finalDuoDuration);
+
+        // --- Адаптеры над вложенными классами окна (образец — ClockForward/DuoRunForward в
+        // MainWindow.Card.cs): фича видит узкие поверхности IAttemptBody/IAttemptDuoRun/
+        // IAttemptClock, не типы окна (T111f5b2). Имена попытки, чтобы не путать с
+        // пересылками карточки (fallbackClockForward, musicTailClockForward в Card). ---
+
+        /// <summary>Личное состояние одиночной игры: один адаптер на soloBody (поле только для чтения).</summary>
+        private IAttemptBody? _attemptSoloBody;
+        private IAttemptBody attemptSoloBody => _attemptSoloBody ??= new AttemptBodyForward(soloBody);
+
+        /// <summary>Игроки пары: один набор адаптеров на состав пары (duoPlayers только для чтения,
+        /// элементы не переназначаются — состав за сеанс не меняется).</summary>
+        private IAttemptDuoRun[]? _attemptDuoPlayers;
+        private IAttemptDuoRun[] attemptDuoPlayers => _attemptDuoPlayers ??= new IAttemptDuoRun[]
+        {
+            new AttemptDuoRunForward(duoPlayers[0]),
+            new AttemptDuoRunForward(duoPlayers[1]),
+        };
+
+        /// <summary>Часы от конца файла музыки: один адаптер на поле окна.</summary>
+        private IAttemptClock? _attemptMusicTailClock;
+        private IAttemptClock attemptMusicTailClock => _attemptMusicTailClock ??= new AttemptClockForward(musicTailClock);
+
+        /// <summary>Часы резерва без видео: один адаптер на поле окна.</summary>
+        private IAttemptClock? _attemptFallbackClock;
+        private IAttemptClock attemptFallbackClock => _attemptFallbackClock ??= new AttemptClockForward(fallbackClock);
+
+        /// <summary>Пересылка к личному состоянию человека (UserBody): ровно члены, которые
+        /// перенесённый код читает и пишет (замер T111f5b2).</summary>
+        private sealed class AttemptBodyForward : IAttemptBody
+        {
+            private readonly UserBody body;
+
+            public AttemptBodyForward(UserBody body) { this.body = body; }
+
+            public HeadingUnwrapper Heading => body.Heading;
+            public bool Calibrated { get => body.Calibrated; set => body.Calibrated = value; }
+            public DateTime? CalibStart { get => body.CalibStart; set => body.CalibStart = value; }
+            public long LastCalibUs { get => body.LastCalibUs; set => body.LastCalibUs = value; }
+            public IReadOnlyDictionary<string, LimbLengths>? Bones { get => body.Bones; set => body.Bones = value; }
+            public double CalibLegM { get => body.CalibLegM; set => body.CalibLegM = value; }
+            public List<double> ArmLU => body.ArmLU;
+            public List<double> ArmLL => body.ArmLL;
+            public List<double> ArmRU => body.ArmRU;
+            public List<double> ArmRL => body.ArmRL;
+            public List<double> LegLU => body.LegLU;
+            public List<double> LegLL => body.LegLL;
+            public List<double> LegRU => body.LegRU;
+            public List<double> LegRL => body.LegRL;
+            public TrialScorer? Scorer { get => body.Scorer; set => body.Scorer = value; }
+            public TrialScore? LastScore { get => body.LastScore; set => body.LastScore = value; }
+            public double LastScoredT { get => body.LastScoredT; set => body.LastScoredT = value; }
+            public bool AttemptOpen { set => body.AttemptOpen = value; }
+            public double CoverageSum { get => body.CoverageSum; set => body.CoverageSum = value; }
+            public int CoverageCount { get => body.CoverageCount; set => body.CoverageCount = value; }
+            public CanonicalFrame? LastFrame { get => body.LastFrame; set => body.LastFrame = value; }
+        }
+
+        /// <summary>Пересылка к игроку пары (PlayerRun): ровно члены, которые перенесённый код читает.</summary>
+        private sealed class AttemptDuoRunForward : IAttemptDuoRun
+        {
+            private readonly PlayerRun run;
+
+            public AttemptDuoRunForward(PlayerRun run) { this.run = run; }
+
+            public string Name => run.Name;
+            public TrialScore? LastScore => run.LastScore;
+            public double CoverageSum => run.CoverageSum;
+            public int CoverageCount => run.CoverageCount;
+            public CanonicalFrame? LastFrame => run.LastFrame;
+        }
+
+        /// <summary>Пересылка к часам окна (StopwatchLike): ровно члены, которые перенесённый код зовёт.</summary>
+        private sealed class AttemptClockForward : IAttemptClock
+        {
+            private readonly StopwatchLike clock;
+
+            public AttemptClockForward(StopwatchLike clock) { this.clock = clock; }
+
+            public void Restart() => clock.Restart();
+
+            public void SetRate(double rate) => clock.SetRate(rate);
+        }
 
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
 
@@ -58,7 +143,7 @@ namespace PlayerTrial
         private TrialComparison? StepUserBody(UserBody body, double t, ReconstructedPose? pose,
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score = true)
-            => attemptFeature.StepUserBody(body, t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, out userFrame, score);
+            => attemptFeature.StepUserBody(new AttemptBodyForward(body), t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, out userFrame, score);
 
         private void ResetUserDisplay() => attemptFeature.ResetUserDisplay();
 
@@ -152,8 +237,8 @@ namespace PlayerTrial
         System.Diagnostics.Stopwatch IAttemptHost.RestartDiagClock => restartDiagClock;
         int IAttemptHost.RestartDiagRun { get => restartDiagRun; set => restartDiagRun = value; }
         List<string> IAttemptHost.RestartDiagLines => restartDiagLines;
-        StopwatchLike IAttemptHost.MusicTailClock => musicTailClock;
-        StopwatchLike IAttemptHost.FallbackClock => fallbackClock;
+        IAttemptClock IAttemptHost.MusicTailClock => attemptMusicTailClock;
+        IAttemptClock IAttemptHost.FallbackClock => attemptFallbackClock;
         DispatcherTimer IAttemptHost.CountdownTimer => countdownTimer;
         Slider IAttemptHost.ZoomSlider => zoomSlider;
         Grid IAttemptHost.VideoPanel => videoPanel;

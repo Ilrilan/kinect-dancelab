@@ -80,7 +80,7 @@ namespace PlayerTrial
 
         bool IHistoryHost.DuoAttemptOn() => DuoAttemptOn();
 
-        PlayerRun[] IHistoryHost.DuoPlayers => duoPlayers;
+        IRecordCardDuoRun[] IHistoryHost.DuoPlayers => duoPlayersForward; // те же кешированные адаптеры, что у карточки (T111f5b2)
 
         RecordEntry? IHistoryHost.TitleEntry(string seq) => TitleEntry(seq);
 

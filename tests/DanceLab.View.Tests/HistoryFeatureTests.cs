@@ -17,7 +17,6 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
 using PlayerTrial;
-using PlayerRun = PlayerTrial.MainWindow.PlayerRun;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -79,7 +78,7 @@ namespace DanceLab.View.Tests
         public bool SceneCheckActiveValue;
         public double SceneCheckDoneUntilValue;
         public bool DuoAttemptOnValue;
-        public PlayerRun[] DuoPlayersValue = { new PlayerRun(), new PlayerRun() };
+        public StubHistoryDuoRun[] DuoPlayersValue = { new StubHistoryDuoRun(), new StubHistoryDuoRun() };
         public RecordEntry? TitleEntryValue;
         public Dispatcher DispatcherValue = Dispatcher.CurrentDispatcher;
 
@@ -114,8 +113,23 @@ namespace DanceLab.View.Tests
         public TrialScore? LastScore { get; set; }
         public double CoverageSum { get; set; }
         public int CoverageCount { get; set; }
-        public PlayerRun[] DuoPlayers => DuoPlayersValue;
+        public IRecordCardDuoRun[] DuoPlayers => DuoPlayersValue;
         public Dispatcher Dispatcher => DispatcherValue;
+    }
+
+    /// <summary>Заглушка игрока пары (T111f5b2): поверхность IRecordCardDuoRun вместо вложенного
+    /// типа окна MainWindow.PlayerRun.</summary>
+    internal sealed class StubHistoryDuoRun : IRecordCardDuoRun
+    {
+        public string? ProfileId { get; set; }
+
+        public bool AttemptOpen { get; set; }
+
+        public TrialScore? LastScore { get; set; }
+
+        public double CoverageSum { get; set; }
+
+        public int CoverageCount { get; set; }
     }
 
     /// <summary>Фича «история попыток, рекомендации и советчик» без окна (T111f5c): запись и
@@ -235,7 +249,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void AppendAttempt_Duo_WritesPerPlayerRun()
         {
-            var run = new PlayerRun { ProfileId = "duo-player", AttemptOpen = true, LastScore = Score(0.7), CoverageSum = 1.0, CoverageCount = 4 };
+            var run = new StubHistoryDuoRun { ProfileId = "duo-player", AttemptOpen = true, LastScore = Score(0.7), CoverageSum = 1.0, CoverageCount = 4 };
 
             feature.AppendAttempt(done: true, sec: 90.0, run);
 
@@ -252,8 +266,8 @@ namespace DanceLab.View.Tests
         public void AppendAttemptsForAll_Duo_WritesBothPlayersSoloWritesOne()
         {
             var pid = SetCurrentProfile("Игрок один");
-            var run1 = new PlayerRun { ProfileId = "duo-left", AttemptOpen = true, LastScore = Score(0.6) };
-            var run2 = new PlayerRun { ProfileId = "duo-right", AttemptOpen = true, LastScore = Score(0.5) };
+            var run1 = new StubHistoryDuoRun { ProfileId = "duo-left", AttemptOpen = true, LastScore = Score(0.6) };
+            var run2 = new StubHistoryDuoRun { ProfileId = "duo-right", AttemptOpen = true, LastScore = Score(0.5) };
             host.DuoAttemptOnValue = true;
             host.DuoPlayersValue = new[] { run1, run2 };
 

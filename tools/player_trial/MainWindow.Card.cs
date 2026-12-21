@@ -126,8 +126,12 @@ namespace PlayerTrial
         private IRecordCardClock? _musicTailClockForward;
         private IRecordCardClock musicTailClockForward => _musicTailClockForward ??= new ClockForward(this, fallback: false);
 
-        /// <summary>Игроки пары: PlayerRun — закрытый вложенный тип окна; адаптер отдаёт фиче ProfileId.</summary>
-        private IRecordCardDuoRun[] duoPlayersForward => new IRecordCardDuoRun[]
+        /// <summary>Игроки пары: PlayerRun — закрытый вложенный тип окна; адаптер отдаёт фиче ProfileId.
+        /// Один набор адаптеров на состав пары (T111f5b2, правка критика): состав фиксирован — поле
+        /// duoPlayers только для чтения и создаётся с окном, элементы не переназначаются, поэтому
+        /// набор кешируется лениво и заменяется только с новым составом пары.</summary>
+        private IRecordCardDuoRun[]? _duoPlayersForward;
+        private IRecordCardDuoRun[] duoPlayersForward => _duoPlayersForward ??= new IRecordCardDuoRun[]
         {
             new DuoRunForward(duoPlayers[0]),
             new DuoRunForward(duoPlayers[1]),
@@ -156,7 +160,8 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Пересылка к игроку пары: ровно тот член, который зовёт перенесённый код фичи.</summary>
+        /// <summary>Пересылка к игроку пары: ровно члены, которые зовут перенесённый код карточки
+        /// и истории (T111f5b2: историю зовёт через тот же набор адаптеров duoPlayersForward).</summary>
         private sealed class DuoRunForward : IRecordCardDuoRun
         {
             private readonly PlayerRun run;
@@ -164,6 +169,14 @@ namespace PlayerTrial
             public DuoRunForward(PlayerRun run) { this.run = run; }
 
             public string? ProfileId => run.ProfileId;
+
+            public bool AttemptOpen { get => run.AttemptOpen; set => run.AttemptOpen = value; }
+
+            public TrialScore? LastScore => run.LastScore;
+
+            public double CoverageSum => run.CoverageSum;
+
+            public int CoverageCount => run.CoverageCount;
         }
     }
 }

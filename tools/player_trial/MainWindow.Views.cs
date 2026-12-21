@@ -68,40 +68,40 @@ namespace PlayerTrial
         void IViewsHost.ClosePauseCameraScreens() => ClosePauseCameraScreens();
         void IViewsHost.SetStatus(string text) => SetStatus(text);
 
-        int IViewsHost.viewCount { get => viewCount; set => viewCount = value; }
-        Grid IViewsHost.views => views;
-        Grid IViewsHost.duoViews => duoViews;
-        Grid IViewsHost.ghostPanel => ghostPanel;
-        Grid IViewsHost.duoCenter => duoCenter;
-        Grid IViewsHost.secondViewPanel => secondViewPanel;
-        TextBlock IViewsHost.secondViewLabel => secondViewLabel;
-        TextBlock IViewsHost.zoomValue => zoomValue;
-        Slider IViewsHost.zoomSlider => zoomSlider;
-        Canvas IViewsHost.angleRing => angleRing;
-        List<Button> IViewsHost.ringButtons => ringButtons;
-        MediaElement IViewsHost.media => media;
-        MediaElement IViewsHost.media2 => media2;
-        GhostCanvas IViewsHost.ghost => ghost;
-        GhostCanvas IViewsHost.secondGhost => secondGhost;
-        bool IViewsHost.videoOk => videoOk;
-        bool IViewsHost.mediaOk => mediaOk;
-        bool IViewsHost.paused => paused;
-        bool IViewsHost.musicEnded => musicEnded;
-        bool IViewsHost.switchingCamera { get => switchingCamera; set => switchingCamera = value; }
-        bool IViewsHost.pendingResume { get => pendingResume; set => pendingResume = value; }
-        TimeSpan? IViewsHost.pendingRestore { get => pendingRestore; set => pendingRestore = value; }
-        DateTime IViewsHost.restartClockGuardUtc { get => restartClockGuardUtc; set => restartClockGuardUtc = value; }
-        string? IViewsHost.currentCamera { get => currentCamera; set => currentCamera = value; }
-        string? IViewsHost.viewCamera { get => viewCamera; set => viewCamera = value; }
-        string? IViewsHost.currentVideoFile { get => currentVideoFile; set => currentVideoFile = value; }
-        string? IViewsHost.currentVideoFile2 { get => currentVideoFile2; set => currentVideoFile2 = value; }
-        bool IViewsHost.media2Ok { get => media2Ok; set => media2Ok = value; }
-        int IViewsHost.secondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
-        string IViewsHost.secondViewCamera { get => secondViewCamera; set => secondViewCamera = value; }
-        string IViewsHost.cardSeq => cardSeq;
-        string IViewsHost.appearancePath => appearancePath;
-        List<RecordEntry> IViewsHost.catalog => catalog;
-        UiMode IViewsHost.uiMode => uiMode;
+        int IViewsHost.ViewCount { get => viewCount; set => viewCount = value; }
+        Grid IViewsHost.Views => views;
+        Grid IViewsHost.DuoViews => duoViews;
+        Grid IViewsHost.GhostPanel => ghostPanel;
+        Grid IViewsHost.DuoCenter => duoCenter;
+        Grid IViewsHost.SecondViewPanel => secondViewPanel;
+        TextBlock IViewsHost.SecondViewLabel => secondViewLabel;
+        TextBlock IViewsHost.ZoomValue => zoomValue;
+        Slider IViewsHost.ZoomSlider => zoomSlider;
+        Canvas IViewsHost.AngleRing => angleRing;
+        List<Button> IViewsHost.RingButtons => ringButtons;
+        MediaElement IViewsHost.Media => media;
+        MediaElement IViewsHost.Media2 => media2;
+        GhostCanvas IViewsHost.Ghost => ghost;
+        GhostCanvas IViewsHost.SecondGhost => secondGhost;
+        bool IViewsHost.VideoOk => videoOk;
+        bool IViewsHost.MediaOk => mediaOk;
+        bool IViewsHost.Paused => paused;
+        bool IViewsHost.MusicEnded => musicEnded;
+        bool IViewsHost.SwitchingCamera { get => switchingCamera; set => switchingCamera = value; }
+        bool IViewsHost.PendingResume { get => pendingResume; set => pendingResume = value; }
+        TimeSpan? IViewsHost.PendingRestore { get => pendingRestore; set => pendingRestore = value; }
+        DateTime IViewsHost.RestartClockGuardUtc { get => restartClockGuardUtc; set => restartClockGuardUtc = value; }
+        string? IViewsHost.CurrentCamera { get => currentCamera; set => currentCamera = value; }
+        string? IViewsHost.ViewCamera { get => viewCamera; set => viewCamera = value; }
+        string? IViewsHost.CurrentVideoFile { get => currentVideoFile; set => currentVideoFile = value; }
+        string? IViewsHost.CurrentVideoFile2 { get => currentVideoFile2; set => currentVideoFile2 = value; }
+        bool IViewsHost.Media2Ok { get => media2Ok; set => media2Ok = value; }
+        int IViewsHost.SecondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
+        string IViewsHost.SecondViewCamera { get => secondViewCamera; set => secondViewCamera = value; }
+        string IViewsHost.CardSeq => cardSeq;
+        string IViewsHost.AppearancePath => appearancePath;
+        List<RecordEntry> IViewsHost.Catalog => catalog;
+        UiMode IViewsHost.UiMode => uiMode;
         Brush IViewsHost.Text => Text;
         Brush IViewsHost.RingIdle => RingIdle;
         Brush IViewsHost.RingActive => RingActive;

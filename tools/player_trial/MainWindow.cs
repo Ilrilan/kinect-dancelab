@@ -553,7 +553,7 @@ namespace PlayerTrial
         /// тело, мерки и длина ноги из профиля, время потери; личное состояние человека (калибровка,
         /// разворот взгляда, счётчик оценки, накопители покрытия, признак «попытка в ходу») — в
         /// унаследованном UserBody (T107d).</summary>
-        internal sealed class PlayerRun : UserBody
+        private sealed class PlayerRun : UserBody
         {
             public PlayerSide Side;
 
@@ -896,7 +896,7 @@ namespace PlayerTrial
         /// даёт к нему прежние имена полей), игроки пары наследуют тот же набор в PlayerRun; общее
         /// на кадр (пол floorYm и его калибровка) остаётся на окне.
         /// </summary>
-        internal class UserBody
+        private class UserBody
         {
             public readonly HeadingUnwrapper Heading = new HeadingUnwrapper();
 
@@ -1076,7 +1076,7 @@ namespace PlayerTrial
         /// Мини-часы на случай, когда видео не нашлось: призраки всё равно двигаются по реальному времени.
         /// Прошедшее время умножается на коэффициент скорости (S17), смена коэффициента не даёт скачка.
         /// </summary>
-        internal sealed class StopwatchLike
+        private sealed class StopwatchLike
         {
             private readonly System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             private double accumulated;

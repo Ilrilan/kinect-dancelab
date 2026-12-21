@@ -14,7 +14,6 @@ using System.Windows.Threading;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerRun = PlayerTrial.MainWindow.PlayerRun;
 
 namespace PlayerTrial
 {
@@ -75,7 +74,9 @@ namespace PlayerTrial
 
         bool DuoAttemptOn();
 
-        PlayerRun[] DuoPlayers { get; }
+        /// <summary>Игроки пары: адаптеры над вложенным типом окна (IRecordCardDuoRun), тот же
+        /// кешированный набор, что у карточки записи (T111f5b2).</summary>
+        IRecordCardDuoRun[] DuoPlayers { get; }
 
         RecordEntry? TitleEntry(string seq);
 
@@ -225,7 +226,7 @@ namespace PlayerTrial
         /// его оценка (Total01, Errors) и среднее покрытие по его накопителям, его признак
         /// «попытка в ходу» и то же правило трети танца; игрок без оценки не пишется. Файл —
         /// тот же HistoryPath по идентификатору профиля игрока, названия и стиль записи те же.</summary>
-        internal void AppendAttempt(bool done, double sec, PlayerRun run)
+        internal void AppendAttempt(bool done, double sec, IRecordCardDuoRun run)
         {
             var open = run.AttemptOpen;
             run.AttemptOpen = false; // вызов означает конец попытки (итог, уход, рестарт, закрытие)
