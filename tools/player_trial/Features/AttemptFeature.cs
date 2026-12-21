@@ -1438,43 +1438,15 @@ namespace PlayerTrial
             if (DuoAttemptOn()) { ShowFinalOverlayDuoCore(); } else { ShowFinalOverlayCore(); }
         }
 
-        /// <summary>Ядро итога одиночной игры (T111f3c1a): прежнее тело без перехода;
-        /// зовут вход и чужая группа (конец носителя).</summary>
+        /// <summary>Ядро итога одиночной игры (T111f3c1a): прежнее тело без перехода; тексты
+        /// карточки строит FinalCardTexts.Solo (T111f8r); зовут вход и чужая группа
+        /// (конец носителя).</summary>
         private void ShowFinalOverlayCore()
         {
             game.SetFinalLayout(false); // вариант вдвоём не показывать (T107d)
             var score = lastScore;
             var isGame = uiMode == UiMode.Game;
-            string title, total, stats;
-            double totalFontSize;
-            if (score == null)
-            {
-                title = "Трек закончен";
-                if (isGame)
-                {
-                    total = "Подключите сенсор, чтобы получить оценку";
-                    totalFontSize = 32; // длинное пояснение: размер итога 88 не влезает в экран
-                    stats = "«Старт» запускает попытку с отсчётом, «К трекам» ведёт в библиотеку.";
-                }
-                else
-                {
-                    total = "без оценки";
-                    totalFontSize = 40;
-                    stats = "Сенсор не видел танцора, итог не накоплен." + Environment.NewLine
-                        + "«Старт» или Space: попытка заново.";
-                }
-            }
-            else
-            {
-                title = "Трек пройден";
-                totalFontSize = 72;
-                var inv = CultureInfo.InvariantCulture;
-                total = (score.Total01 * 100).ToString("0", inv) + "%";
-                var coverage = coverageCount > 0 ? coverageSum / coverageCount : score.Coverage;
-                stats = "Грубые ошибки: " + score.Errors.ToString(inv) + Environment.NewLine
-                    + "Покрытие: " + (coverage * 100).ToString("0", inv) + "%" + Environment.NewLine
-                    + "Длительность: " + TimeSpan.FromSeconds(finalDurationSec).ToString(@"mm\:ss", inv);
-            }
+            var (title, total, stats, totalFontSize) = FinalCardTexts.Solo(isGame, score, coverageSum, coverageCount, finalDurationSec);
 
             game.SetFinalCard(title, total, stats, totalFontSize);
             game.SetFinalCardVisible(!isGame); // в игре карточку рисует игровой слой
@@ -1505,35 +1477,12 @@ namespace PlayerTrial
         /// покрытие (среднее по накопителям игрока); у игрока без оценки «Игрока не видели»;
         /// длительность общая. Отладочная карточка показывает те же две колонки. Шрифты и
         /// отступы — те же, что у карточки итога одиночной игры. Перехода нет (T111f3c1a).
+        /// Тексты колонок строит FinalCardTexts.Duo (T111f8r).
         /// </summary>
         private void ShowFinalOverlayDuoCore()
         {
-            var inv = CultureInfo.InvariantCulture;
             var isGame = uiMode == UiMode.Game;
-            var columns = new List<GameChrome.DuoFinalColumn>(2);
-            for (var i = 0; i < 2; i++)
-            {
-                var run = duoPlayers[i];
-                var score = run.LastScore;
-                var column = new GameChrome.DuoFinalColumn { Name = run.Name };
-                if (score == null)
-                {
-                    column.Title = "Трек закончен";
-                    column.Big = "Игрока не видели";
-                }
-                else
-                {
-                    column.Title = "Трек пройден";
-                    column.Big = (score.Total01 * 100).ToString("0", inv) + "%";
-                    var coverage = run.CoverageCount > 0 ? run.CoverageSum / run.CoverageCount : score.Coverage;
-                    column.Stats = "Грубые ошибки: " + score.Errors.ToString(inv) + Environment.NewLine
-                        + "Покрытие: " + (coverage * 100).ToString("0", inv) + "%";
-                }
-
-                columns.Add(column);
-            }
-
-            var duration = "Длительность: " + TimeSpan.FromSeconds(finalDurationSec).ToString(@"mm\:ss", inv);
+            var (columns, duration) = FinalCardTexts.Duo(duoPlayers, finalDurationSec);
             game.SetFinalDuoCard(columns, duration); // отладочная карточка — те же две колонки
             game.SetFinalLayout(true);
             game.SetFinalCardVisible(!isGame); // в игре карточку рисует игровой слой
