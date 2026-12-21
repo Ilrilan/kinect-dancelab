@@ -222,7 +222,6 @@ namespace PlayerTrial
         TrialParams TrialParams { get; }
         CanonicalFrame? StopPoseDemoFrame { get; set; }
         double StopPoseStartClock { get; set; }
-        IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals { get; set; }
         CanonicalFrame? StartGateDemoFrame { get; set; }
         bool StartGateSessionDemo { get; set; }
         string MenuHintText { get; }
@@ -281,6 +280,15 @@ namespace PlayerTrial
         /// <summary>Пересчитать интервалы позы остановки: загрузка записи и смена скорости
         /// (контракт «Замер по каталогу»; T111f5b3-2).</summary>
         void RecomputeStopPoseIntervals();
+
+        /// <summary>Интервалы эталона, где позу остановки держит сам танцор записи; владелец —
+        /// наблюдатель StopPoseWatcher (T111f8c). Зовёт окно — пересылка для регрессий
+        /// (Regression/UiRegression.cs, Regression/DuoRegression.cs).</summary>
+        IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals { get; }
+
+        /// <summary>Подставить интервалы эталона (регрессии): окно — пересылка для
+        /// Regression/UiRegression.cs и Regression/DuoRegression.cs.</summary>
+        void SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals);
 
         /// <summary>Рестарт с нуля (S102): носитель, счётчики и кнопка (T111f5b3-2).</summary>
         void RestartFromZero();
@@ -372,6 +380,8 @@ namespace PlayerTrial
         private readonly IAttemptDuoRun[] duoPlayers;
         private readonly StopPoseTracker[] stopPoseTrackers;
         private readonly StopPoseParams stopPoseParams;
+        private readonly StopPoseWatcher stopPose;  // сущность «поза остановки» (T111f8c): тики, интервалы, лидер
+        private readonly CanonicalFrame?[] stopPoseFrames; // переиспользуемый массив кадров тика: без выделения памяти на тик
         private readonly DispatcherTimer countdownTimer;
         private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
         private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ход танца в ответ (правило 9, T111f5b3-2)
@@ -431,7 +441,6 @@ namespace PlayerTrial
         private TrialParams trialParams => host.TrialParams;
         private CanonicalFrame? stopPoseDemoFrame { get => host.StopPoseDemoFrame; set => host.StopPoseDemoFrame = value; }
         private double stopPoseStartClock { get => host.StopPoseStartClock; set => host.StopPoseStartClock = value; }
-        private IReadOnlyList<(double FromSec, double ToSec)> stopPoseIntervals { get => host.StopPoseIntervals; set => host.StopPoseIntervals = value; }
         private CanonicalFrame? startGateDemoFrame { get => host.StartGateDemoFrame; set => host.StartGateDemoFrame = value; }
         private bool startGateSessionDemo { get => host.StartGateSessionDemo; set => host.StartGateSessionDemo = value; }
         private bool DuoAttemptOn() => host.DuoAttemptOn();
@@ -481,8 +490,6 @@ namespace PlayerTrial
         private DateTime? lastUserSeen;
         private double livePose01;   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
         private bool livePoseValid;  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
-        private double stopPoseWallSec;             // реальное время тиков: удержание позы не зависит от скорости трека
-        private DateTime stopPoseLastTickUtc = DateTime.MinValue;
         private readonly DateTime?[] startGateReadySince = { null, null }; // с какого мгновения игрок непрерывно в позе
         internal GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
 
@@ -549,6 +556,8 @@ namespace PlayerTrial
             this.duoPlayers = duoPlayers;
             this.stopPoseTrackers = stopPoseTrackers;
             this.stopPoseParams = stopPoseParams;
+            stopPose = new StopPoseWatcher(stopPoseTrackers, stopPoseParams); // T111f8c: из уже переданных трекеров и параметров
+            stopPoseFrames = new CanonicalFrame?[stopPoseTrackers.Length];
             this.countdownTimer = countdownTimer;
             this.cardFactory = card;
             this.mediaFactory = mediaActions;
@@ -1667,75 +1676,45 @@ namespace PlayerTrial
         }
 
         /// <summary>
-        /// Тик распознавания позы остановки (S101): пока трек идёт (не пауза, не отсчёт, не итоговая
-        /// карточка), каждый тик кормит StopPoseTracker кадром игрока — тем же каноническим кадром,
-        /// что идёт в оценку (IAttemptBody.LastFrame из StepUserBody); реальное время тика копится здесь
-        /// (удержание не зависит от скорости трека). В игре вдвоём по трекеру на игрока, срабатывание
-        /// любого ставит паузу. На отрезках, где позу держит сам эталон (интервалы StopPoseSearch.Find,
-        /// пересчитываются при загрузке записи и смене скорости, контракт «Замер по каталогу»), Update
-        /// не зовётся: игрок, верно повторяющий эталон, не прерывает танец. Вне идущего трека
-        /// распознавание стоит и трекеры сбрасываются: пауза, отсчёт и итог позу не держат.
+        /// Тик позы остановки фичи (S101, S107): собирает кадры игроков в переиспользуемый массив
+        /// (без выделения памяти на тик) и передаёт их наблюдателю StopPoseWatcher (T111f8c) —
+        /// тем же каноническим кадром, что идёт в оценку (IAttemptBody.LastFrame из StepUserBody).
+        /// По результату тика: вне идущего трека (не пауза, не отсчёт, не итоговая карточка) и на
+        /// отрезках эталона — сброс трекеров, при срабатывании — пауза (FireStopPose), иначе —
+        /// показ индикатора (S107, T110p): плашка с числом секунд до паузы ведёт видом
+        /// (IAttemptView.SetStopPoseHold).
         /// </summary>
         internal void UpdateStopPoseTick(double t)
         {
-            var now = DateTime.UtcNow;
-            var dt = stopPoseLastTickUtc == DateTime.MinValue ? 0.0 : (now - stopPoseLastTickUtc).TotalSeconds;
-            stopPoseLastTickUtc = now;
-            stopPoseWallSec += Math.Max(0.0, Math.Min(0.1, dt)); // как TutorialDt: тик не больше 0,1 с
-
-            if (track == null || paused || countdownRemaining > 0 || finalShown)
-            {
-                ResetStopPoseTrackers(); // поза ничего не делает вне идущего трека (S101)
-                return;
-            }
-
-            if (InReferenceStopPose(t))
-            {
-                ResetStopPoseTrackers(); // позу держит сам эталон: распознавание на отрезке не работает
-                return;
-            }
-
-            var demo = stopPoseDemoFrame;
             var duoAttempt = DuoAttemptOn();
             if (duoAttempt)
             {
-                for (var i = 0; i < stopPoseTrackers.Length && i < duoPlayers.Length; i++)
+                for (var i = 0; i < stopPoseFrames.Length && i < duoPlayers.Length; i++)
                 {
-                    if (stopPoseTrackers[i].Update(stopPoseWallSec, t, demo ?? duoPlayers[i].LastFrame) == StopPoseState.Fired)
-                    {
-                        FireStopPose(i); // срабатывание любого игрока ставит паузу (S101)
-                        return;
-                    }
+                    stopPoseFrames[i] = duoPlayers[i].LastFrame;
                 }
-            }
-            else if (stopPoseTrackers[0].Update(stopPoseWallSec, t, demo ?? soloBody.LastFrame) == StopPoseState.Fired)
-            {
-                FireStopPose(0);
-            }
-
-            // Индикатор позы остановки (S107, trial-dance-flow.md, T110p): хотя бы один трекер
-            // в Holding — плашка с числом секунд; в игре вдвоём число — у игрока с наибольшим
-            // HeldSec. Состояние и число берутся у трекера, здесь не пересчитываются.
-            var leader = stopPoseTrackers[0];
-            if (duoAttempt)
-            {
-                for (var i = 1; i < stopPoseTrackers.Length && i < duoPlayers.Length; i++)
-                {
-                    if (stopPoseTrackers[i].HeldSec > leader.HeldSec)
-                    {
-                        leader = stopPoseTrackers[i];
-                    }
-                }
-            }
-
-            if (leader.State == StopPoseState.Holding)
-            {
-                game.SetStopPoseHold(true, GameChrome.StopPoseSecondsLeft(leader.HeldSec, stopPoseParams.HoldSec));
             }
             else
             {
-                game.SetStopPoseHold(false, 0);
+                stopPoseFrames[0] = soloBody.LastFrame;
             }
+
+            var running = !(track == null || paused || countdownRemaining > 0 || finalShown);
+            var players = duoAttempt ? Math.Min(stopPoseTrackers.Length, duoPlayers.Length) : 1;
+            var tick = stopPose.Update(DateTime.UtcNow, t, running, stopPoseDemoFrame, players, stopPoseFrames);
+            if (!tick.Active)
+            {
+                ResetStopPoseTrackers(); // поза ничего не делает вне идущего трека или на отрезке эталона (S101)
+                return;
+            }
+
+            if (tick.Fired)
+            {
+                FireStopPose(tick.PlayerIndex); // срабатывание любого игрока ставит паузу (S101)
+                return;
+            }
+
+            game.SetStopPoseHold(tick.Holding, tick.Holding ? GameChrome.StopPoseSecondsLeft(tick.LeaderHeldSec, stopPoseParams.HoldSec) : 0);
         }
 
 
@@ -1750,8 +1729,7 @@ namespace PlayerTrial
                 return;
             }
 
-            var tracker = stopPoseTrackers[playerIndex];
-            stopPoseStartClock = double.IsNaN(tracker.HoldStartTrackSec) ? ClockSeconds() : tracker.HoldStartTrackSec;
+            stopPoseStartClock = double.IsNaN(stopPose.HoldStartTrackSec(playerIndex)) ? ClockSeconds() : stopPose.HoldStartTrackSec(playerIndex);
             stopPoseRollback = true;
             ResetStopPoseTrackers(); // Fired держится до Reset: пауза уже поставлена, удержание начинается заново
             RestartDiag("поза-остановки", "clock=" + Pos() + "s начало_позы="
@@ -1765,10 +1743,7 @@ namespace PlayerTrial
         /// начальной позы, показ, срабатывание и загрузка записи зовут этот сброс (S107, T110p).</summary>
         internal void ResetStopPoseTrackers()
         {
-            for (var i = 0; i < stopPoseTrackers.Length; i++)
-            {
-                stopPoseTrackers[i].Reset();
-            }
+            stopPose.Reset(); // трекеры живут в наблюдателе (T111f8c)
 
             game.SetStopPoseHold(false, 0);
         }
@@ -1776,28 +1751,15 @@ namespace PlayerTrial
 
         /// <summary>Интервалы эталона, где позу остановки держит сам танцор записи: считаются при
         /// загрузке записи и при смене скорости (контракт «Замер по каталогу»); порог удержания
-        /// масштабируется скоростью внутри Find.</summary>
+        /// масштабируется скоростью внутри Find. Владелец интервалов — StopPoseWatcher (T111f8c).</summary>
         internal void RecomputeStopPoseIntervals()
         {
-            stopPoseIntervals = track == null
-                ? Array.Empty<(double FromSec, double ToSec)>()
-                : StopPoseSearch.Find(track, stopPoseParams, speedFactor);
+            stopPose.RecomputeIntervals(track, speedFactor);
         }
 
 
         /// <summary>Часы трека внутри эталонного интервала позы: распознавание на отрезке не работает.</summary>
-        internal bool InReferenceStopPose(double t)
-        {
-            for (var i = 0; i < stopPoseIntervals.Count; i++)
-            {
-                if (t >= stopPoseIntervals[i].FromSec && t <= stopPoseIntervals[i].ToSec)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        internal bool InReferenceStopPose(double t) => stopPose.InReferenceStopPose(t);
 
 
         /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
@@ -2016,6 +1978,16 @@ namespace PlayerTrial
         void IAttemptActions.HideFinalOverlay() => HideFinalOverlay();
 
         void IAttemptActions.RecomputeStopPoseIntervals() => RecomputeStopPoseIntervals();
+
+        // --- Интервалы эталона позы остановки: владелец — наблюдатель StopPoseWatcher (T111f8c).
+        // Зовёт окно — пересылка для регрессий (Regression/UiRegression.cs, Regression/DuoRegression.cs). ---
+        internal IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals => stopPose.Intervals;
+
+        internal void SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) => stopPose.SetIntervals(intervals);
+
+        IReadOnlyList<(double FromSec, double ToSec)> IAttemptActions.StopPoseIntervals => stopPose.Intervals;
+
+        void IAttemptActions.SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) => stopPose.SetIntervals(intervals);
 
         void IAttemptActions.RestartFromZero() => RestartFromZero();
 

@@ -90,6 +90,8 @@ namespace DanceLab.View.Tests
             public void StartAttempt() { Note("StartAttempt"); }
             public void HideFinalOverlay() { Note("HideFinalOverlay"); }
             public void RecomputeStopPoseIntervals() { Note("RecomputeStopPoseIntervals"); }
+            public IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals => Array.Empty<(double FromSec, double ToSec)>(); // T111f8c
+            public void SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) { }
             public void RestartFromZero() { Note("RestartFromZero"); }
             public void ClosePauseCameraScreens() { Note("ClosePauseCameraScreens"); }
             public void ResetBodyCalibration() { Note("ResetBodyCalibration"); }

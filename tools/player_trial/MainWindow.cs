@@ -1045,7 +1045,6 @@ namespace PlayerTrial
         // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
         // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
         private readonly StopPoseTracker[] stopPoseTrackers; // создаётся в конструкторе с общими параметрами (T110ae2)
-        private IReadOnlyList<(double FromSec, double ToSec)> stopPoseIntervals = Array.Empty<(double FromSec, double ToSec)>();
         private CanonicalFrame? stopPoseDemoFrame;  // синтетический кадр позы остановки вместо сенсора (регрессия, снимки состояний)
         private double stopPoseStartClock;          // часы трека на начало позы (HoldStartTrackSec сработавшего трекера)
 

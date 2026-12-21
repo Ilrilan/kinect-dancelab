@@ -264,7 +264,6 @@ namespace PlayerTrial
         TrialParams IAttemptHost.TrialParams => trialParams;
         CanonicalFrame? IAttemptHost.StopPoseDemoFrame { get => stopPoseDemoFrame; set => stopPoseDemoFrame = value; }
         double IAttemptHost.StopPoseStartClock { get => stopPoseStartClock; set => stopPoseStartClock = value; }
-        IReadOnlyList<(double FromSec, double ToSec)> IAttemptHost.StopPoseIntervals { get => stopPoseIntervals; set => stopPoseIntervals = value; }
         CanonicalFrame? IAttemptHost.StartGateDemoFrame { get => startGateDemoFrame; set => startGateDemoFrame = value; }
         bool IAttemptHost.StartGateSessionDemo { get => startGateSessionDemo; set => startGateSessionDemo = value; }
         string IAttemptHost.MenuHintText => preGame.MenuHintText;

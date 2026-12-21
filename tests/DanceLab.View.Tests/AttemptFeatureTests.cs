@@ -127,7 +127,6 @@ namespace DanceLab.View.Tests
         public FloorSource FloorSourceValue = FloorSource.Estimating;
         public CanonicalFrame? StopPoseDemoFrameValue = null, StartGateDemoFrameValue = null;
         public double StopPoseStartClockValue;
-        public IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervalsValue = Array.Empty<(double FromSec, double ToSec)>();
 
         // устройства: создаются в STA-потоке (SetupWpf); контролы вида фиче не передаются (T111f5e)
         public MediaElement MediaValue = null!;
@@ -215,7 +214,6 @@ namespace DanceLab.View.Tests
         public TrialParams TrialParams => new TrialParams();
         public CanonicalFrame? StopPoseDemoFrame { get => StopPoseDemoFrameValue; set => StopPoseDemoFrameValue = value; }
         public double StopPoseStartClock { get => StopPoseStartClockValue; set => StopPoseStartClockValue = value; }
-        public IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals { get => StopPoseIntervalsValue; set => StopPoseIntervalsValue = value; }
         public CanonicalFrame? StartGateDemoFrame { get => StartGateDemoFrameValue; set => StartGateDemoFrameValue = value; }
         public bool StartGateSessionDemo { get => StartGateSessionDemoValue; set => StartGateSessionDemoValue = value; }
         public string MenuHintText => MenuHintTextValue;
@@ -424,17 +422,20 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт 4: интервалы позы остановки без записи пусты (контракт «Замер по
-        /// каталогу»); часы внутри заданного интервала распознаются как эталонные (S101).</summary>
+        /// каталогу»); часы внутри заданного интервала распознаются как эталонные (S101).
+        /// Владелец интервалов — StopPoseWatcher во фиче (T111f8c): тест читает и подставляет
+        /// через приведение фичи к IAttemptActions.</summary>
         [Fact]
         public void StopPoseIntervals_EmptyWithoutTrack_InReferenceByWindow()
         {
-            Run((feature, _, host) =>
+            Run((feature, _, _) =>
             {
                 feature.RecomputeStopPoseIntervals();
-                Assert.Empty(host.StopPoseIntervals);
+                var actions = (IAttemptActions)feature;
+                Assert.Empty(actions.StopPoseIntervals);
                 Assert.False(feature.InReferenceStopPose(1.0));
 
-                host.StopPoseIntervals = new List<(double FromSec, double ToSec)> { (0.5, 2.0) };
+                actions.SetStopPoseIntervals(new List<(double FromSec, double ToSec)> { (0.5, 2.0) });
                 Assert.True(feature.InReferenceStopPose(0.5));
                 Assert.True(feature.InReferenceStopPose(2.0));
                 Assert.False(feature.InReferenceStopPose(2.1));

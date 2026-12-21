@@ -40,6 +40,15 @@ namespace PlayerTrial
 
         private void UpdateStopPoseTick(double t) => attemptFeature.UpdateStopPoseTick(t);
 
+        /// <summary>Интервалы эталона позы остановки: владелец — StopPoseWatcher во фиче (T111f8c);
+        /// свойство-пересылка с прежним именем для Regression/UiRegression.cs и Regression/DuoRegression.cs
+        /// (читают stopPoseIntervals.Count, подставляют список через SetStopPoseIntervals).</summary>
+        private IReadOnlyList<(double FromSec, double ToSec)> stopPoseIntervals
+        {
+            get => attemptFeature.StopPoseIntervals;
+            set => attemptFeature.SetStopPoseIntervals(value);
+        }
+
         private void ResetStopPoseTrackers() => attemptFeature.ResetStopPoseTrackers();
 
         private void RecomputeStopPoseIntervals() => attemptFeature.RecomputeStopPoseIntervals();

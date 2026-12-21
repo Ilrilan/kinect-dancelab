@@ -156,6 +156,8 @@ namespace DanceLab.View.Tests
             public void StartAttempt() { }
             public void HideFinalOverlay() { }
             public void RecomputeStopPoseIntervals() { }
+            public IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals => Array.Empty<(double FromSec, double ToSec)>(); // T111f8c
+            public void SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) { }
             public void RestartFromZero() { }
             public void ClosePauseCameraScreens() => Calls.Add("ClosePauseCameraScreens");
             public void ResetBodyCalibration() { }
