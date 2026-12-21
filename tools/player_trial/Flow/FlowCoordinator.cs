@@ -31,6 +31,15 @@ namespace PlayerTrial
             this.readState = readState ?? throw new ArgumentNullException(nameof(readState));
         }
 
+        /// <summary>Программный переход, которого в таблице нет (specs/player/trial-debug-journal.md,
+        /// строка flow; specs/player/trial-scene-players.md, «Возврат в начало», T131b2): пишет ту же
+        /// строку flow «<откуда>.Name → <куда>.Name; Program; <причина>», таблицу не спрашивает и
+        /// состояние машины не меняет; окончания «окно осталось» нет — показ экрана окно проверяет само.</summary>
+        public void NoteProgram(FlowState from, FlowState to, string reason)
+        {
+            journal?.Note("flow", from.Name + " → " + to.Name + "; Program; " + reason);
+        }
+
         /// <summary>Единственный подписчик раковины UserInput: строки нет — команда ничего не делает.</summary>
         public void Handle(FlowCommand command)
         {

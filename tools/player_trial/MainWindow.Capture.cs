@@ -78,31 +78,71 @@ namespace PlayerTrial
         /// окно не выбирает игрока само, а каждый тик подаёт пикеру людей кадра и читает его выходы.</summary>
         private readonly PlayerPicker playerPicker = new PlayerPicker();
 
+        /// <summary>Подмена кадров прогоном (T131b2): список не null — UpdatePlayerPicker подаёт его
+        /// вместо людей кадра, время двигает сам прогон аргументом; в конце шага прогон ставит null.</summary>
+        private List<PersonAt>? playerPickerFeed;
+
+        /// <summary>Предохранитель возврата (T131b2): истинен, пока возврат в начало выполняется, —
+        /// повторный вход внутрь ReturnToStart из следующего Update невозможен.</summary>
+        private bool returningToStart;
+
 
         /// <summary>Подача кадра пикеру (specs/player/trial-scene-players.md, «Окно и захват», S131, T131b1):
         /// люди кадра с мерками и время сессии; дальше окно читает только его выходы (PlayerId и др.).
-        /// Сессии или кадра нет — пикер не зовётся (нет ни людей, ни времени).</summary>
-        private void UpdatePlayerPicker()
+        /// Сессии или кадра нет — пикер не зовётся (нет ни людей, ни времени). Подмена прогоном
+        /// (playerPickerFeed, T131b2): вместо людей кадра идёт список прогона, время — аргумент.
+        /// После Update — возврат в начало по новичку (S131, T131b2): NewcomerId не пуст и возврат
+        /// сейчас не выполняется — ReturnToStart; после возврата сложений нет, и NewcomerId
+        /// обнуляется сам при следующем Update.</summary>
+        private void UpdatePlayerPicker(double? tSec = null)
         {
             var s = session;
-            var frame = s?.Latest;
-            if (s == null || frame == null)
+            double time;
+            List<PersonAt> people;
+            if (playerPickerFeed != null)
             {
-                return;
+                time = tSec ?? 0.0; // время двигает прогон; без аргумента — нуль часов пикера
+                people = playerPickerFeed;
+            }
+            else
+            {
+                var frame = s?.Latest;
+                if (s == null || frame == null)
+                {
+                    return;
+                }
+
+                ReconstructedPose? PoseOf(int id)
+                {
+                    return s.TryGetUser(id, out var pose, out _) ? pose : null;
+                }
+
+                // пол мерок — тот же, что в ритуале (StepRitual): демо считается от нуля
+                var floor = ritualDemo ? 0.0 : floorYm;
+                time = s.Elapsed.TotalSeconds;
+                people = CollectPeople(frame, s.TrackerId, PoseOf, floor);
             }
 
-            ReconstructedPose? PoseOf(int id)
-            {
-                return s.TryGetUser(id, out var pose, out _) ? pose : null;
-            }
-
-            // пол мерок — тот же, что в ритуале (StepRitual): демо считается от нуля
-            var floor = ritualDemo ? 0.0 : floorYm;
-            var people = CollectPeople(frame, s.TrackerId, PoseOf, floor);
             // перезапуск сессии — время идёт назад, пикер сам сбрасывает наблюдения (контракт ядра)
-            playerPicker.Update(s.Elapsed.TotalSeconds, people);
+            playerPicker.Update(time, people);
             gesturePersonId = playerPicker.PlayerId; // поле жестов — единственный мост к читателям вне потока интерфейса
-            s.FaceBodyId = playerPicker.PlayerId; // S132: лицо Kinect ведёт тело игрока; сессии нет — выход выше
+            if (s != null)
+            {
+                s.FaceBodyId = playerPicker.PlayerId; // S132: лицо Kinect ведёт тело игрока; сессии нет — не пишется
+            }
+            if (playerPicker.NewcomerId != null && !returningToStart)
+            {
+                var newcomerId = playerPicker.NewcomerId.Value;
+                returningToStart = true;
+                try
+                {
+                    ReturnToStart("новичок в центре, человек " + newcomerId.ToString(CultureInfo.InvariantCulture));
+                }
+                finally
+                {
+                    returningToStart = false;
+                }
+            }
         }
 
 

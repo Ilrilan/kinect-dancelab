@@ -101,5 +101,33 @@ namespace PlayerTrial
         private bool DuoLoginEngaged() => login.DuoLoginEngaged();
         private void UpdateLoginMode(double dt) => login.UpdateLoginMode(dt);
         private void SwitchLoginMode(bool toDuo) => login.SwitchLoginMode(toDuo);
+
+        // --- Возврат в начало (T131b2, specs/player/trial-scene-players.md, «Возврат в начало») ---
+
+        /// <summary>Возврат в начало по программе (S131, T131b2): выбранный игрок пропал, а в центре
+        /// дольше NewcomerSec стоит человек, не совпадающий по меркам ни с одним игроком, — пришедшего
+        /// игра возвращает в начало: экран входа, режим и профили, ритуал «три счёта». Шедшую попытку
+        /// (stage == Stage.Play) сбрасывает «К трекам» (BackToLibrary: тело — RecordCardFeature,
+        /// пересылка — MainWindow.Card.cs), поведение «К трекам» не меняется. Текущего профиля больше
+        /// нет (список остаётся: пришедший выберет существующий или создаст новый), ApplyProfiles
+        /// снимает калибровку тела и заново задаёт сложения — их станет ноль (правило входа); ShowLogin
+        /// показывает экран входа и сбрасывает ритуал и места входа. Строк таблицы в начало нет
+        /// (facts-t131b, раздел D) — переход пишет координатор программной записью NoteProgram;
+        /// окончание «окно осталось» в строке не появляется: окно само показывает экран входа.</summary>
+        private void ReturnToStart(string reason)
+        {
+            var from = ReadFlowState(); // «откуда» — линза состояния окна, снимается до любых сбросов
+            if (stage == Stage.Play)
+            {
+                journal?.Reason("возврат в начало: " + reason); // причина смены ступени и экрана (T110ad2)
+                BackToLibrary(); // сброс попытки тем же кодом, что «К трекам» (S66, S140): экран Menu
+            }
+
+            journal?.Reason("возврат в начало: " + reason); // причина смены экрана на вход (T110ad2)
+            profiles = new ProfileStoreState(profiles.Profiles, null); // текущего нет, список остаётся
+            ApplyProfiles(openLibrary: false); // калибровка тела снята, сложения пикеру — ноль
+            ShowLogin(); // экран входа: ритуал «три счёта», места входа — с чистого листа (S58)
+            coordinator.NoteProgram(from, ReadFlowState(), reason);
+        }
     }
 }

@@ -3544,6 +3544,66 @@ Assert(measuresTargets.Count == 3
                     }
                 }
 
+            // T131b2: возврат в начало по новичку в центре (specs/player/trial-scene-players.md,
+            // «Возврат в начало»). На экране стилей с выбранным профилем (сложение пикеру задано)
+            // прогон подаёт синтетических людей вместо кадра (playerPickerFeed) и двигает время
+            // пикера сам: сессии нет, до шага пикер кадров не получал — время идёт от нуля.
+            // (а) человек с мерками профиля — игрок за 1,2 с; (б) он пропал, в центре (X = 0) 5,5 с
+            // стоит другой (рост на 15 см больше, со сложением не совпадает) — возврат: экран входа,
+            // текущего профиля нет, строка flow «… → PreGame.Login; Program; …»; (в) контроль: тот же
+            // другой в стороне (X = 1,2) 5,5 с — экран не меняется. Окно потери игрока (PlayerLostSec
+            // 1,5 с) прогон перескакивает: человек стоит непрерывно 5,5 с — больше NewcomerSec (5,0 с).
+            preGame.Show(PreGameScreen.Styles);
+            var known = profiles.Profiles.First(p => p.Name == "Аня");
+            SelectProfile(known.Id); // сложение пикеру задано: ApplyProfiles → ApplyKnownBuilds (S131, T131b1)
+            Assert(profiles.Current != null, "возврат: сложение пикеру задано выбранным профилем",
+                "current=" + (profiles.Current != null ? profiles.Current.Name : "null"));
+            preGame.Show(PreGameScreen.Styles); // шаг начинается на экране стилей
+            var build = known.Reference;
+            var taller = new BodyMeasures(build.HeightM + 0.15, build.ShoulderM, build.HipM,
+                build.ArmM, build.LegM, build.TorsoM, build.ShoulderElevDeg);
+            var pickerT = 0.0;
+            playerPickerFeed = new List<PersonAt> { new PersonAt(401, 2.5, 0.0, 1.0, build) };
+            for (; pickerT < 1.2; pickerT += 1.0 / 30.0)
+            {
+                UpdatePlayerPicker(pickerT); // (а): время двигает прогон
+            }
+
+            Assert(playerPicker.PlayerId == 401, "человек с мерками профиля стал игроком за 1,2 с",
+                "playerId=" + (playerPicker.PlayerId?.ToString(inv) ?? "null"));
+
+            playerPickerFeed = new List<PersonAt> { new PersonAt(402, 2.5, 0.0, 1.0, taller) };
+            pickerT += 1.6; // окно потери игрока (1,5 с) перескочено: игрок пропал
+            var newcomerStart = pickerT;
+            for (; pickerT < newcomerStart + 5.5; pickerT += 1.0 / 30.0)
+            {
+                UpdatePlayerPicker(pickerT); // (б): человек в центре 5,5 с — возврат срабатывает среди тиков
+            }
+
+            Assert(preGame.CurrentScreen == PreGameScreen.Login, "новичок в центре возвращает на экран входа",
+                "screen=" + preGame.CurrentScreen);
+            Assert(profiles.Current == null, "после возврата текущего профиля нет",
+                "current=" + (profiles.Current != null ? profiles.Current.Name : "null"));
+            if (opts.Journal)
+            {
+                var programFlow = ReadJournalLines(journal == null ? string.Empty : journal.Path)
+                    .Select(JournalLine.Parse)
+                    .Any(l => l.Kind == "flow" && l.Details.Contains("→ PreGame.Login; Program;"));
+                Assert(programFlow, "возврат записан строкой flow с источником Program",
+                    "есть=" + programFlow.ToString(inv));
+            }
+
+            playerPickerFeed = new List<PersonAt> { new PersonAt(402, 2.5, 1.2, 1.0, taller) };
+            var sideStart = pickerT;
+            for (; pickerT < sideStart + 5.5; pickerT += 1.0 / 30.0)
+            {
+                UpdatePlayerPicker(pickerT); // (в): контроль — тот же человек стоит в стороне
+            }
+
+            Assert(preGame.CurrentScreen == PreGameScreen.Login, "человек в стороне (X = 1,2) возврата не вызывает",
+                "screen=" + preGame.CurrentScreen);
+            playerPickerFeed = null; // в конце шага прогон снимает подмену кадров (T131b2)
+
             // последний шаг: отладочная запись сеанса (T110ad2, контракт «Регрессия»):
             // с --journal файл журнала написан и каждая строка читается; без --journal журнал
             // выключен и число папок проверочных сеансов за прогон не изменилось
