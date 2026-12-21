@@ -36,21 +36,23 @@ namespace PlayerTrial
             ("2×", 2.0),
         };
 
-        private const string NoTimeText = "--:--";
         private const string CountdownFillColor = "#B30B0C10";
 
-        private TextBlock _title = null!;
-        private TextBlock _camera = null!;
-        private Button _cameraButton = null!;
-        private TextBlock _scoreValue = null!;
-        private TextBlock _scoreDetail = null!;
-        private Button _playButton = null!;
-        private TextBlock _timeText = null!;
-        private Border _progressTrack = null!;
-        private Border _progressFill = null!;
-        private readonly List<(Button Button, double Speed)> _speedSegments = new List<(Button, double)>();
-        private Slider _zoomSlider = null!;
-        private TextBlock _zoomValue = null!;
+        /// <summary>Верхняя полоса HUD (S52) — подвид TopBand (T111f8m): название трека,
+        /// надпись ракурса, плашка «Совпадение», «К трекам» и отладка.</summary>
+        private readonly TopBand topBand = null!;
+
+        /// <summary>Нижняя полоса HUD (S52) — подвид BottomBand (T111f8m): плей/рестарт,
+        /// «Старт», «Остановить показ», скорость, кнопка ракурса; внутри — ProgressTrack
+        /// и ZoomControl.</summary>
+        private readonly BottomBand bottomBand = null!;
+
+        /// <summary>Дорожка времени (T111f8m) — подвид нижней полосы: время и заполнение.</summary>
+        private readonly ProgressTrack progressTrack = null!;
+
+        /// <summary>Ползунок кадра (T111f8m) — подвид нижней полосы: ползунок и значение.</summary>
+        private readonly ZoomControl zoomControl = null!;
+
         private Border _pausePill = null!;
         private Grid _countdown = null!;
         private TextBlock _countdownText = null!;
@@ -88,15 +90,9 @@ namespace PlayerTrial
         /// той же строкой, деталей («итог», «ошибки») нет; без оценки — прочерк.</summary>
         private readonly TextBlock[] _zoneScores = new TextBlock[2];
 
-        /// <summary>Плашка «Совпадение» шапки (S6): в игре вдвоём скрыта — проценты только
-        /// над зонами (trial-duel, S6, T107f); в одиночной игре и на экранах до трека видна.</summary>
-        private Border _scorePlate = null!;
-
         /// <summary>Подсказки «игрока не видно» в зонах (trial-duel, S8, T107f).</summary>
         private readonly Border[] _zoneHints = new Border[2];
 
-        private double _progressFraction;
-        private bool _zoomUpdateGuard;
         private bool _pausePaused;
         private Border _voicePill = null!;
         private TextBlock _voicePillText = null!;
@@ -133,11 +129,6 @@ namespace PlayerTrial
         /// закрытие экрана возвращает.</summary>
         private bool _pauseMenuRequested;
 
-        /// <summary>Игровое оформление показано (правка первого контура T110y1b): последнее
-        /// значение, переданное окном в UpdateBottomVisibility; нижняя полоса HUD видна только
-        /// при нём и закрытом меню паузы. По умолчанию игра показана — как до правки.</summary>
-        private bool _bottomGameUi = true;
-
         /// <summary>Ожидание начальной позы (S104, trial-dance-flow.md): планшет по центру с
         /// надписью «Встаньте, как призрак» и подсказкой по костям; кнопок нет — выход только
         /// «К трекам» (кнопка шапки, голос), целей жеста не создаёт.</summary>
@@ -166,16 +157,6 @@ namespace PlayerTrial
         /// по центру — носитель идёт без оценки, подсчёта, призрака игрока и курсора жеста;
         /// показ останавливают поза остановки и кнопка «Остановить показ».</summary>
         private Border _previewPill = null!;
-
-        /// <summary>Кнопка «Остановить показ» (S106, T109o2) в нижней полосе: мышь и клавиатура,
-        /// без цели жеста — полосы HUD вне жестов (S148 trial-layout-gesture.md).</summary>
-        private Button _previewStopButton = null!;
-
-        /// <summary>Идёт режим показа (S106, T109o2): ведёт надпись, кнопку и плашку «Совпадение».</summary>
-        private bool _previewOn;
-
-        /// <summary>Игровой экран вдвоём (trial-duel, S6, T107f): плашка «Совпадение» скрыта.</summary>
-        private bool _duoScreen;
 
         /// <summary>Надпись «Приготовиться» под кольцом отсчёта: короткий отсчёт после отката (S102).</summary>
         private TextBlock _prepareText = null!;
@@ -242,7 +223,7 @@ namespace PlayerTrial
         public bool FinalShown => _finalShown;
 
         /// <summary>Кнопка ракурса «◉» нижней полосы — для проверок регрессии (T96).</summary>
-        public FrameworkElement CameraButtonElement => _cameraButton;
+        public FrameworkElement CameraButtonElement => bottomBand.CameraButtonElement;
 
         /// <summary>Надпись «Приготовиться» под кольцом отсчёта — для проверок регрессии (T109m).</summary>
         public FrameworkElement PrepareTextElement => _prepareText;
@@ -257,10 +238,10 @@ namespace PlayerTrial
         public FrameworkElement StopPoseHoldRoot { get; private set; } = null!;
 
         /// <summary>Текст «Ракурс —» верхней полосы — для проверок регрессии (T96).</summary>
-        public FrameworkElement CameraTextElement => _camera;
+        public FrameworkElement CameraTextElement => topBand.CameraTextElement;
 
         /// <summary>Текст названия трека верхней полосы — для проверок регрессии (T98c).</summary>
-        public FrameworkElement TrackTextElement => _title;
+        public FrameworkElement TrackTextElement => topBand.TrackTextElement;
 
         public event EventHandler? PlayClick, RestartClick, AttemptClick, CameraMenuClick, DebugClick;
 
@@ -334,8 +315,29 @@ namespace PlayerTrial
             screens.PauseScreensCloseClick += (sender, e) => PauseScreensCloseClick?.Invoke(this, EventArgs.Empty);
             screens.PauseViewsCloseClick += (sender, e) => PauseViewsCloseClick?.Invoke(this, EventArgs.Empty);
 
-            Top = BuildTop();
-            Bottom = BuildBottom();
+            // Верхняя полоса — подвид TopBand (T111f8m): построение и сеттеры у подвида,
+            // вид поднимает его события DebugClick и BackClick своим подписчикам.
+            topBand = new TopBand();
+            topBand.DebugClick += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
+            topBand.BackClick += (sender, e) => BackClick?.Invoke(this, EventArgs.Empty);
+            Top = topBand.Build();
+            AttachNoButton((Grid)Top); // «Нет» на паузе и итогах (S155, T155b) — кнопка и её раскладка в GameChrome.NoButton.cs
+
+            // Дорожка времени и ползунок кадра — подвиды нижней полосы (T111f8m); нижняя
+            // полоса читает у вида состояние меню паузы и итогов для правила видимости,
+            // а вид поднимает события полос своим подписчикам.
+            progressTrack = new ProgressTrack();
+            zoomControl = new ZoomControl();
+            zoomControl.ZoomSelected += (sender, e) => ZoomSelected?.Invoke(this, e);
+            bottomBand = new BottomBand(progressTrack, zoomControl,
+                () => _pauseMenuRequested, () => _finalShown);
+            bottomBand.PlayClick += (sender, e) => PlayClick?.Invoke(this, EventArgs.Empty);
+            bottomBand.RestartClick += (sender, e) => RestartClick?.Invoke(this, EventArgs.Empty);
+            bottomBand.AttemptClick += (sender, e) => AttemptClick?.Invoke(this, EventArgs.Empty);
+            bottomBand.CameraMenuClick += (sender, e) => CameraMenuClick?.Invoke(this, EventArgs.Empty);
+            bottomBand.PreviewStopClick += (sender, e) => PreviewStopClick?.Invoke(this, EventArgs.Empty);
+            bottomBand.SpeedSelected += (sender, e) => SpeedSelected?.Invoke(this, e);
+            Bottom = bottomBand.Build();
             Overlay = BuildOverlay();
         }
 
@@ -394,232 +396,6 @@ namespace PlayerTrial
             Bone(36, 56, 28, 90, 6);
             Bone(36, 56, 44, 90, 6);
             return canvas;
-        }
-
-        private FrameworkElement BuildTop()
-        {
-            var top = new Grid
-            {
-                Height = 64,
-                Margin = new Thickness(16, 12, 16, 6),
-            };
-            // Полосы HUD вне жестов (S148 trial-layout-gesture.md, trial-dance-flow.md): остаются
-            // видимыми и кликаются мышью и клавиатурой, целей жеста в них нет — жест на паузе
-            // работает только с кнопками меню паузы.
-            top.Tag = "no-gesture";
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            // Слева: название трека и ракурс.
-            _title = GameStyle.MakeText("—", 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            _camera = GameStyle.MakeText("Ракурс —", 13, GameStyle.Solid(GameStyle.DimColor));
-            var titleStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            titleStack.Children.Add(_title);
-            titleStack.Children.Add(_camera);
-            var titlePlate = GameStyle.MakePlate();
-            titlePlate.Padding = new Thickness(16, 8, 16, 8);
-            titlePlate.Child = titleStack;
-            Grid.SetColumn(titlePlate, 0);
-            top.Children.Add(titlePlate);
-
-            // Справа: панель оценки (горизонтальная: подписи слева, число справа) и кнопка отладки.
-            _scoreValue = GameStyle.MakeText("—", 44, GameStyle.Solid(GameStyle.ScoreColor));
-            _scoreValue.FontWeight = FontWeights.Bold;
-            _scoreValue.VerticalAlignment = VerticalAlignment.Center;
-            _scoreValue.Margin = new Thickness(16, 0, 0, 0);
-            _scoreValue.MinWidth = 96;
-            _scoreValue.TextAlignment = TextAlignment.Right;
-            _scoreDetail = GameStyle.MakeText("нужен сенсор", 13, GameStyle.Solid(GameStyle.DimColor));
-
-            var scoreLabels = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            scoreLabels.Children.Add(GameStyle.MakeText("Совпадение", 12, GameStyle.Solid(GameStyle.DimColor)));
-            scoreLabels.Children.Add(_scoreDetail);
-
-            var scoreGrid = new Grid();
-            scoreGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            scoreGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(scoreLabels, 0);
-            Grid.SetColumn(_scoreValue, 1);
-            scoreGrid.Children.Add(scoreLabels);
-            scoreGrid.Children.Add(_scoreValue);
-
-            var scorePlate = GameStyle.MakePlate();
-            scorePlate.Padding = new Thickness(16, 8, 16, 8);
-            scorePlate.VerticalAlignment = VerticalAlignment.Center;
-            scorePlate.Child = scoreGrid;
-            _scorePlate = scorePlate;
-
-            var debugButton = GameStyle.MakeRoundButton("⚙", 40);
-            debugButton.ToolTip = "Отладка (F4)";
-            debugButton.Margin = new Thickness(8, 0, 0, 0);
-            debugButton.VerticalAlignment = VerticalAlignment.Center;
-            debugButton.Click += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
-            debugButton.Tag = "no-gesture"; // отладка жестом не открывается (S72, S77)
-
-            // «К трекам» (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке, слева от шестерёнки
-            var backButton = GameStyle.MakeSecondaryButton("К трекам", 130);
-            backButton.VerticalAlignment = VerticalAlignment.Center;
-            backButton.Margin = new Thickness(0, 0, 8, 0);
-            backButton.Click += (sender, e) => BackClick?.Invoke(this, EventArgs.Empty);
-
-            var rightStack = new StackPanel { Orientation = Orientation.Horizontal };
-            rightStack.Children.Add(scorePlate);
-            rightStack.Children.Add(backButton);
-            rightStack.Children.Add(debugButton);
-            Grid.SetColumn(rightStack, 2);
-            top.Children.Add(rightStack);
-
-            AttachNoButton(top); // «Нет» на паузе и итогах (S155, T155b) — кнопка и её раскладка в GameChrome.NoButton.cs
-
-            return top;
-        }
-
-        private FrameworkElement BuildBottom()
-        {
-            var bottom = new Grid
-            {
-                Height = 88,
-                Margin = new Thickness(16, 6, 16, 12),
-            };
-            bottom.Tag = "no-gesture"; // полосы HUD вне жестов (S148 trial-layout-gesture.md) — см. BuildTop
-            bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            // Слева: плей/пауза, рестарт, старт попытки.
-            _playButton = GameStyle.MakeRoundButton("⏸");
-            _playButton.ToolTip = "Пауза (Space)";
-            _playButton.Click += (sender, e) => PlayClick?.Invoke(this, EventArgs.Empty);
-
-            var restartButton = GameStyle.MakeRoundButton("⟳");
-            restartButton.ToolTip = "Сначала (R)";
-            restartButton.Margin = new Thickness(8, 0, 0, 0);
-            restartButton.Click += (sender, e) => RestartClick?.Invoke(this, EventArgs.Empty);
-
-            var attemptButton = GameStyle.MakePrimaryButton("Старт", 110);
-            attemptButton.Margin = new Thickness(16, 0, 0, 0);
-            attemptButton.Click += (sender, e) => AttemptClick?.Invoke(this, EventArgs.Empty);
-
-            // «Остановить показ» (S106, trial-dance-flow.md, T109o2): кнопка нижней полосы —
-            // мышь и клавиатура, без цели жеста (полосы HUD вне жестов, S148 trial-layout-gesture.md);
-            // видна только в режиме показа (SetPreview)
-            _previewStopButton = GameStyle.MakeSecondaryButton("Остановить показ", 170);
-            _previewStopButton.Margin = new Thickness(16, 0, 0, 0);
-            _previewStopButton.Visibility = Visibility.Collapsed;
-            _previewStopButton.Click += (sender, e) => PreviewStopClick?.Invoke(this, EventArgs.Empty);
-
-            var playStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            playStack.Children.Add(_playButton);
-            playStack.Children.Add(restartButton);
-            playStack.Children.Add(attemptButton);
-            playStack.Children.Add(_previewStopButton);
-            Grid.SetColumn(playStack, 0);
-            bottom.Children.Add(playStack);
-
-            // В центре: таймер и дорожка прогресса.
-            _timeText = GameStyle.MakeText("0:00 / 0:00", 20, GameStyle.Solid(GameStyle.TextColor));
-            _timeText.FontFamily = new FontFamily("Consolas");
-
-            var progressGrid = new Grid { Height = 6, Margin = new Thickness(0, 8, 0, 0) };
-            _progressTrack = new Border
-            {
-                Background = GameStyle.Solid(GameStyle.TrackColor),
-                CornerRadius = new CornerRadius(3),
-            };
-            var fillBrush = new LinearGradientBrush(GameStyle.AccentColor, GameStyle.ScoreColor, 0.0);
-            fillBrush.Freeze();
-            _progressFill = new Border
-            {
-                Background = fillBrush,
-                CornerRadius = new CornerRadius(3),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Width = 0,
-            };
-            progressGrid.Children.Add(_progressTrack);
-            progressGrid.Children.Add(_progressFill);
-            _progressTrack.SizeChanged += (sender, e) => UpdateProgressFill();
-
-            var timerGrid = new Grid();
-            timerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            timerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(_timeText, 0);
-            Grid.SetRow(progressGrid, 1);
-            timerGrid.Children.Add(_timeText);
-            timerGrid.Children.Add(progressGrid);
-
-            var timerPlate = GameStyle.MakePlate();
-            timerPlate.Margin = new Thickness(16, 0, 16, 0);
-            timerPlate.Padding = new Thickness(16, 8, 16, 8);
-            timerPlate.VerticalAlignment = VerticalAlignment.Center;
-            timerPlate.Child = timerGrid;
-            Grid.SetColumn(timerPlate, 1);
-            bottom.Children.Add(timerPlate);
-
-            // Справа: сегменты скорости, «Кадр», кнопка ракурса.
-            var segmentPlate = GameStyle.MakePlate();
-            segmentPlate.Padding = new Thickness(4);
-            var segmentStack = new StackPanel { Orientation = Orientation.Horizontal };
-            foreach (var (text, speed) in SpeedSteps)
-            {
-                var segment = GameStyle.MakeSegmentButton(text);
-                segment.Margin = new Thickness(2);
-                GameStyle.SetSegmentSelected(segment, selected: false);
-                double segmentSpeed = speed;
-                segment.Click += (sender, e) => SpeedSelected?.Invoke(this, segmentSpeed);
-                _speedSegments.Add((segment, segmentSpeed));
-                segmentStack.Children.Add(segment);
-            }
-
-            segmentPlate.Child = segmentStack;
-
-            var zoomLabel = GameStyle.MakeText("Кадр", 13, GameStyle.Solid(GameStyle.DimColor));
-            zoomLabel.VerticalAlignment = VerticalAlignment.Center;
-            zoomLabel.Margin = new Thickness(0, 0, 8, 0);
-
-            _zoomSlider = new Slider
-            {
-                Width = 100,
-                Minimum = 1,
-                Maximum = 3,
-                TickFrequency = 0.1,
-                IsSnapToTickEnabled = true,
-                VerticalAlignment = VerticalAlignment.Center,
-                Background = GameStyle.Solid(GameStyle.TrackColor),
-                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
-            };
-            _zoomSlider.ValueChanged += OnZoomValueChanged;
-
-            _zoomValue = GameStyle.MakeText("x1.0", 13, GameStyle.Solid(GameStyle.TextColor));
-            _zoomValue.FontFamily = new FontFamily("Segoe UI");
-            _zoomValue.VerticalAlignment = VerticalAlignment.Center;
-            _zoomValue.Margin = new Thickness(8, 0, 0, 0);
-
-            var zoomStack = new StackPanel { Orientation = Orientation.Horizontal };
-            zoomStack.Children.Add(zoomLabel);
-            zoomStack.Children.Add(_zoomSlider);
-            zoomStack.Children.Add(_zoomValue);
-
-            var zoomPlate = GameStyle.MakePlate();
-            zoomPlate.Padding = new Thickness(10, 4, 10, 4);
-            zoomPlate.Margin = new Thickness(8, 0, 0, 0);
-            zoomPlate.Child = zoomStack;
-
-            var cameraButton = _cameraButton = GameStyle.MakeRoundButton("◉");
-            cameraButton.ToolTip = "Ракурс";
-            cameraButton.Margin = new Thickness(8, 0, 0, 0);
-            cameraButton.VerticalAlignment = VerticalAlignment.Center;
-            cameraButton.Click += (sender, e) => CameraMenuClick?.Invoke(this, EventArgs.Empty);
-            cameraButton.Tag = "no-gesture"; // полосы HUD вне жестов (S148): ракурс на паузе — кнопка меню паузы
-
-            var rightStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            rightStack.Children.Add(segmentPlate);
-            rightStack.Children.Add(zoomPlate);
-            rightStack.Children.Add(cameraButton);
-            Grid.SetColumn(rightStack, 2);
-            bottom.Children.Add(rightStack);
-
-            return bottom;
         }
 
         /// <summary>Слой Overlay: таблетка паузы, отсчёт, карточка результатов, меню ракурса (S54-S55).</summary>
@@ -1008,45 +784,19 @@ namespace PlayerTrial
 
         /// <summary>Название трека: «LO · базовый · mLO5».</summary>
         public void SetTrack(string title)
-        {
-            _title.Text = title;
-        }
+            => topBand.SetTrack(title);
 
         /// <summary>Ракурс (specs/player/trial-labels.md, раздел 3): в игре «Ракурс 5», в отладке «Ракурс c05».</summary>
         public void SetCamera(string camera, bool gameForm)
-        {
-            _camera.Text = "Ракурс " + (gameForm && int.TryParse(camera.TrimStart('c'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
-                ? number.ToString(CultureInfo.InvariantCulture)
-                : camera);
-        }
+            => topBand.SetCamera(camera, gameForm);
 
         /// <summary>Время «m:ss / m:ss» и заполнение дорожки; duration ≤ 0 → «--:--».</summary>
         public void SetTime(double tSec, double durationSec)
-        {
-            _timeText.Text = durationSec > 0
-                ? FormatClock(tSec) + " / " + FormatClock(durationSec)
-                : NoTimeText;
-            _progressFraction = durationSec > 0
-                ? Math.Max(0.0, Math.Min(1.0, tSec / durationSec))
-                : 0.0;
-            UpdateProgressFill();
-        }
+            => progressTrack.SetTime(tSec, durationSec);
 
         /// <summary>Оценка: число «NN%» и подстрока «итог N% · ошибки E» или прочерк.</summary>
         public void SetScore(bool hasScore, double running01, double total01, int errors)
-        {
-            if (hasScore)
-            {
-                _scoreValue.Text = Math.Round(running01 * 100).ToString(CultureInfo.InvariantCulture) + "%";
-                _scoreDetail.Text = "итог " + Math.Round(total01 * 100).ToString(CultureInfo.InvariantCulture)
-                    + "% · ошибки " + errors.ToString(CultureInfo.InvariantCulture);
-            }
-            else
-            {
-                _scoreValue.Text = "—";
-                _scoreDetail.Text = "нужен сенсор";
-            }
-        }
+            => topBand.SetScore(hasScore, running01, total01, errors);
 
         /// <summary>Строка «имя NN%» над зоной игрового экрана вдвоём (trial-duel, S5-S6, T107e):
         /// имя цветом текста, бегущий процент цветом и начертанием процента шапки, одной строкой;
@@ -1080,30 +830,20 @@ namespace PlayerTrial
         /// скрыта — проценты только над зонами; в одиночной игре и на экранах до трека видна.
         /// Зовёт раскладка duo (UpdateDuoLayout) вместе с переключением сетки.</summary>
         public void SetDuoScreen(bool duoOn)
-        {
-            _duoScreen = duoOn;
-            UpdateScorePlate();
-        }
+            => topBand.SetDuoScreen(duoOn);
 
         /// <summary>Режим показа (S106, trial-dance-flow.md, T109o2): надпись «Показ» и кнопка
         /// «Остановить показ» показаны, плашка «Совпадение» скрыта — оценка в показе не
         /// считается; вместе с вдвоём (SetDuoScreen) через UpdateScorePlate.</summary>
         public void SetPreview(bool on)
         {
-            _previewOn = on;
+            topBand.SetPreview(on); // плашка «Совпадение» — подвид (T111f8m)
             _previewPill.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            _previewStopButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            UpdateScorePlate();
-        }
-
-        /// <summary>Плашка «Совпадение» (S6, S106): скрыта вдвоём и в режиме показа.</summary>
-        private void UpdateScorePlate()
-        {
-            _scorePlate.Visibility = _duoScreen || _previewOn ? Visibility.Collapsed : Visibility.Visible;
+            bottomBand.SetPreviewStopVisible(on);
         }
 
         /// <summary>Плашка «Совпадение» шапки — для проверок регрессии (T107f).</summary>
-        public FrameworkElement ScorePlateElement => _scorePlate;
+        public FrameworkElement ScorePlateElement => topBand.ScorePlateElement;
 
         /// <summary>Подсказка зоны «игрока не видно» (trial-duel, S8, T107f): показывается,
         /// когда тела места нет дольше секунды, убирается при возврате тела.</summary>
@@ -1117,39 +857,15 @@ namespace PlayerTrial
 
         /// <summary>Глиф play-кнопки: «⏸» при воспроизведении, иначе «▶»; подсказка меняется вместе с глифом.</summary>
         public void SetPlaying(bool playing)
-        {
-            if (_playButton.Tag is TextBlock glyph)
-            {
-                glyph.Text = playing ? "⏸" : "▶";
-            }
-
-            _playButton.ToolTip = playing ? "Пауза (Space)" : "Продолжить (Space)";
-        }
+            => bottomBand.SetPlaying(playing);
 
         /// <summary>Отметить выбранный сегмент скорости (допуск 0.01).</summary>
         public void SetSpeed(double speed)
-        {
-            foreach (var (button, segmentSpeed) in _speedSegments)
-            {
-                GameStyle.SetSegmentSelected(button, Math.Abs(segmentSpeed - speed) <= 0.01);
-            }
-        }
+            => bottomBand.SetSpeed(speed);
 
         /// <summary>Задать «Кадр» слайдером и подписью, не вызывая ZoomSelected.</summary>
         public void SetZoom(double zoom)
-        {
-            _zoomUpdateGuard = true;
-            try
-            {
-                _zoomSlider.Value = zoom;
-            }
-            finally
-            {
-                _zoomUpdateGuard = false;
-            }
-
-            _zoomValue.Text = "x" + zoom.ToString("0.0", CultureInfo.InvariantCulture);
-        }
+            => zoomControl.SetZoom(zoom);
 
         /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта и без карточки результатов.</summary>
         public void SetPaused(bool paused)
@@ -1193,7 +909,7 @@ namespace PlayerTrial
                 // нижняя полоса HUD меняется только при смене состояния меню (правка первого
                 // контура T110y1b): окно зовёт SetPauseMenu(false) вне паузы при каждом
                 // обновлении игры и не должен возвращать полосу, скрытую отладкой
-                UpdateBottomVisibility(_bottomGameUi);
+                UpdateBottomVisibility(bottomBand.GameUiShown);
             }
 
             UpdatePausePill();
@@ -1206,12 +922,7 @@ namespace PlayerTrial
         /// итогов; прежде полоса ставилась прямым присваиванием в SetPauseMenu и после
         /// возврата в отладку снова становилась видимой.</summary>
         public void UpdateBottomVisibility(bool gameUiShown)
-        {
-            _bottomGameUi = gameUiShown;
-            Bottom.Visibility = gameUiShown && !_pauseMenuRequested && !_finalShown
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-        }
+            => bottomBand.UpdateBottomVisibility(gameUiShown);
 
         /// <summary>Размеры полосы итоговой карточки от игровой площади (S151, редакция 3,
         /// T110y4): та же рамка снизу, что у меню паузы — строки в тысячных H 33/8/164/62
@@ -1298,7 +1009,7 @@ namespace PlayerTrial
         public FrameworkElement PreviewRoot => _previewPill;
 
         /// <summary>Кнопка «Остановить показ» нижней полосы — для проверок регрессии (T109o2).</summary>
-        public FrameworkElement PreviewStopButtonElement => _previewStopButton;
+        public FrameworkElement PreviewStopButtonElement => bottomBand.PreviewStopButtonElement;
 
         /// <summary>Размер окна для расчёта меню паузы (S148, T109m5) и экранов ракурсов
         /// паузы (T109le): тот же путь, что PreGameChrome.UpdateGridMetrics — окно сообщает
@@ -1468,7 +1179,7 @@ namespace PlayerTrial
         {
             _finalShown = visible;
             FinalBandRoot.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-            UpdateBottomVisibility(_bottomGameUi);
+            UpdateBottomVisibility(bottomBand.GameUiShown);
         }
 
         /// <summary>Колонка итога одного игрока в игре вдвоём (trial-duel, раздел 4 «Итог», T107d).</summary>
@@ -1592,29 +1303,6 @@ namespace PlayerTrial
             ShowStartGate(false);
             ClosePauseCameraScreens();
             SetPreview(false);
-        }
-
-        private void OnZoomValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            if (_zoomUpdateGuard)
-            {
-                return;
-            }
-
-            ZoomSelected?.Invoke(this, Math.Round(_zoomSlider.Value, 1));
-        }
-
-        private void UpdateProgressFill()
-        {
-            _progressFill.Width = Math.Max(0.0, _progressTrack.ActualWidth * _progressFraction);
-        }
-
-        private static string FormatClock(double seconds)
-        {
-            int total = (int)Math.Floor(Math.Max(0.0, seconds));
-            int minutes = total / 60;
-            int rest = total % 60;
-            return minutes + ":" + rest.ToString("00", CultureInfo.InvariantCulture);
         }
     }
 }
