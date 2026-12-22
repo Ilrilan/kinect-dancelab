@@ -296,5 +296,38 @@ namespace DanceLab.View.Tests
             Assert.Contains("SetViewsState 1 c02", preGame.Calls);
             Assert.Equal(1, feature.ViewCount);
         }
+
+        /// <summary>Условие строки «ракурс доступен» (B5): зеркалит охранные возвраты SwitchAngle
+        /// по тем же данным: пустой код — нет; запись без видео — всегда; нет текущего файла — нет;
+        /// текущий ракурс — да (выбор закрывает экраны, S55); файла другого ракурса нет — нет,
+        /// есть — да. Ничего не меняет.</summary>
+        [Fact]
+        public void AngleAvailable_MirrorsSwitchAngleGuards()
+        {
+            var (feature, host, game, _, _, attempt, _) = Make();
+
+            Assert.False(feature.AngleAvailable(string.Empty)); // пустой код: нет
+
+            host.VideoOk = false;
+            Assert.True(feature.AngleAvailable("c05")); // запись без видео: всегда
+
+            host.VideoOk = true;
+            Assert.False(feature.AngleAvailable("c05")); // нет текущего файла: нет
+
+            var dir = Path.Combine(root, "rec");
+            Directory.CreateDirectory(dir);
+            var file = Path.Combine(dir, "mXX1_c05_video.mp4");
+            File.WriteAllText(file, "x"); // файл текущего ракурса
+            host.CurrentVideoFile = file;
+
+            Assert.True(feature.AngleAvailable("c05")); // текущий ракурс: да
+            Assert.False(feature.AngleAvailable("c09")); // файла другого ракурса нет: нет
+
+            File.WriteAllText(Path.Combine(dir, "mXX1_c09_video.mp4"), "x");
+            Assert.True(feature.AngleAvailable("c09")); // файл другого ракурса есть: да
+
+            Assert.Empty(game.Calls); // условие только читает: вид не трогается
+            Assert.Empty(attempt.Calls); // экраны ракурсов не закрываются
+        }
     }
 }

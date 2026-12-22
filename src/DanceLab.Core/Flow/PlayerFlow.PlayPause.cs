@@ -5,6 +5,7 @@
 // ResumeCell: откат с отсчётом «Приготовиться», часы хвоста музыки, рестарт с нуля на конце
 // носителя или продолжение с места — выбор делают условия строки, у каждого варианта одна
 // цель. С этапа B, задачи B2 рестарт и старт на паузе — клетки-выбор (RestartCell, StartCell).
+// С задачи B5 экраны паузы описаны одной целью на строку, выбор ракурса делают условия.
 
 namespace DanceLab.Core.Flow
 {
@@ -24,9 +25,10 @@ namespace DanceLab.Core.Flow
                 ResumeCell(CommandKind.Resume, null),
                 RestartCell(),
                 StartCell(CommandKind.Start),
-                Cell(CommandKind.Press, Targets.PauseCameraScreen, "PauseCameraOpen", PlaySteps.PauseCamera + "*"),
-                Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", SameStep),
-                Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", SameStep),
+                Choice(CommandKind.Press, Targets.PauseCameraScreen,
+                    When(PlayGuards.GameUi, "PauseCameraOpen", PlaySteps.PauseCamera + "*")),
+                Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", PlaySteps.Paused + "*"),
+                Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", PlaySteps.Paused + "*"),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"));
             AddPauseRow(table, PlaySteps.PauseMenu,
                 ResumeCell(CommandKind.Cancel, null),
@@ -34,9 +36,10 @@ namespace DanceLab.Core.Flow
                 ResumeCell(CommandKind.Resume, null),
                 RestartCell(),
                 StartCell(CommandKind.Start),
-                Cell(CommandKind.Press, Targets.PauseCameraScreen, "PauseCameraOpen", PlaySteps.PauseCamera + "*"),
-                Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", SameStep),
-                Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", SameStep),
+                Choice(CommandKind.Press, Targets.PauseCameraScreen,
+                    When(PlayGuards.GameUi, "PauseCameraOpen", PlaySteps.PauseCamera + "*")),
+                Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", PlaySteps.PauseMenu + "*"),
+                Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", PlaySteps.PauseMenu + "*"),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"));
         }
     }

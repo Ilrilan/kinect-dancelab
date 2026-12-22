@@ -5,6 +5,7 @@
 // не создаётся; сводка фичи — как в AttemptFeatureTests (заглушки IAttemptView/IAttemptHost).
 
 using System;
+using System.Windows.Controls;
 using PlayerTrial;
 using Xunit;
 
@@ -17,6 +18,11 @@ namespace DanceLab.View.Tests
         /// <summary>Фича с заглушками создаётся и вызывается в одном STA-потоке (владение WPF) —
         /// та же сводка, что в AttemptFeatureTests.Run.</summary>
         private static void Run(Action<AttemptFeature, StubAttemptView> body)
+            => Run((feature, view, _) => body(feature, view));
+
+        /// <summary>То же с двойником событий попытки в руках факта: факты B5 проверяют,
+        /// что действие шага не пишет.</summary>
+        private static void Run(Action<AttemptFeature, StubAttemptView, StubAttemptFlow> body)
         {
             var card = new StubAttemptCard();
             var media = new StubAttemptMedia();
@@ -29,12 +35,14 @@ namespace DanceLab.View.Tests
                 var view = new StubAttemptView();
                 var host = new StubAttemptHost();
                 host.SetupWpf();
+                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102): факт паузы PauseAndOpenPauseCamera
+                var flow = new StubAttemptFlow();
                 var feature = new AttemptFeature(host, view, null, new RestartState(), host.CarrierStateValue, host.MediaValue, host.Media2Value,
                     host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
                     host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
                     host.CountdownTimerValue, () => card, () => media, () => history, () => login,
-                    () => views, () => scene, new StubAttemptFlow()); // двойник событий попытки (T111f3b4)
-                body(feature, view);
+                    () => views, () => scene, flow); // двойник событий попытки (T111f3b4)
+                body(feature, view, flow);
             });
         }
 
@@ -104,6 +112,50 @@ namespace DanceLab.View.Tests
             {
                 feature.TurnPauseCameraPage(-1);
                 Assert.Equal(new[] { "TurnPauseCameraPage -1" }, view.Calls);
+            });
+        }
+
+        /// <summary>Действие PauseCameraOpen (B5): экран положений на стоящей паузе — операции
+        /// вида SetPauseCameraScreens и OpenPauseCamera, шаг не пишется: его пишет автомат.</summary>
+        [Fact]
+        public void PauseCameraOpen_CallsViewOps_WritesNoStep()
+        {
+            Run((feature, view, flow) =>
+            {
+                feature.PauseCameraOpen();
+                Assert.Contains(view.Calls, c => c.StartsWith("SetPauseCameraScreens"));
+                Assert.Equal("OpenPauseCamera", view.Calls[view.Calls.Count - 1]);
+                Assert.Empty(flow.Jumps);
+            });
+        }
+
+        /// <summary>Действие PauseCameraClose (B5): закрыть экраны ракурсов — операция вида
+        /// ClosePauseCameraScreens, шаг не пишется: его пишет автомат.</summary>
+        [Fact]
+        public void PauseCameraClose_CallsClosePauseCameraScreens_WritesNoStep()
+        {
+            Run((feature, view, flow) =>
+            {
+                feature.PauseCameraClose();
+                Assert.Equal(new[] { "ClosePauseCameraScreens" }, view.Calls);
+                Assert.Empty(flow.Jumps);
+            });
+        }
+
+        /// <summary>Действие PauseAndOpenPauseCamera на идущем треке (B5): сначала пауза с меню,
+        /// потом экран положений (S103, T109le3); шаг не пишется: его пишет автомат.</summary>
+        [Fact]
+        public void PauseAndOpenPauseCamera_PausesFirst_ThenOpensScreens_WritesNoStep()
+        {
+            Run((feature, view, flow) =>
+            {
+                feature.PauseAndOpenPauseCamera();
+                Assert.Contains("SetPauseMenu True", view.Calls); // пауза с меню паузы (S103)
+                Assert.True(
+                    view.Calls.IndexOf("SetPauseMenu True") < view.Calls.IndexOf("OpenPauseCamera"),
+                    "пауза с меню раньше экрана положений");
+                Assert.Equal("OpenPauseCamera", view.Calls[view.Calls.Count - 1]);
+                Assert.Empty(flow.Jumps);
             });
         }
     }

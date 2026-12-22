@@ -168,6 +168,19 @@ namespace DanceLab.Core.Flow
             => Choice(CommandKind.StopPoseFired, null,
                 When(PlayGuards.CarrierOpen, "PauseByStopPose", PlaySteps.PauseMenu + PlaySteps.StopSuffix));
 
+        /// <summary>Клетка «экран положений» на идущем треке (B5): пауза с меню и экран положений;
+        /// вне игры или с закрытым носителем экрана нет: отказ по условию (S5).</summary>
+        private static PlayCell PlayingPauseCameraCell()
+            => Choice(CommandKind.Press, Targets.PauseCameraScreen,
+                When(PlayGuards.CameraScreensOnPlay, "PauseAndOpenPauseCamera", PlaySteps.PauseCamera));
+
+        /// <summary>Клетка «ракурс» на экранах паузы (B5): ракурс доступен: выбор закрывает экраны
+        /// и ведёт в меню паузы; иначе экран остаётся. Цели с тем же суффиксом, что у прежнего шага.</summary>
+        private static PlayCell PauseAngleCell(CommandKind kind, string target, string screenStep)
+            => Choice(kind, target,
+                When(PlayGuards.AngleAvailable, "SwitchAngle", PlaySteps.PauseMenu + "*"),
+                Plain("SwitchAngle", screenStep + "*"));
+
         /// <summary>Строка обычного шага: пара PlaySteps.State(step) → строка клеток.</summary>
         private static void AddRow(
             Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> table,

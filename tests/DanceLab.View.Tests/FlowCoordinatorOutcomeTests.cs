@@ -94,23 +94,35 @@ namespace DanceLab.View.Tests
             journal.Dispose();
         }
 
-        /// <summary>(б, T111f3b0+B1) Фактическое состояние окна равно одному из AlsoTo строки —
-        /// окончания нет: строка Playing | Press PauseCameraScreen → PauseCameraOpen (To PauseCamera,
-        /// AlsoTo Playing), действие ставит окно в Playing (строки PlayPause с B1 дают варианты
-        /// с условиями; AlsoTo остались на других строках).</summary>
+        /// <summary>(б, T111f3b0+B5) Фактическое состояние окна равно одному из AlsoTo строки —
+        /// окончания нет. В настоящей таблице с задачи B5 строк со списком исходов не осталось,
+        /// поэтому факт держит маленькая собственная таблица: одна строка
+        /// Playing | Press PlayPause → PauseMenu с AlsoTo = [Playing], действие ставит окно
+        /// в Playing (сверка живёт до задачи B8).</summary>
         [Fact]
         public void Handle_WindowStateInAlsoTo_NoWindowRemainedText()
         {
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
-            var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
-            var windowState = FlowState.Play(PlaySteps.Playing);
+            var from = FlowState.Play(PlaySteps.Playing);
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
+            {
+                [from] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
+                {
+                    [new FlowKey(CommandKind.Press, Targets.PlayPause)] = new[]
+                    {
+                        new FlowEdge(FlowState.Play(PlaySteps.PauseMenu), "Pause", new[] { from }),
+                    },
+                },
+            };
+            var machine = new FlowMachine(table, from);
+            var windowState = from;
             var actions = new FlowActions();
-            actions.Register("PauseCameraOpen", _ => windowState = FlowState.Play(PlaySteps.Playing));
+            actions.Register("Pause", _ => windowState = from);
             var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
-            coordinator.Handle(new FlowCommand(CommandKind.Press, Targets.PauseCameraScreen, FlowSource.Gesture));
+            coordinator.Handle(new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Gesture));
 
-            Assert.Equal(FlowState.Play(PlaySteps.Playing), windowState);
+            Assert.Equal(from, windowState);
             var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
             Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
             journal.Dispose();

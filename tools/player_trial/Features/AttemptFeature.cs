@@ -448,7 +448,9 @@ namespace PlayerTrial
         /// (S103, T109le3): во время танца «◉» сначала ставит паузу с меню тем же путём,
         /// что клавиша паузы (без отката позы остановки), в ожидании начальной позы и во
         /// время отсчётов экран не открывается. Вход (T111f3c1a): охраны и «пауза не встала» —
-        /// без перехода (постановку паузы пишет TogglePlay); иначе в конце — PauseCamera.</summary>
+        /// без перехода (постановку паузы пишет TogglePlay); иначе в конце — PauseCamera.
+        /// Вход совместимый, до B7: по автомату идут действия по эффекту PauseCameraOpen
+        /// и PauseAndOpenPauseCamera.</summary>
         internal void OpenPauseCameraScreens()
         {
             if (uiMode != UiMode.Game || stage != Stage.Play)
@@ -470,8 +472,7 @@ namespace PlayerTrial
                 }
             }
 
-            game.SetPauseCameraScreens(CardViewCameras(), CameraNumber(currentCamera), viewCount, CameraNumber(secondViewCamera));
-            game.OpenPauseCamera();
+            OpenPauseCameraCore();
             StepTo(PlaySteps.PauseCamera); // экран положений открыт на паузе (S146)
         }
 
@@ -489,7 +490,8 @@ namespace PlayerTrial
 
         /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): возврат в меню паузы,
         /// если оно было открыто; зовут выбор положения, «нет» головой и уход из записи.
-        /// Вход (T111f3c1a): в конце группы — шаг по полям (меню → PauseMenu, иначе Paused).</summary>
+        /// Вход (T111f3c1a): в конце группы — шаг по полям (меню → PauseMenu, иначе Paused).
+        /// Вход совместимый, до B7: по автомату идёт действие по эффекту PauseCameraClose.</summary>
         internal void ClosePauseCameraScreens()
         {
             ClosePauseCameraScreensCore();
@@ -504,25 +506,59 @@ namespace PlayerTrial
             game.ClosePauseCameraScreens();
         }
 
+        /// <summary>Ядро открытия экрана положений (B5): прежние строки входа слово в слово;
+        /// зовут совместимый вход и действия по эффекту. Шаг не пишет: его пишет автомат.</summary>
+        private void OpenPauseCameraCore()
+        {
+            game.SetPauseCameraScreens(CardViewCameras(), CameraNumber(currentCamera), viewCount, CameraNumber(secondViewCamera));
+            game.OpenPauseCamera();
+        }
+
+        /// <summary>Действие строки «PauseCameraOpen» на паузе (B5): экран положений открывается
+        /// на уже стоящей паузе. Шаг не пишет: его пишет автомат по строке.</summary>
+        internal void PauseCameraOpen()
+        {
+            OpenPauseCameraCore();
+        }
+
+        /// <summary>Действие строки «экран положений» на идущем треке (B5): пауза с меню и экран
+        /// положений, тем же порядком, что «◉» (S103, T109le3). Шаг не пишет: его пишет автомат.</summary>
+        internal void PauseAndOpenPauseCamera()
+        {
+            playback.Pause();
+            OpenPauseCameraCore();
+        }
+
+        /// <summary>Действие строки «PauseCameraClose» (B5): закрыть экраны ракурсов паузы,
+        /// возврат в меню паузы. Шаг не пишет: его пишет автомат по строке.</summary>
+        internal void PauseCameraClose()
+        {
+            ClosePauseCameraScreensCore();
+        }
+
+        /// <summary>Условия строк «экран положений» (B5): только читают.</summary>
+        internal bool GameUi() => uiMode == UiMode.Game;
+
+        internal bool CameraScreensOnPlay() => uiMode == UiMode.Game && stage == Stage.Play && mediaOk;
+
 
         // --- Тонкие методы экранов паузы (T111f3b3, спека trial-play-states.md, «Действия»):
         // шаг уже решён таблицей, никаких проверок состояния — только операция вида. ---
 
         /// <summary>Действие PauseViewsOpen (S146, S148): экран «Ракурсы эталона» поверх экрана
-        /// положений — операция вида OpenPauseViews. Вход (T111f3c1a): в конце — PauseViews.</summary>
+        /// положений — операция вида OpenPauseViews. С задачи B5 шаг пишет автомат по строке,
+        /// метод шага не пишет.</summary>
         internal void OpenPauseViewsScreen()
         {
             game.OpenPauseViews();
-            StepTo(PlaySteps.PauseViews); // экран «Ракурсы эталона» открыт (S148)
         }
 
         /// <summary>Действия PauseViewsClose и Cancel шага PauseViews (S146, T111f3b3):
-        /// возврат с «Ракурсов эталона» на экран положений — операция вида. Вход
-        /// (T111f3c1a): в конце — PauseCamera.</summary>
+        /// возврат с «Ракурсов эталона» на экран положений — операция вида. С задачи B5
+        /// шаг пишет автомат по строке, метод шага не пишет.</summary>
         internal void ClosePauseViewsToCamera()
         {
             game.ClosePauseViewsToCamera();
-            StepTo(PlaySteps.PauseCamera); // возврат на экран положений (S146)
         }
 
         /// <summary>Действие PauseSecondRowOpen (S146, T111f3b3): ряд второго ракурса —

@@ -539,6 +539,49 @@ namespace PlayerTrial
         }
 
 
+        /// <summary>Условие строки «ракурс доступен» (B5): зеркалит охранные возвраты SwitchAngle
+        /// по тем же данным: пустой код; запись без видео: всегда; нет текущего файла, в имени нет
+        /// кода камеры, нет папки или файла другого ракурса: нет; текущий ракурс: да (выбор
+        /// закрывает экраны, S55).</summary>
+        internal bool AngleAvailable(string cam)
+        {
+            if (string.IsNullOrEmpty(cam))
+            {
+                return false;
+            }
+
+            if (!videoOk)
+            {
+                return true;
+            }
+
+            if (currentVideoFile == null)
+            {
+                return false;
+            }
+
+            var name = Path.GetFileName(currentVideoFile);
+            var m = Regex.Match(name, "c\\d\\d");
+            if (!m.Success)
+            {
+                return false;
+            }
+
+            if (m.Value == cam)
+            {
+                return true;
+            }
+
+            var dir = Path.GetDirectoryName(currentVideoFile);
+            if (string.IsNullOrEmpty(dir))
+            {
+                return false;
+            }
+
+            return File.Exists(Path.Combine(dir, name.Remove(m.Index, m.Length).Insert(m.Index, cam)));
+        }
+
+
         /// <summary>
         /// Переключение ракурса (S13, S19): одна кнопка меняет видео и камеру 3D-сцены; позиция и состояние
         /// паузы сохраняются и восстанавливаются в MediaOpened, призраки идут по тем же часам без рывка.

@@ -50,6 +50,7 @@ namespace PlayerTrial
         private void SetViewsCount(int count) => viewsFeature.SetViewsCount(count);
         private void PickSecondView(int number) => viewsFeature.PickSecondView(number);
         internal void SwitchAngle(string cam) => viewsFeature.SwitchAngle(cam); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
+        private bool AngleAvailable(string cam) => viewsFeature.AngleAvailable(cam);
         private void PickCardView(int number) => viewsFeature.PickCardView(number);
         private void OnZoomChanged() => viewsFeature.OnZoomChanged();
         private void UpdateCardViewCamera() => viewsFeature.UpdateCardViewCamera();

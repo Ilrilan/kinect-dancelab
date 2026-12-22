@@ -43,5 +43,14 @@ namespace DanceLab.Core.Flow
         /// <summary>Пауза после позы остановки: шаг несёт суффикс .Stop — чистый предикат
         /// шага (S102); продолжение с такой паузы ведёт отсчёт «Приготовиться» (B1).</summary>
         public const string Rollback = "Rollback";
+
+        /// <summary>Окно в игровом оформлении: экраны ракурсов паузы существуют только в игре (S148); только читает (B5).</summary>
+        public const string GameUi = "GameUi";
+
+        /// <summary>Экран положений можно открыть на идущем треке: игровое оформление, ступень Play и носитель открыт (S103, T109le3); только читает (B5).</summary>
+        public const string CameraScreensOnPlay = "CameraScreensOnPlay";
+
+        /// <summary>Ракурс из команды доступен для текущей записи: есть файл другого ракурса, запись без видео или выбран текущий ракурс (S13, S55); только читает (B5).</summary>
+        public const string AngleAvailable = "AngleAvailable";
     }
 }

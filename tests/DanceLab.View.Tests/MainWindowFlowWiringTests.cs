@@ -133,11 +133,12 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(а2, B2+B1) После создания окна в игре для каждой строки таблицы с непустым
-        /// Guard условие зарегистрировано в реестре условий окна — все девять имён этапа B
+        /// <summary>(а2, B2+B1+B5) После создания окна в игре для каждой строки таблицы с непустым
+        /// Guard условие зарегистрировано в реестре условий окна — все одиннадцать имён этапа B
         /// (поле guards — тем же отражением, каким CreateWindowInGame достаёт coordinator), и для
         /// видов Restart, Start, Retry, CountdownTick, StartPoseHeld, Press, Resume, Cancel,
-        /// StopPoseFired каждое действие строки зарегистрировано в actions.</summary>
+        /// StopPoseFired, PageNext, PagePrev каждое действие строки зарегистрировано в actions;
+        /// действия по эффекту B5 PauseAndOpenPauseCamera и PauseCameraClose зарегистрированы.</summary>
         [Fact]
         public void Window_Created_AllGuardsAndRestartFamilyActionsRegistered()
         {
@@ -157,7 +158,29 @@ namespace DanceLab.View.Tests
                     CommandKind.Resume,
                     CommandKind.Cancel,
                     CommandKind.StopPoseFired,
+                    CommandKind.PageNext, // листание экрана положений (B5: строки таблицы)
+                    CommandKind.PagePrev,
                 };
+                Assert.True(actions.IsRegistered("PauseAndOpenPauseCamera"), "не зарегистрировано: PauseAndOpenPauseCamera (B5)");
+                Assert.True(actions.IsRegistered("PauseCameraClose"), "не зарегистрировано: PauseCameraClose (B5)");
+                foreach (var name in new[]
+                {
+                    PlayGuards.GateWanted,
+                    PlayGuards.CountdownRunning,
+                    PlayGuards.CountdownNotLastTick,
+                    PlayGuards.CarrierOpen,
+                    PlayGuards.CarrierClosed,
+                    PlayGuards.CarrierAtEnd,
+                    PlayGuards.MusicEnded,
+                    PlayGuards.CarrierMoving,
+                    PlayGuards.Rollback,
+                    PlayGuards.GameUi,
+                    PlayGuards.CameraScreensOnPlay,
+                    PlayGuards.AngleAvailable,
+                })
+                {
+                    Assert.True(guards.IsRegistered(name), "условие не зарегистрировано: " + name);
+                }
 
                 foreach (var stateRow in PlayerFlow.Table)
                 {

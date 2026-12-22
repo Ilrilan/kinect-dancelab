@@ -4,7 +4,8 @@
 // ведёт в этой части вместе с началом попытки: группировка брифа T111f3a2 его не называет.
 // С задач B1 и B3 (изменение specs/player/trial-architecture-change.md) «плей/пауза» на
 // Playing и Final, поза остановки и тик отсчёта «Приготовиться» — клетки-выбор: выбор
-// исхода делают условия строки, у каждого варианта одна цель.
+// исхода делают условия строки, у каждого варианта одна цель. С задачи B5 экраны паузы
+// описаны одной целью на строку, выбор ракурса делают условия.
 
 namespace DanceLab.Core.Flow
 {
@@ -24,8 +25,8 @@ namespace DanceLab.Core.Flow
                 StartCell(CommandKind.Start),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"),
                 Cell(CommandKind.StartPoseHeld, null, "CountdownRestart", PlaySteps.Countdown),
-                Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", SameStep), // голосовой «ракурс N» в ожидании позы (редакция 4)
-                Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", SameStep)); // «два/один ракурс» в ожидании позы (редакция 4)
+                Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", PlaySteps.WaitStartPose), // голосовой «ракурс N» в ожидании позы (редакция 4)
+                Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", PlaySteps.WaitStartPose)); // «два/один ракурс» в ожидании позы (редакция 4)
             AddRow(table, PlaySteps.Countdown,
                 RestartCell(),
                 StartCell(CommandKind.Start),
@@ -44,7 +45,7 @@ namespace DanceLab.Core.Flow
                 PauseCell(),
                 RestartCell(),
                 StartCell(CommandKind.Start),
-                Cell(CommandKind.Press, Targets.PauseCameraScreen, "PauseCameraOpen", PlaySteps.PauseCamera, PlaySteps.Playing),
+                PlayingPauseCameraCell(),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"),
                 StopPoseCell(),
                 Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", PlaySteps.Final));

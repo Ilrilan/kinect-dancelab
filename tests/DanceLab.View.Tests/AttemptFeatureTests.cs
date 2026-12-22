@@ -463,6 +463,26 @@ namespace DanceLab.View.Tests
             });
         }
 
+        /// <summary>Факт 22а (B5): условие CameraScreensOnPlay только читает: в игре на ступени
+        /// Play с открытым носителем — да; с закрытым носителем и вне игры — нет (S103, T109le3).</summary>
+        [Fact]
+        public void CameraScreensOnPlay_GamePlayMediaOk_True_Otherwise_False()
+        {
+            Run((feature, view, host) =>
+            {
+                host.UiModeValue = UiMode.Game;
+                host.CarrierStateValue.MediaOk = true;
+                Assert.True(feature.CameraScreensOnPlay()); // игра, ступень Play, носитель открыт
+
+                host.CarrierStateValue.MediaOk = false;
+                Assert.False(feature.CameraScreensOnPlay()); // носитель закрыт
+
+                host.UiModeValue = UiMode.Debug;
+                host.CarrierStateValue.MediaOk = true;
+                Assert.False(feature.CameraScreensOnPlay()); // вне игры
+            });
+        }
+
         /// <summary>Факт 23: поверхность сцены (T111f5b3-2) — строка HUD пола берётся у сцены
         /// на прежнем месте: до ветки «без сенсора» (S15, S30).</summary>
         [Fact]

@@ -1,11 +1,12 @@
-// T111f3a2+этап B (B2, B1, B3): буквальный список строк таблицы ступени Play — данные для
+// T111f3a2+этап B (B2, B1, B3, B5): буквальный список строк таблицы ступени Play — данные для
 // PlayTableTests (specs/player/trial-play-states.md, «Таблица переходов ступени Play»;
-// изменение specs/player/trial-architecture-change.md): 228 строк канонического вида
+// изменение specs/player/trial-architecture-change.md): 234 строки канонического вида
 // «шаг | вид[:цель] | [условие] действие -> исход (+ исход, исход)» (у безусловного
 // варианта скобок нет) и заполнители ключей-префиксов составных целей; тела массивов
 // дословные, собраны ведущим из таблицы контракта, меняются только вместе с таблицей
 // ядра: с B2 семейство рестарта и старта, с B1 и B3 плей/пауза, продолжение с паузы,
-// тик «Приготовиться» и поза остановки описаны вариантами с условиями.
+// тик «Приготовиться» и поза остановки, с B5 экраны ракурсов паузы и выбор ракурса —
+// вариантами с условиями.
 
 using DanceLab.Core.Flow;
 
@@ -24,7 +25,7 @@ namespace DanceLab.Core.Tests
             (Targets.CameraPrefix, "Camera:<cNN>"),
         };
 
-        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (228 строк).</summary>
+        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (234 строки).</summary>
         internal static readonly string[] Expected =
         {
             "WaitStartPose | Restart | [GateWanted] RestartHeld -> WaitStartPose",
@@ -63,7 +64,7 @@ namespace DanceLab.Core.Tests
             "Playing | Restart | Restart -> Playing",
             "Playing | Start | [GateWanted] StartHeld -> WaitStartPose",
             "Playing | Start | Start -> Countdown",
-            "Playing | Press:PauseCameraScreen | PauseCameraOpen -> PauseCamera (+ Playing)",
+            "Playing | Press:PauseCameraScreen | [CameraScreensOnPlay] PauseAndOpenPauseCamera -> PauseCamera",
             "Playing | ToTracks | LeaveAttempt -> PreGame.Menu",
             "Playing | StopPoseFired | [CarrierOpen] PauseByStopPose -> PauseMenu.Stop",
             "Playing | PlaybackEnded | AttemptFinish -> Final",
@@ -101,8 +102,8 @@ namespace DanceLab.Core.Tests
             "Paused | Start | Start -> Countdown",
             "Paused.Stop | Start | [GateWanted] StartHeld -> WaitStartPose",
             "Paused.Stop | Start | Start -> Countdown",
-            "Paused | Press:PauseCameraScreen | PauseCameraOpen -> PauseCamera",
-            "Paused.Stop | Press:PauseCameraScreen | PauseCameraOpen -> PauseCamera.Stop",
+            "Paused | Press:PauseCameraScreen | [GameUi] PauseCameraOpen -> PauseCamera",
+            "Paused.Stop | Press:PauseCameraScreen | [GameUi] PauseCameraOpen -> PauseCamera.Stop",
             "Paused | Press:Camera:<cNN> | SwitchAngle -> Paused",
             "Paused.Stop | Press:Camera:<cNN> | SwitchAngle -> Paused.Stop",
             "Paused | Press:PauseViewsCount:<n> | PauseViewsCount -> Paused",
@@ -143,8 +144,8 @@ namespace DanceLab.Core.Tests
             "PauseMenu | Start | Start -> Countdown",
             "PauseMenu.Stop | Start | [GateWanted] StartHeld -> WaitStartPose",
             "PauseMenu.Stop | Start | Start -> Countdown",
-            "PauseMenu | Press:PauseCameraScreen | PauseCameraOpen -> PauseCamera",
-            "PauseMenu.Stop | Press:PauseCameraScreen | PauseCameraOpen -> PauseCamera.Stop",
+            "PauseMenu | Press:PauseCameraScreen | [GameUi] PauseCameraOpen -> PauseCamera",
+            "PauseMenu.Stop | Press:PauseCameraScreen | [GameUi] PauseCameraOpen -> PauseCamera.Stop",
             "PauseMenu | Press:PauseViewsCount:<n> | PauseViewsCount -> PauseMenu",
             "PauseMenu.Stop | Press:PauseViewsCount:<n> | PauseViewsCount -> PauseMenu.Stop",
             "PauseMenu | Press:Camera:<cNN> | SwitchAngle -> PauseMenu",
@@ -183,16 +184,20 @@ namespace DanceLab.Core.Tests
             "PauseCamera.Stop | Press:PauseViewsScreen | PauseViewsOpen -> PauseViews.Stop",
             "PauseCamera | Press:PauseMainRow | PauseMainRow -> PauseCamera",
             "PauseCamera.Stop | Press:PauseMainRow | PauseMainRow -> PauseCamera.Stop",
-            "PauseCamera | Press:PauseCamera:<cNN> | SwitchAngle -> PauseMenu",
-            "PauseCamera.Stop | Press:PauseCamera:<cNN> | SwitchAngle -> PauseMenu.Stop",
+            "PauseCamera | Press:PauseCamera:<cNN> | [AngleAvailable] SwitchAngle -> PauseMenu",
+            "PauseCamera | Press:PauseCamera:<cNN> | SwitchAngle -> PauseCamera",
+            "PauseCamera.Stop | Press:PauseCamera:<cNN> | [AngleAvailable] SwitchAngle -> PauseMenu.Stop",
+            "PauseCamera.Stop | Press:PauseCamera:<cNN> | SwitchAngle -> PauseCamera.Stop",
             "PauseCamera | Press:PauseSecond:<n> | PauseSecondView -> PauseCamera",
             "PauseCamera.Stop | Press:PauseSecond:<n> | PauseSecondView -> PauseCamera.Stop",
             "PauseCamera | Press:PauseViewsCount:<n> | PauseViewsCount -> PauseCamera",
             "PauseCamera.Stop | Press:PauseViewsCount:<n> | PauseViewsCount -> PauseCamera.Stop",
             "PauseCamera | Press:PauseScreensClose | PauseCameraClose -> PauseMenu",
             "PauseCamera.Stop | Press:PauseScreensClose | PauseCameraClose -> PauseMenu.Stop",
-            "PauseCamera | Press:Camera:<cNN> | SwitchAngle -> PauseMenu (+ PauseCamera)",
-            "PauseCamera.Stop | Press:Camera:<cNN> | SwitchAngle -> PauseMenu.Stop (+ PauseCamera.Stop)",
+            "PauseCamera | Press:Camera:<cNN> | [AngleAvailable] SwitchAngle -> PauseMenu",
+            "PauseCamera | Press:Camera:<cNN> | SwitchAngle -> PauseCamera",
+            "PauseCamera.Stop | Press:Camera:<cNN> | [AngleAvailable] SwitchAngle -> PauseMenu.Stop",
+            "PauseCamera.Stop | Press:Camera:<cNN> | SwitchAngle -> PauseCamera.Stop",
             "PauseCamera | PageNext | PauseCameraPage -> PauseCamera",
             "PauseCamera.Stop | PageNext | PauseCameraPage -> PauseCamera.Stop",
             "PauseCamera | PagePrev | PauseCameraPage -> PauseCamera",
@@ -233,8 +238,10 @@ namespace DanceLab.Core.Tests
             "PauseViews.Stop | Press:PauseSecondRow | PauseSecondRowOpen -> PauseCamera.Stop",
             "PauseViews | Press:PauseViewsClose | PauseViewsClose -> PauseCamera",
             "PauseViews.Stop | Press:PauseViewsClose | PauseViewsClose -> PauseCamera.Stop",
-            "PauseViews | Press:Camera:<cNN> | SwitchAngle -> PauseMenu (+ PauseViews)",
-            "PauseViews.Stop | Press:Camera:<cNN> | SwitchAngle -> PauseMenu.Stop (+ PauseViews.Stop)",
+            "PauseViews | Press:Camera:<cNN> | [AngleAvailable] SwitchAngle -> PauseMenu",
+            "PauseViews | Press:Camera:<cNN> | SwitchAngle -> PauseViews",
+            "PauseViews.Stop | Press:Camera:<cNN> | [AngleAvailable] SwitchAngle -> PauseMenu.Stop",
+            "PauseViews.Stop | Press:Camera:<cNN> | SwitchAngle -> PauseViews.Stop",
             "PauseViews | ToTracks | LeaveAttempt -> PreGame.Menu",
             "PauseViews.Stop | ToTracks | LeaveAttempt -> PreGame.Menu",
             "Final | Retry | [GateWanted] StartHeld -> WaitStartPose",

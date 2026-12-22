@@ -165,18 +165,17 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Экраны паузы: «Ракурсы эталона» → PauseViews, возврат на экран положений →
-        /// PauseCamera (S146, S148); пересылку виду покрывает AttemptPauseScreensTests.</summary>
+        /// <summary>Экраны паузы: «Ракурсы эталона» и возврат на экран положений шаг не пишут:
+        /// с задачи B5 его пишет автомат по строке (S146, S148); пересылку виду покрывает
+        /// AttemptPauseScreensTests.</summary>
         [Fact]
-        public void PauseScreens_ViewsOpen_PauseViews_Close_PauseCamera()
+        public void PauseScreens_ViewsOpen_And_Close_DontWriteStep()
         {
             Run((feature, _, _, flow) =>
             {
-                flow.Step = "PauseCamera";
                 feature.OpenPauseViewsScreen();
-                flow.Step = "PauseViews";
                 feature.ClosePauseViewsToCamera();
-                Assert.Equal(new[] { "PauseViews", "PauseCamera" }, flow.Jumps);
+                Assert.Empty(flow.Jumps);
             });
         }
     }

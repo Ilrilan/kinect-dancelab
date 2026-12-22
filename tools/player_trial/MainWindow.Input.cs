@@ -545,7 +545,7 @@ namespace PlayerTrial
             actions.Register("ResumeTail", step => ResumeRow(step, () => attemptFeature.ResumeTail()));
             actions.Register("ResumeWithRollback", step => ResumeRow(step, () => attemptFeature.ResumeWithRollback()));
             actions.Register("RestartFromEnd", step => ResumeRow(step, () => attemptFeature.RestartFromEnd()));
-            CancelRow("PauseCameraClose", step => ClosePauseCameraScreens());
+            CancelRow("PauseCameraClose", step => attemptFeature.PauseCameraClose()); // действие по эффекту (B5): шаг пишет автомат
             CancelRow("PauseViewsClose", step => attemptFeature.ClosePauseViewsToCamera()); // тонкий метод фичи (T111f3b3)
 
             // действия ступени Play (T111f3b0, T111f3b3): тела — существующие методы окна и
@@ -566,7 +566,8 @@ namespace PlayerTrial
             actions.Register("PrepareEndTail", step => attemptFeature.PrepareEndTail());
             actions.Register("PrepareEndRestart", step => attemptFeature.PrepareEndRestart());
             actions.Register("PrepareEndHalted", step => attemptFeature.PrepareEndHalted());
-            actions.Register("PauseCameraOpen", step => OpenPauseCameraScreens());
+            actions.Register("PauseCameraOpen", step => attemptFeature.PauseCameraOpen()); // действие по эффекту (B5)
+            actions.Register("PauseAndOpenPauseCamera", step => attemptFeature.PauseAndOpenPauseCamera());
             actions.Register("AttemptFinish", step => attemptFeature.FinishPlayback()); // метод фичи напрямую: пересылка окна с T111f3b4 подаёт событие — циклом было бы
             actions.Register("PreviewEnd", step => StopPreviewByButton());
             actions.Register("CountdownTick", step => attemptFeature.CountdownTick());
@@ -574,11 +575,7 @@ namespace PlayerTrial
             actions.Register("CountdownEnd", step => attemptFeature.CountdownEnd());
             actions.Register("CountdownRestart", step => attemptFeature.CountdownRestart()); // выход из ожидания позы (редакция 4, T111f3b4)
             actions.Register("LeaveAttempt", step => BackToLibrary());
-            actions.Register("LeaveFinal", step =>
-            {
-                HideFinalOverlay(); // отметка итогов снимается: действие LeaveFinal (спека, «Отличия»)
-                BackToLibrary();
-            });
+            actions.Register("LeaveFinal", step => FinalToTracks()); // снятие карточки итогов и выход без записи шага (B6): FinalToTracks зовёт ядро без перехода
 
             // выбор положения, второй ракурс и число ракурсов: аргумент составной цели
             // «имя:значение» — часть цели после двоеточия
@@ -618,6 +615,9 @@ namespace PlayerTrial
             guards.Register(PlayGuards.MusicEnded, step => attemptFeature.MusicEnded());
             guards.Register(PlayGuards.CarrierMoving, step => attemptFeature.CarrierMoving());
             guards.Register(PlayGuards.Rollback, step => PlaySteps.HasStopSuffix(step.From.Step));
+            guards.Register(PlayGuards.GameUi, step => attemptFeature.GameUi());
+            guards.Register(PlayGuards.CameraScreensOnPlay, step => attemptFeature.CameraScreensOnPlay());
+            guards.Register(PlayGuards.AngleAvailable, step => AngleAvailable(Targets.AfterColon(step)));
         }
 
 

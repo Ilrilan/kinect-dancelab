@@ -8,7 +8,8 @@
 // семейства рестарта и старта (B2), плей/паузы и позы остановки (B1, B3) держат свои
 // варианты по порядку; безусловный вариант, если он есть, последний и единственный,
 // клетка может состоять и только из условных вариантов. Ожидаемые строки —
-// PlayTableContract.cs (буквальный список контракта, 228 строк).
+// PlayTableContract.cs (буквальный список контракта, 234 строки; с B5 экраны ракурсов
+// паузы и выбор ракурса — варианты с условиями).
 
 using System;
 using System.Collections.Generic;
@@ -362,8 +363,9 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(п, B1) PlayerFlow.Guards как множество — ровно девять имён PlayGuards:
-        /// три семейства рестарта и старта (B2) и шесть плей/паузы (B1, B3).</summary>
+        /// <summary>(п, B1+B5) PlayerFlow.Guards как множество — ровно одиннадцать имён
+        /// PlayGuards: три семейства рестарта и старта (B2), шесть плей/паузы (B1, B3)
+        /// и три экранов ракурсов паузы (B5).</summary>
         [Fact]
         public void Guards_NamedByStageB()
         {
@@ -379,8 +381,65 @@ namespace DanceLab.Core.Tests
                     PlayGuards.MusicEnded,
                     PlayGuards.CarrierMoving,
                     PlayGuards.Rollback,
+                    PlayGuards.GameUi,
+                    PlayGuards.CameraScreensOnPlay,
+                    PlayGuards.AngleAvailable,
                 },
                 new HashSet<string>(PlayerFlow.Guards));
+        }
+
+        /// <summary>(р, B5) Клетки выбора ракурса на экранах паузы — по 2 варианта на обеих
+        /// строках суффикса: [AngleAvailable] SwitchAngle -> PauseMenu, SwitchAngle -> шаг
+        /// экрана (PauseCamera или PauseViews); три исхода — PauseMenu, PauseCamera, PauseViews;
+        /// у всех AlsoTo равен null.</summary>
+        [Fact]
+        public void AngleChoiceCells_TwoVariantsOnBothSuffixRows()
+        {
+            var cells = new List<(string Step, string Target, string ScreenStep)>
+            {
+                (PlaySteps.PauseCamera, Targets.PauseCameraPrefix, PlaySteps.PauseCamera),
+                (PlaySteps.PauseCamera, Targets.CameraPrefix, PlaySteps.PauseCamera),
+                (PlaySteps.PauseViews, Targets.CameraPrefix, PlaySteps.PauseViews),
+            };
+            foreach (var (step, target, screenStep) in cells)
+            {
+                foreach (var stop in new[] { false, true })
+                {
+                    var from = PlaySteps.State(stop ? step + PlaySteps.StopSuffix : step);
+                    var edges = PlayerFlow.Table[from][new FlowKey(CommandKind.Press, target)];
+                    Assert.Equal(2, edges.Count);
+                    Assert.Equal(PlayGuards.AngleAvailable, edges[0].Guard);
+                    Assert.Equal("SwitchAngle", edges[0].Action);
+                    Assert.Equal(PlaySteps.State(stop ? PlaySteps.PauseMenu + PlaySteps.StopSuffix : PlaySteps.PauseMenu), edges[0].To);
+                    Assert.Null(edges[0].AlsoTo);
+                    Assert.Null(edges[1].Guard);
+                    Assert.Equal("SwitchAngle", edges[1].Action);
+                    Assert.Equal(PlaySteps.State(stop ? screenStep + PlaySteps.StopSuffix : screenStep), edges[1].To);
+                    Assert.Null(edges[1].AlsoTo);
+                }
+            }
+        }
+
+        /// <summary>(с, B5) В таблице ступени Play не осталось строки со списком исходов:
+        /// у всех вариантов всех клеток AlsoTo равен null (единственная цель на строку).</summary>
+        [Fact]
+        public void PlayStage_NoAlsoToRows()
+        {
+            foreach (var stateRow in PlayerFlow.Table)
+            {
+                if (stateRow.Key.Stage != Stage.Play)
+                {
+                    continue;
+                }
+
+                foreach (var edges in stateRow.Value.Values)
+                {
+                    foreach (var edge in edges)
+                    {
+                        Assert.Null(edge.AlsoTo);
+                    }
+                }
+            }
         }
 
         /// <summary>Шаги семейства рестарта и старта (B2): 13 шагов — без Preview (его строки
