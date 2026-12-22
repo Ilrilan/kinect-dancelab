@@ -76,7 +76,7 @@ namespace PlayerTrial
             game.UseAttemptElements(hud, countdownText, playButton, finalCard, finalTitle, finalTotal,
                 finalStats, finalSoloStack, finalDuoGrid, finalDuoNames, finalDuoTitles, finalDuoBigs,
                 finalDuoStats, finalDuoDuration, ghost, zoomSlider, videoPanel, videoZoom, videoPan);
-            return new AttemptFeature(this, game, journal, media, media2, speedMedia, follower,
+            return new AttemptFeature(this, game, journal, restartState, media, media2, speedMedia, follower,
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, stopPoseParams,
                 countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,
                 () => login, () => viewsFeature, () => sceneFeature, attemptFlow);
@@ -243,18 +243,11 @@ namespace PlayerTrial
         double IAttemptHost.SpeedSoundStep => speedSoundStep;
         DateTime IAttemptHost.SpeedSoundAppliedUtc { set => speedSoundAppliedUtc = value; }
         string? IAttemptHost.SpeedSoundPendingSource { set => speedSoundPendingSource = value; }
-        DateTime IAttemptHost.RestartClockGuardUtc { get => restartClockGuardUtc; set => restartClockGuardUtc = value; }
-        DateTime IAttemptHost.RestartClockStartUtc { get => restartClockStartUtc; set => restartClockStartUtc = value; }
-        int IAttemptHost.RestartClockFixes { get => restartClockFixes; set => restartClockFixes = value; }
-        System.Diagnostics.Stopwatch IAttemptHost.RestartDiagClock => restartDiagClock;
-        int IAttemptHost.RestartDiagRun { get => restartDiagRun; set => restartDiagRun = value; }
-        List<string> IAttemptHost.RestartDiagLines => restartDiagLines;
         IAttemptClock IAttemptHost.MusicTailClock => attemptMusicTailClock;
         IAttemptClock IAttemptHost.FallbackClock => attemptFallbackClock;
         int IAttemptHost.CountdownIndex => countdownBox.SelectedIndex;
         TrialParams IAttemptHost.TrialParams => trialParams;
         CanonicalFrame? IAttemptHost.StopPoseDemoFrame { get => stopPoseDemoFrame; set => stopPoseDemoFrame = value; }
-        double IAttemptHost.StopPoseStartClock { get => stopPoseStartClock; set => stopPoseStartClock = value; }
         CanonicalFrame? IAttemptHost.StartGateDemoFrame { get => startGateDemoFrame; set => startGateDemoFrame = value; }
         bool IAttemptHost.StartGateSessionDemo { get => startGateSessionDemo; set => startGateSessionDemo = value; }
         string IAttemptHost.MenuHintText => preGame.MenuHintText;

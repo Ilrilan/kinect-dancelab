@@ -38,7 +38,7 @@ namespace DanceLab.View.Tests
                 var host = new StubAttemptHost();
                 host.SetupWpf();
                 var flow = new StubAttemptFlow();
-                var feature = new AttemptFeature(host, view, null, host.MediaValue, host.Media2Value,
+                var feature = new AttemptFeature(host, view, null, new RestartState(), host.MediaValue, host.Media2Value,
                     host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
                     host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
                     host.CountdownTimerValue, () => card, () => media, () => history, () => login,

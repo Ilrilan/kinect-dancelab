@@ -26,5 +26,9 @@ namespace PlayerTrial
         public DateTime? LastUserSeen { get; set; }
         public double LivePose01 { get; set; }
         public bool LivePoseValid { get; set; }
+
+        /// <summary>Часы трека на начало позы остановки (HoldStartTrackSec сработавшего трекера);
+        /// ходовое состояние попытки (T111f8ab: прежде было поле окна).</summary>
+        public double StopPoseStartClock { get; set; }
     }
 }

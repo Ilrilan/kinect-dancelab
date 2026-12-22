@@ -35,12 +35,8 @@ namespace DanceLab.View.Tests
         public string? SpeedSoundFileValue = null;
         public bool SpeedSoundOpenedValue = false;
         public double SpeedSoundStepValue = 1.0;
-        public DateTime RestartClockGuardUtcValue = DateTime.MinValue, RestartClockStartUtcValue = DateTime.MinValue;
-        public int RestartClockFixesValue, RestartDiagRunValue;
-        public List<string> RestartDiagLinesValue = new List<string>();
         public bool StartGateSessionDemoValue = false;
         public CanonicalFrame? StopPoseDemoFrameValue = null, StartGateDemoFrameValue = null;
-        public double StopPoseStartClockValue;
 
         // устройства: создаются в STA-потоке (SetupWpf); контролы вида фиче не передаются (T111f5e)
         public MediaElement MediaValue = null!;
@@ -55,7 +51,6 @@ namespace DanceLab.View.Tests
         public DispatcherTimer CountdownTimerValue = null!;
         public StubAttemptClock MusicTailClockValue = null!;
         public StubAttemptClock FallbackClockValue = null!;
-        public System.Diagnostics.Stopwatch RestartDiagClockValue = System.Diagnostics.Stopwatch.StartNew();
 
         // вход длительности отсчёта (T111f5e): в окне читается из «Отсчёта» (countdownBox.SelectedIndex)
         public int CountdownIndexValue = 2;
@@ -105,18 +100,11 @@ namespace DanceLab.View.Tests
         public double SpeedSoundStep => SpeedSoundStepValue;
         public DateTime SpeedSoundAppliedUtc { set { } }
         public string? SpeedSoundPendingSource { set { } }
-        public DateTime RestartClockGuardUtc { get => RestartClockGuardUtcValue; set => RestartClockGuardUtcValue = value; }
-        public DateTime RestartClockStartUtc { get => RestartClockStartUtcValue; set => RestartClockStartUtcValue = value; }
-        public int RestartClockFixes { get => RestartClockFixesValue; set => RestartClockFixesValue = value; }
-        public System.Diagnostics.Stopwatch RestartDiagClock => RestartDiagClockValue;
-        public int RestartDiagRun { get => RestartDiagRunValue; set => RestartDiagRunValue = value; }
-        public List<string> RestartDiagLines => RestartDiagLinesValue;
         public IAttemptClock MusicTailClock => MusicTailClockValue;
         public IAttemptClock FallbackClock => FallbackClockValue;
         public int CountdownIndex => CountdownIndexValue;
         public TrialParams TrialParams => new TrialParams();
         public CanonicalFrame? StopPoseDemoFrame { get => StopPoseDemoFrameValue; set => StopPoseDemoFrameValue = value; }
-        public double StopPoseStartClock { get => StopPoseStartClockValue; set => StopPoseStartClockValue = value; }
         public CanonicalFrame? StartGateDemoFrame { get => StartGateDemoFrameValue; set => StartGateDemoFrameValue = value; }
         public bool StartGateSessionDemo { get => StartGateSessionDemoValue; set => StartGateSessionDemoValue = value; }
         public string MenuHintText => MenuHintTextValue;

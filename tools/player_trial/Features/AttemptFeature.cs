@@ -33,6 +33,7 @@ namespace PlayerTrial
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
         private readonly IAttemptFlow flow; // поверхность хода попытки (T111f3b4+T111f3c1a): Emit ведёт строку таблицы, StepTo пишет шаг автомата
         private readonly SessionJournal? journal;
+        private readonly RestartState restartState; // держатель состояния рестарта, владелец — окно (T111f8ab)
         private readonly MediaElement media;
         private readonly MediaElement media2;
         private readonly MediaElement speedMedia;
@@ -83,12 +84,6 @@ namespace PlayerTrial
         private double speedSoundStep => host.SpeedSoundStep;
         private DateTime speedSoundAppliedUtc { set => host.SpeedSoundAppliedUtc = value; }
         private string? speedSoundPendingSource { set => host.SpeedSoundPendingSource = value; }
-        private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
-        private DateTime restartClockStartUtc { get => host.RestartClockStartUtc; set => host.RestartClockStartUtc = value; }
-        private int restartClockFixes { get => host.RestartClockFixes; set => host.RestartClockFixes = value; }
-        private System.Diagnostics.Stopwatch restartDiagClock => host.RestartDiagClock;
-        private int restartDiagRun { get => host.RestartDiagRun; set => host.RestartDiagRun = value; }
-        private List<string> restartDiagLines => host.RestartDiagLines;
         private IAttemptClock musicTailClock => host.MusicTailClock;
         private IAttemptClock fallbackClock => host.FallbackClock;
         private int countdownIndex => host.CountdownIndex;
@@ -97,7 +92,6 @@ namespace PlayerTrial
         private string secondViewCamera => Views.SecondViewCamera;
         private TrialParams trialParams => host.TrialParams;
         private CanonicalFrame? stopPoseDemoFrame { get => host.StopPoseDemoFrame; set => host.StopPoseDemoFrame = value; }
-        private double stopPoseStartClock { get => host.StopPoseStartClock; set => host.StopPoseStartClock = value; }
         private CanonicalFrame? startGateDemoFrame { get => host.StartGateDemoFrame; set => host.StartGateDemoFrame = value; }
         private bool startGateSessionDemo { get => host.StartGateSessionDemo; set => host.StartGateSessionDemo = value; }
         private bool DuoAttemptOn() => host.DuoAttemptOn();
@@ -148,6 +142,7 @@ namespace PlayerTrial
         internal bool StartGate => startGate;
         internal bool FinalShown => finalShown;
         internal bool PauseMenuOpen => pauseMenuOpen;
+        internal double StopPoseStartClock => state.StopPoseStartClock; // чтение окна и регрессий, правило 10
 
         // --- управление воспроизведением (T111f8w): семь методов плей/пауза, меню паузы,
         // продолжение с откатом и конец носителя — в Attempt/AttemptPlayback.cs; фича — владелец
@@ -164,6 +159,7 @@ namespace PlayerTrial
         public AttemptFeature(IAttemptHost host,
             IAttemptView game,
             SessionJournal? journal,
+            RestartState restartState,
             MediaElement media,
             MediaElement media2,
             MediaElement speedMedia,
@@ -186,6 +182,7 @@ namespace PlayerTrial
             this.game = game;
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             this.journal = journal;
+            this.restartState = restartState;
             this.media = media;
             this.media2 = media2;
             this.speedMedia = speedMedia;
@@ -856,11 +853,11 @@ namespace PlayerTrial
                 return;
             }
 
-            stopPoseStartClock = double.IsNaN(stopPose.HoldStartTrackSec(playerIndex)) ? ClockSeconds() : stopPose.HoldStartTrackSec(playerIndex);
+            state.StopPoseStartClock = double.IsNaN(stopPose.HoldStartTrackSec(playerIndex)) ? ClockSeconds() : stopPose.HoldStartTrackSec(playerIndex);
             stopPoseRollback = true;
             ResetStopPoseTrackers(); // Fired держится до Reset: пауза уже поставлена, удержание начинается заново
             RestartDiag("поза-остановки", "clock=" + Pos() + "s начало_позы="
-                + stopPoseStartClock.ToString("0.000", CultureInfo.InvariantCulture));
+                + state.StopPoseStartClock.ToString("0.000", CultureInfo.InvariantCulture));
             TogglePlay(fromStopPose: true);
         }
 
@@ -1065,8 +1062,8 @@ namespace PlayerTrial
         bool IPlaybackOwner.MusicEnded => musicEnded;
         double IPlaybackOwner.SpeedFactor => speedFactor;
         int IPlaybackOwner.ViewCount => viewCount;
-        double IPlaybackOwner.StopPoseStartClock => stopPoseStartClock;
-        DateTime IPlaybackOwner.RestartClockGuardUtc { set => restartClockGuardUtc = value; }
+        double IPlaybackOwner.StopPoseStartClock => state.StopPoseStartClock;
+        DateTime IPlaybackOwner.RestartClockGuardUtc { set => restartState.ClockGuardUtc = value; }
         string? IPlaybackOwner.SpeedSoundFile => speedSoundFile;
         double IPlaybackOwner.SpeedSoundStep => speedSoundStep;
         bool IPlaybackOwner.SpeedSoundOpened => speedSoundOpened;
@@ -1096,9 +1093,9 @@ namespace PlayerTrial
         bool IRestartOwner.SpeedSoundOpened { get => speedSoundOpened; set => speedSoundOpened = value; }
         DateTime IRestartOwner.SpeedSoundAppliedUtc { set => speedSoundAppliedUtc = value; }
         string? IRestartOwner.SpeedSoundPendingSource { set => speedSoundPendingSource = value; }
-        DateTime IRestartOwner.RestartClockGuardUtc { set => restartClockGuardUtc = value; }
-        DateTime IRestartOwner.RestartClockStartUtc { set => restartClockStartUtc = value; }
-        int IRestartOwner.RestartClockFixes { set => restartClockFixes = value; }
+        DateTime IRestartOwner.RestartClockGuardUtc { set => restartState.ClockGuardUtc = value; }
+        DateTime IRestartOwner.RestartClockStartUtc { set => restartState.ClockStartUtc = value; }
+        int IRestartOwner.RestartClockFixes { set => restartState.ClockFixes = value; }
         UiMode IRestartOwner.UiMode => uiMode;
         void IRestartOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
         void IRestartOwner.SetStatus(string text) => SetStatus(text);
@@ -1113,9 +1110,9 @@ namespace PlayerTrial
         string? IRestartOwner.Regress => opts.Regress;
         TrialParams IRestartOwner.TrialParams => trialParams;
         double IRestartOwner.SpeedSoundStep => speedSoundStep;
-        System.Diagnostics.Stopwatch IRestartOwner.RestartDiagClock => restartDiagClock;
-        int IRestartOwner.RestartDiagRun { get => restartDiagRun; set => restartDiagRun = value; }
-        List<string> IRestartOwner.RestartDiagLines => restartDiagLines;
+        System.Diagnostics.Stopwatch IRestartOwner.RestartDiagClock => restartState.DiagClock;
+        int IRestartOwner.RestartDiagRun { get => restartState.DiagRun; set => restartState.DiagRun = value; }
+        List<string> IRestartOwner.RestartDiagLines => restartState.DiagLines;
         IAttemptBody IRestartOwner.SoloBody => soloBody;
         string IRestartOwner.AttemptPlayersText() => AttemptPlayersText();
         void IRestartOwner.HideFinalOverlayCore() => HideFinalOverlayCore();

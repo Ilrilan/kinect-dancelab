@@ -45,12 +45,6 @@ namespace PlayerTrial
         double SpeedSoundStep { get; }
         DateTime SpeedSoundAppliedUtc { set; }
         string? SpeedSoundPendingSource { set; }
-        DateTime RestartClockGuardUtc { get; set; }
-        DateTime RestartClockStartUtc { get; set; }
-        int RestartClockFixes { get; set; }
-        System.Diagnostics.Stopwatch RestartDiagClock { get; }
-        int RestartDiagRun { get; set; }
-        List<string> RestartDiagLines { get; }
         IAttemptClock MusicTailClock { get; }
         IAttemptClock FallbackClock { get; }
 
@@ -61,7 +55,6 @@ namespace PlayerTrial
         // --- пороги оценки (общие) и состояние позы остановки и ожидания ---
         TrialParams TrialParams { get; }
         CanonicalFrame? StopPoseDemoFrame { get; set; }
-        double StopPoseStartClock { get; set; }
         CanonicalFrame? StartGateDemoFrame { get; set; }
         bool StartGateSessionDemo { get; set; }
         string MenuHintText { get; }

@@ -262,12 +262,18 @@ namespace PlayerTrial
         private int speedSoundRetries;         // переоткрытия текущей цели без события открытия
         private const double SpeedSoundOpenTimeoutSec = 3.0; // как шаг сторожа музыки
         private const int SpeedSoundOpenRetries = 5;         // как лимит сторожа музыки
-        private readonly System.Diagnostics.Stopwatch restartDiagClock = new System.Diagnostics.Stopwatch(); // T106h: время от «Сначала»
-        private readonly List<string> restartDiagLines = new(); // T106h: таймлайн после «Сначала», сливается в лог регрессии
-        private int restartDiagRun;            // T106h: номер «Сначала» в сеансе окна
-        private DateTime restartClockGuardUtc; // T106h: момент «Сначала» у музыки — окно защиты часов от скачка переоткрытия
-        private DateTime restartClockStartUtc = DateTime.MinValue; // T106h: когда часы трека пошли с нуля после «Сначала»
-        private int restartClockFixes;         // T106h: сколько возвратов позиции за окно (диагностика)
+        // --- Состояние рестарта (правило 10, T111f8ab): хранит RestartState, прежде это были поля окна.
+        // Держатель создаётся вместе с окном: защита часов читается в начале каждого тика, в том числе
+        // когда фича попытки ещё не создана. Имена прежние, чтобы код окна и регрессий не менялся. ---
+        private readonly RestartState restartState = new RestartState();
+        private System.Diagnostics.Stopwatch restartDiagClock => restartState.DiagClock;
+        private List<string> restartDiagLines => restartState.DiagLines;
+        private int restartDiagRun { get => restartState.DiagRun; set => restartState.DiagRun = value; }
+        private DateTime restartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
+        private DateTime restartClockStartUtc { get => restartState.ClockStartUtc; set => restartState.ClockStartUtc = value; }
+        private int restartClockFixes { get => restartState.ClockFixes; set => restartState.ClockFixes = value; }
+        // T111f8ab: ходовое состояние попытки хранит PlayState фичи; имя прежнее, регрессии читают в ходе попытки
+        private double stopPoseStartClock => attemptFeature.StopPoseStartClock;
 
         /// <summary>Панель видео: видимое окно следящего кадра (высота окна для клампа и центра панорамы).</summary>
         internal readonly Grid videoPanel = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)), Margin = new Thickness(10, 0, 5, 10), ClipToBounds = true }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
@@ -974,7 +980,6 @@ namespace PlayerTrial
         // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
         private readonly StopPoseTracker[] stopPoseTrackers; // создаётся в конструкторе с общими параметрами (T110ae2)
         private CanonicalFrame? stopPoseDemoFrame;  // синтетический кадр позы остановки вместо сенсора (регрессия, снимки состояний)
-        private double stopPoseStartClock;          // часы трека на начало позы (HoldStartTrackSec сработавшего трекера)
 
         // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
         // «Сначала» трек стоит на нуле, отсчёт начинается, когда поза игрока совпала с track.Sample(0)
