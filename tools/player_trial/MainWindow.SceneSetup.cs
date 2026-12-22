@@ -78,7 +78,7 @@ namespace PlayerTrial
         private string SceneSetupPlaceRemainingText(double remainingM) => sceneSetupFeature.SceneSetupPlaceRemainingText(remainingM);
         private void DriveSceneSetupLowShot() => SceneSetupDriver.DriveLowShot(sceneSetupFeature);
         private void KeepSceneSetupAsIs() => sceneSetupFeature.KeepSceneSetupAsIs();
-        private void ShowSceneSetupDone(string hint, string result) => sceneSetupFeature.ShowSceneSetupDone(hint, result);
+        internal void ShowSceneSetupDone(string hint, string result) => sceneSetupFeature.ShowSceneSetupDone(hint, result); // internal: Regression/PreGameSceneSetupPointsRegression (К16-g)
         internal void StepSceneSetup(double dt) => sceneSetupFeature.StepSceneSetup(dt); // internal: Regression/PreGameSceneDemos (К16-c)
         private void FinishSceneSetup() => sceneSetupFeature.FinishSceneSetup();
         private void AbandonSceneSetup() => sceneSetupFeature.AbandonSceneSetup();

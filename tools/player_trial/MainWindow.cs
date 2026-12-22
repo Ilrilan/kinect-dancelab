@@ -673,6 +673,7 @@ namespace PlayerTrial
 
         /// <summary>Полная настройка идёт (S112, T109t2).</summary>
         private bool sceneSetupActive;
+        internal bool SceneSetupActiveForChecks => sceneSetupActive; // internal: Regression/PreGameSceneSetup*Regression (К16-g), только чтение: поле переписывает фича настройки
 
         private SceneSetupStage sceneSetupStage = SceneSetupStage.Diagonal;
 
@@ -718,6 +719,7 @@ namespace PlayerTrial
         /// <summary>Строка состояния шага показов зовёт вернуться в зону (S128, T110af3b):
         /// игрок вернулся — строка снова «Точка N из 5».</summary>
         private bool sceneSetupZoneAsked;
+        internal bool SceneSetupZoneAskedForChecks => sceneSetupZoneAsked; // internal: Regression/PreGameSceneSetup*Regression (К16-g), только чтение: поле переписывает фича настройки
 
         /// <summary>Момент открытия шага «Точность низка» на часах настройки (S130, T110af3b):
         /// от него ведётся задержка кива без выбранной кнопки; шага нет — NaN.</summary>
@@ -1846,22 +1848,22 @@ namespace PlayerTrial
         // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2). ---
 
         /// <summary>Подсказки шагов полной настройки (specs/player/trial-labels.md, «Экраны сцены»; S112, T110s2).</summary>
-        private const string SceneSetupHintDiagonal = "Выберите диагональ телевизора";
+        internal const string SceneSetupHintDiagonal = "Выберите диагональ телевизора"; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
 
-        private const string SceneSetupHintReady =
+        internal const string SceneSetupHintReady = // internal: Regression/PreGameSceneSetup*Regression (К16-g)
             "Встаньте на своё место, лицом к телевизору. Показы делаются три раза: отсюда, затем на шаг влево и на шаг вправо.";
 
         private const string SceneSetupHintRetry = "Не получилось, покажите на точки ещё раз";
 
         /// <summary>Тексты шага места (S128, T110af3b): заголовки подсказки, строка «Стойте
         /// на месте» в зоне и строка состояния возврата в зону на шаге показов; значения — в SceneSetupTexts (T111f8aj).</summary>
-        private const string SceneSetupPlaceTitleLeft = SceneSetupTexts.SceneSetupPlaceTitleLeft;
+        internal const string SceneSetupPlaceTitleLeft = SceneSetupTexts.SceneSetupPlaceTitleLeft; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
 
-        private const string SceneSetupPlaceTitleRight = SceneSetupTexts.SceneSetupPlaceTitleRight;
+        internal const string SceneSetupPlaceTitleRight = SceneSetupTexts.SceneSetupPlaceTitleRight; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
 
         private const string SceneSetupPlaceTitleCenter = SceneSetupTexts.SceneSetupPlaceTitleCenter;
 
-        private const string SceneSetupZoneReturnLeft = SceneSetupTexts.SceneSetupZoneReturnLeft;
+        internal const string SceneSetupZoneReturnLeft = SceneSetupTexts.SceneSetupZoneReturnLeft; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
 
         // --- Диагностика «Сначала» (T106h): только в режиме регрессии (--regress ...), в обычной
         // игре окно ничего не печатает. Строки копятся в буфер, регрессия сливает их в свой лог. ---
