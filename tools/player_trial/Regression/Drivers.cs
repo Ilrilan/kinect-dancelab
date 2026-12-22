@@ -311,7 +311,7 @@ namespace PlayerTrial
 
 
         /// <summary>Заголовки карточек библиотеки «Связка N» под корнем: по числу карточек в сетке (T96).</summary>
-        private static int CountCardTitles(DependencyObject root)
+        internal static int CountCardTitles(DependencyObject root) // internal: Regression/CatalogBrowseRegression (К16-cat1)
         {
             var count = 0;
             var children = VisualTreeHelper.GetChildrenCount(root);
@@ -360,7 +360,7 @@ namespace PlayerTrial
 
 
         /// <summary>Карточка связки библиотеки по заголовку: рамка карточки — первый Border над заголовком (T96).</summary>
-        private static Border? FindCardByTitle(DependencyObject root, string title)
+        internal static Border? FindCardByTitle(DependencyObject root, string title) // internal: Regression/CatalogBrowseRegression (К16-cat1)
         {
             var titleBlock = FindTextBlockByText(root, title);
             var node = titleBlock == null ? null : VisualTreeHelper.GetParent(titleBlock);
@@ -374,7 +374,7 @@ namespace PlayerTrial
 
 
         /// <summary>Ожидание условия с таймаутом (опрос раз в 100 мс); возвращает итоговую проверку.</summary>
-        private static async Task<bool> WaitFor(Func<bool> condition, TimeSpan timeout)
+        internal static async Task<bool> WaitFor(Func<bool> condition, TimeSpan timeout) // internal: Regression/CatalogBrowseRegression (К16-cat1)
         {
             var until = DateTime.UtcNow + timeout;
             while (DateTime.UtcNow < until)

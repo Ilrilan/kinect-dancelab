@@ -39,19 +39,14 @@ namespace PlayerTrial
         {
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-catalog.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
-            var failures = new List<string>();
-            void Say(string line) => log.Say(line);
-            void Assert(bool ok, string name, string detail)
-            {
-                log.StepName = name;
-                Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
-                if (!ok)
-                {
-                    failures.Add(name + " (" + detail + ")");
-                }
-            }
-
-            string Tr() => track == null ? "null" : "загружен";
+            // журнальный стержень прогона — общий RegressionChecks (К16-cat1): журнал сеанса пуст,
+            // прежнее тело Assert каталога совпадает с телом RegressionChecks.Assert, кроме строки
+            // journal?.Reason(«регрессия»), которая при пустом журнале ничего не делает (сверка скриптом)
+            var checks = new RegressionChecks(log, journal: null);
+            var failures = checks.Failures;
+            var ui = new CatalogUi(this);
+            void Say(string line) => checks.Say(line);
+            void Assert(bool ok, string name, string detail) => checks.Assert(ok, name, detail);
             Say("regress catalog: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
 
             // длительность и звёзды записи из таблицы показателей, текстом (T96, раздел 10);
@@ -101,376 +96,20 @@ namespace PlayerTrial
             }
 
             // клик по карточке библиотеки по её реальному пути: рамка карточки ловит MouseLeftButtonDown (T96)
-            void OpenCard(Border? card)
-            {
-                card?.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
-                {
-                    RoutedEvent = UIElement.MouseLeftButtonDownEvent,
-                });
-            }
+            void OpenCard(Border? card) => ui.OpenCard(card);
 
-            bool IsSelected(Button? button) => button != null
-                && button.Background is SolidColorBrush brush && brush.Color == GameStyle.AccentColor;
+            bool IsSelected(Button? button) => ui.IsSelected(button);
 
             // первая кнопка с текстом на таком начале: вкладка «Полные N» — число танцев своё
             // у каждого стиля, по точному тексту вкладку не найти (T101d)
-            Button? FindButtonStartingWith(DependencyObject root, string prefix)
-            {
-                var count = VisualTreeHelper.GetChildrenCount(root);
-                for (var i = 0; i < count; i++)
-                {
-                    var child = VisualTreeHelper.GetChild(root, i);
-                    if (child is Button button)
-                    {
-                        var text = button.Content as string ?? (button.Content as TextBlock)?.Text;
-                        if (text != null && text.StartsWith(prefix, StringComparison.Ordinal))
-                        {
-                            return button;
-                        }
-                    }
-
-                    if (child is Visual || child is Visual3D)
-                    {
-                        var nested = FindButtonStartingWith(child, prefix);
-                        if (nested != null)
-                        {
-                            return nested;
-                        }
-                    }
-                }
-
-                return null;
-            }
+            Button? FindButtonStartingWith(DependencyObject root, string prefix) => ui.FindButtonStartingWith(root, prefix);
 
             try
             {
-                // 1: на входе открыты записи «Локинг»: вкладка «Базовые 6» и пять карточек в ряду
-                // (T96, раздел 11; S144, T109lb)
-                await Task.Delay(1000);
-                shell.UpdateLayout();
-                Say("шаг=старт screen=" + preGame.CurrentScreen + " genre=" + preGame.CurrentGenre
-                    + " карточек=" + CountCardTitles(preGame.Root));
-                Assert(preGame.CurrentScreen == PreGameScreen.Records
-                    && IsSelected(FindButtonByText(preGame.Root, "Базовые 6"))
-                    && !IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
-                    && CountCardTitles(preGame.Root) == 5,
-                    "на входе открыта вкладка «Базовые 6» с пятью карточками в ряду",
-                    "screen=" + preGame.CurrentScreen + ", карточек=" + CountCardTitles(preGame.Root)
-                    + ", базовые=" + IsSelected(FindButtonByText(preGame.Root, "Базовые 6"))
-                    + ", продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6")));
-
-                // 2: «экран помещается в сетку» (S141; рамка T110y3a): целей одиннадцать (шапка с «Нет» 3,
-                // вкладки полосы 3, карточки ряда 5; листания-кнопок больше нет), Fits истинно
-                var recordTargets = CollectGestureTargets(preGame.GestureRoot!);
-                var recordZones = ScreenZones.Build(recordTargets, shell.ActualWidth, shell.ActualHeight); // полоса — BuildStrip, прочие — Build (T110y3g)
-                Say("шаг=сетка-записи целей=" + recordTargets.Count.ToString(inv)
-                    + " Fits=" + ScreenFit.Fits(recordZones, shell.ActualHeight).ToString(inv)
-                    + " зоны=" + string.Join(";", recordZones.Select((z, i) => i + ":" + z.Width.ToString("0", inv) + "x" + z.Height.ToString("0", inv))));
-                Assert(recordTargets.Count == 11 && ScreenFit.Fits(recordZones, shell.ActualHeight),
-                    "на записях одиннадцать целей (шапка с «Нет» 3, вкладки 3, карточки 5) и экран помещается в сетку (S155)",
-                    "целей=" + recordTargets.Count.ToString(inv)
-                    + ", Fits=" + ScreenFit.Fits(recordZones, shell.ActualHeight).ToString(inv));
-
-                // 3: шапка записей «Записи: Локинг» (S142)
-                Say("шаг=шапка text=" + preGame.HeaderText);
-                Assert(preGame.HeaderText == "Записи: Локинг",
-                    "шапка показывает «Записи: Локинг»", "text=" + preGame.HeaderText);
-
-                // 4: вкладка «Продвинутые» открывается с шестью карточками: пять на первой странице
-                // из двух (S144; рамка T110y3a: вкладка в полосе, смена класса ведёт первую страницу)
-                FindButtonByText(preGame.Root, "Продвинутые 6")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                Say("шаг=продвинутые карточек=" + CountCardTitles(preGame.Root)
-                    + " продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
-                    + " страница=" + (preGame.RecordsPage + 1).ToString(inv) + " из "
-                    + preGame.RecordsPageCount.ToString(inv));
-                Assert(IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
-                    && CountCardTitles(preGame.Root) == 5
-                    && preGame.RecordsPage == 0 && preGame.RecordsPageCount == 2,
-                    "вкладка «Продвинутые» открывается с пятью карточками первой страницы",
-                    "карточек=" + CountCardTitles(preGame.Root)
-                    + ", продвинутые=" + IsSelected(FindButtonByText(preGame.Root, "Продвинутые 6"))
-                    + ", страница=" + (preGame.RecordsPage + 1).ToString(inv) + " из "
-                    + preGame.RecordsPageCount.ToString(inv));
-
-                // 5: карточка «Связка 1» продвинутой вкладки (S145, T109lc): три исполнения в порядке
-                // CompareTakes, кнопки «‹»/«›» в ряду 2, на первом «‹» выключена, карточка показывает
-                // первое (танцор 15, есть видео), строка состояния называет исполнение
-                OpenCard(FindCardByTitle(preGame.Root, "Связка 1"));
-                await WaitFor(() => preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
-                shell.UpdateLayout();
-                Say("шаг=карточка cardSeq=" + cardSeq + " исполнений=" + preGame.TakesCount.ToString(inv)
-                    + " состояние=" + preGame.RecordStatusText);
-                Assert(preGame.CurrentScreen == PreGameScreen.Record
-                    && cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16"
-                    && preGame.TakesCount == 3
-                    && preGame.TakePrevButton != null && preGame.TakeNextButton != null
-                    && !preGame.TakePrevButton.IsEnabled && preGame.TakeNextButton.IsEnabled
-                    && preGame.RecordStatusText.Contains("Танцор 15"),
-                    "карточка «Связка 1» с тремя исполнениями, показан танцор 15, «‹» на первом выключена",
-                    "screen=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq
-                    + ", исполнений=" + preGame.TakesCount.ToString(inv)
-                    + ", ‹ вкл=" + (preGame.TakePrevButton?.IsEnabled.ToString(inv) ?? "нет")
-                    + ", › вкл=" + (preGame.TakeNextButton?.IsEnabled.ToString(inv) ?? "нет")
-                    + ", состояние=" + preGame.RecordStatusText);
-
-                // 6: шаги «›» по исполнениям меняют запись карточки в порядке CompareTakes
-                // (танцор 15, 13, 14), выбранное исполнение в строке состояния, на последнем «›» выключена
-                preGame.TakeNextButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                var afterFirstStep = preGame.CurrentScreen == PreGameScreen.Record
-                    && cardSeq == "gLO_sFM_cAll_d13_mLO1_ch02"
-                    && preGame.RecordStatusText.Contains("Танцор 13");
-                preGame.TakeNextButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                Say("шаг=исполнение-14 cardSeq=" + cardSeq + " состояние=" + preGame.RecordStatusText
-                    + " ‹ вкл=" + (preGame.TakePrevButton?.IsEnabled.ToString(inv) ?? "нет")
-                    + " › вкл=" + (preGame.TakeNextButton?.IsEnabled.ToString(inv) ?? "нет"));
-                Assert(afterFirstStep
-                    && cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09"
-                    && preGame.RecordStatusText.Contains("Танцор 14")
-                    && preGame.TakePrevButton != null && preGame.TakePrevButton.IsEnabled
-                    && preGame.TakeNextButton != null && !preGame.TakeNextButton.IsEnabled,
-                    "шаги «›» идут по исполнениям связки, на последнем «›» выключена",
-                    "после первого ›: cardSeq=gLO_sFM_cAll_d13_mLO1_ch02 (" + afterFirstStep.ToString(inv) + ")"
-                    + ", теперь cardSeq=" + cardSeq
-                    + ", состояние=" + preGame.RecordStatusText);
-
-                // 6b: экран «Ракурс» и отдельный экран «Ракурсы эталона» (S130, S134, S146, T109zc2):
-                // «Ракурсы ›» пятой колонки ряда 2 открывает экран числа видов, выбор «Один
-                // ракурс»/«Два ракурса» сохраняется в файл настройки сразу (в регрессиях файл
-                // демонстрационный data/preview/appearance-demo.json, рабочий appearance.json
-                // не пишется); «Второй ›» ведёт в ряд второго ракурса, выбор положения второго вида
-                // экран не закрывает, «Основной ›» возвращает основной ряд, «нет» головой из ряда
-                // второго ракурса ведёт в основной, из основного — на карточку записи (S146)
-                FindButtonByText(preGame.Root, "Ракурс ›")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                Say("шаг=ракурс-ряд screen=" + preGame.CurrentScreen
-                    + " положений=" + preGame.CameraButtonCount.ToString(inv)
-                    + " состояние=" + preGame.RecordStatusText);
-                Assert(preGame.CurrentScreen == PreGameScreen.Camera
-                    && preGame.CameraButtonCount == 9
-                    && preGame.HeaderText == "Ракурс",
-                    "на «Ракурсе» основной ряд: девять положений доступно",
-                    "screen=" + preGame.CurrentScreen + ", положений=" + preGame.CameraButtonCount.ToString(inv)
-                    + ", заголовок=" + preGame.HeaderText);
-                // страницы по пять (S146, T110y2): страница 1 — положения 1-5, «Ракурсы ›» на второй
-                Assert(preGame.BandCount == 5 && FindButtonByText(preGame.Root, "Ракурсы ›") == null,
-                    "страница 1 «Ракурса» — пять положений без «Ракурсы ›»",
-                    "кнопок=" + preGame.BandCount.ToString(inv));
-                preGame.TurnPage(1); // листание у края зовёт тот же TurnPage (S149, T110y2)
-                shell.UpdateLayout();
-                var viewsOpenButton = FindButtonByText(preGame.Root, "Ракурсы ›");
-                Assert(preGame.BandCount == 5 && viewsOpenButton != null,
-                    "страница 2 «Ракурса» — четыре положения и «Ракурсы ›»",
-                    "кнопок=" + preGame.BandCount.ToString(inv)
-                    + ", ракурсы=" + (viewsOpenButton != null));
-
-                viewsOpenButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                if (viewCount != 1)
-                {
-                    // прежний запуск (например, ui с --views 2) мог оставить в демо-файле два ракурса:
-                    // «Один ракурс» возвращает известное исходное состояние
-                    FindButtonByText(preGame.Root, "Один ракурс")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    await Task.Delay(200);
-                    shell.UpdateLayout();
-                }
-
-                // выбор перестраивает экран (подсветка числа видов), кнопки ищутся заново
-                var viewsOneButton = FindButtonByText(preGame.Root, "Один ракурс");
-                var viewsTwoButton = FindButtonByText(preGame.Root, "Два ракурса");
-                Say("шаг=ракурсы-эталона screen=" + preGame.CurrentScreen
-                    + " заголовок=" + preGame.HeaderText
-                    + " один=" + (viewsOneButton != null) + "/" + IsSelected(viewsOneButton)
-                    + " два=" + (viewsTwoButton != null) + "/" + IsSelected(viewsTwoButton));
-                Assert(preGame.CurrentScreen == PreGameScreen.Views
-                    && preGame.HeaderText == "Ракурсы эталона"
-                    && viewsOneButton != null && viewsTwoButton != null
-                    && IsSelected(viewsOneButton) && !IsSelected(viewsTwoButton)
-                    && FindButtonByText(preGame.Root, "Второй ›") == null,
-                    "«Ракурсы ›» открывает экран «Ракурсы эталона»: один ракурс выбран, «Второй ›» скрыта",
-                    "screen=" + preGame.CurrentScreen + ", заголовок=" + preGame.HeaderText
-                    + ", один=" + (viewsOneButton != null) + "/" + IsSelected(viewsOneButton)
-                    + ", два=" + (viewsTwoButton != null) + "/" + IsSelected(viewsTwoButton));
-
-                FindButtonByText(preGame.Root, "Два ракурса")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                var savedViews = AppearanceStore.Load(appearancePath);
-                viewsOneButton = FindButtonByText(preGame.Root, "Один ракурс"); // экран перестроен
-                viewsTwoButton = FindButtonByText(preGame.Root, "Два ракурса");
-                var secondOpenButton = FindButtonByText(preGame.Root, "Второй ›");
-                Say("шаг=два-ракурса viewCount=" + viewCount.ToString(inv)
-                    + " файл=" + savedViews.ViewCount.ToString(inv) + "/" + savedViews.SecondCamera
-                    + " второй=" + (secondOpenButton != null));
-                Assert(preGame.CurrentScreen == PreGameScreen.Views
-                    && viewCount == 2 && savedViews.ViewCount == 2
-                    && savedViews.SecondCamera == secondViewCamera
-                    && secondOpenButton != null
-                    && IsSelected(viewsTwoButton) && !IsSelected(viewsOneButton),
-                    "«Два ракурса» включает два вида, настройка сразу в файле, экран остаётся, видна «Второй ›»",
-                    "screen=" + preGame.CurrentScreen + ", viewCount=" + viewCount.ToString(inv)
-                    + ", файл=" + savedViews.ViewCount.ToString(inv) + "/" + savedViews.SecondCamera
-                    + ", второй=" + secondViewCamera + ", кнопка=" + (secondOpenButton != null));
-
-                secondOpenButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                Assert(preGame.CurrentScreen == PreGameScreen.Camera
-                    && preGame.CameraButtonCount == 9
-                    && preGame.BandCount == 5
-                    && FindButtonByText(preGame.Root, "Основной ›") == null,
-                    "«Второй ›» открывает ряд второго ракурса: девять положений, страница 1 без угловой",
-                    "screen=" + preGame.CurrentScreen + ", положений=" + preGame.CameraButtonCount.ToString(inv)
-                    + ", кнопок=" + preGame.BandCount.ToString(inv));
-                preGame.TurnPage(1); // «Основной ›» и положение 7 стоят на странице 2 (S146, T110y2)
-                shell.UpdateLayout();
-                Assert(FindButtonByText(preGame.Root, "Основной ›") != null,
-                    "страница 2 ряда второго ракурса несёт «Основной ›»",
-                    "кнопок=" + preGame.BandCount.ToString(inv));
-
-                FindButtonByText(preGame.Root, "7 Слева")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                savedViews = AppearanceStore.Load(appearancePath);
-                Assert(preGame.CurrentScreen == PreGameScreen.Camera
-                    && secondViewCamera == "c07" && savedViews.SecondCamera == "c07" && savedViews.ViewCount == 2,
-                    "положение второго вида сохранено в файл настройки сразу, экран не закрыт",
-                    "screen=" + preGame.CurrentScreen + ", второй=" + secondViewCamera
-                    + ", файл=" + savedViews.ViewCount.ToString(inv) + "/" + savedViews.SecondCamera);
-
-                FindButtonByText(preGame.Root, "Основной ›")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                preGame.TurnPage(1); // «Ракурсы ›» основного ряда стоит на странице 2 (S146, T110y2)
-                shell.UpdateLayout();
-                Assert(preGame.CurrentScreen == PreGameScreen.Camera
-                    && viewCount == 2 && FindButtonByText(preGame.Root, "Ракурсы ›") != null
-                    && preGame.CameraButtonCount == 9,
-                    "«Основной ›» возвращает основной ряд, «Ракурсы ›» на странице 2",
-                    "screen=" + preGame.CurrentScreen + ", viewCount=" + viewCount.ToString(inv)
-                    + ", положений=" + preGame.CameraButtonCount.ToString(inv));
-
-                // «нет» головой из ряда второго ракурса ведёт в основной ряд (S146, T109zc2):
-                // снова «Ракурсы ›» → «Второй ›», покачивание возвращает основной ряд, экран открыт
-                FindButtonByText(preGame.Root, "Ракурсы ›")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                FindButtonByText(preGame.Root, "Второй ›")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                OnGestureShake();
-                shell.UpdateLayout();
-                preGame.TurnPage(1); // покачивание вернуло основной ряд на страницу 1 (вход заново)
-                shell.UpdateLayout();
-                Assert(preGame.CurrentScreen == PreGameScreen.Camera
-                    && FindButtonByText(preGame.Root, "Ракурсы ›") != null
-                    && FindButtonByText(preGame.Root, "Основной ›") == null,
-                    "покачивание из ряда второго ракурса ведёт в основной ряд, экран не закрыт",
-                    "screen=" + preGame.CurrentScreen
-                    + ", ракурсы=" + (FindButtonByText(preGame.Root, "Ракурсы ›") != null)
-                    + ", основной=" + (FindButtonByText(preGame.Root, "Основной ›") != null));
-
-                FindButtonByText(preGame.Root, "Ракурсы ›")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                FindButtonByText(preGame.Root, "Один ракурс")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                shell.UpdateLayout();
-                savedViews = AppearanceStore.Load(appearancePath);
-                Assert(viewCount == 1 && savedViews.ViewCount == 1
-                    && preGame.CurrentScreen == PreGameScreen.Views,
-                    "«Один ракурс» возвращает один ракурс, настройка сразу в файле, экран остаётся",
-                    "viewCount=" + viewCount.ToString(inv) + ", файл=" + savedViews.ViewCount.ToString(inv)
-                    + ", screen=" + preGame.CurrentScreen);
-
-                OnGestureShake();
-                shell.UpdateLayout();
-                // вход заново открывает «Ракурс» на странице 1 основного ряда (правка T110y2f):
-                // пять положений, «Ракурсы ›» стоит на странице 2, «1 Спереди» — на странице 1
-                Assert(preGame.CurrentScreen == PreGameScreen.Camera
-                    && preGame.BandCount == 5
-                    && FindButtonByText(preGame.Root, "Ракурсы ›") == null
-                    && FindButtonByText(preGame.Root, "1 Спереди") != null,
-                    "покачивание с «Ракурсов эталона» ведёт в основной ряд «Ракурса», страница 1",
-                    "screen=" + preGame.CurrentScreen);
-
-                FindButtonByText(preGame.Root, "1 Спереди")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(200);
-                Assert(preGame.CurrentScreen == PreGameScreen.Record,
-                    "выбор положения закрыл экран «Ракурс» на карточку записи (S146)",
-                    "screen=" + preGame.CurrentScreen);
-
-                // 7: «Старт» запускает выбранное исполнение — запись танцора 14 на ступени Play.
-                // T109o2 (S106): если в истории профиля запуска этой записи нет, «Старт» сначала
-                // открывает предложение показа — «Сразу танцевать» продолжает сценарий той же попыткой
-                FindButtonByText(preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                shell.UpdateLayout();
-                if (preGame.CurrentScreen == PreGameScreen.PreviewOffer)
-                {
-                    Assert(preGame.PreviewOfferRoot != null
-                            && FindButtonByText(preGame.Root, "Посмотреть") != null
-                            && FindButtonByText(preGame.Root, "Сразу танцевать") != null,
-                        "первый «Старт» карточки открыл предложение показа (S106)",
-                        "экран=" + preGame.CurrentScreen);
-                    FindButtonByText(preGame.Root, "Сразу танцевать")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    Say("шаг=предложение-показа: «Сразу танцевать»");
-                }
-
-                Say("шаг=старт stage=" + stage + " seq=" + opts.Seq + " cardSeq=" + cardSeq + " track=" + Tr());
-                Assert(stage == Stage.Play && opts.Seq == "gLO_sFM_cAll_d14_mLO1_ch09"
-                    && cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09" && track != null,
-                    "«Старт» запускает выбранное исполнение",
-                    "stage=" + stage + ", seq=" + opts.Seq + ", cardSeq=" + cardSeq + ", track=" + Tr());
-
-                // 8: запись без видео — призрак на всю ширину, панель видео скрыта, кнопка и подпись
-                // ракурса видны, кольцо из девяти положений (T108b, specs/player/trial-catalog.md,
-                // раздел 13); выбор положения 1 поворачивает сцену и не трогает носитель
-                shell.UpdateLayout();
-                var sourceBefore8 = media.Source;
-                var musicFileBefore8 = currentMusicFile;
-                Say("шаг=без-видео videoPanel=" + videoPanel.Visibility + " ghost="
-                    + Grid.GetColumn(ghostPanel) + "+" + Grid.GetColumnSpan(ghostPanel)
-                    + " кнопка-ракурса=" + game.CameraButtonElement.Visibility
-                    + " текст-ракурса=" + game.CameraTextElement.Visibility
-                    + " кольцо=" + ringButtons.Count
-                    + " подпись=" + ((TextBlock)game.CameraTextElement).Text);
-                Assert(Grid.GetColumn(ghostPanel) == 0 && Grid.GetColumnSpan(ghostPanel) == 2
-                    && ghostPanel.Visibility == Visibility.Visible
-                    && videoPanel.Visibility == Visibility.Collapsed
-                    && game.CameraButtonElement.Visibility == Visibility.Visible
-                    && game.CameraTextElement.Visibility == Visibility.Visible
-                    && ((TextBlock)game.CameraTextElement).Text == "Ракурс 1"
-                    && ringButtons.Count == 9,
-                    "у записи без видео призрак занимает обе колонки, видео скрыто, кнопка и подпись ракурса видны («Ракурс 1», умолчание «актёр лицом в камеру»), кольцо из девяти положений",
-                    "ghost=" + Grid.GetColumn(ghostPanel) + "+" + Grid.GetColumnSpan(ghostPanel)
-                    + ", videoPanel=" + videoPanel.Visibility
-                    + ", кнопка=" + game.CameraButtonElement.Visibility
-                    + ", текст=" + ((TextBlock)game.CameraTextElement).Text
-                    + ", кольцо=" + ringButtons.Count);
-
-                // стрелка танцора в центре кольца и ориентация кольца (T108e, specs/player/
-                // trial-labels.md): стрелка — не кнопка, подсказка — строка из словаря меток;
-                // кольцо — вид сверху: камера 3 правее центра (правый бок), 7 левее (левый бок),
-                // 1 выше центра (лицо), 5 ниже (спина)
-                var ringArrow = RingArrowElement;
-                Assert(ringArrow is System.Windows.Shapes.Path && ringArrow is not Button,
-                    "в кольце есть стрелка танцора, и она не кнопка", "тип=" + ringArrow.GetType().Name);
-                Assert(ringArrow.ToolTip as string == RingArrowToolTip,
-                    "подсказка стрелки равна строке из словаря меток", "подсказка=" + (ringArrow.ToolTip as string ?? "нет"));
-                // угол 0 — буквальное число: CameraRing.DancerGazeDeg = 270, геометрия нарисована
-                // остриём вверх (на 270), поворот добавляет разницу DancerGazeDeg - 270 = 0
-                var arrowRotation = ringArrow.RenderTransform as RotateTransform;
-                Assert(arrowRotation is not null && Math.Abs(arrowRotation.Angle - 0.0) < 1e-9,
-                    "стрелка направлена по константе взгляда танцора (0 градусов: остриё вверх)",
-                    "трансформация=" + ringArrow.RenderTransform.GetType().Name
-                    + ", угол=" + arrowRotation?.Angle.ToString("0.0", inv));
+                // первая половина сценария «просмотр каталога» — Regression/CatalogBrowseRegression.cs (К16-cat1):
+                // тела перенесены слово в слово, порядок шагов не меняется
+                var browse = new CatalogBrowseRegression(this, checks, ui, inv, opts);
+                await browse.Run();
                 Button RingButton(string tag) => ringButtons.First(b => (string)b.Tag == tag);
                 double CenterXOf(Button button) => Canvas.GetLeft(button) + button.Width / 2;
                 double CenterYOf(Button button) => Canvas.GetTop(button) + button.Height / 2;
@@ -490,20 +129,20 @@ namespace PlayerTrial
                 shell.UpdateLayout();
                 Say("шаг=без-видео-ракурс1 yaw=" + ghost.CameraYawRad.ToString("0.000", inv)
                     + " подпись=" + ((TextBlock)game.CameraTextElement).Text
-                    + " source=" + (media.Source == sourceBefore8).ToString(inv)
-                    + " музыка=" + (currentMusicFile == musicFileBefore8).ToString(inv)
+                    + " source=" + (media.Source == browse.SourceBefore8).ToString(inv)
+                    + " музыка=" + (currentMusicFile == browse.MusicFileBefore8).ToString(inv)
                     + " videoPanel=" + videoPanel.Visibility);
                 Assert(ghost.CameraYawRad == YawRad("c01")
                     && ((TextBlock)game.CameraTextElement).Text == "Ракурс 1"
                     && videoPanel.Visibility == Visibility.Collapsed
-                    && media.Source == sourceBefore8
-                    && currentMusicFile == musicFileBefore8,
+                    && media.Source == browse.SourceBefore8
+                    && currentMusicFile == browse.MusicFileBefore8,
                     "выбор положения 1 поворачивает сцену, подпись «Ракурс 1», видео по-прежнему скрыто, источник и путь музыки не изменились",
                     "yaw=" + ghost.CameraYawRad.ToString("0.000", inv) + " против " + YawRad("c01").ToString("0.000", inv)
                     + ", текст=" + ((TextBlock)game.CameraTextElement).Text
                     + ", videoPanel=" + videoPanel.Visibility
-                    + ", source=" + (media.Source == sourceBefore8).ToString(inv)
-                    + ", музыка=" + (currentMusicFile == musicFileBefore8).ToString(inv));
+                    + ", source=" + (media.Source == browse.SourceBefore8).ToString(inv)
+                    + ", музыка=" + (currentMusicFile == browse.MusicFileBefore8).ToString(inv));
 
                 // 9: запись с видео (танцор 15) через листание исполнений (S145, T109lg): карточка
                 // двумя рядами кнопок, строка состояния называет запись и сложность, «Ракурс ›»
@@ -840,3 +479,4 @@ namespace PlayerTrial
         }
     }
 }
+

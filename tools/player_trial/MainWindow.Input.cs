@@ -453,7 +453,7 @@ namespace PlayerTrial
 
         /// <summary>Проверки зовут тот же путь, что событие жеста (T111f2b2): строку ввода
         /// пишет источник (GestureInput), команду «нет, назад» ведёт общий вход по таблице.</summary>
-        private void OnGestureShake()
+        internal void OnGestureShake() // internal: Regression/CatalogBrowseRegression (К16-cat1)
         {
             gestureInput.Shake();
         }

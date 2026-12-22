@@ -119,10 +119,10 @@ namespace PlayerTrial
 
         /// <summary>Подсказка на стрелке танцора и её подписи (T108e, specs/player/trial-labels.md,
         /// строка «Центр кольца ракурса»); регрессии сверяют её с подсказкой элемента.</summary>
-        private const string RingArrowToolTip = "Стрелка показывает, куда смотрит танцор: камера у острия видит лицо";
+        internal const string RingArrowToolTip = "Стрелка показывает, куда смотрит танцор: камера у острия видит лицо"; // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
         private readonly Canvas angleRing = new Canvas { Width = CameraRing.CanvasW, Height = CameraRing.CanvasH, Margin = new Thickness(10, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
-        private readonly List<Button> ringButtons = new List<Button>();
+        internal readonly List<Button> ringButtons = new List<Button>(); // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
         /// <summary>Стрелка танцора в центре кольца (T108e): не кнопка и не цель жеста — для
         /// проверок регрессии.</summary>
@@ -237,7 +237,7 @@ namespace PlayerTrial
         private readonly TextBlock status = new TextBlock { Foreground = Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), MaxWidth = 640, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly ScaleTransform videoZoom = new ScaleTransform(1.0, 1.0); // зум кадра видео (S21), ведёт авто-кадр × слайдер на тике
         private readonly TranslateTransform videoPan = new TranslateTransform(); // авто-панорама видео (S21, T12), ведёт следящий кадр
-        private readonly MediaElement media = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true };
+        internal readonly MediaElement media = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
         // Подготовленный звук игровых ступеней скорости (specs/player/trial-sound.md, раздел 4, T106b):
         // второй элемент воспроизведения играет файл вариантов data/derived/music-speed/<ступень>/<имя>.wav
@@ -268,21 +268,23 @@ namespace PlayerTrial
         private int restartClockFixes;         // T106h: сколько возвратов позиции за окно (диагностика)
 
         /// <summary>Панель видео: видимое окно следящего кадра (высота окна для клампа и центра панорамы).</summary>
-        private readonly Grid videoPanel = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)), Margin = new Thickness(10, 0, 5, 10), ClipToBounds = true };
+        internal readonly Grid videoPanel = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)), Margin = new Thickness(10, 0, 5, 10), ClipToBounds = true }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
         private readonly GhostCanvas ghost = new GhostCanvas { UserAtReferenceRoot = true }; // фигура игрока у корня эталона (S123, T110g)
 
         /// <summary>Панель сцены: призрак + HUD + оверлеи; её снимает тур (S34) вместе с HUD.</summary>
-        private readonly Grid ghostPanel = new Grid { Margin = new Thickness(5, 0, 10, 10) };
+        internal readonly Grid ghostPanel = new Grid { Margin = new Thickness(5, 0, 10, 10) }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
         // --- Второй вид эталона (specs/player/trial-reference-views.md, S131-S133, S135, S136, T109zb):
         // окно поменьше в правом нижнем углу панели сцены — видео второй камеры (media2) или призрак
         // эталона под углом второй камеры (secondGhost); ведение за основным носителем —
         // UpdateSecondView на тике, часы трека остаются media.Position ---
         private int viewCount = 1;                // 1 или 2 ракурса эталона (S130): appearance.json, --views перекрывает
+        internal int ViewCountForChecks => viewCount; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
         /// <summary>Путь файла настройки вида (T109zc): обычный запуск — AppearanceStore.DefaultPath,
         /// регрессия и снимки состояний — data/preview/appearance-demo.json (рабочий файл не пишется).</summary>
         private string appearancePath;
+        internal string AppearancePathForChecks => appearancePath; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
         /// <summary>Настройка игры (specs/player/trial-settings.md, T110ae2): время удержания позы
         /// и жеста. Читается при старте, меняется экраном «Настройки» (ApplyTuning), действует
@@ -301,6 +303,7 @@ namespace PlayerTrial
         /// пересоздаётся в ApplyTuning.</summary>
         private RitualLeader ritualLeader = new RitualLeader(TuningSettings.DefaultHoldSec);
         private string secondViewCamera = "c03";  // камера второго вида (S132): appearance.json, --camera2 перекрывает
+        internal string SecondViewCameraForChecks => secondViewCamera; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         private bool media2Ok;                    // носитель второго вида открыл свой файл
         private int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131)
         private string? currentVideoFile2;        // открытый файл второй камеры; null — режим призрака (S133)
@@ -347,7 +350,7 @@ namespace PlayerTrial
         };
 
         /// <summary>Игровое оформление (S50-S56): полосы HUD и слой над сценой; в отладке скрыты.</summary>
-        private readonly GameChrome game = new GameChrome();
+        internal readonly GameChrome game = new GameChrome(); // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
         /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
         internal readonly PreGameChrome preGame = new PreGameChrome(); // internal: Regression/PreGameUiChecks (К16-b)
@@ -776,6 +779,7 @@ namespace PlayerTrial
 
         /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
         private string cardSeq = string.Empty;
+        internal string CardSeqForChecks => cardSeq; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
 
         /// <summary>Корень игровой площади (S69, T68): игровой экран или экраны до трека;
@@ -951,6 +955,7 @@ namespace PlayerTrial
         // управление воспроизведением (S12-S14, S17, S19)
         private string? currentVideoFile;
         private string? currentMusicFile;   // музыкальный файл записи без видео (specs/player/trial-sound.md, раздел 1)
+        internal string? CurrentMusicFileForChecks => currentMusicFile; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         // музыка короче движения (S4, T98c, specs/player/trial-sound.md, разделы 2-3): конец файла музыки
         // попытку не завершает — часы трека идут от точки конца файла резервными часами с текущей скоростью
         private bool musicEnded;            // конец файла музыки пришёл: часы трека идут по musicTailClock
