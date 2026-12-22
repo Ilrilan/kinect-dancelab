@@ -269,25 +269,19 @@ namespace PlayerTrial
             }
 
             var soloDone = lastRitualState.Phase == RitualPhase.Done || lastRitualState.Phase == RitualPhase.TimedOut;
-            if (people >= 2)
+            var offer = DuoLoginText.DuoOfferFor(people, soloDone, duoConfirmDeclined, remeasureProfileId == null);
+            if (offer == null)
             {
-                if (soloDone)
-                {
-                    preGame.SetDuoJoinOffer(true); // «Войти вдвоём» рядом с кнопками результата
-                    preGame.SetDuoConfirmOffer(false); // вопрос не показывается (S1)
-                }
-                else if (!duoConfirmDeclined)
-                {
-                    preGame.SetDuoJoinOffer(false);
-                    preGame.SetDuoConfirmOffer(remeasureProfileId == null); // вопрос без самопереключения (T110z1)
-                }
+                return; // отказ уже был, счёт не окончен: вопрос не повторяется
             }
-            else
+
+            if (people < 2)
             {
                 duoConfirmDeclined = false; // людей меньше двух: отказ сброшен, вопрос появится снова (S14)
-                preGame.SetDuoJoinOffer(false);
-                preGame.SetDuoConfirmOffer(false);
             }
+
+            preGame.SetDuoJoinOffer(offer.Value.JoinOffer);
+            preGame.SetDuoConfirmOffer(offer.Value.ConfirmOffer);
         }
 
         /// <summary>Смена режима входа (trial-duel, раздел 4, T107c2): оба счёта — одиночный и
@@ -392,11 +386,8 @@ namespace PlayerTrial
 
                 // сходство больше не на экране (specs/player/trial-labels.md, S3, раздел 5): одна строка в журнал окна
                 ritualMatch = step.Match;
-                saySink?.Invoke("сходство " + ritualMatch.Similarity.ToString("0.00", CultureInfo.InvariantCulture));
-                journal?.Note("event", "узнавание: соло профиль " + (ritualMatch.Profile?.Name ?? "нет")
-                    + " сходство " + ritualMatch.Similarity.ToString("0.00", CultureInfo.InvariantCulture)
-                    + " → " + (ritualMatch.Profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt
-                        ? "узнан" : "не узнан")); // решение узнавания (T110ad2, контракт «Явные причины»)
+                saySink?.Invoke(DuoLoginText.SimilarityLine(string.Empty, ritualMatch));
+                journal?.Note("event", DuoLoginText.RecognitionLine("соло", ritualMatch)); // решение узнавания (T110ad2, контракт «Явные причины»)
             }
             else if (step.Outcome == LoginRitualOutcome.GreetReady)
             {
@@ -482,13 +473,8 @@ namespace PlayerTrial
                     duoSoloAsked[i] = false;
                 }
 
-                saySink?.Invoke("сходство " + (i == 0 ? "слева " : "справа ")
-                    + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture));
-                journal?.Note("event", "узнавание: " + (i == 0 ? "слева" : "справа")
-                    + " профиль " + (duoRitualMatch[i].Profile?.Name ?? "нет")
-                    + " сходство " + duoRitualMatch[i].Similarity.ToString("0.00", CultureInfo.InvariantCulture)
-                    + " → " + (duoRitualMatch[i].Profile != null && duoRitualMatch[i].Similarity >= ProfileMatcher.KnownAt
-                        ? "узнан" : "не узнан")); // решение узнавания места (T110ad2, контракт «Явные причины»)
+                saySink?.Invoke(DuoLoginText.SimilarityLine(i == 0 ? "слева " : "справа ", duoRitualMatch[i]));
+                journal?.Note("event", DuoLoginText.RecognitionLine(i == 0 ? "слева" : "справа", duoRitualMatch[i])); // решение узнавания места (T110ad2, контракт «Явные причины»)
             }
 
             // ответы мест исполняются после счёта обоих: действие может переключить экран
@@ -531,24 +517,9 @@ namespace PlayerTrial
         /// профиля, смены режима. Тексты мест и кнопки считает DuoLoginText (T111f8k).</summary>
         internal void UpdateDuoLoginPanel()
         {
-            string heading;
-            string note;
-            if (!ritualDemo && session == null)
-            {
-                // без сенсора причину называет сам экран (как в одиночном входе)
-                heading = "Сенсор не подключён";
-                note = "Выберите профиль, чтобы смотреть треки без оценки. Для оценки подключите сенсор и запустите окно заново";
-            }
-            else
-            {
-                heading = "Вход вдвоём: повторяйте за призраком оба";
-                // подсказка про ответ головой (T110aa, S25): когда хоть одно место закончило счёт
-                note = duoRitualFinished[0] || duoRitualFinished[1]
-                    ? "Отвечайте головой за своё место. Кивок — да: это вы, новый профиль, играть вдвоём. Покачивание — нет: выбрать профиль, спросить „войти одному“"
-                    : string.Empty;
-            }
-
-            preGame.SetRitualDuo(heading, note,
+            var noSensor = !ritualDemo && session == null; // без сенсора причину называет сам экран (как в одиночном входе)
+            // подсказка про ответ головой (T110aa, S25): когда хоть одно место закончило счёт
+            preGame.SetRitualDuo(DuoLoginText.PanelHeading(noSensor), DuoLoginText.PanelNote(noSensor, duoRitualFinished[0] || duoRitualFinished[1]),
                 DuoLoginText.DuoLineText(0, duoRitualState[0], duoRitualFinished[0], duoSoloAsked[0],
                     duoSlotProfiles[0], duoRitualMatch[0], duoLogin.LastView(0), duoLogin.LastPoses),
                 duoRitualState[0].Progress01,

@@ -167,7 +167,7 @@ namespace PlayerTrial
                         : states[i].Measures is { IsValid: true } measures
                             ? ProfileMatcher.Match(measures, profiles)
                             : new ProfileMatch(null, 0.0);
-                    if (matches[i].Profile != null && matches[i].Similarity >= ProfileMatcher.KnownAt)
+                    if (ProfileMatcher.IsKnown(matches[i]))
                     {
                         // узнан: профиль закрепляется за местом сам, строка называет имя (T107c2);
                         // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)

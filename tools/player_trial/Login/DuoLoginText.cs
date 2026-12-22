@@ -165,5 +165,44 @@ namespace PlayerTrial
 
             return spots;
         }
+
+        /// <summary>Строка сходства для отладочного вывода: «сходство 0,87»; place — пустая строка (соло) или «слева » / «справа ».</summary>
+        public static string SimilarityLine(string place, ProfileMatch match) =>
+            "сходство " + place + match.Similarity.ToString("0.00", CultureInfo.InvariantCulture);
+
+        /// <summary>Строка узнавания для журнала окна (T110ad2, контракт «Явные причины»): «узнавание: соло профиль … сходство … → узнан»;
+        /// place — «соло», «слева», «справа»; решение узнавания — ProfileMatcher.IsKnown.</summary>
+        public static string RecognitionLine(string place, ProfileMatch match) =>
+            "узнавание: " + place + " профиль " + (match.Profile?.Name ?? "нет")
+            + " сходство " + match.Similarity.ToString("0.00", CultureInfo.InvariantCulture)
+            + " → " + (ProfileMatcher.IsKnown(match) ? "узнан" : "не узнан");
+
+        public const string NoSensorHeading = "Сенсор не подключён";
+        public const string NoSensorNote = "Выберите профиль, чтобы смотреть треки без оценки. Для оценки подключите сенсор и запустите окно заново";
+        public const string DuoHeading = "Вход вдвоём: повторяйте за призраком оба";
+        public const string AnswerHint = "Отвечайте головой за своё место. Кивок — да: это вы, новый профиль, играть вдвоём. Покачивание — нет: выбрать профиль, спросить „войти одному“";
+
+        /// <summary>Заголовок блока входа вдвоём: без сенсора причину называет сам экран (как в одиночном входе).</summary>
+        public static string PanelHeading(bool noSensor) => noSensor ? NoSensorHeading : DuoHeading;
+
+        /// <summary>Пояснение блока входа вдвоём: подсказка про ответ головой (T110aa, S25) — когда хоть одно место закончило счёт.</summary>
+        public static string PanelNote(bool noSensor, bool anyFinished) => noSensor ? NoSensorNote : (anyFinished ? AnswerHint : string.Empty);
+
+        /// <summary>Предложение входа по числу людей (trial-duel-change, T110z1): null — ничего не менять (двое и больше, счёт не окончен,
+        /// отказ уже был); иначе «Войти вдвоём» и вопрос. Отказ сбрасывается только при людях меньше двух — это решает фича.</summary>
+        public static (bool JoinOffer, bool ConfirmOffer)? DuoOfferFor(int people, bool soloDone, bool declined, bool noRemeasure)
+        {
+            if (people < 2)
+            {
+                return (false, false); // вопрос и «Войти вдвоём» скрыты
+            }
+
+            if (soloDone)
+            {
+                return (true, false); // «Войти вдвоём» рядом с кнопками результата, вопрос не показывается (S1)
+            }
+
+            return declined ? null : (false, noRemeasure); // вопрос без самопереключения (T110z1)
+        }
     }
 }

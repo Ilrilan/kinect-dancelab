@@ -163,5 +163,69 @@ namespace DanceLab.View.Tests
                 new ProfileMatch(Profile("Гость"), 0.9)));
             Assert.Equal(DuoSlotButtons.Solo, DuoLoginText.DuoSlotButtonsFor(true, Profile("Аня"), NoMatch));
         }
+
+        /// <summary>Строка сходства для отладочного вывода: соло — пустое место, место — «слева » (T111f8ai); InvariantCulture — точка.</summary>
+        [Fact]
+        public void SimilarityLine_SoloAndLeftPlace()
+        {
+            Assert.Equal("сходство 0.87", DuoLoginText.SimilarityLine(string.Empty,
+                new ProfileMatch(Profile("Гость"), 0.87)));
+            Assert.Equal("сходство слева 0.87", DuoLoginText.SimilarityLine("слева ",
+                new ProfileMatch(Profile("Гость"), 0.87)));
+        }
+
+        /// <summary>Строка узнавания: узнанный профиль — «узнан» (T110ad2, T111f8ai).</summary>
+        [Fact]
+        public void RecognitionLine_Known()
+        {
+            Assert.Equal("узнавание: соло профиль Гость сходство 0.87 → узнан",
+                DuoLoginText.RecognitionLine("соло", new ProfileMatch(Profile("Гость"), 0.87)));
+        }
+
+        /// <summary>Строка узнавания: профиль есть, сходство ниже порога — «не узнан».</summary>
+        [Fact]
+        public void RecognitionLine_Unknown()
+        {
+            Assert.Equal("узнавание: соло профиль Гость сходство 0.30 → не узнан",
+                DuoLoginText.RecognitionLine("соло", new ProfileMatch(Profile("Гость"), 0.30)));
+        }
+
+        /// <summary>Строка узнавания: профиля нет — «нет» и «не узнан».</summary>
+        [Fact]
+        public void RecognitionLine_NoProfile()
+        {
+            Assert.Equal("узнавание: соло профиль нет сходство 0.00 → не узнан",
+                DuoLoginText.RecognitionLine("соло", NoMatch));
+        }
+
+        /// <summary>Заголовок блока входа вдвоём: без сенсора — причина, с сенсором — название блока.</summary>
+        [Fact]
+        public void PanelHeading_BothBranches()
+        {
+            Assert.Equal("Сенсор не подключён", DuoLoginText.PanelHeading(true));
+            Assert.Equal("Вход вдвоём: повторяйте за призраком оба", DuoLoginText.PanelHeading(false));
+        }
+
+        /// <summary>Пояснение блока: без сенсора — пояснение, с сенсором до конца счёта — пусто, после — подсказка (T110aa, S25).</summary>
+        [Fact]
+        public void PanelNote_BothBranches()
+        {
+            Assert.Equal("Выберите профиль, чтобы смотреть треки без оценки. Для оценки подключите сенсор и запустите окно заново",
+                DuoLoginText.PanelNote(true, false));
+            Assert.Equal(string.Empty, DuoLoginText.PanelNote(false, false));
+            Assert.Equal("Отвечайте головой за своё место. Кивок — да: это вы, новый профиль, играть вдвоём. Покачивание — нет: выбрать профиль, спросить „войти одному“",
+                DuoLoginText.PanelNote(false, true));
+        }
+
+        /// <summary>Предложение входа по числу людей: четыре ветки (trial-duel-change, T110z1, T111f8ai).</summary>
+        [Fact]
+        public void DuoOfferFor_FourBranches()
+        {
+            Assert.Equal((true, false), DuoLoginText.DuoOfferFor(2, soloDone: true, declined: false, noRemeasure: true)!.Value);
+            Assert.Equal((false, true), DuoLoginText.DuoOfferFor(2, soloDone: false, declined: false, noRemeasure: true)!.Value);
+            Assert.Equal((false, false), DuoLoginText.DuoOfferFor(2, soloDone: false, declined: false, noRemeasure: false)!.Value);
+            Assert.Null(DuoLoginText.DuoOfferFor(2, soloDone: false, declined: true, noRemeasure: true));
+            Assert.Equal((false, false), DuoLoginText.DuoOfferFor(1, soloDone: false, declined: false, noRemeasure: true)!.Value);
+        }
     }
 }

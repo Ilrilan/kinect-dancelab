@@ -174,7 +174,7 @@ namespace PlayerTrial
 
             // приветствие узнанного держится GreetHoldSec, затем вход выполняется сам (S60); «Это я» — сразу
             if (finished && state.Phase == RitualPhase.Done && !remeasure
-                && newMatch.Profile != null && newMatch.Similarity >= ProfileMatcher.KnownAt
+                && ProfileMatcher.IsKnown(newMatch)
                 && ritualT - ritualDoneT >= GreetHoldSec)
             {
                 return new LoginRitualStep(LoginRitualOutcome.GreetReady, state, leaderT,

@@ -33,6 +33,13 @@ namespace DanceLab.Core.Profiles
         /// <summary>Масштаб отношений к росту в векторе мерок.</summary>
         private const double RatioScale = 0.030;
 
+        /// <summary>Профиль узнан: найден и сходство не ниже KnownAt (S60–S62). Одно правило вместо
+        /// повторов условия «профиль есть и сходство не ниже порога» в коде входа (T111f8ai).</summary>
+        public static bool IsKnown(ProfileMatch? match)
+        {
+            return match != null && match.Profile != null && match.Similarity >= KnownAt;
+        }
+
         /// <summary>
         /// Самый похожий профиль и его сходство. Пустой список, невалидные мерки или нет ни одного
         /// профиля с валидным Reference: Profile равен null, сходство 0. При равенстве сходства — первый в списке.
