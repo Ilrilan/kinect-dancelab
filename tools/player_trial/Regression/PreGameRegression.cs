@@ -65,7 +65,6 @@ namespace PlayerTrial
             (double X, double Y) ZoneAim(List<GestureTarget> targets, FrameworkElement element, string label) => ui.ZoneAim(targets, element, label);
 
             void AssertScreenFits(string label, bool assert = true) => ui.AssertScreenFits(label, assert);
-            bool HandlePreviewOffer(string step) => ui.HandlePreviewOffer(step);
 
             Say("regress pregame: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
 
@@ -152,138 +151,8 @@ namespace PlayerTrial
                 Say("шаг=карточка cardSeq=" + cardSeq);
                 Assert(cardSeq == opts.Seq, "карточка запомнила запись", "cardSeq=" + cardSeq + ", seq=" + opts.Seq);
 
-                // 2b: покачивание головой на карточке записи: к записям стиля (S145, trial-gesture-menu S76)
-                DriveGestures(GestureDemo.Stance(), 3);
-                DriveGestures(GestureDemo.Shake(0.10), 5);
-                DriveGestures(GestureDemo.Shake(-0.10), 15);
-                Assert(preGame.CurrentScreen == PreGameScreen.Records,
-                    "покачивание на карточке записи возвращает к записям стиля", "screen=" + preGame.CurrentScreen);
-
-                OpenRecord(opts.Seq);
-                Assert(preGame.CurrentScreen == PreGameScreen.Record && cardSeq == opts.Seq, "карточка записи открыта снова",
-                    "screen=" + preGame.CurrentScreen + ", cardSeq=" + cardSeq);
-
-                // 3: кивок на «Старт» при выбранном ореоле нажимает кнопку: грузится запись и открывается
-                // игровой экран (S75, редакция 2); без кивка наведение кнопку не нажимает
-                shell.UpdateLayout();
-                var startButton = FindButtonByText(preGame.GestureRoot!, "Старт");
-                Assert(startButton != null, "кнопка «Старт» найдена для жеста", "screen=" + preGame.CurrentScreen);
-                var startAimPoint = ZoneAim(CollectGestureTargets(preGame.GestureRoot!), startButton!, "жесты-карточка");
-                var startPointing = GesturePointAt(startAimPoint.X, startAimPoint.Y);
-                DriveGestures(startPointing, 10);
-                gestureActivations.Clear();
-                Assert(ReferenceEquals(gestures.ActiveElement, startButton) && gestures.HasTarget
-                        && gestureActivations.Count == 0,
-                    "наведение на «Старт» выбирает кнопку и не нажимает её",
-                    "hasTarget=" + gestures.HasTarget + ", нажатий=" + gestureActivations.Count.ToString(inv));
-
-                // 3b (T110ai1, S13, только с --journal): демо-поза наведения на «Старт» с углами
-                // головы лежит в gestureDemoPose не меньше 1,3 с по системным часам, пока идут
-                // тики окна; по журналу, прочитанному в этот момент, — такт sensor с курсором,
-                // «цель Старт» и углами лица, строка state hover со значением «Старт» (строка
-                // hover появляется на первом же тике после наведения: DriveGestures тики не порождает)
-                if (opts.Journal)
-                {
-                    var hoverHoldUtc = DateTime.UtcNow;
-                    gestureDemoPose = startPointing.WithHeadAngles(3.0, 4.0);
-                    var held13 = await WaitFor(
-                        () => (DateTime.UtcNow - hoverHoldUtc).TotalSeconds >= 1.3, TimeSpan.FromSeconds(10));
-                    gestureDemoPose = null; // после ожидания поза снята: тики окна жесты дальше не ведут
-
-                    // Пока у позы есть углы головы, трекер каждый кадр сбрасывает путь по положению
-                    // головы (GestureTracker, ветка hasAngles: ResetPointState) — следующий кивок
-                    // шага 3 идёт сдвигом головы в позе без углов, и первый кадр без углов ставил
-                    // бы базу уже на опущенную голову: отклонения нет, кивка нет. Десять кадров
-                    // позы наведения без углов возвращают базу пути на обычную высоту головы,
-                    // как до шага 3b.
-                    DriveGestures(startPointing, 10);
-                    var startLabel = ElementLabels.Label(startButton!);
-                    var sensorHover = false;
-                    var hoverToStart = false;
-                    foreach (var raw in ReadJournalLines(journal == null ? string.Empty : journal.Path))
-                    {
-                        var parsed = JournalLine.Parse(raw);
-                        sensorHover |= parsed.Kind == "sensor" && parsed.Details.Contains("курсор")
-                            && parsed.Details.Contains("цель " + startLabel)
-                            && parsed.Details.Contains("голова: углы лица");
-                        hoverToStart |= parsed.Kind == "state" && parsed.What == "hover" && parsed.To == startLabel;
-                    }
-
-                    Assert(held13, "наведение с углами головы продержалось 1,3 с по системным часам",
-                        "held=" + held13.ToString(inv));
-                    Assert(sensorHover, "в такте sensor есть курсор, «цель Старт» и «голова: углы лица»",
-                        "sensor=" + sensorHover.ToString(inv));
-                    Assert(hoverToStart, "есть строка state hover со значением «Старт»",
-                        "hover=" + hoverToStart.ToString(inv));
-                    Say("шаг=3b-журнал наведение=«" + startLabel + "» sensor=" + sensorHover.ToString(inv)
-                        + " hover=" + hoverToStart.ToString(inv));
-                }
-
-                // 3c (T154a, S154): удержание курсора на «Старт» нажимает кнопку тем же путём,
-                // что кивок — в журнале строка ввода hold и activate с суффиксом « [удержание]»
-                // (S154, T110ah2b); повторного нажатия без ухода курсора нет (S154). Стойкой
-                // перед удержанием сбрасываем недодержанное накопление шагов 3 и 3b
-                DriveGestures(GestureDemo.Stance(), 3);
-                var holdActivationsBefore = gestureActivations.Count;
-                for (var ticks = 0; ticks < HoldTicks(0.5) && gestureActivations.Count == holdActivationsBefore; ticks += 10)
-                {
-                    DriveGestures(startPointing, 10); // наведение и держание; выход сразу после нажатия
-                }
-
-                Assert(gestureActivations.Count == holdActivationsBefore + 1
-                        && ReferenceEquals(gestureActivations[gestureActivations.Count - 1], startButton),
-                    "удержание курсора на «Старт» нажимает кнопку тем же путём, что кивок (S154)",
-                    "нажатий=" + (gestureActivations.Count - holdActivationsBefore).ToString(inv)
-                    + ", источник=" + gestures.LastConfirmSource);
-                var holdRecheck = gestureActivations.Count;
-                DriveGestures(startPointing, 25); // курсор не уходил: меньше нижней границы времени удержания
-                Assert(gestureActivations.Count == holdRecheck,
-                    "повторного нажатия удержанием без ухода курсора нет (S154)",
-                    "нажатий=" + (gestureActivations.Count - holdRecheck).ToString(inv));
-                if (opts.Journal)
-                {
-                    var holdStartLabel = ElementLabels.Label(startButton!);
-                    var holdInput = false;
-                    var holdActivate = false;
-                    foreach (var raw in ReadJournalLines(journal == null ? string.Empty : journal.Path))
-                    {
-                        var parsed = JournalLine.Parse(raw);
-                        holdInput |= parsed.Kind == "input" && parsed.What == "hold"
-                            && parsed.Details.Contains("удержание курсора: " + holdStartLabel);
-                        holdActivate |= parsed.Kind == "input" && parsed.What == "activate"
-                            && parsed.Details.Contains("нажатие цели жестом: " + holdStartLabel)
-                            && parsed.Details.EndsWith(" [удержание]", StringComparison.Ordinal);
-                    }
-
-                    Assert(holdInput, "в журнале строка ввода hold от удержания «Старта» (S154)", "hold=" + holdInput.ToString(inv));
-                    Assert(holdActivate, "в журнале activate с суффиксом « [удержание]» (S154, T110ah2b)",
-                        "activate=" + holdActivate.ToString(inv));
-                    Say("шаг=3c-удержание наведение=«" + holdStartLabel + "» hold=" + holdInput.ToString(inv)
-                        + " activate=" + holdActivate.ToString(inv));
-                }
-
-                // удержание «Старта» уже открыло предложение показа и ступень Play; прежний
-                // кивок ниже и его проверки остаются как были: на ступени Play с отсчётом
-                // жесты не читаются, кивок ничего не делает (S72)
-
-                DriveGestures(WithHeadShift(startPointing, 0.0, -0.10), 3);
-                ui.PreviewOfferSeen |= HandlePreviewOffer("первый-старт"); // предложение показа у первого «Старта» запуска (S106, T109o2)
-                Assert(ui.PreviewOfferSeen, "первый «Старт» карточки открыл предложение показа",
-                    "экран=" + preGame.CurrentScreen);
-                Assert(stage == Stage.Play, "кивок на «Старт» открывает игровой экран",
-                    "stage=" + stage + ", screen=" + preGame.CurrentScreen);
-                var opened = await WaitFor(() => mediaOk && videoOk, TimeSpan.FromSeconds(6));
-                Say("шаг=старт-из-карточки stage=" + stage + " mediaOk=" + mediaOk + " videoOk=" + videoOk
-                    + " seq=" + opts.Seq + " track=" + Tr());
-                Assert(opened, "видео открылось", "mediaOk=" + mediaOk + ", videoOk=" + videoOk);
-                Assert(stage == Stage.Play, "ступень Play после «Старта»", "stage=" + stage);
-                Assert(opts.Seq == cardSeq, "загружена запись карточки", "seq=" + opts.Seq + ", cardSeq=" + cardSeq);
-                Assert(track != null, "эталон загружен", "track=" + Tr());
-                Assert(playRoot.Visibility == Visibility.Visible, "игровой экран показан", "playRoot=" + playRoot.Visibility);
-                Assert(preGame.Root.Visibility == Visibility.Collapsed, "экраны до трека скрыты", "Root=" + preGame.Root.Visibility);
-
-                // 4: снимок игрового экрана с записью
-                SavePng(RepoPath("data/preview/trial-regress-pregame.png"));
+                var recordCardGestures = new PreGameRecordCardGesturesRegression(this, checks, ui, inv);
+                await recordCardGestures.Run(gestureActivations);
 
                 // 4b: во время отсчёта попытки и трека жесты не читаются (S72)
                 var playSteps = gestures.StepCount;

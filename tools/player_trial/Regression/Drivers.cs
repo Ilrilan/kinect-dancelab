@@ -221,7 +221,7 @@ namespace PlayerTrial
 
 
         /// <summary>Рендер содержимого окна в PNG (используется --shot и --regress media).</summary>
-        private void SavePng(string full)
+        internal void SavePng(string full) // internal: Regression/PreGameRecordCardGesturesRegression (К16-j)
         {
             var dir = Path.GetDirectoryName(full);
             if (!string.IsNullOrEmpty(dir))
