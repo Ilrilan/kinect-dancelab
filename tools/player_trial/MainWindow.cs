@@ -277,7 +277,7 @@ namespace PlayerTrial
 
         /// <summary>Панель видео: видимое окно следящего кадра (высота окна для клампа и центра панорамы).</summary>
         internal readonly Grid videoPanel = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)), Margin = new Thickness(10, 0, 5, 10), ClipToBounds = true }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
-        private readonly GhostCanvas ghost = new GhostCanvas { UserAtReferenceRoot = true }; // фигура игрока у корня эталона (S123, T110g)
+        internal readonly GhostCanvas ghost = new GhostCanvas { UserAtReferenceRoot = true }; // фигура игрока у корня эталона (S123, T110g); internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), поле только для чтения
 
         /// <summary>Панель сцены: призрак + HUD + оверлеи; её снимает тур (S34) вместе с HUD.</summary>
         internal readonly Grid ghostPanel = new Grid { Margin = new Thickness(5, 0, 10, 10) }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
@@ -771,7 +771,7 @@ namespace PlayerTrial
         private CanonicalFrame? tutorialDemoFrame { get => tutorial.tutorialDemoFrame; set => tutorial.tutorialDemoFrame = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставит регрессия
 
         /// <summary>Голосовые команды (specs/player/trial-voice-menu.md, S84-S90, T82).</summary>
-        private readonly VoiceController voice;
+        internal readonly VoiceController voice; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), поле только для чтения
 
         private bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния)
 
@@ -810,6 +810,7 @@ namespace PlayerTrial
 
         /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
         private List<RecordEntry> catalog = new List<RecordEntry>();
+        internal List<RecordEntry> CatalogForChecks => catalog; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), только чтение: поле переписывается при загрузке каталога
 
         /// <summary>Текущее оформление окна (S50): отладка или игра.</summary>
         private UiMode uiMode = UiMode.Debug;
@@ -943,7 +944,9 @@ namespace PlayerTrial
         private bool trialRestarting;                     // цикл Stop->Start идёт, сторож молчит
         private bool trialRestartLimitHit;                // лимит достигнут, ждём ручного включения
         private bool mediaOk;  // в средстве воспроизведения открыт файл: видео или музыка (specs/player/trial-sound.md, раздел 2)
+        internal bool MediaOkForChecks => mediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
         private bool videoOk;  // есть видео танцора: рисование видео, размер кадра, следящий кадр (кольцо ракурсов есть и без видео, T108b)
+        internal bool VideoOkForChecks => videoOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии записи
         private int tick;
 
         // время трека последней оценки одного игрока (пауза и повторный кадр оценку не повторяют, T107d):

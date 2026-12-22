@@ -34,7 +34,7 @@ namespace PlayerTrial
         private List<RecordEntry> TakesOf(RecordEntry entry) => recordCard.TakesOf(entry);
         private string ResolveTake(string seq) => recordCard.ResolveTake(seq);
         private void StartFromCard() => recordCard.StartFromCard();
-        private void BackToLibrary() => recordCard.BackToLibrary();
+        internal void BackToLibrary() => recordCard.BackToLibrary(); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         private void LoadRecord(string seq) => recordCard.LoadRecord(seq);
         private RecordEntry? TitleEntry(string seq) => recordCard.TitleEntry(seq);
         private void OnSpeedChanged() => recordCard.OnSpeedChanged();

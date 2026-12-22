@@ -49,13 +49,13 @@ namespace PlayerTrial
         private void SetViewCount(int count) => viewsFeature.SetViewCount(count);
         private void SetViewsCount(int count) => viewsFeature.SetViewsCount(count);
         private void PickSecondView(int number) => viewsFeature.PickSecondView(number);
-        private void SwitchAngle(string cam) => viewsFeature.SwitchAngle(cam);
+        internal void SwitchAngle(string cam) => viewsFeature.SwitchAngle(cam); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         private void PickCardView(int number) => viewsFeature.PickCardView(number);
         private void OnZoomChanged() => viewsFeature.OnZoomChanged();
         private void UpdateCardViewCamera() => viewsFeature.UpdateCardViewCamera();
         private string AngleButtonLabel(string cam) => viewsFeature.AngleButtonLabel(cam);
         private void VoiceViewAngle(int number, bool onPause) => viewsFeature.VoiceViewAngle(number, onPause);
-        private static double YawRad(string cam) => ViewsFeature.YawRad(cam);
+        internal static double YawRad(string cam) => ViewsFeature.YawRad(cam); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
 
         // --- IViewsHost: окно отдаёт фиче общее состояние и члены вне области; явная
         // реализация — поля окна остаются закрытыми ---

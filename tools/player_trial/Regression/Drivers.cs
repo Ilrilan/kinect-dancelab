@@ -35,31 +35,8 @@ namespace PlayerTrial
     internal sealed partial class MainWindow : Window
     {
 
-        /// <summary>Общий помощник регрессий (S106, T109o2, T109lk): у профиля запуска истории записи
-        /// нет — первый «Старт» карточки открывает предложение показа вместо попытки. Помощник
-        /// закрывает его кнопкой «Сразу танцевать»: попытка идёт тем же путём, что «Старт».
-        /// true — экран предложения был открыт и закрыт.</summary>
-        private bool DismissPreviewOffer()
-        {
-            shell.UpdateLayout();
-            if (preGame.CurrentScreen != PreGameScreen.PreviewOffer)
-            {
-                return false;
-            }
-
-            var danceNow = FindButtonByText(preGame.GestureRoot!, "Сразу танцевать");
-            if (danceNow == null)
-            {
-                return false;
-            }
-
-            danceNow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            return true;
-        }
-
-
         /// <summary>Звук фикстуры голоса (T82): данные chunk «data» файла WAV 16 кГц, моно, 16 бит.</summary>
-        private static byte[] ReadWavPcm16(string path)
+        internal static byte[] ReadWavPcm16(string path) // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         {
             var file = File.ReadAllBytes(path);
             var offset = 12;
@@ -84,7 +61,7 @@ namespace PlayerTrial
 
         /// <summary>Путь файла фикстуры голоса по основной фразе из manifest.json (T93);
         /// манифеста или записи нет — null.</summary>
-        private static string? VoiceFixturePath(string phrase)
+        internal static string? VoiceFixturePath(string phrase) // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         {
             var manifestPath = RepoPath("data/voice-fixtures/manifest.json");
             if (!File.Exists(manifestPath))
@@ -264,52 +241,6 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>
-        /// Регрессионный сценарий каталога (specs/player/trial-catalog.md, разделы 8-11, T96,
-        /// --regress catalog), один запуск окна: окно стартует сразу на библиотеке, вкладка «Базовые»
-        /// (сетка из шести карточек, колонка стилей, шапка), вкладка «Продвинутые», карточка «Связка 1»
-        /// с рядом из трёх исполнений, смена исполнения на запись без видео (раскладка сцены без
-        /// видео, кнопка и подпись ракурса видны, кольцо из девяти положений, выбор положения 1
-        /// поворачивает сцену — T108b), запуск, запись с видео (раскладка в две колонки, ракурсы
-        /// видны), карточка связки по строке таблицы показателей, голос («связка N» и вкладки класса).
-        /// Каждый шаг пишет в лог data/preview/trial-regress-catalog.log; клики идут по реальным
-        /// событиям кнопок и карточек, звук — FeedFixture по manifest.json. Выход: окно закрывается,
-        /// вердикт — в логе и статусе.
-        /// </summary>
-        /// <summary>Путь регрессии к записям стиля по новому дереву (S140, T109lb): из главного меню
-        /// «Танцевать» открывает стиль, кнопка стиля (с листанием «›», если стиль не на первой
-        /// странице) открывает его записи.</summary>
-        private void OpenStyleFromMenu(string genreName)
-        {
-            if (preGame.CurrentScreen != PreGameScreen.Menu)
-            {
-                preGame.Show(PreGameScreen.Menu);
-            }
-
-            shell.UpdateLayout();
-            FindButtonByText(preGame.Root, "Танцевать")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            shell.UpdateLayout();
-            var styleButton = FindButtonByText(preGame.Root, genreName);
-            // листание страницами по пять (редакция 3): стиль ищем по страницам, пока не найдём
-            while (styleButton == null && preGame.StylesPage + 1 < preGame.StylesPageCount)
-            {
-                preGame.TurnStylesPage(1);
-                shell.UpdateLayout();
-                styleButton = FindButtonByText(preGame.Root, genreName);
-            }
-
-            styleButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            shell.UpdateLayout();
-        }
-
-
-        /// <summary>Связка (номер типа) записи по Seq из каталога; записи нет — прочерк (T96).</summary>
-        private string EntryTypeNo(string seq)
-        {
-            return catalog.FirstOrDefault(e => e.Seq == seq)?.TypeNo ?? "—";
-        }
-
-
         /// <summary>Заголовки карточек библиотеки «Связка N» под корнем: по числу карточек в сетке (T96).</summary>
         internal static int CountCardTitles(DependencyObject root) // internal: Regression/CatalogBrowseRegression (К16-cat1)
         {
@@ -334,7 +265,7 @@ namespace PlayerTrial
 
 
         /// <summary>Первый TextBlock с таким текстом под корнем — регрессия каталога (T96).</summary>
-        private static TextBlock? FindTextBlockByText(DependencyObject root, string text)
+        internal static TextBlock? FindTextBlockByText(DependencyObject root, string text) // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         {
             var children = VisualTreeHelper.GetChildrenCount(root);
             for (var i = 0; i < children; i++)
@@ -435,7 +366,7 @@ namespace PlayerTrial
 
 
         /// <summary>Путь внутри репозитория с созданием каталога (лог и скриншот регресса).</summary>
-        private static string RepoPath(string rel)
+        internal static string RepoPath(string rel) // internal: Regression/CatalogRunsRegression (К16-cat2)
         {
             var full = Path.IsPathRooted(rel) ? rel : Path.Combine(RepoRoot(), rel);
             var dir = Path.GetDirectoryName(full);
