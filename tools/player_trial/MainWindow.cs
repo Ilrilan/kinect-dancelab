@@ -249,14 +249,18 @@ namespace PlayerTrial
         // его один метод ApplySpeedSound (чтобы состояния не разошлись), за временем трека ведёт
         // тик окна — TrackSpeedSound
         private readonly MediaElement speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, Visibility = Visibility.Collapsed };
-        private string? speedSoundFile;        // открытый файл вариантов; null — подготовленный звук не активен
-        private double speedSoundStep = 1.0;   // ступень, на которой открыт файл вариантов
-        private bool speedSoundOpened;         // speedMedia сообщил открытие текущего файла
+        // --- Состояние носителей (правило 10, T111f8y): хранит CarrierState, прежде это были поля окна.
+        // Держатель создаётся вместе с окном: флаги пишут обработчики носителей и читает тик, в том числе
+        // когда фича попытки ещё не создана. Имена прежние, чтобы код окна, регрессий и снимков не менялся. ---
+        private readonly CarrierState carrierState = new CarrierState();
+        private string? speedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; }
+        private double speedSoundStep { get => carrierState.SpeedSoundStep; set => carrierState.SpeedSoundStep = value; }
+        private bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; }
         private string? speedSoundFailedFile;  // цель, чьё открытие не удалось: MediaFailed или таймаут (S10);
         private double speedSoundFailedStep;   // повторное применение той же цели не предпринимается
         private string? speedSoundFailMessage; // причина последней неудачи открытия (диагностика регрессий)
-        private DateTime speedSoundAppliedUtc; // момент начала открытия текущей цели (для таймаута)
-        private string? speedSoundPendingSource; // файл, чьё открытие отложено до следующего тика (квирк смены носителя)
+        private DateTime speedSoundAppliedUtc { get => carrierState.SpeedSoundAppliedUtc; set => carrierState.SpeedSoundAppliedUtc = value; }
+        private string? speedSoundPendingSource { get => carrierState.SpeedSoundPendingSource; set => carrierState.SpeedSoundPendingSource = value; }
         private int speedMediaOpenedCount;     // счётчик MediaOpened speedMedia (диагностика регрессий)
         private int speedMediaFailedCount;     // счётчик MediaFailed speedMedia (диагностика регрессий)
         private int speedSoundRetries;         // переоткрытия текущей цели без события открытия
@@ -315,7 +319,7 @@ namespace PlayerTrial
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
         private string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает
         internal string SecondViewCameraForChecks => secondViewCamera; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
-        private bool media2Ok;                    // носитель второго вида открыл свой файл
+        private bool media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
         private int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131)
         private string? currentVideoFile2;        // открытый файл второй камеры; null — режим призрака (S133)
 
@@ -943,9 +947,9 @@ namespace PlayerTrial
         private int trialRestarts;                        // перезапуски за запуск окна, сброс ручным Стоп/Старт
         private bool trialRestarting;                     // цикл Stop->Start идёт, сторож молчит
         private bool trialRestartLimitHit;                // лимит достигнут, ждём ручного включения
-        private bool mediaOk;  // в средстве воспроизведения открыт файл: видео или музыка (specs/player/trial-sound.md, раздел 2)
+        private bool mediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
         internal bool MediaOkForChecks => mediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
-        private bool videoOk;  // есть видео танцора: рисование видео, размер кадра, следящий кадр (кольцо ракурсов есть и без видео, T108b)
+        private bool videoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
         internal bool VideoOkForChecks => videoOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии записи
         private int tick;
 
@@ -964,18 +968,18 @@ namespace PlayerTrial
 
         // управление воспроизведением (S12-S14, S17, S19)
         private string? currentVideoFile;
-        private string? currentMusicFile;   // музыкальный файл записи без видео (specs/player/trial-sound.md, раздел 1)
+        private string? currentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
         internal string? CurrentMusicFileForChecks => currentMusicFile; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         // музыка короче движения (S4, T98c, specs/player/trial-sound.md, разделы 2-3): конец файла музыки
         // попытку не завершает — часы трека идут от точки конца файла резервными часами с текущей скоростью
-        private bool musicEnded;            // конец файла музыки пришёл: часы трека идут по musicTailClock
+        private bool musicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
         private double musicEndSeconds;     // позиция носителя в момент конца файла музыки
         private readonly StopwatchLike musicTailClock = new StopwatchLike(); // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость)
         private int mediaEndedCount;        // счётчик событий конца носителя: регрессия музыки ждёт конец файла (T98c)
-        private int mediaGeneration;        // счётчик загрузок записи: сторож музыки не путает записи
+        private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         private TimeSpan? pendingRestore;
         private bool pendingResume;
-        private double speedFactor = 1.0;
+        private double speedFactor { get => carrierState.SpeedFactor; set => carrierState.SpeedFactor = value; }
         private bool switchingCamera;
         private double lastVideoSeconds;
 

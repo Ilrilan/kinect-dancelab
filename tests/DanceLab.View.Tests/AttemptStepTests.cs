@@ -25,7 +25,7 @@ namespace DanceLab.View.Tests
                 var host = new StubAttemptHost();
                 host.SetupWpf();
                 var flow = new StubAttemptFlow();
-                var feature = new AttemptFeature(host, view, null, new RestartState(), host.MediaValue, host.Media2Value,
+                var feature = new AttemptFeature(host, view, null, new RestartState(), host.CarrierStateValue, host.MediaValue, host.Media2Value,
                     host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
                     host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
                     host.CountdownTimerValue, () => new StubAttemptCard(), () => new StubAttemptMedia(),
@@ -53,7 +53,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, _, host, flow) =>
             {
-                host.MediaOkValue = true;
+                host.CarrierStateValue.MediaOk = true;
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
                 flow.Step = "Playing";
                 feature.TogglePlay(); // пауза трека
@@ -68,7 +68,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, _, host, flow) =>
             {
-                host.MediaOkValue = true;
+                host.CarrierStateValue.MediaOk = true;
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
                 flow.Step = "Playing";
                 feature.FireStopPose(0);
@@ -102,7 +102,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, _, host, flow) =>
             {
-                host.MediaOkValue = true;
+                host.CarrierStateValue.MediaOk = true;
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
                 flow.Step = "Playing";
                 feature.StartAttempt(); // ожидания нет: отсчёт попытки
@@ -122,7 +122,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, _, host, flow) =>
             {
-                host.MediaOkValue = true;
+                host.CarrierStateValue.MediaOk = true;
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
                 feature.Paused = true;
                 flow.Step = "PauseMenu";

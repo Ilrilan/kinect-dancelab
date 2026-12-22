@@ -26,7 +26,7 @@ namespace DanceLab.View.Tests
                 host.DuoAttemptOnValue = duo;
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
                 var flow = new StubAttemptFlow { Step = "Playing" };
-                var feature = new AttemptFeature(host, view, null, new RestartState(), host.MediaValue, host.Media2Value,
+                var feature = new AttemptFeature(host, view, null, new RestartState(), host.CarrierStateValue, host.MediaValue, host.Media2Value,
                     host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
                     host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
                     host.CountdownTimerValue, () => new StubAttemptCard(), () => new StubAttemptMedia(),

@@ -76,7 +76,7 @@ namespace PlayerTrial
             game.UseAttemptElements(hud, countdownText, playButton, finalCard, finalTitle, finalTotal,
                 finalStats, finalSoloStack, finalDuoGrid, finalDuoNames, finalDuoTitles, finalDuoBigs,
                 finalDuoStats, finalDuoDuration, ghost, zoomSlider, videoPanel, videoZoom, videoPan);
-            return new AttemptFeature(this, game, journal, restartState, media, media2, speedMedia, follower,
+            return new AttemptFeature(this, game, journal, restartState, carrierState, media, media2, speedMedia, follower,
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, stopPoseParams,
                 countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,
                 () => login, () => viewsFeature, () => sceneFeature, attemptFlow);
@@ -231,18 +231,6 @@ namespace PlayerTrial
         PlayerSession? IAttemptHost.Session => session;
         TuningSettings IAttemptHost.Tuning => tuning;
         CanonicalTrack? IAttemptHost.Track => track;
-        bool IAttemptHost.MediaOk => mediaOk;
-        bool IAttemptHost.Media2Ok => media2Ok;
-        bool IAttemptHost.VideoOk => videoOk;
-        bool IAttemptHost.MusicEnded { get => musicEnded; set => musicEnded = value; }
-        double IAttemptHost.SpeedFactor => speedFactor;
-        int IAttemptHost.MediaGeneration { get => mediaGeneration; set => mediaGeneration = value; }
-        string? IAttemptHost.CurrentMusicFile => currentMusicFile;
-        string? IAttemptHost.SpeedSoundFile => speedSoundFile;
-        bool IAttemptHost.SpeedSoundOpened { get => speedSoundOpened; set => speedSoundOpened = value; }
-        double IAttemptHost.SpeedSoundStep => speedSoundStep;
-        DateTime IAttemptHost.SpeedSoundAppliedUtc { set => speedSoundAppliedUtc = value; }
-        string? IAttemptHost.SpeedSoundPendingSource { set => speedSoundPendingSource = value; }
         IAttemptClock IAttemptHost.MusicTailClock => attemptMusicTailClock;
         IAttemptClock IAttemptHost.FallbackClock => attemptFallbackClock;
         int IAttemptHost.CountdownIndex => countdownBox.SelectedIndex;

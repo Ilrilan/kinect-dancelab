@@ -28,13 +28,7 @@ namespace DanceLab.View.Tests
         public PlayerSession? SessionValue = null;
         public TuningSettings TuningValue = TuningSettings.Default;
         public CanonicalTrack? TrackValue = null;
-        public bool MediaOkValue = false, VideoOkValue = false, Media2OkValue = false, MusicEndedValue = false;
-        public double SpeedFactorValue = 1.0;
-        public int MediaGenerationValue;
-        public string? CurrentMusicFileValue = null;
-        public string? SpeedSoundFileValue = null;
-        public bool SpeedSoundOpenedValue = false;
-        public double SpeedSoundStepValue = 1.0;
+        public CarrierState CarrierStateValue = new CarrierState(); // состояние носителей фича читает из держателя, T111f8y
         public bool StartGateSessionDemoValue = false;
         public CanonicalFrame? StopPoseDemoFrameValue = null, StartGateDemoFrameValue = null;
 
@@ -88,18 +82,6 @@ namespace DanceLab.View.Tests
         public PlayerSession? Session => SessionValue;
         public TuningSettings Tuning => TuningValue;
         public CanonicalTrack? Track => TrackValue;
-        public bool MediaOk => MediaOkValue;
-        public bool Media2Ok => Media2OkValue;
-        public bool VideoOk => VideoOkValue;
-        public bool MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
-        public double SpeedFactor => SpeedFactorValue;
-        public int MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }
-        public string? CurrentMusicFile => CurrentMusicFileValue;
-        public string? SpeedSoundFile => SpeedSoundFileValue;
-        public bool SpeedSoundOpened { get => SpeedSoundOpenedValue; set => SpeedSoundOpenedValue = value; }
-        public double SpeedSoundStep => SpeedSoundStepValue;
-        public DateTime SpeedSoundAppliedUtc { set { } }
-        public string? SpeedSoundPendingSource { set { } }
         public IAttemptClock MusicTailClock => MusicTailClockValue;
         public IAttemptClock FallbackClock => FallbackClockValue;
         public int CountdownIndex => CountdownIndexValue;

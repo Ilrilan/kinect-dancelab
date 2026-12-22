@@ -32,19 +32,7 @@ namespace PlayerTrial
         TuningSettings Tuning { get; }
         CanonicalTrack? Track { get; }
 
-        // --- состояние носителей, звука, диагностики (живёт в окне: потребители вне области) ---
-        bool MediaOk { get; }
-        bool Media2Ok { get; }
-        bool VideoOk { get; }
-        bool MusicEnded { get; set; }
-        double SpeedFactor { get; }
-        int MediaGeneration { get; set; }
-        string? CurrentMusicFile { get; }
-        string? SpeedSoundFile { get; }
-        bool SpeedSoundOpened { get; set; }
-        double SpeedSoundStep { get; }
-        DateTime SpeedSoundAppliedUtc { set; }
-        string? SpeedSoundPendingSource { set; }
+        // --- часы носителей (живут в окне: адаптеры над секундомерами окна) ---
         IAttemptClock MusicTailClock { get; }
         IAttemptClock FallbackClock { get; }
 

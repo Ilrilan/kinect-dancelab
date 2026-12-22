@@ -34,6 +34,7 @@ namespace PlayerTrial
         private readonly IAttemptFlow flow; // поверхность хода попытки (T111f3b4+T111f3c1a): Emit ведёт строку таблицы, StepTo пишет шаг автомата
         private readonly SessionJournal? journal;
         private readonly RestartState restartState; // держатель состояния рестарта, владелец — окно (T111f8ab)
+        private readonly CarrierState carrierState; // держатель состояния носителей, владелец — окно (T111f8y)
         private readonly MediaElement media;
         private readonly MediaElement media2;
         private readonly MediaElement speedMedia;
@@ -69,21 +70,21 @@ namespace PlayerTrial
         private bool resumeCountdown { get => state.ResumeCountdown; set => state.ResumeCountdown = value; }
         private bool stopPoseRollback { get => state.StopPoseRollback; set => state.StopPoseRollback = value; }
         private bool startGate { get => state.StartGate; set => state.StartGate = value; }
-        private bool mediaOk => host.MediaOk;
-        private bool media2Ok => host.Media2Ok;
-        private bool videoOk => host.VideoOk;
+        private bool mediaOk => carrierState.MediaOk;
+        private bool media2Ok => carrierState.Media2Ok;
+        private bool videoOk => carrierState.VideoOk;
         private int countdownRemaining { get => state.CountdownRemaining; set => state.CountdownRemaining = value; }
         private bool finalShown { get => state.FinalShown; set => state.FinalShown = value; }
         private bool pauseMenuOpen { get => state.PauseMenuOpen; set => state.PauseMenuOpen = value; }
-        private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
-        private double speedFactor => host.SpeedFactor;
-        private int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
-        private string? currentMusicFile => host.CurrentMusicFile;
-        private string? speedSoundFile => host.SpeedSoundFile;
-        private bool speedSoundOpened { get => host.SpeedSoundOpened; set => host.SpeedSoundOpened = value; }
-        private double speedSoundStep => host.SpeedSoundStep;
-        private DateTime speedSoundAppliedUtc { set => host.SpeedSoundAppliedUtc = value; }
-        private string? speedSoundPendingSource { set => host.SpeedSoundPendingSource = value; }
+        private bool musicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
+        private double speedFactor => carrierState.SpeedFactor;
+        private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
+        private string? currentMusicFile => carrierState.CurrentMusicFile;
+        private string? speedSoundFile => carrierState.SpeedSoundFile;
+        private bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; }
+        private double speedSoundStep => carrierState.SpeedSoundStep;
+        private DateTime speedSoundAppliedUtc { set => carrierState.SpeedSoundAppliedUtc = value; }
+        private string? speedSoundPendingSource { set => carrierState.SpeedSoundPendingSource = value; }
         private IAttemptClock musicTailClock => host.MusicTailClock;
         private IAttemptClock fallbackClock => host.FallbackClock;
         private int countdownIndex => host.CountdownIndex;
@@ -160,6 +161,7 @@ namespace PlayerTrial
             IAttemptView game,
             SessionJournal? journal,
             RestartState restartState,
+            CarrierState carrierState,
             MediaElement media,
             MediaElement media2,
             MediaElement speedMedia,
@@ -183,6 +185,7 @@ namespace PlayerTrial
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             this.journal = journal;
             this.restartState = restartState;
+            this.carrierState = carrierState;
             this.media = media;
             this.media2 = media2;
             this.speedMedia = speedMedia;

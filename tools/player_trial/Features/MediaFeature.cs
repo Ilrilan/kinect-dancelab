@@ -1,8 +1,8 @@
 // MediaFeature — фича «носители» (видео, музыка, скорость) и показ (specs/player/trial-architecture.md,
 // раздел «Фичи», T111f5b): методы области переехали из MainWindow.Media.cs слово в слово
-// (принципы 1, 2, 4, 5, 7, 11). Состояния у фичи нет: поля области остаются в окне (дополнение
-// к задаче — у каждого поля есть потребители вне области), фича читает и пишет их через узкую
-// поверхность IMediaHost; показ — через IMediaView (реализует GameChrome, GameChrome.Media.cs).
+// (принципы 1, 2, 4, 5, 7, 11). Состояния у фичи нет: поля носителей хранит держатель CarrierState (правило 10, T111f8y;
+// его создаёт окно — обработчики носителей и тик читают состояние до создания фичи), поля неудач открытия и часы — окно;
+// фича читает и пишет их через узкую поверхность IMediaHost; показ — через IMediaView (реализует GameChrome, GameChrome.Media.cs).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -58,7 +58,7 @@ namespace PlayerTrial
         // StopPreviewByButton, запись идёт командами IAttemptActions) ---
         bool PreviewMode { get; }
 
-        // --- Состояние носителей, скорости и раскладки (живёт в окне) ---
+        // --- Состояние носителей, скорости и раскладки (хранит окно и его держатель CarrierState, T111f8y) ---
         bool MediaOk { get; }
         bool VideoOk { get; }
         bool MusicEnded { get; }
