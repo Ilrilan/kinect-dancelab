@@ -63,17 +63,17 @@ namespace PlayerTrial
         private Options opts => host.Opts;
         private TuningSettings tuning => host.Tuning;
         private CanonicalTrack? track => host.Track;
-        private bool paused; // флаги хода танца с T111f3-lite живут здесь (владелец — эта фича), не в окне
-        private bool previewMode;
-        private bool resumeCountdown;
-        private bool stopPoseRollback;
-        private bool startGate;
+        private bool paused { get => state.Paused; set => state.Paused = value; } // флаги хода танца с T111f3-lite живут здесь (владелец — эта фича), не в окне
+        private bool previewMode { get => state.PreviewMode; set => state.PreviewMode = value; }
+        private bool resumeCountdown { get => state.ResumeCountdown; set => state.ResumeCountdown = value; }
+        private bool stopPoseRollback { get => state.StopPoseRollback; set => state.StopPoseRollback = value; }
+        private bool startGate { get => state.StartGate; set => state.StartGate = value; }
         private bool mediaOk => host.MediaOk;
         private bool media2Ok => host.Media2Ok;
         private bool videoOk => host.VideoOk;
-        private int countdownRemaining;
-        private bool finalShown;
-        private bool pauseMenuOpen;
+        private int countdownRemaining { get => state.CountdownRemaining; set => state.CountdownRemaining = value; }
+        private bool finalShown { get => state.FinalShown; set => state.FinalShown = value; }
+        private bool pauseMenuOpen { get => state.PauseMenuOpen; set => state.PauseMenuOpen = value; }
         private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
         private double speedFactor => host.SpeedFactor;
         private int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
@@ -138,10 +138,11 @@ namespace PlayerTrial
         // --- состояние области (перенесено из MainWindow.cs: строки полей одной области удалены
         // из главного файла окна; поле переезжает, если его пользователи — только файлы этой
         // области и инициализатор не зависит от членов окна) ---
-        private double finalDurationSec; // длительность трека, ClockSeconds на момент MediaEnded
-        private DateTime? lastUserSeen;
-        private double livePose01;   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
-        private bool livePoseValid;  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
+        private readonly PlayState state = new PlayState(); // держатель состояния хода (T111f8t): восемь флагов хода и четыре поля показа
+        private double finalDurationSec { get => state.FinalDurationSec; set => state.FinalDurationSec = value; } // длительность трека, ClockSeconds на момент MediaEnded
+        private DateTime? lastUserSeen { get => state.LastUserSeen; set => state.LastUserSeen = value; }
+        private double livePose01 { get => state.LivePose01; set => state.LivePose01 = value; }   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
+        private bool livePoseValid { get => state.LivePoseValid; set => state.LivePoseValid = value; }  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
         internal GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
 
         // --- владельцы флагов хода танца (T111f3-lite): снаружи флаги пишут только команды
