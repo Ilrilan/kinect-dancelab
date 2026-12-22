@@ -191,7 +191,7 @@ namespace PlayerTrial
         /// (T109le3). Шаг не пишет: его пишет автомат по строке.</summary>
         private void PauseCore(bool fromStopPose)
         {
-            state.StopPoseRollback = fromStopPose; // отметка отката только у паузы позы остановки (S102)
+            state.StopPoseRollback = fromStopPose; // отметка отката только у паузы позой остановки (S102)
             media.Pause();
             state.Paused = true;
             if (owner.ViewCount == 2 && owner.Media2Ok)
@@ -405,22 +405,16 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>
-        /// Конец носителя (specs/player/trial-sound.md, раздел 3, T91): пауза и итоговый экран одним
-        /// путём для конца видео (MediaEnded) и конца движения у музыки (тик окна). Пауза ставится
-        /// явно: у музыки тик ловит конец движения раньше естественного конца файла; постановка на
-        /// паузу законченного носителя (музыка короче движения, S4) ошибкой не является. У музыки,
-        /// дошедшей до конца движения после конца файла, часы трека останавливаются вместе с носителем.
-        /// Вход совместимый, до B7: по автомату идут действия по эффекту.
-        /// </summary>
-        internal void FinishPlayback()
+        /// <summary>Ядро итога попытки (B4): конец носителя (specs/player/trial-sound.md, раздел 3,
+        /// T91) одним путём для конца видео (MediaEnded) и конца движения у музыки (тик окна). Пауза
+        /// ставится явно: у музыки тик ловит конец движения раньше естественного конца файла; постановка
+        /// на паузу законченного носителя (музыка короче движения, S4) ошибкой не является. У музыки,
+        /// дошедшей до конца движения после конца файла, часы трека
+        /// останавливаются вместе с носителем. Ядро шага не пишет; причина «конец трека» пишется
+        /// здесь же, как прежде у входа. Зовут действие по эффекту и совместимый вход.</summary>
+        private void ShowFinalCore()
         {
             journal?.Reason("конец трека"); // пауза и итог не от ввода (T110ad2, контракт «Явные причины»)
-            if (state.PreviewMode)
-            {
-                owner.EndPreview(done: true, sec: owner.ClockSeconds()); // конец носителя останавливает показ (S106, T109o2); без перехода — выход из показа ведёт окно (T111f3c1a)
-                return;
-            }
 
             journal?.Note("event", "попытка окончена"); // конец попытки (T110ad2)
             if (owner.MediaOk && !state.Paused)
@@ -448,6 +442,37 @@ namespace PlayerTrial
             owner.AppendAttemptsForAll(done: true, sec: state.FinalDurationSec); // оконченная попытка в историю (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             owner.ClosePauseCameraScreensCore(); // конец трека закрывает экраны ракурсов: итог не остаётся под ними (S103, T109le3)
             owner.ShowFinalOverlayByMode(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28); вдвоём — две колонки (T107d)
+        }
+
+        /// <summary>Действие строки «AttemptFinish» (B4): итог попытки. Шаг не пишет: его пишет
+        /// автомат по строке (Final).</summary>
+        internal void AttemptFinish()
+        {
+            ShowFinalCore();
+            UpdatePlayButton();
+        }
+
+        /// <summary>Действие строки «PreviewEndByCarrier» (B4): конец носителя останавливает показ
+        /// (S106, T109o2): причина в журнале и конец показа с итогом «просмотрен». Шаг не пишет:
+        /// его пишет автомат по строке.</summary>
+        internal void PreviewEndByCarrier()
+        {
+            journal?.Reason("конец трека"); // пауза и итог не от ввода (T110ad2, контракт «Явные причины»)
+            owner.EndPreview(done: true, sec: owner.ClockSeconds()); // конец носителя останавливает показ (S106, T109o2)
+        }
+
+        /// <summary>Конец носителя, совместимый вход до B7 (прямые вызовы): прежний выбор по
+        /// признаку показа, тело итога и запись шага Final (T111f3c1a). По автомату идут действия
+        /// по эффекту AttemptFinish и PreviewEndByCarrier.</summary>
+        internal void FinishPlayback()
+        {
+            if (state.PreviewMode)
+            {
+                PreviewEndByCarrier();
+                return;
+            }
+
+            ShowFinalCore();
             owner.StepTo(PlaySteps.Final); // итог попытки (T20, S28; T111f3c1a)
             UpdatePlayButton();
         }

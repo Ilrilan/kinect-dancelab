@@ -568,9 +568,9 @@ namespace PlayerTrial
             actions.Register("PrepareEndHalted", step => attemptFeature.PrepareEndHalted());
             actions.Register("PauseCameraOpen", step => attemptFeature.PauseCameraOpen()); // действие по эффекту (B5)
             actions.Register("PauseAndOpenPauseCamera", step => attemptFeature.PauseAndOpenPauseCamera());
-            actions.Register("AttemptFinish", step => attemptFeature.FinishPlayback()); // метод фичи напрямую: пересылка окна с T111f3b4 подаёт событие — циклом было бы
+            actions.Register("AttemptFinish", step => attemptFeature.AttemptFinish()); // действие по эффекту (B4): шаг пишет автомат
             actions.Register("PreviewEnd", step => StopPreviewByButton());
-            actions.Register("CountdownTick", step => attemptFeature.CountdownTick());
+            actions.Register("PreviewCountdownEnd", step => attemptFeature.PreviewCountdownEnd()); // конец отсчёта поверх показа (B4)
             actions.Register("CountdownTickStep", step => attemptFeature.CountdownTickStep());
             actions.Register("CountdownEnd", step => attemptFeature.CountdownEnd());
             actions.Register("CountdownRestart", step => attemptFeature.CountdownRestart()); // выход из ожидания позы (редакция 4, T111f3b4)
@@ -590,7 +590,8 @@ namespace PlayerTrial
                 SetViewsCount(Targets.Number(step)); // число ракурсов сразу и с сохранением (S130, S134)
                 RefreshPauseCameraScreens(); // «Второй ›» и подсветка числа — как у game.PauseViewsCountSelected
             });
-            actions.Register("StopPosePause", step => attemptFeature.FireStopPose(Targets.Number(step)));
+            actions.Register("PreviewEndByCarrier", step => attemptFeature.PreviewEndByCarrier()); // конец носителя в показе (B4)
+            actions.Register("PreviewEndByPose", step => attemptFeature.PreviewEndByPose()); // поза остановки в показе (B4): шаг пишет автомат
 
             // тонкие методы экранов паузы (T111f3b3): вид поднимает событие, окно подаёт
             // команду Press, экран меняет действие таблицы

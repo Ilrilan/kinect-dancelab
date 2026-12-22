@@ -151,6 +151,37 @@ namespace DanceLab.View.Tests
             Assert.Equal(new[] { "SetPlayButton True", "SetPlaying False", "SetPaused True" }, view.Calls);
         });
 
+        /// <summary>Факт (B4): действие AttemptFinish — те же вызовы владельца, что у факта 8,
+        /// но шага нет: его пишет автомат по строке (Final).</summary>
+        [Fact]
+        public void AttemptFinish_SameCallsAsFinishPlayback_WritesNoStep() => Run((playback, view, owner, state) =>
+        {
+            state.Paused = true;
+            owner.MediaOk = true;
+            owner.Seconds = 7.25;
+            playback.AttemptFinish();
+            Assert.Equal(7.25, state.FinalDurationSec);
+            Assert.Equal((true, 7.25), owner.AppendAttemptsArgs); // те же часы владельца
+            Assert.Contains("ClosePauseCameraScreensCore", owner.Calls);
+            Assert.Contains("ShowFinalOverlayByMode", owner.Calls);
+            Assert.Equal(new[] { "SetPlayButton True", "SetPlaying False", "SetPaused True" }, view.Calls);
+            Assert.Empty(owner.Steps); // шага нет: его пишет автомат (B4)
+        });
+
+        /// <summary>Факт (B4): конец носителя в показе — владельцу пришёл EndPreview с done = true,
+        /// итог не пишется, шага нет: его пишет автомат (PreviewEndByCarrier).</summary>
+        [Fact]
+        public void PreviewEndByCarrier_CallsOwnerEndPreviewDone_WritesNoStep() => Run((playback, view, owner, state) =>
+        {
+            state.PreviewMode = true;
+            owner.Seconds = 12.5;
+            playback.PreviewEndByCarrier();
+            Assert.Equal((true, 12.5), owner.EndPreviewArgs); // конец показа с итогом «просмотрен» (S106)
+            Assert.Null(owner.AppendAttemptsArgs); // итог не пишется
+            Assert.Empty(owner.Steps); // шага нет: его пишет автомат (B4)
+            Assert.Empty(view.Calls);
+        });
+
         /// <summary>Факт (B1): действие Pause — пауза с меню паузы: отметка отката снята,
         /// носитель на паузе, меню открыто, кнопка синхронна; шага нет: его пишет автомат.</summary>
         [Fact]

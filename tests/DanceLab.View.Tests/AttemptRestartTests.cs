@@ -102,6 +102,21 @@ namespace DanceLab.View.Tests
             Assert.Empty(view.Calls); Assert.Empty(owner.Calls); Assert.Empty(owner.Steps);
         });
 
+        /// <summary>Факт (B4): нуль отсчёта поверх показа — остаток уменьшен на один, таймер
+        /// остановлен, оверлей скрыт; рестарта и шага нет (показ не меняется, T109o2).</summary>
+        [Fact]
+        public void PreviewCountdownEnd_StopsClock_HidesOverlay_NoRestart() => Run((restart, view, owner, state, timer) =>
+        {
+            timer.Start();
+            state.CountdownRemaining = 2;
+            restart.PreviewCountdownEnd();
+            Assert.Equal(1, state.CountdownRemaining); // остаток уменьшен на один
+            Assert.False(timer.IsEnabled); // часы остановлены
+            Assert.Contains("SetCountdownOverlay False", view.Calls); Assert.Contains("ShowCountdown null", view.Calls); // оверлей скрыт
+            Assert.Empty(owner.Steps); Assert.Empty(owner.Calls); Assert.Null(owner.AppendAttemptsArgs); // рестарта нет, шага нет
+            Assert.Equal(0, owner.Clock.Restarts); // рестарта нет
+        });
+
         /// <summary>Факт 6: ядро рестарта при идущем таймере отсчёта — шаг Countdown, пауза,
         /// отсчёт перезапущен с полного значения, StepTo не звался.</summary>
         [Fact]

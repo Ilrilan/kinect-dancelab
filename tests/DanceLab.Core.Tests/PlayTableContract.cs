@@ -1,12 +1,12 @@
-// T111f3a2+этап B (B2, B1, B3, B5): буквальный список строк таблицы ступени Play — данные для
+// T111f3a2+этап B (B2, B1, B3, B5, B4): буквальный список строк таблицы ступени Play — данные для
 // PlayTableTests (specs/player/trial-play-states.md, «Таблица переходов ступени Play»;
-// изменение specs/player/trial-architecture-change.md): 234 строки канонического вида
+// изменение specs/player/trial-architecture-change.md): 235 строк канонического вида
 // «шаг | вид[:цель] | [условие] действие -> исход (+ исход, исход)» (у безусловного
 // варианта скобок нет) и заполнители ключей-префиксов составных целей; тела массивов
 // дословные, собраны ведущим из таблицы контракта, меняются только вместе с таблицей
 // ядра: с B2 семейство рестарта и старта, с B1 и B3 плей/пауза, продолжение с паузы,
-// тик «Приготовиться» и поза остановки, с B5 экраны ракурсов паузы и выбор ракурса —
-// вариантами с условиями.
+// тик «Приготовиться» и поза остановки, с B5 экраны ракурсов паузы и выбор ракурса,
+// с B4 показ и конец носителя — вариантами с условиями.
 
 using DanceLab.Core.Flow;
 
@@ -25,7 +25,7 @@ namespace DanceLab.Core.Tests
             (Targets.CameraPrefix, "Camera:<cNN>"),
         };
 
-        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (234 строки).</summary>
+        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (235 строк).</summary>
         internal static readonly string[] Expected =
         {
             "WaitStartPose | Restart | [GateWanted] RestartHeld -> WaitStartPose",
@@ -255,13 +255,14 @@ namespace DanceLab.Core.Tests
             "Final | Press:PlayPause | [CarrierMoving] Pause -> Final",
             "Final | Press:PlayPause | [CarrierAtEnd] RestartFromEnd -> Playing",
             "Final | Press:PlayPause | [CarrierOpen] Resume -> Final",
-            "Final | PlaybackEnded | AttemptFinish -> Final",
-            "Preview | PlaybackEnded | AttemptFinish -> PreGame.PreviewDone",
-            "Preview | StopPoseFired | StopPosePause -> PreGame.PreviewDone",
+            "Preview | PlaybackEnded | PreviewEndByCarrier -> PreGame.PreviewDone",
+            "Preview | StopPoseFired | PreviewEndByPose -> PreGame.PreviewDone",
             "Preview | Press:StopPreview | PreviewEnd -> PreGame.PreviewDone",
             "Preview | ToTracks | LeaveAttempt -> PreGame.Menu",
-            "Preview | Start | AttemptStart -> Preview",
-            "Preview | CountdownTick | CountdownTick -> Preview",
+            "Preview | Start | [GateWanted] StartHeld -> Preview",
+            "Preview | Start | Start -> Preview",
+            "Preview | CountdownTick | [CountdownNotLastTick] CountdownTickStep -> Preview",
+            "Preview | CountdownTick | PreviewCountdownEnd -> Preview",
         };
     }
 }

@@ -731,6 +731,8 @@ namespace PlayerTrial
         /// Тело — в AttemptPlayback (T111f8w).
         /// </summary>
         internal void FinishPlayback() => playback.FinishPlayback();
+        internal void AttemptFinish() => playback.AttemptFinish(); // действие по эффекту (B4)
+        internal void PreviewEndByCarrier() => playback.PreviewEndByCarrier(); // действие по эффекту (B4)
 
 
         /// <summary>Полный отсчёт попытки заново (S14, T109m5): число секунд из «Отсчёт», текст и
@@ -756,9 +758,11 @@ namespace PlayerTrial
 
 
         /// <summary>Тик отсчёта: до нуля — рестарт с нуля (или продолжение с отката по отсчёту
-        /// «Приготовиться»). Тело — в AttemptRestart (T111f8x2). Вход совместимый: по автомату
-        /// сюда ведёт только тик шагов Prepare и Preview (B2).</summary>
+        /// «Приготовиться»). Тело — в AttemptRestart (T111f8x2). Вход совместимый, до B7: по
+        /// автомату его не ведёт ни одна строка (с B2 и B4 тики шагов Countdown, Prepare и Preview
+        /// идут действиями CountdownTickStep, CountdownEnd, PrepareEnd и PreviewCountdownEnd).</summary>
         internal void CountdownTick() => restart.CountdownTick();
+        internal void PreviewCountdownEnd() => restart.PreviewCountdownEnd(); // действие по эффекту (B4)
 
         /// <summary>Действие по эффекту строки «CountdownTickStep» (B2); тело в AttemptRestart.</summary>
         internal void CountdownTickStep() => restart.CountdownTickStep();
@@ -951,10 +955,19 @@ namespace PlayerTrial
         }
 
 
+        /// <summary>Действие строки «PreviewEndByPose» (B4): поза остановки останавливает показ
+        /// (S106, T109o2): причина в журнале и конец показа без итога. Шаг не пишет: его пишет
+        /// автомат по строке.</summary>
+        internal void PreviewEndByPose()
+        {
+            journal?.Reason("поза остановки танца"); // пауза не от ввода (T110ad2, контракт «Явные причины»)
+            EndPreview(done: false, sec: ClockSeconds()); // поза остановки останавливает показ (S106, T109o2)
+        }
+
         /// <summary>Срабатывание позы остановки (S101, S102): часы трека на начало позы запоминаются
         /// в отметку отката, трек ставится на паузу с меню паузы тем же путём, что клавиша и кнопка.
-        /// Вход совместимый, до B7 (строка Preview и прямые вызовы проверок): на шаге Playing его
-        /// ведёт действие PauseByStopPose.</summary>
+        /// Вход совместимый, до B7 (прямые вызовы проверок): на шаге Playing его ведёт действие
+        /// PauseByStopPose, на шаге Preview — PreviewEndByPose.</summary>
         internal void FireStopPose(int playerIndex)
         {
             journal?.Reason("поза остановки танца"); // пауза не от ввода (T110ad2, контракт «Явные причины»)

@@ -134,7 +134,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(а2, B2+B1+B5) После создания окна в игре для каждой строки таблицы с непустым
-        /// Guard условие зарегистрировано в реестре условий окна — все одиннадцать имён этапа B
+        /// Guard условие зарегистрировано в реестре условий окна — все двенадцать имён этапа B
         /// (поле guards — тем же отражением, каким CreateWindowInGame достаёт coordinator), и для
         /// видов Restart, Start, Retry, CountdownTick, StartPoseHeld, Press, Resume, Cancel,
         /// StopPoseFired, PageNext, PagePrev каждое действие строки зарегистрировано в actions;

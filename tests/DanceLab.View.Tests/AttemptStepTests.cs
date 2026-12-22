@@ -76,6 +76,32 @@ namespace DanceLab.View.Tests
             });
         }
 
+        /// <summary>PreviewEndByPose (B4): действие строки показа зовёт media.EndPreview(done: false)
+        /// на прежнем месте (S106, T109o2); шага нет: его пишет автомат.</summary>
+        [Fact]
+        public void PreviewEndByPose_CallsMediaEndPreview_WritesNoStep()
+        {
+            StaRunner.Run(() =>
+            {
+                var view = new StubAttemptView();
+                var host = new StubAttemptHost();
+                host.SetupWpf();
+                var flow = new StubAttemptFlow();
+                var media = new StubAttemptMedia();
+                var feature = new AttemptFeature(host, view, null, new RestartState(), host.CarrierStateValue, host.MediaValue, host.Media2Value,
+                    host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
+                    host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
+                    host.CountdownTimerValue, () => new StubAttemptCard(), () => media,
+                    () => new StubAttemptHistory(), () => new StubAttemptLogin(), () => new StubAttemptViews(),
+                    () => new StubAttemptScene(), flow);
+                feature.PreviewMode = true;
+                host.ClockSecondsValue = 12.5;
+                feature.PreviewEndByPose();
+                Assert.Equal(new[] { "EndPreview False 12.5" }, media.Calls); // конец показа (S106, T109o2)
+                Assert.Empty(flow.Jumps); // шага нет: его пишет автомат
+            });
+        }
+
         /// <summary>RestartFromZero: без отсчёта и без ожидания → Playing, во время отсчёта →
         /// Countdown, через ожидание позы → WaitStartPose (S14, S104, T109m5).</summary>
         [Fact]

@@ -114,7 +114,7 @@ namespace DanceLab.View.Tests
                 }
 
                 Assert.Equal(new[] { (CommandKind.StopPoseFired, (string?)"0") }, flow.Events);
-                Assert.False(feature.Paused); // паузу ставит действие StopPosePause (FireStopPose), не тик
+                Assert.False(feature.Paused); // паузу ставят действия PauseByStopPose и PreviewEndByPose (B4), не тик
                 Assert.DoesNotContain("SetPauseMenu True", view.Calls);
                 Assert.Empty(host.Calls); // RestartDiag «поза-остановки» из FireStopPose не звался
             });

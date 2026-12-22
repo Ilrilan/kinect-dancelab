@@ -168,7 +168,7 @@ namespace DanceLab.Core.Tests
 
         /// <summary>(ж, B2) Клетка «Старт» (Start) в 13 шагах и Retry итогов — ровно 2 варианта
         /// по порядку: [GateWanted] StartHeld -> WaitStartPose, Start -> Countdown; у всех
-        /// AlsoTo равен null (строка Preview | Start не тронута — задача B1/B4).</summary>
+        /// AlsoTo равен null (строки показа проверяет факт (р), B4).</summary>
         [Fact]
         public void StartCell_TwoVariantsByEffect()
         {
@@ -208,6 +208,61 @@ namespace DanceLab.Core.Tests
             Assert.Equal("CountdownEnd", edges[1].Action);
             Assert.Equal(PlaySteps.State(PlaySteps.Playing), edges[1].To);
             Assert.Null(edges[1].AlsoTo);
+        }
+
+        /// <summary>(р, B4) Строки показа и конца носителя: у шага Preview конец носителя, поза
+        /// остановки и «Стоп показа» — по одному варианту без условия с целью PreGame.PreviewDone;
+        /// «Старт» и тик отсчёта — клетки выбора, остающиеся в Preview; у шага Final ключа
+        /// PlaybackEnded нет (повторный сигнал конца носителя на итогах ничего не делает).</summary>
+        [Fact]
+        public void PreviewRows_OneTargetByCondition()
+        {
+            var preview = PlayerFlow.Table[PlaySteps.State(PlaySteps.Preview)];
+
+            var carrier = preview[new FlowKey(CommandKind.PlaybackEnded, null)];
+            Assert.Single(carrier);
+            Assert.Null(carrier[0].Guard);
+            Assert.Equal("PreviewEndByCarrier", carrier[0].Action);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.PreviewDone), carrier[0].To);
+            Assert.Null(carrier[0].AlsoTo);
+
+            var pose = preview[new FlowKey(CommandKind.StopPoseFired, null)];
+            Assert.Single(pose);
+            Assert.Null(pose[0].Guard);
+            Assert.Equal("PreviewEndByPose", pose[0].Action);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.PreviewDone), pose[0].To);
+            Assert.Null(pose[0].AlsoTo);
+
+            var press = preview[new FlowKey(CommandKind.Press, Targets.StopPreview)];
+            Assert.Single(press);
+            Assert.Null(press[0].Guard);
+            Assert.Equal("PreviewEnd", press[0].Action);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.PreviewDone), press[0].To);
+            Assert.Null(press[0].AlsoTo);
+
+            var start = preview[new FlowKey(CommandKind.Start, null)];
+            Assert.Equal(2, start.Count);
+            Assert.Equal(PlayGuards.GateWanted, start[0].Guard);
+            Assert.Equal("StartHeld", start[0].Action);
+            Assert.Equal(PlaySteps.State(PlaySteps.Preview), start[0].To);
+            Assert.Null(start[0].AlsoTo);
+            Assert.Null(start[1].Guard);
+            Assert.Equal("Start", start[1].Action);
+            Assert.Equal(PlaySteps.State(PlaySteps.Preview), start[1].To);
+            Assert.Null(start[1].AlsoTo);
+
+            var tick = preview[new FlowKey(CommandKind.CountdownTick, null)];
+            Assert.Equal(2, tick.Count);
+            Assert.Equal(PlayGuards.CountdownNotLastTick, tick[0].Guard);
+            Assert.Equal("CountdownTickStep", tick[0].Action);
+            Assert.Equal(PlaySteps.State(PlaySteps.Preview), tick[0].To);
+            Assert.Null(tick[0].AlsoTo);
+            Assert.Null(tick[1].Guard);
+            Assert.Equal("PreviewCountdownEnd", tick[1].Action);
+            Assert.Equal(PlaySteps.State(PlaySteps.Preview), tick[1].To);
+            Assert.Null(tick[1].AlsoTo);
+
+            Assert.False(PlayerFlow.Table[PlaySteps.State(PlaySteps.Final)].ContainsKey(new FlowKey(CommandKind.PlaybackEnded, null))); // повторный конец носителя на итогах ничего не делает
         }
 
         /// <summary>(и, B2) PlayerFlow.Guards содержит все три имени семейства рестарта
@@ -363,7 +418,7 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(п, B1+B5) PlayerFlow.Guards как множество — ровно одиннадцать имён
+        /// <summary>(п, B1+B5) PlayerFlow.Guards как множество — ровно двенадцать имён
         /// PlayGuards: три семейства рестарта и старта (B2), шесть плей/паузы (B1, B3)
         /// и три экранов ракурсов паузы (B5).</summary>
         [Fact]

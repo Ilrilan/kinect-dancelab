@@ -113,7 +113,7 @@ namespace PlayerTrial
         internal void StartAttempt()
         {
             StartCore();
-            owner.StepByFlags(); // промежуточный шаг по полям после постановки носителей на паузу (до пуска или перезапуска отсчёта)
+            owner.StepByFlags(); // промежуточный шаг по полям после постановки носителя на паузу (до пуска или перезапуска отсчёта)
             if (owner.StartGateWanted())
             {
                 // Начало через ожидание начальной позы (S104, T109n): носитель на нуле и стоит,
@@ -178,6 +178,18 @@ namespace PlayerTrial
             game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
             game.ShowCountdown(null);
             RestartCore(RestartOutcome.Playing);
+        }
+
+        /// <summary>Действие строки «PreviewCountdownEnd» (B4): нуль отсчёта поверх показа (S106):
+        /// часы остановлены, оверлей скрыт; показ не меняется, «Сначала» в показе не работает
+        /// (T109o2). Шаг не пишет: его пишет автомат по строке.</summary>
+        internal void PreviewCountdownEnd()
+        {
+            state.CountdownRemaining--;
+            countdownTimer.Stop();
+            journal?.Reason("часы: отсчёт"); // рестарт по нулю отсчёта — не ввод (T110ad2, контракт «Явные причины»)
+            game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
+            game.ShowCountdown(null);
         }
 
 
