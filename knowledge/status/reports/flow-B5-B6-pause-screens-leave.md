@@ -12,7 +12,7 @@
 - PlayerFlow.PlayPause.cs: клетки PauseCameraOpen на Paused и PauseMenu стали Choice с условием GameUi (действие PauseCameraOpen, цель PauseCamera с вариантом суффикса); SwitchAngle и PauseViewsCount получили явные цели (Paused или PauseMenu с вариантом суффикса); шапка дополнена.
 - PlayerFlow.PlayScreens.cs: на PauseCamera цели PauseMainRow, PauseSecondView, PauseViewsCount, PageNext, PagePrev стали PlaySteps.PauseCamera + "*"; клетки SwitchAngle (PauseCameraPrefix и CameraPrefix) заменены на PauseAngleCell(..., PlaySteps.PauseCamera); на PauseViews PauseViewsCount стала PauseViews + "*", клетка CameraPrefix заменена на PauseAngleCell(..., PlaySteps.PauseViews); шапка дополнена.
 - После замен в ступени Play не осталось ни одной строки со списком исходов и ни одного SameStep на строках паузы; SameStep остался только на Final и Preview (задача B4).
-- PlayerFlow.Guards собирается из таблицы автоматически: имён стало одиннадцать.
+- PlayerFlow.Guards собирается из таблицы автоматически: имён стало двенадцать (в первой записи отчёта стояло «одиннадцать»; поправка ведущего 22.12.2026 по журналу запусков и коду: двенадцать констант, двенадцать регистраций).
 
 ### 2. Вид (tools/player_trial)
 
@@ -24,15 +24,15 @@
 ### 3. Тесты
 
 - PlayTableContract.cs: пять строк меняются (Playing с CameraScreensOnPlay и четыре строки Paused/Paused.Stop/PauseMenu/PauseMenu.Stop с GameUi), шесть добавляются (пары вариантов SwitchAngle на PauseCamera, PauseCamera.Stop, PauseViews, PauseViews.Stop, PauseCameraPrefix и на PauseCamera.Stop); итог 234 строки, строк с «(+ » не осталось.
-- PlayTableTests.cs: факт Guards_NamedByStageB держит одиннадцать имён; добавлены факты AngleChoiceCells_TwoVariantsOnBothSuffixRows (три клетки выбора ракурса, по два варианта на обеих строках суффикса, три исхода: PauseMenu, PauseCamera, PauseViews, AlsoTo null) и PlayStage_NoAlsoToRows (во всей ступени Play нет AlsoTo).
-- FlowMachineRowsFindTests.cs: StageB_RealTable_VariantAndGuardCounts: 283 варианта (49 + 234), 56 ключей с несколькими вариантами, одиннадцать имён условий.
+- PlayTableTests.cs: факт Guards_NamedByStageB держит двенадцать имён; добавлены факты AngleChoiceCells_TwoVariantsOnBothSuffixRows (три клетки выбора ракурса, по два варианта на обеих строках суффикса, три исхода: PauseMenu, PauseCamera, PauseViews, AlsoTo null) и PlayStage_NoAlsoToRows (во всей ступени Play нет AlsoTo).
+- FlowMachineRowsFindTests.cs: StageB_RealTable_VariantAndGuardCounts: 283 варианта (49 + 234), 56 ключей с несколькими вариантами, двенадцать имён условий.
 - AttemptStepTests.cs: факт переименован в PauseScreens_ViewsOpen_And_Close_DontWriteStep, оба вызова дают Assert.Empty(flow.Jumps).
 - AttemptPauseScreensTests.cs: Run получил вариант с двойником потока; добавлены факты PauseCameraOpen (две операции вида), PauseCameraClose (ClosePauseCameraScreens), PauseAndOpenPauseCamera (сначала SetPauseMenu True, потом OpenPauseCamera), у всех Assert.Empty(flow.Jumps).
 - AttemptFeatureTests.cs: рядом с фактом OpenPauseCameraScreens_CallsViewsSurfaces (остался) добавлен CameraScreensOnPlay_GamePlayMediaOk_True_Otherwise_False (три случая).
 - ViewsFeatureTests.cs: добавлен AngleAvailable_MirrorsSwitchAngleGuards на готовой заготовке с временными файлами: пустой код, запись без видео, нет текущего файла, текущий ракурс, файла другого ракурса нет и есть; условие ничего не меняет (вид и экраны не тронуты).
 - FlowCoordinatorOutcomeTests.cs: факт (б) переведён на маленькую собственную таблицу (одна строка Playing | Press PlayPause → PauseMenu с AlsoTo = [Playing]), проверка координатора живёт до задачи B8.
 - MainWindowPlayWiringTests.cs: 228 → 234 с расшифровкой (+6 вариантов выбора ракурса, B5).
-- MainWindowFlowWiringTests.cs: в список видов добавлены PageNext и PagePrev; явно проверены регистрации PauseAndOpenPauseCamera, PauseCameraClose и всех одиннадцати условий.
+- MainWindowFlowWiringTests.cs: в список видов добавлены PageNext и PagePrev; явно проверены регистрации PauseAndOpenPauseCamera, PauseCameraClose и всех двенадцати условий.
 - Новый FlowCoordinatorPauseScreensFamilyTests.cs (по образцу FlowCoordinatorPlayPauseFamilyTests.cs, стенд с настоящей таблицей, реестрами и журналом): 7 фактов: Playing Press PauseCameraScreen → PauseCamera со строкой «Play.Playing → Play.PauseCamera» без «окно осталось»; PauseMenu.Stop → PauseCamera.Stop; Cancel с PauseCamera.Stop → PauseMenu.Stop; PauseViewsClose с PauseViews.Stop → PauseCamera.Stop; PageNext оставляет PauseCamera без «окно осталось»; недоступный ракурс оставляет экран (безусловный SwitchAngle, отказа и «окно осталось» нет); ToTracks с Final ведёт в PreGame.Menu действием LeaveFinal, в журнале одна строка flow (без записи шага).
 
 ## Таблица действий по эффекту
