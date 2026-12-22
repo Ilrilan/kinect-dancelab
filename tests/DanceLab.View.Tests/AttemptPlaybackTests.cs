@@ -58,14 +58,16 @@ namespace DanceLab.View.Tests
             Assert.Equal(new[] { "SetPauseMenu False" }, view.Calls); // закрытие подсказку не ставит
         });
 
-        /// <summary>Факт 3: вход меню паузы пишет шаг через владельца — открытие PauseMenu, закрытие по полям.</summary>
+        /// <summary>Факт 3 (B7d): вход меню паузы шага не пишет — ни через StepTo, ни по полям;
+        /// флаг меню ставится и снимается.</summary>
         [Fact]
-        public void SetPauseMenu_StepsViaOwner() => Run((playback, view, owner, _) =>
+        public void SetPauseMenu_DoesNotWriteStep() => Run((playback, view, owner, state) =>
         {
             playback.SetPauseMenu(true);
-            Assert.Equal(new[] { PlaySteps.PauseMenu }, owner.Steps); // открытие: шаг через владельца
             playback.SetPauseMenu(false);
-            Assert.Equal(new[] { "StepTo " + PlaySteps.PauseMenu, "StepByFlags" }, owner.Calls); // закрытие: шаг по полям
+            Assert.Empty(owner.Steps);
+            Assert.Empty(owner.Calls);
+            Assert.False(state.PauseMenuOpen);
         });
 
         /// <summary>Факт 4: охраны TogglePlay (носитель, ожидание позы, показ, отсчёт «Приготовиться») —
@@ -101,7 +103,7 @@ namespace DanceLab.View.Tests
             playback.PlayOrResume(); // продолжение с откатом: отсчёт «Приготовиться» (носитель не тронут)
             Assert.True(state.ResumeCountdown);
             Assert.Equal(3, state.CountdownRemaining);
-            Assert.Contains("StepTo " + PlaySteps.Prepare, owner.Calls);
+            Assert.Empty(owner.Steps); // шаг не пишет (B7d)
             view.Calls.Clear(); owner.Calls.Clear();
             state.FinalShown = true;
             playback.PlayOrResume(); // пауза с итогом: TogglePlay молчит по охране носителя
@@ -134,7 +136,7 @@ namespace DanceLab.View.Tests
             Assert.Empty(view.Calls);
         });
 
-        /// <summary>Факт 8: FinishPlayback на паузе — длительность и история через владельца, шаг Final один раз,
+        /// <summary>Факт 8: FinishPlayback на паузе — длительность и история через владельца, шага нет (B7d),
         /// экраны закрываются через владельца; носитель уже стоит, media.Pause не зовётся.</summary>
         [Fact]
         public void FinishPlayback_OnPause_WritesFinalViaOwner() => Run((playback, view, owner, state) =>
@@ -145,7 +147,7 @@ namespace DanceLab.View.Tests
             playback.FinishPlayback();
             Assert.Equal(7.25, state.FinalDurationSec);
             Assert.Equal((true, 7.25), owner.AppendAttemptsArgs); // те же часы владельца
-            Assert.Equal(new[] { PlaySteps.Final }, owner.Steps); // шаг Final — один раз
+            Assert.Empty(owner.Steps); // шаг не пишет (B7d): его пишет автомат по строке AttemptFinish
             Assert.Contains("ClosePauseCameraScreensCore", owner.Calls);
             Assert.Contains("ShowFinalOverlayByMode", owner.Calls);
             Assert.Equal(new[] { "SetPlayButton True", "SetPlaying False", "SetPaused True" }, view.Calls);

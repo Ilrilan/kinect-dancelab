@@ -46,10 +46,10 @@ namespace DanceLab.View.Tests
                 Assert.Empty(flow.Jumps);
             });
         }
-
-        /// <summary>TogglePlay (B1): совместимый вход до B7 пишет шаг, как прежде: пауза → PauseMenu, продолжение → Playing (S102, T111f3c1a).</summary>
+        /// <summary>TogglePlay (B7d): совместимый вход шаг не пишет ни на паузе, ни при
+        /// продолжении — на ступени Play в нужный шаг ведёт автомат по строке (S102).</summary>
         [Fact]
-        public void TogglePlay_Pause_WritesPauseMenu_Resume_WritesPlaying()
+        public void TogglePlay_DoesNotWriteStep()
         {
             Run((feature, _, host, flow) =>
             {
@@ -58,13 +58,13 @@ namespace DanceLab.View.Tests
                 flow.Step = "Playing";
                 feature.TogglePlay(); // пауза трека
                 feature.TogglePlay(); // продолжение с места паузы
-                Assert.Equal(new[] { "PauseMenu", "Playing" }, flow.Jumps); // сначала PauseMenu, затем Playing
+                Assert.Empty(flow.Jumps);
             });
         }
-
-        /// <summary>FireStopPose (B3): совместимый вход до B7 пишет шаг паузы с суффиксом .Stop (S102); на шаге Playing по автомату то же делает действие PauseByStopPose.</summary>
+        /// <summary>FireStopPose (B7d): шаг не пишет — на шаге Playing паузу с суффиксом .Stop
+        /// ведёт автомат действием PauseByStopPose (S102).</summary>
         [Fact]
-        public void FireStopPose_WritesPauseMenuStop()
+        public void FireStopPose_DoesNotWriteStep()
         {
             Run((feature, _, host, flow) =>
             {
@@ -72,7 +72,7 @@ namespace DanceLab.View.Tests
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
                 flow.Step = "Playing";
                 feature.FireStopPose(0);
-                Assert.Equal(new[] { "PauseMenu.Stop" }, flow.Jumps);
+                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -121,10 +121,10 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>ResumeFromPause: без отката — один переход Playing (вход TogglePlay);
-        /// с откатом — Prepare (S102).</summary>
+        /// <summary>ResumeFromPause (B7d): шаг не пишет ни без отката, ни с откатом — на
+        /// ступени Play продолжение ведёт автомат по строке (S102).</summary>
         [Fact]
-        public void ResumeFromPause_NoRollback_Playing_WithRollback_Prepare()
+        public void ResumeFromPause_DoesNotWriteStep()
         {
             Run((feature, _, host, flow) =>
             {
@@ -133,25 +133,25 @@ namespace DanceLab.View.Tests
                 feature.Paused = true;
                 flow.Step = "PauseMenu";
                 feature.ResumeFromPause();
-                Assert.Equal(new[] { "Playing" }, flow.Jumps);
-                flow.Jumps.Clear();
+                Assert.Empty(flow.Jumps);
                 feature.Paused = true;
                 feature.StopPoseRollback = true;
                 flow.Step = "PauseMenu.Stop";
                 feature.ResumeFromPause();
-                Assert.Equal(new[] { "Prepare" }, flow.Jumps);
+                Assert.Empty(flow.Jumps);
             });
         }
 
-        /// <summary>FinishPlayback: конец носителя — Final (T20, S28).</summary>
+        /// <summary>FinishPlayback (B7d): шаг не пишет — на ступени Play итог ведёт автомат
+        /// по концу носителя (T20, S28).</summary>
         [Fact]
-        public void FinishPlayback_WritesFinal()
+        public void FinishPlayback_DoesNotWriteStep()
         {
             Run((feature, _, _, flow) =>
             {
                 flow.Step = "Playing";
                 feature.FinishPlayback();
-                Assert.Equal(new[] { "Final" }, flow.Jumps);
+                Assert.Empty(flow.Jumps);
             });
         }
 

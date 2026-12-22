@@ -605,8 +605,7 @@ namespace PlayerTrial
 
         /// <summary>Меню паузы (S103): открыть или закрыть. Открывается на любой паузе трека;
         /// отметка отката задаётся отдельно (только у паузы позой остановки, S102). При открытии
-        /// строка подсказки получает свой текст паузы, без «и назад» (S148, T110y1b). Вход
-        /// (T111f3c1a): в конце группы — переход, открытие → PauseMenu, закрытие → шаг по полям.
+        /// строка подсказки получает свой текст паузы, без «и назад» (S148, T110y1b).
         /// Тело — в AttemptPlayback (T111f8w).</summary>
         internal void SetPauseMenu(bool open) => playback.SetPauseMenu(open);
 
@@ -622,15 +621,14 @@ namespace PlayerTrial
         /// закрытием окна защиты часов, specs/player/trial-sound.md, раздел 4), затем короткий
         /// отсчёт 3 секунды «Приготовиться» и продолжение; отметка снимается. Без отметки —
         /// продолжение с места паузы, как раньше (вход TogglePlay, переход внутри него).
-        /// Вход (T111f3c1a): охраны — без перехода; откат в конце группы → Prepare.
+        /// Шаг не пишет (B7d): охраны и действие по эффекту.
         /// Тело — в AttemptPlayback (T111f8w).
         /// </summary>
         internal void ResumeFromPause() => playback.ResumeFromPause();
 
 
         /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем
-        /// треке — пауза. Вход (T111f3c1a): охраны — без перехода; продолжение → Playing
-        /// (ветка конца трека — шаг ядра RestartFromZeroCore), пауза → PauseMenu.
+        /// треке — пауза. Шаг не пишет (B7d): охраны и ядра действий по эффекту.
         /// Тело — в AttemptPlayback (T111f8w).</summary>
         internal void TogglePlay(bool fromStopPose = false) => playback.TogglePlay(fromStopPose);
 

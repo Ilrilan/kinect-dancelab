@@ -37,7 +37,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Конец носителя: вдвоём — итог двумя колонками и без соло-оверлея; соло —
-        /// одиночная карточка и без колонок; в обоих случаях записан шаг Final.</summary>
+        /// одиночная карточка и без колонок; шаг итога не пишет (B7d): его ведёт автомат по строке AttemptFinish.</summary>
         [Fact]
         public void FinishPlayback_ShowsFinal_ByGameMode()
         {
@@ -48,7 +48,6 @@ namespace DanceLab.View.Tests
                 Assert.Contains(view.Calls, c => c.StartsWith("SetFinalDuoCard 2 ")); // отладочная карточка: те же две колонки
                 Assert.Contains(view.Calls, c => c.StartsWith("SetFinalLayout True"));
                 Assert.DoesNotContain(view.Calls, c => c.StartsWith("ShowFinal ")); // соло-оверлея нет
-                Assert.Equal(new[] { "Final" }, flow.Jumps);
             });
             Run(duo: false, (feature, view, flow) =>
             {
@@ -57,7 +56,6 @@ namespace DanceLab.View.Tests
                 Assert.Contains(view.Calls, c => c.StartsWith("SetFinalCard "));
                 Assert.Contains(view.Calls, c => c.StartsWith("SetFinalLayout False"));
                 Assert.DoesNotContain(view.Calls, c => c.StartsWith("ShowFinalDuo"));
-                Assert.Equal(new[] { "Final" }, flow.Jumps);
             });
         }
     }
