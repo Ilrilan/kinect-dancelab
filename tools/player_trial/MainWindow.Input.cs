@@ -389,7 +389,7 @@ namespace PlayerTrial
 
 
         /// <summary>Цели жестов видимого экрана: кнопки и элементы с прикреплённым действием, в границах окна (S74).</summary>
-        private List<GestureTarget> CollectGestureTargets(DependencyObject root)
+        internal List<GestureTarget> CollectGestureTargets(DependencyObject root) // internal: Regression/PreGameUiChecks (К16-b)
         {
             var list = new List<GestureTarget>();
             CollectGestureTargets(root, list);

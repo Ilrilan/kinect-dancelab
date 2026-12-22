@@ -42,44 +42,17 @@ namespace PlayerTrial
         {
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-pregame.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
-            var failures = new List<string>();
-            void Say(string line) => log.Say(line);
-            void Assert(bool ok, string name, string detail)
-            {
-                log.StepName = name;
-                journal?.Reason("регрессия"); // состояния в проверках меняет программа (T110ad2, контракт «Регрессии»)
-                Say("ASSERT " + name + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
-                if (!ok)
-                {
-                    failures.Add(name + " (" + detail + ")");
-                }
-            }
+            var checks = new RegressionChecks(log, journal);
+            var ui = new PreGameUiChecks(this, checks, inv);
+            var failures = checks.Failures;
+            void Say(string line) => checks.Say(line);
+            void Assert(bool ok, string name, string detail) => checks.Assert(ok, name, detail);
 
             ApplyTuning(TuningSettings.Default); // страховка от грязного демо-файла настроек: прогон начинается с умолчания (T110ae4)
             saySink = line => Say(line); // строки ритуала («сходство N») идут в лог регрессии (specs/player/trial-labels.md, S3)
             var previewSessionsBefore = PreviewSessionDirCount(); // число папок проверочных сеансов до прогона (T110ad2)
-            string Tr() => track == null ? "null" : "загружен";
-
-            // границы элемента внутри площади (T110g2): экраны до трека стоят в площади, у корня
-            // chrome размеры площади; допуск 0,5 — как у проверок рамки входа вдвоём
-            bool InPlayArea(Rect bounds) => !bounds.IsEmpty && bounds.Left >= -0.5 && bounds.Top >= -0.5
-                && bounds.Right <= preGame.Root.ActualWidth + 0.5
-                && bounds.Bottom <= preGame.Root.ActualHeight + 0.5;
-
-            void AssertLoginPanelsInArea() // панели «Эталон» и «Вы» целиком в площади (T110g2, S122)
-            {
-                shell.UpdateLayout();
-                var leaderLabelBounds = preGame.LoginLeaderLabelBounds;
-                var leaderFrameBounds = preGame.LoginLeaderFrameBounds;
-                var userLabelBounds = preGame.LoginUserLabelBounds;
-                var userFrameBounds = preGame.LoginUserFrameBounds;
-                Assert(InPlayArea(leaderLabelBounds) && InPlayArea(leaderFrameBounds)
-                        && InPlayArea(userLabelBounds) && InPlayArea(userFrameBounds),
-                    "панели «Эталон» и «Вы» целиком в площади: подписи и рамки не обрезаны",
-                    "leaderLabel=" + leaderLabelBounds.ToString(inv) + ", leaderFrame="
-                    + leaderFrameBounds.ToString(inv) + ", userLabel=" + userLabelBounds.ToString(inv)
-                    + ", userFrame=" + userFrameBounds.ToString(inv));
-            }
+            string Tr() => ui.Tr();
+            void AssertLoginPanelsInArea() => ui.AssertLoginPanelsInArea();
 
             // файл сцены запуска — известное исходное состояние (T109li): прежние прогоны T109t1
             // оставляют в нём экран и пол, а шаг ритуала ниже проверяет, что демо-прогон пол из
@@ -110,73 +83,9 @@ namespace PlayerTrial
                 return (x, y);
             }
 
-            // проверка «экран помещается в сетку» (specs/player/trial-layout-gesture.md, S141):
-            // цели видимого экрана собираются, зоны строятся, ScreenFits обязан быть истинным;
-            // assert: false — экран ещё перестраивается другой задачей (T109lc, T109ld), тогда
-            // цели и зоны идут в лог без утверждения, для списка экранов на переразбивку (T109g)
-            void AssertScreenFits(string label, bool assert = true)
-            {
-                shell.UpdateLayout();
-                if (preGame.GestureRoot == null)
-                {
-                    Say("шаг=сетка-" + label + " целей=0 Fits=нет-корня");
-                    if (assert)
-                    {
-                        Assert(false, "экран «" + label + "» помещается в сетку", "корня жестов нет");
-                    }
-
-                    return;
-                }
-
-                var screenTargets = CollectGestureTargets(preGame.GestureRoot);
-                var screenZones = ScreenZones.Build(screenTargets, shell.ActualWidth, shell.ActualHeight); // полоса — BuildStrip, прочие — Build (T110y1)
-                var fits = ScreenFit.Fits(screenZones, shell.ActualHeight);
-                Say("шаг=сетка-" + label + " целей=" + screenTargets.Count.ToString(inv)
-                    + " Fits=" + fits.ToString(inv)
-                    + " зоны=" + string.Join(";", screenZones.Select((z, i) => i + ":" + z.Width.ToString("0", inv) + "x" + z.Height.ToString("0", inv))));
-                if (assert)
-                {
-                    Assert(fits, "экран «" + label + "» помещается в сетку",
-                        "целей=" + screenTargets.Count.ToString(inv));
-                }
-            }
-
-            // T109o2 (S106, trial-dance-flow.md): у профиля запуска истории этой записи нет —
-            // первый «Старт» карточки открывает предложение показа; «Сразу танцевать» начинает
-            // попытку тем же путём, что «Старт» (без сенсора — сразу отсчёт). Помечает, что
-            // предложение было показано: дальше по сценарию его больше не видно (отметка
-            // показа за запуск окна)
-            bool previewOfferSeen = false;
-            bool HandlePreviewOffer(string step)
-            {
-                shell.UpdateLayout();
-                if (preGame.CurrentScreen != PreGameScreen.PreviewOffer)
-                {
-                    return false;
-                }
-
-                previewOfferSeen = true;
-                Assert(preGame.PreviewOfferRoot != null, "экран предложения показа показан («" + step + "»)",
-                    "Root=" + (preGame.PreviewOfferRoot != null));
-                Assert(FindButtonByText(preGame.GestureRoot!, "Посмотреть") != null
-                        && FindButtonByText(preGame.GestureRoot!, "Сразу танцевать") != null,
-                    "ряд 2 предложения: «Посмотреть» и «Сразу танцевать» («" + step + "»)",
-                    "screen=" + preGame.CurrentScreen);
-                AssertScreenFits("предложение показа");
-                var danceNow = FindButtonByText(preGame.GestureRoot!, "Сразу танцевать");
-                Assert(danceNow != null, "кнопка «Сразу танцевать» найдена («" + step + "»)",
-                    "кнопка=" + (danceNow != null));
-                danceNow!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Say("шаг=" + step + " предложение-показа: «Сразу танцевать», stage=" + stage);
-                return true;
-            }
-
-            // подсветка вкладки класса на «Записях»: выбранный фон акцента (S144)
-            bool TabSelected(string title)
-            {
-                var button = FindButtonByText(preGame.Root, title);
-                return button != null && button.Background is SolidColorBrush brush && brush.Color == GameStyle.AccentColor;
-            }
+            void AssertScreenFits(string label, bool assert = true) => ui.AssertScreenFits(label, assert);
+            bool HandlePreviewOffer(string step) => ui.HandlePreviewOffer(step);
+            bool TabSelected(string title) => ui.TabSelected(title);
 
             Say("regress pregame: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
 
@@ -2072,13 +1981,7 @@ Assert(scene3dTargets.Count == 3,
                 // листание у края (S149, редакция 3): рука демо-человека за правым краем на высоте
                 // полосы, неподвижно время удержания из настроек (T110ae4) — вторая страница;
                 // край полосы 0,856 H
-                // состояние листалки в подробностях отказов листания (T110ae4): кольца, зоны,
-                // доля курсора — следующий отказ читается по журналу
-                string PagerState() => "кольцо›=" + edgePager.ForwardProgress.ToString("0.00", inv)
-                    + ", кольцо‹=" + edgePager.BackwardProgress.ToString("0.00", inv)
-                    + ", зона›=" + edgePager.InForwardZone.ToString(inv)
-                    + ", зона‹=" + edgePager.InBackwardZone.ToString(inv)
-                    + ", u=" + (gestures.CursorX / shell.ActualWidth).ToString("0.000", inv);
+                string PagerState() => ui.PagerState();
                 var bandCenterY = 0.856 * shell.ActualHeight;
                 DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, bandCenterY), HoldTicks(1.5));
                 Assert(preGame.StylesPage == 1 && preGame.StyleButtonTitles.Count == 5,
@@ -2736,7 +2639,7 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                 // остаётся на выбранном с экрана положении
                 if (preGame.CurrentScreen == PreGameScreen.Record)
                 {
-                    string CardStatus() => preGame.RecordStatusText;
+                    string CardStatus() => ui.CardStatus();
                     static string PositionButtonLabel(int position, CultureInfo labelInv) => position switch
                     {
                         1 => "1 Спереди",
@@ -2990,8 +2893,8 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                 // жесты не читаются, кивок ничего не делает (S72)
 
                 DriveGestures(WithHeadShift(startPointing, 0.0, -0.10), 3);
-                previewOfferSeen |= HandlePreviewOffer("первый-старт"); // предложение показа у первого «Старта» запуска (S106, T109o2)
-                Assert(previewOfferSeen, "первый «Старт» карточки открыл предложение показа",
+                ui.PreviewOfferSeen |= HandlePreviewOffer("первый-старт"); // предложение показа у первого «Старта» запуска (S106, T109o2)
+                Assert(ui.PreviewOfferSeen, "первый «Старт» карточки открыл предложение показа",
                     "экран=" + preGame.CurrentScreen);
                 Assert(stage == Stage.Play, "кивок на «Старт» открывает игровой экран",
                     "stage=" + stage + ", screen=" + preGame.CurrentScreen);
@@ -3144,46 +3047,8 @@ Assert(visibleHalos == libTargets.Count && gestures.HaloBounds.Count == libTarge
                 var savedAppliedProfileId = appliedProfileId;
                 var historyDir = Path.Combine(Path.GetTempPath(), "player_trial_regress_history");
                 var historyProfilesPath = Path.Combine(historyDir, "profiles.json");
-                bool HasText(DependencyObject rootObject, string needle)
-                {
-                    var children = VisualTreeHelper.GetChildrenCount(rootObject);
-                    for (var i = 0; i < children; i++)
-                    {
-                        var child = VisualTreeHelper.GetChild(rootObject, i);
-                        if (child is TextBlock text && text.Text.Contains(needle))
-                        {
-                            return true;
-                        }
-
-                        if ((child is Visual || child is Visual3D) && HasText(child, needle))
-                        {
-                            return true;
-                        }
-                    }
-
-                    return false;
-                }
-
-                int CountText(DependencyObject rootObject, string needle)
-                {
-                    var count = 0;
-                    var children = VisualTreeHelper.GetChildrenCount(rootObject);
-                    for (var i = 0; i < children; i++)
-                    {
-                        var child = VisualTreeHelper.GetChild(rootObject, i);
-                        if (child is TextBlock text && text.Text.Contains(needle))
-                        {
-                            count++;
-                        }
-
-                        if (child is Visual || child is Visual3D)
-                        {
-                            count += CountText(child, needle);
-                        }
-                    }
-
-                    return count;
-                }
+                bool HasText(DependencyObject rootObject, string needle) => ui.HasText(rootObject, needle);
+                int CountText(DependencyObject rootObject, string needle) => ui.CountText(rootObject, needle);
 
                 try
                 {

@@ -350,7 +350,7 @@ namespace PlayerTrial
         private readonly GameChrome game = new GameChrome();
 
         /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
-        private readonly PreGameChrome preGame = new PreGameChrome();
+        internal readonly PreGameChrome preGame = new PreGameChrome(); // internal: Regression/PreGameUiChecks (К16-b)
         private RitualTracker ritual; // создаётся в конструкторе в темпе настройки (T110ae2)
         private double ritualT;                                   // часы ритуала, секунды
         private double leaderT;                                   // часы призрака-руководителя, секунды
@@ -559,7 +559,7 @@ namespace PlayerTrial
 
         /// <summary>Жесты (specs/player/trial-gesture-menu.md, редакция 2, S72-S77): курсор строго за рукой,
         /// выбор по ореолу, нажатие кивком, покачивание.</summary>
-        private readonly GestureController gestures = new GestureController();
+        internal readonly GestureController gestures = new GestureController(); // internal: Regression/PreGameUiChecks (К16-b)
 
         // Листание у края экрана (specs/player/trial-gesture-menu.md, «Листание у края экрана»,
         // T110x; правило T110y3a): рука за краем окна держится время удержания из настроек —
@@ -570,7 +570,7 @@ namespace PlayerTrial
         /// <summary>Листание у края листаемых экранов (T110y2, S149): на экране один листаемый
         /// список — один EdgePager; Reset при входе на экран. Покой руки — LastPointing
         /// основного контроллера жестов (второго трекера нет, пункт 10 брифа).</summary>
-        private readonly EdgePager edgePager; // создаётся в конструкторе с удержанием из настройки (T110ae2)
+        internal readonly EdgePager edgePager; // создаётся в конструкторе с удержанием из настройки (T110ae2); internal: Regression/PreGameUiChecks (К16-b)
 
         /// <summary>Экран положений паузы был листаемым на прошлом тике (правка T110y2f):
         /// смена входа-выхода сбрасывает EdgePager, прогресс у края не переносится.</summary>
@@ -772,6 +772,7 @@ namespace PlayerTrial
 
         /// <summary>Текущая ступень окна (S66, T70): PreGame до «Старта», Play с загруженной записью.</summary>
         private Stage stage = Stage.Play;
+        internal Stage StageForChecks => stage; // internal: Regression/PreGameUiChecks (К16-b), только чтение
 
         /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
         private string cardSeq = string.Empty;
@@ -780,7 +781,7 @@ namespace PlayerTrial
         /// <summary>Корень игровой площади (S69, T68): игровой экран или экраны до трека;
         /// размеры задаёт обёртка (ApplyPlayArea), все расчёты размеров меряют shell, то есть
         /// площадь, а не окно (T109lf).</summary>
-        private readonly Grid shell = new Grid();
+        internal readonly Grid shell = new Grid(); // internal: Regression/PreGameUiChecks (К16-b)
 
         /// <summary>Обёртка игровой площади (T109lf, «Считалка» specs/player/trial-layout-gesture.md):
         /// контейнер площади внутри окна; Content окна. Shell лежит в ней.</summary>
@@ -842,6 +843,7 @@ namespace PlayerTrial
         private readonly StopwatchLike fallbackClock = new StopwatchLike();
 
         private CanonicalTrack? track;
+        internal CanonicalTrack? TrackForChecks => track; // internal: Regression/PreGameUiChecks (К16-b), только чтение
 
         // следящий кадр (S21, T12 → T22, аудит P2.12): логика авто-кадра/панорамы и данные
         // <seq>.cams.json (камера → CamTrack: root/bbox по t) вынесены в DanceLab.View.FrameFollower;

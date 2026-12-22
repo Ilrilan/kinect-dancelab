@@ -109,7 +109,7 @@ namespace PlayerTrial
         /// <summary>Первая кнопка под корнем с таким текстом (строка, TextBlock или подпись из
         /// нескольких TextBlock через пробел — кнопки положений «Ракурса» двумя строками, S146,
         /// T109lm): регрессия и снимки жестов (T76).</summary>
-        private static Button? FindButtonByText(DependencyObject root, string text)
+        internal static Button? FindButtonByText(DependencyObject root, string text) // internal: Regression/PreGameUiChecks (К16-b)
         {
             var count = VisualTreeHelper.GetChildrenCount(root);
             for (var i = 0; i < count; i++)
