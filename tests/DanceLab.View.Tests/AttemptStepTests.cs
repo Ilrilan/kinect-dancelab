@@ -130,7 +130,8 @@ namespace DanceLab.View.Tests
                 Assert.Equal(new[] { "Playing" }, flow.Jumps);
                 flow.Jumps.Clear();
                 feature.Paused = true;
-                flow.Step = "PauseMenu.Stop"; // откат несёт суффикс шага (T111f3c2b)
+                feature.StopPoseRollback = true;
+                flow.Step = "PauseMenu.Stop";
                 feature.ResumeFromPause();
                 Assert.Equal(new[] { "Prepare" }, flow.Jumps);
             });
@@ -156,10 +157,9 @@ namespace DanceLab.View.Tests
             Run((feature, _, _, flow) =>
             {
                 feature.Paused = true;
-                flow.Step = "Paused"; // шаг паузы без слоя меню (T111f3c2b: слой читается из шага)
+                flow.Step = "PauseMenu";
                 feature.HideFinalOverlay(); // на паузе
                 feature.Paused = false;
-                flow.Step = "Playing"; // шаг идущего трека
                 feature.HideFinalOverlay(); // под карточкой с идущим треком
                 Assert.Equal(new[] { "Paused", "Playing" }, flow.Jumps);
             });

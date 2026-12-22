@@ -1,7 +1,6 @@
 // T111f8x1 (T111f8, specs/player/trial-architecture.md): контракт IPlaybackOwner — вынесен из AttemptPlayback.cs слово в слово (T111f8w).
 
 using System;
-using DanceLab.Core.Flow;
 
 namespace PlayerTrial
 {
@@ -50,7 +49,7 @@ namespace PlayerTrial
 
         void StepTo(string step);
 
-        void StepByFlags(PlayFlags flags);
+        void StepByFlags();
 
         string RestartFromZeroCore(bool viaStartGate = false);
 

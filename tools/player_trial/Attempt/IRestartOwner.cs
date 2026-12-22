@@ -6,7 +6,6 @@
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
-using DanceLab.Core.Flow;
 
 namespace PlayerTrial
 {
@@ -55,9 +54,9 @@ namespace PlayerTrial
         void ClosePauseCameraScreensCore();
         void UpdatePlayButton();
         void StepTo(string step);
-        void StepByFlags(PlayFlags flags);
+        void StepByFlags();
         bool StartGateWanted();
-        void ResumeAfterPrepareCountdown();
+        void TogglePlay();
         void AppendAttemptsForAll(bool done, double sec);
         void ResetStopPoseTrackers();
         void ResetStartGateHold();

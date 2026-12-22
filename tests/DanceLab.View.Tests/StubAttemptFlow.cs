@@ -1,10 +1,9 @@
 // T111f3b4+T111f3c1a: записывающий двойник поверхности хода фичи попытки (specs/player/trial-play-states.md,
 // «Контракт (проект)» → «Поверхность хода фичи попытки»): Emit кладёт команду в список, автомат
-// не трогает — факты фичи проверяют поданные события без окна; Jump кладёт шаг в список Jumps
-// и запоминает его в Step, как настоящий автомат (T111f3c2b: производные признаки после
-// перехода читают уже новый шаг), Step — свойство с установкой (по умолчанию пустая строка:
-// двойник не на ступени Play). Все фичи попытки в тестах получают его в конструкторе
-// (AttemptFeatureTests, AttemptPauseScreensTests, AttemptEventTests, AttemptStepTests).
+// не трогает — факты фичи проверяют поданные события без окна; Jump кладёт шаг в список Jumps,
+// Step — свойство с установкой (по умолчанию пустая строка: двойник не на ступени Play).
+// Все фичи попытки в тестах получают его в конструкторе (AttemptFeatureTests,
+// AttemptPauseScreensTests, AttemptEventTests, AttemptStepTests).
 
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
@@ -32,7 +31,6 @@ namespace DanceLab.View.Tests
         public void Jump(string step)
         {
             Jumps.Add(step);
-            Step = step; // как настоящий автомат (T111f3c2b): после перехода шаг — уже новый
         }
     }
 }

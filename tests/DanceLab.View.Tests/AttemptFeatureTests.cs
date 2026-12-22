@@ -64,13 +64,6 @@ namespace DanceLab.View.Tests
         /// <summary>Фича с заглушками создаётся и вызывается в одном STA-потоке (владение WPF).</summary>
         private void Run(Action<AttemptFeature, StubAttemptView, StubAttemptHost> body)
         {
-            Run((feature, view, host, _) => body(feature, view, host));
-        }
-
-        /// <summary>Перегрузка с потоком (T111f3c2b): факты, которые ставят шаг у заглушки потока,
-        /// получают двойник параметром.</summary>
-        private void Run(Action<AttemptFeature, StubAttemptView, StubAttemptHost, StubAttemptFlow> body)
-        {
             card = new StubAttemptCard();
             media = new StubAttemptMedia();
             history = new StubAttemptHistory();
@@ -88,7 +81,7 @@ namespace DanceLab.View.Tests
                     host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
                     host.CountdownTimerValue, () => card, () => media, () => history, () => login,
                     () => views, () => scene, flow);
-                body(feature, view, host, flow);
+                body(feature, view, host);
             });
         }
 
@@ -97,9 +90,8 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SetPauseMenu_Open_SetsStateHintAndView()
         {
-            Run((feature, view, host, flow) =>
+            Run((feature, view, host) =>
             {
-                flow.Step = PlaySteps.Paused; // «меню открыто» читается из шага (T111f3c2b)
                 feature.SetPauseMenu(true);
                 Assert.True(feature.PauseMenuOpen); // владелец флага — фича (T111f3-lite)
                 Assert.Equal(new[] { "SetPauseMenuHint подсказка паузы", "SetPauseMenu True" }, view.Calls);
@@ -170,13 +162,13 @@ namespace DanceLab.View.Tests
         [Fact]
         public void CountdownTick_AfterPrepareCountdown_ClearsState()
         {
-            Run((feature, view, host, flow) =>
+            Run((feature, view, host) =>
             {
-                flow.Step = PlaySteps.Prepare; // отсчёт «Приготовиться» отмечен шагом (T111f3c2b)
+                feature.ResumeCountdown = true;
                 feature.Paused = true;
                 feature.CountdownRemaining = 1;
                 feature.CountdownTick();
-                Assert.Contains("SetCountdownOverlay False", view.Calls); // конец отсчёта: плашка ушла (T111f3c2b: отметка — шаг)
+                Assert.False(feature.ResumeCountdown);
                 Assert.Equal(0, feature.CountdownRemaining);
                 Assert.True(feature.Paused); // носителя нет: TogglePlay выходит, пауза остаётся
                 Assert.Contains("ShowCountdown null", view.Calls);
@@ -189,10 +181,12 @@ namespace DanceLab.View.Tests
         [Fact]
         public void CountdownTick_AttemptRestart_ResetsAndPlays()
         {
-            Run((feature, view, host, flow) =>
+            Run((feature, view, host) =>
             {
-                flow.Step = PlaySteps.Paused + PlaySteps.StopSuffix; // пауза с откатом: суффикс несёт шаг (T111f3c2b)
+                feature.ResumeCountdown = false;
+                feature.Paused = false;
                 feature.ShowFinalOverlay(); // финал показан: рестарт его прячет (T20)
+                feature.StopPoseRollback = true;
                 feature.CountdownRemaining = 1;
                 view.Calls.Clear();
                 feature.CountdownTick();
@@ -206,7 +200,7 @@ namespace DanceLab.View.Tests
                 Assert.Contains("AppendAttemptsForAll False", history.Calls); // прерванная попытка в историю (trial-history, поверхность истории T111f5b3-2)
                 Assert.Contains("SetPlaying True", view.Calls);
                 Assert.Contains("SetPaused False", view.Calls);
-                Assert.Contains("SetPlayButton False", view.Calls); // кнопка обновляется после перехода на Playing (T111f3c2b)
+                Assert.Contains("SetPlayButton False", view.Calls); // трек идёт: кнопка «⏸ Пауза»
                 Assert.Contains("SetStopPoseHold False 0", view.Calls); // ResetStopPoseTrackers на рестарте
             });
         }
@@ -305,16 +299,17 @@ namespace DanceLab.View.Tests
         [Fact]
         public void AttemptActions_ResetForNewRecord()
         {
-            Run((feature, view, host, flow) =>
+            Run((feature, view, host) =>
             {
                 IAttemptActions actions = feature;
-                flow.Step = PlaySteps.Paused + PlaySteps.StopSuffix; // пауза с откатом: суффикс несёт шаг (T111f3c2b)
                 feature.SetPauseMenu(true); // меню открыто: загрузка записи его закрывает (S103)
                 feature.Paused = true;
+                feature.StopPoseRollback = true;
+                feature.ResumeCountdown = true;
                 host.CountdownTimerValue.Start(); // загрузка во время отсчёта: его конец не должен запустить трек (S102)
                 view.Calls.Clear();
                 actions.ResetForNewRecord();
-                Assert.Contains("Paused", flow.Jumps); // снятие несёт переход: на шаге носитель-стоит признак сам не сбросится (T111f3c2b, отличие 1)
+                Assert.False(feature.Paused);
                 Assert.False(feature.StopPoseRollback);
                 Assert.False(feature.ResumeCountdown);
                 Assert.False(host.CountdownTimerValue.IsEnabled);
@@ -350,11 +345,11 @@ namespace DanceLab.View.Tests
         [Fact]
         public void AttemptActions_BeginPreview_AndPreviewEnded()
         {
-            Run((feature, view, host, flow) =>
+            Run((feature, view, host) =>
             {
                 IAttemptActions actions = feature;
                 feature.SetPauseMenu(true); // меню паузы открыто: показ его закрывает
-                flow.Step = PlaySteps.Prepare; // отсчёт «Приготовиться» отмечен шагом; показ его перебивает (T111f3c2b)
+                feature.ResumeCountdown = true; // показ перебивает отсчёт «Приготовиться», если шёл
                 feature.CountdownRemaining = 4;
                 view.Calls.Clear();
                 actions.BeginPreview();
