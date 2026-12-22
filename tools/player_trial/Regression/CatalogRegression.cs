@@ -108,7 +108,7 @@ namespace PlayerTrial
             {
                 // первая половина сценария «просмотр каталога» — Regression/CatalogBrowseRegression.cs (К16-cat1):
                 // тела перенесены слово в слово, порядок шагов не меняется
-                var browse = new CatalogBrowseRegression(this, checks, ui, inv, opts);
+                var browse = new CatalogBrowseRegression(this, checks, ui, inv);
                 await browse.Run();
                 Button RingButton(string tag) => ringButtons.First(b => (string)b.Tag == tag);
                 double CenterXOf(Button button) => Canvas.GetLeft(button) + button.Width / 2;

@@ -27,7 +27,6 @@ namespace PlayerTrial
         private readonly RegressionChecks checks;
         private readonly CatalogUi ui;
         private readonly CultureInfo inv;
-        private readonly Options opts;
 
         // снимки шага 8 (источник и путь музыки до проверок кольца): их читает вторая
         // половина сценария в корне (Regression/CatalogRegression.cs, после вызова Run())
@@ -40,13 +39,12 @@ namespace PlayerTrial
         /// <summary>Путь музыки, снятый до проверок шага 8 (прежняя локальная musicFileBefore8).</summary>
         internal string? MusicFileBefore8 => musicFileBefore8; // internal: MainWindow (К16-cat1), только чтение
 
-        public CatalogBrowseRegression(MainWindow window, RegressionChecks checks, CatalogUi ui, CultureInfo inv, Options opts)
+        public CatalogBrowseRegression(MainWindow window, RegressionChecks checks, CatalogUi ui, CultureInfo inv)
         {
             this.window = window;
             this.checks = checks;
             this.ui = ui;
             this.inv = inv;
-            this.opts = opts;
         }
 
         public async Task Run()
@@ -330,11 +328,11 @@ namespace PlayerTrial
                 checks.Say("шаг=предложение-показа: «Сразу танцевать»");
             }
 
-            checks.Say("шаг=старт stage=" + window.StageForChecks + " seq=" + opts.Seq + " cardSeq=" + window.CardSeqForChecks + " track=" + ui.Tr());
-            checks.Assert(window.StageForChecks == Stage.Play && opts.Seq == "gLO_sFM_cAll_d14_mLO1_ch09"
+            checks.Say("шаг=старт stage=" + window.StageForChecks + " seq=" + window.OptsForChecks.Seq + " cardSeq=" + window.CardSeqForChecks + " track=" + ui.Tr());
+            checks.Assert(window.StageForChecks == Stage.Play && window.OptsForChecks.Seq == "gLO_sFM_cAll_d14_mLO1_ch09"
                 && window.CardSeqForChecks == "gLO_sFM_cAll_d14_mLO1_ch09" && window.TrackForChecks != null,
                 "«Старт» запускает выбранное исполнение",
-                "stage=" + window.StageForChecks + ", seq=" + opts.Seq + ", cardSeq=" + window.CardSeqForChecks + ", track=" + ui.Tr());
+                "stage=" + window.StageForChecks + ", seq=" + window.OptsForChecks.Seq + ", cardSeq=" + window.CardSeqForChecks + ", track=" + ui.Tr());
 
             // 8: запись без видео — призрак на всю ширину, панель видео скрыта, кнопка и подпись
             // ракурса видны, кольцо из девяти положений (T108b, specs/player/trial-catalog.md,
