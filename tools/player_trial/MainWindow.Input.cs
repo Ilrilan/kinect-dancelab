@@ -948,8 +948,14 @@ namespace PlayerTrial
             ghostPanel.Margin = new Thickness(isGame ? 6 : 5, 0, isGame ? 0 : 10, isGame ? 0 : 10);
             Background = isGame ? GameStyle.StageBrush() : new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
             // кольцо камер осталось в отладочном оформлении (T109le): в игре ракурс меняют
-            // экраны крупных кнопок меню паузы и кнопки «◉» (S148)
+            // экраны крупных кнопок меню паузы и кнопки «◉» (S148); смена оформления закрывает
+            // экраны ракурсов: на ступени Play шаг после закрытия пишет автомат (B7c)
+            var pauseScreensWereOpen = game.PauseCameraOpen || game.PauseViewsOpen;
             ClosePauseCameraScreens();
+            if (pauseScreensWereOpen)
+            {
+                PauseScreensClosedByWindow();
+            }
             if (!isGame)
             {
                 game.HideAllOverlays();

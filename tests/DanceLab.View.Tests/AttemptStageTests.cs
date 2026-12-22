@@ -102,6 +102,20 @@ namespace DanceLab.View.Tests
             });
         }
 
+        /// <summary>Шаг Final (B7c): поля проверка не ставит (итог показал настоящий метод
+        /// ShowFinalOverlay), шаг автомата этот метод не пишет — его ведёт окно.</summary>
+        [Fact]
+        public void Stage_Final_SetsNoFlags()
+        {
+            Run((feature, _, _, flow) =>
+            {
+                feature.StagePlay(PlaySteps.Final);
+                Assert.False(feature.Paused);
+                Assert.False(feature.PreviewMode);
+                Assert.Empty(flow.Jumps); // шаг автомата ведёт окно, этот метод его не пишет
+            });
+        }
+
         /// <summary>Прочие шаги (в том числе пауза с суффиксом .Stop) — ArgumentException,
         /// поля и шаг автомата не трогаются: их ставят настоящие методы фичи.</summary>
         [Fact]

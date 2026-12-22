@@ -441,42 +441,6 @@ namespace PlayerTrial
             HudTexts.LegLine(inv, opts.NoSensor || session == null, seen, soloBody.Calibration);
 
 
-        /// <summary>Экраны ракурсов на паузе (S146, S148, T109le): окно отдаёт состояние
-        /// ракурсов карточки (доступные положения, выбранное, число ракурсов, второй) и
-        /// открывает экран положений — те же ряды, что на карточке записи. Зовут меню паузы
-        /// («Ракурс») и кнопка ракурса «◉» нижней полосы. Экраны живут только на паузе
-        /// (S103, T109le3): во время танца «◉» сначала ставит паузу с меню тем же путём,
-        /// что клавиша паузы (без отката позы остановки), в ожидании начальной позы и во
-        /// время отсчётов экран не открывается. Вход (T111f3c1a): охраны и «пауза не встала» —
-        /// без перехода (постановку паузы пишет TogglePlay); иначе в конце — PauseCamera.
-        /// Вход совместимый, до B7: по автомату идут действия по эффекту PauseCameraOpen
-        /// и PauseAndOpenPauseCamera.</summary>
-        internal void OpenPauseCameraScreens()
-        {
-            if (uiMode != UiMode.Game || stage != Stage.Play)
-            {
-                return; // экраны ракурсов паузы существуют только в игре (S148)
-            }
-
-            if (startGate || countdownRemaining > 0)
-            {
-                return; // ожидание начальной позы (S104) и отсчёты: экраны только на паузе (S103, T109le3)
-            }
-
-            if (!paused)
-            {
-                TogglePlay(); // «◉» во время танца ставит паузу с меню, как клавиша паузы, без отката (S103, T109le3); переход — внутри него (T111f3c1a)
-                if (!paused)
-                {
-                    return; // пауза не встала (носитель не открыт): экраны открываются только на паузе (S103, T109le3)
-                }
-            }
-
-            OpenPauseCameraCore();
-            StepTo(PlaySteps.PauseCamera); // экран положений открыт на паузе (S146)
-        }
-
-
         /// <summary>Обновить состояние экранов ракурсов паузы (T109le): подсветка, «Второй ›»,
         /// ряды после смены второго ракурса или числа ракурсов при открытом экране.</summary>
         internal void RefreshPauseCameraScreens()
@@ -489,13 +453,13 @@ namespace PlayerTrial
 
 
         /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): возврат в меню паузы,
-        /// если оно было открыто; зовут выбор положения, «нет» головой и уход из записи.
-        /// Вход (T111f3c1a): в конце группы — шаг по полям (меню → PauseMenu, иначе Paused).
-        /// Вход совместимый, до B7: по автомату идёт действие по эффекту PauseCameraClose.</summary>
+        /// если оно было открыто; зовут выбор положения, «нет» головой, уход из записи, отказ
+        /// носителя и смена оформления. Шаг не пишет (B7c): на ступени Play его пишет автомат
+        /// по строке (Cancel, Press PauseScreensClose, выбор ракурса) либо по событию
+        /// PauseScreensClosed, когда экраны закрывает само окно; вне ступени Play записи шага нет.</summary>
         internal void ClosePauseCameraScreens()
         {
             ClosePauseCameraScreensCore();
-            StepByFlags();
         }
 
         /// <summary>Ядро закрытия экранов ракурсов паузы (T111f3c1a): прежнее тело без
@@ -614,8 +578,8 @@ namespace PlayerTrial
         /// установщиками IGameChecks, и больше ничего — без носителей, вида и журнала. Шаг
         /// автомата не пишет: его пишет окно (IGameChecks.StagePlay) тем же единственным
         /// методом записи AttemptFlow.Jump. Шаги без постановки водителем (в том числе с
-        /// суффиксом .Stop) — ArgumentException: их водители ставят настоящими методами
-        /// (SetPauseMenu, ShowFinalOverlay, OpenPauseCameraScreens), которые и пишут шаг.</summary>
+        /// .Stop) — ArgumentException: их ставят настоящие методы (SetPauseMenu) или команды
+        /// автомата (Press PauseCameraScreen); шаг Final водитель ставит после ShowFinalOverlay (B7c).</summary>
         internal void StagePlay(string step)
         {
             switch (step)
@@ -624,6 +588,7 @@ namespace PlayerTrial
                 case PlaySteps.Paused: paused = true; break;
                 case PlaySteps.Countdown: countdownRemaining = 3; break;
                 case PlaySteps.Preview: previewMode = true; break;
+                case PlaySteps.Final: break; // итог показал настоящий метод ShowFinalOverlay (B7c): флаги ставить не нужно
                 default: throw new ArgumentException("шаг без постановки водителем: " + step, nameof(step));
             }
         }
@@ -788,12 +753,13 @@ namespace PlayerTrial
         /// MediaEnded). Без оценки (lastScore null: --no-sensor, сенсор не видел танцора) — карточка
         /// «Трек закончен» с подсказкой, что делать дальше (S28): в игре «Подключите сенсор, чтобы
         /// получить оценку» и пояснение про «Старт» и «К трекам» (specs/player/trial-labels.md,
-        /// раздел 5), в отладке тексты прежние. Вход (T111f3c1a): в конце группы — переход Final.
+        /// раздел 5), в отладке тексты прежние. Шаг не пишет (B7c): на ступени Play в Final автомат
+        /// ведёт по концу носителя (AttemptFinish); драйверы проверок и снимки зовут метод напрямую
+        /// и ставят шаг через IGameChecks.StagePlay(Final).
         /// </summary>
         internal void ShowFinalOverlay()
         {
             ShowFinalOverlayByMode();
-            StepTo(PlaySteps.Final); // итоги показаны (T20, S28)
         }
 
         /// <summary>Ядро показа итога по режиму игры (T111f3c1a): вдвоём — две колонки
@@ -828,14 +794,6 @@ namespace PlayerTrial
             finalShown = true;
         }
 
-
-        /// <summary>Вход итога вдвоём (trial-duel, T107d): в конце группы — переход Final
-        /// (T111f3c1a).</summary>
-        internal void ShowFinalOverlayDuo()
-        {
-            ShowFinalOverlayDuoCore();
-            StepTo(PlaySteps.Final); // итоги показаны (T20, S28)
-        }
 
         /// <summary>
         /// Ядро итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки — в каждой имя
@@ -876,12 +834,12 @@ namespace PlayerTrial
 
 
         /// <summary>Прятать финальный экран: повтор («Старт», R, Space на конце) и «К трекам»;
-        /// смена ракурса оверлей сознательно не прячет (T20, решение ПМ). Вход (T111f3c1a):
-        /// в конце группы — шаг по полям (пауза → Paused, идущий трек → Playing).</summary>
+        /// смена ракурса оверлей сознательно не прячет (T20, решение ПМ). Шаг не пишет (B7c):
+        /// на ступени Play в нужный шаг ведёт автомат по строке (Restart, Start, Retry, ToTracks);
+        /// драйверы проверок ставят шаг после вызова через IGameChecks.StagePlay.</summary>
         internal void HideFinalOverlay()
         {
             HideFinalOverlayCore();
-            StepByFlags();
         }
 
         /// <summary>Ядро прятанья финального экрана (T111f3c1a): прежнее тело без перехода;

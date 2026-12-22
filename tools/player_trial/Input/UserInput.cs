@@ -80,7 +80,8 @@ namespace PlayerTrial
             return kind == CommandKind.CountdownTick
                 || kind == CommandKind.StartPoseHeld
                 || kind == CommandKind.PlaybackEnded
-                || kind == CommandKind.StopPoseFired;
+                || kind == CommandKind.StopPoseFired
+                || kind == CommandKind.PauseScreensClosed; // окно закрыло экраны паузы само (B7c)
         }
     }
 }

@@ -155,10 +155,10 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>HideFinalOverlay: шаг по полям после записи — на паузе Paused,
-        /// под карточкой с идущим треком Playing.</summary>
+        /// <summary>HideFinalOverlay (B7c): шаг не пишет ни на паузе, ни под карточкой с идущим
+        /// треком — на ступени Play в нужный шаг ведёт автомат по строке.</summary>
         [Fact]
-        public void HideFinalOverlay_StepByFlags_Paused_Or_Playing()
+        public void HideFinalOverlay_DoesNotWriteStep()
         {
             Run((feature, _, _, flow) =>
             {
@@ -167,7 +167,7 @@ namespace DanceLab.View.Tests
                 feature.HideFinalOverlay(); // на паузе
                 feature.Paused = false;
                 feature.HideFinalOverlay(); // под карточкой с идущим треком
-                Assert.Equal(new[] { "Paused", "Playing" }, flow.Jumps);
+                Assert.Empty(flow.Jumps);
             });
         }
 

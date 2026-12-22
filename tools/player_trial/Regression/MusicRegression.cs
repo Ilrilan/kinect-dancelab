@@ -205,6 +205,7 @@ namespace PlayerTrial
                     // известное исходное состояние: рестарт с нуля на скорости 1 (носитель идёт),
                     // затем смена скорости на лету — тот же путь, что в шаге «скорость 0.5» выше
                     HideFinalOverlay();
+                    Checks.StagePlay(PlaySteps.Paused); // шаг после прятанья итога ставит проверка (B7c: метод шаг не пишет)
                     SendKey(Key.R);
                     await Task.Delay(300);
                     speedSlider.Value = 0.5;

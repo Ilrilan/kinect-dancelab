@@ -1326,7 +1326,14 @@ namespace PlayerTrial
             media.MediaFailed += (s, e) =>
             {
                 switchingCamera = false;
+                journal?.Note("event", "видео не открылось: " + e.ErrorException.Message); // причина закрытия экранов ракурсов: строка хода называет только факт (B7c)
+                var pauseScreensWereOpen = game.PauseCameraOpen || game.PauseViewsOpen;
                 ClosePauseCameraScreens(); // отказ носителя: экраны ракурсов не остаются поверх (S103, T109le3)
+                if (pauseScreensWereOpen)
+                {
+                    PauseScreensClosedByWindow(); // на ступени Play шаг после закрытия экранов пишет автомат (B7c)
+                }
+
                 SetStatus("Видео не открылось: " + e.ErrorException.Message);
             };
             media2.MediaOpened += (s, e) =>

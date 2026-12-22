@@ -137,7 +137,7 @@ namespace DanceLab.View.Tests
         /// Guard условие зарегистрировано в реестре условий окна — все двенадцать имён этапа B
         /// (поле guards — тем же отражением, каким CreateWindowInGame достаёт coordinator), и для
         /// видов Restart, Start, Retry, CountdownTick, StartPoseHeld, Press, Resume, Cancel,
-        /// StopPoseFired, PageNext, PagePrev каждое действие строки зарегистрировано в actions;
+        /// StopPoseFired, PageNext, PagePrev, PauseScreensClosed каждое действие строки зарегистрировано в actions;
         /// действия по эффекту B5 PauseAndOpenPauseCamera и PauseCameraClose зарегистрированы.</summary>
         [Fact]
         public void Window_Created_AllGuardsAndRestartFamilyActionsRegistered()
@@ -160,6 +160,7 @@ namespace DanceLab.View.Tests
                     CommandKind.StopPoseFired,
                     CommandKind.PageNext, // листание экрана положений (B5: строки таблицы)
                     CommandKind.PagePrev,
+                    CommandKind.PauseScreensClosed, // окно закрыло экраны паузы само (B7c)
                 };
                 Assert.True(actions.IsRegistered("PauseAndOpenPauseCamera"), "не зарегистрировано: PauseAndOpenPauseCamera (B5)");
                 Assert.True(actions.IsRegistered("PauseCameraClose"), "не зарегистрировано: PauseCameraClose (B5)");

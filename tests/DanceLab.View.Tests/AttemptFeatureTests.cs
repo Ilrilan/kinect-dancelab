@@ -9,11 +9,11 @@
 // UpdateVideoFrame, UpdateLive (ход живого игрока и Duo-ветка), UpdateLiveDuo (через host),
 // StepUserBody, ResetBodyCalibration (сброс калибровки сенсора), LegHudLine (текст статуса
 // калибровки; сбор калибровки — тип BodyCalibration, его факты в BodyCalibrationTests),
-// UpdateGameChrome, OpenPauseCameraScreens и
+// UpdateGameChrome и
 // RefreshPauseCameraScreens (открытие экранов ракурсов на паузе), ResumeFromPause и TogglePlay
 // и PlayOrResume (носитель: media.Play/Pause/Position), FinishPlayback (конец носителя),
-// StartAttempt (пуск носителя и отсчёт по таймеру окна), ShowFinalOverlayDuo (итоговый экран
-// вдвоём), FinalRetry и FinalToTracks (переходы из итога), HideFinalOverlay (вызывается в проверенных
+// StartAttempt (пуск носителя и отсчёт по таймеру окна), FinalRetry и FinalToTracks (переходы
+// из итога), HideFinalOverlay (вызывается в проверенных
 // путях как побочный эффект), RestartFromZero (носитель: Stop/Play/Close и переоткрытие;
 // его конец без носителя покрыт фактом CountdownTick), UpdateStopPoseTick и FireStopPose
 // (тик и срабатывание позы остановки на кадрах трекера), UpdateStartGateTick полный путь
@@ -450,13 +450,13 @@ namespace DanceLab.View.Tests
         /// <summary>Факт 22: поверхность ракурсов (T111f5b3-2) — экраны ракурсов паузы берут
         /// положения и номера камер у ракурсов на прежнем месте (S148).</summary>
         [Fact]
-        public void OpenPauseCameraScreens_CallsViewsSurfaces()
+        public void PauseCameraOpen_CallsViewsSurfaces()
         {
             Run((feature, view, host) =>
             {
                 host.UiModeValue = UiMode.Game;
                 feature.Paused = true;
-                feature.OpenPauseCameraScreens();
+                feature.PauseCameraOpen(); // действие строки (B5); совместимый вход OpenPauseCameraScreens снят в B7c
                 Assert.Contains("CardViewCameras", views.Calls);
                 Assert.Equal(2, views.Calls.Count(c => c.StartsWith("CameraNumber"))); // текущий и второй ракурс
                 Assert.Contains("OpenPauseCamera", view.Calls);

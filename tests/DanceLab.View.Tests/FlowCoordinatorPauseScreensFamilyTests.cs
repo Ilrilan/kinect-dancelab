@@ -121,6 +121,37 @@ namespace DanceLab.View.Tests
             }
         }
 
+        /// <summary>(B7c) Окно закрыло экраны паузы само (отказ носителя, смена оформления):
+        /// событие PauseScreensClosed с шагов экранов ведёт действием PauseCameraClose в меню
+        /// паузы с тем же суффиксом; с шага меню строки нет, команда ничего не делает.</summary>
+        [Fact]
+        public void PauseScreensClosed_LeadsToPauseMenuWithSameSuffix()
+        {
+            using (var views = new Harness(root, FlowState.Play(PlaySteps.PauseViews + PlaySteps.StopSuffix)))
+            {
+                views.Coordinator.Handle(new FlowCommand(CommandKind.PauseScreensClosed, null, FlowSource.Program));
+
+                Assert.Equal("PauseCameraClose", views.Executed);
+                Assert.Equal(FlowState.Play(PlaySteps.PauseMenu + PlaySteps.StopSuffix), views.Machine.State);
+                Assert.Equal(new[] { "Play.PauseViews.Stop → Play.PauseMenu.Stop; PauseScreensClosed; Program" }, views.FlowLines());
+            }
+
+            using (var camera = new Harness(root, FlowState.Play(PlaySteps.PauseCamera)))
+            {
+                camera.Coordinator.Handle(new FlowCommand(CommandKind.PauseScreensClosed, null, FlowSource.Program));
+
+                Assert.Equal(FlowState.Play(PlaySteps.PauseMenu), camera.Machine.State);
+            }
+
+            using (var menu = new Harness(root, FlowState.Play(PlaySteps.PauseMenu)))
+            {
+                menu.Coordinator.Handle(new FlowCommand(CommandKind.PauseScreensClosed, null, FlowSource.Program));
+
+                Assert.Equal(FlowState.Play(PlaySteps.PauseMenu), menu.Machine.State);
+                Assert.Equal(string.Empty, menu.Executed);
+            }
+        }
+
         /// <summary>(а, B5) «◉» на идущем треке в игре: условие CameraScreensOnPlay истинно —
         /// пауза с меню и экран положений; в журнале «Play.Playing → Play.PauseCamera»,
         /// окончания «окно осталось» нет (S103, T109le3).</summary>

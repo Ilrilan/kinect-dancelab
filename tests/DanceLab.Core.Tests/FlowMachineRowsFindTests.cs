@@ -166,8 +166,8 @@ namespace DanceLab.Core.Tests
             return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
         }
 
-        /// <summary>(7, B2+B1+B5+B4) Инварианты этапа B по настоящей таблице: 284 строки-варианта
-        /// (49 строк экранов до игры + 235 строк ступени Play), 58 ключей с несколькими
+        /// <summary>(7, B2+B1+B5+B4+B7c Инварианты этапа B по настоящей таблице: 288 строк-вариантов
+        /// (49 строк экранов до игры + 239 строк ступени Play), 58 ключей с несколькими
         /// вариантами, всякое непустое Guard равно одному из двенадцати имён PlayGuards.</summary>
         [Fact]
         public void StageB_RealTable_VariantAndGuardCounts()
@@ -212,7 +212,7 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(284, variants);
+            Assert.Equal(288, variants);
             Assert.Equal(58, multiVariantKeys);
         }
 

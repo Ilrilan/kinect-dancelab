@@ -213,7 +213,7 @@ namespace PlayerTrial
                 // Листание у края на паузе (S148, S149, T110y2): рука за правым краем на высоте
                 // полосы время удержания из настроек (T110ae4) — страница 2 (четыре положения
                 // и «Ракурсы ›»)
-                OpenPauseCameraScreens();
+                userInput.Press(Targets.PauseCameraScreen, FlowSource.Pointer); // тот же путь, что кнопка «◉» (B7c: совместимый вход снят)
                 shell.UpdateLayout();
                 // состояние листалки в подробностях отказов листания (T110ae4): кольца, зоны,
                 // доля курсора — следующий отказ читается по журналу
@@ -900,6 +900,7 @@ namespace PlayerTrial
                 }
 
                 ShowFinalOverlay(); // без сенсора — «Трек закончен», итоговый путь тот же (T20)
+                Checks.StagePlay(PlaySteps.Final); // шаг итога ставит проверка (B7c: метод шаг не пишет)
                 shell.UpdateLayout();
                 Assert(finalShown && game.FinalShown
                         && game.Bottom.Visibility == Visibility.Collapsed
@@ -933,6 +934,7 @@ namespace PlayerTrial
                 // FinalRetry, что кнопка полосы; команда подаётся прямо в маршрутизацию, как
                 // в шаге ракурсов выше (модель речи в регрессии не нужна)
                 ShowFinalOverlay();
+                Checks.StagePlay(PlaySteps.Final); // шаг итога ставит проверка (B7c)
                 shell.UpdateLayout();
                 Assert(finalShown && game.FinalShown, "итог снова показан для голосового «старта»",
                     "final=" + finalShown);

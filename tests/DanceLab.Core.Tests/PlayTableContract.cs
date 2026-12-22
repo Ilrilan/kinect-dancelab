@@ -1,12 +1,14 @@
 // T111f3a2+этап B (B2, B1, B3, B5, B4): буквальный список строк таблицы ступени Play — данные для
 // PlayTableTests (specs/player/trial-play-states.md, «Таблица переходов ступени Play»;
-// изменение specs/player/trial-architecture-change.md): 235 строк канонического вида
+// изменение specs/player/trial-architecture-change.md): 239 строк канонического вида
 // «шаг | вид[:цель] | [условие] действие -> исход (+ исход, исход)» (у безусловного
 // варианта скобок нет) и заполнители ключей-префиксов составных целей; тела массивов
 // дословные, собраны ведущим из таблицы контракта, меняются только вместе с таблицей
 // ядра: с B2 семейство рестарта и старта, с B1 и B3 плей/пауза, продолжение с паузы,
 // тик «Приготовиться» и поза остановки, с B5 экраны ракурсов паузы и выбор ракурса,
 // с B4 показ и конец носителя — вариантами с условиями.
+// С B7c событие PauseScreensClosed (окно закрыло экраны паузы само) ведёт с шагов экранов в
+// меню паузы.
 
 using DanceLab.Core.Flow;
 
@@ -25,7 +27,7 @@ namespace DanceLab.Core.Tests
             (Targets.CameraPrefix, "Camera:<cNN>"),
         };
 
-        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (235 строк).</summary>
+        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (239 строк).</summary>
         internal static readonly string[] Expected =
         {
             "WaitStartPose | Restart | [GateWanted] RestartHeld -> WaitStartPose",
@@ -154,6 +156,8 @@ namespace DanceLab.Core.Tests
             "PauseMenu.Stop | ToTracks | LeaveAttempt -> PreGame.Menu",
             "PauseCamera | Cancel | PauseCameraClose -> PauseMenu",
             "PauseCamera.Stop | Cancel | PauseCameraClose -> PauseMenu.Stop",
+            "PauseCamera | PauseScreensClosed | PauseCameraClose -> PauseMenu",
+            "PauseCamera.Stop | PauseScreensClosed | PauseCameraClose -> PauseMenu.Stop",
             "PauseCamera | Press:PlayPause | [Rollback] ResumeWithRollback -> Prepare",
             "PauseCamera | Press:PlayPause | [MusicEnded] ResumeTail -> Playing",
             "PauseCamera | Press:PlayPause | [CarrierAtEnd] RestartFromEnd -> Playing",
@@ -206,6 +210,8 @@ namespace DanceLab.Core.Tests
             "PauseCamera.Stop | ToTracks | LeaveAttempt -> PreGame.Menu",
             "PauseViews | Cancel | PauseViewsClose -> PauseCamera",
             "PauseViews.Stop | Cancel | PauseViewsClose -> PauseCamera.Stop",
+            "PauseViews | PauseScreensClosed | PauseCameraClose -> PauseMenu",
+            "PauseViews.Stop | PauseScreensClosed | PauseCameraClose -> PauseMenu.Stop",
             "PauseViews | Press:PlayPause | [Rollback] ResumeWithRollback -> Prepare",
             "PauseViews | Press:PlayPause | [MusicEnded] ResumeTail -> Playing",
             "PauseViews | Press:PlayPause | [CarrierAtEnd] RestartFromEnd -> Playing",

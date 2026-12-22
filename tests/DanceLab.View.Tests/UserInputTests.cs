@@ -79,8 +79,9 @@ namespace DanceLab.View.Tests
             input.Submit(new FlowCommand(CommandKind.StartPoseHeld, null, FlowSource.Program));
             input.Submit(new FlowCommand(CommandKind.PlaybackEnded, null, FlowSource.Program));
             input.Submit(new FlowCommand(CommandKind.StopPoseFired, "1", FlowSource.Program));
+            input.Submit(new FlowCommand(CommandKind.PauseScreensClosed, null, FlowSource.Program)); // B7c: окно закрыло экраны паузы
 
-            Assert.Equal(4, commands.Count);
+            Assert.Equal(5, commands.Count);
             Assert.Equal(
                 new[]
                 {
@@ -88,8 +89,9 @@ namespace DanceLab.View.Tests
                     CommandKind.StartPoseHeld,
                     CommandKind.PlaybackEnded,
                     CommandKind.StopPoseFired,
+                    CommandKind.PauseScreensClosed,
                 },
-                new[] { commands[0].Kind, commands[1].Kind, commands[2].Kind, commands[3].Kind });
+                new[] { commands[0].Kind, commands[1].Kind, commands[2].Kind, commands[3].Kind, commands[4].Kind });
             Assert.Null(commands[2].TargetId);
             Assert.Equal("1", commands[3].TargetId);
         }
@@ -110,6 +112,7 @@ namespace DanceLab.View.Tests
                          CommandKind.StartPoseHeld,
                          CommandKind.PlaybackEnded,
                          CommandKind.StopPoseFired,
+                         CommandKind.PauseScreensClosed,
                      })
             {
                 foreach (var source in new[]

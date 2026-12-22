@@ -138,7 +138,7 @@ namespace PlayerTrial
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
-                    OpenPauseCameraScreens();
+                    attemptFeature.PauseCameraOpen(); // снимок: экран положений на стоящей паузе (B7c: совместимый вход снят, шаг автомата снимку не нужен)
                     break;
                 case "two-views":
                 case "two-views-no-video":

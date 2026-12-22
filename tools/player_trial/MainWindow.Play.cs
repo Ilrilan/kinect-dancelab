@@ -177,8 +177,6 @@ namespace PlayerTrial
 
         private void UpdateGameChrome(double t) => attemptFeature.UpdateGameChrome(t);
 
-        private void OpenPauseCameraScreens() => attemptFeature.OpenPauseCameraScreens();
-
         private void RefreshPauseCameraScreens() => attemptFeature.RefreshPauseCameraScreens();
 
         private void ClosePauseCameraScreens() => attemptFeature.ClosePauseCameraScreens();
@@ -197,6 +195,11 @@ namespace PlayerTrial
         /// событие PlaybackEnded в автомат — тело ведёт действие AttemptFinish строки таблицы.
         /// Прямой метод фичи зовут регистрация AttemptFinish и драйверы внутренних путей.</summary>
         private void FinishPlayback() => attemptFlow.Emit(CommandKind.PlaybackEnded, null);
+
+        /// <summary>Окно закрыло экраны ракурсов паузы само (B7c): отказ носителя и смена
+        /// оформления подают событие PauseScreensClosed в автомат — тело ведёт действие
+        /// PauseCameraClose строки таблицы шагов экранов.</summary>
+        private void PauseScreensClosedByWindow() => attemptFlow.Emit(CommandKind.PauseScreensClosed, null);
 
         private void StartAttempt() => attemptFeature.StartAttempt();
 

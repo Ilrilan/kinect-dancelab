@@ -69,6 +69,7 @@ namespace DanceLab.Core.Flow
         StartPoseHeld,
         PlaybackEnded,
         StopPoseFired,
+        PauseScreensClosed,
     }
 
     /// <summary>Откуда пришла команда (SA1): источники переводят сырой ввод в команду и больше ничего не решают.</summary>

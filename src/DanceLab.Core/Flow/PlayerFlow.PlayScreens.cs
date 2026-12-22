@@ -6,12 +6,14 @@
 // исхода делают условия строки. С этапа B, задачи B2 рестарт и старт на экранах паузы —
 // клетки-выбор (RestartCell, StartCell). С задачи B5 экраны паузы описаны одной целью
 // на строку, выбор ракурса делают условия.
+// С задачи B7c событие PauseScreensClosed (окно закрыло экраны паузы само: отказ носителя,
+// смена оформления) ведёт с шагов экранов действием PauseCameraClose в меню паузы.
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
-    /// <summary>Часть таблицы: PauseCamera (15 клеток, две из них — листание), PauseViews (10)
+    /// <summary>Часть таблицы: PauseCamera (16 клеток, две из них — листание), PauseViews (11)
     /// — по списку контракта; продолжение с паузы с B1 (ResumeCell) и рестарт и старт с B2 —
     /// клетки-выбор: варианты с условиями, у каждого варианта одна цель.</summary>
     public static partial class PlayerFlow
@@ -21,6 +23,7 @@ namespace DanceLab.Core.Flow
         {
             AddPauseRow(table, PlaySteps.PauseCamera,
                 Cell(CommandKind.Cancel, null, "PauseCameraClose", PlaySteps.PauseMenu + "*"),
+                Cell(CommandKind.PauseScreensClosed, null, "PauseCameraClose", PlaySteps.PauseMenu + "*"),
                 ResumeCell(CommandKind.Press, Targets.PlayPause),
                 ResumeCell(CommandKind.Resume, null),
                 RestartCell(),
@@ -37,6 +40,7 @@ namespace DanceLab.Core.Flow
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"));
             AddPauseRow(table, PlaySteps.PauseViews,
                 Cell(CommandKind.Cancel, null, "PauseViewsClose", PlaySteps.PauseCamera + "*"),
+                Cell(CommandKind.PauseScreensClosed, null, "PauseCameraClose", PlaySteps.PauseMenu + "*"),
                 ResumeCell(CommandKind.Press, Targets.PlayPause),
                 ResumeCell(CommandKind.Resume, null),
                 RestartCell(),

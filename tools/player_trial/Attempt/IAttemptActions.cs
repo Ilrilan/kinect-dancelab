@@ -75,7 +75,8 @@ namespace PlayerTrial
         void RestartFromZero();
 
         /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): зовёт область ракурсов
-        /// (T111f5b3-2).</summary>
+        /// (T111f5b3-2). Шаг автомата не пишет (B7c): на ступени Play его пишет автомат по
+        /// строке либо по событию PauseScreensClosed.</summary>
         void ClosePauseCameraScreens();
 
         /// <summary>Сброс калибровки тела при смене профиля (S67; T111f5b3-2).</summary>
