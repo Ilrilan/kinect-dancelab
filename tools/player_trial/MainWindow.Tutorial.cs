@@ -27,9 +27,9 @@ namespace PlayerTrial
         // из подписок окна и из проверок (Regression/, Shots/).
         private bool TutorialDue() => tutorial.TutorialDue();
         private double TutorialDt() => tutorial.TutorialDt();
-        private void OpenTutorial() => tutorial.OpenTutorial();
+        internal void OpenTutorial() => tutorial.OpenTutorial(); // internal: Regression/PreGameTutorialStepsRegression (К16-j)
         private void OpenTutorialFromHeader() => tutorial.OpenTutorialFromHeader();
-        private void StepTutorial(double dt) => tutorial.StepTutorial(dt);
+        internal void StepTutorial(double dt) => tutorial.StepTutorial(dt); // internal: Regression/PreGameTutorialStepsRegression (К16-j)
         private void NextTutorialStep() => tutorial.NextTutorialStep();
         private void FinishTutorial() => tutorial.FinishTutorial();
         private void ToggleTutorialSpeaker() => tutorial.ToggleTutorialSpeaker();

@@ -302,7 +302,7 @@ namespace PlayerTrial
         /// <summary>Настройка игры (specs/player/trial-settings.md, T110ae2): время удержания позы
         /// и жеста. Читается при старте, меняется экраном «Настройки» (ApplyTuning), действует
         /// сразу — потребители читают HoldSec на каждом шаге (S3).</summary>
-        private TuningSettings tuning = TuningSettings.Default;
+        internal TuningSettings tuning = TuningSettings.Default; // internal: Regression/PreGameTutorialStepsRegression (К16-j)
 
         /// <summary>Путь файла настройки (S4, S6): обычный запуск — TuningStore.DefaultPath,
         /// регрессия и снимки состояний — data/preview/tuning-demo.json (рабочий файл не пишется).</summary>
@@ -775,7 +775,7 @@ namespace PlayerTrial
 
         /// <summary>Канонический кадр игрока вместо сенсора на шаге остановки (регрессия подаёт
         /// StopPoseDemo.Pose(), T109ze): его видят сцена обучения и трекер шага; null — как обычно.</summary>
-        private CanonicalFrame? tutorialDemoFrame { get => tutorial.tutorialDemoFrame; set => tutorial.tutorialDemoFrame = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставит регрессия
+        internal CanonicalFrame? tutorialDemoFrame { get => tutorial.tutorialDemoFrame; set => tutorial.tutorialDemoFrame = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставит регрессия; internal: Regression/PreGameTutorialStepsRegression (К16-j)
 
         /// <summary>Голосовые команды (specs/player/trial-voice-menu.md, S84-S90, T82).</summary>
         internal readonly VoiceController voice; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), поле только для чтения
