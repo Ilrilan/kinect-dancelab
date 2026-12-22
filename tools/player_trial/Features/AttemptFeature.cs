@@ -344,59 +344,27 @@ namespace PlayerTrial
         /// канонический кадр readyFrame вместо них; длина ноги из профиля игрока и время трека.
         /// Оценка обновляется на новый момент времени трека и не на паузе, как у одиночной игры.
         /// Возвращает сравнение последнего кадра для краски и канонический кадр для призрака;
-        /// null — кадра не было.
+        /// null — кадра не было. Тело шага — в UserBodyStep.Step (T111f8u).
         /// </summary>
         internal TrialComparison? StepUserBody(IAttemptBody body, double t, ReconstructedPose? pose,
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score = true)
         {
-            userFrame = null;
-            body.LastFrame = null; // кадра в этом тике может не быть: поза остановки не держится на застывшем кадре
-            if (readyFrame != null)
-            {
-                // демонстрация: готовый канонический кадр напрямую в код игрока, калибровка и пол не нужны
-                userFrame = readyFrame;
-            }
-            else
-            {
-                if (pose == null || lengths == null || track == null)
-                {
-                    return null;
-                }
+            return UserBodyStep.Step(() => track, body, t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, paused, score,
+                CollectFloorSample, () => floorYm, ReferenceEquals(body, soloBody) ? FollowSoloCalibration : null, out userFrame);
+        }
 
-                var done = body.Calibration.Collect(lengths, deviceTimeUs, DateTime.UtcNow);
-                if (done != null && ReferenceEquals(body, soloBody))
-                {
-                    // соло: длины призрака следуют за калибровкой человека, как раньше; в игре вдвоём
-                    // центральный призрак эталона от калибровки игроков не зависит (зоны — T107e)
-                    ghostLen = GhostLengths.FromLeg(done.Value.LegM);
-                    ghostLen.UpperArm = done.Value.UpperArm > 0 ? done.Value.UpperArm : ghostLen.UpperArm;
-                    ghostLen.LowerArm = done.Value.LowerArm > 0 ? done.Value.LowerArm : ghostLen.LowerArm;
-                    game.SetGhostLengths(ghostLen);
-                }
-
-                CollectFloorSample(pose, deviceTimeUs); // пол общий на кадр: дедуп по времени кадра
-                var legM = body.Calibration.Calibrated && body.Calibration.LegM > 0 ? body.Calibration.LegM : profileLegM; // без своей калибровки — нога профиля (S61, T72b)
-                userFrame = Canonicalizer.ToCanonical(pose, body.Calibration.Bones, legM, floorYm, body.Heading);
-            }
-
-            body.LastFrame = userFrame; // кадр последнего тика — распознаванию позы остановки
-
-            // скоринг по часам видео, раз на новый момент времени (пауза не копит историю);
-            // score false — показ (S106, T109o2): подсчёт отключён, попытка в ходу не поднимается
-            if (score && body.Scorer != null && !paused && !(Math.Abs(t - body.LastScoredT) < 1e-9))
-            {
-                body.LastScore = body.Scorer.Update(t, userFrame);
-                body.LastScoredT = t;
-                body.AttemptOpen = true;                     // попытка в ходу (trial-history, раздел 2): первый оценённый кадр
-                body.CoverageSum += body.LastScore.Coverage; // среднее покрытие за трек для финала (T20):
-                body.CoverageCount++;                        // TrialScore.Coverage — покрытие последнего кадра
-            }
-
-            // краска костей: сравнение на применённом сдвиге скорера; на паузе сдвиг заморожен
-            // (новый поиск не делается, S22) — эталон сэмплируется на застывший момент t - shift
-            var shift = body.LastScore?.ShiftSec ?? 0;
-            return TrialComparer.Compare(track!.Sample(t - shift), userFrame);
+        /// <summary>Применение закрытой калибровки соло (T111f8u): три прежние строки блока
+        /// StepUserBody слово в слово. Проверка ReferenceEquals(body, soloBody) вычисляется при
+        /// вызове пересылки, а не после Collect: обе чистые, порядок наблюдаемых действий не меняется.</summary>
+        private void FollowSoloCalibration(CalibrationResult done)
+        {
+            // соло: длины призрака следуют за калибровкой человека, как раньше; в игре вдвоём
+            // центральный призрак эталона от калибровки игроков не зависит (зоны — T107e)
+            ghostLen = GhostLengths.FromLeg(done.LegM);
+            ghostLen.UpperArm = done.UpperArm > 0 ? done.UpperArm : ghostLen.UpperArm;
+            ghostLen.LowerArm = done.LowerArm > 0 ? done.LowerArm : ghostLen.LowerArm;
+            game.SetGhostLengths(ghostLen);
         }
 
 
