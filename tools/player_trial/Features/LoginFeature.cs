@@ -8,18 +8,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
-using System.Text.Json;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using DanceLab.Capture;
 using DanceLab.Core.Canonical;
@@ -31,108 +22,10 @@ using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
 using DanceLab.View;
-using DanceLab.Voice;
 using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    /// <summary>Поверхность показа фичи входа (шаблон выноса, T111f5b, пункт 3): ровно те члены
-    /// PreGameChrome, которые перенесённый код входа зовёт сегодня. Реализует вид.</summary>
-    internal interface ILoginView
-    {
-        System.Windows.FrameworkElement Root { get; }
-        void RefreshBandFrame();
-        void SetRitualScene(CanonicalFrame leader, CanonicalFrame? user, int count, string caption);
-        void SetRitual(RitualState state, ProfileMatch match, string hint);
-        void Show(PreGameScreen screen, string? remeasureProfileId = null);
-        void SetSensor(bool running);
-        void SetLoginDuoCreateMode(bool on);
-        void SetDuoConfirmOffer(bool on);
-        void SetLoginDuo(bool on);
-        void SetDuoJoinOffer(bool on);
-        PreGameScreen CurrentScreen { get; }
-        bool LoginDuoMode { get; }
-        void SetRitualSceneDuo(CanonicalFrame leader, CanonicalFrame? left, CanonicalFrame? right, int count, string caption);
-        void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01,
-            DuoSlotButtons leftButtons, string rightLine, double rightProgress01,
-            DuoSlotButtons rightButtons, bool playVisible);
-        void SetDuoHeader(bool on, string text);
-        void SetPlayersSwitch(bool duo, int playersCount);
-        void OpenNewProfileScreen();
-        PreGameScreen ProfileReturnScreen { get; }
-    }
-
-    /// <summary>Поверхность окна на время переноса (шаблон выноса, T111f5b, пункт 3): общее
-    /// состояние приложения и члены окна вне области, которые перенесённый код входа зовёт.
-    /// Реализуется окном явной реализацией интерфейса; сужается с каждым шагом.</summary>
-    internal interface ILoginHost
-    {
-        Stage Stage { get; set; }
-        RitualState LastRitualState { get; set; }
-        Options Opts { get; }
-        PlayerSession? Session { get; }
-        UiMode UiMode { get; }
-        ProfileStoreState Profiles { get; set; }
-        CanonicalTrack? Track { get; }
-        bool Duo { get; set; }
-        int PlayersCount { get; set; }
-        PlayerSlots LoginSlots { get; set; }
-        RitualTracker Ritual { get; }
-        double RitualT { get; set; }
-        double LeaderT { get; set; }
-        bool RitualFinished { get; set; }
-        bool RitualFrozen { get; set; }
-        DateTime RitualLastTickUtc { get; set; }
-        ProfileMatch RitualMatch { get; set; }
-        BodyMeasures? RitualMeasures { get; set; }
-        bool RitualDemo { get; }
-        bool RitualDemoStand { get; }
-        string? RemeasureProfileId { get; set; }
-        double FloorYm { get; }
-        double RitualFacingRad { get; set; }
-        DanceLab.Core.Scene.Vec3? RitualRootPos { get; set; }
-        RitualTracker[] DuoRitual { get; }
-        RitualState[] DuoRitualState { get; }
-        ProfileMatch[] DuoRitualMatch { get; }
-        bool[] DuoRitualFinished { get; }
-        UserProfile?[] DuoSlotProfiles { get; }
-        bool[] DuoSoloAsked { get; }
-        int? DuoSlotChoosing { get; set; }
-        int? DuoSlotCreating { get; set; }
-        bool DuoConfirmDeclined { get; set; }
-        bool DuoLoginDemo { get; }
-        int? DuoDemoRightBodyId { get; set; }
-        Action<string>? SaySink { get; }
-        int LoginDemoPeople { get; }
-        System.Windows.Controls.DockPanel PlayRoot { get; }
-        RitualLeader RitualLeader { get; }
-        int DuoDemoLeftId { get; }
-        int DuoDemoRightId { get; }
-        ProfileMatch DemoDuoMatch(int side);
-        void EnterDuo();
-        string DuoHeaderText();
-        void FillDemoPlayer(int index, PlayerSide side, UserProfile? profile);
-        void ApplyKnownBuilds();
-        int? PlayerId { get; }
-    }
-
-    /// <summary>Узкая поверхность фичи входа для чужих фич (правило 9 шаблона выноса):
-    /// панель входа вдвоём и мерки после ритуала. Реализует LoginFeature; профили зовут
-    /// ProfilesFeature (T111f5b3).</summary>
-    internal interface ILoginActions
-    {
-        /// <summary>Обновляет строки мест входа вдвоём (T107c2).</summary>
-        void UpdateDuoLoginPanel();
-
-        /// <summary>Мерки входа после ритуала на входе (S61) или null.</summary>
-        BodyMeasures? LoginMeasures();
-
-        /// <summary>Калиброванная длина ноги текущего профиля, м (S67; T111f5b3-2).</summary>
-        double ProfileLegM();
-
-        /// <summary>Показ экранов до игры или игрового экрана (S13; T111f5b3-2).</summary>
-        void ShowPreGame(bool on);
-    }
 
     /// <summary>Фича входа (T111f5b): состояние и методы области «вход» — ритуал, места,
     /// вход вдвоём; демо-вход. Показ — через ILoginView, общее состояние окна — через
