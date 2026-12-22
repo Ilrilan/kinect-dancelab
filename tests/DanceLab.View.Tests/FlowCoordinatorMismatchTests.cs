@@ -80,7 +80,7 @@ namespace DanceLab.View.Tests
             var actions = new FlowActions();
             actions.Register("ShowStyles", _ => { });
             actions.Register("ShowMenu", _ => { });
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => machine.State);
 
             coordinator.NoteFlagMismatch("Paused");
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
@@ -100,7 +100,7 @@ namespace DanceLab.View.Tests
         {
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
-            var coordinator = new FlowCoordinator(machine, new FlowActions(), journal, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, new FlowActions(), new FlowGuards(), journal, () => machine.State);
 
             coordinator.NoteFlagMismatch("Playing");
             coordinator.NoteProgram(FlowState.PreGame(PreGameScreen.Login), FlowState.PreGame(PreGameScreen.Menu), "тест");
@@ -133,7 +133,7 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(table, playing);
             var actions = new FlowActions();
             actions.Register("EnterPause", step => window = step.To); // окно пришло: сверка исхода сходится
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => window);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => window);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
@@ -162,7 +162,7 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(table, login);
             var actions = new FlowActions();
             actions.Register("ShowMenu", step => window = step.To);
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => window);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => window);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 

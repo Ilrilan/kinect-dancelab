@@ -79,7 +79,7 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(Row(playing, CommandKind.Cancel, paused, "EnterPause"), FlowState.PreGame(PreGameScreen.Login));
             var actions = new FlowActions();
             actions.Register("EnterPause", step => window = step.To); // окно пришло: сверка исхода сходится
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => window);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => window);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
@@ -100,7 +100,7 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(Row(menu, CommandKind.Cancel, login, "ShowMenu"), FlowState.Play(PlaySteps.Playing));
             var actions = new FlowActions();
             actions.Register("ShowMenu", step => window = step.To);
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => window);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => window);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
@@ -121,7 +121,7 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(Row(menu, CommandKind.Cancel, login, "ShowMenu"), FlowState.PreGame(PreGameScreen.Login));
             var actions = new FlowActions();
             actions.Register("ShowMenu", step => window = step.To);
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => window);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => window);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 

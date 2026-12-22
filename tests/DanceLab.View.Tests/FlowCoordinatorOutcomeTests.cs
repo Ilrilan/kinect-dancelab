@@ -72,7 +72,7 @@ namespace DanceLab.View.Tests
             var windowState = FlowState.Play(PlaySteps.Playing);
             var actions = new FlowActions();
             actions.Register("AttemptRestart", _ => { }); // действие окно не трогает: шаг остаётся Playing
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
             coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
 
@@ -92,7 +92,7 @@ namespace DanceLab.View.Tests
             var windowState = FlowState.Play(PlaySteps.Playing);
             var actions = new FlowActions();
             actions.Register("AttemptRestart", _ => windowState = FlowState.Play(PlaySteps.WaitStartPose));
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
             coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
 
@@ -112,7 +112,7 @@ namespace DanceLab.View.Tests
             var windowState = FlowState.Play(PlaySteps.Playing);
             var actions = new FlowActions();
             actions.Register("AttemptRestart", _ => windowState = FlowState.Play(PlaySteps.Final));
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
             coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
 
@@ -131,7 +131,7 @@ namespace DanceLab.View.Tests
             var windowState = FlowState.PreGame(PreGameScreen.Login);
             var actions = new FlowActions();
             actions.Register("LegacyHeadYes", _ => windowState = FlowState.PreGame(PreGameScreen.Styles));
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
             coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
 

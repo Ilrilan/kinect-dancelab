@@ -127,7 +127,8 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(6) Смена состояния только через Jump: шаг, собранный из найденного варианта
-        /// после Jump(edge.To), равен шагу Send той же команды.</summary>
+        /// после Jump(edge.To), равен шагу, который строил Send той же команды (с задачи A2
+        /// Send снят — прежний шаг строит помощница на Find и Jump).</summary>
         [Fact]
         public void Send_Step_EqualsFindAndJump()
         {
@@ -142,11 +143,26 @@ namespace DanceLab.Core.Tests
             var rebuilt = new FlowStep(state, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
 
             var bySend = new FlowMachine(OneRow(state, Targets.PlayPause, to, "AttemptPlayPause"), state);
-            var sent = bySend.Send(command);
+            var sent = Send(bySend, command);
 
             Assert.NotNull(sent);
             Assert.Equal(rebuilt, sent);
             Assert.Equal(bySend.State, byFind.State);
+        }
+
+        /// <summary>Прежний Send (снят в задаче A2, specs/player/trial-architecture-change.md):
+        /// подбор строки через Find по условию «истина» и Jump — проверяемые факты те же.</summary>
+        private static FlowStep? Send(FlowMachine machine, FlowCommand command)
+        {
+            var from = machine.State;
+            var edge = machine.Find(command, _ => true);
+            if (edge == null)
+            {
+                return null;
+            }
+
+            machine.Jump(edge.To);
+            return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
         }
 
         /// <summary>(7) Инварианты этапа A по настоящей таблице: у каждого ключа ровно один

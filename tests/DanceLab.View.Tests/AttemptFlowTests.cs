@@ -63,7 +63,7 @@ namespace DanceLab.View.Tests
             var input = new UserInput(submitted.Add, run => { marshalCalls++; run(); }, new InputOptions());
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
             var actions = new FlowActions();
-            var coordinator = new FlowCoordinator(machine, actions, null, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), null, () => machine.State);
             var flow = new AttemptFlow(input, machine, () => machine.State, coordinator);
 
             flow.Emit(CommandKind.CountdownTick, null);
@@ -87,7 +87,7 @@ namespace DanceLab.View.Tests
         {
             var input = new UserInput(_ => { }, run => run(), new InputOptions());
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
-            var coordinator = new FlowCoordinator(machine, new FlowActions(), null, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, new FlowActions(), new FlowGuards(), null, () => machine.State);
             var flow = new AttemptFlow(input, machine, () => machine.State, coordinator);
 
             Assert.Equal("Playing", flow.Step);
@@ -103,7 +103,7 @@ namespace DanceLab.View.Tests
         {
             var input = new UserInput(_ => { }, run => run(), new InputOptions());
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
-            var coordinator = new FlowCoordinator(machine, new FlowActions(), null, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, new FlowActions(), new FlowGuards(), null, () => machine.State);
             var flow = new AttemptFlow(input, machine, () => machine.State, coordinator);
 
             machine.Jump(FlowState.Play(PlaySteps.Playing)); // вход на ступень — дело окна
@@ -124,7 +124,7 @@ namespace DanceLab.View.Tests
             var lens = playing;
             var actions = new FlowActions();
             actions.Register("PauseResume", _ => lens = pauseMenu); // действие записывает поля: линза = исход строки
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => lens);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => lens);
             var input = new UserInput(coordinator.Handle, run => run(), new InputOptions());
             var flow = new AttemptFlow(input, machine, () => lens, coordinator);
 

@@ -69,7 +69,7 @@ namespace DanceLab.View.Tests
             var calls = 0;
             var actions = new FlowActions();
             actions.Register("ShowMenu", _ => calls++);
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => machine.State);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
@@ -88,7 +88,7 @@ namespace DanceLab.View.Tests
             var calls = 0;
             var actions = new FlowActions();
             actions.Register("ShowMenu", _ => calls++);
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => machine.State);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
@@ -107,7 +107,7 @@ namespace DanceLab.View.Tests
             var windowState = FlowState.PreGame(PreGameScreen.Styles); // окно показывает Styles
             var actions = new FlowActions();
             actions.Register("ShowMenu", _ => { });
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
@@ -124,7 +124,7 @@ namespace DanceLab.View.Tests
             var windowState = FlowState.PreGame(PreGameScreen.Styles); // действие окно не трогает
             var actions = new FlowActions();
             actions.Register("ShowMenu", _ => { });
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
@@ -145,7 +145,7 @@ namespace DanceLab.View.Tests
             var windowState = FlowState.PreGame(PreGameScreen.Login);
             var actions = new FlowActions();
             actions.Register("LegacyHeadYes", _ => windowState = FlowState.PreGame(PreGameScreen.Menu));
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => windowState);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
             coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
 
@@ -172,7 +172,7 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(table, menu);
             var actions = new FlowActions();
             actions.Register("PressStart", _ => { });
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => machine.State);
 
             coordinator.Handle(new FlowCommand(CommandKind.Press, "Start", FlowSource.Gesture));
 
@@ -190,7 +190,7 @@ namespace DanceLab.View.Tests
             var calls = 0;
             var actions = new FlowActions();
             actions.Register("ShowMenu", _ => calls++);
-            var coordinator = new FlowCoordinator(machine, actions, null, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), null, () => machine.State);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
@@ -205,7 +205,7 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Styles));
             var actions = new FlowActions();
             actions.Register("ShowMenu", _ => throw new InvalidOperationException("действие упало"));
-            var coordinator = new FlowCoordinator(machine, actions, null, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), null, () => machine.State);
 
             Assert.Throws<InvalidOperationException>(
                 () => coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture)));

@@ -84,7 +84,7 @@ namespace DanceLab.View.Tests
                 machine.Jump(pauseMenu); // и шаг — как в живом окне (T111f3c1a)
             });
             actions.Register("StayMenu", _ => { });
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => lens);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => lens);
             var input = new UserInput(coordinator.Handle, run => run(), new InputOptions());
             var flow = new AttemptFlow(input, machine, () => lens, coordinator);
 

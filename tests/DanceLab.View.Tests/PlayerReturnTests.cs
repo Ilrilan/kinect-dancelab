@@ -68,7 +68,7 @@ namespace DanceLab.View.Tests
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(string.Empty));
             var actions = new FlowActions();
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => machine.State);
 
             coordinator.NoteProgram(FlowState.Play(string.Empty), FlowState.PreGame(PreGameScreen.Login),
                 "новичок в центре, человек 401");
@@ -87,7 +87,7 @@ namespace DanceLab.View.Tests
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Styles));
             var actions = new FlowActions();
-            var coordinator = new FlowCoordinator(machine, actions, journal, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => machine.State);
 
             coordinator.NoteProgram(FlowState.PreGame(PreGameScreen.Styles), FlowState.PreGame(PreGameScreen.Login),
                 "новичок в центре, человек 402");
@@ -103,7 +103,7 @@ namespace DanceLab.View.Tests
         {
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Styles));
             var actions = new FlowActions();
-            var coordinator = new FlowCoordinator(machine, actions, null, () => machine.State);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), null, () => machine.State);
 
             coordinator.NoteProgram(FlowState.PreGame(PreGameScreen.Styles), FlowState.PreGame(PreGameScreen.Login),
                 "новичок в центре, человек 401");

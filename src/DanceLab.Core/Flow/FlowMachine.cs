@@ -3,9 +3,8 @@
 // меняет только он (принцип 8), команда без строки ничего не делает (принцип 9).
 // Изменение trial-architecture-change.md, этап A (задача A1): на каждый ключ таблицы —
 // упорядоченный список вариантов строк (применяемая строка идёт первой), машина отдаёт
-// варианты через Rows и подбирает первый подходящий через Find; Send остаётся обёрткой
-// над ними и снимается в задаче A2 этапа A. Поведение не меняется: на этапе A каждый
-// ключ держит ровно один вариант с пустым условием.
+// варианты через Rows и подбирает первый подходящий через Find. Поведение не меняется:
+// на этапе A каждый ключ держит ровно один вариант с пустым условием.
 
 namespace DanceLab.Core.Flow
 {
@@ -17,6 +16,7 @@ namespace DanceLab.Core.Flow
     /// значение — варианты строки: ключ FlowKey (вид команды, для Press — цель) →
     /// упорядоченный список строк, применяемая строка идёт первой (изменение
     /// trial-architecture-change.md; на этапе A в списке ровно одна строка).
+    /// Строка подбирается через Find, состояние меняет только Jump.
     /// </summary>
     public sealed class FlowMachine
     {
@@ -80,24 +80,6 @@ namespace DanceLab.Core.Flow
             }
 
             return null;
-        }
-
-        /// <summary>
-        /// Применение строки: Find по условию «истина», состояние меняется на To,
-        /// возвращается шаг. Снимается в задаче A2 этапа A (изменение
-        /// trial-architecture-change.md): переходник переходит на Find и Jump.
-        /// </summary>
-        public FlowStep? Send(FlowCommand command)
-        {
-            var edge = Find(command, _ => true);
-            if (edge == null)
-            {
-                return null;
-            }
-
-            var from = State;
-            Jump(edge.To);
-            return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
         }
 
         /// <summary>

@@ -1003,6 +1003,7 @@ namespace PlayerTrial
         internal readonly UserInput userInput;
         internal readonly FlowMachine machine;
         internal readonly FlowActions actions;
+        internal readonly FlowGuards guards; // реестр условий строк (specs/player/trial-architecture-change.md): фичи регистрируют условия по именам из PlayerFlow.Guards, как действия в actions
         internal readonly FlowCoordinator coordinator;
         internal readonly GestureInput gestureInput;
         internal readonly PointerInput pointerInput;
@@ -1586,7 +1587,8 @@ namespace PlayerTrial
             inputOptions = new InputOptions { Mode = uiMode, Gestures = gestures.Enabled, Microphone = tuning.Voice }; // голос включён по умолчанию, но выключен в настройках — источник молчит (S156, T156): сам голос создаётся ниже, включение переносит ToggleVoice
             machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
             actions = new FlowActions();
-            coordinator = new FlowCoordinator(machine, actions, journal, ReadFlowState);
+            guards = new FlowGuards(); // на этапе A ни одно условие не регистрируется: PlayerFlow.Guards пуст (specs/player/trial-architecture-change.md)
+            coordinator = new FlowCoordinator(machine, actions, guards, journal, ReadFlowState);
             userInput = new UserInput(
                 coordinator.Handle,
                 toRun =>
@@ -1748,6 +1750,11 @@ namespace PlayerTrial
             SetStatus("Загрузка...");
             PreviewKeyDown += (s, e) =>
             {
+                if (e.IsRepeat)
+                {
+                    return; // зажатая клавиша даёт одну команду: повторы отбрасываются на входе (S7)
+                }
+
                 // клавиатурный фокус-гард (specs/player/trial-pre-game.md, S100, T109a): при фокусе
                 // в текстовом поле клавиша уходит полю, горячие клавиши окна молчат; Esc как раньше
                 if (e.Key != Key.Escape

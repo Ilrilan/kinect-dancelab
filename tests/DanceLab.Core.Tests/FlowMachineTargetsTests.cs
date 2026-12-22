@@ -35,7 +35,7 @@ namespace DanceLab.Core.Tests
             })
             {
                 var machine = new FlowMachine(table, state);
-                var step = machine.Send(new FlowCommand(CommandKind.Press, target, FlowSource.Voice));
+                var step = Send(machine, new FlowCommand(CommandKind.Press, target, FlowSource.Voice));
 
                 Assert.NotNull(step);
                 Assert.Equal(state, step.From);
@@ -62,14 +62,16 @@ namespace DanceLab.Core.Tests
                 },
             };
 
-            var exact = new FlowMachine(table, state)
-                .Send(new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Keyboard));
+            var exact = Send(
+                new FlowMachine(table, state),
+                new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Keyboard));
             Assert.NotNull(exact);
             Assert.Equal(exactTo, exact.To);
             Assert.Equal("AttemptPlayPause", exact.Action);
 
-            var byPrefix = new FlowMachine(table, state)
-                .Send(new FlowCommand(CommandKind.Press, Targets.Camera("c01"), FlowSource.Voice));
+            var byPrefix = Send(
+                new FlowMachine(table, state),
+                new FlowCommand(CommandKind.Press, Targets.Camera("c01"), FlowSource.Voice));
             Assert.NotNull(byPrefix);
             Assert.Equal(prefixTo, byPrefix.To);
             Assert.Equal("SwitchAngle", byPrefix.Action);
@@ -89,8 +91,8 @@ namespace DanceLab.Core.Tests
             };
 
             var machine = new FlowMachine(table, state);
-            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, "PauseSecond", FlowSource.Pointer)));
-            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Pointer)));
+            Assert.Null(Send(machine, new FlowCommand(CommandKind.Press, "PauseSecond", FlowSource.Pointer)));
+            Assert.Null(Send(machine, new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Pointer)));
             Assert.Equal(state, machine.State);
         }
 
@@ -110,11 +112,11 @@ namespace DanceLab.Core.Tests
             };
 
             var machine = new FlowMachine(table, state);
-            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, Targets.PauseSecond(2), FlowSource.Pointer)));
-            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(1), FlowSource.Pointer)));
+            Assert.Null(Send(machine, new FlowCommand(CommandKind.Press, Targets.PauseSecond(2), FlowSource.Pointer)));
+            Assert.Null(Send(machine, new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(1), FlowSource.Pointer)));
 
             // «PauseCamera:c03:x» → ключ «PauseCamera:c03:», а не строка «PauseCamera:»
-            Assert.Null(machine.Send(new FlowCommand(CommandKind.Press, Targets.PauseCamera("c03") + ":x", FlowSource.Voice)));
+            Assert.Null(Send(machine, new FlowCommand(CommandKind.Press, Targets.PauseCamera("c03") + ":x", FlowSource.Voice)));
             Assert.Equal(state, machine.State);
         }
 
@@ -132,9 +134,9 @@ namespace DanceLab.Core.Tests
             };
 
             var machine = new FlowMachine(table, state);
-            Assert.Null(machine.Send(new FlowCommand(CommandKind.Cancel, Targets.PauseCamera("c03"), FlowSource.Gesture)));
-            Assert.Null(machine.Send(new FlowCommand(CommandKind.Resume, Targets.PauseCamera("c03"), FlowSource.Voice)));
-            Assert.Null(machine.Send(new FlowCommand(CommandKind.CountdownTick, null, FlowSource.Program)));
+            Assert.Null(Send(machine, new FlowCommand(CommandKind.Cancel, Targets.PauseCamera("c03"), FlowSource.Gesture)));
+            Assert.Null(Send(machine, new FlowCommand(CommandKind.Resume, Targets.PauseCamera("c03"), FlowSource.Voice)));
+            Assert.Null(Send(machine, new FlowCommand(CommandKind.CountdownTick, null, FlowSource.Program)));
             Assert.Equal(state, machine.State);
         }
 
@@ -157,14 +159,16 @@ namespace DanceLab.Core.Tests
                 },
             };
 
-            var exact = new FlowMachine(table, state)
-                .Send(new FlowCommand(CommandKind.Press, Targets.PauseCamera("c03"), FlowSource.Voice));
+            var exact = Send(
+                new FlowMachine(table, state),
+                new FlowCommand(CommandKind.Press, Targets.PauseCamera("c03"), FlowSource.Voice));
             Assert.NotNull(exact);
             Assert.Equal("ExactPick", exact.Action);
             Assert.Equal(exactTo, exact.To);
 
-            var byPrefix = new FlowMachine(table, state)
-                .Send(new FlowCommand(CommandKind.Press, Targets.PauseCamera("c07"), FlowSource.Voice));
+            var byPrefix = Send(
+                new FlowMachine(table, state),
+                new FlowCommand(CommandKind.Press, Targets.PauseCamera("c07"), FlowSource.Voice));
             Assert.NotNull(byPrefix);
             Assert.Equal("PrefixPick", byPrefix.Action);
             Assert.Equal(prefixTo, byPrefix.To);
@@ -173,10 +177,26 @@ namespace DanceLab.Core.Tests
             Assert.Contains(
                 new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix),
                 (IEnumerable<FlowKey>)PlayerFlow.Table[state].Keys);
-            var inCommon = new FlowMachine(PlayerFlow.Table, state)
-                .Send(new FlowCommand(CommandKind.Press, Targets.PauseCamera("c03"), FlowSource.Voice));
+            var inCommon = Send(
+                new FlowMachine(PlayerFlow.Table, state),
+                new FlowCommand(CommandKind.Press, Targets.PauseCamera("c03"), FlowSource.Voice));
             Assert.NotNull(inCommon);
             Assert.Equal("SwitchAngle", inCommon.Action);
+        }
+
+        /// <summary>Прежний Send (снят в задаче A2, specs/player/trial-architecture-change.md):
+        /// подбор строки через Find по условию «истина» и Jump — проверяемые факты те же.</summary>
+        private static FlowStep? Send(FlowMachine machine, FlowCommand command)
+        {
+            var from = machine.State;
+            var edge = machine.Find(command, _ => true);
+            if (edge == null)
+            {
+                return null;
+            }
+
+            machine.Jump(edge.To);
+            return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
         }
     }
 }

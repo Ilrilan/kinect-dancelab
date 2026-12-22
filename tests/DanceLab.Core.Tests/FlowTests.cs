@@ -111,7 +111,7 @@ namespace DanceLab.Core.Tests
                         var machine = new FlowMachine(PlayerFlow.Table, stateRow.Key);
                         var command = new FlowCommand(cell.Key.Kind, cell.Key.TargetId, FlowSource.Gesture);
 
-                        var step = machine.Send(command);
+                        var step = Send(machine, command);
 
                         Assert.NotNull(step);
                         Assert.Equal(stateRow.Key, step.From);
@@ -144,7 +144,7 @@ namespace DanceLab.Core.Tests
                     }
 
                     var machine = new FlowMachine(PlayerFlow.Table, stateRow.Key);
-                    var step = machine.Send(new FlowCommand(kind, null, FlowSource.Program));
+                    var step = Send(machine, new FlowCommand(kind, null, FlowSource.Program));
 
                     Assert.Null(step);
                     Assert.Equal(stateRow.Key, machine.State);
@@ -235,7 +235,7 @@ namespace DanceLab.Core.Tests
 
             foreach (CommandKind kind in Enum.GetValues(typeof(CommandKind)))
             {
-                Assert.Null(machine.Send(new FlowCommand(kind, null, FlowSource.Program)));
+                    Assert.Null(Send(machine, new FlowCommand(kind, null, FlowSource.Program)));
             }
 
             Assert.Equal(FlowState.PreGame(PreGameScreen.Login), machine.State);
@@ -261,7 +261,7 @@ namespace DanceLab.Core.Tests
                         continue;
                     }
 
-                    Assert.Null(machine.Send(new FlowCommand(kind, null, FlowSource.Gesture)));
+                    Assert.Null(Send(machine, new FlowCommand(kind, null, FlowSource.Gesture)));
                 }
             }
         }
@@ -330,19 +330,19 @@ namespace DanceLab.Core.Tests
             };
 
             var machineA = new FlowMachine(table, state);
-            var stepA = machineA.Send(new FlowCommand(CommandKind.Press, "A", FlowSource.Gesture));
+            var stepA = Send(machineA, new FlowCommand(CommandKind.Press, "A", FlowSource.Gesture));
             Assert.NotNull(stepA);
             Assert.Equal(toA, stepA.To);
             Assert.Equal(toA, machineA.State);
 
             var machineB = new FlowMachine(table, state);
-            var stepB = machineB.Send(new FlowCommand(CommandKind.Press, "B", FlowSource.Gesture));
+            var stepB = Send(machineB, new FlowCommand(CommandKind.Press, "B", FlowSource.Gesture));
             Assert.NotNull(stepB);
             Assert.Equal(toB, stepB.To);
             Assert.Equal(toB, machineB.State);
 
             var machineC = new FlowMachine(table, state);
-            Assert.Null(machineC.Send(new FlowCommand(CommandKind.Press, "C", FlowSource.Gesture)));
+            Assert.Null(Send(machineC, new FlowCommand(CommandKind.Press, "C", FlowSource.Gesture)));
             Assert.Equal(state, machineC.State);
         }
 
@@ -360,10 +360,12 @@ namespace DanceLab.Core.Tests
                         continue;
                     }
 
-                    var withNull = new FlowMachine(PlayerFlow.Table, stateRow.Key)
-                        .Send(new FlowCommand(key.Kind, null, FlowSource.Gesture));
-                    var withTarget = new FlowMachine(PlayerFlow.Table, stateRow.Key)
-                        .Send(new FlowCommand(key.Kind, "чужая-цель", FlowSource.Gesture));
+                    var withNull = Send(
+                        new FlowMachine(PlayerFlow.Table, stateRow.Key),
+                        new FlowCommand(key.Kind, null, FlowSource.Gesture));
+                    var withTarget = Send(
+                        new FlowMachine(PlayerFlow.Table, stateRow.Key),
+                        new FlowCommand(key.Kind, "чужая-цель", FlowSource.Gesture));
 
                     Assert.NotNull(withNull);
                     Assert.NotNull(withTarget);
@@ -465,6 +467,21 @@ namespace DanceLab.Core.Tests
             Assert.Equal(
                 "CardBack",
                 PlayerFlow.Table[FlowState.PreGame(PreGameScreen.PreviewOffer)][new FlowKey(CommandKind.Cancel, null)][0].Action);
+        }
+
+        /// <summary>Прежний Send (снят в задаче A2, specs/player/trial-architecture-change.md):
+        /// подбор строки через Find по условию «истина» и Jump — проверяемые факты те же.</summary>
+        private static FlowStep? Send(FlowMachine machine, FlowCommand command)
+        {
+            var from = machine.State;
+            var edge = machine.Find(command, _ => true);
+            if (edge == null)
+            {
+                return null;
+            }
+
+            machine.Jump(edge.To);
+            return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
         }
     }
 }

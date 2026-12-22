@@ -11,11 +11,17 @@
 // расхождение «шаг = линза(поля)» окно сообщает NoteFlagMismatch, и следующая строка
 // flow (действие или NoteProgram) получает окончание «; флаги разошлись: <шаг>» — писатель
 // строки flow остаётся один. Строка flow описана в specs/player/trial-debug-journal.md
-// (Contract, «Строка flow»).
+// (Contract, «Строка flow»). Изменение trial-architecture-change.md (сценарии S1, S5, S8):
+// переход — фазы (правило границы, подбор строки по условиям реестра FlowGuards, Jump,
+// действие, сверка исхода, журнал); команда изнутри перехода ждёт его конца в очереди
+// и разбирается в порядке подачи, после исключения оставшиеся команды очереди не
+// исполняются; отказ по условию строки — строка «отказано: <имена>» без смены
+// состояния и действия (S5).
 
 namespace PlayerTrial
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
     using DanceLab.Core.Flow;
 
@@ -24,18 +30,23 @@ namespace PlayerTrial
     {
         private readonly FlowMachine machine;
         private readonly FlowActions actions;
+        private readonly FlowGuards guards;
         private readonly SessionJournal? journal;
         private readonly Func<FlowState> readState;
+        private readonly Queue<FlowCommand> pending = new Queue<FlowCommand>();
+        private bool inTransition; // фазы перехода: команды изнутри ждут его конца (S8)
         private string? flagMismatch; // замечание о расхождении шага фичи и линзы (T111f3c1a) — до следующей строки flow
 
         public FlowCoordinator(
             FlowMachine machine,
             FlowActions actions,
+            FlowGuards guards,
             SessionJournal? journal,
             Func<FlowState> readState)
         {
             this.machine = machine ?? throw new ArgumentNullException(nameof(machine));
             this.actions = actions ?? throw new ArgumentNullException(nameof(actions));
+            this.guards = guards ?? throw new ArgumentNullException(nameof(guards));
             this.journal = journal;
             this.readState = readState ?? throw new ArgumentNullException(nameof(readState));
         }
@@ -71,12 +82,38 @@ namespace PlayerTrial
             return note == null ? string.Empty : "; флаги разошлись: " + note;
         }
 
-        /// <summary>Единственный подписчик раковины UserInput: строки нет — команда ничего не делает.
-        /// Правило границы (T111f3c1b): автомат или линза вне ступени Play — автомат следует за окном
-        /// (вход на ступень, выход из неё, экраны до игры); оба на ступени Play — записи нет, при
-        /// неравенстве — замечание о флагах в окончание следующей строки flow; команда ищется
-        /// по шагу автомата (T111f3c1).</summary>
+        /// <summary>Единственный подписчик раковины UserInput: фазы перехода и очередь (S8).
+        /// Команда изнутри перехода (из действия) ждёт его конца и разбирается в порядке
+        /// подачи; после исключения оставшиеся команды очереди не исполняются.</summary>
         public void Handle(FlowCommand command)
+        {
+            if (inTransition)
+            {
+                pending.Enqueue(command); // команда изнутри перехода ждёт его конца (S8)
+                return;
+            }
+
+            inTransition = true;
+            try
+            {
+                Transition(command);
+                while (pending.Count > 0)
+                {
+                    Transition(pending.Dequeue()); // команды разбираются в порядке подачи
+                }
+            }
+            finally
+            {
+                inTransition = false;
+                pending.Clear(); // после исключения оставшиеся команды не исполняются
+            }
+        }
+
+        /// <summary>Один переход (фазы): правило границы ступени Play (T111f3c1b), подбор строки
+        /// через Find с условиями реестра, Jump, действие, сверка исхода, журнал. Строки нет —
+        /// команда ничего не делает; все условия строки ложны — строка «отказано: <имена>»,
+        /// состояние и действие не меняются (S5).</summary>
+        private void Transition(FlowCommand command)
         {
             var lens = readState();
             if (machine.State.Stage == Stage.Play && lens.Stage == Stage.Play)
@@ -91,22 +128,36 @@ namespace PlayerTrial
                 machine.Jump(lens); // граница ступени Play и экраны до игры: автомат следует за окном
             }
 
-            var step = machine.Send(command);
-            if (step == null)
+            var from = machine.State;
+            var denied = new List<string>();
+            var edge = machine.Find(command, e =>
             {
-                return; // строки нет — команда ничего не делает (принцип 9)
+                if (e.Guard == null || guards.Pass(new FlowStep(from, command, e.To, e.Action, e.AlsoTo, e.Guard))) // условие видит прежний шаг, команду и цель варианта
+                {
+                    return true;
+                }
+
+                denied.Add(e.Guard);
+                return false;
+            });
+
+            if (edge == null)
+            {
+                if (denied.Count == 0)
+                {
+                    return; // строки нет — команда ничего не делает (принцип 9)
+                }
+
+                journal?.Note("flow", Head(from, from, command) + "; отказано: " + string.Join(", ", denied) + FlagMismatchSuffix());
+                return; // отказ по условию строки (S5): состояние и действие не меняются
             }
+
+            machine.Jump(edge.To); // фаза смены состояния: единственная запись по строке
+            var step = new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
 
             actions.Execute(step); // исключения из действия не глотаются
 
-            var details = step.From.Name + " → " + step.To.Name + "; " + step.Command.Kind;
-            if (step.Command.Kind == CommandKind.Press)
-            {
-                details += " [" + step.Command.TargetId + "]";
-            }
-
-            details += "; " + step.Command.Source;
-
+            var details = Head(step.From, step.To, step.Command);
             var isBridge = step.Action.StartsWith("Legacy", StringComparison.Ordinal);
             if (!isBridge)
             {
@@ -118,6 +169,18 @@ namespace PlayerTrial
             }
 
             journal?.Note("flow", details + FlagMismatchSuffix()); // замечание о флагах уходит в первую строку после Jump (T111f3c1a)
+        }
+
+        /// <summary>Начало строки flow (specs/player/trial-debug-journal.md, «Строка flow»): откуда → куда; вид команды; для Press цель в скобках; источник.</summary>
+        private static string Head(FlowState from, FlowState to, FlowCommand command)
+        {
+            var head = from.Name + " → " + to.Name + "; " + command.Kind;
+            if (command.Kind == CommandKind.Press)
+            {
+                head += " [" + command.TargetId + "]";
+            }
+
+            return head + "; " + command.Source;
         }
     }
 }
