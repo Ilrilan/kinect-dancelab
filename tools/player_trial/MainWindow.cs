@@ -1813,16 +1813,14 @@ namespace PlayerTrial
         private const string SceneSetupHintRetry = "Не получилось, покажите на точки ещё раз";
 
         /// <summary>Тексты шага места (S128, T110af3b): заголовки подсказки, строка «Стойте
-        /// на месте» в зоне и строка состояния возврата в зону на шаге показов.</summary>
-        private const string SceneSetupPlaceTitleLeft = "Сместитесь на шаг влево";
+        /// на месте» в зоне и строка состояния возврата в зону на шаге показов; значения — в SceneSetupTexts (T111f8aj).</summary>
+        private const string SceneSetupPlaceTitleLeft = SceneSetupTexts.SceneSetupPlaceTitleLeft;
 
-        private const string SceneSetupPlaceTitleRight = "Сместитесь на шаг вправо";
+        private const string SceneSetupPlaceTitleRight = SceneSetupTexts.SceneSetupPlaceTitleRight;
 
-        private const string SceneSetupPlaceTitleCenter = "Вернитесь в центр";
+        private const string SceneSetupPlaceTitleCenter = SceneSetupTexts.SceneSetupPlaceTitleCenter;
 
-        private const string SceneSetupZoneReturnLeft = "Вернитесь на шаг влево";
-
-        private const string SceneSetupZoneReturnCenter = "Вернитесь в центр";
+        private const string SceneSetupZoneReturnLeft = SceneSetupTexts.SceneSetupZoneReturnLeft;
 
         // --- Диагностика «Сначала» (T106h): только в режиме регрессии (--regress ...), в обычной
         // игре окно ничего не печатает. Строки копятся в буфер, регрессия сливает их в свой лог. ---

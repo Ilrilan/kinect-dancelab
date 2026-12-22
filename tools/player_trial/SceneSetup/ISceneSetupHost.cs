@@ -56,9 +56,5 @@ namespace PlayerTrial
         double SceneSetupDoneSec { get; }
         string SceneSetupHintDiagonal { get; }
         string SceneSetupHintReady { get; }
-        string SceneSetupPlaceTitleLeft { get; }
-        string SceneSetupPlaceTitleRight { get; }
-        string SceneSetupPlaceTitleCenter { get; }
-        string SceneSetupZoneReturnLeft { get; }
     }
 }

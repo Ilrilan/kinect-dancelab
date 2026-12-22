@@ -60,10 +60,6 @@ namespace PlayerTrial
         double ISceneSetupHost.SceneSetupDoneSec => SceneSetupDoneSec;
         string ISceneSetupHost.SceneSetupHintDiagonal => SceneSetupHintDiagonal;
         string ISceneSetupHost.SceneSetupHintReady => SceneSetupHintReady;
-        string ISceneSetupHost.SceneSetupPlaceTitleLeft => SceneSetupPlaceTitleLeft;
-        string ISceneSetupHost.SceneSetupPlaceTitleRight => SceneSetupPlaceTitleRight;
-        string ISceneSetupHost.SceneSetupPlaceTitleCenter => SceneSetupPlaceTitleCenter;
-        string ISceneSetupHost.SceneSetupZoneReturnLeft => SceneSetupZoneReturnLeft;
 
         // --- Пересылки области настройки сцены (шаблон, шаг 5): тела — в SceneSetupFeature;
         // пересылка снимается, когда вызывающая область сама становится фичей. ---

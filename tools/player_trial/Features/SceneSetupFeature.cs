@@ -57,29 +57,6 @@ namespace PlayerTrial
         /// <summary>До каких часов настройки показывается «Принято» (S112, на глаз: 1,2 с).</summary>
         private double sceneSetupAcceptedUntil = -1.0;
 
-        // === Константы области, переехавшие из MainWindow.cs: их читают только методы области. ===
-
-        /// <summary>Сколько секунд итог быстрой проверки стоит с результатом, потом меню
-        /// открывается само (S126, T110ac).</summary>
-        /// <summary>Смещение игрока для зон мест настройки (S128, на глаз): влево и вправо —
-        /// не меньше этого от центра, зона центра — не дальше разности с гистерезисом (T110af3b).</summary>
-        private const double SetupPlaceShiftM = 0.40;
-
-        /// <summary>Гистерезис зоны места (S128, на глаз): показы места принимаются, пока игрок
-        /// не вышел из зоны больше чем на это (T110af3b).</summary>
-        private const double SetupPlaceHysteresisM = 0.10;
-
-        // Подсказка шага показов (specs/player/trial-labels.md, «Экраны сцены»; S112, T110s2).
-        private const string SceneSetupHintPoints = "Покажите рукой на точку и держите, пока не заполнится кольцо";
-
-        // Строка «Стойте на месте» в зоне шага места (S128, T110af3b).
-        private const string SceneSetupPlaceStay = "Стойте на месте";
-
-        // Строки состояния возврата в зону на шаге показов (S128, T110af3b).
-        private const string SceneSetupZoneReturnRight = "Вернитесь на шаг вправо";
-
-        private const string SceneSetupZoneReturnCenter = "Вернитесь в центр";
-
         internal SceneSetupFeature(ISceneSetupHost host, ISceneSetupView preGame, SessionJournal? journal,
             SceneSetupShowAccept sceneSetupAccept, ISceneCheckActions sceneCheck)
         {
@@ -135,10 +112,6 @@ namespace PlayerTrial
         private double SceneSetupDoneSec => host.SceneSetupDoneSec;
         private string SceneSetupHintDiagonal => host.SceneSetupHintDiagonal;
         private string SceneSetupHintReady => host.SceneSetupHintReady;
-        private string SceneSetupPlaceTitleLeft => host.SceneSetupPlaceTitleLeft;
-        private string SceneSetupPlaceTitleRight => host.SceneSetupPlaceTitleRight;
-        private string SceneSetupPlaceTitleCenter => host.SceneSetupPlaceTitleCenter;
-        private string SceneSetupZoneReturnLeft => host.SceneSetupZoneReturnLeft;
 
         // === Методы области настройки сцены: перенесены из MainWindow.SceneSetup.cs слово в слово (T111f5b). ===
         /// <summary>Полная настройка открыта с шага диагонали (S112, T109t2): прежняя ступень
@@ -256,7 +229,7 @@ namespace PlayerTrial
             sceneSetupAccept.Reset();
             sceneSetupPauseUntil = -1.0;
             preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
-            preGame.SetSceneSetupHint(SceneSetupHintPoints);
+            preGame.SetSceneSetupHint(SceneSetupTexts.SceneSetupHintPoints);
             preGame.SetSceneSetupResult(string.Empty);
             preGame.SetSceneSetupHold(0.0);
             UpdateSceneSetupUi();
@@ -323,7 +296,7 @@ namespace PlayerTrial
             preGame.SetSceneSetupPlaceHint(
                 SceneSetupPlaceTitle(),
                 offsetM is { } o && SceneSetupZoneEnter(o)
-                    ? SceneSetupPlaceStay
+                    ? SceneSetupTexts.SceneSetupPlaceStay
                     : SceneSetupPlaceRemainingText(SceneSetupPlaceRemainingM(offsetM)));
         }
 
@@ -351,46 +324,20 @@ namespace PlayerTrial
             BeginSceneSetupPoints();
         }
 
-        /// <summary>Строка круга над точками (S113, T110af3b): «Круг 1 из 2 · центр».</summary>
-        internal string SceneSetupPassLine()
-        {
-            return "Круг " + sceneSetupRound.ToString(CultureInfo.InvariantCulture)
-                + " из " + SetupMaxRounds.ToString(CultureInfo.InvariantCulture)
-                + " · " + SceneSetupPlaceName(sceneSetupPlace);
-        }
+        /// <summary>Строка круга над точками (S113, T110af3b): «Круг 1 из 2 · центр».
+        /// Тело — в SceneSetupTexts (T111f8aj).</summary>
+        internal string SceneSetupPassLine() => SceneSetupTexts.PassLine(sceneSetupRound, SetupMaxRounds, sceneSetupPlace);
 
-        /// <summary>Имя места круга для строк и журнала (T110af3b): центр, лево, право.</summary>
-        internal string SceneSetupPlaceName(SceneSetupPlace place)
-        {
-            return place switch
-            {
-                SceneSetupPlace.Left => "лево",
-                SceneSetupPlace.Right => "право",
-                _ => "центр",
-            };
-        }
+        /// <summary>Имя места круга для строк и журнала (T110af3b): центр, лево, право.
+        /// Тело — в SceneSetupTexts (T111f8aj).</summary>
+        internal string SceneSetupPlaceName(SceneSetupPlace place) => SceneSetupTexts.PlaceName(place);
 
-        /// <summary>Заголовок шага места (S128, T110af3b).</summary>
-        internal string SceneSetupPlaceTitle()
-        {
-            return sceneSetupPlace switch
-            {
-                SceneSetupPlace.Left => SceneSetupPlaceTitleLeft,
-                SceneSetupPlace.Right => SceneSetupPlaceTitleRight,
-                _ => SceneSetupPlaceTitleCenter,
-            };
-        }
+        /// <summary>Заголовок шага места (S128, T110af3b). Тело — в SceneSetupTexts (T111f8aj).</summary>
+        internal string SceneSetupPlaceTitle() => SceneSetupTexts.PlaceTitle(sceneSetupPlace);
 
-        /// <summary>Строка состояния возврата в зону на шаге показов (S128, T110af3b).</summary>
-        internal string SceneSetupZoneReturnText()
-        {
-            return sceneSetupPlace switch
-            {
-                SceneSetupPlace.Left => SceneSetupZoneReturnLeft,
-                SceneSetupPlace.Right => SceneSetupZoneReturnRight,
-                _ => SceneSetupZoneReturnCenter,
-            };
-        }
+        /// <summary>Строка состояния возврата в зону на шаге показов (S128, T110af3b).
+        /// Тело — в SceneSetupTexts (T111f8aj).</summary>
+        internal string SceneSetupZoneReturnText() => SceneSetupTexts.ZoneReturnText(sceneSetupPlace);
 
         /// <summary>Положение игрока на кадре (S128, T110af3b): X и Z середины плеч и
         /// горизонтальный единичный вектор «влево» (от правого плеча к левому); человека нет
@@ -438,55 +385,21 @@ namespace PlayerTrial
 
         /// <summary>Игрок в зоне места на шаге места (S128, T110af3b): лево — смещение не
         /// меньше SetupPlaceShiftM, право — не больше минус SetupPlaceShiftM, центр — не
-        /// дальше разности сдвига и гистерезиса.</summary>
-        internal bool SceneSetupZoneEnter(double offsetM)
-        {
-            return sceneSetupPlace switch
-            {
-                SceneSetupPlace.Left => offsetM >= SetupPlaceShiftM,
-                SceneSetupPlace.Right => offsetM <= -SetupPlaceShiftM,
-                _ => Math.Abs(offsetM) <= SetupPlaceShiftM - SetupPlaceHysteresisM,
-            };
-        }
+        /// дальше разности сдвига и гистерезиса. Тело — в SceneSetupZoneRule (T111f8aj).</summary>
+        internal bool SceneSetupZoneEnter(double offsetM) => SceneSetupZoneRule.Enter(sceneSetupPlace, offsetM);
 
         /// <summary>Игрок в зоне места с гистерезисом на шаге показов (S128, T110af3b): показы
-        /// принимаются, пока игрок не вышел из зоны больше чем на SetupPlaceHysteresisM.</summary>
-        internal bool SceneSetupZoneAccept(double offsetM)
-        {
-            return sceneSetupPlace switch
-            {
-                SceneSetupPlace.Left => offsetM >= SetupPlaceShiftM - SetupPlaceHysteresisM,
-                SceneSetupPlace.Right => offsetM <= -(SetupPlaceShiftM - SetupPlaceHysteresisM),
-                _ => Math.Abs(offsetM) <= SetupPlaceShiftM,
-            };
-        }
+        /// принимаются, пока игрок не вышел из зоны больше чем на SetupPlaceHysteresisM.
+        /// Тело — в SceneSetupZoneRule (T111f8aj).</summary>
+        internal bool SceneSetupZoneAccept(double offsetM) => SceneSetupZoneRule.Accept(sceneSetupPlace, offsetM);
 
         /// <summary>Сколько метров до зоны места осталось (S128, T110af3b); человека нет —
-        /// вся дистанция места (для центра — его зона).</summary>
-        internal double SceneSetupPlaceRemainingM(double? offsetM)
-        {
-            if (offsetM is { } o)
-            {
-                return sceneSetupPlace switch
-                {
-                    SceneSetupPlace.Left => Math.Max(0.0, SetupPlaceShiftM - o),
-                    SceneSetupPlace.Right => Math.Max(0.0, -SetupPlaceShiftM - o),
-                    _ => Math.Max(0.0, Math.Abs(o) - (SetupPlaceShiftM - SetupPlaceHysteresisM)),
-                };
-            }
-
-            return sceneSetupPlace == SceneSetupPlace.Center
-                ? SetupPlaceShiftM - SetupPlaceHysteresisM
-                : SetupPlaceShiftM;
-        }
+        /// вся дистанция места (для центра — его зона). Тело — в SceneSetupZoneRule (T111f8aj).</summary>
+        internal double SceneSetupPlaceRemainingM(double? offsetM) => SceneSetupZoneRule.RemainingM(sceneSetupPlace, offsetM);
 
         /// <summary>Вторая строка шага места (S128, T110af3b): «Осталось N см», N округлён
-        /// вверх до пяти сантиметров.</summary>
-        internal string SceneSetupPlaceRemainingText(double remainingM)
-        {
-            var cm = Math.Ceiling((remainingM * 100.0) / 5.0) * 5.0;
-            return "Осталось " + cm.ToString("0", CultureInfo.InvariantCulture) + " см";
-        }
+        /// вверх до пяти сантиметров. Тело — в SceneSetupTexts (T111f8aj).</summary>
+        internal string SceneSetupPlaceRemainingText(double remainingM) => SceneSetupTexts.PlaceRemainingText(remainingM);
 
         /// <summary>Прошла ли задержка кива без выбранной кнопки на шаге «Точность низка»
         /// (S130, T110af3b): от открытия шага прошло не меньше AccuracyLowNodDelaySec.</summary>
@@ -538,8 +451,8 @@ namespace PlayerTrial
         {
             return place switch
             {
-                SceneSetupPlace.Left => SetupPlaceShiftM + 0.20,
-                SceneSetupPlace.Right => -(SetupPlaceShiftM + 0.20),
+                SceneSetupPlace.Left => SceneSetupZoneRule.SetupPlaceShiftM + 0.20,
+                SceneSetupPlace.Right => -(SceneSetupZoneRule.SetupPlaceShiftM + 0.20),
                 _ => 0.0,
             };
         }
