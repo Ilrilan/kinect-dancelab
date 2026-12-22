@@ -207,6 +207,7 @@ namespace PlayerTrial
                 if (mediaOk && paused)
                 {
                     TogglePlay(); // снять прямую паузу шага 5a: продолжение с места
+                    Checks.StagePlay(PlaySteps.Playing); // шаг после продолжения ставит проверка: вход шаг не пишет (B7d)
                 }
 
                 await Task.Delay(200);
@@ -324,6 +325,7 @@ namespace PlayerTrial
                     }
 
                     attemptFeature.FinishPlayback(); // драйвер 9a: метод фичи напрямую — событие на ступени PreGame строки не имеет (T111f3b4)
+                    Checks.StagePlay(PlaySteps.Final); // шаг итога ставит проверка: вход шаг не пишет (B7d)
                     var finished = TrialHistory.Load(historyPath);
                     Say("шаг=история-финиш строк=" + finished.Count + (finished.Count > 0
                         ? " done=" + finished[0].Done
