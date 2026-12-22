@@ -79,5 +79,7 @@ namespace DanceLab.View.Tests
         public List<string> Calls { get; } = new List<string>();
         public void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => Calls.Add("CollectFloorSample");
         public string FloorHudLine(CultureInfo inv) { Calls.Add("FloorHudLine"); return "пол: оцениваю"; }
+        public double FloorYm => 0.9;
+        public void ResetFloor() { Calls.Add("ResetFloor"); }
     }
 }

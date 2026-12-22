@@ -252,14 +252,6 @@ namespace PlayerTrial
         IAttemptClock IAttemptHost.MusicTailClock => attemptMusicTailClock;
         IAttemptClock IAttemptHost.FallbackClock => attemptFallbackClock;
         int IAttemptHost.CountdownIndex => countdownBox.SelectedIndex;
-        double IAttemptHost.FloorYm { get => floorYm; set => floorYm = value; }
-        object IAttemptHost.FloorYSync => floorYSync;
-        double? IAttemptHost.RawFloorY { get => rawFloorY; set => rawFloorY = value; }
-        List<double> IAttemptHost.FloorAnkleHeights => floorAnkleHeights;
-        bool IAttemptHost.AnkleReady { get => ankleReady; set => ankleReady = value; }
-        double IAttemptHost.AnkleFloorYm { get => ankleFloorYm; set => ankleFloorYm = value; }
-        long IAttemptHost.LastFloorSampleUs { get => lastFloorSampleUs; set => lastFloorSampleUs = value; }
-        FloorSource IAttemptHost.FloorSource { get => floorSource; set => floorSource = value; }
         TrialParams IAttemptHost.TrialParams => trialParams;
         CanonicalFrame? IAttemptHost.StopPoseDemoFrame { get => stopPoseDemoFrame; set => stopPoseDemoFrame = value; }
         double IAttemptHost.StopPoseStartClock { get => stopPoseStartClock; set => stopPoseStartClock = value; }

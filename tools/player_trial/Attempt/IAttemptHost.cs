@@ -58,16 +58,6 @@ namespace PlayerTrial
         /// контрол окну не передаётся (T111f5e).</summary>
         int CountdownIndex { get; }
 
-        // --- пол сцены и калибровка пола (общие с областью сцены) ---
-        double FloorYm { get; set; }
-        object FloorYSync { get; }
-        double? RawFloorY { get; set; }
-        List<double> FloorAnkleHeights { get; }
-        bool AnkleReady { get; set; }
-        double AnkleFloorYm { get; set; }
-        long LastFloorSampleUs { get; set; }
-        FloorSource FloorSource { get; set; }
-
         // --- пороги оценки (общие) и состояние позы остановки и ожидания ---
         TrialParams TrialParams { get; }
         CanonicalFrame? StopPoseDemoFrame { get; set; }

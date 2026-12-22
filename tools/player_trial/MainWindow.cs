@@ -947,14 +947,7 @@ namespace PlayerTrial
         // пол сцены (S15 + T17): валидный FloorY Kinect-кадра приоритетен, fallback — лодыжки
         // (2-й перцентиль высот, скользящее окно)
         private const int FloorRecalcTicks = 30; // пересчёт по лодыжкам не чаще раза в секунду (тики по 33 мс)
-        private readonly List<double> floorAnkleHeights = new List<double>();
-        private double ankleFloorYm;   // 2-й перцентиль лодыжек (S15)
-        private bool ankleReady;
-        private double floorYm;        // итоговый пол сцены: FloorY трекера или ankleFloorYm
-        private FloorSource floorSource = FloorSource.Estimating;
-        private long lastFloorSampleUs = -1;
-        private readonly object floorYSync = new object();
-        private double? rawFloorY; // FloorY последнего сырого кадра сенсора (T17)
+        private double floorYm => sceneFeature.FloorYm; // T111f8aa: пол хранит SceneFeature; имя прежнее, чтобы код окна не менялся
         /// <summary>Измеренная сенсором высота пола прямо под камерой, м (S133); NaN — плоскости пола
         /// ещё не было. Служит разницей для сдвига запасного пола и показом «рядом» на параметрах сцены.</summary>
         private double measuredFloorHeightM = double.NaN;

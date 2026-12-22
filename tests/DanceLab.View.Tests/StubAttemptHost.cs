@@ -38,11 +38,7 @@ namespace DanceLab.View.Tests
         public DateTime RestartClockGuardUtcValue = DateTime.MinValue, RestartClockStartUtcValue = DateTime.MinValue;
         public int RestartClockFixesValue, RestartDiagRunValue;
         public List<string> RestartDiagLinesValue = new List<string>();
-        public bool AnkleReadyValue = false, StartGateSessionDemoValue = false;
-        public double AnkleFloorYmValue, FloorYmValue = 0.9;
-        public double? RawFloorYValue = null;
-        public long LastFloorSampleUsValue = -1;
-        public FloorSource FloorSourceValue = FloorSource.Estimating;
+        public bool StartGateSessionDemoValue = false;
         public CanonicalFrame? StopPoseDemoFrameValue = null, StartGateDemoFrameValue = null;
         public double StopPoseStartClockValue;
 
@@ -118,14 +114,6 @@ namespace DanceLab.View.Tests
         public IAttemptClock MusicTailClock => MusicTailClockValue;
         public IAttemptClock FallbackClock => FallbackClockValue;
         public int CountdownIndex => CountdownIndexValue;
-        public double FloorYm { get => FloorYmValue; set => FloorYmValue = value; }
-        public object FloorYSync => new object();
-        public double? RawFloorY { get => RawFloorYValue; set => RawFloorYValue = value; }
-        public List<double> FloorAnkleHeights => new List<double>();
-        public bool AnkleReady { get => AnkleReadyValue; set => AnkleReadyValue = value; }
-        public double AnkleFloorYm { get => AnkleFloorYmValue; set => AnkleFloorYmValue = value; }
-        public long LastFloorSampleUs { get => LastFloorSampleUsValue; set => LastFloorSampleUsValue = value; }
-        public FloorSource FloorSource { get => FloorSourceValue; set => FloorSourceValue = value; }
         public TrialParams TrialParams => new TrialParams();
         public CanonicalFrame? StopPoseDemoFrame { get => StopPoseDemoFrameValue; set => StopPoseDemoFrameValue = value; }
         public double StopPoseStartClock { get => StopPoseStartClockValue; set => StopPoseStartClockValue = value; }

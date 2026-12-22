@@ -532,10 +532,7 @@ namespace PlayerTrial
                 old.Source.FrameReceived -= TrackFloorY;
             }
 
-            lock (floorYSync)
-            {
-                rawFloorY = null; // сенсор остановлен — пол снова от лодыжек или «оцениваю»
-            }
+            sceneFeature.ClearRawFloor(); // сенсор остановлен — пол снова от лодыжек или «оцениваю»
             await Task.Run(() =>
             {
                 try
@@ -587,10 +584,7 @@ namespace PlayerTrial
 
             session = null;
             preGame.SetSensor(false); // окно закрыто, «Перезаписать мерки» недоступна (S67, T71)
-            lock (floorYSync)
-            {
-                rawFloorY = null;
-            }
+            sceneFeature.ClearRawFloor();
 
             StopSessionRecorder(); // запись скелета останавливается раньше журнала (T110ad2, контракт «Закрытие»)
             journal?.Note("event", "запись скелета: " + sessionSkeletonFrames.ToString(CultureInfo.InvariantCulture)

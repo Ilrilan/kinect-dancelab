@@ -41,30 +41,6 @@ namespace PlayerTrial
     /// закрытые поля окна остаются закрытыми.</summary>
     internal interface ISceneHost
     {
-        /// <summary>Время последнего учтённого сэмпла пола, мкс: дедуп пола на кадр (T17); сброс — Play.</summary>
-        long LastFloorSampleUs { get; set; }
-
-        /// <summary>Окно высот лодыжек (до 300 значений, S15): фича дописывает, Play сбрасывает.</summary>
-        List<double> FloorAnkleHeights { get; }
-
-        /// <summary>Оценка пола по лодыжкам готова (S15): пишет RecalcFloor, сбрасывает Play.</summary>
-        bool AnkleReady { get; set; }
-
-        /// <summary>2-й перцентиль высот лодыжек, м (S15).</summary>
-        double AnkleFloorYm { get; set; }
-
-        /// <summary>Блокировка сырого FloorY: пишут кадр трекера и остановка сенсора (Capture, Play).</summary>
-        object FloorYSync { get; }
-
-        /// <summary>FloorY последнего сырого кадра сенсора, м (T17); null — пола от трекера нет.</summary>
-        double? RawFloorY { get; set; }
-
-        /// <summary>Источник итогового пола: трекер, лодыжки, оцениваю (T17/S15).</summary>
-        FloorSource FloorSource { get; set; }
-
-        /// <summary>Итоговый пол сцены, м: пишет UpdateFloor; читают Play, Capture, Tutorial, Login.</summary>
-        double FloorYm { get; set; }
-
         /// <summary>Измеренная высота пола прямо под камерой, м (S133); NaN — ещё не было. Читает SceneCheck.</summary>
         double MeasuredFloorHeightM { get; set; }
 
@@ -90,6 +66,12 @@ namespace PlayerTrial
 
         /// <summary>Строка HUD «Пол: …» (S15).</summary>
         string FloorHudLine(CultureInfo inv);
+
+        /// <summary>Итоговый пол сцены, м: чтение пола попыткой (правило 10, T111f8aa).</summary>
+        double FloorYm { get; }
+
+        /// <summary>Сброс пола при сбросе калибровки тела (спека: «сброс калибровки зовёт сцену»).</summary>
+        void ResetFloor();
     }
 
     /// <summary>Фича «3D сцена и привязка сцены» (T111f5b): живой вид сцены сенсора (S16) и расчёт
@@ -103,19 +85,77 @@ namespace PlayerTrial
 
         // члены окна вне области, которые перенесённые тела зовут по именам: чтение и запись через
         // поверхность, имена сохранены — перенесённые тела не менялись (образец: TutorialFeature)
-        private long lastFloorSampleUs { get => host.LastFloorSampleUs; set => host.LastFloorSampleUs = value; }
-        private List<double> floorAnkleHeights => host.FloorAnkleHeights;
-        private bool ankleReady { get => host.AnkleReady; set => host.AnkleReady = value; }
-        private double ankleFloorYm { get => host.AnkleFloorYm; set => host.AnkleFloorYm = value; }
-        private object floorYSync => host.FloorYSync;
-        private double? rawFloorY { get => host.RawFloorY; set => host.RawFloorY = value; }
-        private FloorSource floorSource { get => host.FloorSource; set => host.FloorSource = value; }
-        private double floorYm { get => host.FloorYm; set => host.FloorYm = value; }
         private double measuredFloorHeightM { get => host.MeasuredFloorHeightM; set => host.MeasuredFloorHeightM = value; }
         private SceneSettings scene => host.Scene;
         private PlayerSession? session => host.Session;
         private int tick => host.Tick;
         private int NearestUserId(SkeletonFrame frame, string trackerId) => host.NearestUserId(frame, trackerId);
+
+        // --- Состояние пола (правило 10, T111f8aa): хранится во фиче, прежде это были поля окна.
+        // Начальные значения те же. rawFloorY пишется и читается под блокировкой floorYSync:
+        // писатели — поток кадров сенсора (TrackFloorY) и остановка сенсора (ClearRawFloor). ---
+        private long lastFloorSampleUs = -1;
+        private readonly List<double> floorAnkleHeights = new List<double>();
+        private bool ankleReady;
+        private double ankleFloorYm;
+        private readonly object floorYSync = new object();
+        private double? rawFloorY;
+        private FloorSource floorSource = FloorSource.Estimating;
+        private double floorYm;
+
+        /// <summary>Итоговый пол сцены для окна (тик, вход, обучение): чтение без блокировки,
+        /// как прежде читалось поле окна.</summary>
+        internal double FloorYm => floorYm;
+
+        /// <summary>Сенсор остановлен: сырого пола от трекера нет, пол снова от лодыжек или
+        /// «оцениваю». Зовёт окно (StopAsync, StopNow); тело прежних двух блокировок окна.</summary>
+        internal void ClearRawFloor()
+        {
+            lock (floorYSync)
+            {
+                rawFloorY = null;
+            }
+        }
+
+        /// <summary>Сброс пола при сбросе калибровки тела (спека: «сброс калибровки зовёт сцену»):
+        /// тело прежних строк ResetBodyCalibration попытки, порядок записей тот же.</summary>
+        internal void ResetFloor()
+        {
+            ClearRawFloor();
+            floorAnkleHeights.Clear();
+            ankleReady = false;
+            ankleFloorYm = 0;
+            lastFloorSampleUs = -1;
+            floorSource = FloorSource.Estimating;
+            floorYm = 0;
+        }
+
+        // --- Доступ тестов к состоянию пола (T111f8aa): на игру не влияет. ---
+        internal long LastFloorSampleUsForChecks { get => lastFloorSampleUs; set => lastFloorSampleUs = value; }
+        internal List<double> FloorAnkleHeightsForChecks => floorAnkleHeights;
+        internal bool AnkleReadyForChecks { get => ankleReady; set => ankleReady = value; }
+        internal double AnkleFloorYmForChecks { get => ankleFloorYm; set => ankleFloorYm = value; }
+        internal double? RawFloorYForChecks
+        {
+            get
+            {
+                lock (floorYSync)
+                {
+                    return rawFloorY;
+                }
+            }
+
+            set
+            {
+                lock (floorYSync)
+                {
+                    rawFloorY = value;
+                }
+            }
+        }
+
+        internal FloorSource FloorSourceForChecks { get => floorSource; set => floorSource = value; }
+        internal double FloorYmForChecks { get => floorYm; set => floorYm = value; }
 
         // элементы показа: имена прежние — тела методов не менялись
         private SceneCanvas sceneFront => view.SceneFront;
@@ -149,6 +189,10 @@ namespace PlayerTrial
         void ISceneActions.CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => CollectFloorSample(pose, deviceTimeUs);
 
         string ISceneActions.FloorHudLine(CultureInfo inv) => FloorHudLine(inv);
+
+        double ISceneActions.FloorYm => floorYm;
+
+        void ISceneActions.ResetFloor() => ResetFloor();
 
         /// <summary>Пол сцены (S15): за кадр — минимум высот валидных лодыжек ближайшего пользователя, окно до 300 значений.</summary>
         internal void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs)

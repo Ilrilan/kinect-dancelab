@@ -33,14 +33,6 @@ namespace PlayerTrial
         TextBlock ISceneView.SceneStats => sceneStats;
         TextBlock ISceneView.SceneNoSensor => sceneNoSensor;
 
-        long ISceneHost.LastFloorSampleUs { get => lastFloorSampleUs; set => lastFloorSampleUs = value; }
-        List<double> ISceneHost.FloorAnkleHeights => floorAnkleHeights;
-        bool ISceneHost.AnkleReady { get => ankleReady; set => ankleReady = value; }
-        double ISceneHost.AnkleFloorYm { get => ankleFloorYm; set => ankleFloorYm = value; }
-        object ISceneHost.FloorYSync => floorYSync;
-        double? ISceneHost.RawFloorY { get => rawFloorY; set => rawFloorY = value; }
-        FloorSource ISceneHost.FloorSource { get => floorSource; set => floorSource = value; }
-        double ISceneHost.FloorYm { get => floorYm; set => floorYm = value; }
         double ISceneHost.MeasuredFloorHeightM { get => measuredFloorHeightM; set => measuredFloorHeightM = value; }
         SceneSettings ISceneHost.Scene => scene;
         PlayerSession? ISceneHost.Session => session;

@@ -95,14 +95,6 @@ namespace PlayerTrial
         private string? currentCamera => Views.CurrentCamera;
         private int viewCount => Views.ViewCount;
         private string secondViewCamera => Views.SecondViewCamera;
-        private double floorYm { get => host.FloorYm; set => host.FloorYm = value; }
-        private object floorYSync => host.FloorYSync;
-        private double? rawFloorY { get => host.RawFloorY; set => host.RawFloorY = value; }
-        private List<double> floorAnkleHeights => host.FloorAnkleHeights;
-        private bool ankleReady { get => host.AnkleReady; set => host.AnkleReady = value; }
-        private double ankleFloorYm { get => host.AnkleFloorYm; set => host.AnkleFloorYm = value; }
-        private long lastFloorSampleUs { get => host.LastFloorSampleUs; set => host.LastFloorSampleUs = value; }
-        private FloorSource floorSource { get => host.FloorSource; set => host.FloorSource = value; }
         private TrialParams trialParams => host.TrialParams;
         private CanonicalFrame? stopPoseDemoFrame { get => host.StopPoseDemoFrame; set => host.StopPoseDemoFrame = value; }
         private double stopPoseStartClock { get => host.StopPoseStartClock; set => host.StopPoseStartClock = value; }
@@ -363,7 +355,7 @@ namespace PlayerTrial
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score = true)
         {
             return UserBodyStep.Step(() => track, body, t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, paused, score,
-                CollectFloorSample, () => floorYm, ReferenceEquals(body, soloBody) ? FollowSoloCalibration : null, out userFrame);
+                CollectFloorSample, () => Scene.FloorYm, ReferenceEquals(body, soloBody) ? FollowSoloCalibration : null, out userFrame);
         }
 
         /// <summary>Применение закрытой калибровки соло (T111f8u): три прежние строки блока
@@ -399,16 +391,7 @@ namespace PlayerTrial
         internal void ResetBodyCalibration()
         {
             soloBody.Calibration.Reset();
-            lock (floorYSync)
-            {
-                rawFloorY = null;
-            }
-            floorAnkleHeights.Clear();
-            ankleReady = false;
-            ankleFloorYm = 0;
-            lastFloorSampleUs = -1;
-            floorSource = FloorSource.Estimating;
-            floorYm = 0;
+            Scene.ResetFloor();
             if (track != null)
             {
                 ghostLen = GhostLengths.FromLeg(track.LegLengthM);
