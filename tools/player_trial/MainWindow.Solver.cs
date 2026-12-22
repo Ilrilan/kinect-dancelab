@@ -36,21 +36,12 @@ namespace PlayerTrial
     {
 
         /// <summary>Гейт покрытия (T14/P0.4): валидных костей в сравнении не меньше MinCoverageBones.</summary>
-        private bool CoverageOk(TrialComparison comparison) =>
-            (int)Math.Round(comparison.Coverage * CanonicalFrame.BoneCount) >= trialParams.MinCoverageBones;
+        private bool CoverageOk(TrialComparison comparison) => trialParams.CoverageOk(comparison);
 
 
         /// <summary>Кривая мёртвой зоны/насыщения скорера (TrialParams) на одном среднем отклонении:
         /// 1 - clamp((clamp(mean, 0, Saturation) - DeadZone) / (Saturation - DeadZone), 0, 1) (S22).</summary>
-        private double PoseScore01(double meanDevRad)
-        {
-            var dead = trialParams.DeadZone;
-            var sat = trialParams.Saturation;
-            var span = Math.Max(sat - dead, 1e-9);
-            var clamped = Math.Max(0.0, Math.Min(meanDevRad, sat));
-            var x = Math.Max(0.0, Math.Min((clamped - dead) / span, 1.0));
-            return 1.0 - x;
-        }
+        private double PoseScore01(double meanDevRad) => trialParams.PoseScore01(meanDevRad);
 
 
         /// <summary>Место завершено пятью показами (S113, T110s2; круги и места T110af3b):

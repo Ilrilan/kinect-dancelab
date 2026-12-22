@@ -36,6 +36,22 @@ namespace DanceLab.Core.Canonical
         /// <summary>Вес доли движения в балле кадра (player/trial-scoring-motion): 1 — доля движения
         /// применяется; 0 — балл кадра равен баллу формы без доли (измерение --scan-still и отладка, T109x2).</summary>
         public double MotionWeight { get; set; } = 1.0;
+
+        /// <summary>Гейт покрытия (T14/P0.4): валидных костей в сравнении не меньше MinCoverageBones.</summary>
+        public bool CoverageOk(TrialComparison comparison) =>
+            (int)Math.Round(comparison.Coverage * CanonicalFrame.BoneCount) >= MinCoverageBones;
+
+        /// <summary>Кривая мёртвой зоны/насыщения скорера (TrialParams) на одном среднем отклонении:
+        /// 1 - clamp((clamp(mean, 0, Saturation) - DeadZone) / (Saturation - DeadZone), 0, 1) (S22).</summary>
+        public double PoseScore01(double meanDevRad)
+        {
+            var dead = DeadZone;
+            var sat = Saturation;
+            var span = Math.Max(sat - dead, 1e-9);
+            var clamped = Math.Max(0.0, Math.Min(meanDevRad, sat));
+            var x = Math.Max(0.0, Math.Min((clamped - dead) / span, 1.0));
+            return 1.0 - x;
+        }
     }
 
     /// <summary>Снимок оценки на момент Update (player/trial S5).</summary>
