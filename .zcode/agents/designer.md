@@ -3,7 +3,7 @@ name: designer
 description: "Visual acceptance critic for DanceLab UI (sensor_view now; Studio/Player later). Launches the WPF viewer on a recording or live sensor, captures window screenshots via Bash, then judges the render against the numbered visual criteria from the spec given in the dispatch: ghost silhouette, skeletons, face label, window layout. Code stays untouched; verdicts only. Report in Russian."
 color: yellow
 model: account:zai-individual-coding-plan/GLM-5.3-Flash
-thoughtLevel: max
+thoughtLevel: high
 tools: [Read, Bash]
 ---
 

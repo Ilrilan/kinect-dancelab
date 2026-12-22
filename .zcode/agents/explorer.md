@@ -3,7 +3,7 @@ name: explorer
 description: "Cheap read-only fact gatherer for DanceLab: API tables, inventories, 'where does X live', frequency counts, checking exports and call sites. Never writes prose deliverables or code; returns facts with file:line references. Dispatch with exact paths and a budget. Report in Russian."
 color: green
 model: account:zai-individual-coding-plan/GLM-5.3-Flash
-thoughtLevel: max
+thoughtLevel: high
 tools: [Read, Bash]
 ---
 

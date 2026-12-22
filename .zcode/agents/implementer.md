@@ -3,7 +3,7 @@ name: implementer
 description: "Cheap code executor for DanceLab. Implements ONE task from a confirmed SDD contract: code plus tests plus a build/test run. The PM writes the brief with exact paths, budget and the contract section; the implementer never talks to the owner, never commits, never edits specs. Report in Russian."
 color: blue
 model: account:zai-individual-coding-plan/GLM-5.3-Flash
-thoughtLevel: max
+thoughtLevel: high
 tools: [Read, Edit, Write, Bash]
 ---
 

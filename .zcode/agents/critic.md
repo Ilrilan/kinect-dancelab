@@ -3,7 +3,7 @@ name: critic
 description: "Second-circuit checklist verifier for DanceLab. The PM (first circuit) reviews the diff deeply and hands you a numbered checklist built from scenarios, contract, requirements and environment. You verify each item mechanically against the code and by independently running the checks. Read-only: edit nothing. Report in Russian."
 color: red
 model: account:zai-individual-coding-plan/GLM-5.3-Flash
-thoughtLevel: max
+thoughtLevel: high
 tools: [Read, Bash]
 ---
 
