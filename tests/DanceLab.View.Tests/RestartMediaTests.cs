@@ -169,6 +169,35 @@ namespace DanceLab.View.Tests
             public void RestartDiag(string who, string extra) => Diag.Add(who); public void SetStatus(string text) => Statuses.Add(text);
             public RecordingClock Fallback { get; } = new RecordingClock();
             public IAttemptClock FallbackClock => Fallback;
+
+            // --- T111f8x2: контракт IRestartOwner дополнен телами группы «отсчёт и рестарт»
+            // (AttemptRestart); реализации ниже — только для сборки, факты этого файла их не зовут ---
+            public bool MusicEnded { get; set; }
+            public double SpeedSoundStep { get; } = 1.0;
+            public System.Diagnostics.Stopwatch RestartDiagClock { get; } = new System.Diagnostics.Stopwatch();
+            public int RestartDiagRun { get; set; }
+            public List<string> RestartDiagLines { get; } = new List<string>();
+            public int CountdownIndex { get; set; }
+            public DanceLab.Core.Canonical.CanonicalTrack? Track { get; set; }
+            public string Seq { get; } = "seq";
+            public string? Regress { get; set; }
+            public DanceLab.Core.Canonical.TrialParams TrialParams { get; } = new DanceLab.Core.Canonical.TrialParams();
+            public IAttemptBody SoloBody { get; } = new StubAttemptBody();
+            public string AttemptPlayersText() => "игроки";
+            public void HideFinalOverlayCore() { }
+            public void SetPauseMenuCore(bool open) { }
+            public void ClosePauseCameraScreensCore() { }
+            public void UpdatePlayButton() { }
+            public void StepTo(string step) { }
+            public void StepByFlags() { }
+            public bool StartGateWanted() => false;
+            public void TogglePlay() { }
+            public void AppendAttemptsForAll(bool done, double sec) { }
+            public void ResetStopPoseTrackers() { }
+            public void ResetStartGateHold() { }
+            public bool DuoAttemptOn() => false;
+            public void StartDuoAttempt() { }
+            public double ClockSeconds() => 0;
         }
 
         /// <summary>Часы резерва с подсчётом перезапусков (IAttemptClock): общий StubAttemptClock

@@ -162,6 +162,11 @@ namespace PlayerTrial
         // связей (входы с прежними именами, узкая поверхность IPlaybackOwner) ---
         private readonly AttemptPlayback playback;
 
+        // --- отсчёт и рестарт (T111f8x2): старт попытки, полный отсчёт и его тик, рестарт с нуля
+        // и выход из ожидания начальной позы — в Attempt/AttemptRestart.cs; фича — владелец
+        // связей (входы с прежними именами, узкая поверхность IRestartOwner) ---
+        private readonly AttemptRestart restart;
+
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2); контролы
         /// вида не передаются (T111f5e): показ — через IAttemptView.</summary>
         public AttemptFeature(IAttemptHost host,
@@ -211,6 +216,7 @@ namespace PlayerTrial
             this.viewsFactory = views;
             this.sceneFactory = scene;
             playback = new AttemptPlayback(game, state, media, media2, speedMedia, countdownTimer, journal, this); // управление воспроизведением (T111f8w)
+            restart = new AttemptRestart(game, state, media, media2, speedMedia, countdownTimer, journal, this); // отсчёт и рестарт (T111f8x2)
         }
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
@@ -663,97 +669,22 @@ namespace PlayerTrial
 
         /// <summary>Полный отсчёт попытки заново (S14, T109m5): число секунд из «Отсчёт», текст и
         /// кольцо с полного значения, таймер перезапускается — тики прежнего отсчёта не долетают.
-        /// Вход (T111f3c1a): в конце группы — переход Countdown.</summary>
-        internal void RestartAttemptCountdown()
-        {
-            RestartAttemptCountdownCore();
-            StepTo(PlaySteps.Countdown); // отсчёт попытки 3-5 с (S14)
-        }
-
-        /// <summary>Ядро отсчёта попытки (T111f3c1a): прежнее тело без перехода; зовут вход
-        /// и чужие группы (старт попытки, рестарт, выход из ожидания позы).</summary>
-        private void RestartAttemptCountdownCore()
-        {
-            var idx = countdownIndex;
-            countdownRemaining = idx == 0 ? 3 : idx == 1 ? 4 : 5;
-            game.SetCountdown(countdownRemaining);
-            game.SetCountdownOverlay(uiMode != UiMode.Game); // в игре отсчёт рисует игровой слой
-            game.ShowCountdown(countdownRemaining);
-            countdownTimer.Stop(); // старые тики прежнего отсчёта не долетают (T109m5)
-            countdownTimer.Start();
-        }
+        /// Вход (T111f3c1a): в конце группы — переход Countdown.
+        /// Тело — в AttemptRestart (T111f8x2).</summary>
+        internal void RestartAttemptCountdown() => restart.RestartAttemptCountdown();
 
 
         /// <summary>Попытка (S14): пауза видео и обратный отсчёт 3-5 с поверх сцены; по нулю рестарт с нуля (скорер тоже сбрасывается).
         /// Кнопка «Старт» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.
         /// Вход (T111f3c1a): промежуточный переход Paused после постановки на паузу (носитель
-        /// стоит до отсчёта), затем шаг ядра рестарта — WaitStartPose — или Countdown.</summary>
-        internal void StartAttempt()
-        {
-            journal?.Note("event", "попытка: " + (track != null ? opts.Seq : "без записи")
-                + ", игроки " + AttemptPlayersText()); // начало попытки (T110ad2, контракт «Явные причины»)
-            HideFinalOverlayCore(); // T20: новый заход — финального экрана быть не должно (ядро: своя группа, T111f3c1a)
-            SetPauseMenuCore(false); // старт попытки закрывает меню паузы (S103)
-            ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            stopPoseRollback = false; // попытка начнётся с нуля: отметка отката не нужна (S102)
-            resumeCountdown = false; // старт попытки перебивает отсчёт «Приготовиться», если шёл
-            game.ShowPrepare(null);
-            if (mediaOk && !paused)
-            {
-                media.Pause();
-                paused = true;
-                UpdatePlayButton();
-            }
-
-            StepByFlags(); // промежуточный шаг по полям после постановки носителя на паузу (до пуска или перезапуска отсчёта)
-            if (viewCount == 2 && media2Ok)
-            {
-                media2.Pause(); // старт попытки: носитель на паузе — оба вида стоят (S131)
-            }
-
-            if (speedSoundFile != null)
-            {
-                speedMedia.Pause(); // старт попытки: носитель на паузе — и второй (T106b)
-            }
-
-            if (StartGateWanted())
-            {
-                // Начало через ожидание начальной позы (S104, T109n): носитель на нуле и стоит,
-                // отсчёт попытки начнётся после того, как поза track.Sample(0) удержана;
-                // без сенсора ожидания нет — обычный отсчёт, как раньше (S105)
-                StepTo(RestartFromZeroCore(viaStartGate: true)); // шаг, который вернуло ядро (T111f3c1a)
-                return;
-            }
-
-            RestartAttemptCountdownCore(); // повторный клик во время отсчёта перезапускает отсчёт
-            StepTo(PlaySteps.Countdown); // отсчёт попытки (S14)
-        }
+        /// стоит до отсчёта), затем шаг ядра рестарта — WaitStartPose — или Countdown.
+        /// Тело — в AttemptRestart (T111f8x2).</summary>
+        internal void StartAttempt() => restart.StartAttempt();
 
 
-        internal void CountdownTick()
-        {
-            countdownRemaining--;
-            if (countdownRemaining > 0)
-            {
-                game.SetCountdown(countdownRemaining);
-                game.ShowCountdown(countdownRemaining);
-                return;
-            }
-
-            countdownTimer.Stop();
-            journal?.Reason("часы: отсчёт"); // возобновление и рестарт по нулю отсчёта — не ввод (T110ad2, контракт «Явные причины»)
-            game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
-            game.ShowCountdown(null);
-            if (resumeCountdown)
-            {
-                resumeCountdown = false;
-                game.ShowPrepare(null);
-                TogglePlay(); // конец отсчёта «Приготовиться»: продолжение с места отката (S102)
-                return;
-            }
-
-            RestartFromZero();
-        }
+        /// <summary>Тик отсчёта: до нуля — рестарт с нуля (или продолжение с отката по отсчёту
+        /// «Приготовиться»). Тело — в AttemptRestart (T111f8x2).</summary>
+        internal void CountdownTick() => restart.CountdownTick();
 
 
         /// <summary>
@@ -874,99 +805,16 @@ namespace PlayerTrial
         /// с <paramref name="viaStartGate"/> = true — при сенсорной сессии трек остаётся стоять на
         /// нуле, идёт ожидание позы track.Sample(0), отсчёт попытки начнётся после него; без сенсора
         /// ожидания нет, поведение прежнее (S105). Внутренний вызов по концу отсчёта (CountdownTick)
-        /// идёт без гейта: он и есть пуск после ожидания.</summary>
-        internal void RestartFromZero(bool viaStartGate = false)
-        {
-            if (previewMode) { return; } // показ (S106, T109o2): «Сначала» в режиме показа не работает; без перехода (T111f3c1a)
-            StepTo(RestartFromZeroCore(viaStartGate)); // шаг, который вернуло ядро (T111f3c1a)
-        }
+        /// идёт без гейта: он и есть пуск после ожидания.
+        /// Тело — в AttemptRestart (T111f8x2).</summary>
+        internal void RestartFromZero(bool viaStartGate = false) => restart.RestartFromZero(viaStartGate);
 
         /// <summary>Ядро рестарта с нуля (T111f3c1a): прежнее тело без перехода, возвращает шаг
         /// по своим условиям — WaitStartPose (через ожидание позы), Countdown (отсчёт
-        /// перезапущен) или Playing (пуск с нуля); зовут вход и чужие группы (TogglePlay на
-        /// конце трека, старт попытки, показ перед носителем).</summary>
-        private string RestartFromZeroCore(bool viaStartGate = false)
-        {
-            // «Сначала» во время отсчёта (T109m5): перезапускает отсчёт попытки с полного значения —
-            // трек стоит на нуле, тики прежнего отсчёта не долетают, по конце отсчёта пуск с нуля
-            // ровно один; до правки устаревший тик звал RestartFromZero повторно посреди танца
-            var duringCountdown = countdownTimer.IsEnabled;
-            // Ожидание начальной позы (S104, T109n): носитель ставится на нуль и стоит, как в ветке
-            // перезапущенного отсчёта, но вместо отсчёта — ожидание позы track.Sample(0)
-            var gateHere = viaStartGate && StartGateWanted();
-            var stoppedAtZero = duringCountdown || gateHere;
-            if (opts.Regress != null)
-            {
-                // T106h: старт окна диагностики «Сначала» — состояние до каких-либо изменений
-                restartDiagClock.Restart();
-                restartDiagRun++;
-                var dinv = CultureInfo.InvariantCulture;
-                restartDiagLines.Add("диаг R#" + restartDiagRun.ToString(dinv) + " нажатие clock="
-                    + ClockSeconds().ToString("0.000", dinv) + " mediaOk=" + mediaOk + " videoOk=" + videoOk
-                    + " paused=" + paused + " musicEnded=" + musicEnded
-                    + " speedOpened=" + speedSoundOpened + " speedStep=" + speedSoundStep.ToString("0.0", dinv)
-                    + " mediaRatio=" + media.SpeedRatio.ToString("0.00", dinv));
-            }
-
-            AppendAttemptsForAll(done: false, sec: ClockSeconds()); // прерванная попытка до сброса оценки (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
-            HideFinalOverlayCore(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт (ядро: своя группа, T111f3c1a)
-            SetPauseMenuCore(false); // рестарт закрывает меню паузы (S103): паузы больше нет
-            ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            stopPoseRollback = false; // отметка отката живёт до «Продолжить»: рестарт её снимает
-            resumeCountdown = false; // рестарт перебивает отсчёт «Приготовиться», если шёл
-            game.ShowPrepare(null);
-            ResetStopPoseTrackers(); // удержание позы начинается заново на новой попытке (S101)
-            musicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
-            ResetStartGateHold(); // удержание позы ожидания начинается заново (S104)
-            startGate = gateHere; // рестарт и пуск по концу отсчёта гейт закрывают
-            if (stoppedAtZero)
-            {
-                paused = true; // трек стоит на нуле до конца отсчёта (T109m5) или выхода из ожидания позы (T109n)
-            }
-            else
-            {
-                paused = false;
-            }
-
-            lastScore = null;
-            lastScoredT = double.NaN;
-            coverageSum = 0;
-            coverageCount = 0;
-            if (track != null)
-            {
-                scorer = new TrialScorer(track, trialParams);
-            }
-
-            userHeading.Reset(); // разворот взгляда живой позы (S39) начинается заново
-
-            if (DuoAttemptOn())
-            {
-                // закрепление игроков по местам на попытке и их счётчики (trial-duel,
-                // раздел 4 «Ход попытки», T107d); счётчики пары созданы выше по track
-                StartDuoAttempt();
-            }
-
-            RestartMedia.FromZero(this, media, media2, speedMedia, stoppedAtZero); // перезапуск носителей с нуля (T111f8x1)
-
-            if (gateHere)
-            {
-                // Отсчёт отменён: ожидание начальной позы (S104) — отсчёт попытки начнётся,
-                // когда поза будет удержана (UpdateStartGateTick), тики прежнего не долетают
-                countdownTimer.Stop();
-                countdownRemaining = 0;
-                game.SetCountdownOverlay(false); // ожидание позы: отсчёта нет, оверлей скрыт
-                game.ShowCountdown(null);
-            }
-            else if (duringCountdown)
-            {
-                // Полный отсчёт попытки заново (T109m5): по его конце CountdownTick зовёт
-                // RestartFromZero ещё раз — уже вне отсчёта, тот даёт единственный пуск с нуля
-                RestartAttemptCountdownCore(); // ядро: переход пишет вход RestartFromZero (T111f3c1a)
-            }
-
-            UpdatePlayButton();
-            return gateHere ? PlaySteps.WaitStartPose : (duringCountdown ? PlaySteps.Countdown : PlaySteps.Playing); // шаг по условиям ядра (T111f3c1a)
-        }
+        /// перезапущен) или Playing (пуск с нуля); зовут явная реализация IPlaybackOwner и
+        /// IAttemptActions.BeginPreview.
+        /// Тело — в AttemptRestart (T111f8x2).</summary>
+        private string RestartFromZeroCore(bool viaStartGate = false) => restart.RestartFromZeroCore(viaStartGate);
 
         /// <summary>
         /// Тик позы остановки фичи (S101, S107): собирает кадры игроков в переиспользуемый массив
@@ -1133,20 +981,9 @@ namespace PlayerTrial
         /// CountdownRestart строки WaitStartPose | StartPoseHeld (S104, T111f3b4): тело —
         /// прежние строки места удержания слово в слово, в прежнем порядке; зовёт регистрация
         /// действия в окне и двойник поверхности в проверках, внутри фичи вызовов нет.
-        /// Вход (T111f3c1a): в конце группы — переход Countdown.</summary>
-        internal void CountdownRestart()
-        {
-            startGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
-            game.ShowStartGate(false);
-            ResetStartGateHold();
-            if (!mediaOk)
-            {
-                fallbackClock.Restart(); // часы резерва снова с нуля: отсчёт после ожидания без скачка времени (T109zg)
-            }
-
-            RestartAttemptCountdownCore(); // ядро отсчёта: своя группа записей (T111f3c1a)
-            StepTo(PlaySteps.Countdown); // ожидание сменилось отсчётом попытки (S104)
-        }
+        /// Вход (T111f3c1a): в конце группы — переход Countdown.
+        /// Тело — в AttemptRestart (T111f8x2).</summary>
+        internal void CountdownRestart() => restart.CountdownRestart();
 
         // --- IAttemptActions: команды хода танца чужим фичам и окну (T111f3-lite). Тела — прежние
         // строки мест записи слово в слово, в прежнем порядке; носители (media.Pause() и другие)
@@ -1283,5 +1120,34 @@ namespace PlayerTrial
         void IRestartOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
         void IRestartOwner.SetStatus(string text) => SetStatus(text);
         IAttemptClock IRestartOwner.FallbackClock => fallbackClock;
+
+        // --- IRestartOwner, группа «отсчёт и рестарт» (T111f8x2, правило 9 шаблона выноса):
+        // члены AttemptRestart — каждая строка через существующие пересылки фичи ---
+        bool IRestartOwner.MusicEnded { get => musicEnded; set => musicEnded = value; }
+        int IRestartOwner.CountdownIndex => countdownIndex;
+        CanonicalTrack? IRestartOwner.Track => track;
+        string IRestartOwner.Seq => opts.Seq;
+        string? IRestartOwner.Regress => opts.Regress;
+        TrialParams IRestartOwner.TrialParams => trialParams;
+        double IRestartOwner.SpeedSoundStep => speedSoundStep;
+        System.Diagnostics.Stopwatch IRestartOwner.RestartDiagClock => restartDiagClock;
+        int IRestartOwner.RestartDiagRun { get => restartDiagRun; set => restartDiagRun = value; }
+        List<string> IRestartOwner.RestartDiagLines => restartDiagLines;
+        IAttemptBody IRestartOwner.SoloBody => soloBody;
+        string IRestartOwner.AttemptPlayersText() => AttemptPlayersText();
+        void IRestartOwner.HideFinalOverlayCore() => HideFinalOverlayCore();
+        void IRestartOwner.SetPauseMenuCore(bool open) => SetPauseMenuCore(open);
+        void IRestartOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
+        void IRestartOwner.UpdatePlayButton() => UpdatePlayButton();
+        void IRestartOwner.StepTo(string step) => StepTo(step);
+        void IRestartOwner.StepByFlags() => StepByFlags();
+        bool IRestartOwner.StartGateWanted() => StartGateWanted();
+        void IRestartOwner.TogglePlay() => TogglePlay();
+        void IRestartOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
+        void IRestartOwner.ResetStopPoseTrackers() => ResetStopPoseTrackers();
+        void IRestartOwner.ResetStartGateHold() => ResetStartGateHold();
+        bool IRestartOwner.DuoAttemptOn() => DuoAttemptOn();
+        void IRestartOwner.StartDuoAttempt() => StartDuoAttempt();
+        double IRestartOwner.ClockSeconds() => ClockSeconds();
     }
 }
