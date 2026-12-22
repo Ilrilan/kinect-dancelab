@@ -39,8 +39,6 @@ namespace PlayerTrial
             this.inv = inv;
         }
 
-        private string PagerState() => ui.PagerState();
-
         public async Task Run()
         {
             // 1new: путь по новому дереву (specs/player/trial-layout-gesture.md, S140, S141,
@@ -81,20 +79,20 @@ namespace PlayerTrial
                 "рука за правым краем время удержания из настроек переворачивает на вторую страницу",
                 "страница=" + window.preGame.StylesPage.ToString(inv)
                 + ", стилей=" + window.preGame.StyleButtonTitles.Count.ToString(inv)
-                + ", " + PagerState());
+                + ", " + ui.PagerState());
             // рука вернулась в окно (взвод листания), затем за левый край — первая страница
             window.DriveGestures(window.GesturePointAt(window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0), 15);
             window.DriveGestures(window.GesturePointAt(-0.06 * window.shell.ActualWidth, bandCenterY), window.HoldTicks(1.5));
             checks.Assert(window.preGame.StylesPage == 0 && window.preGame.StyleButtonTitles.Count == 5,
                 "рука за левым краем возвращает на первую страницу",
                 "страница=" + window.preGame.StylesPage.ToString(inv)
-                + ", " + PagerState());
+                + ", " + ui.PagerState());
             // на первой странице листание назад не действует: рука за левым краем держится дольше удержания из настроек
             window.DriveGestures(window.GesturePointAt(window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0), 15);
             window.DriveGestures(window.GesturePointAt(-0.06 * window.shell.ActualWidth, bandCenterY), window.HoldTicks(1.5));
             checks.Assert(window.preGame.StylesPage == 0, "на первой странице рука за левым краем страницу не меняет",
                 "страница=" + window.preGame.StylesPage.ToString(inv)
-                + ", " + PagerState());
+                + ", " + ui.PagerState());
             // на последней странице листание вперёд не действует: рука за правым краем дольше удержания из настроек
             window.preGame.TurnStylesPage(3); // четвёртая страница (S143): 5, 5, 5, 4
             window.shell.UpdateLayout();
@@ -105,7 +103,7 @@ namespace PlayerTrial
             window.DriveGestures(window.GesturePointAt(1.06 * window.shell.ActualWidth, bandCenterY), window.HoldTicks(1.5));
             checks.Assert(window.preGame.StylesPage == 3, "на последней странице рука за правым краем страницу не меняет",
                 "страница=" + window.preGame.StylesPage.ToString(inv)
-                + ", " + PagerState());
+                + ", " + ui.PagerState());
             window.preGame.TurnStylesPage(-3); // первая страница для шагов ниже
             window.shell.UpdateLayout();
 

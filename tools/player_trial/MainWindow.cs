@@ -236,7 +236,7 @@ namespace PlayerTrial
         private int coverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; }
 
         private LiveRecorder? recorder;
-        private readonly TextBlock status = new TextBlock { Foreground = Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), MaxWidth = 640, TextTrimming = TextTrimming.CharacterEllipsis };
+        internal readonly TextBlock status = new TextBlock { Foreground = Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), MaxWidth = 640, TextTrimming = TextTrimming.CharacterEllipsis }; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
         private readonly ScaleTransform videoZoom = new ScaleTransform(1.0, 1.0); // зум кадра видео (S21), ведёт авто-кадр × слайдер на тике
         private readonly TranslateTransform videoPan = new TranslateTransform(); // авто-панорама видео (S21, T12), ведёт следящий кадр
         internal readonly MediaElement media = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
@@ -595,7 +595,7 @@ namespace PlayerTrial
         private bool _pauseCameraList;
 
         /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
-        private readonly GestureOverlay gestureOverlay = new GestureOverlay();
+        internal readonly GestureOverlay gestureOverlay = new GestureOverlay(); // internal: Regression/PreGameStyleGesturesRegression (К16-j)
 
         /// <summary>Сцена комнаты (specs/player/trial-scene.md, S110): загружена при старте окна; экран сцены ведёт курсор жеста (S115). В регрессиях и на снимках читается data/preview/scene-demo.json, иначе data/scene/scene.json.</summary>
         private SceneSettings scene = SceneSettings.Empty;
@@ -738,10 +738,10 @@ namespace PlayerTrial
         private readonly SceneSetupShowAccept sceneSetupAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg);
 
         /// <summary>Отладочная строка, когда сцены нет и курсор жеста не показывается (S115).</summary>
-        private const string GestureSceneMissingText = "жесты: сцена не настроена";
+        internal const string GestureSceneMissingText = "жесты: сцена не настроена"; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
 
         /// <summary>Выключатель «плоскости нет вовсе» для отладки и регрессии (T109u, T110d): временно прячет и демо-подмену сцены.</summary>
-        private bool gestureSceneSuppressed;
+        internal bool gestureSceneSuppressed; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
 
         /// <summary>Внутренний выключатель регрессии (S120, T110d): плоскость курсора берётся
         /// только из сцены — сохранённый экран, иначе экран по предположению, иначе null;
@@ -756,7 +756,7 @@ namespace PlayerTrial
         /// и ореолов нет, кивок и покачивание считаются.</summary>
         private static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0];
 
-        private ReconstructedPose? gestureDemoPose = null;       // синтетический человек вместо сенсора (снимки, регрессия)
+        internal ReconstructedPose? gestureDemoPose = null;       // синтетический человек вместо сенсора (снимки, регрессия); internal: Regression/PreGameStyleGesturesRegression (К16-j)
         private bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний)
         private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
         private string gestureFitsNote = string.Empty;           // последняя заметка о непомещающихся зонах (регрессия, S99)
