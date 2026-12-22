@@ -55,5 +55,12 @@ namespace PlayerTrial
                 coordinator.NoteFlagMismatch(lens.Step); // шаг линзы без Play.
             }
         }
+
+        /// <summary>Программный переход в шаг ступени Play (B7a): «откуда» — текущее состояние
+        /// автомата; автомат и строку flow пишет координатор (NoteProgram).</summary>
+        public void NoteProgram(string step, string reason)
+        {
+            coordinator.NoteProgram(machine.State, FlowState.Play(step), reason);
+        }
     }
 }

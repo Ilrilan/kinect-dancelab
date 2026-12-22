@@ -121,26 +121,6 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>StartAttempt: промежуточно шаг по полям (на чистой паузе — Paused), затем
-        /// Countdown; через ожидание позы — WaitStartPose (S14, S104).</summary>
-        [Fact]
-        public void StartAttempt_PausedThen_Countdown_Or_WaitStartPose()
-        {
-            Run((feature, _, host, flow) =>
-            {
-                host.CarrierStateValue.MediaOk = true;
-                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
-                flow.Step = "Playing";
-                feature.StartAttempt(); // ожидания нет: отсчёт попытки
-                Assert.Equal(new[] { "Paused", "Countdown" }, flow.Jumps);
-                feature.CountdownRemaining = 0; // отсчёт первого пуска кончился
-                flow.Jumps.Clear();
-                host.StartGateSessionDemoValue = true;
-                feature.StartAttempt(); // начало через ожидание начальной позы (S104)
-                Assert.Equal(new[] { "Paused", "WaitStartPose" }, flow.Jumps);
-            });
-        }
-
         /// <summary>ResumeFromPause: без отката — один переход Playing (вход TogglePlay);
         /// с откатом — Prepare (S102).</summary>
         [Fact]

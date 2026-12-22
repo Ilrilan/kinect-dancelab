@@ -742,13 +742,23 @@ namespace PlayerTrial
         internal void RestartAttemptCountdown() => restart.RestartAttemptCountdown();
 
 
-        /// <summary>Попытка (S14): пауза видео и обратный отсчёт 3-5 с поверх сцены; по нулю рестарт с нуля (скорер тоже сбрасывается).
-        /// Кнопка «Старт» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.
-        /// Вход совместимый, до B7 (B2): по автомату идут действия Start и StartHeld;
-        /// промежуточный переход Paused после постановки на паузу (носитель стоит до
-        /// отсчёта), затем шаг ядра рестарта — WaitStartPose — или Countdown.
-        /// Тело — в AttemptRestart (T111f8x2).</summary>
-        internal void StartAttempt() => restart.StartAttempt();
+        /// <summary>Попытка по программе (S14, S66): «Старт» карточки записи, «Сразу танцевать»,
+        /// «Танцевать» после показа; пауза видео и обратный отсчёт 3-5 с поверх сцены, по нулю
+        /// рестарт с нуля. Тела — те же, что у действий строк Start (B2): StartHeld или Start по
+        /// условию начала (S104); шаг не пишет: в конце — программный переход в шаг ядра рестарта
+        /// (B7a, specs/player/trial-architecture-change.md): WaitStartPose или Countdown.</summary>
+        internal void StartAttempt()
+        {
+            if (StartGateWanted())
+            {
+                StartHeld();
+                flow.NoteProgram(PlaySteps.WaitStartPose, "попытка: ожидание начальной позы");
+                return;
+            }
+
+            Start();
+            flow.NoteProgram(PlaySteps.Countdown, "попытка: старт");
+        }
 
         /// <summary>Действие по эффекту строки «Start» ступени Play (B2); тело в AttemptRestart.</summary>
         internal void Start() => restart.Start();
@@ -1125,7 +1135,6 @@ namespace PlayerTrial
             resumeCountdown = false;
             countdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
             ResetStopPoseTrackers();
-            StepByFlags(); // T111f3c1b: на ступени группа записей кончается шагом по полям; вне её StepTo молчит — данные о носителе
         }
 
         void IAttemptActions.LeaveToPreGame()
@@ -1156,14 +1165,13 @@ namespace PlayerTrial
             RestartFromZeroCore(); // носитель с нуля и играет; счётчик и оценка сброшены, «Сначала» в показе не работает
             previewMode = true;
             game.SetPreview(true);
-            StepTo(PlaySteps.Preview); // T111f3c1b: шаг входа в показ; из библиотеки StepTo молчит — автомат ещё вне ступени, его ведёт правило границы координатора
+            flow.NoteProgram(PlaySteps.Preview, "показ"); // программный переход в шаг входа в показ (B7a): автомат и строка flow
         }
 
         void IAttemptActions.PreviewEnded()
         {
             previewMode = false;
             game.SetPreview(false);
-            StepByFlags(); // T111f3c1b: на ступени группа записей кончается шагом по полям; вне её StepTo молчит — данные о носителе
         }
 
         void IAttemptActions.ResumeOrHold(bool resume) => paused = !resume;

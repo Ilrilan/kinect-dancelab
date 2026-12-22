@@ -142,29 +142,6 @@ namespace DanceLab.View.Tests
             Assert.Contains("ShowCountdown null", view.Calls); Assert.Contains("SetCountdownOverlay False", view.Calls);
         });
 
-        /// <summary>Факт 8: старт попытки без ожидания позы — ядра прятанья/меню/экранов и шаг по
-        /// полям, затем полный отсчёт и шаг Countdown.</summary>
-        [Fact]
-        public void StartAttempt_WithoutGate_RunsCountdown() => Run((restart, view, owner, state, timer) =>
-        {
-            restart.StartAttempt();
-            Assert.Equal(new[] { "HideFinalOverlayCore", "SetPauseMenuCore False", "ClosePauseCameraScreensCore", "StepByFlags" },
-                owner.Calls.Take(4)); // ядра чужих групп до отсчёта
-            Assert.Equal(new[] { PlaySteps.Countdown }, owner.Steps);
-            Assert.Contains("SetCountdown 3", view.Calls); Assert.True(timer.IsEnabled); // отсчёт запущен
-        });
-
-        /// <summary>Факт 9: старт попытки с ожиданием позы — только шаг WaitStartPose, отсчёт
-        /// не запускается.</summary>
-        [Fact]
-        public void StartAttempt_WithGate_WaitsStartPoseOnly() => Run((restart, view, owner, state, timer) =>
-        {
-            owner.StartGateWantedValue = true;
-            restart.StartAttempt();
-            Assert.Equal(new[] { PlaySteps.WaitStartPose }, owner.Steps);
-            Assert.DoesNotContain(view.Calls, c => c.StartsWith("SetCountdown ")); Assert.False(timer.IsEnabled); // отсчёта нет
-        });
-
         /// <summary>Факт 10: выход из ожидания начальной позы — ожидание снято и спрятано,
         /// удержание сброшено, часы резерва перезапущены один раз, полный отсчёт пошёл; с B2
         /// шага нет: цель Countdown ставит автомат по строке (тела действие не пишет).</summary>

@@ -21,5 +21,11 @@ namespace PlayerTrial
         /// <summary>Запись шага автомата тем же единственным методом записи FlowMachine.Jump,
         /// что у водителей проверок; строку журнала не пишет (T111f3c1).</summary>
         void Jump(string step);
+
+        /// <summary>Программный переход в шаг ступени Play (B7a, specs/player/trial-architecture-change.md):
+        /// автомат пишет тем же Jump, строку flow пишет координатор с источником Program
+        /// («откуда → куда; Program; причина»); таблицу не спрашивает. Для программных входов, которые
+        /// всегда ведут в один известный шаг: начало показа, вход в попытку.</summary>
+        void NoteProgram(string step, string reason);
     }
 }

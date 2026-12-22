@@ -32,5 +32,13 @@ namespace DanceLab.View.Tests
         {
             Jumps.Add(step);
         }
+
+        /// <summary>Программные переходы в порядке записи: шаг ступени Play и причина (B7a).</summary>
+        public List<(string Step, string Reason)> ProgramNotes { get; } = new List<(string, string)>();
+
+        public void NoteProgram(string step, string reason)
+        {
+            ProgramNotes.Add((step, reason));
+        }
     }
 }
