@@ -538,23 +538,34 @@ namespace PlayerTrial
 
             // строки Cancel ступени Play (T111f3a2): имена из таблицы переходов; с T111f3b0
             // покачивание и «Нет» идут по настоящим строкам — мост LegacyShake снят
-            CancelRow("PauseResume", step => ResumeFromPause());
+
+            // продолжение с паузы: одна строка-действие на три вида команды (Cancel покачиванием,
+            // кнопка, Resume); «нет» экрана-вопроса перехватывает только команду Cancel, как прежде в CancelRow
+            actions.Register("Resume", step => ResumeRow(step, () => attemptFeature.Resume()));
+            actions.Register("ResumeTail", step => ResumeRow(step, () => attemptFeature.ResumeTail()));
+            actions.Register("ResumeWithRollback", step => ResumeRow(step, () => attemptFeature.ResumeWithRollback()));
+            actions.Register("RestartFromEnd", step => ResumeRow(step, () => attemptFeature.RestartFromEnd()));
             CancelRow("PauseCameraClose", step => ClosePauseCameraScreens());
             CancelRow("PauseViewsClose", step => attemptFeature.ClosePauseViewsToCamera()); // тонкий метод фичи (T111f3b3)
 
             // действия ступени Play (T111f3b0, T111f3b3): тела — существующие методы окна и
             // фичи попытки; с T111f3b3 зарегистрированы все действия ступени Play, включая
-            // тонкие методы экранов паузы. С этапа B, задачи B2 (изменение
+            // тонкие методы экранов паузы. С задач этапа B (изменение
             // specs/player/trial-architecture-change.md) действия ступени Play по эффекту
             // зовут фичу напрямую; AttemptStart и CountdownTick остались для строк Preview
-            // и Prepare и совместимых входов
+            // и совместимых входов
             actions.Register("AttemptStart", step => StartAttempt());
             actions.Register("Start", step => attemptFeature.Start());
             actions.Register("StartHeld", step => attemptFeature.StartHeld());
             actions.Register("Restart", step => attemptFeature.Restart());
             actions.Register("RestartHeld", step => attemptFeature.RestartHeld());
             actions.Register("RestartCountdown", step => attemptFeature.RestartCountdown());
-            actions.Register("AttemptPlayPause", step => PlayOrResume());
+            actions.Register("Pause", step => attemptFeature.Pause());
+            actions.Register("PauseByStopPose", step => attemptFeature.PauseByStopPose(Targets.Number(step)));
+            actions.Register("PrepareEnd", step => attemptFeature.PrepareEnd());
+            actions.Register("PrepareEndTail", step => attemptFeature.PrepareEndTail());
+            actions.Register("PrepareEndRestart", step => attemptFeature.PrepareEndRestart());
+            actions.Register("PrepareEndHalted", step => attemptFeature.PrepareEndHalted());
             actions.Register("PauseCameraOpen", step => OpenPauseCameraScreens());
             actions.Register("AttemptFinish", step => attemptFeature.FinishPlayback()); // метод фичи напрямую: пересылка окна с T111f3b4 подаёт событие — циклом было бы
             actions.Register("PreviewEnd", step => StopPreviewByButton());
@@ -594,12 +605,19 @@ namespace PlayerTrial
 
 
         /// <summary>Регистрация условий строк по именам из таблицы (specs/player/trial-architecture-change.md,
-        /// этап B, задача B2: рестарт и старт): условие только читает данные и прежний шаг.</summary>
+        /// этап B: рестарт и старт — B2, плей/пауза и поза остановки — B1 и B3): условие только
+        /// читает данные и прежний шаг.</summary>
         private void RegisterFlowGuards()
         {
             guards.Register(PlayGuards.GateWanted, step => attemptFeature.StartGateWanted());
             guards.Register(PlayGuards.CountdownRunning, step => attemptFeature.CountdownRunning());
             guards.Register(PlayGuards.CountdownNotLastTick, step => attemptFeature.CountdownNotLastTick());
+            guards.Register(PlayGuards.CarrierOpen, step => attemptFeature.CarrierOpen());
+            guards.Register(PlayGuards.CarrierClosed, step => attemptFeature.CarrierClosed());
+            guards.Register(PlayGuards.CarrierAtEnd, step => attemptFeature.CarrierAtEnd());
+            guards.Register(PlayGuards.MusicEnded, step => attemptFeature.MusicEnded());
+            guards.Register(PlayGuards.CarrierMoving, step => attemptFeature.CarrierMoving());
+            guards.Register(PlayGuards.Rollback, step => PlaySteps.HasStopSuffix(step.From.Step));
         }
 
 
@@ -616,6 +634,19 @@ namespace PlayerTrial
 
                 code(step);
             });
+        }
+
+
+        /// <summary>Действие продолжения с паузы (B1): для команды Cancel сначала «нет» экрана-вопроса,
+        /// как у настоящих строк «нет» (T111f2b2); оно было — действие не исполняется.</summary>
+        private void ResumeRow(FlowStep step, Action code)
+        {
+            if (step.Command.Kind == CommandKind.Cancel && AnswerHead(false))
+            {
+                return;
+            }
+
+            code();
         }
 
 

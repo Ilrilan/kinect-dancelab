@@ -47,7 +47,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>TogglePlay: пауза → PauseMenu, продолжение → Playing (S102, T111f3c1a).</summary>
+        /// <summary>TogglePlay (B1): совместимый вход до B7 пишет шаг, как прежде: пауза → PauseMenu, продолжение → Playing (S102, T111f3c1a).</summary>
         [Fact]
         public void TogglePlay_Pause_WritesPauseMenu_Resume_WritesPlaying()
         {
@@ -62,7 +62,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>FireStopPose: пауза позой остановки — шаг паузы с суффиксом .Stop (S102).</summary>
+        /// <summary>FireStopPose (B3): совместимый вход до B7 пишет шаг паузы с суффиксом .Stop (S102); на шаге Playing по автомату то же делает действие PauseByStopPose.</summary>
         [Fact]
         public void FireStopPose_WritesPauseMenuStop()
         {

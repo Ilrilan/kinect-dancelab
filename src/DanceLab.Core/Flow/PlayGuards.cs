@@ -22,5 +22,26 @@ namespace DanceLab.Core.Flow
 
         /// <summary>После тика отсчёт ещё не нулевой: остаток больше 1 (S14).</summary>
         public const string CountdownNotLastTick = "CountdownNotLastTick";
+
+        /// <summary>Носитель открыт (данные носителя, MediaOk); только читает (B1).</summary>
+        public const string CarrierOpen = "CarrierOpen";
+
+        /// <summary>Носитель не открыт — обратное к CarrierOpen; отдельное имя нужно там, где
+        /// закрытый носитель даёт свой эффект (конец отсчёта «Приготовиться» без пуска, B1).</summary>
+        public const string CarrierClosed = "CarrierClosed";
+
+        /// <summary>Носитель на конце файла (MediaQuirks.IsAtEnd, T23); только читает (B1).</summary>
+        public const string CarrierAtEnd = "CarrierAtEnd";
+
+        /// <summary>Музыка кончилась, идёт хвост (S4, T98c); только читает (B1).</summary>
+        public const string MusicEnded = "MusicEnded";
+
+        /// <summary>Носитель идёт (не на паузе); имеет смысл только под итоговой карточкой,
+        /// где шаг не говорит о носителе (B1).</summary>
+        public const string CarrierMoving = "CarrierMoving";
+
+        /// <summary>Пауза после позы остановки: шаг несёт суффикс .Stop — чистый предикат
+        /// шага (S102); продолжение с такой паузы ведёт отсчёт «Приготовиться» (B1).</summary>
+        public const string Rollback = "Rollback";
     }
 }

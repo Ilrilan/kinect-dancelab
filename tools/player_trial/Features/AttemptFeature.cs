@@ -634,6 +634,53 @@ namespace PlayerTrial
         internal void TogglePlay(bool fromStopPose = false) => playback.TogglePlay(fromStopPose);
 
 
+        /// <summary>Действие по эффекту строки «Pause» (B1); тело в AttemptPlayback.</summary>
+        internal void Pause() => playback.Pause();
+
+        /// <summary>Действие по эффекту строки «Resume» (B1); тело в AttemptPlayback.</summary>
+        internal void Resume() => playback.Resume();
+
+        /// <summary>Действие по эффекту строки «ResumeTail» (B1); тело в AttemptPlayback.</summary>
+        internal void ResumeTail() => playback.ResumeTail();
+
+        /// <summary>Действие по эффекту строки «ResumeWithRollback» (B1); тело в AttemptPlayback.</summary>
+        internal void ResumeWithRollback() => playback.ResumeWithRollback();
+
+        /// <summary>Действие по эффекту строки «RestartFromEnd» (B1): продолжение с конца файла —
+        /// подготовка продолжения и пуск с нуля действием Restart задачи B2.</summary>
+        internal void RestartFromEnd()
+        {
+            playback.ResumePrep();
+            restart.Restart();
+        }
+
+        /// <summary>Действие по эффекту строки «PrepareEnd» (B1); тело в AttemptPlayback.</summary>
+        internal void PrepareEnd() => playback.PrepareEnd();
+
+        /// <summary>Действие по эффекту строки «PrepareEndTail» (B1); тело в AttemptPlayback.</summary>
+        internal void PrepareEndTail() => playback.PrepareEndTail();
+
+        /// <summary>Действие по эффекту строки «PrepareEndRestart» (B1); тело в AttemptPlayback.</summary>
+        internal void PrepareEndRestart() => playback.PrepareEndRestart();
+
+        /// <summary>Действие по эффекту строки «PrepareEndHalted» (B1); тело в AttemptPlayback.</summary>
+        internal void PrepareEndHalted() => playback.PrepareEndHalted();
+
+        /// <summary>Действие по эффекту строки «PauseByStopPose» (B3): отметка отката и диагностика
+        /// позы остановки, пауза с меню; показа здесь нет — его ведёт строка Preview через
+        /// FireStopPose.</summary>
+        internal void PauseByStopPose(int playerIndex)
+        {
+            journal?.Reason("поза остановки танца"); // пауза не от ввода (T110ad2, контракт «Явные причины»)
+            state.StopPoseStartClock = double.IsNaN(stopPose.HoldStartTrackSec(playerIndex)) ? ClockSeconds() : stopPose.HoldStartTrackSec(playerIndex);
+            stopPoseRollback = true;
+            ResetStopPoseTrackers(); // Fired держится до Reset: пауза уже поставлена, удержание начинается заново
+            RestartDiag("поза-остановки", "clock=" + Pos() + "s начало_позы="
+                + state.StopPoseStartClock.ToString("0.000", CultureInfo.InvariantCulture));
+            playback.PauseFromStopPose();
+        }
+
+
         /// <summary>Текст кнопки плей/пауза всегда синхронен состоянию (кнопка и Space меняют одно и то же).
         /// Тело — в AttemptPlayback (T111f8w).</summary>
         internal void UpdatePlayButton() => playback.UpdatePlayButton();
@@ -869,7 +916,9 @@ namespace PlayerTrial
 
 
         /// <summary>Срабатывание позы остановки (S101, S102): часы трека на начало позы запоминаются
-        /// в отметку отката, трек ставится на паузу с меню паузы тем же путём, что клавиша и кнопка.</summary>
+        /// в отметку отката, трек ставится на паузу с меню паузы тем же путём, что клавиша и кнопка.
+        /// Вход совместимый, до B7 (строка Preview и прямые вызовы проверок): на шаге Playing его
+        /// ведёт действие PauseByStopPose.</summary>
         internal void FireStopPose(int playerIndex)
         {
             journal?.Reason("поза остановки танца"); // пауза не от ввода (T110ad2, контракт «Явные причины»)
@@ -925,6 +974,21 @@ namespace PlayerTrial
         /// <summary>Условие строки «CountdownNotLastTick» спеки изменения (этап B, задача B2):
         /// после тика отсчёт ещё не нулевой (остаток больше 1); только читает.</summary>
         internal bool CountdownNotLastTick() => countdownRemaining > 1;
+
+        /// <summary>Условие строки «CarrierOpen» (B1): носитель открыт; только читает.</summary>
+        internal bool CarrierOpen() => mediaOk;
+
+        /// <summary>Условие строки «CarrierClosed» (B1): носитель не открыт; только читает.</summary>
+        internal bool CarrierClosed() => !mediaOk;
+
+        /// <summary>Условие строки «CarrierAtEnd» (B1): носитель на конце файла (T23); только читает.</summary>
+        internal bool CarrierAtEnd() => MediaQuirks.IsAtEnd(media.Position, media.NaturalDuration);
+
+        /// <summary>Условие строки «MusicEnded» (B1): музыка кончилась, идёт хвост (S4, T98c); только читает.</summary>
+        internal bool MusicEnded() => musicEnded;
+
+        /// <summary>Условие строки «CarrierMoving» (B1): носитель идёт, не на паузе; только читает.</summary>
+        internal bool CarrierMoving() => !paused;
 
 
         /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>
@@ -1112,6 +1176,7 @@ namespace PlayerTrial
         void IPlaybackOwner.StepTo(string step) => StepTo(step);
         void IPlaybackOwner.StepByFlags() => StepByFlags();
         string IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
+        void IPlaybackOwner.RestartFromZeroByEffect() => restart.Restart();
         void IPlaybackOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
         void IPlaybackOwner.ShowFinalOverlayByMode() => ShowFinalOverlayByMode();
 

@@ -7,6 +7,7 @@
 
 using System;
 using System.Threading;
+using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Settings;
@@ -116,6 +117,26 @@ namespace DanceLab.View.Tests
                 Assert.False(feature.Paused); // паузу ставит действие StopPosePause (FireStopPose), не тик
                 Assert.DoesNotContain("SetPauseMenu True", view.Calls);
                 Assert.Empty(host.Calls); // RestartDiag «поза-остановки» из FireStopPose не звался
+            });
+        }
+
+        /// <summary>Факт (г, B3): действие PauseByStopPose — отметка отката истинна, носитель
+        /// на паузе (вызовы вида: меню паузы и кнопка), фича сама событие не подаёт; шага нет:
+        /// его пишет автомат по строке.</summary>
+        [Fact]
+        public void PauseByStopPose_SetsRollback_PausesCarrier_NoEvent()
+        {
+            Run((feature, view, host, flow) =>
+            {
+                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет действие (S102)
+                feature.PauseByStopPose(0);
+
+                Assert.True(feature.StopPoseRollback); // отметка отката (S102)
+                Assert.True(feature.Paused); // носитель на паузе
+                Assert.Contains("SetPauseMenu True", view.Calls); // пауза с меню паузы (S103)
+                Assert.Contains("SetPaused True", view.Calls); // носитель на паузе: вызовы вида
+                Assert.Empty(flow.Events); // событие фича сама не подаёт
+                Assert.Empty(flow.Jumps); // шага нет: его пишет автомат
             });
         }
     }

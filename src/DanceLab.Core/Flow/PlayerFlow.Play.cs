@@ -96,7 +96,8 @@ namespace DanceLab.Core.Flow
         }
 
         /// <summary>Безусловный вариант клетки (B2): применяется, когда ни одно условие
-        /// клетки не истинно; отказ по условию не должен быть единственным исходом.</summary>
+        /// клетки не истинно; клетка может состоять и только из условных вариантов — тогда
+        /// при ложных всех условиях автомат пишет строку отказа (S5).</summary>
         private static PlayVariant Plain(string action, string to)
         {
             return new PlayVariant(null, action, to, Array.Empty<string>());
@@ -124,6 +125,49 @@ namespace DanceLab.Core.Flow
                 When(PlayGuards.GateWanted, "StartHeld", PlaySteps.WaitStartPose),
                 Plain("Start", PlaySteps.Countdown));
 
+        /// <summary>Клетка «плей/пауза» на идущем треке (B1): пауза с меню; носитель не открыт —
+        /// отказа нет, ничего не меняется.</summary>
+        private static PlayCell PauseCell()
+            => Choice(CommandKind.Press, Targets.PlayPause,
+                When(PlayGuards.CarrierOpen, "Pause", PlaySteps.PauseMenu));
+
+        /// <summary>Клетка «плей/пауза» под итоговой карточкой (B1): идущий носитель — пауза под
+        /// карточкой; носитель на конце — рестарт с нуля (T20); иначе продолжение под карточкой.
+        /// Шаг под карточкой не меняется.</summary>
+        private static PlayCell FinalPlayPauseCell()
+            => Choice(CommandKind.Press, Targets.PlayPause,
+                When(PlayGuards.CarrierMoving, "Pause", PlaySteps.Final),
+                When(PlayGuards.CarrierAtEnd, "RestartFromEnd", PlaySteps.Playing),
+                When(PlayGuards.CarrierOpen, "Resume", PlaySteps.Final));
+
+        /// <summary>Клетка продолжения с паузы (B1): пауза после позы остановки — откат и отсчёт
+        /// «Приготовиться»; музыка кончилась — часы хвоста; носитель на конце — рестарт с нуля;
+        /// иначе продолжение с места. Одно описание на оба варианта суффикса: вариант Rollback
+        /// срабатывает только у состояния с суффиксом .Stop.</summary>
+        private static PlayCell ResumeCell(CommandKind kind, string? target)
+            => Choice(kind, target,
+                When(PlayGuards.Rollback, "ResumeWithRollback", PlaySteps.Prepare),
+                When(PlayGuards.MusicEnded, "ResumeTail", PlaySteps.Playing),
+                When(PlayGuards.CarrierAtEnd, "RestartFromEnd", PlaySteps.Playing),
+                When(PlayGuards.CarrierOpen, "Resume", PlaySteps.Playing));
+
+        /// <summary>Клетка тика отсчёта «Приготовиться» (B1): не последний тик — следующее число;
+        /// носитель не открыт — отсчёт кончается без пуска, трек остаётся на паузе; музыка кончилась,
+        /// носитель на конце или обычный пуск — продолжение.</summary>
+        private static PlayCell PrepareTickCell()
+            => Choice(CommandKind.CountdownTick, null,
+                When(PlayGuards.CountdownNotLastTick, "CountdownTickStep", PlaySteps.Prepare),
+                When(PlayGuards.CarrierClosed, "PrepareEndHalted", PlaySteps.Paused),
+                When(PlayGuards.MusicEnded, "PrepareEndTail", PlaySteps.Playing),
+                When(PlayGuards.CarrierAtEnd, "PrepareEndRestart", PlaySteps.Playing),
+                Plain("PrepareEnd", PlaySteps.Playing));
+
+        /// <summary>Клетка срабатывания позы остановки на идущем треке (B3): пауза с меню и
+        /// отметкой отката.</summary>
+        private static PlayCell StopPoseCell()
+            => Choice(CommandKind.StopPoseFired, null,
+                When(PlayGuards.CarrierOpen, "PauseByStopPose", PlaySteps.PauseMenu + PlaySteps.StopSuffix));
+
         /// <summary>Строка обычного шага: пара PlaySteps.State(step) → строка клеток.</summary>
         private static void AddRow(
             Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> table,
@@ -147,10 +191,10 @@ namespace DanceLab.Core.Flow
         }
 
         /// <summary>Разворот клеток в строку: ключ — (вид, цель у Press, иначе null); на ключ —
-        /// варианты клетки по порядку (с этапа B, задачи B2 у клетки может быть список вариантов
-        /// с условиями; вариант с пустым условием — последний, иначе InvalidOperationException
-        /// с именем шага и вида команды: после безусловного варианта условные не имеют смысла,
-        /// а отказ по условию не должен быть единственным исходом клетки); ожидаемый исход —
+        /// варианты клетки по порядку (клетка может состоять и только из условных вариантов —
+        /// тогда при ложных всех условиях автомат пишет строку отказа, S5; безусловный вариант,
+        /// если он есть, последний, иначе InvalidOperationException с именем шага и вида команды:
+        /// после безусловного варианта условные не имеют смысла); ожидаемый исход —
         /// токен, разрешённый по варианту суффикса (пустой или неизвестный — ошибка); AlsoTo —
         /// разрешённые токены Also, без повторов и без ожидаемого исхода; пусто — null.</summary>
         private static IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>> BuildRow(FlowState from, bool stop, PlayCell[] cells)
@@ -188,10 +232,18 @@ namespace DanceLab.Core.Flow
                     edges.Add(new FlowEdge(to, variant.Action, also, variant.Guard));
                 }
 
-                if (edges[edges.Count - 1].Guard != null)
+                var unguardedSeen = false;
+                foreach (var edge in edges)
                 {
-                    throw new InvalidOperationException(
-                        "клетка без безусловного варианта: шаг " + from.Name + ", команда " + cell.Kind);
+                    if (edge.Guard == null)
+                    {
+                        unguardedSeen = true;
+                    }
+                    else if (unguardedSeen)
+                    {
+                        throw new InvalidOperationException(
+                            "условный вариант после безусловного: шаг " + from.Name + ", команда " + cell.Kind);
+                    }
                 }
 
                 row.Add(

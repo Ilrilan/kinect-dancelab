@@ -1,13 +1,14 @@
-// T111f3a2+этап B (B2): тесты ядра — полнота строк ступени Play в PlayerFlow.Table
+// T111f3a2+этап B (B2, B1, B3): тесты ядра — полнота строк ступени Play в PlayerFlow.Table
 // (specs/player/trial-play-states.md, «Таблица переходов ступени Play»; изменение
 // specs/player/trial-architecture-change.md): у каждого из 14 шагов ровно строки
 // контракта — канонический вид строки «шаг | вид[:цель] | [условие] действие -> исход
 // (+ исход, исход)» (у безусловного варианта скобок нет), сравнение как отсортированные
 // наборы (порядок строк словаря не значим); числа состояний и ключей таблицы; все
 // исходы — существующие состояния; AlsoTo не содержит ожидаемый исход; клетки-выбор
-// семейства рестарта и старта (B2) держат свои варианты по порядку, безусловный вариант
-// в каждой клетке последний и единственный. Ожидаемые строки — PlayTableContract.cs
-// (буквальный список контракта, 162 строки).
+// семейства рестарта и старта (B2), плей/паузы и позы остановки (B1, B3) держат свои
+// варианты по порядку; безусловный вариант, если он есть, последний и единственный,
+// клетка может состоять и только из условных вариантов. Ожидаемые строки —
+// PlayTableContract.cs (буквальный список контракта, 228 строк).
 
 using System;
 using System.Collections.Generic;
@@ -208,18 +209,21 @@ namespace DanceLab.Core.Tests
             Assert.Null(edges[1].AlsoTo);
         }
 
-        /// <summary>(и, B2) PlayerFlow.Guards как множество — ровно три имени семейства
-        /// рестарта и старта.</summary>
+        /// <summary>(и, B2) PlayerFlow.Guards содержит все три имени семейства рестарта
+        /// и старта (полный набор из девяти имён держит факт Guards_NamedByStageB, B1).</summary>
         [Fact]
         public void Guards_AreTheRestartFamilyNames()
         {
-            Assert.Equal(
-                new HashSet<string> { PlayGuards.GateWanted, PlayGuards.CountdownRunning, PlayGuards.CountdownNotLastTick },
-                new HashSet<string>(PlayerFlow.Guards));
+            foreach (var name in new[] { PlayGuards.GateWanted, PlayGuards.CountdownRunning, PlayGuards.CountdownNotLastTick })
+            {
+                Assert.Contains(name, PlayerFlow.Guards);
+            }
         }
 
-        /// <summary>(к, B2) Во всей таблице у каждого ключа безусловные варианты идут после
-        /// условных, и безусловный вариант один (у клетки с одним вариантом он безусловный).</summary>
+        /// <summary>(к, B2) Во всей таблице безусловный вариант, если он есть, один и идёт
+        /// после условных: безусловный не последний быть не может; клетка может состоять
+        /// и только из условных вариантов (тогда при ложных всех условиях автомат пишет
+        /// строку отказа, S5).</summary>
         [Fact]
         public void EveryCell_UnguardedVariantIsLast()
         {
@@ -228,10 +232,155 @@ namespace DanceLab.Core.Tests
                 foreach (var edges in row.Values)
                 {
                     var unguarded = edges.Count(e => e.Guard == null);
-                    Assert.Equal(1, unguarded);
-                    Assert.Null(edges[edges.Count - 1].Guard);
+                    Assert.True(unguarded <= 1, "безусловных вариантов больше одного");
+                    Assert.True(
+                        unguarded == 0 || edges[edges.Count - 1].Guard == null,
+                        "безусловный вариант не последний");
                 }
             }
+        }
+
+        /// <summary>(л, B1) Клетки паузы и позы остановки на Playing — по одному условному
+        /// варианту: (Press, PlayPause) — [CarrierOpen] Pause -> PauseMenu, (StopPoseFired, null)
+        /// — [CarrierOpen] PauseByStopPose -> PauseMenu.Stop; у обеих AlsoTo равен null.</summary>
+        [Fact]
+        public void PauseCell_GuardedByCarrierOpen()
+        {
+            var pause = PlayerFlow.Table[PlaySteps.State(PlaySteps.Playing)][new FlowKey(CommandKind.Press, Targets.PlayPause)];
+            Assert.Single(pause);
+            Assert.Equal(PlayGuards.CarrierOpen, pause[0].Guard);
+            Assert.Equal("Pause", pause[0].Action);
+            Assert.Equal(PlaySteps.State(PlaySteps.PauseMenu), pause[0].To);
+            Assert.Null(pause[0].AlsoTo);
+
+            var stopPose = PlayerFlow.Table[PlaySteps.State(PlaySteps.Playing)][new FlowKey(CommandKind.StopPoseFired, null)];
+            Assert.Single(stopPose);
+            Assert.Equal(PlayGuards.CarrierOpen, stopPose[0].Guard);
+            Assert.Equal("PauseByStopPose", stopPose[0].Action);
+            Assert.Equal(PlaySteps.State(PlaySteps.PauseMenu + PlaySteps.StopSuffix), stopPose[0].To);
+            Assert.Null(stopPose[0].AlsoTo);
+        }
+
+        /// <summary>(м, B1) Клетка продолжения с паузы (ResumeCell) в восьми состояниях паузы:
+        /// для Press:PlayPause и Resume (и Cancel у Paused, Paused.Stop, PauseMenu, PauseMenu.Stop)
+        /// — ровно 4 варианта по порядку: [Rollback] ResumeWithRollback -> Prepare,
+        /// [MusicEnded] ResumeTail -> Playing, [CarrierAtEnd] RestartFromEnd -> Playing,
+        /// [CarrierOpen] Resume -> Playing; у всех AlsoTo равен null.</summary>
+        [Fact]
+        public void ResumeCell_FourVariantsInOrder()
+        {
+            var expected = new[]
+            {
+                (PlayGuards.Rollback, "ResumeWithRollback", PlaySteps.Prepare),
+                (PlayGuards.MusicEnded, "ResumeTail", PlaySteps.Playing),
+                (PlayGuards.CarrierAtEnd, "RestartFromEnd", PlaySteps.Playing),
+                (PlayGuards.CarrierOpen, "Resume", PlaySteps.Playing),
+            };
+            var cells = new List<(string Step, CommandKind Kind, string? Target)>();
+            foreach (var step in new[] { PlaySteps.Paused, PlaySteps.Paused + PlaySteps.StopSuffix, PlaySteps.PauseMenu, PlaySteps.PauseMenu + PlaySteps.StopSuffix })
+            {
+                cells.Add((step, CommandKind.Cancel, null));
+            }
+
+            foreach (var step in new[]
+            {
+                PlaySteps.Paused,
+                PlaySteps.Paused + PlaySteps.StopSuffix,
+                PlaySteps.PauseMenu,
+                PlaySteps.PauseMenu + PlaySteps.StopSuffix,
+                PlaySteps.PauseCamera,
+                PlaySteps.PauseCamera + PlaySteps.StopSuffix,
+                PlaySteps.PauseViews,
+                PlaySteps.PauseViews + PlaySteps.StopSuffix,
+            })
+            {
+                cells.Add((step, CommandKind.Press, Targets.PlayPause));
+                cells.Add((step, CommandKind.Resume, null));
+            }
+
+            Assert.Equal(20, cells.Count);
+            foreach (var (step, kind, target) in cells)
+            {
+                var edges = PlayerFlow.Table[PlaySteps.State(step)][new FlowKey(kind, target)];
+                Assert.Equal(4, edges.Count);
+                for (var i = 0; i < expected.Length; i++)
+                {
+                    Assert.Equal(expected[i].Item1, edges[i].Guard);
+                    Assert.Equal(expected[i].Item2, edges[i].Action);
+                    Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
+                    Assert.Null(edges[i].AlsoTo);
+                }
+            }
+        }
+
+        /// <summary>(н, B1) Тик отсчёта «Приготовиться» (Prepare, CountdownTick) — ровно 5
+        /// вариантов по порядку: [CountdownNotLastTick] CountdownTickStep -> Prepare,
+        /// [CarrierClosed] PrepareEndHalted -> Paused, [MusicEnded] PrepareEndTail -> Playing,
+        /// [CarrierAtEnd] PrepareEndRestart -> Playing, PrepareEnd -> Playing.</summary>
+        [Fact]
+        public void PrepareTick_FiveVariantsInOrder()
+        {
+            var edges = PlayerFlow.Table[PlaySteps.State(PlaySteps.Prepare)][new FlowKey(CommandKind.CountdownTick, null)];
+            Assert.Equal(5, edges.Count);
+            var expected = new[]
+            {
+                (PlayGuards.CountdownNotLastTick, "CountdownTickStep", PlaySteps.Prepare),
+                (PlayGuards.CarrierClosed, "PrepareEndHalted", PlaySteps.Paused),
+                (PlayGuards.MusicEnded, "PrepareEndTail", PlaySteps.Playing),
+                (PlayGuards.CarrierAtEnd, "PrepareEndRestart", PlaySteps.Playing),
+                (null, "PrepareEnd", PlaySteps.Playing),
+            };
+            for (var i = 0; i < expected.Length; i++)
+            {
+                Assert.Equal(expected[i].Item1, edges[i].Guard);
+                Assert.Equal(expected[i].Item2, edges[i].Action);
+                Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
+                Assert.Null(edges[i].AlsoTo);
+            }
+        }
+
+        /// <summary>(о, B1) «Плей/пауза» под итоговой карточкой (Final, Press:PlayPause) —
+        /// ровно 3 варианта: [CarrierMoving] Pause -> Final, [CarrierAtEnd] RestartFromEnd ->
+        /// Playing, [CarrierOpen] Resume -> Final; шаг под карточкой не меняется.</summary>
+        [Fact]
+        public void FinalPlayPause_ThreeVariants()
+        {
+            var edges = PlayerFlow.Table[PlaySteps.State(PlaySteps.Final)][new FlowKey(CommandKind.Press, Targets.PlayPause)];
+            Assert.Equal(3, edges.Count);
+            var expected = new[]
+            {
+                (PlayGuards.CarrierMoving, "Pause", PlaySteps.Final),
+                (PlayGuards.CarrierAtEnd, "RestartFromEnd", PlaySteps.Playing),
+                (PlayGuards.CarrierOpen, "Resume", PlaySteps.Final),
+            };
+            for (var i = 0; i < expected.Length; i++)
+            {
+                Assert.Equal(expected[i].Item1, edges[i].Guard);
+                Assert.Equal(expected[i].Item2, edges[i].Action);
+                Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
+                Assert.Null(edges[i].AlsoTo);
+            }
+        }
+
+        /// <summary>(п, B1) PlayerFlow.Guards как множество — ровно девять имён PlayGuards:
+        /// три семейства рестарта и старта (B2) и шесть плей/паузы (B1, B3).</summary>
+        [Fact]
+        public void Guards_NamedByStageB()
+        {
+            Assert.Equal(
+                new HashSet<string>
+                {
+                    PlayGuards.GateWanted,
+                    PlayGuards.CountdownRunning,
+                    PlayGuards.CountdownNotLastTick,
+                    PlayGuards.CarrierOpen,
+                    PlayGuards.CarrierClosed,
+                    PlayGuards.CarrierAtEnd,
+                    PlayGuards.MusicEnded,
+                    PlayGuards.CarrierMoving,
+                    PlayGuards.Rollback,
+                },
+                new HashSet<string>(PlayerFlow.Guards));
         }
 
         /// <summary>Шаги семейства рестарта и старта (B2): 13 шагов — без Preview (его строки

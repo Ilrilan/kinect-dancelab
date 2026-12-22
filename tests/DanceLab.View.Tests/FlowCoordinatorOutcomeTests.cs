@@ -94,9 +94,10 @@ namespace DanceLab.View.Tests
             journal.Dispose();
         }
 
-        /// <summary>(б, T111f3b0) Фактическое состояние окна равно одному из AlsoTo строки —
-        /// окончания нет: строка Playing | Press PlayPause → AttemptPlayPause (To PauseMenu,
-        /// AlsoTo Playing), действие ставит окно в Playing.</summary>
+        /// <summary>(б, T111f3b0+B1) Фактическое состояние окна равно одному из AlsoTo строки —
+        /// окончания нет: строка Playing | Press PauseCameraScreen → PauseCameraOpen (To PauseCamera,
+        /// AlsoTo Playing), действие ставит окно в Playing (строки PlayPause с B1 дают варианты
+        /// с условиями; AlsoTo остались на других строках).</summary>
         [Fact]
         public void Handle_WindowStateInAlsoTo_NoWindowRemainedText()
         {
@@ -104,10 +105,10 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
             var windowState = FlowState.Play(PlaySteps.Playing);
             var actions = new FlowActions();
-            actions.Register("AttemptPlayPause", _ => windowState = FlowState.Play(PlaySteps.Playing));
+            actions.Register("PauseCameraOpen", _ => windowState = FlowState.Play(PlaySteps.Playing));
             var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
-            coordinator.Handle(new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Gesture));
+            coordinator.Handle(new FlowCommand(CommandKind.Press, Targets.PauseCameraScreen, FlowSource.Gesture));
 
             Assert.Equal(FlowState.Play(PlaySteps.Playing), windowState);
             var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));

@@ -2,15 +2,18 @@
 // (specs/player/trial-play-states.md, «Таблица переходов ступени Play»): WaitStartPose,
 // Countdown, Prepare, Playing, Final, Preview — в порядке списка контракта. Шаг Playing
 // ведёт в этой части вместе с началом попытки: группировка брифа T111f3a2 его не называет.
+// С задач B1 и B3 (изменение specs/player/trial-architecture-change.md) «плей/пауза» на
+// Playing и Final, поза остановки и тик отсчёта «Приготовиться» — клетки-выбор: выбор
+// исхода делают условия строки, у каждого варианта одна цель.
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
     /// <summary>Часть таблицы: WaitStartPose (6 клеток), Countdown (5), Prepare (5),
-    /// Playing (7), Final (6), Preview (6) — по списку контракта; семейство рестарта
-    /// и старта с этапа B, задачи B2 описано клетками-выбором: варианты с условиями
-    /// (RestartCell, StartCell, тик отсчёта Countdown), у каждого варианта одна цель.</summary>
+    /// Playing (7), Final (6), Preview (6) — по списку контракта; рестарт и старт с B2
+    /// (RestartCell, StartCell, тик Countdown) и плей/пауза, поза остановки, тик Prepare
+    /// с B1 и B3 — клетки-выбор: варианты с условиями, у каждого варианта одна цель.</summary>
     public static partial class PlayerFlow
     {
         /// <summary>Строки шагов начала и конца попытки — по списку контракта.</summary>
@@ -35,22 +38,22 @@ namespace DanceLab.Core.Flow
                 RestartCell(),
                 StartCell(CommandKind.Start),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"),
-                Cell(CommandKind.CountdownTick, null, "CountdownTick", SameStep, PlaySteps.Playing, PlaySteps.Paused),
+                PrepareTickCell(),
                 Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", PlaySteps.Final));
             AddRow(table, PlaySteps.Playing,
-                Cell(CommandKind.Press, Targets.PlayPause, "AttemptPlayPause", PlaySteps.PauseMenu, PlaySteps.Playing),
+                PauseCell(),
                 RestartCell(),
                 StartCell(CommandKind.Start),
                 Cell(CommandKind.Press, Targets.PauseCameraScreen, "PauseCameraOpen", PlaySteps.PauseCamera, PlaySteps.Playing),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"),
-                Cell(CommandKind.StopPoseFired, null, "StopPosePause", PlaySteps.PauseMenu + PlaySteps.StopSuffix, PlaySteps.Playing),
+                StopPoseCell(),
                 Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", PlaySteps.Final));
             AddRow(table, PlaySteps.Final,
                 StartCell(CommandKind.Retry),
                 StartCell(CommandKind.Start),
                 Cell(CommandKind.ToTracks, null, "LeaveFinal", "PreGame.Menu"),
                 RestartCell(),
-                Cell(CommandKind.Press, Targets.PlayPause, "AttemptPlayPause", PlaySteps.Playing, PlaySteps.Final),
+                FinalPlayPauseCell(),
                 Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", SameStep));
             AddRow(table, PlaySteps.Preview,
                 Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", "PreGame.PreviewDone"),

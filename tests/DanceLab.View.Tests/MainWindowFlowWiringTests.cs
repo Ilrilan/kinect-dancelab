@@ -133,11 +133,11 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(а2, B2) После создания окна в игре для каждой строки таблицы с непустым
-        /// Guard условие зарегистрировано в реестре условий окна (поле guards — тем же
-        /// отражением, каким CreateWindowInGame достаёт coordinator), и для видов Restart,
-        /// Start, Retry, CountdownTick, StartPoseHeld каждое действие строки зарегистрировано
-        /// в actions.</summary>
+        /// <summary>(а2, B2+B1) После создания окна в игре для каждой строки таблицы с непустым
+        /// Guard условие зарегистрировано в реестре условий окна — все девять имён этапа B
+        /// (поле guards — тем же отражением, каким CreateWindowInGame достаёт coordinator), и для
+        /// видов Restart, Start, Retry, CountdownTick, StartPoseHeld, Press, Resume, Cancel,
+        /// StopPoseFired каждое действие строки зарегистрировано в actions.</summary>
         [Fact]
         public void Window_Created_AllGuardsAndRestartFamilyActionsRegistered()
         {
@@ -153,6 +153,10 @@ namespace DanceLab.View.Tests
                     CommandKind.Retry,
                     CommandKind.CountdownTick,
                     CommandKind.StartPoseHeld,
+                    CommandKind.Press,
+                    CommandKind.Resume,
+                    CommandKind.Cancel,
+                    CommandKind.StopPoseFired,
                 };
 
                 foreach (var stateRow in PlayerFlow.Table)

@@ -166,9 +166,9 @@ namespace DanceLab.Core.Tests
             return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
         }
 
-        /// <summary>(7, B2) Инварианты этапа B по настоящей таблице: 211 строк-вариантов
-        /// (49 строк экранов до игры + 162 строки ступени Play), 28 ключей с несколькими
-        /// вариантами, всякое непустое Guard равно одному из трёх имён PlayGuards.</summary>
+        /// <summary>(7, B2+B1) Инварианты этапа B по настоящей таблице: 277 строк-вариантов
+        /// (49 строк экранов до игры + 228 строк ступени Play), 50 ключей с несколькими
+        /// вариантами, всякое непустое Guard равно одному из девяти имён PlayGuards.</summary>
         [Fact]
         public void StageB_RealTable_VariantAndGuardCounts()
         {
@@ -177,6 +177,12 @@ namespace DanceLab.Core.Tests
                 PlayGuards.GateWanted,
                 PlayGuards.CountdownRunning,
                 PlayGuards.CountdownNotLastTick,
+                PlayGuards.CarrierOpen,
+                PlayGuards.CarrierClosed,
+                PlayGuards.CarrierAtEnd,
+                PlayGuards.MusicEnded,
+                PlayGuards.CarrierMoving,
+                PlayGuards.Rollback,
             };
 
             var variants = 0;
@@ -203,8 +209,8 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(211, variants);
-            Assert.Equal(28, multiVariantKeys);
+            Assert.Equal(277, variants);
+            Assert.Equal(50, multiVariantKeys);
         }
 
         /// <summary>(7а, B2) Find на настоящей таблице выбирает первый вариант с истинным

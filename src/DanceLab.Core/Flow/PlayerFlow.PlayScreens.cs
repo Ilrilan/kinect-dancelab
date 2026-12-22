@@ -1,18 +1,18 @@
 // T111f3a2: часть таблицы PlayerFlow — строки экранов ракурсов паузы
 // (specs/player/trial-play-states.md, «Таблица переходов ступени Play»): PauseCamera и
 // PauseViews — по одному описанию на оба варианта суффикса .Stop; строка листания — одно
-// описание на два вида команды (PageNext, PagePrev). Исход «Playing|Prepare» — как у
-// строк паузы: продолжение с места или отсчёт «Приготовиться» после отката; «=same|» —
-// тот же шаг без суффикса (носитель не открыт), с суффиксом исхода нет. С этапа B,
-// задачи B2 рестарт и старт на экранах паузы — клетки-выбор (RestartCell, StartCell):
-// варианты с условиями, у каждого варианта одна цель.
+// описание на два вида команды (PageNext, PagePrev). Продолжение с паузы (кнопка и клавиша
+// «плей/пауза», Resume) с задачи B1 — клетка-выбор ResumeCell, как у строк паузы: выбор
+// исхода делают условия строки. С этапа B, задачи B2 рестарт и старт на экранах паузы —
+// клетки-выбор (RestartCell, StartCell).
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
     /// <summary>Часть таблицы: PauseCamera (15 клеток, две из них — листание), PauseViews (10)
-    /// — по списку контракта; рестарт и старт с B2 — варианты с условиями.</summary>
+    /// — по списку контракта; продолжение с паузы с B1 (ResumeCell) и рестарт и старт с B2 —
+    /// клетки-выбор: варианты с условиями, у каждого варианта одна цель.</summary>
     public static partial class PlayerFlow
     {
         /// <summary>Строки экрана положений и экрана «Ракурсы эталона» — по списку контракта.</summary>
@@ -20,8 +20,8 @@ namespace DanceLab.Core.Flow
         {
             AddPauseRow(table, PlaySteps.PauseCamera,
                 Cell(CommandKind.Cancel, null, "PauseCameraClose", PlaySteps.PauseMenu + "*"),
-                Cell(CommandKind.Press, Targets.PlayPause, "AttemptPlayPause", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
-                Cell(CommandKind.Resume, null, "PauseResume", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
+                ResumeCell(CommandKind.Press, Targets.PlayPause),
+                ResumeCell(CommandKind.Resume, null),
                 RestartCell(),
                 StartCell(CommandKind.Start),
                 Cell(CommandKind.Press, Targets.PauseViewsScreen, "PauseViewsOpen", PlaySteps.PauseViews + "*"),
@@ -36,8 +36,8 @@ namespace DanceLab.Core.Flow
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"));
             AddPauseRow(table, PlaySteps.PauseViews,
                 Cell(CommandKind.Cancel, null, "PauseViewsClose", PlaySteps.PauseCamera + "*"),
-                Cell(CommandKind.Press, Targets.PlayPause, "AttemptPlayPause", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
-                Cell(CommandKind.Resume, null, "PauseResume", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
+                ResumeCell(CommandKind.Press, Targets.PlayPause),
+                ResumeCell(CommandKind.Resume, null),
                 RestartCell(),
                 StartCell(CommandKind.Start),
                 Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", SameStep),

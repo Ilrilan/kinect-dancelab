@@ -1,10 +1,12 @@
 // T111f8w: AttemptPlayback без окна (spec T111f8w): сущность строится со StubAttemptView, новым
 // PlayState, записывающим владельцем RecordingOwner (IPlaybackOwner) и настоящим DispatcherTimer;
-// носители и журнал переданы как null! (заглушки) — охраны тел гарантируют, что носители не тронуты
-// (MediaOk = false либо Paused на входе FinishPlayback). Все факты — без обращения к носителям.
+// носители — настоящие MediaElement без источника (с B1 факты ведут ветки паузы и пуска:
+// Play/Pause без источника безопасны), журнал передан как null! (заглушка) — охраны тел
+// гарантируют, что журнал не пишется. Все факты — без загрузки носителей.
 
 using System;
 using System.Collections.Generic;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Core.Flow;
 using PlayerTrial;
@@ -23,7 +25,10 @@ namespace DanceLab.View.Tests
                 var view = new StubAttemptView();
                 var state = new PlayState();
                 var owner = new RecordingOwner();
-                body(new AttemptPlayback(view, state, null!, null!, null!, new DispatcherTimer(), null, owner), view, owner, state); // носители null: охраны тел гарантируют, что их не трогают
+                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual }; // носителем управляет тело (S102)
+                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
+                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
+                body(new AttemptPlayback(view, state, media, media2, speedMedia, new DispatcherTimer(), null, owner), view, owner, state); // носители без источника: Play/Pause безопасны, файлы не грузятся
             });
         }
 
@@ -146,6 +151,125 @@ namespace DanceLab.View.Tests
             Assert.Equal(new[] { "SetPlayButton True", "SetPlaying False", "SetPaused True" }, view.Calls);
         });
 
+        /// <summary>Факт (B1): действие Pause — пауза с меню паузы: отметка отката снята,
+        /// носитель на паузе, меню открыто, кнопка синхронна; шага нет: его пишет автомат.</summary>
+        [Fact]
+        public void Pause_OpensMenu_NoStep() => Run((playback, view, owner, state) =>
+        {
+            playback.Pause();
+            Assert.True(state.Paused);
+            Assert.False(state.StopPoseRollback);
+            Assert.True(state.PauseMenuOpen);
+            Assert.Contains("SetPauseMenu True", view.Calls);
+            Assert.Contains("SetPlayButton True", view.Calls);
+            Assert.Empty(owner.Steps);
+        });
+
+        /// <summary>Факт (B1): действие Resume — продолжение с места: отметка отката снята,
+        /// меню закрыто, носитель пущен (вызовы вида и владельца); шага нет.</summary>
+        [Fact]
+        public void Resume_PlaysFromPlace_NoStep() => Run((playback, view, owner, state) =>
+        {
+            state.Paused = true;
+            state.StopPoseRollback = true;
+            playback.Resume();
+            Assert.False(state.Paused);
+            Assert.False(state.StopPoseRollback); // ResumePrep
+            Assert.False(state.PauseMenuOpen);
+            Assert.Contains("ClosePauseCameraScreensCore", owner.Calls);
+            Assert.Contains("SetPlayButton False", view.Calls);
+            Assert.Empty(owner.Steps);
+        });
+
+        /// <summary>Факт (B1): действие ResumeTail — часы хвоста пущены со скоростью владельца,
+        /// отметка снята, меню закрыто; шага нет.</summary>
+        [Fact]
+        public void ResumeTail_RestoresTailClock_NoStep() => Run((playback, view, owner, state) =>
+        {
+            state.Paused = true;
+            playback.ResumeTail();
+            Assert.False(state.Paused);
+            Assert.False(state.StopPoseRollback);
+            Assert.False(state.PauseMenuOpen);
+            Assert.Equal(owner.SpeedFactor, owner.TailClock.LastRate); // часы хвоста идут (S4, T98c)
+            Assert.Empty(owner.Steps);
+        });
+
+        /// <summary>Факт (B1): действие ResumeWithRollback — прежний путь «Продолжить» с откатом:
+        /// отметка снимается, отсчёт «Приготовиться» 3 с без пуска; шага нет.</summary>
+        [Fact]
+        public void ResumeWithRollback_CountdownPrepare_NoStep() => Run((playback, view, owner, state) =>
+        {
+            state.Paused = true;
+            state.StopPoseRollback = true;
+            playback.ResumeWithRollback();
+            Assert.False(state.StopPoseRollback); // отметка снимается (S102)
+            Assert.True(state.ResumeCountdown);
+            Assert.Equal(3, state.CountdownRemaining);
+            Assert.True(state.Paused); // пуска нет: отсчёт «Приготовиться» (S102)
+            Assert.Contains("ShowPrepare Приготовиться", view.Calls);
+            Assert.Empty(owner.Steps);
+        });
+
+        /// <summary>Факт (B1): действия PrepareEnd, PrepareEndTail и PrepareEndHalted — конец
+        /// отсчёта «Приготовиться» без шага: остаток обнулён, отметка снята; Tail пускает часы
+        /// хвоста, Halted не пускает трек (остаётся на паузе).</summary>
+        [Fact]
+        public void PrepareEnd_andTail_andHalted_NoStep() => Run((playback, view, owner, state) =>
+        {
+            state.ResumeCountdown = true;
+            state.CountdownRemaining = 1;
+            playback.PrepareEnd();
+            Assert.Equal(0, state.CountdownRemaining);
+            Assert.False(state.ResumeCountdown); // отметка «Приготовиться» снята
+            Assert.False(state.Paused); // обычный пуск
+            Assert.Contains("ShowPrepare null", view.Calls);
+            Assert.Empty(owner.Steps);
+
+            state.ResumeCountdown = true;
+            state.CountdownRemaining = 1;
+            state.Paused = true;
+            playback.PrepareEndTail();
+            Assert.Equal(0, state.CountdownRemaining);
+            Assert.False(state.Paused);
+            Assert.Equal(owner.SpeedFactor, owner.TailClock.LastRate); // часы хвоста
+            Assert.Empty(owner.Steps);
+
+            state.ResumeCountdown = true;
+            state.CountdownRemaining = 1;
+            state.Paused = true;
+            playback.PrepareEndHalted();
+            Assert.Equal(0, state.CountdownRemaining);
+            Assert.True(state.Paused); // носитель не открыт: пуск не нужен
+            Assert.Empty(owner.Steps);
+        });
+
+        /// <summary>Факт (B1): путь RestartFromEnd — подготовка продолжения и пуск с нуля через
+        /// шов владельца RestartFromZeroByEffect (зовёт restart.Restart задачи B2; сам путь фичи
+        /// ведёт факт координатора Final | Press PlayPause на конце); шага нет.</summary>
+        [Fact]
+        public void RestartFromEnd_CallsRestartByEffect_NoStep() => Run((playback, view, owner, state) =>
+        {
+            state.Paused = true;
+            playback.PrepareEndRestart(); // тот же шов, что у RestartFromEnd фичи
+            Assert.Contains("RestartFromZeroByEffect", owner.Calls);
+            Assert.False(state.PauseMenuOpen); // ResumePrep
+            Assert.Empty(owner.Steps);
+        });
+
+        /// <summary>Факт (B3): действие PauseFromStopPose — пауза с отметкой отката и меню,
+        /// кнопка синхронна; шага нет: его пишет автомат.</summary>
+        [Fact]
+        public void PauseFromStopPose_SetsRollback_NoStep() => Run((playback, view, owner, state) =>
+        {
+            playback.PauseFromStopPose();
+            Assert.True(state.Paused);
+            Assert.True(state.StopPoseRollback);
+            Assert.True(state.PauseMenuOpen);
+            Assert.Contains("SetPlayButton True", view.Calls);
+            Assert.Empty(owner.Steps);
+        });
+
         /// <summary>Записывающий владелец (IPlaybackOwner): читаемые флаги и вызовы тел AttemptPlayback.</summary>
         private sealed class RecordingOwner : IPlaybackOwner
         {
@@ -158,7 +282,8 @@ namespace DanceLab.View.Tests
             public DateTime RestartClockGuardUtc { set { } }
             public string? SpeedSoundFile { get; set; }
             public UiMode UiMode { get; set; } = UiMode.Debug; public string MenuHintText { get; } = "подсказка владельца";
-            public IAttemptClock MusicTailClock { get; } = new StubClock();
+            public StubClock TailClock { get; } = new StubClock(); // часы хвоста доступны факту для проверки скорости
+            public IAttemptClock MusicTailClock => TailClock;
             public string Pos() => "pos"; public double ClockSeconds() => Seconds;
             public void EndPreview(bool done, double sec) { EndPreviewArgs = (done, sec); Calls.Add("EndPreview"); }
             public void AppendAttemptsForAll(bool done, double sec) { AppendAttemptsArgs = (done, sec); Calls.Add("AppendAttemptsForAll"); }
@@ -166,12 +291,13 @@ namespace DanceLab.View.Tests
             public void StepTo(string step) { Steps.Add(step); Calls.Add("StepTo " + step); }
             public void StepByFlags() => Calls.Add("StepByFlags");
             public string RestartFromZeroCore(bool viaStartGate) => PlaySteps.Playing; // в фактах не зовётся: ветки с носителем закрыты охранами
+            public void RestartFromZeroByEffect() => Calls.Add("RestartFromZeroByEffect"); // пуск с нуля действием Restart задачи B2 (B1)
             public void ClosePauseCameraScreensCore() => Calls.Add("ClosePauseCameraScreensCore");
             public void ShowFinalOverlayByMode() => Calls.Add("ShowFinalOverlayByMode");
         }
 
-        /// <summary>Заглушка часов трека (IAttemptClock): факты не ведут музыку, хранит только запись скорости.</summary>
-        private sealed class StubClock : IAttemptClock
+        /// <summary>Заглушка часов трека (IAttemptClock): факты не ведут музыку, хранит запись скорости.</summary>
+        internal sealed class StubClock : IAttemptClock
         {
             public double LastRate = -1;
             public void SetRate(double rate) => LastRate = rate;
