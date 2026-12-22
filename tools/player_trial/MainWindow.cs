@@ -392,7 +392,7 @@ namespace PlayerTrial
 
         /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
         /// TimeoutSec с запасом на перестановку часов призрака; цикл выходит по TimedOut.</summary>
-        private const double RitualTimeoutLimitSec = RitualTracker.TimeoutSec + RitualTracker.GraceSec + 2.0;
+        internal const double RitualTimeoutLimitSec = RitualTracker.TimeoutSec + RitualTracker.GraceSec + 2.0; // internal: Regression/PreGameRitualProfilesRegression (К16-i)
 
         // --- Режим «Два игрока» (specs/player/trial-duel.md, раздел 4, T107c) ---
 
@@ -783,7 +783,7 @@ namespace PlayerTrial
         private bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния)
 
         /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
-        internal ProfileStoreState profiles { get => Profiles.profiles; private set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d)
+        internal ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d), Regression/PreGameRitualProfilesRegression пишет (К16-i)
 
         /// <summary>Файл хранилища профилей из --profiles; относительный путь от корня репозитория (S68, T71).</summary>
         internal string profilesPath { get => Profiles.profilesPath; private set => Profiles.profilesPath = value; } // internal: Regression/PreGameLoginRegression читает (К16-d)
@@ -871,6 +871,10 @@ namespace PlayerTrial
         internal RitualState LastRitualStateForChecks => lastRitualState; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
         internal string ScenePathForChecks => scenePath; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
         internal bool RitualDemoForChecks { get => ritualDemo; set => ritualDemo = value; } // internal: Regression/PreGameLoginRegression пишет (К16-d)
+        internal bool RitualDemoStandForChecks { get => ritualDemoStand; set => ritualDemoStand = value; } // internal: Regression/PreGameRitualProfilesRegression пишет (К16-i)
+        internal bool RitualFinishedForChecks => ritualFinished; // internal: Regression/PreGameRitualProfilesRegression (К16-i), только чтение
+        internal string? AppliedProfileIdForChecks { get => appliedProfileId; set => appliedProfileId = value; } // internal: Regression/PreGameRitualProfilesRegression пишет (К16-i)
+        internal string? RemeasureProfileIdForChecks { get => remeasureProfileId; set => remeasureProfileId = value; } // internal: Regression/PreGameProfileEditorRegression пишет и читает (К16-i)
         internal DateTime RitualLastTickUtcForChecks { get => ritualLastTickUtc; set => ritualLastTickUtc = value; } // internal: Regression/PreGameLoginRegression пишет (К16-d)
         internal ReconstructedPose? GestureDemoPoseForChecks { get => gestureDemoPose; set => gestureDemoPose = value; } // internal: Regression/PreGameSceneDemos пишет (К16-c)
         internal double RitualTForChecks => ritualT; // internal: Regression/PreGameLoginRegression (К16-d), только чтение

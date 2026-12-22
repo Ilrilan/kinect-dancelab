@@ -127,7 +127,7 @@ namespace PlayerTrial
 
 
         /// <summary>Первое текстовое поле под корнем (поле имени редактора профиля, T109a).</summary>
-        private static TextBox? FindTextBox(DependencyObject root)
+        internal static TextBox? FindTextBox(DependencyObject root) // internal: Regression/PreGameProfileEditorRegression (К16-i)
         {
             var count = VisualTreeHelper.GetChildrenCount(root);
             for (var i = 0; i < count; i++)
@@ -153,7 +153,7 @@ namespace PlayerTrial
 
 
         /// <summary>Точка центра элемента в координатах окна (T76); позу наведения по ней строит GesturePointAt.</summary>
-        private (double X, double Y) GestureAimAt(FrameworkElement element)
+        internal (double X, double Y) GestureAimAt(FrameworkElement element) // internal: Regression/PreGameSceneSetupExitRegression (К16-h)
         {
             var bounds = element.TransformToAncestor(shell).TransformBounds(new Rect(element.RenderSize));
             return (bounds.Left + (bounds.Width / 2.0), bounds.Top + (bounds.Height / 2.0));
@@ -327,7 +327,7 @@ namespace PlayerTrial
         /// текстового поля), если не обработана — KeyDown и TextInput на фокусе, буква доходит
         /// до текстового поля. Обработанная окном клавиша дальше не идёт, как в настоящем вводе.
         /// </summary>
-        private void SendKey(Key key)
+        internal void SendKey(Key key) // internal: Regression/PreGameProfileEditorRegression (К16-i)
         {
             var preview = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(this), 0, key)
             {

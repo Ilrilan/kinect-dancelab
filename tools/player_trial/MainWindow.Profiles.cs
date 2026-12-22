@@ -24,11 +24,11 @@ namespace PlayerTrial
         // пока методы зовут другие области окна и проверки (шаблон выноса фичи, п. 5).
         private void OpenProfiles() => Profiles.OpenProfiles();
 
-        private void CreateProfile(string name, string colorHex) => Profiles.CreateProfile(name, colorHex);
+        internal void CreateProfile(string name, string colorHex) => Profiles.CreateProfile(name, colorHex); // internal: Regression/PreGameRitualProfilesRegression (К16-i)
 
         private void EditProfile(string id, string name, string colorHex) => Profiles.EditProfile(id, name, colorHex);
 
-        private void SelectProfile(string id) => Profiles.SelectProfile(id);
+        internal void SelectProfile(string id) => Profiles.SelectProfile(id); // internal: Regression/PreGameRitualProfilesRegression (К16-i)
 
         private void DeleteProfile(string id) => Profiles.DeleteProfile(id);
 
@@ -36,7 +36,7 @@ namespace PlayerTrial
 
         private void SaveProfiles() => Profiles.SaveProfiles();
 
-        private void CloseProfiles() => Profiles.CloseProfiles();
+        internal void CloseProfiles() => Profiles.CloseProfiles(); // internal: Regression/PreGameProfileEditorRegression (К16-i)
 
         // Поверхность окна IProfilesHost: явные реализации ведут к существующим членам окна.
         void IProfilesHost.ApplyKnownBuilds() => ApplyKnownBuilds();

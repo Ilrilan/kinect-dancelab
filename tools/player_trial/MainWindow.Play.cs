@@ -56,7 +56,7 @@ namespace PlayerTrial
         // --- флаги хода танца переехали в AttemptFeature (T111f3-lite): окно только читает
         // (читатели — Input, Journal, Views, Duo, Startup и MediaOpened); записи остаются в
         // реализации IGameChecks ниже и в командах попытки/обработчике MediaOpened ---
-        private bool paused => attemptFeature.Paused;
+        internal bool paused => attemptFeature.Paused; // internal: Regression/PreGameProfileEditorRegression (К16-i), только чтение
         private bool previewMode => attemptFeature.PreviewMode;
         private int countdownRemaining => attemptFeature.CountdownRemaining;
         private bool finalShown => attemptFeature.FinalShown;
