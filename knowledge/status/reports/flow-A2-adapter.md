@@ -2,8 +2,8 @@
 
 - Копия репозитория: `C:\work\dancelab-wt\flowa2` (основная ветка)
 - HEAD: c01ef66
-- Время начала: 2026-12-22, ~00:00 (старт задачи)
-- Статус: в работе
+- Время начала: 2026-12-22, около 12:55 мск (старт задачи)
+- Статус: выполнена 22.12.2026, около 13:05 мск; слита в основную ветку (be563e3)
 
 ## План
 1. `tools/player_trial/Flow/FlowGuards.cs` (новый, по образцу FlowActions.cs)
@@ -21,7 +21,9 @@
   FlowMachine.cs — Send снят, комментарий класса дополнен; MainWindow.cs — поле guards,
   конструктор с guards, IsRepeat первой строкой PreviewKeyDown; FlowTests.cs и
   FlowMachineTargetsTests.cs — помощница Send(machine, command), вызовы переведены
-  (FlowTests 10 мест, FlowMachineTargetsTests 14 мест); 7 файлов тестов вида — 27 мест
+  (вызовы переведены на помощницу: FlowTests было 4 вызова machine.Send, стало 7 вызовов
+  помощницы; FlowMachineTargetsTests 9 и 9; числа сверены вторым контуром, партия 36); 7 файлов
+  тестов вида — 27 мест
   конструктора, третий аргумент new FlowGuards() везде (проверено grep: 0 осталось).
 - п.7: новые тесты FlowGuardsTests (6 фактов), FlowCoordinatorDenyTests (5),
   FlowCoordinatorQueueTests (5) — итого 16 новых тестов View.
@@ -42,8 +44,9 @@
   src/DanceLab.Core: 0 (упоминание в комментарии PlayerFlow.cs:55 оставлено — бриф
   запрещает трогать PlayerFlow*.cs). Помощниц private static FlowStep? Send в тестах ядра: 3
   (FlowTests, FlowMachineTargetsTests, FlowMachineRowsFindTests).
-- new FlowCoordinator(: 38 мест (27 старых тестовых + 1 окно + 10 в новых тестах), третий
-  аргумент FlowGuards везде (31 инлайн new FlowGuards(), 7 через переменную guards).
+- new FlowCoordinator(: 34 места (27 старых тестовых + 6 в новых тестах + 1 окно), третий
+  аргумент FlowGuards везде (27 инлайн new FlowGuards(), 7 через переменную guards; числа
+  сверены вторым контуром, партия 36).
 - e.IsRepeat в окне: 1, первая строка тела PreviewKeyDown.
 - Сборка: ошибок 0, предупреждений 0. Тесты: Core 602 всего (600 пройдено, 2 пропущено),
   View 808 (792+16 новых, не пройдено 0), Capture 57 (0), Voice 10 (0).
