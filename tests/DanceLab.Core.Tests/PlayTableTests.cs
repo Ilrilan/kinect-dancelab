@@ -1,10 +1,13 @@
-// T111f3a2: тесты ядра — полнота строк ступени Play в PlayerFlow.Table
-// (specs/player/trial-play-states.md, «Таблица переходов ступени Play»): у каждого из
-// 14 шагов ровно строки контракта — канонический вид строки «шаг | вид[:цель] | действие
-// -> исход (+ исход, исход)», сравнение как отсортированные наборы (порядок строк
-// словаря не значим); числа состояний и ключей таблицы; все исходы — существующие
-// состояния; AlsoTo не содержит ожидаемый исход. Ожидаемые строки — PlayTableContract.cs
-// (буквальный список контракта, 121 строка).
+// T111f3a2+этап B (B2): тесты ядра — полнота строк ступени Play в PlayerFlow.Table
+// (specs/player/trial-play-states.md, «Таблица переходов ступени Play»; изменение
+// specs/player/trial-architecture-change.md): у каждого из 14 шагов ровно строки
+// контракта — канонический вид строки «шаг | вид[:цель] | [условие] действие -> исход
+// (+ исход, исход)» (у безусловного варианта скобок нет), сравнение как отсортированные
+// наборы (порядок строк словаря не значим); числа состояний и ключей таблицы; все
+// исходы — существующие состояния; AlsoTo не содержит ожидаемый исход; клетки-выбор
+// семейства рестарта и старта (B2) держат свои варианты по порядку, безусловный вариант
+// в каждой клетке последний и единственный. Ожидаемые строки — PlayTableContract.cs
+// (буквальный список контракта, 162 строки).
 
 using System;
 using System.Collections.Generic;
@@ -134,9 +137,114 @@ namespace DanceLab.Core.Tests
             }
         }
 
+        /// <summary>(е, B2) Клетка «Сначала» (Restart) в каждом из 13 шагов семейства —
+        /// ровно 3 варианта по порядку: [GateWanted] RestartHeld -> WaitStartPose,
+        /// [CountdownRunning] RestartCountdown -> Countdown, Restart -> Playing;
+        /// у всех AlsoTo равен null.</summary>
+        [Fact]
+        public void RestartCell_ThreeVariantsByEffect()
+        {
+            var expected = new[]
+            {
+                (PlayGuards.GateWanted, "RestartHeld", PlaySteps.WaitStartPose),
+                (PlayGuards.CountdownRunning, "RestartCountdown", PlaySteps.Countdown),
+                (null, "Restart", PlaySteps.Playing),
+            };
+            foreach (var step in FamilySteps())
+            {
+                var edges = PlayerFlow.Table[PlaySteps.State(step)][new FlowKey(CommandKind.Restart, null)];
+                Assert.Equal(3, edges.Count);
+                for (var i = 0; i < expected.Length; i++)
+                {
+                    Assert.Equal(expected[i].Item1, edges[i].Guard);
+                    Assert.Equal(expected[i].Item2, edges[i].Action);
+                    Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
+                    Assert.Null(edges[i].AlsoTo);
+                }
+            }
+        }
+
+        /// <summary>(ж, B2) Клетка «Старт» (Start) в 13 шагах и Retry итогов — ровно 2 варианта
+        /// по порядку: [GateWanted] StartHeld -> WaitStartPose, Start -> Countdown; у всех
+        /// AlsoTo равен null (строка Preview | Start не тронута — задача B1/B4).</summary>
+        [Fact]
+        public void StartCell_TwoVariantsByEffect()
+        {
+            var expected = new[]
+            {
+                (PlayGuards.GateWanted, "StartHeld", PlaySteps.WaitStartPose),
+                (null, "Start", PlaySteps.Countdown),
+            };
+            foreach (var (step, kind) in FamilySteps()
+                .Select(s => (s, CommandKind.Start))
+                .Append((PlaySteps.Final, CommandKind.Retry)))
+            {
+                var edges = PlayerFlow.Table[PlaySteps.State(step)][new FlowKey(kind, null)];
+                Assert.Equal(2, edges.Count);
+                for (var i = 0; i < expected.Length; i++)
+                {
+                    Assert.Equal(expected[i].Item1, edges[i].Guard);
+                    Assert.Equal(expected[i].Item2, edges[i].Action);
+                    Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
+                    Assert.Null(edges[i].AlsoTo);
+                }
+            }
+        }
+
+        /// <summary>(з, B2) Тик отсчёта шага Countdown — ровно 2 варианта: [CountdownNotLastTick]
+        /// CountdownTickStep -> Countdown, CountdownEnd -> Playing.</summary>
+        [Fact]
+        public void CountdownTick_TwoVariantsByEffect()
+        {
+            var edges = PlayerFlow.Table[PlaySteps.State(PlaySteps.Countdown)][new FlowKey(CommandKind.CountdownTick, null)];
+            Assert.Equal(2, edges.Count);
+            Assert.Equal(PlayGuards.CountdownNotLastTick, edges[0].Guard);
+            Assert.Equal("CountdownTickStep", edges[0].Action);
+            Assert.Equal(PlaySteps.State(PlaySteps.Countdown), edges[0].To);
+            Assert.Null(edges[0].AlsoTo);
+            Assert.Null(edges[1].Guard);
+            Assert.Equal("CountdownEnd", edges[1].Action);
+            Assert.Equal(PlaySteps.State(PlaySteps.Playing), edges[1].To);
+            Assert.Null(edges[1].AlsoTo);
+        }
+
+        /// <summary>(и, B2) PlayerFlow.Guards как множество — ровно три имени семейства
+        /// рестарта и старта.</summary>
+        [Fact]
+        public void Guards_AreTheRestartFamilyNames()
+        {
+            Assert.Equal(
+                new HashSet<string> { PlayGuards.GateWanted, PlayGuards.CountdownRunning, PlayGuards.CountdownNotLastTick },
+                new HashSet<string>(PlayerFlow.Guards));
+        }
+
+        /// <summary>(к, B2) Во всей таблице у каждого ключа безусловные варианты идут после
+        /// условных, и безусловный вариант один (у клетки с одним вариантом он безусловный).</summary>
+        [Fact]
+        public void EveryCell_UnguardedVariantIsLast()
+        {
+            foreach (var row in PlayerFlow.Table.Values)
+            {
+                foreach (var edges in row.Values)
+                {
+                    var unguarded = edges.Count(e => e.Guard == null);
+                    Assert.Equal(1, unguarded);
+                    Assert.Null(edges[edges.Count - 1].Guard);
+                }
+            }
+        }
+
+        /// <summary>Шаги семейства рестарта и старта (B2): 13 шагов — без Preview (его строки
+        /// не тронуты, задачи B1 и B4).</summary>
+        private static IEnumerable<string> FamilySteps()
+        {
+            return PlaySteps.All.Where(s => s != PlaySteps.Preview);
+        }
+
         /// <summary>Каноническая строка строки таблицы: шаг (на ступени Play — Step, для
         /// экранов до игры — Name), вид команды с целью (у ключей-префиксов — заполнитель),
-        /// действие, исход и допустимые другие исходы в порядке хранения.</summary>
+        /// условие в квадратных скобках перед действием (у безусловного варианта скобок
+        /// нет), исход и допустимые другие исходы в порядке хранения.</summary>
         private static string RowLine(FlowState from, FlowKey key, FlowEdge edge)
         {
             var kind = key.Kind.ToString();
@@ -145,7 +253,8 @@ namespace DanceLab.Core.Tests
                 kind += ":" + TargetView(key.TargetId);
             }
 
-            var line = Outcome(from) + " | " + kind + " | " + edge.Action + " -> " + Outcome(edge.To);
+            var action = edge.Guard == null ? edge.Action : "[" + edge.Guard + "] " + edge.Action;
+            var line = Outcome(from) + " | " + kind + " | " + action + " -> " + Outcome(edge.To);
             if (edge.AlsoTo != null && edge.AlsoTo.Count > 0)
             {
                 line += " (+ " + string.Join(", ", edge.AlsoTo.Select(Outcome)) + ")";

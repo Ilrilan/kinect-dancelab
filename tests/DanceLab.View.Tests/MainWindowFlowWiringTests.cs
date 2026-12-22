@@ -133,6 +133,51 @@ namespace DanceLab.View.Tests
             });
         }
 
+        /// <summary>(а2, B2) После создания окна в игре для каждой строки таблицы с непустым
+        /// Guard условие зарегистрировано в реестре условий окна (поле guards — тем же
+        /// отражением, каким CreateWindowInGame достаёт coordinator), и для видов Restart,
+        /// Start, Retry, CountdownTick, StartPoseHeld каждое действие строки зарегистрировано
+        /// в actions.</summary>
+        [Fact]
+        public void Window_Created_AllGuardsAndRestartFamilyActionsRegistered()
+        {
+            StaRunner.Run(() =>
+            {
+                var window = CreateWindowInGame(out _, out _, out var actions);
+                var guards = (FlowGuards)typeof(MainWindow)
+                    .GetField("guards", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                var kinds = new[]
+                {
+                    CommandKind.Restart,
+                    CommandKind.Start,
+                    CommandKind.Retry,
+                    CommandKind.CountdownTick,
+                    CommandKind.StartPoseHeld,
+                };
+
+                foreach (var stateRow in PlayerFlow.Table)
+                {
+                    foreach (var pair in stateRow.Value)
+                    {
+                        foreach (var edge in pair.Value)
+                        {
+                            if (edge.Guard != null)
+                            {
+                                Assert.True(guards.IsRegistered(edge.Guard),
+                                    "условие не зарегистрировано: " + stateRow.Key.Name + ", " + edge.Guard);
+                            }
+
+                            if (kinds.Contains(pair.Key.Kind))
+                            {
+                                Assert.True(actions.IsRegistered(edge.Action),
+                                    "действие не зарегистрировано: " + stateRow.Key.Name + ", " + pair.Key.Kind + ", " + edge.Action);
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         /// <summary>(б) Мост зовёт прежний код (Login, HeadAnswer от вопроса «Играем вдвоём?»):
         /// Confirm с источником Voice исполняет «да» — вход переходит в режим вдвоём; Confirm
         /// с источником Gesture на шаге «Точность низка» в первые полторы секунды — «да» не

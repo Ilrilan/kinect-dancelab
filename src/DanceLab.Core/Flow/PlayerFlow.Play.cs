@@ -6,7 +6,9 @@
 // с * — одно описание на оба варианта суффикса .Stop) и собираются по частям:
 // WaitStartPose, Countdown, Prepare, Playing, Final, Preview — PlayerFlow.PlayStart.cs;
 // Paused, PauseMenu — PlayerFlow.PlayPause.cs; PauseCamera, PauseViews —
-// PlayerFlow.PlayScreens.cs.
+// PlayerFlow.PlayScreens.cs. С этапа B, задачи B2 (изменение
+// specs/player/trial-architecture-change.md) у клетки может быть список вариантов
+// с условиями: выбор исхода делает условие строки, у каждого варианта ровно одна цель.
 
 namespace DanceLab.Core.Flow
 {
@@ -32,17 +34,42 @@ namespace DanceLab.Core.Flow
             return play;
         }
 
-        /// <summary>Клетка строки: вид команды, цель (у Press), действие, ожидаемый исход
-        /// и допустимые другие исходы — токенами из списка контракта.</summary>
-        private readonly struct PlayCell
+        /// <summary>Вариант клетки: условие строки (null — безусловный), действие, токен
+        /// исхода и токены допустимых других исходов (с этапа B, задачи B2 у варианта
+        /// ровно одна цель).</summary>
+        private readonly struct PlayVariant
         {
-            public PlayCell(CommandKind kind, string? target, string action, string to, string[] also)
+            public PlayVariant(string? guard, string action, string to, string[] also)
             {
-                Kind = kind;
-                Target = target;
+                Guard = guard;
                 Action = action;
                 To = to;
                 Also = also;
+            }
+
+            /// <summary>Имя условия строки; null — вариант без условия.</summary>
+            public string? Guard { get; }
+
+            /// <summary>Имя действия.</summary>
+            public string Action { get; }
+
+            /// <summary>Токен исхода варианта.</summary>
+            public string To { get; }
+
+            /// <summary>Токены допустимых других исходов (могут быть пустыми).</summary>
+            public string[] Also { get; }
+        }
+
+        /// <summary>Клетка строки: вид команды, цель (у Press) и упорядоченные варианты —
+        /// один (клетка Cell) или несколько (клетка Choice, этап B: применяется первый
+        /// вариант с истинным условием, безусловный вариант последний).</summary>
+        private readonly struct PlayCell
+        {
+            public PlayCell(CommandKind kind, string? target, PlayVariant[] variants)
+            {
+                Kind = kind;
+                Target = target;
+                Variants = variants;
             }
 
             /// <summary>Вид команды клетки.</summary>
@@ -51,21 +78,51 @@ namespace DanceLab.Core.Flow
             /// <summary>Цель Press-клетки; у остальных видов — null.</summary>
             public string? Target { get; }
 
-            /// <summary>Имя действия.</summary>
-            public string Action { get; }
-
-            /// <summary>Токен ожидаемого исхода.</summary>
-            public string To { get; }
-
-            /// <summary>Токены допустимых других исходов (могут быть пустыми).</summary>
-            public string[] Also { get; }
+            /// <summary>Варианты клетки в порядке применения.</summary>
+            public PlayVariant[] Variants { get; }
         }
 
-        /// <summary>Фабрика клетки строки.</summary>
+        /// <summary>Фабрика клетки строки с одним вариантом.</summary>
         private static PlayCell Cell(CommandKind kind, string? target, string action, string to, params string[] also)
         {
-            return new PlayCell(kind, target, action, to, also);
+            return new PlayCell(kind, target, new[] { new PlayVariant(null, action, to, also) });
         }
+
+        /// <summary>Вариант клетки с условием (B2): применяется, когда условие с этим именем
+        /// истинно; у варианта ровно одна цель.</summary>
+        private static PlayVariant When(string guard, string action, string to)
+        {
+            return new PlayVariant(guard, action, to, Array.Empty<string>());
+        }
+
+        /// <summary>Безусловный вариант клетки (B2): применяется, когда ни одно условие
+        /// клетки не истинно; отказ по условию не должен быть единственным исходом.</summary>
+        private static PlayVariant Plain(string action, string to)
+        {
+            return new PlayVariant(null, action, to, Array.Empty<string>());
+        }
+
+        /// <summary>Клетка-выбор (B2): упорядоченные варианты «условие, действие, цель»;
+        /// применяется первый вариант с истинным условием, безусловный вариант — последний.</summary>
+        private static PlayCell Choice(CommandKind kind, string? target, params PlayVariant[] variants)
+        {
+            return new PlayCell(kind, target, variants);
+        }
+
+        /// <summary>Клетка «Сначала» шага (B2): через ожидание начальной позы, перезапуск
+        /// отсчёта или пуск с нуля — решают условия строки.</summary>
+        private static PlayCell RestartCell()
+            => Choice(CommandKind.Restart, null,
+                When(PlayGuards.GateWanted, "RestartHeld", PlaySteps.WaitStartPose),
+                When(PlayGuards.CountdownRunning, "RestartCountdown", PlaySteps.Countdown),
+                Plain("Restart", PlaySteps.Playing));
+
+        /// <summary>Клетка «Старт» (и Retry итогов, B2): через ожидание начальной позы или
+        /// отсчёт попытки.</summary>
+        private static PlayCell StartCell(CommandKind kind)
+            => Choice(kind, null,
+                When(PlayGuards.GateWanted, "StartHeld", PlaySteps.WaitStartPose),
+                Plain("Start", PlaySteps.Countdown));
 
         /// <summary>Строка обычного шага: пара PlaySteps.State(step) → строка клеток.</summary>
         private static void AddRow(
@@ -89,43 +146,57 @@ namespace DanceLab.Core.Flow
             table.Add(fromStop, BuildRow(fromStop, stop: true, cells));
         }
 
-        /// <summary>Разворот клеток в строку: ключ — (вид, цель у Press, иначе null); ожидаемый
-        /// исход — токен, разрешённый по варианту суффикса (пустой или неизвестный — ошибка);
-        /// AlsoTo — разрешённые токены Also, без повторов и без ожидаемого исхода; пусто — null.
-        /// На каждый ключ кладётся список ровно из одной строки (изменение
-        /// trial-architecture-change.md, этап A: вариантов у клетки пока нет, Guard пуст).</summary>
+        /// <summary>Разворот клеток в строку: ключ — (вид, цель у Press, иначе null); на ключ —
+        /// варианты клетки по порядку (с этапа B, задачи B2 у клетки может быть список вариантов
+        /// с условиями; вариант с пустым условием — последний, иначе InvalidOperationException
+        /// с именем шага и вида команды: после безусловного варианта условные не имеют смысла,
+        /// а отказ по условию не должен быть единственным исходом клетки); ожидаемый исход —
+        /// токен, разрешённый по варианту суффикса (пустой или неизвестный — ошибка); AlsoTo —
+        /// разрешённые токены Also, без повторов и без ожидаемого исхода; пусто — null.</summary>
         private static IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>> BuildRow(FlowState from, bool stop, PlayCell[] cells)
         {
             var row = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>(cells.Length);
             foreach (var cell in cells)
             {
-                var to = Resolve(cell.To, from, stop)
-                    ?? throw new InvalidOperationException(
-                        "пустой или неизвестный токен исхода \"" + cell.To + "\" в строке шага " + from.Name);
-                IReadOnlyList<FlowState>? also = null;
-                if (cell.Also.Length > 0)
+                var edges = new List<FlowEdge>(cell.Variants.Length);
+                foreach (var variant in cell.Variants)
                 {
-                    var list = new List<FlowState>(cell.Also.Length);
-                    foreach (var token in cell.Also)
+                    var to = Resolve(variant.To, from, stop)
+                        ?? throw new InvalidOperationException(
+                            "пустой или неизвестный токен исхода \"" + variant.To + "\" в строке шага " + from.Name);
+                    IReadOnlyList<FlowState>? also = null;
+                    if (variant.Also.Length > 0)
                     {
-                        var candidate = Resolve(token, from, stop);
-                        if (candidate == null || to.Equals(candidate.Value) || list.Contains(candidate.Value))
+                        var list = new List<FlowState>(variant.Also.Length);
+                        foreach (var token in variant.Also)
                         {
-                            continue;
+                            var candidate = Resolve(token, from, stop);
+                            if (candidate == null || to.Equals(candidate.Value) || list.Contains(candidate.Value))
+                            {
+                                continue;
+                            }
+
+                            list.Add(candidate.Value);
                         }
 
-                        list.Add(candidate.Value);
+                        if (list.Count > 0)
+                        {
+                            also = list;
+                        }
                     }
 
-                    if (list.Count > 0)
-                    {
-                        also = list;
-                    }
+                    edges.Add(new FlowEdge(to, variant.Action, also, variant.Guard));
+                }
+
+                if (edges[edges.Count - 1].Guard != null)
+                {
+                    throw new InvalidOperationException(
+                        "клетка без безусловного варианта: шаг " + from.Name + ", команда " + cell.Kind);
                 }
 
                 row.Add(
                     new FlowKey(cell.Kind, cell.Kind == CommandKind.Press ? cell.Target : null),
-                    new[] { new FlowEdge(to, cell.Action, also) });
+                    edges);
             }
 
             return row;

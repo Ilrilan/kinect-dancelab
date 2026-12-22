@@ -50,5 +50,12 @@ namespace PlayerTrial
 
             return condition(step);
         }
+
+        /// <summary>Имя зарегистрировано: поверхность проверки подключения окна —
+        /// после создания окна все условия таблицы зарегистрированы.</summary>
+        public bool IsRegistered(string guard)
+        {
+            return conditions.ContainsKey(guard);
+        }
     }
 }

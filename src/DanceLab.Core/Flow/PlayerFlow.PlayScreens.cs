@@ -3,13 +3,16 @@
 // PauseViews — по одному описанию на оба варианта суффикса .Stop; строка листания — одно
 // описание на два вида команды (PageNext, PagePrev). Исход «Playing|Prepare» — как у
 // строк паузы: продолжение с места или отсчёт «Приготовиться» после отката; «=same|» —
-// тот же шаг без суффикса (носитель не открыт), с суффиксом исхода нет.
+// тот же шаг без суффикса (носитель не открыт), с суффиксом исхода нет. С этапа B,
+// задачи B2 рестарт и старт на экранах паузы — клетки-выбор (RestartCell, StartCell):
+// варианты с условиями, у каждого варианта одна цель.
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
-    /// <summary>Часть таблицы: PauseCamera (15 клеток, две из них — листание), PauseViews (10).</summary>
+    /// <summary>Часть таблицы: PauseCamera (15 клеток, две из них — листание), PauseViews (10)
+    /// — по списку контракта; рестарт и старт с B2 — варианты с условиями.</summary>
     public static partial class PlayerFlow
     {
         /// <summary>Строки экрана положений и экрана «Ракурсы эталона» — по списку контракта.</summary>
@@ -19,8 +22,8 @@ namespace DanceLab.Core.Flow
                 Cell(CommandKind.Cancel, null, "PauseCameraClose", PlaySteps.PauseMenu + "*"),
                 Cell(CommandKind.Press, Targets.PlayPause, "AttemptPlayPause", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
                 Cell(CommandKind.Resume, null, "PauseResume", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
-                Cell(CommandKind.Restart, null, "AttemptRestart", PlaySteps.Playing, PlaySteps.WaitStartPose),
-                Cell(CommandKind.Start, null, "AttemptStart", PlaySteps.Countdown, PlaySteps.WaitStartPose),
+                RestartCell(),
+                StartCell(CommandKind.Start),
                 Cell(CommandKind.Press, Targets.PauseViewsScreen, "PauseViewsOpen", PlaySteps.PauseViews + "*"),
                 Cell(CommandKind.Press, Targets.PauseMainRow, "PauseMainRow", SameStep),
                 Cell(CommandKind.Press, Targets.PauseCameraPrefix, "SwitchAngle", PlaySteps.PauseMenu + "*"),
@@ -35,8 +38,8 @@ namespace DanceLab.Core.Flow
                 Cell(CommandKind.Cancel, null, "PauseViewsClose", PlaySteps.PauseCamera + "*"),
                 Cell(CommandKind.Press, Targets.PlayPause, "AttemptPlayPause", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
                 Cell(CommandKind.Resume, null, "PauseResume", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
-                Cell(CommandKind.Restart, null, "AttemptRestart", PlaySteps.Playing, PlaySteps.WaitStartPose),
-                Cell(CommandKind.Start, null, "AttemptStart", PlaySteps.Countdown, PlaySteps.WaitStartPose),
+                RestartCell(),
+                StartCell(CommandKind.Start),
                 Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", SameStep),
                 Cell(CommandKind.Press, Targets.PauseSecondRow, "PauseSecondRowOpen", PlaySteps.PauseCamera + "*"),
                 Cell(CommandKind.Press, Targets.PauseViewsClose, "PauseViewsClose", PlaySteps.PauseCamera + "*"),

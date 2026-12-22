@@ -98,7 +98,7 @@ namespace DanceLab.Core.Tests
         };
 
         /// <summary>(1) Каждая строка таблицы: Send возвращает шаг с указанными To и Action, машина перешла в To.
-        /// Перебор по спискам вариантов (этап A: в каждом списке одна строка).</summary>
+        /// Перебор по спискам вариантов (с этапа B, задачи B2 в списках бывают варианты: каждый проверяется своим фильтром).</summary>
         [Fact]
         public void Send_EveryTableRow_ReturnsStepAndMoves()
         {
@@ -111,7 +111,7 @@ namespace DanceLab.Core.Tests
                         var machine = new FlowMachine(PlayerFlow.Table, stateRow.Key);
                         var command = new FlowCommand(cell.Key.Kind, cell.Key.TargetId, FlowSource.Gesture);
 
-                        var step = Send(machine, command);
+                        var step = Send(machine, command, candidate => candidate == edge); // свой фильтр на каждый вариант (B2)
 
                         Assert.NotNull(step);
                         Assert.Equal(stateRow.Key, step.From);
@@ -471,10 +471,10 @@ namespace DanceLab.Core.Tests
 
         /// <summary>Прежний Send (снят в задаче A2, specs/player/trial-architecture-change.md):
         /// подбор строки через Find по условию «истина» и Jump — проверяемые факты те же.</summary>
-        private static FlowStep? Send(FlowMachine machine, FlowCommand command)
+        private static FlowStep? Send(FlowMachine machine, FlowCommand command, Func<FlowEdge, bool>? pass = null)
         {
             var from = machine.State;
-            var edge = machine.Find(command, _ => true);
+            var edge = machine.Find(command, pass ?? (_ => true));
             if (edge == null)
             {
                 return null;

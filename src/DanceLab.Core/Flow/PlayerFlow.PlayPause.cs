@@ -3,12 +3,15 @@
 // PauseMenu — по одному описанию на оба варианта суффикса .Stop. Исход «Playing|Prepare»:
 // без отметки отката — продолжение с места, с отметкой — отсчёт «Приготовиться»; «=same|» —
 // тот же шаг без суффикса (носитель не открыт — только проверки), с суффиксом исхода нет.
+// С этапа B, задачи B2 рестарт и старт на паузе — клетки-выбор (RestartCell, StartCell):
+// варианты с условиями, у каждого варианта одна цель.
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
-    /// <summary>Часть таблицы: Paused (9 клеток), PauseMenu (9).</summary>
+    /// <summary>Часть таблицы: Paused (9 клеток), PauseMenu (9) — по списку контракта;
+    /// рестарт и старт с B2 — варианты с условиями.</summary>
     public static partial class PlayerFlow
     {
         /// <summary>Строки шагов паузы без меню и экранов — по списку контракта.</summary>
@@ -18,8 +21,8 @@ namespace DanceLab.Core.Flow
                 Cell(CommandKind.Cancel, null, "PauseResume", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
                 Cell(CommandKind.Press, Targets.PlayPause, "AttemptPlayPause", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
                 Cell(CommandKind.Resume, null, "PauseResume", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
-                Cell(CommandKind.Restart, null, "AttemptRestart", PlaySteps.Playing, PlaySteps.WaitStartPose),
-                Cell(CommandKind.Start, null, "AttemptStart", PlaySteps.Countdown, PlaySteps.WaitStartPose),
+                RestartCell(),
+                StartCell(CommandKind.Start),
                 Cell(CommandKind.Press, Targets.PauseCameraScreen, "PauseCameraOpen", PlaySteps.PauseCamera + "*"),
                 Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", SameStep),
                 Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", SameStep),
@@ -28,8 +31,8 @@ namespace DanceLab.Core.Flow
                 Cell(CommandKind.Cancel, null, "PauseResume", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
                 Cell(CommandKind.Press, Targets.PlayPause, "AttemptPlayPause", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
                 Cell(CommandKind.Resume, null, "PauseResume", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),
-                Cell(CommandKind.Restart, null, "AttemptRestart", PlaySteps.Playing, PlaySteps.WaitStartPose),
-                Cell(CommandKind.Start, null, "AttemptStart", PlaySteps.Countdown, PlaySteps.WaitStartPose),
+                RestartCell(),
+                StartCell(CommandKind.Start),
                 Cell(CommandKind.Press, Targets.PauseCameraScreen, "PauseCameraOpen", PlaySteps.PauseCamera + "*"),
                 Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", SameStep),
                 Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", SameStep),

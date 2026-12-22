@@ -1604,7 +1604,7 @@ namespace PlayerTrial
             inputOptions = new InputOptions { Mode = uiMode, Gestures = gestures.Enabled, Microphone = tuning.Voice }; // голос включён по умолчанию, но выключен в настройках — источник молчит (S156, T156): сам голос создаётся ниже, включение переносит ToggleVoice
             machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
             actions = new FlowActions();
-            guards = new FlowGuards(); // на этапе A ни одно условие не регистрируется: PlayerFlow.Guards пуст (specs/player/trial-architecture-change.md)
+            guards = new FlowGuards(); // условия строк регистрирует RegisterFlowGuards (этап B: по семействам действий)
             coordinator = new FlowCoordinator(machine, actions, guards, journal, ReadFlowState);
             userInput = new UserInput(
                 coordinator.Handle,
@@ -1622,6 +1622,7 @@ namespace PlayerTrial
                 inputOptions);
             attemptFlow = new AttemptFlow(userInput, machine, ReadFlowState, coordinator); // события попытки и шаг автомата (T111f3b4+T111f3c1a): автомат, линза и координатор созданы выше; до RegisterFlowActions и до первого обращения фичи
             RegisterFlowActions();
+            RegisterFlowGuards();
             gestureInput = new GestureInput(gestures, userInput, journal); // кивок и покачивание идут через общий вход: подписки окна на Shake и FreeNod сняты (T111f2b2)
             pointerInput = new PointerInput(this, userInput); // мышь по кнопкам с объявленной командой: «назад» шапки — через таблицу (T111f2c2); освобождается вместе с окном — как gestureInput, у окна нет Dispose-сайта
             keyboardInput = new KeyboardInput(userInput, journal); // Space и R через общий вход на ступени Play (T111f3b1); освобождения подписок нет — подписок на события у переходника нет

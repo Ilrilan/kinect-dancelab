@@ -659,15 +659,29 @@ namespace PlayerTrial
 
         /// <summary>Попытка (S14): пауза видео и обратный отсчёт 3-5 с поверх сцены; по нулю рестарт с нуля (скорер тоже сбрасывается).
         /// Кнопка «Старт» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.
-        /// Вход (T111f3c1a): промежуточный переход Paused после постановки на паузу (носитель
-        /// стоит до отсчёта), затем шаг ядра рестарта — WaitStartPose — или Countdown.
+        /// Вход совместимый, до B7 (B2): по автомату идут действия Start и StartHeld;
+        /// промежуточный переход Paused после постановки на паузу (носитель стоит до
+        /// отсчёта), затем шаг ядра рестарта — WaitStartPose — или Countdown.
         /// Тело — в AttemptRestart (T111f8x2).</summary>
         internal void StartAttempt() => restart.StartAttempt();
 
+        /// <summary>Действие по эффекту строки «Start» ступени Play (B2); тело в AttemptRestart.</summary>
+        internal void Start() => restart.Start();
+
+        /// <summary>Действие по эффекту строки «StartHeld» ступени Play (B2); тело в AttemptRestart.</summary>
+        internal void StartHeld() => restart.StartHeld();
+
 
         /// <summary>Тик отсчёта: до нуля — рестарт с нуля (или продолжение с отката по отсчёту
-        /// «Приготовиться»). Тело — в AttemptRestart (T111f8x2).</summary>
+        /// «Приготовиться»). Тело — в AttemptRestart (T111f8x2). Вход совместимый: по автомату
+        /// сюда ведёт только тик шагов Prepare и Preview (B2).</summary>
         internal void CountdownTick() => restart.CountdownTick();
+
+        /// <summary>Действие по эффекту строки «CountdownTickStep» (B2); тело в AttemptRestart.</summary>
+        internal void CountdownTickStep() => restart.CountdownTickStep();
+
+        /// <summary>Действие по эффекту строки «CountdownEnd» (B2); тело в AttemptRestart.</summary>
+        internal void CountdownEnd() => restart.CountdownEnd();
 
 
         /// <summary>
@@ -792,10 +806,19 @@ namespace PlayerTrial
         /// Тело — в AttemptRestart (T111f8x2).</summary>
         internal void RestartFromZero(bool viaStartGate = false) => restart.RestartFromZero(viaStartGate);
 
-        /// <summary>Ядро рестарта с нуля (T111f3c1a): прежнее тело без перехода, возвращает шаг
-        /// по своим условиям — WaitStartPose (через ожидание позы), Countdown (отсчёт
-        /// перезапущен) или Playing (пуск с нуля); зовут явная реализация IPlaybackOwner и
-        /// IAttemptActions.BeginPreview.
+        /// <summary>Действие по эффекту строки «Restart» ступени Play (B2); тело в AttemptRestart.</summary>
+        internal void Restart() => restart.Restart();
+
+        /// <summary>Действие по эффекту строки «RestartHeld» ступени Play (B2); тело в AttemptRestart.</summary>
+        internal void RestartHeld() => restart.RestartHeld();
+
+        /// <summary>Действие по эффекту строки «RestartCountdown» ступени Play (B2); тело в AttemptRestart.</summary>
+        internal void RestartCountdown() => restart.RestartCountdown();
+
+        /// <summary>Ядро рестарта с нуля (T111f3c1a): совместимая обёртка до B7 (B2) — возвращает
+        /// шаг по прежним условиям ядра — WaitStartPose (через ожидание позы), Countdown (отсчёт
+        /// перезапущен) или Playing (пуск с нуля); шаг пишут вызывающие; зовут явная реализация
+        /// IPlaybackOwner и IAttemptActions.BeginPreview.
         /// Тело — в AttemptRestart (T111f8x2).</summary>
         private string RestartFromZeroCore(bool viaStartGate = false) => restart.RestartFromZeroCore(viaStartGate);
 
@@ -895,6 +918,14 @@ namespace PlayerTrial
         /// (регрессия ui: ожидание открыто, подсказка «Войдите в кадр целиком», T109zg).</summary>
         internal bool StartGateWanted() => session != null || startGateSessionDemo || startGateDemoFrame != null;
 
+        /// <summary>Условие строки «CountdownRunning» спеки изменения (этап B, задача B2):
+        /// таймер отсчёта попытки идёт; только читает.</summary>
+        internal bool CountdownRunning() => countdownTimer.IsEnabled;
+
+        /// <summary>Условие строки «CountdownNotLastTick» спеки изменения (этап B, задача B2):
+        /// после тика отсчёт ещё не нулевой (остаток больше 1); только читает.</summary>
+        internal bool CountdownNotLastTick() => countdownRemaining > 1;
+
 
         /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>
         internal void ResetStartGateHold()
@@ -964,7 +995,7 @@ namespace PlayerTrial
         /// CountdownRestart строки WaitStartPose | StartPoseHeld (S104, T111f3b4): тело —
         /// прежние строки места удержания слово в слово, в прежнем порядке; зовёт регистрация
         /// действия в окне и двойник поверхности в проверках, внутри фичи вызовов нет.
-        /// Вход (T111f3c1a): в конце группы — переход Countdown.
+        /// Шаг не пишет: цель Countdown ставит автомат по строке (B2).
         /// Тело — в AttemptRestart (T111f8x2).</summary>
         internal void CountdownRestart() => restart.CountdownRestart();
 

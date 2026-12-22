@@ -85,6 +85,20 @@ namespace DanceLab.View.Tests
             Assert.True(guards.Pass(Step("Ready")));
         }
 
+        /// <summary>IsRegistered отражает регистрацию: до регистрации false, после true;
+        /// Pass с незарегистрированным именем бросает InvalidOperationException, как прежде.</summary>
+        [Fact]
+        public void IsRegistered_ReflectsRegister()
+        {
+            var guards = new FlowGuards();
+
+            Assert.False(guards.IsRegistered("Ready"));
+            guards.Register("Ready", _ => true);
+            Assert.True(guards.IsRegistered("Ready"));
+
+            Assert.Throws<InvalidOperationException>(() => guards.Pass(Step("Чужое"))); // незарегистрированное — как прежде
+        }
+
         /// <summary>Шаг: прежний шаг Styles, команда Press «Start» (цель в команде), цель строки
         /// Menu, действие ShowMenu, имя условия — как строит переходник в FlowCoordinator.</summary>
         private static FlowStep Step(string? guard)

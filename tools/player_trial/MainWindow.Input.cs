@@ -544,14 +544,23 @@ namespace PlayerTrial
 
             // действия ступени Play (T111f3b0, T111f3b3): тела — существующие методы окна и
             // фичи попытки; с T111f3b3 зарегистрированы все действия ступени Play, включая
-            // тонкие методы экранов паузы
+            // тонкие методы экранов паузы. С этапа B, задачи B2 (изменение
+            // specs/player/trial-architecture-change.md) действия ступени Play по эффекту
+            // зовут фичу напрямую; AttemptStart и CountdownTick остались для строк Preview
+            // и Prepare и совместимых входов
             actions.Register("AttemptStart", step => StartAttempt());
-            actions.Register("AttemptRestart", step => RestartFromZero(viaStartGate: true));
+            actions.Register("Start", step => attemptFeature.Start());
+            actions.Register("StartHeld", step => attemptFeature.StartHeld());
+            actions.Register("Restart", step => attemptFeature.Restart());
+            actions.Register("RestartHeld", step => attemptFeature.RestartHeld());
+            actions.Register("RestartCountdown", step => attemptFeature.RestartCountdown());
             actions.Register("AttemptPlayPause", step => PlayOrResume());
             actions.Register("PauseCameraOpen", step => OpenPauseCameraScreens());
             actions.Register("AttemptFinish", step => attemptFeature.FinishPlayback()); // метод фичи напрямую: пересылка окна с T111f3b4 подаёт событие — циклом было бы
             actions.Register("PreviewEnd", step => StopPreviewByButton());
             actions.Register("CountdownTick", step => attemptFeature.CountdownTick());
+            actions.Register("CountdownTickStep", step => attemptFeature.CountdownTickStep());
+            actions.Register("CountdownEnd", step => attemptFeature.CountdownEnd());
             actions.Register("CountdownRestart", step => attemptFeature.CountdownRestart()); // выход из ожидания позы (редакция 4, T111f3b4)
             actions.Register("LeaveAttempt", step => BackToLibrary());
             actions.Register("LeaveFinal", step =>
@@ -581,6 +590,16 @@ namespace PlayerTrial
             actions.Register("PauseSecondRowOpen", step => attemptFeature.OpenPauseSecondRow());
             actions.Register("PauseMainRow", step => attemptFeature.OpenPauseMainRow());
             actions.Register("PauseCameraPage", step => attemptFeature.TurnPauseCameraPage(step.Command.Kind == CommandKind.PageNext ? 1 : -1));
+        }
+
+
+        /// <summary>Регистрация условий строк по именам из таблицы (specs/player/trial-architecture-change.md,
+        /// этап B, задача B2: рестарт и старт): условие только читает данные и прежний шаг.</summary>
+        private void RegisterFlowGuards()
+        {
+            guards.Register(PlayGuards.GateWanted, step => attemptFeature.StartGateWanted());
+            guards.Register(PlayGuards.CountdownRunning, step => attemptFeature.CountdownRunning());
+            guards.Register(PlayGuards.CountdownNotLastTick, step => attemptFeature.CountdownNotLastTick());
         }
 
 

@@ -151,7 +151,8 @@ namespace DanceLab.View.Tests
         });
 
         /// <summary>Факт 10: выход из ожидания начальной позы — ожидание снято и спрятано,
-        /// удержание сброшено, часы резерва перезапущены один раз, полный отсчёт и шаг Countdown.</summary>
+        /// удержание сброшено, часы резерва перезапущены один раз, полный отсчёт пошёл; с B2
+        /// шага нет: цель Countdown ставит автомат по строке (тела действие не пишет).</summary>
         [Fact]
         public void CountdownRestart_ExitsGate_StartsFullCountdown() => Run((restart, view, owner, state, timer) =>
         {
@@ -160,7 +161,7 @@ namespace DanceLab.View.Tests
             Assert.False(state.StartGate); // ожидание снято
             Assert.Contains("ShowStartGate False", view.Calls); Assert.Contains("ResetStartGateHold", owner.Calls);
             Assert.Equal(1, owner.Clock.Restarts); // носителя нет: часы резерва снова с нуля
-            Assert.Equal(new[] { PlaySteps.Countdown }, owner.Steps); Assert.True(timer.IsEnabled); // отсчёт пошёл
+            Assert.Empty(owner.Steps); Assert.True(timer.IsEnabled); // шага нет (B2), отсчёт пошёл
         });
 
         /// <summary>Факт 11: диагностика «Сначала» — одна строка «диаг R#…» в списке владельца,
@@ -174,5 +175,91 @@ namespace DanceLab.View.Tests
             Assert.StartsWith("диаг R#", owner.RestartDiagLines[0]);
             Assert.Equal(1, owner.RestartDiagRun); // счётчик прогонов вырос на 1
         }, withMedia: true);
+
+        /// <summary>Факт 12 (B2): действие Restart — пуск с нуля и продолжение: пауза снята,
+        /// ожидания нет, шага нет, кнопка плеера обновлена один раз.</summary>
+        [Fact]
+        public void Restart_PlaysFromZero_NoStep() => Run((restart, view, owner, state, timer) =>
+        {
+            restart.Restart();
+            Assert.False(state.Paused); Assert.False(state.StartGate); // носитель с нуля и играет
+            Assert.Empty(owner.Steps); // шага нет: его пишет автомат по строке (B2)
+            Assert.Equal(1, owner.Calls.Count(c => c == "UpdatePlayButton"));
+        });
+
+        /// <summary>Факт 13 (B2): действие RestartHeld — рестарт через ожидание начальной
+        /// позы: ожидание открыто, носитель стоит, остаток нулевой, таймер стоит, шага нет.</summary>
+        [Fact]
+        public void RestartHeld_WaitsStartPose_NoStep() => Run((restart, view, owner, state, timer) =>
+        {
+            restart.RestartHeld();
+            Assert.True(state.StartGate); Assert.True(state.Paused); // ожидание позы, носитель стоит
+            Assert.Equal(0, state.CountdownRemaining);
+            Assert.False(timer.IsEnabled); Assert.Empty(owner.Steps); // отсчёта нет, шага нет
+        });
+
+        /// <summary>Факт 14 (B2): действие RestartCountdown — полный отсчёт попытки заново:
+        /// носитель стоит, остаток 3, таймер идёт, шага нет.</summary>
+        [Fact]
+        public void RestartCountdown_RestartsFullCountdown_NoStep() => Run((restart, view, owner, state, timer) =>
+        {
+            restart.RestartCountdown();
+            Assert.True(state.Paused); // трек стоит на нуле до конца отсчёта (T109m5)
+            Assert.Equal(3, state.CountdownRemaining);
+            Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // таймер пошёл, шага нет
+        });
+
+        /// <summary>Факт 15 (B2): действие Start — начало попытки отсчётом: чужие группы
+        /// старта, четвёртого StepByFlags нет, остаток 3, таймер идёт, шага нет.</summary>
+        [Fact]
+        public void Start_RunsCountdown_NoStep() => Run((restart, view, owner, state, timer) =>
+        {
+            restart.Start();
+            Assert.Equal(new[] { "HideFinalOverlayCore", "SetPauseMenuCore False", "ClosePauseCameraScreensCore" },
+                owner.Calls.Take(3)); // ядра чужих групп до отсчёта
+            Assert.DoesNotContain("StepByFlags", owner.Calls); // промежуточного шага нет: его пишет автомат (B2)
+            Assert.Equal(3, state.CountdownRemaining);
+            Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // отсчёт запущен, шага нет
+        });
+
+        /// <summary>Факт 16 (B2): действие StartHeld — начало попытки через ожидание позы:
+        /// ожидание открыто, отсчёта нет, шага нет.</summary>
+        [Fact]
+        public void StartHeld_WaitsStartPose_NoStep() => Run((restart, view, owner, state, timer) =>
+        {
+            restart.StartHeld();
+            Assert.True(state.StartGate); // ожидание начальной позы (S104)
+            Assert.DoesNotContain(view.Calls, c => c.StartsWith("SetCountdown ")); Assert.False(timer.IsEnabled); // отсчёта нет
+            Assert.Empty(owner.Steps); // шага нет
+        });
+
+        /// <summary>Факт 17 (B2): действия тика шага Countdown — CountdownTickStep при остатке 3:
+        /// остаток 2, табло и показ 2, таймер идёт, шага нет; CountdownEnd при остатке 1 — как
+        /// факт 3 (оверлей скрыт, ShowCountdown null, пауза снята, оценка сброшена, MusicEnded
+        /// снят, UpdatePlayButton один раз, часы резерва перезапущены), но шага нет.</summary>
+        [Fact]
+        public void CountdownEnd_AndTickStep_ByEffect() => Run((restart, view, owner, state, timer) =>
+        {
+            timer.Start();
+            state.CountdownRemaining = 3;
+            restart.CountdownTickStep();
+            Assert.Equal(2, state.CountdownRemaining);
+            Assert.Equal(new[] { "SetCountdown 2", "ShowCountdown 2" }, view.Calls);
+            Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // таймер не тронут, шага нет
+
+            view.Calls.Clear();
+            state.CountdownRemaining = 1;
+            owner.SoloBody.LastScore = new TrialScore(0.5, 0.4, 1, 0.9, 0);
+            owner.SoloBody.CoverageSum = 2; owner.SoloBody.CoverageCount = 3;
+            restart.CountdownEnd();
+            Assert.Contains("SetCountdownOverlay False", view.Calls); Assert.Contains("ShowCountdown null", view.Calls);
+            Assert.False(state.Paused); Assert.Empty(owner.Steps); // пауза снята, шага нет
+            Assert.Null(owner.SoloBody.LastScore); // оценка сброшена
+            Assert.True(double.IsNaN(owner.SoloBody.LastScoredT));
+            Assert.Equal(0, owner.SoloBody.CoverageSum); Assert.Equal(0, owner.SoloBody.CoverageCount);
+            Assert.False(owner.MusicEnded);
+            Assert.Equal(1, owner.Calls.Count(c => c == "UpdatePlayButton")); // один раз
+            Assert.Equal((false, 0.0), owner.AppendAttemptsArgs); Assert.Equal(1, owner.Clock.Restarts); // история до сброса; часы резерва раз
+        });
     }
 }

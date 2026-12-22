@@ -1,8 +1,9 @@
-// Изменение specs/player/trial-architecture-change.md, этап A (задача A1): FlowMachine.Rows
-// и FlowMachine.Find — упорядоченные варианты строки на ключе таблицы и подбор первого
-// варианта с истинным условием; состояние меняет только Jump. Инварианты этапа A по
-// настоящей таблице: на каждый ключ ровно один вариант, Guard всех строк пуст,
-// PlayerFlow.Guards пуст (переписываются на этапе B).
+// Изменение specs/player/trial-architecture-change.md, этап A (задача A1) и этап B
+// (задача B2): FlowMachine.Rows и FlowMachine.Find — упорядоченные варианты строки на
+// ключе таблицы и подбор первого варианта с истинным условием; состояние меняет только
+// Jump. Инварианты этапа B по настоящей таблице: варианты и ключи с несколькими
+// вариантами семейства рестарта и старта, всякое непустое Guard — одно из трёх имён
+// PlayGuards (факт 7 переписан с этапа A).
 
 using System;
 using System.Collections.Generic;
@@ -165,28 +166,70 @@ namespace DanceLab.Core.Tests
             return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
         }
 
-        /// <summary>(7) Инварианты этапа A по настоящей таблице: у каждого ключа ровно один
-        /// вариант, у каждой строки Guard равен null, PlayerFlow.Guards пуст.</summary>
+        /// <summary>(7, B2) Инварианты этапа B по настоящей таблице: 211 строк-вариантов
+        /// (49 строк экранов до игры + 162 строки ступени Play), 28 ключей с несколькими
+        /// вариантами, всякое непустое Guard равно одному из трёх имён PlayGuards.</summary>
         [Fact]
-        public void StageA_RealTable_OneVariantPerKey_AllGuardsEmpty()
+        public void StageB_RealTable_VariantAndGuardCounts()
         {
-            Assert.Empty(PlayerFlow.Guards);
+            var guardNames = new HashSet<string>
+            {
+                PlayGuards.GateWanted,
+                PlayGuards.CountdownRunning,
+                PlayGuards.CountdownNotLastTick,
+            };
 
             var variants = 0;
+            var multiVariantKeys = 0;
             foreach (var row in PlayerFlow.Table.Values)
             {
                 foreach (var edges in row.Values)
                 {
                     Assert.NotEmpty(edges);
+                    if (edges.Count > 1)
+                    {
+                        multiVariantKeys++;
+                    }
+
                     foreach (var edge in edges)
                     {
-                        Assert.Null(edge.Guard);
+                        if (edge.Guard != null)
+                        {
+                            Assert.Contains(edge.Guard, guardNames);
+                        }
+
                         variants++;
                     }
                 }
             }
 
-            Assert.Equal(170, variants); // 49 строк экранов до игры + 121 строка ступени Play
+            Assert.Equal(211, variants);
+            Assert.Equal(28, multiVariantKeys);
+        }
+
+        /// <summary>(7а, B2) Find на настоящей таблице выбирает первый вариант с истинным
+        /// условием: на шаге Playing команда Restart с источником Gesture — «истина» даёт
+        /// первый вариант RestartHeld, фильтр по условию CountdownRunning даёт RestartCountdown
+        /// с целью Countdown, «ложь» даёт null; состояние машины не меняется.</summary>
+        [Fact]
+        public void Find_PicksFirstVariantWhoseGuardPasses()
+        {
+            var playing = FlowState.Play(PlaySteps.Playing);
+            var machine = new FlowMachine(PlayerFlow.Table, playing);
+            var command = new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture);
+
+            var first = machine.Find(command, _ => true);
+            Assert.NotNull(first);
+            Assert.Equal("RestartHeld", first.Action);
+            Assert.Equal(PlayGuards.GateWanted, first.Guard);
+
+            var byGuard = machine.Find(command, e => e.Guard == PlayGuards.CountdownRunning);
+            Assert.NotNull(byGuard);
+            Assert.Equal("RestartCountdown", byGuard.Action);
+            Assert.Equal(FlowState.Play(PlaySteps.Countdown), byGuard.To);
+
+            Assert.Null(machine.Find(command, _ => false));
+            Assert.Equal(playing, machine.State);
         }
 
         /// <summary>(8) Rows на состоянии без строк таблицы — пустой список.</summary>

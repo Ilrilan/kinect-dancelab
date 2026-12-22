@@ -61,9 +61,21 @@ namespace DanceLab.View.Tests
             return ReadAll(path).Select(JournalLine.Parse).ToArray();
         }
 
-        /// <summary>(а, T111f3b0) Сверка с допустимыми исходами: фактическое состояние окна
-        /// равно To строки — окончания «окно осталось» нет. Строка Play.Playing | Restart →
-        /// AttemptRestart (To = Playing).</summary>
+        /// <summary>Реестр условий строки Restart семейства B2: все три имени таблицы,
+        /// значение — замыкание на локальные переменные двойника.</summary>
+        private static FlowGuards RestartGuards(bool gateWanted, bool timerRunning)
+        {
+            var guards = new FlowGuards();
+            guards.Register(PlayGuards.GateWanted, _ => gateWanted);
+            guards.Register(PlayGuards.CountdownRunning, _ => timerRunning);
+            guards.Register(PlayGuards.CountdownNotLastTick, _ => false);
+            return guards;
+        }
+
+        /// <summary>(а, T111f3b0+B2) Сверка с допустимыми исходами: фактическое состояние окна
+        /// равно To строки — окончания «окно осталось» нет. Строка Play.Playing | Restart —
+        /// с B2 варианты с условиями: условия ложны, исполняется безусловный Restart,
+        /// действие окно не трогает: шаг остаётся Playing.</summary>
         [Fact]
         public void Handle_WindowStateEqualsTo_NoWindowRemainedText()
         {
@@ -71,8 +83,8 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
             var windowState = FlowState.Play(PlaySteps.Playing);
             var actions = new FlowActions();
-            actions.Register("AttemptRestart", _ => { }); // действие окно не трогает: шаг остаётся Playing
-            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
+            actions.Register("Restart", _ => { }); // действие окно не трогает: шаг остаётся Playing
+            var coordinator = new FlowCoordinator(machine, actions, RestartGuards(gateWanted: false, timerRunning: false), journal, () => windowState);
 
             coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
 
@@ -82,8 +94,9 @@ namespace DanceLab.View.Tests
             journal.Dispose();
         }
 
-        /// <summary>(б, T111f3b0) Фактическое состояние окна равно одному из AlsoTo строки
-        /// (Play.Playing | Restart → To Playing, AlsoTo WaitStartPose) — окончания нет.</summary>
+        /// <summary>(б, T111f3b0) Фактическое состояние окна равно одному из AlsoTo строки —
+        /// окончания нет: строка Playing | Press PlayPause → AttemptPlayPause (To PauseMenu,
+        /// AlsoTo Playing), действие ставит окно в Playing.</summary>
         [Fact]
         public void Handle_WindowStateInAlsoTo_NoWindowRemainedText()
         {
@@ -91,19 +104,20 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
             var windowState = FlowState.Play(PlaySteps.Playing);
             var actions = new FlowActions();
-            actions.Register("AttemptRestart", _ => windowState = FlowState.Play(PlaySteps.WaitStartPose));
+            actions.Register("AttemptPlayPause", _ => windowState = FlowState.Play(PlaySteps.Playing));
             var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
 
-            coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
+            coordinator.Handle(new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Gesture));
 
-            Assert.Equal(FlowState.Play(PlaySteps.WaitStartPose), windowState);
+            Assert.Equal(FlowState.Play(PlaySteps.Playing), windowState);
             var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
             Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
             journal.Dispose();
         }
 
-        /// <summary>(в, T111f3b0) Фактическое состояние окна не равно ни To, ни AlsoTo —
-        /// строка кончается «; окно осталось: Play.Final».</summary>
+        /// <summary>(в, T111f3b0+B2) Фактическое состояние окна не равно ни To, ни AlsoTo —
+        /// строка кончается «; окно осталось: Play.Final»: условия строки Restart ложны,
+        /// безусловный Restart ставит окно в Final.</summary>
         [Fact]
         public void Handle_WindowStateOutsideOutcomes_FlowLineEndsWithWindowRemained()
         {
@@ -111,13 +125,36 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
             var windowState = FlowState.Play(PlaySteps.Playing);
             var actions = new FlowActions();
-            actions.Register("AttemptRestart", _ => windowState = FlowState.Play(PlaySteps.Final));
-            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
+            actions.Register("Restart", _ => windowState = FlowState.Play(PlaySteps.Final));
+            var coordinator = new FlowCoordinator(machine, actions, RestartGuards(gateWanted: false, timerRunning: false), journal, () => windowState);
 
             coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
 
             var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
             Assert.EndsWith("; окно осталось: Play.Final", flow.Details, StringComparison.Ordinal);
+            journal.Dispose();
+        }
+
+        /// <summary>(д, B2) Условие GateWanted истинно — исполняется первый вариант строки
+        /// Restart: действие RestartHeld, окно в WaitStartPose; строка журнала равна
+        /// «Play.Playing → Play.WaitStartPose; Restart; Gesture», окончания нет.</summary>
+        [Fact]
+        public void Handle_GateWantedTrue_RestartHeld_WaitsStartPose()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(PlaySteps.Playing));
+            var windowState = FlowState.Play(PlaySteps.Playing);
+            var actions = new FlowActions();
+            actions.Register("RestartHeld", _ => windowState = FlowState.Play(PlaySteps.WaitStartPose));
+            var coordinator = new FlowCoordinator(machine, actions, RestartGuards(gateWanted: true, timerRunning: false), journal, () => windowState);
+
+            coordinator.Handle(new FlowCommand(CommandKind.Restart, null, FlowSource.Gesture));
+
+            Assert.Equal(FlowState.Play(PlaySteps.WaitStartPose), windowState);
+            Assert.Equal(FlowState.Play(PlaySteps.WaitStartPose), machine.State);
+            var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
+            Assert.Equal("Play.Playing → Play.WaitStartPose; Restart; Gesture", flow.Details);
+            Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
             journal.Dispose();
         }
 

@@ -1,10 +1,14 @@
 // Attempt/AttemptRestart.cs — отсчёт и рестарт попытки (T111f8x2, specs/player/trial-architecture.md,
-// задача T111f8, строка T111f8t–T111f8x): старт попытки, полный отсчёт попытки и его тик, рестарт
-// с нуля и выход из ожидания начальной позы — семь методов, перенесённые из
-// Features/AttemptFeature.cs слово в слово. Таблица замен (T111f8x2): флаги хода — свойства
-// держателя PlayState (state.*), состояние узла, чужие группы и шаг — узкая поверхность
-// IRestartOwner (owner.*), которую реализует фича. Фича остаётся владельцем связей: шаг автомата
-// по-прежнему пишется только StepTo фичи (через owner.StepTo).
+// задача T111f8, строка T111f8t–T111f8x): действия по эффекту строк рестарта и старта и
+// совместимые входы (до B7) — старт попытки, полный отсчёт попытки и его тик, рестарт
+// с нуля и выход из ожидания начальной позы, перенесённые из Features/AttemptFeature.cs.
+// Таблица замен (T111f8x2): флаги хода — свойства держателя PlayState (state.*), состояние
+// узла, чужие группы и шаг — узкая поверхность IRestartOwner (owner.*), которую реализует
+// фича. С этапа B, задачи B2 (изменение specs/player/trial-architecture-change.md) исход
+// команды выбирает условие строки таблицы, тело действия делает один эффект и шаг не
+// пишет: шаг по строке пишет автомат; совместимые входы (кнопки окна, клавиши,
+// IAttemptActions, TogglePlay на конце трека, регрессии) считают исход по прежним
+// условиям и пишут шаг через owner.StepTo до задачи B7.
 using System;
 using System.Globalization;
 using System.Windows.Controls;
@@ -14,10 +18,11 @@ using DanceLab.Core.Flow;
 
 namespace PlayerTrial
 {
-    /// <summary>Отсчёт и рестарт попытки (T111f8x2): старт попытки, полный отсчёт попытки и его
-    /// тик, рестарт с нуля и выход из ожидания начальной позы. Состояние хода — в держателе
-    /// PlayState; узел, чужие группы и шаг автомата — через IRestartOwner (шаг пишет только
-    /// StepTo фичи).</summary>
+    /// <summary>Отсчёт и рестарт попытки (T111f8x2): действия по эффекту и совместимые
+    /// входы — старт попытки, полный отсчёт попытки и его тик, рестарт с нуля и выход
+    /// из ожидания начальной позы. Состояние хода — в держателе PlayState; узел, чужие
+    /// группы и шаг автомата — через IRestartOwner; с B2 тела действий шаг не пишут,
+    /// шаг по строке пишет автомат.</summary>
     internal sealed class AttemptRestart
     {
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -64,11 +69,12 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Попытка (S14): пауза видео и обратный отсчёт 3-5 с поверх сцены; по нулю рестарт с нуля (скорер тоже сбрасывается).
-        /// Кнопка «Старт» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.
-        /// Вход (T111f3c1a): промежуточный переход Paused после постановки на паузу (носитель
-        /// стоит до отсчёта), затем шаг ядра рестарта — WaitStartPose — или Countdown.</summary>
-        internal void StartAttempt()
+        /// <summary>Общие строки старта попытки (B2): журнал «попытка», прятанье финального
+        /// экрана, закрытые меню и экраны паузы, отметки сняты, носители на паузу — без
+        /// выбора исхода и без шага; зовут действия Start и StartHeld и совместимый вход
+        /// StartAttempt. Чтение state.Paused здесь — охрана идемпотентной операции над
+        /// носителем (не ставить на паузу дважды), не выбор эффекта.</summary>
+        private void StartCore()
         {
             journal?.Note("event", "попытка: " + (owner.Track != null ? owner.Seq : "без записи")
                 + ", игроки " + owner.AttemptPlayersText()); // начало попытки (T110ad2, контракт «Явные причины»)
@@ -85,7 +91,6 @@ namespace PlayerTrial
                 owner.UpdatePlayButton();
             }
 
-            owner.StepByFlags(); // промежуточный шаг по полям после постановки носителя на паузу (до пуска или перезапуска отсчёта)
             if (owner.ViewCount == 2 && owner.Media2Ok)
             {
                 media2.Pause(); // старт попытки: носитель на паузе — оба вида стоят (S131)
@@ -95,7 +100,20 @@ namespace PlayerTrial
             {
                 speedMedia.Pause(); // старт попытки: носитель на паузе — и второй (T106b)
             }
+        }
 
+        /// <summary>Попытка (S14): пауза видео и обратный отсчёт 3-5 с поверх сцены; по нулю рестарт с нуля (скорер тоже сбрасывается).
+        /// Кнопка «Старт» финального экрана (T20) идёт сюда же: оверлей прячится до отсчёта.
+        /// Вход совместимый, до B7 (B2): по автомату идут действия Start и StartHeld; остаются
+        /// для кнопок attemptButton и finalRetryButton, событий PreviewDanceSelected,
+        /// PreviewDoneDanceSelected, FinalRetry, IAttemptActions.StartAttempt и строки
+        /// Preview | Start. Промежуточный шаг по полям после постановки носителей на паузу
+        /// (до пуска или перезапуска отсчёта), затем шаг ядра рестарта — WaitStartPose —
+        /// или Countdown.</summary>
+        internal void StartAttempt()
+        {
+            StartCore();
+            owner.StepByFlags(); // промежуточный шаг по полям после постановки носителей на паузу (до пуска или перезапуска отсчёта)
             if (owner.StartGateWanted())
             {
                 // Начало через ожидание начальной позы (S104, T109n): носитель на нуле и стоит,
@@ -110,6 +128,10 @@ namespace PlayerTrial
         }
 
 
+        /// <summary>Тик отсчёта: до нуля — рестарт с нуля (или продолжение с отката по отсчёту
+        /// «Приготовиться»). Тело — в AttemptRestart (T111f8x2). По автомату сюда ведёт только
+        /// тик шагов Prepare и Preview; тик шага Countdown ведут действия CountdownTickStep
+        /// и CountdownEnd (B2).</summary>
         internal void CountdownTick()
         {
             state.CountdownRemaining--;
@@ -135,6 +157,29 @@ namespace PlayerTrial
             RestartFromZero();
         }
 
+        /// <summary>Действие строки «CountdownTickStep» (B2): тик отсчёта попытки, остаток ещё
+        /// не нулевой — новое число на табло и кольце (S14); таймер не трогается. Шаг не
+        /// пишет: его пишет автомат по строке.</summary>
+        internal void CountdownTickStep()
+        {
+            state.CountdownRemaining--;
+            game.SetCountdown(state.CountdownRemaining);
+            game.ShowCountdown(state.CountdownRemaining);
+        }
+
+        /// <summary>Действие строки «CountdownEnd» (B2): нуль отсчёта попытки — пуск с нуля
+        /// (S14): часы остановлены, оверлей скрыт, пауза снята, оценка сброшена. Шаг не
+        /// пишет: его пишет автомат по строке.</summary>
+        internal void CountdownEnd()
+        {
+            state.CountdownRemaining--;
+            countdownTimer.Stop();
+            journal?.Reason("часы: отсчёт"); // возобновление и рестарт по нулю отсчёта — не ввод (T110ad2, контракт «Явные причины»)
+            game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
+            game.ShowCountdown(null);
+            RestartCore(RestartOutcome.Playing);
+        }
+
 
         /// <summary>«Сначала» (значок ⟳, клавиша R, кнопка меню паузы, голос «сначала») и путь пуска
         /// по концу отсчёта попытки. Через ожидание начальной позы (S104): вызовы пользователя идут
@@ -148,19 +193,76 @@ namespace PlayerTrial
             owner.StepTo(RestartFromZeroCore(viaStartGate)); // шаг, который вернуло ядро (T111f3c1a)
         }
 
-        /// <summary>Ядро рестарта с нуля (T111f3c1a): прежнее тело без перехода, возвращает шаг
-        /// по своим условиям — WaitStartPose (через ожидание позы), Countdown (отсчёт
-        /// перезапущен) или Playing (пуск с нуля); зовут вход и чужие группы (TogglePlay на
-        /// конце трека, старт попытки, показ перед носителем).</summary>
-        internal string RestartFromZeroCore(bool viaStartGate = false)   // была private: стала internal, её зовёт фича для группы воспроизведения (T111f8x2)
+        /// <summary>Совместимая обёртка ядра рестарта, до B7 (B2): по прежним условиям
+        /// считает исход — ожидание позы сильнее идущего отсчёта — зовёт ядро и возвращает
+        /// имя шага; шаг по-прежнему пишут вызывающие (RestartFromZero, TogglePlay на конце
+        /// трека, BeginPreview, IPlaybackOwner). Тело ядра — в RestartCore.</summary>
+        internal string RestartFromZeroCore(bool viaStartGate = false)
+        {
+            var gateHere = viaStartGate && owner.StartGateWanted();
+            var outcome = gateHere ? RestartOutcome.WaitStartPose
+                : (countdownTimer.IsEnabled ? RestartOutcome.Countdown : RestartOutcome.Playing);
+            RestartCore(outcome);
+            return gateHere ? PlaySteps.WaitStartPose : (outcome == RestartOutcome.Countdown ? PlaySteps.Countdown : PlaySteps.Playing);
+        }
+
+        /// <summary>Действие строки «Restart» (B2): пуск попытки с нуля и продолжение танца
+        /// (S14). Шаг не пишет: его пишет автомат по строке.</summary>
+        internal void Restart()
+        {
+            RestartCore(RestartOutcome.Playing);
+        }
+
+        /// <summary>Действие строки «RestartHeld» (B2): рестарт через ожидание начальной позы
+        /// (S104, T109n): носитель на нуле и стоит, отсчёт попытки начнётся после удержания
+        /// позы. Шаг не пишет: его пишет автомат по строке.</summary>
+        internal void RestartHeld()
+        {
+            RestartCore(RestartOutcome.WaitStartPose);
+        }
+
+        /// <summary>Действие строки «RestartCountdown» (B2): «Сначала» во время отсчёта
+        /// (T109m5): полный отсчёт попытки заново, тики прежнего не долетают. Шаг не пишет:
+        /// его пишет автомат по строке.</summary>
+        internal void RestartCountdown()
+        {
+            RestartCore(RestartOutcome.Countdown);
+        }
+
+        /// <summary>Действие строки «StartHeld» (B2): начало попытки через ожидание начальной
+        /// позы (S104, T109n): чужие группы старта, носители на паузе, отсчёт попытки
+        /// начнётся после удержания позы. Шаг не пишет: его пишет автомат по строке.</summary>
+        internal void StartHeld()
+        {
+            StartCore();
+            RestartCore(RestartOutcome.WaitStartPose);
+        }
+
+        /// <summary>Действие строки «Start» (B2): начало попытки отсчётом (S14); повторный
+        /// вызов во время отсчёта перезапускает отсчёт (T109m5). Шаг не пишет: его пишет
+        /// автомат по строке.</summary>
+        internal void Start()
+        {
+            StartCore();
+            RestartAttemptCountdownCore();
+        }
+
+        /// <summary>Ядро рестарта с нуля (T111f3c1a, B2): тело прежнего RestartFromZeroCore
+        /// слово в слово; исход задаёт строка таблицы по условию, тело его не вычисляет;
+        /// шаг не пишет: его написал автомат по строке (B2); зовут действия по эффекту
+        /// (Restart, RestartHeld, RestartCountdown, CountdownEnd) и совместимая обёртка
+        /// RestartFromZeroCore.</summary>
+        private void RestartCore(RestartOutcome outcome)
         {
             // «Сначала» во время отсчёта (T109m5): перезапускает отсчёт попытки с полного значения —
             // трек стоит на нуле, тики прежнего отсчёта не долетают, по конце отсчёта пуск с нуля
             // ровно один; до правки устаревший тик звал RestartFromZero повторно посреди танца
-            var duringCountdown = countdownTimer.IsEnabled;
+            // исход «идёт отсчёт попытки» задаёт строка таблицы по условию (B2), тело его не вычисляет
+            var duringCountdown = outcome == RestartOutcome.Countdown;
             // Ожидание начальной позы (S104, T109n): носитель ставится на нуль и стоит, как в ветке
             // перезапущенного отсчёта, но вместо отсчёта — ожидание позы track.Sample(0)
-            var gateHere = viaStartGate && owner.StartGateWanted();
+            // исход «нужно ожидание позы» задаёт строка таблицы по условию (B2), тело его не вычисляет
+            var gateHere = outcome == RestartOutcome.WaitStartPose;
             var stoppedAtZero = duringCountdown || gateHere;
             if (owner.Regress != null)
             {
@@ -226,20 +328,19 @@ namespace PlayerTrial
             }
             else if (duringCountdown)
             {
-                // Полный отсчёт попытки заново (T109m5): по его конце CountdownTick зовёт
-                // RestartFromZero ещё раз — уже вне отсчёта, тот даёт единственный пуск с нуля
-                RestartAttemptCountdownCore(); // ядро: переход пишет вход RestartFromZero (T111f3c1a)
+                // Полный отсчёт попытки заново (T109m5): по его конце действие CountdownEnd
+                // даёт единственный пуск с нуля
+                RestartAttemptCountdownCore(); // ядро: шаг не пишет, его написал автомат по строке (B2)
             }
 
             owner.UpdatePlayButton();
-            return gateHere ? PlaySteps.WaitStartPose : (duringCountdown ? PlaySteps.Countdown : PlaySteps.Playing); // шаг по условиям ядра (T111f3c1a)
         }
 
         /// <summary>Выход из ожидания начальной позы и полный отсчёт попытки — действие
         /// CountdownRestart строки WaitStartPose | StartPoseHeld (S104, T111f3b4): тело —
         /// прежние строки места удержания слово в слово, в прежнем порядке; зовёт регистрация
         /// действия в окне и двойник поверхности в проверках, внутри фичи вызовов нет.
-        /// Вход (T111f3c1a): в конце группы — переход Countdown.</summary>
+        /// Шаг не пишет: цель Countdown ставит автомат по строке (B2).</summary>
         internal void CountdownRestart()
         {
             state.StartGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
@@ -251,7 +352,16 @@ namespace PlayerTrial
             }
 
             RestartAttemptCountdownCore(); // ядро отсчёта: своя группа записей (T111f3c1a)
-            owner.StepTo(PlaySteps.Countdown); // ожидание сменилось отсчётом попытки (S104)
+        }
+
+        /// <summary>Исход рестарта, который выбрала строка таблицы по условию (B2): пуск
+        /// с нуля, ожидание начальной позы или перезапуск отсчёта попытки; тело исход
+        /// не вычисляет.</summary>
+        private enum RestartOutcome
+        {
+            Playing,
+            WaitStartPose,
+            Countdown,
         }
     }
 }
