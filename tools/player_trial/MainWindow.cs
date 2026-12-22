@@ -704,6 +704,7 @@ namespace PlayerTrial
 
         /// <summary>Среднее смещение показов прошлого сошедшегося места, м (S113).</summary>
         private double sceneSetupLastMeanM = double.NaN;
+        internal double SceneSetupLastMeanMForChecks => sceneSetupLastMeanM; // internal: Regression/PreGameSceneSetup*Regression (К16-g), только чтение: поле переписывают окно и фича настройки
 
         /// <summary>Центр настройки (S128, T110af3b): X и Z середины плеч игрока, среднее по
         /// принятым показам центра первого круга; не определён — NaN.</summary>
@@ -1010,6 +1011,7 @@ namespace PlayerTrial
         // скелета сеанса (S2), кадры суммируются в sessionSkeletonFrames для строки закрытия;
         // время последнего кадра живого сенсора — для строки gap (S5, одна строка на пропуск)
         private SessionJournal? journal;
+        internal SessionJournal? JournalForChecks => journal; // internal: Regression/PreGameSceneSetupAccuracyRegression (К16-g), только чтение: журнал читается в момент проверки
 
         // Общий вход команд (T111f2b2, specs/player/trial-architecture.md, «Переходники: один
         // вход команд»): части создаёт конструктор; internal — поверхность проверок окна
@@ -1861,7 +1863,7 @@ namespace PlayerTrial
 
         internal const string SceneSetupPlaceTitleRight = SceneSetupTexts.SceneSetupPlaceTitleRight; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
 
-        private const string SceneSetupPlaceTitleCenter = SceneSetupTexts.SceneSetupPlaceTitleCenter;
+        internal const string SceneSetupPlaceTitleCenter = SceneSetupTexts.SceneSetupPlaceTitleCenter; // internal: Regression/PreGameSceneSetupAccuracyRegression (К16-g)
 
         internal const string SceneSetupZoneReturnLeft = SceneSetupTexts.SceneSetupZoneReturnLeft; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
 

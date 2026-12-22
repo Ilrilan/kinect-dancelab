@@ -1,5 +1,5 @@
 // Regression/PreGameSceneSetupPointsRegression.cs — сегмент «точный круг по трём местам,
-// итог и файл сцены» прогона pregame (К16-g, часть 2 из 2, нарезка водителей регрессий,
+// итог и файл сцены» прогона pregame (К16-g, файл 2 из 4 группы «Полная настройка», нарезка водителей регрессий,
 // specs/player/trial-architecture.md): показы центра первого круга, шаг места лево —
 // вне зоны шаг держится, вход в зону открывает показы, показ вне зоны не принят, точки
 // левого места, правое место, «Сцена настроена», файл сцены с известными числами
@@ -39,9 +39,9 @@ namespace PlayerTrial
             this.inv = inv;
         }
 
-        internal void SetupDrivePass(double offsetXpx, double shiftXM) => demos.SetupDrivePass(offsetXpx, shiftXM); // internal: Regression/PreGameRegression (К16-g)
-        internal void SetupPlaceWait() => demos.SetupPlaceWait(); // internal: Regression/PreGameRegression (К16-g)
-        internal void SetupEnterPoints() => demos.SetupEnterPoints(); // internal: Regression/PreGameRegression (К16-g)
+        private void SetupDrivePass(double offsetXpx, double shiftXM) => demos.SetupDrivePass(offsetXpx, shiftXM);
+        private void SetupPlaceWait() => demos.SetupPlaceWait();
+        private void SetupEnterPoints() => demos.SetupEnterPoints();
 
         public void Run()
         {

@@ -136,7 +136,7 @@ namespace PlayerTrial
         /// <summary>Чтение строк журнала сеанса, пока писатель держит файл открытым (T110ai1,
         /// общий метод шагов регрессии): FileShare.ReadWrite — File.ReadAllLines на net48 даёт
         /// IOException; файла нет — пустой список.</summary>
-        private static List<string> ReadJournalLines(string path)
+        internal static List<string> ReadJournalLines(string path) // internal: Regression/PreGameSceneSetupAccuracyRegression (К16-g)
         {
             var lines = new List<string>();
             if (!File.Exists(path))

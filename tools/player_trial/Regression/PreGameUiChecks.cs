@@ -4,6 +4,8 @@
 // из локальных функций RunPreGameRegression перенесены слово в слово (К16, строка
 // T111f8y–T111f8af); обращение к членам окна — через window, к журналу проверок — через checks.
 
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -17,7 +19,7 @@ namespace PlayerTrial
 {
     /// <summary>Помощники проверок интерфейса прогона pregame: Tr, InPlayArea,
     /// AssertLoginPanelsInArea, AssertScreenFits, HandlePreviewOffer, TabSelected,
-    /// PagerState, CardStatus, HasText, CountText.</summary>
+    /// PagerState, CardStatus, HasText, CountText, ZoneAim.</summary>
     internal sealed class PreGameUiChecks
     {
         private readonly MainWindow window;
@@ -94,6 +96,27 @@ namespace PlayerTrial
                 checks.Assert(fits, "экран «" + label + "» помещается в сетку",
                     "целей=" + screenTargets.Count.ToString(inv));
             }
+        }
+
+        /// <summary>Точка наведения внутри зоны элемента: центр кнопки, сдвинутый к свободному краю его зоны.
+        /// На плотных экранах зоны соседей подрезаны зазором, и центр кнопки может остаться в чужой
+        /// зоне (S99); дамп зон пишется в лог регрессии (список экранов на переразбивку, T109g).</summary>
+        public (double X, double Y) ZoneAim(List<GestureTarget> targets, FrameworkElement element, string label)
+        {
+            var zones = ScreenZones.Build(targets, window.shell.ActualWidth, window.shell.ActualHeight); // полоса — BuildStrip, прочие — Build (T110y1)
+            var index = targets.FindIndex(t => ReferenceEquals(t.Element, element));
+            var zone = index >= 0 ? zones[index] : default(Zone);
+            var marginX = Math.Min(15.0, zone.Width / 4.0);
+            var marginY = Math.Min(15.0, zone.Height / 4.0);
+            var offsetX = (zone.Right - zone.CenterX >= zone.CenterX - zone.X ? 1.0 : -1.0) * 30.0;
+            var offsetY = (zone.Bottom - zone.CenterY >= zone.CenterY - zone.Y ? 1.0 : -1.0) * 20.0;
+            var x = Math.Max(zone.X + marginX, Math.Min(zone.Right - marginX, zone.CenterX + offsetX));
+            var y = Math.Max(zone.Y + marginY, Math.Min(zone.Bottom - marginY, zone.CenterY + offsetY));
+            checks.Say("шаг=" + label + " целей=" + targets.Count.ToString(inv)
+                + " Fits=" + GestureTargetsMath.Fits(zones, window.shell.ActualHeight)
+                + " зоны=" + string.Join(";", zones.Select((z, i) => i + ":" + z.Width.ToString("0", inv) + "x" + z.Height.ToString("0", inv)))
+                + (index >= 0 ? " зона-цели=" + zone.Width.ToString("0", inv) + "x" + zone.Height.ToString("0", inv) : " цели-нет-в-списке"));
+            return (x, y);
         }
 
         public bool HandlePreviewOffer(string step)
