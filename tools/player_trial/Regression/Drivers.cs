@@ -214,7 +214,7 @@ namespace PlayerTrial
         /// <summary>Число тиков 1/30 с для удержания демо-рукой с запасом marginSec секунд
         /// (specs/player/trial-settings.md, «Регрессии», T110ae4): одна формула для всех мест
         /// листания у края в регрессиях — без точного совпадения с удержанием.</summary>
-        private int HoldTicks(double marginSec)
+        internal int HoldTicks(double marginSec) // internal: Regression/PreGameStylesRecordsRegression (К16-j)
         {
             return (int)Math.Ceiling((tuning.HoldSec + marginSec) * 30);
         }

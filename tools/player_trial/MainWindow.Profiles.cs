@@ -22,7 +22,7 @@ namespace PlayerTrial
 
         // Пересылки области профилей (T111f5b): тела — в ProfilesFeature; пересылки остаются,
         // пока методы зовут другие области окна и проверки (шаблон выноса фичи, п. 5).
-        private void OpenProfiles() => Profiles.OpenProfiles();
+        internal void OpenProfiles() => Profiles.OpenProfiles(); // internal: Regression/PreGameStylesRecordsRegression (К16-j)
 
         internal void CreateProfile(string name, string colorHex) => Profiles.CreateProfile(name, colorHex); // internal: Regression/PreGameRitualProfilesRegression (К16-i)
 
