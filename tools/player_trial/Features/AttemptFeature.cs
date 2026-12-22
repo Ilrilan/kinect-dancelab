@@ -27,7 +27,7 @@ namespace PlayerTrial
     /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
     /// вложенных типов окна), остальные члены окна — через IAttemptHost. Контролы вида фиче
     /// не передаются (T111f5e, правило 9 шаблона): весь показ — через IAttemptView.</summary>
-    internal sealed class AttemptFeature : IAttemptActions
+    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -157,6 +157,11 @@ namespace PlayerTrial
         internal bool FinalShown => finalShown;
         internal bool PauseMenuOpen => pauseMenuOpen;
 
+        // --- управление воспроизведением (T111f8w): семь методов плей/пауза, меню паузы,
+        // продолжение с откатом и конец носителя — в Attempt/AttemptPlayback.cs; фича — владелец
+        // связей (входы с прежними именами, узкая поверхность IPlaybackOwner) ---
+        private readonly AttemptPlayback playback;
+
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2); контролы
         /// вида не передаются (T111f5e): показ — через IAttemptView.</summary>
         public AttemptFeature(IAttemptHost host,
@@ -205,6 +210,7 @@ namespace PlayerTrial
             this.loginFactory = login;
             this.viewsFactory = views;
             this.sceneFactory = scene;
+            playback = new AttemptPlayback(game, state, media, media2, speedMedia, countdownTimer, journal, this); // управление воспроизведением (T111f8w)
         }
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
@@ -602,43 +608,22 @@ namespace PlayerTrial
         /// треке — пауза. Продолжение идёт одним путём с «Продолжить» меню (S102): пауза,
         /// поставленная позой остановки, — откат на момент начала позы и отсчёт «Приготовиться»
         /// (ResumeFromPause); пауза без позы — с места, без отката и без отсчёта. На финале и
-        /// на конце трека прежний путь TogglePlay: Space там рестартует с нуля (T20).</summary>
-        internal void PlayOrResume()
-        {
-            if (paused && !finalShown)
-            {
-                ResumeFromPause();
-            }
-            else
-            {
-                TogglePlay();
-            }
-        }
+        /// на конце трека прежний путь TogglePlay: Space там рестартует с нуля (T20).
+        /// Тело — в AttemptPlayback (T111f8w).</summary>
+        internal void PlayOrResume() => playback.PlayOrResume();
 
 
         /// <summary>Меню паузы (S103): открыть или закрыть. Открывается на любой паузе трека;
         /// отметка отката задаётся отдельно (только у паузы позой остановки, S102). При открытии
         /// строка подсказки получает свой текст паузы, без «и назад» (S148, T110y1b). Вход
-        /// (T111f3c1a): в конце группы — переход, открытие → PauseMenu, закрытие → шаг по полям.</summary>
-        internal void SetPauseMenu(bool open)
-        {
-            SetPauseMenuCore(open);
-            if (open) { StepTo(PlaySteps.PauseMenu); return; } // открытие: меню паузы (S103)
-            StepByFlags(); // закрытие: шаг решают оставшиеся поля (экраны, пауза)
-        }
+        /// (T111f3c1a): в конце группы — переход, открытие → PauseMenu, закрытие → шаг по полям.
+        /// Тело — в AttemptPlayback (T111f8w).</summary>
+        internal void SetPauseMenu(bool open) => playback.SetPauseMenu(open);
 
         /// <summary>Ядро меню паузы (T111f3c1a): прежнее тело без перехода; зовут вход
-        /// и чужие группы (продолжение, рестарт, старт попытки, показ, загрузка записи).</summary>
-        private void SetPauseMenuCore(bool open)
-        {
-            pauseMenuOpen = open;
-            if (open)
-            {
-                game.SetPauseMenuHint(host.MenuHintText); // свой текст паузы, без «и назад» (S148, T110y1b)
-            }
-
-            game.SetPauseMenu(open);
-        }
+        /// и чужие группы (продолжение, рестарт, старт попытки, показ, загрузка записи).
+        /// Тело — в AttemptPlayback (T111f8w).</summary>
+        internal void SetPauseMenuCore(bool open) => playback.SetPauseMenuCore(open);
 
 
         /// <summary>
@@ -648,158 +633,21 @@ namespace PlayerTrial
         /// отсчёт 3 секунды «Приготовиться» и продолжение; отметка снимается. Без отметки —
         /// продолжение с места паузы, как раньше (вход TogglePlay, переход внутри него).
         /// Вход (T111f3c1a): охраны — без перехода; откат в конце группы → Prepare.
+        /// Тело — в AttemptPlayback (T111f8w).
         /// </summary>
-        internal void ResumeFromPause()
-        {
-            if (startGate)
-            {
-                return; // ожидание начальной позы (S104): «продолжить» не работает, трек ждёт позу
-            }
-            if (!paused || finalShown || countdownRemaining > 0)
-            {
-                return; // продолжение — только с паузы трека без отсчёта и без итога
-            }
-
-            if (!stopPoseRollback)
-            {
-                TogglePlay();
-                return;
-            }
-
-            stopPoseRollback = false; // отметка снимается (S102)
-            var target = Math.Max(0.0, stopPoseStartClock);
-            if (mediaOk)
-            {
-                media.Position = TimeSpan.FromSeconds(target);
-                if (viewCount == 2 && media2Ok)
-                {
-                    media2.Position = TimeSpan.FromSeconds(target); // откат действует на оба вида (S131, T109zb)
-                }
-
-                if (!videoOk)
-                {
-                    // пользовательская перемотка обязана закрывать окно защиты часов (trial-sound.md,
-                    // раздел 4): иначе защита вернёт носитель с точки отката на линию от нуля
-                    restartClockGuardUtc = DateTime.MinValue;
-                }
-            }
-
-            RestartDiag("продолжить-откат", "clock=" + Pos() + "s");
-            SetPauseMenuCore(false); // меню уходит, идёт отсчёт «Приготовиться» (ядро: своя группа записей, T111f3c1a)
-            ClosePauseCameraScreensCore(); // экраны ракурсов паузы тоже (T109le)
-            resumeCountdown = true;
-            countdownRemaining = 3;
-            game.SetCountdown(countdownRemaining);
-            game.SetCountdownOverlay(uiMode != UiMode.Game); // в игре отсчёт рисует игровой слой
-            game.ShowCountdown(countdownRemaining);
-            game.ShowPrepare("Приготовиться");
-            countdownTimer.Stop(); // повторное «Продолжить» во время отсчёта перезапускает отсчёт
-            countdownTimer.Start();
-            StepTo(PlaySteps.Prepare); // «приготовиться» и отсчёт 3 с (S102)
-        }
+        internal void ResumeFromPause() => playback.ResumeFromPause();
 
 
         /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем
         /// треке — пауза. Вход (T111f3c1a): охраны — без перехода; продолжение → Playing
-        /// (ветка конца трека — шаг ядра RestartFromZeroCore), пауза → PauseMenu.</summary>
-        internal void TogglePlay(bool fromStopPose = false)
-        {
-            if (!mediaOk)
-            {
-                return;
-            }
-
-            if (startGate || previewMode)
-            {
-                return; // ожидание начальной позы (S104) и показ (S106): пуск и пауза не работают
-            }
-
-            if (paused && resumeCountdown)
-            {
-                return; // отсчёт «Приготовиться» не перебивается паузой-продолжением (S102): по его конце TogglePlay сам продолжит
-            }
-
-            if (paused)
-            {
-                stopPoseRollback = false; // продолжение без «Продолжить» с отката: отметку снимает любой пуск
-                SetPauseMenuCore(false);
-                ClosePauseCameraScreensCore(); // продолжение закрывает экраны ракурсов паузы (T109le)
-
-                // конец файла музыки (S4, T98c): продолжение пускает часы трека с места конца файла;
-                // сам носитель остаётся на конце — Play() с конца сразу даёт MediaEnded и сбросил бы часы.
-                // Итоговый экран не трогаем: Space на итоге ведёт в ветку IsAtEnd (рестарт с нуля)
-                if (musicEnded && !finalShown)
-                {
-                    musicTailClock.SetRate(speedFactor);
-                    paused = false;
-                    StepTo(PlaySteps.Playing); // часы пошли с места конца файла (S4, T98c)
-                    UpdatePlayButton();
-                    return;
-                }
-
-                // после MediaEnded Play() продолжает с конца и сразу кончается: начинаем с нуля
-                // (порог и сравнение с NaturalDuration — в MediaQuirks.IsAtEnd, T23)
-                if (MediaQuirks.IsAtEnd(media.Position, media.NaturalDuration))
-                {
-                    StepTo(RestartFromZeroCore()); // шаг, который вернуло ядро рестарта (T111f3c1a)
-                    return;
-                }
-
-                media.Play();
-                paused = false;
-                if (viewCount == 2 && media2Ok)
-                {
-                    media2.Position = media.Position; // продолжение с места паузы для обоих видов (S131)
-                    media2.Play();
-                }
-
-                if (speedSoundFile != null && speedSoundOpened)
-                {
-                    // продолжение действует на оба (T106b): второй сразу на время трека и играется
-                    var expectedResume = ClockSeconds() / speedSoundStep;
-                    speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, expectedResume));
-                    RestartDiag("продолжение", "ожидаемая=" + expectedResume.ToString("0.000", CultureInfo.InvariantCulture));
-                    speedMedia.Play();
-                }
-
-                StepTo(PlaySteps.Playing); // продолжение с места паузы (S102)
-            }
-            else
-            {
-                stopPoseRollback = fromStopPose; // отметка отката только у паузы позой остановки (S102)
-                media.Pause();
-                paused = true;
-                if (viewCount == 2 && media2Ok)
-                {
-                    media2.Pause(); // пауза действует на оба вида (S131, T109zb)
-                }
-
-                if (speedSoundFile != null)
-                {
-                    speedMedia.Pause(); // пауза действует на оба (T106b)
-                }
-
-                if (musicEnded)
-                {
-                    musicTailClock.SetRate(0); // пауза останавливает и часы после конца файла (S4, T98c)
-                }
-
-                SetPauseMenuCore(true); // меню паузы открывается на любой паузе трека (S103)
-                ClosePauseCameraScreensCore(); // постановка паузы закрывает экраны ракурсов, если были открыты (S103, T109le3: клавиша, кнопка и поза остановки при открытом экране)
-                StepTo(PlaySteps.PauseMenu); // пауза трека открывает меню (S103)
-            }
-
-            UpdatePlayButton();
-        }
+        /// (ветка конца трека — шаг ядра RestartFromZeroCore), пауза → PauseMenu.
+        /// Тело — в AttemptPlayback (T111f8w).</summary>
+        internal void TogglePlay(bool fromStopPose = false) => playback.TogglePlay(fromStopPose);
 
 
-        /// <summary>Текст кнопки плей/пауза всегда синхронен состоянию (кнопка и Space меняют одно и то же).</summary>
-        internal void UpdatePlayButton()
-        {
-            game.SetPlayButton(paused);
-            game.SetPlaying(!paused);
-            game.SetPaused(paused);
-        }
+        /// <summary>Текст кнопки плей/пауза всегда синхронен состоянию (кнопка и Space меняют одно и то же).
+        /// Тело — в AttemptPlayback (T111f8w).</summary>
+        internal void UpdatePlayButton() => playback.UpdatePlayButton();
 
 
         /// <summary>
@@ -808,45 +656,9 @@ namespace PlayerTrial
         /// явно: у музыки тик ловит конец движения раньше естественного конца файла; постановка на
         /// паузу законченного носителя (музыка короче движения, S4) ошибкой не является. У музыки,
         /// дошедшей до конца движения после конца файла, часы трека останавливаются вместе с носителем.
+        /// Тело — в AttemptPlayback (T111f8w).
         /// </summary>
-        internal void FinishPlayback()
-        {
-            journal?.Reason("конец трека"); // пауза и итог не от ввода (T110ad2, контракт «Явные причины»)
-            if (previewMode)
-            {
-                EndPreview(done: true, sec: ClockSeconds()); // конец носителя останавливает показ (S106, T109o2); без перехода — выход из показа ведёт окно (T111f3c1a)
-                return;
-            }
-
-            journal?.Note("event", "попытка окончена"); // конец попытки (T110ad2)
-            if (mediaOk && !paused)
-            {
-                media.Pause();
-            }
-
-            if (viewCount == 2 && media2Ok)
-            {
-                media2.Pause(); // конец: носитель стоит — второй вид на паузе (S131, T109zb)
-            }
-
-            if (speedSoundFile != null)
-            {
-                speedMedia.Pause(); // конец: носитель стоит — второй на паузе (T106b)
-            }
-
-            if (musicEnded)
-            {
-                musicTailClock.SetRate(0); // итог: часы трека стоят, как у видео на паузе (S4, T98c)
-            }
-
-            paused = true;
-            finalDurationSec = ClockSeconds(); // длительность трека на конец (T20)
-            AppendAttemptsForAll(done: true, sec: finalDurationSec); // оконченная попытка в историю (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
-            ClosePauseCameraScreensCore(); // конец трека закрывает экраны ракурсов: итог не остаётся под ними (S103, T109le3)
-            ShowFinalOverlayByMode(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28); вдвоём — две колонки (T107d)
-            StepTo(PlaySteps.Final); // итог попытки (T20, S28; T111f3c1a)
-            UpdatePlayButton();
-        }
+        internal void FinishPlayback() => playback.FinishPlayback();
 
 
         /// <summary>Полный отсчёт попытки заново (S14, T109m5): число секунд из «Отсчёт», текст и
@@ -1505,5 +1317,32 @@ namespace PlayerTrial
         void IAttemptActions.ClosePauseCameraScreens() => ClosePauseCameraScreens();
 
         void IAttemptActions.ResetBodyCalibration() => ResetBodyCalibration();
+
+        // --- IPlaybackOwner: узкая поверхность владельца для AttemptPlayback (T111f8w, правило 9
+        // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
+        bool IPlaybackOwner.MediaOk => mediaOk;
+        bool IPlaybackOwner.Media2Ok => media2Ok;
+        bool IPlaybackOwner.VideoOk => videoOk;
+        bool IPlaybackOwner.MusicEnded => musicEnded;
+        double IPlaybackOwner.SpeedFactor => speedFactor;
+        int IPlaybackOwner.ViewCount => viewCount;
+        double IPlaybackOwner.StopPoseStartClock => stopPoseStartClock;
+        DateTime IPlaybackOwner.RestartClockGuardUtc { set => restartClockGuardUtc = value; }
+        string? IPlaybackOwner.SpeedSoundFile => speedSoundFile;
+        double IPlaybackOwner.SpeedSoundStep => speedSoundStep;
+        bool IPlaybackOwner.SpeedSoundOpened => speedSoundOpened;
+        UiMode IPlaybackOwner.UiMode => uiMode;
+        string IPlaybackOwner.MenuHintText => host.MenuHintText;
+        IAttemptClock IPlaybackOwner.MusicTailClock => musicTailClock;
+        string IPlaybackOwner.Pos() => Pos();
+        double IPlaybackOwner.ClockSeconds() => ClockSeconds();
+        void IPlaybackOwner.EndPreview(bool done, double sec) => EndPreview(done, sec);
+        void IPlaybackOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
+        void IPlaybackOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
+        void IPlaybackOwner.StepTo(string step) => StepTo(step);
+        void IPlaybackOwner.StepByFlags() => StepByFlags();
+        string IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
+        void IPlaybackOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
+        void IPlaybackOwner.ShowFinalOverlayByMode() => ShowFinalOverlayByMode();
     }
 }
