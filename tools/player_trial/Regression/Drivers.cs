@@ -184,7 +184,7 @@ namespace PlayerTrial
 
 
         /// <summary>Демо-поза наведения на точку окна (S115): луч из плеча в точку экрана демо-сцены.</summary>
-        private ReconstructedPose GesturePointAt(double x, double y)
+        internal ReconstructedPose GesturePointAt(double x, double y) // internal: Regression/PreGameSceneCheckRegression (К16-e)
         {
             return GestureDemo.PointAt(x, y, shell.ActualWidth, shell.ActualHeight);
         }
@@ -207,7 +207,7 @@ namespace PlayerTrial
 
 
         /// <summary>Демо-поза с головой, сдвинутой на dxM и dyM: кивок или покачивание, не отпуская наведения (T76).</summary>
-        private static ReconstructedPose WithHeadShift(ReconstructedPose pose, double dxM, double dyM)
+        internal static ReconstructedPose WithHeadShift(ReconstructedPose pose, double dxM, double dyM) // internal: Regression/PreGameSceneCheckRegression (К16-e)
         {
             var joints = new List<ReconstructedJoint>(pose.Joints.Count);
             foreach (var joint in pose.Joints)

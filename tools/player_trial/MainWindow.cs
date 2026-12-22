@@ -606,16 +606,16 @@ namespace PlayerTrial
         internal static (double U, double V)[] SceneCheckPoints => SceneCheckFeature.SceneCheckPoints; // internal: Regression/PreGameSceneDemos (К16-c)
 
         /// <summary>Допуск средней ошибки быстрой проверки, м: не больше — сцена верна (S114, на глаз).</summary>
-        private static double SceneCheckTolM => SceneCheckFeature.SceneCheckTolM;
+        internal static double SceneCheckTolM => SceneCheckFeature.SceneCheckTolM; // internal: Regression/PreGameSceneCheckRegression (К16-e)
 
         /// <summary>Быстрая проверка сцены идёт (S114, T109s).</summary>
-        internal bool sceneCheckActive { get => sceneCheckFeature.sceneCheckActive; private set => sceneCheckFeature.sceneCheckActive = value; } // internal: Regression/PreGameSceneDemos читает (К16-c)
+        internal bool sceneCheckActive { get => sceneCheckFeature.sceneCheckActive; set => sceneCheckFeature.sceneCheckActive = value; } // internal: Regression/PreGameSceneDemos читает (К16-c), PreGameSceneCheckRegression пишет (К16-e)
 
         /// <summary>Номер подсвеченной точки быстрой проверки, 0..2.</summary>
         internal int sceneCheckIndex => sceneCheckFeature.sceneCheckIndex; // internal: Regression/PreGameSceneDemos (К16-c)
 
         /// <summary>Ошибки зафиксированных точек, м (S114).</summary>
-        private double[] sceneCheckErrors => sceneCheckFeature.sceneCheckErrors;
+        internal double[] sceneCheckErrors => sceneCheckFeature.sceneCheckErrors; // internal: Regression/PreGameSceneCheckRegression (К16-e), только чтение
 
         /// <summary>До каких часов проверки итог простоя стоит на экране, затем меню само
         /// (S126, T110ac); итога нет — −1.</summary>
@@ -865,6 +865,10 @@ namespace PlayerTrial
         internal int SceneSetupRoundForChecks => sceneSetupRound; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
         internal SceneSetupPlace SceneSetupPlaceForChecks => sceneSetupPlace; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
         internal double SceneSetupPauseUntilForChecks => sceneSetupPauseUntil; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
+        internal SceneSettings SceneForChecks { get => scene; set => scene = value; } // internal: Regression/PreGameSceneCheckRegression пишет и читает (К16-e)
+        internal bool GesturePlaneFromSceneForChecks { get => gesturePlaneFromScene; set => gesturePlaneFromScene = value; } // internal: Regression/PreGameSceneCheckRegression пишет (К16-e)
+        internal bool GestureSceneSuppressedForChecks { get => gestureSceneSuppressed; set => gestureSceneSuppressed = value; } // internal: Regression/PreGameSceneCheckRegression пишет (К16-e)
+        internal TuningSettings TuningForChecks => tuning; // internal: Regression/PreGameSceneCheckRegression (К16-e), только чтение
 
         // следящий кадр (S21, T12 → T22, аудит P2.12): логика авто-кадра/панорамы и данные
         // <seq>.cams.json (камера → CamTrack: root/bbox по t) вынесены в DanceLab.View.FrameFollower;

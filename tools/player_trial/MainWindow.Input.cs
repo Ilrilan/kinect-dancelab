@@ -674,7 +674,7 @@ namespace PlayerTrial
 
         /// <summary>Голосовая команда вызывает то же действие, что и кнопка текущего экрана (S87); чужая команда ничего не делает.
         /// Проверки зовут тот же путь, что событие голоса (T111f2b3).</summary>
-        private void OnVoiceCommand(VoiceCommand command)
+        internal void OnVoiceCommand(VoiceCommand command) // internal: Regression/PreGameSceneCheckRegression (К16-e)
         {
             voiceInput.Command(command);
         }
@@ -808,7 +808,7 @@ namespace PlayerTrial
         /// выключатель регрессии (S120, T110d): плоскость только из сцены (сохранённый экран,
         /// иначе экран по предположению), демо-подмены нет даже без сенсора.
         /// </summary>
-        private ScreenPlane? GestureScreenPlane()
+        internal ScreenPlane? GestureScreenPlane() // internal: Regression/PreGameSceneCheckRegression (К16-e)
         {
             if (gestureSceneSuppressed)
             {
