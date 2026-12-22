@@ -9,7 +9,6 @@ using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Core.Canonical;
-using DanceLab.Core.Flow;
 using PlayerTrial;
 using Xunit;
 
@@ -32,66 +31,26 @@ namespace DanceLab.View.Tests
         });
 
         /// <summary>Факт 1: полный отсчёт попытки — остаток 3/4/5 по CountdownIndex 0/1/2, табло
-        /// и оверлей ставятся, таймер пошёл, шаг Countdown через владельца один раз.</summary>
+        /// и оверлей ставятся, таймер пошёл, шага нет: его пишет автомат по строке (S14, T109m5).</summary>
         [Fact]
-        public void RestartAttemptCountdown_RemainderByIndex_StepsOnce()
+        public void RestartCountdown_RemainderByIndex_NoStep()
         {
             foreach (var (index, expected) in new[] { (0, 3), (1, 4), (2, 5) })
             {
                 Run((restart, view, owner, state, timer) =>
                 {
                     owner.CountdownIndex = index;
-                    restart.RestartAttemptCountdown();
+                    restart.RestartCountdown();
                     Assert.Equal(expected, state.CountdownRemaining);
-                    Assert.Equal(new[] { "SetCountdown " + expected, "SetCountdownOverlay True", "ShowCountdown " + expected }, view.Calls);
-                    Assert.True(timer.IsEnabled); Assert.Equal(new[] { PlaySteps.Countdown }, owner.Steps); // таймер пошёл, шаг один раз
+                    Assert.Contains("SetCountdown " + expected, view.Calls);
+                    Assert.Contains("SetCountdownOverlay True", view.Calls);
+                    Assert.Contains("ShowCountdown " + expected, view.Calls);
+                    Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // таймер пошёл, шага нет
                 });
             }
         }
 
-        /// <summary>Факт 2: тик отсчёта с 3 до 2 — новое число на табло, шага нет, таймер идёт.</summary>
-        [Fact]
-        public void CountdownTick_FromThreeToTwo_KeepsTimer() => Run((restart, view, owner, state, timer) =>
-        {
-            timer.Start();
-            state.CountdownRemaining = 3;
-            restart.CountdownTick();
-            Assert.Equal(new[] { "SetCountdown 2", "ShowCountdown 2" }, view.Calls);
-            Assert.Empty(owner.Steps); Assert.True(timer.IsEnabled); // шага нет, таймер идёт
-        });
 
-        /// <summary>Факт 3: тик до нуля без отметки «Приготовиться» — рестарт с нуля: оверлей скрыт,
-        /// ShowCountdown null, пауза снята, шаг Playing один раз, оценка и накопители сброшены,
-        /// MusicEnded снят, UpdatePlayButton один раз, часы резерва перезапущены (носителя нет).</summary>
-        [Fact]
-        public void CountdownTick_ToZero_RestartsFromZero() => Run((restart, view, owner, state, timer) =>
-        {
-            state.CountdownRemaining = 1;
-            owner.SoloBody.LastScore = new TrialScore(0.5, 0.4, 1, 0.9, 0);
-            owner.SoloBody.CoverageSum = 2; owner.SoloBody.CoverageCount = 3;
-            restart.CountdownTick();
-            Assert.Contains("SetCountdownOverlay False", view.Calls); Assert.Contains("ShowCountdown null", view.Calls);
-            Assert.False(state.Paused); Assert.Equal(new[] { PlaySteps.Playing }, owner.Steps); // пауза снята, пуск один раз
-            Assert.Null(owner.SoloBody.LastScore); // оценка сброшена
-            Assert.True(double.IsNaN(owner.SoloBody.LastScoredT));
-            Assert.Equal(0, owner.SoloBody.CoverageSum); Assert.Equal(0, owner.SoloBody.CoverageCount);
-            Assert.False(owner.MusicEnded);
-            Assert.Equal(1, owner.Calls.Count(c => c == "UpdatePlayButton")); // один раз
-            Assert.Equal((false, 0.0), owner.AppendAttemptsArgs); Assert.Equal(1, owner.Clock.Restarts); // история до сброса; часы резерва раз
-        });
-
-        /// <summary>Факт 4: тик до нуля с отметкой «Приготовиться» — отметка снята, ShowPrepare null,
-        /// TogglePlay владельца один раз, шага и рестарта нет.</summary>
-        [Fact]
-        public void CountdownTick_ToZeroWithPrepare_TogglesPlayOnly() => Run((restart, view, owner, state, timer) =>
-        {
-            state.CountdownRemaining = 1; state.ResumeCountdown = true;
-            restart.CountdownTick();
-            Assert.False(state.ResumeCountdown); // отметка снята
-            Assert.Contains("ShowPrepare null", view.Calls);
-            Assert.Equal(1, owner.Calls.Count(c => c == "TogglePlay")); // продолжение с места отката — один раз
-            Assert.Empty(owner.Steps); Assert.Null(owner.AppendAttemptsArgs); // шага и рестарта нет
-        });
 
         /// <summary>Факт 5: «Сначала» в показе — ни одного вызова вида и владельца.</summary>
         [Fact]
@@ -100,6 +59,17 @@ namespace DanceLab.View.Tests
             state.PreviewMode = true;
             restart.RestartFromZero();
             Assert.Empty(view.Calls); Assert.Empty(owner.Calls); Assert.Empty(owner.Steps);
+        });
+
+        /// <summary>Факт (B7d-2): вход RestartFromZero шага не пишет — охрана показа и ядро
+        /// без StepTo; исход по прежним условиям проверяют факты 6 и 7.</summary>
+        [Fact]
+        public void RestartFromZero_DoesNotWriteStep() => Run((restart, view, owner, state, timer) =>
+        {
+            restart.RestartFromZero();
+            Assert.False(state.Paused); // носитель с нуля и играет
+            Assert.Equal(1, owner.Calls.Count(c => c == "UpdatePlayButton"));
+            Assert.Empty(owner.Steps); // шага нет: его пишет автомат по строке
         });
 
         /// <summary>Факт (B4): нуль отсчёта поверх показа — остаток уменьшен на один, таймер
@@ -117,29 +87,28 @@ namespace DanceLab.View.Tests
             Assert.Equal(0, owner.Clock.Restarts); // рестарта нет
         });
 
-        /// <summary>Факт 6: ядро рестарта при идущем таймере отсчёта — шаг Countdown, пауза,
-        /// отсчёт перезапущен с полного значения, StepTo не звался.</summary>
+        /// <summary>Факт 6: обёртка рестарта при идущем таймере отсчёта — исход «идёт отсчёт»:
+        /// пауза, отсчёт перезапущен с полного значения, StepTo не звался.</summary>
         [Fact]
         public void RestartFromZeroCore_DuringCountdown_RestartsFullCountdown() => Run((restart, view, owner, state, timer) =>
         {
             timer.Start();
             state.CountdownRemaining = 1;
-            var step = restart.RestartFromZeroCore();
-            Assert.Equal(PlaySteps.Countdown, step);
+            restart.RestartFromZeroCore();
             Assert.True(state.Paused); Assert.Equal(3, state.CountdownRemaining); // пауза; отсчёт с полного значения
             Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // таймер перезапущен, шага нет
         });
 
-        /// <summary>Факт 7: ядро рестарта с гейтом при стоящем таймере — WaitStartPose, ожидание
-        /// открыто, пауза, остаток нулевой, отсчёт спрятан.</summary>
+        /// <summary>Факт 7: обёртка рестарта с гейтом при стоящем таймере — исход «ожидание позы»:
+        /// ожидание открыто, пауза, остаток нулевой, отсчёт спрятан, шага нет.</summary>
         [Fact]
         public void RestartFromZeroCore_ViaStartGate_WaitsStartPose() => Run((restart, view, owner, state, timer) =>
         {
             owner.StartGateWantedValue = true;
-            var step = restart.RestartFromZeroCore(viaStartGate: true);
-            Assert.Equal(PlaySteps.WaitStartPose, step);
+            restart.RestartFromZeroCore(viaStartGate: true);
             Assert.True(state.StartGate); Assert.True(state.Paused); Assert.Equal(0, state.CountdownRemaining);
             Assert.Contains("ShowCountdown null", view.Calls); Assert.Contains("SetCountdownOverlay False", view.Calls);
+            Assert.Empty(owner.Steps);
         });
 
         /// <summary>Факт 10: выход из ожидания начальной позы — ожидание снято и спрятано,
@@ -226,9 +195,9 @@ namespace DanceLab.View.Tests
         });
 
         /// <summary>Факт 17 (B2): действия тика шага Countdown — CountdownTickStep при остатке 3:
-        /// остаток 2, табло и показ 2, таймер идёт, шага нет; CountdownEnd при остатке 1 — как
-        /// факт 3 (оверлей скрыт, ShowCountdown null, пауза снята, оценка сброшена, MusicEnded
-        /// снят, UpdatePlayButton один раз, часы резерва перезапущены), но шага нет.</summary>
+        /// остаток 2, табло и показ 2, таймер идёт, шага нет; CountdownEnd при остатке 1 —
+        /// оверлей скрыт, ShowCountdown null, пауза снята, оценка сброшена, MusicEnded снят,
+        /// UpdatePlayButton один раз, часы резерва перезапущены, шага нет.</summary>
         [Fact]
         public void CountdownEnd_AndTickStep_ByEffect() => Run((restart, view, owner, state, timer) =>
         {

@@ -12,11 +12,11 @@
 // UpdateGameChrome и
 // RefreshPauseCameraScreens (открытие экранов ракурсов на паузе), ResumeFromPause и TogglePlay
 // и PlayOrResume (носитель: media.Play/Pause/Position), FinishPlayback (конец носителя),
-// StartAttempt (пуск носителя и отсчёт по таймеру окна), FinalRetry и FinalToTracks (переходы
-// из итога), HideFinalOverlay (вызывается в проверенных
-// путях как побочный эффект), RestartFromZero (носитель: Stop/Play/Close и переоткрытие;
-// его конец без носителя покрыт фактом CountdownTick), UpdateStopPoseTick и FireStopPose
-// (тик и срабатывание позы остановки на кадрах трекера), UpdateStartGateTick полный путь
+// StartAttempt (пуск носителя и отсчёт по таймеру окна), FinalToTracks (переход из итога),
+// HideFinalOverlay (вызывается в проверенных путях как побочный эффект), RestartFromZero
+// (носитель: Stop/Play/Close и переоткрытие; его конец без носителя покрыт фактами 6 и 7:
+// действия PrepareEnd и CountdownEnd), UpdateStopPoseTick (тик позы остановки на кадрах
+// трекера; срабатывание подаёт событие в автомат, факты в AttemptEventTests), UpdateStartGateTick полный путь
 // (сравнение кадров сенсора по тикам — с T111f8h в StartGateWatcherTests; фича здесь покрывает
 // StartGateWanted, сброс удержания и команды хода через ожидание). Показ отладочного слоя (T111f5e) проверяется записями
 // заглушки вида: SetHud, SetCountdown, SetCountdownOverlay, SetPlayButton, SetFinalCard,
@@ -156,30 +156,31 @@ namespace DanceLab.View.Tests
         // подсказка «Войдите в кадр целиком») с T111f8h проверяется на наблюдателе
         // StartGateWatcher в StartGateWatcherTests: StartGatePlayerReady ушла из фичи.
 
-        /// <summary>Факт 6: конец отсчёта «Приготовиться» (S102): отметка снимается, отчёт и
-        /// плашка уходят, «Продолжить» с места — пуск носителя (здесь нет носителя: попытка
-        /// остаётся на паузе, счётчики и кнопка обновлены).</summary>
+        /// <summary>Факт 6: конец отсчёта «Приготовиться» действием PrepareEnd (S102): отметка
+        /// снимается, отчёт и плашка уходят, продолжение с места (носителя нет: пуск снимает
+        /// флаг паузы, звук не идёт, счётчики и кнопка обновлены).</summary>
         [Fact]
-        public void CountdownTick_AfterPrepareCountdown_ClearsState()
+        public void PrepareEnd_AfterPrepareCountdown_ClearsState()
         {
             Run((feature, view, host) =>
             {
                 feature.ResumeCountdown = true;
                 feature.Paused = true;
                 feature.CountdownRemaining = 1;
-                feature.CountdownTick();
+                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет действие (S102)
+                feature.PrepareEnd();
                 Assert.False(feature.ResumeCountdown);
                 Assert.Equal(0, feature.CountdownRemaining);
-                Assert.True(feature.Paused); // носителя нет: TogglePlay выходит, пауза остаётся
+                Assert.False(feature.Paused); // носителя нет: пуск всё равно снимает флаг паузы (ResumeCarrier)
                 Assert.Contains("ShowCountdown null", view.Calls);
                 Assert.Contains("ShowPrepare null", view.Calls);
             });
         }
 
-        /// <summary>Факт 7: конец отсчёта попытки (S14): рестарт с нуля без носителя — финал
-        /// спрятан, счёт и отметка отката сброшены, пауза снята, кнопка «Плей».</summary>
+        /// <summary>Факт 7: конец отсчёта попытки действием CountdownEnd (S14): рестарт с нуля
+        /// без носителя — финал спрятан, счёт и отметка отката сброшены, пауза снята, кнопка «Плей».</summary>
         [Fact]
-        public void CountdownTick_AttemptRestart_ResetsAndPlays()
+        public void CountdownEnd_AttemptRestart_ResetsAndPlays()
         {
             Run((feature, view, host) =>
             {
@@ -189,7 +190,7 @@ namespace DanceLab.View.Tests
                 feature.StopPoseRollback = true;
                 feature.CountdownRemaining = 1;
                 view.Calls.Clear();
-                feature.CountdownTick();
+                feature.CountdownEnd();
                 Assert.False(feature.FinalShown);
                 Assert.False(feature.StopPoseRollback);
                 Assert.False(feature.Paused);
@@ -231,15 +232,15 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт 10: полный отсчёт заново (S14, T109m5) — длительность берётся из «Отсчёта»
-        /// окна (индекс 1 — 4 с), вид получил число секунд, оверлей отладки виден вне игры.</summary>
+        /// <summary>Факт 10: полный отсчёт заново действием RestartCountdown (S14, T109m5) —
+        /// длительность берётся из «Отсчёта» окна (индекс 1 — 4 с), вид получил число секунд, оверлей отладки виден вне игры.</summary>
         [Fact]
-        public void RestartAttemptCountdown_RecordsCountdownAndOverlay()
+        public void RestartCountdown_RecordsCountdownAndOverlay()
         {
             Run((feature, view, host) =>
             {
                 host.CountdownIndexValue = 1;
-                feature.RestartAttemptCountdown();
+                feature.RestartCountdown();
                 Assert.Equal(4, feature.CountdownRemaining);
                 Assert.Contains("SetCountdown 4", view.Calls);
                 Assert.Contains("SetCountdownOverlay True", view.Calls); // отладка: оверлей виден
@@ -436,13 +437,14 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт 21: поверхность носителей, позиция (T111f5b3-2) — диагностика позы
-        /// остановки берёт позицию носителя Media.Pos на прежнем месте.</summary>
+        /// остановки (действие PauseByStopPose, B3) берёт позицию носителя Media.Pos на прежнем месте.</summary>
         [Fact]
-        public void FireStopPose_CallsMediaPosForDiag()
+        public void PauseByStopPose_CallsMediaPosForDiag()
         {
             Run((feature, view, host) =>
             {
-                feature.FireStopPose(0);
+                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет действие (S102)
+                feature.PauseByStopPose(0);
                 Assert.Contains("Pos", media.Calls); // RestartDiag("поза-остановки", "clock=" + Pos())
             });
         }

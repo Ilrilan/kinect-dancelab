@@ -209,7 +209,6 @@ namespace PlayerTrial
 
         private void ShowFinalOverlay() => attemptFeature.ShowFinalOverlay();
 
-        private void FinalRetry() => attemptFeature.FinalRetry();
 
         private void FinalToTracks() => attemptFeature.FinalToTracks();
 

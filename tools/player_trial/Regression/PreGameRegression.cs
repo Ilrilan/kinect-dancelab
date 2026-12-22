@@ -350,6 +350,7 @@ namespace PlayerTrial
 
                     // 9b: рестарт после оконченной строки не добавляет: запись погасила attemptOpen
                     RestartFromZero();
+                    Checks.StagePlay(PlaySteps.Playing); // шаг после рестарта ставит проверка: вход шаг не пишет (B7d)
                     Assert(TrialHistory.Load(historyPath).Count == 1, "рестарт после записи строки не добавляет",
                         "строк=" + TrialHistory.Load(historyPath).Count);
 

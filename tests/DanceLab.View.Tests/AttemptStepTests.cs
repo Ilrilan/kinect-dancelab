@@ -1,7 +1,7 @@
-// T111f3c1a: безоконная проверка записи шага автомата фичей попытки (specs/player/trial-play-states.md,
-// «Этап T111f3c1»): каждый вход одной группой записей флагов пишет один переход в конце группы —
-// StepTo(Outcome(шаг по условиям метода)); вне ступени Play (flow.Step пуст у двойника) переходов нет.
-// Двойник StubAttemptFlow записывает Jumps; сводка фичи — как в AttemptEventTests
+// T111f3c1a + этап B изменения автомата (specs/player/trial-architecture-change.md): безоконная
+// проверка того, что входы и действия фичи попытки шаг автомата не пишут (specs/player/trial-play-states.md,
+// «Этап T111f3c1»): на ступени Play шаг пишет только автомат. Двойник StubAttemptFlow записывает Jumps
+// (Step пуст вне ступени Play — переходов нет); сводка фичи — как в AttemptEventTests
 // (заглушки IAttemptView/IAttemptHost, STA-поток), окно не создаётся. Сверку с линзой
 // (расхождение «флаги разошлись») здесь не проверяем: у двойника линзы нет, она в AttemptFlowTests.
 
@@ -61,20 +61,6 @@ namespace DanceLab.View.Tests
                 Assert.Empty(flow.Jumps);
             });
         }
-        /// <summary>FireStopPose (B7d): шаг не пишет — на шаге Playing паузу с суффиксом .Stop
-        /// ведёт автомат действием PauseByStopPose (S102).</summary>
-        [Fact]
-        public void FireStopPose_DoesNotWriteStep()
-        {
-            Run((feature, _, host, flow) =>
-            {
-                host.CarrierStateValue.MediaOk = true;
-                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
-                flow.Step = "Playing";
-                feature.FireStopPose(0);
-                Assert.Empty(flow.Jumps);
-            });
-        }
 
         /// <summary>PreviewEndByPose (B4): действие строки показа зовёт media.EndPreview(done: false)
         /// на прежнем месте (S106, T109o2); шага нет: его пишет автомат.</summary>
@@ -102,22 +88,21 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>RestartFromZero: без отсчёта и без ожидания → Playing, во время отсчёта →
-        /// Countdown, через ожидание позы → WaitStartPose (S14, S104, T109m5).</summary>
+        /// <summary>RestartFromZero (B7d-2): вход шаг не пишет ни без отсчёта, ни во время
+        /// отсчёта, ни через ожидание позы — на ступени Play рестарт ведёт автомат по строке
+        /// (S14, S104, T109m5).</summary>
         [Fact]
-        public void RestartFromZero_Playing_Countdown_WaitStartPose()
+        public void RestartFromZero_DoesNotWriteStep()
         {
             Run((feature, _, host, flow) =>
             {
                 flow.Step = "Playing";
                 feature.RestartFromZero(); // таймер стоит, ожидания нет
-                Assert.Equal(new[] { "Playing" }, flow.Jumps);
                 host.StartGateSessionDemoValue = true; // суррогат сессии: ожидание включается (T109zg)
                 feature.RestartFromZero(viaStartGate: true);
-                Assert.Equal(new[] { "Playing", "WaitStartPose" }, flow.Jumps);
                 host.CountdownTimerValue.Start(); // «Сначала» во время отсчёта перезапускает его (T109m5)
                 feature.RestartFromZero();
-                Assert.Equal(new[] { "Playing", "WaitStartPose", "Countdown" }, flow.Jumps);
+                Assert.Empty(flow.Jumps);
             });
         }
 

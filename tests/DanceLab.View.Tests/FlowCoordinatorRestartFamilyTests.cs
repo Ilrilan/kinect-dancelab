@@ -75,7 +75,6 @@ namespace DanceLab.View.Tests
                 actions.Register("RestartCountdown", _ => { Executed = "RestartCountdown"; WindowState = Step(PlaySteps.Countdown); });
                 actions.Register("Start", _ => { Executed = "Start"; WindowState = Step(PlaySteps.Countdown); });
                 actions.Register("StartHeld", _ => { Executed = "StartHeld"; WindowState = Step(PlaySteps.WaitStartPose); });
-                actions.Register("AttemptStart", _ => { Executed = "AttemptStart"; WindowState = Step(PlaySteps.Preview); });
                 actions.Register("CountdownTickStep", _ => { Executed = "CountdownTickStep"; Remaining--; WindowState = Step(PlaySteps.Countdown); });
                 actions.Register("CountdownEnd", _ => { Executed = "CountdownEnd"; WindowState = Step(PlaySteps.Playing); });
                 actions.Register("CountdownRestart", _ => { Executed = "CountdownRestart"; WindowState = Step(PlaySteps.Countdown); });

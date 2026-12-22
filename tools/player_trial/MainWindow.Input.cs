@@ -552,9 +552,8 @@ namespace PlayerTrial
             // фичи попытки; с T111f3b3 зарегистрированы все действия ступени Play, включая
             // тонкие методы экранов паузы. С задач этапа B (изменение
             // specs/player/trial-architecture-change.md) действия ступени Play по эффекту
-            // зовут фичу напрямую; строк с действием AttemptStart в таблице нет (с B4):
-            // регистрация остаётся до B7d вместе с отладочными кнопками окна
-            actions.Register("AttemptStart", step => StartAttempt());
+            // зовут фичу напрямую; регистрация AttemptStart снята в B7d-2: строк с этим
+            // действием в таблице нет с B4
             actions.Register("Start", step => attemptFeature.Start());
             actions.Register("StartHeld", step => attemptFeature.StartHeld());
             actions.Register("Restart", step => attemptFeature.Restart());

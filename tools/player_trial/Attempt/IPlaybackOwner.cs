@@ -51,7 +51,7 @@ namespace PlayerTrial
 
         void StepByFlags();
 
-        string RestartFromZeroCore(bool viaStartGate = false);
+        void RestartFromZeroCore(bool viaStartGate = false);
 
         /// <summary>Пуск с нуля действием Restart задачи B2, без возврата шага (B1):
         /// зовут действия PrepareEndRestart и RestartFromEnd.</summary>

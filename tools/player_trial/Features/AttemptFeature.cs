@@ -31,7 +31,7 @@ namespace PlayerTrial
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
-        private readonly IAttemptFlow flow; // поверхность хода попытки (T111f3b4+T111f3c1a): Emit ведёт строку таблицы, StepTo пишет шаг автомата
+        private readonly IAttemptFlow flow; // поверхность хода попытки (T111f3b4+T111f3c1a): Emit ведёт строку таблицы, NoteProgram — программный переход
         private readonly SessionJournal? journal;
         private readonly RestartState restartState; // держатель состояния рестарта, владелец — окно (T111f8ab)
         private readonly CarrierState carrierState; // держатель состояния носителей, владелец — окно (T111f8y)
@@ -538,9 +538,10 @@ namespace PlayerTrial
         internal void TurnPauseCameraPage(int step) => game.TurnPauseCameraPage(step);
 
 
-        // --- Шаг автомата (T111f3c1a, спека trial-play-states.md, «Этап T111f3c1»): группа
-        // записей флагов одного метода схлопывается в один переход в конце группы — вход
-        // метода зовёт StepTo; внутри чужой группы зовётся только ядро <Имя>Core. ---
+        // --- Шаг автомата (T111f3c1a, спека trial-play-states.md, «Этап T111f3c1»): с задач
+        // этапа B (изменение specs/player/trial-architecture-change.md, B7d) входы фичи шаг не
+        // пишут — на ступени Play шаг пишет только автомат; StepTo, StepByFlags и Outcome ниже
+        // остались без вызывающих и снимаются на этапе C вместе со сверкой с линзой. ---
 
         /// <summary>Итог шага по условиям метода с приоритетами хода: показ (S106, T109o2)
         /// и итог (T20, S28) сильнее заданного шага; у шагов паузы отметка отката (S102)
@@ -666,8 +667,8 @@ namespace PlayerTrial
         internal void PrepareEndHalted() => playback.PrepareEndHalted();
 
         /// <summary>Действие по эффекту строки «PauseByStopPose» (B3): отметка отката и диагностика
-        /// позы остановки, пауза с меню; показа здесь нет — его ведёт строка Preview через
-        /// FireStopPose.</summary>
+        /// позы остановки, пауза с меню; показа здесь нет — его на шаге Preview ведёт действие
+        /// PreviewEndByPose (B4).</summary>
         internal void PauseByStopPose(int playerIndex)
         {
             journal?.Reason("поза остановки танца"); // пауза не от ввода (T110ad2, контракт «Явные причины»)
@@ -698,12 +699,6 @@ namespace PlayerTrial
         internal void PreviewEndByCarrier() => playback.PreviewEndByCarrier(); // действие по эффекту (B4)
 
 
-        /// <summary>Полный отсчёт попытки заново (S14, T109m5): число секунд из «Отсчёт», текст и
-        /// кольцо с полного значения, таймер перезапускается — тики прежнего отсчёта не долетают.
-        /// Вход (T111f3c1a): в конце группы — переход Countdown.
-        /// Тело — в AttemptRestart (T111f8x2).</summary>
-        internal void RestartAttemptCountdown() => restart.RestartAttemptCountdown();
-
 
         /// <summary>Попытка по программе (S14, S66): «Старт» карточки записи, «Сразу танцевать»,
         /// «Танцевать» после показа; пауза видео и обратный отсчёт 3-5 с поверх сцены, по нулю
@@ -730,11 +725,7 @@ namespace PlayerTrial
         internal void StartHeld() => restart.StartHeld();
 
 
-        /// <summary>Тик отсчёта: до нуля — рестарт с нуля (или продолжение с отката по отсчёту
-        /// «Приготовиться»). Тело — в AttemptRestart (T111f8x2). Вход совместимый, до B7: по
-        /// автомату его не ведёт ни одна строка (с B2 и B4 тики шагов Countdown, Prepare и Preview
-        /// идут действиями CountdownTickStep, CountdownEnd, PrepareEnd и PreviewCountdownEnd).</summary>
-        internal void CountdownTick() => restart.CountdownTick();
+
         internal void PreviewCountdownEnd() => restart.PreviewCountdownEnd(); // действие по эффекту (B4)
 
         /// <summary>Действие по эффекту строки «CountdownTickStep» (B2); тело в AttemptRestart.</summary>
@@ -813,13 +804,6 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>«Старт» итоговой карточки (S151, T110y4): повторить попытку — то же, что
-        /// кнопка «Старт» полосы итогов; голосом «старт» зовёт его же. Прежний путь T20.</summary>
-        internal void FinalRetry()
-        {
-            StartAttempt();
-        }
-
 
         /// <summary>«К трекам» итоговой карточки (S151, T110y4): тот же путь в библиотеку, что
         /// у «К трекам» финала (S66, T70); голосом «к трекам» зовёт его же. Своего перехода
@@ -850,12 +834,12 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>«Сначала» (значок ⟳, клавиша R, кнопка меню паузы, голос «сначала») и путь пуска
-        /// по концу отсчёта попытки. Через ожидание начальной позы (S104): вызовы пользователя идут
-        /// с <paramref name="viaStartGate"/> = true — при сенсорной сессии трек остаётся стоять на
-        /// нуле, идёт ожидание позы track.Sample(0), отсчёт попытки начнётся после него; без сенсора
-        /// ожидания нет, поведение прежнее (S105). Внутренний вызов по концу отсчёта (CountdownTick)
-        /// идёт без гейта: он и есть пуск после ожидания.
+        /// <summary>«Сначала» (значок ⟳, клавиша R, кнопка меню паузы, голос «сначала»). Через
+        /// ожидание начальной позы (S104): вызовы пользователя идут с <paramref name="viaStartGate"/>
+        /// = true — при сенсорной сессии трек остаётся стоять на нуле, идёт ожидание позы
+        /// track.Sample(0), отсчёт попытки начнётся после него; без сенсора ожидания нет, поведение
+        /// прежнее (S105). Вход для экранов до игры, загрузки записи и регрессий: шаг не пишет (B7d-2),
+        /// на ступени Play рестарт ведёт автомат по строке.
         /// Тело — в AttemptRestart (T111f8x2).</summary>
         internal void RestartFromZero(bool viaStartGate = false) => restart.RestartFromZero(viaStartGate);
 
@@ -868,19 +852,18 @@ namespace PlayerTrial
         /// <summary>Действие по эффекту строки «RestartCountdown» ступени Play (B2); тело в AttemptRestart.</summary>
         internal void RestartCountdown() => restart.RestartCountdown();
 
-        /// <summary>Ядро рестарта с нуля (T111f3c1a): совместимая обёртка до B7 (B2) — возвращает
-        /// шаг по прежним условиям ядра — WaitStartPose (через ожидание позы), Countdown (отсчёт
-        /// перезапущен) или Playing (пуск с нуля); шаг пишут вызывающие; зовут явная реализация
-        /// IPlaybackOwner и IAttemptActions.BeginPreview.
+        /// <summary>Обёртка ядра рестарта по прежним условиям (B2, B7d-2): без шага и без возврата
+        /// имени шага; зовут явная реализация IPlaybackOwner (TogglePlay на конце трека) и
+        /// IAttemptActions.BeginPreview; на ступени Play шаг ведёт автомат по строке.
         /// Тело — в AttemptRestart (T111f8x2).</summary>
-        private string RestartFromZeroCore(bool viaStartGate = false) => restart.RestartFromZeroCore(viaStartGate);
+        private void RestartFromZeroCore(bool viaStartGate = false) => restart.RestartFromZeroCore(viaStartGate);
 
         /// <summary>
         /// Тик позы остановки фичи (S101, S107): собирает кадры игроков в переиспользуемый массив
         /// (без выделения памяти на тик) и передаёт их наблюдателю StopPoseWatcher (T111f8c) —
         /// тем же каноническим кадром, что идёт в оценку (IAttemptBody.LastFrame из StepUserBody).
         /// По результату тика: вне идущего трека (не пауза, не отсчёт, не итоговая карточка) и на
-        /// отрезках эталона — сброс трекеров, при срабатывании — пауза (FireStopPose), иначе —
+        /// отрезках эталона — сброс трекеров, при срабатывании — событие StopPoseFired в автомат (B3), иначе —
         /// показ индикатора (S107, T110p): плашка с числом секунд до паузы ведёт видом
         /// (IAttemptView.SetStopPoseHold).
         /// </summary>
@@ -912,7 +895,7 @@ namespace PlayerTrial
             {
                 // Событие попытки (T111f3b4): сработал игрок — команда в автомат с номером
                 // игрока в цели, строка Playing/Preview | StopPoseFired; паузу ставит действие
-                // StopPosePause (FireStopPose с номером игрока из цели)
+                // PauseByStopPose с номером игрока из цели (совместимый вход FireStopPose снят в B7d-2)
                 flow.Emit(CommandKind.StopPoseFired, tick.PlayerIndex.ToString(CultureInfo.InvariantCulture));
                 return;
             }
@@ -930,26 +913,6 @@ namespace PlayerTrial
             EndPreview(done: false, sec: ClockSeconds()); // поза остановки останавливает показ (S106, T109o2)
         }
 
-        /// <summary>Срабатывание позы остановки (S101, S102): часы трека на начало позы запоминаются
-        /// в отметку отката, трек ставится на паузу с меню паузы тем же путём, что клавиша и кнопка.
-        /// Вход совместимый, до B7 (прямые вызовы проверок): на шаге Playing его ведёт действие
-        /// PauseByStopPose, на шаге Preview — PreviewEndByPose.</summary>
-        internal void FireStopPose(int playerIndex)
-        {
-            journal?.Reason("поза остановки танца"); // пауза не от ввода (T110ad2, контракт «Явные причины»)
-            if (previewMode)
-            {
-                EndPreview(done: false, sec: ClockSeconds()); // поза остановки останавливает показ (S106, T109o2)
-                return;
-            }
-
-            state.StopPoseStartClock = double.IsNaN(stopPose.HoldStartTrackSec(playerIndex)) ? ClockSeconds() : stopPose.HoldStartTrackSec(playerIndex);
-            stopPoseRollback = true;
-            ResetStopPoseTrackers(); // Fired держится до Reset: пауза уже поставлена, удержание начинается заново
-            RestartDiag("поза-остановки", "clock=" + Pos() + "s начало_позы="
-                + state.StopPoseStartClock.ToString("0.000", CultureInfo.InvariantCulture));
-            TogglePlay(fromStopPose: true);
-        }
 
 
         /// <summary>Сброс всех трекеров позы остановки: удержание и срабатывание начинаются заново.
@@ -1188,7 +1151,7 @@ namespace PlayerTrial
         void IPlaybackOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
         void IPlaybackOwner.StepTo(string step) => StepTo(step);
         void IPlaybackOwner.StepByFlags() => StepByFlags();
-        string IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
+        void IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
         void IPlaybackOwner.RestartFromZeroByEffect() => restart.Restart();
         void IPlaybackOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
         void IPlaybackOwner.ShowFinalOverlayByMode() => ShowFinalOverlayByMode();

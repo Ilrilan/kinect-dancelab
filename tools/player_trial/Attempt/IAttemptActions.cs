@@ -71,7 +71,7 @@ namespace PlayerTrial
         /// Regression/UiRegression.cs и Regression/DuoRegression.cs.</summary>
         void SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals);
 
-        /// <summary>Рестарт с нуля (S102): носитель, счётчики и кнопка (T111f5b3-2).</summary>
+        /// <summary>Рестарт с нуля (S102): носитель, счётчики и кнопка (T111f5b3-2). Шаг автомата не пишет (B7d-2): на ступени Play рестарт ведёт автомат по строке.</summary>
         void RestartFromZero();
 
         /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): зовёт область ракурсов

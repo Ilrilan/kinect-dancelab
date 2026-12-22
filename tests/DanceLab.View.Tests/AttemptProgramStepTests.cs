@@ -161,7 +161,7 @@ namespace DanceLab.View.Tests
             Run((feature, view, _, flow) =>
             {
                 flow.Step = PlaySteps.Playing; // фича «на ступени»
-                feature.SetPauseMenu(true); // открытие меню само пишет шаг (S103)
+                feature.SetPauseMenu(true); // меню открыто (S103); шаг вход не пишет (B7d-1)
                 flow.Jumps.Clear(); // факт — сам LeaveToPreGame: записей после него быть не должно
                 view.Calls.Clear();
                 ((IAttemptActions)feature).LeaveToPreGame();

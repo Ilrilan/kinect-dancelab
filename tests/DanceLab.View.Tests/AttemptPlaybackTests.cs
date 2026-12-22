@@ -323,7 +323,7 @@ namespace DanceLab.View.Tests
             public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
             public void StepTo(string step) { Steps.Add(step); Calls.Add("StepTo " + step); }
             public void StepByFlags() => Calls.Add("StepByFlags");
-            public string RestartFromZeroCore(bool viaStartGate) => PlaySteps.Playing; // в фактах не зовётся: ветки с носителем закрыты охранами
+            public void RestartFromZeroCore(bool viaStartGate) { } // в фактах не зовётся: ветки с носителем закрыты охранами
             public void RestartFromZeroByEffect() => Calls.Add("RestartFromZeroByEffect"); // пуск с нуля действием Restart задачи B2 (B1)
             public void ClosePauseCameraScreensCore() => Calls.Add("ClosePauseCameraScreensCore");
             public void ShowFinalOverlayByMode() => Calls.Add("ShowFinalOverlayByMode");

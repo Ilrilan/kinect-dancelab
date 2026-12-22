@@ -2,10 +2,10 @@
 // задача T111f8, строка T111f8t–T111f8x): плей/пауза, меню паузы, продолжение с откатом и конец
 // носителя. Таблица замен (T111f8w): флаги хода — свойства держателя PlayState (state.*), члены
 // узла и чужие группы — узкая поверхность IPlaybackOwner (owner.*), которую реализует фича.
-// С задач B1 и B3 (изменение specs/player/trial-architecture-change.md) у действий по эффекту
-// (Pause, PauseFromStopPose, Resume и семейство PrepareEnd) тело делает один эффект и шаг не
-// пишет: его пишет автомат по строке; совместимые входы (PlayOrResume, ResumeFromPause,
-// TogglePlay, SetPauseMenu) остаются переключателями до B4–B7.
+// С задач B1, B3 и B7d (изменение specs/player/trial-architecture-change.md) у действий по
+// эффекту (Pause, PauseFromStopPose, Resume и семейство PrepareEnd) тело делает один эффект и
+// шаг не пишет: его пишет автомат по строке; входы (PlayOrResume, ResumeFromPause, TogglePlay,
+// SetPauseMenu, FinishPlayback) остались для экранов до игры и снимков и шаг тоже не пишут.
 using System;
 using System.Globalization;
 using System.Windows.Controls;
@@ -16,8 +16,8 @@ namespace PlayerTrial
 {
     /// <summary>Управление воспроизведением (T111f8w): кнопки и клавиша «плей/пауза», меню паузы,
     /// «Продолжить» с откатом позы остановки и конец носителя. Состояние хода — в держателе
-    /// PlayState; узел, чужие группы и шаг автомата — через IPlaybackOwner (шаг пишет только
-    /// StepTo фичи). Действия по эффекту (B1, B3) делают один эффект и шаг не пишут.</summary>
+    /// PlayState; узел и чужие группы — через IPlaybackOwner. Действия по эффекту (B1, B3)
+    /// делают один эффект и шаг не пишут; шаг на ступени Play пишет только автомат.</summary>
     internal sealed class AttemptPlayback
     {
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
