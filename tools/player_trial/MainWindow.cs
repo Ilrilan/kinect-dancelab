@@ -1183,11 +1183,6 @@ namespace PlayerTrial
             countdownBox.Items.Add("4");
             countdownBox.Items.Add("5");
             countdownBox.SelectedIndex = 2;
-            playButton.Click += (s, e) => PlayOrResume(); // пауза позой откатывает и тут (S102)
-            restartButton.Click += (s, e) => RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104)
-            attemptButton.Click += (s, e) => StartAttempt();
-            finalRetryButton.Click += (s, e) => StartAttempt(); // «Старт» с финала (T20) = попытка
-            finalCloseButton.Click += (s, e) => { HideFinalOverlay(); BackToLibrary(); }; // тот же путь, что у игрового оформления
             speedSlider.ValueChanged += (s, e) => OnSpeedChanged();
             zoomSlider.ValueChanged += (s, e) => OnZoomChanged();
             countdownTimer.Tick += (s, e) => CountdownTick();
@@ -1732,14 +1727,23 @@ namespace PlayerTrial
 
             // события игрового экрана подают команды через общий вход (T111f3b1,
             // specs/player/trial-play-states.md, «Команды и события ступени Play»); жест по
-            // кнопке-цели зовёт тот же обработчик; кнопки отладочной панели зовут методы (S55)
+            // кнопке-цели зовёт тот же обработчик; кнопки отладочной панели на ступени Play
+            // подают те же команды (B7b, specs/player/trial-architecture-change.md)
             game.PlayClick += (s, e) => userInput.Press(Targets.PlayPause, FlowSource.Pointer); // кнопка нижней полосы: пауза позой откатывает (S102); команда через общий вход (T111f3b1)
             game.RestartClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.Restart, null, FlowSource.Pointer)); // «Сначала» через ожидание позы (S104); команда через общий вход (T111f3b1)
             game.AttemptClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.Start, null, FlowSource.Pointer)); // команда через общий вход (T111f3b1)
-            game.FinalRetryClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); // «Старт» итогов: повторить попытку (S151, T110y4); строка Final | Retry ведёт AttemptStart (T111f3b1)
+            game.FinalRetryClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); // «Старт» итогов: повторить попытку (S151, T110y4); строка Final | Retry ведёт действия StartHeld или Start (T111f3b1)
             game.FinalCloseClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); // «К трекам» финала: тот же путь в библиотеку (S66, T70); команда через общий вход (T111f3b1)
             game.DebugClick += (s, e) => SetUiMode(UiMode.Debug);
             game.BackClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); // «К трекам» (S66, T70); команда через общий вход (T111f3b1)
+            // Отладочная панель (B7b): на ступени Play её кнопки подают те же команды с источником
+            // Pointer; на экранах до игры зовут прежние методы окна до T111f4 (строки экранов до
+            // игры в изменении автомата вне объёма)
+            playButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Press(Targets.PlayPause, FlowSource.Pointer); } else { PlayOrResume(); } }; // пауза позой откатывает и тут (S102)
+            restartButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.Restart, null, FlowSource.Pointer)); } else { RestartFromZero(viaStartGate: true); } }; // «Сначала» через ожидание позы (S104)
+            attemptButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.Start, null, FlowSource.Pointer)); } else { StartAttempt(); } };
+            finalRetryButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); } else { StartAttempt(); } }; // «Старт» с финала (T20) = попытка
+            finalCloseButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); } else { HideFinalOverlay(); BackToLibrary(); } }; // тот же путь, что у игрового оформления
             game.CameraMenuClick += (s, e) => userInput.Press(Targets.PauseCameraScreen, FlowSource.Pointer); // кнопка ракурса «◉» полосы: экраны положений (S55, T109le); команда через общий вход (T111f3b1)
             game.SpeedSelected += (s, v) => speedSlider.Value = v;
             game.ZoomSelected += (s, v) => zoomSlider.Value = v;
