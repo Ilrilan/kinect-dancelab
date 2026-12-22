@@ -752,7 +752,7 @@ namespace PlayerTrial
         }
 
 
-        private void OnTick()
+        internal void OnTick() // internal: Regression/PreGameLoginRegression (К16-d)
         {
             journal?.BeginTick(); // начало тика окна (T110ad2): наблюдение состояний, сброс причины
             try

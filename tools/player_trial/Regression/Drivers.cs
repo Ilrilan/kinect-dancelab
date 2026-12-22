@@ -194,7 +194,7 @@ namespace PlayerTrial
         /// Регрессия и снимки (S83): прогнать жесты демо-позой заданное число тиков по 1/30 секунды;
         /// после прогона демо-поза снимается, чтобы тики окна не вели жесты дальше.
         /// </summary>
-        private void DriveGestures(ReconstructedPose? pose, int ticks)
+        internal void DriveGestures(ReconstructedPose? pose, int ticks) // internal: Regression/PreGameSceneDemos (К16-c)
         {
             gestureDemoPose = pose;
             for (var i = 0; i < ticks; i++)

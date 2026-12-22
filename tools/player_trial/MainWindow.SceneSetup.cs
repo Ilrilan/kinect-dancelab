@@ -63,7 +63,7 @@ namespace PlayerTrial
 
         // --- Пересылки области настройки сцены (шаблон, шаг 5): тела — в SceneSetupFeature;
         // пересылка снимается, когда вызывающая область сама становится фичей. ---
-        private void StartSceneSetup() => sceneSetupFeature.StartSceneSetup();
+        internal void StartSceneSetup() => sceneSetupFeature.StartSceneSetup(); // internal: Regression/PreGameSceneDemos (К16-c)
         private void OpenScene3d() => sceneSetupFeature.OpenScene3d();
         private void GoSceneSetupNext() => sceneSetupFeature.GoSceneSetupNext();
         private void GoSceneSetupReady() => sceneSetupFeature.GoSceneSetupReady();
@@ -71,15 +71,15 @@ namespace PlayerTrial
         private void UpdateSceneSetupPlaceHint(double? offsetM) => sceneSetupFeature.UpdateSceneSetupPlaceHint(offsetM);
         private void RestartSceneSetupShow() => sceneSetupFeature.RestartSceneSetupShow();
         private void RestartSceneSetup() => sceneSetupFeature.RestartSceneSetup();
-        private string SceneSetupPlaceName(SceneSetupPlace place) => sceneSetupFeature.SceneSetupPlaceName(place);
+        internal string SceneSetupPlaceName(SceneSetupPlace place) => sceneSetupFeature.SceneSetupPlaceName(place); // internal: Regression/PreGameSceneDemos (К16-c)
         private (double X, double Z, double LeftX, double LeftZ)? SceneSetupPlayerPosition() => sceneSetupFeature.SceneSetupPlayerPosition();
         private bool SceneSetupAccuracyLowNodAllowed() => sceneSetupFeature.SceneSetupAccuracyLowNodAllowed();
-        private double SceneSetupDemoShiftM(SceneSetupPlace place) => SceneSetupDriver.DemoShiftM(place);
+        internal double SceneSetupDemoShiftM(SceneSetupPlace place) => SceneSetupDriver.DemoShiftM(place); // internal: Regression/PreGameSceneDemos (К16-c)
         private string SceneSetupPlaceRemainingText(double remainingM) => sceneSetupFeature.SceneSetupPlaceRemainingText(remainingM);
         private void DriveSceneSetupLowShot() => SceneSetupDriver.DriveLowShot(sceneSetupFeature);
         private void KeepSceneSetupAsIs() => sceneSetupFeature.KeepSceneSetupAsIs();
         private void ShowSceneSetupDone(string hint, string result) => sceneSetupFeature.ShowSceneSetupDone(hint, result);
-        private void StepSceneSetup(double dt) => sceneSetupFeature.StepSceneSetup(dt);
+        internal void StepSceneSetup(double dt) => sceneSetupFeature.StepSceneSetup(dt); // internal: Regression/PreGameSceneDemos (К16-c)
         private void FinishSceneSetup() => sceneSetupFeature.FinishSceneSetup();
         private void AbandonSceneSetup() => sceneSetupFeature.AbandonSceneSetup();
         private void UpdateScene3d() => sceneSetupFeature.UpdateScene3d();

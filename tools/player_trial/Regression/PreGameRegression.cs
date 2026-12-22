@@ -44,6 +44,7 @@ namespace PlayerTrial
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-pregame.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var checks = new RegressionChecks(log, journal);
             var ui = new PreGameUiChecks(this, checks, inv);
+            var demos = new PreGameSceneDemos(this, checks, inv);
             var failures = checks.Failures;
             void Say(string line) => checks.Say(line);
             void Assert(bool ok, string name, string detail) => checks.Assert(ok, name, detail);
@@ -102,183 +103,10 @@ namespace PlayerTrial
             preGame.SetProfiles(profiles);
             try
             {
-                // 1: старт на экранах до трека без записи
-                await Task.Delay(1000);
-                Say("шаг=старт stage=" + stage + " track=" + Tr() + " cardSeq=" + (cardSeq.Length == 0 ? "пусто" : cardSeq));
-                Assert(stage == Stage.PreGame, "старт на ступени PreGame", "stage=" + stage);
-                Assert(preGame.Root.Visibility == Visibility.Visible, "экраны до трека видны", "Root=" + preGame.Root.Visibility);
-                Assert(playRoot.Visibility == Visibility.Collapsed, "игровой экран скрыт", "playRoot=" + playRoot.Visibility);
-                Assert(track == null, "запись не загружена", "track=" + Tr());
+                var login = new PreGameLoginRegression(this, checks, ui, demos, inv);
+                await login.Run();
 
-                // 1b-0: тик окна ведёт ритуал (S58): на экране входа записи нет, один OnTick продвигает часы ритуала
-                ritualDemo = true;
-                ritualLastTickUtc = DateTime.UtcNow.AddMilliseconds(-40.0);
-                OnTick();
-                Assert(ritualT > 0.03, "тик окна ведёт ритуал на экране входа без записи",
-                    "ritualT=" + ritualT.ToString("0.000", inv));
-
-                // 1b-1: человека нет — призрак стоит и не считает (S59, S63): две секунды без человека
-                ritualDemo = false;
-                ShowLogin();
-                for (var spent = 0.0; spent < 2.0; spent += 1.0 / 30.0)
-                {
-                    StepRitual(1.0 / 30.0);
-                }
-
-                Assert(lastRitualState.Phase == RitualPhase.Waiting && leaderT == 0.0, "без человека призрак не считает",
-                    "phase=" + lastRitualState.Phase + ", leaderT=" + leaderT.ToString("0.00", inv));
-
-                // 1b-1-проверка: панели «Эталон» и «Вы» целиком в площади (T110g2)
-                AssertLoginPanelsInArea();
-
-                // 1b: демо проходит ритуал и узнаётся (S59-S63): прогон до Done шагом 1/30 с без
-                // задержек, граница от констант ритуала (T110v); счёт призрака начинается с
-                // появлением человека: выход из стойки на секунде часов призрака
-                ritualDemo = true;
-                ShowLogin();
-                var leftSettleAt = -1.0;
-                for (var spent = 0.0; spent < RitualDemoLimitSec; spent += 1.0 / 30.0)
-                {
-                    StepRitual(1.0 / 30.0);
-                    if (leftSettleAt < 0 && lastRitualState.Phase == RitualPhase.ArmsOut)
-                    {
-                        leftSettleAt = leaderT;
-                    }
-
-                    if (lastRitualState.Phase == RitualPhase.Done)
-                    {
-                        break; // дальше часы ведёт блок приветствия (1c)
-                    }
-                }
-
-                Say("шаг=ритуал phase=" + lastRitualState.Phase + " count=" + lastRitualState.Count
-                    + " match=" + (ritualMatch.Profile != null ? ritualMatch.Profile.Name : "null")
-                    + " similarity=" + ritualMatch.Similarity.ToString("0.000", inv)
-                    + " versions=" + (profiles.Current != null ? profiles.Current.Versions.Count.ToString(inv) : "нет")
-                    + " leaderT-стойка=" + leftSettleAt.ToString("0.00", inv));
-                Assert(lastRitualState.Phase == RitualPhase.Done, "демо проходит ритуал до Done", "phase=" + lastRitualState.Phase);
-                Assert(lastRitualState.Count == 3, "ритуал считает три счёта", "count=" + lastRitualState.Count);
-                Assert(ritualMatch.Profile != null && ritualMatch.Profile.Name == "Демо",
-                    "узнан профиль «Демо»", "match=" + (ritualMatch.Profile != null ? ritualMatch.Profile.Name : "null"));
-                Assert(ritualMatch.Similarity >= ProfileMatcher.KnownAt, "сходство не ниже порога узнавания",
-                    "similarity=" + ritualMatch.Similarity.ToString("0.000", inv) + ", KnownAt=" + ProfileMatcher.KnownAt.ToString("0.00", inv));
-                Assert(leftSettleAt >= 0.9 && leftSettleAt <= 1.1, "счёт призрака начинается с появлением человека",
-                    "leaderT на выходе из стойки=" + leftSettleAt.ToString("0.00", inv));
-
-                // 1c: вход выполняется сам по приветствию (S60, S61): ещё до 2.1 секунды — профиль текущий,
-                // мерки дописаны версией, главное меню открыто, хранилище сохранено
-                for (var spent = 0.0; spent < 2.1 && preGame.CurrentScreen == PreGameScreen.Login; spent += 1.0 / 30.0)
-                {
-                    StepRitual(1.0 / 30.0);
-                }
-
-                Assert(preGame.CurrentScreen == PreGameScreen.Menu, "вход выполнен сам по приветствию: открыто главное меню",
-                    "screen=" + preGame.CurrentScreen);
-                Assert(profiles.Current != null && profiles.Current.Name == "Демо", "«Демо» стал текущим профилем",
-                    "current=" + (profiles.Current != null ? profiles.Current.Name : "null"));
-                Assert(profiles.Current != null && profiles.Current.Versions.Count == 2, "мерки дописаны версией (versions=2)",
-                    "versions=" + (profiles.Current != null ? profiles.Current.Versions.Count.ToString(inv) : "нет"));
-                Assert(File.Exists(profilesPath), "хранилище сохранено во временный файл", "path=" + profilesPath);
-                ritualDemo = false;
-
-                // 1c-сцена (specs/player/trial-scene.md, S111, T109s): ритуал сохранил направление и
-                // точку игрока в файл сцены этого запуска (в регрессии data/preview/scene-demo.json);
-                // в демо-позе корень (0; 0,95; 0), корпус лицом +Z — азимут 0; пола в демо-кадре нет
-                var savedScene = SceneStore.Load(scenePath).Current;
-                Assert(File.Exists(scenePath), "файл сцены сохранён после ритуала", "path=" + scenePath);
-                Assert(!double.IsNaN(savedScene.FacingDeg) && Math.Abs(savedScene.FacingDeg) < 1.0,
-                    "ритуал сохранил направление корпуса в сцене",
-                    "facingDeg=" + savedScene.FacingDeg.ToString("0.0", inv));
-                Assert(savedScene.PlayerStart != null
-                    && Math.Abs(savedScene.PlayerStart.Value.X) < 0.05
-                    && Math.Abs(savedScene.PlayerStart.Value.Y - 0.95) < 0.05
-                    && Math.Abs(savedScene.PlayerStart.Value.Z) < 0.05,
-                    "ритуал сохранил точку игрока в сцене",
-                    "playerStart=" + (savedScene.PlayerStart == null
-                        ? "нет"
-                        : "(" + savedScene.PlayerStart.Value.X.ToString("0.00", inv) + "; "
-                            + savedScene.PlayerStart.Value.Y.ToString("0.00", inv) + "; "
-                            + savedScene.PlayerStart.Value.Z.ToString("0.00", inv) + ")"));
-                Assert(savedScene.Floor == null, "в демо-прогоне пол из кадра не пишется",
-                    "floor=" + (savedScene.Floor == null ? "нет" : "есть"));
-
-                // 1c-проверка (specs/player/trial-scene.md, S114, T109s): быстрая проверка на демо-лучах
-                // проходит три точки (левый верхний квадрант, правый нижний, центр) и пишет среднюю
-                // ошибку в сцену; после успеха открыто главное меню. Сцены в регрессии нет — проверка
-                // идёт по демо-сцене, как и курсор жеста (S115)
-                StartSceneCheck();
-                shell.UpdateLayout();
-                Assert(preGame.CurrentScreen == PreGameScreen.SceneCheck, "быстрая проверка открыта",
-                    "screen=" + preGame.CurrentScreen);
-                Assert(preGame.SceneCheckCounterText == "1 из 3", "счётчик показывает «1 из 3»",
-                    "counter=" + preGame.SceneCheckCounterText);
-
-                // раскладка проверки в рамке (S114, T110y3b; правка T110y3f): целей четыре (шапка
-                // с «Нет» и «Позже» в полосе, S155/T155), «Позже» — кнопка полосы из одной кнопки, макет —
-                // наибольший прямоугольник 16:9 левых трёх слотов поля содержания
-                var checkTargets = CollectGestureTargets(preGame.GestureRoot!);
-                Assert(checkTargets.Count == 4, "на быстрой проверке целей жеста четыре: шапка, «Нет» и «Позже»",
-                    "целей=" + checkTargets.Count.ToString(inv));
-                var checkLater = preGame.SceneCheckLaterButton;
-                Assert(checkLater != null, "кнопка «Позже» быстрой проверки найдена",
-                    "screen=" + preGame.CurrentScreen);
-                var laterBounds = checkLater != null
-                    ? checkLater.TransformToAncestor(shell).TransformBounds(new Rect(checkLater.RenderSize))
-                    : Rect.Empty;
-                // кнопка полосы из одной кнопки (T110y3f): слот StripMath.Slots(1, W, H, false),
-                // высота полосы BandHeightFrac·H, верх полосы BandTopFrac·H
-                var checkLaterSlot = StripMath.Slots(1, shell.ActualWidth, shell.ActualHeight, false)[0];
-                Assert(laterBounds.Height > 0
-                        && Math.Abs(laterBounds.Top - (StripMath.BandTopFrac * shell.ActualHeight)) < 1.0
-                        && Math.Abs(laterBounds.Height - (StripMath.BandHeightFrac * shell.ActualHeight)) < 1.0
-                        && Math.Abs(laterBounds.Width - checkLaterSlot.Width) < 1.0,
-                    "«Позже» на проверке — кнопка полосы из одной кнопки",
-                    "кнопка=" + laterBounds.Width.ToString("0", inv) + "x" + laterBounds.Height.ToString("0", inv)
-                    + " на " + laterBounds.Top.ToString("0", inv)
-                    + ", слот полосы=" + checkLaterSlot.Width.ToString("0", inv) + "x"
-                    + (StripMath.BandHeightFrac * shell.ActualHeight).ToString("0", inv)
-                    + " на " + (StripMath.BandTopFrac * shell.ActualHeight).ToString("0", inv));
-                var checkMock = preGame.SceneCheckViewRect();
-                // левые три слота поля содержания (T110y3f): слоты StripMath.Row(5, W, H, false),
-                // ширина области slots[2].Right − slots[0].X, поле по вертикали 0,154-0,733 H
-                var checkSlots = StripMath.Row(5, shell.ActualWidth, shell.ActualHeight, false);
-                var checkRegionWidth = checkSlots[2].Right - checkSlots[0].X;
-                // холст внутри акцентной рамки 2 px с каждой стороны (как в безоконном тесте
-                // SceneCheckScreen_InGestureGrid): прямоугольник макета на 4 px меньше расчётного 16:9
-                var checkMockHeight = Math.Min((0.733 - 0.154) * shell.ActualHeight, checkRegionWidth * 9.0 / 16.0) - 4.0;
-                Assert(!checkMock.IsEmpty
-                        && Math.Abs(checkMock.Height - checkMockHeight) < 1.0
-                        && Math.Abs(checkMock.Width / checkMock.Height - (16.0 / 9.0)) < 0.01
-                        && checkMock.Left >= checkSlots[0].X - 1.0 && checkMock.Right <= checkSlots[2].Right + 1.0
-                        && Math.Abs((checkMock.Left + checkMock.Right) / 2.0 - (checkSlots[0].X + (checkRegionWidth / 2.0))) < 1.0
-                        && Math.Abs((checkMock.Top + checkMock.Bottom) / 2.0 - ((0.154 + 0.733) / 2.0 * shell.ActualHeight)) < 1.0,
-                    "макет проверки — 16:9 левых трёх слотов поля содержания",
-                    "макет=" + checkMock.Left.ToString("0", inv) + "," + checkMock.Top.ToString("0", inv)
-                    + " " + checkMock.Width.ToString("0", inv) + "x" + checkMock.Height.ToString("0", inv)
-                    + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + ((0.733 - 0.154) * shell.ActualHeight).ToString("0", inv)
-                    + " (левый край " + checkSlots[0].X.ToString("0", inv) + ")");
-                // Показ одной точки проверки: offsetXpx — горизонтальный сдвиг демо-луча в
-                // пикселях окна. Остановка луча наступает через StillHoldSec 0,3 с после смены
-                // позы (плюс разгон сглаживания), приём — ещё через время удержания из настроек
-                // (S125, T110ac, T110ae4): 220 тиков (7,3 с) на точку покрывают запасом. UpdateGestures идёт рядом с
-                // тиком проверки: на проверке он подаёт пустую плоскость (курсор спрятан) —
-                // его проверка (в) ниже. Часы проверки — те же, что копят удержание (S114).
-                void CheckDrivePoint(int index, double offsetXpx)
-                {
-                    var (pointU, pointV) = SceneCheckPoints[index];
-                    var circleX = checkMock.Left + (pointU * checkMock.Width);
-                    var circleY = checkMock.Top + ((1.0 - pointV) * checkMock.Height);
-                    gestureDemoPose = GestureDemo.PointAt(
-                        circleX + offsetXpx, circleY, shell.ActualWidth, shell.ActualHeight);
-                    for (var ticks = 0; ticks < 220 && sceneCheckIndex == index && sceneCheckActive; ticks++)
-                    {
-                        UpdateGestures();
-                        StepSceneCheck(1.0 / 30.0);
-                    }
-
-                    gestureDemoPose = null;
-                    StepSceneCheck(1.0 / 30.0); // рука убрана: Still падает, следующий показ ждёт сдвига
-                }
+                void CheckDrivePoint(int index, double offsetXpx) => demos.CheckDrivePoint(index, offsetXpx);
 
                 // (а) точные демо-лучи в пиксель кружка: луч указания от точки глаз (S127,
                 // T110af1 — GestureDemo.PointAt строит луч Eye → HandTip через GestureMath.FromScreen
@@ -323,7 +151,7 @@ namespace PlayerTrial
                 // плоскость экрана, кивок и покачивание при этом работают (S114, T110s3)
                 StartSceneCheck();
                 shell.UpdateLayout();
-                checkMock = preGame.SceneCheckViewRect();
+                demos.CheckMock = preGame.SceneCheckViewRect();
                 CheckDrivePoint(0, 0.0);
                 Assert(!gestures.CursorVisible,
                     "во время проверки курсор жеста не показывается (S114, T110s3)",
@@ -414,8 +242,8 @@ namespace PlayerTrial
                 StartSceneCheck();
                 shell.UpdateLayout();
                 var (chkMoveU, chkMoveV) = SceneCheckPoints[0];
-                var chkMoveX = checkMock.Left + (chkMoveU * checkMock.Width);
-                var chkMoveY = checkMock.Top + ((1.0 - chkMoveV) * checkMock.Height);
+                var chkMoveX = demos.CheckMock.Left + (chkMoveU * demos.CheckMock.Width);
+                var chkMoveY = demos.CheckMock.Top + ((1.0 - chkMoveV) * demos.CheckMock.Height);
                 // 3 секунды движения: треугольный ход туда-обратно, размах 250 px, период 0,6 с —
                 // скорость хода по модулю постоянная, 500 px за 0,3 с ≈ 23 град/с на плоскости
                 // демо-сцены (1 градус ≈ 73 px), выше порога покоя StillSpeedDegPerSec 12 град/с;
@@ -897,88 +725,11 @@ namespace PlayerTrial
                     "screen=" + preGame.CurrentScreen + ", step=" + preGame.SetupStep
                     + ", active=" + sceneSetupActive);
 
-                // Показы места (S112, T110s2; места S128, T110af3c): точки с текущей точки места,
-                // offsetXpx — горизонтальный сдвиг демо-луча в пикселях окна с чередованием
-                // знака по точкам внутри места (точки 1, 3, 5 — со сдвигом, точки 2, 4 — в другую
-                // сторону; ноль — все точки точные), shiftXM — сдвиг демо-человека в зону места
-                // (S128): тот же человек стоит в зоне и показывает.
-                // Остановка луча наступает через StillHoldSec 0,3 с после смены позы (плюс разгон
-                // сглаживания), приём — ещё через время удержания из настроек (S125, T110ac,
-                // T110ae4): предел тика — удержание из настроек с запасом на остановку и разгон.
-                // UpdateGestures идёт рядом с тиком настройки: на шаге показов он подаёт пустую
-                // плоскость (курсор спрятан) — его проверка (г) ниже.
                 var setupPassTicks = (int)Math.Ceiling(tuning.HoldSec * 30) + 120;
-                void SetupDrivePass(double offsetXpx, double shiftXM)
-                {
-                    shell.UpdateLayout();
-                    for (var i = 0; i < SceneSetupTargets.Length
-                        && sceneSetupStage == SceneSetupStage.Points && sceneSetupPoint < SceneSetupTargets.Length; i++)
-                    {
-                        var pointBefore = sceneSetupPoint;
-                        var (targetU, targetV) = SceneSetupTargets[pointBefore];
-                        var aimsBefore = sceneSetupAims.Count;
-                        var pointOffsetPx = pointBefore % 2 == 0 ? offsetXpx : -offsetXpx; // точки 1, 3, 5 — со сдвигом, 2, 4 — в другую сторону
-                        gestureDemoPose = GestureDemo.PointAt(
-                            (targetU * shell.ActualWidth) + pointOffsetPx,
-                            (1.0 - targetV) * shell.ActualHeight,
-                            shell.ActualWidth, shell.ActualHeight, shiftXM);
-                        for (var ticks = 0; ticks < setupPassTicks && sceneSetupAims.Count == aimsBefore; ticks++)
-                        {
-                            UpdateGestures();
-                            StepSceneSetup(1.0 / 30.0);
-                        }
-
-                        gestureDemoPose = null;
-                        StepSceneSetup(1.0 / 30.0); // рука убрана: Still падает, следующий показ ждёт сдвига
-                        Assert(sceneSetupAims.Count == aimsBefore + 1,
-                            "точка " + (pointBefore + 1).ToString(inv) + " из 5, круг "
-                                + sceneSetupRound.ToString(inv) + ", место «"
-                                + SceneSetupPlaceName(sceneSetupPlace) + "» принята по точке остановки",
-                            "показов места=" + sceneSetupPassAims.Count.ToString(inv)
-                            + ", всего=" + sceneSetupAims.Count.ToString(inv));
-                    }
-                }
-
-                // Ожидание шага места (S128, T110af3c): демо-человек встаёт в зону текущего места,
-                // 33 тика (1,1 с) — непрерывные SetupPlaceSettleSec 1,0 в зоне открывают показы;
-                // поза остаётся: показы места идут тем же сдвинутым человеком.
-                void SetupPlaceWait()
-                {
-                    if (sceneSetupStage != SceneSetupStage.Place)
-                    {
-                        return;
-                    }
-
-                    gestureDemoPose = GestureDemo.PointAt(
-                        shell.ActualWidth / 2.0, shell.ActualHeight / 2.0,
-                        shell.ActualWidth, shell.ActualHeight, SceneSetupDemoShiftM(sceneSetupPlace));
-                    for (var ticks = 0; ticks < 33 && sceneSetupStage == SceneSetupStage.Place; ticks++)
-                    {
-                        StepSceneSetup(1.0 / 30.0);
-                    }
-
-                    Assert(sceneSetupStage == SceneSetupStage.Points,
-                        "место «" + SceneSetupPlaceName(sceneSetupPlace) + "», круг "
-                            + sceneSetupRound.ToString(inv) + ": секунда в зоне открыла показы",
-                        "stage=" + sceneSetupStage);
-                }
-
-                // Вход в шаг показов повторного захода: диагональ — текущая ступень сцены,
-                // «Дальше ›» и кивок «Готов» (кнопка найдена, ответ головой решает окно, S121).
-                void SetupEnterPoints()
-                {
-                    StartSceneSetup();
-                    var next = FindButtonByText(preGame.Root, "Дальше ›");
-                    Assert(next != null, "«Дальше ›» повторного входа найдена", "screen=" + preGame.CurrentScreen);
-                    next!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready,
-                        "повторный вход открыт с шага готовности", "step=" + preGame.SetupStep);
-                    DriveGestures(GestureDemo.Stance(), 26);
-                    DriveGestures(GestureDemo.Nod(-0.10), 15);
-                    Assert(preGame.SetupStep == PreGameChrome.SceneSetupStep.Points,
-                        "кивок открыл шаг показов повторного входа", "step=" + preGame.SetupStep);
-                }
-
+                demos.SetupPassTicks = setupPassTicks;
+                void SetupDrivePass(double offsetXpx, double shiftXM) => demos.SetupDrivePass(offsetXpx, shiftXM);
+                void SetupPlaceWait() => demos.SetupPlaceWait();
+                void SetupEnterPoints() => demos.SetupEnterPoints();
                 // (1) показы центра первого круга (S112, S128, T110af3c): пять точек приняты,
                 // следующий шаг — место лево
                 SetupDrivePass(0.0, 0.0);
@@ -1337,25 +1088,7 @@ namespace PlayerTrial
                     Say("шаг=8b-вторая-рука готовность=«Готов» activate=" + sideArmActivate.ToString(inv));
                 }
 
-                // (9) ответы на «Точность низка» без мыши (S121, S130, T110af3c): покачивание —
-                // «Сохранить как есть», голос «нет» — «Сохранить как есть», голос «да» —
-                // «Повторить настройку»; каждое — с нового восхождения до шага
-                void SetupReachAccuracyLow()
-                {
-                    SetupEnterPoints();
-                    for (var pass = 0; pass < SetupMaxRounds * 3; pass++) // шесть мест двух кругов
-                    {
-                        SetupPlaceWait();
-                        SetupDrivePass(setupShiftPx, SceneSetupDemoShiftM(sceneSetupPlace));
-                        for (var ticks = 0; ticks < 120 && sceneSetupPauseUntil > 0.0; ticks++)
-                        {
-                            StepSceneSetup(1.0 / 30.0);
-                        }
-                    }
-
-                    Assert(sceneSetupStage == SceneSetupStage.AccuracyLow,
-                        "снова у шага «Точность низка»", "stage=" + sceneSetupStage);
-                }
+                void SetupReachAccuracyLow() => demos.SetupReachAccuracyLow(setupShiftPx);
 
                 SetupReachAccuracyLow();
                 DriveGestures(GestureDemo.Stance(), 26);

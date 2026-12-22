@@ -39,7 +39,7 @@ namespace PlayerTrial
         /// Тик жестов (S72-S77): в игровом оформлении на экранах до трека, где разрешены жесты, и на паузе
         /// без отсчёта попытки и без итоговой карточки; иначе слой пуст.
         /// </summary>
-        private void UpdateGestures()
+        internal void UpdateGestures() // internal: Regression/PreGameSceneDemos (К16-c)
         {
             if (gesturesFrozen)
             {

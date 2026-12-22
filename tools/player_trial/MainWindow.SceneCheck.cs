@@ -28,8 +28,8 @@ namespace PlayerTrial
         private void ApplySceneParamsSave() => sceneCheckFeature.ApplySceneParamsSave();
         private static SceneSettings DemoSceneParams() => SceneCheckFeature.DemoSceneParams();
         private void OpenSceneCheckAfterLogin() => sceneCheckFeature.OpenSceneCheckAfterLogin();
-        private void StartSceneCheck() => sceneCheckFeature.StartSceneCheck();
-        private void StepSceneCheck(double dt) => sceneCheckFeature.StepSceneCheck(dt);
+        internal void StartSceneCheck() => sceneCheckFeature.StartSceneCheck(); // internal: Regression/PreGameLoginRegression (К16-d)
+        internal void StepSceneCheck(double dt) => sceneCheckFeature.StepSceneCheck(dt); // internal: Regression/PreGameSceneDemos (К16-c)
         private void SkipSceneCheck() => sceneCheckFeature.SkipSceneCheck();
 
         // ISceneCheckHost — реализация окна (шаблон выноса, п. 3).

@@ -369,7 +369,7 @@ namespace PlayerTrial
         /// счёта, устаканивание и запас. Считается от настройки при обращении (T110ae2):
         /// смена удержания поднимает её сама; циклы с прерыванием (середина счёта,
         /// Done, таймаут) выходят раньше границы.</summary>
-        private double RitualDemoLimitSec => ritualLeader.DurationSec + RitualDemo.LagSec
+        internal double RitualDemoLimitSec => ritualLeader.DurationSec + RitualDemo.LagSec // internal: Regression/PreGameLoginRegression (К16-d)
             + tuning.HoldSec + RitualTracker.SettleSec + 2.0;
 
         /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
@@ -596,16 +596,16 @@ namespace PlayerTrial
 
         /// <summary>Точки быстрой проверки на экране (S114, T109s): левый верхний квадрант,
         /// правый нижний, центр; u — 0 левый край, v — 0 низ.</summary>
-        private static (double U, double V)[] SceneCheckPoints => SceneCheckFeature.SceneCheckPoints;
+        internal static (double U, double V)[] SceneCheckPoints => SceneCheckFeature.SceneCheckPoints; // internal: Regression/PreGameSceneDemos (К16-c)
 
         /// <summary>Допуск средней ошибки быстрой проверки, м: не больше — сцена верна (S114, на глаз).</summary>
         private static double SceneCheckTolM => SceneCheckFeature.SceneCheckTolM;
 
         /// <summary>Быстрая проверка сцены идёт (S114, T109s).</summary>
-        private bool sceneCheckActive { get => sceneCheckFeature.sceneCheckActive; set => sceneCheckFeature.sceneCheckActive = value; }
+        internal bool sceneCheckActive { get => sceneCheckFeature.sceneCheckActive; private set => sceneCheckFeature.sceneCheckActive = value; } // internal: Regression/PreGameSceneDemos читает (К16-c)
 
         /// <summary>Номер подсвеченной точки быстрой проверки, 0..2.</summary>
-        private int sceneCheckIndex => sceneCheckFeature.sceneCheckIndex;
+        internal int sceneCheckIndex => sceneCheckFeature.sceneCheckIndex; // internal: Regression/PreGameSceneDemos (К16-c)
 
         /// <summary>Ошибки зафиксированных точек, м (S114).</summary>
         private double[] sceneCheckErrors => sceneCheckFeature.sceneCheckErrors;
@@ -624,7 +624,7 @@ namespace PlayerTrial
 
         /// <summary>Точки калибровки в долях игрового поля в порядке показа (S112, T110s2):
         /// центр, левая верхняя, правая верхняя, правая нижняя, левая нижняя; отступ 0,15 на глаз.</summary>
-        private static readonly (double U, double V)[] SceneSetupTargets =
+        internal static readonly (double U, double V)[] SceneSetupTargets = // internal: Regression/PreGameSceneDemos (К16-c)
         {
             (0.5, 0.5), (0.15, 0.85), (0.85, 0.85), (0.85, 0.15), (0.15, 0.15)
         };
@@ -640,7 +640,7 @@ namespace PlayerTrial
         private const double SetupPlaceSettleSec = 1.0;
 
         /// <summary>Сколько кругов настройки отводится; дальше — «Точность низка» (S113, на глаз; T110af3b).</summary>
-        private const int SetupMaxRounds = 2;
+        internal const int SetupMaxRounds = 2; // internal: Regression/PreGameSceneDemos (К16-c)
 
         /// <summary>Задержка кива без выбранной кнопки на шаге «Точность низка» (S130, на глаз):
         /// сразу после показа игрок ещё двигается (T110af3b).</summary>
@@ -662,10 +662,10 @@ namespace PlayerTrial
         private double? sceneSetupDiagonal;
 
         /// <summary>Принятые показы всех мест по порядку (S113): показы копятся, решатель идёт по всем сразу.</summary>
-        private readonly List<ScreenAim> sceneSetupAims = new();
+        internal readonly List<ScreenAim> sceneSetupAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
 
         /// <summary>Принятые показы текущего места (S113): сбрасываются, когда решатель не сошёлся.</summary>
-        private readonly List<ScreenAim> sceneSetupPassAims = new();
+        internal readonly List<ScreenAim> sceneSetupPassAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
 
         /// <summary>Круг настройки, 1..SetupMaxRounds (S113, T110af3b): круг — три места, центр, лево, право.</summary>
         private int sceneSetupRound = 1;
@@ -762,10 +762,10 @@ namespace PlayerTrial
         private bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния)
 
         /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
-        private ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; }
+        internal ProfileStoreState profiles { get => Profiles.profiles; private set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d)
 
         /// <summary>Файл хранилища профилей из --profiles; относительный путь от корня репозитория (S68, T71).</summary>
-        private string profilesPath { get => Profiles.profilesPath; set => Profiles.profilesPath = value; }
+        internal string profilesPath { get => Profiles.profilesPath; private set => Profiles.profilesPath = value; } // internal: Regression/PreGameLoginRegression читает (К16-d)
 
         /// <summary>Текущий профиль из последнего применения хранилища: смена сбрасывает калибровку (S67, T71).</summary>
         private string? appliedProfileId { get => Profiles.appliedProfileId; set => Profiles.appliedProfileId = value; }
@@ -792,7 +792,7 @@ namespace PlayerTrial
         private readonly Grid playArea = new Grid();
 
         /// <summary>Игровой экран — прежний корень окна (S50-S57); скрыт, пока открыты экраны до трека.</summary>
-        private readonly DockPanel playRoot = new DockPanel();
+        internal readonly DockPanel playRoot = new DockPanel(); // internal: Regression/PreGameLoginRegression читает (К16-d)
 
         /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
         private List<RecordEntry> catalog = new List<RecordEntry>();
@@ -844,6 +844,20 @@ namespace PlayerTrial
 
         private CanonicalTrack? track;
         internal CanonicalTrack? TrackForChecks => track; // internal: Regression/PreGameUiChecks (К16-b), только чтение
+        internal string CardSeqForChecks => cardSeq; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
+        internal ProfileMatch RitualMatchForChecks => ritualMatch; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
+        internal RitualState LastRitualStateForChecks => lastRitualState; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
+        internal string ScenePathForChecks => scenePath; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
+        internal bool RitualDemoForChecks { get => ritualDemo; set => ritualDemo = value; } // internal: Regression/PreGameLoginRegression пишет (К16-d)
+        internal DateTime RitualLastTickUtcForChecks { get => ritualLastTickUtc; set => ritualLastTickUtc = value; } // internal: Regression/PreGameLoginRegression пишет (К16-d)
+        internal ReconstructedPose? GestureDemoPoseForChecks { get => gestureDemoPose; set => gestureDemoPose = value; } // internal: Regression/PreGameSceneDemos пишет (К16-c)
+        internal double RitualTForChecks => ritualT; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
+        internal double LeaderTForChecks => leaderT; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
+        internal SceneSetupStage SceneSetupStageForChecks => sceneSetupStage; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
+        internal int SceneSetupPointForChecks => sceneSetupPoint; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
+        internal int SceneSetupRoundForChecks => sceneSetupRound; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
+        internal SceneSetupPlace SceneSetupPlaceForChecks => sceneSetupPlace; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
+        internal double SceneSetupPauseUntilForChecks => sceneSetupPauseUntil; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
 
         // следящий кадр (S21, T12 → T22, аудит P2.12): логика авто-кадра/панорамы и данные
         // <seq>.cams.json (камера → CamTrack: root/bbox по t) вынесены в DanceLab.View.FrameFollower;

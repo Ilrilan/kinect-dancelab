@@ -93,7 +93,7 @@ namespace PlayerTrial
         // --- Пересылки (шаблон выноса, пункт 5): методы зовутся из других областей окна и из проверок ---
         private void ShowPreGame(bool on) => login.ShowPreGame(on);
         private void ApplyStage() => login.ApplyStage();
-        private void ShowLogin() => login.ShowLogin();
+        internal void ShowLogin() => login.ShowLogin(); // internal: Regression/PreGameLoginRegression (К16-d)
         private void ResetDuoLogin() => login.ResetDuoLogin();
         private void UpdateRitual() => login.UpdateRitual();
         private bool DuoLoginEngaged() => login.DuoLoginEngaged();
