@@ -130,12 +130,12 @@ namespace PlayerTrial
         public FrameworkElement RingArrowElement => ringArrow;
         private System.Windows.Shapes.Path ringArrow = null!;
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
-        private string? currentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; }
+        internal string? currentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; } // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
 
         /// <summary>Выбранный игроком ракурс (c01…c09, specs/player/trial-catalog.md, раздел 13, T108b):
         /// null — не выбран. Пишут кнопки кольца игрового экрана (далее — карточка записи и голос),
         /// учитывается при загрузке записи: wanted = viewCamera ?? opts.Camera.</summary>
-        private string? viewCamera;
+        internal string? viewCamera; // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
         private readonly TextBlock speedLabel = new TextBlock { Foreground = Text, Text = "Скорость", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
         private readonly Slider speedSlider = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
         private readonly TextBlock speedValue = new TextBlock { Foreground = Text, Text = "x1.0", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
@@ -974,7 +974,7 @@ namespace PlayerTrial
         private double measuredFloorHeightM = double.NaN;
 
         // управление воспроизведением (S12-S14, S17, S19)
-        private string? currentVideoFile;
+        internal string? currentVideoFile; // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
         private string? currentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
         internal string? CurrentMusicFileForChecks => currentMusicFile; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         // музыка короче движения (S4, T98c, specs/player/trial-sound.md, разделы 2-3): конец файла музыки
@@ -986,7 +986,7 @@ namespace PlayerTrial
         private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         private TimeSpan? pendingRestore;
         private bool pendingResume;
-        private double speedFactor { get => carrierState.SpeedFactor; set => carrierState.SpeedFactor = value; }
+        internal double speedFactor { get => carrierState.SpeedFactor; set => carrierState.SpeedFactor = value; } // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
         private bool switchingCamera;
         private double lastVideoSeconds;
 
