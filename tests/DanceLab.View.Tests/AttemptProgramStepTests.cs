@@ -126,7 +126,7 @@ namespace DanceLab.View.Tests
                 flow.Jumps.Clear(); // факт — сам LeaveToPreGame: записей после него быть не должно
                 view.Calls.Clear();
                 ((IAttemptActions)feature).LeaveToPreGame();
-                Assert.False(feature.PauseMenuOpen);
+                Assert.Contains("SetPauseMenu False", view.Calls); // меню закрыто видом: признак читается из шага (T111f3c2b), следом ступень сменит окно
                 Assert.Empty(flow.Jumps); // записи шага нет
             });
         }

@@ -63,17 +63,17 @@ namespace PlayerTrial
         private Options opts => host.Opts;
         private TuningSettings tuning => host.Tuning;
         private CanonicalTrack? track => host.Track;
-        private bool paused { get => state.Paused; set => state.Paused = value; } // флаги хода танца с T111f3-lite живут здесь (владелец — эта фича), не в окне
-        private bool previewMode { get => state.PreviewMode; set => state.PreviewMode = value; }
-        private bool resumeCountdown { get => state.ResumeCountdown; set => state.ResumeCountdown = value; }
-        private bool stopPoseRollback { get => state.StopPoseRollback; set => state.StopPoseRollback = value; }
-        private bool startGate { get => state.StartGate; set => state.StartGate = value; }
+        private bool paused { get => state.Paused; set => state.Held = value; } // флаги хода танца с T111f3-lite живут здесь (владелец — эта фича), не в окне
+        private bool previewMode { get => state.PreviewMode; set => state.PreviewOn = value; }
+        private bool resumeCountdown => state.ResumeCountdown; // T111f3c2b: читается из шага, записи нет
+        private bool stopPoseRollback => state.StopPoseRollback; // T111f3c2b: читается из шага, записи нет
+        private bool startGate { get => state.StartGate; set => state.Gate = value; }
         private bool mediaOk => host.MediaOk;
         private bool media2Ok => host.Media2Ok;
         private bool videoOk => host.VideoOk;
         private int countdownRemaining { get => state.CountdownRemaining; set => state.CountdownRemaining = value; }
-        private bool finalShown { get => state.FinalShown; set => state.FinalShown = value; }
-        private bool pauseMenuOpen { get => state.PauseMenuOpen; set => state.PauseMenuOpen = value; }
+        private bool finalShown { get => state.FinalShown; set => state.FinalOn = value; }
+        private bool pauseMenuOpen => state.PauseMenuOpen; // T111f3c2b: читается из шага, записи нет
         private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
         private double speedFactor => host.SpeedFactor;
         private int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
@@ -138,21 +138,23 @@ namespace PlayerTrial
         // --- состояние области (перенесено из MainWindow.cs: строки полей одной области удалены
         // из главного файла окна; поле переезжает, если его пользователи — только файлы этой
         // области и инициализатор не зависит от членов окна) ---
-        private readonly PlayState state = new PlayState(); // держатель состояния хода (T111f8t): восемь флагов хода и четыре поля показа
+        private readonly PlayState state; // держатель состояния хода (T111f8t): восемь флагов хода и четыре поля показа; создаётся в конструкторе с читателем ступени (T111f3c2b)
         private double finalDurationSec { get => state.FinalDurationSec; set => state.FinalDurationSec = value; } // длительность трека, ClockSeconds на момент MediaEnded
         private DateTime? lastUserSeen { get => state.LastUserSeen; set => state.LastUserSeen = value; }
         private double livePose01 { get => state.LivePose01; set => state.LivePose01 = value; }   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
         private bool livePoseValid { get => state.LivePoseValid; set => state.LivePoseValid = value; }  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
         internal GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
 
-        // --- владельцы флагов хода танца (T111f3-lite): снаружи флаги пишут только команды
-        // IAttemptActions и реализация IGameChecks в окне (через три свойства с записью ниже).
-        // Запись в ResumeCountdown/StopPoseRollback осталась фактам тестов фичи ---
+        // --- владельцы флагов хода танца (T111f3-lite, T111f3c2b): снаружи флаги пишут только команды
+        // IAttemptActions и реализация IGameChecks в окне (через свойства с записью ниже). Запись
+        // пишут данные держателя (Held, PreviewOn, Gate, FinalOn); чтение — признаки держателя
+        // (записанные данные или шаг). ResumeCountdown и StopPoseRollback читаются только из шага —
+        // записи у них нет ---
         internal bool Paused { get => paused; set => paused = value; }
         internal bool PreviewMode { get => previewMode; set => previewMode = value; }
         internal int CountdownRemaining { get => countdownRemaining; set => countdownRemaining = value; }
-        internal bool ResumeCountdown { get => resumeCountdown; set => resumeCountdown = value; }
-        internal bool StopPoseRollback { get => stopPoseRollback; set => stopPoseRollback = value; }
+        internal bool ResumeCountdown => resumeCountdown;
+        internal bool StopPoseRollback => stopPoseRollback;
         internal bool StartGate => startGate;
         internal bool FinalShown => finalShown;
         internal bool PauseMenuOpen => pauseMenuOpen;
@@ -215,6 +217,7 @@ namespace PlayerTrial
             this.loginFactory = login;
             this.viewsFactory = views;
             this.sceneFactory = scene;
+            state = new PlayState(flow, () => stage == Stage.Play); // шаг для признаков — с учётом ступени окна (T111f3c2b)
             playback = new AttemptPlayback(game, state, media, media2, speedMedia, countdownTimer, journal, this); // управление воспроизведением (T111f8w)
             restart = new AttemptRestart(game, state, media, media2, speedMedia, countdownTimer, journal, this); // отсчёт и рестарт (T111f8x2)
         }
@@ -510,7 +513,7 @@ namespace PlayerTrial
         internal void ClosePauseCameraScreens()
         {
             ClosePauseCameraScreensCore();
-            StepByFlags();
+            StepByFlags(Now());
         }
 
         /// <summary>Ядро закрытия экранов ракурсов паузы (T111f3c1a): прежнее тело без
@@ -561,11 +564,16 @@ namespace PlayerTrial
 
         /// <summary>Итог шага по условиям метода с приоритетами хода: показ (S106, T109o2)
         /// и итог (T20, S28) сильнее заданного шага; у шагов паузы отметка отката (S102)
-        /// даёт суффикс .Stop — то же правило, что у линзы для строк паузы.</summary>
+        /// даёт суффикс .Stop — то же правило, что у линзы для строк паузы. Показ и итог
+        /// читают данные держателя, а не производные признаки (T111f3c2b: расхождение
+        /// задания с поведением, решено в пользу сегодняшнего — производное чтение на
+        /// переходах с шагов Final/Preview, где группа уже сняла данные, возвращало бы
+        /// устаревший шаг: Space на конце трека, R и «Старт» на финале, конец показа;
+        /// отметка отката — суффикс с текущего шага, как у линзы).</summary>
         private string Outcome(string step)
         {
-            if (previewMode) { return PlaySteps.Preview; }
-            if (finalShown) { return PlaySteps.Final; }
+            if (state.PreviewOn) { return PlaySteps.Preview; }
+            if (state.FinalOn) { return PlaySteps.Final; }
             return stopPoseRollback && PlaySteps.IsPauseStep(step) ? PlaySteps.WithStop(step) : step;
         }
 
@@ -578,16 +586,21 @@ namespace PlayerTrial
             flow.Jump(Outcome(step));
         }
 
-        /// <summary>Шаг по остальным полям после записи (T111f3c1a): линза PlayLens.StepOf
-        /// по полям фичи и открытости экранов вида — входы линзы к этому моменту записаны.</summary>
-        private void StepByFlags()
+        /// <summary>Значения полей на сейчас (T111f3c2b): признаки держателя и открытость экранов вида.</summary>
+        private PlayFlags Now() => state.Flags(game.PauseViewsOpen, game.PauseCameraOpen);
+
+        /// <summary>Шаг по остальным полям после записи (T111f3c1a): линза PlayLens.StepOf по значениям на момент
+        /// перехода. Снятые записи (T111f3c2b) группа передаёт явными значениями: помечаются только те члены,
+        /// которые группа в том же методе задала операцией вида (закрытое меню, снятый откат). Пишет итог линзы
+        /// без повторного Outcome (T111f3c2b: расхождение задания с поведением, решено в пользу сегодняшнего):
+        /// линза сама покрывает правила «показ, итог, суффикс .Stop» по переданным флагам (строки 1-2 и 86
+        /// PlayLens.StepOf), а повторное чтение по ещё старому шагу возвращало бы устаревший Final/Preview/.Stop
+        /// на переходах с этих шагов; на сегодняшних данных Outcome на путях линзы был тождественным.</summary>
+        private void StepByFlags(PlayFlags flags)
         {
-            StepTo(PlayLens.StepOf(new PlayFlags(
-                PreviewMode: previewMode, FinalShown: finalShown,
-                StartGate: startGate, CountdownRemaining: countdownRemaining,
-                ResumeCountdown: resumeCountdown, Paused: paused,
-                PauseViewsOpen: game.PauseViewsOpen, PauseCameraOpen: game.PauseCameraOpen,
-                PauseMenuOpen: pauseMenuOpen, StopPoseRollback: stopPoseRollback)));
+            var step = PlayLens.StepOf(flags);
+            if (flow.Step.Length == 0) { return; }
+            flow.Jump(step);
         }
 
         /// <summary>Состояние хода, которое ставят проверки и снимки (T111f3c1b, спека
@@ -787,7 +800,7 @@ namespace PlayerTrial
         internal void HideFinalOverlay()
         {
             HideFinalOverlayCore();
-            StepByFlags();
+            StepByFlags(Now() with { FinalShown = false }); // итог скрыт группой выше: помечается снятым (T111f3c2b, правило пометок)
         }
 
         /// <summary>Ядро прятанья финального экрана (T111f3c1a): прежнее тело без перехода;
@@ -874,7 +887,7 @@ namespace PlayerTrial
             }
 
             stopPoseStartClock = double.IsNaN(stopPose.HoldStartTrackSec(playerIndex)) ? ClockSeconds() : stopPose.HoldStartTrackSec(playerIndex);
-            stopPoseRollback = true;
+            // отметку отката несёт шаг PauseMenu.Stop, который пишет TogglePlay (S102; T111f3c2b: читается из шага)
             ResetStopPoseTrackers(); // Fired держится до Reset: пауза уже поставлена, удержание начинается заново
             RestartDiag("поза-остановки", "clock=" + Pos() + "s начало_позы="
                 + stopPoseStartClock.ToString("0.000", CultureInfo.InvariantCulture));
@@ -994,11 +1007,10 @@ namespace PlayerTrial
         {
             paused = false;
             SetPauseMenuCore(false); // новая запись: меню паузы закрыто, отметка отката и отсчёт сброшены (S103); ядро — перехода не пишет (T111f3c1a)
-            stopPoseRollback = false;
-            resumeCountdown = false;
+            // явные значения в переходе ниже: откат и отсчёт «Приготовиться» закрыты (T111f3c2b)
             countdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
             ResetStopPoseTrackers();
-            StepByFlags(); // T111f3c1b: на ступени группа записей кончается шагом по полям; вне её StepTo молчит — данные о носителе
+            StepByFlags(Now() with { StopPoseRollback = false, PauseMenuOpen = false }); // T111f3c1b: на ступени группа записей кончается шагом по полям; вне её StepTo молчит — данные о носителе
         }
 
         void IAttemptActions.LeaveToPreGame()
@@ -1009,8 +1021,7 @@ namespace PlayerTrial
             game.SetPreview(false);
             SetPauseMenuCore(false); // уход в библиотеку закрывает меню паузы (S103); ядро — перехода не пишет (T111f3c1a)
             ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            stopPoseRollback = false;
-            resumeCountdown = false;
+            // вне ступени шаг пуст, признаки читаются ложными (T111f3c2b); записей отката и отсчёта нет (S102)
             countdownTimer.Stop();
         }
 
@@ -1018,8 +1029,7 @@ namespace PlayerTrial
         {
             HideFinalOverlayCore(); // ядра — перехода не пишут (T111f3c1a): вне ступени это данные о носителе
             SetPauseMenuCore(false);
-            stopPoseRollback = false;
-            resumeCountdown = false; // показ перебивает отсчёт «Приготовиться», если шёл
+            // показ перебивает отсчёт «Приготовиться», если шёл (T111f3c2b: отметки несёт шаг показа)
             countdownTimer.Stop();
             countdownRemaining = 0;
             game.SetCountdownOverlay(false); // скрытие подписи отсчёта: тот же элемент, что был у MediaFeature
@@ -1030,13 +1040,14 @@ namespace PlayerTrial
             previewMode = true;
             game.SetPreview(true);
             StepTo(PlaySteps.Preview); // T111f3c1b: шаг входа в показ; из библиотеки StepTo молчит — автомат ещё вне ступени, его ведёт правило границы координатора
+            UpdatePlayButton(); // после перехода (T111f3c2b: ядро рестарта кнопку больше не обновляет)
         }
 
         void IAttemptActions.PreviewEnded()
         {
             previewMode = false;
             game.SetPreview(false);
-            StepByFlags(); // T111f3c1b: на ступени группа записей кончается шагом по полям; вне её StepTo молчит — данные о носителе
+            StepByFlags(Now() with { PreviewMode = false }); // показ выключен группой выше: помечается снятым (T111f3c2b, правило пометок); вне её StepTo молчит — данные о носителе
         }
 
         void IAttemptActions.ResumeOrHold(bool resume) => paused = !resume;
@@ -1096,7 +1107,7 @@ namespace PlayerTrial
         void IPlaybackOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
         void IPlaybackOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
         void IPlaybackOwner.StepTo(string step) => StepTo(step);
-        void IPlaybackOwner.StepByFlags() => StepByFlags();
+        void IPlaybackOwner.StepByFlags(PlayFlags flags) => StepByFlags(flags);
         string IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
         void IPlaybackOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
         void IPlaybackOwner.ShowFinalOverlayByMode() => ShowFinalOverlayByMode();
@@ -1140,9 +1151,9 @@ namespace PlayerTrial
         void IRestartOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
         void IRestartOwner.UpdatePlayButton() => UpdatePlayButton();
         void IRestartOwner.StepTo(string step) => StepTo(step);
-        void IRestartOwner.StepByFlags() => StepByFlags();
+        void IRestartOwner.StepByFlags(PlayFlags flags) => StepByFlags(flags);
         bool IRestartOwner.StartGateWanted() => StartGateWanted();
-        void IRestartOwner.TogglePlay() => TogglePlay();
+        void IRestartOwner.ResumeAfterPrepareCountdown() => playback.ResumeAfterPrepareCountdown();
         void IRestartOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
         void IRestartOwner.ResetStopPoseTrackers() => ResetStopPoseTrackers();
         void IRestartOwner.ResetStartGateHold() => ResetStartGateHold();

@@ -20,15 +20,16 @@ namespace DanceLab.View.Tests
     public class AttemptRestartTests
     {
         /// <summary>Сущность создаётся и вызывается в одном STA-потоке (владение WPF: таймер и носитель).</summary>
-        private static void Run(Action<AttemptRestart, StubAttemptView, RecordingRestartOwner, PlayState, DispatcherTimer> body,
+        private static void Run(Action<AttemptRestart, StubAttemptView, RecordingRestartOwner, PlayState, DispatcherTimer, StubAttemptFlow> body,
             bool withMedia = false) => StaRunner.Run(() =>
         {
             var view = new StubAttemptView();
-            var state = new PlayState();
+            var flow = new StubAttemptFlow();
+            var state = new PlayState(flow);
             var owner = new RecordingRestartOwner();
             var timer = new DispatcherTimer();
             var media = withMedia ? new MediaElement { LoadedBehavior = MediaState.Manual } : null; // диагностика читает SpeedRatio
-            body(new AttemptRestart(view, state, media!, null!, null!, timer, null, owner), view, owner, state, timer);
+            body(new AttemptRestart(view, state, media!, null!, null!, timer, null, owner), view, owner, state, timer, flow);
         });
 
         /// <summary>Факт 1: полный отсчёт попытки — остаток 3/4/5 по CountdownIndex 0/1/2, табло
@@ -38,7 +39,7 @@ namespace DanceLab.View.Tests
         {
             foreach (var (index, expected) in new[] { (0, 3), (1, 4), (2, 5) })
             {
-                Run((restart, view, owner, state, timer) =>
+                Run((restart, view, owner, state, timer, flow) =>
                 {
                     owner.CountdownIndex = index;
                     restart.RestartAttemptCountdown();
@@ -51,7 +52,7 @@ namespace DanceLab.View.Tests
 
         /// <summary>Факт 2: тик отсчёта с 3 до 2 — новое число на табло, шага нет, таймер идёт.</summary>
         [Fact]
-        public void CountdownTick_FromThreeToTwo_KeepsTimer() => Run((restart, view, owner, state, timer) =>
+        public void CountdownTick_FromThreeToTwo_KeepsTimer() => Run((restart, view, owner, state, timer, flow) =>
         {
             timer.Start();
             state.CountdownRemaining = 3;
@@ -64,7 +65,7 @@ namespace DanceLab.View.Tests
         /// ShowCountdown null, пауза снята, шаг Playing один раз, оценка и накопители сброшены,
         /// MusicEnded снят, UpdatePlayButton один раз, часы резерва перезапущены (носителя нет).</summary>
         [Fact]
-        public void CountdownTick_ToZero_RestartsFromZero() => Run((restart, view, owner, state, timer) =>
+        public void CountdownTick_ToZero_RestartsFromZero() => Run((restart, view, owner, state, timer, flow) =>
         {
             state.CountdownRemaining = 1;
             owner.SoloBody.LastScore = new TrialScore(0.5, 0.4, 1, 0.9, 0);
@@ -80,24 +81,25 @@ namespace DanceLab.View.Tests
             Assert.Equal((false, 0.0), owner.AppendAttemptsArgs); Assert.Equal(1, owner.Clock.Restarts); // история до сброса; часы резерва раз
         });
 
-        /// <summary>Факт 4: тик до нуля с отметкой «Приготовиться» — отметка снята, ShowPrepare null,
-        /// TogglePlay владельца один раз, шага и рестарта нет.</summary>
+        /// <summary>Факт 4: тик до нуля с отметкой «Приготовиться» (шаг Prepare, T111f3c2b) — ShowPrepare null,
+        /// продолжение отдельным входом владельца один раз, шага и рестарта нет.</summary>
         [Fact]
-        public void CountdownTick_ToZeroWithPrepare_TogglesPlayOnly() => Run((restart, view, owner, state, timer) =>
+        public void CountdownTick_ToZeroWithPrepare_TogglesPlayOnly() => Run((restart, view, owner, state, timer, flow) =>
         {
-            state.CountdownRemaining = 1; state.ResumeCountdown = true;
+            state.CountdownRemaining = 1;
+            flow.Step = PlaySteps.Prepare; // отсчёт «Приготовиться» отмечен шагом (T111f3c2b)
             restart.CountdownTick();
-            Assert.False(state.ResumeCountdown); // отметка снята
+            Assert.Contains("ResumeAfterPrepareCountdown", owner.Calls); // продолжение — отдельный вход без охраны отсчёта (T111f3c2b)
             Assert.Contains("ShowPrepare null", view.Calls);
-            Assert.Equal(1, owner.Calls.Count(c => c == "TogglePlay")); // продолжение с места отката — один раз
+            Assert.Equal(1, owner.Calls.Count(c => c == "ResumeAfterPrepareCountdown")); // продолжение с места отката — один раз
             Assert.Empty(owner.Steps); Assert.Null(owner.AppendAttemptsArgs); // шага и рестарта нет
         });
 
         /// <summary>Факт 5: «Сначала» в показе — ни одного вызова вида и владельца.</summary>
         [Fact]
-        public void RestartFromZero_InPreview_IsQuiet() => Run((restart, view, owner, state, timer) =>
+        public void RestartFromZero_InPreview_IsQuiet() => Run((restart, view, owner, state, timer, flow) =>
         {
-            state.PreviewMode = true;
+            state.PreviewOn = true;
             restart.RestartFromZero();
             Assert.Empty(view.Calls); Assert.Empty(owner.Calls); Assert.Empty(owner.Steps);
         });
@@ -105,7 +107,7 @@ namespace DanceLab.View.Tests
         /// <summary>Факт 6: ядро рестарта при идущем таймере отсчёта — шаг Countdown, пауза,
         /// отсчёт перезапущен с полного значения, StepTo не звался.</summary>
         [Fact]
-        public void RestartFromZeroCore_DuringCountdown_RestartsFullCountdown() => Run((restart, view, owner, state, timer) =>
+        public void RestartFromZeroCore_DuringCountdown_RestartsFullCountdown() => Run((restart, view, owner, state, timer, flow) =>
         {
             timer.Start();
             state.CountdownRemaining = 1;
@@ -118,7 +120,7 @@ namespace DanceLab.View.Tests
         /// <summary>Факт 7: ядро рестарта с гейтом при стоящем таймере — WaitStartPose, ожидание
         /// открыто, пауза, остаток нулевой, отсчёт спрятан.</summary>
         [Fact]
-        public void RestartFromZeroCore_ViaStartGate_WaitsStartPose() => Run((restart, view, owner, state, timer) =>
+        public void RestartFromZeroCore_ViaStartGate_WaitsStartPose() => Run((restart, view, owner, state, timer, flow) =>
         {
             owner.StartGateWantedValue = true;
             var step = restart.RestartFromZeroCore(viaStartGate: true);
@@ -130,7 +132,7 @@ namespace DanceLab.View.Tests
         /// <summary>Факт 8: старт попытки без ожидания позы — ядра прятанья/меню/экранов и шаг по
         /// полям, затем полный отсчёт и шаг Countdown.</summary>
         [Fact]
-        public void StartAttempt_WithoutGate_RunsCountdown() => Run((restart, view, owner, state, timer) =>
+        public void StartAttempt_WithoutGate_RunsCountdown() => Run((restart, view, owner, state, timer, flow) =>
         {
             restart.StartAttempt();
             Assert.Equal(new[] { "HideFinalOverlayCore", "SetPauseMenuCore False", "ClosePauseCameraScreensCore", "StepByFlags" },
@@ -142,7 +144,7 @@ namespace DanceLab.View.Tests
         /// <summary>Факт 9: старт попытки с ожиданием позы — только шаг WaitStartPose, отсчёт
         /// не запускается.</summary>
         [Fact]
-        public void StartAttempt_WithGate_WaitsStartPoseOnly() => Run((restart, view, owner, state, timer) =>
+        public void StartAttempt_WithGate_WaitsStartPoseOnly() => Run((restart, view, owner, state, timer, flow) =>
         {
             owner.StartGateWantedValue = true;
             restart.StartAttempt();
@@ -153,9 +155,9 @@ namespace DanceLab.View.Tests
         /// <summary>Факт 10: выход из ожидания начальной позы — ожидание снято и спрятано,
         /// удержание сброшено, часы резерва перезапущены один раз, полный отсчёт и шаг Countdown.</summary>
         [Fact]
-        public void CountdownRestart_ExitsGate_StartsFullCountdown() => Run((restart, view, owner, state, timer) =>
+        public void CountdownRestart_ExitsGate_StartsFullCountdown() => Run((restart, view, owner, state, timer, flow) =>
         {
-            state.StartGate = true;
+            state.Gate = true;
             restart.CountdownRestart();
             Assert.False(state.StartGate); // ожидание снято
             Assert.Contains("ShowStartGate False", view.Calls); Assert.Contains("ResetStartGateHold", owner.Calls);
@@ -166,7 +168,7 @@ namespace DanceLab.View.Tests
         /// <summary>Факт 11: диагностика «Сначала» — одна строка «диаг R#…» в списке владельца,
         /// счётчик прогонов вырос на 1 (строка читает media.SpeedRatio — настоящий носитель).</summary>
         [Fact]
-        public void RestartFromZeroCore_Regress_WritesDiagLine() => Run((restart, view, owner, state, timer) =>
+        public void RestartFromZeroCore_Regress_WritesDiagLine() => Run((restart, view, owner, state, timer, flow) =>
         {
             owner.Regress = "x";
             restart.RestartFromZeroCore();

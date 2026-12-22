@@ -75,17 +75,16 @@ namespace PlayerTrial
             owner.HideFinalOverlayCore(); // T20: новый заход — финального экрана быть не должно (ядро: своя группа, T111f3c1a)
             owner.SetPauseMenuCore(false); // старт попытки закрывает меню паузы (S103)
             owner.ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            state.StopPoseRollback = false; // попытка начнётся с нуля: отметка отката не нужна (S102)
-            state.ResumeCountdown = false; // старт попытки перебивает отсчёт «Приготовиться», если шёл
+            // отметка отката и отсчёт «Приготовиться» сняты: попытка начнётся с нуля (S102; T111f3c2b: явные значения в переходе ниже)
             game.ShowPrepare(null);
             if (owner.MediaOk && !state.Paused)
             {
                 media.Pause();
-                state.Paused = true;
+                state.Held = true;
                 owner.UpdatePlayButton();
             }
 
-            owner.StepByFlags(); // промежуточный шаг по полям после постановки носителя на паузу (до пуска или перезапуска отсчёта)
+            owner.StepByFlags(state.Flags(game.PauseViewsOpen, game.PauseCameraOpen) with { StopPoseRollback = false, PauseMenuOpen = false, FinalShown = false }); // промежуточный шаг по полям после постановки носителя на паузу (до пуска или перезапуска отсчёта); откат, меню и итог закрыты группой выше (T111f3c2b)
             if (owner.ViewCount == 2 && owner.Media2Ok)
             {
                 media2.Pause(); // старт попытки: носитель на паузе — оба вида стоят (S131)
@@ -102,6 +101,7 @@ namespace PlayerTrial
                 // отсчёт попытки начнётся после того, как поза track.Sample(0) удержана;
                 // без сенсора ожидания нет — обычный отсчёт, как раньше (S105)
                 owner.StepTo(RestartFromZeroCore(viaStartGate: true)); // шаг, который вернуло ядро (T111f3c1a)
+                owner.UpdatePlayButton(); // после перехода: кнопка читает признак нового шага (T111f3c2b)
                 return;
             }
 
@@ -126,9 +126,8 @@ namespace PlayerTrial
             game.ShowCountdown(null);
             if (state.ResumeCountdown)
             {
-                state.ResumeCountdown = false;
                 game.ShowPrepare(null);
-                owner.TogglePlay(); // конец отсчёта «Приготовиться»: продолжение с места отката (S102)
+                owner.ResumeAfterPrepareCountdown(); // конец отсчёта «Приготовиться»: продолжение с места отката (S102)
                 return;
             }
 
@@ -146,6 +145,7 @@ namespace PlayerTrial
         {
             if (state.PreviewMode) { return; } // показ (S106, T109o2): «Сначала» в режиме показа не работает; без перехода (T111f3c1a)
             owner.StepTo(RestartFromZeroCore(viaStartGate)); // шаг, который вернуло ядро (T111f3c1a)
+            owner.UpdatePlayButton(); // после перехода: кнопка читает признак нового шага (T111f3c2b)
         }
 
         /// <summary>Ядро рестарта с нуля (T111f3c1a): прежнее тело без перехода, возвращает шаг
@@ -179,20 +179,19 @@ namespace PlayerTrial
             owner.HideFinalOverlayCore(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт (ядро: своя группа, T111f3c1a)
             owner.SetPauseMenuCore(false); // рестарт закрывает меню паузы (S103): паузы больше нет
             owner.ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            state.StopPoseRollback = false; // отметка отката живёт до «Продолжить»: рестарт её снимает
-            state.ResumeCountdown = false; // рестарт перебивает отсчёт «Приготовиться», если шёл
+            // отметка отката снята рестартом (жила до «Продолжить», S102); отсчёт «Приготовиться» перебит: читается из шага (T111f3c2b)
             game.ShowPrepare(null);
             owner.ResetStopPoseTrackers(); // удержание позы начинается заново на новой попытке (S101)
             owner.MusicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
             owner.ResetStartGateHold(); // удержание позы ожидания начинается заново (S104)
-            state.StartGate = gateHere; // рестарт и пуск по концу отсчёта гейт закрывают
+            state.Gate = gateHere; // рестарт и пуск по концу отсчёта гейт закрывают
             if (stoppedAtZero)
             {
-                state.Paused = true; // трек стоит на нуле до конца отсчёта (T109m5) или выхода из ожидания позы (T109n)
+                state.Held = true; // трек стоит на нуле до конца отсчёта (T109m5) или выхода из ожидания позы (T109n)
             }
             else
             {
-                state.Paused = false;
+                state.Held = false;
             }
 
             owner.SoloBody.LastScore = null;
@@ -231,7 +230,7 @@ namespace PlayerTrial
                 RestartAttemptCountdownCore(); // ядро: переход пишет вход RestartFromZero (T111f3c1a)
             }
 
-            owner.UpdatePlayButton();
+            // кнопка обновляется после перехода во входах (T111f3c2b): до перехода признак паузы читается по старому шагу
             return gateHere ? PlaySteps.WaitStartPose : (duringCountdown ? PlaySteps.Countdown : PlaySteps.Playing); // шаг по условиям ядра (T111f3c1a)
         }
 
@@ -242,7 +241,7 @@ namespace PlayerTrial
         /// Вход (T111f3c1a): в конце группы — переход Countdown.</summary>
         internal void CountdownRestart()
         {
-            state.StartGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
+            state.Gate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
             game.ShowStartGate(false);
             owner.ResetStartGateHold();
             if (!owner.MediaOk)

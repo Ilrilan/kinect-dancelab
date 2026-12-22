@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
+using DanceLab.Core.Flow;
 using PlayerTrial;
 using Xunit;
 
@@ -189,9 +190,9 @@ namespace DanceLab.View.Tests
             public void ClosePauseCameraScreensCore() { }
             public void UpdatePlayButton() { }
             public void StepTo(string step) { }
-            public void StepByFlags() { }
+            public void StepByFlags(PlayFlags flags) { }
             public bool StartGateWanted() => false;
-            public void TogglePlay() { }
+            public void ResumeAfterPrepareCountdown() { }
             public void AppendAttemptsForAll(bool done, double sec) { }
             public void ResetStopPoseTrackers() { }
             public void ResetStartGateHold() { }

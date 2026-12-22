@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
 using PlayerTrial;
 
 namespace DanceLab.View.Tests
@@ -44,9 +45,9 @@ namespace DanceLab.View.Tests
         public void ClosePauseCameraScreensCore() => Calls.Add("ClosePauseCameraScreensCore");
         public void UpdatePlayButton() => Calls.Add("UpdatePlayButton");
         public void StepTo(string step) { Steps.Add(step); Calls.Add("StepTo " + step); }
-        public void StepByFlags() => Calls.Add("StepByFlags");
+        public void StepByFlags(PlayFlags flags) => Calls.Add("StepByFlags");
         public bool StartGateWanted() => StartGateWantedValue;
-        public void TogglePlay() => Calls.Add("TogglePlay");
+        public void ResumeAfterPrepareCountdown() => Calls.Add("ResumeAfterPrepareCountdown");
         public void AppendAttemptsForAll(bool done, double sec) { AppendAttemptsArgs = (done, sec); Calls.Add("AppendAttemptsForAll"); }
         public void ResetStopPoseTrackers() => Calls.Add("ResetStopPoseTrackers");
         public void ResetStartGateHold() => Calls.Add("ResetStartGateHold");
