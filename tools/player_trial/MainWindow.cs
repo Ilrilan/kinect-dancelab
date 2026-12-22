@@ -297,6 +297,7 @@ namespace PlayerTrial
         /// <summary>Путь файла настройки (S4, S6): обычный запуск — TuningStore.DefaultPath,
         /// регрессия и снимки состояний — data/preview/tuning-demo.json (рабочий файл не пишется).</summary>
         private string tuningPath;
+        internal string TuningPathForChecks => tuningPath; // internal: Regression/PreGameMenuRegression (К16-f), только чтение: путь задаётся при старте
 
         /// <summary>Общие параметры позы остановки (S3): один экземпляр на трекеры обучения и
         /// танца, индикатор кольца и StopPoseSearch; HoldSec держит настройку.</summary>

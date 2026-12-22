@@ -40,7 +40,7 @@ namespace PlayerTrial
 
         private static Style CreateDarkComboBoxItemStyle() => SettingsFeature.CreateDarkComboBoxItemStyle();
 
-        private void ApplyTuning(TuningSettings next) => settingsFeature.ApplyTuning(next);
+        internal void ApplyTuning(TuningSettings next) => settingsFeature.ApplyTuning(next); // internal: Regression/PreGameMenuRegression (К16-f)
 
         private ConfirmMethods MethodsMask() => settingsFeature.MethodsMask();
 
