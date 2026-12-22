@@ -241,9 +241,9 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SceneSetupDemoShiftM_TwentyCmPastZone()
         {
-            Assert.Equal(0.60, feature.SceneSetupDemoShiftM(SceneSetupPlace.Left), 9);
-            Assert.Equal(-0.60, feature.SceneSetupDemoShiftM(SceneSetupPlace.Right), 9);
-            Assert.Equal(0.0, feature.SceneSetupDemoShiftM(SceneSetupPlace.Center), 9);
+            Assert.Equal(0.60, SceneSetupDriver.DemoShiftM(SceneSetupPlace.Left), 9);
+            Assert.Equal(-0.60, SceneSetupDriver.DemoShiftM(SceneSetupPlace.Right), 9);
+            Assert.Equal(0.0, SceneSetupDriver.DemoShiftM(SceneSetupPlace.Center), 9);
         }
 
         /// <summary>Кивок на «Точность низка» разрешён после задержки от открытия шага (S130, T110af3b).</summary>

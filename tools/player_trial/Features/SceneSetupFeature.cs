@@ -26,7 +26,7 @@ namespace PlayerTrial
     /// «Точность низка», итог) и 3D-сценой; показывает результат через ISceneSetupView, члены
     /// окна вне области зовёт через ISceneSetupHost, запись сцены — через ISceneCheckActions
     /// фичи быстрой проверки.</summary>
-    internal sealed class SceneSetupFeature : ISceneSetupActions
+    internal sealed class SceneSetupFeature : ISceneSetupActions, ISceneSetupDriverHost
     {
         private readonly ISceneSetupHost host;
         private readonly ISceneSetupView preGame;
@@ -72,6 +72,19 @@ namespace PlayerTrial
         bool ISceneSetupActions.SceneSetupActive => sceneSetupActive;
 
         void ISceneSetupActions.AbandonSceneSetup() => AbandonSceneSetup();
+
+        // --- ISceneSetupDriverHost: узкая поверхность владельца для SceneSetupDriver (T111f8aj,
+        // правило 9 шаблона выноса): каждая строка через существующие пересылки фичи ---
+        Grid ISceneSetupDriverHost.Shell => shell;
+        SceneSetupStage ISceneSetupDriverHost.Stage => sceneSetupStage;
+        int ISceneSetupDriverHost.Point => sceneSetupPoint;
+        List<ScreenAim> ISceneSetupDriverHost.PassAims => sceneSetupPassAims;
+        SceneSetupPlace ISceneSetupDriverHost.Place => sceneSetupPlace;
+        double ISceneSetupDriverHost.PauseUntil => sceneSetupPauseUntil;
+        ReconstructedPose? ISceneSetupDriverHost.GestureDemoPose { set => gestureDemoPose = value; }
+        int ISceneSetupDriverHost.MaxRounds => SetupMaxRounds;
+        (double U, double V)[] ISceneSetupDriverHost.Targets => SceneSetupTargets;
+        void ISceneSetupDriverHost.Step(double dt) => StepSceneSetup(dt);
 
         // --- Члены окна вне области — через ISceneSetupHost: перенесённый код остаётся слово в слово. ---
         private Stage stage => host.Stage;
@@ -407,92 +420,6 @@ namespace PlayerTrial
         {
             return !double.IsNaN(sceneSetupAccuracyLowOpenedAt)
                 && sceneSetupClock - sceneSetupAccuracyLowOpenedAt >= AccuracyLowNodDelaySec;
-        }
-
-        /// <summary>Проход показов места для снимка и регрессии (S113, T110s2; места T110af3c):
-        /// точки SceneSetupTargets с текущей точки места, offsetXpx — горизонтальный сдвиг
-        /// демо-луча в пикселях окна с чередованием знака по точкам внутри места (точки 1, 3, 5 —
-        /// со сдвигом, точки 2, 4 — в другую сторону; ноль — все точки точные), shiftXM — сдвиг
-        /// демо-человека в зону места (S128): тот же человек стоит в зоне и показывает.
-        /// Остановка луча наступает через StillHoldSec 0,3 с
-        /// после смены позы, приём — ещё через время удержания из настроек (S125, T110ac,
-        /// T110ae2): 180 тиков (6 с) на точку покрывают запасом. UpdateGestures рядом с тиком
-        /// настройки не зовётся: на шаге показов курсор спрятан.</summary>
-        internal void DriveSceneSetupPass(double offsetXpx, double shiftXM)
-        {
-            shell.UpdateLayout();
-            for (var i = 0; i < SceneSetupTargets.Length
-                && sceneSetupStage == SceneSetupStage.Points && sceneSetupPoint < SceneSetupTargets.Length; i++)
-            {
-                var pointBefore = sceneSetupPoint;
-                var (targetU, targetV) = SceneSetupTargets[pointBefore];
-                var aimsBefore = sceneSetupPassAims.Count;
-                var pointOffsetPx = pointBefore % 2 == 0 ? offsetXpx : -offsetXpx; // точки 1, 3, 5 — со сдвигом, 2, 4 — в другую сторону
-                gestureDemoPose = GestureDemo.PointAt(
-                    (targetU * shell.ActualWidth) + pointOffsetPx,
-                    (1.0 - targetV) * shell.ActualHeight,
-                    shell.ActualWidth, shell.ActualHeight, shiftXM);
-                for (var ticks = 0; ticks < 180 && sceneSetupPassAims.Count == aimsBefore; ticks++)
-                {
-                    StepSceneSetup(1.0 / 30.0);
-                }
-
-                gestureDemoPose = null;
-                StepSceneSetup(1.0 / 30.0); // рука убрана: Still падает, следующий показ ждёт сдвига
-            }
-        }
-
-        /// <summary>Демо-сдвиг в зону места (S128, T110af3c): лево 0,60 м в сторону левого
-        /// плеча, право 0,60 м в сторону правого, центр 0 — на 0,20 м за порогом зоны
-        /// SetupPlaceShiftM 0,40. «Влево» для игрока — положительный shiftXM: в демо-скелете
-        /// суставы «Left» на положительном X, смещение считает вдоль вектора от правого плеча
-        /// к левому (SceneSetupPlayerOffset).</summary>
-        internal double SceneSetupDemoShiftM(SceneSetupPlace place)
-        {
-            return place switch
-            {
-                SceneSetupPlace.Left => SceneSetupZoneRule.SetupPlaceShiftM + 0.20,
-                SceneSetupPlace.Right => -(SceneSetupZoneRule.SetupPlaceShiftM + 0.20),
-                _ => 0.0,
-            };
-        }
-
-        /// <summary>Ожидание шага места для снимка и регрессии (S128, T110af3c): демо-человек
-        /// встаёт в зону текущего места, 1,1 секунды тиков настройки (33 тика по 1/30 с) —
-        /// непрерывные SetupPlaceSettleSec 1,0 в зоне открывают показы. Поза остаётся: показы
-        /// места идут тем же сдвинутым человеком.</summary>
-        internal void DriveSceneSetupPlaceWait()
-        {
-            if (sceneSetupStage != SceneSetupStage.Place)
-            {
-                return;
-            }
-
-            gestureDemoPose = GestureDemo.PointAt(
-                shell.ActualWidth / 2.0, shell.ActualHeight / 2.0,
-                shell.ActualWidth, shell.ActualHeight, SceneSetupDemoShiftM(sceneSetupPlace));
-            for (var ticks = 0; ticks < 33 && sceneSetupStage == SceneSetupStage.Place; ticks++)
-            {
-                StepSceneSetup(1.0 / 30.0);
-            }
-        }
-
-        /// <summary>Шесть мест двух кругов со смещением до шага «Точность низка» (T110y3b;
-        /// места T110af3c): перед показами каждого места демо-человек в зоне этого места
-        /// (S128), показы ±0,20 ширины экрана демо-сцены с чередованием знака по точкам
-        /// внутри места, паузы кругов тикаются.</summary>
-        internal void DriveSceneSetupLowShot()
-        {
-            var shiftPx = 0.20 / GestureDemo.Scene.WidthM * shell.ActualWidth;
-            for (var pass = 0; pass < SetupMaxRounds * 3; pass++)
-            {
-                DriveSceneSetupPlaceWait();
-                DriveSceneSetupPass(shiftPx, SceneSetupDemoShiftM(sceneSetupPlace));
-                for (var ticks = 0; ticks < 150 && sceneSetupPauseUntil > 0.0; ticks++)
-                {
-                    StepSceneSetup(1.0 / 30.0);
-                }
-            }
         }
 
         /// <summary>«Повторить настройку» при низкой точности (S113, T110s2): все показы
