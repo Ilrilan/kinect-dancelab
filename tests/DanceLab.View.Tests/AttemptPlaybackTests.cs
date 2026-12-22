@@ -1,7 +1,7 @@
 // T111f8w: AttemptPlayback без окна (spec T111f8w): сущность строится со StubAttemptView, новым
 // PlayState, записывающим владельцем RecordingOwner (IPlaybackOwner) и настоящим DispatcherTimer;
-// носители и журнал null — охраны тел гарантируют, что носители не тронуты (MediaOk = false либо
-// Paused на входе FinishPlayback). Все факты — без обращения к носителям.
+// носители и журнал переданы как null! (заглушки) — охраны тел гарантируют, что носители не тронуты
+// (MediaOk = false либо Paused на входе FinishPlayback). Все факты — без обращения к носителям.
 
 using System;
 using System.Collections.Generic;
