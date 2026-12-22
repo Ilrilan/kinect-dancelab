@@ -139,3 +139,24 @@ CatalogBrowseRegression.cs 304; CatalogUi.cs 52.
    литеральное равенство тел, счётчиков и порядка шагов.
 4. Базель тестов «до задачи» в копии не снимался (рабочее дерево до правок было чистым на
    a8b278a, числа брифа 792/594 совпали с полученными после правок).
+
+## Поправка после слияния
+
+Копия перебазирована на 2a6b3dd (C1 поверх R2): обе задачи добавили свойство
+`CardSeqForChecks` — ошибка CS0102 в main. Исправлено в копии:
+
+1. Снято объявление задачи C1 (строка 782, после поля cardSeq); объявление от R2 (строка 851)
+   оставлено.
+2. Комментарий строки от R2 перечисляет обоих читателей:
+   `// internal: Regression/PreGameLoginRegression (К16-d), Regression/CatalogBrowseRegression (К16-cat1), только чтение`.
+3. Проверка дублей имён ForChecks по `tools/player_trial/MainWindow*.cs` (grep + uniq -c):
+   20 имён, каждое объявлено ровно один раз — StageForChecks, TrackForChecks, CardSeqForChecks,
+   ViewCountForChecks, AppearancePathForChecks, SecondViewCameraForChecks,
+   CurrentMusicFileForChecks (R1/C1), RitualTForChecks, LeaderTForChecks, RitualMatchForChecks,
+   LastRitualStateForChecks, ScenePathForChecks, SceneSetupStageForChecks,
+   SceneSetupRoundForChecks, SceneSetupPointForChecks, SceneSetupPlaceForChecks,
+   SceneSetupPauseUntilForChecks, RitualDemoForChecks, RitualLastTickUtcForChecks,
+   GestureDemoPoseForChecks (R1/R2). Дублей нет.
+4. Пересборка с ключом NuitrackNet: ошибок 0, предупреждений 0; тесты View — не пройдено 0,
+   пройдено 792; Core — не пройдено 0, пройдено 592, пропущено 2, всего 594.
+

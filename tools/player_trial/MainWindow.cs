@@ -779,7 +779,6 @@ namespace PlayerTrial
 
         /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
         private string cardSeq = string.Empty;
-        internal string CardSeqForChecks => cardSeq; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
 
         /// <summary>Корень игровой площади (S69, T68): игровой экран или экраны до трека;
@@ -848,7 +847,7 @@ namespace PlayerTrial
 
         private CanonicalTrack? track;
         internal CanonicalTrack? TrackForChecks => track; // internal: Regression/PreGameUiChecks (К16-b), только чтение
-        internal string CardSeqForChecks => cardSeq; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
+        internal string CardSeqForChecks => cardSeq; // internal: Regression/PreGameLoginRegression (К16-d), Regression/CatalogBrowseRegression (К16-cat1), только чтение
         internal ProfileMatch RitualMatchForChecks => ritualMatch; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
         internal RitualState LastRitualStateForChecks => lastRitualState; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
         internal string ScenePathForChecks => scenePath; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
