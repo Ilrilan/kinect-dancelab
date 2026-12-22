@@ -114,6 +114,21 @@ namespace DanceLab.Core.Flow
             return HasStopSuffix(name) ? name.Substring(0, name.Length - StopSuffix.Length) : name;
         }
 
+        /// <summary>Носитель стоит на этом шаге: всякий шаг ступени Play, кроме Playing и Preview
+        /// (в показе носитель стоит или идёт по данным попытки, не по шагу). Пустое и чужое имя — false.</summary>
+        public static bool CarrierHalted(string? name)
+        {
+            return IsPlayStep(name) && name != Playing && name != Preview;
+        }
+
+        /// <summary>Шаг слоя меню паузы: меню открыто само или под экраном ракурсов (PauseMenu,
+        /// PauseCamera, PauseViews, с суффиксом .Stop и без). Пустое и чужое имя — false.</summary>
+        public static bool IsMenuLayer(string? name)
+        {
+            var baseName = BaseOf(name);
+            return baseName == PauseMenu || baseName == PauseCamera || baseName == PauseViews;
+        }
+
         /// <summary>Состояние ступени Play с шагом name.</summary>
         public static FlowState State(string name)
         {
