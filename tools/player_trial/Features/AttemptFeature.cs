@@ -92,9 +92,9 @@ namespace PlayerTrial
         private IAttemptClock musicTailClock => host.MusicTailClock;
         private IAttemptClock fallbackClock => host.FallbackClock;
         private int countdownIndex => host.CountdownIndex;
-        private string? currentCamera => host.CurrentCamera;
-        private int viewCount => host.ViewCount;
-        private string secondViewCamera => host.SecondViewCamera;
+        private string? currentCamera => Views.CurrentCamera;
+        private int viewCount => Views.ViewCount;
+        private string secondViewCamera => Views.SecondViewCamera;
         private double floorYm { get => host.FloorYm; set => host.FloorYm = value; }
         private object floorYSync => host.FloorYSync;
         private double? rawFloorY { get => host.RawFloorY; set => host.RawFloorY = value; }

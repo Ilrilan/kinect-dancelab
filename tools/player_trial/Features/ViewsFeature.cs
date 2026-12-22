@@ -54,7 +54,6 @@ namespace PlayerTrial
         void RestartDiag(string who, string extra);
 
         // общее состояние приложения (читают и пишут разные области)
-        int ViewCount { get; set; }
         Grid Views { get; }
         Grid DuoViews { get; }
         Grid GhostPanel { get; }
@@ -77,13 +76,11 @@ namespace PlayerTrial
         bool PendingResume { get; set; }
         TimeSpan? PendingRestore { get; set; }
         DateTime RestartClockGuardUtc { get; set; }
-        string? CurrentCamera { get; set; }
         string? ViewCamera { get; set; }
         string? CurrentVideoFile { get; set; }
         string? CurrentVideoFile2 { get; set; }
         bool Media2Ok { get; set; }
         int SecondViewCorrections { get; set; }
-        string SecondViewCamera { get; set; }
         string CardSeq { get; }
         string AppearancePath { get; }
         List<RecordEntry> Catalog { get; }
@@ -94,10 +91,20 @@ namespace PlayerTrial
         Brush RingActiveText { get; }
     }
 
+    /// <summary>Узкая поверхность чтения состояния ракурсов (правило 10, T111f8z; решение (2) строки
+    /// T111f8y–T111f8af): текущий ракурс, число ракурсов и камера второго вида читаются из фичи
+    /// ракурсов, а не через узел IAttemptHost.</summary>
+    internal interface IViewsState
+    {
+        string? CurrentCamera { get; }
+        int ViewCount { get; }
+        string SecondViewCamera { get; }
+    }
+
     /// <summary>Узкая поверхность фичи ракурсов для чужих фич (правило 9 шаблона выноса,
     /// T111f5b3-2): положения карточки, номера камер, ряд ракурсов и источники видов.
     /// Реализует ViewsFeature явно; зовут попытка и карточка записи.</summary>
-    internal interface IViewsActions
+    internal interface IViewsActions : IViewsState
     {
         /// <summary>Доступные положения карточки записи (раздел 13, T108c).</summary>
         List<int> CardViewCameras();
@@ -165,7 +172,24 @@ namespace PlayerTrial
         private void ClosePauseCameraScreens() => Attempt.ClosePauseCameraScreens();
         private void SetStatus(string text) => Card.SetStatus(text);
 
-        private int viewCount { get => host.ViewCount; set => host.ViewCount = value; }
+        // --- Состояние ракурсов (правило 10, T111f8z): хранится во фиче, прежде это были поля окна.
+        // Начальные значения те же, что были у полей окна. ---
+        private string? currentCamera;
+        private int viewCount = 1;
+        private string secondViewCamera = "c03";
+
+        /// <summary>Доступ окна к состоянию ракурсов. Запись извне идёт только от окна: начальные
+        /// значения при старте (appearance.json, --views, --camera2), карточка записи без видео
+        /// (IRecordCardHost.CurrentCamera) и снимки состояний; сама фича пишет свои поля напрямую.</summary>
+        internal string? CurrentCamera { get => currentCamera; set => currentCamera = value; }
+        internal int ViewCount { get => viewCount; set => viewCount = value; }
+        internal string SecondViewCamera { get => secondViewCamera; set => secondViewCamera = value; }
+
+        // --- Явная реализация узкой поверхности чтения (правило 9 шаблона выноса). ---
+        string? IViewsState.CurrentCamera => currentCamera;
+        int IViewsState.ViewCount => viewCount;
+        string IViewsState.SecondViewCamera => secondViewCamera;
+
         private Grid views => host.Views;
         private Grid duoViews => host.DuoViews;
         private Grid ghostPanel => host.GhostPanel;
@@ -188,13 +212,11 @@ namespace PlayerTrial
         private bool pendingResume { get => host.PendingResume; set => host.PendingResume = value; }
         private TimeSpan? pendingRestore { get => host.PendingRestore; set => host.PendingRestore = value; }
         private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
-        private string? currentCamera { get => host.CurrentCamera; set => host.CurrentCamera = value; }
         private string? viewCamera { get => host.ViewCamera; set => host.ViewCamera = value; }
         private string? currentVideoFile { get => host.CurrentVideoFile; set => host.CurrentVideoFile = value; }
         private string? currentVideoFile2 { get => host.CurrentVideoFile2; set => host.CurrentVideoFile2 = value; }
         private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
         private int secondViewCorrections { get => host.SecondViewCorrections; set => host.SecondViewCorrections = value; }
-        private string secondViewCamera { get => host.SecondViewCamera; set => host.SecondViewCamera = value; }
         private string cardSeq => host.CardSeq;
         private string appearancePath => host.AppearancePath;
         private List<RecordEntry> catalog => host.Catalog;

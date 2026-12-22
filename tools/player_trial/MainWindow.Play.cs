@@ -252,9 +252,6 @@ namespace PlayerTrial
         IAttemptClock IAttemptHost.MusicTailClock => attemptMusicTailClock;
         IAttemptClock IAttemptHost.FallbackClock => attemptFallbackClock;
         int IAttemptHost.CountdownIndex => countdownBox.SelectedIndex;
-        string? IAttemptHost.CurrentCamera => currentCamera;
-        int IAttemptHost.ViewCount => viewCount;
-        string IAttemptHost.SecondViewCamera => secondViewCamera;
         double IAttemptHost.FloorYm { get => floorYm; set => floorYm = value; }
         object IAttemptHost.FloorYSync => floorYSync;
         double? IAttemptHost.RawFloorY { get => rawFloorY; set => rawFloorY = value; }

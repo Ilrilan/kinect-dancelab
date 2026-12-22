@@ -118,9 +118,6 @@ namespace DanceLab.View.Tests
         public IAttemptClock MusicTailClock => MusicTailClockValue;
         public IAttemptClock FallbackClock => FallbackClockValue;
         public int CountdownIndex => CountdownIndexValue;
-        public string? CurrentCamera => "c01";
-        public int ViewCount => 1;
-        public string SecondViewCamera => "c03";
         public double FloorYm { get => FloorYmValue; set => FloorYmValue = value; }
         public object FloorYSync => new object();
         public double? RawFloorY { get => RawFloorYValue; set => RawFloorYValue = value; }

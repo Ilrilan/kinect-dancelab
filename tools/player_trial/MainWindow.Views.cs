@@ -61,7 +61,6 @@ namespace PlayerTrial
         // реализация — поля окна остаются закрытыми ---
         void IViewsHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
 
-        int IViewsHost.ViewCount { get => viewCount; set => viewCount = value; }
         Grid IViewsHost.Views => views;
         Grid IViewsHost.DuoViews => duoViews;
         Grid IViewsHost.GhostPanel => ghostPanel;
@@ -84,13 +83,11 @@ namespace PlayerTrial
         bool IViewsHost.PendingResume { get => pendingResume; set => pendingResume = value; }
         TimeSpan? IViewsHost.PendingRestore { get => pendingRestore; set => pendingRestore = value; }
         DateTime IViewsHost.RestartClockGuardUtc { get => restartClockGuardUtc; set => restartClockGuardUtc = value; }
-        string? IViewsHost.CurrentCamera { get => currentCamera; set => currentCamera = value; }
         string? IViewsHost.ViewCamera { get => viewCamera; set => viewCamera = value; }
         string? IViewsHost.CurrentVideoFile { get => currentVideoFile; set => currentVideoFile = value; }
         string? IViewsHost.CurrentVideoFile2 { get => currentVideoFile2; set => currentVideoFile2 = value; }
         bool IViewsHost.Media2Ok { get => media2Ok; set => media2Ok = value; }
         int IViewsHost.SecondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
-        string IViewsHost.SecondViewCamera { get => secondViewCamera; set => secondViewCamera = value; }
         string IViewsHost.CardSeq => cardSeq;
         string IViewsHost.AppearancePath => appearancePath;
         List<RecordEntry> IViewsHost.Catalog => catalog;

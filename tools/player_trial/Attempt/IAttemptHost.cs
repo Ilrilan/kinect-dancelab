@@ -57,9 +57,6 @@ namespace PlayerTrial
         /// <summary>Выбранная длительность отсчёта в «Отсчёт» (индекс списка, T109m5): вход фичи,
         /// контрол окну не передаётся (T111f5e).</summary>
         int CountdownIndex { get; }
-        string? CurrentCamera { get; }
-        int ViewCount { get; }
-        string SecondViewCamera { get; }
 
         // --- пол сцены и калибровка пола (общие с областью сцены) ---
         double FloorYm { get; set; }

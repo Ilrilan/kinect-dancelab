@@ -89,7 +89,6 @@ namespace DanceLab.View.Tests
             public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
             // Поверхности чужих фич — заглушки FakeCard, FakeAttempt, FakeMedia ниже.
 
-            public int ViewCount { get; set; } = 1;
             public Grid Views { get; } = null!;
             public Grid DuoViews { get; } = null!;
             public Grid GhostPanel { get; } = null!;
@@ -112,13 +111,11 @@ namespace DanceLab.View.Tests
             public bool PendingResume { get; set; }
             public TimeSpan? PendingRestore { get; set; }
             public DateTime RestartClockGuardUtc { get; set; }
-            public string? CurrentCamera { get; set; } = "c05";
             public string? ViewCamera { get; set; } = "c09";
             public string? CurrentVideoFile { get; set; }
             public string? CurrentVideoFile2 { get; set; }
             public bool Media2Ok { get; set; }
             public int SecondViewCorrections { get; set; }
-            public string SecondViewCamera { get; set; } = "c02";
             public string CardSeq { get; } = "mXX1";
             public string AppearancePath { get; set; } = string.Empty;
             public List<RecordEntry> Catalog { get; } = new List<RecordEntry>();
@@ -225,6 +222,7 @@ namespace DanceLab.View.Tests
         {
             var (feature, host, _, preGame, _, _, _) = Make();
             host.UiMode = UiMode.Game;
+            feature.SecondViewCamera = "c02"; // состояние ракурсов теперь во фиче: было умолчанием заглушки окна
 
             feature.PickCardView(3);
 
@@ -272,12 +270,12 @@ namespace DanceLab.View.Tests
             var (feature, host, game, _, _, attempt, _) = Make();
             host.UiMode = UiMode.Game;
             host.VideoOk = false;      // запись без видео: меняются только ракурс и экраны
-            host.CurrentCamera = "c05";
+            feature.CurrentCamera = "c05";
 
             feature.VoiceViewAngle(5, onPause: true); // выбор текущего положения
 
             Assert.Contains("ClosePauseCameraScreens", attempt.Calls); // экраны ракурсов закрыты (S55, поверхность хода танца T111f5b3-2)
-            Assert.Equal("c05", host.CurrentCamera); // ракурс не менялся
+            Assert.Equal("c05", feature.CurrentCamera); // ракурс не менялся
             Assert.Empty(game.Calls); // SetCamera не зовётся
         }
 
@@ -286,7 +284,8 @@ namespace DanceLab.View.Tests
         {
             var (feature, host, _, preGame, card, _, media) = Make();
             host.UiMode = UiMode.Debug;
-            host.ViewCount = 1;
+            feature.ViewCount = 1;
+            feature.SecondViewCamera = "c02"; // состояние ракурсов теперь во фиче: было умолчанием заглушки окна
             host.AppearancePath = Path.Combine(root, "appearance.json");
 
             feature.SetViewsCount(1); // число ракурсов не меняется: носитель второго вида не трогается
@@ -295,7 +294,7 @@ namespace DanceLab.View.Tests
             Assert.Empty(card.Calls); // сохранение удалось без сообщений (строка состояния — поверхность карточки)
             Assert.True(File.Exists(host.AppearancePath)); // выбор сохранён в хранилище сразу (S130)
             Assert.Contains("SetViewsState 1 c02", preGame.Calls);
-            Assert.Equal(1, host.ViewCount);
+            Assert.Equal(1, feature.ViewCount);
         }
     }
 }

@@ -128,7 +128,8 @@ namespace PlayerTrial
         /// проверок регрессии.</summary>
         public FrameworkElement RingArrowElement => ringArrow;
         private System.Windows.Shapes.Path ringArrow = null!;
-        private string? currentCamera;
+        // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
+        private string? currentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; }
 
         /// <summary>Выбранный игроком ракурс (c01…c09, specs/player/trial-catalog.md, раздел 13, T108b):
         /// null — не выбран. Пишут кнопки кольца игрового экрана (далее — карточка записи и голос),
@@ -278,7 +279,8 @@ namespace PlayerTrial
         // окно поменьше в правом нижнем углу панели сцены — видео второй камеры (media2) или призрак
         // эталона под углом второй камеры (secondGhost); ведение за основным носителем —
         // UpdateSecondView на тике, часы трека остаются media.Position ---
-        private int viewCount = 1;                // 1 или 2 ракурса эталона (S130): appearance.json, --views перекрывает
+        // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
+        private int viewCount { get => viewsFeature.ViewCount; set => viewsFeature.ViewCount = value; }                // 1 или 2 ракурса эталона (S130): appearance.json, --views перекрывает
         internal int ViewCountForChecks => viewCount; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
         /// <summary>Путь файла настройки вида (T109zc): обычный запуск — AppearanceStore.DefaultPath,
@@ -302,7 +304,8 @@ namespace PlayerTrial
         /// <summary>Наставник ритуала в темпе настройки (S3): один экземпляр на ритуал,
         /// пересоздаётся в ApplyTuning.</summary>
         private RitualLeader ritualLeader = new RitualLeader(TuningSettings.DefaultHoldSec);
-        private string secondViewCamera = "c03";  // камера второго вида (S132): appearance.json, --camera2 перекрывает
+        // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
+        private string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает
         internal string SecondViewCameraForChecks => secondViewCamera; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         private bool media2Ok;                    // носитель второго вида открыл свой файл
         private int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131)
