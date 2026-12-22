@@ -1,0 +1,182 @@
+// T111f8x1: RestartMedia.FromZero без окна (T111f8x1, specs/player/trial-architecture.md):
+// записывающий владелец RecordingOwner (IRestartOwner) и настоящие MediaElement с
+// LoadedBehavior Manual — зондом проверено, что Stop/Play/Close без окна не бросают.
+// Обязательные факты — при MediaOk = false носители гарантированно не трогаются.
+
+using System;
+using System.Collections.Generic;
+using System.Windows.Controls;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Перезапуск носителей с нуля (T111f8x1) без окна: владелец записывает вызовы,
+    /// носители — настоящие MediaElement; создаётся и вызывается в одном STA-потоке.</summary>
+    public class RestartMediaTests
+    {
+        /// <summary>Сущность создаётся и вызывается в одном STA-потоке (владение WPF).</summary>
+        private void Run(Action<RecordingOwner, MediaElement, MediaElement, MediaElement> body)
+        {
+            StaRunner.Run(() =>
+            {
+                var owner = new RecordingOwner();
+                // настоящие носители: Manual — Stop/Play/Close без окна работают (зонд T111f8x1)
+                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                body(owner, media, media2, speedMedia);
+            });
+        }
+
+        /// <summary>Факт 1 (без носителя, игра): поколение выросло на 1, одна строка статуса без
+        /// имени файла, часы резерва перезапущены ровно один раз, остальное не трогается.</summary>
+        [Fact]
+        public void FromZero_NoMedia_Game_IncrementsGenerationAndStatuses()
+        {
+            Run((owner, media, media2, speedMedia) =>
+            {
+                media.Position = TimeSpan.FromSeconds(3); // носитель не трогается: позиция останется
+                owner.CurrentMusicFile = "mLO1.wav";
+                owner.UiMode = UiMode.Game;
+                owner.MediaGeneration = 5;
+                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                Assert.Equal(6, owner.MediaGeneration); // сторож остановлен: поколение выросло на 1
+                Assert.Equal(new[] { "Музыка не открылась. Попытка пойдёт без звука." }, owner.Statuses);
+                Assert.Empty(owner.Diag); // RestartDiag не зовётся
+                Assert.Equal(1, owner.Fallback.Restarts); // часы резерва: ровно один Restart
+                Assert.False(owner.RestartClockWritten || owner.SpeedSoundWritten); // записей RestartClock* и SpeedSound* нет
+                Assert.Equal(3, media.Position.TotalSeconds); // носитель не тронут
+            });
+        }
+
+        /// <summary>Факт 2 (без носителя, отладка): текст статуса с именем файла.</summary>
+        [Fact]
+        public void FromZero_NoMedia_Debug_StatusNamesFile()
+        {
+            Run((owner, media, media2, speedMedia) =>
+            {
+                owner.CurrentMusicFile = "mLO1.wav"; // UiMode.Debug по умолчанию
+                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                Assert.Equal(new[] { "Музыка не открылась: mLO1.wav. Часы трека идут без музыки." }, owner.Statuses);
+                Assert.Equal(1, owner.MediaGeneration); // поколение выросло на 1
+                Assert.Equal(1, owner.Fallback.Restarts);
+                Assert.Empty(owner.Diag);
+                Assert.False(owner.RestartClockWritten || owner.SpeedSoundWritten);
+            });
+        }
+
+        /// <summary>Факт 3 (без носителя, музыки нет): только часы резерва перезапущены.</summary>
+        [Fact]
+        public void FromZero_NoMedia_NoMusic_OnlyFallbackClockRestarts()
+        {
+            Run((owner, media, media2, speedMedia) =>
+            {
+                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                Assert.Equal(0, owner.MediaGeneration); // поколение не меняется
+                Assert.Empty(owner.Statuses); // SetStatus не зовётся
+                Assert.Empty(owner.Diag);
+                Assert.Equal(1, owner.Fallback.Restarts); // часы резерва: ровно один Restart
+                Assert.False(owner.RestartClockWritten || owner.SpeedSoundWritten);
+            });
+        }
+
+        /// <summary>Факт 4 (видео, оба вида: носитель на нуле и рестарт на ходу): Stop+позиция
+        /// нуль — оба вида на нуле, записей RestartClock*/SpeedSound*, диагностики и статуса нет.</summary>
+        [Fact]
+        public void FromZero_Video_PutsBothViewsOnZero()
+        {
+            Run((owner, media, media2, speedMedia) =>
+            {
+                owner.MediaOk = true;
+                owner.VideoOk = true;
+                owner.Media2Ok = true;
+                owner.ViewCount = 2;
+                media.Position = TimeSpan.FromSeconds(7);
+                media2.Position = TimeSpan.FromSeconds(7);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: true);
+                Assert.Equal(0, media.Position.TotalSeconds);
+                Assert.Equal(0, media2.Position.TotalSeconds);
+                media.Position = TimeSpan.FromSeconds(7); // тот же путь при рестарте на ходу
+                media2.Position = TimeSpan.FromSeconds(7);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                Assert.Equal(0, media.Position.TotalSeconds);
+                Assert.Equal(0, media2.Position.TotalSeconds);
+                Assert.False(owner.RestartClockWritten || owner.SpeedSoundWritten); // videoOk: окна защиты нет
+                Assert.Empty(owner.Diag);
+            });
+        }
+
+        /// <summary>Факт 5 (музыка на ходу, второй носитель звука открыт): переоткрытие — источник
+        /// тот же, диагностика «музыка-закрыта» и «второй-закрыт», окно защиты часов открыто,
+        /// второй носитель звука ждёт переоткрытия.</summary>
+        [Fact]
+        public void FromZero_MusicRunning_SpeedSound_ReopensBoth()
+        {
+            Run((owner, media, media2, speedMedia) =>
+            {
+                owner.MediaOk = true;
+                owner.VideoOk = false;
+                owner.SpeedSoundFile = "x.wav";
+                owner.SpeedSoundOpened = true;
+                media.Source = new Uri("file:///C:/tmp/x.wav");
+                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                Assert.Equal(new[] { "музыка-закрыта", "второй-закрыт" }, owner.Diag);
+                Assert.Equal("file:///C:/tmp/x.wav", media.Source!.ToString()); // источник тот же после закрытия
+                Assert.False(owner.SpeedSoundOpened); // второй закрыт: ждёт переоткрытия
+                Assert.Equal("x.wav", owner.SpeedSoundPendingSourceValue);
+                Assert.True(owner.RestartClockWritten); // окно защиты часов открыто
+                Assert.True(owner.SpeedSoundWritten); // SpeedSoundAppliedUtc записан
+            });
+        }
+
+        /// <summary>Факт 6 (носитель на нуле, без видео): окно защиты часов закрыто (MinValue).</summary>
+        [Fact]
+        public void FromZero_NoVideo_AtZero_ClosesClockGuardWindow()
+        {
+            Run((owner, media, media2, speedMedia) =>
+            {
+                owner.MediaOk = true;
+                owner.VideoOk = false;
+                media.Position = TimeSpan.FromSeconds(7);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: true);
+                Assert.Equal(0, media.Position.TotalSeconds);
+                Assert.Equal(DateTime.MinValue, owner.RestartClockGuardUtcValue);
+                Assert.False(owner.SpeedSoundWritten);
+                Assert.Empty(owner.Diag); // ветка музыки не идёт: диагностики нет
+                Assert.Equal(0, owner.Fallback.Restarts);
+            });
+        }
+
+        /// <summary>Записывающий владелец (IRestartOwner): строки статуса, вызовы диагностики,
+        /// факт записи RestartClock*/SpeedSound* и их значения, счётчик поколения.</summary>
+        private sealed class RecordingOwner : IRestartOwner
+        {
+            public List<string> Statuses = new List<string>();
+            public List<string> Diag = new List<string>();
+            public bool RestartClockWritten, SpeedSoundWritten;
+            public DateTime RestartClockGuardUtcValue; public string? SpeedSoundPendingSourceValue;
+            public bool MediaOk { get; set; } public bool Media2Ok { get; set; } public bool VideoOk { get; set; }
+            public int ViewCount { get; set; } = 1; public int MediaGeneration { get; set; }
+            public string? CurrentMusicFile { get; set; } public string? SpeedSoundFile { get; set; }
+            public bool SpeedSoundOpened { get; set; }
+            public DateTime SpeedSoundAppliedUtc { set => SpeedSoundWritten = true; }
+            public string? SpeedSoundPendingSource { set { SpeedSoundWritten = true; SpeedSoundPendingSourceValue = value; } }
+            public DateTime RestartClockGuardUtc { set { RestartClockWritten = true; RestartClockGuardUtcValue = value; } }
+            public DateTime RestartClockStartUtc { set => RestartClockWritten = true; }
+            public int RestartClockFixes { set => RestartClockWritten = true; }
+            public UiMode UiMode { get; set; } = UiMode.Debug;
+            public void RestartDiag(string who, string extra) => Diag.Add(who); public void SetStatus(string text) => Statuses.Add(text);
+            public RecordingClock Fallback { get; } = new RecordingClock();
+            public IAttemptClock FallbackClock => Fallback;
+        }
+
+        /// <summary>Часы резерва с подсчётом перезапусков (IAttemptClock): общий StubAttemptClock
+        /// вызовы не запоминает, поэтому здесь свой класс с счётчиком Restart.</summary>
+        private sealed class RecordingClock : IAttemptClock
+        {
+            public int Restarts;
+            public void SetRate(double rate) { } public void Restart() => Restarts++;
+        }
+    }
+}

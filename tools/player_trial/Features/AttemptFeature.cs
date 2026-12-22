@@ -27,7 +27,7 @@ namespace PlayerTrial
     /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
     /// вложенных типов окна), остальные члены окна — через IAttemptHost. Контролы вида фиче
     /// не передаются (T111f5e, правило 9 шаблона): весь показ — через IAttemptView.</summary>
-    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner
+    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -946,88 +946,7 @@ namespace PlayerTrial
                 StartDuoAttempt();
             }
 
-            if (mediaOk)
-            {
-                if (stoppedAtZero)
-                {
-                    // Отсчёт перезапущен (T109m5) или началось ожидание позы (T109n): носитель
-                    // на нуле и стоит, пуск одним вызовом сделает рестарт по концу отсчёта.
-                    // Stop перед сбросом позиции — тот же квирк T23, что у рестарта после
-                    // MediaEnded (отсчёт попытки может идти с конца)
-                    media.Stop();
-                    media.Position = TimeSpan.Zero;
-                    if (viewCount == 2 && media2Ok)
-                    {
-                        media2.Stop(); // второй вид на нуле и стоит до конца отсчёта (T109zb, как media)
-                        media2.Position = TimeSpan.Zero;
-                    }
-
-                    if (!videoOk)
-                    {
-                        // установка позиции закрывает окно защиты часов (trial-sound.md,
-                        // раздел 4) — как пользовательская перемотка в ResumeFromPause
-                        restartClockGuardUtc = DateTime.MinValue;
-                    }
-                }
-                else if (videoOk)
-                {
-                    // Видео: Stop+Play (квирк T23: после MediaEnded рестарт требует Stop перед
-                    // сбросом позиции). Переоткрытие у видео нестабильно (прогон media 06:00:
-                    // носитель замирал на 0,021 с) и пере-вызывает MediaOpened, который снимает
-                    // паузу гонкой с управлением; у видео Stop+Play стабилен месяцами регрессий
-                    media.Stop();
-                    media.Position = TimeSpan.Zero;
-                    media.Play();
-                    if (viewCount == 2 && media2Ok)
-                    {
-                        media2.Stop(); // «Сначала» действует на оба вида: тот же путь Stop+Play (S131, T109zb)
-                        media2.Position = TimeSpan.Zero;
-                        media2.Play();
-                    }
-                }
-                else
-                {
-                    // Музыка: Stop+Play нестабилен сам по себе (прогоны T106b 05:44-05:57: носитель
-                    // иногда оставался на нуле при «Сначала» с подготовленным звуком и на ступени) —
-                    // надёжный путь тот же, что у сторожа музыки (T91): закрыть и открыть заново
-                    var restartSource = media.Source;
-                    media.Close();
-                    RestartDiag("музыка-закрыта", string.Empty);
-                    media.Source = restartSource;
-                    media.Play();
-                    // Защита часов трека (T106h): после переоткрытия на ступени не 1 носитель в
-                    // первые доли секунды уводит позицию вперёд до ~ступени секунд (скорость
-                    // звукового тракта — обратная ступени, пока не применится SpeedRatio).
-                    // Окно защиты 2 с: позиция не должна опережать линию от нуля больше допуска.
-                    restartClockGuardUtc = DateTime.UtcNow;
-                    restartClockStartUtc = DateTime.MinValue;
-                    restartClockFixes = 0;
-                }
-
-                if (speedSoundFile != null && speedSoundOpened)
-                {
-                    // «Сначала» действует на оба (T106b): второй тоже с нуля — тем же надёжным
-                    // переоткрытием (Stop+Play у играющего элемента нестабилен, прогоны T106b)
-                    speedMedia.Close();
-                    RestartDiag("второй-закрыт", string.Empty);
-                    speedSoundOpened = false;
-                    speedSoundAppliedUtc = DateTime.UtcNow;
-                    speedSoundPendingSource = speedSoundFile;
-                }
-            }
-            else
-            {
-                if (currentMusicFile != null)
-                {
-                    // сторож останавливается: повторное открытие посреди попытки отбросило бы часы трека на ноль
-                    mediaGeneration++;
-                    SetStatus(uiMode == UiMode.Game
-                        ? "Музыка не открылась. Попытка пойдёт без звука."
-                        : "Музыка не открылась: " + currentMusicFile + ". Часы трека идут без музыки.");
-                }
-
-                fallbackClock.Restart();
-            }
+            RestartMedia.FromZero(this, media, media2, speedMedia, stoppedAtZero); // перезапуск носителей с нуля (T111f8x1)
 
             if (gateHere)
             {
@@ -1344,5 +1263,25 @@ namespace PlayerTrial
         string IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
         void IPlaybackOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
         void IPlaybackOwner.ShowFinalOverlayByMode() => ShowFinalOverlayByMode();
+
+        // --- IRestartOwner: узкая поверхность владельца для RestartMedia (T111f8x1, правило 9
+        // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
+        bool IRestartOwner.MediaOk => mediaOk;
+        bool IRestartOwner.Media2Ok => media2Ok;
+        bool IRestartOwner.VideoOk => videoOk;
+        int IRestartOwner.ViewCount => viewCount;
+        string? IRestartOwner.CurrentMusicFile => currentMusicFile;
+        int IRestartOwner.MediaGeneration { get => mediaGeneration; set => mediaGeneration = value; }
+        string? IRestartOwner.SpeedSoundFile => speedSoundFile;
+        bool IRestartOwner.SpeedSoundOpened { get => speedSoundOpened; set => speedSoundOpened = value; }
+        DateTime IRestartOwner.SpeedSoundAppliedUtc { set => speedSoundAppliedUtc = value; }
+        string? IRestartOwner.SpeedSoundPendingSource { set => speedSoundPendingSource = value; }
+        DateTime IRestartOwner.RestartClockGuardUtc { set => restartClockGuardUtc = value; }
+        DateTime IRestartOwner.RestartClockStartUtc { set => restartClockStartUtc = value; }
+        int IRestartOwner.RestartClockFixes { set => restartClockFixes = value; }
+        UiMode IRestartOwner.UiMode => uiMode;
+        void IRestartOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
+        void IRestartOwner.SetStatus(string text) => SetStatus(text);
+        IAttemptClock IRestartOwner.FallbackClock => fallbackClock;
     }
 }
