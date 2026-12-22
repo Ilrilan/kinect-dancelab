@@ -90,9 +90,9 @@
 Переписываются по ходу прогона (читаются через окно в момент проверки):
 `sceneSetupStage`, `sceneSetupPlace`, `sceneSetupRound`, `sceneSetupPauseUntil`,
 `sceneSetupActive`, `sceneSetupAims`, `sceneSetupLastMeanM`: присваивания в
-`MainWindow.SceneSetup.cs` и `Features/SceneSetupFeature.cs`; `scenePath`, `scene` —
+`MainWindow.SceneSetup.cs` и `Features/SceneSetupFeature.cs`; `scenePath`, `scene`:
 `MainWindow.cs`/`MainWindow.Startup.cs`; `gestureDemoPose`: `MainWindow.cs`
-(SceneCheck/Solver); `opts`: парсинг аргументов в старте; `journal` —
+(SceneCheck/Solver); `opts`: парсинг аргументов в старте; `journal`:
 `MainWindow.Capture.cs` (старт/стоп записи); `tuning`: `ApplyTuning`
 (`MainWindow.Settings.cs`/Startup). Не переписываются после создания:
 `preGame`, `shell`, `gestures` (readonly-поля), `voice` (одно присваивание на старте).
