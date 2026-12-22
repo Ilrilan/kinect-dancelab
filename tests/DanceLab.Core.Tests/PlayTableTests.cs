@@ -31,7 +31,10 @@ namespace DanceLab.Core.Tests
                 Assert.True(PlayerFlow.Table.ContainsKey(state), "шага нет в таблице: " + step);
                 foreach (var pair in PlayerFlow.Table[state])
                 {
-                    actual.Add(RowLine(state, pair.Key, pair.Value));
+                    foreach (var edge in pair.Value)
+                    {
+                        actual.Add(RowLine(state, pair.Key, edge));
+                    }
                 }
             }
 
@@ -67,17 +70,20 @@ namespace DanceLab.Core.Tests
         {
             foreach (var row in PlayerFlow.Table.Values)
             {
-                foreach (var edge in row.Values)
+                foreach (var edges in row.Values)
                 {
-                    Assert.Contains(edge.To, (IEnumerable<FlowState>)PlayerFlow.States);
-                    if (edge.AlsoTo == null)
+                    foreach (var edge in edges)
                     {
-                        continue;
-                    }
+                        Assert.Contains(edge.To, (IEnumerable<FlowState>)PlayerFlow.States);
+                        if (edge.AlsoTo == null)
+                        {
+                            continue;
+                        }
 
-                    foreach (var also in edge.AlsoTo)
-                    {
-                        Assert.Contains(also, (IEnumerable<FlowState>)PlayerFlow.States);
+                        foreach (var also in edge.AlsoTo)
+                        {
+                            Assert.Contains(also, (IEnumerable<FlowState>)PlayerFlow.States);
+                        }
                     }
                 }
             }
@@ -89,11 +95,14 @@ namespace DanceLab.Core.Tests
         {
             foreach (var row in PlayerFlow.Table.Values)
             {
-                foreach (var edge in row.Values)
+                foreach (var edges in row.Values)
                 {
-                    if (edge.AlsoTo != null)
+                    foreach (var edge in edges)
                     {
-                        Assert.DoesNotContain(edge.To, edge.AlsoTo);
+                        if (edge.AlsoTo != null)
+                        {
+                            Assert.DoesNotContain(edge.To, edge.AlsoTo);
+                        }
                     }
                 }
             }
@@ -113,11 +122,14 @@ namespace DanceLab.Core.Tests
                     continue;
                 }
 
-                foreach (var edge in stateRow.Value.Values)
+                foreach (var edges in stateRow.Value.Values)
                 {
-                    Assert.False(
-                        edge.Action.StartsWith("Legacy", StringComparison.Ordinal),
-                        "мост остался на ступени Play: " + stateRow.Key.Name + ", " + edge.Action);
+                    foreach (var edge in edges)
+                    {
+                        Assert.False(
+                            edge.Action.StartsWith("Legacy", StringComparison.Ordinal),
+                            "мост остался на ступени Play: " + stateRow.Key.Name + ", " + edge.Action);
+                    }
                 }
             }
         }

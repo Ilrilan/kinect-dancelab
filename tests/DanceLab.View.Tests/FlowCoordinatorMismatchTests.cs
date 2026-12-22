@@ -65,15 +65,15 @@ namespace DanceLab.View.Tests
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
             var login = FlowState.PreGame(PreGameScreen.Login);
             var styles = FlowState.PreGame(PreGameScreen.Styles);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [login] = new Dictionary<FlowKey, FlowEdge>
+                [login] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Cancel, null)] = new FlowEdge(styles, "ShowStyles"),
+                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(styles, "ShowStyles") },
                 },
-                [styles] = new Dictionary<FlowKey, FlowEdge>
+                [styles] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Cancel, null)] = new FlowEdge(login, "ShowMenu"),
+                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(login, "ShowMenu") },
                 },
             };
             var machine = new FlowMachine(table, login);
@@ -123,11 +123,11 @@ namespace DanceLab.View.Tests
             var playing = FlowState.Play(PlaySteps.Playing);
             var paused = FlowState.Play(PlaySteps.Paused);
             var window = paused; // линза окна: шаг, которого автомат не знает
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [playing] = new Dictionary<FlowKey, FlowEdge>
+                [playing] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Cancel, null)] = new FlowEdge(paused, "EnterPause"),
+                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(paused, "EnterPause") },
                 },
             };
             var machine = new FlowMachine(table, playing);
@@ -152,11 +152,11 @@ namespace DanceLab.View.Tests
             var login = FlowState.PreGame(PreGameScreen.Login);
             var styles = FlowState.PreGame(PreGameScreen.Styles);
             var window = styles; // состояния разные, но оба вне ступени Play
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [styles] = new Dictionary<FlowKey, FlowEdge>
+                [styles] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Cancel, null)] = new FlowEdge(login, "ShowMenu"),
+                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(login, "ShowMenu") },
                 },
             };
             var machine = new FlowMachine(table, login);

@@ -120,10 +120,13 @@ namespace DanceLab.View.Tests
                 {
                     foreach (var kind in new[] { CommandKind.Confirm, CommandKind.Cancel })
                     {
-                        if (stateRow.Value.TryGetValue(new FlowKey(kind, null), out var edge))
+                        if (stateRow.Value.TryGetValue(new FlowKey(kind, null), out var edges))
                         {
-                            Assert.True(actions.IsRegistered(edge.Action),
-                                "не зарегистрировано: " + stateRow.Key.Name + ", " + kind + ", " + edge.Action);
+                            foreach (var edge in edges)
+                            {
+                                Assert.True(actions.IsRegistered(edge.Action),
+                                    "не зарегистрировано: " + stateRow.Key.Name + ", " + kind + ", " + edge.Action);
+                            }
                         }
                     }
                 }

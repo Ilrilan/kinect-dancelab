@@ -93,20 +93,30 @@ namespace DanceLab.Core.Flow
     /// <summary>
     /// Одна строка таблицы: команда в состоянии ведёт в именованное состояние и исполняет
     /// действие. AlsoTo (T111f3a) — допустимые исходы, кроме первого (To — ожидаемый);
-    /// null или пусто — исход один.
+    /// null или пусто — исход один. Guard — имя условия строки из PlayerFlow.Guards или
+    /// null (условия нет): строка применяется, только если её условие истинно; на этапе A
+    /// изменения (specs/player/trial-architecture-change.md) условия пусты — Guard всегда
+    /// null. AlsoTo и составные цели временно остаются до этапа B.
     /// </summary>
-    public sealed record FlowEdge(FlowState To, string Action, IReadOnlyList<FlowState>? AlsoTo = null);
+    public sealed record FlowEdge(
+        FlowState To,
+        string Action,
+        IReadOnlyList<FlowState>? AlsoTo = null,
+        string? Guard = null);
 
     /// <summary>
     /// Состояние и команда дают новое состояние и действие; Action — имя действия.
     /// AlsoTo (T111f3b0) — допустимые исходы исполненной строки, кроме ожидаемого To:
     /// координатор сверяет фактическое состояние окна с To или с одним из AlsoTo;
-    /// null или пусто — исход один.
+    /// null или пусто — исход один. Guard — имя условия строки из PlayerFlow.Guards или
+    /// null (условия нет); на этапе A изменения (specs/player/trial-architecture-change.md)
+    /// всегда null.
     /// </summary>
     public sealed record FlowStep(
         FlowState From,
         FlowCommand Command,
         FlowState To,
         string Action,
-        IReadOnlyList<FlowState>? AlsoTo = null);
+        IReadOnlyList<FlowState>? AlsoTo = null,
+        string? Guard = null);
 }

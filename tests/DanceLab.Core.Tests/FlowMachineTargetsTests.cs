@@ -19,11 +19,11 @@ namespace DanceLab.Core.Tests
         {
             var state = FlowState.Play(PlaySteps.PauseCamera);
             var to = FlowState.Play(PlaySteps.PauseMenu);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [state] = new Dictionary<FlowKey, FlowEdge>
+                [state] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(to, "SwitchAngle"),
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new[] { new FlowEdge(to, "SwitchAngle") },
                 },
             };
 
@@ -53,12 +53,12 @@ namespace DanceLab.Core.Tests
             var state = FlowState.Play(PlaySteps.Paused);
             var prefixTo = FlowState.Play(PlaySteps.PauseMenu);
             var exactTo = FlowState.Play(PlaySteps.PauseCamera);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [state] = new Dictionary<FlowKey, FlowEdge>
+                [state] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, Targets.PlayPause)] = new FlowEdge(exactTo, "AttemptPlayPause"),
-                    [new FlowKey(CommandKind.Press, Targets.CameraPrefix)] = new FlowEdge(prefixTo, "SwitchAngle"),
+                    [new FlowKey(CommandKind.Press, Targets.PlayPause)] = new[] { new FlowEdge(exactTo, "AttemptPlayPause") },
+                    [new FlowKey(CommandKind.Press, Targets.CameraPrefix)] = new[] { new FlowEdge(prefixTo, "SwitchAngle") },
                 },
             };
 
@@ -80,11 +80,11 @@ namespace DanceLab.Core.Tests
         public void Send_TargetWithoutColon_OnlyExactRow()
         {
             var state = FlowState.Play(PlaySteps.Paused);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [state] = new Dictionary<FlowKey, FlowEdge>
+                [state] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(state, "SwitchAngle"),
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new[] { new FlowEdge(state, "SwitchAngle") },
                 },
             };
 
@@ -101,11 +101,11 @@ namespace DanceLab.Core.Tests
         {
             var state = FlowState.Play(PlaySteps.PauseCamera);
             var to = FlowState.Play(PlaySteps.PauseMenu);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [state] = new Dictionary<FlowKey, FlowEdge>
+                [state] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(to, "SwitchAngle"),
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new[] { new FlowEdge(to, "SwitchAngle") },
                 },
             };
 
@@ -123,11 +123,11 @@ namespace DanceLab.Core.Tests
         public void Send_NonPressKind_PrefixNotSearched()
         {
             var state = FlowState.Play(PlaySteps.PauseCamera);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [state] = new Dictionary<FlowKey, FlowEdge>
+                [state] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(state, "SwitchAngle"),
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new[] { new FlowEdge(state, "SwitchAngle") },
                 },
             };
 
@@ -148,12 +148,12 @@ namespace DanceLab.Core.Tests
             var state = FlowState.Play(PlaySteps.PauseCamera);
             var exactTo = FlowState.Play(PlaySteps.PauseMenu);
             var prefixTo = FlowState.Play(PlaySteps.Paused);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [state] = new Dictionary<FlowKey, FlowEdge>
+                [state] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, Targets.PauseCamera("c03"))] = new FlowEdge(exactTo, "ExactPick"),
-                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new FlowEdge(prefixTo, "PrefixPick"),
+                    [new FlowKey(CommandKind.Press, Targets.PauseCamera("c03"))] = new[] { new FlowEdge(exactTo, "ExactPick") },
+                    [new FlowKey(CommandKind.Press, Targets.PauseCameraPrefix)] = new[] { new FlowEdge(prefixTo, "PrefixPick") },
                 },
             };
 

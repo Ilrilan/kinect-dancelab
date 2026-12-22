@@ -13,7 +13,7 @@ namespace DanceLab.Core.Flow
     public static partial class PlayerFlow
     {
         /// <summary>Строки экрана положений и экрана «Ракурсы эталона» — по списку контракта.</summary>
-        private static void PlayScreensRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> table)
+        private static void PlayScreensRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> table)
         {
             AddPauseRow(table, PlaySteps.PauseCamera,
                 Cell(CommandKind.Cancel, null, "PauseCameraClose", PlaySteps.PauseMenu + "*"),

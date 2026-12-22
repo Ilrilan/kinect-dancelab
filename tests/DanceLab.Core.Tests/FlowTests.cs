@@ -97,7 +97,8 @@ namespace DanceLab.Core.Tests
             [PreGameScreen.PreviewDone] = PreGameScreen.Record,
         };
 
-        /// <summary>(1) Каждая строка таблицы: Send возвращает шаг с указанными To и Action, машина перешла в To.</summary>
+        /// <summary>(1) Каждая строка таблицы: Send возвращает шаг с указанными To и Action, машина перешла в To.
+        /// Перебор по спискам вариантов (этап A: в каждом списке одна строка).</summary>
         [Fact]
         public void Send_EveryTableRow_ReturnsStepAndMoves()
         {
@@ -105,17 +106,20 @@ namespace DanceLab.Core.Tests
             {
                 foreach (var cell in stateRow.Value)
                 {
-                    var machine = new FlowMachine(PlayerFlow.Table, stateRow.Key);
-                    var command = new FlowCommand(cell.Key.Kind, cell.Key.TargetId, FlowSource.Gesture);
+                    foreach (var edge in cell.Value)
+                    {
+                        var machine = new FlowMachine(PlayerFlow.Table, stateRow.Key);
+                        var command = new FlowCommand(cell.Key.Kind, cell.Key.TargetId, FlowSource.Gesture);
 
-                    var step = machine.Send(command);
+                        var step = machine.Send(command);
 
-                    Assert.NotNull(step);
-                    Assert.Equal(stateRow.Key, step.From);
-                    Assert.Equal(command, step.Command);
-                    Assert.Equal(cell.Value.To, step.To);
-                    Assert.Equal(cell.Value.Action, step.Action);
-                    Assert.Equal(cell.Value.To, machine.State);
+                        Assert.NotNull(step);
+                        Assert.Equal(stateRow.Key, step.From);
+                        Assert.Equal(command, step.Command);
+                        Assert.Equal(edge.To, step.To);
+                        Assert.Equal(edge.Action, step.Action);
+                        Assert.Equal(edge.To, machine.State);
+                    }
                 }
             }
         }
@@ -155,10 +159,13 @@ namespace DanceLab.Core.Tests
             var named = new HashSet<string>();
             foreach (var row in PlayerFlow.Table.Values)
             {
-                foreach (var edge in row.Values)
+                foreach (var edges in row.Values)
                 {
-                    Assert.Contains(edge.Action, PlayerFlow.Actions);
-                    named.Add(edge.Action);
+                    foreach (var edge in edges)
+                    {
+                        Assert.Contains(edge.Action, PlayerFlow.Actions);
+                        named.Add(edge.Action);
+                    }
                 }
             }
 
@@ -172,9 +179,12 @@ namespace DanceLab.Core.Tests
             foreach (var stateRow in PlayerFlow.Table)
             {
                 Assert.Contains(stateRow.Key, PlayerFlow.States);
-                foreach (var edge in stateRow.Value.Values)
+                foreach (var edges in stateRow.Value.Values)
                 {
-                    Assert.Contains(edge.To, PlayerFlow.States);
+                    foreach (var edge in edges)
+                    {
+                        Assert.Contains(edge.To, PlayerFlow.States);
+                    }
                 }
             }
         }
@@ -220,7 +230,7 @@ namespace DanceLab.Core.Tests
         public void EmptyTable_AnyCommand_GivesNull()
         {
             var machine = new FlowMachine(
-                new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>(),
+                new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>(),
                 FlowState.PreGame(PreGameScreen.Login));
 
             foreach (CommandKind kind in Enum.GetValues(typeof(CommandKind)))
@@ -266,7 +276,7 @@ namespace DanceLab.Core.Tests
                 Assert.Contains(from, (IEnumerable<FlowState>)PlayerFlow.States);
                 var row = PlayerFlow.Table[from];
                 Assert.True(row.ContainsKey(new FlowKey(kind, null)), "моста нет: " + from.Name + ", " + kind);
-                var edge = row[new FlowKey(kind, null)];
+                var edge = row[new FlowKey(kind, null)][0];
                 Assert.Equal(action, edge.Action);
                 Assert.StartsWith("Legacy", edge.Action, StringComparison.Ordinal);
                 Assert.Equal(from, edge.To);
@@ -275,11 +285,14 @@ namespace DanceLab.Core.Tests
             var legacyCount = 0;
             foreach (var row in PlayerFlow.Table.Values)
             {
-                foreach (var edge in row.Values)
+                foreach (var edges in row.Values)
                 {
-                    if (edge.Action.StartsWith("Legacy", StringComparison.Ordinal))
+                    foreach (var edge in edges)
                     {
-                        legacyCount++;
+                        if (edge.Action.StartsWith("Legacy", StringComparison.Ordinal))
+                        {
+                            legacyCount++;
+                        }
                     }
                 }
             }
@@ -307,12 +320,12 @@ namespace DanceLab.Core.Tests
             var state = FlowState.PreGame(PreGameScreen.Menu);
             var toA = FlowState.PreGame(PreGameScreen.Styles);
             var toB = FlowState.PreGame(PreGameScreen.Records);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [state] = new Dictionary<FlowKey, FlowEdge>
+                [state] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, "A")] = new FlowEdge(toA, "PressA"),
-                    [new FlowKey(CommandKind.Press, "B")] = new FlowEdge(toB, "PressB"),
+                    [new FlowKey(CommandKind.Press, "A")] = new[] { new FlowEdge(toA, "PressA") },
+                    [new FlowKey(CommandKind.Press, "B")] = new[] { new FlowEdge(toB, "PressB") },
                 },
             };
 
@@ -371,24 +384,27 @@ namespace DanceLab.Core.Tests
             foreach (var stateRow in PlayerFlow.Table)
             {
                 if (stateRow.Key.Stage != Stage.PreGame
-                    || !stateRow.Value.TryGetValue(new FlowKey(CommandKind.Back, null), out var edge))
+                    || !stateRow.Value.TryGetValue(new FlowKey(CommandKind.Back, null), out var edges))
                 {
                     continue;
                 }
 
-                backRows++;
-                if (BackTargets.TryGetValue(stateRow.Key.Screen, out var target))
+                foreach (var edge in edges)
                 {
-                    Assert.Equal("HeaderBack", edge.Action);
-                    Assert.Equal(FlowState.PreGame(target), edge.To);
-                }
-                else
-                {
-                    legacyRows++;
-                    Assert.True(
-                        edge.Action.StartsWith("Legacy", StringComparison.Ordinal),
-                        "условный Back без моста: " + stateRow.Key.Name + ", " + edge.Action);
-                    Assert.Equal(stateRow.Key, edge.To);
+                    backRows++;
+                    if (BackTargets.TryGetValue(stateRow.Key.Screen, out var target))
+                    {
+                        Assert.Equal("HeaderBack", edge.Action);
+                        Assert.Equal(FlowState.PreGame(target), edge.To);
+                    }
+                    else
+                    {
+                        legacyRows++;
+                        Assert.True(
+                            edge.Action.StartsWith("Legacy", StringComparison.Ordinal),
+                            "условный Back без моста: " + stateRow.Key.Name + ", " + edge.Action);
+                        Assert.Equal(stateRow.Key, edge.To);
+                    }
                 }
             }
 
@@ -415,11 +431,14 @@ namespace DanceLab.Core.Tests
 
             foreach (var row in PlayerFlow.Table.Values)
             {
-                foreach (var edge in row.Values)
+                foreach (var edges in row.Values)
                 {
-                    foreach (var name in gone)
+                    foreach (var edge in edges)
                     {
-                        Assert.NotEqual(name, edge.Action);
+                        foreach (var name in gone)
+                        {
+                            Assert.NotEqual(name, edge.Action);
+                        }
                     }
                 }
             }
@@ -429,7 +448,7 @@ namespace DanceLab.Core.Tests
             {
                 foreach (var pair in stateRow.Value)
                 {
-                    if (pair.Value.Action != "ProfileBack")
+                    if (pair.Value[0].Action != "ProfileBack")
                     {
                         continue;
                     }
@@ -442,10 +461,10 @@ namespace DanceLab.Core.Tests
             Assert.Equal(5, profileBackRows); // Cancel: Profile, ProfileDelete, History, NextUp, Measures
             Assert.Equal(
                 "ProfileBack",
-                PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Profile)][new FlowKey(CommandKind.Cancel, null)].Action);
+                PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Profile)][new FlowKey(CommandKind.Cancel, null)][0].Action);
             Assert.Equal(
                 "CardBack",
-                PlayerFlow.Table[FlowState.PreGame(PreGameScreen.PreviewOffer)][new FlowKey(CommandKind.Cancel, null)].Action);
+                PlayerFlow.Table[FlowState.PreGame(PreGameScreen.PreviewOffer)][new FlowKey(CommandKind.Cancel, null)][0].Action);
         }
     }
 }

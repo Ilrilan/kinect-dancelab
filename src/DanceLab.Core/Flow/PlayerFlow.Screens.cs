@@ -13,8 +13,8 @@ namespace DanceLab.Core.Flow
     /// <summary>Часть таблицы: строки экранов до игры (23 экрана; Menu строк не имеет).</summary>
     public static partial class PlayerFlow
     {
-        private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> ScreensRows =
-            new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+        private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> ScreensRows =
+            new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
         {
             // Мосты (действие начинается с Legacy, цель — то же состояние): путь решает прежний код.
             [S(PreGameScreen.Login)] = Row(

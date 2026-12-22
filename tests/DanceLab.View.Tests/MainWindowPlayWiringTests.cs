@@ -103,11 +103,14 @@ namespace DanceLab.View.Tests
                         continue;
                     }
 
-                    foreach (var edge in stateRow.Value.Values)
+                    foreach (var edges in stateRow.Value.Values)
                     {
-                        Assert.True(actions.IsRegistered(edge.Action),
-                            "не зарегистрировано: " + stateRow.Key.Name + ", " + edge.Action);
-                        checkedRows++;
+                        foreach (var edge in edges)
+                        {
+                            Assert.True(actions.IsRegistered(edge.Action),
+                                "не зарегистрировано: " + stateRow.Key.Name + ", " + edge.Action);
+                            checkedRows++;
+                        }
                     }
                 }
 

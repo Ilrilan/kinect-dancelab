@@ -70,10 +70,10 @@ namespace DanceLab.View.Tests
             var paused = FlowState.Play(PlaySteps.Paused);
             var pauseMenu = FlowState.Play(PlaySteps.PauseMenu);
             var resume = new FlowKey(CommandKind.Resume, null);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [playing] = new Dictionary<FlowKey, FlowEdge> { [resume] = new FlowEdge(pauseMenu, "PauseResume") },
-                [pauseMenu] = new Dictionary<FlowKey, FlowEdge> { [resume] = new FlowEdge(pauseMenu, "StayMenu") }, // «тот же шаг»: вторая команда находит строку
+                [playing] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>> { [resume] = new[] { new FlowEdge(pauseMenu, "PauseResume") } },
+                [pauseMenu] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>> { [resume] = new[] { new FlowEdge(pauseMenu, "StayMenu") } }, // «тот же шаг»: вторая команда находит строку
             };
             var machine = new FlowMachine(table, paused);
             var lens = paused; // линза стоит на Paused: поля окна не совпали с шагом фичи

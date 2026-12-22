@@ -58,12 +58,12 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Таблица из одной строки: from | kind → to, действие.</summary>
-        private static Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> Row(
+        private static Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> Row(
             FlowState from, CommandKind kind, FlowState to, string action)
         {
-            return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [from] = new Dictionary<FlowKey, FlowEdge> { [new FlowKey(kind, null)] = new FlowEdge(to, action) },
+                [from] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>> { [new FlowKey(kind, null)] = new[] { new FlowEdge(to, action) } },
             };
         }
 

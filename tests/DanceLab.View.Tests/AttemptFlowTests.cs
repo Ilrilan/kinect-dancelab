@@ -42,13 +42,13 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Строка таблицы Resume: from → PauseMenu, действие кладёт линзу в to (окно сменило поля).</summary>
-        private static Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> Row(FlowState from, FlowState to)
+        private static Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> Row(FlowState from, FlowState to)
         {
-            return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>
+            return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [from] = new Dictionary<FlowKey, FlowEdge>
+                [from] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Resume, null)] = new FlowEdge(to, "PauseResume"),
+                    [new FlowKey(CommandKind.Resume, null)] = new[] { new FlowEdge(to, "PauseResume") },
                 },
             };
         }

@@ -12,7 +12,7 @@ namespace DanceLab.Core.Flow
     public static partial class PlayerFlow
     {
         /// <summary>Строки шагов паузы без меню и экранов — по списку контракта.</summary>
-        private static void PlayPauseRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> table)
+        private static void PlayPauseRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> table)
         {
             AddPauseRow(table, PlaySteps.Paused,
                 Cell(CommandKind.Cancel, null, "PauseResume", PlaySteps.Playing + "|" + PlaySteps.Prepare, SameStep + "|"),

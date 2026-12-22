@@ -18,14 +18,14 @@ namespace DanceLab.Core.Flow
     {
         private const string SameStep = "=same";
 
-        private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> PlayRows =
+        private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PlayRows =
             BuildPlayRows();
 
         /// <summary>Сборка PlayRows по частям: только строки шагов — таблица ступени Play
         /// единственный источник хода танца, корня и строк-мостов на ней нет.</summary>
-        private static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> BuildPlayRows()
+        private static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> BuildPlayRows()
         {
-            var play = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>>();
+            var play = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>();
             PlayStartRows(play);
             PlayPauseRows(play);
             PlayScreensRows(play);
@@ -69,7 +69,7 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Строка обычного шага: пара PlaySteps.State(step) → строка клеток.</summary>
         private static void AddRow(
-            Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> table,
+            Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> table,
             string step,
             params PlayCell[] cells)
         {
@@ -79,7 +79,7 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Строка шага паузы: одно описание на два состояния — без суффикса и с .Stop.</summary>
         private static void AddPauseRow(
-            Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> table,
+            Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> table,
             string pauseStep,
             params PlayCell[] cells)
         {
@@ -91,10 +91,12 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Разворот клеток в строку: ключ — (вид, цель у Press, иначе null); ожидаемый
         /// исход — токен, разрешённый по варианту суффикса (пустой или неизвестный — ошибка);
-        /// AlsoTo — разрешённые токены Also, без повторов и без ожидаемого исхода; пусто — null.</summary>
-        private static IReadOnlyDictionary<FlowKey, FlowEdge> BuildRow(FlowState from, bool stop, PlayCell[] cells)
+        /// AlsoTo — разрешённые токены Also, без повторов и без ожидаемого исхода; пусто — null.
+        /// На каждый ключ кладётся список ровно из одной строки (изменение
+        /// trial-architecture-change.md, этап A: вариантов у клетки пока нет, Guard пуст).</summary>
+        private static IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>> BuildRow(FlowState from, bool stop, PlayCell[] cells)
         {
-            var row = new Dictionary<FlowKey, FlowEdge>(cells.Length);
+            var row = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>(cells.Length);
             foreach (var cell in cells)
             {
                 var to = Resolve(cell.To, from, stop)
@@ -123,7 +125,7 @@ namespace DanceLab.Core.Flow
 
                 row.Add(
                     new FlowKey(cell.Kind, cell.Kind == CommandKind.Press ? cell.Target : null),
-                    new FlowEdge(to, cell.Action, also));
+                    new[] { new FlowEdge(to, cell.Action, also) });
             }
 
             return row;

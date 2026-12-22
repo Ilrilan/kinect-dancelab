@@ -12,7 +12,7 @@ namespace DanceLab.Core.Flow
     public static partial class PlayerFlow
     {
         /// <summary>Строки шагов начала и конца попытки — по списку контракта.</summary>
-        private static void PlayStartRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, FlowEdge>> table)
+        private static void PlayStartRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> table)
         {
             AddRow(table, PlaySteps.WaitStartPose,
                 Cell(CommandKind.Restart, null, "AttemptRestart", SameStep, PlaySteps.Playing),
