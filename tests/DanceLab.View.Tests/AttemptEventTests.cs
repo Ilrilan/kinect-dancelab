@@ -143,7 +143,6 @@ namespace DanceLab.View.Tests
                 Assert.Contains("SetPauseMenu True", view.Calls); // пауза с меню паузы (S103)
                 Assert.Contains("SetPaused True", view.Calls); // носитель на паузе: вызовы вида
                 Assert.Empty(flow.Events); // событие фича сама не подаёт
-                Assert.Empty(flow.Jumps); // шага нет: его пишет автомат
             });
         }
     }

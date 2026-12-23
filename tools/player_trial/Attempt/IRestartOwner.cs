@@ -53,8 +53,6 @@ namespace PlayerTrial
         void SetPauseMenuCore(bool open);
         void ClosePauseCameraScreensCore();
         void UpdatePlayButton();
-        void StepTo(string step);
-        void StepByFlags();
         bool StartGateWanted();
         void TogglePlay();
         void AppendAttemptsForAll(bool done, double sec);

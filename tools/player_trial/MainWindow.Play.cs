@@ -243,16 +243,16 @@ namespace PlayerTrial
         string IAttemptHost.MenuHintText => preGame.MenuHintText;
 
         // --- Поверхность проверок IGameChecks (T111f5a2): записи состояния хода танца от водителей
-        // проверок и снимков. Флаги живут у владельца (AttemptFeature, T111f3-lite) — постановку
-        // шага ведёт AttemptFeature.StagePlay (T111f3c1b); на ступени Play тот же шаг пишет автомат
-        // тем же единственным методом записи (AttemptFlow.Jump, со сверкой с линзой); вне ступени
-        // это данные о носителе (пауза в библиотеке), автомат не трогается. ---
+        // проверок и снимков. Постановку шага ведёт AttemptFeature.StagePlay (T111f3c1b): данные
+        // попытки и данные носителя по шагу; на ступени Play тот же шаг пишется автомату тем же
+        // единственным методом записи FlowMachine.Jump (с задачи C2 изменения автомата прямо из
+        // окна: сверка с полями снята, IAttemptFlow.Jump снят); вне ступени автомат не трогается. ---
         void IGameChecks.StagePlay(string step)
         {
             attemptFeature.StagePlay(step);
             if (stage == Stage.Play)
             {
-                attemptFlow.Jump(step);
+                machine.Jump(FlowState.Play(step));
             }
         }
     }

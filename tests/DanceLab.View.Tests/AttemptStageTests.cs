@@ -1,7 +1,7 @@
 // T111f3c1b: безоконная проверка постановки шага фичей попытки (specs/player/trial-play-states.md,
 // «Этап T111f3c1»): AttemptFeature.StagePlay ставит ровно то, что ставили снятые установщики
 // IGameChecks (Paused, Playing, Countdown, Preview), остальные поля не трогает и шаг автомата не
-// пишет — его ведёт окно (IGameChecks.StagePlay) тем же единственным методом записи (AttemptFlow.Jump).
+// пишет — его ведёт окно (IGameChecks.StagePlay) тем же единственным методом записи FlowMachine.Jump.
 // С задачи C1c-1 изменения автомата (specs/player/trial-architecture-change.md) шесть признаков хода
 // выводятся из шага (AttemptFlags): метод их не пишет, тест ставит шаг двойнику потока; добавлены
 // шаги, где носитель стоит (ожидание позы, меню паузы, экраны паузы): их ставят проверки и снимки.
@@ -52,7 +52,6 @@ namespace DanceLab.View.Tests
                 Assert.True(feature.Paused);
                 Assert.True(feature.PreviewMode); // остальные поля не меняются
                 Assert.Equal(2, feature.CountdownRemaining);
-                Assert.Empty(flow.Jumps); // шаг автомата ведёт окно, этот метод его не пишет
             });
         }
 
@@ -69,7 +68,6 @@ namespace DanceLab.View.Tests
                 Assert.False(feature.Paused);
                 Assert.True(feature.PreviewMode);
                 Assert.Equal(2, feature.CountdownRemaining);
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -85,7 +83,6 @@ namespace DanceLab.View.Tests
                 Assert.Equal(3, feature.CountdownRemaining);
                 Assert.True(feature.Paused);
                 Assert.True(feature.PreviewMode);
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -102,8 +99,7 @@ namespace DanceLab.View.Tests
                 Assert.False(feature.PreviewMode); // признак хода выводится из шага, а шаг этот метод не пишет
                 Assert.True(feature.Paused); // остальные поля не меняются
                 Assert.Equal(2, feature.CountdownRemaining);
-                Assert.Empty(flow.Jumps);
-                flow.Step = PlaySteps.Preview; // шаг ставит окно через AttemptFlow.Jump
+                flow.Step = PlaySteps.Preview; // шаг ставит окно (IGameChecks.StagePlay)
                 Assert.True(feature.PreviewMode);
             });
         }
@@ -121,7 +117,6 @@ namespace DanceLab.View.Tests
                 Assert.True(host.CarrierStateValue.Halted); // данные носителя по шагу
                 Assert.True(feature.Paused); // вне ступени Play признак паузы читает данные носителя
                 Assert.False(feature.FinalShown); // признак итога выводится из шага, а шаг этот метод не пишет
-                Assert.Empty(flow.Jumps); // шаг автомата ведёт окно, этот метод его не пишет
             });
         }
 
@@ -139,7 +134,6 @@ namespace DanceLab.View.Tests
                 Assert.False(feature.Paused);
                 Assert.False(feature.PreviewMode);
                 Assert.Equal(0, feature.CountdownRemaining);
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -160,7 +154,6 @@ namespace DanceLab.View.Tests
                 Assert.True(feature.Paused);
                 Assert.False(feature.PreviewMode); // признак выводится из шага, а шаг этот метод не пишет
                 Assert.Equal(0, feature.CountdownRemaining);
-                Assert.Empty(flow.Jumps); // шаг автомата ведёт окно, этот метод его не пишет
             });
         }
     }

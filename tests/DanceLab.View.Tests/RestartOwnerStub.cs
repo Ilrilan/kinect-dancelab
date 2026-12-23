@@ -14,7 +14,7 @@ namespace DanceLab.View.Tests
     /// RestartDiagClock — настоящий Stopwatch.</summary>
     internal sealed class RecordingRestartOwner : IRestartOwner
     {
-        public List<string> Calls = new List<string>(); public List<string> Steps = new List<string>();
+        public List<string> Calls = new List<string>();
         public (bool Done, double Sec)? AppendAttemptsArgs;
         public bool MediaOk { get; set; } public bool Media2Ok { get; set; } public bool VideoOk { get; set; }
         public bool MusicEnded { get; set; } public bool SpeedSoundOpened { get; set; }
@@ -43,8 +43,6 @@ namespace DanceLab.View.Tests
         public void SetPauseMenuCore(bool open) => Calls.Add("SetPauseMenuCore " + open);
         public void ClosePauseCameraScreensCore() => Calls.Add("ClosePauseCameraScreensCore");
         public void UpdatePlayButton() => Calls.Add("UpdatePlayButton");
-        public void StepTo(string step) { Steps.Add(step); Calls.Add("StepTo " + step); }
-        public void StepByFlags() => Calls.Add("StepByFlags");
         public bool StartGateWanted() => StartGateWantedValue;
         public void TogglePlay() => Calls.Add("TogglePlay");
         public void AppendAttemptsForAll(bool done, double sec) { AppendAttemptsArgs = (done, sec); Calls.Add("AppendAttemptsForAll"); }

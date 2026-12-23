@@ -125,7 +125,6 @@ namespace DanceLab.View.Tests
                 feature.PauseCameraOpen();
                 Assert.Contains(view.Calls, c => c.StartsWith("SetPauseCameraScreens"));
                 Assert.Equal("OpenPauseCamera", view.Calls[view.Calls.Count - 1]);
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -138,7 +137,6 @@ namespace DanceLab.View.Tests
             {
                 feature.PauseCameraClose();
                 Assert.Equal(new[] { "ClosePauseCameraScreens" }, view.Calls);
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -155,7 +153,6 @@ namespace DanceLab.View.Tests
                     view.Calls.IndexOf("SetPauseMenu True") < view.Calls.IndexOf("OpenPauseCamera"),
                     "пауза с меню раньше экрана положений");
                 Assert.Equal("OpenPauseCamera", view.Calls[view.Calls.Count - 1]);
-                Assert.Empty(flow.Jumps);
             });
         }
     }

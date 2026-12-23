@@ -1,9 +1,8 @@
 // T111f3c1a + этап B изменения автомата (specs/player/trial-architecture-change.md): безоконная
 // проверка того, что входы и действия фичи попытки шаг автомата не пишут (specs/player/trial-play-states.md,
-// «Этап T111f3c1»): на ступени Play шаг пишет только автомат. Двойник StubAttemptFlow записывает Jumps
-// (Step пуст вне ступени Play — переходов нет); сводка фичи — как в AttemptEventTests
-// (заглушки IAttemptView/IAttemptHost, STA-поток), окно не создаётся. Сверку с линзой
-// (расхождение «флаги разошлись») здесь не проверяем: у двойника линзы нет, она в AttemptFlowTests.
+// «Этап T111f3c1»): на ступени Play шаг пишет только автомат, у фичи члена записи шага нет
+// (с задачи C2 изменения автомата: IAttemptFlow.Jump снят); Step пуст вне ступени Play — переходов нет.
+// Сводка фичи — как в AttemptEventTests (заглушки IAttemptView/IAttemptHost, STA-поток), окно не создаётся.
 
 using System;
 using System.Windows.Controls;
@@ -35,17 +34,6 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Вне ступени Play (Step пуст) переходов нет: граница контракта T111f3c1.</summary>
-        [Fact]
-        public void OutsidePlayStage_NoJumps()
-        {
-            Run((feature, _, _, flow) =>
-            {
-                feature.SetPauseMenu(true);
-                feature.HideFinalOverlay();
-                Assert.Empty(flow.Jumps);
-            });
-        }
         /// <summary>TogglePlay (B7d): совместимый вход шаг не пишет ни на паузе, ни при
         /// продолжении — на ступени Play в нужный шаг ведёт автомат по строке (S102).</summary>
         [Fact]
@@ -58,7 +46,6 @@ namespace DanceLab.View.Tests
                 flow.Step = "Playing";
                 feature.TogglePlay(); // пауза трека
                 feature.TogglePlay(); // продолжение с места паузы
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -84,7 +71,6 @@ namespace DanceLab.View.Tests
                 host.ClockSecondsValue = 12.5;
                 feature.PreviewEndByPose();
                 Assert.Equal(new[] { "EndPreview False 12.5" }, media.Calls); // конец показа (S106, T109o2)
-                Assert.Empty(flow.Jumps); // шага нет: его пишет автомат
             });
         }
 
@@ -102,7 +88,6 @@ namespace DanceLab.View.Tests
                 feature.RestartFromZero(viaStartGate: true);
                 host.CountdownTimerValue.Start(); // «Сначала» во время отсчёта перезапускает его (T109m5)
                 feature.RestartFromZero();
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -118,11 +103,9 @@ namespace DanceLab.View.Tests
                 host.CarrierStateValue.Halted = true;
                 flow.Step = "PauseMenu";
                 feature.ResumeFromPause();
-                Assert.Empty(flow.Jumps);
                 host.CarrierStateValue.Halted = true;
                 flow.Step = "PauseMenu.Stop";
                 feature.ResumeFromPause();
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -136,7 +119,6 @@ namespace DanceLab.View.Tests
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // итог останавливает носитель безусловно (C1c-2): носителем управляет ядро
                 flow.Step = "Playing";
                 feature.FinishPlayback();
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -151,7 +133,6 @@ namespace DanceLab.View.Tests
                 feature.HideFinalOverlay(); // на паузе
                 flow.Step = "Playing";
                 feature.HideFinalOverlay(); // под карточкой с идущим треком
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -165,7 +146,6 @@ namespace DanceLab.View.Tests
             {
                 feature.OpenPauseViewsScreen();
                 feature.ClosePauseViewsToCamera();
-                Assert.Empty(flow.Jumps);
             });
         }
     }

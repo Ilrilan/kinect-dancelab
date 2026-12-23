@@ -18,7 +18,7 @@ namespace PlayerTrial
         /// <summary>Шаг хода попытки, поставленный водителем (S72, S14, S106, T111f3c1b): водители
         /// ставят и снимают паузу, остаток отсчёта и режим показа именованным шагом PlaySteps
         /// рядом с media.Pause()/Play() (регрессии, снимки, тур); флаги ведёт AttemptFeature.StagePlay,
-        /// на ступени Play тот же шаг пишет автомат (сверка с линзой — AttemptFlow.Jump).</summary>
+        /// на ступени Play тот же шаг пишется автомату из окна (FlowMachine.Jump).</summary>
         void StagePlay(string step);
 
         /// <summary>Носитель открыл файл (trial-sound.md, раздел 2): тур и переоткрытие короткой музыки сбрасывают перед подменой источника.</summary>

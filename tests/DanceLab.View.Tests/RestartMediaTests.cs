@@ -188,8 +188,6 @@ namespace DanceLab.View.Tests
             public void SetPauseMenuCore(bool open) { }
             public void ClosePauseCameraScreensCore() { }
             public void UpdatePlayButton() { }
-            public void StepTo(string step) { }
-            public void StepByFlags() { }
             public bool StartGateWanted() => false;
             public void TogglePlay() { }
             public void AppendAttemptsForAll(bool done, double sec) { }

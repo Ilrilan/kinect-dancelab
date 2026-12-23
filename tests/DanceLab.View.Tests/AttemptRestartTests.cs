@@ -54,7 +54,7 @@ namespace DanceLab.View.Tests
                     Assert.Contains("SetCountdown " + expected, view.Calls);
                     Assert.Contains("SetCountdownOverlay True", view.Calls);
                     Assert.Contains("ShowCountdown " + expected, view.Calls);
-                    Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // таймер пошёл, шага нет
+                    Assert.True(timer.IsEnabled); // таймер пошёл
                 });
             }
         }
@@ -67,18 +67,17 @@ namespace DanceLab.View.Tests
         {
             flow.Step = PlaySteps.Preview; // признак показа выводится из шага (C1c-1)
             restart.RestartFromZero();
-            Assert.Empty(view.Calls); Assert.Empty(owner.Calls); Assert.Empty(owner.Steps);
+            Assert.Empty(view.Calls); Assert.Empty(owner.Calls);
         });
 
-        /// <summary>Факт (B7d-2): вход RestartFromZero шага не пишет — охрана показа и ядро
-        /// без StepTo; исход по прежним условиям проверяют факты 6 и 7.</summary>
+        /// <summary>Факт (B7d-2): вход RestartFromZero шага не пишет — охрана показа и ядро;
+        /// исход по прежним условиям проверяют факты 6 и 7.</summary>
         [Fact]
         public void RestartFromZero_DoesNotWriteStep() => Run((restart, view, owner, state, carrier, timer, flow, flags) =>
         {
             restart.RestartFromZero();
             Assert.False(carrier.Halted); // носитель с нуля и играет
             Assert.Equal(1, owner.Calls.Count(c => c == "UpdatePlayButton"));
-            Assert.Empty(owner.Steps); // шага нет: его пишет автомат по строке
         });
 
         /// <summary>Факт (B4): нуль отсчёта поверх показа — остаток уменьшен на один, таймер
@@ -92,12 +91,12 @@ namespace DanceLab.View.Tests
             Assert.Equal(1, state.CountdownRemaining); // остаток уменьшен на один
             Assert.False(timer.IsEnabled); // часы остановлены
             Assert.Contains("SetCountdownOverlay False", view.Calls); Assert.Contains("ShowCountdown null", view.Calls); // оверлей скрыт
-            Assert.Empty(owner.Steps); Assert.Empty(owner.Calls); Assert.Null(owner.AppendAttemptsArgs); // рестарта нет, шага нет
+            Assert.Empty(owner.Calls); Assert.Null(owner.AppendAttemptsArgs); // рестарта нет
             Assert.Equal(0, owner.Clock.Restarts); // рестарта нет
         });
 
         /// <summary>Факт 6: обёртка рестарта при идущем таймере отсчёта — исход «идёт отсчёт»:
-        /// пауза, отсчёт перезапущен с полного значения, StepTo не звался.</summary>
+        /// пауза, отсчёт перезапущен с полного значения.</summary>
         [Fact]
         public void RestartFromZeroCore_DuringCountdown_RestartsFullCountdown() => Run((restart, view, owner, state, carrier, timer, flow, flags) =>
         {
@@ -105,7 +104,7 @@ namespace DanceLab.View.Tests
             state.CountdownRemaining = 1;
             restart.RestartFromZeroCore();
             Assert.True(carrier.Halted); Assert.Equal(3, state.CountdownRemaining); // пауза; отсчёт с полного значения
-            Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // таймер перезапущен, шага нет
+            Assert.True(timer.IsEnabled); // таймер перезапущен
         });
 
         /// <summary>Факт 7: обёртка рестарта с гейтом при стоящем таймере — исход «ожидание позы»:
@@ -118,7 +117,6 @@ namespace DanceLab.View.Tests
             flow.Step = PlaySteps.WaitStartPose; // исход «ожидание позы»: шаг WaitStartPose ставит автомат по строке рестарта до действия
             Assert.True(flags.StartGate); Assert.True(carrier.Halted); Assert.Equal(0, state.CountdownRemaining);
             Assert.Contains("ShowCountdown null", view.Calls); Assert.Contains("SetCountdownOverlay False", view.Calls);
-            Assert.Empty(owner.Steps);
         });
 
         /// <summary>Факт 10: выход из ожидания начальной позы — ожидание снято автоматом (шаг
@@ -133,7 +131,7 @@ namespace DanceLab.View.Tests
             restart.CountdownRestart();
             Assert.Contains("ShowStartGate False", view.Calls); Assert.Contains("ResetStartGateHold", owner.Calls);
             Assert.Equal(1, owner.Clock.Restarts); // носителя нет: часы резерва снова с нуля
-            Assert.Empty(owner.Steps); Assert.True(timer.IsEnabled); // шага нет (B2), отсчёт пошёл
+            Assert.True(timer.IsEnabled); // отсчёт пошёл
         });
 
         /// <summary>Факт 11: диагностика «Сначала» — одна строка «диаг R#…» в списке владельца,
@@ -169,7 +167,6 @@ namespace DanceLab.View.Tests
         {
             restart.Restart();
             Assert.False(carrier.Halted); Assert.False(flags.StartGate); // носитель с нуля и играет
-            Assert.Empty(owner.Steps); // шага нет: его пишет автомат по строке (B2)
             Assert.Equal(1, owner.Calls.Count(c => c == "UpdatePlayButton"));
         });
 
@@ -182,7 +179,7 @@ namespace DanceLab.View.Tests
             flow.Step = PlaySteps.WaitStartPose; // строка RestartHeld ведёт в ожидание позы до действия
             Assert.True(flags.StartGate); Assert.True(carrier.Halted); // ожидание позы, носитель стоит
             Assert.Equal(0, state.CountdownRemaining);
-            Assert.False(timer.IsEnabled); Assert.Empty(owner.Steps); // отсчёта нет, шага нет
+            Assert.False(timer.IsEnabled); // отсчёта нет
         });
 
         /// <summary>Факт 14 (B2): действие RestartCountdown — полный отсчёт попытки заново:
@@ -193,20 +190,19 @@ namespace DanceLab.View.Tests
             restart.RestartCountdown();
             Assert.True(carrier.Halted); // трек стоит на нуле до конца отсчёта (T109m5)
             Assert.Equal(3, state.CountdownRemaining);
-            Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // таймер пошёл, шага нет
+            Assert.True(timer.IsEnabled); // таймер пошёл
         });
 
         /// <summary>Факт 15 (B2): действие Start — начало попытки отсчётом: чужие группы
-        /// старта, четвёртого StepByFlags нет, остаток 3, таймер идёт, шага нет.</summary>
+        /// старта, остаток 3, таймер идёт.</summary>
         [Fact]
         public void Start_RunsCountdown_NoStep() => Run((restart, view, owner, state, carrier, timer, flow, flags) =>
         {
             restart.Start();
             Assert.Equal(new[] { "HideFinalOverlayCore", "SetPauseMenuCore False", "ClosePauseCameraScreensCore" },
                 owner.Calls.Take(3)); // ядра чужих групп до отсчёта
-            Assert.DoesNotContain("StepByFlags", owner.Calls); // промежуточного шага нет: его пишет автомат (B2)
             Assert.Equal(3, state.CountdownRemaining);
-            Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // отсчёт запущен, шага нет
+            Assert.True(timer.IsEnabled); // отсчёт запущен
         }, withMedia: true); // старт останавливает носитель безусловно (C1c-2): носитель настоящий, без источника
 
         /// <summary>Факт 16 (B2): действие StartHeld — начало попытки через ожидание позы:
@@ -218,7 +214,6 @@ namespace DanceLab.View.Tests
             flow.Step = PlaySteps.WaitStartPose; // строка StartHeld ведёт в ожидание позы до действия
             Assert.True(flags.StartGate); // ожидание начальной позы (S104)
             Assert.DoesNotContain(view.Calls, c => c.StartsWith("SetCountdown ")); Assert.False(timer.IsEnabled); // отсчёта нет
-            Assert.Empty(owner.Steps); // шага нет
         }, withMedia: true); // старт останавливает носитель безусловно (C1c-2): носитель настоящий, без источника
 
         /// <summary>Факт 17 (B2): действия тика шага Countdown — CountdownTickStep при остатке 3:
@@ -233,7 +228,7 @@ namespace DanceLab.View.Tests
             restart.CountdownTickStep();
             Assert.Equal(2, state.CountdownRemaining);
             Assert.Equal(new[] { "SetCountdown 2", "ShowCountdown 2" }, view.Calls);
-            Assert.True(timer.IsEnabled); Assert.Empty(owner.Steps); // таймер не тронут, шага нет
+            Assert.True(timer.IsEnabled); // таймер не тронут
 
             view.Calls.Clear();
             state.CountdownRemaining = 1;
@@ -241,7 +236,7 @@ namespace DanceLab.View.Tests
             owner.SoloBody.CoverageSum = 2; owner.SoloBody.CoverageCount = 3;
             restart.CountdownEnd();
             Assert.Contains("SetCountdownOverlay False", view.Calls); Assert.Contains("ShowCountdown null", view.Calls);
-            Assert.False(carrier.Halted); Assert.Empty(owner.Steps); // пауза снята, шага нет
+            Assert.False(carrier.Halted); // пауза снята
             Assert.Null(owner.SoloBody.LastScore); // оценка сброшена
             Assert.True(double.IsNaN(owner.SoloBody.LastScoredT));
             Assert.Equal(0, owner.SoloBody.CoverageSum); Assert.Equal(0, owner.SoloBody.CoverageCount);

@@ -70,7 +70,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(new[] { "SetPauseMenu False" }, view.Calls); // закрытие подсказку не ставит
         });
 
-        /// <summary>Факт 3 (B7d): вход меню паузы шага не пишет — ни через StepTo, ни по полям;
+        /// <summary>Факт 3 (B7d): вход меню паузы шага не пишет — ни по полям;
         /// признак меню выводится из шага автомата (C1c-1): тест ставит шаг, как автомат до действия.</summary>
         [Fact]
         public void SetPauseMenu_DoesNotWriteStep() => Run((playback, view, owner, state, carrier, flow, flags) =>
@@ -81,7 +81,6 @@ namespace DanceLab.View.Tests
             playback.SetPauseMenu(false);
             flow.Step = PlaySteps.Playing; // строка Resume ведёт в Playing до действия
             Assert.False(flags.PauseMenuOpen);
-            Assert.Empty(owner.Steps);
             Assert.Empty(owner.Calls);
         });
 
@@ -118,7 +117,6 @@ namespace DanceLab.View.Tests
             flow.Step = PlaySteps.Prepare; // строка ResumeWithRollback ведёт в Prepare до действия: шаг даёт признак «Приготовиться»
             Assert.True(flags.ResumeCountdown);
             Assert.Equal(3, state.CountdownRemaining);
-            Assert.Empty(owner.Steps); // шаг не пишет (B7d)
             view.Calls.Clear(); owner.Calls.Clear();
             carrier.Halted = true; flow.Step = PlaySteps.Final; // пауза с итогом
             playback.PlayOrResume(); // пауза с итогом: TogglePlay молчит по охране носителя
@@ -149,7 +147,6 @@ namespace DanceLab.View.Tests
             playback.FinishPlayback();
             Assert.Equal((true, 12.5), owner.EndPreviewArgs); // часы владельца
             Assert.Null(owner.AppendAttemptsArgs); // итог не пишется
-            Assert.Empty(owner.Steps); // StepTo не зовётся
             Assert.Empty(view.Calls);
         });
 
@@ -164,7 +161,6 @@ namespace DanceLab.View.Tests
             playback.FinishPlayback();
             Assert.Equal(7.25, state.FinalDurationSec);
             Assert.Equal((true, 7.25), owner.AppendAttemptsArgs); // те же часы владельца
-            Assert.Empty(owner.Steps); // шаг не пишет (B7d): его пишет автомат по строке AttemptFinish
             Assert.Contains("ClosePauseCameraScreensCore", owner.Calls);
             Assert.Contains("ShowFinalOverlayByMode", owner.Calls);
             Assert.Equal(new[] { "SetPlayButton True", "SetPlaying False", "SetPaused True" }, view.Calls);
@@ -184,7 +180,6 @@ namespace DanceLab.View.Tests
             Assert.Contains("ClosePauseCameraScreensCore", owner.Calls);
             Assert.Contains("ShowFinalOverlayByMode", owner.Calls);
             Assert.Equal(new[] { "SetPlayButton True", "SetPlaying False", "SetPaused True" }, view.Calls);
-            Assert.Empty(owner.Steps); // шага нет: его пишет автомат (B4)
         });
 
         /// <summary>Факт (B4): конец носителя в показе — владельцу пришёл EndPreview с done = true,
@@ -197,7 +192,6 @@ namespace DanceLab.View.Tests
             playback.PreviewEndByCarrier();
             Assert.Equal((true, 12.5), owner.EndPreviewArgs); // конец показа с итогом «просмотрен» (S106)
             Assert.Null(owner.AppendAttemptsArgs); // итог не пишется
-            Assert.Empty(owner.Steps); // шага нет: его пишет автомат (B4)
             Assert.Empty(view.Calls);
         });
 
@@ -213,7 +207,6 @@ namespace DanceLab.View.Tests
             Assert.True(flags.PauseMenuOpen);
             Assert.Contains("SetPauseMenu True", view.Calls);
             Assert.Contains("SetPlayButton True", view.Calls);
-            Assert.Empty(owner.Steps);
         });
 
         /// <summary>Факт (B1): действие Resume — продолжение с места: отметка отката снята,
@@ -229,7 +222,6 @@ namespace DanceLab.View.Tests
             Assert.False(flags.PauseMenuOpen);
             Assert.Contains("ClosePauseCameraScreensCore", owner.Calls);
             Assert.Contains("SetPlayButton False", view.Calls);
-            Assert.Empty(owner.Steps);
         });
 
         /// <summary>Факт (B1): действие ResumeTail — часы хвоста пущены со скоростью владельца,
@@ -244,7 +236,6 @@ namespace DanceLab.View.Tests
             Assert.False(flags.StopPoseRollback);
             Assert.False(flags.PauseMenuOpen);
             Assert.Equal(owner.SpeedFactor, owner.TailClock.LastRate); // часы хвоста идут (S4, T98c)
-            Assert.Empty(owner.Steps);
         });
 
         /// <summary>Факт (B1): действие ResumeWithRollback — прежний путь «Продолжить» с откатом:
@@ -260,7 +251,6 @@ namespace DanceLab.View.Tests
             Assert.Equal(3, state.CountdownRemaining);
             Assert.True(carrier.Halted); // пуска нет: отсчёт «Приготовиться» (S102)
             Assert.Contains("ShowPrepare Приготовиться", view.Calls);
-            Assert.Empty(owner.Steps);
         });
 
         /// <summary>Факт (B1): действия PrepareEnd, PrepareEndTail и PrepareEndHalted — конец
@@ -277,7 +267,6 @@ namespace DanceLab.View.Tests
             Assert.False(flags.ResumeCountdown); // отметка «Приготовиться» снята
             Assert.False(carrier.Halted); // обычный пуск
             Assert.Contains("ShowPrepare null", view.Calls);
-            Assert.Empty(owner.Steps);
 
             carrier.Halted = true; flow.Step = PlaySteps.Prepare; state.CountdownRemaining = 1;
             flow.Step = PlaySteps.Playing; // строка PrepareEndTail ведёт в Playing до действия
@@ -285,14 +274,12 @@ namespace DanceLab.View.Tests
             Assert.Equal(0, state.CountdownRemaining);
             Assert.False(carrier.Halted);
             Assert.Equal(owner.SpeedFactor, owner.TailClock.LastRate); // часы хвоста
-            Assert.Empty(owner.Steps);
 
             carrier.Halted = true; flow.Step = PlaySteps.Prepare; state.CountdownRemaining = 1;
             flow.Step = PlaySteps.Paused; // строка PrepareEndHalted (носитель закрыт) ведёт в Paused до действия
             playback.PrepareEndHalted();
             Assert.Equal(0, state.CountdownRemaining);
             Assert.True(carrier.Halted); // носитель не открыт: пуск не нужен
-            Assert.Empty(owner.Steps);
         });
 
         /// <summary>Факт (B1): путь RestartFromEnd — подготовка продолжения и пуск с нуля через
@@ -305,7 +292,6 @@ namespace DanceLab.View.Tests
             playback.PrepareEndRestart(); // тот же шов, что у RestartFromEnd фичи
             Assert.Contains("RestartFromZeroByEffect", owner.Calls);
             Assert.False(flags.PauseMenuOpen); // ResumePrep
-            Assert.Empty(owner.Steps);
         });
 
         /// <summary>Факт (B3): действие PauseFromStopPose — пауза с отметкой отката и меню,
@@ -319,13 +305,12 @@ namespace DanceLab.View.Tests
             Assert.True(flags.StopPoseRollback);
             Assert.True(flags.PauseMenuOpen);
             Assert.Contains("SetPlayButton True", view.Calls);
-            Assert.Empty(owner.Steps);
         });
 
         /// <summary>Записывающий владелец (IPlaybackOwner): читаемые флаги и вызовы тел AttemptPlayback.</summary>
         private sealed class RecordingOwner : IPlaybackOwner
         {
-            public List<string> Calls = new List<string>(); public List<string> Steps = new List<string>();
+            public List<string> Calls = new List<string>();
             public (bool Done, double Sec)? EndPreviewArgs, AppendAttemptsArgs;
             public bool MediaOk { get; set; } public bool Media2Ok { get; set; } public bool VideoOk { get; set; }
             public bool MusicEnded { get; set; } public bool SpeedSoundOpened { get; set; }
@@ -340,8 +325,6 @@ namespace DanceLab.View.Tests
             public void EndPreview(bool done, double sec) { EndPreviewArgs = (done, sec); Calls.Add("EndPreview"); }
             public void AppendAttemptsForAll(bool done, double sec) { AppendAttemptsArgs = (done, sec); Calls.Add("AppendAttemptsForAll"); }
             public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
-            public void StepTo(string step) { Steps.Add(step); Calls.Add("StepTo " + step); }
-            public void StepByFlags() => Calls.Add("StepByFlags");
             public void RestartFromZeroCore(bool viaStartGate) { } // в фактах не зовётся: ветки с носителем закрыты охранами
             public void RestartFromZeroByEffect(string fromStep) => Calls.Add("RestartFromZeroByEffect"); // пуск с нуля действием Restart задачи B2 (B1)
             public void ClosePauseCameraScreensCore() => Calls.Add("ClosePauseCameraScreensCore");

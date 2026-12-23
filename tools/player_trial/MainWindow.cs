@@ -1642,7 +1642,7 @@ namespace PlayerTrial
                     }
                 },
                 inputOptions);
-            attemptFlow = new AttemptFlow(userInput, machine, ReadFlowState, coordinator); // события попытки и шаг автомата (T111f3b4+T111f3c1a): автомат, линза и координатор созданы выше; до RegisterFlowActions и до первого обращения фичи
+            attemptFlow = new AttemptFlow(userInput, machine, coordinator); // события попытки (T111f3b4+T111f3c1a): автомат и координатор созданы выше; до RegisterFlowActions и до первого обращения фичи
             RegisterFlowActions();
             RegisterFlowGuards();
             gestureInput = new GestureInput(gestures, userInput, journal); // кивок и покачивание идут через общий вход: подписки окна на Shake и FreeNod сняты (T111f2b2)

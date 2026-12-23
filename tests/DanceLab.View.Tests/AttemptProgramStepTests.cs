@@ -45,7 +45,6 @@ namespace DanceLab.View.Tests
                 host.CarrierStateValue.Halted = true; // носитель стоял
                 ((IAttemptActions)feature).ResetForNewRecord();
                 Assert.False(host.CarrierStateValue.Halted); // пауза носителя снята: это данные носителя, шаг их не выводит
-                Assert.Empty(flow.Jumps);
                 Assert.Empty(flow.ProgramNotes);
             });
         }
@@ -59,7 +58,6 @@ namespace DanceLab.View.Tests
                 host.CarrierStateValue.Halted = true;
                 ((IAttemptActions)feature).ResetForNewRecord();
                 Assert.False(feature.Paused); // вне ступени Play признак паузы читает данные носителя
-                Assert.Empty(flow.Jumps);
                 Assert.Empty(flow.ProgramNotes);
             });
         }
@@ -76,7 +74,6 @@ namespace DanceLab.View.Tests
                 Assert.True(feature.PreviewMode);
                 Assert.Equal(new[] { PlaySteps.Preview }, flow.ProgramNotes.Select(p => p.Step).ToArray());
                 Assert.Equal("показ", flow.ProgramNotes[0].Reason);
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -91,7 +88,6 @@ namespace DanceLab.View.Tests
                 Assert.True(feature.PreviewMode);
                 Assert.Equal(new[] { PlaySteps.Preview }, flow.ProgramNotes.Select(p => p.Step).ToArray());
                 Assert.Equal("показ", flow.ProgramNotes[0].Reason);
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -107,7 +103,6 @@ namespace DanceLab.View.Tests
                 flow.Step = string.Empty; // автомат уже ведёт на экран после показа: цель строки PreGame.PreviewDone
                 ((IAttemptActions)feature).PreviewEnded();
                 Assert.False(feature.PreviewMode);
-                Assert.Empty(flow.Jumps);
                 Assert.Empty(flow.ProgramNotes);
             });
         }
@@ -120,7 +115,6 @@ namespace DanceLab.View.Tests
             {
                 ((IAttemptActions)feature).PreviewEnded();
                 Assert.False(feature.PreviewMode);
-                Assert.Empty(flow.Jumps);
                 Assert.Empty(flow.ProgramNotes);
             });
         }
@@ -138,7 +132,6 @@ namespace DanceLab.View.Tests
                 Assert.Equal(new[] { PlaySteps.Countdown }, flow.ProgramNotes.Select(p => p.Step).ToArray());
                 Assert.Equal("попытка: старт", flow.ProgramNotes[0].Reason);
                 Assert.Equal(PlaySteps.Countdown, host.BodySteps[0]); // шаг написан до тела
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -156,7 +149,6 @@ namespace DanceLab.View.Tests
                 Assert.Equal(new[] { PlaySteps.WaitStartPose }, flow.ProgramNotes.Select(p => p.Step).ToArray());
                 Assert.Equal(PlaySteps.WaitStartPose, host.BodySteps[0]); // шаг написан до тела
                 Assert.Equal("попытка: ожидание начальной позы", flow.ProgramNotes[0].Reason);
-                Assert.Empty(flow.Jumps);
             });
         }
 
@@ -168,11 +160,9 @@ namespace DanceLab.View.Tests
             {
                 flow.Step = PlaySteps.Playing; // фича «на ступени»
                 feature.SetPauseMenu(true); // меню открыто (S103); шаг вход не пишет (B7d-1)
-                flow.Jumps.Clear(); // факт — сам LeaveToPreGame: записей после него быть не должно
                 view.Calls.Clear();
                 ((IAttemptActions)feature).LeaveToPreGame();
                 Assert.False(feature.PauseMenuOpen);
-                Assert.Empty(flow.Jumps); // записи шага нет
             });
         }
     }
