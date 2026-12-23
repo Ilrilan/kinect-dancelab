@@ -1093,11 +1093,25 @@ namespace PlayerTrial
             game.SetPreview(false);
         }
 
-        void IAttemptActions.ResumeOrHold(bool resume) => paused = !resume;
+        void IAttemptActions.ResumeOrHold(bool resume)
+        {
+            var target = !resume;
+            if (target != paused)
+            {
+                journal?.Reason("смена ракурса"); // носитель открыт после смены ракурса: пауза или пуск не от ввода (B7e, контракт «Явные причины»)
+            }
+
+            paused = target;
+        }
 
         bool IAttemptActions.HoldAtZero(bool previewScreenOpen)
         {
             var hold = startGate || previewScreenOpen;
+            if (hold != paused)
+            {
+                journal?.Reason("носитель открыт"); // пауза или пуск при открытии носителя не от ввода (B7e, контракт «Явные причины»)
+            }
+
             paused = hold;
             return hold;
         }

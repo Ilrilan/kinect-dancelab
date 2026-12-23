@@ -982,6 +982,11 @@ namespace PlayerTrial
                     shell.UpdateLayout();
                     Assert(preGame.CurrentScreen == PreGameScreen.Record, "карточка записи открыта для показа",
                         "screen=" + preGame.CurrentScreen);
+                    // носитель открыт до «Старта» карточки (долг доказательства A3, B7e): паузу за экраном
+                    // показа ставит обработчик нажатия, и журнал шага не зависит от времени открытия носителя
+                    var offerOpened = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
+                    Assert(offerOpened, "носитель открыт до первого «Старта» карточки",
+                        offerOpened ? "mediaOk=True" : "таймаут 15 с, mediaOk=False");
                     var offerStartButton = FindButtonByText(preGame.GestureRoot!, "Старт");
                     Assert(offerStartButton != null, "«Старт» карточки найден перед предложением показа",
                         "кнопка=" + (offerStartButton != null));
@@ -1008,6 +1013,9 @@ namespace PlayerTrial
                         "покачивание на предложении ведёт на карточку записи",
                         "screen=" + preGame.CurrentScreen + ", stage=" + stage);
                     previewOfferShownSeq = null;
+                    var offerOpenedAgain = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15)); // первый «Старт» перезагрузил носитель (B7e)
+                    Assert(offerOpenedAgain, "носитель открыт до повторного «Старта» после покачивания",
+                        offerOpenedAgain ? "mediaOk=True" : "таймаут 15 с, mediaOk=False");
                     var offerStartButtonAgain = FindButtonByText(preGame.GestureRoot!, "Старт");
                     Assert(offerStartButtonAgain != null, "«Старт» карточки найден после возврата с предложения",
                         "кнопка=" + (offerStartButtonAgain != null));
@@ -1076,6 +1084,9 @@ namespace PlayerTrial
 
                     // повторный «Старт» предложения не открывает (строка с preview в истории)
                     OpenRecord(opts.Seq);
+                    var repeatOpened = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15)); // B7e
+                    Assert(repeatOpened, "носитель открыт до повторного «Старта» без предложения",
+                        repeatOpened ? "mediaOk=True" : "таймаут 15 с, mediaOk=False");
                     var repeatStartButton = FindButtonByText(preGame.GestureRoot!, "Старт");
                     Assert(repeatStartButton != null, "«Старт» карточки найден для повтора",
                         "кнопка=" + (repeatStartButton != null));
@@ -1093,6 +1104,9 @@ namespace PlayerTrial
                     BackToLibrary();
                     OpenRecord(opts.Seq);
                     shell.UpdateLayout();
+                    var offerOpened2 = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15)); // B7e
+                    Assert(offerOpened2, "носитель открыт до «Старта» перед вторым показом",
+                        offerOpened2 ? "mediaOk=True" : "таймаут 15 с, mediaOk=False");
                     var offerStartButton2 = FindButtonByText(preGame.GestureRoot!, "Старт");
                     Assert(offerStartButton2 != null, "«Старт» карточки найден перед вторым показом",
                         "кнопка=" + (offerStartButton2 != null));

@@ -39,12 +39,14 @@ namespace PlayerTrial
         void PreviewEnded();
 
         /// <summary>Носитель открылся после смены ракурса (окно, MediaOpened, ветка pendingRestore):
-        /// пауза снята или поставлена по resume; media.Play()/Pause() остаются в обработчике.</summary>
+        /// пауза снята или поставлена по resume; media.Play()/Pause() остаются в обработчике.
+        /// Изменение паузы пишет в журнал явную причину «смена ракурса» (B7e).</summary>
         void ResumeOrHold(bool resume);
 
         /// <summary>Носитель открылся в ожидании (окно, MediaOpened, ветка ожидания): пауза под
         /// ожидание начальной позы или экран показа; true — носитель держится на нуле.
-        /// Экран показа (stage PreGame и экран PreviewOffer/PreviewDone) считает окно.</summary>
+        /// Экран показа (stage PreGame и экран PreviewOffer/PreviewDone) считает окно.
+        /// Изменение паузы пишет в журнал явную причину «носитель открыт» (B7e).</summary>
         bool HoldAtZero(bool previewScreenOpen);
 
         /// <summary>Кнопка «Плей/Пауза» и игровое оформление по флагам хода (S102): носители

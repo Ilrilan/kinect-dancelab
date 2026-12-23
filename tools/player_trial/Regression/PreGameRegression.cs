@@ -165,6 +165,7 @@ namespace PlayerTrial
                 await WaitFor(() => countdownRemaining <= 0, TimeSpan.FromSeconds(8));
                 if (mediaOk && !paused)
                 {
+                    journal?.Reason("регрессия"); // паузу ставит проверка напрямую: причина по контракту «Регрессии» (B7e)
                     media.Pause();
                     Checks.StagePlay(PlaySteps.Paused);
                     UpdatePlayButton();
@@ -195,6 +196,7 @@ namespace PlayerTrial
                     "paused=" + paused + ", countdown=" + countdownRemaining);
                 if (mediaOk && !paused)
                 {
+                    journal?.Reason("регрессия"); // паузу ставит проверка напрямую: причина по контракту «Регрессии» (B7e)
                     media.Pause();
                     Checks.StagePlay(PlaySteps.Paused);
                     UpdatePlayButton();
