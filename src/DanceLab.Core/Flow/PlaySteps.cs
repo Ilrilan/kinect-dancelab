@@ -121,6 +121,30 @@ namespace DanceLab.Core.Flow
             return IsPlayStep(name) && name != Playing && name != Preview;
         }
 
+        /// <summary>Шаг — показ записи (Preview). Пустое и чужое имя — false.</summary>
+        public static bool IsPreview(string? name)
+        {
+            return name == Preview;
+        }
+
+        /// <summary>Шаг — итоги (Final). Пустое и чужое имя — false.</summary>
+        public static bool IsFinal(string? name)
+        {
+            return name == Final;
+        }
+
+        /// <summary>Шаг — ожидание начальной позы (WaitStartPose). Пустое и чужое имя — false.</summary>
+        public static bool IsWaitingStartPose(string? name)
+        {
+            return name == WaitStartPose;
+        }
+
+        /// <summary>Шаг — «Приготовиться» с отсчётом после отката (Prepare). Пустое и чужое имя — false.</summary>
+        public static bool IsPrepare(string? name)
+        {
+            return name == Prepare;
+        }
+
         /// <summary>Шаг слоя меню паузы: меню открыто само или под экраном ракурсов (PauseMenu,
         /// PauseCamera, PauseViews, с суффиксом .Stop и без). Пустое и чужое имя — false.</summary>
         public static bool IsMenuLayer(string? name)

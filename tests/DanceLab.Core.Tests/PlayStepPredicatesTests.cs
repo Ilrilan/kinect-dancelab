@@ -1,14 +1,17 @@
 // T111f3c2a: тесты ядра — признаки шага ступени Play (specs/player/trial-play-states.md,
 // «Этап T111f3c2»): CarrierHalted и IsMenuLayer над именем шага. Отдельный файл: файл
 // PlayStepsTests.cs близок к порогу в 150 строк.
+// С задачи C1a изменения автомата (specs/player/trial-architecture-change.md): четыре предиката
+// одного шага (IsPreview, IsFinal, IsWaitingStartPose, IsPrepare), факт (3).
 
+using System;
 using System.Linq;
 using DanceLab.Core.Flow;
 using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Ядро, Flow (T111f3c2a): признаки шага ступени Play — CarrierHalted, IsMenuLayer.</summary>
+    /// <summary>Ядро, Flow (T111f3c2a): признаки шага ступени Play — CarrierHalted, IsMenuLayer, IsPreview, IsFinal, IsWaitingStartPose, IsPrepare.</summary>
     public class PlayStepPredicatesTests
     {
         /// <summary>(1) CarrierHalted — ложь для Playing, Preview, пустой строки и null;
@@ -57,6 +60,34 @@ namespace DanceLab.Core.Tests
             })
             {
                 Assert.False(PlaySteps.IsMenuLayer(name), name ?? "null");
+            }
+        }
+
+        /// <summary>(3) IsPreview, IsFinal, IsWaitingStartPose, IsPrepare: таблица по всем 14 именам
+        /// из All и по пустой строке, null и чужим именам. Каждый предикат истинен ровно на одном
+        /// шаге, на остальных тринадцати ложен.</summary>
+        [Fact]
+        public void FourStepPredicates_TrueExactlyOnTheirOwnStep()
+        {
+            var cases = new (string TrueName, Func<string?, bool> Predicate)[]
+            {
+                (PlaySteps.Preview, PlaySteps.IsPreview),
+                (PlaySteps.Final, PlaySteps.IsFinal),
+                (PlaySteps.WaitStartPose, PlaySteps.IsWaitingStartPose),
+                (PlaySteps.Prepare, PlaySteps.IsPrepare),
+            };
+
+            foreach (var (trueName, predicate) in cases)
+            {
+                foreach (var name in PlaySteps.All)
+                {
+                    Assert.True(predicate(name) == (name == trueName), predicate.Method.Name + " " + name);
+                }
+
+                foreach (var name in new string?[] { string.Empty, null, "Playing.Stop", "preview" })
+                {
+                    Assert.False(predicate(name), predicate.Method.Name + " " + (name ?? "null"));
+                }
             }
         }
     }

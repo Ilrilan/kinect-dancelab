@@ -723,6 +723,7 @@ namespace PlayerTrial
                 // попытку; попытка стартует клавишей R, по образцу регрессий music и ui
                 LoadRecord(opts.Seq);
                 ShowPreGame(false);
+                Checks.StagePlay(PlaySteps.Paused); // игра стоит без отсчёта: шаг ставит проверка до клавиши R, строку Restart ведёт автомат (C0)
                 var mediaReady = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
                 Say("шаг=игра stage=" + stage + " track=" + (track != null ? "загружен" : "нет")
                     + " mediaOk=" + mediaOk + " videoOk=" + videoOk);
@@ -733,7 +734,6 @@ namespace PlayerTrial
 
                 // попытка с нуля: R рестартует носитель и заново закрепляет игроков, счётчики пустые;
                 // проверки идут сразу после клавиши — демо-счёт начинается с первого же тика
-                Checks.StagePlay(paused ? PlaySteps.Paused : PlaySteps.Playing); // игра открыта без отсчёта: автомат ставится на шаг, который описывают флаги окна, прямо перед клавишей R; строку Restart ведёт автомат (C0)
                 SendKey(Key.R);
                 Assert(ClockSeconds() < 1.0, "после старт-R время трека меньше секунды",
                     "clock=" + ClockSeconds().ToString("0.000", inv));
@@ -963,8 +963,8 @@ namespace PlayerTrial
                 var rightLastBefore = duoPlayers[1].LastScore;
                 LoadRecord(opts.Seq); // в игру теми же шагами, что «Старт» карточки, без отсчёта (см. шаг 11)
                 ShowPreGame(false);
+                Checks.StagePlay(PlaySteps.Paused); // игра стоит без отсчёта: шаг ставит проверка до клавиши R, строку Restart ведёт автомат (C0)
                 var inGameSolo = await WaitFor(() => stage == Stage.Play && track != null, TimeSpan.FromSeconds(12));
-                Checks.StagePlay(paused ? PlaySteps.Paused : PlaySteps.Playing); // игра открыта без отсчёта: автомат ставится на шаг, который описывают флаги окна, прямо перед клавишей R; строку Restart ведёт автомат (C0)
                 SendKey(Key.R);
                 await Task.Delay(2000);
                 shell.UpdateLayout();
@@ -1010,8 +1010,8 @@ namespace PlayerTrial
                 const string noVideoSeq = "gLO_sFM_cAll_d14_mLO1_ch09";
                 LoadRecord(noVideoSeq);
                 ShowPreGame(false);
+                Checks.StagePlay(PlaySteps.Paused); // игра стоит без отсчёта: шаг ставит проверка до клавиши R, строку Restart ведёт автомат (C0)
                 var noVideoReady = await WaitFor(() => stage == Stage.Play && track != null, TimeSpan.FromSeconds(12));
-                Checks.StagePlay(paused ? PlaySteps.Paused : PlaySteps.Playing); // игра открыта без отсчёта: автомат ставится на шаг, который описывают флаги окна, прямо перед клавишей R; строку Restart ведёт автомат (C0)
                 SendKey(Key.R);
                 await Task.Delay(2000);
                 shell.UpdateLayout();
@@ -1194,8 +1194,8 @@ namespace PlayerTrial
                 preGame.PlayersTwoButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 LoadRecord(opts.Seq); // в игру теми же шагами, что «Старт» карточки, без отсчёта (см. шаг 11)
                 ShowPreGame(false);
+                Checks.StagePlay(PlaySteps.Paused); // игра стоит без отсчёта: шаг ставит проверка до клавиши R, строку Restart ведёт автомат (C0)
                 var lossReady = await WaitFor(() => stage == Stage.Play && track != null, TimeSpan.FromSeconds(12));
-                Checks.StagePlay(paused ? PlaySteps.Paused : PlaySteps.Playing); // игра открыта без отсчёта: автомат ставится на шаг, который описывают флаги окна, прямо перед клавишей R; строку Restart ведёт автомат (C0)
                 SendKey(Key.R);
                 await Task.Delay(2500); // оба игрока с оценкой
                 var lossPrepared = duoPlayers[0].LastScore != null && duoPlayers[1].LastScore != null;
