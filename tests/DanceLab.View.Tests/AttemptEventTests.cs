@@ -4,6 +4,8 @@
 // срабатывание позы остановки подаёт StopPoseFired с номером игрока (фича сама паузу не ставит).
 // Двойник StubAttemptFlow записывает поданные события; сводка фичи — как в AttemptFeatureTests
 // (заглушки IAttemptView/IAttemptHost, STA-поток), окно не создаётся.
+// С задачи C1c-1 изменения автомата (specs/player/trial-architecture-change.md) признаки хода
+// выводятся из шага автомата (AttemptFlags): тест ставит шаг двойнику потока до вызова тела.
 
 using System;
 using System.Threading;
@@ -61,6 +63,7 @@ namespace DanceLab.View.Tests
                 host.TuningValue = new TuningSettings(TuningSettings.MinHoldSec);
                 host.StartGateSessionDemoValue = true;
                 feature.RestartFromZero(viaStartGate: true); // «Старт» через ожидание начальной позы (S104)
+                flow.Step = PlaySteps.WaitStartPose; // шаг ожидания ставит автомат строкой StartHeld до действия (C1c-1)
                 Assert.True(feature.StartGate);
 
                 feature.UpdateStartGateTick(); // первый тик: «встал», удержание с нуля
@@ -74,8 +77,9 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт (б): CountdownRestart снимает ожидание, прячет подсказку и запускает
-        /// полный отсчёт (по записанным вызовам вида); действий-событий действие не подаёт.</summary>
+        /// <summary>Факт (б): CountdownRestart — ожидание снято автоматом (строка ведёт в Countdown
+        /// до действия, C1c-1), подсказка спрятана, полный отсчёт запущен (по записанным вызовам
+        /// вида); действий-событий действие не подаёт.</summary>
         [Fact]
         public void CountdownRestart_ExitsGateHidesHint_StartsFullCountdown()
         {
@@ -84,8 +88,10 @@ namespace DanceLab.View.Tests
                 host.CountdownIndexValue = 1; // «Отсчёт» окна: 4 секунды (как факт 10 AttemptFeatureTests)
                 host.StartGateSessionDemoValue = true;
                 feature.RestartFromZero(viaStartGate: true);
+                flow.Step = PlaySteps.WaitStartPose; // шаг ожидания ставит автомат до действия (C1c-1)
                 Assert.True(feature.StartGate);
 
+                flow.Step = PlaySteps.Countdown; // строка WaitStartPose | StartPoseHeld ведёт в Countdown до действия: ожидание снял автомат
                 feature.CountdownRestart();
                 Assert.False(feature.StartGate); // ожидание снято
                 Assert.Contains("ShowStartGate False", view.Calls); // надпись и подсказка спрятаны
@@ -129,6 +135,7 @@ namespace DanceLab.View.Tests
             Run((feature, view, host, flow) =>
             {
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет действие (S102)
+                flow.Step = PlaySteps.PauseMenu + PlaySteps.StopSuffix; // строка позы остановки ведёт в PauseMenu.Stop до действия: отметку отката даёт шаг (C1c-1)
                 feature.PauseByStopPose(0);
 
                 Assert.True(feature.StopPoseRollback); // отметка отката (S102)

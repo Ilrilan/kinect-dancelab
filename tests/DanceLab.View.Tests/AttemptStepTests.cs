@@ -80,7 +80,7 @@ namespace DanceLab.View.Tests
                     host.CountdownTimerValue, () => new StubAttemptCard(), () => media,
                     () => new StubAttemptHistory(), () => new StubAttemptLogin(), () => new StubAttemptViews(),
                     () => new StubAttemptScene(), flow);
-                feature.PreviewMode = true;
+                flow.Step = "Preview"; // признак показа выводится из шага (C1c-1)
                 host.ClockSecondsValue = 12.5;
                 feature.PreviewEndByPose();
                 Assert.Equal(new[] { "EndPreview False 12.5" }, media.Calls); // конец показа (S106, T109o2)
@@ -120,7 +120,6 @@ namespace DanceLab.View.Tests
                 feature.ResumeFromPause();
                 Assert.Empty(flow.Jumps);
                 feature.Paused = true;
-                feature.StopPoseRollback = true;
                 flow.Step = "PauseMenu.Stop";
                 feature.ResumeFromPause();
                 Assert.Empty(flow.Jumps);

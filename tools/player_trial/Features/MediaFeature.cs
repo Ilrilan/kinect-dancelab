@@ -270,13 +270,13 @@ namespace PlayerTrial
 
 
 
-        /// <summary>Кнопка «Остановить показ» (S106): тот же конец показа, что поза остановки.</summary>
+        /// <summary>Действие строки «PreviewEnd» (S106): тот же конец показа, что поза остановки.
+        /// Без охраны по признаку показа (C1c-1): признак выводится из шага автомата, а к моменту
+        /// действия автомат уже ушёл с шага Preview на экран после показа; строка есть только у шага
+        /// Preview, поэтому отдельная охрана не нужна. Прямых вызовов вне таблицы нет.</summary>
         internal void StopPreviewByButton()
         {
-            if (host.PreviewMode)
-            {
-                EndPreview(done: false, sec: host.ClockSeconds());
-            }
+            EndPreview(done: false, sec: host.ClockSeconds());
         }
 
 

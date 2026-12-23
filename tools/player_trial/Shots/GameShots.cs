@@ -111,7 +111,7 @@ namespace PlayerTrial
                     // пауза открывает меню паузы (S103, T109le): планшет с четырьмя кнопками
                     if (mediaOk && !paused)
                     {
-                        Checks.StagePlay(PlaySteps.Paused);
+                        Checks.StagePlay(PlaySteps.PauseMenu); // шаг меню паузы: признак «меню открыто» выводится из шага (C1c-1)
                         media.Pause();
                     }
                     UpdatePlayButton();
@@ -121,7 +121,7 @@ namespace PlayerTrial
                     // то же состояние под явным именем (S103, T109le)
                     if (mediaOk && !paused)
                     {
-                        Checks.StagePlay(PlaySteps.Paused);
+                        Checks.StagePlay(PlaySteps.PauseMenu); // шаг меню паузы: признак «меню открыто» выводится из шага (C1c-1)
                         media.Pause();
                     }
                     UpdatePlayButton();
@@ -133,12 +133,13 @@ namespace PlayerTrial
                     // положений вместо кольца): пауза с меню и поверх — экран «Ракурс»
                     if (mediaOk && !paused)
                     {
-                        Checks.StagePlay(PlaySteps.Paused);
+                        Checks.StagePlay(PlaySteps.PauseMenu); // шаг меню паузы: признак «меню открыто» выводится из шага (C1c-1)
                         media.Pause();
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
-                    attemptFeature.PauseCameraOpen(); // снимок: экран положений на стоящей паузе (B7c: совместимый вход снят, шаг автомата снимку не нужен)
+                    attemptFeature.PauseCameraOpen(); // снимок: экран положений на стоящей паузе (B7c: совместимый вход снят, шаг автомата ставит следующая строка, C1c-1)
+                    Checks.StagePlay(PlaySteps.PauseCamera); // шаг экрана «Ракурс» над меню: признак меню выводится из шага (C1c-1)
                     break;
                 case "two-views":
                 case "two-views-no-video":
@@ -175,7 +176,7 @@ namespace PlayerTrial
                     // «К треках» меню паузы, ореолы целей показаны, часы жестов потом стоят
                     if (mediaOk && !paused)
                     {
-                        Checks.StagePlay(PlaySteps.Paused);
+                        Checks.StagePlay(PlaySteps.PauseMenu); // шаг меню паузы: признак «меню открыто» выводится из шага (C1c-1)
                         media.Pause();
                     }
 
@@ -215,6 +216,7 @@ namespace PlayerTrial
                     startGateSessionDemo = true;
                     startGateDemoFrame = track!.Sample(TrackDurationSec() * 0.5);
                     RestartFromZero(viaStartGate: true);
+                    Checks.StagePlay(PlaySteps.WaitStartPose); // шаг ожидания: признак ожидания выводится из шага (C1c-1)
                     UpdateStartGateTick();
                     UpdatePlayButton();
                     break;

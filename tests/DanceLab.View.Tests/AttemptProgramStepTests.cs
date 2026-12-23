@@ -95,15 +95,16 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>PreviewEnded на ступени Play: только данные, шага нет (B7a): цель строки
-        /// задаёт автомат до действия.</summary>
+        /// <summary>PreviewEnded на ступени Play: только вид, шага нет (B7a): цель строки задаёт
+        /// автомат до действия, поэтому признак показа к моменту действия уже снят (C1c-1).</summary>
         [Fact]
         public void PreviewEnded_OnPlayStage_NoStep()
         {
             Run((feature, _, _, flow) =>
             {
-                flow.Step = PlaySteps.Preview; // фича «на ступени»
-                feature.PreviewMode = true;
+                flow.Step = PlaySteps.Preview; // фича «на ступени»: показ идёт
+                Assert.True(feature.PreviewMode);
+                flow.Step = string.Empty; // автомат уже ведёт на экран после показа: цель строки PreGame.PreviewDone
                 ((IAttemptActions)feature).PreviewEnded();
                 Assert.False(feature.PreviewMode);
                 Assert.Empty(flow.Jumps);
@@ -117,7 +118,6 @@ namespace DanceLab.View.Tests
         {
             Run((feature, _, _, flow) =>
             {
-                feature.PreviewMode = true;
                 ((IAttemptActions)feature).PreviewEnded();
                 Assert.False(feature.PreviewMode);
                 Assert.Empty(flow.Jumps);

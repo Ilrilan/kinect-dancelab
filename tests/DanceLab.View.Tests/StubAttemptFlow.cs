@@ -31,6 +31,7 @@ namespace DanceLab.View.Tests
         public void Jump(string step)
         {
             Jumps.Add(step);
+            Step = step; // как настоящий AttemptFlow.Jump: автомат встаёт на шаг раньше действия (C1c-1)
         }
 
         /// <summary>Программные переходы в порядке записи: шаг ступени Play и причина (B7a).</summary>
@@ -39,6 +40,7 @@ namespace DanceLab.View.Tests
         public void NoteProgram(string step, string reason)
         {
             ProgramNotes.Add((step, reason));
+            Step = step; // программный переход переводит автомат на шаг, как координатор (C1c-1)
         }
     }
 }

@@ -1,6 +1,9 @@
-// T111f8t: держатель состояния хода PlayState (вынесен из Features/AttemptFeature.cs,
-// задача T111f8): значения по умолчанию всех двенадцати свойств (false, 0, null),
-// запись и чтение каждого свойства, два экземпляра не влияют друг на друга. Без окна.
+// T111f8t: держатель данных попытки PlayState (вынесен из Features/AttemptFeature.cs,
+// задача T111f8): значения по умолчанию всех свойств (false, 0, null), запись и чтение каждого
+// свойства, два экземпляра не влияют друг на друга. Без окна. С задачи C1c-1 изменения автомата
+// (specs/player/trial-architecture-change.md) шесть признаков хода выводятся из шага автомата
+// классом AttemptFlags (его проверяет AttemptFlagsTests) и здесь не хранятся; пауза до задачи
+// C1c-2 остаётся записанными данными.
 
 using System;
 using PlayerTrial;
@@ -8,7 +11,7 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Держатель состояния хода PlayState (T111f8t): дефолты, запись/чтение,
+    /// <summary>Держатель данных попытки PlayState (T111f8t): дефолты, запись/чтение,
     /// независимость экземпляров.</summary>
     public class PlayStateTests
     {
@@ -18,17 +21,12 @@ namespace DanceLab.View.Tests
         {
             var s = new PlayState();
             Assert.False(s.Paused);
-            Assert.False(s.PreviewMode);
-            Assert.False(s.ResumeCountdown);
-            Assert.False(s.StopPoseRollback);
-            Assert.False(s.StartGate);
             Assert.Equal(0, s.CountdownRemaining);
-            Assert.False(s.FinalShown);
-            Assert.False(s.PauseMenuOpen);
             Assert.Equal(0.0, s.FinalDurationSec);
             Assert.Null(s.LastUserSeen);
             Assert.Equal(0.0, s.LivePose01);
             Assert.False(s.LivePoseValid);
+            Assert.Equal(0.0, s.StopPoseStartClock);
         }
 
         /// <summary>Запись и чтение каждого свойства в обе стороны.</summary>
@@ -39,30 +37,20 @@ namespace DanceLab.View.Tests
             var s = new PlayState
             {
                 Paused = true,
-                PreviewMode = true,
-                ResumeCountdown = true,
-                StopPoseRollback = true,
-                StartGate = true,
                 CountdownRemaining = 3,
-                FinalShown = true,
-                PauseMenuOpen = true,
                 FinalDurationSec = 125.5,
                 LastUserSeen = stamp,
                 LivePose01 = 0.75,
                 LivePoseValid = true,
+                StopPoseStartClock = 41.25,
             };
             Assert.True(s.Paused);
-            Assert.True(s.PreviewMode);
-            Assert.True(s.ResumeCountdown);
-            Assert.True(s.StopPoseRollback);
-            Assert.True(s.StartGate);
             Assert.Equal(3, s.CountdownRemaining);
-            Assert.True(s.FinalShown);
-            Assert.True(s.PauseMenuOpen);
             Assert.Equal(125.5, s.FinalDurationSec);
             Assert.Equal(stamp, s.LastUserSeen);
             Assert.Equal(0.75, s.LivePose01);
             Assert.True(s.LivePoseValid);
+            Assert.Equal(41.25, s.StopPoseStartClock);
             s.Paused = false;
             s.CountdownRemaining = 0;
             Assert.False(s.Paused);

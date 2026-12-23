@@ -26,18 +26,20 @@ namespace PlayerTrial
     internal sealed class AttemptRestart
     {
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
-        private readonly PlayState state;   // держатель флагов хода (T111f8t)
+        private readonly PlayState state;   // данные попытки и пауза (T111f8t; пауза до задачи C1c-2)
+        private readonly AttemptFlags flags; // шесть признаков хода из шага автомата (C1c-1)
         private readonly MediaElement media, media2, speedMedia;
         private readonly DispatcherTimer countdownTimer;
         private readonly SessionJournal? journal;
         private readonly IRestartOwner owner; // узкая поверхность владельца (фичи) — правило 9 шаблона выноса
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public AttemptRestart(IAttemptView game, PlayState state, MediaElement media, MediaElement media2,
+        public AttemptRestart(IAttemptView game, PlayState state, AttemptFlags flags, MediaElement media, MediaElement media2,
             MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IRestartOwner owner)
         {
             this.game = game;
             this.state = state;
+            this.flags = flags;
             this.media = media;
             this.media2 = media2;
             this.speedMedia = speedMedia;
@@ -73,8 +75,7 @@ namespace PlayerTrial
             owner.HideFinalOverlayCore(); // T20: новый заход — финального экрана быть не должно (ядро: своя группа, T111f3c1a)
             owner.SetPauseMenuCore(false); // старт попытки закрывает меню паузы (S103)
             owner.ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            state.StopPoseRollback = false; // попытка начнётся с нуля: отметка отката не нужна (S102)
-            state.ResumeCountdown = false; // старт попытки перебивает отсчёт «Приготовиться», если шёл
+            // отметка отката и отсчёт «Приготовиться» — признаки шага: попытка начинается не с Prepare и без суффикса .Stop (C1c-1)
             game.ShowPrepare(null);
             if (owner.MediaOk && !state.Paused)
             {
@@ -139,7 +140,7 @@ namespace PlayerTrial
         /// (B7d-2), на ступени Play рестарт ведёт автомат по строке.</summary>
         internal void RestartFromZero(bool viaStartGate = false)
         {
-            if (state.PreviewMode) { return; } // показ (S106, T109o2): «Сначала» в режиме показа не работает
+            if (flags.PreviewMode) { return; } // показ (S106, T109o2): «Сначала» в режиме показа не работает
             RestartFromZeroCore(viaStartGate);
         }
 
@@ -230,13 +231,11 @@ namespace PlayerTrial
             owner.HideFinalOverlayCore(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт (ядро: своя группа, T111f3c1a)
             owner.SetPauseMenuCore(false); // рестарт закрывает меню паузы (S103): паузы больше нет
             owner.ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            state.StopPoseRollback = false; // отметка отката живёт до «Продолжить»: рестарт её снимает
-            state.ResumeCountdown = false; // рестарт перебивает отсчёт «Приготовиться», если шёл
+            // отметку отката и отсчёт «Приготовиться» снимает шаг, куда строка ведёт рестарт (C1c-1)
             game.ShowPrepare(null);
             owner.ResetStopPoseTrackers(); // удержание позы начинается заново на новой попытке (S101)
             owner.MusicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
             owner.ResetStartGateHold(); // удержание позы ожидания начинается заново (S104)
-            state.StartGate = gateHere; // рестарт и пуск по концу отсчёта гейт закрывают
             if (stoppedAtZero)
             {
                 state.Paused = true; // трек стоит на нуле до конца отсчёта (T109m5) или выхода из ожидания позы (T109n)
@@ -292,7 +291,7 @@ namespace PlayerTrial
         /// Шаг не пишет: цель Countdown ставит автомат по строке (B2).</summary>
         internal void CountdownRestart()
         {
-            state.StartGate = false; // условие выполнено: обычный отсчёт попытки (S104), по его конце RestartFromZero
+            // ожидание позы закрыл автомат: строка ведёт в Countdown (C1c-1)
             game.ShowStartGate(false);
             owner.ResetStartGateHold();
             if (!owner.MediaOk)

@@ -65,17 +65,17 @@ namespace PlayerTrial
         private Options opts => host.Opts;
         private TuningSettings tuning => host.Tuning;
         private CanonicalTrack? track => host.Track;
-        private bool paused { get => state.Paused; set => state.Paused = value; } // флаги хода танца с T111f3-lite живут здесь (владелец — эта фича), не в окне
-        private bool previewMode { get => state.PreviewMode; set => state.PreviewMode = value; }
-        private bool resumeCountdown { get => state.ResumeCountdown; set => state.ResumeCountdown = value; }
-        private bool stopPoseRollback { get => state.StopPoseRollback; set => state.StopPoseRollback = value; }
-        private bool startGate { get => state.StartGate; set => state.StartGate = value; }
+        private bool paused { get => state.Paused; set => state.Paused = value; } // флаги хода танца с T111f3-lite живут здесь (владелец — эта фича), не в окне; пауза до задачи C1c-2 остаётся записанными данными
+        private bool previewMode => flags.PreviewMode; // шесть признаков хода с C1c-1 читаются из шага автомата (AttemptFlags) и никем не пишутся
+        private bool resumeCountdown => flags.ResumeCountdown;
+        private bool stopPoseRollback => flags.StopPoseRollback;
+        private bool startGate => flags.StartGate;
         private bool mediaOk => carrierState.MediaOk;
         private bool media2Ok => carrierState.Media2Ok;
         private bool videoOk => carrierState.VideoOk;
         private int countdownRemaining { get => state.CountdownRemaining; set => state.CountdownRemaining = value; }
-        private bool finalShown { get => state.FinalShown; set => state.FinalShown = value; }
-        private bool pauseMenuOpen { get => state.PauseMenuOpen; set => state.PauseMenuOpen = value; }
+        private bool finalShown => flags.FinalShown;
+        private bool pauseMenuOpen => flags.PauseMenuOpen;
         private bool musicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
         private double speedFactor => carrierState.SpeedFactor;
         private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
@@ -125,21 +125,21 @@ namespace PlayerTrial
         // --- состояние области (перенесено из MainWindow.cs: строки полей одной области удалены
         // из главного файла окна; поле переезжает, если его пользователи — только файлы этой
         // области и инициализатор не зависит от членов окна) ---
-        private readonly PlayState state = new PlayState(); // держатель состояния хода (T111f8t): восемь флагов хода и четыре поля показа
+        private readonly PlayState state = new PlayState(); // данные попытки и пауза (T111f8t): шесть признаков хода с C1c-1 выводятся из шага автомата (AttemptFlags)
         private double finalDurationSec { get => state.FinalDurationSec; set => state.FinalDurationSec = value; } // длительность трека, ClockSeconds на момент MediaEnded
         private DateTime? lastUserSeen { get => state.LastUserSeen; set => state.LastUserSeen = value; }
         private double livePose01 { get => state.LivePose01; set => state.LivePose01 = value; }   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
         private bool livePoseValid { get => state.LivePoseValid; set => state.LivePoseValid = value; }  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
         internal GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
 
-        // --- владельцы флагов хода танца (T111f3-lite): снаружи флаги пишут только команды
-        // IAttemptActions и реализация IGameChecks в окне (через три свойства с записью ниже).
-        // Запись в ResumeCountdown/StopPoseRollback осталась фактам тестов фичи ---
+        // --- владельцы флагов хода танца (T111f3-lite): снаружи паузу пишут только команды
+        // IAttemptActions и реализация IGameChecks в окне (через свойство с записью ниже); шесть
+        // остальных признаков с C1c-1 только читаются: они выводятся из шага автомата ---
         internal bool Paused { get => paused; set => paused = value; }
-        internal bool PreviewMode { get => previewMode; set => previewMode = value; }
+        internal bool PreviewMode => previewMode;
         internal int CountdownRemaining { get => countdownRemaining; set => countdownRemaining = value; }
-        internal bool ResumeCountdown { get => resumeCountdown; set => resumeCountdown = value; }
-        internal bool StopPoseRollback { get => stopPoseRollback; set => stopPoseRollback = value; }
+        internal bool ResumeCountdown => resumeCountdown;
+        internal bool StopPoseRollback => stopPoseRollback;
         internal bool StartGate => startGate;
         internal bool FinalShown => finalShown;
         internal bool PauseMenuOpen => pauseMenuOpen;
@@ -149,6 +149,7 @@ namespace PlayerTrial
         // продолжение с откатом и конец носителя — в Attempt/AttemptPlayback.cs; фича — владелец
         // связей (входы с прежними именами, узкая поверхность IPlaybackOwner) ---
         private readonly AttemptPlayback playback;
+        private readonly AttemptFlags flags; // читальщик шести признаков хода из шага автомата (C1c-1)
 
         // --- отсчёт и рестарт (T111f8x2): старт попытки, полный отсчёт и его тик, рестарт с нуля
         // и выход из ожидания начальной позы — в Attempt/AttemptRestart.cs; фича — владелец
@@ -207,8 +208,9 @@ namespace PlayerTrial
             this.loginFactory = login;
             this.viewsFactory = views;
             this.sceneFactory = scene;
-            playback = new AttemptPlayback(game, state, media, media2, speedMedia, countdownTimer, journal, this); // управление воспроизведением (T111f8w)
-            restart = new AttemptRestart(game, state, media, media2, speedMedia, countdownTimer, journal, this); // отсчёт и рестарт (T111f8x2)
+            flags = new AttemptFlags(flow); // читальщик признаков хода над поверхностью хода (C1c-1)
+            playback = new AttemptPlayback(game, state, flags, media, media2, speedMedia, countdownTimer, journal, this); // управление воспроизведением (T111f8w)
+            restart = new AttemptRestart(game, state, flags, media, media2, speedMedia, countdownTimer, journal, this); // отсчёт и рестарт (T111f8x2)
         }
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
@@ -576,20 +578,27 @@ namespace PlayerTrial
 
         /// <summary>Состояние хода, которое ставят проверки и снимки (T111f3c1b, спека
         /// trial-play-states.md, «Этап T111f3c1»): пишет ровно то, что писали водители снятыми
-        /// установщиками IGameChecks, и больше ничего — без носителей, вида и журнала. Шаг
-        /// автомата не пишет: его пишет окно (IGameChecks.StagePlay) тем же единственным
-        /// методом записи AttemptFlow.Jump. Шаги без постановки водителем (в том числе с
-        /// .Stop) — ArgumentException: их ставят настоящие методы (SetPauseMenu) или команды
-        /// автомата (Press PauseCameraScreen); шаг Final водитель ставит после ShowFinalOverlay (B7c).</summary>
+        /// установщиками IGameChecks, и больше ничего — без носителей, вида и журнала. С задачи
+        /// C1c-1 шесть признаков хода выводятся из шага автомата (AttemptFlags): метод ставит
+        /// только паузу (до задачи C1c-2) и остаток отсчёта, поэтому принимает и шаги, где носитель
+        /// стоит (меню паузы, экраны паузы, ожидание позы): их ставят снимки состояний перед прямым
+        /// открытием вида. Шаг автомата не пишет: его пишет окно (IGameChecks.StagePlay) тем же
+        /// единственным методом записи AttemptFlow.Jump. Шаги с суффиксом .Stop и прочие имена —
+        /// ArgumentException: их ставит только автомат по строке; шаг Final водитель ставит после
+        /// ShowFinalOverlay (B7c).</summary>
         internal void StagePlay(string step)
         {
             switch (step)
             {
                 case PlaySteps.Playing: paused = false; break;
-                case PlaySteps.Paused: paused = true; break;
+                case PlaySteps.Paused:
+                case PlaySteps.WaitStartPose:
+                case PlaySteps.PauseMenu:
+                case PlaySteps.PauseCamera:
+                case PlaySteps.PauseViews: paused = true; break; // носитель стоит (PlaySteps.CarrierHalted): шаги меню, экранов паузы и ожидания ставят проверки и снимки перед прямым открытием вида (C1c-1)
                 case PlaySteps.Countdown: countdownRemaining = 3; break;
-                case PlaySteps.Preview: previewMode = true; break;
-                case PlaySteps.Final: break; // итог показал настоящий метод ShowFinalOverlay (B7c): флаги ставить не нужно
+                case PlaySteps.Preview:
+                case PlaySteps.Final: break; // признак показа и итога выводятся из шага (C1c-1): ставить нечего; итог показал настоящий метод ShowFinalOverlay (B7c)
                 default: throw new ArgumentException("шаг без постановки водителем: " + step, nameof(step));
             }
         }
@@ -672,7 +681,6 @@ namespace PlayerTrial
         internal void PauseByStopPose(int playerIndex)
         {
             state.StopPoseStartClock = double.IsNaN(stopPose.HoldStartTrackSec(playerIndex)) ? ClockSeconds() : stopPose.HoldStartTrackSec(playerIndex);
-            stopPoseRollback = true;
             ResetStopPoseTrackers(); // Fired держится до Reset: пауза уже поставлена, удержание начинается заново
             RestartDiag("поза-остановки", "clock=" + Pos() + "s начало_позы="
                 + state.StopPoseStartClock.ToString("0.000", CultureInfo.InvariantCulture));
@@ -779,7 +787,6 @@ namespace PlayerTrial
                 game.ShowFinal(title, total, stats);
             }
 
-            finalShown = true;
         }
 
 
@@ -799,7 +806,6 @@ namespace PlayerTrial
             game.SetFinalLayout(true);
             game.SetFinalCardVisible(!isGame); // в игре карточку рисует игровой слой
             game.ShowFinalDuo(columns, duration);
-            finalShown = true;
         }
 
 
@@ -829,7 +835,6 @@ namespace PlayerTrial
         {
             game.SetFinalCardVisible(false); // итог спрятан: отладочная карточка скрыта
             game.ShowFinal(null, null, null);
-            finalShown = false;
         }
 
 
@@ -1047,32 +1052,25 @@ namespace PlayerTrial
         void IAttemptActions.ResetForNewRecord()
         {
             paused = false;
-            SetPauseMenuCore(false); // новая запись: меню паузы закрыто, отметка отката и отсчёт сброшены (S103); ядро — перехода не пишет (T111f3c1a)
-            stopPoseRollback = false;
-            resumeCountdown = false;
+            SetPauseMenuCore(false); // новая запись: меню паузы закрыто (S103); отметка отката и отсчёт «Приготовиться» — признаки шага, вне ступени Play они ложны (C1c-1); ядро — перехода не пишет (T111f3c1a)
             countdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
             ResetStopPoseTrackers();
         }
 
         void IAttemptActions.LeaveToPreGame()
         {
-            startGate = false; // «К трекам» — выход из ожидания начальной позы (S104)
             ResetStartGateHold();
-            previewMode = false; // «К трекам» закрывает и режим показа (S106, T109o2)
             game.SetPreview(false);
             SetPauseMenuCore(false); // уход в библиотеку закрывает меню паузы (S103); ядро — перехода не пишет (T111f3c1a)
             ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            stopPoseRollback = false;
-            resumeCountdown = false;
             countdownTimer.Stop();
         }
 
         void IAttemptActions.BeginPreview()
         {
+            flow.NoteProgram(PlaySteps.Preview, "показ"); // программный переход в шаг входа в показ (B7a): автомат и строка flow; шаг пишется до тела (C1c-1), шесть признаков хода выводятся из шага
             HideFinalOverlayCore(); // ядра — перехода не пишут (T111f3c1a): вне ступени это данные о носителе
             SetPauseMenuCore(false);
-            stopPoseRollback = false;
-            resumeCountdown = false; // показ перебивает отсчёт «Приготовиться», если шёл
             countdownTimer.Stop();
             countdownRemaining = 0;
             game.SetCountdownOverlay(false); // скрытие подписи отсчёта: тот же элемент, что был у MediaFeature
@@ -1080,15 +1078,12 @@ namespace PlayerTrial
             game.ShowPrepare(null);
             ResetStopPoseTrackers();
             RestartFromZeroCore(); // носитель с нуля и играет; счётчик и оценка сброшены, «Сначала» в показе не работает
-            previewMode = true;
             game.SetPreview(true);
-            flow.NoteProgram(PlaySteps.Preview, "показ"); // программный переход в шаг входа в показ (B7a): автомат и строка flow
         }
 
         void IAttemptActions.PreviewEnded()
         {
-            previewMode = false;
-            game.SetPreview(false);
+            game.SetPreview(false); // признак показа снял автомат, ведя на экран после показа (C1c-1): здесь только вид
         }
 
         void IAttemptActions.ResumeOrHold(bool resume)

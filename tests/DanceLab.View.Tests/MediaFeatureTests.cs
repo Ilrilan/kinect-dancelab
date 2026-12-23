@@ -291,7 +291,7 @@ namespace DanceLab.View.Tests
             Run((feature, view, host, attempt) =>
             {
                 feature.StartPreview();
-                Assert.True(host.PreviewMode); // владелец включил режим показа: его читает StopPreviewByButton
+                Assert.True(host.PreviewMode); // владелец включил режим показа (вид); признак хода с C1c-1 выводится из шага автомата
                 Assert.Equal(new[] { "BeginPreview" }, attempt.Calls);
                 Assert.Equal(new[] { "ShowPreGame False" }, Login.Calls); // показ — поверхность входа (T111f5b3-2)
                 Assert.Empty(host.Calls);
@@ -326,17 +326,22 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт 5: кнопка «Остановить показ» вне показа ничего не делает (S106).</summary>
+        /// <summary>Факт 5: кнопка «Остановить показ» — действие строки PreviewEnd без охраны по
+        /// признаку показа (C1c-1): строка есть только у шага Preview, к моменту действия автомат
+        /// уже ушёл на экран после показа. Тело зовёт конец показа при любом признаке носителя;
+        /// носитель закрыт — паузы нет (охрана носителя осталась в ядре EndPreview).</summary>
         [Fact]
-        public void StopPreviewByButton_OutsidePreview_DoesNothing()
+        public void StopPreviewByButton_CallsEndPreviewWithoutGuard()
         {
             Run((feature, view, host, attempt) =>
             {
+                host.DemoHistoryValue = true; // состояние снимков: история в памяти, файл не пишется (S12)
                 feature.StopPreviewByButton();
                 Assert.False(host.PreviewMode);
-                Assert.Empty(view.Calls);
-                Assert.Empty(host.Calls);
-                Assert.Empty(attempt.Calls); // команд хода нет
+                Assert.Equal(new[] { "PreviewEnded", "UpdatePlayButton" }, attempt.Calls); // конец показа и кнопка; Hold нет: носитель закрыт
+                Assert.Equal(new[] { "HideAllOverlays" }, view.Calls);
+                Assert.Equal(new[] { "ShowPreGame True" }, Login.Calls); // показ — поверхность входа (T111f5b3-2)
+                Assert.Equal(new[] { "ShowPreviewDoneScreen" }, host.Calls);
             });
         }
 

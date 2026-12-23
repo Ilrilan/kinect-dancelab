@@ -21,18 +21,20 @@ namespace PlayerTrial
     internal sealed class AttemptPlayback
     {
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
-        private readonly PlayState state;   // держатель флагов хода (T111f8t)
+        private readonly PlayState state;   // данные попытки и пауза (T111f8t; пауза до задачи C1c-2)
+        private readonly AttemptFlags flags; // шесть признаков хода из шага автомата (C1c-1)
         private readonly MediaElement media, media2, speedMedia;
         private readonly DispatcherTimer countdownTimer;
         private readonly SessionJournal? journal;
         private readonly IPlaybackOwner owner; // узкая поверхность владельца (фичи) — правило 9 шаблона выноса
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public AttemptPlayback(IAttemptView game, PlayState state, MediaElement media, MediaElement media2,
+        public AttemptPlayback(IAttemptView game, PlayState state, AttemptFlags flags, MediaElement media, MediaElement media2,
             MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IPlaybackOwner owner)
         {
             this.game = game;
             this.state = state;
+            this.flags = flags;
             this.media = media;
             this.media2 = media2;
             this.speedMedia = speedMedia;
@@ -50,7 +52,7 @@ namespace PlayerTrial
         /// шаг не пишет (B7d): на ступени Play идут команды автомата и его действия по эффекту.</summary>
         internal void PlayOrResume()
         {
-            if (state.Paused && !state.FinalShown)
+            if (state.Paused && !flags.FinalShown)
             {
                 ResumeFromPause();
             }
@@ -75,7 +77,7 @@ namespace PlayerTrial
         /// и чужие группы (продолжение, рестарт, старт попытки, показ, загрузка записи).</summary>
         internal void SetPauseMenuCore(bool open)
         {
-            state.PauseMenuOpen = open;
+            // признак «меню паузы открыто» выводится из шага автомата (C1c-1): здесь пишется только вид
             if (open)
             {
                 game.SetPauseMenuHint(owner.MenuHintText); // свой текст паузы, без «и назад» (S148, T110y1b)
@@ -96,16 +98,16 @@ namespace PlayerTrial
         /// </summary>
         internal void ResumeFromPause()
         {
-            if (state.StartGate)
+            if (flags.StartGate)
             {
                 return; // ожидание начальной позы (S104): «продолжить» не работает, трек ждёт позу
             }
-            if (!state.Paused || state.FinalShown || state.CountdownRemaining > 0)
+            if (!state.Paused || flags.FinalShown || state.CountdownRemaining > 0)
             {
                 return; // продолжение — только с паузы трека без отсчёта и без итога
             }
 
-            if (!state.StopPoseRollback)
+            if (!flags.StopPoseRollback)
             {
                 TogglePlay();
                 return;
@@ -115,12 +117,12 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Ядро подготовки продолжения (B1): отметка отката снимается — её снимает
-        /// любой пуск, меню и экраны ракурсов паузы закрываются. Зовут действия продолжения
-        /// и фича для RestartFromEnd. Шаг не пишет: его пишет автомат.</summary>
+        /// <summary>Ядро подготовки продолжения (B1): меню и экраны ракурсов паузы закрываются;
+        /// отметку отката снимает шаг, куда строка ведёт автомат до действия (C1c-1). Зовут
+        /// действия продолжения и фича для RestartFromEnd. Шаг не пишет: его пишет автомат.</summary>
         internal void ResumePrep()
         {
-            state.StopPoseRollback = false; // продолжение без «Продолжить» с отката: отметку снимает любой пуск
+            // отметку отката снимает шаг: действия продолжения ведут в Prepare или Playing (C1c-1)
             SetPauseMenuCore(false);
             owner.ClosePauseCameraScreensCore(); // продолжение закрывает экраны ракурсов паузы (T109le)
         }
@@ -161,7 +163,7 @@ namespace PlayerTrial
         /// (T109le3). Шаг не пишет: его пишет автомат по строке.</summary>
         private void PauseCore(bool fromStopPose)
         {
-            state.StopPoseRollback = fromStopPose; // отметка отката только у паузы позой остановки (S102)
+            // отметка отката — суффикс .Stop шага PauseMenu.Stop строки позы остановки (C1c-1); здесь только носитель и вид
             media.Pause();
             state.Paused = true;
             if (owner.ViewCount == 2 && owner.Media2Ok)
@@ -185,16 +187,15 @@ namespace PlayerTrial
         }
 
         /// <summary>Ядро конца отсчёта «Приготовиться» (B1): последний тик — число скрыто,
-        /// часы остановлены, отметка «Приготовиться» снята. Зовут действия PrepareEnd* и фича
-        /// для RestartFromEnd. Шаг не пишет: его пишет автомат по строке; причину «часы: отсчёт»
-        /// ставит координатор до смены шага (C1b).</summary>
+        /// часы остановлены; отметку «Приготовиться» снимает шаг, куда строка ведёт автомат до
+        /// действия (C1c-1). Зовут действия PrepareEnd*. Шаг не пишет: его пишет автомат по
+        /// строке; причину «часы: отсчёт» ставит координатор до смены шага (C1b).</summary>
         internal void PrepareEndCore()
         {
             state.CountdownRemaining--;
             countdownTimer.Stop();
             game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
             game.ShowCountdown(null);
-            state.ResumeCountdown = false; // отметка «Приготовиться» снята
             game.ShowPrepare(null); // текст «Приготовиться» скрыт
         }
 
@@ -239,7 +240,6 @@ namespace PlayerTrial
         /// пишет: его пишет автомат по строке.</summary>
         internal void ResumeWithRollback()
         {
-            state.StopPoseRollback = false; // отметка снимается (S102)
             var target = Math.Max(0.0, owner.StopPoseStartClock);
             if (owner.MediaOk)
             {
@@ -260,7 +260,7 @@ namespace PlayerTrial
             owner.RestartDiag("продолжить-откат", "clock=" + owner.Pos() + "s");
             SetPauseMenuCore(false); // меню уходит, идёт отсчёт «Приготовиться» (ядро: своя группа записей, T111f3c1a)
             owner.ClosePauseCameraScreensCore(); // экраны ракурсов паузы тоже (T109le)
-            state.ResumeCountdown = true;
+            // отметка «Приготовиться» — шаг Prepare, его ставит автомат по строке (C1c-1)
             state.CountdownRemaining = 3;
             game.SetCountdown(state.CountdownRemaining);
             game.SetCountdownOverlay(owner.UiMode != UiMode.Game); // в игре отсчёт рисует игровой слой
@@ -319,12 +319,12 @@ namespace PlayerTrial
                 return;
             }
 
-            if (state.StartGate || state.PreviewMode)
+            if (flags.StartGate || flags.PreviewMode)
             {
                 return; // ожидание начальной позы (S104) и показ (S106): пуск и пауза не работают
             }
 
-            if (state.Paused && state.ResumeCountdown)
+            if (state.Paused && flags.ResumeCountdown)
             {
                 return; // отсчёт «Приготовиться» не перебивается паузой-продолжением (S102): по его конце TogglePlay сам продолжит
             }
@@ -336,7 +336,7 @@ namespace PlayerTrial
                 // конец файла музыки (S4, T98c): продолжение пускает часы трека с места конца файла;
                 // сам носитель остаётся на конце — Play() с конца сразу даёт MediaEnded и сбросил бы часы.
                 // Итоговый экран не трогаем: Space на итоге ведёт в ветку IsAtEnd (рестарт с нуля)
-                if (owner.MusicEnded && !state.FinalShown)
+                if (owner.MusicEnded && !flags.FinalShown)
                 {
                     ResumeTailCarrier();
                     UpdatePlayButton();
@@ -432,7 +432,7 @@ namespace PlayerTrial
         internal void FinishPlayback()
         {
             journal?.Reason("конец трека"); // прямой вход вне таблицы ставит причину сам (C1b): по таблице её ставит координатор до смены шага
-            if (state.PreviewMode)
+            if (flags.PreviewMode)
             {
                 PreviewEndByCarrier();
                 return;

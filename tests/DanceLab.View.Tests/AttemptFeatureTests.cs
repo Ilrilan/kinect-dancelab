@@ -1,8 +1,9 @@
 // T111f5b (+ T111f3-lite): безоконная проверка фичи «ход танца» (specs/player/trial-architecture.md,
 // раздел «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями — записывающие
 // заглушки IAttemptView и IAttemptHost; после вызова метода фичи заглушки записали ожидаемые
-// вызовы вида и окна, флаги хода танца живут в самой фиче (T111f3-lite) и меняются как в
-// сегодняшнем коде. Фича создаётся и вызывается в одном STA-потоке StaRunner (владение WPF),
+// вызовы вида и окна; шесть признаков хода с задачи C1c-1 изменения автомата (specs/player/
+// trial-architecture-change.md) выводятся из шага (AttemptFlags), тест ставит шаг двойнику потока.
+// Фича создаётся и вызывается в одном STA-потоке StaRunner (владение WPF),
 // окно не создаётся; команды IAttemptActions — факты 13-18.
 //
 // Методы, работающие с медиа, устройствами и таймерами, без окна не проверяются: StepVideoFrame,
@@ -85,18 +86,21 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт 1: меню паузы (S103) — состояние окна меняется, вид получил свой текст
-        /// паузы (S148, T110y1b) и команду открытия; закрытие текст не меняет.</summary>
+        /// <summary>Факт 1: меню паузы (S103) — вид получил свой текст паузы (S148, T110y1b) и команду
+        /// открытия; закрытие текст не меняет. Признак «меню открыто» выводится из шага автомата,
+        /// который ставит автомат строкой до действия (C1c-1).</summary>
         [Fact]
         public void SetPauseMenu_Open_SetsStateHintAndView()
         {
             Run((feature, view, host) =>
             {
+                flow.Step = PlaySteps.PauseMenu; // меню паузы на ступени Play: шаг ставит автомат строкой Pause до действия
                 feature.SetPauseMenu(true);
-                Assert.True(feature.PauseMenuOpen); // владелец флага — фича (T111f3-lite)
+                Assert.True(feature.PauseMenuOpen); // признак выводится из шага автомата (AttemptFlags)
                 Assert.Equal(new[] { "SetPauseMenuHint подсказка паузы", "SetPauseMenu True" }, view.Calls);
 
                 view.Calls.Clear();
+                flow.Step = PlaySteps.Playing; // строка Resume ведёт в Playing до действия: меню закрыто
                 feature.SetPauseMenu(false);
                 Assert.False(feature.PauseMenuOpen);
                 Assert.Equal(new[] { "SetPauseMenu False" }, view.Calls);
@@ -156,15 +160,18 @@ namespace DanceLab.View.Tests
         // подсказка «Войдите в кадр целиком») с T111f8h проверяется на наблюдателе
         // StartGateWatcher в StartGateWatcherTests: StartGatePlayerReady ушла из фичи.
 
-        /// <summary>Факт 6: конец отсчёта «Приготовиться» действием PrepareEnd (S102): отметка
-        /// снимается, отчёт и плашка уходят, продолжение с места (носителя нет: пуск снимает
-        /// флаг паузы, звук не идёт, счётчики и кнопка обновлены).</summary>
+        /// <summary>Факт 6: конец отсчёта «Приготовиться» действием PrepareEnd (S102): отсчёт и
+        /// плашка уходят, продолжение с места (носителя нет: пуск всё равно снимает флаг паузы,
+        /// звук не идёт, счётчики и кнопка обновлены); отметку «Приготовиться» снимает шаг: строка
+        /// ведёт автомат в Playing до действия (C1c-1).</summary>
         [Fact]
         public void PrepareEnd_AfterPrepareCountdown_ClearsState()
         {
             Run((feature, view, host) =>
             {
-                feature.ResumeCountdown = true;
+                flow.Step = PlaySteps.Prepare; // шёл отсчёт «Приготовиться»: шаг даёт признак
+                Assert.True(feature.ResumeCountdown);
+                flow.Step = PlaySteps.Playing; // строка PrepareEnd ведёт в Playing до действия: отметку снимает шаг
                 feature.Paused = true;
                 feature.CountdownRemaining = 1;
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет действие (S102)
@@ -178,21 +185,21 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт 7: конец отсчёта попытки действием CountdownEnd (S14): рестарт с нуля
-        /// без носителя — финал спрятан, счёт и отметка отката сброшены, пауза снята, кнопка «Плей».</summary>
+        /// без носителя — финал спрятан, счёт сброшен, пауза снята, кнопка «Плей»; отметки отката
+        /// нет: строка ведёт автомат в Playing до действия (C1c-1).</summary>
         [Fact]
         public void CountdownEnd_AttemptRestart_ResetsAndPlays()
         {
             Run((feature, view, host) =>
             {
-                feature.ResumeCountdown = false;
+                flow.Step = PlaySteps.Final; // финал показан: шаг итога окно ставит после ShowFinalOverlay (B7c)
+                feature.ShowFinalOverlay(); // рестарт его прячет (T20)
                 feature.Paused = false;
-                feature.ShowFinalOverlay(); // финал показан: рестарт его прячет (T20)
-                feature.StopPoseRollback = true;
                 feature.CountdownRemaining = 1;
                 view.Calls.Clear();
+                flow.Step = PlaySteps.Playing; // строка CountdownEnd ведёт в Playing до действия: признак итога снят
                 feature.CountdownEnd();
                 Assert.False(feature.FinalShown);
-                Assert.False(feature.StopPoseRollback);
                 Assert.False(feature.Paused);
                 Assert.True(double.IsNaN(host.SoloBodyValue.LastScoredT));
                 Assert.Equal(0, host.SoloBodyValue.CoverageCount);
@@ -269,6 +276,8 @@ namespace DanceLab.View.Tests
             Run((feature, view, host) =>
             {
                 feature.ShowFinalOverlay();
+                Assert.False(feature.FinalShown); // признак итога выводится из шага: вид показал тело, шаг ставит окно после ShowFinalOverlay (B7c, C1c-1)
+                flow.Step = PlaySteps.Final; // окно ставит шаг итога проверкой IGameChecks.StagePlay
                 Assert.True(feature.FinalShown);
                 Assert.Contains("SetFinalLayout False", view.Calls); // вариант вдвоём не показывать (T107d)
                 Assert.Contains("SetFinalCard Трек закончен без оценки Сенсор не видел танцора, итог не накоплен. | «Старт» или Space: попытка заново. 40", view.Calls);
@@ -294,9 +303,9 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт 14: ResetForNewRecord (T111f3-lite) — пауза снята, меню паузы закрыто,
-        /// отметка отката и отсчёт «Приготовиться» сброшены, таймер остановлен, трекеры позы
-        /// остановки сброшены.</summary>
+        /// <summary>Факт 14: ResetForNewRecord (T111f3-lite) — пауза снята, меню паузы закрыто, таймер
+        /// остановлен, трекеры позы остановки сброшены; отметка отката и отсчёт «Приготовиться» —
+        /// признаки шага автомата (C1c-1), метод их не пишет.</summary>
         [Fact]
         public void AttemptActions_ResetForNewRecord()
         {
@@ -305,44 +314,41 @@ namespace DanceLab.View.Tests
                 IAttemptActions actions = feature;
                 feature.SetPauseMenu(true); // меню открыто: загрузка записи его закрывает (S103)
                 feature.Paused = true;
-                feature.StopPoseRollback = true;
-                feature.ResumeCountdown = true;
                 host.CountdownTimerValue.Start(); // загрузка во время отсчёта: его конец не должен запустить трек (S102)
                 view.Calls.Clear();
                 actions.ResetForNewRecord();
                 Assert.False(feature.Paused);
-                Assert.False(feature.StopPoseRollback);
-                Assert.False(feature.ResumeCountdown);
                 Assert.False(host.CountdownTimerValue.IsEnabled);
                 Assert.Equal(new[] { "SetPauseMenu False", "SetStopPoseHold False 0" }, view.Calls);
             });
         }
 
         /// <summary>Факт 15: LeaveToPreGame (T111f3-lite) — ожидание начальной позы и режим показа
-        /// закрыты, меню паузы и экраны ракурсов закрыты.</summary>
+        /// закрыты автоматом до действия (C1c-1: оба признака выводятся из шага), меню паузы и экраны
+        /// ракурсов закрыты, вид показа снят.</summary>
         [Fact]
         public void AttemptActions_LeaveToPreGame()
         {
-            Run((feature, view, host) =>
+            Run((feature, view, _) =>
             {
                 IAttemptActions actions = feature;
-                host.StartGateSessionDemoValue = true; // суррогат сессии: ожидание включается (T109zg)
-                feature.RestartFromZero(viaStartGate: true); // «Старт» через ожидание начальной позы (S104)
+                flow.Step = PlaySteps.WaitStartPose; // «Старт» через ожидание начальной позы (S104): шаг ставит автомат
                 Assert.True(feature.StartGate);
-                feature.PreviewMode = true;
+                flow.Step = PlaySteps.Preview; // показ шёл
                 view.Calls.Clear();
+                flow.Step = string.Empty; // «К трекам»: автомат уже ушёл со ступени Play до действия, оба признака ложны
                 actions.LeaveToPreGame();
                 Assert.False(feature.StartGate);
                 Assert.False(feature.PreviewMode);
-                Assert.Contains("SetPreview False", view.Calls);
+                Assert.Contains("SetPreview False", view.Calls); // вид показа снят
                 Assert.Contains("SetPauseMenu False", view.Calls);
                 Assert.Contains("ClosePauseCameraScreens", view.Calls);
             });
         }
 
         /// <summary>Факт 16: BeginPreview и PreviewEnded (T111f3-lite) — финал, меню, отсчёт
-        /// «Приготовиться» и трекеры сброшены, подпись отсчёта скрыта, носитель с нуля, режим
-        /// показа включён и затем выключен тем же интерфейсом.</summary>
+        /// «Приготовиться» и трекеры сброшены, подпись отсчёта скрыта, носитель с нуля; режим показа
+        /// включён и выключен: вход в показ пишет шаг Preview до тела, снятие — автомат до действия (C1c-1).</summary>
         [Fact]
         public void AttemptActions_BeginPreview_AndPreviewEnded()
         {
@@ -350,7 +356,6 @@ namespace DanceLab.View.Tests
             {
                 IAttemptActions actions = feature;
                 feature.SetPauseMenu(true); // меню паузы открыто: показ его закрывает
-                feature.ResumeCountdown = true; // показ перебивает отсчёт «Приготовиться», если шёл
                 feature.CountdownRemaining = 4;
                 view.Calls.Clear();
                 actions.BeginPreview();
@@ -364,6 +369,7 @@ namespace DanceLab.View.Tests
                 Assert.Contains("SetPreview True", view.Calls);
                 Assert.Contains("SetStopPoseHold False 0", view.Calls); // ResetStopPoseTrackers
                 view.Calls.Clear();
+                flow.Step = string.Empty; // автомат уже ведёт на экран после показа: признак показа снят до действия (C1c-1)
                 actions.PreviewEnded();
                 Assert.False(feature.PreviewMode);
                 Assert.Equal(new[] { "SetPreview False" }, view.Calls);
@@ -400,7 +406,8 @@ namespace DanceLab.View.Tests
                 Assert.True(feature.Paused);
 
                 host.StartGateSessionDemoValue = true;
-                feature.RestartFromZero(viaStartGate: true); // ожидание начальной позы (S104)
+                feature.RestartFromZero(viaStartGate: true); // ожидание начальной позы (S104): шаг WaitStartPose ставит автомат до действия
+                flow.Step = PlaySteps.WaitStartPose;
                 Assert.True(feature.StartGate);
                 Assert.True(actions.HoldAtZero(previewScreenOpen: false)); // ожидание держит носитель на нуле
                 Assert.True(feature.Paused);
@@ -429,7 +436,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, view, host) =>
             {
-                feature.PreviewMode = true;
+                flow.Step = PlaySteps.Preview; // признак показа выводится из шага (C1c-1)
                 host.ClockSecondsValue = 12.5;
                 feature.FinishPlayback();
                 Assert.Equal(new[] { "EndPreview True 12.5" }, media.Calls); // конец показа (S106, T109o2)

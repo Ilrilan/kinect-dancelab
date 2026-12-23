@@ -1,10 +1,12 @@
 // T111f3c1b: безоконная проверка постановки шага фичей попытки (specs/player/trial-play-states.md,
-// «Этап T111f3c1»): AttemptFeature.StagePlay ставит ровно тот флаг, что ставили снятые
-// установщики IGameChecks (Paused, Playing, Countdown, Preview), остальные поля не трогает
-// и шаг автомата не пишет — его ведёт окно (IGameChecks.StagePlay) тем же единственным
-// методом записи (AttemptFlow.Jump). Прочие шаги (в том числе с суффиксом .Stop) —
-// ArgumentException: их водители ставят настоящими методами фичи. Сводка фичи — как в
-// AttemptStepTests (заглушки IAttemptView/IAttemptHost, STA-поток), окно не создаётся.
+// «Этап T111f3c1»): AttemptFeature.StagePlay ставит ровно то, что ставили снятые установщики
+// IGameChecks (Paused, Playing, Countdown, Preview), остальные поля не трогает и шаг автомата не
+// пишет — его ведёт окно (IGameChecks.StagePlay) тем же единственным методом записи (AttemptFlow.Jump).
+// С задачи C1c-1 изменения автомата (specs/player/trial-architecture-change.md) шесть признаков хода
+// выводятся из шага (AttemptFlags): метод их не пишет, тест ставит шаг двойнику потока; добавлены
+// шаги, где носитель стоит (ожидание позы, меню паузы, экраны паузы): их ставят проверки и снимки.
+// Шаги с суффиксом .Stop и чужие имена — ArgumentException. Сводка фичи — как в AttemptStepTests
+// (заглушки IAttemptView/IAttemptHost, STA-поток), окно не создаётся.
 
 using System;
 using System.Windows.Controls;
@@ -14,7 +16,8 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Постановка шага фичей попытки: ровно один флаг на шаг, прочие шаги — исключение.</summary>
+    /// <summary>Постановка шага фичей попытки: данные попытки по шагу (пауза, остаток отсчёта),
+    /// шаги с суффиксом .Stop и чужие имена — исключение.</summary>
     public class AttemptStageTests
     {
         /// <summary>Фича с заглушками и двойником потока, создаётся и вызывается в одном STA-потоке
@@ -43,7 +46,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, _, _, flow) =>
             {
-                feature.PreviewMode = true;
+                flow.Step = PlaySteps.Preview; // признак показа выводится из шага (C1c-1)
                 feature.CountdownRemaining = 2;
                 feature.StagePlay(PlaySteps.Paused);
                 Assert.True(feature.Paused);
@@ -60,7 +63,7 @@ namespace DanceLab.View.Tests
             Run((feature, _, _, flow) =>
             {
                 feature.Paused = true;
-                feature.PreviewMode = true;
+                flow.Step = PlaySteps.Preview; // признак показа выводится из шага (C1c-1)
                 feature.CountdownRemaining = 2;
                 feature.StagePlay(PlaySteps.Playing);
                 Assert.False(feature.Paused);
@@ -77,7 +80,7 @@ namespace DanceLab.View.Tests
             Run((feature, _, _, flow) =>
             {
                 feature.Paused = true;
-                feature.PreviewMode = true;
+                flow.Step = PlaySteps.Preview; // признак показа выводится из шага (C1c-1)
                 feature.StagePlay(PlaySteps.Countdown);
                 Assert.Equal(3, feature.CountdownRemaining);
                 Assert.True(feature.Paused);
@@ -86,19 +89,22 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Stage(Preview): режим показа включается, остальные поля не меняются, шаг автомата не пишется.</summary>
+        /// <summary>Stage(Preview) (C1c-1): признак показа метод не пишет, его даёт шаг автомата;
+        /// пауза и остаток отсчёта не меняются, шаг автомату ставит окно, этот метод его не пишет.</summary>
         [Fact]
-        public void Stage_Preview_SetsOnlyPreview()
+        public void Stage_Preview_FlagComesFromStep()
         {
             Run((feature, _, _, flow) =>
             {
                 feature.Paused = true;
                 feature.CountdownRemaining = 2;
                 feature.StagePlay(PlaySteps.Preview);
-                Assert.True(feature.PreviewMode);
-                Assert.True(feature.Paused);
+                Assert.False(feature.PreviewMode); // признак хода выводится из шага, а шаг этот метод не пишет
+                Assert.True(feature.Paused); // остальные поля не меняются
                 Assert.Equal(2, feature.CountdownRemaining);
                 Assert.Empty(flow.Jumps);
+                flow.Step = PlaySteps.Preview; // шаг ставит окно через AttemptFlow.Jump
+                Assert.True(feature.PreviewMode);
             });
         }
 
@@ -116,20 +122,42 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Прочие шаги (в том числе пауза с суффиксом .Stop) — ArgumentException,
-        /// поля и шаг автомата не трогаются: их ставят настоящие методы фичи.</summary>
+        /// <summary>Шаги с суффиксом .Stop и чужое имя — ArgumentException, поля и шаг автомата не
+        /// трогаются: паузу позой остановки ставит только автомат по строке (C1c-1: меню паузы и
+        /// экраны паузы принимаются, их ставят проверки и снимки).</summary>
         [Fact]
-        public void Stage_OtherStep_Throws()
+        public void Stage_StopSuffixAndForeignStep_Throw()
         {
             Run((feature, _, _, flow) =>
             {
-                Assert.Throws<ArgumentException>(() => feature.StagePlay(PlaySteps.PauseMenu));
+                Assert.Throws<ArgumentException>(() => feature.StagePlay(PlaySteps.PauseMenu + PlaySteps.StopSuffix));
                 Assert.Throws<ArgumentException>(() => feature.StagePlay(PlaySteps.Paused + PlaySteps.StopSuffix));
                 Assert.Throws<ArgumentException>(() => feature.StagePlay("чужой-шаг"));
                 Assert.False(feature.Paused);
                 Assert.False(feature.PreviewMode);
                 Assert.Equal(0, feature.CountdownRemaining);
                 Assert.Empty(flow.Jumps);
+            });
+        }
+
+        /// <summary>Шаги, где носитель стоит (C1c-1): ожидание начальной позы, меню паузы и экраны
+        /// паузы принимаются — их ставят проверки и снимки перед прямым открытием вида. Метод ставит
+        /// только паузу, остальные поля не меняются, шаг автомата не пишет; признак меню читается
+        /// из шага, который ставит окно.</summary>
+        [Theory]
+        [InlineData(PlaySteps.WaitStartPose)]
+        [InlineData(PlaySteps.PauseMenu)]
+        [InlineData(PlaySteps.PauseCamera)]
+        [InlineData(PlaySteps.PauseViews)]
+        public void Stage_StandingSteps_SetOnlyPaused(string step)
+        {
+            Run((feature, _, _, flow) =>
+            {
+                feature.StagePlay(step);
+                Assert.True(feature.Paused);
+                Assert.False(feature.PreviewMode); // признак выводится из шага, а шаг этот метод не пишет
+                Assert.Equal(0, feature.CountdownRemaining);
+                Assert.Empty(flow.Jumps); // шаг автомата ведёт окно, этот метод его не пишет
             });
         }
     }
