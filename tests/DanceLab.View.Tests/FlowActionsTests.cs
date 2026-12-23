@@ -1,7 +1,8 @@
 // T111f2b1: безоконная проверка реестра именованных действий (specs/player/trial-architecture.md,
 // Contract «Переходники: один вход команд»): Register и Execute зовут обработчик с тем же шагом;
 // повтор имени и незарегистрированное имя — InvalidOperationException (ошибка сборки, молчать
-// нельзя). Окно не создаётся.
+// нельзя). С задачи C1b изменения автомата (specs/player/trial-architecture-change.md) регистрация
+// может нести причину журнала: ReasonOf возвращает её или null. Окно не создаётся.
 
 using System;
 using DanceLab.Core.Flow;
@@ -10,7 +11,7 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Реестр действий, без окна: FlowActions (Register, Execute, повтор, незарегистрированное).</summary>
+    /// <summary>Реестр действий, без окна: FlowActions (Register, Execute, ReasonOf, повтор, незарегистрированное).</summary>
     public class FlowActionsTests
     {
         /// <summary>Execute зовёт зарегистрированный обработчик ровно с тем шагом, что передан.</summary>
@@ -74,6 +75,33 @@ namespace DanceLab.View.Tests
                     FlowState.PreGame(PreGameScreen.Menu),
                     "NotRegistered",
                     null)));
+        }
+
+        /// <summary>Причина у регистрации (C1b): передана — ReasonOf возвращает её; не передана или
+        /// имя не зарегистрировано — null; повтор имени с иной причиной бросает, причина прежней
+        /// регистрации не меняется; причина исполнению обработчика не мешает.</summary>
+        [Fact]
+        public void ReasonOf_RegisteredReasonOrNull()
+        {
+            var actions = new FlowActions();
+            var calls = 0;
+            actions.Register("AttemptFinish", _ => calls++, "конец трека");
+            actions.Register("Pause", _ => { });
+
+            Assert.Equal("конец трека", actions.ReasonOf("AttemptFinish"));
+            Assert.Null(actions.ReasonOf("Pause"));
+            Assert.Null(actions.ReasonOf("NotRegistered"));
+
+            actions.Execute(new FlowStep(
+                FlowState.Play(PlaySteps.Playing),
+                new FlowCommand(CommandKind.PlaybackEnded, null, FlowSource.Program),
+                FlowState.Play(PlaySteps.Final),
+                "AttemptFinish",
+                null));
+            Assert.Equal(1, calls); // причина исполнению не мешает
+
+            Assert.Throws<InvalidOperationException>(() => actions.Register("AttemptFinish", _ => { }, "иная"));
+            Assert.Equal("конец трека", actions.ReasonOf("AttemptFinish")); // прежняя причина на месте
         }
     }
 }

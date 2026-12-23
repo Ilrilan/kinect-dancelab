@@ -107,12 +107,12 @@ namespace PlayerTrial
 
         /// <summary>Действие строки «CountdownEnd» (B2): нуль отсчёта попытки — пуск с нуля
         /// (S14): часы остановлены, оверлей скрыт, пауза снята, оценка сброшена. Шаг не
-        /// пишет: его пишет автомат по строке.</summary>
+        /// пишет: его пишет автомат по строке; причину «часы: отсчёт» ставит координатор до
+        /// смены шага (C1b).</summary>
         internal void CountdownEnd()
         {
             state.CountdownRemaining--;
             countdownTimer.Stop();
-            journal?.Reason("часы: отсчёт"); // возобновление и рестарт по нулю отсчёта — не ввод (T110ad2, контракт «Явные причины»)
             game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
             game.ShowCountdown(null);
             RestartCore(RestartOutcome.Playing);
@@ -120,12 +120,12 @@ namespace PlayerTrial
 
         /// <summary>Действие строки «PreviewCountdownEnd» (B4): нуль отсчёта поверх показа (S106):
         /// часы остановлены, оверлей скрыт; показ не меняется, «Сначала» в показе не работает
-        /// (T109o2). Шаг не пишет: его пишет автомат по строке.</summary>
+        /// (T109o2). Шаг не пишет: его пишет автомат по строке; причину «часы: отсчёт» ставит
+        /// координатор до смены шага (C1b).</summary>
         internal void PreviewCountdownEnd()
         {
             state.CountdownRemaining--;
             countdownTimer.Stop();
-            journal?.Reason("часы: отсчёт"); // рестарт по нулю отсчёта — не ввод (T110ad2, контракт «Явные причины»)
             game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
             game.ShowCountdown(null);
         }

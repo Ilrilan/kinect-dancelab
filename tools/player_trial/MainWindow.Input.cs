@@ -553,25 +553,27 @@ namespace PlayerTrial
             // тонкие методы экранов паузы. С задач этапа B (изменение
             // specs/player/trial-architecture-change.md) действия ступени Play по эффекту
             // зовут фичу напрямую; регистрация AttemptStart снята в B7d-2: строк с этим
-            // действием в таблице нет с B4
+            // действием в таблице нет с B4. С задачи C1b изменения автомата третий аргумент
+            // регистрации — причина журнала для смен не от ввода (часы, поза остановки, конец
+            // носителя): её ставит координатор до смены шага, тела действий причин не пишут
             actions.Register("Start", step => attemptFeature.Start());
             actions.Register("StartHeld", step => attemptFeature.StartHeld());
             actions.Register("Restart", step => attemptFeature.Restart());
             actions.Register("RestartHeld", step => attemptFeature.RestartHeld());
             actions.Register("RestartCountdown", step => attemptFeature.RestartCountdown());
             actions.Register("Pause", step => attemptFeature.Pause());
-            actions.Register("PauseByStopPose", step => attemptFeature.PauseByStopPose(Targets.Number(step)));
-            actions.Register("PrepareEnd", step => attemptFeature.PrepareEnd());
-            actions.Register("PrepareEndTail", step => attemptFeature.PrepareEndTail());
-            actions.Register("PrepareEndRestart", step => attemptFeature.PrepareEndRestart());
-            actions.Register("PrepareEndHalted", step => attemptFeature.PrepareEndHalted());
+            actions.Register("PauseByStopPose", step => attemptFeature.PauseByStopPose(Targets.Number(step)), "поза остановки танца");
+            actions.Register("PrepareEnd", step => attemptFeature.PrepareEnd(), "часы: отсчёт");
+            actions.Register("PrepareEndTail", step => attemptFeature.PrepareEndTail(), "часы: отсчёт");
+            actions.Register("PrepareEndRestart", step => attemptFeature.PrepareEndRestart(), "часы: отсчёт");
+            actions.Register("PrepareEndHalted", step => attemptFeature.PrepareEndHalted(), "часы: отсчёт");
             actions.Register("PauseCameraOpen", step => attemptFeature.PauseCameraOpen()); // действие по эффекту (B5)
             actions.Register("PauseAndOpenPauseCamera", step => attemptFeature.PauseAndOpenPauseCamera());
-            actions.Register("AttemptFinish", step => attemptFeature.AttemptFinish()); // действие по эффекту (B4): шаг пишет автомат
+            actions.Register("AttemptFinish", step => attemptFeature.AttemptFinish(), "конец трека"); // действие по эффекту (B4): шаг пишет автомат
             actions.Register("PreviewEnd", step => StopPreviewByButton());
-            actions.Register("PreviewCountdownEnd", step => attemptFeature.PreviewCountdownEnd()); // конец отсчёта поверх показа (B4)
+            actions.Register("PreviewCountdownEnd", step => attemptFeature.PreviewCountdownEnd(), "часы: отсчёт"); // конец отсчёта поверх показа (B4)
             actions.Register("CountdownTickStep", step => attemptFeature.CountdownTickStep());
-            actions.Register("CountdownEnd", step => attemptFeature.CountdownEnd());
+            actions.Register("CountdownEnd", step => attemptFeature.CountdownEnd(), "часы: отсчёт");
             actions.Register("CountdownRestart", step => attemptFeature.CountdownRestart()); // выход из ожидания позы (редакция 4, T111f3b4)
             actions.Register("LeaveAttempt", step => BackToLibrary());
             actions.Register("LeaveFinal", step => FinalToTracks()); // снятие карточки итогов и выход без записи шага (B6): FinalToTracks зовёт ядро без перехода
@@ -589,8 +591,8 @@ namespace PlayerTrial
                 SetViewsCount(Targets.Number(step)); // число ракурсов сразу и с сохранением (S130, S134)
                 RefreshPauseCameraScreens(); // «Второй ›» и подсветка числа — как у game.PauseViewsCountSelected
             });
-            actions.Register("PreviewEndByCarrier", step => attemptFeature.PreviewEndByCarrier()); // конец носителя в показе (B4)
-            actions.Register("PreviewEndByPose", step => attemptFeature.PreviewEndByPose()); // поза остановки в показе (B4): шаг пишет автомат
+            actions.Register("PreviewEndByCarrier", step => attemptFeature.PreviewEndByCarrier(), "конец трека"); // конец носителя в показе (B4)
+            actions.Register("PreviewEndByPose", step => attemptFeature.PreviewEndByPose(), "поза остановки танца"); // поза остановки в показе (B4): шаг пишет автомат
 
             // тонкие методы экранов паузы (T111f3b3): вид поднимает событие, окно подаёт
             // команду Press, экран меняет действие таблицы

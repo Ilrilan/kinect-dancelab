@@ -668,10 +668,9 @@ namespace PlayerTrial
 
         /// <summary>Действие по эффекту строки «PauseByStopPose» (B3): отметка отката и диагностика
         /// позы остановки, пауза с меню; показа здесь нет — его на шаге Preview ведёт действие
-        /// PreviewEndByPose (B4).</summary>
+        /// PreviewEndByPose (B4); причину «поза остановки танца» ставит координатор (C1b).</summary>
         internal void PauseByStopPose(int playerIndex)
         {
-            journal?.Reason("поза остановки танца"); // пауза не от ввода (T110ad2, контракт «Явные причины»)
             state.StopPoseStartClock = double.IsNaN(stopPose.HoldStartTrackSec(playerIndex)) ? ClockSeconds() : stopPose.HoldStartTrackSec(playerIndex);
             stopPoseRollback = true;
             ResetStopPoseTrackers(); // Fired держится до Reset: пауза уже поставлена, удержание начинается заново
@@ -905,11 +904,10 @@ namespace PlayerTrial
 
 
         /// <summary>Действие строки «PreviewEndByPose» (B4): поза остановки останавливает показ
-        /// (S106, T109o2): причина в журнале и конец показа без итога. Шаг не пишет: его пишет
-        /// автомат по строке.</summary>
+        /// (S106, T109o2): конец показа без итога; причину «поза остановки танца» ставит
+        /// координатор (C1b). Шаг не пишет: его пишет автомат по строке.</summary>
         internal void PreviewEndByPose()
         {
-            journal?.Reason("поза остановки танца"); // пауза не от ввода (T110ad2, контракт «Явные причины»)
             EndPreview(done: false, sec: ClockSeconds()); // поза остановки останавливает показ (S106, T109o2)
         }
 
