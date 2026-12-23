@@ -29,7 +29,7 @@ namespace DanceLab.View.Tests
             var from = FlowState.PreGame(PreGameScreen.Styles);
             var to = FlowState.PreGame(PreGameScreen.Menu);
             var command = new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture);
-            var step = new FlowStep(from, command, to, "ShowMenu");
+            var step = new FlowStep(from, command, to, "ShowMenu", null);
 
             actions.Execute(step);
 
@@ -55,7 +55,8 @@ namespace DanceLab.View.Tests
                 FlowState.PreGame(PreGameScreen.Styles),
                 new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture),
                 FlowState.PreGame(PreGameScreen.Menu),
-                "ShowMenu"));
+                "ShowMenu",
+                null));
             Assert.Equal(1, first); // выполнился прежний обработчик
         }
 
@@ -71,7 +72,8 @@ namespace DanceLab.View.Tests
                     FlowState.PreGame(PreGameScreen.Styles),
                     new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture),
                     FlowState.PreGame(PreGameScreen.Menu),
-                    "NotRegistered")));
+                    "NotRegistered",
+                    null)));
         }
     }
 }

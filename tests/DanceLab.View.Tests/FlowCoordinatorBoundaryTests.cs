@@ -63,7 +63,7 @@ namespace DanceLab.View.Tests
         {
             return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                [from] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>> { [new FlowKey(kind, null)] = new[] { new FlowEdge(to, action) } },
+                [from] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>> { [new FlowKey(kind, null)] = new[] { new FlowEdge(null, to, action) } },
             };
         }
 

@@ -1,10 +1,10 @@
 // T111f3a2+этап B (B2, B1, B3): тесты ядра — полнота строк ступени Play в PlayerFlow.Table
 // (specs/player/trial-play-states.md, «Таблица переходов ступени Play»; изменение
 // specs/player/trial-architecture-change.md): у каждого из 14 шагов ровно строки
-// контракта — канонический вид строки «шаг | вид[:цель] | [условие] действие -> исход
-// (+ исход, исход)» (у безусловного варианта скобок нет), сравнение как отсортированные
+// контракта — канонический вид строки «шаг | вид[:цель] | [условие] действие -> исход»
+// (у безусловного варианта скобок нет), сравнение как отсортированные
 // наборы (порядок строк словаря не значим); числа состояний и ключей таблицы; все
-// исходы — существующие состояния; AlsoTo не содержит ожидаемый исход; клетки-выбор
+// исходы — существующие состояния; клетки-выбор
 // семейства рестарта и старта (B2), плей/паузы и позы остановки (B1, B3) держат свои
 // варианты по порядку; безусловный вариант, если он есть, последний и единственный,
 // клетка может состоять и только из условных вариантов. Ожидаемые строки —
@@ -68,8 +68,8 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(в) Все исходы — существующие состояния: каждый FlowEdge.To и каждое
-        /// состояние AlsoTo входят в PlayerFlow.States.</summary>
+        /// <summary>(в) Все исходы — существующие состояния: каждый FlowEdge.To входит в
+        /// PlayerFlow.States.</summary>
         [Fact]
         public void AllOutcomes_AreKnownStates()
         {
@@ -80,34 +80,6 @@ namespace DanceLab.Core.Tests
                     foreach (var edge in edges)
                     {
                         Assert.Contains(edge.To, (IEnumerable<FlowState>)PlayerFlow.States);
-                        if (edge.AlsoTo == null)
-                        {
-                            continue;
-                        }
-
-                        foreach (var also in edge.AlsoTo)
-                        {
-                            Assert.Contains(also, (IEnumerable<FlowState>)PlayerFlow.States);
-                        }
-                    }
-                }
-            }
-        }
-
-        /// <summary>(г) AlsoTo не содержит ожидаемый исход строки.</summary>
-        [Fact]
-        public void AlsoTo_NeverRepeatsExpectedOutcome()
-        {
-            foreach (var row in PlayerFlow.Table.Values)
-            {
-                foreach (var edges in row.Values)
-                {
-                    foreach (var edge in edges)
-                    {
-                        if (edge.AlsoTo != null)
-                        {
-                            Assert.DoesNotContain(edge.To, edge.AlsoTo);
-                        }
                     }
                 }
             }
@@ -141,8 +113,7 @@ namespace DanceLab.Core.Tests
 
         /// <summary>(е, B2) Клетка «Сначала» (Restart) в каждом из 13 шагов семейства —
         /// ровно 3 варианта по порядку: [GateWanted] RestartHeld -> WaitStartPose,
-        /// [CountdownRunning] RestartCountdown -> Countdown, Restart -> Playing;
-        /// у всех AlsoTo равен null.</summary>
+        /// [CountdownRunning] RestartCountdown -> Countdown, Restart -> Playing.</summary>
         [Fact]
         public void RestartCell_ThreeVariantsByEffect()
         {
@@ -161,14 +132,13 @@ namespace DanceLab.Core.Tests
                     Assert.Equal(expected[i].Item1, edges[i].Guard);
                     Assert.Equal(expected[i].Item2, edges[i].Action);
                     Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
-                    Assert.Null(edges[i].AlsoTo);
                 }
             }
         }
 
         /// <summary>(ж, B2) Клетка «Старт» (Start) в 13 шагах и Retry итогов — ровно 2 варианта
-        /// по порядку: [GateWanted] StartHeld -> WaitStartPose, Start -> Countdown; у всех
-        /// AlsoTo равен null (строки показа проверяет факт (р), B4).</summary>
+        /// по порядку: [GateWanted] StartHeld -> WaitStartPose, Start -> Countdown
+        /// (строки показа проверяет факт (р), B4).</summary>
         [Fact]
         public void StartCell_TwoVariantsByEffect()
         {
@@ -188,7 +158,6 @@ namespace DanceLab.Core.Tests
                     Assert.Equal(expected[i].Item1, edges[i].Guard);
                     Assert.Equal(expected[i].Item2, edges[i].Action);
                     Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
-                    Assert.Null(edges[i].AlsoTo);
                 }
             }
         }
@@ -203,11 +172,9 @@ namespace DanceLab.Core.Tests
             Assert.Equal(PlayGuards.CountdownNotLastTick, edges[0].Guard);
             Assert.Equal("CountdownTickStep", edges[0].Action);
             Assert.Equal(PlaySteps.State(PlaySteps.Countdown), edges[0].To);
-            Assert.Null(edges[0].AlsoTo);
             Assert.Null(edges[1].Guard);
             Assert.Equal("CountdownEnd", edges[1].Action);
             Assert.Equal(PlaySteps.State(PlaySteps.Playing), edges[1].To);
-            Assert.Null(edges[1].AlsoTo);
         }
 
         /// <summary>(р, B4) Строки показа и конца носителя: у шага Preview конец носителя, поза
@@ -224,43 +191,36 @@ namespace DanceLab.Core.Tests
             Assert.Null(carrier[0].Guard);
             Assert.Equal("PreviewEndByCarrier", carrier[0].Action);
             Assert.Equal(FlowState.PreGame(PreGameScreen.PreviewDone), carrier[0].To);
-            Assert.Null(carrier[0].AlsoTo);
 
             var pose = preview[new FlowKey(CommandKind.StopPoseFired, null)];
             Assert.Single(pose);
             Assert.Null(pose[0].Guard);
             Assert.Equal("PreviewEndByPose", pose[0].Action);
             Assert.Equal(FlowState.PreGame(PreGameScreen.PreviewDone), pose[0].To);
-            Assert.Null(pose[0].AlsoTo);
 
             var press = preview[new FlowKey(CommandKind.Press, Targets.StopPreview)];
             Assert.Single(press);
             Assert.Null(press[0].Guard);
             Assert.Equal("PreviewEnd", press[0].Action);
             Assert.Equal(FlowState.PreGame(PreGameScreen.PreviewDone), press[0].To);
-            Assert.Null(press[0].AlsoTo);
 
             var start = preview[new FlowKey(CommandKind.Start, null)];
             Assert.Equal(2, start.Count);
             Assert.Equal(PlayGuards.GateWanted, start[0].Guard);
             Assert.Equal("StartHeld", start[0].Action);
             Assert.Equal(PlaySteps.State(PlaySteps.Preview), start[0].To);
-            Assert.Null(start[0].AlsoTo);
             Assert.Null(start[1].Guard);
             Assert.Equal("Start", start[1].Action);
             Assert.Equal(PlaySteps.State(PlaySteps.Preview), start[1].To);
-            Assert.Null(start[1].AlsoTo);
 
             var tick = preview[new FlowKey(CommandKind.CountdownTick, null)];
             Assert.Equal(2, tick.Count);
             Assert.Equal(PlayGuards.CountdownNotLastTick, tick[0].Guard);
             Assert.Equal("CountdownTickStep", tick[0].Action);
             Assert.Equal(PlaySteps.State(PlaySteps.Preview), tick[0].To);
-            Assert.Null(tick[0].AlsoTo);
             Assert.Null(tick[1].Guard);
             Assert.Equal("PreviewCountdownEnd", tick[1].Action);
             Assert.Equal(PlaySteps.State(PlaySteps.Preview), tick[1].To);
-            Assert.Null(tick[1].AlsoTo);
 
             Assert.False(PlayerFlow.Table[PlaySteps.State(PlaySteps.Final)].ContainsKey(new FlowKey(CommandKind.PlaybackEnded, null))); // повторный конец носителя на итогах ничего не делает
         }
@@ -298,7 +258,7 @@ namespace DanceLab.Core.Tests
 
         /// <summary>(л, B1) Клетки паузы и позы остановки на Playing — по одному условному
         /// варианту: (Press, PlayPause) — [CarrierOpen] Pause -> PauseMenu, (StopPoseFired, null)
-        /// — [CarrierOpen] PauseByStopPose -> PauseMenu.Stop; у обеих AlsoTo равен null.</summary>
+        /// — [CarrierOpen] PauseByStopPose -> PauseMenu.Stop.</summary>
         [Fact]
         public void PauseCell_GuardedByCarrierOpen()
         {
@@ -307,21 +267,19 @@ namespace DanceLab.Core.Tests
             Assert.Equal(PlayGuards.CarrierOpen, pause[0].Guard);
             Assert.Equal("Pause", pause[0].Action);
             Assert.Equal(PlaySteps.State(PlaySteps.PauseMenu), pause[0].To);
-            Assert.Null(pause[0].AlsoTo);
 
             var stopPose = PlayerFlow.Table[PlaySteps.State(PlaySteps.Playing)][new FlowKey(CommandKind.StopPoseFired, null)];
             Assert.Single(stopPose);
             Assert.Equal(PlayGuards.CarrierOpen, stopPose[0].Guard);
             Assert.Equal("PauseByStopPose", stopPose[0].Action);
             Assert.Equal(PlaySteps.State(PlaySteps.PauseMenu + PlaySteps.StopSuffix), stopPose[0].To);
-            Assert.Null(stopPose[0].AlsoTo);
         }
 
         /// <summary>(м, B1) Клетка продолжения с паузы (ResumeCell) в восьми состояниях паузы:
         /// для Press:PlayPause и Resume (и Cancel у Paused, Paused.Stop, PauseMenu, PauseMenu.Stop)
         /// — ровно 4 варианта по порядку: [Rollback] ResumeWithRollback -> Prepare,
         /// [MusicEnded] ResumeTail -> Playing, [CarrierAtEnd] RestartFromEnd -> Playing,
-        /// [CarrierOpen] Resume -> Playing; у всех AlsoTo равен null.</summary>
+        /// [CarrierOpen] Resume -> Playing.</summary>
         [Fact]
         public void ResumeCell_FourVariantsInOrder()
         {
@@ -364,7 +322,6 @@ namespace DanceLab.Core.Tests
                     Assert.Equal(expected[i].Item1, edges[i].Guard);
                     Assert.Equal(expected[i].Item2, edges[i].Action);
                     Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
-                    Assert.Null(edges[i].AlsoTo);
                 }
             }
         }
@@ -391,7 +348,6 @@ namespace DanceLab.Core.Tests
                 Assert.Equal(expected[i].Item1, edges[i].Guard);
                 Assert.Equal(expected[i].Item2, edges[i].Action);
                 Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
-                Assert.Null(edges[i].AlsoTo);
             }
         }
 
@@ -414,7 +370,6 @@ namespace DanceLab.Core.Tests
                 Assert.Equal(expected[i].Item1, edges[i].Guard);
                 Assert.Equal(expected[i].Item2, edges[i].Action);
                 Assert.Equal(PlaySteps.State(expected[i].Item3), edges[i].To);
-                Assert.Null(edges[i].AlsoTo);
             }
         }
 
@@ -445,8 +400,7 @@ namespace DanceLab.Core.Tests
 
         /// <summary>(р, B5) Клетки выбора ракурса на экранах паузы — по 2 варианта на обеих
         /// строках суффикса: [AngleAvailable] SwitchAngle -> PauseMenu, SwitchAngle -> шаг
-        /// экрана (PauseCamera или PauseViews); три исхода — PauseMenu, PauseCamera, PauseViews;
-        /// у всех AlsoTo равен null.</summary>
+        /// экрана (PauseCamera или PauseViews); три исхода — PauseMenu, PauseCamera, PauseViews.</summary>
         [Fact]
         public void AngleChoiceCells_TwoVariantsOnBothSuffixRows()
         {
@@ -466,33 +420,9 @@ namespace DanceLab.Core.Tests
                     Assert.Equal(PlayGuards.AngleAvailable, edges[0].Guard);
                     Assert.Equal("SwitchAngle", edges[0].Action);
                     Assert.Equal(PlaySteps.State(stop ? PlaySteps.PauseMenu + PlaySteps.StopSuffix : PlaySteps.PauseMenu), edges[0].To);
-                    Assert.Null(edges[0].AlsoTo);
                     Assert.Null(edges[1].Guard);
                     Assert.Equal("SwitchAngle", edges[1].Action);
                     Assert.Equal(PlaySteps.State(stop ? screenStep + PlaySteps.StopSuffix : screenStep), edges[1].To);
-                    Assert.Null(edges[1].AlsoTo);
-                }
-            }
-        }
-
-        /// <summary>(с, B5) В таблице ступени Play не осталось строки со списком исходов:
-        /// у всех вариантов всех клеток AlsoTo равен null (единственная цель на строку).</summary>
-        [Fact]
-        public void PlayStage_NoAlsoToRows()
-        {
-            foreach (var stateRow in PlayerFlow.Table)
-            {
-                if (stateRow.Key.Stage != Stage.Play)
-                {
-                    continue;
-                }
-
-                foreach (var edges in stateRow.Value.Values)
-                {
-                    foreach (var edge in edges)
-                    {
-                        Assert.Null(edge.AlsoTo);
-                    }
                 }
             }
         }
@@ -507,7 +437,7 @@ namespace DanceLab.Core.Tests
         /// <summary>Каноническая строка строки таблицы: шаг (на ступени Play — Step, для
         /// экранов до игры — Name), вид команды с целью (у ключей-префиксов — заполнитель),
         /// условие в квадратных скобках перед действием (у безусловного варианта скобок
-        /// нет), исход и допустимые другие исходы в порядке хранения.</summary>
+        /// нет), исход.</summary>
         private static string RowLine(FlowState from, FlowKey key, FlowEdge edge)
         {
             var kind = key.Kind.ToString();
@@ -518,11 +448,6 @@ namespace DanceLab.Core.Tests
 
             var action = edge.Guard == null ? edge.Action : "[" + edge.Guard + "] " + edge.Action;
             var line = Outcome(from) + " | " + kind + " | " + action + " -> " + Outcome(edge.To);
-            if (edge.AlsoTo != null && edge.AlsoTo.Count > 0)
-            {
-                line += " (+ " + string.Join(", ", edge.AlsoTo.Select(Outcome)) + ")";
-            }
-
             return line;
         }
 

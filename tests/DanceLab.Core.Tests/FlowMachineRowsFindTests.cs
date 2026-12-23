@@ -23,7 +23,7 @@ namespace DanceLab.Core.Tests
             {
                 [state] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, target)] = new[] { new FlowEdge(to, action) },
+                    [new FlowKey(CommandKind.Press, target)] = new[] { new FlowEdge(null, to, action) },
                 },
             };
         }
@@ -39,8 +39,8 @@ namespace DanceLab.Core.Tests
                 {
                     [new FlowKey(CommandKind.Cancel, null)] = new[]
                     {
-                        new FlowEdge(toA, "StayMenu", null, "menu-open"),
-                        new FlowEdge(toB, "EnterPause"),
+                        new FlowEdge("menu-open", toA, "StayMenu"),
+                        new FlowEdge(null, toB, "EnterPause"),
                     },
                 },
             };
@@ -141,7 +141,7 @@ namespace DanceLab.Core.Tests
             var edge = byFind.Find(command, _ => true);
             Assert.NotNull(edge);
             byFind.Jump(edge.To);
-            var rebuilt = new FlowStep(state, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
+            var rebuilt = new FlowStep(state, command, edge.To, edge.Action, edge.Guard);
 
             var bySend = new FlowMachine(OneRow(state, Targets.PlayPause, to, "AttemptPlayPause"), state);
             var sent = Send(bySend, command);
@@ -163,7 +163,7 @@ namespace DanceLab.Core.Tests
             }
 
             machine.Jump(edge.To);
-            return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
+            return new FlowStep(from, command, edge.To, edge.Action, edge.Guard);
         }
 
         /// <summary>(7, B2+B1+B5+B4+B7c Инварианты этапа B по настоящей таблице: 288 строк-вариантов

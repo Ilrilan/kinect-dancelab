@@ -53,7 +53,7 @@ namespace DanceLab.Core.Flow
             foreach (var cell in cells)
             {
                 // не-Press: цель в ключ не входит (Send её тоже отбрасывает)
-                row.Add(new FlowKey(cell.Kind, null), new[] { new FlowEdge(cell.To, cell.Action) });
+                row.Add(new FlowKey(cell.Kind, null), new[] { new FlowEdge(null, cell.To, cell.Action) });
             }
 
             return row;

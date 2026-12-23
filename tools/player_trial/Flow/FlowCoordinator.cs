@@ -5,8 +5,8 @@
 // Play (вход на ступень, выход из неё, экраны до игры) — автомат следует за окном (Jump по
 // линзе); оба на ступени Play — записи нет, при неравенстве NoteFlagMismatch: команда ищется
 // по шагу автомата, который написали фича, водители и программные переходы. После действия
-// сверяет состояние окна с допустимыми исходами строки — To или один из
-// AlsoTo (у строк-мостов сверка не делается: их путь решает прежний код) и при
+// сверяет состояние окна с целью строки — To (у строк-мостов сверка не делается: их путь
+// решает прежний код) и при
 // расхождении дописывает «; окно осталось: <имя>» — детектор ошибки таблицы. С T111f3c1a
 // расхождение «шаг = линза(поля)» окно сообщает NoteFlagMismatch, и следующая строка
 // flow (действие или NoteProgram) получает окончание «; флаги разошлись: <шаг>» — писатель
@@ -132,7 +132,7 @@ namespace PlayerTrial
             var denied = new List<string>();
             var edge = machine.Find(command, e =>
             {
-                if (e.Guard == null || guards.Pass(new FlowStep(from, command, e.To, e.Action, e.AlsoTo, e.Guard))) // условие видит прежний шаг, команду и цель варианта
+                if (e.Guard == null || guards.Pass(new FlowStep(from, command, e.To, e.Action, e.Guard))) // условие видит прежний шаг, команду и цель варианта
                 {
                     return true;
                 }
@@ -153,7 +153,7 @@ namespace PlayerTrial
             }
 
             machine.Jump(edge.To); // фаза смены состояния: единственная запись по строке
-            var step = new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
+            var step = new FlowStep(from, command, edge.To, edge.Action, edge.Guard);
 
             actions.Execute(step); // исключения из действия не глотаются
 
@@ -162,7 +162,7 @@ namespace PlayerTrial
             if (!isBridge)
             {
                 var windowState = readState();
-                if (!windowState.Equals(step.To) && !(step.AlsoTo?.Contains(windowState) ?? false))
+                if (!windowState.Equals(step.To))
                 {
                     details += "; окно осталось: " + windowState.Name;
                 }

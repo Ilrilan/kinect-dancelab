@@ -166,7 +166,7 @@ namespace DanceLab.View.Tests
             {
                 [menu] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, "Start")] = new[] { new FlowEdge(menu, "PressStart") },
+                    [new FlowKey(CommandKind.Press, "Start")] = new[] { new FlowEdge(null, menu, "PressStart") },
                 },
             };
             var machine = new FlowMachine(table, menu);

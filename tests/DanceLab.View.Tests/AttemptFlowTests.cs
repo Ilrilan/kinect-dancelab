@@ -48,7 +48,7 @@ namespace DanceLab.View.Tests
             {
                 [from] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Resume, null)] = new[] { new FlowEdge(to, "PauseResume") },
+                    [new FlowKey(CommandKind.Resume, null)] = new[] { new FlowEdge(null, to, "PauseResume") },
                 },
             };
         }

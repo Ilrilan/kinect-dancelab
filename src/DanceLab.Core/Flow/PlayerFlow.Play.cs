@@ -18,8 +18,6 @@ namespace DanceLab.Core.Flow
     /// <summary>Часть таблицы: помощники строк шагов ступени Play и сборка PlayRows.</summary>
     public static partial class PlayerFlow
     {
-        private const string SameStep = "=same";
-
         private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PlayRows =
             BuildPlayRows();
 
@@ -34,17 +32,15 @@ namespace DanceLab.Core.Flow
             return play;
         }
 
-        /// <summary>Вариант клетки: условие строки (null — безусловный), действие, токен
-        /// исхода и токены допустимых других исходов (с этапа B, задачи B2 у варианта
-        /// ровно одна цель).</summary>
+        /// <summary>Вариант клетки: условие строки (null — безусловный), действие и токен
+        /// цели (ровно одна, B8).</summary>
         private readonly struct PlayVariant
         {
-            public PlayVariant(string? guard, string action, string to, string[] also)
+            public PlayVariant(string? guard, string action, string to)
             {
                 Guard = guard;
                 Action = action;
                 To = to;
-                Also = also;
             }
 
             /// <summary>Имя условия строки; null — вариант без условия.</summary>
@@ -53,11 +49,8 @@ namespace DanceLab.Core.Flow
             /// <summary>Имя действия.</summary>
             public string Action { get; }
 
-            /// <summary>Токен исхода варианта.</summary>
+            /// <summary>Токен цели варианта.</summary>
             public string To { get; }
-
-            /// <summary>Токены допустимых других исходов (могут быть пустыми).</summary>
-            public string[] Also { get; }
         }
 
         /// <summary>Клетка строки: вид команды, цель (у Press) и упорядоченные варианты —
@@ -82,17 +75,17 @@ namespace DanceLab.Core.Flow
             public PlayVariant[] Variants { get; }
         }
 
-        /// <summary>Фабрика клетки строки с одним вариантом.</summary>
-        private static PlayCell Cell(CommandKind kind, string? target, string action, string to, params string[] also)
+        /// <summary>Фабрика клетки строки с одним безусловным вариантом.</summary>
+        private static PlayCell Cell(CommandKind kind, string? target, string action, string to)
         {
-            return new PlayCell(kind, target, new[] { new PlayVariant(null, action, to, also) });
+            return new PlayCell(kind, target, new[] { new PlayVariant(null, action, to) });
         }
 
         /// <summary>Вариант клетки с условием (B2): применяется, когда условие с этим именем
         /// истинно; у варианта ровно одна цель.</summary>
         private static PlayVariant When(string guard, string action, string to)
         {
-            return new PlayVariant(guard, action, to, Array.Empty<string>());
+            return new PlayVariant(guard, action, to);
         }
 
         /// <summary>Безусловный вариант клетки (B2): применяется, когда ни одно условие
@@ -100,7 +93,7 @@ namespace DanceLab.Core.Flow
         /// при ложных всех условиях автомат пишет строку отказа (S5).</summary>
         private static PlayVariant Plain(string action, string to)
         {
-            return new PlayVariant(null, action, to, Array.Empty<string>());
+            return new PlayVariant(null, action, to);
         }
 
         /// <summary>Клетка-выбор (B2): упорядоченные варианты «условие, действие, цель»;
@@ -207,9 +200,9 @@ namespace DanceLab.Core.Flow
         /// варианты клетки по порядку (клетка может состоять и только из условных вариантов —
         /// тогда при ложных всех условиях автомат пишет строку отказа, S5; безусловный вариант,
         /// если он есть, последний, иначе InvalidOperationException с именем шага и вида команды:
-        /// после безусловного варианта условные не имеют смысла); ожидаемый исход —
-        /// токен, разрешённый по варианту суффикса (пустой или неизвестный — ошибка); AlsoTo —
-        /// разрешённые токены Also, без повторов и без ожидаемого исхода; пусто — null.</summary>
+        /// после безусловного варианта условные не имеют смысла); цель — токен, разрешённый
+        /// по варианту суффикса (пустой или неизвестный — ошибка); у каждой строки ровно одна
+        /// цель (B8).</summary>
         private static IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>> BuildRow(FlowState from, bool stop, PlayCell[] cells)
         {
             var row = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>(cells.Length);
@@ -221,28 +214,7 @@ namespace DanceLab.Core.Flow
                     var to = Resolve(variant.To, from, stop)
                         ?? throw new InvalidOperationException(
                             "пустой или неизвестный токен исхода \"" + variant.To + "\" в строке шага " + from.Name);
-                    IReadOnlyList<FlowState>? also = null;
-                    if (variant.Also.Length > 0)
-                    {
-                        var list = new List<FlowState>(variant.Also.Length);
-                        foreach (var token in variant.Also)
-                        {
-                            var candidate = Resolve(token, from, stop);
-                            if (candidate == null || to.Equals(candidate.Value) || list.Contains(candidate.Value))
-                            {
-                                continue;
-                            }
-
-                            list.Add(candidate.Value);
-                        }
-
-                        if (list.Count > 0)
-                        {
-                            also = list;
-                        }
-                    }
-
-                    edges.Add(new FlowEdge(to, variant.Action, also, variant.Guard));
+                    edges.Add(new FlowEdge(variant.Guard, to, variant.Action));
                 }
 
                 var unguardedSeen = false;
@@ -267,26 +239,15 @@ namespace DanceLab.Core.Flow
             return row;
         }
 
-        /// <summary>Токен исхода → состояние: =same — тот же шаг (у строк паузы — тот же вариант
-        /// суффикса); Name* — шаг паузы Name с вариантом суффикса; A|B — A без суффикса, B с
-        /// суффиксом; PreGame.&lt;Экран&gt; — экран до игры; пустая часть — исхода нет (бывает
-        /// только среди допустимых); неизвестный токен — InvalidOperationException с его именем.</summary>
+        /// <summary>Токен цели → состояние: Name* — шаг паузы Name с вариантом суффикса;
+        /// PreGame.&lt;Экран&gt; — экран до игры; имя шага — Play.&lt;имя&gt;; пустой токен —
+        /// исхода нет; неизвестный токен — InvalidOperationException с его именем (B8: токены
+        /// «тот же шаг» и составных целей сняты).</summary>
         private static FlowState? Resolve(string token, FlowState from, bool stop)
         {
             if (token.Length == 0)
             {
                 return null;
-            }
-
-            var bar = token.IndexOf('|');
-            if (bar >= 0)
-            {
-                return Resolve(stop ? token.Substring(bar + 1) : token.Substring(0, bar), from, stop);
-            }
-
-            if (token == SameStep)
-            {
-                return from;
             }
 
             if (token.EndsWith("*", StringComparison.Ordinal))

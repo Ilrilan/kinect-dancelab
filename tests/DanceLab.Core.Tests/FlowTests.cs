@@ -324,8 +324,8 @@ namespace DanceLab.Core.Tests
             {
                 [state] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Press, "A")] = new[] { new FlowEdge(toA, "PressA") },
-                    [new FlowKey(CommandKind.Press, "B")] = new[] { new FlowEdge(toB, "PressB") },
+                    [new FlowKey(CommandKind.Press, "A")] = new[] { new FlowEdge(null, toA, "PressA") },
+                    [new FlowKey(CommandKind.Press, "B")] = new[] { new FlowEdge(null, toB, "PressB") },
                 },
             };
 
@@ -481,7 +481,7 @@ namespace DanceLab.Core.Tests
             }
 
             machine.Jump(edge.To);
-            return new FlowStep(from, command, edge.To, edge.Action, edge.AlsoTo, edge.Guard);
+            return new FlowStep(from, command, edge.To, edge.Action, edge.Guard);
         }
     }
 }

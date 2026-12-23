@@ -92,32 +92,16 @@ namespace DanceLab.Core.Flow
     public readonly record struct FlowKey(CommandKind Kind, string? TargetId);
 
     /// <summary>
-    /// Одна строка таблицы: команда в состоянии ведёт в именованное состояние и исполняет
-    /// действие. AlsoTo (T111f3a) — допустимые исходы, кроме первого (To — ожидаемый);
-    /// null или пусто — исход один. Guard — имя условия строки из PlayerFlow.Guards или
-    /// null (условия нет): строка применяется, только если её условие истинно; на этапе A
-    /// изменения (specs/player/trial-architecture-change.md) условия пусты — Guard всегда
-    /// null. AlsoTo и составные цели временно остаются до этапа B.
+    /// Одна строка таблицы (контракт изменения автомата, specs/player/trial-architecture-change.md,
+    /// задача B8): условие, ровно одна цель и действие. Guard — имя условия строки из
+    /// PlayerFlow.Guards или null (условия нет): строка применяется, только если её условие
+    /// истинно. Позиционные параметры — в порядке Guard, To, Action.
     /// </summary>
-    public sealed record FlowEdge(
-        FlowState To,
-        string Action,
-        IReadOnlyList<FlowState>? AlsoTo = null,
-        string? Guard = null);
+    public sealed record FlowEdge(string? Guard, FlowState To, string Action);
 
     /// <summary>
-    /// Состояние и команда дают новое состояние и действие; Action — имя действия.
-    /// AlsoTo (T111f3b0) — допустимые исходы исполненной строки, кроме ожидаемого To:
-    /// координатор сверяет фактическое состояние окна с To или с одним из AlsoTo;
-    /// null или пусто — исход один. Guard — имя условия строки из PlayerFlow.Guards или
-    /// null (условия нет); на этапе A изменения (specs/player/trial-architecture-change.md)
-    /// всегда null.
+    /// Состояние и команда дают новое состояние и действие; Action — имя действия. Guard — имя
+    /// условия исполненного варианта строки из PlayerFlow.Guards или null (условия нет).
     /// </summary>
-    public sealed record FlowStep(
-        FlowState From,
-        FlowCommand Command,
-        FlowState To,
-        string Action,
-        IReadOnlyList<FlowState>? AlsoTo = null,
-        string? Guard = null);
+    public sealed record FlowStep(FlowState From, FlowCommand Command, FlowState To, string Action, string? Guard);
 }

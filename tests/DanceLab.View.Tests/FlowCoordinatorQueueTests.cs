@@ -74,7 +74,7 @@ namespace DanceLab.View.Tests
             {
                 table[from] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(to, action) },
+                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(null, to, action) },
                 };
             }
 
@@ -220,8 +220,8 @@ namespace DanceLab.View.Tests
             {
                 [new FlowKey(CommandKind.Back, null)] = new[] // два варианта с условиями «A» и «B»
                 {
-                    new FlowEdge(S1, "StayA", null, "A"),
-                    new FlowEdge(S1, "StayB", null, "B"),
+                    new FlowEdge("A", S1, "StayA"),
+                    new FlowEdge("B", S1, "StayB"),
                 },
             };
             var guards = new FlowGuards();

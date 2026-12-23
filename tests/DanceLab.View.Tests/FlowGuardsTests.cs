@@ -107,7 +107,7 @@ namespace DanceLab.View.Tests
             var to = FlowState.PreGame(PreGameScreen.Menu);
             var command = new FlowCommand(CommandKind.Press, "Start", FlowSource.Gesture);
 
-            return new FlowStep(from, command, to, "ShowMenu", new[] { FlowState.PreGame(PreGameScreen.Login) }, guard);
+            return new FlowStep(from, command, to, "ShowMenu", guard);
         }
     }
 }

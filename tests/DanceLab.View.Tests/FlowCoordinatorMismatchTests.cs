@@ -69,11 +69,11 @@ namespace DanceLab.View.Tests
             {
                 [login] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(styles, "ShowStyles") },
+                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(null, styles, "ShowStyles") },
                 },
                 [styles] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(login, "ShowMenu") },
+                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(null, login, "ShowMenu") },
                 },
             };
             var machine = new FlowMachine(table, login);
@@ -127,7 +127,7 @@ namespace DanceLab.View.Tests
             {
                 [playing] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(paused, "EnterPause") },
+                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(null, paused, "EnterPause") },
                 },
             };
             var machine = new FlowMachine(table, playing);
@@ -156,7 +156,7 @@ namespace DanceLab.View.Tests
             {
                 [styles] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
                 {
-                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(login, "ShowMenu") },
+                    [new FlowKey(CommandKind.Cancel, null)] = new[] { new FlowEdge(null, login, "ShowMenu") },
                 },
             };
             var machine = new FlowMachine(table, login);

@@ -73,8 +73,8 @@ namespace DanceLab.View.Tests
                 {
                     [key] = new[]
                     {
-                        new FlowEdge(styles, "GoA", null, "A"),
-                        new FlowEdge(records, "GoB", null, "B"),
+                        new FlowEdge("A", styles, "GoA"),
+                        new FlowEdge("B", records, "GoB"),
                     },
                 },
             };

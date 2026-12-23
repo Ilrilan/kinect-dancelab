@@ -55,7 +55,8 @@ namespace DanceLab.Core.Tests
                 FlowState.PreGame(PreGameScreen.Menu),
                 new FlowCommand(CommandKind.Press, "Camera:c03", FlowSource.Voice),
                 FlowState.Play("dance"),
-                "SwitchAngle");
+                "SwitchAngle",
+                null);
             Assert.Equal("c03", Targets.AfterColon(step));
         }
 
@@ -67,7 +68,8 @@ namespace DanceLab.Core.Tests
                 FlowState.Play("pause"),
                 new FlowCommand(CommandKind.Press, "PauseCamera:c03", FlowSource.Pointer),
                 FlowState.Play("pause"),
-                "PauseCamera");
+                "PauseCamera",
+                null);
             Assert.Equal("c03", Targets.AfterColon(step));
         }
 
@@ -79,7 +81,8 @@ namespace DanceLab.Core.Tests
                 FlowState.Play("pause"),
                 new FlowCommand(CommandKind.Press, "PauseViewsCount:2", FlowSource.Pointer),
                 FlowState.Play("pause"),
-                "PauseViewsCount");
+                "PauseViewsCount",
+                null);
             Assert.Equal(2, Targets.Number(step));
         }
 
@@ -91,7 +94,8 @@ namespace DanceLab.Core.Tests
                 FlowState.Play("pause"),
                 new FlowCommand(CommandKind.Press, "PauseSecond:12", FlowSource.Gesture),
                 FlowState.Play("pause"),
-                "PauseSecond");
+                "PauseSecond",
+                null);
             Assert.Equal(12, Targets.Number(step));
         }
     }

@@ -1,8 +1,8 @@
 // T111f3b0: безоконная проверка сверки фактического состояния окна с допустимыми исходами
 // строки (specs/player/trial-play-states.md, «Таблица переходов ступени Play»; Contract
 // «Переходники: один вход команд» в specs/player/trial-architecture.md): состояние окна
-// равно To строки — окончания «окно осталось» нет; равно одному из AlsoTo — окончания нет;
-// не равно ни To, ни AlsoTo — строка кончается «; окно осталось: <имя>»; у строки-моста
+// равно To строки — окончания «окно осталось» нет; не равно To — строка кончается
+// «; окно осталось: <имя>»; у строки-моста
 // (действие на Legacy) сверка не делается. Журнал — SessionJournal.Start во временном
 // каталоге. Окно не создаётся. Факты перенесены из FlowCoordinatorTests (правило владельца
 // о размерах файлов); помощники чтения журнала у каждого файла свои.
@@ -94,41 +94,7 @@ namespace DanceLab.View.Tests
             journal.Dispose();
         }
 
-        /// <summary>(б, T111f3b0+B5) Фактическое состояние окна равно одному из AlsoTo строки —
-        /// окончания нет. В настоящей таблице с задачи B5 строк со списком исходов не осталось,
-        /// поэтому факт держит маленькая собственная таблица: одна строка
-        /// Playing | Press PlayPause → PauseMenu с AlsoTo = [Playing], действие ставит окно
-        /// в Playing (сверка живёт до задачи B8).</summary>
-        [Fact]
-        public void Handle_WindowStateInAlsoTo_NoWindowRemainedText()
-        {
-            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
-            var from = FlowState.Play(PlaySteps.Playing);
-            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
-            {
-                [from] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
-                {
-                    [new FlowKey(CommandKind.Press, Targets.PlayPause)] = new[]
-                    {
-                        new FlowEdge(FlowState.Play(PlaySteps.PauseMenu), "Pause", new[] { from }),
-                    },
-                },
-            };
-            var machine = new FlowMachine(table, from);
-            var windowState = from;
-            var actions = new FlowActions();
-            actions.Register("Pause", _ => windowState = from);
-            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
-
-            coordinator.Handle(new FlowCommand(CommandKind.Press, Targets.PlayPause, FlowSource.Gesture));
-
-            Assert.Equal(from, windowState);
-            var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
-            Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
-            journal.Dispose();
-        }
-
-        /// <summary>(в, T111f3b0+B2) Фактическое состояние окна не равно ни To, ни AlsoTo —
+        /// <summary>(б, T111f3b0+B2) Фактическое состояние окна не равно To —
         /// строка кончается «; окно осталось: Play.Final»: условия строки Restart ложны,
         /// безусловный Restart ставит окно в Final.</summary>
         [Fact]

@@ -1,52 +1,51 @@
-// T111f3a: тесты ядра — допустимые исходы строки таблицы FlowEdge.AlsoTo
-// (specs/player/trial-play-states.md, «Контракт» → «Новое публичное API»):
-// по умолчанию null, третий позиционный член читается, To и Action — как раньше.
+// B8 (изменение автомата, specs/player/trial-architecture-change.md, этап B): тесты ядра —
+// строка таблицы FlowEdge по контракту (Contract «дельта»): условие, ровно одна цель, действие;
+// позиционные параметры в порядке Guard, To, Action. Запасные исходы строки сняты.
 
-using System.Collections.Generic;
 using DanceLab.Core.Flow;
 using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Ядро, Flow (T111f3a): FlowEdge — список допустимых исходов, кроме первого.</summary>
+    /// <summary>Ядро, Flow (B8): FlowEdge — условие, одна цель и действие.</summary>
     public class FlowEdgeTests
     {
-        /// <summary>(1) AlsoTo по умолчанию null; To и Action читаются как раньше.</summary>
+        /// <summary>(1) Порядок позиционных параметров контракта: условие, цель, действие.</summary>
         [Fact]
-        public void AlsoTo_DefaultIsNull_ToAndActionAsBefore()
+        public void PositionalOrder_GuardToAction()
         {
-            var to = FlowState.Play(PlaySteps.Playing);
-            var edge = new FlowEdge(to, "PauseResume");
+            var to = FlowState.Play(PlaySteps.PauseMenu);
+            var edge = new FlowEdge(PlayGuards.CarrierOpen, to, "Pause");
 
+            Assert.Equal(PlayGuards.CarrierOpen, edge.Guard);
             Assert.Equal(to, edge.To);
-            Assert.Equal("PauseResume", edge.Action);
-            Assert.Null(edge.AlsoTo);
+            Assert.Equal("Pause", edge.Action);
         }
 
-        /// <summary>(2) Три позиционных аргумента: AlsoTo хранит список исходов, кроме первого.</summary>
+        /// <summary>(2) Строка без условия: Guard равен null, цель и действие читаются.</summary>
         [Fact]
-        public void AlsoTo_ThirdPositionalArgument_ReadsBack()
+        public void WithoutGuard_GuardIsNull()
         {
             var to = FlowState.Play(PlaySteps.Playing);
-            var alsoPrepare = FlowState.Play(PlaySteps.Prepare);
-            var alsoPausedStop = FlowState.Play(PlaySteps.Paused + PlaySteps.StopSuffix);
-            var edge = new FlowEdge(to, "PauseResume", new List<FlowState> { alsoPrepare, alsoPausedStop });
+            var edge = new FlowEdge(null, to, "PauseResume");
 
+            Assert.Null(edge.Guard);
             Assert.Equal(to, edge.To);
             Assert.Equal("PauseResume", edge.Action);
-            Assert.NotNull(edge.AlsoTo);
-            Assert.Equal(2, edge.AlsoTo.Count);
-            Assert.Equal(alsoPrepare, edge.AlsoTo[0]);
-            Assert.Equal(alsoPausedStop, edge.AlsoTo[1]);
         }
 
-        /// <summary>(3) Записи с двумя и тремя аргументами (без AlsoTo) равны — прежние
-        /// конструкторы таблицы не меняют равенство строк.</summary>
+        /// <summary>(3) Равенство записей: строки с равными условием, целью и действием равны,
+        /// строка с другим условием не равна.</summary>
         [Fact]
-        public void AlsoTo_TwoArgAndNullExplicit_AreEqual()
+        public void EqualFields_AreEqual_DifferentGuardNotEqual()
         {
             var to = FlowState.Play(PlaySteps.Final);
-            Assert.Equal(new FlowEdge(to, "AttemptFinish"), new FlowEdge(to, "AttemptFinish", null));
+            var a = new FlowEdge(PlayGuards.CarrierAtEnd, to, "RestartFromEnd");
+            var b = new FlowEdge(PlayGuards.CarrierAtEnd, to, "RestartFromEnd");
+            var c = new FlowEdge(PlayGuards.CarrierMoving, to, "RestartFromEnd");
+
+            Assert.Equal(a, b);
+            Assert.NotEqual(a, c);
         }
     }
 }
