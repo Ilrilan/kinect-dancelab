@@ -141,7 +141,7 @@ namespace DanceLab.View.Tests
         private sealed class FakeAttempt : IAttemptActions
         {
             public List<string> Calls { get; } = new List<string>();
-            public bool Paused => false;
+            public bool CarrierHalted => false;
             public void Hold() { }
             public void ResetForNewRecord() { }
             public void LeaveToPreGame() { }
@@ -149,6 +149,7 @@ namespace DanceLab.View.Tests
             public void PreviewEnded() { }
             public void ResumeOrHold(bool resume) { }
             public bool HoldAtZero(bool previewScreenOpen) => false;
+            public bool ApplyStepToCarrier() => false;
             public void UpdatePlayButton() { }
             public void StartAttempt() { }
             public void HideFinalOverlay() { }

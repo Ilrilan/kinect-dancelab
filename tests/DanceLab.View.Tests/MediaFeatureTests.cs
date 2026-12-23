@@ -145,7 +145,7 @@ namespace DanceLab.View.Tests
         public List<string> Calls { get; } = new List<string>();
         public bool PausedState;
 
-        public bool Paused => PausedState;
+        public bool CarrierHalted => PausedState;
         public void Hold() { PausedState = true; Calls.Add("Hold"); }
         public void ResetForNewRecord() { PausedState = false; Calls.Add("ResetForNewRecord"); }
         public void LeaveToPreGame() { Calls.Add("LeaveToPreGame"); }
@@ -153,6 +153,7 @@ namespace DanceLab.View.Tests
         public void PreviewEnded() { host.PreviewModeValue = false; Calls.Add("PreviewEnded"); }
         public void ResumeOrHold(bool resume) { PausedState = !resume; Calls.Add("ResumeOrHold " + resume); }
         public bool HoldAtZero(bool previewScreenOpen) { Calls.Add("HoldAtZero " + previewScreenOpen); return true; }
+        public bool ApplyStepToCarrier() { Calls.Add("ApplyStepToCarrier"); return PausedState; }
         public void UpdatePlayButton() { Calls.Add("UpdatePlayButton"); }
         public void StartAttempt() { Calls.Add("StartAttempt"); }
         public void HideFinalOverlay() { Calls.Add("HideFinalOverlay"); }

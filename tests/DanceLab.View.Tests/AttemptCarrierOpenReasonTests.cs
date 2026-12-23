@@ -20,6 +20,8 @@ namespace DanceLab.View.Tests
     {
         private readonly string root;
 
+        private StubAttemptHost host = null!; // данные носителя «стоит или идёт» читает тест (C1c-2)
+
         public AttemptCarrierOpenReasonTests()
         {
             root = Path.Combine(Path.GetTempPath(), "carrier-open-reasons-" + Guid.NewGuid().ToString("N"));
@@ -41,7 +43,7 @@ namespace DanceLab.View.Tests
         /// <summary>Фича с журналом (часы теста стоят на нуле: строк slow не будет); звать в STA-потоке.</summary>
         private AttemptFeature CreateFeature(SessionJournal journal)
         {
-            var host = new StubAttemptHost();
+            host = new StubAttemptHost();
             host.SetupWpf();
             var card = new StubAttemptCard();
             var media = new StubAttemptMedia();
@@ -83,7 +85,7 @@ namespace DanceLab.View.Tests
                 journal.EndTick();
                 Assert.Empty(PauseStates(journal));
 
-                feature.Paused = true; // пауза поставлена другим путём: вне этого факта
+                host.CarrierStateValue.Halted = true; // пауза поставлена другим путём: вне этого факта
                 journal.BeginTick(); // записана с умолчанием наблюдателя, причина прошлого тика сброшена
                 actions.ResumeOrHold(resume: true); // носитель открылся после смены ракурса: пауза снята
                 journal.EndTick();
@@ -95,7 +97,7 @@ namespace DanceLab.View.Tests
 
                 journal.BeginTick(); // причина прошлого изменения сброшена
                 actions.ResumeOrHold(resume: true); // паузы нет и не было: причина не ставится
-                feature.Paused = true; // смена без причины после вызова без изменения
+                host.CarrierStateValue.Halted = true; // смена без причины после вызова без изменения
                 journal.EndTick();
                 Assert.Equal(3, PauseStates(journal).Length);
                 Assert.Equal("поза остановки танца", PauseStates(journal)[2].Reason); // умолчание наблюдателя
@@ -104,7 +106,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт 2: носитель открылся за экраном показа — пауза поставлена с причиной
-        /// «носитель открыт»; открылся в игре — пауза снята с той же причиной; вызов без
+        /// «носитель открыт»; открылся вне ожидания — пауза снята с той же причиной; вызов без
         /// изменения значения строки не пишет.</summary>
         [Fact]
         public void HoldAtZero_ReasonOnlyWhenPauseChanges()

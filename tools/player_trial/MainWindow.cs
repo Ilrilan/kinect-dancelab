@@ -1272,20 +1272,32 @@ namespace PlayerTrial
 
                 if (pendingRestore.HasValue)
                 {
-                    // переключение ракурса (S13): восстановить позицию и прежнее состояние паузы, не автоплей с нуля
+                    // переключение ракурса (S13): восстановить позицию; носитель — по шагу автомата на
+                    // ступени Play (операция «применить шаг к носителю», C1c-2) или по прежнему состоянию
+                    // носителя вне её — не автоплей с нуля
                     media.Position = pendingRestore.Value;
                     pendingRestore = null;
                     switchingCamera = false; // часы призраков снова идут по позиции видео (S19)
                     var resume = pendingResume;
                     pendingResume = false;
-                    attempt.ResumeOrHold(resume); // команда хода вместо прямой записи паузы (T111f3-lite)
-                    if (resume)
+                    bool haltedAfterSwitch;
+                    if (stage == Stage.Play)
                     {
-                        media.Play();
+                        haltedAfterSwitch = attempt.ApplyStepToCarrier(); // на ступени Play носитель следует шагу автомата; причина журнала не нужна: паузу ведёт шаг
                     }
                     else
                     {
+                        attempt.ResumeOrHold(resume); // вне ступени Play: операция носителя с прежней причиной «смена ракурса» (T111f3-lite)
+                        haltedAfterSwitch = !resume;
+                    }
+
+                    if (haltedAfterSwitch)
+                    {
                         media.Pause();
+                    }
+                    else
+                    {
+                        media.Play();
                     }
                 }
                 else
@@ -1293,11 +1305,15 @@ namespace PlayerTrial
                     // Ожидание начальной позы (S104, T109n) и экраны показа (S106, T109o2):
                     // носитель, открывшийся во время ожидания или за экраном предложения и
                     // «Показа закончен», стоит на нуле — автоплей разорвал бы ожидание и звучал
-                    // бы за экраном показа (пауза после «Старта» при mediaOk=false носитель не ставит).
-                    // Экран показа считает окно и передаёт команде одним значением (T111f3-lite)
-                    var holdAtZero = attempt.HoldAtZero(stage == Stage.PreGame
-                        && (preGame.CurrentScreen == PreGameScreen.PreviewOffer
-                            || preGame.CurrentScreen == PreGameScreen.PreviewDone));
+                    // бы за экраном показа (остановка на «Старте» не действует на ещё закрытый носитель).
+                    // На ступени Play носитель следует шагу автомата (C1c-2): на шаге, где носитель стоит,
+                    // он стоит и после открытия. Вне ступени экран показа считает окно и передаёт
+                    // команде одним значением (T111f3-lite)
+                    var holdAtZero = stage == Stage.Play
+                        ? attempt.ApplyStepToCarrier()
+                        : attempt.HoldAtZero(stage == Stage.PreGame
+                            && (preGame.CurrentScreen == PreGameScreen.PreviewOffer
+                                || preGame.CurrentScreen == PreGameScreen.PreviewDone));
                     if (holdAtZero)
                     {
                         media.Pause();

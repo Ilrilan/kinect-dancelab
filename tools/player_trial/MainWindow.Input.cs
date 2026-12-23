@@ -462,11 +462,11 @@ namespace PlayerTrial
         /// <summary>Временная линза состояния окна для координатора (T111f2b2, правило
         /// «Временная линза»): экран пока пишет окно, поэтому координатор берёт состояние
         /// здесь; снимается в T111f5d вместе с последним писателем экрана. На ступени Play —
-        /// линза именованных шагов (T111f3b0): шаг по правилу чтения шага
-        /// (specs/player/trial-play-states.md, PlayLens.StepOf) из сегодняшних флагов хода.
-        /// С T111f3c1b пересинхронизации нет: на ступени линза остаётся сверкой
-        /// «шаг автомата = линза(поля)» (NoteFlagMismatch), на границе ступени и вне её
-        /// координатор по ней ведёт автомат за окном (правило границы в Handle).</summary>
+        /// шаг автомата (C1c-2): признаки хода выводятся из шага, сверка «шаг = линза(поля)» стала
+        /// тождественной и снимается в C2. Окно на игровой ступени без попытки (снимки и регрессии
+        /// открывают игру без входа в попытку) — шаг по данным носителя: Paused, если носитель стоит,
+        /// иначе Playing: так автомат входит на ступень по первому событию. На границе ступени и
+        /// вне её координатор по ней ведёт автомат за окном (правило границы в Handle).</summary>
         private FlowState ReadFlowState()
         {
             if (stage != Stage.Play)
@@ -474,17 +474,10 @@ namespace PlayerTrial
                 return FlowState.PreGame(preGame.CurrentScreen);
             }
 
-            return FlowState.Play(PlayLens.StepOf(new PlayFlags(
-                PreviewMode: previewMode,
-                FinalShown: finalShown,
-                StartGate: startGate,
-                CountdownRemaining: countdownRemaining,
-                ResumeCountdown: resumeCountdown,
-                Paused: paused,
-                PauseViewsOpen: game.PauseViewsOpen,
-                PauseCameraOpen: game.PauseCameraOpen,
-                PauseMenuOpen: pauseMenuOpen,
-                StopPoseRollback: stopPoseRollback)));
+            var step = attemptFlow.Step; // шаг ступени Play у автомата; вне её — пустая строка
+            return step.Length > 0
+                ? FlowState.Play(step)
+                : FlowState.Play(carrierState.Halted ? PlaySteps.Paused : PlaySteps.Playing); // игра без попытки: вход на ступень по данным носителя
         }
 
 
@@ -544,7 +537,7 @@ namespace PlayerTrial
             actions.Register("Resume", step => ResumeRow(step, () => attemptFeature.Resume()));
             actions.Register("ResumeTail", step => ResumeRow(step, () => attemptFeature.ResumeTail()));
             actions.Register("ResumeWithRollback", step => ResumeRow(step, () => attemptFeature.ResumeWithRollback()));
-            actions.Register("RestartFromEnd", step => ResumeRow(step, () => attemptFeature.RestartFromEnd()));
+            actions.Register("RestartFromEnd", step => ResumeRow(step, () => attemptFeature.RestartFromEnd(step.From.Name)));
             CancelRow("PauseCameraClose", step => attemptFeature.PauseCameraClose()); // действие по эффекту (B5): шаг пишет автомат
             CancelRow("PauseViewsClose", step => attemptFeature.ClosePauseViewsToCamera()); // тонкий метод фичи (T111f3b3)
 
@@ -557,15 +550,15 @@ namespace PlayerTrial
             // регистрации — причина журнала для смен не от ввода (часы, поза остановки, конец
             // носителя): её ставит координатор до смены шага, тела действий причин не пишут
             actions.Register("Start", step => attemptFeature.Start());
-            actions.Register("StartHeld", step => attemptFeature.StartHeld());
-            actions.Register("Restart", step => attemptFeature.Restart());
-            actions.Register("RestartHeld", step => attemptFeature.RestartHeld());
-            actions.Register("RestartCountdown", step => attemptFeature.RestartCountdown());
+            actions.Register("StartHeld", step => attemptFeature.StartHeld(step.From.Name)); // From.Name — прежний шаг строки для диагностики рестарта (C1c-2)
+            actions.Register("Restart", step => attemptFeature.Restart(step.From.Name));
+            actions.Register("RestartHeld", step => attemptFeature.RestartHeld(step.From.Name));
+            actions.Register("RestartCountdown", step => attemptFeature.RestartCountdown(step.From.Name));
             actions.Register("Pause", step => attemptFeature.Pause());
             actions.Register("PauseByStopPose", step => attemptFeature.PauseByStopPose(Targets.Number(step)), "поза остановки танца");
             actions.Register("PrepareEnd", step => attemptFeature.PrepareEnd(), "часы: отсчёт");
             actions.Register("PrepareEndTail", step => attemptFeature.PrepareEndTail(), "часы: отсчёт");
-            actions.Register("PrepareEndRestart", step => attemptFeature.PrepareEndRestart(), "часы: отсчёт");
+            actions.Register("PrepareEndRestart", step => attemptFeature.PrepareEndRestart(step.From.Name), "часы: отсчёт");
             actions.Register("PrepareEndHalted", step => attemptFeature.PrepareEndHalted(), "часы: отсчёт");
             actions.Register("PauseCameraOpen", step => attemptFeature.PauseCameraOpen()); // действие по эффекту (B5)
             actions.Register("PauseAndOpenPauseCamera", step => attemptFeature.PauseAndOpenPauseCamera());
@@ -573,7 +566,7 @@ namespace PlayerTrial
             actions.Register("PreviewEnd", step => StopPreviewByButton());
             actions.Register("PreviewCountdownEnd", step => attemptFeature.PreviewCountdownEnd(), "часы: отсчёт"); // конец отсчёта поверх показа (B4)
             actions.Register("CountdownTickStep", step => attemptFeature.CountdownTickStep());
-            actions.Register("CountdownEnd", step => attemptFeature.CountdownEnd(), "часы: отсчёт");
+            actions.Register("CountdownEnd", step => attemptFeature.CountdownEnd(step.From.Name), "часы: отсчёт");
             actions.Register("CountdownRestart", step => attemptFeature.CountdownRestart()); // выход из ожидания позы (редакция 4, T111f3b4)
             actions.Register("LeaveAttempt", step => BackToLibrary());
             actions.Register("LeaveFinal", step => FinalToTracks()); // снятие карточки итогов и выход без записи шага (B6): FinalToTracks зовёт ядро без перехода

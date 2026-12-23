@@ -65,7 +65,7 @@ namespace PlayerTrial
         private Options opts => host.Opts;
         private TuningSettings tuning => host.Tuning;
         private CanonicalTrack? track => host.Track;
-        private bool paused { get => state.Paused; set => state.Paused = value; } // флаги хода танца с T111f3-lite живут здесь (владелец — эта фича), не в окне; пауза до задачи C1c-2 остаётся записанными данными
+        private bool paused => flags.Paused; // признак паузы с C1c-2 выводится из шага автомата и данных носителя (AttemptFlags) и никем не пишется
         private bool previewMode => flags.PreviewMode; // шесть признаков хода с C1c-1 читаются из шага автомата (AttemptFlags) и никем не пишутся
         private bool resumeCountdown => flags.ResumeCountdown;
         private bool stopPoseRollback => flags.StopPoseRollback;
@@ -125,17 +125,16 @@ namespace PlayerTrial
         // --- состояние области (перенесено из MainWindow.cs: строки полей одной области удалены
         // из главного файла окна; поле переезжает, если его пользователи — только файлы этой
         // области и инициализатор не зависит от членов окна) ---
-        private readonly PlayState state = new PlayState(); // данные попытки и пауза (T111f8t): шесть признаков хода с C1c-1 выводятся из шага автомата (AttemptFlags)
+        private readonly PlayState state = new PlayState(); // данные попытки (T111f8t): семь признаков хода с C1c выводятся из шага автомата и данных носителя (AttemptFlags)
         private double finalDurationSec { get => state.FinalDurationSec; set => state.FinalDurationSec = value; } // длительность трека, ClockSeconds на момент MediaEnded
         private DateTime? lastUserSeen { get => state.LastUserSeen; set => state.LastUserSeen = value; }
         private double livePose01 { get => state.LivePose01; set => state.LivePose01 = value; }   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
         private bool livePoseValid { get => state.LivePoseValid; set => state.LivePoseValid = value; }  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
         internal GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
 
-        // --- владельцы флагов хода танца (T111f3-lite): снаружи паузу пишут только команды
-        // IAttemptActions и реализация IGameChecks в окне (через свойство с записью ниже); шесть
-        // остальных признаков с C1c-1 только читаются: они выводятся из шага автомата ---
-        internal bool Paused { get => paused; set => paused = value; }
+        // --- владельцы флагов хода танца (T111f3-lite): семь признаков с C1c только читаются — они выводятся
+        // из шага автомата и данных носителя (AttemptFlags); данные носителя пишут команды IAttemptActions ---
+        internal bool Paused => paused;
         internal bool PreviewMode => previewMode;
         internal int CountdownRemaining { get => countdownRemaining; set => countdownRemaining = value; }
         internal bool ResumeCountdown => resumeCountdown;
@@ -149,7 +148,7 @@ namespace PlayerTrial
         // продолжение с откатом и конец носителя — в Attempt/AttemptPlayback.cs; фича — владелец
         // связей (входы с прежними именами, узкая поверхность IPlaybackOwner) ---
         private readonly AttemptPlayback playback;
-        private readonly AttemptFlags flags; // читальщик шести признаков хода из шага автомата (C1c-1)
+        private readonly AttemptFlags flags; // читальщик семи признаков хода: шесть — из шага автомата (C1c-1), пауза — из шага и данных носителя (C1c-2)
 
         // --- отсчёт и рестарт (T111f8x2): старт попытки, полный отсчёт и его тик, рестарт с нуля
         // и выход из ожидания начальной позы — в Attempt/AttemptRestart.cs; фича — владелец
@@ -208,9 +207,9 @@ namespace PlayerTrial
             this.loginFactory = login;
             this.viewsFactory = views;
             this.sceneFactory = scene;
-            flags = new AttemptFlags(flow); // читальщик признаков хода над поверхностью хода (C1c-1)
-            playback = new AttemptPlayback(game, state, flags, media, media2, speedMedia, countdownTimer, journal, this); // управление воспроизведением (T111f8w)
-            restart = new AttemptRestart(game, state, flags, media, media2, speedMedia, countdownTimer, journal, this); // отсчёт и рестарт (T111f8x2)
+            flags = new AttemptFlags(flow, carrierState); // читальщик признаков хода над поверхностью хода и данным носителя (C1c-1, C1c-2)
+            playback = new AttemptPlayback(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, this); // управление воспроизведением (T111f8w)
+            restart = new AttemptRestart(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, this); // отсчёт и рестарт (T111f8x2)
         }
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
@@ -578,28 +577,35 @@ namespace PlayerTrial
 
         /// <summary>Состояние хода, которое ставят проверки и снимки (T111f3c1b, спека
         /// trial-play-states.md, «Этап T111f3c1»): пишет ровно то, что писали водители снятыми
-        /// установщиками IGameChecks, и больше ничего — без носителей, вида и журнала. С задачи
-        /// C1c-1 шесть признаков хода выводятся из шага автомата (AttemptFlags): метод ставит
-        /// только паузу (до задачи C1c-2) и остаток отсчёта, поэтому принимает и шаги, где носитель
-        /// стоит (меню паузы, экраны паузы, ожидание позы): их ставят снимки состояний перед прямым
-        /// открытием вида. Шаг автомата не пишет: его пишет окно (IGameChecks.StagePlay) тем же
-        /// единственным методом записи AttemptFlow.Jump. Шаги с суффиксом .Stop и прочие имена —
-        /// ArgumentException: их ставит только автомат по строке; шаг Final водитель ставит после
-        /// ShowFinalOverlay (B7c).</summary>
+        /// установщиками IGameChecks, и больше ничего — без носителей, вида и журнала. Признаки хода
+        /// выводятся из шага автомата (AttemptFlags, C1c-1): метод ставит данные носителя по шагу
+        /// (C1c-2: на шагах, где носитель стоит, — стоит, иначе идёт; в показе данные не меняются) и на
+        /// ступени Play остаток отсчёта для шага Countdown, поэтому принимает и шаги, где носитель стоит
+        /// (меню паузы, экраны паузы, ожидание позы): их ставят снимки состояний перед прямым открытием
+        /// вида. Шаг автомата не пишет: его пишет окно (IGameChecks.StagePlay) тем же единственным
+        /// методом записи AttemptFlow.Jump. Шаги с суффиксом .Stop и прочие имена — ArgumentException:
+        /// их ставит только автомат по строке.</summary>
         internal void StagePlay(string step)
         {
             switch (step)
             {
-                case PlaySteps.Playing: paused = false; break;
+                case PlaySteps.Playing:
                 case PlaySteps.Paused:
                 case PlaySteps.WaitStartPose:
                 case PlaySteps.PauseMenu:
                 case PlaySteps.PauseCamera:
-                case PlaySteps.PauseViews: paused = true; break; // носитель стоит (PlaySteps.CarrierHalted): шаги меню, экранов паузы и ожидания ставят проверки и снимки перед прямым открытием вида (C1c-1)
-                case PlaySteps.Countdown: countdownRemaining = 3; break;
-                case PlaySteps.Preview:
-                case PlaySteps.Final: break; // признак показа и итога выводятся из шага (C1c-1): ставить нечего; итог показал настоящий метод ShowFinalOverlay (B7c)
+                case PlaySteps.PauseViews:
+                case PlaySteps.Countdown:
+                case PlaySteps.Final:
+                    carrierState.Halted = PlaySteps.CarrierHalted(step); // данные носителя по шагу (C1c-2): на шагах, где носитель стоит, — стоит, иначе идёт
+                    break;
+                case PlaySteps.Preview: break; // показ: носитель стоит или идёт по данным носителя, шаг их не задаёт
                 default: throw new ArgumentException("шаг без постановки водителем: " + step, nameof(step));
+            }
+
+            if (step == PlaySteps.Countdown && stage == Stage.Play)
+            {
+                countdownRemaining = 3; // данные попытки — только на ступени Play
             }
         }
 
@@ -656,11 +662,12 @@ namespace PlayerTrial
         internal void ResumeWithRollback() => playback.ResumeWithRollback();
 
         /// <summary>Действие по эффекту строки «RestartFromEnd» (B1): продолжение с конца файла —
-        /// подготовка продолжения и пуск с нуля действием Restart задачи B2.</summary>
-        internal void RestartFromEnd()
+        /// подготовка продолжения и пуск с нуля действием Restart задачи B2; fromStep — прежний шаг
+        /// строки для диагностики рестарта (C1c-2).</summary>
+        internal void RestartFromEnd(string fromStep = "")
         {
             playback.ResumePrep();
-            restart.Restart();
+            restart.Restart(fromStep);
         }
 
         /// <summary>Действие по эффекту строки «PrepareEnd» (B1); тело в AttemptPlayback.</summary>
@@ -669,8 +676,8 @@ namespace PlayerTrial
         /// <summary>Действие по эффекту строки «PrepareEndTail» (B1); тело в AttemptPlayback.</summary>
         internal void PrepareEndTail() => playback.PrepareEndTail();
 
-        /// <summary>Действие по эффекту строки «PrepareEndRestart» (B1); тело в AttemptPlayback.</summary>
-        internal void PrepareEndRestart() => playback.PrepareEndRestart();
+        /// <summary>Действие по эффекту строки «PrepareEndRestart» (B1); тело в AttemptPlayback; fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void PrepareEndRestart(string fromStep = "") => playback.PrepareEndRestart(fromStep);
 
         /// <summary>Действие по эффекту строки «PrepareEndHalted» (B1); тело в AttemptPlayback.</summary>
         internal void PrepareEndHalted() => playback.PrepareEndHalted();
@@ -710,26 +717,27 @@ namespace PlayerTrial
         /// <summary>Попытка по программе (S14, S66): «Старт» карточки записи, «Сразу танцевать»,
         /// «Танцевать» после показа; пауза видео и обратный отсчёт 3-5 с поверх сцены, по нулю
         /// рестарт с нуля. Тела — те же, что у действий строк Start (B2): StartHeld или Start по
-        /// условию начала (S104); шаг не пишет: в конце — программный переход в шаг ядра рестарта
-        /// (B7a, specs/player/trial-architecture-change.md): WaitStartPose или Countdown.</summary>
+        /// условию начала (S104). Шаг пишется до тела (B7a, C1c-2): программный переход в шаг ядра
+        /// рестарта — WaitStartPose или Countdown — стоит первым оператором, тело читает уже новый шаг.</summary>
         internal void StartAttempt()
         {
             if (StartGateWanted())
             {
+                flow.NoteProgram(PlaySteps.WaitStartPose, "попытка: ожидание начальной позы"); // шаг до тела: автомат и строку flow пишет координатор
                 StartHeld();
-                flow.NoteProgram(PlaySteps.WaitStartPose, "попытка: ожидание начальной позы");
                 return;
             }
 
+            flow.NoteProgram(PlaySteps.Countdown, "попытка: старт"); // шаг до тела
             Start();
-            flow.NoteProgram(PlaySteps.Countdown, "попытка: старт");
         }
 
         /// <summary>Действие по эффекту строки «Start» ступени Play (B2); тело в AttemptRestart.</summary>
         internal void Start() => restart.Start();
 
-        /// <summary>Действие по эффекту строки «StartHeld» ступени Play (B2); тело в AttemptRestart.</summary>
-        internal void StartHeld() => restart.StartHeld();
+        /// <summary>Действие по эффекту строки «StartHeld» ступени Play (B2); тело в AttemptRestart;
+        /// fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void StartHeld(string fromStep = "") => restart.StartHeld(fromStep);
 
 
 
@@ -738,8 +746,8 @@ namespace PlayerTrial
         /// <summary>Действие по эффекту строки «CountdownTickStep» (B2); тело в AttemptRestart.</summary>
         internal void CountdownTickStep() => restart.CountdownTickStep();
 
-        /// <summary>Действие по эффекту строки «CountdownEnd» (B2); тело в AttemptRestart.</summary>
-        internal void CountdownEnd() => restart.CountdownEnd();
+        /// <summary>Действие по эффекту строки «CountdownEnd» (B2); тело в AttemptRestart; fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void CountdownEnd(string fromStep = "") => restart.CountdownEnd(fromStep);
 
 
         /// <summary>
@@ -847,14 +855,14 @@ namespace PlayerTrial
         /// Тело — в AttemptRestart (T111f8x2).</summary>
         internal void RestartFromZero(bool viaStartGate = false) => restart.RestartFromZero(viaStartGate);
 
-        /// <summary>Действие по эффекту строки «Restart» ступени Play (B2); тело в AttemptRestart.</summary>
-        internal void Restart() => restart.Restart();
+        /// <summary>Действие по эффекту строки «Restart» ступени Play (B2); тело в AttemptRestart; fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void Restart(string fromStep = "") => restart.Restart(fromStep);
 
-        /// <summary>Действие по эффекту строки «RestartHeld» ступени Play (B2); тело в AttemptRestart.</summary>
-        internal void RestartHeld() => restart.RestartHeld();
+        /// <summary>Действие по эффекту строки «RestartHeld» ступени Play (B2); тело в AttemptRestart; fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void RestartHeld(string fromStep = "") => restart.RestartHeld(fromStep);
 
-        /// <summary>Действие по эффекту строки «RestartCountdown» ступени Play (B2); тело в AttemptRestart.</summary>
-        internal void RestartCountdown() => restart.RestartCountdown();
+        /// <summary>Действие по эффекту строки «RestartCountdown» ступени Play (B2); тело в AttemptRestart; fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void RestartCountdown(string fromStep = "") => restart.RestartCountdown(fromStep);
 
         /// <summary>Обёртка ядра рестарта по прежним условиям (B2, B7d-2): без шага и без возврата
         /// имени шага; зовут явная реализация IPlaybackOwner (TogglePlay на конце трека) и
@@ -1046,12 +1054,13 @@ namespace PlayerTrial
 
         // --- IAttemptActions: команды хода танца чужим фичам и окну (T111f3-lite). Тела — прежние
         // строки мест записи слово в слово, в прежнем порядке; носители (media.Pause() и другие)
-        // остаются у зовущих на своих местах ---
-        bool IAttemptActions.Paused => paused;
-        void IAttemptActions.Hold() => paused = true;
+        // остаются у зовущих на своих местах. С C1c-2 команды пишут данные носителя «стоит или идёт»
+        // (CarrierState.Halted): признак паузы хода из шага автомата и этих данных выводит AttemptFlags ---
+        bool IAttemptActions.CarrierHalted => carrierState.Halted;
+        void IAttemptActions.Hold() => carrierState.Halted = true;
         void IAttemptActions.ResetForNewRecord()
         {
-            paused = false;
+            carrierState.Halted = false;
             SetPauseMenuCore(false); // новая запись: меню паузы закрыто (S103); отметка отката и отсчёт «Приготовиться» — признаки шага, вне ступени Play они ложны (C1c-1); ядро — перехода не пишет (T111f3c1a)
             countdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
             ResetStopPoseTrackers();
@@ -1089,24 +1098,30 @@ namespace PlayerTrial
         void IAttemptActions.ResumeOrHold(bool resume)
         {
             var target = !resume;
-            if (target != paused)
+            if (target != carrierState.Halted)
             {
-                journal?.Reason("смена ракурса"); // носитель открыт после смены ракурса: пауза или пуск не от ввода (B7e, контракт «Явные причины»)
+                journal?.Reason("смена ракурса"); // носитель открыт после смены ракурса: стоит или идёт не от ввода (B7e, контракт «Явные причины»)
             }
 
-            paused = target;
+            carrierState.Halted = target;
         }
 
         bool IAttemptActions.HoldAtZero(bool previewScreenOpen)
         {
             var hold = startGate || previewScreenOpen;
-            if (hold != paused)
+            if (hold != carrierState.Halted)
             {
-                journal?.Reason("носитель открыт"); // пауза или пуск при открытии носителя не от ввода (B7e, контракт «Явные причины»)
+                journal?.Reason("носитель открыт"); // носитель стоит или идёт при открытии не от ввода (B7e, контракт «Явные причины»)
             }
-
-            paused = hold;
+            carrierState.Halted = hold;
             return hold;
+        }
+
+        bool IAttemptActions.ApplyStepToCarrier()
+        {
+            var halted = flags.Paused; // на ступени Play вне показа — правило шага (CarrierHalted); в показе — данные носителя
+            carrierState.Halted = halted;
+            return halted;
         }
 
         // --- Дополнение поверхности (T111f5b3-2): методы, которые чужие фичи зовут у хода
@@ -1159,7 +1174,7 @@ namespace PlayerTrial
         void IPlaybackOwner.StepTo(string step) => StepTo(step);
         void IPlaybackOwner.StepByFlags() => StepByFlags();
         void IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
-        void IPlaybackOwner.RestartFromZeroByEffect() => restart.Restart();
+        void IPlaybackOwner.RestartFromZeroByEffect(string fromStep) => restart.Restart(fromStep);
         void IPlaybackOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
         void IPlaybackOwner.ShowFinalOverlayByMode() => ShowFinalOverlayByMode();
 

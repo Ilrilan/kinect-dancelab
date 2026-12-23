@@ -292,7 +292,7 @@ namespace PlayerTrial
         {
             Attempt.PreviewEnded(); // ход танца: режим показа выключен (T111f3-lite)
             WritePreviewRows(sec, done);
-            if (host.MediaOk && !Attempt.Paused)
+            if (host.MediaOk && !Attempt.CarrierHalted)
             {
                 media.Pause();
                 Attempt.Hold(); // пауза — команда хода (T111f3-lite)
@@ -528,7 +528,7 @@ namespace PlayerTrial
                 return; // не активен или ещё открывается
             }
 
-            if (!host.MediaOk || Attempt.Paused || host.MusicEnded)
+            if (!host.MediaOk || Attempt.CarrierHalted || host.MusicEnded)
             {
                 host.RestartDiag("тик-пауза-второго", string.Empty);
                 host.SpeedMedia.Pause(); // носитель стоит — второй стоит (у хвоста часов файл уже закончился)

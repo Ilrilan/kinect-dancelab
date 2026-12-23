@@ -77,7 +77,7 @@ namespace DanceLab.View.Tests
                 shared?.Add("attempt:" + entry);
             }
 
-            public bool Paused => PausedState;
+            public bool CarrierHalted => PausedState;
             public bool PausedState;
             public void Hold() { PausedState = true; Note("Hold"); }
             public void ResetForNewRecord() { PausedState = false; Note("ResetForNewRecord"); }
@@ -86,6 +86,7 @@ namespace DanceLab.View.Tests
             public void PreviewEnded() { Note("PreviewEnded"); }
             public void ResumeOrHold(bool resume) { PausedState = !resume; Note("ResumeOrHold " + resume); }
             public bool HoldAtZero(bool previewScreenOpen) { Note("HoldAtZero " + previewScreenOpen); return true; }
+            public bool ApplyStepToCarrier() { Note("ApplyStepToCarrier"); return PausedState; }
             public void UpdatePlayButton() { Note("UpdatePlayButton"); }
             public void StartAttempt() { Note("StartAttempt"); }
             public void HideFinalOverlay() { Note("HideFinalOverlay"); }

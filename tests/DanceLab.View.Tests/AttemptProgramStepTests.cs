@@ -39,12 +39,12 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ResetForNewRecord_OnPlayStage_NoStep()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
                 flow.Step = PlaySteps.Playing; // фича «на ступени»
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true; // носитель стоял
                 ((IAttemptActions)feature).ResetForNewRecord();
-                Assert.False(feature.Paused);
+                Assert.False(host.CarrierStateValue.Halted); // пауза носителя снята: это данные носителя, шаг их не выводит
                 Assert.Empty(flow.Jumps);
                 Assert.Empty(flow.ProgramNotes);
             });
@@ -54,11 +54,11 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ResetForNewRecord_OutsideStage_NoStep()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 ((IAttemptActions)feature).ResetForNewRecord();
-                Assert.False(feature.Paused);
+                Assert.False(feature.Paused); // вне ступени Play признак паузы читает данные носителя
                 Assert.Empty(flow.Jumps);
                 Assert.Empty(flow.ProgramNotes);
             });
@@ -125,30 +125,36 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Вход в попытку по программе без ожидания позы: программный переход в шаг Countdown,
-        /// записей шага нет (B7a, S14).</summary>
+        /// <summary>Вход в попытку по программе без ожидания позы: программный переход в шаг Countdown
+        /// до тела (C1c-2), записей шага нет (B7a, S14).</summary>
         [Fact]
         public void StartAttempt_WithoutGate_NotesProgramTransitionToCountdown()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
+                host.ReadStep = () => flow.Step; // шаг в момент, когда тело читает у окна длительность отсчёта
+                host.MediaValue.LoadedBehavior = System.Windows.Controls.MediaState.Manual; // старт останавливает носитель безусловно (C1c-2)
                 feature.StartAttempt();
                 Assert.Equal(new[] { PlaySteps.Countdown }, flow.ProgramNotes.Select(p => p.Step).ToArray());
                 Assert.Equal("попытка: старт", flow.ProgramNotes[0].Reason);
+                Assert.Equal(PlaySteps.Countdown, host.BodySteps[0]); // шаг написан до тела
                 Assert.Empty(flow.Jumps);
             });
         }
 
         /// <summary>Вход в попытку по программе с ожиданием позы (суррогат сессии): программный
-        /// переход в шаг WaitStartPose (B7a, S104).</summary>
+        /// переход в шаг WaitStartPose до тела (B7a, S104, C1c-2).</summary>
         [Fact]
         public void StartAttempt_WithGate_NotesProgramTransitionToWaitStartPose()
         {
             Run((feature, _, host, flow) =>
             {
+                host.ReadStep = () => flow.Step; // шаг в момент, когда тело читает у окна часы
+                host.MediaValue.LoadedBehavior = System.Windows.Controls.MediaState.Manual; // старт останавливает носитель безусловно (C1c-2)
                 host.StartGateSessionDemoValue = true;
                 feature.StartAttempt();
                 Assert.Equal(new[] { PlaySteps.WaitStartPose }, flow.ProgramNotes.Select(p => p.Step).ToArray());
+                Assert.Equal(PlaySteps.WaitStartPose, host.BodySteps[0]); // шаг написан до тела
                 Assert.Equal("попытка: ожидание начальной позы", flow.ProgramNotes[0].Reason);
                 Assert.Empty(flow.Jumps);
             });

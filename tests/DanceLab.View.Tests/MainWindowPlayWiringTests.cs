@@ -128,10 +128,9 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 var window = CreateWindowOnPlayStage(out var game, out _);
-                var feature = (AttemptFeature)typeof(MainWindow).GetProperty("attemptFeature", Private)!.GetValue(window)!;
-                feature.Paused = true; // экраны ракурсов живут на паузе (S103, T109le3)
                 game.SetWindowSize(1320.0, 780.0); // окно без Show размера не передаёт (как в LayoutBandTests)
                 game.OpenPauseCamera();
+                ((IGameChecks)window).StagePlay(PlaySteps.PauseCamera); // экран открыли напрямую видом, а не строкой таблицы: шаг ставит проверка, экраны ракурсов живут на паузе (S103, T109le3)
                 var journal = AttachJournal(window);
                 var corner = game.PauseCameraCornerButton;
                 if (corner == null)

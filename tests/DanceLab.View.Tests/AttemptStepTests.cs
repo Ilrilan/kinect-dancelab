@@ -115,11 +115,11 @@ namespace DanceLab.View.Tests
             {
                 host.CarrierStateValue.MediaOk = true;
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 flow.Step = "PauseMenu";
                 feature.ResumeFromPause();
                 Assert.Empty(flow.Jumps);
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 flow.Step = "PauseMenu.Stop";
                 feature.ResumeFromPause();
                 Assert.Empty(flow.Jumps);
@@ -131,8 +131,9 @@ namespace DanceLab.View.Tests
         [Fact]
         public void FinishPlayback_DoesNotWriteStep()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
+                host.MediaValue.LoadedBehavior = MediaState.Manual; // итог останавливает носитель безусловно (C1c-2): носителем управляет ядро
                 flow.Step = "Playing";
                 feature.FinishPlayback();
                 Assert.Empty(flow.Jumps);
@@ -146,10 +147,9 @@ namespace DanceLab.View.Tests
         {
             Run((feature, _, _, flow) =>
             {
-                feature.Paused = true;
                 flow.Step = "PauseMenu";
                 feature.HideFinalOverlay(); // на паузе
-                feature.Paused = false;
+                flow.Step = "Playing";
                 feature.HideFinalOverlay(); // под карточкой с идущим треком
                 Assert.Empty(flow.Jumps);
             });

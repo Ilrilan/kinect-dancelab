@@ -49,6 +49,11 @@ namespace DanceLab.View.Tests
         // вход длительности отсчёта (T111f5e): в окне читается из «Отсчёта» (countdownBox.SelectedIndex)
         public int CountdownIndexValue = 2;
 
+        // шаг автомата в момент, когда тело действия читает у окна длительность отсчёта или часы (C1c-2):
+        // так факты проверяют «шаг до тела» у программного входа в попытку
+        public Func<string>? ReadStep;
+        public List<string> BodySteps { get; } = new List<string>();
+
         public void SetupWpf()
         {
             MediaValue = new MediaElement();
@@ -71,7 +76,7 @@ namespace DanceLab.View.Tests
         public bool CoverageOk(TrialComparison comparison) => true;
         public double PoseScore01(double meanDevRad) => 0.5;
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
-        public double ClockSeconds() => ClockSecondsValue;
+        public double ClockSeconds() { BodySteps.Add(ReadStep?.Invoke() ?? string.Empty); return ClockSecondsValue; }
         public string AttemptPlayersText() => "1";
         public void StartDuoAttempt() => Calls.Add("StartDuoAttempt");
 
@@ -84,7 +89,7 @@ namespace DanceLab.View.Tests
         public CanonicalTrack? Track => TrackValue;
         public IAttemptClock MusicTailClock => MusicTailClockValue;
         public IAttemptClock FallbackClock => FallbackClockValue;
-        public int CountdownIndex => CountdownIndexValue;
+        public int CountdownIndex { get { BodySteps.Add(ReadStep?.Invoke() ?? string.Empty); return CountdownIndexValue; } }
         public TrialParams TrialParams => new TrialParams();
         public CanonicalFrame? StopPoseDemoFrame { get => StopPoseDemoFrameValue; set => StopPoseDemoFrameValue = value; }
         public CanonicalFrame? StartGateDemoFrame { get => StartGateDemoFrameValue; set => StartGateDemoFrameValue = value; }

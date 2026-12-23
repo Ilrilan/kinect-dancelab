@@ -16,8 +16,8 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Постановка шага фичей попытки: данные попытки по шагу (пауза, остаток отсчёта),
-    /// шаги с суффиксом .Stop и чужие имена — исключение.</summary>
+    /// <summary>Постановка шага фичей попытки: данные носителя по шагу (носитель стоит или идёт) и
+    /// остаток отсчёта на ступени Play (C1c-2), шаги с суффиксом .Stop и чужие имена — исключение.</summary>
     public class AttemptStageTests
     {
         /// <summary>Фича с заглушками и двойником потока, создаётся и вызывается в одном STA-потоке
@@ -44,7 +44,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Stage_Paused_SetsOnlyPaused()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
                 flow.Step = PlaySteps.Preview; // признак показа выводится из шага (C1c-1)
                 feature.CountdownRemaining = 2;
@@ -60,9 +60,9 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Stage_Playing_ClearsOnlyPaused()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 flow.Step = PlaySteps.Preview; // признак показа выводится из шага (C1c-1)
                 feature.CountdownRemaining = 2;
                 feature.StagePlay(PlaySteps.Playing);
@@ -77,9 +77,9 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Stage_Countdown_SetsOnlyCountdown()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 flow.Step = PlaySteps.Preview; // признак показа выводится из шага (C1c-1)
                 feature.StagePlay(PlaySteps.Countdown);
                 Assert.Equal(3, feature.CountdownRemaining);
@@ -94,9 +94,9 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Stage_Preview_FlagComesFromStep()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 feature.CountdownRemaining = 2;
                 feature.StagePlay(PlaySteps.Preview);
                 Assert.False(feature.PreviewMode); // признак хода выводится из шага, а шаг этот метод не пишет
@@ -108,16 +108,19 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Шаг Final (B7c): поля проверка не ставит (итог показал настоящий метод
-        /// ShowFinalOverlay), шаг автомата этот метод не пишет — его ведёт окно.</summary>
+        /// <summary>Шаг Final (B7c): признак итога проверка не ставит (итог показал настоящий метод
+        /// ShowFinalOverlay), данные носителя — стоит: носитель на итоговом экране стоит (C1c-2);
+        /// шаг автомата этот метод не пишет — его ведёт окно.</summary>
         [Fact]
-        public void Stage_Final_SetsNoFlags()
+        public void Stage_Final_SetsCarrierHalted_NoFlag()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
+                host.CarrierStateValue.Halted = false; // носитель шёл
                 feature.StagePlay(PlaySteps.Final);
-                Assert.False(feature.Paused);
-                Assert.False(feature.PreviewMode);
+                Assert.True(host.CarrierStateValue.Halted); // данные носителя по шагу
+                Assert.True(feature.Paused); // вне ступени Play признак паузы читает данные носителя
+                Assert.False(feature.FinalShown); // признак итога выводится из шага, а шаг этот метод не пишет
                 Assert.Empty(flow.Jumps); // шаг автомата ведёт окно, этот метод его не пишет
             });
         }
@@ -128,7 +131,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Stage_StopSuffixAndForeignStep_Throw()
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
                 Assert.Throws<ArgumentException>(() => feature.StagePlay(PlaySteps.PauseMenu + PlaySteps.StopSuffix));
                 Assert.Throws<ArgumentException>(() => feature.StagePlay(PlaySteps.Paused + PlaySteps.StopSuffix));
@@ -151,7 +154,7 @@ namespace DanceLab.View.Tests
         [InlineData(PlaySteps.PauseViews)]
         public void Stage_StandingSteps_SetOnlyPaused(string step)
         {
-            Run((feature, _, _, flow) =>
+            Run((feature, _, host, flow) =>
             {
                 feature.StagePlay(step);
                 Assert.True(feature.Paused);

@@ -252,7 +252,7 @@ namespace PlayerTrial
         private GhostCanvas secondGhost => host.SecondGhost;
         private GhostCanvas zoneGhostLeft => host.ZoneGhostLeft;
         private GhostCanvas zoneGhostRight => host.ZoneGhostRight;
-        private bool paused => Attempt.Paused; // флаг у владельца — AttemptFeature (T111f3-lite), только чтение
+        private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение: охраны носителя и часы хвоста музыки
         private bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
         private bool videoOk { get => host.VideoOk; set => host.VideoOk = value; }
         private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
@@ -375,7 +375,7 @@ namespace PlayerTrial
                 // открывшийся за экраном, ставится на нуль и стоит (ветка MediaOpened держит и
                 // более позднее открытие). Предложение один раз на запись за запуск окна.
                 previewOfferShownSeq = opts.Seq;
-                if (mediaOk && !paused) { media.Pause(); Attempt.Hold(); } // пауза — команда хода (T111f3-lite)
+                if (mediaOk && !carrierHalted) { media.Pause(); Attempt.Hold(); } // пауза — команда хода (T111f3-lite)
                 if (viewCount == 2 && media2Ok) { media2.Pause(); }
                 if (speedSoundFile != null) { speedMedia.Pause(); }
                 UpdatePlayButton();
@@ -421,7 +421,7 @@ namespace PlayerTrial
         {
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (trial-duel, T107d)
             Attempt.LeaveToPreGame(); // ход танца: ожидание позы, показ, меню паузы и отсчёт закрыты (T111f3-lite)
-            if (mediaOk && !paused) { media.Pause(); Attempt.Hold(); }
+            if (mediaOk && !carrierHalted) { media.Pause(); Attempt.Hold(); }
             if (viewCount == 2 && media2Ok) { media2.Pause(); } // уход во время игры: оба вида стоят (S131)
             if (speedSoundFile != null) { speedMedia.Pause(); } // носитель стоит — и второй стоит (T106b)
             // сторож музыки останавливается, музыка не должна заиграть после ухода с карточки записи
@@ -669,7 +669,7 @@ namespace PlayerTrial
             if (musicEnded)
             {
                 // часы после конца файла: скорость действует и на них (S4, T98c); на паузе часы стоят
-                musicTailClock.SetRate(paused ? 0 : v);
+                musicTailClock.SetRate(carrierHalted ? 0 : v);
             }
 
             restartClockGuardUtc = DateTime.MinValue; // T106h2: линия защиты часов считается с новой скоростью

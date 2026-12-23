@@ -54,8 +54,9 @@ namespace PlayerTrial
         void RestartFromZeroCore(bool viaStartGate = false);
 
         /// <summary>Пуск с нуля действием Restart задачи B2, без возврата шага (B1):
-        /// зовут действия PrepareEndRestart и RestartFromEnd.</summary>
-        void RestartFromZeroByEffect();
+        /// зовут действия PrepareEndRestart и RestartFromEnd; fromStep — прежний шаг строки для
+        /// диагностики рестарта (C1c-2).</summary>
+        void RestartFromZeroByEffect(string fromStep);
 
         void ClosePauseCameraScreensCore();
 

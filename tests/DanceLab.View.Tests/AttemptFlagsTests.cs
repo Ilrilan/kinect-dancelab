@@ -75,7 +75,7 @@ namespace DanceLab.View.Tests
         public void Flag_TrueExactlyOnItsOwnSteps(string flag)
         {
             var flow = new StubAttemptFlow();
-            var flags = new AttemptFlags(flow);
+            var flags = new AttemptFlags(flow, new CarrierState());
             var own = OwnSteps(flag);
             foreach (var step in PlaySteps.All.Concat(own))
             {
@@ -92,7 +92,7 @@ namespace DanceLab.View.Tests
         public void OffStageAndForeignStep_AllSixFalse(string step)
         {
             var flow = new StubAttemptFlow();
-            var flags = new AttemptFlags(flow);
+            var flags = new AttemptFlags(flow, new CarrierState());
             flow.Step = step;
             foreach (var flag in Flags)
             {
@@ -105,13 +105,50 @@ namespace DanceLab.View.Tests
         public void StepChange_ReflectsImmediately()
         {
             var flow = new StubAttemptFlow();
-            var flags = new AttemptFlags(flow);
+            var flags = new AttemptFlags(flow, new CarrierState());
             Assert.False(flags.PreviewMode);
             flow.Step = PlaySteps.Preview;
             Assert.True(flags.PreviewMode);
             flow.Step = PlaySteps.Prepare;
             Assert.False(flags.PreviewMode);
             Assert.True(flags.ResumeCountdown);
+        }
+
+        /// <summary>Пауза (C1c-2): на ступени Play вне показа — правило шага CarrierHalted; данные
+        /// носителя нарочно противоположны: на этих шагах читается шаг.</summary>
+        [Theory]
+        [InlineData(PlaySteps.WaitStartPose, true)]
+        [InlineData(PlaySteps.Countdown, true)]
+        [InlineData(PlaySteps.Prepare, true)]
+        [InlineData(PlaySteps.Paused, true)]
+        [InlineData(PlaySteps.PauseMenu, true)]
+        [InlineData(PlaySteps.PauseMenu + PlaySteps.StopSuffix, true)]
+        [InlineData(PlaySteps.PauseCamera, true)]
+        [InlineData(PlaySteps.PauseViews, true)]
+        [InlineData(PlaySteps.Final, true)]
+        [InlineData(PlaySteps.Playing, false)]
+        public void Paused_OnStageOutsidePreview_FollowsStep(string step, bool expected)
+        {
+            var flow = new StubAttemptFlow();
+            var carrier = new CarrierState { Halted = !expected };
+            var flags = new AttemptFlags(flow, carrier);
+            flow.Step = step;
+            Assert.Equal(expected, flags.Paused);
+        }
+
+        /// <summary>Пауза: в показе и вне ступени Play читает данные носителя «стоит или идёт».</summary>
+        [Theory]
+        [InlineData("")]
+        [InlineData(PlaySteps.Preview)]
+        public void Paused_InPreviewAndOffStage_ReadsCarrier(string step)
+        {
+            var flow = new StubAttemptFlow();
+            var carrier = new CarrierState();
+            var flags = new AttemptFlags(flow, carrier);
+            flow.Step = step;
+            Assert.False(flags.Paused);
+            carrier.Halted = true;
+            Assert.True(flags.Paused);
         }
     }
 }

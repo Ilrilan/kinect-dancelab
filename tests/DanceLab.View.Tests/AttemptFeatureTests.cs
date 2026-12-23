@@ -161,7 +161,7 @@ namespace DanceLab.View.Tests
         // StartGateWatcher в StartGateWatcherTests: StartGatePlayerReady ушла из фичи.
 
         /// <summary>Факт 6: конец отсчёта «Приготовиться» действием PrepareEnd (S102): отсчёт и
-        /// плашка уходят, продолжение с места (носителя нет: пуск всё равно снимает флаг паузы,
+        /// плашка уходят, продолжение с места (носителя нет: пуск всё равно снимает паузу носителя,
         /// звук не идёт, счётчики и кнопка обновлены); отметку «Приготовиться» снимает шаг: строка
         /// ведёт автомат в Playing до действия (C1c-1).</summary>
         [Fact]
@@ -172,13 +172,13 @@ namespace DanceLab.View.Tests
                 flow.Step = PlaySteps.Prepare; // шёл отсчёт «Приготовиться»: шаг даёт признак
                 Assert.True(feature.ResumeCountdown);
                 flow.Step = PlaySteps.Playing; // строка PrepareEnd ведёт в Playing до действия: отметку снимает шаг
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 feature.CountdownRemaining = 1;
                 host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет действие (S102)
                 feature.PrepareEnd();
                 Assert.False(feature.ResumeCountdown);
                 Assert.Equal(0, feature.CountdownRemaining);
-                Assert.False(feature.Paused); // носителя нет: пуск всё равно снимает флаг паузы (ResumeCarrier)
+                Assert.False(feature.Paused); // носителя нет: пуск всё равно снимает паузу носителя (ResumeCarrier)
                 Assert.Contains("ShowCountdown null", view.Calls);
                 Assert.Contains("ShowPrepare null", view.Calls);
             });
@@ -194,7 +194,7 @@ namespace DanceLab.View.Tests
             {
                 flow.Step = PlaySteps.Final; // финал показан: шаг итога окно ставит после ShowFinalOverlay (B7c)
                 feature.ShowFinalOverlay(); // рестарт его прячет (T20)
-                feature.Paused = false;
+                host.CarrierStateValue.Halted = false;
                 feature.CountdownRemaining = 1;
                 view.Calls.Clear();
                 flow.Step = PlaySteps.Playing; // строка CountdownEnd ведёт в Playing до действия: признак итога снят
@@ -262,7 +262,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, view, host) =>
             {
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 feature.UpdatePlayButton();
                 Assert.Equal(new[] { "SetPlayButton True", "SetPlaying False", "SetPaused True" }, view.Calls);
             });
@@ -289,17 +289,19 @@ namespace DanceLab.View.Tests
         // --- Команды хода танца IAttemptActions (T111f3-lite): фича реализует интерфейс явно,
         // чужие фичи и окно зовут команды вместо записей флагов — факт на каждую команду. ---
 
-        /// <summary>Факт 13: чтение Paused и Hold — пауза ставится командой, читается тем же интерфейсом.</summary>
+        /// <summary>Факт 13: чтение CarrierHalted и Hold — носитель ставится командой, читается тем же
+        /// интерфейсом; признак паузы вне ступени Play равен данным носителя (C1c-2).</summary>
         [Fact]
-        public void AttemptActions_PausedRead_AndHold()
+        public void AttemptActions_CarrierHaltedRead_AndHold()
         {
-            Run((feature, _, _) =>
+            Run((feature, _, host) =>
             {
                 IAttemptActions actions = feature;
-                Assert.False(actions.Paused);
+                Assert.False(actions.CarrierHalted);
                 actions.Hold();
-                Assert.True(actions.Paused);
-                Assert.True(feature.Paused); // то же поле, что читает фича
+                Assert.True(actions.CarrierHalted);
+                Assert.True(host.CarrierStateValue.Halted); // данные носителя
+                Assert.True(feature.Paused); // вне ступени Play признак паузы читает данные носителя
             });
         }
 
@@ -313,7 +315,7 @@ namespace DanceLab.View.Tests
             {
                 IAttemptActions actions = feature;
                 feature.SetPauseMenu(true); // меню открыто: загрузка записи его закрывает (S103)
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 host.CountdownTimerValue.Start(); // загрузка во время отсчёта: его конец не должен запустить трек (S102)
                 view.Calls.Clear();
                 actions.ResetForNewRecord();
@@ -381,10 +383,10 @@ namespace DanceLab.View.Tests
         [Fact]
         public void AttemptActions_ResumeOrHold()
         {
-            Run((feature, _, _) =>
+            Run((feature, _, host) =>
             {
                 IAttemptActions actions = feature;
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 actions.ResumeOrHold(resume: true);
                 Assert.False(feature.Paused);
                 actions.ResumeOrHold(resume: false);
@@ -392,10 +394,12 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт 18: HoldAtZero (T111f3-lite) — истина на экране показа и в ожидании
-        /// начальной позы, ложь вне их; носитель держится на нуле.</summary>
+        /// <summary>Факт 18: HoldAtZero (T111f3-lite) вне ступени Play — истина на экране показа, ложь вне
+        /// их; носитель держится на нуле. На ступени Play обработчик открытия носителя зовёт операцию
+        /// «применить шаг к носителю» (C1c-2): на шаге ожидания носитель стоит, на шаге игры идёт,
+        /// в показе следует данным носителя.</summary>
         [Fact]
-        public void AttemptActions_HoldAtZero()
+        public void AttemptActions_HoldAtZero_AndApplyStepToCarrier()
         {
             Run((feature, _, host) =>
             {
@@ -405,12 +409,20 @@ namespace DanceLab.View.Tests
                 Assert.True(actions.HoldAtZero(previewScreenOpen: true)); // экран предложения/«Показ закончен»
                 Assert.True(feature.Paused);
 
-                host.StartGateSessionDemoValue = true;
-                feature.RestartFromZero(viaStartGate: true); // ожидание начальной позы (S104): шаг WaitStartPose ставит автомат до действия
-                flow.Step = PlaySteps.WaitStartPose;
-                Assert.True(feature.StartGate);
-                Assert.True(actions.HoldAtZero(previewScreenOpen: false)); // ожидание держит носитель на нуле
+                flow.Step = PlaySteps.WaitStartPose; // ожидание начальной позы (S104): шаг ставит автомат
+                Assert.True(actions.ApplyStepToCarrier()); // ожидание держит носитель на нуле
                 Assert.True(feature.Paused);
+                Assert.True(host.CarrierStateValue.Halted); // данные носителя
+                Assert.True(actions.ApplyStepToCarrier()); // идемпотентность: повтор на том же шаге даёт тот же ответ
+
+                host.CarrierStateValue.Halted = true; // данные нарочно противоположны шагу: на шаге игры читается шаг
+                flow.Step = PlaySteps.Playing;
+                Assert.False(actions.ApplyStepToCarrier()); // игра: носитель пущен с текущего места
+                Assert.False(host.CarrierStateValue.Halted);
+
+                host.CarrierStateValue.Halted = true; // показ: носитель стоит по данным носителя, шаг их не задаёт
+                flow.Step = PlaySteps.Preview;
+                Assert.True(actions.ApplyStepToCarrier());
             });
         }
 
@@ -464,7 +476,7 @@ namespace DanceLab.View.Tests
             Run((feature, view, host) =>
             {
                 host.UiModeValue = UiMode.Game;
-                feature.Paused = true;
+                host.CarrierStateValue.Halted = true;
                 feature.PauseCameraOpen(); // действие строки (B5); совместимый вход OpenPauseCameraScreens снят в B7c
                 Assert.Contains("CardViewCameras", views.Calls);
                 Assert.Equal(2, views.Calls.Count(c => c.StartsWith("CameraNumber"))); // текущий и второй ракурс

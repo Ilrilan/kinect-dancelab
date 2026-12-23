@@ -2,8 +2,10 @@
 // задача T111f8, строка T111f8t–T111f8x): действия по эффекту строк рестарта и старта —
 // старт попытки, тики и конец отсчёта попытки, рестарт с нуля и выход из ожидания начальной
 // позы — и вход рестарта для экранов до игры, перенесённые из Features/AttemptFeature.cs.
-// Таблица замен (T111f8x2): флаги хода — свойства держателя PlayState (state.*), состояние
-// узла и чужие группы — узкая поверхность IRestartOwner (owner.*), которую реализует
+// Таблица замен (T111f8x2): данные попытки — свойства держателя PlayState (state.*), признаки
+// хода — читальщик AttemptFlags (flags.*), данные носителя «стоит или идёт» — держатель
+// CarrierState (carrier.*), состояние узла и чужие группы — узкая поверхность IRestartOwner
+// (owner.*), которую реализует
 // фича. С этапа B, задачи B2 (изменение specs/player/trial-architecture-change.md) исход
 // команды выбирает условие строки таблицы, тело действия делает один эффект и шаг не
 // пишет: шаг по строке пишет автомат. Вход RestartFromZero (кнопки и клавиши окна вне
@@ -26,20 +28,22 @@ namespace PlayerTrial
     internal sealed class AttemptRestart
     {
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
-        private readonly PlayState state;   // данные попытки и пауза (T111f8t; пауза до задачи C1c-2)
-        private readonly AttemptFlags flags; // шесть признаков хода из шага автомата (C1c-1)
+        private readonly PlayState state;   // данные попытки (T111f8t)
+        private readonly AttemptFlags flags; // семь признаков хода из шага автомата и данных носителя (C1c-1, C1c-2)
+        private readonly CarrierState carrier; // данные носителя «стоит или идёт»: пишут операции носителя этого класса (C1c-2)
         private readonly MediaElement media, media2, speedMedia;
         private readonly DispatcherTimer countdownTimer;
         private readonly SessionJournal? journal;
         private readonly IRestartOwner owner; // узкая поверхность владельца (фичи) — правило 9 шаблона выноса
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public AttemptRestart(IAttemptView game, PlayState state, AttemptFlags flags, MediaElement media, MediaElement media2,
-            MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IRestartOwner owner)
+        public AttemptRestart(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, MediaElement media,
+            MediaElement media2, MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IRestartOwner owner)
         {
             this.game = game;
             this.state = state;
             this.flags = flags;
+            this.carrier = carrier;
             this.media = media;
             this.media2 = media2;
             this.speedMedia = speedMedia;
@@ -66,8 +70,8 @@ namespace PlayerTrial
         /// <summary>Общие строки старта попытки (B2): журнал «попытка», прятанье финального
         /// экрана, закрытые меню и экраны паузы, отметки сняты, носители на паузу — без
         /// выбора исхода и без шага; зовут действия Start и StartHeld и программный вход
-        /// AttemptFeature.StartAttempt (B7a). Чтение state.Paused здесь — охрана идемпотентной операции над
-        /// носителем (не ставить на паузу дважды), не выбор эффекта.</summary>
+        /// AttemptFeature.StartAttempt (B7a). Остановка носителя безусловная (C1c-2): повторная
+        /// остановка безопасна, охрана по данным носителя не нужна.</summary>
         private void StartCore()
         {
             journal?.Note("event", "попытка: " + (owner.Track != null ? owner.Seq : "без записи")
@@ -77,12 +81,9 @@ namespace PlayerTrial
             owner.ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
             // отметка отката и отсчёт «Приготовиться» — признаки шага: попытка начинается не с Prepare и без суффикса .Stop (C1c-1)
             game.ShowPrepare(null);
-            if (owner.MediaOk && !state.Paused)
-            {
-                media.Pause();
-                state.Paused = true;
-                owner.UpdatePlayButton();
-            }
+            media.Pause(); // безусловная остановка носителя (C1c-2)
+            carrier.Halted = true;
+            owner.UpdatePlayButton();
 
             if (owner.ViewCount == 2 && owner.Media2Ok)
             {
@@ -109,14 +110,14 @@ namespace PlayerTrial
         /// <summary>Действие строки «CountdownEnd» (B2): нуль отсчёта попытки — пуск с нуля
         /// (S14): часы остановлены, оверлей скрыт, пауза снята, оценка сброшена. Шаг не
         /// пишет: его пишет автомат по строке; причину «часы: отсчёт» ставит координатор до
-        /// смены шага (C1b).</summary>
-        internal void CountdownEnd()
+        /// смены шага (C1b); fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void CountdownEnd(string fromStep = "")
         {
             state.CountdownRemaining--;
             countdownTimer.Stop();
             game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
             game.ShowCountdown(null);
-            RestartCore(RestartOutcome.Playing);
+            RestartCore(RestartOutcome.Playing, fromStep);
         }
 
         /// <summary>Действие строки «PreviewCountdownEnd» (B4): нуль отсчёта поверх показа (S106):
@@ -157,35 +158,35 @@ namespace PlayerTrial
         }
 
         /// <summary>Действие строки «Restart» (B2): пуск попытки с нуля и продолжение танца
-        /// (S14). Шаг не пишет: его пишет автомат по строке.</summary>
-        internal void Restart()
+        /// (S14). Шаг не пишет: его пишет автомат по строке; fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void Restart(string fromStep = "")
         {
-            RestartCore(RestartOutcome.Playing);
+            RestartCore(RestartOutcome.Playing, fromStep);
         }
 
         /// <summary>Действие строки «RestartHeld» (B2): рестарт через ожидание начальной позы
         /// (S104, T109n): носитель на нуле и стоит, отсчёт попытки начнётся после удержания
-        /// позы. Шаг не пишет: его пишет автомат по строке.</summary>
-        internal void RestartHeld()
+        /// позы. Шаг не пишет: его пишет автомат по строке; fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void RestartHeld(string fromStep = "")
         {
-            RestartCore(RestartOutcome.WaitStartPose);
+            RestartCore(RestartOutcome.WaitStartPose, fromStep);
         }
 
         /// <summary>Действие строки «RestartCountdown» (B2): «Сначала» во время отсчёта
         /// (T109m5): полный отсчёт попытки заново, тики прежнего не долетают. Шаг не пишет:
-        /// его пишет автомат по строке.</summary>
-        internal void RestartCountdown()
+        /// его пишет автомат по строке; fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void RestartCountdown(string fromStep = "")
         {
-            RestartCore(RestartOutcome.Countdown);
+            RestartCore(RestartOutcome.Countdown, fromStep);
         }
 
         /// <summary>Действие строки «StartHeld» (B2): начало попытки через ожидание начальной
         /// позы (S104, T109n): чужие группы старта, носители на паузе, отсчёт попытки
-        /// начнётся после удержания позы. Шаг не пишет: его пишет автомат по строке.</summary>
-        internal void StartHeld()
+        /// начнётся после удержания позы. Шаг не пишет: его пишет автомат по строке; fromStep — прежний шаг строки для диагностики рестарта (C1c-2).</summary>
+        internal void StartHeld(string fromStep = "")
         {
             StartCore();
-            RestartCore(RestartOutcome.WaitStartPose);
+            RestartCore(RestartOutcome.WaitStartPose, fromStep);
         }
 
         /// <summary>Действие строки «Start» (B2): начало попытки отсчётом (S14); повторный
@@ -201,8 +202,8 @@ namespace PlayerTrial
         /// слово в слово; исход задаёт строка таблицы по условию, тело его не вычисляет;
         /// шаг не пишет: его написал автомат по строке (B2); зовут действия по эффекту
         /// (Restart, RestartHeld, RestartCountdown, CountdownEnd) и совместимая обёртка
-        /// RestartFromZeroCore.</summary>
-        private void RestartCore(RestartOutcome outcome)
+        /// RestartFromZeroCore; fromStep — прежний шаг строки, вход без строки передаёт пустое имя.</summary>
+        private void RestartCore(RestartOutcome outcome, string fromStep = "")
         {
             // «Сначала» во время отсчёта (T109m5): перезапускает отсчёт попытки с полного значения —
             // трек стоит на нуле, тики прежнего отсчёта не долетают, по конце отсчёта пуск с нуля
@@ -216,13 +217,15 @@ namespace PlayerTrial
             var stoppedAtZero = duringCountdown || gateHere;
             if (owner.Regress != null)
             {
-                // T106h: старт окна диагностики «Сначала» — состояние до каких-либо изменений
+                // T106h: старт окна диагностики «Сначала» — состояние до каких-либо изменений;
+                // прежний шаг строки передаёт окно (C1c-2): автомат уже пишет в цель строки до действия,
+                // а пауза выводится из шага; вход без строки печатает прочерк
                 owner.RestartDiagClock.Restart();
                 owner.RestartDiagRun++;
                 var dinv = CultureInfo.InvariantCulture;
                 owner.RestartDiagLines.Add("диаг R#" + owner.RestartDiagRun.ToString(dinv) + " нажатие clock="
                     + owner.ClockSeconds().ToString("0.000", dinv) + " mediaOk=" + owner.MediaOk + " videoOk=" + owner.VideoOk
-                    + " paused=" + state.Paused + " musicEnded=" + owner.MusicEnded
+                    + " step=" + (fromStep.Length > 0 ? fromStep : "-") + " musicEnded=" + owner.MusicEnded
                     + " speedOpened=" + owner.SpeedSoundOpened + " speedStep=" + owner.SpeedSoundStep.ToString("0.0", dinv)
                     + " mediaRatio=" + media.SpeedRatio.ToString("0.00", dinv));
             }
@@ -238,11 +241,11 @@ namespace PlayerTrial
             owner.ResetStartGateHold(); // удержание позы ожидания начинается заново (S104)
             if (stoppedAtZero)
             {
-                state.Paused = true; // трек стоит на нуле до конца отсчёта (T109m5) или выхода из ожидания позы (T109n)
+                carrier.Halted = true; // трек стоит на нуле до конца отсчёта (T109m5) или выхода из ожидания позы (T109n)
             }
             else
             {
-                state.Paused = false;
+                carrier.Halted = false;
             }
 
             owner.SoloBody.LastScore = null;
