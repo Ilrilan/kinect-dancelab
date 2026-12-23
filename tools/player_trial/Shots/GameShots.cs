@@ -111,8 +111,8 @@ namespace PlayerTrial
                     // пауза открывает меню паузы (S103, T109le): планшет с четырьмя кнопками
                     if (mediaOk && !paused)
                     {
-                        media.Pause();
                         Checks.StagePlay(PlaySteps.Paused);
+                        media.Pause();
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
@@ -121,8 +121,8 @@ namespace PlayerTrial
                     // то же состояние под явным именем (S103, T109le)
                     if (mediaOk && !paused)
                     {
-                        media.Pause();
                         Checks.StagePlay(PlaySteps.Paused);
+                        media.Pause();
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
@@ -133,8 +133,8 @@ namespace PlayerTrial
                     // положений вместо кольца): пауза с меню и поверх — экран «Ракурс»
                     if (mediaOk && !paused)
                     {
-                        media.Pause();
                         Checks.StagePlay(PlaySteps.Paused);
+                        media.Pause();
                     }
                     UpdatePlayButton();
                     SetPauseMenu(true);
@@ -148,8 +148,8 @@ namespace PlayerTrial
                     SetViewCount(2);
                     if (mediaOk && !paused)
                     {
-                        media.Pause();
                         Checks.StagePlay(PlaySteps.Paused);
+                        media.Pause();
                     }
 
                     UpdatePlayButton();
@@ -163,10 +163,11 @@ namespace PlayerTrial
                 case "final":
                     if (mediaOk && !paused)
                     {
-                        media.Pause();
                         Checks.StagePlay(PlaySteps.Paused);
+                        media.Pause();
                     }
                     ShowFinalOverlay();
+                    Checks.StagePlay(PlaySteps.Final); // шаг итога ставит проверка после ShowFinalOverlay (B7c, C0)
                     break;
                 case "gesture-pause":
                 {
@@ -174,8 +175,8 @@ namespace PlayerTrial
                     // «К треках» меню паузы, ореолы целей показаны, часы жестов потом стоят
                     if (mediaOk && !paused)
                     {
-                        media.Pause();
                         Checks.StagePlay(PlaySteps.Paused);
+                        media.Pause();
                     }
 
                     UpdatePlayButton();
@@ -198,8 +199,8 @@ namespace PlayerTrial
                     // через HoldSec после старта удержания
                     if (mediaOk && paused)
                     {
-                        media.Play();
                         Checks.StagePlay(PlaySteps.Playing);
+                        media.Play();
                     }
                     UpdatePlayButton();
                     break;
@@ -297,8 +298,8 @@ namespace PlayerTrial
 
                 timer.Stop();
                 if (uiMode != UiMode.Debug) { SetUiMode(UiMode.Debug); } // тур всегда работает в отладке (S57)
-                media.Pause();
                 Checks.StagePlay(PlaySteps.Paused);
+                media.Pause();
                 UpdatePlayButton();
                 if (speedSoundFile != null)
                 {

@@ -208,8 +208,7 @@ namespace PlayerTrial
                 shell.UpdateLayout();
                 if (mediaOk && paused)
                 {
-                    TogglePlay(); // снять прямую паузу шага 5a: продолжение с места
-                    Checks.StagePlay(PlaySteps.Playing); // шаг после продолжения ставит проверка: вход шаг не пишет (B7d)
+                    SendKey(Key.Space); // снять прямую паузу шага 5a: продолжение с места ведёт автомат строкой Paused | Press PlayPause (C0)
                 }
 
                 await Task.Delay(200);

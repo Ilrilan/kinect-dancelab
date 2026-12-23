@@ -875,7 +875,7 @@ namespace PlayerTrial
                 // возврат в игру тем же путём, что карточка записи: «Старт» → ожидание → отсчёт → пуск
                 ShowPreGame(false);
                 startGateDemoFrame = track!.Sample(0);
-                gateStartButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                StartAttempt(); // программный вход попытки, как у «Старта» карточки: шаг и строку flow пишет автомат (C0)
                 var gateCountdown2 = await WaitFor(() => countdownRemaining > 0, TimeSpan.FromSeconds(8)); // удержание из настроек (T110v, T110ae4)
                 Assert(gateCountdown2 && !startGate,
                     "после «К трекам» «Старт» снова идёт через ожидание",
@@ -893,14 +893,7 @@ namespace PlayerTrial
                 // целей жеста на итогах — две кнопки полосы, жесты и голос работают как на
                 // паузе (S151); нижняя полоса HUD на итогах скрыта (правило
                 // UpdateBottomVisibility, T110y1b), верхняя видна
-                if (mediaOk && !paused)
-                {
-                    media.Pause(); // итог показывают на паузе, как в конце носителя (T20, FinishPlayback)
-                    Checks.StagePlay(PlaySteps.Paused);
-                }
-
-                ShowFinalOverlay(); // без сенсора — «Трек закончен», итоговый путь тот же (T20)
-                Checks.StagePlay(PlaySteps.Final); // шаг итога ставит проверка (B7c: метод шаг не пишет)
+                FinishPlayback(); // итог тем же путём, что конец носителя (T20): событие в автомат, шаг Final пишет его строка (C0)
                 shell.UpdateLayout();
                 Assert(finalShown && game.FinalShown
                         && game.Bottom.Visibility == Visibility.Collapsed
@@ -933,8 +926,7 @@ namespace PlayerTrial
                 // голосом (S151, T110y4): «старт» на итогах повторяет попытку — тот же путь,
                 // что кнопка полосы (строка Final | Retry); команда подаётся прямо в маршрутизацию,
                 // как в шаге ракурсов выше (модель речи в регрессии не нужна)
-                ShowFinalOverlay();
-                Checks.StagePlay(PlaySteps.Final); // шаг итога ставит проверка (B7c)
+                FinishPlayback(); // итог тем же путём, что конец носителя (T20): событие в автомат, шаг Final пишет его строка (C0)
                 shell.UpdateLayout();
                 Assert(finalShown && game.FinalShown, "итог снова показан для голосового «старта»",
                     "final=" + finalShown);
@@ -977,7 +969,7 @@ namespace PlayerTrial
                 var previewHistoryPath = Path.Combine(previewHistoryDir, "history", profiles.CurrentId + ".jsonl");
                 try
                 {
-                    BackToLibrary(); // из игры на экраны до трека: главное меню (прерванной попытки нет — скоринга не было)
+                    userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); // из игры в библиотеку командой «К трекам» (C0): автомат уходит на экраны до игры, прерванной попытки нет
                     OpenRecord(opts.Seq);
                     shell.UpdateLayout();
                     Assert(preGame.CurrentScreen == PreGameScreen.Record, "карточка записи открыта для показа",
@@ -1077,7 +1069,7 @@ namespace PlayerTrial
                         "попытка после «Танцевать» стартовала с нуля", "paused=" + paused + ", pos=" + Pos() + "s");
 
                     // уход до трети танца строки попытки не пишет: история только с показом
-                    BackToLibrary();
+                    userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); // уход из попытки командой «К трекам» (C0)
                     Assert(TrialHistory.Load(previewHistoryPath).Count == 1,
                         "прерванная до трети попытка строки не добавила",
                         "строк=" + TrialHistory.Load(previewHistoryPath).Count);
