@@ -18,7 +18,7 @@ The main session is the PM (owner's order, 2026-11-22: «ты менеджер�
 6. Second circuit: the critic (flash) verifies every checklist item mechanically against the code and independent runs. Read-only.
 7. Visual acceptance belongs to the PM: the owner released the obligation to depend on executors for screenshots (2026-11-23). The designer (flash) is optional, at the PM's decision, for an extra independent look (for example a new UI mode before the owner's live run).
 8. Acceptance: the PM commits accepted work by topic, updates spec Tasks, `knowledge/status/STATUS.md` and reports, then pushes.
-9. Long tasks run in the background. The heartbeat cron (every 10 minutes) checks executor status files, stops drift (TaskStop), and commits checkpoints. Five consecutive quiet heartbeats with no active tasks stop the cron (CronPauseSelf).
+9. Long tasks run in the background. The heartbeat cron runs hourly, at the top of the hour (owner, 2026-12-23: every 10 minutes was too frequent), and arrives in the main session as a turn. It checks executor status files, commits checkpoints inside executor copies, resumes interrupted executors, and resumes the lead's own work when the lead has been silent for an hour while the change spec still has open items (the usual cause is the exhausted usage limit). Five consecutive quiet heartbeats with no active executors, nothing uncommitted or unpushed, and no open items stop the cron (CronPauseSelf). When the owner stopped the work or the work waits for the owner's answer, the lead writes the empty file `.pm/heartbeat-hold`; while it exists the heartbeat does not resume the work.
 
 ## Autonomy completion report (owner's order, 2026-11-22)
 
