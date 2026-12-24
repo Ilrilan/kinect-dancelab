@@ -21,58 +21,11 @@ namespace PlayerTrial
     /// </summary>
     internal sealed class SceneCanvas : FrameworkElement
     {
-        private static readonly Brush Background = Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x19)));
-        private static readonly Pen GridPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x2c, 0x2e, 0x36)), 1));
-        private static readonly Pen FloorPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x4c, 0xaf, 0x50)), 2));
-        private static readonly Brush LabelBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x9a, 0xa0, 0xaa)));
-        private static readonly Brush CaptionPillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xB0, 0x10, 0x11, 0x14)));
-        private static readonly Color Gold = Colors.Gold;
-
-        /// <summary>Палитра цветов людей по id (4 цвета, id берётся по модулю).</summary>
-        private static readonly Color[] PersonColors =
-        {
-            Color.FromRgb(0x64, 0xb5, 0xf6),
-            Color.FromRgb(0xff, 0xb7, 0x4d),
-            Color.FromRgb(0x81, 0xc7, 0x84),
-            Color.FromRgb(0xba, 0x68, 0xc8),
-        };
-
-        /// <summary>Группы имён суставов у реконструкции: Kinect, Nuitrack и канонические (как в Canonicalizer.Names).</summary>
-        private static readonly string[] RootNames = { "SpineBase", "Waist", "root" };
-        private static readonly string[] ChestNames = { "SpineMid", "Torso", "Chest", "chest" };
-        private static readonly string[] NeckNames = { "Neck", "neck" };
-        private static readonly string[] HeadNames = { "Head", "head" };
-        private static readonly string[] ShoulderLNames = { "ShoulderLeft", "LeftShoulder", "shoulder_l" };
-        private static readonly string[] ShoulderRNames = { "ShoulderRight", "RightShoulder", "shoulder_r" };
-        private static readonly string[] ElbowLNames = { "ElbowLeft", "LeftElbow", "elbow_l" };
-        private static readonly string[] ElbowRNames = { "ElbowRight", "RightElbow", "elbow_r" };
-        private static readonly string[] WristLNames = { "WristLeft", "LeftWrist", "wrist_l" };
-        private static readonly string[] WristRNames = { "WristRight", "RightWrist", "wrist_r" };
-        private static readonly string[] HipLNames = { "HipLeft", "LeftHip", "hip_l" };
-        private static readonly string[] HipRNames = { "HipRight", "RightHip", "hip_r" };
-        private static readonly string[] KneeLNames = { "KneeLeft", "LeftKnee", "knee_l" };
-        private static readonly string[] KneeRNames = { "KneeRight", "RightKnee", "knee_r" };
-        private static readonly string[] AnkleLNames = { "AnkleLeft", "LeftAnkle", "ankle_l" };
-        private static readonly string[] AnkleRNames = { "AnkleRight", "RightAnkle", "ankle_r" };
-
-        private static readonly string[][][] BonePairs =
-        {
-            new[] { RootNames, ChestNames },
-            new[] { ChestNames, NeckNames },
-            new[] { NeckNames, HeadNames },
-            new[] { ShoulderLNames, ShoulderRNames },
-            new[] { ShoulderLNames, ElbowLNames },
-            new[] { ElbowLNames, WristLNames },
-            new[] { ShoulderRNames, ElbowRNames },
-            new[] { ElbowRNames, WristRNames },
-            new[] { HipLNames, HipRNames },
-            new[] { HipLNames, KneeLNames },
-            new[] { KneeLNames, AnkleLNames },
-            new[] { HipRNames, KneeRNames },
-            new[] { KneeRNames, AnkleRNames },
-            new[] { ShoulderLNames, HipLNames },
-            new[] { ShoulderRNames, HipRNames },
-        };
+        private static readonly Brush Background = AxonGeometry.Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x19)));
+        private static readonly Pen GridPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x2c, 0x2e, 0x36)), 1));
+        private static readonly Pen FloorPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x4c, 0xaf, 0x50)), 2));
+        private static readonly Brush LabelBrush = AxonGeometry.Freeze(new SolidColorBrush(Color.FromRgb(0x9a, 0xa0, 0xaa)));
+        private static readonly Brush CaptionPillBrush = AxonGeometry.Freeze(new SolidColorBrush(Color.FromArgb(0xB0, 0x10, 0x11, 0x14)));
 
         private static readonly (int id, ReconstructedPose pose)[] EmptyUsers = Array.Empty<(int id, ReconstructedPose pose)>();
 
@@ -186,7 +139,7 @@ namespace PlayerTrial
         public Rect AxonDrawBounds()
         {
             var shapes = BuildAxonShapes();
-            return AxonFigureBounds(shapes);
+            return AxonGeometry.FigureBounds(shapes, GridPen);
         }
 
         /// <summary>Все ли подписи аксонометрии вне линий рисунка и не наезжают друг на друга
@@ -196,47 +149,7 @@ namespace PlayerTrial
         /// Подписей или фигур нет — true. Только для чтения: проверка раскладки и регрессии.</summary>
         public bool AxonLabelsClearOfDrawing()
         {
-            var shapes = BuildAxonShapes();
-            var segments = new List<(Point A, Point B)>();
-            var labelRects = new List<Rect>();
-            foreach (var shape in shapes)
-            {
-                if (shape.Kind == AxonShapeKind.Line && !ReferenceEquals(shape.Pen, GridPen))
-                {
-                    segments.Add((shape.A, shape.B));
-                    continue;
-                }
-
-                if (shape.Kind == AxonShapeKind.Label)
-                {
-                    labelRects.Add(new Rect(shape.A, shape.B));
-                }
-            }
-
-            foreach (var rect in labelRects)
-            {
-                foreach (var (a, b) in segments)
-                {
-                    if (SegmentIntersectsRect(a, b, rect))
-                    {
-                        return false;
-                    }
-                }
-            }
-
-            // подпись с подписью (T109t5c): те же прямоугольники, что ставит PlaceAxonLabels
-            for (var i = 0; i < labelRects.Count; i++)
-            {
-                for (var j = i + 1; j < labelRects.Count; j++)
-                {
-                    if (labelRects[i].IntersectsWith(labelRects[j]))
-                    {
-                        return false;
-                    }
-                }
-            }
-
-            return true;
+            return AxonLabelLayout.ClearOfDrawing(BuildAxonShapes(), GridPen);
         }
 
         /// <summary>Оценка пола живой сцены (S15), метры; ready=false — оценки ещё нет, линия пола не рисуется.</summary>
@@ -310,28 +223,9 @@ namespace PlayerTrial
             }
         }
 
-        private enum AxonShapeKind
-        {
-            Line,
-
-            Ellipse,
-
-            Label,
-        }
-
-        private struct AxonShape
-        {
-            public AxonShapeKind Kind;
-            public Point A;
-            public Point B;
-            public double R;
-            public string Text;
-            public Pen Pen;
-        }
-
-        private static readonly Pen AxonScreenPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x7f, 0xd3, 0xff)), 2));
-        private static readonly Pen AxonSensorPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xba, 0x68, 0xc8)), 1.5));
-        private static readonly Pen AxonPlayerPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xff, 0xb7, 0x4d)), 2.5));
+        private static readonly Pen AxonScreenPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x7f, 0xd3, 0xff)), 2));
+        private static readonly Pen AxonSensorPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xba, 0x68, 0xc8)), 1.5));
+        private static readonly Pen AxonPlayerPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xff, 0xb7, 0x4d)), 2.5));
 
         /// <summary>Вид аксонометрии для проверки «экран, сенсор, пол и игрок нарисованы»
         /// (T109t2, масштаб T109t4): масштаб считается по габаритам фигур сцены (телевизор,
@@ -350,15 +244,8 @@ namespace PlayerTrial
             }
 
             var unit = CollectAxonShapes(1.0); // проекция при единичном масштабе
-            var bounds = AxonFigureBounds(unit);
-            var extent = bounds.IsEmpty ? 0.0 : Math.Max(bounds.Width, bounds.Height);
-            var scale = extent > 1e-9 ? 0.7 * Math.Min(w, h) / extent : Math.Min(w, h) / 8.5;
-            if (Math.Abs(scale - 1.0) > 1e-9)
-            {
-                RescaleAxonShapes(unit, scale);
-            }
-
-            PlaceAxonLabels(unit);
+            AxonGeometry.FitToCanvas(unit, w, h, GridPen);
+            AxonLabelLayout.Place(unit, w, h, text => MakeText(text, LabelFontSize, LabelBrush), GridPen);
             return unit;
         }
 
@@ -473,199 +360,6 @@ namespace PlayerTrial
             }
 
             return shapes;
-        }
-
-        /// <summary>Габарит фигур сцены по фигурам (T109t4): линии и круги, кроме сетки пола
-        /// (фон); подписи не входят. Фигур нет — Rect.Empty.</summary>
-        private static Rect AxonFigureBounds(List<AxonShape> shapes)
-        {
-            var have = false;
-            var minX = 0.0;
-            var minY = 0.0;
-            var maxX = 0.0;
-            var maxY = 0.0;
-            foreach (var shape in shapes)
-            {
-                if (shape.Kind == AxonShapeKind.Label
-                    || (shape.Kind == AxonShapeKind.Line && ReferenceEquals(shape.Pen, GridPen)))
-                {
-                    continue;
-                }
-
-                var points = shape.Kind == AxonShapeKind.Line ? new[] { shape.A, shape.B } : new[] { shape.A };
-                foreach (var point in points)
-                {
-                    if (!have)
-                    {
-                        minX = maxX = point.X;
-                        minY = maxY = point.Y;
-                        have = true;
-                        continue;
-                    }
-
-                    minX = Math.Min(minX, point.X);
-                    minY = Math.Min(minY, point.Y);
-                    maxX = Math.Max(maxX, point.X);
-                    maxY = Math.Max(maxY, point.Y);
-                }
-            }
-
-            return have ? new Rect(minX, minY, maxX - minX, maxY - minY) : Rect.Empty;
-        }
-
-        /// <summary>Пересчёт фигур от центра холста под новый масштаб (T109t4): проекция
-        /// линейна по масштабу, центр стоит на месте.</summary>
-        private void RescaleAxonShapes(List<AxonShape> shapes, double scale)
-        {
-            var cx = ActualWidth / 2;
-            var cy = ActualHeight / 2;
-            for (var i = 0; i < shapes.Count; i++)
-            {
-                var shape = shapes[i];
-                shape.A = ScalePoint(shape.A, cx, cy, scale);
-                if (shape.Kind == AxonShapeKind.Line)
-                {
-                    shape.B = ScalePoint(shape.B, cx, cy, scale);
-                }
-
-                shapes[i] = shape;
-            }
-        }
-
-        private static Point ScalePoint(Point p, double cx, double cy, double scale)
-        {
-            return new Point(cx + ((p.X - cx) * scale), cy + ((p.Y - cy) * scale));
-        }
-
-        /// <summary>Расстановка подписей аксонометрии (T109t4): подпись сдвигается от точки
-        /// привязки в сторону от центра рисунка; при нехватке места — в другую сторону;
-        /// подпись не наезжает на линии рисунка и на уже поставленные подписи.</summary>
-        private void PlaceAxonLabels(List<AxonShape> shapes)
-        {
-            var segments = new List<(Point A, Point B)>();
-            foreach (var shape in shapes)
-            {
-                if (shape.Kind == AxonShapeKind.Line && !ReferenceEquals(shape.Pen, GridPen))
-                {
-                    segments.Add((shape.A, shape.B));
-                }
-            }
-
-            var placed = new List<Rect>();
-            for (var i = 0; i < shapes.Count; i++)
-            {
-                if (shapes[i].Kind != AxonShapeKind.Label)
-                {
-                    continue;
-                }
-
-                var text = MakeText(shapes[i].Text, LabelFontSize, LabelBrush);
-                var rect = ChooseLabelRect(text, shapes[i].A, segments, placed);
-                var shifted = shapes[i];
-                shifted.A = rect.Location;
-                shifted.B = new Point(rect.Right, rect.Bottom); // габарит подписи для проверок (T109t5b)
-                shapes[i] = shifted;
-                placed.Add(rect);
-            }
-        }
-
-        /// <summary>Прямоугольник подписи (T109t4; расстояния T109t5b): 8 направлений от точки
-        /// привязки и несколько расстояний до 0,08 ширины холста, ближние к направлению «от
-        /// центра рисунка наружу» первыми; первый свободный (не задевает линии, чужие подписи,
-        /// внутри холста) выигрывает, иначе — с наименьшей суммой наездов. Ряд шагов нужен,
-        /// чтобы подпись без свободного места рядом встала вне линий рисунка.</summary>
-        private Rect ChooseLabelRect(FormattedText text, Point anchor, List<(Point A, Point B)> segments, List<Rect> placed)
-        {
-            var w = ActualWidth;
-            var h = ActualHeight;
-            var awayAngle = Math.Atan2(anchor.Y - (h / 2), anchor.X - (w / 2));
-            Rect best = Rect.Empty;
-            var bestScore = long.MaxValue;
-            for (var direction = 0; direction < 8; direction++)
-            {
-                var angle = Math.Atan2(Math.Sin(direction * Math.PI / 4.0), Math.Cos(direction * Math.PI / 4.0));
-                var diff = Math.Abs(Math.Atan2(Math.Sin(angle - awayAngle), Math.Cos(angle - awayAngle)));
-                var dx = Math.Cos(angle);
-                var dy = Math.Sin(angle);
-                for (var distance = 12.0; distance <= 0.08 * w; distance += 14.0)
-                {
-                    var x = anchor.X + (dx > 0.3 ? distance : dx < -0.3 ? -distance - text.Width : -text.Width / 2);
-                    var y = anchor.Y + (dy > 0.3 ? distance : dy < -0.3 ? -distance - text.Height : -text.Height / 2);
-                    var rect = new Rect(x, y, text.Width, text.Height);
-                    var score = LabelRectScore(rect, w, h, segments, placed);
-                    if (score == 0)
-                    {
-                        return rect;
-                    }
-
-                    if (score < bestScore || (score == bestScore && best.IsEmpty))
-                    {
-                        bestScore = score;
-                        best = rect;
-                    }
-                }
-            }
-
-            return best.IsEmpty ? new Rect(anchor.X, anchor.Y, text.Width, text.Height) : best;
-        }
-
-        /// <summary>Сколько помех у прямоугольника подписи (T109t4): вне холста — 1000,
-        /// каждая задетая линия рисунка — 10, каждое пересечение с чужой подписью — 100.</summary>
-        private static long LabelRectScore(Rect rect, double w, double h, List<(Point A, Point B)> segments, List<Rect> placed)
-        {
-            long score = 0;
-            if (rect.Left < 2 || rect.Top < 2 || rect.Right > w - 2 || rect.Bottom > h - 2)
-            {
-                score += 1000;
-            }
-
-            foreach (var (a, b) in segments)
-            {
-                if (SegmentIntersectsRect(a, b, rect))
-                {
-                    score += 10;
-                }
-            }
-
-            foreach (var other in placed)
-            {
-                if (rect.IntersectsWith(other))
-                {
-                    score += 100;
-                }
-            }
-
-            return score;
-        }
-
-        /// <summary>Пересекает ли отрезок прямоугольник (T109t4): конец внутри или пересечение
-        /// с одной из четырёх сторон.</summary>
-        private static bool SegmentIntersectsRect(Point a, Point b, Rect rect)
-        {
-            if (rect.Contains(a) || rect.Contains(b))
-            {
-                return true;
-            }
-
-            return SegmentsIntersect(a, b, new Point(rect.Left, rect.Top), new Point(rect.Right, rect.Top))
-                || SegmentsIntersect(a, b, new Point(rect.Right, rect.Top), new Point(rect.Right, rect.Bottom))
-                || SegmentsIntersect(a, b, new Point(rect.Right, rect.Bottom), new Point(rect.Left, rect.Bottom))
-                || SegmentsIntersect(a, b, new Point(rect.Left, rect.Bottom), new Point(rect.Left, rect.Top));
-        }
-
-        /// <summary>Пересекаются ли два отрезка (T109t4): через векторные произведения.</summary>
-        private static bool SegmentsIntersect(Point p1, Point p2, Point p3, Point p4)
-        {
-            double Cross(Point a, Point b, Point c)
-            {
-                return ((b.X - a.X) * (c.Y - a.Y)) - ((b.Y - a.Y) * (c.X - a.X));
-            }
-
-            var d1 = Cross(p3, p4, p1);
-            var d2 = Cross(p3, p4, p2);
-            var d3 = Cross(p1, p2, p3);
-            var d4 = Cross(p1, p2, p4);
-            return ((d1 > 0) != (d2 > 0)) && ((d3 > 0) != (d4 > 0));
         }
 
         /// <summary>Клавиши и мышь вращают вид аксонометрии (S118): стрелки влево/вправо — азимут,
@@ -827,97 +521,7 @@ namespace PlayerTrial
         private void DrawUser(
             DrawingContext? dc, int id, ReconstructedPose pose, Func<ReconstructedJoint, Point> map, List<AxonShape>? sink = null)
         {
-            var color = PersonColors[((id % PersonColors.Length) + PersonColors.Length) % PersonColors.Length];
-            var joints = new Dictionary<string, ReconstructedJoint>();
-            foreach (var j in pose.Joints)
-            {
-                if (j.Origin != JointOrigin.Invalid && !joints.ContainsKey(j.Name))
-                {
-                    joints[j.Name] = j;
-                }
-            }
-
-            ReconstructedJoint? Find(string[] names)
-            {
-                foreach (var n in names)
-                {
-                    if (joints.TryGetValue(n, out var j))
-                    {
-                        return j;
-                    }
-                }
-
-                return null;
-            }
-
-            void Line(Pen pen, Point a, Point b)
-            {
-                if (sink != null)
-                {
-                    sink.Add(new AxonShape { Kind = AxonShapeKind.Line, Pen = pen, A = a, B = b });
-                }
-                else
-                {
-                    dc!.DrawLine(pen, a, b); // без сборщика фигур контекст рисования обязателен
-                }
-            }
-
-            void Dot(Brush? brush, Pen? pen, Point p, double r)
-            {
-                if (sink != null)
-                {
-                    sink.Add(new AxonShape { Kind = AxonShapeKind.Ellipse, Pen = pen ?? Freeze(new Pen(brush!, 1)), A = p, R = r });
-                }
-                else
-                {
-                    dc!.DrawEllipse(brush, pen, p, r, r);
-                }
-            }
-
-            Point P(ReconstructedJoint j) => map(j);
-
-            foreach (var pair in BonePairs)
-            {
-                var a = Find(pair[0]);
-                var b = Find(pair[1]);
-                if (a == null || b == null)
-                {
-                    continue;
-                }
-
-                var rebuilt = a.Origin != JointOrigin.Measured || b.Origin != JointOrigin.Measured;
-                var brush = rebuilt ? new SolidColorBrush(Gold) : new SolidColorBrush(color);
-                var pen = new Pen(brush, 3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-                Line(pen, P(a), P(b));
-            }
-
-            // точки суставов: измеренные — цветом человека, достроенные — золотым кольцом
-            foreach (var j in joints.Values)
-            {
-                var p = P(j);
-                if (j.Origin == JointOrigin.Measured)
-                {
-                    Dot(new SolidColorBrush(color), null, p, 3);
-                }
-                else
-                {
-                    Dot(null, new Pen(new SolidColorBrush(Gold), 1.5), p, 4);
-                }
-            }
-
-            var root = Find(RootNames);
-            if (root != null)
-            {
-                var label = "id " + id.ToString(CultureInfo.InvariantCulture);
-                if (sink != null)
-                {
-                    sink.Add(new AxonShape { Kind = AxonShapeKind.Label, Text = label, A = new Point(P(root).X + 8, P(root).Y - 8) });
-                }
-                else
-                {
-                    Text(dc!, label, P(root).X + 8, P(root).Y - 8, 13, new SolidColorBrush(color));
-                }
-            }
+            SkeletonBones.Draw(dc, id, pose, map, sink, Text);
         }
 
         private FormattedText MakeText(string text, double size, Brush brush)
@@ -935,13 +539,6 @@ namespace PlayerTrial
         private void Text(DrawingContext dc, string text, double x, double y, double size, Brush brush)
         {
             dc.DrawText(MakeText(text, size, brush), new Point(x, y));
-        }
-
-        private static T Freeze<T>(T freezable)
-            where T : Freezable
-        {
-            freezable.Freeze();
-            return freezable;
         }
     }
 }
