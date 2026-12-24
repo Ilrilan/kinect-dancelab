@@ -89,13 +89,18 @@ namespace PlayerTrial
         private void RebuildViews()
         {
             contentPanel.Children.Clear();
+            // Число ракурсов остаётся действием (ViewsCountSelected): подъём события жив, иначе
+            // объявление в PreGameChrome.cs осталось бы без использования (CS0067,
+            // TreatWarningsAsErrors); «Второй ›» остаётся действием: цели в таблице нет,
+            // вид сам открывает ряд второго ракурса и экран (S146, T109zc2)
             var items = CameraRowsBuilder.BuildViewsItems(shownViewCount,
-                count => ViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
-                () =>
+                count => new BandItem(count == 1 ? "Один ракурс" : "Два ракурса",
+                    (Action)(() => ViewsCountSelected?.Invoke(count)), shownViewCount == count),
+                () => new BandItem("Второй ›", (Action)(() =>
                 {
                     OpenSecondRow(); // ряд второго ракурса (S146, T109zc2)
                     Show(PreGameScreen.Camera);
-                });
+                })));
             SetBand(false, items.ToArray());
         }
         /// <summary>
@@ -118,16 +123,30 @@ namespace PlayerTrial
             cameraViewsButton = null;
             var secondRow = shownViewCount == 2 && secondRowOpen;
             var current = ViewCameraNumber(secondRow ? shownSecondCamera : shownViewCamera);
+            // Угловые кнопки — команды таблицы (T111f5d2d): Show(Views) и возврат в основной ряд
+            // исполняют зарегистрированные действия окна (Camera.Views, Camera.Main). Положения
+            // обоих рядов остаются действиями: подъёмы ViewCameraSelected и SecondViewSelected
+            // живы (CS0067 объявлений PreGameChrome.cs, снимает задача z), выбор основного ряда
+            // закрывает экран на карточку записи (S146), действие регистрации Show не зовёт.
             var (pageItems, _) = CameraRowsBuilder.BuildBandItems(
                 cameraPositions, current, secondRow, cameraPage,
-                chosen =>
-                {
-                    ViewCameraSelected?.Invoke(chosen); // выбор запоминает окно (S146)
-                    Show(PreGameScreen.Record); // выбор закрывает экран (S146)
-                },
-                chosen => SecondViewSelected?.Invoke(chosen), // второй ракурс, экран остаётся открытым (S146)
-                () => Show(PreGameScreen.Views), // экран «Ракурсы эталона» (S146, T109zc2)
-                BackToCameraMainRow);
+                (position, selected) => new BandItem(
+                    CameraRowsBuilder.PositionLabel(position), (Action)(() =>
+                    {
+                        if (secondRow)
+                        {
+                            SecondViewSelected?.Invoke(position); // второй ракурс, экран остаётся открытым (S146)
+                        }
+                        else
+                        {
+                            ViewCameraSelected?.Invoke(position); // выбор запоминает окно (S146)
+                            Show(PreGameScreen.Record); // выбор закрывает экран (S146)
+                        }
+                    }),
+                    position <= 8 ? CameraRowsBuilder.MakePositionContent(position) : null,
+                    selected),
+                () => new BandItem("Ракурсы ›", CommandKind.Press, Targets.CameraViews),
+                () => new BandItem("Основной ›", CommandKind.Press, Targets.CameraMain));
             SetBand(CountCameraPages() > 1, pageItems.ToArray());
             // индикатор (S149, T110y2): «Ракурс» ходит страницами по пять
             SetPageIndicator(cameraPage < CountCameraPages() - 1, cameraPage > 0, 0.0, 0.0);

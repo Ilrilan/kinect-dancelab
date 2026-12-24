@@ -3,9 +3,12 @@
 // (MediaFeature), ракурсы (ViewsFeature); «Назад к записям», скорость и «Сразу танцевать»
 // по экрану кнопки. Строки подписок перенесены из MainWindow.cs слово в слово; порядок
 // подписок прежний: вызовы методов стоят в MainWindow.cs на местах первых строк блока.
-// T111f5d2a3: те же тела зовут регистрации действий таблицы (RegisterRecordFlowActions);
-// подписки и события не сняты: кнопки видов ещё поднимают события, их переводят следующие
-// задачи семейств.
+// T111f5d2a3: те же тела зовут регистрации действий таблицы (RegisterRecordFlowActions).
+// T111f5d2d: командами таблицы стали только внутри-видовые переходы без событий («Ракурс ›»,
+// «Ракурсы ›», «Основной ›»); событийные кнопки остались действиями: подъёмы событий живы,
+// иначе объявления в PreGameChrome.cs остались бы без использования (CS0067,
+// TreatWarningsAsErrors; снимать объявления запрещено брифом, это делает задача z).
+// Подписки не сняты: у каждого события остался подъём.
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
@@ -34,22 +37,23 @@ namespace PlayerTrial
         private void SubscribeRecordFlow()
         {
             preGame.RecordOpened += OpenRecordFromLibrary; // из библиотеки берётся запомненное исполнение связки (T95, раздел 5)
-            preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7)
+            preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7): «‹»/«›» ряда — действия ряда, команд ряд не несёт (T111f5d2d)
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Records); // «Назад» карточки и шапки ведут к записям стиля (S145)
-            preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
+            preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70): кнопка осталась действием, CS0067 объявления (T111f5d2d)
         }
 
         private void SubscribeRecordPreviewFlow()
         {
             // Экраны показа (S106, trial-dance-flow.md, T109o2): «Посмотреть» — режим показа,
             // «Сразу танцевать» и «Танцевать» — попытка (через ожидание начальной позы при
-            // сенсоре), «К трекам» экрана «Показ закончен» — в главное меню
+            // сенсоре), «К трекам» экрана «Показ закончен» — в главное меню. Кнопки остались
+            // действиями: подъёмы живы, CS0067 объявлений PreGameChrome.cs (T111f5d2d).
             preGame.PreviewWatchSelected += StartPreview;
             preGame.PreviewDanceSelected += DancePreview;
             preGame.PreviewDoneDanceSelected += DancePreview;
             preGame.PreviewDoneLibrarySelected += () => BackToLibrary();
             preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
-            preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc)
+            preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc): основной ряд — действия, выбор закрывает экран в виде (S146)
             preGame.ViewsCountSelected += SetViewsCount; // кнопки «Один ракурс»/«Два ракурса» экрана «Ракурсы эталона» (S130, S134, T109zc2)
             preGame.SecondViewSelected += PickSecondView; // положения ряда второго ракурса (S132, T109zc)
         }

@@ -15,48 +15,14 @@ namespace PlayerTrial
     /// Общий построитель экранов ракурсов (S146): один источник рядов положений и ряда числа
     /// ракурсов для карточки записи (PreGameChrome, T109lc/T109zc2) и меню паузы
     /// (GameChrome, T109le). Кнопки и подсветку создаёт переданный делегат (на обоих местах —
-    /// TargetButtons.MakeTargetButton и TargetButtons.MarkTargetSelected), действия выбора отдаёт хозяину
-    /// экрана: карточка закрывает экран на карточку записи, пауза возвращает в меню паузы.
+    /// TargetButtons.MakeTargetButton и TargetButtons.MarkTargetSelected); элементы строит
+    /// хозяин экрана: пауза — команды таблицы (T111f5d2p), карточка — команды второго ряда,
+    /// числа ракурсов и углов, положения основного ряда — действия (T111f5d2d).
     /// </summary>
     internal static class CameraRowsBuilder
     {
         /// <summary>Пять кнопок на странице полосы положений (S146, редакция 3, T110y2).</summary>
         public const int PerPage = 5;
-
-        /// <summary>
-        /// Страницы полосы положений по пять (S146, редакция 3, T110y2): возвращает элементы
-        /// BandItem показанной страницы — до пяти положений, на последней странице угловая
-        /// кнопка: «Ракурсы ›» в основном ряду (открывает экран «Ракурсы эталона») или
-        /// «Основной ›» в ряду второго ракурса (возврат в основной ряд). С видео только
-        /// положения с файлом (список positions), выбранное (current) подсвечено. Кнопки из
-        /// элементов строит хозяин экрана — TargetButtons.MakeBandButton и TargetButtons.MarkTargetSelected;
-        /// вместе со страницей возвращается индекс угловой кнопки в списке (−1 — страницы
-        /// последней нет): ссылку хозяин берёт у созданной кнопки по этому индексу, текст
-        /// подписи значением не служит (T111f2c3). Элементы идут в порядке слотов полосы.
-        /// </summary>
-        internal static (List<BandItem> Items, int CornerIndex) BuildBandItems(
-            IReadOnlyList<int> positions, int current, bool secondRow, int page,
-            Action<int> pickMain, Action<int> pickSecond,
-            Action openViews, Action backToMain)
-        {
-            return BuildBandItems(positions, current, secondRow, page,
-                (position, selected) => new BandItem(
-                    PositionLabel(position), (Action)(() =>
-                    {
-                        if (secondRow)
-                        {
-                            pickSecond(position); // второй ракурс, экран остаётся открытым (S146)
-                        }
-                        else
-                        {
-                            pickMain(position); // выбор закрывает экран (S146)
-                        }
-                    }),
-                    position <= 8 ? MakePositionContent(position) : null,
-                    selected),
-                () => new BandItem("Ракурсы ›", (Action)openViews),
-                () => new BandItem("Основной ›", (Action)backToMain));
-        }
 
         /// <summary>Ряды положений паузы командами (T111f5d2p): положения и угловые кнопки
         /// объявляют Press с целями Targets — мышь и жест ведёт таблица переходов. Аргументы
@@ -79,20 +45,6 @@ namespace PlayerTrial
                 () => new BandItem("Основной ›", CommandKind.Press, Targets.PauseMainRow));
         }
 
-        /// <summary>
-        /// Полоса экрана «Ракурсы эталона» (S146): «Один ракурс» и «Два ракурса» (выбранное
-        /// число viewCount подсвечено, выбор сразу через pickCount), при двух ракурсах —
-        /// «Второй ›» (открывает ряд второго ракурса через openSecond).
-        /// </summary>
-        internal static List<BandItem> BuildViewsItems(
-            int viewCount, Action<int> pickCount, Action openSecond)
-        {
-            return BuildViewsItems(viewCount,
-                count => new BandItem(count == 1 ? "Один ракурс" : "Два ракурса",
-                    (Action)(() => pickCount(count)), viewCount == count),
-                () => new BandItem("Второй ›", (Action)openSecond));
-        }
-
         /// <summary>Ряд числа ракурсов паузы командами (T111f5d2p): «Один ракурс» и «Два
         /// ракурса» объявляют Press с целями PauseViewsCount(1/2) — те же цели, что стояли
         /// в подписке окна; «Второй ›» — PauseSecondRow.</summary>
@@ -106,8 +58,9 @@ namespace PlayerTrial
 
         /// <summary>Ядро страницы положений (T111f5d2p): листание и угловая кнопка — одно
         /// для карточки записи и паузы; элементы положений и угловые строит хозяин
-        /// (карточка — с действиями, пауза — с командами).</summary>
-        private static (List<BandItem> Items, int CornerIndex) BuildBandItems(
+        /// (карточка — команды второго ряда и углов, действия основного ряда, T111f5d2d;
+        /// пауза — с командами).</summary>
+        internal static (List<BandItem> Items, int CornerIndex) BuildBandItems(
             IReadOnlyList<int> positions, int current, bool secondRow, int page,
             Func<int, bool, BandItem> makePosition, Func<BandItem> makeViewsCorner,
             Func<BandItem> makeMainCorner)
@@ -141,8 +94,9 @@ namespace PlayerTrial
         }
 
         /// <summary>Ядро ряда числа ракурсов (T111f5d2p): состав и подсветка — одни для
-        /// карточки записи и паузы; элементы строит хозяин.</summary>
-        private static List<BandItem> BuildViewsItems(
+        /// карточки записи и паузы; элементы строит хозяин (оба места — команды,
+        /// T111f5d2p и T111f5d2d; «Второй ›» карточки — действие).</summary>
+        internal static List<BandItem> BuildViewsItems(
             int viewCount, Func<int, BandItem> makeCountItem, Func<BandItem> makeSecondItem)
         {
             var items = new List<BandItem>

@@ -244,17 +244,17 @@ namespace PlayerTrial
                     shownSpeed != null && Math.Abs(stepSpeed - shownSpeed.Value) <= 0.01));
             }
 
-            void OpenCamera()
-            {
-                Show(PreGameScreen.Camera); // выбор положения — на отдельном экране (S146)
-            }
-
+            // «Ракурс ›» — команда таблицы (T111f5d2d): Show(Camera) исполняет зарегистрированное
+            // действие окна (MainWindow.Flow.Record.cs, Record.Camera). «Старт» остаётся
+            // действием: подъём StartRequested жив, иначе объявление события в PreGameChrome.cs
+            // осталось бы без использования (CS0067, TreatWarningsAsErrors); объявления снимает
+            // задача z.
+            items.Add(new BandItem("Ракурс ›", CommandKind.Press, Targets.RecordCamera));
             void Begin()
             {
                 StartRequested?.Invoke();
             }
 
-            items.Add(new BandItem("Ракурс ›", (Action)OpenCamera));
             items.Add(new BandItem("Старт", (Action)Begin, selected: true));
             SetBand(false, items.ToArray());
             cameraCardButton = bandButtons.Count > RecordSpeedSteps.Length ? bandButtons[RecordSpeedSteps.Length] : null;
