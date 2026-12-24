@@ -16,6 +16,8 @@ namespace PlayerTrial
     /// переднее и заднее ядро, смещённые в 3D по forward торса до проекции (в профиль слои сходятся на ребро);
     /// эталон — непрозрачные янтарь/графит, пользователь — 0.75 поверх краски отклонений; торс — те же передняя
     /// и задняя панели; на голове бейсболка с козырьком вперёд, под призраком стрелка направления на полу.
+    /// Кадр сцены с камерой, проекцией и измерениями пикселей вынесен в GhostSceneView, чистые помощники
+    /// отрисовки — в GhostRenderHelpers (T111f8ea2); холст зовёт их через обёртки с прежними именами.
     /// </summary>
     internal sealed class GhostCanvas : FrameworkElement
     {
@@ -23,9 +25,6 @@ namespace PlayerTrial
         private static readonly Pen GridPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x2c, 0x2e, 0x36)), 1));
         private static readonly Pen FloorPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x4c, 0xaf, 0x50)), 2));
         private static readonly Brush LabelBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x9a, 0xa0, 0xaa)));
-
-        /// <summary>Подложка подписей сцены (S41): цвет фона #0A0B0E с непрозрачностью 0xB0 (приём из SceneCanvas).</summary>
-        private static readonly Brush LabelPillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xB0, 0x0A, 0x0B, 0x0E)));
 
         /// <summary>Смещение слоёв переда/зада капсул в 3D: радиус кости * 0.75 — при виде в лоб/спину один слой почти полностью перекрывает другой (S20, E7).</summary>
         private const double FrontBackOffsetFrac = 0.75;
@@ -45,16 +44,19 @@ namespace PlayerTrial
         /// <summary>Угол косок наконечника стрелки от оси, радиан (~26°).</summary>
         private const double ArrowBarbAngleRad = 0.45;
 
-        /// <summary>Расстояние камеры сцены, м (S18).</summary>
-        private const double CameraDistanceM = 4.0;
-
-        /// <summary>Высота центра сцены: камера смотрит на эту высоту, м.</summary>
-        private const double SceneCenterYm = 0.9;
+        /// <summary>Высота центра сцены: камера смотрит на эту высоту, м (источник — GhostSceneView, T111f8ea2).</summary>
+        private const double SceneCenterYm = GhostSceneView.SceneCenterYm;
 
         private double cameraYawRad;
 
-        /// <summary>Цель камеры сцены в мире, м (S26): из SceneFollower при framed, иначе (0, 0); точка (targetXm, 0, targetZm) проецируется в (cx, FloorScreenY).</summary>
+        /// <summary>Цель камеры сцены в мире, м (S26): из SceneFollower при framed, иначе (0, 0); точка (targetXm, 0, targetZm) проецируется в (cx, FloorScreenY). Зеркало GhostSceneView для DrawFloor/DrawLabels.</summary>
         private double targetXm, targetZm;
+
+        /// <summary>
+        /// Кадр сцены с камерой, проекцией и измерениями пикселей (T111f8ea2): состояние ведёт GhostSceneView;
+        /// холст держит зеркало кадра, флага кадра и цели камеры для тел отрисовки.
+        /// </summary>
+        private readonly GhostSceneView scene = new GhostSceneView();
 
         /// <summary>Азимут камеры сцены (S18): радиан относительно фронта сцены; 0 — фронтальный вид (c05).</summary>
         public double CameraYawRad
@@ -63,6 +65,7 @@ namespace PlayerTrial
             set
             {
                 cameraYawRad = value;
+                scene.CameraYawRad = value;
                 InvalidateVisual();
             }
         }
@@ -81,16 +84,7 @@ namespace PlayerTrial
         /// trial-duel S5, T107e): тот же кадр сцены, что ведёт рендер; кадра нет —
         /// запасной широкий вид, как в OnRender.
         /// </summary>
-        public double ScalePxPerM
-        {
-            get
-            {
-                var scale = sceneFrame.ScalePxPerM;
-                return double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0
-                    ? ActualHeight / 3.2
-                    : scale;
-            }
-        }
+        public double ScalePxPerM => scene.EffectiveScale(ActualHeight / 3.2);
 
         /// <summary>Текущая линия пола сцены, пикселей от верха холста (зоны, trial-duel S5, T107e).</summary>
         public double FloorScreenY => sceneFrame.FloorScreenY;
@@ -159,17 +153,11 @@ namespace PlayerTrial
         /// <summary>Якорь фигуры игрока для безоконных тестов (T110j): какой кадр стал якорем.</summary>
         internal CanonicalFrame? UserAnchor => userAnchor.Anchor;
 
-        /// <summary>Следящий кадр сцены (S26, T24): масштаб, линия пола и цель камеры из рамки танцора на видео.</summary>
-        private readonly SceneFollower sceneFollower = new SceneFollower();
-
-        /// <summary>Последний кадр сцены от SceneFollower.</summary>
-        private SceneFollower.Frame sceneFrame;
+        /// <summary>Последний кадр сцены от SceneFollower (S26): хранится в GhostSceneView (T111f8ea2).</summary>
+        private SceneFollower.Frame sceneFrame => scene.Frame;
 
         /// <summary>Кадр сцены ведётся SceneFollower (рамка видео пришла хотя бы раз).</summary>
-        private bool framed;
-
-        /// <summary>Последний известный корень эталона в мире (цель камеры), старт (0, 0, 0).</summary>
-        private GhostVec lastRoot;
+        private bool framed => scene.Framed;
 
         /// <summary>Поправка высоты корня эталона, доли длины ноги (S32).</summary>
         private double groundShiftU;
@@ -212,24 +200,17 @@ namespace PlayerTrial
         /// рамка кадра, ближайшего к текущему моменту (S47), NaN, если кадра нет;
         /// panelW, panelH — размер панели сцены; sliderZoom —
         /// множитель слайдера «Кадр» (нужен только запасному широкому виду). Габарит позы эталона в
-        /// метрах считается здесь (<see cref="ReferencePoseSize"/>) и идёт в SceneFollower вместе с
-        /// ростом призрака. Призрак получает тот же размер на экране, что танцор (с допуском S44),
-        /// стоит в точке корня танцора (S45), камера следует за корнем эталона.
+        /// метрах считает GhostSceneView.SetFrame (T111f8ea2; тот же габарит, что <see cref="ReferencePoseSize"/>)
+        /// и идёт в SceneFollower вместе с ростом призрака. Призрак получает тот же размер на экране,
+        /// что танцор (с допуском S44), стоит в точке корня танцора (S45), камера следует за корнем эталона.
         /// </summary>
         public void SetFrame(bool hasBox, double topPx, double bottomPx, double leftPx, double rightPx,
                 double feetYPx, double rootXpx, double curTopPx, double curBottomPx, double curFeetYPx,
                 double curLeftPx, double curRightPx, double panelW, double panelH, double sliderZoom)
         {
-            if (reference != null)
-            {
-                lastRoot = RootOf(reference, lengths);
-            }
-
-            ReferencePoseSize(out var poseW, out var poseH);
-            sceneFrame = sceneFollower.Update(hasBox, topPx, bottomPx, leftPx, rightPx, feetYPx, rootXpx,
+            scene.SetFrame(hasBox, topPx, bottomPx, leftPx, rightPx, feetYPx, rootXpx,
                     curTopPx, curBottomPx, curFeetYPx, curLeftPx, curRightPx,
-                    poseW, poseH, lengths.HeightM, panelW, panelH, sliderZoom, lastRoot.X, lastRoot.Z);
-            framed = true;
+                    panelW, panelH, sliderZoom, reference, lengths, groundShiftU, headShiftXM, headShiftYM);
             InvalidateVisual();
         }
 
@@ -242,9 +223,7 @@ namespace PlayerTrial
         public void SetStaticView(double scalePxPerM, double floorScreenY, double centerScreenX)
         {
             var root = reference != null ? RootOf(reference, lengths) : default;
-            sceneFrame = new SceneFollower.Frame(scalePxPerM, floorScreenY, centerScreenX, root.X, root.Z);
-            framed = true;
-            UpdateCameraTarget();
+            scene.SetStaticView(scalePxPerM, floorScreenY, centerScreenX, root.X, root.Z);
             InvalidateVisual();
         }
 
@@ -290,174 +269,42 @@ namespace PlayerTrial
         /// <summary>Сброс кадра сцены для нового прогона сглаживания: тур (S34) пересоздаёт следящий кадр и прокручивает сглаживание заново.</summary>
         public void ResetFrame()
         {
-            framed = false;
-            sceneFollower.Reset();
+            scene.Reset();
             userAnchor.Reset(); // якорь (S123, T110j): следующий непустой кадр задаёт якорь заново, отсчёт перерыва с нуля
         }
 
         /// <summary>
         /// Габарит эталон-призрака в пикселях панели сцены по той же проекции, что OnRender (S34, tour.tsv ghost*):
         /// голова с куполом бейсболки (радиус 1.06) и козырьком, концы костей, расширенные на радиусы
-        /// конусов в суставах (S43). Эталона нет — Rect.Empty.
+        /// конусов в суставах (S43). Расчёт ведёт GhostSceneView.BoundsOf (T111f8ea2). Эталона нет — Rect.Empty.
         /// </summary>
-        public Rect ReferenceBounds()
-        {
-            return reference == null ? Rect.Empty : BoundsOf(reference, -groundShiftU, headShiftXM, headShiftYM);
-        }
+        public Rect ReferenceBounds() => reference == null ? Rect.Empty
+                : scene.BoundsOf(reference, lengths, -groundShiftU, headShiftXM, headShiftYM, ActualHeight / 3.2);
 
         /// <summary>
         /// Габарит нарисованной фигуры игрока в пикселях панели сцены (S123, T110f) — той же проекцией,
         /// что ReferenceBounds: кадр после подстановки корня (<see cref="DrawnUserFrame"/>), сдвиг корня 0,
-        /// сдвигов головы нет. Пользователя нет — null.
+        /// сдвигов головы нет. Расчёт ведёт GhostSceneView.BoundsOf (T111f8ea2). Пользователя нет — null.
         /// </summary>
-        internal Rect? UserBounds()
-        {
-            var f = DrawnUserFrame();
-            return f == null ? (Rect?)null : BoundsOf(f, 0.0, 0.0, 0.0);
-        }
-
-        /// <summary>
-        /// Габарит нарисованного кадра в пикселях панели сцены — общий расчёт ReferenceBounds и UserBounds:
-        /// голова с куполом бейсболки (радиус 1.06) и козырьком, концы костей, расширенные на радиусы
-        /// конусов в суставах (S43), по масштабу, центру и цели камеры текущего кадра сцены (S26).
-        /// </summary>
-        private Rect BoundsOf(CanonicalFrame rf, double rootShiftU, double headShiftXM, double headShiftYM)
-        {
-            UpdateCameraTarget();
-
-            // масштаб и центр — те же формулы кадра сцены, что в OnRender (S26), с той же защитой масштаба
-            var scale = sceneFrame.ScalePxPerM;
-            if (double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0)
-            {
-                scale = ActualHeight / 3.2;
-            }
-
-            var cx = sceneFrame.CenterScreenX;
-            var cy = sceneFrame.FloorScreenY - (SceneCenterYm * scale);
-
-            var l = lengths;
-            var j = Solve(rf, l, rootShiftU, headShiftXM, headShiftYM);
-            Point P(GhostVec p) => Project(p.X, p.Y, p.Z, cx, cy, scale);
-            double F(GhostVec p) => DepthFactor(p.X, p.Z);
-
-            var minX = double.PositiveInfinity;
-            var minY = double.PositiveInfinity;
-            var maxX = double.NegativeInfinity;
-            var maxY = double.NegativeInfinity;
-            void Take(Point p)
-            {
-                minX = Math.Min(minX, p.X);
-                maxX = Math.Max(maxX, p.X);
-                minY = Math.Min(minY, p.Y);
-                maxY = Math.Max(maxY, p.Y);
-            }
-
-            // голова: центр, расширенный на купольные радиусы (купол 1.06 накрывает эллипс головы 1.0)
-            var fHead = F(j.HeadC);
-            var headP = P(j.HeadC);
-            var rx = l.HeadR * scale * fHead * 1.06;
-            var ry = l.HeadR * 1.15 * scale * fHead * 1.06;
-            Take(new Point(headP.X - rx, headP.Y - ry));
-            Take(new Point(headP.X + rx, headP.Y + ry));
-
-            // козырёк бейсболки: та же геометрия, что в DrawGhost (S20, S27)
-            var tilt = 22 * Math.PI / 180;
-            var fv = (j.FwdH * Math.Cos(tilt)) - (new GhostVec(0, 1, 0) * Math.Sin(tilt));
-            var brimBaseL = j.HeadC - (j.LeftH * (0.85 * l.HeadR)) + (new GhostVec(0, 1, 0) * (0.2 * l.HeadR));
-            var brimBaseR = j.HeadC + (j.LeftH * (0.85 * l.HeadR)) + (new GhostVec(0, 1, 0) * (0.2 * l.HeadR));
-            var brimTipL = brimBaseL + (fv * (GhostPoseSolver.CapBrimForwardFrac * l.HeadR)) + (j.LeftH * (0.55 * l.HeadR));
-            var brimTipR = brimBaseR + (fv * (GhostPoseSolver.CapBrimForwardFrac * l.HeadR)) - (j.LeftH * (0.55 * l.HeadR));
-            Take(P(brimBaseL));
-            Take(P(brimBaseR));
-            Take(P(brimTipL));
-            Take(P(brimTipR));
-
-            // кость: оба конца валидной кости, расширенные на радиус конуса сустава в пикселях
-            // (те же радиусы проксимального и дистального концов, что Capsule, S43)
-            void Bone(int index, GhostVec a, GhostVec b, double radiusA, double radiusB)
-            {
-                if (!rf.BoneValid[index])
-                {
-                    return;
-                }
-
-                var pa = P(a);
-                var ra = radiusA * scale * F(a);
-                Take(new Point(pa.X - ra, pa.Y - ra));
-                Take(new Point(pa.X + ra, pa.Y + ra));
-                var pb = P(b);
-                var rb = radiusB * scale * F(b);
-                Take(new Point(pb.X - rb, pb.Y - rb));
-                Take(new Point(pb.X + rb, pb.Y + rb));
-            }
-
-            var rHip = 0.17 * l.Thigh;
-            var rKnee = 0.5 * ((0.17 * l.Thigh) + (0.12 * l.Shin));
-            var rAnkle = 0.12 * l.Shin;
-            var rSh = 0.17 * l.UpperArm;
-            var rElbow = 0.5 * ((0.17 * l.UpperArm) + (0.14 * l.LowerArm));
-            var rWrist = 0.14 * l.LowerArm;
-            Bone(0, j.ShL, j.ElbowL, rSh, rElbow);
-            Bone(1, j.ShR, j.ElbowR, rSh, rElbow);
-            Bone(2, j.ElbowL, j.WristL, rElbow, rWrist);
-            Bone(3, j.ElbowR, j.WristR, rElbow, rWrist);
-            Bone(4, j.HipL, j.KneeL, rHip, rKnee);
-            Bone(5, j.HipR, j.KneeR, rHip, rKnee);
-            Bone(6, j.KneeL, j.AnkleL, rKnee, rAnkle);
-            Bone(7, j.KneeR, j.AnkleR, rKnee, rAnkle);
-
-            return new Rect(minX, minY, maxX - minX, maxY - minY);
-        }
-
-        /// <summary>
-        /// Экранная точка корня эталон-призрака: проекция мировой точки (Root.X, Root.Y, Root.Z) из
-        /// Solve(reference, lengths, −groundShiftU) той же проекцией, что ReferenceBounds — те же
-        /// масштаб, центр и цель камеры. Эталона нет — null.
-        /// </summary>
-        private Point? ReferenceRootPoint()
-        {
-            if (reference == null)
-            {
-                return null;
-            }
-
-            var rf = reference;
-            UpdateCameraTarget();
-
-            // масштаб и центр — те же формулы кадра сцены, что в OnRender и ReferenceBounds (S26)
-            var scale = sceneFrame.ScalePxPerM;
-            if (double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0)
-            {
-                scale = ActualHeight / 3.2;
-            }
-
-            var cx = sceneFrame.CenterScreenX;
-            var cy = sceneFrame.FloorScreenY - (SceneCenterYm * scale);
-
-            var j = Solve(rf, lengths, -groundShiftU, headShiftXM, headShiftYM);
-            return Project(j.Root.X, j.Root.Y, j.Root.Z, cx, cy, scale);
-        }
+        internal Rect? UserBounds() => DrawnUserFrame() is CanonicalFrame f
+                ? scene.BoundsOf(f, lengths, 0.0, 0.0, 0.0, ActualHeight / 3.2)
+                : (Rect?)null;
 
         /// <summary>
         /// Экранная X-координата проекции корня эталон-призрака для отчёта тура (S34, tour.tsv ghostRootDx):
         /// точка мира (Root.X, Root.Y, Root.Z) из Solve(reference, lengths, −groundShiftU) той же проекцией,
-        /// что ReferenceBounds (те же масштаб, центр и цель камеры). Эталона нет — NaN.
+        /// что ReferenceBounds (те же масштаб, центр и цель камеры; расчёт в GhostSceneView, T111f8ea2).
+        /// Эталона нет — NaN.
         /// </summary>
-        public double ReferenceRootX()
-        {
-            var p = ReferenceRootPoint();
-            return p.HasValue ? p.Value.X : double.NaN;
-        }
+        public double ReferenceRootX() =>
+                scene.ReferenceRootPoint(reference, lengths, groundShiftU, headShiftXM, headShiftYM, ActualHeight / 3.2)?.X ?? double.NaN;
 
         /// <summary>
         /// Экранная Y-координата проекции корня эталон-призрака для отчёта тура (S34): та же точка мира
         /// и та же проекция, что ReferenceRootX. Эталона нет — NaN.
         /// </summary>
-        public double ReferenceRootY()
-        {
-            var p = ReferenceRootPoint();
-            return p.HasValue ? p.Value.Y : double.NaN;
-        }
+        public double ReferenceRootY() =>
+                scene.ReferenceRootPoint(reference, lengths, groundShiftU, headShiftXM, headShiftYM, ActualHeight / 3.2)?.Y ?? double.NaN;
 
         /// <summary>
         /// Насколько стопы прямой кинематики эталона висят над полом (S32), доли длины ноги: для каждого кадра трека
@@ -465,10 +312,7 @@ namespace PlayerTrial
         /// результат — 10-й перцентиль по треку (самые нижние кадры: танцор стоит на полу). Отрицательное значение
         /// означает, что стопы уходят под пол. 0, если в треке нет кадров с валидными ногами.
         /// </summary>
-        public static double ComputeGroundShift(CanonicalTrack track)
-        {
-            return GhostPoseSolver.ComputeGroundShift(track);
-        }
+        public static double ComputeGroundShift(CanonicalTrack track) => GhostPoseSolver.ComputeGroundShift(track);
 
         protected override void OnRender(DrawingContext dc)
         {
@@ -521,11 +365,12 @@ namespace PlayerTrial
             DrawLabels(dc, w, cx, cy, scale);
         }
 
-        /// <summary>Цель камеры сцены из последнего кадра SceneFollower (S26) — общая для OnRender и ReferenceBounds.</summary>
+        /// <summary>Цель камеры сцены из последнего кадра SceneFollower (S26) — общая для OnRender и ReferenceBounds: расчёт в GhostSceneView (T111f8ea2), зеркала targetXm/targetZm — для DrawFloor/DrawLabels.</summary>
         private void UpdateCameraTarget()
         {
-            targetXm = sceneFrame.TargetXm;
-            targetZm = sceneFrame.TargetZm;
+            scene.UpdateCameraTarget();
+            targetXm = scene.TargetXm;
+            targetZm = scene.TargetZm;
         }
 
         /// <summary>
@@ -533,30 +378,13 @@ namespace PlayerTrial
         /// затем поворот мира на -(yaw + фронт сцены) вокруг вертикали матрицей 3x3, камера на D м:
         /// f = D / (D + pz''), экран x' = cx + px''·f·s, y' = cy - (py - центр)·f·s.
         /// Без зеркала: вид призрака совпадает с ракурсом видео (сверено с keypoints2d по всем камерам).
+        /// Тело в GhostSceneView (T111f8ea2).
         /// </summary>
-        private Point Project(double x, double y, double z, double cx, double cy, double scale)
-        {
-            x -= targetXm;
-            z -= targetZm;
-            var th = cameraYawRad + GhostPoseSolver.StageFrontOffsetRad;
-            var c = Math.Cos(th);
-            var s = Math.Sin(th);
-            var px = (x * c) - (z * s);    // поворот мира на -тета
-            var pz = -((x * s) + (z * c)); // глубина после поворота: вперёд от камеры — минус
-            var f = CameraDistanceM / (CameraDistanceM + pz);
-            return new Point(cx + (px * f * scale), cy - ((y - SceneCenterYm) * f * scale));
-        }
+        private Point Project(double x, double y, double z, double cx, double cy, double scale) =>
+                scene.Project(x, y, z, cx, cy, scale);
 
-        /// <summary>Перспективный множитель f той же проекции по (x, z) — для радиуса капсулы и толщины линий.</summary>
-        private double DepthFactor(double x, double z)
-        {
-            x -= targetXm;
-            z -= targetZm;
-            var th = cameraYawRad + GhostPoseSolver.StageFrontOffsetRad;
-            var c = Math.Cos(th);
-            var s = Math.Sin(th);
-            return CameraDistanceM / (CameraDistanceM - ((x * s) + (z * c)));
-        }
+        /// <summary>Перспективный множитель f той же проекции по (x, z) — для радиуса капсулы и толщины линий. Тело в GhostSceneView (T111f8ea2).</summary>
+        private double DepthFactor(double x, double z) => scene.DepthFactor(x, z);
 
         /// <summary>Пол и сетка в 3D-проекции (S18): линии пола 4x4 м с шагом 1 м, повёрнутые yaw, с перспективой.</summary>
         private void DrawFloor(DrawingContext dc, double w, double h, double cx, double cy, double scale)
@@ -611,35 +439,23 @@ namespace PlayerTrial
 
         /// <summary>Горизонтальный корень позы в мире: heading-фрейм на RootForward/RootSide (высота добавляется отдельно в Solve).
         /// internal: окно зовёт для зон игрового экрана вдвоём (trial-duel, T107f) — прежняя копия GhostRootOf удалена.</summary>
-        internal static GhostVec RootOf(CanonicalFrame f, GhostLengths len)
-        {
-            return GhostPoseSolver.RootOf(f, len);
-        }
+        internal static GhostVec RootOf(CanonicalFrame f, GhostLengths len) => GhostPoseSolver.RootOf(f, len);
 
         /// <summary>
         /// Корень фигуры игрока для рисования (S123, T110f): корень эталона плюс перемещение игрока от
         /// якоря — первого показанного кадра после ResetFrame. Чистая функция без состояния, проверяется числами.
         /// </summary>
-        internal static (double RootForward, double RootSide) DisplayRoot(CanonicalFrame user, CanonicalFrame reference, CanonicalFrame anchor)
-        {
-            return GhostUserAnchor.DisplayRoot(user, reference, anchor);
-        }
+        internal static (double RootForward, double RootSide) DisplayRoot(CanonicalFrame user, CanonicalFrame reference, CanonicalFrame anchor) => GhostUserAnchor.DisplayRoot(user, reference, anchor);
 
         /// <summary>
         /// Кадр игрока для рисования (S123, T110f): при включённом <see cref="UserAtReferenceRoot"/>, когда
         /// есть якорь и эталон, — копия кадра игрока с корнем из <see cref="DisplayRoot"/> (высота корня
         /// RootHeight остаётся своей); иначе кадр как прежде. Пользователя нет — null.
         /// </summary>
-        private CanonicalFrame? DrawnUserFrame()
-        {
-            return GhostUserAnchor.DrawnFrame(user, reference, userAnchor.Anchor, UserAtReferenceRoot);
-        }
+        private CanonicalFrame? DrawnUserFrame() => GhostUserAnchor.DrawnFrame(user, reference, userAnchor.Anchor, UserAtReferenceRoot);
 
         /// <summary>Обёртка прямой кинематики: тело перенесено в GhostPoseSolver слово в слово (T111f8ea1); вызовы холста прежние.</summary>
-        private static GhostJoints Solve(CanonicalFrame f, GhostLengths len, double rootShiftU, double headShiftXM = 0.0, double headShiftYM = 0.0)
-        {
-            return GhostPoseSolver.Solve(f, len, rootShiftU, headShiftXM, headShiftYM);
-        }
+        private static GhostJoints Solve(CanonicalFrame f, GhostLengths len, double rootShiftU, double headShiftXM = 0.0, double headShiftYM = 0.0) => GhostPoseSolver.Solve(f, len, rootShiftU, headShiftXM, headShiftYM);
 
         /// <summary>
         /// Прямая кинематика: корень от RootForward/RootSide/RootHeight с heading, торс по lean/turn, кости по направлениям
@@ -834,84 +650,22 @@ namespace PlayerTrial
             dc.Pop();
         }
 
-        /// <summary>Четырёхугольник по четырём экранным точкам (торс, панели, козырёк).</summary>
-        private static StreamGeometry Quad(Point a, Point b, Point c, Point d)
-        {
-            var g = new StreamGeometry();
-            using (var ctx = g.Open())
-            {
-                ctx.BeginFigure(a, true, true);
-                ctx.LineTo(b, true, false);
-                ctx.LineTo(c, true, false);
-                ctx.LineTo(d, true, false);
-            }
-
-            return g;
-        }
+        /// <summary>Четырёхугольник по четырём экранным точкам (торс, панели, козырёк): тело в GhostRenderHelpers (T111f8ea2).</summary>
+        private static StreamGeometry Quad(Point a, Point b, Point c, Point d) => GhostRenderHelpers.Quad(a, b, c, d);
 
         /// <summary>
         /// Конус с закруглёнными концами (S43): замкнутая фигура по двум экранным точкам и пиксельным
         /// радиусам концов (ra у точки a, rb у точки b; rb может равняться ra). Боковые стороны — внешние
-        /// касательные окружностей концов (угол alpha = Asin((ra − rb)/d) от перпендикуляра к оси), торцы —
-        /// дуги радиусов rb и ra. Вырожденный случай (концы совпали) — эллипс радиуса max(ra, rb) вокруг a.
+        /// касательные окружностей концов, торцы — дуги радиусов rb и ra; вырожденный случай (концы
+        /// совпали) — эллипс радиуса max(ra, rb). Тело в GhostRenderHelpers (T111f8ea2).
         /// </summary>
-        private static StreamGeometry ConeGeometry(Point a, Point b, double ra, double rb)
-        {
-            var g = new StreamGeometry();
-            var dx = b.X - a.X;
-            var dy = b.Y - a.Y;
-            var d = Math.Sqrt((dx * dx) + (dy * dy));
-            using (var ctx = g.Open())
-            {
-                if (d < 1e-6)
-                {
-                    var r = Math.Max(ra, rb);
-                    ctx.BeginFigure(new Point(a.X - r, a.Y), true, false);
-                    ctx.ArcTo(new Point(a.X + r, a.Y), new Size(r, r), 0, false, SweepDirection.Counterclockwise, true, false);
-                    ctx.ArcTo(new Point(a.X - r, a.Y), new Size(r, r), 0, false, SweepDirection.Counterclockwise, true, false);
-                }
-                else
-                {
-                    var ux = dx / d;
-                    var uy = dy / d;
-                    var nx = -uy;
-                    var ny = ux;
-                    var alpha = Math.Asin(Math.Max(-1.0, Math.Min(1.0, (ra - rb) / d)));
-                    var ca = Math.Cos(alpha);
-                    var sa = Math.Sin(alpha);
-                    var wx = (nx * ca) + (ux * sa); // w = n·cos(alpha) + u·sin(alpha)
-                    var wy = (ny * ca) + (uy * sa);
-                    var t1a = new Point(a.X + (ra * wx), a.Y + (ra * wy));
-                    var t1b = new Point(b.X + (rb * wx), b.Y + (rb * wy));
-                    var t2b = new Point(b.X - (rb * wx), b.Y - (rb * wy));
-                    var t2a = new Point(a.X - (ra * wx), a.Y - (ra * wy));
-                    ctx.BeginFigure(t1a, true, false);
-                    ctx.LineTo(t1b, true, false);
-                    ctx.ArcTo(t2b, new Size(rb, rb), 0, false, SweepDirection.Counterclockwise, true, false);
-                    ctx.LineTo(t2a, true, false);
-                    ctx.ArcTo(t1a, new Size(ra, ra), 0, false, SweepDirection.Counterclockwise, true, false);
-                }
-            }
+        private static StreamGeometry ConeGeometry(Point a, Point b, double ra, double rb) => GhostRenderHelpers.ConeGeometry(a, b, ra, rb);
 
-            g.Freeze();
-            return g;
-        }
+        /// <summary>Текст подписи (S41): тело в GhostRenderHelpers (T111f8ea2), холст даёт пиксели на DIP своего элемента.</summary>
+        private FormattedText MakeText(string text, double size, Brush brush) => GhostRenderHelpers.MakeText(text, size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
 
-        private FormattedText MakeText(string text, double size, Brush brush)
-        {
-            return new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        }
-
-        /// <summary>
-        /// Подпись на пилюле-подложке (S41): скруглённый прямоугольник цвета фона с непрозрачностью 0xB0,
-        /// радиус 4, поля 8 по горизонтали и 4 по вертикали (приём из SceneCanvas); поверх — текст
-        /// FormattedText в заданной точке (x, y — позиция текста, как без подложки).
-        /// </summary>
-        private void TextOnPill(DrawingContext dc, FormattedText text, double x, double y)
-        {
-            dc.DrawRoundedRectangle(LabelPillBrush, null, new Rect(x - 8, y - 4, text.Width + 16, text.Height + 8), 4, 4);
-            dc.DrawText(text, new Point(x, y));
-        }
+        /// <summary>Подпись на пилюле-подложке (S41): тело в GhostRenderHelpers (T111f8ea2).</summary>
+        private void TextOnPill(DrawingContext dc, FormattedText text, double x, double y) => GhostRenderHelpers.TextOnPill(dc, text, x, y);
 
         private static T Freeze<T>(T freezable)
             where T : Freezable
