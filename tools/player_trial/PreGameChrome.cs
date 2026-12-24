@@ -961,9 +961,6 @@ namespace PlayerTrial
         /// (DuoLoginAnswers.Decide).</summary>
         public event Action<bool>? DuoAnswerRequested;
 
-        /// <summary>Кнопка переключателя игроков на карточке записи (trial-duel, раздел 4, T107c): 1 или 2.</summary>
-        public event Action<int>? PlayersCountSelected;
-
         /// <summary>Выбор положения на экране «Ракурс» (S146, T109lc): номер положения 1-9;
         /// выбор запоминает окно, экран закрывает панель сама.</summary>
         public event Action<int>? ViewCameraSelected;

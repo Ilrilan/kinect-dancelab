@@ -89,18 +89,13 @@ namespace PlayerTrial
         private void RebuildViews()
         {
             contentPanel.Children.Clear();
-            // Число ракурсов — команды таблицы (T111f5d2d): выбор исполняет зарегистрированное
-            // действие окна (Views.Count:1/2, MainWindow.Flow.Record.cs); «Второй ›» остаётся
-            // действием: цели в таблице нет, вид сам открывает ряд второго ракурса и экран
-            // (S146, T109zc2)
+            // Число ракурсов и «Второй ›» — команды таблицы (T111f5d2d, T111f5d2z1): выбор
+            // исполняет зарегистрированное действие окна (Views.Count:1/2; Camera.SecondRow
+            // открывает ряд второго ракурса и экран «Ракурс»; MainWindow.Flow.Record.cs)
             var items = CameraRowsBuilder.BuildViewsItems(shownViewCount,
                 count => new BandItem(count == 1 ? "Один ракурс" : "Два ракурса",
                     CommandKind.Press, Targets.ViewsCount(count), shownViewCount == count),
-                () => new BandItem("Второй ›", (Action)(() =>
-                {
-                    OpenSecondRow(); // ряд второго ракурса (S146, T109zc2)
-                    Show(PreGameScreen.Camera);
-                })));
+                () => new BandItem("Второй ›", CommandKind.Press, Targets.CameraSecondRow));
             SetBand(false, items.ToArray());
         }
         /// <summary>

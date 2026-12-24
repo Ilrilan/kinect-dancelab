@@ -3,8 +3,8 @@
 // команда Press с целью из Targets.PreGame.Record и нет ни жест-действия (Gesture.SetAction),
 // ни своего обработчика. Команды несут «Старт», «Ракурс ›», кнопки показа, число ракурсов,
 // положения «Ракурса» и угловые кнопки, «‹»/«›» исполнений с соседом (ряд строит
-// SetContentRow, ветка команд по образцу PauseBandLayout.PlacePauseBand). Кнопка «‹» без
-// соседа остаётся действием-заглушкой (факт 8). Карточку записи перевёл ввод T111f5d2i
+// SetContentRow, ветка команд по образцу PauseBandLayout.PlacePauseBand). «‹» без соседа
+// выключена, без команды и без действия (факт 8, T111f5d2z1). Карточку записи перевёл ввод T111f5d2i
 // (RecordCardCommandTests, PointerInputElementTests). Экраны строятся в потоке STA без окна
 // (StaRunner), как в BandCommandTests и LayoutBandRecordsTests.
 
@@ -79,14 +79,6 @@ namespace DanceLab.View.Tests
             Assert.Equal(CommandKind.Press, FlowDecl.GetKind(button));
             Assert.Equal(target, FlowDecl.GetTarget(button));
             Assert.Null(Gesture.GetAction(button));
-        }
-
-        /// <summary>Кнопка осталась действием: команды нет, жест-действие на месте.</summary>
-        private static void AssertAction(Button button)
-        {
-            Assert.Null(FlowDecl.GetKind(button));
-            Assert.Null(FlowDecl.GetTarget(button));
-            Assert.NotNull(Gesture.GetAction(button));
         }
 
         /// <summary>1. Карточка записи: «Ракурс ›» — команда Record.Camera, «Старт» —
@@ -201,10 +193,10 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>8. Ряд исполнений без предыдущего: «‹» выключена и остаётся действием
-        /// (цели команды нет), «›» — команда Record.Take:Seq соседа.</summary>
+        /// <summary>8. Ряд исполнений без предыдущего (T111f5d2z1): «‹» выключена, без команды
+        /// и без жест-действия, «›» — команда Record.Take:Seq соседа.</summary>
         [Fact]
-        public void TakeRow_WithoutPrev_PrevStaysAction_NextCommand()
+        public void TakeRow_WithoutPrev_PrevDisabled_NextCommand()
         {
             StaRunner.Run(() =>
             {
@@ -215,7 +207,9 @@ namespace DanceLab.View.Tests
                     new List<RecordEntry> { Entry("gLO_sBM_cAll_d14"), Entry("gLO_sBM_cAll_d15") },
                     Entry("gLO_sBM_cAll_d14"));
                 var prev = ButtonByText(chrome, "‹");
-                AssertAction(prev);
+                Assert.Null(FlowDecl.GetKind(prev));
+                Assert.Null(FlowDecl.GetTarget(prev));
+                Assert.Null(Gesture.GetAction(prev));
                 Assert.False(prev.IsEnabled, "«‹» без соседа выключена");
                 AssertCommand(ButtonByText(chrome, "›"), Targets.RecordTake("gLO_sBM_cAll_d15"));
             });

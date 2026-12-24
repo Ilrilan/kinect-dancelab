@@ -190,12 +190,9 @@ namespace PlayerTrial
                     selectedStyleButtonTitle = name;
                 }
 
-                void Pick()
-                {
-                    SetGenre(code); // выбор стиля открывает «Записи» (S143)
-                }
-
-                items.Add(new BandItem(name, (Action)Pick, selected));
+                // выбор стиля открывает «Записи» (S143): команда таблицы (T111f5d2z1),
+                // действие окна зарегистрировано (Record.Genre, MainWindow.Flow.Record.cs)
+                items.Add(new BandItem(name, CommandKind.Press, Targets.RecordGenre(code), selected));
             }
 
             SetBand(true, items.ToArray());
@@ -225,17 +222,17 @@ namespace PlayerTrial
             var tabs = new List<BandItem>();
             if (basicCards.Count > 0)
             {
-                tabs.Add(new BandItem("Базовые " + basicCards.Count, () => SetClass(false), !classAdvanced && !classFull));
+                tabs.Add(new BandItem("Базовые " + basicCards.Count, CommandKind.Press, Targets.RecordClassBasic, !classAdvanced && !classFull));
             }
 
             if (advancedCards.Count > 0)
             {
-                tabs.Add(new BandItem("Продвинутые " + advancedCards.Count, () => SetClass(true), classAdvanced && !classFull));
+                tabs.Add(new BandItem("Продвинутые " + advancedCards.Count, CommandKind.Press, Targets.RecordClassAdvanced, classAdvanced && !classFull));
             }
 
             if (fullCards.Count > 0)
             {
-                tabs.Add(new BandItem("Полные " + fullCards.Count, () => SetClass(false, true), classFull));
+                tabs.Add(new BandItem("Полные " + fullCards.Count, CommandKind.Press, Targets.RecordClassFull, classFull));
             }
 
             SetBand(false, tabs.ToArray());

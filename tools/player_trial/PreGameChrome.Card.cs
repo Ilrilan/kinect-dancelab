@@ -264,8 +264,10 @@ namespace PlayerTrial
             var nextItemIndex = -1;
             if (duoCardOn)
             {
-                rowItems.Add(new BandItem("Один", (Action)(() => PlayersCountSelected?.Invoke(1)), playersCountShown == 1));
-                rowItems.Add(new BandItem("Вдвоём", (Action)(() => PlayersCountSelected?.Invoke(2)), playersCountShown == 2));
+                // число игроков — команды таблицы (T111f5d2z1): выбор исполняет зарегистрированное
+                // действие окна (Players.Count, MainWindow.Flow.Login.cs)
+                rowItems.Add(new BandItem("Один", CommandKind.Press, Targets.PlayersCount(1), playersCountShown == 1));
+                rowItems.Add(new BandItem("Вдвоём", CommandKind.Press, Targets.PlayersCount(2), playersCountShown == 2));
             }
             else if (takes.Count > 1)
             {
@@ -276,16 +278,16 @@ namespace PlayerTrial
             {
                 // «‹»/«›» — команды таблицы (T111f5d2d): цель — соседнее исполнение на момент
                 // сборки ряда (ряд перестраивается при каждой смене исполнения, SetTakes и
-                // SetRecord); соседа нет — кнопка выключается (ApplyTakeSteps) и остаётся
-                // прежним действием: StepTake за границей ничего не делает
+                // SetRecord); соседа нет — кнопка выключается (ApplyTakeSteps) без команды
+                // и без действия (T111f5d2z1)
                 var index = TakeIndex();
                 var prevSeq = index > 0 ? takes[index - 1].Seq : null;
                 var nextSeq = index >= 0 && index < takes.Count - 1 ? takes[index + 1].Seq : null;
                 prevItemIndex = rowItems.Count;
-                rowItems.Add(prevSeq != null ? new BandItem("‹", CommandKind.Press, Targets.RecordTake(prevSeq)) : new BandItem("‹", (Action)(() => StepTake(-1))));
+                rowItems.Add(prevSeq != null ? new BandItem("‹", CommandKind.Press, Targets.RecordTake(prevSeq)) : new BandItem("‹", null));
                 rowItems.Add(new BandItem(string.Empty, null, TakeLabel())); // подпись «Исполнение N из M» — не цель
                 nextItemIndex = rowItems.Count;
-                rowItems.Add(nextSeq != null ? new BandItem("›", CommandKind.Press, Targets.RecordTake(nextSeq)) : new BandItem("›", (Action)(() => StepTake(1))));
+                rowItems.Add(nextSeq != null ? new BandItem("›", CommandKind.Press, Targets.RecordTake(nextSeq)) : new BandItem("›", null));
             }
 
             SetContentRow(rowItems.ToArray());

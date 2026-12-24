@@ -6,8 +6,10 @@
 // (RegisterLoginFlowActions). T111f5d2e: подписки DuoPlayRequested, DuoSoloRequested,
 // DuoSlotAccepted, DuoSlotProfile, DuoSlotNewProfile и DuoJoinRequested сняты: единственные
 // подъёмы были на кнопках, те подают команды таблицы; LoginAccepted, RitualRequested,
-// DuoAnswerRequested, DuoConfirmRequested, DuoDeclineRequested и PlayersCountSelected
-// остались (кивки, покачивания, голос, кнопки карточки записи вне файлов задачи).
+// DuoAnswerRequested, DuoConfirmRequested и DuoDeclineRequested остались (кивки,
+// покачивания, голос). T111f5d2z1: подписка PlayersCountSelected снята, единственные
+// подъёмы были на кнопках «Один»/«Вдвоём» карточки записи, те объявляют команды
+// Players.Count:1/2 (действие то же в реестре ниже).
 using System;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
@@ -58,7 +60,9 @@ namespace PlayerTrial
 
         private void SubscribeLoginPlayersFlow()
         {
-            preGame.PlayersCountSelected += SetPlayersCount; // «Игроки: 1 · 2» на карточке записи (trial-duel, раздел 4)
+            // подписка PlayersCountSelected снята (T111f5d2z1): единственные подъёмы были на
+            // кнопках «Один»/«Вдвоём» карточки записи, те объявляют команды Players.Count:1/2;
+            // действие то же (реестр ниже, Targets.PlayersCountPrefix)
         }
 
         /// <summary>Тело подписки LoginAccepted (T111f5d2a3): есть ритуальный профиль —
