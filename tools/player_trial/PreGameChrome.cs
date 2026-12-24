@@ -1103,19 +1103,12 @@ namespace PlayerTrial
         /// <summary>Кнопка микрофона в шапке: голос включается и выключается (S90, T82).</summary>
         public event Action? VoiceToggled;
 
-        /// <summary>Кнопка «Обучение» в шапке: библиотека, карточка записи, профиль (specs/player/trial-gesture-menu.md, S80, T78).</summary>
-        public event Action? TutorialRequested;
-
         /// <summary>«Пропустить» на экране обучения (S80, T78).</summary>
         public event Action? TutorialSkipRequested;
 
         /// <summary>«Позже» на быстрой проверке сцены (specs/player/trial-scene.md, S114, T109s):
         /// пропуск проверки без записи результата.</summary>
         public event Action? SceneCheckSkipped;
-
-        /// <summary>Кнопка «Параметры сцены» главного меню (S116, T109t1): окно подаёт свежую
-        /// сцену (SetScene) и открывает экран.</summary>
-        public event Action? SceneParamsRequested;
 
         /// <summary>«Сохранить» на параметрах сцены (S117, T109t1): окно пишет выбранную ступень
         /// (SelectedDiagonalStep) в хранилище сцены и возвращает сцену через SetScene.</summary>
@@ -1124,14 +1117,6 @@ namespace PlayerTrial
         /// <summary>Кнопка «Настройка сцены» главного меню (S116, T109t2): окно открывает
         /// полную настройку с шага диагонали.</summary>
         public event Action? SceneSetupRequested;
-
-        /// <summary>Кнопка «3D сцена» главного меню (S116, T109t2): окно показывает сцену
-        /// (SetScene) и открывает аксонометрию.</summary>
-        public event Action? Scene3dRequested;
-
-        /// <summary>Кнопка «Настройки» главного меню (specs/player/trial-settings.md, S2, T110ae2):
-        /// окно открывает экран настроек.</summary>
-        public event Action? SettingsRequested;
 
         /// <summary>Кнопки «−» и «+» экрана настроек (S2, T110ae2): «−» даёт −1, «+» даёт +1;
         /// границы решает окно.</summary>

@@ -10,6 +10,10 @@
 // «только при выбранной ступени» стоит в реализации узла (читает HasSceneParamsChoice);
 // подписка снята: подъёмов у события нет, объявление живёт до задачи z, компиляцию держит
 // читатель поля события в PreGameChrome.SceneParams.cs (CS0067 как ошибка).
+// T111f5d2m: подписки SceneParamsRequested и Scene3dRequested сняты — единственные подъёмы
+// были на кнопках главного меню, те подают команды таблицы; объявления событий сняты вместе
+// с последними подъёмами (читателей не осталось). Подписка SceneSetupRequested остаётся:
+// кивки проверки и параметров поднимают событие дальше.
 using System.Globalization;
 using DanceLab.Core.Flow;
 
@@ -47,12 +51,12 @@ namespace PlayerTrial
 
         private void SubscribeSceneParamsFlow()
         {
-            preGame.SceneParamsRequested += OpenSceneParams; // «Параметры сцены» главного меню (S116, S117, T109t1)
-            // подписка SceneParamsSaveRequested снята (T111f5d2g): «Сохранить» подаёт команду
+            // подписки SceneParamsRequested и Scene3dRequested сняты (T111f5d2m): единственные
+            // подъёмы были на кнопках главного меню, те подают команды таблицы; подписка
+            // SceneParamsSaveRequested снята раньше (T111f5d2g): «Сохранить» подаёт команду
             // SceneParams.Save, подъёмов у события не осталось; объявление события живёт до
             // задачи z, компиляцию держит читатель поля в PreGameChrome.SceneParams.cs
-            preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2)
-            preGame.Scene3dRequested += OpenScene3d; // «3D сцена» главного меню (S116, T109t2)
+            preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2): у события остались подъёмы кивков вне меню (T111f5d2m)
         }
 
         private void SubscribeSceneSetupFlow()

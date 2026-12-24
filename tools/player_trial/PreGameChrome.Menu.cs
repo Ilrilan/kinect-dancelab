@@ -1,6 +1,10 @@
 // PreGameChrome.Menu.cs — главное меню.
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Menu» в partial-класс, без изменения кода.
+// T111f5d2m: шесть кнопок объявляют команды таблицы (мышь и жест ведёт таблица переходов);
+// обработчиков Click и действий жеста нет, вид сам экраны не показывает: «Танцевать» ведёт
+// действие окна Record.Dance (ShowScreen(Styles), MainWindow.Flow.Record.cs), прочие — их
+// регистрации в MainWindow.Flow.Scene.cs и MainWindow.Flow.Misc.cs.
 
 using System;
 using System.Collections.Generic;
@@ -42,12 +46,12 @@ namespace PlayerTrial
         {
             contentPanel.Children.Clear();
             SetBand(false,
-                new BandItem("Танцевать", () => Show(PreGameScreen.Styles)),
-                new BandItem("Обучение", () => TutorialRequested?.Invoke()),
-                new BandItem("Настройка сцены", () => SceneSetupRequested?.Invoke()), // полная настройка (S112, T109t2)
-                new BandItem("Параметры сцены", () => SceneParamsRequested?.Invoke()), // экран параметров (S117, T109t1)
-                new BandItem("3D сцена", () => Scene3dRequested?.Invoke()), // аксонометрия (S118, T109t2)
-                new BandItem("Настройки", () => SettingsRequested?.Invoke())); // экран настроек (S2, T110ae2)
+                new BandItem("Танцевать", CommandKind.Press, Targets.RecordDance), // Styles зовёт действие окна (T111f5d2m)
+                new BandItem("Обучение", CommandKind.Press, Targets.TutorialOpen),
+                new BandItem("Настройка сцены", CommandKind.Press, Targets.SceneSetupRequested), // полная настройка (S112, T109t2)
+                new BandItem("Параметры сцены", CommandKind.Press, Targets.SceneParamsOpen), // экран параметров (S117, T109t1)
+                new BandItem("3D сцена", CommandKind.Press, Targets.Scene3dOpen), // аксонометрия (S118, T109t2)
+                new BandItem("Настройки", CommandKind.Press, Targets.SettingsOpen)); // экран настроек (S2, T110ae2)
         }
     }
 }

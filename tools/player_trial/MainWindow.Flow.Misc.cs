@@ -5,7 +5,10 @@
 // стоят в MainWindow.cs на местах первых строк блока. T111f5d2a3: те же тела зовут
 // регистрации действий таблицы (RegisterMiscFlowActions). T111f5d2h: подписки
 // SettingsHoldStepRequested и SettingsMethodToggled сняты, кнопки экрана настроек подают
-// команды; тела страниц способов и удержания зовут методы вида.
+// команды; тела страниц способов и удержания зовут методы вида. T111f5d2m: подписки
+// TutorialRequested и SettingsRequested сняты — единственные подъёмы были на кнопках
+// главного меню, те подают команды таблицы; объявления событий сняты вместе с последними
+// подъёмами (читателей не осталось), тела действий остались для регистраций.
 using System;
 using DanceLab.Core.Flow;
 
@@ -28,16 +31,19 @@ namespace PlayerTrial
     {
         private void SubscribeMiscTutorialFlow()
         {
-            preGame.TutorialRequested += OpenTutorialFromHeader; // «✋ Обучение» в шапке (S80, T78)
+            // подписка TutorialRequested снята (T111f5d2m): единственный подъём был на кнопке
+            // «Обучение» главного меню, та подаёт команду таблицы
             preGame.TutorialSkipRequested += FinishTutorial; // «Пропустить» (S80, T78)
             preGame.TutorialSpeakerToggled += ToggleTutorialSpeaker; // кнопка звука (S81, T78)
         }
 
         private void SubscribeMiscSettingsFlow()
         {
-            preGame.SettingsRequested += ShowSettingsScreen; // «Настройки» главного меню (S2, T110ae2)
-            // SettingsHoldStepRequested и SettingsMethodToggled сняты (T111f5d2h): единственные
-            // подъёмы были на кнопках «−»/«+» и включателях, те подают команды таблицы
+            // подписка SettingsRequested снята (T111f5d2m): единственный подъём был на кнопке
+            // «Настройки» главного меню, та подаёт команду таблицы; вызовы регистраций
+            // (RegisterMiscFlowActions) остались, тела действий живут в методах ниже;
+            // SettingsHoldStepRequested и SettingsMethodToggled сняты раньше (T111f5d2h):
+            // единственные подъёмы были на кнопках «−»/«+» и включателях, те подают команды таблицы
         }
 
         /// <summary>Тело подписки SettingsRequested (T111f5d2a3).</summary>
