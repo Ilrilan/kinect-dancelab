@@ -3,7 +3,9 @@
 // история-советчик (HistoryFeature). Строки подписок перенесены из MainWindow.cs
 // слово в слово; порядок подписок прежний: вызовы методов стоят в MainWindow.cs
 // на местах первых строк блока. T111f5d2a3: те же тела зовут регистрации действий
-// таблицы (RegisterProfilesFlowActions); подписки и события не сняты.
+// таблицы (RegisterProfilesFlowActions). T111f5d2f: кнопки вида подают команды напрямую;
+// подписка ProfileSelected снята (после перевода «Танцевать» подъёмов не осталось),
+// остальные подписки остались: события поднимают кнопки входа, редактор и удаление.
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
@@ -20,6 +22,9 @@ namespace PlayerTrial
         void SaveProfile();
         void SelectProfile(string id);
         void DeleteSelectedProfile();
+        void EditSelectedProfile();
+        void OpenDeleteScreen();
+        void CancelDeleteScreen();
     }
 
     internal sealed partial class MainWindow : IProfilesFlowNode
@@ -34,8 +39,7 @@ namespace PlayerTrial
         {
             preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
-            preGame.ProfileSelected += id => SelectProfile(id);
-            preGame.ProfileDeleted += id => DeleteProfile(id);
+            preGame.ProfileDeleted += id => DeleteProfile(id); // подъём остался в ConfirmProfileDelete (T111f5d2f)
         }
 
         private void SubscribeProfilesHistoryFlow()
@@ -56,9 +60,9 @@ namespace PlayerTrial
             actions.Register(Targets.ProfileSave, step => node.SaveProfile()); // мост: путь решают CreateProfile/EditProfile
             actions.Register(Targets.ProfileSelectPrefix, step => node.SelectProfile(Targets.AfterColon(step)));
             actions.Register(Targets.ProfileDelete, step => node.DeleteSelectedProfile()); // мост: Show(Profile) после удаления; id знает вид
-            actions.Register(Targets.ProfileDeleteScreen, step => node.ShowScreen(PreGameScreen.ProfileDelete)); // «Удалить» на профиле: Show в виде (PreGameChrome.Profiles.cs:415)
-            actions.Register(Targets.ProfileDeleteCancel, step => node.ShowScreen(PreGameScreen.Profile)); // «Отмена» экрана «Удалить»: Show в виде (PreGameChrome.Profiles.cs:920)
-            actions.Register(Targets.ProfileEdit, step => node.ShowScreen(PreGameScreen.ProfileEdit)); // «Изменить»: Show в виде (PreGameChrome.Profiles.cs:414)
+            actions.Register(Targets.ProfileDeleteScreen, step => node.OpenDeleteScreen()); // «Удалить» на профиле: прежнее действие кнопки OpenProfileDelete (PreGameChrome.Profiles.cs:415)
+            actions.Register(Targets.ProfileDeleteCancel, step => node.CancelDeleteScreen()); // «Отмена» экрана «Удалить»: прежнее действие кнопки (PreGameChrome.Profiles.cs:920)
+            actions.Register(Targets.ProfileEdit, step => node.EditSelectedProfile()); // «Изменить»: прежнее действие кнопки OpenProfileEdit (PreGameChrome.Profiles.cs:414)
             actions.Register(Targets.ProfileHistory, step => node.ShowScreen(PreGameScreen.History)); // «История»: Show в виде (PreGameChrome.Profiles.cs:416)
             actions.Register(Targets.ProfileNextUp, step => node.ShowScreen(PreGameScreen.NextUp)); // «Что потренировать»: Show в виде (PreGameChrome.Profiles.cs:417)
             actions.Register(Targets.ProfileMeasures, step => node.ShowScreen(PreGameScreen.Measures)); // «Мерки»: Show в виде (PreGameChrome.Profiles.cs:418)
@@ -70,19 +74,10 @@ namespace PlayerTrial
         void IProfilesFlowNode.OpenProfiles() => OpenProfiles();
         void IProfilesFlowNode.CloseProfiles() => CloseProfiles();
         void IProfilesFlowNode.SelectProfile(string id) => SelectProfile(id);
-        void IProfilesFlowNode.DeleteSelectedProfile()
-        {
-            // id удаляемого профиля знает вид (кнопка «Удалить» экрана «Удалить» поднимает
-            // ProfileDeleted с ним, PreGameChrome.Profiles.cs:905); у шага его нет. До перевода
-            // вида на действия таблицы (T111f5d2c) путь решает подписка; регистрации никто
-            // не зовёт (поведение игры не меняется).
-        }
-        void IProfilesFlowNode.SaveProfile()
-        {
-            // «Сохранить» решает вид (SaveEditor приватен, PreGameChrome.Profiles.cs:991):
-            // ProfileCreated или ProfileEdited уходят с аргументами кнопки, которых у шага нет.
-            // До перевода вида на действия таблицы (T111f5d2c) имя зарегистрировано, путь
-            // решают подписки; регистрации никто не зовёт (поведение игры не меняется).
-        }
+        void IProfilesFlowNode.DeleteSelectedProfile() => preGame.ConfirmProfileDelete(); // прежнее действие кнопки «Удалить» (T111f5d2f)
+        void IProfilesFlowNode.SaveProfile() => preGame.SaveEditorFromBand(); // прежнее действие кнопки «Сохранить» (T111f5d2f)
+        void IProfilesFlowNode.EditSelectedProfile() => preGame.OpenProfileEdit(); // прежнее действие кнопки «Изменить» (T111f5d2f)
+        void IProfilesFlowNode.OpenDeleteScreen() => preGame.OpenProfileDelete(); // прежнее действие кнопки «Удалить» экрана профиля (T111f5d2f)
+        void IProfilesFlowNode.CancelDeleteScreen() => preGame.CancelProfileDelete(); // прежнее действие кнопки «Отмена» подтверждения (T111f5d2f)
     }
 }

@@ -52,6 +52,9 @@ namespace DanceLab.View.Tests
             public void SaveProfile() => Note("SaveProfile");
             public void SelectProfile(string id) => Note("SelectProfile:" + id);
             public void DeleteSelectedProfile() => Note("DeleteSelectedProfile");
+            public void EditSelectedProfile() => Note("EditSelectedProfile"); // T111f5d2f: члены узла переведённых кнопок «Изменить» и экрана «Удалить»
+            public void OpenDeleteScreen() => Note("OpenDeleteScreen");
+            public void CancelDeleteScreen() => Note("CancelDeleteScreen");
             public void SkipSceneCheck() => Note("SkipSceneCheck");
             public void OpenSceneParams() => Note("OpenSceneParams");
             public void ApplySceneParamsSave() => Note("ApplySceneParamsSave");

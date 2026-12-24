@@ -942,9 +942,6 @@ namespace PlayerTrial
         /// <summary>«Сохранить» в режиме правки профиля: идентификатор, имя, цвет (S67, T71).</summary>
         public event Action<string, string, string>? ProfileEdited;
 
-        /// <summary>«Выбрать» в сведениях профиля: идентификатор (S67, T71).</summary>
-        public event Action<string>? ProfileSelected;
-
         /// <summary>«Удалить» после подтверждения: идентификатор профиля (S67, T71).</summary>
         public event Action<string>? ProfileDeleted;
 
@@ -1296,7 +1293,11 @@ namespace PlayerTrial
             tutorialSoundButton.Click += (s, e) => TutorialSpeakerToggled?.Invoke();
             right.Children.Add(tutorialSoundButton);
             right.Children.Add(profileButton);
-            profileButton.Click += (s, e) => ProfileOpened?.Invoke();
+            // Плашка профиля с командой (T111f5d2f): мышь и жест ведёт таблицу переходов
+            // по цели Profile.Open, своего обработчика нет — иначе действие выполнилось
+            // бы дважды; подъёмы ProfileOpened остаются на кнопках входа (Login.cs).
+            FlowDecl.SetKind(profileButton, CommandKind.Press);
+            FlowDecl.SetTarget(profileButton, Targets.ProfileOpen);
             // ширина плашки профиля меняется с содержимым (имя профиля, «Выбрать профиль»,
             // имена вдвоём); SizeChanged переигрывает UpdatePlateOffsets (T109lb2)
             profileButton.SizeChanged += (s, e) => UpdatePlateOffsets();

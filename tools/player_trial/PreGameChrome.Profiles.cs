@@ -392,30 +392,17 @@ namespace PlayerTrial
             }
 
             var profile = selected;
-            void Dance()
-            {
-                ProfileSelected?.Invoke(profile.Id);
-            }
-
-            void Edit()
-            {
-                OpenProfileEditor(profile.Id, PreGameScreen.Profile, closes: false);
-                Show(PreGameScreen.ProfileEdit);
-            }
-
-            void Delete()
-            {
-                deleteProfileId = profile.Id;
-                Show(PreGameScreen.ProfileDelete);
-            }
-
+            // Полоса «Профиля» с командами (T111f5d2f): мышь и жест ведёт таблица переходов
+            // по объявленным целям, своих обработчиков нет — иначе действие выполнилось бы
+            // дважды; ввидовые переходы показывает зарегистрированное действие окна
+            // («Изменить» и «Удалить» ставят состояние редактора и подтверждения).
             SetBand(false,
-                new BandItem("Танцевать", (Action)Dance, selected: true),
-                new BandItem("Изменить", (Action)Edit),
-                new BandItem("Удалить", (Action)Delete),
-                new BandItem("История", (Action)(() => Show(PreGameScreen.History))),
-                new BandItem("Что потренировать", (Action)(() => Show(PreGameScreen.NextUp))),
-                new BandItem("Мерки", (Action)(() => Show(PreGameScreen.Measures))));
+                new BandItem("Танцевать", CommandKind.Press, Targets.ProfileSelect(profile.Id), selected: true),
+                new BandItem("Изменить", CommandKind.Press, Targets.ProfileEdit),
+                new BandItem("Удалить", CommandKind.Press, Targets.ProfileDeleteScreen),
+                new BandItem("История", CommandKind.Press, Targets.ProfileHistory),
+                new BandItem("Что потренировать", CommandKind.Press, Targets.ProfileNextUp),
+                new BandItem("Мерки", CommandKind.Press, Targets.ProfileMeasures));
             profileStatusText = profile.Name + " · " + MeasuresText(profile); // сводка игрока (S147)
             SetStatusLine(string.Empty); // строка подсказки остаётся для подсказки жестов
             BuildProfileCard(profile); // сводка — карточкой в поле содержания (S147, T110y2)
@@ -511,7 +498,7 @@ namespace PlayerTrial
             {
                 var attempt = rows[i];
                 var text = HistoryRowText(attempt);
-                var card = MakeRowCard(text, "Открыть карточку записи попытки", () => RecordOpened?.Invoke(attempt.Seq));
+                var card = MakeRowCard(text, "Открыть карточку записи попытки", Targets.RecordOpen(attempt.Seq)); // команда вместо события (T111f5d2f)
                 cards.Add(card);
                 historyRowTexts.Add(text);
                 historyRowButtons.Add(card);
@@ -619,9 +606,8 @@ namespace PlayerTrial
             SetStatusLine(adviceMain + (string.IsNullOrEmpty(adviceNote) ? string.Empty : " · " + adviceNote));
         }
         /// <summary>Строка-карточка списка (S147, T109ld; T110y3a): текст меньшим шрифтом
-        /// с переносом; клик и жест зовут одно действие — карточка записи (S147). Геометрию
-        /// слота ряда ставит PlaceCardsRow.</summary>
-        private Button MakeRowCard(string text, string tooltip, Action onClick)
+        /// с переносом. Геометрию слота ряда ставит PlaceCardsRow.</summary>
+        private Button MakeRowCard(string text, string tooltip)
         {
             var button = TargetButtons.MakeTemplatedButton(10.0, new Thickness(10), true);
             button.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -632,6 +618,25 @@ namespace PlayerTrial
             label.TextAlignment = TextAlignment.Left;
             label.VerticalAlignment = VerticalAlignment.Center;
             button.Content = label;
+            return button;
+        }
+        /// <summary>Строка-карточка с командой (T111f5d2f): мышь и жест ведёт таблица
+        /// переходов по объявленной цели, своего обработчика нет — иначе действие
+        /// выполнилось бы дважды.</summary>
+        private Button MakeRowCard(string text, string tooltip, string target)
+        {
+            var button = MakeRowCard(text, tooltip);
+            FlowDecl.SetKind(button, CommandKind.Press);
+            FlowDecl.SetTarget(button, target);
+            return button;
+        }
+        /// <summary>Строка-карточка с действием: клик и жест зовут одно — карточка записи
+        /// (S147). Осталась для строк рекомендаций: событие RecommendationOpened держит
+        /// подписка окна семейства Record (MainWindow.Flow.Record.cs), её переводит
+        /// задача семейства d, не эта (T111f5d2f).</summary>
+        private Button MakeRowCard(string text, string tooltip, Action onClick)
+        {
+            var button = MakeRowCard(text, tooltip);
             button.Click += (s, e) => onClick();
             Gesture.SetAction(button, onClick); // цель жеста: строка-карточка открывает карточку записи (S147)
             return button;
@@ -738,19 +743,9 @@ namespace PlayerTrial
             contentRowLabel = null;
             var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
 
-            void OpenColours()
-            {
-                Show(PreGameScreen.ProfileColours); // выбор цвета — на отдельном экране (S147)
-            }
-
             void Remeasure()
             {
-                RitualRequested?.Invoke(editingProfileId); // вход в режиме перезаписи (S67, T72b)
-            }
-
-            void Save()
-            {
-                SaveEditor(profile);
+                RitualRequested?.Invoke(editingProfileId); // вход в режим перезаписи (S67, T72b)
             }
 
             void Cancel()
@@ -758,10 +753,15 @@ namespace PlayerTrial
                 CancelEditor();
             }
 
+            // «Цвет ›» и «Сохранить» с командами (T111f5d2f): мышь и жест ведёт таблица
+            // переходов, своих обработчиков нет; «Сохранить» одна на ProfileCreated и
+            // ProfileEdited — путь решает действие окна; «Перезаписать мерки» и «Отмена»
+            // остались событиями (RitualRequested, ProfileClosed и Show «Назада»), команд
+            // у таблицы для них нет.
             SetBand(false,
-                new BandItem("Цвет ›", (Action)OpenColours),
+                new BandItem("Цвет ›", CommandKind.Press, Targets.ProfileColours),
                 new BandItem("Перезаписать мерки", (Action)Remeasure),
-                new BandItem("Сохранить", (Action)Save),
+                new BandItem("Сохранить", CommandKind.Press, Targets.ProfileSave),
                 new BandItem("Отмена", (Action)Cancel));
             editorSaveButton = bandButtons.Count > 2 ? bandButtons[2] : null; // доступность ведёт имя (S67)
             profileCancelButton = bandButtons.Count > 3 ? bandButtons[3] : null; // проверка регрессии «отмена карточки места» (T107c3)
@@ -898,26 +898,12 @@ namespace PlayerTrial
             contentRowLabel = null;
             var profile = deleteProfileId == null ? null : ProfileById(deleteProfileId);
 
-            void Delete()
-            {
-                if (deleteProfileId != null)
-                {
-                    ProfileDeleted?.Invoke(deleteProfileId); // окно удаляет профиль и его историю (trial-history, S4)
-                }
-
-                deleteProfileId = null;
-                Show(PreGameScreen.Profiles); // список перестроен SetProfiles: профиль удалён
-            }
-
-            void Cancel()
-            {
-                deleteProfileId = null;
-                Show(PreGameScreen.Profile);
-            }
-
+            // «Удалить» и «Отмена» с командами (T111f5d2f): мышь и жест ведёт таблица
+            // переходов, своих обработчиков нет; прежние действия кнопок —
+            // ConfirmProfileDelete и CancelProfileDelete, зовёт действие окна.
             SetBand(false,
-                new BandItem("Удалить", (Action)Delete),
-                new BandItem("Отмена", (Action)Cancel));
+                new BandItem("Удалить", CommandKind.Press, Targets.ProfileDelete),
+                new BandItem("Отмена", CommandKind.Press, Targets.ProfileDeleteCancel));
             if (bandButtons.Count > 0 && bandButtons[0].Content is TextBlock deleteLabel)
             {
                 deleteLabel.Foreground = GameStyle.Solid(Color.FromRgb(0xE5, 0x39, 0x35)); // красная кнопка, как прежде (S67, T71)
@@ -935,6 +921,32 @@ namespace PlayerTrial
             text.HorizontalAlignment = HorizontalAlignment.Center;
             text.Margin = new Thickness(0.12 * height, 0, 0.12 * height, 0);
             contentPanel.Children.Add(text);
+        }
+        /// <summary>«Удалить» подтверждения как действие таблицы (T111f5d2f): прежнее действие
+        /// кнопки — наружу идентификатор удаляемого профиля (окно удаляет профиль и историю),
+        /// затем список «Кто играет».</summary>
+        internal void ConfirmProfileDelete()
+        {
+            if (deleteProfileId != null)
+            {
+                ProfileDeleted?.Invoke(deleteProfileId); // окно удаляет профиль и его историю (trial-history, S4)
+            }
+
+            deleteProfileId = null;
+            Show(PreGameScreen.Profiles); // список перестроен SetProfiles: профиль удалён
+        }
+        /// <summary>«Отмена» подтверждения как действие таблицы (T111f5d2f): прежнее действие
+        /// кнопки — сброс выбранного на удаление и возврат на «Профиль».</summary>
+        internal void CancelProfileDelete()
+        {
+            deleteProfileId = null;
+            Show(PreGameScreen.Profile);
+        }
+        /// <summary>«Сохранить» редактора как действие таблицы (T111f5d2f): прежнее действие
+        /// кнопки — SaveEditor с профилем правки; профиль вычисляется здесь, у шага его нет.</summary>
+        internal void SaveEditorFromBand()
+        {
+            SaveEditor(editingProfileId == null ? null : ProfileById(editingProfileId));
         }
         /// <summary>«Отмена» и «‹ Назад» экрана «Изменить» (S147, T109ld): правка и создание со
         /// списка возвращают на свой уровень, создание со входа закрывает экраны профилей,
