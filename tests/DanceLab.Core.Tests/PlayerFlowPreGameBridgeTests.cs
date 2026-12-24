@@ -171,7 +171,7 @@ namespace DanceLab.Core.Tests
         /// <summary>(6) Всюду в таблице помеченных строк ровно 29: 15 мостов пути и
         /// 14 старых мостов Legacy…; числа ключей и вариантов не меняются.</summary>
         [Fact]
-        public void WholeTable_MarkedRows_Are28()
+        public void WholeTable_MarkedRows_Are29()
         {
             var marked = 0;
             foreach (var edges in PlayerFlow.Table.Values)
