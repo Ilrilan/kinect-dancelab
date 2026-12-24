@@ -46,6 +46,7 @@ namespace DanceLab.View.Tests
         public void DeclineDuoConfirm() => Note("DeclineDuoConfirm");
         public void SetPlayersCount(int count) => Note("SetPlayersCount:" + count);
         public void OpenNewProfileScreen() => Note("OpenNewProfileScreen"); // T111f5d2e: «Новый профиль» ряда входа зовёт метод вида
+        public void OpenProfilesFromLogin() => Note("OpenProfilesFromLogin"); // T111f5d2ze: «Выбрать профиль» ряда входа
         public void OpenProfiles() => Note("OpenProfiles");
         public void CloseProfiles() => Note("CloseProfiles");
         public void SaveProfile() => Note("SaveProfile");
@@ -62,6 +63,10 @@ namespace DanceLab.View.Tests
         public void OpenSceneParams() => Note("OpenSceneParams");
         public void ApplySceneParamsSave() => Note("ApplySceneParamsSave");
         public void ShowSceneParamsHeight() => Note("ShowSceneParamsHeight");
+        public void StepSensorHeightDown() => Note("StepSensorHeightDown"); // T111f5d2ze: полоса высоты «Параметров сцены»
+        public void StepSensorHeightUp() => Note("StepSensorHeightUp");
+        public void SelectHeightBySensor() => Note("SelectHeightBySensor");
+        public void ShowDiagonalBand() => Note("ShowDiagonalBand");
         public void SelectSceneParamsDiagonal(string step) => Note("SelectSceneParamsDiagonal:" + step);
         public void StartSceneSetup() => Note("StartSceneSetup");
         public void OpenScene3d() => Note("OpenScene3d");

@@ -30,6 +30,13 @@ namespace PlayerTrial
         void OpenSceneParams();
         void ApplySceneParamsSave();
         void ShowSceneParamsHeight();
+
+        /// <summary>Кнопки полосы высоты «Параметров сцены» (T111f5d2ze): прежние локальные
+        /// функции вида, теперь их зовут действия таблицы.</summary>
+        void StepSensorHeightDown();
+        void StepSensorHeightUp();
+        void SelectHeightBySensor();
+        void ShowDiagonalBand();
         void SelectSceneParamsDiagonal(string step);
         void StartSceneSetup();
         void OpenScene3d();
@@ -97,6 +104,10 @@ namespace PlayerTrial
             actions.Register(Targets.SceneParamsOpen, step => node.OpenSceneParams());
             actions.Register(Targets.SceneParamsSave, step => node.ApplySceneParamsSave()); // мост: без Show
             actions.Register(Targets.SceneParamsHeight, step => node.ShowSceneParamsHeight());
+            actions.Register(Targets.SceneParamsHeightDown, step => node.StepSensorHeightDown()); // полоса высоты: «− 1 см» (T111f5d2ze)
+            actions.Register(Targets.SceneParamsHeightUp, step => node.StepSensorHeightUp()); // полоса высоты: «+ 1 см» (T111f5d2ze)
+            actions.Register(Targets.SceneParamsHeightBySensor, step => node.SelectHeightBySensor()); // полоса высоты: «по сенсору» (T111f5d2ze)
+            actions.Register(Targets.SceneParamsDiagonalMode, step => node.ShowDiagonalBand()); // полоса высоты: «‹ Диагональ» (T111f5d2ze)
             actions.Register(Targets.SceneParamsDiagonalStepPrefix, step => node.SelectSceneParamsDiagonal(Targets.AfterColon(step)));
             actions.Register(Targets.SceneSetupRequested, step => node.StartSceneSetup()); // Menu, SceneCheck и SceneParams: один безусловный Show(SceneSetup) (SceneSetupFeature.cs:168)
             actions.Register(Targets.Scene3dOpen, step => node.OpenScene3d());
@@ -131,6 +142,10 @@ namespace PlayerTrial
         void ISceneFlowNode.KeepSceneSetupAsIs() => KeepSceneSetupAsIs();
         void ISceneFlowNode.FinishSceneSetupAtDone() => FinishSceneSetupAtDone();
         void ISceneFlowNode.ShowSceneParamsHeight() => preGame.OpenHeightBand(); // прежнее действие кнопки «Высота сенсора ›» (T111f5d2g)
+        void ISceneFlowNode.StepSensorHeightDown() => preGame.StepSensorHeightDown(); // «− 1 см» полосы высоты (T111f5d2ze)
+        void ISceneFlowNode.StepSensorHeightUp() => preGame.StepSensorHeightUp(); // «+ 1 см» полосы высоты (T111f5d2ze)
+        void ISceneFlowNode.SelectHeightBySensor() => preGame.SelectHeightBySensor(); // «по сенсору» полосы высоты (T111f5d2ze)
+        void ISceneFlowNode.ShowDiagonalBand() => preGame.ShowDiagonalBand(); // «‹ Диагональ» полосы высоты (T111f5d2ze)
 
         void ISceneFlowNode.SelectSceneParamsDiagonal(string step)
         {

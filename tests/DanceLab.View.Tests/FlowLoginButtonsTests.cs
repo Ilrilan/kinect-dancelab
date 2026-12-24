@@ -3,9 +3,9 @@
 // объявлен Press с той же целью, что у прежнего события или вызова вида, действия жеста
 // нет (Gesture.GetAction); своего обработчика Click нет — клик подаёт ровно одну команду
 // через PointerInput (иначе действие выполнилось бы дважды). Кнопки, оставшиеся
-// событиями («Выбрать профиль» ряда, «Отмена» перезаписи, «Один»/«Вдвоём» карточки),
-// команд не объявляют. Окно не создаётся, поток STA (StaRunner), как в
-// FlowProfilesButtonsTests.
+// событиями («Отмена» перезаписи, «Один»/«Вдвоём» карточки), команд не объявляют;
+// «Выбрать профиль» ряда входа объявляет Login.PickProfile (T111f5d2ze). Окно
+// не создаётся, поток STA (StaRunner), как в FlowProfilesButtonsTests.
 
 using System;
 using System.Collections.Generic;
@@ -45,8 +45,8 @@ namespace DanceLab.View.Tests
             Assert.Null(Gesture.GetAction(button));
         }
 
-        /// <summary>(а) Ряд входа с предложением: «Это я» и «Новый профиль» объявляют
-        /// команды, «Выбрать профиль» осталась событием ProfileOpened.</summary>
+        /// <summary>(а) Ряд входа с предложением: «Это я», «Выбрать профиль» и «Новый
+        /// профиль» объявляют команды (T111f5d2ze).</summary>
         [Fact]
         public void LoginRow_Suggest_DeclaresCommands()
         {
@@ -55,14 +55,13 @@ namespace DanceLab.View.Tests
                 var chrome = new PreGameChrome();
                 ShowSuggestLogin(chrome);
                 AssertCommand(chrome.LoginButtonByText("Это я")!, Targets.LoginThisIsMe);
+                AssertCommand(chrome.LoginButtonByText("Выбрать профиль")!, Targets.LoginPickProfile);
                 AssertCommand(chrome.LoginButtonByText("Новый профиль")!, Targets.LoginNewProfile);
-                var pick = chrome.LoginButtonByText("Выбрать профиль")!;
-                Assert.Null(FlowDecl.GetKind(pick)); // событие ProfileOpened осталось
             });
         }
 
         /// <summary>(б) Узнавание и таймаут с узнаванием: «Это я» объявляет
-        /// Login.ThisIsMe, «Выбрать профиль» осталась событием.</summary>
+        /// Login.ThisIsMe, «Выбрать профиль» объявляет Login.PickProfile (T111f5d2ze).</summary>
         [Fact]
         public void LoginRow_KnownAndTimeout_DeclareThisIsMe()
         {
@@ -74,7 +73,7 @@ namespace DanceLab.View.Tests
                 Assert.Null(chrome.LoginButtonByText("Новый профиль")); // при узнавании ряда «Новый профиль» нет
                 ShowDoneLogin(chrome, 0.99, RitualPhase.TimedOut);
                 AssertCommand(chrome.LoginButtonByText("Это я")!, Targets.LoginThisIsMe);
-                Assert.Null(FlowDecl.GetKind(chrome.LoginButtonByText("Выбрать профиль")!));
+                AssertCommand(chrome.LoginButtonByText("Выбрать профиль")!, Targets.LoginPickProfile);
             });
         }
 

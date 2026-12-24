@@ -210,34 +210,13 @@ namespace PlayerTrial
             var items = new List<BandItem>();
             if (sceneParamsHeightBand)
             {
-                void Decrease()
-                {
-                    StepSensorHeight(-1);
-                }
-
-                void Increase()
-                {
-                    StepSensorHeight(1);
-                }
-
-                void BySensor()
-                {
-                    selectedSensorHeight = null;
-                    selectedHeightBySensor = true;
-                    RenderSensorHeightRow();
-                    ApplyHeightHighlight();
-                }
-
-                void BackToDiagonal()
-                {
-                    sceneParamsHeightBand = false;
-                    BuildSceneParamsBand();
-                }
-
-                items.Add(new BandItem("− 1 см", (Action)Decrease));
-                items.Add(new BandItem("+ 1 см", (Action)Increase));
-                items.Add(new BandItem("по сенсору", (Action)BySensor));
-                items.Add(new BandItem("‹ Диагональ", (Action)BackToDiagonal));
+                // кнопки полосы высоты подают команды таблицы (T111f5d2ze); их тела — методы
+                // вида ниже: StepSensorHeightDown, StepSensorHeightUp, SelectHeightBySensor,
+                // ShowDiagonalBand
+                items.Add(new BandItem("− 1 см", CommandKind.Press, Targets.SceneParamsHeightDown));
+                items.Add(new BandItem("+ 1 см", CommandKind.Press, Targets.SceneParamsHeightUp));
+                items.Add(new BandItem("по сенсору", CommandKind.Press, Targets.SceneParamsHeightBySensor));
+                items.Add(new BandItem("‹ Диагональ", CommandKind.Press, Targets.SceneParamsDiagonalMode));
                 heightButtonTitles.AddRange(new[] { "− 1 см", "+ 1 см", "по сенсору", "‹ Диагональ" });
             }
             else
@@ -410,6 +389,34 @@ namespace PlayerTrial
         internal void OpenHeightBand()
         {
             sceneParamsHeightBand = true;
+            BuildSceneParamsBand();
+        }
+        /// <summary>Кнопка «− 1 см» полосы высоты (S133): тело бывшей локальной функции
+        /// Decrease; зовётся действием таблицы по цели SceneParams.HeightDown (T111f5d2ze).</summary>
+        internal void StepSensorHeightDown()
+        {
+            StepSensorHeight(-1);
+        }
+        /// <summary>Кнопка «+ 1 см» полосы высоты (S133): тело бывшей локальной функции
+        /// Increase; зовётся действием таблицы по цели SceneParams.HeightUp (T111f5d2ze).</summary>
+        internal void StepSensorHeightUp()
+        {
+            StepSensorHeight(1);
+        }
+        /// <summary>Кнопка «по сенсору» полосы высоты (S133): тело бывшей локальной функции
+        /// BySensor; зовётся действием таблицы по цели SceneParams.HeightBySensor (T111f5d2ze).</summary>
+        internal void SelectHeightBySensor()
+        {
+            selectedSensorHeight = null;
+            selectedHeightBySensor = true;
+            RenderSensorHeightRow();
+            ApplyHeightHighlight();
+        }
+        /// <summary>Кнопка «‹ Диагональ» полосы высоты (S133): тело бывшей локальной функции
+        /// BackToDiagonal; зовётся действием таблицы по цели SceneParams.DiagonalMode (T111f5d2ze).</summary>
+        internal void ShowDiagonalBand()
+        {
+            sceneParamsHeightBand = false;
             BuildSceneParamsBand();
         }
         /// <summary>Выбрана ли ступень (диагональ или высота, S117, S133): прежнее условие

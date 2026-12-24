@@ -83,6 +83,7 @@ namespace DanceLab.View.Tests
             yield return new State("Ракурс: ряд второго ракурса", PreGameScreen.Camera, c => CameraScreenInto(c, AllNinePositions()), (c, r) => { c.SetViewsState(2, "c03"); c.OpenSecondRow(); });
             yield return new State("Записи: продвинутые", PreGameScreen.Records, c => CatalogIntoRecords(c), (c, r) => c.SetClass(true, false));
             yield return new State("Настройки: страница способов", PreGameScreen.Settings, c => { c.SetTuning(new TuningSettings(2.5)); c.Show(PreGameScreen.Settings); }, (c, r) => c.ShowMethodsPage());
+            yield return new State("Параметры сцены: полоса высоты", PreGameScreen.SceneParams, c => { DemoProfilesInto(c); c.SetScene(DemoScene()); c.Show(PreGameScreen.SceneParams); }, (c, r) => c.OpenHeightBand());
         }
 
         /// <summary>Вариантам каталога экран не приписан: они проверяются только на команды.</summary>

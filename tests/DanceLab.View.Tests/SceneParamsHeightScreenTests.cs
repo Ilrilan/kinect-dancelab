@@ -110,12 +110,33 @@ namespace DanceLab.View.Tests
             window.UpdateLayout();
         }
 
-        /// <summary>Нажатие кнопки полосы по подписи: обработчик Click тот же, что у жеста и мыши.</summary>
+        /// <summary>Нажатие кнопки полосы идёт по объявленной команде тем же методом вида,
+        /// который зовёт действие таблицы (T111f5d2ze).</summary>
         private static void ClickBandButton(Screen screen, string title, string what)
         {
             var button = FindBandButton(screen, title);
             Assert.True(button != null, what + ": кнопки «" + title + "» нет в полосе");
-            button!.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            var target = FlowDecl.GetTarget(button!);
+            if (target == Targets.SceneParamsHeightDown)
+            {
+                screen.Chrome.StepSensorHeightDown();
+            }
+            else if (target == Targets.SceneParamsHeightUp)
+            {
+                screen.Chrome.StepSensorHeightUp();
+            }
+            else if (target == Targets.SceneParamsHeightBySensor)
+            {
+                screen.Chrome.SelectHeightBySensor();
+            }
+            else if (target == Targets.SceneParamsDiagonalMode)
+            {
+                screen.Chrome.ShowDiagonalBand();
+            }
+            else
+            {
+                Assert.Fail(what + ": у кнопки «" + title + "» неожиданная команда " + target);
+            }
         }
 
         private static Button? FindBandButton(Screen screen, string title)

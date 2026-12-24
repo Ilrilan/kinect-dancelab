@@ -39,6 +39,10 @@ namespace PlayerTrial
         /// <summary>«Новый профиль» на входе (T111f5d2e): прежняя кнопка звала метод вида,
         /// тот открывает редактор в режиме создания и показывает экран «Изменить».</summary>
         void OpenNewProfileScreen();
+
+        /// <summary>«Выбрать профиль» ряда входа (T111f5d2ze): прежняя кнопка поднимала
+        /// ProfileOpened, подписка звала OpenProfiles (MainWindow.Flow.Profiles.cs:38).</summary>
+        void OpenProfilesFromLogin();
     }
 
     internal sealed partial class MainWindow : ILoginFlowNode
@@ -121,6 +125,7 @@ namespace PlayerTrial
             actions.Register(Targets.DuoConfirm, step => node.EnterDuoMode());
             actions.Register(Targets.DuoDecline, step => node.DeclineDuoConfirm());
             actions.Register(Targets.PlayersCountPrefix, step => node.SetPlayersCount(Targets.Number(step)));
+            actions.Register(Targets.LoginPickProfile, step => node.OpenProfilesFromLogin()); // вид звал OpenProfiles: выбор профиля с входа (MainWindow.Flow.Profiles.cs:38)
         }
 
         // Явные реализации узла семейства Login (T111f5d2a3): переход к методам окна.
@@ -136,5 +141,6 @@ namespace PlayerTrial
         void ILoginFlowNode.DeclineDuoConfirm() => DeclineDuoConfirm();
         void ILoginFlowNode.SetPlayersCount(int count) => SetPlayersCount(count);
         void ILoginFlowNode.OpenNewProfileScreen() => preGame.OpenNewProfileScreen(); // прежнее действие кнопок ряда (PreGameChrome.Login.cs:786, 793)
+        void ILoginFlowNode.OpenProfilesFromLogin() => OpenProfiles(); // прежнее действие кнопки «Выбрать профиль» ряда: то же, что подписка ProfileOpened (MainWindow.Flow.Profiles.cs:38)
     }
 }

@@ -1,6 +1,6 @@
 // T111f5d2a2: тесты ядра — строки Press семейства Scene: у каждой цели есть клетка
 // на ожидаемом экране с именем действия, равным ключу цели; новых целей Press по
-// именам 14 (SceneSetup.Requested повторён на трёх экранах); таблица сливается с
+// именам 18 (SceneSetup.Requested повторён на трёх экранах); таблица сливается с
 // строками экранов без ошибки повтора ключа; строители ступени диагонали строят
 // цель из приставки с двоеточием и отвергают пустой аргумент и аргумент
 // с двоеточием (ArgumentException).
@@ -35,6 +35,10 @@ namespace DanceLab.Core.Tests
                 (SceneParams, Targets.SceneParamsHeight, SceneParams),
                 (SceneParams, Targets.SceneParamsSave, SceneParams),
                 (SceneParams, Targets.SceneSetupRequested, SceneSetup),
+                (SceneParams, Targets.SceneParamsHeightDown, SceneParams),
+                (SceneParams, Targets.SceneParamsHeightUp, SceneParams),
+                (SceneParams, Targets.SceneParamsHeightBySensor, SceneParams),
+                (SceneParams, Targets.SceneParamsDiagonalMode, SceneParams),
                 (SceneSetup, Targets.SceneSetupDiagonalStepPrefix, SceneSetup),
                 (SceneSetup, Targets.SceneSetupNext, SceneSetup),
                 (SceneSetup, Targets.SceneSetupReady, SceneSetup),
@@ -63,7 +67,7 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(2) Число целей семейства по именам: 14 (SceneSetup.Requested
+        /// <summary>(2) Число целей семейства по именам: 18 (SceneSetup.Requested
         /// повторён на трёх экранах, остальные без повторов).</summary>
         [Fact]
         public void SceneRows_UniqueTargets_CountedByNames()
@@ -78,11 +82,11 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(14, names.Count);
+            Assert.Equal(18, names.Count);
         }
 
-        /// <summary>(3) Клетки по экранам: Menu 3, SceneCheck 2, SceneParams 4,
-        /// SceneSetup 7; всего 16.</summary>
+        /// <summary>(3) Клетки по экранам: Menu 3, SceneCheck 2, SceneParams 8,
+        /// SceneSetup 7; всего 20.</summary>
         [Fact]
         public void SceneRows_CellCounts_PerScreen()
         {
@@ -90,9 +94,9 @@ namespace DanceLab.Core.Tests
 
             Assert.Equal(3, rows[Menu].Count);
             Assert.Equal(2, rows[SceneCheck].Count);
-            Assert.Equal(4, rows[SceneParams].Count);
+            Assert.Equal(8, rows[SceneParams].Count);
             Assert.Equal(7, rows[SceneSetup].Count);
-            Assert.Equal(16, ExpectedCells().Length);
+            Assert.Equal(20, ExpectedCells().Length);
         }
 
         /// <summary>(4) Полная таблица сливается без ошибки повтора ключа: у меню

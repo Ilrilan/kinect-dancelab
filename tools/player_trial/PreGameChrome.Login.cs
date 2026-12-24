@@ -586,6 +586,16 @@ namespace PlayerTrial
             FlowDecl.SetTarget(button, target);
             return button;
         }
+        /// <summary>Готовая кнопка ряда входа с командой таблицы (T111f5d2ze): промежуток 12,
+        /// как AddLoginButton, и объявление команды средствами FlowDecl, как MakeCommandButton;
+        /// своего обработчика Click и действия жеста у кнопки нет — мышь и жест ведёт таблица.</summary>
+        private void AddCommandLoginButton(Button button, string target)
+        {
+            button.Margin = new Thickness(0, 0, 12, 0);
+            FlowDecl.SetKind(button, CommandKind.Press);
+            FlowDecl.SetTarget(button, target);
+            loginButtons.Children.Add(button);
+        }
         /// <summary>Полоса прогресса места входа вдвоём — как полоса одиночного входа (T107c).</summary>
         private static Border MakeDuoBar()
         {
@@ -791,7 +801,7 @@ namespace PlayerTrial
                 {
                     HeadAnswer = (Accept, PickProfile); // кивок «Это я», покачивание «Выбрать профиль» (S121)
                     loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
+                    AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
                     loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: false, Targets.LoginNewProfile));
                 }
                 else
@@ -800,7 +810,7 @@ namespace PlayerTrial
                     // покачивание «Выбрать профиль» — те же действия, что у кнопок ряда
                     HeadAnswer = (OpenNewProfileScreen, PickProfile);
                     loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: true, Targets.LoginNewProfile));
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
+                    AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
                 }
             }
             else if (phase == RitualPhase.TimedOut)
@@ -819,11 +829,11 @@ namespace PlayerTrial
                     HeadAnswer = (PickProfile, PickProfile);
                 }
 
-                AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
+                AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
             }
             else if (!sensorRunning)
             {
-                AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), () => ProfileOpened?.Invoke());
+                AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
             }
 
             // «Войти вдвоём» (trial-duel, раздел 4, T107c2): счёт одного окончен, в кадре два

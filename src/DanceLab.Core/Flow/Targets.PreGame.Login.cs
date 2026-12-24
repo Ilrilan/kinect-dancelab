@@ -22,6 +22,9 @@ namespace DanceLab.Core.Flow
         /// <summary>«Новый профиль» ряда входа (раздел 3 фактов: PreGameChrome.Login.cs:786, 793).</summary>
         public const string LoginNewProfile = "Login.NewProfile";
 
+        /// <summary>«Выбрать профиль» ряда входа (событие ProfileOpened).</summary>
+        public const string LoginPickProfile = "Login.PickProfile";
+
         /// <summary>«Перезаписать мерки» экрана профиля (событие RitualRequested).</summary>
         public const string RemeasureMeasures = "Ritual.RemeasureMeasures";
 

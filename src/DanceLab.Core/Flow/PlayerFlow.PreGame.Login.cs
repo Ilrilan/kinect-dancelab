@@ -11,7 +11,7 @@ namespace DanceLab.Core.Flow
     using System.Collections.Generic;
 
     /// <summary>Часть таблицы: строки Press семейства Login (вход и вдвоём): экран входа
-    /// (11 клеток), экран профиля (перезапись мерок), карточка записи (число игроков).</summary>
+    /// (12 клеток), экран профиля (перезапись мерок), карточка записи (число игроков).</summary>
     public static partial class PlayerFlow
     {
         internal static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PreGameLoginRows()
@@ -29,7 +29,8 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.DuoConfirm, S(PreGameScreen.Login), Targets.DuoConfirm),
                     PressCell(Targets.DuoDecline, S(PreGameScreen.Login), Targets.DuoDecline),
                     PressCell(Targets.PlayersCountPrefix, S(PreGameScreen.Login), Targets.PlayersCountPrefix),
-                    PressCell(Targets.LoginNewProfile, S(PreGameScreen.ProfileEdit), Targets.LoginNewProfile)),
+                    PressCell(Targets.LoginNewProfile, S(PreGameScreen.ProfileEdit), Targets.LoginNewProfile),
+                    PressCell(Targets.LoginPickProfile, S(PreGameScreen.Profiles), Targets.LoginPickProfile)),
                 [S(PreGameScreen.ProfileEdit)] = LoginRow(
                     PressCell(Targets.RemeasureMeasures, S(PreGameScreen.Login), Targets.RemeasureMeasures)),
                 [S(PreGameScreen.Record)] = LoginRow(

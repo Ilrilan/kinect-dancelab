@@ -26,6 +26,18 @@ namespace DanceLab.Core.Flow
         /// <summary>«Высота сенсора ›» на «Параметрах сцены»: локальная полоса высоты.</summary>
         public const string SceneParamsHeight = "SceneParams.Height";
 
+        /// <summary>«Меньше» полосы высоты: ступень вниз.</summary>
+        public const string SceneParamsHeightDown = "SceneParams.HeightDown";
+
+        /// <summary>«Больше» полосы высоты: ступень вверх.</summary>
+        public const string SceneParamsHeightUp = "SceneParams.HeightUp";
+
+        /// <summary>«По сенсору» полосы высоты: взять высоту сенсора.</summary>
+        public const string SceneParamsHeightBySensor = "SceneParams.HeightBySensor";
+
+        /// <summary>Переключатель диагонали на «Параметрах сцены».</summary>
+        public const string SceneParamsDiagonalMode = "SceneParams.DiagonalMode";
+
         /// <summary>Ключ строки таблицы для ступени диагонали «Параметров сцены»:
         /// SceneParams.DiagonalStep:&lt;ступень&gt;.</summary>
         public const string SceneParamsDiagonalStepPrefix = "SceneParams.DiagonalStep:";

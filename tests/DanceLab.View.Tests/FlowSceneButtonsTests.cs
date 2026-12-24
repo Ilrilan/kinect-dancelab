@@ -157,9 +157,9 @@ namespace DanceLab.View.Tests
 
         /// <summary>(д) Ступени диагонали «Параметров сцены» объявляют Press строителя с той
         /// же ступенью; «Сохранить» и «Высота сенсора ›» подают команды таблицы (T111f5d2g);
-        /// полоса высоты остаётся действиями: команды нет, действие жеста на месте.</summary>
+        /// «‹ Диагональ» полосы высоты подаёт команду (T111f5d2ze).</summary>
         [Fact]
-        public void SceneParamsDiagonalSteps_DeclareBuilders_OthersKeptAsActions()
+        public void SceneParamsDiagonalSteps_DeclareBuilders_HeightBackDeclaresCommand()
         {
             StaRunner.Run(() =>
             {
@@ -173,10 +173,8 @@ namespace DanceLab.View.Tests
 
                 AssertCommand(ButtonOf(chrome, "Сохранить")!, Targets.SceneParamsSave);
                 AssertCommand(ButtonOf(chrome, "Высота сенсора ›")!, Targets.SceneParamsHeight);
-                chrome.OpenHeightBand(); // режим высоты: ступени сантиметра остаются действиями
-                var back = ButtonOf(chrome, "‹ Диагональ")!;
-                Assert.Null(FlowDecl.GetKind(back));
-                Assert.NotNull(Gesture.GetAction(back));
+                chrome.OpenHeightBand(); // режим высоты: возврат к диагонали подаёт команду таблицы (T111f5d2ze)
+                AssertCommand(ButtonOf(chrome, "‹ Диагональ")!, Targets.SceneParamsDiagonalMode);
             });
         }
 

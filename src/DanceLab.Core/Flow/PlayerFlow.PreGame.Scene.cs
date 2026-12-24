@@ -14,7 +14,7 @@ namespace DanceLab.Core.Flow
 
     /// <summary>Часть таблицы: строки Press семейства Scene (сцена) в виде
     /// «экран → (ключ строки → варианты строк)»: Menu 3 клетки, SceneCheck 2,
-    /// SceneParams 4, SceneSetup 7; целей по именам 14 (SceneSetup.Requested
+    /// SceneParams 8, SceneSetup 7; целей по именам 18 (SceneSetup.Requested
     /// на трёх экранах, остальные без повторов).</summary>
     public static partial class PlayerFlow
     {
@@ -34,7 +34,11 @@ namespace DanceLab.Core.Flow
                 PressCell(Targets.SceneParamsDiagonalStepPrefix, S(PreGameScreen.SceneParams), Targets.SceneParamsDiagonalStepPrefix),
                 PressCell(Targets.SceneParamsHeight, S(PreGameScreen.SceneParams), Targets.SceneParamsHeight),
                 PressCell(Targets.SceneParamsSave, S(PreGameScreen.SceneParams), Targets.SceneParamsSave),
-                PressCell(Targets.SceneSetupRequested, S(PreGameScreen.SceneSetup), Targets.SceneSetupRequested));
+                PressCell(Targets.SceneSetupRequested, S(PreGameScreen.SceneSetup), Targets.SceneSetupRequested),
+                PressCell(Targets.SceneParamsHeightDown, S(PreGameScreen.SceneParams), Targets.SceneParamsHeightDown),
+                PressCell(Targets.SceneParamsHeightUp, S(PreGameScreen.SceneParams), Targets.SceneParamsHeightUp),
+                PressCell(Targets.SceneParamsHeightBySensor, S(PreGameScreen.SceneParams), Targets.SceneParamsHeightBySensor),
+                PressCell(Targets.SceneParamsDiagonalMode, S(PreGameScreen.SceneParams), Targets.SceneParamsDiagonalMode));
             AddSceneRow(rows, S(PreGameScreen.SceneSetup),
                 PressCell(Targets.SceneSetupDiagonalStepPrefix, S(PreGameScreen.SceneSetup), Targets.SceneSetupDiagonalStepPrefix),
                 PressCell(Targets.SceneSetupNext, S(PreGameScreen.SceneSetup), Targets.SceneSetupNext),
