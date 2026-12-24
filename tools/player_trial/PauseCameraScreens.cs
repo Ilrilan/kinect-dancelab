@@ -18,30 +18,16 @@ namespace PlayerTrial
     /// <summary>Экраны ракурсов на паузе (S146, S148, T109le; T111f8j): те же экраны, что
     /// на карточке записи — «Ракурс» (ряды положений через общий CameraRowsBuilder) и
     /// «Ракурсы эталона» (число ракурсов). Строится по состоянию, которое передаёт окно
-    /// (SetState); действия выбора уходят окну событиями. Дерево элементов — подвид
-    /// PauseScreensView, листание — PauseCameraPager (T111f8sd6).</summary>
+    /// (SetState); кнопки объявляют команды сами (T111f5d2p), мышь и жест ведёт таблица
+    /// переходов. Дерево элементов — подвид PauseScreensView, листание — PauseCameraPager
+    /// (T111f8sd6).</summary>
     internal sealed class PauseCameraScreens
     {
-        /// <summary>Выбор положения основного ракурса на экране паузы (S146, S148, T109le):
-        /// экран уже закрыт в меню паузы, окно меняет ракурс с сохранением времени трека.</summary>
-        public event Action<int>? PauseCameraPicked;
-
-        /// <summary>Выбор положения второго ракурса на экране паузы (S132, S146, T109le):
-        /// экран остаётся открытым, окно запоминает и показывает второй вид.</summary>
-        public event Action<int>? PauseSecondPicked;
-
-        /// <summary>Число ракурсов на экране «Ракурсы эталона» паузы (S130, S134, T109le):
-        /// окно применяет сразу (панель второго вида) и сохраняет.</summary>
-        public event Action<int>? PauseViewsCountSelected;
-
-        /// <summary>Экраны ракурсов паузы, вид только поднимает событие, окно подаёт команду
-        /// Press через общий вход (T111f3b3): «Ракурсы ›» экрана положений (S146, S148) —
-        /// PauseViewsScreenClick, «Второй ›» экрана «Ракурсы эталона» — PauseSecondRowClick,
-        /// «Основной ›» ряда второго ракурса — PauseMainRowClick, щелчок по затемнению экрана
-        /// положений (S148) — PauseScreensCloseClick, по затемнению «Ракурсов эталона» (S146) —
-        /// PauseViewsCloseClick.</summary>
-        public event EventHandler? PauseViewsScreenClick, PauseSecondRowClick, PauseMainRowClick,
-            PauseScreensCloseClick, PauseViewsCloseClick;
+        /// <summary>Затемнения экранов ракурсов паузы (T111f3b3): клик по подложке экрана
+        /// положений — PauseScreensCloseClick, по подложке «Ракурсов эталона» —
+        /// PauseViewsCloseClick. Это не кнопки: PointerInput их не видит, команду подаёт
+        /// подписка окна.</summary>
+        public event EventHandler? PauseScreensCloseClick, PauseViewsCloseClick;
 
         /// <summary>Связь с хозяином (T111f8j): скрыть планшет меню паузы при открытии
         /// экрана, вернуть его по запрошенному состоянию при закрытии, обновить таблетку
@@ -208,21 +194,18 @@ namespace PlayerTrial
 
         /// <summary>Полоса положений экрана паузы: тот же построитель, что на карточке записи
         /// (S146, T109le; рамка редакции 3, T110y2) — страницы по пять, «Ракурсы ›» на последней
-        /// странице (в ряду второго ракурса «Основной ›»). Вид только поднимает события
-        /// (T111f3b3): PauseCameraPicked (экран закрывает действие SwitchAngle в ViewsFeature),
-        /// PauseSecondPicked (экран остаётся), PauseViewsScreenClick и PauseMainRowClick.</summary>
+        /// странице (в ряду второго ракурса «Основной ›»). Элементы с командами (T111f5d2p):
+        /// положения — Press PauseCamera("c"NN)/PauseSecond(n), угловые — PauseViewsScreen и
+        /// PauseMainRow; экран закрывают действия таблицы (SwitchAngle и прочие).</summary>
         private void RebuildPauseCameraRows()
         {
             view.CameraBand.Children.Clear();
             view.CameraBandButtons.Clear();
             cameraCorner = null;
             var secondRow = viewCount == 2 && secondRowOpen;
-            var (pageItems, cornerIndex) = CameraRowsBuilder.BuildBandItems(
+            var (pageItems, cornerIndex) = CameraRowsBuilder.BuildPauseBandItems(
                 cameraPositions, secondRow ? secondCamera : cameraCurrent, secondRow,
-                pager.Page,
-                PickPauseMainCamera, position => PauseSecondPicked?.Invoke(position),
-                () => PauseViewsScreenClick?.Invoke(this, EventArgs.Empty), // «Ракурсы ›» (S146, T111f3b3)
-                () => PauseMainRowClick?.Invoke(this, EventArgs.Empty)); // «Основной ›» (S146, T111f3b3)
+                pager.Page);
             pager.UpdatePaged(PagesCount());
             PauseBandLayout.PlacePauseBand(view.CameraBand, pageItems, view.CameraBandButtons, windowWidth, windowHeight);
             // угловая кнопка текущей страницы (правка T110y2f): «Ракурсы ›»/«Основной ›» стоит
@@ -269,13 +252,6 @@ namespace PlayerTrial
             view.SetIndicator(showForward, showBackward, forwardProgress, backwardProgress);
         }
 
-        /// <summary>Выбор основного положения (S146, S148): вид только зовёт PauseCameraPicked
-        /// (T111f3b3); экраны закрывает действие SwitchAngle — ViewsFeature.SwitchAngle.</summary>
-        private void PickPauseMainCamera(int position)
-        {
-            PauseCameraPicked?.Invoke(position);
-        }
-
         /// <summary>Операция вида: «Ракурсы ›» (S146) — экран «Ракурсы эталона» поверх
         /// (T111f3b3: зовёт тонкий метод фичи попытки через IAttemptView).</summary>
         public void OpenViews()
@@ -311,14 +287,13 @@ namespace PlayerTrial
         }
 
         /// <summary>Ряд числа ракурсов экрана «Ракурсы эталона» паузы — тот же построитель,
-        /// что на карточке записи (S146, T109le).</summary>
+        /// что на карточке записи (S146, T109le); элементы с командами (T111f5d2p):
+        /// PauseViewsCount(1/2) и PauseSecondRow.</summary>
         private void RebuildPauseViewsRow()
         {
             view.ViewsBand.Children.Clear();
             view.ViewsBandButtons.Clear();
-            var items = CameraRowsBuilder.BuildViewsItems(viewCount,
-                count => PauseViewsCountSelected?.Invoke(count), // сохранение сразу в окне (S130, S134)
-                () => PauseSecondRowClick?.Invoke(this, EventArgs.Empty)); // «Второй ›» (S146, T111f3b3)
+            var items = CameraRowsBuilder.BuildPauseViewsItems(viewCount);
             PauseBandLayout.PlacePauseBand(view.ViewsBand, items, view.ViewsBandButtons, windowWidth, windowHeight);
         }
 

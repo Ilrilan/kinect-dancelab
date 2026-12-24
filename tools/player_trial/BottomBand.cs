@@ -4,14 +4,15 @@
 // в центре — дорожка времени (подвид ProgressTrack), справа — ползунок кадра (подвид
 // ZoomControl). Построение (бывший GameChrome.BuildBottom) и сеттеры SetPlaying,
 // SetSpeed — здесь; правило видимости полосы UpdateBottomVisibility читает у вида
-// состояние меню паузы и итоговой карточки функциями связи. Вид GameChrome связывает
-// подвид с окном тонкими пересылками и поднимает его события своим подписчикам —
-// внешняя поверхность GameChrome не меняется.
+// состояние меню паузы и итоговой карточки функциями связи. Кнопки объявляют команды
+// сами (T111f5d2p): мышь и жест ведёт таблица переходов; событие остаётся только у
+// сегментов скорости (SpeedSelected, ползунок — не кнопка команды).
 
 using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Flow;
 
 namespace PlayerTrial
 {
@@ -44,12 +45,6 @@ namespace PlayerTrial
         private Button _previewStopButton = null!;
         private readonly List<(Button Button, double Speed)> _speedSegments = new List<(Button, double)>();
         private Button _cameraButton = null!;
-
-        public event EventHandler? PlayClick, RestartClick, AttemptClick, CameraMenuClick;
-
-        /// <summary>Кнопка «Остановить показ» (S106, trial-dance-flow.md, T109o2): конец показа,
-        /// как поза остановки. Проводку ведёт окно.</summary>
-        public event EventHandler? PreviewStopClick;
 
         /// <summary>Выбор сегмента скорости: вид поднимает своё SpeedSelected.</summary>
         public event EventHandler<double>? SpeedSelected;
@@ -97,19 +92,22 @@ namespace PlayerTrial
             bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            // Слева: плей/пауза, рестарт, старт попытки.
+            // Слева: плей/пауза, рестарт, старт попытки. Команду объявляет кнопка (T111f5d2p):
+            // мышь и жест ведёт таблица переходов (PointerInput, GestureInput), своего
+            // обработчика нет — иначе команда подалась бы дважды.
             _playButton = GameStyle.MakeRoundButton("⏸");
             _playButton.ToolTip = "Пауза (Space)";
-            _playButton.Click += (sender, e) => PlayClick?.Invoke(this, EventArgs.Empty);
+            FlowDecl.SetKind(_playButton, CommandKind.Press);
+            FlowDecl.SetTarget(_playButton, Targets.PlayPause); // пауза позой откатывает (S102)
 
             var restartButton = GameStyle.MakeRoundButton("⟳");
             restartButton.ToolTip = "Сначала (R)";
             restartButton.Margin = new Thickness(8, 0, 0, 0);
-            restartButton.Click += (sender, e) => RestartClick?.Invoke(this, EventArgs.Empty);
+            FlowDecl.SetKind(restartButton, CommandKind.Restart); // без цели, как GameChrome.NoButton.cs
 
             var attemptButton = GameStyle.MakePrimaryButton("Старт", 110);
             attemptButton.Margin = new Thickness(16, 0, 0, 0);
-            attemptButton.Click += (sender, e) => AttemptClick?.Invoke(this, EventArgs.Empty);
+            FlowDecl.SetKind(attemptButton, CommandKind.Start); // без цели
 
             // «Остановить показ» (S106, trial-dance-flow.md, T109o2): кнопка нижней полосы —
             // мышь и клавиатура, без цели жеста (полосы HUD вне жестов, S148 trial-layout-gesture.md);
@@ -117,7 +115,8 @@ namespace PlayerTrial
             _previewStopButton = GameStyle.MakeSecondaryButton("Остановить показ", 170);
             _previewStopButton.Margin = new Thickness(16, 0, 0, 0);
             _previewStopButton.Visibility = Visibility.Collapsed;
-            _previewStopButton.Click += (sender, e) => PreviewStopClick?.Invoke(this, EventArgs.Empty);
+            FlowDecl.SetKind(_previewStopButton, CommandKind.Press);
+            FlowDecl.SetTarget(_previewStopButton, Targets.StopPreview);
 
             var playStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             playStack.Children.Add(_playButton);
@@ -156,8 +155,9 @@ namespace PlayerTrial
             cameraButton.ToolTip = "Ракурс";
             cameraButton.Margin = new Thickness(8, 0, 0, 0);
             cameraButton.VerticalAlignment = VerticalAlignment.Center;
-            cameraButton.Click += (sender, e) => CameraMenuClick?.Invoke(this, EventArgs.Empty);
             cameraButton.Tag = "no-gesture"; // полосы HUD вне жестов (S148): ракурс на паузе — кнопка меню паузы
+            FlowDecl.SetKind(cameraButton, CommandKind.Press);
+            FlowDecl.SetTarget(cameraButton, Targets.PauseCameraScreen);
 
             var rightStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             rightStack.Children.Add(segmentPlate);

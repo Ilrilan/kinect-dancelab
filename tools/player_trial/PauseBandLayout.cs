@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 
 namespace PlayerTrial
@@ -72,11 +73,22 @@ namespace PlayerTrial
 
                 var button = TargetButtons.MakeBandButton(item.Text, StripMath.BandHeightFrac * Math.Max(1.0, height), fallbackHeight, item.View);
                 button.Tag = "band-target";
-                var click = item.Click;
-                if (click != null)
+                if (item.Kind is CommandKind kind)
                 {
-                    button.Click += (s, e) => click();
-                    Gesture.SetAction(button, click); // клик мышью и жест зовут одно действие (S74)
+                    // кнопка с командой (T111f5d2p): мышь и жест ведёт таблица переходов по
+                    // объявленным FlowDecl виду и цели; своего обработчика нет — иначе действие
+                    // выполнилось бы дважды (образец: Band.SetBand, T111f5d2b)
+                    FlowDecl.SetKind(button, kind);
+                    FlowDecl.SetTarget(button, item.Target!); // конструктор команды несёт цель
+                }
+                else
+                {
+                    var click = item.Click;
+                    if (click != null)
+                    {
+                        button.Click += (s, e) => click();
+                        Gesture.SetAction(button, click); // клик мышью и жест зовут одно действие (S74)
+                    }
                 }
 
                 TargetButtons.MarkTargetSelected(button, item.Selected);

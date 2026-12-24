@@ -619,7 +619,6 @@ namespace DanceLab.View.Tests
                 try
                 {
                     var game = new GameChrome();
-                    game.PauseViewsScreenClick += (s, e) => game.OpenPauseViews(); // вид сам экран не меняет: проводка окна (T111f3b3)
                     game.SetWindowSize(RootWidth, RootHeight);
                     game.SetPauseCameraScreens(new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 1, 1, 3);
                     game.OpenPauseCamera();
@@ -654,10 +653,13 @@ namespace DanceLab.View.Tests
                         "«Ракурсы ›» не найдена на странице 2 экрана положений паузы");
 
                     // «Ракурсы эталона» на паузе: две кнопки при одном ракурсе, та же полоса;
-                    // открыть тем же путём, что «Ракурсы ›» страницы 2
+                    // открыть действием таблицы (OpenViews) — угловая кнопка объявляет
+                    // Press PauseViewsScreen (T111f5d2p), читается как в PointerInput
                     var corner = buttons.FirstOrDefault(b => b.Content is TextBlock t && t.Text == "Ракурсы ›");
                     Assert.True(corner != null, "«Ракурсы ›» не найдена для открытия «Ракурсов эталона»");
-                    corner!.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                    Assert.Equal(CommandKind.Press, FlowDecl.GetKind(corner));
+                    Assert.Equal(Targets.PauseViewsScreen, FlowDecl.GetTarget(corner));
+                    game.OpenPauseViews();
                     host.UpdateLayout();
                     var viewsButtons = DescendantButtons(game.PauseViewsRoot)
                         .Where(b => b.Visibility == Visibility.Visible && b.IsEnabled).ToList();

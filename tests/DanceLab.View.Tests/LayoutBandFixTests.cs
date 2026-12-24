@@ -47,7 +47,6 @@ namespace DanceLab.View.Tests
                 try
                 {
                     var game = new GameChrome();
-                    game.PauseViewsScreenClick += (s, e) => game.OpenPauseViews(); // вид сам экран не меняет: проводка окна (T111f3b3)
                     game.SetWindowSize(RootWidth, RootHeight);
                     game.SetPauseCameraScreens(new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 1, 1, 3);
                     game.OpenPauseCamera(); // показ индикатора — от построения полосы (S149)
@@ -95,12 +94,16 @@ namespace DanceLab.View.Tests
                         "шрифт стрелки " + arrow.FontSize.ToString("0.00", CultureInfo.InvariantCulture)
                         + ", ожидался " + (0.06 * RootHeight).ToString("0.00", CultureInfo.InvariantCulture));
 
-                    // «Ракурсы эталона» через угловую кнопку страницы 2: индикатор скрыт
+                    // «Ракурсы эталона» через угловую кнопку страницы 2: индикатор скрыт.
+                    // Кнопка объявляет Press PauseViewsScreen (T111f5d2p), экран открывает
+                    // действие таблицы (OpenViews) — зовём его же, как проводку окна
                     game.TurnPauseCameraPage(1);
                     host.UpdateLayout();
                     var corner = DescendantButtons(game.PauseCameraRoot)
                         .First(b => b.Content is TextBlock text && text.Text == "Ракурсы ›");
-                    corner.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.Equal(CommandKind.Press, FlowDecl.GetKind(corner));
+                    Assert.Equal(Targets.PauseViewsScreen, FlowDecl.GetTarget(corner));
+                    game.OpenPauseViews();
                     host.UpdateLayout();
                     Assert.False(game.PausePageIndicatorVisible,
                         "индикатор листания показан на «Ракурсах эталона»");

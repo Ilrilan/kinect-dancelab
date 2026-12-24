@@ -1673,17 +1673,13 @@ namespace PlayerTrial
             SubscribeRecordRecommendFlow();
             SubscribeProfilesHistoryFlow();
 
-            // события игрового экрана подают команды через общий вход (T111f3b1,
-            // specs/player/trial-play-states.md, «Команды и события ступени Play»); жест по
-            // кнопке-цели зовёт тот же обработчик; кнопки отладочной панели на ступени Play
-            // подают те же команды (B7b, specs/player/trial-architecture-change.md)
-            game.PlayClick += (s, e) => userInput.Press(Targets.PlayPause, FlowSource.Pointer); // кнопка нижней полосы: пауза позой откатывает (S102); команда через общий вход (T111f3b1)
-            game.RestartClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.Restart, null, FlowSource.Pointer)); // «Сначала» через ожидание позы (S104); команда через общий вход (T111f3b1)
-            game.AttemptClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.Start, null, FlowSource.Pointer)); // команда через общий вход (T111f3b1)
-            game.FinalRetryClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); // «Старт» итогов: повторить попытку (S151, T110y4); строка Final | Retry ведёт действия StartHeld или Start (T111f3b1)
-            game.FinalCloseClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); // «К трекам» финала: тот же путь в библиотеку (S66, T70); команда через общий вход (T111f3b1)
+            // Кнопки игрового экрана объявляют команды сами (T111f5d2p): мышь и жест ведёт
+            // таблица переходов (PointerInput, GestureInput). Событиями остаются отладка
+            // (DebugClick, не команда таблицы), скорость и кадр (ползунки) и затемнения
+            // экранов ракурсов (не кнопки, PointerInput их не видит); жест по кнопке-цели
+            // зовёт тот же обработчик; кнопки отладочной панели на ступени Play подают те
+            // же команды (B7b, specs/player/trial-architecture-change.md)
             game.DebugClick += (s, e) => SetUiMode(UiMode.Debug);
-            game.BackClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); // «К трекам» (S66, T70); команда через общий вход (T111f3b1)
             // Отладочная панель (B7b): на ступени Play её кнопки подают те же команды с источником
             // Pointer; на экранах до игры зовут прежние методы окна до T111f4 (строки экранов до
             // игры в изменении автомата вне объёма)
@@ -1692,27 +1688,10 @@ namespace PlayerTrial
             attemptButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.Start, null, FlowSource.Pointer)); } else { StartAttempt(); } };
             finalRetryButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); } else { StartAttempt(); } }; // «Старт» с финала (T20) = попытка
             finalCloseButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); } else { HideFinalOverlay(); BackToLibrary(); } }; // тот же путь, что у игрового оформления
-            game.CameraMenuClick += (s, e) => userInput.Press(Targets.PauseCameraScreen, FlowSource.Pointer); // кнопка ракурса «◉» полосы: экраны положений (S55, T109le); команда через общий вход (T111f3b1)
             game.SpeedSelected += (s, v) => speedSlider.Value = v;
             game.ZoomSelected += (s, v) => zoomSlider.Value = v;
-            // Меню паузы (S103): «Продолжить» — с откатом к началу позы, если пауза пришла от неё
-            // (S102); «Сначала» — рестарт с нуля (S104); «Ракурс» — экран положений, те же экраны,
-            // что на карточке записи (S148, T109le); «К трекам» — в библиотеку
-            game.PauseResumeClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.Resume, null, FlowSource.Pointer)); // команда через общий вход (T111f3b1)
-            game.PauseRestartClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.Restart, null, FlowSource.Pointer)); // «Сначала» через ожидание позы (S104); команда через общий вход (T111f3b1)
-            game.PauseCameraClick += (s, e) => userInput.Press(Targets.PauseCameraScreen, FlowSource.Pointer); // команда через общий вход (T111f3b1)
-            game.PauseBackClick += (s, e) => userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); // «К трекам» меню паузы (S103); команда через общий вход (T111f3b1)
-            game.PreviewStopClick += (s, e) => userInput.Press(Targets.StopPreview, FlowSource.Pointer); // «Остановить показ» (S106, T109o2); команда через общий вход (T111f3b1)
-            // Экраны ракурсов на паузе (S146, S148, T109le): вид только поднимает события,
-            // окно подаёт команду через общий вход (T111f3b3) — экран меняет действие таблицы:
-            // выбор положения ведёт SwitchAngle (время трека сохраняется, S134), второй ракурс
-            // и число ракурсов — те же методы, что карточка и голос (применяются сразу и сохраняются)
-            game.PauseCameraPicked += number => userInput.Press(Targets.PauseCamera("c" + number.ToString("00", CultureInfo.InvariantCulture)), FlowSource.Pointer);
-            game.PauseSecondPicked += number => userInput.Press(Targets.PauseSecond(number), FlowSource.Pointer);
-            game.PauseViewsCountSelected += count => userInput.Press(Targets.PauseViewsCount(count), FlowSource.Pointer);
-            game.PauseViewsScreenClick += (s, e) => userInput.Press(Targets.PauseViewsScreen, FlowSource.Pointer); // «Ракурсы ›» (S146)
-            game.PauseSecondRowClick += (s, e) => userInput.Press(Targets.PauseSecondRow, FlowSource.Pointer); // «Второй ›» (S146)
-            game.PauseMainRowClick += (s, e) => userInput.Press(Targets.PauseMainRow, FlowSource.Pointer); // «Основной ›» (S146)
+            // Затемнения экранов ракурсов на паузе (S146, S148): клик по подложке — не кнопка,
+            // PointerInput её не видит; окно подаёт команду через общий вход (T111f3b3)
             game.PauseScreensCloseClick += (s, e) => userInput.Press(Targets.PauseScreensClose, FlowSource.Pointer); // затемнение экрана положений (S148)
             game.PauseViewsCloseClick += (s, e) => userInput.Press(Targets.PauseViewsClose, FlowSource.Pointer); // затемнение «Ракурсов эталона» (S146)
 

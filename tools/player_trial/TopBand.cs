@@ -3,15 +3,15 @@
 // надпись ракурса, плашка оценки «Совпадение» (значение и пояснение), «К трекам»
 // и отладка. Построение (бывший GameChrome.BuildTop) и сеттеры SetTrack, SetCamera,
 // SetScore — здесь; правило видимости плашки — UpdateScorePlate, флаги режимов
-// «вдвоём» и «Показ» — тоже здесь. Вид GameChrome связывает подвид с окном тонкими
-// пересылками и поднимает его события DebugClick и BackClick своим подписчикам —
-// внешняя поверхность GameChrome не меняется. Кнопку «Нет» в шапку ставит частица
-// GameChrome.NoButton.cs на стороне вида, сразу после Build.
+// «вдвоём» и «Показ» — тоже здесь. «К трекам» объявляет команду сама (T111f5d2p);
+// событие остаётся только у отладки (DebugClick, не команда таблицы). Кнопку «Нет»
+// в шапку ставит частица GameChrome.NoButton.cs на стороне вида, сразу после Build.
 
 using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Flow;
 
 namespace PlayerTrial
 {
@@ -38,9 +38,6 @@ namespace PlayerTrial
 
         /// <summary>Кнопка отладки «⚙» шапки: клик вид поднимает своим подписчикам.</summary>
         public event EventHandler? DebugClick;
-
-        /// <summary>Кнопка «К трекам» в шапке (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке.</summary>
-        public event EventHandler? BackClick;
 
         /// <summary>Плашка «Совпадение» шапки — для проверок регрессии (T107f).</summary>
         public FrameworkElement ScorePlateElement => _scorePlate;
@@ -122,11 +119,12 @@ namespace PlayerTrial
             debugButton.Click += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
             debugButton.Tag = "no-gesture"; // отладка жестом не открывается (S72, S77)
 
-            // «К трекам» (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке, слева от шестерёнки
+            // «К трекам» (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке,
+            // слева от шестерёнки. Команда без цели (T111f5d2p): мышь ведёт таблица.
             var backButton = GameStyle.MakeSecondaryButton("К трекам", 130);
             backButton.VerticalAlignment = VerticalAlignment.Center;
             backButton.Margin = new Thickness(0, 0, 8, 0);
-            backButton.Click += (sender, e) => BackClick?.Invoke(this, EventArgs.Empty);
+            FlowDecl.SetKind(backButton, CommandKind.ToTracks); // без цели, как GameChrome.NoButton.cs
 
             var rightStack = new StackPanel { Orientation = Orientation.Horizontal };
             rightStack.Children.Add(scorePlate);

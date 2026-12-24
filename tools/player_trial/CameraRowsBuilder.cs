@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Flow;
 
 namespace PlayerTrial
 {
@@ -38,6 +39,79 @@ namespace PlayerTrial
             Action<int> pickMain, Action<int> pickSecond,
             Action openViews, Action backToMain)
         {
+            return BuildBandItems(positions, current, secondRow, page,
+                (position, selected) => new BandItem(
+                    PositionLabel(position), (Action)(() =>
+                    {
+                        if (secondRow)
+                        {
+                            pickSecond(position); // второй ракурс, экран остаётся открытым (S146)
+                        }
+                        else
+                        {
+                            pickMain(position); // выбор закрывает экран (S146)
+                        }
+                    }),
+                    position <= 8 ? MakePositionContent(position) : null,
+                    selected),
+                () => new BandItem("Ракурсы ›", (Action)openViews),
+                () => new BandItem("Основной ›", (Action)backToMain));
+        }
+
+        /// <summary>Ряды положений паузы командами (T111f5d2p): положения и угловые кнопки
+        /// объявляют Press с целями Targets — мышь и жест ведёт таблица переходов. Аргументы
+        /// целей считает здесь, как стояло в подписках окна: положение основного ряда —
+        /// PauseCamera("c" + NN) по номеру "00", второго ряда — PauseSecond(n), угловые —
+        /// PauseViewsScreen и PauseMainRow.</summary>
+        internal static (List<BandItem> Items, int CornerIndex) BuildPauseBandItems(
+            IReadOnlyList<int> positions, int current, bool secondRow, int page)
+        {
+            return BuildBandItems(positions, current, secondRow, page,
+                (position, selected) => new BandItem(
+                    PositionLabel(position), CommandKind.Press,
+                    secondRow
+                        ? Targets.PauseSecond(position) // второй ракурс, экран остаётся открытым (S146)
+                        : Targets.PauseCamera("c" + position.ToString("00",
+                            System.Globalization.CultureInfo.InvariantCulture)), // NN по "00", как в подписке окна
+                    position <= 8 ? MakePositionContent(position) : null,
+                    selected),
+                () => new BandItem("Ракурсы ›", CommandKind.Press, Targets.PauseViewsScreen),
+                () => new BandItem("Основной ›", CommandKind.Press, Targets.PauseMainRow));
+        }
+
+        /// <summary>
+        /// Полоса экрана «Ракурсы эталона» (S146): «Один ракурс» и «Два ракурса» (выбранное
+        /// число viewCount подсвечено, выбор сразу через pickCount), при двух ракурсах —
+        /// «Второй ›» (открывает ряд второго ракурса через openSecond).
+        /// </summary>
+        internal static List<BandItem> BuildViewsItems(
+            int viewCount, Action<int> pickCount, Action openSecond)
+        {
+            return BuildViewsItems(viewCount,
+                count => new BandItem(count == 1 ? "Один ракурс" : "Два ракурса",
+                    (Action)(() => pickCount(count)), viewCount == count),
+                () => new BandItem("Второй ›", (Action)openSecond));
+        }
+
+        /// <summary>Ряд числа ракурсов паузы командами (T111f5d2p): «Один ракурс» и «Два
+        /// ракурса» объявляют Press с целями PauseViewsCount(1/2) — те же цели, что стояли
+        /// в подписке окна; «Второй ›» — PauseSecondRow.</summary>
+        internal static List<BandItem> BuildPauseViewsItems(int viewCount)
+        {
+            return BuildViewsItems(viewCount,
+                count => new BandItem(count == 1 ? "Один ракурс" : "Два ракурса",
+                    CommandKind.Press, Targets.PauseViewsCount(count), viewCount == count),
+                () => new BandItem("Второй ›", CommandKind.Press, Targets.PauseSecondRow));
+        }
+
+        /// <summary>Ядро страницы положений (T111f5d2p): листание и угловая кнопка — одно
+        /// для карточки записи и паузы; элементы положений и угловые строит хозяин
+        /// (карточка — с действиями, пауза — с командами).</summary>
+        private static (List<BandItem> Items, int CornerIndex) BuildBandItems(
+            IReadOnlyList<int> positions, int current, bool secondRow, int page,
+            Func<int, bool, BandItem> makePosition, Func<BandItem> makeViewsCorner,
+            Func<BandItem> makeMainCorner)
+        {
             var total = positions.Count + 1;
             var pageCount = (total + PerPage - 1) / PerPage;
             page = Math.Max(0, Math.Min(page, pageCount - 1));
@@ -53,61 +127,32 @@ namespace PlayerTrial
                     continue;
                 }
 
-                int chosen = position;
-                void Pick()
-                {
-                    if (secondRow)
-                    {
-                        pickSecond(chosen); // второй ракурс, экран остаётся открытым (S146)
-                    }
-                    else
-                    {
-                        pickMain(chosen); // выбор закрывает экран (S146)
-                    }
-                }
-
-                // подпись двумя строками (S146, 19.12.2026): номер крупно, направление строкой
-                // ниже; положение 9 остаётся номером
-                items.Add(new BandItem(
-                    PositionLabel(position), (Action)Pick,
-                    position <= 8 ? MakePositionContent(position) : null,
-                    position == current));
+                items.Add(makePosition(position, position == current));
             }
 
             var cornerIndex = -1; // страницы последней нет — угловой кнопки нет (T111f2c3)
             if (page == lastPage)
             {
-                if (secondRow)
-                {
-                    items.Add(new BandItem("Основной ›", (Action)backToMain));
-                }
-                else
-                {
-                    items.Add(new BandItem("Ракурсы ›", (Action)openViews));
-                }
-
+                items.Add(secondRow ? makeMainCorner() : makeViewsCorner());
                 cornerIndex = items.Count - 1; // угловая кнопка добавлена последней
             }
 
             return (items, cornerIndex);
         }
 
-        /// <summary>
-        /// Полоса экрана «Ракурсы эталона» (S146): «Один ракурс» и «Два ракурса» (выбранное
-        /// число viewCount подсвечено, выбор сразу через pickCount), при двух ракурсах —
-        /// «Второй ›» (открывает ряд второго ракурса через openSecond).
-        /// </summary>
-        internal static List<BandItem> BuildViewsItems(
-            int viewCount, Action<int> pickCount, Action openSecond)
+        /// <summary>Ядро ряда числа ракурсов (T111f5d2p): состав и подсветка — одни для
+        /// карточки записи и паузы; элементы строит хозяин.</summary>
+        private static List<BandItem> BuildViewsItems(
+            int viewCount, Func<int, BandItem> makeCountItem, Func<BandItem> makeSecondItem)
         {
             var items = new List<BandItem>
             {
-                new BandItem("Один ракурс", (Action)(() => pickCount(1)), viewCount == 1),
-                new BandItem("Два ракурса", (Action)(() => pickCount(2)), viewCount == 2),
+                makeCountItem(1),
+                makeCountItem(2),
             };
             if (viewCount == 2)
             {
-                items.Add(new BandItem("Второй ›", (Action)openSecond));
+                items.Add(makeSecondItem());
             }
 
             return items;

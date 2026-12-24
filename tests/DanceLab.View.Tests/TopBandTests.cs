@@ -8,6 +8,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using DanceLab.Core.Flow;
 using PlayerTrial;
 using Xunit;
 
@@ -81,21 +82,22 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(г) Нажатия «К трекам» и отладки поднимают события BackClick и DebugClick.</summary>
+        /// <summary>(г) «К трекам» объявляет команду без цели (T111f5d2p) — читается так же,
+        /// как в PointerInput (FlowDecl.GetKind); отладка «⚙» остаётся событием DebugClick.</summary>
         [Fact]
-        public void Clicks_RaiseBackAndDebug()
+        public void BackDeclaresCommand_AndDebugRaisesEvent()
         {
             Run((band) =>
             {
-                var back = 0;
                 var debug = 0;
-                band.BackClick += (sender, e) => back++;
                 band.DebugClick += (sender, e) => debug++;
 
                 var rightStack = (StackPanel)band.ScorePlateElement.Parent!; // плашка оценки — первый ребёнок правого ряда
-                Click((Button)rightStack.Children[1]); // «К трекам»
+                var back = (Button)rightStack.Children[1]; // «К трекам»
+                Assert.Equal(CommandKind.ToTracks, FlowDecl.GetKind(back)); // без цели (GetTarget null)
+                Assert.Null(FlowDecl.GetTarget(back));
+                Click(back); // своего обработчика нет: клик ничего не зовёт
                 Click((Button)rightStack.Children[2]); // «⚙» отладка
-                Assert.Equal(1, back);
                 Assert.Equal(1, debug);
             });
         }

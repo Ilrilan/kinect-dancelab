@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using DanceLab.Core.Flow;
 using PlayerTrial;
 using Xunit;
 
@@ -107,39 +108,42 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(г) Нажатия кнопок поднимают события подвида: плей, рестарт, «Старт»,
-        /// «Остановить показ», ракурс и сегмент скорости (значение 1,0).</summary>
+        /// <summary>(г) Кнопки полосы объявляют команды (T111f5d2p), читается так же, как в
+        /// PointerInput (FlowDecl.GetKind/GetTarget): плей — Press PlayPause, рестарт — Restart
+        /// без цели, «Старт» — Start без цели, «Остановить показ» — Press StopPreview, ракурс
+        /// «◉» — Press PauseCameraScreen; своего обработчика у переведённых кнопок нет, клик
+        /// ничего не зовёт. Сегмент скорости остаётся событием (значение 1,0).</summary>
         [Fact]
-        public void Clicks_RaiseBandEvents_AndSpeedSelection()
+        public void Buttons_DeclareCommands_AndSpeedRaisesEvent()
         {
             Run((band) =>
             {
-                var play = 0;
-                var restart = 0;
-                var attempt = 0;
-                var camera = 0;
-                var stop = 0;
-                var speeds = new List<double>();
-                band.PlayClick += (sender, e) => play++;
-                band.RestartClick += (sender, e) => restart++;
-                band.AttemptClick += (sender, e) => attempt++;
-                band.CameraMenuClick += (sender, e) => camera++;
-                band.PreviewStopClick += (sender, e) => stop++;
-                band.SpeedSelected += (sender, speed) => speeds.Add(speed);
-
                 var playStack = (StackPanel)((Button)band.PlayButtonElement).Parent!;
-                Click((Button)playStack.Children[0]); // ⏸/▶
-                Click((Button)playStack.Children[1]); // ⟳
-                Click((Button)playStack.Children[2]); // «Старт»
-                Click((Button)playStack.Children[3]); // «Остановить показ»
-                Click((Button)band.CameraButtonElement); // «◉» ракурс
-                Click(band.SpeedSegments[1].Button); // сегмент «1×»
+                var play = (Button)playStack.Children[0];
+                Assert.Equal(CommandKind.Press, FlowDecl.GetKind(play));
+                Assert.Equal(Targets.PlayPause, FlowDecl.GetTarget(play));
+                var restart = (Button)playStack.Children[1];
+                Assert.Equal(CommandKind.Restart, FlowDecl.GetKind(restart));
+                Assert.Null(FlowDecl.GetTarget(restart)); // Submit без цели
+                var attempt = (Button)playStack.Children[2];
+                Assert.Equal(CommandKind.Start, FlowDecl.GetKind(attempt));
+                Assert.Null(FlowDecl.GetTarget(attempt)); // Submit без цели
+                var stop = (Button)playStack.Children[3];
+                Assert.Equal(CommandKind.Press, FlowDecl.GetKind(stop));
+                Assert.Equal(Targets.StopPreview, FlowDecl.GetTarget(stop));
+                var camera = (Button)band.CameraButtonElement;
+                Assert.Equal(CommandKind.Press, FlowDecl.GetKind(camera));
+                Assert.Equal(Targets.PauseCameraScreen, FlowDecl.GetTarget(camera));
 
-                Assert.Equal(1, play);
-                Assert.Equal(1, restart);
-                Assert.Equal(1, attempt);
-                Assert.Equal(1, camera);
-                Assert.Equal(1, stop);
+                Click(play); // переведённые кнопки без своего обработчика: клик ничего не зовёт
+                Click(restart);
+                Click(attempt);
+                Click(stop);
+                Click(camera);
+
+                var speeds = new List<double>();
+                band.SpeedSelected += (sender, speed) => speeds.Add(speed);
+                Click(band.SpeedSegments[1].Button); // сегмент «1×»
                 Assert.Equal(new List<double> { 1.0 }, speeds);
             });
         }

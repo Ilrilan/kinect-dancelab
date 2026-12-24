@@ -13,6 +13,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 
 namespace PlayerTrial
@@ -243,44 +244,15 @@ namespace PlayerTrial
         /// <summary>Текст названия трека верхней полосы — для проверок регрессии (T98c).</summary>
         public FrameworkElement TrackTextElement => topBand.TrackTextElement;
 
-        public event EventHandler? PlayClick, RestartClick, AttemptClick, CameraMenuClick, DebugClick;
+        public event EventHandler? DebugClick;
 
-        /// <summary>Кнопка «К трекам» в шапке (specs/player/trial-pre-game.md, S66, T70): назад к библиотеке.</summary>
-        public event EventHandler? BackClick;
-
-        /// <summary>Кнопки меню паузы (S103): «Продолжить» (с откатом к началу позы, если пауза
-        /// пришла от неё), «Сначала», «Ракурс», «К трекам». Проводку ведёт окно.</summary>
-        public event EventHandler? PauseResumeClick, PauseRestartClick, PauseCameraClick, PauseBackClick;
-
-        /// <summary>Выбор положения основного ракурса на экране паузы (S146, S148, T109le):
-        /// экран уже закрыт в меню паузы, окно меняет ракурс с сохранением времени трека
-        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
-        public event Action<int>? PauseCameraPicked;
-
-        /// <summary>Выбор положения второго ракурса на экране паузы (S132, S146, T109le):
-        /// экран остаётся открытым, окно запоминает и показывает второй вид
-        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
-        public event Action<int>? PauseSecondPicked;
-
-        /// <summary>Число ракурсов на экране «Ракурсы эталона» паузы (S130, S134, T109le):
-        /// окно применяет сразу (панель второго вида) и сохраняет
-        /// (подвид `PauseCameraScreens`, T111f8j).</summary>
-        public event Action<int>? PauseViewsCountSelected;
-
-        /// <summary>Экраны ракурсов паузы, вид только поднимает событие, окно подаёт команду
-        /// Press через общий вход (T111f3b3): «Ракурсы ›» экрана положений (S146, S148) —
-        /// PauseViewsScreenClick, «Второй ›» экрана «Ракурсы эталона» — PauseSecondRowClick,
-        /// «Основной ›» ряда второго ракурса — PauseMainRowClick, щелчок по затемнению экрана
-        /// положений (S148) — PauseScreensCloseClick, по затемнению «Ракурсов эталона» (S146) —
-        /// PauseViewsCloseClick (подвид `PauseCameraScreens`, T111f8j).</summary>
-        public event EventHandler? PauseViewsScreenClick, PauseSecondRowClick, PauseMainRowClick,
-            PauseScreensCloseClick, PauseViewsCloseClick;
-
-        public event EventHandler? FinalRetryClick, FinalCloseClick;
-
-        /// <summary>Кнопка «Остановить показ» (S106, trial-dance-flow.md, T109o2): конец показа,
-        /// как поза остановки. Проводку ведёт окно.</summary>
-        public event EventHandler? PreviewStopClick;
+        /// <summary>Экраны ракурсов паузы: щелчок по затемнению экрана положений (S148) —
+        /// PauseScreensCloseClick, по затемнению «Ракурсов эталона» (S146) — PauseViewsCloseClick
+        /// (подвид `PauseCameraScreens`, T111f8j). Это не кнопки: PointerInput их не видит,
+        /// команду подаёт подписка окна (T111f3b3). Прочие кнопки игрового экрана объявляют
+        /// команды сами (T111f5d2p): мышь и жест ведёт таблица переходов; событиями остаются
+        /// отладка (DebugClick, не команда таблицы), скорость и кадр (ползунки).</summary>
+        public event EventHandler? PauseScreensCloseClick, PauseViewsCloseClick;
 
         public event EventHandler<double>? SpeedSelected, ZoomSelected;
 
@@ -300,42 +272,30 @@ namespace PlayerTrial
 
             // Экраны ракурсов паузы — подвид PauseCameraScreens (T111f8j): связь — три
             // действия (скрыть планшет меню паузы, вернуть меню по запрошенному состоянию,
-            // обновить таблетку «Пауза») и восемь событий, которые вид поднимает своим
-            // подписчикам.
+            // обновить таблетку «Пауза») и два события затемнений, которые вид поднимает
+            // окну; кнопки экранов объявляют команды сами (T111f5d2p).
             screens = new PauseCameraScreens(
                 hidePauseMenu: () => _pauseMenu.Visibility = Visibility.Collapsed,
                 restorePauseMenu: () => _pauseMenu.Visibility = _pauseMenuRequested ? Visibility.Visible : Visibility.Collapsed,
                 updatePill: UpdatePausePill);
-            screens.PauseCameraPicked += position => PauseCameraPicked?.Invoke(position);
-            screens.PauseSecondPicked += position => PauseSecondPicked?.Invoke(position);
-            screens.PauseViewsCountSelected += count => PauseViewsCountSelected?.Invoke(count);
-            screens.PauseViewsScreenClick += (sender, e) => PauseViewsScreenClick?.Invoke(this, EventArgs.Empty);
-            screens.PauseSecondRowClick += (sender, e) => PauseSecondRowClick?.Invoke(this, EventArgs.Empty);
-            screens.PauseMainRowClick += (sender, e) => PauseMainRowClick?.Invoke(this, EventArgs.Empty);
             screens.PauseScreensCloseClick += (sender, e) => PauseScreensCloseClick?.Invoke(this, EventArgs.Empty);
             screens.PauseViewsCloseClick += (sender, e) => PauseViewsCloseClick?.Invoke(this, EventArgs.Empty);
 
-            // Верхняя полоса — подвид TopBand (T111f8m): построение и сеттеры у подвида,
-            // вид поднимает его события DebugClick и BackClick своим подписчикам.
+            // Верхняя полоса — подвид TopBand (T111f8m): построение и сеттеры у подвида;
+            // «К трекам» объявляет команду сама (T111f5d2p), отладка остаётся событием.
             topBand = new TopBand();
             topBand.DebugClick += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
-            topBand.BackClick += (sender, e) => BackClick?.Invoke(this, EventArgs.Empty);
             Top = topBand.Build();
             AttachNoButton((Grid)Top); // «Нет» на паузе и итогах (S155, T155b) — кнопка и её раскладка в GameChrome.NoButton.cs
 
             // Дорожка времени и ползунок кадра — подвиды нижней полосы (T111f8m); нижняя
-            // полоса читает у вида состояние меню паузы и итогов для правила видимости,
-            // а вид поднимает события полос своим подписчикам.
+            // полоса читает у вида состояние меню паузы и итогов для правила видимости;
+            // её кнопки объявляют команды сами (T111f5d2p), скорость остаётся событием.
             progressTrack = new ProgressTrack();
             zoomControl = new ZoomControl();
             zoomControl.ZoomSelected += (sender, e) => ZoomSelected?.Invoke(this, e);
             bottomBand = new BottomBand(progressTrack, zoomControl,
                 () => _pauseMenuRequested, () => _finalShown);
-            bottomBand.PlayClick += (sender, e) => PlayClick?.Invoke(this, EventArgs.Empty);
-            bottomBand.RestartClick += (sender, e) => RestartClick?.Invoke(this, EventArgs.Empty);
-            bottomBand.AttemptClick += (sender, e) => AttemptClick?.Invoke(this, EventArgs.Empty);
-            bottomBand.CameraMenuClick += (sender, e) => CameraMenuClick?.Invoke(this, EventArgs.Empty);
-            bottomBand.PreviewStopClick += (sender, e) => PreviewStopClick?.Invoke(this, EventArgs.Empty);
             bottomBand.SpeedSelected += (sender, e) => SpeedSelected?.Invoke(this, e);
             Bottom = bottomBand.Build();
             Overlay = BuildOverlay();
@@ -641,17 +601,18 @@ namespace PlayerTrial
 
             var finalBandHandlers = new[]
             {
-                (Text: "Старт", Event: (RoutedEventHandler)((s, e) => FinalRetryClick?.Invoke(this, EventArgs.Empty))),
-                (Text: "К трекам", Event: (RoutedEventHandler)((s, e) => FinalCloseClick?.Invoke(this, EventArgs.Empty))),
+                (Text: "Старт", Kind: CommandKind.Retry),
+                (Text: "К трекам", Kind: CommandKind.ToTracks),
             };
             for (var i = 0; i < finalBandHandlers.Length; i++)
             {
                 // кнопка полосы: тот же вид, что у кнопок экранов до трека (T110y1); размер ведёт
-                // UpdateFinalBandLayout по слотам StripMath.Slots(2, W, H, false)
+                // UpdateFinalBandLayout по слотам StripMath.Slots(2, W, H, false). Команду объявляет
+                // кнопка (T111f5d2p): вид без цели (T111f5d2b), мышь и жест ведёт таблица переходов
                 var button = TargetButtons.MakeBandButton(
                     finalBandHandlers[i].Text, 390.0, StripMath.BandHeightFrac * 780.0);
                 button.Tag = "band-target"; // цель жеста с ореолом (S151, T110y4)
-                button.Click += finalBandHandlers[i].Event;
+                FlowDecl.SetKind(button, finalBandHandlers[i].Kind); // без цели, как GameChrome.NoButton.cs
                 _finalBandButtons[i] = button;
                 _finalBand.Children.Add(button);
             }
@@ -707,18 +668,25 @@ namespace PlayerTrial
 
             var pauseHandlers = new[]
             {
-                (Text: "Продолжить", Event: (RoutedEventHandler)((s, e) => PauseResumeClick?.Invoke(this, EventArgs.Empty))),
-                (Text: "Сначала", Event: (RoutedEventHandler)((s, e) => PauseRestartClick?.Invoke(this, EventArgs.Empty))),
-                (Text: "Ракурс", Event: (RoutedEventHandler)((s, e) => PauseCameraClick?.Invoke(this, EventArgs.Empty))),
-                (Text: "К трекам", Event: (RoutedEventHandler)((s, e) => PauseBackClick?.Invoke(this, EventArgs.Empty))),
+                (Text: "Продолжить", Kind: CommandKind.Resume, Target: (string?)null),
+                (Text: "Сначала", Kind: CommandKind.Restart, Target: (string?)null),
+                (Text: "Ракурс", Kind: CommandKind.Press, Target: Targets.PauseCameraScreen),
+                (Text: "К трекам", Kind: CommandKind.ToTracks, Target: (string?)null),
             };
             for (var i = 0; i < pauseHandlers.Length; i++)
             {
                 // кнопка полосы: тот же вид, что у кнопок экранов до трека (T110y1); размер ведёт
-                // UpdatePauseMenuLayout по слотам StripMath.Slots(4, W, H, false)
+                // UpdatePauseMenuLayout по слотам StripMath.Slots(4, W, H, false). Команду объявляет
+                // кнопка (T111f5d2p): Press несёт цель, Submit — только вид (T111f5d2p); мышь и
+                // жест ведёт таблица переходов, своего обработчика нет
                 var button = TargetButtons.MakeBandButton(
                     pauseHandlers[i].Text, 287.7, StripMath.BandHeightFrac * 780.0);
-                button.Click += pauseHandlers[i].Event;
+                FlowDecl.SetKind(button, pauseHandlers[i].Kind);
+                if (pauseHandlers[i].Target != null)
+                {
+                    FlowDecl.SetTarget(button, pauseHandlers[i].Target!);
+                }
+
                 _pauseMenuButtons[i] = button;
                 _pauseMenuBand.Children.Add(button);
             }
