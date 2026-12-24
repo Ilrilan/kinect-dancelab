@@ -3,7 +3,7 @@
 // читатель даёт шаг, которого у экрана нет, — InvalidOperationException; вид без строки
 // на состоянии («Старт») — отказ xUnit. Окно без Show, по образцу
 // MainWindowFlowWiringTests: SetUiMode и ShowPreGame частными методами, вид полем
-// preGame отражением; экран кормится тем же путём, каким его кормит каталог состояний
+// preGame напрямую; экран кормится тем же путём, каким его кормит каталог состояний
 // (GestureTargetsTree, «Параметры сцены»).
 
 using System;
@@ -23,7 +23,7 @@ namespace DanceLab.View.Tests
     public class PreGameStepRowsCoverageTests
     {
         /// <summary>Окно в тестовом хосте, в игровом оформлении и на ступени PreGame,
-        /// без Show; вид — поле preGame отражением.</summary>
+        /// без Show; вид — поле preGame напрямую.</summary>
         private static MainWindow WindowInGame(out PreGameChrome preGame)
         {
             var window = new MainWindow(new Options());
@@ -31,8 +31,7 @@ namespace DanceLab.View.Tests
                 .Invoke(window, new object[] { UiMode.Game });
             typeof(MainWindow).GetMethod("ShowPreGame", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(window, new object[] { true });
-            preGame = (PreGameChrome)typeof(MainWindow).GetField(
-                "preGame", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            preGame = window.preGame;
             return window;
         }
 

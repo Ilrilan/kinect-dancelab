@@ -4,7 +4,6 @@
 // с командой Press имеет строку таблицы на состоянии (экран, шаг); каждый названный
 // вид строки имеет строку на том же состоянии. Поведение игры не меняет.
 
-using System.Reflection;
 using DanceLab.Core.Flow;
 using PlayerTrial;
 using Xunit;
@@ -27,8 +26,7 @@ namespace DanceLab.View.Tests
 
             window.machine.Jump(FlowState.PreGame(screen, step));
 
-            var preGame = (PreGameChrome)typeof(MainWindow).GetField(
-                "preGame", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            var preGame = window.preGame;
             var gestureRoot = preGame.GestureRoot;
             if (gestureRoot == null)
             {
