@@ -8,11 +8,12 @@
 // положения «Ракурса»; их события остались без подъёмов и объявлений (PreGameChrome.cs),
 // подписки сняты. T111f5d2i: подписка RecordOpened снята — карточка записи объявляет команду
 // Record.Open тем же путём, что кнопки; подъёмов события нет (объявление снято).
-// Остались подписки TakeSelected, SpeedSelected и ViewCameraSelected: подъёмы живы
-// (ряды исполнений без соседа, ступени скорости, ряд-исполнение внутри
-// PickCardViewAndClose). Подписка RecommendationOpened снята (T111f5d2zb2): строка
-// рекомендаций — команда Recommend.Open, то же действие зовёт регистрация
-// RecommendOpenPrefix.
+// Подписка TakeSelected снята (T111f5d2z): единственный подъём был в мёртвом StepTake,
+// выбор соседнего исполнения на карточке — команда таблицы (T111f5d2d). Остались
+// подписки SpeedSelected и ViewCameraSelected: подъёмы живы (ступени скорости,
+// ряд-исполнение внутри PickCardViewAndClose). Подписка RecommendationOpened снята
+// (T111f5d2zb2): строка рекомендаций — команда Recommend.Open, то же действие зовёт
+// регистрация RecommendOpenPrefix.
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
@@ -49,7 +50,6 @@ namespace PlayerTrial
             // подписка RecordOpened снята (T111f5d2i): карточка записи — команда Record.Open,
             // тело зовёт регистрация RecordOpenPrefix; из библиотеки берётся запомненное
             // исполнение связки (T95, раздел 5)
-            preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7): «‹»/«›» без соседа остаются действиями (T111f5d2d)
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Records); // «Назад» карточки и шапки ведут к записям стиля (S145)
             // подписка StartRequested снята (T111f5d2d): «Старт» — команда Record.Start, тело
             // зовёт регистрация RecordStart (node.StartFromCard); объявление события снято
@@ -66,12 +66,6 @@ namespace PlayerTrial
             // зовут регистрации RegisterRecordFlowActions; объявления событий сняты.
             preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
             preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc): продолжение PickCardViewAndClose вида — команды Camera.Pick (T111f5d2d)
-        }
-
-        private void SubscribeRecordRecommendFlow()
-        {
-            // подписка RecommendationOpened снята (T111f5d2zb2): строка рекомендаций —
-            // команда Recommend.Open, тело зовёт регистрация RecommendOpenPrefix
         }
 
         /// <summary>Тело команд Record.Open и Recommend.Open (регистрации RecordOpenPrefix

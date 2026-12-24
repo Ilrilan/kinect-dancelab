@@ -1669,13 +1669,11 @@ namespace PlayerTrial
             SubscribeSceneParamsFlow();
             SubscribeMiscSettingsFlow();
             SubscribeSceneSetupFlow();
-            SubscribeLoginPlayersFlow();
             SubscribeProfilesEditFlow();
 
             // локальная модель советов и раздел «Что потренировать дальше» (trial-history,
             // разделы 5-6, T103d2b); отладка клиента идёт и из фоновых потоков — в поток интерфейса
             advisor = new AdvisorClient(RepoRoot(), AdvisorDebug);
-            SubscribeRecordRecommendFlow();
             SubscribeProfilesHistoryFlow();
 
             // Кнопки игрового экрана объявляют команды сами (T111f5d2p): мышь и жест ведёт

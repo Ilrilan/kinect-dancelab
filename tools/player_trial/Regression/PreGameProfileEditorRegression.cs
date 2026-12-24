@@ -41,7 +41,7 @@ namespace PlayerTrial
             window.preGame.Show(PreGameScreen.Profile);
             var anyaBefore = window.profiles.Profiles.First(p => p.Name == "Аня");
             var versionsBefore = anyaBefore.Versions.Count;
-            window.RemeasureProfileIdForChecks = anyaBefore.Id; // как «Перезаписать мерки» (RitualRequested)
+            window.RemeasureProfileIdForChecks = anyaBefore.Id; // как «Перезаписать мерки» (команда Ritual.RemeasureMeasures)
             window.ShowLogin();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Login, "перезапись мерок открывает экран входа",
                 "screen=" + window.preGame.CurrentScreen);

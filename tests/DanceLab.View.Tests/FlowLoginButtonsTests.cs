@@ -148,7 +148,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(ж) Действие Ritual.RemeasureMeasures берёт id редактируемого профиля
-        /// из вида: EditingProfileId — тот же, что несло событие RitualRequested.</summary>
+        /// из вида (editingProfileId).</summary>
         [Fact]
         public void RemeasureAction_TakesProfileIdFromView()
         {

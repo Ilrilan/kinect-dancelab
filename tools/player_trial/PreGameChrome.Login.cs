@@ -78,8 +78,8 @@ namespace PlayerTrial
         /// <summary>Карточка создания открыта для места входа вдвоём (trial-duel, раздел 4, T107c3).</summary>
         public bool LoginDuoCreateMode => loginDuoCreateMode;
         /// <summary>Идентификатор редактируемого профиля для действия Ritual.RemeasureMeasures
-        /// (T111f5d2e): тот же id, что событие RitualRequested несёт окну (Profiles.cs, SaveEditor);
-        /// действие окна зовёт это свойство, потому что id знает вид (editingProfileId).</summary>
+        /// (T111f5d2e): действие окна зовёт это свойство, потому что id знает вид
+        /// (editingProfileId).</summary>
         internal string? EditingProfileId => editingProfileId;
         /// <summary>Ставит флаг «карточка создания для места входа вдвоём» (trial-duel, раздел 4,
         /// T107c3); окно снимает его вместе с duoSlotCreating.</summary>

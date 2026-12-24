@@ -896,9 +896,6 @@ namespace PlayerTrial
             public List<RecordEntry> Takes = new List<RecordEntry>();
         }
 
-        /// <summary>Кнопка ряда «Исполнение» на карточке записи: Seq выбранного исполнения (T95, раздел 7).</summary>
-        public event Action<string>? TakeSelected;
-
         /// <summary>Кнопка ступени ряда «Скорость» на карточке записи (S92, T93): значение ступени.</summary>
         public event Action<double>? SpeedSelected;
 
@@ -910,15 +907,6 @@ namespace PlayerTrial
 
         /// <summary>«Назад» на экране профиля (S67, T71).</summary>
         public event Action? ProfileClosed;
-
-        /// <summary>«Перезаписать мерки» на экране профиля: идентификатор профиля (S67, T71).</summary>
-        public event Action<string?>? RitualRequested;
-
-        // Подъёмов нет (T111f5d2zb2): «Перезаписать мерки» редактора подаёт команду
-        // Ritual.RemeasureMeasures, тело зовёт регистрация окна. Объявление живёт до задачи
-        // чистки z (T111f5d2z) вместе с держателем, подпиской в MainWindow.Flow.Login.cs;
-        // компиляцию держит читатель поля события ниже (CS0067 как ошибка).
-        internal bool HasRitualRequestedSubscribers => RitualRequested != null;
 
         /// <summary>«Это я» на входе: профиль из последнего SetRitual (S58, T72a).</summary>
         public event Action? LoginAccepted;

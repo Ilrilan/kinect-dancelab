@@ -314,8 +314,8 @@ namespace PlayerTrial
             return GameStyle.MakeText(text, 0.028 * LayoutHeight, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
         }
         /// <summary>Кнопки исполнений «‹»/«›» (S145, T109lc): на первом исполнении «‹» выключена,
-        /// на последнем «›»; шаг зовёт TakeSelected с Seq соседнего исполнения — тот же путь, что
-        /// прежние кнопки ряда исполнений (T95, раздел 7).</summary>
+        /// на последнем «›»; выбор соседнего исполнения подаёт команда таблицы (T111f5d2d),
+        /// как у прежних кнопок ряда исполнений (T95, раздел 7).</summary>
         private void ApplyTakeSteps()
         {
             var index = TakeIndex();
@@ -330,19 +330,6 @@ namespace PlayerTrial
                 takeNextButton.IsEnabled = index >= 0 && index < takes.Count - 1;
                 takeNextButton.Opacity = takeNextButton.IsEnabled ? 1.0 : 0.4;
             }
-        }
-        /// <summary>Шаг по исполнениям: соседнее по порядку списка, за границей ничего.
-        /// Осталось для выключенных кнопок ряда: соседа нет, цели команды нет.</summary>
-        private void StepTake(int direction)
-        {
-            var index = TakeIndex();
-            var next = index + direction;
-            if (index < 0 || next < 0 || next >= takes.Count)
-            {
-                return;
-            }
-
-            TakeSelected?.Invoke(takes[next].Seq); // карточку перестраивает окно (OpenRecord)
         }
         /// <summary>Номер текущего исполнения в списке; нет — −1.</summary>
         private int TakeIndex()

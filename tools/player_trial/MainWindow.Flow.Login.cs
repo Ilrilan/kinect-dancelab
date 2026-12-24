@@ -5,11 +5,13 @@
 // первых строк блока. T111f5d2a3: те же тела зовут регистрации действий таблицы
 // (RegisterLoginFlowActions). T111f5d2e: подписки DuoPlayRequested, DuoSoloRequested,
 // DuoSlotAccepted, DuoSlotProfile, DuoSlotNewProfile и DuoJoinRequested сняты: единственные
-// подъёмы были на кнопках, те подают команды таблицы; LoginAccepted, RitualRequested,
+// подъёмы были на кнопках, те подают команды таблицы; LoginAccepted,
 // DuoAnswerRequested, DuoConfirmRequested и DuoDeclineRequested остались (кивки,
 // покачивания, голос). T111f5d2z1: подписка PlayersCountSelected снята, единственные
 // подъёмы были на кнопках «Один»/«Вдвоём» карточки записи, те объявляют команды
-// Players.Count:1/2 (действие то же в реестре ниже).
+// Players.Count:1/2 (действие то же в реестре ниже). T111f5d2z: подписка
+// RitualRequested снята: подъёмов нет, «Перезаписать мерки» редактора подаёт команду
+// Ritual.RemeasureMeasures, тело то же (реестр ниже).
 using System;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
@@ -44,7 +46,6 @@ namespace PlayerTrial
         private void SubscribeLoginFlow()
         {
             preGame.LoginAccepted += EnterAsCurrentProfile; // «Это я» на входе (S60, S61, T72b)
-            preGame.RitualRequested += id => RemeasureMeasures(id); // «Перезаписать мерки» на профиле (S67, T72b); «Повторить» на входе больше нет (trial-scene S111, T109s)
         }
 
         private void SubscribeLoginDuoFlow()
@@ -56,13 +57,6 @@ namespace PlayerTrial
             preGame.DuoAnswerRequested += yes => ApplyDuoAnswer(null, yes); // голос «да»/«нет» на входе вдвоём: ответ без места (T110aa, S23)
             preGame.DuoConfirmRequested += EnterDuoMode; // «Да, вдвоём» вопроса входа (trial-duel-change, T110z1): кивок зовёт событие
             preGame.DuoDeclineRequested += DeclineDuoConfirm; // «Нет, один» вопроса входа: отказ запоминается, вопрос скрыт (T110z1, S13); покачивание зовёт событие
-        }
-
-        private void SubscribeLoginPlayersFlow()
-        {
-            // подписка PlayersCountSelected снята (T111f5d2z1): единственные подъёмы были на
-            // кнопках «Один»/«Вдвоём» карточки записи, те объявляют команды Players.Count:1/2;
-            // действие то же (реестр ниже, Targets.PlayersCountPrefix)
         }
 
         /// <summary>Тело подписки LoginAccepted (T111f5d2a3): есть ритуальный профиль —
@@ -80,8 +74,9 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Тело подписки RitualRequested (T111f5d2a3); id редактируемого профиля
-        /// знает вид (editingProfileId, PreGameChrome.cs:534).</summary>
+        /// <summary>Тело команды Ritual.RemeasureMeasures (T111f5d2z; прежде — тело подписки
+        /// RitualRequested, T111f5d2a3); id редактируемого профиля знает вид
+        /// (editingProfileId).</summary>
         private void RemeasureMeasures(string? id)
         {
             remeasureProfileId = id;
@@ -131,7 +126,7 @@ namespace PlayerTrial
         // Явные реализации узла семейства Login (T111f5d2a3): переход к методам окна.
         void ILoginFlowNode.ShowScreen(PreGameScreen screen) => preGame.Show(screen);
         void ILoginFlowNode.EnterAsCurrentProfile() => EnterAsCurrentProfile();
-        void ILoginFlowNode.RemeasureMeasures() => RemeasureMeasures(preGame.EditingProfileId); // id редактируемого профиля знает вид (T111f5d2e): тот же, что несёт RitualRequested
+        void ILoginFlowNode.RemeasureMeasures() => RemeasureMeasures(preGame.EditingProfileId); // id редактируемого профиля знает вид (T111f5d2e, editingProfileId)
         void ILoginFlowNode.EnterDuo() => EnterDuo();
         void ILoginFlowNode.EnterSolo(PlayerSide side) => EnterSolo(side);
         void ILoginFlowNode.AcceptDuoSlot(PlayerSide side) => AcceptDuoSlot(side);

@@ -323,7 +323,7 @@ namespace PlayerTrial
             preGame.SetTakes(TakesOf(entry), entry);
             preGame.Show(PreGameScreen.Record);
             preGame.SetSpeed(speedFactor); // подсветка ряда «Скорость» на карточке (S92, T93)
-            UpdateCardViewCamera(); // строка «Ракурс» карточки по исполнению cardSeq (раздел 13, T108c); смена исполнения (TakeSelected) идёт тем же путём
+            UpdateCardViewCamera(); // строка «Ракурс» карточки по исполнению cardSeq (раздел 13, T108c)
         }
         /// <summary>Исполнения связки записи (T95, раздел 5): тот же стиль, класс и номер,
         /// порядок CompareTakes — с видео сначала, затем по номеру танцора, затем по имени.
