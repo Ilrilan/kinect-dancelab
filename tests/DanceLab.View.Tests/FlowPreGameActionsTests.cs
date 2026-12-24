@@ -34,6 +34,7 @@ namespace DanceLab.View.Tests
             public void DancePreview() => Note("DancePreview");
             public void BackToLibrary() => Note("BackToLibrary");
             public void PickCardView(int number) => Note("PickCardView:" + number);
+            public void PickCardViewAndClose(int number) => Note("PickCardViewAndClose:" + number);
             public void PickSecondView(int number) => Note("PickSecondView:" + number);
             public void SetViewsCount(int count) => Note("SetViewsCount:" + count);
             public void BackToCameraMainRow() => Note("BackToCameraMainRow");
@@ -180,7 +181,7 @@ namespace DanceLab.View.Tests
             Execute(actions, Targets.ViewsCount(2));
             Execute(actions, Targets.RecommendOpen("s3"));
             Execute(actions, Targets.RecordDance); // константа семейства: ввидовой Show
-            AssertCalls(node, "OpenRecordFromLibrary:s1", "OpenRecordFromCard:s2", "PickCardView:3",
+            AssertCalls(node, "OpenRecordFromLibrary:s1", "OpenRecordFromCard:s2", "PickCardViewAndClose:3",
                 "PickSecondView:1", "SetViewsCount:2", "OpenRecordFromLibrary:s3", "ShowScreen:Styles");
         }
 

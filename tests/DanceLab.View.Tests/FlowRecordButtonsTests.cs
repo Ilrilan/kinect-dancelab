@@ -1,13 +1,12 @@
 // T111f5d2d (семейство Record): безоконные проверки кнопок, ставших командами таблицы
 // (specs/player/trial-architecture.md, T111f5d2d, пункт d): у переведённой кнопки объявлена
 // команда Press с целью из Targets.PreGame.Record и нет ни жест-действия (Gesture.SetAction),
-// ни своего обработчика. Командами стали только внутри-видовые переходы без событий:
-// «Ракурс ›» (Record.Camera), «Ракурсы ›» (Camera.Views), «Основной ›» (Camera.Main).
-// Событийные кнопки остались действиями: подъёмы событий живы, иначе объявления в
-// PreGameChrome.cs остались бы без использования (CS0067 при TreatWarningsAsErrors),
-// снимать объявления запрещено брифом. Факты 4-7 фиксируют состояние «осталась действием»,
-// чтобы случайное появление команды без снятия подъёма ловилось тестом. Экраны строятся
-// в потоке STA без окна (StaRunner), как в BandCommandTests и LayoutBandRecordsTests.
+// ни своего обработчика. Команды несут «Старт», «Ракурс ›», кнопки показа, число ракурсов,
+// положения «Ракурса» и угловые кнопки, «‹»/«›» исполнений с соседом (ряд строит
+// SetContentRow, ветка команд по образцу PauseBandLayout.PlacePauseBand). Кнопка «‹» без
+// соседа остаётся действием-заглушкой (факт 8). Карточка записи на «Записях» остаётся
+// событием: её переводит отдельная задача ввода. Экраны строятся в потоке STA без окна
+// (StaRunner), как в BandCommandTests и LayoutBandRecordsTests.
 
 using System;
 using System.Collections.Generic;
@@ -23,8 +22,8 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Кнопки семейства Record (T111f5d2d): внутри-видовые переходы несут команды
-    /// FlowDecl, событийные кнопки несут действия, как прежде.</summary>
+    /// <summary>Кнопки семейства Record (T111f5d2d): полоса, ряд исполнений и «Ракурс» несут
+    /// команды FlowDecl; цели совпадают с таблицей владельцев.</summary>
     public class FlowRecordButtonsTests
     {
         /// <summary>Запись каталога для карточки (S145): конструктор без носителя.</summary>
@@ -90,10 +89,10 @@ namespace DanceLab.View.Tests
             Assert.NotNull(Gesture.GetAction(button));
         }
 
-        /// <summary>1. Карточка записи: «Ракурс ›» — команда Record.Camera без жест-действия;
-        /// «Старт» осталась действием (StartRequested жив).</summary>
+        /// <summary>1. Карточка записи: «Ракурс ›» — команда Record.Camera, «Старт» —
+        /// команда Record.Start, обе без жест-действия и своего обработчика.</summary>
         [Fact]
-        public void RecordScreen_CameraButton_Command_StartStaysAction()
+        public void RecordScreen_CameraAndStartButtons_Commands()
         {
             StaRunner.Run(() =>
             {
@@ -101,15 +100,56 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.Record);
                 chrome.SetRecord(Entry("gLO_sBM_cAll_d14"));
                 AssertCommand(ButtonByText(chrome, "Ракурс ›"), Targets.RecordCamera);
-                AssertAction(ButtonByText(chrome, "Старт"));
+                AssertCommand(ButtonByText(chrome, "Старт"), Targets.RecordStart);
             });
         }
 
-        /// <summary>2. «Ракурс», страница 2 основного ряда: «Ракурсы ›» — команда Camera.Views;
-        /// положение основного ряда остаётся действием (выбор закрывает экран на карточку,
-        /// действие регистрации Show не зовёт).</summary>
+        /// <summary>2. Предложение показа: «Посмотреть» и «Сразу танцевать» — команды
+        /// Preview.Watch и Preview.Dance.</summary>
         [Fact]
-        public void CameraScreen_ViewsCorner_Command_MainRowPosition_StaysAction()
+        public void PreviewOffer_Buttons_Commands()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = new PreGameChrome();
+                chrome.Show(PreGameScreen.PreviewOffer);
+                AssertCommand(ButtonByText(chrome, "Посмотреть"), Targets.PreviewWatch);
+                AssertCommand(ButtonByText(chrome, "Сразу танцевать"), Targets.PreviewDance);
+            });
+        }
+
+        /// <summary>3. «Показ закончен»: «Танцевать» и «К трекам» — команды PreviewDone.Dance
+        /// и PreviewDone.Library.</summary>
+        [Fact]
+        public void PreviewDone_Buttons_Commands()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = new PreGameChrome();
+                chrome.Show(PreGameScreen.PreviewDone);
+                AssertCommand(ButtonByText(chrome, "Танцевать"), Targets.PreviewDoneDance);
+                AssertCommand(ButtonByText(chrome, "К трекам"), Targets.PreviewDoneLibrary);
+            });
+        }
+
+        /// <summary>4. «Ракурсы эталона»: «Один ракурс» и «Два ракурса» — команды
+        /// Views.Count:1 и Views.Count:2.</summary>
+        [Fact]
+        public void ViewsScreen_CountButtons_Commands()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = new PreGameChrome();
+                chrome.Show(PreGameScreen.Views);
+                AssertCommand(ButtonByText(chrome, "Один ракурс"), Targets.ViewsCount(1));
+                AssertCommand(ButtonByText(chrome, "Два ракурса"), Targets.ViewsCount(2));
+            });
+        }
+
+        /// <summary>5. «Ракурс», страница 2 основного ряда: «Ракурсы ›» — команда
+        /// Camera.Views; положение основного ряда — команда Camera.Pick:6.</summary>
+        [Fact]
+        public void CameraScreen_ViewsCorner_AndPosition_Commands()
         {
             StaRunner.Run(() =>
             {
@@ -118,14 +158,14 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.Camera);
                 chrome.TurnCameraPage(1);
                 AssertCommand(ButtonByText(chrome, "Ракурсы ›"), Targets.CameraViews);
-                AssertAction(ButtonByText(chrome, "6"));
+                AssertCommand(ButtonByText(chrome, "6"), Targets.CameraPick(6));
             });
         }
 
-        /// <summary>3. «Ракурс», ряд второго ракурса: «Основной ›» — команда Camera.Main;
-        /// положения второго ряда остаются действиями (SecondViewSelected жив).</summary>
+        /// <summary>6. «Ракурс», ряд второго ракурса: «Основной ›» — команда Camera.Main;
+        /// положение второго ряда — команда Camera.Second:6.</summary>
         [Fact]
-        public void CameraSecondRow_MainCorner_Command_PositionsStayActions()
+        public void CameraSecondRow_CornerAndPositions_Commands()
         {
             StaRunner.Run(() =>
             {
@@ -136,66 +176,48 @@ namespace DanceLab.View.Tests
                 chrome.OpenSecondRow();
                 chrome.TurnCameraPage(1);
                 AssertCommand(ButtonByText(chrome, "Основной ›"), Targets.CameraMain);
-                AssertAction(ButtonByText(chrome, "6"));
+                AssertCommand(ButtonByText(chrome, "6"), Targets.CameraSecond(6));
             });
         }
 
-        /// <summary>4. Предложение показа: «Посмотреть» и «Сразу танцевать» остались
-        /// действиями (подъёмы PreviewWatchSelected и PreviewDanceSelected живы).</summary>
+        /// <summary>7. Ряд исполнений с соседями с обеих сторон: «‹» и «›» — команды
+        /// Record.Take:Seq соседа на момент сборки ряда.</summary>
         [Fact]
-        public void PreviewOffer_Buttons_StayActions()
+        public void TakeRow_WithNeighbors_Commands()
         {
             StaRunner.Run(() =>
             {
                 var chrome = new PreGameChrome();
-                chrome.Show(PreGameScreen.PreviewOffer);
-                AssertAction(ButtonByText(chrome, "Посмотреть"));
-                AssertAction(ButtonByText(chrome, "Сразу танцевать"));
+                chrome.Show(PreGameScreen.Record);
+                chrome.SetRecord(Entry("gLO_sBM_cAll_d15"));
+                chrome.SetTakes(
+                    new List<RecordEntry> { Entry("gLO_sBM_cAll_d14"), Entry("gLO_sBM_cAll_d15"), Entry("gLO_sBM_cAll_d16") },
+                    Entry("gLO_sBM_cAll_d15"));
+                var prev = ButtonByText(chrome, "‹");
+                var next = ButtonByText(chrome, "›");
+                AssertCommand(prev, Targets.RecordTake("gLO_sBM_cAll_d14"));
+                AssertCommand(next, Targets.RecordTake("gLO_sBM_cAll_d16"));
+                Assert.True(prev.IsEnabled && next.IsEnabled, "кнопки с соседями включены");
             });
         }
 
-        /// <summary>5. «Показ закончен»: «Танцевать» и «К трекам» остались действиями
-        /// (подъёмы PreviewDoneDanceSelected и PreviewDoneLibrarySelected живы).</summary>
+        /// <summary>8. Ряд исполнений без предыдущего: «‹» выключена и остаётся действием
+        /// (цели команды нет), «›» — команда Record.Take:Seq соседа.</summary>
         [Fact]
-        public void PreviewDone_Buttons_StayActions()
-        {
-            StaRunner.Run(() =>
-            {
-                var chrome = new PreGameChrome();
-                chrome.Show(PreGameScreen.PreviewDone);
-                AssertAction(ButtonByText(chrome, "Танцевать"));
-                AssertAction(ButtonByText(chrome, "К трекам"));
-            });
-        }
-
-        /// <summary>6. «Ракурсы эталона»: «Один ракурс» и «Два ракурса» остались действиями
-        /// (подъём ViewsCountSelected жив); «Второй ›» — действие, цели в таблице нет.</summary>
-        [Fact]
-        public void ViewsScreen_CountButtons_StayActions()
-        {
-            StaRunner.Run(() =>
-            {
-                var chrome = new PreGameChrome();
-                chrome.Show(PreGameScreen.Views);
-                AssertAction(ButtonByText(chrome, "Один ракурс"));
-                AssertAction(ButtonByText(chrome, "Два ракурса"));
-            });
-        }
-
-        /// <summary>7. Кнопки исполнений «‹»/«›» ряда карточки остаются действиями (T111f5d2d):
-        /// ряд строит SetContentRow, команд на элементах ряда он не ставит.</summary>
-        [Fact]
-        public void TakeButtons_ContentRow_StayActions()
+        public void TakeRow_WithoutPrev_PrevStaysAction_NextCommand()
         {
             StaRunner.Run(() =>
             {
                 var chrome = new PreGameChrome();
                 chrome.Show(PreGameScreen.Record);
                 chrome.SetRecord(Entry("gLO_sBM_cAll_d14"));
-                chrome.SetTakes(new List<RecordEntry> { Entry("gLO_sBM_cAll_d14"), Entry("gLO_sBM_cAll_d15") },
+                chrome.SetTakes(
+                    new List<RecordEntry> { Entry("gLO_sBM_cAll_d14"), Entry("gLO_sBM_cAll_d15") },
                     Entry("gLO_sBM_cAll_d14"));
-                AssertAction(ButtonByText(chrome, "‹"));
-                AssertAction(ButtonByText(chrome, "›"));
+                var prev = ButtonByText(chrome, "‹");
+                AssertAction(prev);
+                Assert.False(prev.IsEnabled, "«‹» без соседа выключена");
+                AssertCommand(ButtonByText(chrome, "›"), Targets.RecordTake("gLO_sBM_cAll_d15"));
             });
         }
     }

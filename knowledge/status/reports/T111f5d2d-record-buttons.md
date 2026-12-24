@@ -1,82 +1,96 @@
 # T111f5d2d, часть record: кнопки семейства подают команды напрямую
 
 Копия: C:/work/dancelab-wt/s49-record, ветка s49-record. Дата: 24.12.2026.
+Шаг 1 (три внутри-видовых перехода «Ракурс ›», «Ракурсы ›», «Основной ›» и ветка
+инфраструктуры CameraRowsBuilder) влит в основную ветку; ниже итог всей задачи вместе
+с продолжением (снятие противоречия брифа ведущим).
 
 ## Подтверждено
 
-Переведены только внутри-видовые переходы без событий. Таблица (кнопка, файл:строка,
-цель, было, стало):
+Таблица шага 2 (кнопка, цель, было, стало):
 
-| Кнопка | Файл:строка | Цель | Было | Стало |
-|---|---|---|---|---|
-| «Ракурс ›» | PreGameChrome.Card.cs:252 | Record.Camera | Show(PreGameScreen.Camera) локальной функцией | BandItem Press, обработчик снят; Show зовёт регистрация RecordCamera |
-| «Ракурсы ›» | PreGameChrome.Camera.cs:148 | Camera.Views | Show(PreGameScreen.Views) делегатом | BandItem Press, делегат снят; Show зовёт регистрация CameraViews |
-| «Основной ›» | PreGameChrome.Camera.cs:149 | Camera.Main | вызов private BackToCameraMainRow | BandItem Press; возврат зовёт регистрация CameraMain (preGame.CameraRowBack, та же ветка: кнопка живёт только во втором ряду) |
+| Кнопка | Цель | Было | Стало |
+|---|---|---|---|
+| «Старт» | Record.Start | BandItem с действием (Begin: StartRequested?.Invoke), Card.cs:251 | BandItem Press, обработчик снят |
+| «Посмотреть» | Preview.Watch | BandItem с действием (PreviewWatchSelected), Card.cs:388 | BandItem Press |
+| «Сразу танцевать» | Preview.Dance | тот же блок, Card.cs:389 | BandItem Press |
+| «Танцевать» («Показ закончен») | PreviewDone.Dance | BandItem с действием (PreviewDoneDanceSelected), Card.cs:414 | BandItem Press |
+| «К трекам» («Показ закончен») | PreviewDone.Library | BandItem с действием (PreviewDoneLibrarySelected), Card.cs:415 | BandItem Press |
+| «Один ракурс» / «Два ракурса» | Views.Count:1 / Views.Count:2 | BandItem с действием (ViewsCountSelected), Camera.cs:98 через BuildViewsItems | BandItem Press, строитель Targets.ViewsCount |
+| Положения второго ряда | Camera.Second:n | BandItem с действием (SecondViewSelected), Camera.cs:135 | BandItem Press, строитель Targets.CameraSecond |
+| Положения основного ряда | Camera.Pick:n | BandItem с действием (ViewCameraSelected + Show(Record)), Camera.cs:135 | BandItem Press; регистрация CameraPickPrefix переведена на новый метод узла PickCardViewAndClose (MainWindow.Flow.Record.cs:98) |
+| «‹» / «›» исполнений с соседом | Record.Take:Seq | BandItem с действием (StepTake), Card.cs:285-290 | BandItem Press, строитель Targets.RecordTake; цель есть сосед на момент сборки ряда |
+| «‹» без соседа | нет | BandItem с действием StepTake | осталось прежним действием: кнопка выключена (ApplyTakeSteps), StepTake за границей ничего не делает |
 
-Подписки: ни одна не снята, у каждого события остался подъём (проверка поиском по
-ASCII-именам в tools/player_trial и tests/DanceLab.View.Tests). Методы-тела регистраций
-T111f5d2a3 не менялись (git diff MainWindow.Flow.Record.cs: изменены только комментарии,
-тела RegisterRecordFlowActions и IRecordFlowNode без изменений).
+Пункт 3 продолжения: в IRecordFlowNode добавлен PickCardViewAndClose(int)
+(MainWindow.Flow.Record.cs:33, явная реализация :116 зовёт вид), регистрация
+CameraPickPrefix переведена на него; внутренний метод вида PickCardViewAndClose
+(PreGameChrome.Camera.cs:187) исполняет прежний обработчик кнопки целиком, тело и
+порядок прежние: ViewCameraSelected?.Invoke(number), затем Show(PreGameScreen.Record)
+(S146). Продолжение выбора идёт через живую подписку ViewCameraSelected окна.
 
-Новых фактов: 7 (tests/DanceLab.View.Tests/FlowRecordButtonsTests.cs, точечный прогон
-7/7). Размеры файлов (строки кода, locfile.cjs): Card.cs 457 (было 461), Camera.cs 142
-(было 132), CameraRowsBuilder.cs 157 (было 188), Styles.cs 305 (не правился),
-MainWindow.Flow.Record.cs 81 (не вырос), тест 152.
+Пункт 4: ContentRows.cs добавлен в файлы задачи; в SetContentRow добавлена ветка команд
+по образцу PauseBandLayout.PlacePauseBand (T111f5d2p): FlowDecl.SetKind и SetTarget без
+своего обработчика Click и Gesture.SetAction; using DanceLab.Core.Flow добавлен.
 
-Строки итогов проверки копии (bash /c/work/dancelab/.pm/copy_check.sh s49-record
-f5d2drecord): build exit 0, ошибок 0; Core: Total 978, Failed 0 (Skipped 2, прежние);
-Voice: Total 23, Failed 0 (Skipped 1); Capture: Total 93, Failed 0; View: Total 1243,
-Failed 0 (1236 ожидаемых плюс 7 новых фактов); test exit 0.
+Пункт 1: сняты объявления семи событий в PreGameChrome.cs, у которых не осталось ни
+подъёмов, ни читателей: StartRequested, PreviewWatchSelected, PreviewDanceSelected,
+PreviewDoneDanceSelected, PreviewDoneLibrarySelected, ViewsCountSelected,
+SecondViewSelected. ViewCameraSelected и TakeSelected не снимались: их подъёмы живы
+(PickCardViewAndClose вида и заглушка StepTake).
 
-Сопутствующее (файлы задачи): в CameraRowsBuilder.cs удалены действия-обёртки
-BuildBandItems/BuildViewsItems (после перевода угловых кнопок звонящие клиенты передают
-свои элементы, обёртки потеряли единственных вызывающих), ядра стали internal; вызов
-карточки передаёт элементы напрямую, как BuildPauseBandItems (T111f5d2p).
+Пункт 6: сняты подписки тех же семи событий в MainWindow.Flow.Record.cs. Остались:
+RecordOpened, TakeSelected, LibraryRequested, SpeedSelected, ViewCameraSelected,
+RecommendationOpened (подъёмы живы). Тела регистраций a3, кроме CameraPickPrefix
+(переведён по пункту 3), не менялись.
+
+Пункт 5: карточка записи на «Записях» (PreGameChrome.Styles.cs:326-327, Border, не
+кнопка) остаётся событием, её переводит отдельная задача ввода.
+
+Читатели-тесты: среди tests/DanceLab.View.Tests подписчиков снятых событий и нажатий
+переведённых кнопок подъёмом Click не нашлось (проверка поиском по ASCII-именам и по
+подписям кнопок; попадания только в комментариях и в геометрических тестах). Переведён
+единственный реальный читатель FlowPreGameActionsTests (заглушка узла a3): добавлен член
+PickCardViewAndClose в NodeStub, ожидание вызова в факте RecordBuilders_CallNodeWithSameArgument
+переведено с PickCardView:3 на PickCardViewAndClose:3; суть проверки и число фактов
+сохранены. FlowRecordButtonsTests переписан на 8 фактов: команды всех переведённых
+кнопок (полоса, показ, число ракурсов, положения обоих рядов, ряд исполнений с соседями),
+случай «‹» без соседа (действие и выключена), цели совпадают с Targets. Чтение команды
+в фактах такое же, как у PointerInput (FlowDecl.GetKind/GetTarget), плюс отсутствие
+жест-действия.
+
+Размеры (строки кода, locfile.cjs): PreGameChrome.Card.cs 456 (до задачи 461, не вырос),
+PreGameChrome.Camera.cs 137, ContentRows.cs 149 (было 140), PreGameChrome.cs 985 (было
+992), MainWindow.Flow.Record.cs 76, FlowRecordButtonsTests.cs 173,
+FlowPreGameActionsTests.cs не вырос (199).
+
+Проверка копии: bash /c/work/dancelab/.pm/copy_check.sh s49-record f5d2d2, дважды
+(до и после уложки Card.cs в норму размеров): build exit 0, ошибок 0; Core: Total 978,
+Failed 0 (Skipped 2, прежние); Voice: Total 23, Failed 0 (Skipped 1, прежний); Capture:
+Total 93, Failed 0; View: Total 1244, Failed 0 (1236 прежних плюс 8 фактов
+FlowRecordButtonsTests); test exit 0. Точечный прогон FlowRecordButtonsTests и
+FlowPreGameActionsTests: 18 из 18.
 
 ## Неверно или неточно
 
-1. Главное: перевод событийных кнопок уперся в противоречие брифа. Пункт 1 требует снять
-обработчики (вместе с ними уходят подъёмы событий), пункт 2 требует снять подписки событий
-без подъёмов, пункт 3 запрещает снимать объявления событий в PreGameChrome.cs (это делает
-задача z). Но в Directory.Build.props стоит TreatWarningsAsErrors, и событие без
-использования в своем типе дает ошибку CS0067. Проверено на полном переводе: сборка падала
-с семью ошибками CS0067 (PreGameChrome.cs:906, 915, 918, 922, 925, 1010, 1014).
-Разрешить в своих файлах нельзя: PreGameChrome.cs и Directory.Build.props не входят в
-файлы задачи, держать мертвые подъёмы ради компилятора значит нарушить «поведение не
-меняется» п.4 брифа. Поэтому переведены только три перехода без событий, а семь кнопок
-оставлены как есть: «Старт» (StartRequested), «Посмотреть» (PreviewWatchSelected),
-«Сразу танцевать» (PreviewDanceSelected), «Танцевать» (PreviewDoneDanceSelected),
-«К трекам» (PreviewDoneLibrarySelected), «Один/Два ракурса» (ViewsCountSelected),
-положения второго ряда (SecondViewSelected). Задача z (или решение ведущего) должна либо
-снять эти объявления при переводе (образец: p снял события GameChrome.cs при переводе),
-либо заранее отключить CS0067 для них, либо перевести их в z вместе со снятием.
-2. TakeSelected не переведен и по второй причине: кнопки «‹»/«›» строятся SetContentRow
-(ContentRows.cs:161-168), командные BandItem он не обрабатывает (ставит Click и
-Gesture.SetAction только при Click != null), командная кнопка в ряду была бы мертва для
-мыши и жеста; ContentRows.cs не входит в файлы задачи.
-3. RecordOpened (карточка записи, PreGameChrome.Styles.cs:326-327) не переведен:
-элемент Border, не кнопка. PointerInput видит только Button.Click (PointerInput.cs:37),
-мышь потеряла бы путь; сбор целей жестов требует для некнопок Gesture.GetAction
-(MainWindow.Input.cs:408), карточка выпала бы из целей кивка; регрессия жмет карточку
-через GetAction (PreGameStylesRecordsRegression.cs:166, 236). Все три файла вне задачи.
-4. Положения основного ряда «Ракурса» переведены быть не могут без смены поведения:
-подъем ViewCameraSelected сопровождает Show(PreGameScreen.Record) (Camera.cs, выбор
-закрывает экран, S146), а действие регистрации Camera.Pick: (node.PickCardView) только
-запоминает ракурс (ViewsFeature.cs:736-740); регистрации T111f5d2a3 менять запрещено
-п.4 брифа. Кнопка оставлена как есть, случай описан. Заметка для ведущего: в таблице
-T111f5d2a2-record строка Camera.Pick: объявлена мостом «экран после: Camera», это
-расходится с S146; при переводе кнопки потребуется добавить ShowScreen(Record) в тело
-действия регистрации.
-5. «Второй ›» на экране «Ракурсы эталона» (Camera.cs, OpenSecondRow + Show(Camera)) не
-числится ни в списке брифа, ни в разделе 3 фактов, цели в таблице нет; оставлен действием.
-6. Ожидаемые изменения пути нажатия для переведенных кнопок (санкционировано К3 и
-фактами gesture-paths, выводы 3 и 6): жест по командной кнопке в отладочном оформлении
-ничего не делает; строки журнала flow меняются, базели регрессий перезаписываются в z.
-Прогон с окном своего набора (pregame и др.) после слияния по-прежнему нужен.
+1. Регистрация CameraPickPrefix изменена (разрешено пунктом 3 продолжения): тело звало
+node.PickCardView, теперь зовёт node.PickCardViewAndClose. Прочие регистрации T111f5d2a3
+не менялись (git diff).
+2. ViewCameraSelected и TakeSelected остались объявленными и подписанными (подъёмы живы),
+хотя в списке разрешённых к снятию строк их нет: критерий «не осталось ни подъёмов, ни
+читателей» к ним не применим.
+3. «Второй ›» экрана «Ракурсы эталона» остаётся действием (OpenSecondRow + Show(Camera)):
+цели в таблице нет, в списке продолжения его нет.
+4. Санкционированные смены пути: жест по командным кнопкам в отладочном оформлении ничего
+не делает (К3), строки журнала flow меняются (базели регрессий перезаписывает z).
+Регрессии CatalogRingCardsRegression.cs:100-115 и CatalogBrowseRegression.cs поднимают
+Click на «Старт» и «‹»/«›»: подъём Click на командной кнопке доходит до таблицы через
+PointerInput (handledEventsToo) и исполняет то же действие, на выключенной «‹» остаётся
+без действия, как прежде; прогоны регрессий остаются на слиянии у ведущего.
+5. Ожидание продолжения «View 1243 плюс новые факты» сошлось как 1244: прежние 7 фактов
+шага 1 заменены 8 новыми (число изменилось из-за переработки файла теста).
 
 ## Пропущено
 
-Перевод семи событийных кнопок из списка брифа (п.1 противоречия, см. выше), карточки
-записи и кнопок исполнений (п.2 и п.3 противоречий); остальное выполнено. Прогон с окном
-(pregame/duo/ui/catalog) не запускался: не входит в проверку задачи (copy_check), идет
-при слиянии у ведущего.
+Нет. Карточка записи на «Записях» не пропуск, а решение ведущего: её переводит отдельная
+задача ввода (пункт 5 продолжения).

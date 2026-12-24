@@ -244,18 +244,11 @@ namespace PlayerTrial
                     shownSpeed != null && Math.Abs(stepSpeed - shownSpeed.Value) <= 0.01));
             }
 
-            // «Ракурс ›» — команда таблицы (T111f5d2d): Show(Camera) исполняет зарегистрированное
-            // действие окна (MainWindow.Flow.Record.cs, Record.Camera). «Старт» остаётся
-            // действием: подъём StartRequested жив, иначе объявление события в PreGameChrome.cs
-            // осталось бы без использования (CS0067, TreatWarningsAsErrors); объявления снимает
-            // задача z.
+            // «Ракурс ›» и «Старт» — команды таблицы (T111f5d2d): мышь и жест ведёт таблица
+            // переходов; Show(Camera) и старт исполняют зарегистрированные действия окна
+            // (MainWindow.Flow.Record.cs, Record.Camera и Record.Start)
             items.Add(new BandItem("Ракурс ›", CommandKind.Press, Targets.RecordCamera));
-            void Begin()
-            {
-                StartRequested?.Invoke();
-            }
-
-            items.Add(new BandItem("Старт", (Action)Begin, selected: true));
+            items.Add(new BandItem("Старт", CommandKind.Press, Targets.RecordStart, selected: true));
             SetBand(false, items.ToArray());
             cameraCardButton = bandButtons.Count > RecordSpeedSteps.Length ? bandButtons[RecordSpeedSteps.Length] : null;
             for (var i = 0; i < bandButtons.Count && i < RecordSpeedSteps.Length; i++)
@@ -281,11 +274,18 @@ namespace PlayerTrial
 
             if (takes.Count > 1)
             {
+                // «‹»/«›» — команды таблицы (T111f5d2d): цель — соседнее исполнение на момент
+                // сборки ряда (ряд перестраивается при каждой смене исполнения, SetTakes и
+                // SetRecord); соседа нет — кнопка выключается (ApplyTakeSteps) и остаётся
+                // прежним действием: StepTake за границей ничего не делает
+                var index = TakeIndex();
+                var prevSeq = index > 0 ? takes[index - 1].Seq : null;
+                var nextSeq = index >= 0 && index < takes.Count - 1 ? takes[index + 1].Seq : null;
                 prevItemIndex = rowItems.Count;
-                rowItems.Add(new BandItem("‹", (Action)(() => StepTake(-1))));
+                rowItems.Add(prevSeq != null ? new BandItem("‹", CommandKind.Press, Targets.RecordTake(prevSeq)) : new BandItem("‹", (Action)(() => StepTake(-1))));
                 rowItems.Add(new BandItem(string.Empty, null, TakeLabel())); // подпись «Исполнение N из M» — не цель
                 nextItemIndex = rowItems.Count;
-                rowItems.Add(new BandItem("›", (Action)(() => StepTake(1))));
+                rowItems.Add(nextSeq != null ? new BandItem("›", CommandKind.Press, Targets.RecordTake(nextSeq)) : new BandItem("›", (Action)(() => StepTake(1))));
             }
 
             SetContentRow(rowItems.ToArray());
@@ -329,7 +329,8 @@ namespace PlayerTrial
                 takeNextButton.Opacity = takeNextButton.IsEnabled ? 1.0 : 0.4;
             }
         }
-        /// <summary>Шаг по исполнениям: соседнее по порядку списка, за границей ничего.</summary>
+        /// <summary>Шаг по исполнениям: соседнее по порядку списка, за границей ничего.
+        /// Осталось для выключенных кнопок ряда: соседа нет, цели команды нет.</summary>
         private void StepTake(int direction)
         {
             var index = TakeIndex();
@@ -370,9 +371,11 @@ namespace PlayerTrial
             contentRowButtons.Clear();
             contentRowLabel = null;
             cardsRowElements.Clear();
+            // Кнопки показа — команды таблицы (T111f5d2d): показ и попытку исполняют
+            // зарегистрированные действия окна (MainWindow.Flow.Record.cs)
             SetBand(false,
-                new BandItem("Посмотреть", (Action)(() => PreviewWatchSelected?.Invoke()), selected: true),
-                new BandItem("Сразу танцевать", (Action)(() => PreviewDanceSelected?.Invoke())));
+                new BandItem("Посмотреть", CommandKind.Press, Targets.PreviewWatch, selected: true),
+                new BandItem("Сразу танцевать", CommandKind.Press, Targets.PreviewDance));
             var question = GameStyle.MakeText(
                 "Этот танец вы танцуете впервые. Посмотреть показ?",
                 0.026 * LayoutHeight,
@@ -397,8 +400,8 @@ namespace PlayerTrial
             contentRowLabel = null;
             cardsRowElements.Clear();
             SetBand(false,
-                new BandItem("Танцевать", (Action)(() => PreviewDoneDanceSelected?.Invoke()), selected: true),
-                new BandItem("К трекам", (Action)(() => PreviewDoneLibrarySelected?.Invoke())));
+                new BandItem("Танцевать", CommandKind.Press, Targets.PreviewDoneDance, selected: true),
+                new BandItem("К трекам", CommandKind.Press, Targets.PreviewDoneLibrary));
             var title = GameStyle.MakeText(
                 "Показ закончен",
                 0.03 * LayoutHeight,

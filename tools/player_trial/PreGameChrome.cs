@@ -902,27 +902,11 @@ namespace PlayerTrial
         /// <summary>Кнопка ряда «Исполнение» на карточке записи: Seq выбранного исполнения (T95, раздел 7).</summary>
         public event Action<string>? TakeSelected;
 
-        /// <summary>«Старт» на карточке записи (S66, T69).</summary>
-        public event Action? StartRequested;
-
         /// <summary>Кнопка ступени ряда «Скорость» на карточке записи (S92, T93): значение ступени.</summary>
         public event Action<double>? SpeedSelected;
 
         /// <summary>«Назад» с карточки записи (S66, T69).</summary>
         public event Action? LibraryRequested;
-
-        /// <summary>«Посмотреть» на экране предложения показа (S106, trial-dance-flow.md, T109o2).</summary>
-        public event Action? PreviewWatchSelected;
-
-        /// <summary>«Сразу танцевать» на экране предложения показа (S106, trial-dance-flow.md, T109o2).</summary>
-        public event Action? PreviewDanceSelected;
-
-        /// <summary>«Танцевать» на экране «Показ закончен»: попытка через ожидание начальной позы
-        /// (S106, trial-dance-flow.md, T109o2).</summary>
-        public event Action? PreviewDoneDanceSelected;
-
-        /// <summary>«К трекам» на экране «Показ закончен»: в главное меню (S106, T109o2).</summary>
-        public event Action? PreviewDoneLibrarySelected;
 
         /// <summary>Клик по плашке профиля в шапке (S67, T68).</summary>
         public event Action? ProfileOpened;
@@ -1001,14 +985,6 @@ namespace PlayerTrial
         /// <summary>Выбор положения на экране «Ракурс» (S146, T109lc): номер положения 1-9;
         /// выбор запоминает окно, экран закрывает панель сама.</summary>
         public event Action<int>? ViewCameraSelected;
-
-        /// <summary>Сегмент «1»/«2» строки «Ракурсы эталона» (S130, S134, T109zc): число ракурсов
-        /// 1 или 2; сохранение в хранилище делает окно.</summary>
-        public event Action<int>? ViewsCountSelected;
-
-        /// <summary>Положение в ряду второго ракурса (S132, S134, T109zc): номер положения 1-9 второго
-        /// ракурса; сохранение и подмену источника второго вида делает окно, экран не закрывается.</summary>
-        public event Action<int>? SecondViewSelected;
 
         /// <summary>Панель наставника экрана обучения (S80-S82, T78; раскладка trial-layout-gesture,
         /// «Обучение», T109ze): стоит в корневой сетке слева (колонки 1-2, от ряда 1 до ряда 2),
