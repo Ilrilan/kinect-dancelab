@@ -12,7 +12,7 @@ namespace DanceLab.Core.Flow
     /// цели вида «имя:аргумент» строятся функциями; префиксы с двоеточием — ключи строк
     /// таблицы для составных целей.
     /// </summary>
-    public static class Targets
+    public static partial class Targets
     {
         /// <summary>Кнопка «Плей/Пауза» нижней полосы, клавиша Space.</summary>
         public const string PlayPause = "PlayPause";

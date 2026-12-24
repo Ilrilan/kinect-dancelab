@@ -69,6 +69,22 @@ namespace DanceLab.Core.Flow
                 table.Add(pair.Key, pair.Value);
             }
 
+            // строки Press до игры (T111f5d2a): семейства сливаются сборщиком, результат
+            // вливается в таблицу; у экрана без строк строка создаётся, у остальных ключи
+            // добавляются к существующим; повтор ключа на одном экране — ошибка сборки.
+            // С пустыми наборами семейств таблица прежняя.
+            foreach (var pair in MergePreGameFamilies(PreGameFamilies()))
+            {
+                if (table.ContainsKey(pair.Key))
+                {
+                    table[pair.Key] = MergeScreenRow(pair.Key, table[pair.Key], ScreensFamily, pair.Value, PreGameFamily);
+                }
+                else
+                {
+                    table.Add(pair.Key, pair.Value);
+                }
+            }
+
             foreach (var pair in PlayRows)
             {
                 table.Add(pair.Key, pair.Value);
