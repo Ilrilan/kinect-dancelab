@@ -1,6 +1,9 @@
 // PreGameChrome.Login.cs — экран входа: ритуал, вопросы «вдвоём?», выбор места, кнопки входа, вдвоём.
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Login» в partial-класс, без изменения кода.
+// T111f5d2e: кнопки входа, мест вдвоём, вопроса и ряда «Новый профиль» объявляют команды
+// таблицы (FlowDecl), своих обработчиков Click и действий жеста у них нет; кивки и
+// покачивания (HeadAnswer) и голос ведут события вида, как раньше.
 
 using System;
 using System.Collections.Generic;
@@ -74,6 +77,10 @@ namespace PlayerTrial
         public bool LoginDuoConfirmOffer => loginDuoConfirmOffer && !duoLoginOn && !remeasureMode;
         /// <summary>Карточка создания открыта для места входа вдвоём (trial-duel, раздел 4, T107c3).</summary>
         public bool LoginDuoCreateMode => loginDuoCreateMode;
+        /// <summary>Идентификатор редактируемого профиля для действия Ritual.RemeasureMeasures
+        /// (T111f5d2e): тот же id, что событие RitualRequested несёт окну (Profiles.cs, SaveEditor);
+        /// действие окна зовёт это свойство, потому что id знает вид (editingProfileId).</summary>
+        internal string? EditingProfileId => editingProfileId;
         /// <summary>Ставит флаг «карточка создания для места входа вдвоём» (trial-duel, раздел 4,
         /// T107c3); окно снимает его вместе с duoSlotCreating.</summary>
         public void SetLoginDuoCreateMode(bool on)
@@ -549,7 +556,8 @@ namespace PlayerTrial
         }
         /// <summary>Кнопки результата места под строкой (trial-duel, раздел 4, T107c2): «Это я»
         /// и «Выбрать профиль» при предложении, «Выбрать профиль» и «Новый профиль» без узнавания;
-        /// до конца счёта и с закреплённым профилем ряд пуст.</summary>
+        /// до конца счёта и с закреплённым профилем ряд пуст. Кнопки объявляют команды таблицы
+        /// (T111f5d2e): Duo.SlotAccept:, Duo.SlotProfile:, Duo.SlotNewProfile: со стороной места.</summary>
         private void RebuildDuoExtraRow(StackPanel row, DuoSlotButtons buttons, PlayerSide side)
         {
             row.Children.Clear();
@@ -558,23 +566,24 @@ namespace PlayerTrial
                 : new Thickness(0, 8, 0, 0);
             if (buttons == DuoSlotButtons.Confirm)
             {
-                row.Children.Add(MakeDuoSlotButton("Это я", 180, true, () => DuoSlotAccepted?.Invoke(side)));
-                row.Children.Add(MakeDuoSlotButton("Выбрать профиль", 200, false, () => DuoSlotProfile?.Invoke(side)));
+                row.Children.Add(MakeCommandButton("Это я", 180, true, Targets.DuoSlotAccept(side.ToString())));
+                row.Children.Add(MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
             }
             else if (buttons == DuoSlotButtons.Choose)
             {
-                row.Children.Add(MakeDuoSlotButton("Выбрать профиль", 200, false, () => DuoSlotProfile?.Invoke(side)));
-                row.Children.Add(MakeDuoSlotButton("Новый профиль", 200, false, () => DuoSlotNewProfile?.Invoke(side)));
+                row.Children.Add(MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
+                row.Children.Add(MakeCommandButton("Новый профиль", 200, false, Targets.DuoSlotNewProfile(side.ToString())));
             }
         }
-        /// <summary>Кнопка результата места с промежутком 12, как в ряду кнопок одиночного входа (T107c2).</summary>
-        private Button MakeDuoSlotButton(string text, double width, bool primary, Action onClick)
+        /// <summary>Кнопка с командой таблицы и промежутком 12, как в ряду кнопок входа
+        /// (T107c2; T111f5d2e): ряд мест вдвоём и ряд входа; мышь и жест ведёт таблица,
+        /// своего обработчика нет.</summary>
+        private Button MakeCommandButton(string text, double width, bool primary, string target)
         {
-            var button = primary
-                ? GameStyle.MakePrimaryButton(text, width)
-                : GameStyle.MakeSecondaryButton(text, width);
+            var button = primary ? GameStyle.MakePrimaryButton(text, width) : GameStyle.MakeSecondaryButton(text, width);
             button.Margin = new Thickness(0, 0, 12, 0);
-            button.Click += (s, e) => onClick();
+            FlowDecl.SetKind(button, CommandKind.Press);
+            FlowDecl.SetTarget(button, target);
             return button;
         }
         /// <summary>Полоса прогресса места входа вдвоём — как полоса одиночного входа (T107c).</summary>
@@ -776,21 +785,21 @@ namespace PlayerTrial
                 if (known)
                 {
                     HeadAnswer = (Accept, null); // кивок входит сразу, не дожидаясь двух секунд (S121)
-                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), Accept);
+                    loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
                 }
                 else if (suggest)
                 {
                     HeadAnswer = (Accept, PickProfile); // кивок «Это я», покачивание «Выбрать профиль» (S121)
-                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), Accept);
+                    loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
                     AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
-                    AddLoginButton(GameStyle.MakeSecondaryButton("Новый профиль", 200), OpenNewProfileScreen);
+                    loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: false, Targets.LoginNewProfile));
                 }
                 else
                 {
                     // без совпадения тоже есть ответ головой (T110z4): кивок «Новый профиль»,
                     // покачивание «Выбрать профиль» — те же действия, что у кнопок ряда
                     HeadAnswer = (OpenNewProfileScreen, PickProfile);
-                    AddLoginButton(GameStyle.MakePrimaryButton("Новый профиль", 200), OpenNewProfileScreen);
+                    loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: true, Targets.LoginNewProfile));
                     AddLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), PickProfile);
                 }
             }
@@ -802,7 +811,7 @@ namespace PlayerTrial
                 if (known || suggest)
                 {
                     HeadAnswer = (Accept, suggest ? (Action?)PickProfile : null);
-                    AddLoginButton(GameStyle.MakePrimaryButton("Это я", 180), Accept);
+                    loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
                 }
                 else
                 {
@@ -818,10 +827,11 @@ namespace PlayerTrial
             }
 
             // «Войти вдвоём» (trial-duel, раздел 4, T107c2): счёт одного окончен, в кадре два
-            // человека и больше — режим входа не меняется, кнопка ведёт на вход вдвоём с начала
+            // человека и больше — режим входа не меняется, кнопка ведёт на вход вдвоём с начала;
+            // команда Duo.Join ведёт таблица (T111f5d2e)
             if (duoJoinOffer && !remeasureMode)
             {
-                AddLoginButton(GameStyle.MakeSecondaryButton("Войти вдвоём", 200), () => DuoJoinRequested?.Invoke());
+                loginButtons.Children.Add(MakeCommandButton("Войти вдвоём", 200, primary: false, Targets.DuoJoin));
             }
 
             if (remeasureMode)
@@ -837,18 +847,13 @@ namespace PlayerTrial
             loginButtons.Children.Add(button);
         }
         /// <summary>Кнопка числа игроков ряда 2 (S145, T109lc): вид цели сетки, выбранная на
-        /// акценте; клик и жест зовут PlayersCountSelected.</summary>
+        /// акценте; команда Players.Count:n объявлена цели, мышь и жест ведёт таблица (T111f5d2e).</summary>
         private Button MakePlayersTarget(string title, bool selected, int count)
         {
             var button = TargetButtons.MakeTargetButton(title);
             TargetButtons.MarkTargetSelected(button, selected);
-            void Pick()
-            {
-                PlayersCountSelected?.Invoke(count);
-            }
-
-            button.Click += (s, e) => Pick();
-            Gesture.SetAction(button, Pick);
+            FlowDecl.SetKind(button, CommandKind.Press);
+            FlowDecl.SetTarget(button, Targets.PlayersCount(count));
             return button;
         }
     }

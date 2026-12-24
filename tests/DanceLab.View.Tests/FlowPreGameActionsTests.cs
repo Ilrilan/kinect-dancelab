@@ -48,6 +48,7 @@ namespace DanceLab.View.Tests
             public void EnterDuoMode() => Note("EnterDuoMode");
             public void DeclineDuoConfirm() => Note("DeclineDuoConfirm");
             public void SetPlayersCount(int count) => Note("SetPlayersCount:" + count);
+            public void OpenNewProfileScreen() => Note("OpenNewProfileScreen"); // T111f5d2e: «Новый профиль» ряда входа зовёт метод вида
             public void OpenProfiles() => Note("OpenProfiles");
             public void CloseProfiles() => Note("CloseProfiles");
             public void SaveProfile() => Note("SaveProfile");

@@ -944,27 +944,10 @@ namespace PlayerTrial
         /// отложенная выгрузка при уходе с него (trial-history, раздел 5, T103d2b).</summary>
         public event Action<PreGameScreen>? ScreenShown;
 
-        /// <summary>«Играть вдвоём» на входе (trial-duel, раздел 4, T107c): входит с обоими профилями.</summary>
-        public event Action? DuoPlayRequested;
-
-        /// <summary>«Войти одному» под именем места (trial-duel, раздел 4, T107c): сторона места.</summary>
-        public event Action<PlayerSide>? DuoSoloRequested;
-
-        /// <summary>«Это я» под строкой места (trial-duel, раздел 4, T107c2): предложенный профиль
-        /// закрепляется за местом; сторона места.</summary>
-        public event Action<PlayerSide>? DuoSlotAccepted;
-
-        /// <summary>«Выбрать профиль» под строкой места (trial-duel, раздел 4, T107c2): экран
-        /// профилей, выбранный профиль закрепляется за местом; сторона места.</summary>
-        public event Action<PlayerSide>? DuoSlotProfile;
-
-        /// <summary>«Новый профиль» под строкой места (trial-duel, раздел 4, T107c2): карточка
-        /// создания профиля, сохранённый профиль закрепляется за местом; сторона места.</summary>
-        public event Action<PlayerSide>? DuoSlotNewProfile;
-
-        /// <summary>«Войти вдвоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
-        /// окончен, в кадре два человека и больше; вход вдвоём начинается с начала счёта.</summary>
-        public event Action? DuoJoinRequested;
+        // События «Играть вдвоём», «Войти одному», «Это я» места, «Выбрать профиль» места,
+        // «Новый профиль» места и «Войти вдвоём» сняты (T111f5d2e): единственные подъёмы были
+        // на их кнопках, те объявляют команды таблицы; кивки и покачивания вопросов идут
+        // через DuoConfirmRequested и DuoDeclineRequested, оставленные ниже.
 
         /// <summary>«Да, вдвоём» на вопросе входа (trial-duel-change, T110z1, S1): явное «да» —
         /// вход вдвоём начинается с начала счёта; ведёт окно.</summary>
@@ -1102,9 +1085,6 @@ namespace PlayerTrial
 
         /// <summary>Кнопка микрофона в шапке: голос включается и выключается (S90, T82).</summary>
         public event Action? VoiceToggled;
-
-        /// <summary>«Пропустить» на экране обучения (S80, T78).</summary>
-        public event Action? TutorialSkipRequested;
 
         /// <summary>«Позже» на быстрой проверке сцены (specs/player/trial-scene.md, S114, T109s):
         /// пропуск проверки без записи результата.</summary>
@@ -1593,22 +1573,31 @@ namespace PlayerTrial
             // строкой кнопки результата («Это я», «Выбрать профиль», «Новый профиль», T107c2);
             // ниже «Играть вдвоём» — только когда за обоими местами закреплены профили;
             // панель показывается в UpdateLoginDuo
+            // кнопки мест и «Играть вдвоём» объявляют команды таблицы (T111f5d2e): Duo.Solo:,
+            // Duo.Play; вопрос «Играем вдвоём?» — Duo.Confirm и Duo.Decline; у всех своя цель,
+            // мышь и жест ведёт таблица, своих обработчиков нет; кивки и покачивания ведут
+            // события вида (HeadAnswer в RebuildLoginButtons), как раньше
             duoLeftSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
-            duoLeftSoloButton.Click += (s, e) => DuoSoloRequested?.Invoke(PlayerSide.Left);
+            FlowDecl.SetKind(duoLeftSoloButton, CommandKind.Press);
+            FlowDecl.SetTarget(duoLeftSoloButton, Targets.DuoSolo(PlayerSide.Left.ToString()));
             duoRightSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
-            duoRightSoloButton.Click += (s, e) => DuoSoloRequested?.Invoke(PlayerSide.Right);
+            FlowDecl.SetKind(duoRightSoloButton, CommandKind.Press);
+            FlowDecl.SetTarget(duoRightSoloButton, Targets.DuoSolo(PlayerSide.Right.ToString()));
             duoPlayButton = GameStyle.MakePrimaryButton("Играть вдвоём", 240);
             duoPlayButton.Margin = new Thickness(0, 16, 0, 0);
-            duoPlayButton.Click += (s, e) => DuoPlayRequested?.Invoke();
+            FlowDecl.SetKind(duoPlayButton, CommandKind.Press);
+            FlowDecl.SetTarget(duoPlayButton, Targets.DuoPlay);
 
             // кнопки вопроса «Играем вдвоём?» (trial-duel-change, T110z1): постоянные, как кнопки
-            // мест; клики ведут события один раз, ряд входа перестраивается каждым тиком ритуала
+            // мест; ряд входа перестраивается каждым тиком ритуала, команды у кнопок постоянные
             duoConfirmButton = GameStyle.MakePrimaryButton("Да, вдвоём", 200);
             duoConfirmButton.Margin = new Thickness(0, 0, 12, 0);
-            duoConfirmButton.Click += (s, e) => DuoConfirmRequested?.Invoke();
+            FlowDecl.SetKind(duoConfirmButton, CommandKind.Press);
+            FlowDecl.SetTarget(duoConfirmButton, Targets.DuoConfirm);
             duoDeclineButton = GameStyle.MakeSecondaryButton("Нет, один", 200);
             duoDeclineButton.Margin = new Thickness(0, 0, 12, 0);
-            duoDeclineButton.Click += (s, e) => DuoDeclineRequested?.Invoke();
+            FlowDecl.SetKind(duoDeclineButton, CommandKind.Press);
+            FlowDecl.SetTarget(duoDeclineButton, Targets.DuoDecline);
             duoLeftBar = MakeDuoBar();
             duoRightBar = MakeDuoBar();
             BuildDuoSideRow(duoLeftRow, duoLeftLine, duoLeftSoloButton);
@@ -1690,7 +1679,8 @@ namespace PlayerTrial
             // кнопки ряда 2 (раскладка «Обучение», T109ze): «Пропустить» в колонке 4, учебная
             // кнопка «Нажмите жестом» в колонке 5; обе размером в ячейку, как цели сетки
             var skip = TargetButtons.MakeTargetButton("Пропустить");
-            skip.Click += (s, e) => TutorialSkipRequested?.Invoke();
+            FlowDecl.SetKind(skip, CommandKind.Press); // команда Tutorial.Skip ведёт таблицу (T111f5d2e)
+            FlowDecl.SetTarget(skip, Targets.TutorialSkip);
             tutorialSkipButton = skip;
             var practice = TargetButtons.MakeTargetButton("Нажмите жестом");
             tutorialPracticeButton = practice;

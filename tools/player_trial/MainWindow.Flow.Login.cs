@@ -1,10 +1,13 @@
 // MainWindow.Flow.Login.cs — окно: подписки на события вида семейства Login (T111f5d2,
-// specs/player/trial-architecture.md): вход и дуэт (LoginFeature); «Играть вдвоём», отказ
-// вопроса входа и «Игроки» по экрану кнопки. Строки подписок перенесены из MainWindow.cs
+// specs/player/trial-architecture.md): вход и дуэт (LoginFeature); отказ вопроса входа и
+// «Игроки» по экрану кнопки. Строки подписок перенесены из MainWindow.cs
 // слово в слово; порядок подписок прежний: вызовы методов стоят в MainWindow.cs на местах
 // первых строк блока. T111f5d2a3: те же тела зовут регистрации действий таблицы
-// (RegisterLoginFlowActions); подписки и события не сняты: кнопки видов ещё поднимают
-// события, их переводят следующие задачи семейств.
+// (RegisterLoginFlowActions). T111f5d2e: подписки DuoPlayRequested, DuoSoloRequested,
+// DuoSlotAccepted, DuoSlotProfile, DuoSlotNewProfile и DuoJoinRequested сняты: единственные
+// подъёмы были на кнопках, те подают команды таблицы; LoginAccepted, RitualRequested,
+// DuoAnswerRequested, DuoConfirmRequested, DuoDeclineRequested и PlayersCountSelected
+// остались (кивки, покачивания, голос, кнопки карточки записи вне файлов задачи).
 using System;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
@@ -28,6 +31,10 @@ namespace PlayerTrial
         void EnterDuoMode();
         void DeclineDuoConfirm();
         void SetPlayersCount(int count);
+
+        /// <summary>«Новый профиль» на входе (T111f5d2e): прежняя кнопка звала метод вида,
+        /// тот открывает редактор в режиме создания и показывает экран «Изменить».</summary>
+        void OpenNewProfileScreen();
     }
 
     internal sealed partial class MainWindow : ILoginFlowNode
@@ -40,15 +47,13 @@ namespace PlayerTrial
 
         private void SubscribeLoginDuoFlow()
         {
-            preGame.DuoPlayRequested += EnterDuo; // «Играть вдвоём» на входе (trial-duel, раздел 4, T107c)
-            preGame.DuoSoloRequested += EnterSolo; // «Войти одному» под именем места (trial-duel, раздел 4)
-            preGame.DuoSlotAccepted += AcceptDuoSlot; // «Это я» места: профиль закрепляется за местом (T107c2)
-            preGame.DuoSlotProfile += OpenDuoSlotProfiles; // «Выбрать профиль» места (T107c2)
-            preGame.DuoSlotNewProfile += OpenDuoSlotNewProfile; // «Новый профиль» места (T107c2)
+            // подписки DuoPlayRequested, DuoSoloRequested, DuoSlotAccepted, DuoSlotProfile,
+            // DuoSlotNewProfile и DuoJoinRequested сняты (T111f5d2e): единственные подъёмы были
+            // на кнопках, те объявляют команды Duo.Play, Duo.Solo:, Duo.SlotAccept:,
+            // Duo.SlotProfile:, Duo.SlotNewProfile: и Duo.Join; действия те же (реестр ниже)
             preGame.DuoAnswerRequested += yes => ApplyDuoAnswer(null, yes); // голос «да»/«нет» на входе вдвоём: ответ без места (T110aa, S23)
-            preGame.DuoJoinRequested += EnterDuoMode; // «Войти вдвоём» с одиночного входа (T107c2)
-            preGame.DuoConfirmRequested += EnterDuoMode; // «Да, вдвоём» вопроса входа (trial-duel-change, T110z1)
-            preGame.DuoDeclineRequested += DeclineDuoConfirm; // «Нет, один» вопроса входа: отказ запоминается, вопрос скрыт (T110z1, S13)
+            preGame.DuoConfirmRequested += EnterDuoMode; // «Да, вдвоём» вопроса входа (trial-duel-change, T110z1): кивок зовёт событие
+            preGame.DuoDeclineRequested += DeclineDuoConfirm; // «Нет, один» вопроса входа: отказ запоминается, вопрос скрыт (T110z1, S13); покачивание зовёт событие
         }
 
         private void SubscribeLoginPlayersFlow()
@@ -101,12 +106,12 @@ namespace PlayerTrial
 
         /// <summary>Регистрации действий строк Press целей до игры семейства Login
         /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
-        /// тела — те же методы узла, что зовут подписки. Регистрации никто не зовёт:
-        /// поведение игры не меняется (перевод кнопок — следующие задачи семейств).</summary>
+        /// тела — те же методы узла, что зовут подписки; кнопки целей подают команды с
+        /// T111f5d2e.</summary>
         internal static void RegisterLoginFlowActions(FlowActions actions, ILoginFlowNode node)
         {
             actions.Register(Targets.LoginThisIsMe, step => node.EnterAsCurrentProfile());
-            actions.Register(Targets.LoginNewProfile, step => node.ShowScreen(PreGameScreen.ProfileEdit)); // «Новый профиль»: вид звал Show(ProfileEdit) (PreGameChrome.Login.cs:786, 793)
+            actions.Register(Targets.LoginNewProfile, step => node.OpenNewProfileScreen()); // вид звал OpenNewProfileScreen: редактор в режиме создания и Show(ProfileEdit) (PreGameChrome.Profiles.cs)
             actions.Register(Targets.RemeasureMeasures, step => node.RemeasureMeasures()); // мост: ShowLogin, id ведёт вид
             actions.Register(Targets.DuoPlay, step => node.EnterDuo());
             actions.Register(Targets.DuoSoloPrefix, step => node.EnterSolo(SideOf(Targets.AfterColon(step))));
@@ -122,7 +127,7 @@ namespace PlayerTrial
         // Явные реализации узла семейства Login (T111f5d2a3): переход к методам окна.
         void ILoginFlowNode.ShowScreen(PreGameScreen screen) => preGame.Show(screen);
         void ILoginFlowNode.EnterAsCurrentProfile() => EnterAsCurrentProfile();
-        void ILoginFlowNode.RemeasureMeasures() => RemeasureMeasures(null); // id знает вид (PreGameChrome.cs:534); до перевода вида путь решает подписка RitualRequested
+        void ILoginFlowNode.RemeasureMeasures() => RemeasureMeasures(preGame.EditingProfileId); // id редактируемого профиля знает вид (T111f5d2e): тот же, что несёт RitualRequested
         void ILoginFlowNode.EnterDuo() => EnterDuo();
         void ILoginFlowNode.EnterSolo(PlayerSide side) => EnterSolo(side);
         void ILoginFlowNode.AcceptDuoSlot(PlayerSide side) => AcceptDuoSlot(side);
@@ -131,5 +136,6 @@ namespace PlayerTrial
         void ILoginFlowNode.EnterDuoMode() => EnterDuoMode();
         void ILoginFlowNode.DeclineDuoConfirm() => DeclineDuoConfirm();
         void ILoginFlowNode.SetPlayersCount(int count) => SetPlayersCount(count);
+        void ILoginFlowNode.OpenNewProfileScreen() => preGame.OpenNewProfileScreen(); // прежнее действие кнопок ряда (PreGameChrome.Login.cs:786, 793)
     }
 }
