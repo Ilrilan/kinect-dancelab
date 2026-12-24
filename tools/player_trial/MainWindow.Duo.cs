@@ -160,11 +160,6 @@ namespace PlayerTrial
                 run.LastComparison = null;
                 run.Heading.Reset(); // разворот взгляда заново, как userHeading.Reset() у одного
             }
-
-            // оси середины зон — с начала попытки (T107e): до первого кадра игрока — корень эталона
-            zoneAxisValid[0] = false;
-            zoneAxisValid[1] = false;
-            zoneAxisUtc = DateTime.MinValue;
         }
 
         /// <summary>
@@ -333,11 +328,12 @@ namespace PlayerTrial
         /// Зоны игрового экрана вдвоём (trial-duel, S5, T107e), на каждом тике окна. Каждой зоне:
         /// бледный призрак эталона (непрозрачность 0.35) и призрак игрока с краской отклонений, как
         /// в одиночной игре; линия пола — та же, что у центрального холста (сдвигается на сдвиг
-        /// верха холста зоны). Вид статичный SetStaticView: ось середины выбирается так, чтобы
-        /// сглаженный корень игрока оказался в середине зоны, масштаб — ZoneProjection.ZoneScale
-        /// по высотам холстов зоны и центра (призрак целиком под строкой имени, T107f). Ось и
-        /// масштаб считает слой вида (ZoneProjection.AxisCenterX, T107f). До первого кадра игрока
-        /// ось середины — корень эталона (cx = zoneWidth/2).
+        /// верха холста зоны). Вид статичный SetStaticView: ось середины зоны всегда равна корню
+        /// эталона (T110k), масштаб — ZoneProjection.ZoneScale по высотам холстов зоны и центра
+        /// (призрак целиком под строкой имени, T107f). Ось и масштаб считает слой вида
+        /// (ZoneProjection.AxisCenterX, T107f); призрак игрока стоит у корня эталона (S123,
+        /// UserAtReferenceRoot у призраков зон) и сдвинут только своим перемещением, поэтому
+        /// вид зоны один и тот же с кадром игрока и без него.
         /// </summary>
         private void UpdateZones(double t)
         {
@@ -359,25 +355,19 @@ namespace PlayerTrial
             zoneGhostLeft.SetReference(reference);
             zoneGhostRight.SetReference(reference);
 
-            // шаг сглаживания осей по реальному времени между тиками (окно около секунды)
-            var now = DateTime.UtcNow;
-            var dt = zoneAxisUtc == DateTime.MinValue
-                ? 0.0
-                : Math.Min(0.2, (now - zoneAxisUtc).TotalSeconds);
-            zoneAxisUtc = now;
-
-            UpdateZoneSide(zoneGhostLeft, 0, PlayerSide.Left, refRoot, scale, floorScreenY, dt, t);
-            UpdateZoneSide(zoneGhostRight, 1, PlayerSide.Right, refRoot, scale, floorScreenY, dt, t);
+            UpdateZoneSide(zoneGhostLeft, 0, PlayerSide.Left, refRoot, scale, floorScreenY, t);
+            UpdateZoneSide(zoneGhostRight, 1, PlayerSide.Right, refRoot, scale, floorScreenY, t);
         }
 
-        /// <summary>Тик одной зоны (T107e): сглаживание оси середины по кадру игрока, статичный
-        /// вид и строка «имя NN%» над зоной; кадра игрока нет — призрак игрока не рисуется,
-        /// ось замирает (до первого кадра — корень эталона). Ось и масштаб зоны — только через
-        /// ZoneProjection слоя вида (trial-duel, Contract 2, T107f); масштаб — ZoneScale по
-        /// высотам холстов зоны и центра, линия пола — центра со сдвигом. Тела игрока нет дольше
-        /// секунды — подсказка «игрока не видно» по LostSinceSec игрока (S8, T107f2).</summary>
+        /// <summary>Тик одной зоны (T107e): статичный вид от корня эталона и строка «имя NN%»
+        /// над зоной; кадра игрока нет — призрак игрока не рисуется, вид зоны тот же (T110k:
+        /// ось середины зоны всегда равна корню эталона, множитель перспективы 1). Ось и масштаб
+        /// зоны — только через ZoneProjection слоя вида (trial-duel, Contract 2, T107f);
+        /// масштаб — ZoneScale по высотам холстов зоны и центра, линия пола — центра со сдвигом.
+        /// Тела игрока нет дольше секунды — подсказка «игрока не видно» по LostSinceSec игрока
+        /// (S8, T107f2).</summary>
         private void UpdateZoneSide(GhostCanvas zoneGhost, int index, PlayerSide side,
-            GhostVec refRoot, double scale, double floorScreenY, double dt, double t)
+            GhostVec refRoot, double scale, double floorScreenY, double t)
         {
             var zoneWidth = zoneGhost.ActualWidth;
             if (zoneWidth < 50 || double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0)
@@ -406,14 +396,9 @@ namespace PlayerTrial
             var run = PlayerBySide(side);
             if (run.LastFrame is CanonicalFrame frame)
             {
-                var root = GhostCanvas.RootOf(frame, ghostLen);
-                zoneAxisM[index] = zoneAxisValid[index]
-                    ? zoneAxisM[index] + ((root.X - zoneAxisM[index]) * (1.0 - Math.Exp(-dt / ZoneSmoothWindowSec)))
-                    : root.X;
-                zoneAxisValid[index] = true;
-
-                // центр зоны: корень игрока в середине — ось считает слой вида
-                var frame2 = new ZoneFrame(scale, floor, zoneAxisM[index], root.Z, refRoot.X, refRoot.Z);
+                // ось середины зоны — корень эталона (T110k): ось считает слой вида, множитель
+                // перспективы 1; призрак игрока стоит у корня эталона (S123)
+                var frame2 = new ZoneFrame(scale, floor, refRoot.X, refRoot.Z, refRoot.X, refRoot.Z);
                 var centerScreenX = ZoneProjection.AxisCenterX(frame2, zoneWidth);
 
                 // краска отклонений с тем же гейтом покрытия, что в одиночной игре
@@ -426,11 +411,10 @@ namespace PlayerTrial
             else
             {
                 zoneGhost.SetUser(null, null);
-                // ось середины: сглаженное положение игрока (замирает без тела), до первого
-                // кадра — корень эталона, то есть середина зоны; глубины игрока нет — корень
-                // эталона и по Z, множитель перспективы 1
-                var frame2 = new ZoneFrame(scale, floor,
-                    zoneAxisValid[index] ? zoneAxisM[index] : refRoot.X, refRoot.Z, refRoot.X, refRoot.Z);
+                // ось середины зоны — корень эталона и без кадра игрока (T110k): вид зоны один
+                // и тот же с кадром игрока и без; глубина — корень эталона, множитель
+                // перспективы 1
+                var frame2 = new ZoneFrame(scale, floor, refRoot.X, refRoot.Z, refRoot.X, refRoot.Z);
                 var centerScreenX = ZoneProjection.AxisCenterX(frame2, zoneWidth);
                 zoneGhost.SetStaticView(zoneScale, floor, centerScreenX);
             }

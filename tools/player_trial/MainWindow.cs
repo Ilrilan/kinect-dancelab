@@ -504,8 +504,9 @@ namespace PlayerTrial
         private readonly GhostCanvas zoneGhostRight = new GhostCanvas();
 
         // Призраки для безоконных тестов (S123, T110g): переключатель UserAtReferenceRoot включён
-        // только у призрака игрового экрана; у второго вида и зон игры вдвоём выключен (T110k:
-        // вид зоны центрируется по настоящему корню игрока, trial-duel T107f).
+        // у призрака игрового экрана и у зон игры вдвоём (T110k): ось середины зоны — корень
+        // эталона, призрак игрока стоит у корня эталона и сдвинут только своим перемещением
+        // (S123, trial-duel T107f); у призрака второго вида выключен.
         internal GhostCanvas GameGhost => ghost;
 
         internal GhostCanvas SecondGameGhost => secondGhost;
@@ -531,16 +532,6 @@ namespace PlayerTrial
         /// <summary>Отставание правого демонстрационного игрока, секунд (trial-duel, S12, T107e):
         /// контракт уточнён по T107d — при 0,3 с скорер почти догонял (разница 1-2 %).</summary>
         private const double DuoDemoLagSec = 2.0;
-
-        /// <summary>Окно экспоненциального сглаживания оси середины зоны, секунд
-        /// (trial-duel, S5, T107e): положение игрока по горизонтали плывёт мягко.</summary>
-        private const double ZoneSmoothWindowSec = 1.0;
-
-        /// <summary>Сглаженное положение игрока по горизонтали, м (та же ось, что у корня эталона),
-        /// и признак «первый кадр игрока уже был»: до него ось середины — корень эталона.</summary>
-        private readonly double[] zoneAxisM = new double[2];
-        private readonly bool[] zoneAxisValid = new bool[2];
-        private DateTime zoneAxisUtc = DateTime.MinValue; // момент прошлого шага сглаживания осей
 
         /// <summary>Сколько секунд место должно пустовать, прежде чем в зоне покажется подсказка
         /// «игрока не видно» (trial-duel, S8, T107f): чтобы не мигать на одиночных пропущенных кадрах.</summary>
@@ -1555,6 +1546,7 @@ namespace PlayerTrial
             zoneGhostLeft.ShowFloor = false; // сетка пола, подписи и стрелка направления в зонах не рисуются
             zoneGhostLeft.ShowDirectionArrow = false;
             zoneGhostLeft.ReferenceOpacity = 0.35; // бледный призрак эталона (trial-duel, S5)
+            zoneGhostLeft.UserAtReferenceRoot = true; // призрак игрока у корня эталона: ось середины зоны — корень эталона (T110k, S123)
             Grid.SetRow(zoneGhostLeft, 1);
             zoneGhostLeft.Margin = new Thickness(0, 0, DuoLayout.DividerPx, 0); // контент не рисуется в полосе разделителя
             duoLeftZone.Children.Add(zoneGhostLeft);
@@ -1572,6 +1564,7 @@ namespace PlayerTrial
             zoneGhostRight.ShowFloor = false;
             zoneGhostRight.ShowDirectionArrow = false;
             zoneGhostRight.ReferenceOpacity = 0.35;
+            zoneGhostRight.UserAtReferenceRoot = true; // как у левой зоны (T110k, S123)
             Grid.SetRow(zoneGhostRight, 1);
             zoneGhostRight.Margin = new Thickness(DuoLayout.DividerPx, 0, 0, 0);
             duoRightZone.Children.Add(zoneGhostRight);

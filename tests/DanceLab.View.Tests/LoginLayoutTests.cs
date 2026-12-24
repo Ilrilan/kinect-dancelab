@@ -200,11 +200,11 @@ namespace DanceLab.View.Tests
             Assert.True(userDrawnInUser, "в правом холсте нет нарисованного игрока");
         }
 
-        /// <summary>Переключатель S123 (T110g): включён у сцены обучения и у призрака игрового
-        /// экрана; выключен у призрака второго вида и зон игры вдвоём (T110k: вид зоны
-        /// центрируется по настоящему корню игрока, trial-duel T107f).</summary>
+        /// <summary>Переключатель S123 (T110g, T110k): включён у сцены обучения, у призрака
+        /// игрового экрана и у призраков зон игры вдвоём (ось середины зоны — корень эталона,
+        /// призрак игрока стоит у корня эталона); выключен у призрака второго вида.</summary>
         [Fact]
-        public void TutorialAndGameGhosts_UserAtReferenceRootOnlyWhereSpecified()
+        public void TutorialGameAndZoneGhosts_UserAtReferenceRootOnlyWhereSpecified()
         {
             bool tutorial = false, game = false, second = false, zoneLeft = false, zoneRight = false;
             StaRunner.Run(() =>
@@ -221,8 +221,8 @@ namespace DanceLab.View.Tests
             Assert.True(tutorial, "у сцены обучения выключен UserAtReferenceRoot");
             Assert.True(game, "у призрака игрового экрана выключен UserAtReferenceRoot");
             Assert.False(second, "у призрака второго вида включён UserAtReferenceRoot");
-            Assert.False(zoneLeft, "у зоны слева включён UserAtReferenceRoot");
-            Assert.False(zoneRight, "у зоны справа включён UserAtReferenceRoot");
+            Assert.True(zoneLeft, "у зоны слева выключен UserAtReferenceRoot");
+            Assert.True(zoneRight, "у зоны справа выключен UserAtReferenceRoot");
         }
     }
 }
