@@ -8,7 +8,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DanceLab.Capture;
-using DanceLab.Core.Reconstruction;
 using DanceLab.View;
 
 namespace SensorView
@@ -39,6 +38,7 @@ namespace SensorView
         private bool wantRunning;
         private int tick;
         private readonly DepthImageRenderer depthRenderer;
+        private readonly RecordingController recording;
 
         public MainWindow()
         {
@@ -47,6 +47,7 @@ namespace SensorView
             Height = 780;
             Background = new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
             depthRenderer = new DepthImageRenderer(depthImage);
+            recording = new RecordingController(recButton, recSecondsBox, recNameBox, status, front, top, () => session, () => busy);
 
             trackerBox.Items.Add("Kinect SDK 2.0");
             trackerBox.Items.Add("Nuitrack нативный");
@@ -88,7 +89,7 @@ namespace SensorView
             recButton.Click += (s, e) => OnRecordButton();
             PreviewKeyDown += (s, e) =>
             {
-                if (e.Key == System.Windows.Input.Key.Enter && recState != RecState.Idle)
+                if (e.Key == System.Windows.Input.Key.Enter && recording.State != RecordingController.RecState.Idle)
                 {
                     e.Handled = true;
                     StopRecordingNow("остановлена по Enter");
@@ -306,133 +307,19 @@ namespace SensorView
             }
         }
 
-        private enum RecState
-        {
-            Idle,
-            Countdown,
-            Recording,
-        }
-
-        private const double RecCountdownSeconds = 5;
-        private RecState recState = RecState.Idle;
-        private DateTime recPhaseStart;
-        private double recSeconds = 30;
-        private string recScenario = "viewer";
-
-        private static string RepoRoot()
-        {
-            var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
-            while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "DanceLab.sln")))
-            {
-                dir = dir.Parent;
-            }
-
-            return dir?.FullName ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        }
-
         private void OnRecordButton()
         {
-            if (recState != RecState.Idle)
-            {
-                StopRecordingNow("остановлена кнопкой");
-                return;
-            }
-
-            if (session == null || busy)
-            {
-                status.Text = "Сначала запустите просмотр (Старт), затем запись.";
-                return;
-            }
-
-            recSeconds = double.TryParse(recSecondsBox.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v >= 1 ? v : 30;
-            var raw = string.IsNullOrWhiteSpace(recNameBox.Text) ? "viewer" : recNameBox.Text.Trim();
-            var bad = System.IO.Path.GetInvalidFileNameChars();
-            recScenario = new string(Array.ConvertAll(raw.ToCharArray(), c => Array.IndexOf(bad, c) >= 0 || c == ' ' ? '-' : c));
-            recState = RecState.Countdown;
-            recPhaseStart = DateTime.UtcNow;
-            recButton.Content = "Отмена (Enter)";
-            recSecondsBox.IsEnabled = false;
-            recNameBox.IsEnabled = false;
+            recording.OnRecordButton();
         }
 
         private void StopRecordingNow(string reason)
         {
-            var was = recState;
-            recState = RecState.Idle;
-            recButton.Content = "Старт записи";
-            recSecondsBox.IsEnabled = true;
-            recNameBox.IsEnabled = true;
-            front.SetOverlay(null, false);
-            top.SetOverlay(null, false);
-            if (was == RecState.Countdown)
-            {
-                status.Text = "Запись отменена до начала.";
-                return;
-            }
-
-            if (was != RecState.Recording)
-            {
-                return;
-            }
-
-            try
-            {
-                var r = session?.StopRecording();
-                status.Text = r == null ? "Запись остановлена." : "Запись " + reason + ": " + r.Value.Frames + " кадров, папка " + System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(r.Value.Path) ?? r.Value.Path);
-            }
-            catch (Exception ex)
-            {
-                status.Text = "Ошибка при сохранении записи: " + ex.Message;
-            }
+            recording.StopRecordingNow(reason);
         }
 
         private void OnRecordTick(LiveSession s)
         {
-            if (recState == RecState.Countdown)
-            {
-                var left = RecCountdownSeconds - (DateTime.UtcNow - recPhaseStart).TotalSeconds;
-                if (left > 0)
-                {
-                    var n = Math.Ceiling(left).ToString("0", CultureInfo.InvariantCulture);
-                    front.SetOverlay("Запись через " + n, false);
-                    top.SetOverlay("Отойдите от сенсора", false);
-                    status.Text = "Запись начнётся через " + n + " с, Enter: отмена.";
-                    return;
-                }
-
-                try
-                {
-                    var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-                    var dir = System.IO.Path.Combine(RepoRoot(), "data", "captures", stamp + "_" + s.Key + "_" + recScenario);
-                    s.StartRecording(dir, recScenario);
-                    recState = RecState.Recording;
-                    recPhaseStart = DateTime.UtcNow;
-                    recButton.Content = "Стоп записи (Enter)";
-                }
-                catch (Exception ex)
-                {
-                    StopRecordingNow("не началась");
-                    status.Text = "Не удалось начать запись: " + ex.Message;
-                }
-
-                return;
-            }
-
-            if (recState == RecState.Recording)
-            {
-                var elapsed = (DateTime.UtcNow - recPhaseStart).TotalSeconds;
-                var left = recSeconds - elapsed;
-                if (left <= 0)
-                {
-                    StopRecordingNow("завершена");
-                    return;
-                }
-
-                var text = "● ЗАПИСЬ, осталось " + Math.Ceiling(left).ToString("0", CultureInfo.InvariantCulture) + " с";
-                front.SetOverlay(text, true);
-                top.SetOverlay("Enter: остановить", true);
-                status.Text = text + " (" + (s.Recorder?.FramesWritten ?? 0) + " кадров), Enter: остановить раньше.";
-            }
+            recording.OnRecordTick(s);
         }
 
         private bool reconOn = true;
@@ -637,7 +524,7 @@ namespace SensorView
             }
 
             tick++;
-            if (s.Elapsed.TotalSeconds > 8 && s.Snapshot().Total == 0 && !busy && recState == RecState.Idle)
+            if (s.Elapsed.TotalSeconds > 8 && s.Snapshot().Total == 0 && !busy && recording.State == RecordingController.RecState.Idle)
             {
                 status.Text = "Кадров от трекера нет уже " + ((int)s.Elapsed.TotalSeconds) + " с: сенсор мог остаться занят предыдущей программой или процессом. Нажмите Стоп, подождите несколько секунд и запустите снова.";
             }
@@ -677,7 +564,7 @@ namespace SensorView
                 depthRenderer.Draw(s.LatestDepth);
             }
 
-            if (!busy && recState == RecState.Idle && s.Elapsed.TotalMinutes >= LimitMinutes())
+            if (!busy && recording.State == RecordingController.RecState.Idle && s.Elapsed.TotalMinutes >= LimitMinutes())
             {
                 wantRunning = false;
                 await StopAsync();
