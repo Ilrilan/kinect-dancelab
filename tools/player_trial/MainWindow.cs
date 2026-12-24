@@ -1642,6 +1642,8 @@ namespace PlayerTrial
             pointerInput = new PointerInput(this, userInput); // мышь по кнопкам с объявленной командой: «назад» шапки — через таблицу (T111f2c2); освобождается вместе с окном — как gestureInput, у окна нет Dispose-сайта
             keyboardInput = new KeyboardInput(userInput, journal); // Space и R через общий вход на ступени Play (T111f3b1); освобождения подписок нет — подписок на события у переходника нет
 
+            RegisterMiscFlowActions(actions, this); // действия строк Press целей до игры семейства Misc (T111f5d2a3)
+            RegisterSceneFlowActions(actions, this); // действия строк Press целей до игры семейства Scene (T111f5d2a3)
             SubscribeMiscTutorialFlow();
             SubscribeSceneCheckFlow();
             gestures.Activated += OnGestureActivated; // нажатия жестом: зачёт шагов обучения (S82, T78)
@@ -1650,6 +1652,7 @@ namespace PlayerTrial
             voiceInput = new VoiceInput(voice, userInput, journal, LegacyVoiceCommand, () => stage == Stage.Play); // голос через общий вход: «да» — Confirm(Voice), команды ступени Play — по таблице PlayCommandOf (T111f3b2), «назад» и экраны до игры — прежний маршрут окна (T111f2b3)
             voice.StatusChanged += OnVoiceStatusChanged; // индикатор шапки (S86)
             voice.VoiceAllowed = tuning.Voice; // выключатель голоса из настройки при старте (S156, T156); подписка выше — статус дойдёт до шапки
+            RegisterRecordFlowActions(actions, this); // действия строк Press целей до игры семейства Record (T111f5d2a3)
             SubscribeRecordFlow();
 
             SubscribeRecordPreviewFlow();
@@ -1658,6 +1661,8 @@ namespace PlayerTrial
             profilesPath = opts.Profiles == null
                 ? ProfileStore.DefaultPath
                 : Path.IsPathRooted(opts.Profiles) ? opts.Profiles : Path.Combine(RepoRoot(), opts.Profiles);
+            RegisterProfilesFlowActions(actions, this); // действия строк Press целей до игры семейства Profiles (T111f5d2a3)
+            RegisterLoginFlowActions(actions, this); // действия строк Press целей до игры семейства Login (T111f5d2a3)
             SubscribeProfilesFlow();
             SubscribeLoginFlow();
             SubscribeLoginDuoFlow();

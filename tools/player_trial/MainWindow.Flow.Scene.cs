@@ -2,12 +2,37 @@
 // specs/player/trial-architecture.md): проверка сцены (SceneCheckFeature) и настройка
 // сцены (SceneSetupFeature); «Параметры сцены» главного меню по экрану кнопки. Строки
 // подписок перенесены из MainWindow.cs слово в слово; порядок подписок прежний: вызовы
-// методов стоят в MainWindow.cs на местах первых строк блока.
+// методов стоят в MainWindow.cs на местах первых строк блока. T111f5d2a3: те же тела
+// зовут регистрации действий таблицы (RegisterSceneFlowActions); подписки и события
+// не сняты.
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow
+    /// <summary>Узкая поверхность узла семейства Scene для регистраций действий таблицы
+    /// (T111f5d2a3): подписка и регистрация зовут один метод; окно реализует явно.</summary>
+    internal interface ISceneFlowNode
+    {
+        /// <summary>Показ экрана до игры: ввидовые переходы «кнопка сама звала Show».</summary>
+        void ShowScreen(PreGameScreen screen);
+
+        void SkipSceneCheck();
+        void OpenSceneParams();
+        void ApplySceneParamsSave();
+        void ShowSceneParamsHeight();
+        void SelectSceneParamsDiagonal(string step);
+        void StartSceneSetup();
+        void OpenScene3d();
+        void GoSceneSetupNext();
+        void GoSceneSetupReady();
+        void RestartSceneSetupShow();
+        void RestartSceneSetup();
+        void KeepSceneSetupAsIs();
+        void FinishSceneSetupAtDone();
+        void SelectSceneSetupDiagonal(string step);
+    }
+
+    internal sealed partial class MainWindow : ISceneFlowNode
     {
         private void SubscribeSceneCheckFlow()
         {
@@ -16,11 +41,7 @@ namespace PlayerTrial
 
         private void SubscribeSceneParamsFlow()
         {
-            preGame.SceneParamsRequested += () => // «Параметры сцены» главного меню (S116, S117, T109t1)
-            {
-                preGame.SetScene(scene); // таблица строится по свежей сцене
-                preGame.Show(PreGameScreen.SceneParams);
-            };
+            preGame.SceneParamsRequested += OpenSceneParams; // «Параметры сцены» главного меню (S116, S117, T109t1)
             preGame.SceneParamsSaveRequested += ApplySceneParamsSave; // «Сохранить» диагональ (S117, T109t1)
             preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2)
             preGame.Scene3dRequested += OpenScene3d; // «3D сцена» главного меню (S116, T109t2)
@@ -33,13 +54,64 @@ namespace PlayerTrial
             preGame.SceneSetupRetry += RestartSceneSetupShow; // «Повторить показ» (S113, T110s2)
             preGame.SceneSetupRestart += RestartSceneSetup; // «Повторить настройку» (S113, T110s2)
             preGame.SceneSetupKeep += KeepSceneSetupAsIs; // «Сохранить как есть» (S113, T109t2)
-            preGame.SceneSetupFinishRequested += () =>
-            {
-                if (sceneSetupActive && sceneSetupStage == SceneSetupStage.Done)
-                {
-                    FinishSceneSetup(); // кивок, голос «да» или кнопка «Готов» шага итога (S126, T110ac)
-                }
-            };
+            preGame.SceneSetupFinishRequested += FinishSceneSetupAtDone;
         }
+
+        /// <summary>Тело подписки SceneParamsRequested (T111f5d2a3): таблица строится по
+        /// свежей сцене.</summary>
+        private void OpenSceneParams()
+        {
+            preGame.SetScene(scene);
+            preGame.Show(PreGameScreen.SceneParams);
+        }
+
+        /// <summary>Тело подписки SceneSetupFinishRequested (T111f5d2a3): кивок, голос «да»
+        /// или кнопка «Готов» шага итога (S126, T110ac).</summary>
+        private void FinishSceneSetupAtDone()
+        {
+            if (sceneSetupActive && sceneSetupStage == SceneSetupStage.Done)
+            {
+                FinishSceneSetup();
+            }
+        }
+
+        /// <summary>Регистрации действий строк Press целей до игры семейства Scene
+        /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
+        /// тела — те же методы узла, что зовут подписки. Регистрации никто не зовёт:
+        /// поведение игры не меняется (перевод кнопок — следующие задачи семейств).</summary>
+        internal static void RegisterSceneFlowActions(FlowActions actions, ISceneFlowNode node)
+        {
+            actions.Register(Targets.SceneCheckSkipped, step => node.SkipSceneCheck()); // мост: Show(Menu) под условием (SceneCheckFeature.cs:517)
+            actions.Register(Targets.SceneParamsOpen, step => node.OpenSceneParams());
+            actions.Register(Targets.SceneParamsSave, step => node.ApplySceneParamsSave()); // мост: без Show
+            actions.Register(Targets.SceneParamsHeight, step => node.ShowSceneParamsHeight());
+            actions.Register(Targets.SceneParamsDiagonalStepPrefix, step => node.SelectSceneParamsDiagonal(Targets.AfterColon(step)));
+            actions.Register(Targets.SceneSetupRequested, step => node.StartSceneSetup()); // Menu, SceneCheck и SceneParams: один безусловный Show(SceneSetup) (SceneSetupFeature.cs:168)
+            actions.Register(Targets.Scene3dOpen, step => node.OpenScene3d());
+            actions.Register(Targets.SceneSetupNext, step => node.GoSceneSetupNext()); // мост: шаг меняется внутри экрана
+            actions.Register(Targets.SceneSetupReady, step => node.GoSceneSetupReady()); // мост: без Show
+            actions.Register(Targets.SceneSetupRetry, step => node.RestartSceneSetupShow()); // мост: без Show
+            actions.Register(Targets.SceneSetupRestart, step => node.RestartSceneSetup()); // мост: без Show
+            actions.Register(Targets.SceneSetupKeep, step => node.KeepSceneSetupAsIs()); // мост: без Show
+            actions.Register(Targets.SceneSetupFinish, step => node.FinishSceneSetupAtDone()); // мост: Show(Menu) под условием (SceneSetupFeature.cs:646-649)
+            actions.Register(Targets.SceneSetupDiagonalStepPrefix, step => node.SelectSceneSetupDiagonal(Targets.AfterColon(step)));
+        }
+
+        // Явные реализации узла семейства Scene (T111f5d2a3): переход к методам окна.
+        void ISceneFlowNode.ShowScreen(PreGameScreen screen) => preGame.Show(screen);
+        void ISceneFlowNode.SkipSceneCheck() => SkipSceneCheck();
+        void ISceneFlowNode.OpenSceneParams() => OpenSceneParams();
+        void ISceneFlowNode.ApplySceneParamsSave() => ApplySceneParamsSave();
+        void ISceneFlowNode.StartSceneSetup() => StartSceneSetup();
+        void ISceneFlowNode.OpenScene3d() => OpenScene3d();
+        void ISceneFlowNode.GoSceneSetupNext() => GoSceneSetupNext();
+        void ISceneFlowNode.GoSceneSetupReady() => GoSceneSetupReady();
+        void ISceneFlowNode.RestartSceneSetupShow() => RestartSceneSetupShow();
+        void ISceneFlowNode.RestartSceneSetup() => RestartSceneSetup();
+        void ISceneFlowNode.KeepSceneSetupAsIs() => KeepSceneSetupAsIs();
+        void ISceneFlowNode.FinishSceneSetupAtDone() => FinishSceneSetupAtDone();
+        void ISceneFlowNode.ShowSceneParamsHeight() => preGame.Show(PreGameScreen.SceneParams); // вид открывал полосу высоты без Show; наружного метода нет, экран тот же
+        void ISceneFlowNode.SelectSceneParamsDiagonal(string step) => preGame.Show(PreGameScreen.SceneParams); // локальный выбор ступени в виде; экран тот же
+        void ISceneFlowNode.SelectSceneSetupDiagonal(string step) => preGame.Show(PreGameScreen.SceneSetup); // локальный выбор ступени в виде; экран тот же
     }
 }

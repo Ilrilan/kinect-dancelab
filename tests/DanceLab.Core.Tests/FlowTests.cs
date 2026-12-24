@@ -241,14 +241,15 @@ namespace DanceLab.Core.Tests
             Assert.Equal(FlowState.PreGame(PreGameScreen.Login), machine.State);
         }
 
-        /// <summary>(8) Ровно 38 состояний и 37 ключей (корень ступени Play снят T111f3b0 —
-        /// остались 24 экрана до игры и 14 шагов); у PreGame-экранов строки только из своего
+        /// <summary>(8) Ровно 38 состояний и 38 ключей (корень ступени Play снят T111f3b0 —
+        /// остались 24 экрана до игры и 14 шагов); 37 стало 38: у Menu появилась строка Press
+        /// строк до игры пяти семейств (T111f5d2a2); у PreGame-экранов строки только из своего
         /// столбца таблицы.</summary>
         [Fact]
         public void Counts_And_ColumnsMatchSpec()
         {
             Assert.Equal(38, PlayerFlow.States.Count);
-            Assert.Equal(37, PlayerFlow.Table.Count);
+            Assert.Equal(38, PlayerFlow.Table.Count); // было 37: +1 строка Menu, клетки Press пяти семейств (T111f5d2a2)
 
             foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
             {

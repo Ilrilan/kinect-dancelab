@@ -97,7 +97,8 @@ namespace DanceLab.Core.Tests
 
         /// <summary>(4) Полная таблица сливается без ошибки повтора ключа: у меню
         /// есть строка с целью «Параметры сцены», у настройки 7 целей Press рядом
-        /// с Confirm, Cancel и Back.</summary>
+        /// с Confirm, Cancel и Back; 10 стало 11 с слиянием пяти семейств: на всех
+        /// экранах до игры появилась клетка Profile.Open (T111f5d2a2-profiles).</summary>
         [Fact]
         public void Table_MergesSceneRows_WithoutDuplicateKeys()
         {
@@ -105,7 +106,7 @@ namespace DanceLab.Core.Tests
             Assert.True(PlayerFlow.Table[Menu].ContainsKey(menuParamsKey));
 
             var setupRow = PlayerFlow.Table[SceneSetup];
-            Assert.Equal(10, setupRow.Count);
+            Assert.Equal(11, setupRow.Count); // было 10: +1 ключ Profile.Open на всех экранах до игры (T111f5d2a2)
             Assert.True(setupRow.ContainsKey(new FlowKey(CommandKind.Press, Targets.SceneSetupFinish)));
             Assert.True(setupRow.ContainsKey(new FlowKey(CommandKind.Confirm, null)));
             Assert.True(setupRow.ContainsKey(new FlowKey(CommandKind.Back, null)));
