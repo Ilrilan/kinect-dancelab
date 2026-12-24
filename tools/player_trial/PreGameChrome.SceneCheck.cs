@@ -206,12 +206,12 @@ namespace PlayerTrial
             HeadAnswer = (null, null); // обычная проверка точками вопроса не задаёт (S121, T110b)
             void Skip()
             {
-                SceneCheckSkipped?.Invoke(); // «Позже» пропускает проверку без записи (S114)
+                SceneCheckSkipped?.Invoke(); // покачивание «Позже»: пропуск проверки без записи (S114)
             }
 
             void OpenSetup()
             {
-                SceneSetupRequested?.Invoke(); // «Настроить сцену»: та же полная настройка (S116)
+                SceneSetupRequested?.Invoke(); // кивок «Настроить сцену»: та же полная настройка (S116)
             }
 
             // поле содержания рамки (T110y3b): макет телевизора в левых трёх слотах, тексты
@@ -271,8 +271,8 @@ namespace PlayerTrial
             if (sceneCheckNoScreen || sceneCheckOverTolerance)
             {
                 SetBand(false,
-                    new BandItem("Настроить сцену", (Action)OpenSetup),
-                    new BandItem("Позже", (Action)Skip));
+                    new BandItem("Настроить сцену", CommandKind.Press, Targets.SceneSetupRequested),
+                    new BandItem("Позже", CommandKind.Press, Targets.SceneCheckSkipped));
                 sceneCheckSetupButton = FindBandButton("Настроить сцену");
                 sceneCheckLaterButton = FindBandButton("Позже");
                 // вопрос «настроить сцену?»: кивок — настроить, покачивание — позже
@@ -281,7 +281,7 @@ namespace PlayerTrial
             }
             else
             {
-                SetBand(false, new BandItem("Позже", (Action)Skip));
+                SetBand(false, new BandItem("Позже", CommandKind.Press, Targets.SceneCheckSkipped));
                 sceneCheckLaterButton = FindBandButton("Позже");
             }
         }

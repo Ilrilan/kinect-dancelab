@@ -3,8 +3,11 @@
 // сцены (SceneSetupFeature); «Параметры сцены» главного меню по экрану кнопки. Строки
 // подписок перенесены из MainWindow.cs слово в слово; порядок подписок прежний: вызовы
 // методов стоят в MainWindow.cs на местах первых строк блока. T111f5d2a3: те же тела
-// зовут регистрации действий таблицы (RegisterSceneFlowActions); подписки и события
-// не сняты.
+// зовут регистрации действий таблицы (RegisterSceneFlowActions). T111f5d2g: заглушки тел
+// полосы высоты и ступеней диагонали заменены вызовами методов вида; подписки не сняты:
+// у всех событий остались подъёмы вне переведённых кнопок (кивки, покачивания, пункты
+// меню другой задачи, кнопка «Сохранить» с проверкой выбора).
+using System.Globalization;
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
@@ -110,8 +113,22 @@ namespace PlayerTrial
         void ISceneFlowNode.RestartSceneSetup() => RestartSceneSetup();
         void ISceneFlowNode.KeepSceneSetupAsIs() => KeepSceneSetupAsIs();
         void ISceneFlowNode.FinishSceneSetupAtDone() => FinishSceneSetupAtDone();
-        void ISceneFlowNode.ShowSceneParamsHeight() => preGame.Show(PreGameScreen.SceneParams); // вид открывал полосу высоты без Show; наружного метода нет, экран тот же
-        void ISceneFlowNode.SelectSceneParamsDiagonal(string step) => preGame.Show(PreGameScreen.SceneParams); // локальный выбор ступени в виде; экран тот же
-        void ISceneFlowNode.SelectSceneSetupDiagonal(string step) => preGame.Show(PreGameScreen.SceneSetup); // локальный выбор ступени в виде; экран тот же
+        void ISceneFlowNode.ShowSceneParamsHeight() => preGame.OpenHeightBand(); // прежнее действие кнопки «Высота сенсора ›» (T111f5d2g)
+
+        void ISceneFlowNode.SelectSceneParamsDiagonal(string step)
+        {
+            if (double.TryParse(step, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+            {
+                preGame.SelectDiagonalStep(value); // прежнее действие кнопки ступени «Параметров» (T111f5d2g)
+            }
+        }
+
+        void ISceneFlowNode.SelectSceneSetupDiagonal(string step)
+        {
+            if (double.TryParse(step, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+            {
+                preGame.SelectSetupDiagonalStep(value); // прежнее действие кнопки ступени настройки (T111f5d2g)
+            }
+        }
     }
 }

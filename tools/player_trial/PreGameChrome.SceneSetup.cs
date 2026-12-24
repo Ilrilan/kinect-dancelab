@@ -282,18 +282,11 @@ namespace PlayerTrial
 
                 var items = new List<BandItem>();
                 setupDiagonalSteps.Clear(); // ступени запоминаются при создании кнопок (T111f2c3)
-                for (var i = 0; i < DiagonalSteps.Length; i++)
+                foreach (var step in DiagonalSteps)
                 {
-                    var step = DiagonalSteps[i];
                     var title = step.ToString("0", inv);
-                    void Pick()
-                    {
-                        selectedSetupDiagonal = step;
-                        ApplySetupDiagonalHighlight(step);
-                    }
-
                     setupDiagonalSteps.Add(step);
-                    items.Add(new BandItem(title, (Action)Pick));
+                    items.Add(new BandItem(title, CommandKind.Press, Targets.SceneSetupDiagonalStep(title)));
                 }
 
                 void GoNext()
@@ -301,7 +294,7 @@ namespace PlayerTrial
                     SceneSetupNext?.Invoke(); // диагональ читает окно (SelectedSetupDiagonalStep, S112)
                 }
 
-                items.Add(new BandItem("Дальше ›", (Action)GoNext));
+                items.Add(new BandItem("Дальше ›", CommandKind.Press, Targets.SceneSetupNext));
                 SetBand(false, items.ToArray());
                 // подсветка ступеней полосы: выбранная — по ступени, хранимой за кнопкой,
                 // чужие гасятся (S112); «Дальше ›» после ступеней, ступени не имеет
@@ -323,7 +316,7 @@ namespace PlayerTrial
                     SceneSetupReady?.Invoke(); // начинается первый проход показов (S112, T110s2)
                 }
 
-                SetBand(false, new BandItem("Готов", (Action)GoReady));
+                SetBand(false, new BandItem("Готов", CommandKind.Press, Targets.SceneSetupReady));
                 HeadAnswer = (GoReady, null); // кивок «Готов»; покачивание на готовности ничего не делает (S121, T110b)
                 return;
             }
@@ -335,7 +328,7 @@ namespace PlayerTrial
                     SceneSetupRetry?.Invoke(); // проход показами заново (S113, T110s2)
                 }
 
-                SetBand(false, new BandItem("Повторить показ", (Action)GoRetry));
+                SetBand(false, new BandItem("Повторить показ", CommandKind.Press, Targets.SceneSetupRetry));
                 HeadAnswer = (GoRetry, null); // кивок «Повторить показ» (S121, T110b)
                 return;
             }
@@ -353,8 +346,8 @@ namespace PlayerTrial
                 }
 
                 SetBand(false,
-                    new BandItem("Повторить настройку", (Action)GoRestart),
-                    new BandItem("Сохранить как есть", (Action)GoKeep));
+                    new BandItem("Повторить настройку", CommandKind.Press, Targets.SceneSetupRestart),
+                    new BandItem("Сохранить как есть", CommandKind.Press, Targets.SceneSetupKeep));
                 HeadAnswer = (GoRestart, GoKeep); // кивок «Повторить настройку», покачивание «Сохранить как есть» (S121, T110b)
                 return;
             }
@@ -366,7 +359,7 @@ namespace PlayerTrial
                     SceneSetupFinishRequested?.Invoke(); // меню открывает окно, пока шаг Done (S126, T110ac)
                 }
 
-                SetBand(false, new BandItem("Готов", (Action)GoDone));
+                SetBand(false, new BandItem("Готов", CommandKind.Press, Targets.SceneSetupFinish));
                 sceneSetupDoneButton = FindBandButton("Готов"); // для проверок регрессии (S126, T110ac)
                 HeadAnswer = (GoDone, null); // кивок «Готов», покачивание ничего не делает (S124, T110ac)
                 return;
@@ -388,6 +381,15 @@ namespace PlayerTrial
                 TargetButtons.MarkTargetSelected(bandButtons[i], i < setupDiagonalSteps.Count
                     && setupDiagonalSteps[i] == step);
             }
+        }
+        /// <summary>Выбор ступени диагонали полной настройки (S112, T109t2): прежнее действие
+        /// кнопки ступени, теперь его зовёт действие таблицы по цели
+        /// SceneSetup.DiagonalStep:&lt;ступень&gt; (T111f5d2g); кнопка ступени сама его больше
+        /// не выполняет. Подсветка по ступеням, запомненным при создании кнопок (T111f2c3).</summary>
+        internal void SelectSetupDiagonalStep(double step)
+        {
+            selectedSetupDiagonal = step;
+            ApplySetupDiagonalHighlight(step);
         }
         /// <summary>Размеры полной настройки от игровой площади (S112, T109t4, T110s2): макет
         /// телевизора высотой 0,20 площади (16:9), колонка текста шириной не меньше 0,34

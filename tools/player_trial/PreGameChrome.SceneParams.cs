@@ -118,7 +118,7 @@ namespace PlayerTrial
             {
                 // сцены нет (S117, T109t4): «Сцена не настроена» по центру поля содержания
                 // (0,028 высоты площади), полоса из одной кнопки «Настроить сцену» — открывает
-                // полную настройку тем же событием, что пункт главного меню; ступеней и
+                // полную настройку командой той же цели, что пункт главного меню; ступеней и
                 // «Сохранить» нет (целей всего три)
                 var empty = GameStyle.MakeText("Сцена не настроена", sceneParamsEmptyPx, GameStyle.Solid(GameStyle.DimColor));
                 empty.HorizontalAlignment = HorizontalAlignment.Center;
@@ -131,10 +131,10 @@ namespace PlayerTrial
                 selectedDiagonal = null;
                 void OpenSetup()
                 {
-                    SceneSetupRequested?.Invoke(); // та же полная настройка, что пункт меню (S116)
+                    SceneSetupRequested?.Invoke(); // кивок: та же полная настройка, что пункт меню (S116)
                 }
 
-                SetBand(false, new BandItem("Настроить сцену", (Action)OpenSetup));
+                SetBand(false, new BandItem("Настроить сцену", CommandKind.Press, Targets.SceneSetupRequested));
                 sceneParamsSaveButton = null;
                 // вопроса с запасным действием нет: кивок «Настроить сцену», покачивание, как
                 // прежде, выходит в меню (S121, T110b); строка состояния зовёт ответить кивком
@@ -244,24 +244,13 @@ namespace PlayerTrial
             {
                 for (var i = 0; i < DiagonalSteps.Length; i++)
                 {
-                    var step = DiagonalSteps[i];
-                    var title = step.ToString("0", inv);
-                    void Pick()
-                    {
-                        selectedDiagonal = step; // выбор ступени пишется только кнопкой «Сохранить» (S117)
-                        ApplyDiagonalHighlight(title);
-                    }
-
-                    items.Add(new BandItem(title, (Action)Pick));
+                    var title = DiagonalSteps[i].ToString("0", inv);
+                    items.Add(new BandItem(title, CommandKind.Press, Targets.SceneParamsDiagonalStep(title)));
                 }
 
-                void OpenHeight()
-                {
-                    sceneParamsHeightBand = true;
-                    BuildSceneParamsBand();
-                }
-
-                items.Add(new BandItem("Высота сенсора ›", (Action)OpenHeight));
+                // «Высота сенсора ›» остаётся действием (безоконный тест жмёт её подъёмом
+                // Click, отчёт T111f5d2g-scene-buttons.md); тело у кнопки и действия общее
+                items.Add(new BandItem("Высота сенсора ›", OpenHeightBand));
                 heightButtonTitles.Add("Высота сенсора ›");
             }
 
@@ -413,6 +402,23 @@ namespace PlayerTrial
             {
                 TargetButtons.MarkTargetSelected(diagonalButtons[i], diagonalButtonTitles[i] == title);
             }
+        }
+        /// <summary>Выбор ступени диагонали «Параметров сцены» (S117, T109t1): прежнее действие
+        /// кнопки ступени, теперь его зовёт действие таблицы по цели
+        /// SceneParams.DiagonalStep:&lt;ступень&gt; (T111f5d2g); кнопка ступени сама его больше
+        /// не выполняет. Выбор пишется только кнопкой «Сохранить».</summary>
+        internal void SelectDiagonalStep(double step)
+        {
+            selectedDiagonal = step;
+            ApplyDiagonalHighlight(step.ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+        }
+        /// <summary>Открытие полосы высоты сенсора (S133): тело бывшей локальной функции
+        /// кнопки «Высота сенсора ›»; зовётся и её действием, и действием таблицы по цели
+        /// SceneParams.Height (T111f5d2g).</summary>
+        internal void OpenHeightBand()
+        {
+            sceneParamsHeightBand = true;
+            BuildSceneParamsBand();
         }
         /// <summary>Строки таблицы параметров (S117): диагональ внесена, остальные величины
         /// измерены игрой; чего нет — прочерк.</summary>
