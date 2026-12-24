@@ -176,7 +176,7 @@ namespace DanceLab.Core.Tests
         /// <summary>Позы показов из фикстуры: все суставы считаются измеренными (как в PointingRayTests.PoseOf).</summary>
         private static List<ReconstructedPose> FixturePoses(string fixturePath)
         {
-            var root = PointingRayTests.JsonNode.Parse(File.ReadAllText(fixturePath));
+            var root = JsonNode.Parse(File.ReadAllText(fixturePath));
             var poses = new List<ReconstructedPose>();
             foreach (var node in root.Get("items").Array)
             {
