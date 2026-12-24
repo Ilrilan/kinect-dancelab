@@ -9,7 +9,7 @@ namespace DanceLab.Core.Profiles
     /// TrialHistory (T111f8sa6), код перенесён без изменений; публичная поверхность
     /// TrialHistory прежняя.
     /// </summary>
-    public static class TrialSeqLookup
+    internal static class TrialSeqLookup
     {
         /// <summary>
         /// Есть ли в истории строка с этим seq — попытка или показ (specs/player/trial-dance-flow.md,

@@ -10,7 +10,7 @@ namespace DanceLab.Core.Play
     /// (|X| не больше ZoneHalfWidthM), непрерывно PlayerEnterSec; держится, пока в кадре;
     /// потерян — снова берёт ближайшего в зоне. Кандидат на второго — другой человек не
     /// дальше игрока чем на DuoMaxGapM по глубине, непрерывно DuoEnterSec.</summary>
-    public sealed class EntranceSelector
+    internal sealed class EntranceSelector
     {
         // Вход: счёт ближайшего в зоне и кандидата на второго.
         private int? _enterId;

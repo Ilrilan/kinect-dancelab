@@ -13,7 +13,7 @@ namespace DanceLab.Core.Gestures
     /// засчитывается один раз, когда рука непрерывно в стороне не меньше SideArmSettleSec;
     /// чтобы подтвердить снова, руку опускают (угол меньше SideArmRestDeg) и отводят заново.
     /// </summary>
-    public sealed class SideArmTracker
+    internal sealed class SideArmTracker
     {
         private const double Epsilon = 1e-9;
 

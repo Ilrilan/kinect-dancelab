@@ -9,7 +9,7 @@ namespace DanceLab.Core.Profiles
     /// TrialHistory (T111f8sa6), код перенесён без изменений; публичная поверхность
     /// TrialHistory прежняя.
     /// </summary>
-    public static class TrialStatistics
+    internal static class TrialStatistics
     {
         /// <summary>Порог слова роста, три процентных пункта (раздел 3).</summary>
         private const double GrowthThreshold = 0.03;

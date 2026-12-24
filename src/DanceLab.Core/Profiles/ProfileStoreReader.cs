@@ -11,7 +11,7 @@ namespace DanceLab.Core.Profiles
     /// неудаче (нет файла, ошибка чтения, повреждённый JSON, другая formatVersion, неверные типы)
     /// даёт Empty.
     /// </summary>
-    public static class ProfileStoreReader
+    internal static class ProfileStoreReader
     {
         /// <summary>Читает profiles.json. Профиль без id, name, createdUtc или lastUsedUtc пропускается; версия без поля или с нечисловым значением пропускается; currentId без профиля даёт CurrentId null.</summary>
         public static ProfileStoreState Load(string path)

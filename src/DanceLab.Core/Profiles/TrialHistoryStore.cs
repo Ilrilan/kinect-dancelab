@@ -12,7 +12,7 @@ namespace DanceLab.Core.Profiles
     /// и дополнение строками JSON, формат строки при записи. Вынесено из TrialHistory
     /// (T111f8sa6), код перенесён без изменений; публичная поверхность TrialHistory прежняя.
     /// </summary>
-    public static class TrialHistoryStore
+    internal static class TrialHistoryStore
     {
         private static readonly TrialAttempt[] Empty = new TrialAttempt[0];
 

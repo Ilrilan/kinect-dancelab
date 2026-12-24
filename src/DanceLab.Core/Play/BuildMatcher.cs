@@ -13,7 +13,7 @@ namespace DanceLab.Core.Play
     /// за окно, ProfileMatcher.Similarity не меньше PlayerBuildMatchAt. Известные сложения
     /// задаёт игра методом SetKnownBuilds; Reset и перемотка времени окна чистят, сложения
     /// не трогают.</summary>
-    public sealed class BuildMatcher
+    internal sealed class BuildMatcher
     {
         /// <summary>Наблюдение мерок одного человека: время кадра и валидные мерки.</summary>
         private readonly struct Sample

@@ -8,7 +8,7 @@ namespace DanceLab.Core.Gestures
     /// лица и пути по сдвигу точки: оба проверяют IsCool на кадре и сообщают Fire о
     /// засчитанном жесте.
     /// </summary>
-    public sealed class GestureCooldown
+    internal sealed class GestureCooldown
     {
         private const double Epsilon = 1e-9;
 

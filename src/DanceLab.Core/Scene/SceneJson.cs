@@ -11,7 +11,7 @@ namespace DanceLab.Core.Scene
     /// выделено из SceneStore): число с запасным значением и без, число с «нет», объектный
     /// элемент, дата ISO 8601 в UTC, точка {x, y, z}, список имён сенсоров.
     /// </summary>
-    public static class SceneJson
+    internal static class SceneJson
     {
         /// <summary>Точка {x, y, z}; поле отсутствует или null — null.</summary>
         public static Vec3? ParseVec3OrNull(JsonElement el, string name)

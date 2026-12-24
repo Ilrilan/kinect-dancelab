@@ -12,7 +12,7 @@ namespace DanceLab.Core.Profiles
     /// из AdvisorPrompts как отдельная сущность (T111f8sa5); дату «сегодня» сборщик получает
     /// параметром.
     /// </summary>
-    public static class UserPromptBuilder
+    internal static class UserPromptBuilder
     {
         private const string VariantsLine = "Варианты на следующую тренировку (порядок уже выбран):";
         private const string AdviceLine =

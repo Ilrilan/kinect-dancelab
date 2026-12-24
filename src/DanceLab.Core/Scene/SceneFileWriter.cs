@@ -13,7 +13,7 @@ namespace DanceLab.Core.Scene
     /// File.Replace, а если целевого нет, File.Move. Неизвестные поля игнорируются;
     /// NaN пишется как null.
     /// </summary>
-    public static class SceneFileWriter
+    internal static class SceneFileWriter
     {
         /// <summary>Настройки записи: имена полей camelCase как в схеме, с отступами, даты с точностью до секунды.</summary>
         private static readonly JsonSerializerOptions SaveOptions = new JsonSerializerOptions

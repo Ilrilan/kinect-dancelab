@@ -13,7 +13,7 @@ namespace DanceLab.Core.Gestures
     /// плечо → запястье не меньше ReachMinM и запястье ближе к сенсору, чем плечо, не меньше
     /// ForwardMinM.
     /// </summary>
-    public sealed class PointingHandTracker
+    internal sealed class PointingHandTracker
     {
         private const double Epsilon = 1e-9;
 

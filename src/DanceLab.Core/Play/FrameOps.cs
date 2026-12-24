@@ -7,7 +7,7 @@ namespace DanceLab.Core.Play
 
     /// <summary>Чистые помощники пикера по кадру (specs/player/trial-scene-players.md,
     /// «Ядро»): дедупликация людей, поиск по идентификатору, порядок ближайства к сенсору.</summary>
-    public static class FrameOps
+    internal static class FrameOps
     {
         /// <summary>Кадр без повторов идентификаторов: повтор — первое вхождение.</summary>
         public static List<PersonAt> DistinctById(IReadOnlyList<PersonAt> people)

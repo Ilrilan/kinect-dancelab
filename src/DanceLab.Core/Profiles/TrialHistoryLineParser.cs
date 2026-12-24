@@ -10,7 +10,7 @@ namespace DanceLab.Core.Profiles
     /// строка, которую не удалось разобрать, даёт null и пропускается. Вынесено из TrialHistory
     /// (T111f8sa6), код перенесён без изменений; публичная поверхность TrialHistory прежняя.
     /// </summary>
-    public static class TrialHistoryLineParser
+    internal static class TrialHistoryLineParser
     {
         /// <summary>Строка истории в объект попытки; разобрать не удалось — null (строка пропускается).</summary>
         public static TrialAttempt? ParseLine(string line)

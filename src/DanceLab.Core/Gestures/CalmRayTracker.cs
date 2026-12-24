@@ -16,7 +16,7 @@ namespace DanceLab.Core.Gestures
     /// в покое выданное направление подтягивается к сглаженному не быстрее PullSpeedDegPerSec.
     /// Смена указывающей руки и потеря руки сбрасывают ступени успокоения.
     /// </summary>
-    public sealed class CalmRayTracker
+    internal sealed class CalmRayTracker
     {
         /// <summary>
         /// Высота центра экрана в системе сенсора для углов наведения (specs/player/trial-gesture-menu.md,

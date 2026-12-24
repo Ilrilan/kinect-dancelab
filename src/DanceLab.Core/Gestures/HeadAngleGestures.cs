@@ -17,7 +17,7 @@ namespace DanceLab.Core.Gestures
     /// другую в пределах ShakeWindowSec. Кадры без углов (NoteAnglesAbsent) в пределах
     /// AngleGraceSec подряд не сбрасывают базу и взводы, дольше — сбрасывают.
     /// </summary>
-    public sealed class HeadAngleGestures
+    internal sealed class HeadAngleGestures
     {
         private const double Epsilon = 1e-9;
 

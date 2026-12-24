@@ -9,7 +9,7 @@ namespace DanceLab.Core.Profiles
     /// причина.» Остальные варианты не входят. Вынесено из AdvisorPrompts как отдельная
     /// сущность (T111f8sa5).
     /// </summary>
-    public static class FallbackTextBuilder
+    internal static class FallbackTextBuilder
     {
         /// <summary>Кавычки шаблонной фразы: открывающая „ и закрывающая “ (раздел 5).</summary>
         private const char QuoteOpen = '\u201E';

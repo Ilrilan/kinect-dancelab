@@ -13,7 +13,7 @@ namespace DanceLab.Core.Gestures
     /// повторно после возврата ближе половины порога; покачивание — уход не меньше ShakeMinM
     /// в одну сторону, затем в другую в пределах ShakeWindowSec. Оба не раньше CooldownSec.
     /// </summary>
-    public sealed class HeadPointGestures
+    internal sealed class HeadPointGestures
     {
         private readonly double _nodMinM;
         private readonly double _shakeMinM;

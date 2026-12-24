@@ -11,7 +11,7 @@ namespace DanceLab.Core.Profiles
     /// Запись profiles.json (вынесено из ProfileStore, задача T111f8sb1): Save пишет во временный
     /// файл и заменяет целевой.
     /// </summary>
-    public static class ProfileStoreWriter
+    internal static class ProfileStoreWriter
     {
         /// <summary>Настройки записи: имена полей camelCase как в схеме, с отступами, даты с точностью до секунды.</summary>
         private static readonly JsonSerializerOptions SaveOptions = new JsonSerializerOptions

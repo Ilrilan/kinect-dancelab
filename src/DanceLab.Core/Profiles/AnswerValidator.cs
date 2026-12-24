@@ -11,7 +11,7 @@ namespace DanceLab.Core.Profiles
     /// 600 знаков. Вынесено из AdvisorPrompts как отдельная сущность (T111f8sa5); текстовые
     /// правила живут в AnswerTextRules.
     /// </summary>
-    public static class AnswerValidator
+    internal static class AnswerValidator
     {
         private const string ThinkTag = "<think>";
         private const int MinSentences = 2;

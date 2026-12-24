@@ -10,7 +10,7 @@ namespace DanceLab.Core.Play
     /// не дольше PlayerLostSec ничего не меняет; дольше — потеря (Lost), игра ждёт
     /// вернувшегося совпавшего со своим сложением, из нескольких — ближайшего к сенсору;
     /// человек, занятый другим слотом, не берётся.</summary>
-    public sealed class SlotKeeper
+    internal sealed class SlotKeeper
     {
         private readonly BuildMatcher _builds;
 

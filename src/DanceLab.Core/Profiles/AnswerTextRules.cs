@@ -10,7 +10,7 @@ namespace DanceLab.Core.Profiles
     /// числа текста. Чистые функции над строкой. Вынесено из AdvisorPrompts как отдельная
     /// сущность (T111f8sa5).
     /// </summary>
-    public static class AnswerTextRules
+    internal static class AnswerTextRules
     {
         /// <summary>Слово названия варианта считается совпадением от этой длины.</summary>
         private const int MinNameWordLength = 4;

@@ -10,7 +10,7 @@ namespace DanceLab.Core.Play
     /// пока своего (игрока, при двух сложениях — и второго) нет, человек, не совпадающий
     /// со сложениями, стоящий в центре зоны (|X| не больше CenterHalfWidthM) дольше
     /// NewcomerSec, — новичок; игра возвращает его в начало.</summary>
-    public sealed class NewcomerWatcher
+    internal sealed class NewcomerWatcher
     {
         private readonly BuildMatcher _builds;
 

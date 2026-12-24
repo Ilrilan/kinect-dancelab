@@ -4,7 +4,7 @@ namespace DanceLab.Core.Play
     // ClearSlot стал методом Clear).
 
     /// <summary>Состояние одного слота — игрока или второго игрока.</summary>
-    public sealed class PickerSlot
+    internal sealed class PickerSlot
     {
         /// <summary>Идентификатор человека слота; пуст — слота нет (потерян или ещё не найден).</summary>
         public int? Id;

@@ -12,7 +12,7 @@ namespace DanceLab.Core.Scene
     /// (Screen null, CheckErrorM NaN, CalibratedUtc и CheckedUtc null — текущей версии и всех
     /// сохранённых).
     /// </summary>
-    public static class SceneFileReader
+    internal static class SceneFileReader
     {
         /// <summary>Читает scene.json. Текущие настройки без diagonalIn дают пустое состояние; NaN приходят как null.</summary>
         public static SceneStoreState Load(string path)

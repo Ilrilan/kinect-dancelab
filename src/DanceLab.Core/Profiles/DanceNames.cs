@@ -6,7 +6,7 @@ namespace DanceLab.Core.Profiles
     /// для всех экранов; окна название из частей сами не составляют. Вынесено из
     /// AdvisorPrompts как отдельная сущность (T111f8sa5).
     /// </summary>
-    public static class DanceNames
+    internal static class DanceNames
     {
         /// <summary>
         /// Полное название танца для экранов истории и советов (specs/player/trial-labels.md,
