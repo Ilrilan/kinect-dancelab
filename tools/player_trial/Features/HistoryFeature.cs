@@ -6,98 +6,20 @@
 // в MainWindow.Advisor.cs). Общее состояние приложения и флаги хода танца — в окне,
 // доступ через IHistoryHost. Чужие фичи — через узкие поверхности, переданные
 // конструктором: ISceneSetupActions и ISceneCheckActions (правило 9, T111f5b3).
+// Дробление файла (T111f8sd7): поверхности IHistoryView/IHistoryHost/IHistoryActions —
+// в своих файлах, отображение каталога — HistoryCatalogInfo и DanceRefCatalog, раздел
+// «Что потренировать дальше» — NextUpAdvisor; тела переехали слово в слово, имена и
+// сигнатуры членов фичи прежние (их читают окно, регрессии и тесты).
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Windows.Threading;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
 
 namespace PlayerTrial
 {
-    /// <summary>Поверхность показа фичи «история и рекомендации»: ровно те члены вида
-    /// (PreGameChrome), которые переносимый код зовёт сегодня (шаблон выноса, шаг 3;</summary>
-    /// принцип 5).
-    internal interface IHistoryView
-    {
-        void SetRecommendations(IReadOnlyList<Recommendation> picks, IReadOnlyList<DanceRef> catalogRef);
-
-        void SetAdvice(string main, string? note);
-
-        void SetHistory(IReadOnlyList<TrialAttempt> attempts);
-
-        void SetSceneCheckOverTolerance(bool overTolerance);
-
-        bool RecommendVisible { get; }
-    }
-
-    /// <summary>Поверхность окна на время переноса: члены окна вне области, которые
-    /// переносимый код зовёт сегодня (шаблон выноса, шаг 3); сужается с каждым шагом,
-    /// к T111f7 — пустая. Реализует MainWindow явными реализациями.</summary>
-    internal interface IHistoryHost
-    {
-        bool AdvisorAutoEnabled { get; }
-
-        AdvisorClient? Advisor { get; }
-
-        System.Windows.Threading.Dispatcher Dispatcher { get; }
-
-        void SayDebug(string line);
-
-        List<RecordEntry> Catalog { get; }
-
-        string ProfilesPath { get; }
-
-        ProfileStoreState Profiles { get; }
-
-        CanonicalTrack? Track { get; }
-
-        UiMode UiMode { get; }
-
-        bool AttemptOpen { get; set; }
-
-        TrialScore? LastScore { get; }
-
-        double CoverageSum { get; }
-
-        int CoverageCount { get; }
-
-        bool DuoAttemptOn();
-
-        /// <summary>Игроки пары: адаптеры над вложенным типом окна (IRecordCardDuoRun), тот же
-        /// кешированный набор, что у карточки записи (T111f5b2).</summary>
-        IRecordCardDuoRun[] DuoPlayers { get; }
-
-        Options Opts { get; }
-
-        double SpeedFactor { get; }
-    }
-
-    /// <summary>Узкая поверхность фичи истории для чужих фич (правило 9 шаблона выноса):
-    /// чтение истории при первом показе и удаление истории вместе с профилем. Реализует
-    /// HistoryFeature; профили зовут ProfilesFeature (T111f5b3).</summary>
-    internal interface IHistoryActions
-    {
-        /// <summary>История читается при первом показе экрана профиля (trial-history, раздел 6, T103d2a).</summary>
-        void EnsureHistory();
-
-        /// <summary>История принадлежит профилю и удаляется вместе с ним (trial-history, S4).</summary>
-        void DeleteHistoryFile(string profileId);
-
-        /// <summary>Строка попытки каждому игроку пары или в историю текущего профиля
-        /// (trial-history, раздел 2; T111f5b3-2).</summary>
-        void AppendAttemptsForAll(bool done, double sec);
-
-        /// <summary>Путь файла истории профиля (trial-history, раздел 1; T111f5b3-2).</summary>
-        string HistoryPath(string profileId);
-
-        /// <summary>Стиль, класс, номер и название записи для строки истории (T103c; T111f5b3-2).</summary>
-        void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title);
-    }
-
     /// <summary>Фича «история попыток, рекомендации и советчик»: чтение и запись истории
     /// профиля, пересчёт вариантов «Что потренировать дальше», запуск локальной модели
     /// советчика и ответ её применением. Поведение не менялось: методы перенесены
@@ -111,6 +33,8 @@ namespace PlayerTrial
         private readonly ISceneSetupActions sceneSetup; // фича настройки сцены: признак и выход без сохранения (T111f5b3)
         private readonly ISceneCheckActions sceneCheck; // фича быстрой проверки: признаки проверки и итога (T111f5b3)
         private readonly Func<IRecordCardActions> cardFactory; // лениво: карточка зовёт историю в ответ (правило 9, T111f5b3-2)
+        private readonly DanceRefCatalog danceRefCatalog = new DanceRefCatalog(); // кеш танцев каталога (T111f8sd7)
+        private readonly NextUpAdvisor advisorFlow; // раздел «Что потренировать дальше» (T111f8sd7)
 
         /// <summary>Фича карточки записи: resolving в момент вызова, не в конструкторе
         /// (правило 9, T111f5b3-2).</summary>
@@ -125,6 +49,7 @@ namespace PlayerTrial
             this.sceneSetup = sceneSetup;
             this.sceneCheck = sceneCheck;
             this.cardFactory = card;
+            advisorFlow = new NextUpAdvisor(host, view, this);
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
@@ -140,8 +65,9 @@ namespace PlayerTrial
         void IHistoryActions.CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
             => CatalogHistoryFields(out style, out level, out typeNo, out title);
 
-        // --- Поля области (переехали из MainWindow.cs слово в слово; internal — их зовут
-        // пересылки окна: свойства history/historyOwner/demoHistory и пересылки проверок) ---
+        // --- Поля области: их читают пересылки окна (history/historyOwner/demoHistory,
+        // MainWindow.cs) и проверки (danceRefs/advisorEverOpened/advisorLast,
+        // MainWindow.Advisor.cs); имена и доступность прежние (T111f5c, T111f8sd7). ---
 
         /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
         /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
@@ -158,26 +84,11 @@ namespace PlayerTrial
         internal bool demoHistory;
 
         /// <summary>Танцы каталога для правил рекомендаций (DanceRef, trial-history, раздел 4,
-        /// T103d2b): строится один раз на каталог окна; catalogSource — какой каталог строил.</summary>
+        /// T103d2b): строится один раз на каталог окна; строит DanceRefCatalog (T111f8sd7).</summary>
         internal List<DanceRef>? danceRefs;
-
-        private List<RecordEntry>? danceRefsSource;
-
-        /// <summary>Текущие варианты «Что потренировать дальше» (trial-history, раздел 4): пересчитываются
-        /// при каждой смене истории; adviseGen растёт вместе с ними.</summary>
-        private IReadOnlyList<Recommendation> recommendations = Array.Empty<Recommendation>();
-
-        private int recommendGen;
-
-        /// <summary>Генерация вариантов, для которой запрос к модели уже ушёл: ответ применяется
-        /// только если варианты с тех пор не изменились (trial-history, раздел 5).</summary>
-        private int advisorAskGen = -1;
 
         /// <summary>Модель запускалась хотя бы раз за прогон окна: проверка снимков в регрессии (T103d2b).</summary>
         internal bool advisorEverOpened;
-
-        /// <summary>Шаблонная фраза текущих вариантов: ею раздел отвечает на неудачу модели (S9).</summary>
-        private string advisorFallback = string.Empty;
 
         /// <summary>Исход последнего запроса к модели; шаг --live-advisor пишет его строкой журнала (T103d2b).</summary>
         internal AdvisorAskOutcome? advisorLast;
@@ -197,7 +108,8 @@ namespace PlayerTrial
             public string CheckReason = string.Empty;
         }
 
-        // --- Методы области (переехали слово в слово; члены окна и вида — через host. и view.) ---
+        // --- Методы области истории (тела прежние; варианты и модель — в NextUpAdvisor,
+        // отображение каталога — в HistoryCatalogInfo и DanceRefCatalog, T111f8sd7) ---
 
         /// <summary>Файл истории профиля (specs/player/trial-history.md, раздел 1, T103c):
         /// history/&lt;id профиля&gt;.jsonl в каталоге файла профилей.</summary>
@@ -288,39 +200,10 @@ namespace PlayerTrial
 
         /// <summary>Стиль, класс, номер и название записи для строки истории (trial-history,
         /// раздел 2, T103c): из каталога, название — как показывает карточка записи; записи нет
-        /// ни в одном каталоге — разбор имени seq, как в GameTrackTitle. Общий путь попыток
-        /// (AppendAttemptCore) и показов (WritePreviewRow, S106, T109o2).</summary>
+        /// ни в одном каталоге — разбор имени seq, как в GameTrackTitle. Тело — в
+        /// HistoryCatalogInfo.Fields (T111f8sd7).</summary>
         internal void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
-        {
-            var entry = Card.TitleEntry(host.Opts.Seq);
-            if (entry != null)
-            {
-                style = entry.GenreCode;
-                level = entry.Full ? "full" : entry.Advanced ? "advanced" : "basic";
-                typeNo = entry.Full ? string.Empty : entry.TypeNo;
-                // название — вторая строка правой колонки карточки записи, без заголовка уровня
-                title = entry.Full
-                    ? (entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo)
-                    : entry.GenreName;
-            }
-            else
-            {
-                // записи нет ни в одном каталоге: стиль, класс и номер из имени, как в GameTrackTitle
-                var parts = host.Opts.Seq.Split('_');
-                style = parts.Length > 0 ? parts[0].TrimStart('g') : string.Empty;
-                level = parts.Length > 1 && parts[1] == "sFM" ? "advanced" : "basic";
-                typeNo = string.Empty;
-                title = string.Empty;
-                if (parts.Length > 4)
-                {
-                    var number = Regex.Match(parts[4], @"\d+");
-                    if (number.Success)
-                    {
-                        typeNo = number.Value;
-                    }
-                }
-            }
-        }
+            => HistoryCatalogInfo.Fields(host.Opts.Seq, Card.TitleEntry(host.Opts.Seq), out style, out level, out typeNo, out title);
 
         /// <summary>
         /// Ядро записи попытки в историю профиля (specs/player/trial-history.md, раздел 2, T103c).
@@ -387,102 +270,35 @@ namespace PlayerTrial
 
         /// <summary>Пересчёт вариантов «Что потренировать дальше» (trial-history, разделы 4-5,
         /// T103d2b): правила ядра по истории окна и сегодняшней местной дате; раздел получает
-        /// варианты и пояснение сразу — шаблонную фразу, строку про модель под ней; текст модели
-        /// придёт позже и заменит шаблонную фразу (S9).</summary>
+        /// варианты и пояснение сразу. Тело — в NextUpAdvisor (T111f8sd7).</summary>
         internal void RefreshRecommendations()
         {
             EnsureDanceRefs();
-            recommendations = Recommendations.Build(history, danceRefs!, DateTime.Now);
-            recommendGen++;
-            advisorFallback = recommendations.Count > 0
-                ? AdvisorPrompts.FallbackText(recommendations, danceRefs!)
-                : string.Empty;
-            string? note = null;
-            if (recommendations.Count > 0 && host.AdvisorAutoEnabled)
-            {
-                note = host.Advisor == null || !host.Advisor.Installed
-                    ? "Модель не установлена: совет составлен по правилам."
-                    : "Модель загружается…";
-            }
-
-            view.SetRecommendations(recommendations, danceRefs!);
-            view.SetAdvice(advisorFallback, note);
+            advisorFlow.RefreshRecommendations(history, danceRefs!);
         }
 
         /// <summary>Список танцев каталога для правил рекомендаций (trial-history, раздел 4, T103d2b):
-        /// строится по записям каталога игры, порядок списка — порядок каталога, по нему правила
-        /// перебирают танцы. Длительность — какая известна окну (показатели записи), название —
-        /// какое показывает карточка записи.</summary>
+        /// строится один раз на каталог окна; тело — в DanceRefCatalog.Ensure (T111f8sd7),
+        /// поле danceRefs остаётся: его читает окно (пересылка для проверок).</summary>
         internal void EnsureDanceRefs()
         {
-            if (danceRefs != null && ReferenceEquals(danceRefsSource, host.Catalog))
-            {
-                return;
-            }
-
-            var refs = new List<DanceRef>();
-            foreach (var entry in host.Catalog)
-            {
-                refs.Add(new DanceRef(
-                    entry.Seq,
-                    entry.GenreCode,
-                    entry.GenreName,
-                    entry.Advanced,
-                    entry.Full,
-                    entry.TypeNo,
-                    entry.Stats?.DurationSec ?? 0.0,
-                    DanceRefCardTitle(entry)));
-            }
-
-            danceRefs = refs;
-            danceRefsSource = host.Catalog;
+            danceRefs = danceRefCatalog.Ensure(host.Catalog);
         }
 
         /// <summary>Название танца, каким его показывает карточка записи (trial-history, раздел 4):
-        /// у связки — название стиля, у полного танца — песня или «Танец N».</summary>
+        /// у связки — название стиля, у полного танца — песня или «Танец N». Тело — в
+        /// HistoryCatalogInfo.CardTitle (T111f8sd7).</summary>
         internal static string DanceRefCardTitle(RecordEntry entry)
-        {
-            return entry.Full
-                ? (entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo)
-                : entry.GenreName;
-        }
+            => HistoryCatalogInfo.CardTitle(entry);
 
-        /// <summary>Танец каталога рекомендаций с заданным seq; нет — null.</summary>
+        /// <summary>Танец каталога рекомендаций с заданным seq; нет — null. Поиск — в
+        /// DanceRefCatalog.Find (T111f8sd7).</summary>
         internal DanceRef? FindDanceRef(string seq)
-        {
-            if (danceRefs == null)
-            {
-                return null;
-            }
+            => danceRefCatalog.Find(seq);
 
-            foreach (var dance in danceRefs)
-            {
-                if (dance.Seq == seq)
-                {
-                    return dance;
-                }
-            }
-
-            return null;
-        }
-
-        /// <summary>Отладка клиента модели (trial-history, раздел 5, T103d2b): AdvisorClient зовёт
-        /// её и из фоновых потоков (запуск, ожидание готовности), поэтому в поток интерфейса.</summary>
-        internal void AdvisorDebug(string line)
-        {
-            if (host.Dispatcher.CheckAccess())
-            {
-                host.SayDebug(line);
-            }
-            else
-            {
-                host.Dispatcher.InvokeAsync(() => host.SayDebug(line));
-            }
-        }
-
-        /// <summary>Переход между экранами до трека (trial-history, раздел 5, T103d2b): при показе
-        /// экрана «Что потренировать» модель запускается, при уходе с него — отложенная выгрузка
-        /// через пять минут.</summary>
+        /// <summary>Переход между экранами до трека (trial-history, раздел 5, T103d2b): уход
+        /// с настройки сцены и с быстрой проверки — их фичам через переданные поверхности;
+        /// маршрут советчика — в NextUpAdvisor.OnPreGameScreen (T111f8sd7).</summary>
         internal void OnPreGameScreenShown(PreGameScreen screen)
         {
             if (sceneSetup.SceneSetupActive && screen != PreGameScreen.SceneSetup)
@@ -501,140 +317,33 @@ namespace PlayerTrial
                 sceneCheck.SceneCheckDoneUntil = -1.0; // уход с итога проверки шапкой: автоуход отменяется (S126, T110ac)
             }
 
-            if (screen == PreGameScreen.NextUp)
-            {
-                AdvisorOnSectionShown();
-                return;
-            }
-
-            host.Advisor?.Close();
+            advisorFlow.OnPreGameScreen(screen);
         }
+
+        /// <summary>Отладка клиента модели (trial-history, раздел 5, T103d2b): тело — в
+        /// NextUpAdvisor.AdvisorDebug (T111f8sd7).</summary>
+        internal void AdvisorDebug(string line)
+            => advisorFlow.AdvisorDebug(line);
 
         /// <summary>Раздел «Что потренировать дальше» показан с вариантами (trial-history, раздел 5,
-        /// T103d2b): модель запускается и спрашивается — но только в обычной игре, не в снимках
-        /// и не по демонстрационной истории.</summary>
+        /// T103d2b): тело — в NextUpAdvisor.AdvisorOnSectionShown (T111f8sd7).</summary>
         internal void AdvisorOnSectionShown()
-        {
-            if (!host.AdvisorAutoEnabled || !view.RecommendVisible)
-            {
-                return;
-            }
-
-            AdvisorOpenAndAsk();
-        }
+            => advisorFlow.AdvisorOnSectionShown();
 
         /// <summary>Запуск модели и один запрос на текущие варианты (trial-history, раздел 5,
-        /// T103d2b): повторные показы раздела не дублируют запрос — пояснение одной генерации
-        /// вариантов уже посчитано или ждётся; в состояниях снимков и по демонстрационной истории
-        /// модель не спрашивают (S12).</summary>
+        /// T103d2b): тело — в NextUpAdvisor.AdvisorOpenAndAsk (T111f8sd7).</summary>
         internal void AdvisorOpenAndAsk()
-        {
-            if (host.Advisor == null || demoHistory || recommendations.Count == 0)
-            {
-                return;
-            }
+            => advisorFlow.AdvisorOpenAndAsk();
 
-            advisorEverOpened = true;
-            host.Advisor.Open(); // повторный вызов безвреден: процесс не дублируется
-            if (!host.Advisor.Installed)
-            {
-                // запрос не посылается (T103d2c): строка «Модель не установлена: совет составлен
-                // по правилам.» от RefreshRecommendations остаётся и не снимается ответом
-                return;
-            }
+        /// <summary>Применение ответа модели (trial-history, разделы 5-6, T103d2b): тело — в
+        /// NextUpAdvisor.AdvisorAskAsync (T111f8sd7).</summary>
+        internal Task AdvisorAskAsync(int gen, string userPrompt, List<string> names, System.Diagnostics.Stopwatch sw)
+            => advisorFlow.AdvisorAskAsync(gen, userPrompt, names, sw);
 
-            if (advisorAskGen == recommendGen)
-            {
-                return;
-            }
-
-            advisorAskGen = recommendGen;
-            var gen = recommendGen;
-            var userPrompt = AdvisorPrompts.BuildUserPrompt(TrialHistory.Summary(history), history, recommendations, danceRefs!);
-            var names = new List<string>();
-            foreach (var pick in recommendations)
-            {
-                var dance = FindDanceRef(pick.Seq);
-                names.Add(dance != null ? AdvisorPrompts.RecommendationName(dance) : pick.Seq);
-            }
-
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            _ = AdvisorAskAsync(gen, userPrompt, names, sw);
-        }
-
-        /// <summary>Применение ответа модели (trial-history, разделы 5-6, T103d2b): годный ответ
-        /// заменяет шаблонную фразу; неуспех — шаблонная фраза остаётся без дополнительной строки,
-        /// причина отладочной печатью (S9). Результат применяется в потоке интерфейса (await
-        /// захватывает контекст окна) и только если раздел ещё показан и варианты не сменились.</summary>
-        internal async Task AdvisorAskAsync(int gen, string userPrompt, List<string> names, System.Diagnostics.Stopwatch sw)
-        {
-            var answer = await host.Advisor!.AskAsync(AdvisorPrompts.SystemPrompt, userPrompt);
-            sw.Stop();
-            if (gen != recommendGen || !view.RecommendVisible)
-            {
-                // варианты те же, но раздел скрыт: переспросить при следующем показе
-                if (gen == recommendGen)
-                {
-                    advisorAskGen = -1;
-                }
-
-                advisorLast = new AdvisorAskOutcome
-                {
-                    Answered = false,
-                    Seconds = sw.Elapsed.TotalSeconds,
-                    Text = "раздел скрыт или варианты сменились",
-                };
-                return;
-            }
-
-            if (answer.Ok)
-            {
-                var check = AdvisorPrompts.ValidateAnswer(answer.Text, userPrompt, names);
-                if (check.Ok)
-                {
-                    view.SetAdvice(answer.Text, null);
-                    advisorLast = new AdvisorAskOutcome
-                    {
-                        Answered = true,
-                        Seconds = sw.Elapsed.TotalSeconds,
-                        Text = answer.Text,
-                        CheckOk = true,
-                    };
-                    return;
-                }
-
-                host.SayDebug("Совет модели не прошёл проверку: " + check.Reason);
-                view.SetAdvice(advisorFallback, null);
-                advisorLast = new AdvisorAskOutcome
-                {
-                    Answered = true,
-                    Seconds = sw.Elapsed.TotalSeconds,
-                    Text = answer.Text,
-                    CheckOk = false,
-                    CheckReason = check.Reason,
-                };
-                return;
-            }
-
-            host.SayDebug("Модель не ответила: " + answer.Reason);
-            view.SetAdvice(advisorFallback, AdvisorFailNote(answer.Reason));
-            advisorLast = new AdvisorAskOutcome
-            {
-                Answered = false,
-                Seconds = sw.Elapsed.TotalSeconds,
-                Text = answer.Reason,
-            };
-        }
-
-        /// <summary>Примечание под шаблонной фразой при отказе модели (T103d2c): причина «Модель
-        /// не установлена.» — строка «Модель не установлена: совет составлен по правилам.»,
-        /// любая другая причина — пустая строка (примечание снимается, причина в отладке).</summary>
+        /// <summary>Примечание под шаблонной фразой при отказе модели (T103d2c): тело — в
+        /// NextUpAdvisor.AdvisorFailNote (T111f8sd7).</summary>
         internal static string AdvisorFailNote(string reason)
-        {
-            return reason == "Модель не установлена."
-                ? "Модель не установлена: совет составлен по правилам."
-                : string.Empty;
-        }
+            => NextUpAdvisor.AdvisorFailNote(reason);
 
     }
 }
