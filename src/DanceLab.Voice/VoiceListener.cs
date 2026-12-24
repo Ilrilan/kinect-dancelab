@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using Vosk;
@@ -14,6 +12,8 @@ namespace DanceLab.Voice
     /// Слушатель голосовых команд (specs/player/trial-voice-menu.md, T80): офлайн-распознавание
     /// Vosk по короткому словарю на процессоре (S85). Звук приходит из микрофонного захвата
     /// WasapiCapture (Start, S86) или напрямую в Feed без микрофона (фикстуры и регрессия).
+    /// Обработку звука захвата делает CaptureResampler, разбор итогов распознавателя —
+    /// VoskResultParser (T111f8sc4).
     /// События вызываются в том потоке, где шёл Feed (в захвате это поток NAudio): окно
     /// само переходит в свой поток (S88).
     /// </summary>
@@ -24,9 +24,6 @@ namespace DanceLab.Voice
 
         /// <summary>Кусок звука в распознаватель: 3200 байт = 0.1 с, 16000 отсчётов по 2 байта.</summary>
         private const int FeedChunkBytes = 3200;
-
-        /// <summary>Кусок звука из захвата в Feed, не больше.</summary>
-        private const int CaptureChunkBytes = 6400;
 
         /// <summary>Частота распознавания, Гц.</summary>
         private const int TargetRate = 16000;
@@ -48,6 +45,7 @@ namespace DanceLab.Voice
                 throw new InvalidOperationException(
                     "Модель Vosk не найдена в каталоге \"" + modelDir + "\": нужны файлы am/final.mdl и ivector/final.ie (specs/player/trial-voice-menu.md, S85).");
             _model = new Model(modelDir);
+            _resampler = new CaptureResampler(Feed, level => Level?.Invoke(level));
         }
 
         /// <summary>Распознанная фраза из словаря: выполняется как кнопка (S87).</summary>
@@ -68,28 +66,14 @@ namespace DanceLab.Voice
         private VoskRecognizer? _recognizer;
         private WasapiCapture? _capture;
 
+        private readonly CaptureResampler _resampler;
+
         /// <summary>Буфер подачи в распознаватель: ровно по 3200 байт.</summary>
         private readonly byte[] _feedBuffer = new byte[FeedChunkBytes];
         private int _feedFill;
 
         /// <summary>Байт, поданных в распознаватель с последнего Start (конец фразы EndSec).</summary>
         private long _bytesFed;
-
-        /// <summary>Моно отсчёты захвата, ждущие передискретизации, вместе с последним отсчётом прежнего вызова.</summary>
-        private readonly List<double> _pending = new List<double>();
-
-        /// <summary>Позиция следующего выходного отсчёта в потоке входных отсчётов.</summary>
-        private double _resamplePos;
-
-        /// <summary>Шаг передискретизации: 16000 / частота устройства.</summary>
-        private double _resampleStep = 1.0;
-
-        private readonly byte[] _captureBuffer = new byte[CaptureChunkBytes];
-        private int _captureFill;
-
-        private readonly Stopwatch _levelStopwatch = new Stopwatch();
-        private double _levelSum;
-        private long _levelCount;
 
         /// <summary>
         /// Слушать микрофон, чьё имя содержит devicePart без учёта регистра (S86): первое
@@ -102,10 +86,7 @@ namespace DanceLab.Voice
             lock (_gate)
             {
                 Stop();
-                _levelStopwatch.Restart();
-                _resamplePos = 0;
-                _pending.Clear();
-                _captureFill = 0;
+                _resampler.Begin();
                 var names = new List<string>();
                 MMDevice? device = null;
                 using (var enumerator = new MMDeviceEnumerator())
@@ -123,7 +104,7 @@ namespace DanceLab.Voice
                         "Устройство записи с частью имени \"" + devicePart + "\" не найдено. Доступные устройства: " + string.Join("; ", names));
                 EnsureRecognizer();
                 var capture = new WasapiCapture(device);
-                _resampleStep = (double)TargetRate / capture.WaveFormat.SampleRate;
+                _resampler.SetStep((double)TargetRate / capture.WaveFormat.SampleRate);
                 _capture = capture;
                 capture.DataAvailable += OnDataAvailable;
                 capture.StartRecording();
@@ -195,9 +176,7 @@ namespace DanceLab.Voice
                     {
                         _capture.Dispose();
                         _capture = null;
-                        _resamplePos = 0;
-                        _pending.Clear();
-                        _captureFill = 0;
+                        _resampler.Reset();
                     }
                 }
 
@@ -255,56 +234,20 @@ namespace DanceLab.Voice
         }
 
         /// <summary>
-        /// Разбор итога распознавателя (JSON): text (нет свойства: пустая строка), уверенность
-        /// как среднее conf по массиву result (массива нет или пуст: 0). Пустой текст
-        /// игнорируется. EndSec: байт, поданных в распознаватель, делённое на 32000. Сначала
-        /// Heard, затем Command для фразы словаря.
+        /// Разбор итога распознавателя (JSON) делает VoskResultParser: пустой текст
+        /// игнорируется, битый JSON — фразы нет. EndSec: байт, поданных в распознаватель,
+        /// делённое на 32000. Сначала Heard, затем Command для фразы словаря.
         /// </summary>
         private void HandleResult(string json)
         {
-            var text = "";
-            var confidence = 0.0;
-            try
-            {
-                using (var document = JsonDocument.Parse(json))
-                {
-                    var root = document.RootElement;
-                    if (root.ValueKind == JsonValueKind.Object)
-                    {
-                        if (root.TryGetProperty("text", out var textElement) && textElement.ValueKind == JsonValueKind.String)
-                            text = textElement.GetString() ?? "";
-                        if (root.TryGetProperty("result", out var resultElement) && resultElement.ValueKind == JsonValueKind.Array)
-                        {
-                            var sum = 0.0;
-                            var count = 0;
-                            foreach (var item in resultElement.EnumerateArray())
-                            {
-                                if (item.ValueKind == JsonValueKind.Object
-                                    && item.TryGetProperty("conf", out var confElement)
-                                    && confElement.ValueKind == JsonValueKind.Number
-                                    && confElement.TryGetDouble(out var conf))
-                                {
-                                    sum += conf;
-                                    count++;
-                                }
-                            }
-
-                            if (count > 0)
-                                confidence = sum / count;
-                        }
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-                return; // итог распознавателя не разобрался: фразы нет, поток захвата не должен падать
-            }
-
-            if (string.IsNullOrEmpty(text))
+            var parsed = VoskResultParser.TryParse(json);
+            if (parsed == null)
+                return;
+            if (string.IsNullOrEmpty(parsed.Value.Text))
                 return;
             var endSec = _bytesFed / (double)BytesPerSec;
-            Heard?.Invoke(text, confidence);
-            var command = _table.Parse(text, confidence, endSec);
+            Heard?.Invoke(parsed.Value.Text, parsed.Value.Confidence);
+            var command = _table.Parse(parsed.Value.Text, parsed.Value.Confidence, endSec);
             if (command != null)
                 Command?.Invoke(command);
         }
@@ -315,71 +258,7 @@ namespace DanceLab.Voice
             if (capture == null)
                 return;
             var format = capture.WaveFormat;
-            var bytesPerFrame = 4 * format.Channels;
-            var frames = e.BytesRecorded / bytesPerFrame;
-            for (var frame = 0; frame < frames; frame++)
-            {
-                var sum = 0.0;
-                for (var channel = 0; channel < format.Channels; channel++)
-                    sum += BitConverter.ToSingle(e.Buffer, frame * bytesPerFrame + channel * 4);
-                _pending.Add(sum / format.Channels);
-            }
-            // Линейная передискретизация в 16 кГц: выходной отсчёт на позиции _resamplePos
-            // интерполируется между соседними входными, позиция растёт шагом _resampleStep.
-            while (_resamplePos + 1.0 < _pending.Count)
-            {
-                var index = (int)_resamplePos;
-                var fraction = _resamplePos - index;
-                var value = _pending[index] + (_pending[index + 1] - _pending[index]) * fraction;
-                _levelSum += value * value;
-                _levelCount++;
-                AppendCaptureSample(value);
-                _resamplePos += _resampleStep;
-            }
-            // Потреблённые отсчёты сбрасываются, последний остаётся соседом для следующего вызова.
-            var consumed = Math.Min((int)_resamplePos, _pending.Count);
-            if (consumed > 0)
-            {
-                _pending.RemoveRange(0, consumed);
-                _resamplePos -= consumed;
-            }
-            if (_captureFill > 0)
-            {
-                Feed(_captureBuffer, _captureFill);
-                _captureFill = 0;
-            }
-            RaiseLevel();
-        }
-
-        /// <summary>Ограничить значение -1..1, округлить до Int16 и накопить в буфер подачи (куски не больше 6400 байт).</summary>
-        private void AppendCaptureSample(double value)
-        {
-            var clamped = Math.Max(-1.0, Math.Min(1.0, value));
-            var sample = (short)Math.Round(clamped * 32767.0);
-            var bytes = BitConverter.GetBytes(sample);
-            _captureBuffer[_captureFill] = bytes[0];
-            _captureBuffer[_captureFill + 1] = bytes[1];
-            _captureFill += 2;
-            if (_captureFill == CaptureChunkBytes)
-            {
-                Feed(_captureBuffer, CaptureChunkBytes);
-                _captureFill = 0;
-            }
-        }
-
-        /// <summary>Уровень: корень из среднего квадрата моно отсчётов после интерполяции, на 4, граница 0..1, не чаще 20 раз в секунду.</summary>
-        private void RaiseLevel()
-        {
-            if (_levelCount == 0)
-                return;
-            var level = Math.Sqrt(_levelSum / _levelCount) * 4.0;
-            level = Math.Max(0.0, Math.Min(1.0, level));
-            _levelSum = 0;
-            _levelCount = 0;
-            if (_levelStopwatch.ElapsedMilliseconds < 50)
-                return;
-            _levelStopwatch.Restart();
-            Level?.Invoke(level);
+            _resampler.Process(e.Buffer, e.BytesRecorded, format.Channels);
         }
     }
 }
