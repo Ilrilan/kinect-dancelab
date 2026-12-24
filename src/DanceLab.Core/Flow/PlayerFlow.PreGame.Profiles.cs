@@ -46,9 +46,11 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
                     BridgeCell(Targets.ProfileEditCancel, PreGameScreen.ProfileEdit, Targets.ProfileEditCancel), // мост пути: закрывает профиль или ведёт назад, путь решает вид (T111f5d2z1)
                     BridgeCell(Targets.ProfileSave, PreGameScreen.ProfileEdit, Targets.ProfileSave), // мост пути: создание, правка, вход вдвоём, обучение
-                    PressCell(Targets.ProfileColours, S(PreGameScreen.ProfileColours), Targets.ProfileColours),
+                    PressCell(Targets.ProfileColours, S(PreGameScreen.ProfileColours), Targets.ProfileColours)),
+                // пятно палитры экрана цветов ведёт на ProfileEdit (выбор цвета возвращает на «Изменить»)
+                [S(PreGameScreen.ProfileColours)] = PressRow(
+                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
                     PressCell(Targets.ProfileColourPrefix, S(PreGameScreen.ProfileEdit), Targets.ProfileColourPrefix)),
-                [S(PreGameScreen.ProfileColours)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.ProfileDelete)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
                     PressCell(Targets.ProfileDelete, S(PreGameScreen.Profiles), Targets.ProfileDelete),

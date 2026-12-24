@@ -41,7 +41,7 @@ namespace DanceLab.Core.Tests
             (Targets.ProfileNextUp, PreGameScreen.Profile, PreGameScreen.NextUp),
             (Targets.ProfileMeasures, PreGameScreen.Profile, PreGameScreen.Measures),
             (Targets.ProfileColours, PreGameScreen.ProfileEdit, PreGameScreen.ProfileColours),
-            (Targets.ProfileColourPrefix, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit), // T111f5d2z1
+            (Targets.ProfileColourPrefix, PreGameScreen.ProfileColours, PreGameScreen.ProfileEdit), // T111f5d2z1
             (Targets.ProfileEditCancel, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit),
         };
 
@@ -126,6 +126,22 @@ namespace DanceLab.Core.Tests
             {
                 Assert.Contains(target, PlayerFlow.Actions);
             }
+        }
+
+        /// <summary>(6) Команда пятна палитры находит строку на экране цветов и ведёт
+        /// на «Изменить», на экране редактора строки для неё нет (T111f5d2za2).</summary>
+        [Fact]
+        public void ProfileColourPress_FindsRowOnColoursScreen_LeadsToEdit()
+        {
+            var colours = new FlowMachine(PlayerFlow.Table, Pre(PreGameScreen.ProfileColours));
+            var edge = Assert.Single(
+                colours.Rows(new FlowCommand(CommandKind.Press, Targets.ProfileColour(1), FlowSource.Pointer)));
+            Assert.Equal(Pre(PreGameScreen.ProfileEdit), edge.To);
+            Assert.Null(edge.Guard);
+
+            var edit = new FlowMachine(PlayerFlow.Table, Pre(PreGameScreen.ProfileEdit));
+            Assert.Empty(
+                edit.Rows(new FlowCommand(CommandKind.Press, Targets.ProfileColour(1), FlowSource.Pointer)));
         }
 
         private static bool IsFamilyTarget(string target)
