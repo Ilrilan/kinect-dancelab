@@ -57,64 +57,7 @@ namespace DanceLab.Core.Profiles
         /// </summary>
         public static BodyMeasures FromPose(ReconstructedPose pose, double floorYm)
         {
-            if (pose == null)
-            {
-                throw new ArgumentNullException(nameof(pose));
-            }
-
-            var head = pose.Find("Head");
-            var shoulderLeft = pose.Find("ShoulderLeft");
-            var shoulderRight = pose.Find("ShoulderRight");
-            var elbowLeft = pose.Find("ElbowLeft");
-            var elbowRight = pose.Find("ElbowRight");
-            var wristLeft = pose.Find("WristLeft");
-            var wristRight = pose.Find("WristRight");
-            var hipLeft = pose.Find("HipLeft");
-            var hipRight = pose.Find("HipRight");
-            var kneeLeft = pose.Find("KneeLeft");
-            var kneeRight = pose.Find("KneeRight");
-            var ankleLeft = pose.Find("AnkleLeft");
-            var ankleRight = pose.Find("AnkleRight");
-
-            if (head == null || shoulderLeft == null || shoulderRight == null ||
-                elbowLeft == null || elbowRight == null ||
-                wristLeft == null || wristRight == null ||
-                hipLeft == null || hipRight == null ||
-                kneeLeft == null || kneeRight == null ||
-                ankleLeft == null || ankleRight == null)
-            {
-                return Invalid();
-            }
-
-            if (head.Origin == JointOrigin.Invalid || shoulderLeft.Origin == JointOrigin.Invalid ||
-                shoulderRight.Origin == JointOrigin.Invalid || elbowLeft.Origin == JointOrigin.Invalid ||
-                elbowRight.Origin == JointOrigin.Invalid || wristLeft.Origin == JointOrigin.Invalid ||
-                wristRight.Origin == JointOrigin.Invalid || hipLeft.Origin == JointOrigin.Invalid ||
-                hipRight.Origin == JointOrigin.Invalid || kneeLeft.Origin == JointOrigin.Invalid ||
-                kneeRight.Origin == JointOrigin.Invalid || ankleLeft.Origin == JointOrigin.Invalid ||
-                ankleRight.Origin == JointOrigin.Invalid)
-            {
-                return Invalid();
-            }
-
-            var headPoint = Of(head);
-            var shoulderLeftPoint = Of(shoulderLeft);
-            var shoulderRightPoint = Of(shoulderRight);
-            var hipLeftPoint = Of(hipLeft);
-            var hipRightPoint = Of(hipRight);
-            // рост: Y головы − пол + HeadTopM
-            var heightM = head.Y - floorYm + HeadTopM;
-            var shoulderM = Dist(shoulderLeftPoint, shoulderRightPoint);
-            var hipM = Dist(hipLeftPoint, hipRightPoint);
-            var armM = (Dist(shoulderLeftPoint, Of(elbowLeft)) + Dist(Of(elbowLeft), Of(wristLeft))
-                + Dist(shoulderRightPoint, Of(elbowRight)) + Dist(Of(elbowRight), Of(wristRight))) / 2.0;
-            var legM = (Dist(hipLeftPoint, Of(kneeLeft)) + Dist(Of(kneeLeft), Of(ankleLeft))
-                + Dist(hipRightPoint, Of(kneeRight)) + Dist(Of(kneeRight), Of(ankleRight))) / 2.0;
-            var torsoM = Dist(Mid(shoulderLeftPoint, shoulderRightPoint), Mid(hipLeftPoint, hipRightPoint));
-            var elevationDeg = (ElevationDeg(shoulderLeftPoint, Of(elbowLeft))
-                + ElevationDeg(shoulderRightPoint, Of(elbowRight))) / 2.0;
-
-            return new BodyMeasures(heightM, shoulderM, hipM, armM, legM, torsoM, elevationDeg);
+            return PoseMeasures.FromPose(pose, floorYm);
         }
 
         /// <summary>Медиана по каждой из семи величин отдельно; null или пусто — невалидные мерки.</summary>
@@ -159,23 +102,7 @@ namespace DanceLab.Core.Profiles
         /// </summary>
         public static (double LeftDeg, double RightDeg) ArmElevationDeg(ReconstructedPose pose)
         {
-            if (pose == null)
-            {
-                throw new ArgumentNullException(nameof(pose));
-            }
-
-            var shoulderLeft = pose.Find("ShoulderLeft");
-            var elbowLeft = pose.Find("ElbowLeft");
-            var shoulderRight = pose.Find("ShoulderRight");
-            var elbowRight = pose.Find("ElbowRight");
-
-            var leftDeg = shoulderLeft != null && elbowLeft != null
-                ? ElevationDeg(Of(shoulderLeft), Of(elbowLeft))
-                : double.NaN;
-            var rightDeg = shoulderRight != null && elbowRight != null
-                ? ElevationDeg(Of(shoulderRight), Of(elbowRight))
-                : double.NaN;
-            return (leftDeg, rightDeg);
+            return PoseMeasures.ArmElevationDeg(pose);
         }
 
         /// <summary>Покомпонентное среднее: this · (1 − weight) + other · weight.</summary>
@@ -197,7 +124,7 @@ namespace DanceLab.Core.Profiles
                 ShoulderElevDeg * rest + other.ShoulderElevDeg * weight);
         }
 
-        private static BodyMeasures Invalid()
+        internal static BodyMeasures Invalid()
         {
             return new BodyMeasures(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
         }
@@ -214,56 +141,6 @@ namespace DanceLab.Core.Profiles
             return count % 2 == 1
                 ? values[count / 2]
                 : (values[(count / 2) - 1] + values[count / 2]) / 2.0;
-        }
-
-        private static double Dist(Point3 a, Point3 b)
-        {
-            var dx = a.X - b.X;
-            var dy = a.Y - b.Y;
-            var dz = a.Z - b.Z;
-            return Math.Sqrt((dx * dx) + (dy * dy) + (dz * dz));
-        }
-
-        /// <summary>Угол между направлением «плечо → локоть» и вертикалью вниз, градусы.</summary>
-        private static double ElevationDeg(Point3 shoulder, Point3 elbow)
-        {
-            var dx = elbow.X - shoulder.X;
-            var dy = elbow.Y - shoulder.Y;
-            var dz = elbow.Z - shoulder.Z;
-            var length = Math.Sqrt((dx * dx) + (dy * dy) + (dz * dz));
-            if (length == 0.0)
-            {
-                return double.NaN;
-            }
-
-            var cos = Math.Max(-1.0, Math.Min(1.0, -dy / length));
-            return Math.Acos(cos) * (180.0 / Math.PI);
-        }
-
-        private static Point3 Of(ReconstructedJoint joint)
-        {
-            return new Point3(joint.X, joint.Y, joint.Z);
-        }
-
-        private static Point3 Mid(Point3 a, Point3 b)
-        {
-            return new Point3((a.X + b.X) / 2.0, (a.Y + b.Y) / 2.0, (a.Z + b.Z) / 2.0);
-        }
-
-        private readonly struct Point3
-        {
-            public Point3(double x, double y, double z)
-            {
-                X = x;
-                Y = y;
-                Z = z;
-            }
-
-            public double X { get; }
-
-            public double Y { get; }
-
-            public double Z { get; }
         }
     }
 }
