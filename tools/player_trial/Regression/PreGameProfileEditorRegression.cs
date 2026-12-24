@@ -84,9 +84,9 @@ namespace PlayerTrial
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.ProfileEdit,
                 "«Изменить» открывает экран правки", "screen=" + window.preGame.CurrentScreen);
-            // шесть, не рамочные семь: в регрессии без сенсора «Перезаписать мерки» выключена
-            // (S67) и целью жеста не является (T109t5e)
-            ui.AssertScreenFits("изменение профиля", expectedTargets: 6);
+            // семь: шапка и полоса с «Перезаписать мерки» (S67); в регрессии флаг сенсора включён
+            // демо-ритуалом входа (ShowLogin ставит SetSensor по ritualDemo), кнопка доступна (T109t5e)
+            ui.AssertScreenFits("изменение профиля", expectedTargets: 7);
             var nameBox = window.preGame.GestureRoot == null ? null : MainWindow.FindTextBox(window.preGame.GestureRoot);
             checks.Assert(nameBox != null, "поле имени на «Изменить» найдено в строке состояния",
                 "screen=" + window.preGame.CurrentScreen);
