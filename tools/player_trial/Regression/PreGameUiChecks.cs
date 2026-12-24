@@ -70,8 +70,10 @@ namespace PlayerTrial
         // проверка «экран помещается в сетку» (specs/player/trial-layout-gesture.md, S141):
         // цели видимого экрана собираются, зоны строятся, ScreenFits обязан быть истинным;
         // assert: false — экран ещё перестраивается другой задачей (T109lc, T109ld), тогда
-        // цели и зоны идут в лог без утверждения, для списка экранов на переразбивку (T109g)
-        public void AssertScreenFits(string label, bool assert = true)
+        // цели и зоны идут в лог без утверждения, для списка экранов на переразбивку (T109g);
+        // expectedTargets: задано — после Fits проверяется и число целей («цели предыдущего
+        // экрана остаются целями жеста» ловятся регрессией, T109t5e, S141-S147)
+        public void AssertScreenFits(string label, bool assert = true, int? expectedTargets = null)
         {
             window.shell.UpdateLayout();
             if (window.preGame.GestureRoot == null)
@@ -95,6 +97,14 @@ namespace PlayerTrial
             {
                 checks.Assert(fits, "экран «" + label + "» помещается в сетку",
                     "целей=" + screenTargets.Count.ToString(inv));
+                if (expectedTargets.HasValue)
+                {
+                    checks.Assert(screenTargets.Count == expectedTargets.Value,
+                        "«" + label + "»: целей " + screenTargets.Count.ToString(inv)
+                        + ", ожидалось " + expectedTargets.Value.ToString(inv),
+                        "целей=" + screenTargets.Count.ToString(inv)
+                        + ", ожидалось=" + expectedTargets.Value.ToString(inv));
+                }
             }
         }
 

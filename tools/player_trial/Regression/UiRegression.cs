@@ -82,6 +82,17 @@ namespace PlayerTrial
                 }
             }
 
+            // посадка экранов и число целей (T109t5e): помощник pregame с общим журналом,
+            // его отказы сливаются в список отказа прогона ui
+            var uiRegressionChecks = new RegressionChecks(log, journal: null);
+            var uiChecks = new PreGameUiChecks(this, uiRegressionChecks, inv);
+            void AssertScreenFits(string label, int? expectedTargets = null)
+            {
+                uiChecks.AssertScreenFits(label, expectedTargets: expectedTargets);
+                failures.AddRange(uiRegressionChecks.Failures);
+                uiRegressionChecks.Failures.Clear();
+            }
+
             // Время удержания из настроек (реальные секунды, T110ae4) должно уложиться до конца
             // видео: при ступени 1.5 видео 7 с кончается через 4,7 с, распознавание на конце
             // трека сбрасывается (S101) и пауза приходит от конца записи, а не от позы (находка
@@ -1047,6 +1058,7 @@ namespace PlayerTrial
                             && FindButtonByText(preGame.GestureRoot!, "К трекам") != null,
                         "ряд 2 «Показа закончен»: «Танцевать» и «К трекам»",
                         "screen=" + preGame.CurrentScreen);
+                    AssertScreenFits("показ закончен", expectedTargets: 5); // шапка и «Танцевать», «К трекам» (T109t5e)
                     var previewRows = TrialHistory.Load(previewHistoryPath);
                     Assert(previewRows.Count == 1 && previewRows[0].Preview && previewRows[0].Total01 == 0.0,
                         "показ записан строкой preview с итогом 0",
@@ -1114,6 +1126,7 @@ namespace PlayerTrial
                         TimeSpan.FromSeconds(12)); // HoldSec позы из настройки с запасом (S101, T110ae4)
                     Assert(poseEndedPreview, "поза остановки остановила показ: «Показ закончен»",
                         "показ=" + previewMode + ", screen=" + preGame.CurrentScreen);
+                    AssertScreenFits("показ закончен", expectedTargets: 5); // шапка и «Танцевать», «К трекам» (T109t5e)
                     stopPoseDemoFrame = null;
                     var previewRows2 = TrialHistory.Load(previewHistoryPath);
                     Assert(previewRows2.Count == 1 && previewRows2[0].Preview,

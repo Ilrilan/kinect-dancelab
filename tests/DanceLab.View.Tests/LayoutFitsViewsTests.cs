@@ -27,7 +27,8 @@ namespace DanceLab.View.Tests
     public class LayoutFitsViewsTests
     {
         /// <summary>Экран «Ракурсы эталона» при двух ракурсах (S146, T109zc2): ряд 1 — «Один
-        /// ракурс», «Два ракурса» (выбрано) и «Второй ›»; ряд 2 пуст; целей пять с шапкой.</summary>
+        /// ракурс», «Два ракурса» (выбрано) и «Второй ›»; ряд 2 пуст; целей жеста шесть
+        /// (шапка и три кнопки).</summary>
         [Fact]
         public void ViewsScreen_TwoViews_ThreeButtons_MainFieldFits()
         {

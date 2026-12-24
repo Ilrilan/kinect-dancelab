@@ -49,6 +49,7 @@ namespace PlayerTrial
 
         public async Task Run()
         {
+            var uiChecks = new PreGameUiChecks(window, checks, inv); // посадка экранов и число целей (T109t5e)
             // 1: на входе открыты записи «Локинг»: вкладка «Базовые 6» и пять карточек в ряду
             // (T96, раздел 11; S144, T109lb)
             await Task.Delay(1000);
@@ -203,6 +204,7 @@ namespace PlayerTrial
                 "screen=" + window.preGame.CurrentScreen + ", заголовок=" + window.preGame.HeaderText
                 + ", один=" + (viewsOneButton != null) + "/" + ui.IsSelected(viewsOneButton)
                 + ", два=" + (viewsTwoButton != null) + "/" + ui.IsSelected(viewsTwoButton));
+            uiChecks.AssertScreenFits("ракурсы эталона", expectedTargets: 5); // шапка и «Один ракурс», «Два ракурса» (T109t5e, S146)
 
             MainWindow.FindButtonByText(window.preGame.Root, "Два ракурса")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(200);
@@ -223,6 +225,7 @@ namespace PlayerTrial
                 "screen=" + window.preGame.CurrentScreen + ", viewCount=" + window.ViewCountForChecks.ToString(inv)
                 + ", файл=" + savedViews.ViewCount.ToString(inv) + "/" + savedViews.SecondCamera
                 + ", второй=" + window.SecondViewCameraForChecks + ", кнопка=" + (secondOpenButton != null));
+            uiChecks.AssertScreenFits("ракурсы эталона: два ракурса", expectedTargets: 6); // шапка и три кнопки (T109t5e, S146)
 
             secondOpenButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(200);
