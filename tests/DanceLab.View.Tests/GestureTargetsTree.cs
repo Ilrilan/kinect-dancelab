@@ -19,8 +19,10 @@ using static DanceLab.View.Tests.LayoutFitsScreen;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Состояния обхода и описание цели для сообщений об отказе (T111f5d2zD).</summary>
-    internal static class GestureTargetsTree
+    /// <summary>Состояния обхода и описание цели для сообщений об отказе (T111f5d2zD);
+    /// частичный: состояния шагов семей живут в частях GestureTargetsTree.<семейство>.cs
+    /// (T111f4b2, T111f4c-j).</summary>
+    internal static partial class GestureTargetsTree
     {
         /// <summary>Состояние обхода: подпись, экран, кормление вида, взаимодействие после разметки.</summary>
         internal sealed class State
@@ -68,9 +70,11 @@ namespace DanceLab.View.Tests
             yield return new State("Заглушка", PreGameScreen.Stub, c => c.Show(PreGameScreen.Stub), null);
         }
 
-        /// <summary>Варианты полосы и рядов: каталог NarrowScreens (34 состояния) и дополнения
-        /// брифа zD: ряд исполнений с соседом вне парного, «Кто играет» без профилей, ряд второго
-        /// ракурса «Ракурса», вкладка продвинутых «Записей», страница способов настроек.</summary>
+        /// <summary>Варианты полосы и рядов: каталог NarrowScreens (37 состояний) и шесть
+        /// дополнений брифа zD: ряд исполнений с соседом вне парного, «Кто играет» без профилей,
+        /// ряд второго ракурса «Ракурса», вкладка продвинутых «Записей», страница способов
+        /// настроек, полоса высоты «Параметров сцены»; после них — состояния шагов семей
+        /// по частям GestureTargetsTree.<семейство>.cs (T111f4c-j).</summary>
         internal static IEnumerable<State> VariantStates()
         {
             foreach (var (label, feed, interact) in NarrowScreens())
@@ -84,6 +88,31 @@ namespace DanceLab.View.Tests
             yield return new State("Записи: продвинутые", PreGameScreen.Records, c => CatalogIntoRecords(c), (c, r) => c.SetClass(true, false));
             yield return new State("Настройки: страница способов", PreGameScreen.Settings, c => { c.SetTuning(new TuningSettings(2.5)); c.Show(PreGameScreen.Settings); }, (c, r) => c.ShowMethodsPage());
             yield return new State("Параметры сцены: полоса высоты", PreGameScreen.SceneParams, c => { DemoProfilesInto(c); c.SetScene(DemoScene()); c.Show(PreGameScreen.SceneParams); }, (c, r) => c.OpenHeightBand());
+
+            foreach (var state in SceneVariants())
+            {
+                yield return state;
+            }
+
+            foreach (var state in MiscVariants())
+            {
+                yield return state;
+            }
+
+            foreach (var state in RecordVariants())
+            {
+                yield return state;
+            }
+
+            foreach (var state in ProfilesVariants())
+            {
+                yield return state;
+            }
+
+            foreach (var state in LoginVariants())
+            {
+                yield return state;
+            }
         }
 
         /// <summary>Вариантам каталога экран не приписан: они проверяются только на команды.</summary>
