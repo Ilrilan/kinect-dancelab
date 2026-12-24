@@ -17,44 +17,22 @@ namespace PlayerTrial
     /// эталон — непрозрачные янтарь/графит, пользователь — 0.75 поверх краски отклонений; торс — те же передняя
     /// и задняя панели; на голове бейсболка с козырьком вперёд, под призраком стрелка направления на полу.
     /// Кадр сцены с камерой, проекцией и измерениями пикселей вынесен в GhostSceneView, чистые помощники
-    /// отрисовки — в GhostRenderHelpers (T111f8ea2); холст зовёт их через обёртки с прежними именами.
+    /// отрисовки — в GhostRenderHelpers (T111f8ea2); построение пола, подписей и фигуры призрака —
+    /// GhostFloorPainter, GhostLabelPainter и GhostFigurePainter (T111f8ea3): OnRender зовёт их
+    /// с явными параметрами состояния холста, публичная и internal поверхность прежние.
     /// </summary>
     internal sealed class GhostCanvas : FrameworkElement
     {
         private static readonly Brush Background = Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x19)));
-        private static readonly Pen GridPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x2c, 0x2e, 0x36)), 1));
-        private static readonly Pen FloorPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x4c, 0xaf, 0x50)), 2));
-        private static readonly Brush LabelBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x9a, 0xa0, 0xaa)));
-
-        /// <summary>Смещение слоёв переда/зада капсул в 3D: радиус кости * 0.75 — при виде в лоб/спину один слой почти полностью перекрывает другой (S20, E7).</summary>
-        private const double FrontBackOffsetFrac = 0.75;
-
-        /// <summary>Толщина слоёв переда/зада: ~85% прежней базовой капсулы — ядро поверхности (S20, E7).</summary>
-        private const double FrontBackWidthFrac = 0.85;
-
-        /// <summary>Смещение панелей торса: доли длины ноги (0.08 * рост в долях, S20).</summary>
-        private const double TorsoPanelOffsetFrac = 0.08;
-
-        /// <summary>Длина стрелки направления на полу: доли длины ноги (S20).</summary>
-        private const double ArrowLengthFrac = 0.35;
-
-        /// <summary>Непрозрачность стрелки на полу.</summary>
-        private const double ArrowOpacity = 0.55;
-
-        /// <summary>Угол косок наконечника стрелки от оси, радиан (~26°).</summary>
-        private const double ArrowBarbAngleRad = 0.45;
 
         /// <summary>Высота центра сцены: камера смотрит на эту высоту, м (источник — GhostSceneView, T111f8ea2).</summary>
         private const double SceneCenterYm = GhostSceneView.SceneCenterYm;
 
         private double cameraYawRad;
 
-        /// <summary>Цель камеры сцены в мире, м (S26): из SceneFollower при framed, иначе (0, 0); точка (targetXm, 0, targetZm) проецируется в (cx, FloorScreenY). Зеркало GhostSceneView для DrawFloor/DrawLabels.</summary>
-        private double targetXm, targetZm;
-
         /// <summary>
         /// Кадр сцены с камерой, проекцией и измерениями пикселей (T111f8ea2): состояние ведёт GhostSceneView;
-        /// холст держит зеркало кадра, флага кадра и цели камеры для тел отрисовки.
+        /// холст держит зеркало кадра и флага кадра для OnRender.
         /// </summary>
         private readonly GhostSceneView scene = new GhostSceneView();
 
@@ -282,7 +260,7 @@ namespace PlayerTrial
                 : scene.BoundsOf(reference, lengths, -groundShiftU, headShiftXM, headShiftYM, ActualHeight / 3.2);
 
         /// <summary>
-        /// Габарит нарисованной фигуры игрока в пикселях панели сцены (S123, T110f) — той же проекцией,
+        /// Габарит нарисованной фигуры игрока в пикселях панели сцены (S123, T110f) — той же проекции,
         /// что ReferenceBounds: кадр после подстановки корня (<see cref="DrawnUserFrame"/>), сдвиг корня 0,
         /// сдвигов головы нет. Расчёт ведёт GhostSceneView.BoundsOf (T111f8ea2). Пользователя нет — null.
         /// </summary>
@@ -348,94 +326,25 @@ namespace PlayerTrial
 
             if (ShowFloor)
             {
-                DrawFloor(dc, w, h, cx, cy, scale);
+                GhostFloorPainter.DrawFloor(dc, w, h, cx, cy, scale, cameraYawRad, scene.TargetXm, scene.TargetZm, scene);
             }
             if (reference != null)
             {
-                DrawGhost(dc, reference, GhostSkin.ReferenceColor, GhostSkin.ReferenceSkin, null, ReferenceOpacity, cx, cy, scale, -groundShiftU, headShiftXM, headShiftYM);
+                GhostFigurePainter.DrawGhost(dc, reference, GhostSkin.ReferenceColor, GhostSkin.ReferenceSkin, null, ReferenceOpacity, cx, cy, scale, -groundShiftU, lengths, scene, ShowDirectionArrow, headShiftXM, headShiftYM);
             }
 
             var drawnUser = DrawnUserFrame();
             if (drawnUser != null)
             {
-                DrawGhost(dc, drawnUser, GhostSkin.UserBaseColor, GhostSkin.UserSkin, userDeviation, 0.85, cx, cy, scale, 0.0);
+                GhostFigurePainter.DrawGhost(dc, drawnUser, GhostSkin.UserBaseColor, GhostSkin.UserSkin, userDeviation, 0.85, cx, cy, scale, 0.0, lengths, scene, ShowDirectionArrow);
             }
 
             // подписи на подложках поверх призраков (S41): призрак проходит под ними
-            DrawLabels(dc, w, cx, cy, scale);
+            GhostLabelPainter.DrawLabels(dc, w, cx, cy, scale, ShowLabels, cameraYawRad, scene.TargetXm, scene.TargetZm, VisualTreeHelper.GetDpi(this).PixelsPerDip, scene);
         }
 
-        /// <summary>Цель камеры сцены из последнего кадра SceneFollower (S26) — общая для OnRender и ReferenceBounds: расчёт в GhostSceneView (T111f8ea2), зеркала targetXm/targetZm — для DrawFloor/DrawLabels.</summary>
-        private void UpdateCameraTarget()
-        {
-            scene.UpdateCameraTarget();
-            targetXm = scene.TargetXm;
-            targetZm = scene.TargetZm;
-        }
-
-        /// <summary>
-        /// Проекция точки мира (S18) относительно цели камеры (S26): сначала вычитается (targetXm, targetZm),
-        /// затем поворот мира на -(yaw + фронт сцены) вокруг вертикали матрицей 3x3, камера на D м:
-        /// f = D / (D + pz''), экран x' = cx + px''·f·s, y' = cy - (py - центр)·f·s.
-        /// Без зеркала: вид призрака совпадает с ракурсом видео (сверено с keypoints2d по всем камерам).
-        /// Тело в GhostSceneView (T111f8ea2).
-        /// </summary>
-        private Point Project(double x, double y, double z, double cx, double cy, double scale) =>
-                scene.Project(x, y, z, cx, cy, scale);
-
-        /// <summary>Перспективный множитель f той же проекции по (x, z) — для радиуса капсулы и толщины линий. Тело в GhostSceneView (T111f8ea2).</summary>
-        private double DepthFactor(double x, double z) => scene.DepthFactor(x, z);
-
-        /// <summary>Пол и сетка в 3D-проекции (S18): линии пола 4x4 м с шагом 1 м, повёрнутые yaw, с перспективой.</summary>
-        private void DrawFloor(DrawingContext dc, double w, double h, double cx, double cy, double scale)
-        {
-            for (var m = -2; m <= 2; m++)
-            {
-                if (m != 0)
-                {
-                    FloorLine(dc, m, -2, m, 2, GridPen, cx, cy, scale); // вдоль z на x = m
-                }
-
-                FloorLine(dc, -2, m, 2, m, GridPen, cx, cy, scale);     // вдоль x на z = m
-            }
-
-            // зелёная линия пола поперёк взгляда камеры (S40): направление экранной горизонтали в мире
-            // H = (cos θ, 0, −sin θ), θ = yaw + фронт сцены; от target − 4·H до target + 4·H линия
-            // перпендикулярна взгляду, лежит на одной глубине (f = 1 на обоих концах), на экране
-            // горизонтальна и не уходит за камеру; сетка вокруг мирового начала не двигается
-            var th = cameraYawRad + GhostPoseSolver.StageFrontOffsetRad;
-            var hx = Math.Cos(th);
-            var hz = -Math.Sin(th);
-            FloorLine(dc, targetXm - (4 * hx), targetZm - (4 * hz), targetXm + (4 * hx), targetZm + (4 * hz), FloorPen, cx, cy, scale);
-        }
-
-        /// <summary>
-        /// Подписи сцены на подложках (S41), рисуются после призраков, чтобы те проходили под ними:
-        /// «пол» у левого конца линии пола и заголовок панели у правого верхнего угла.
-        /// </summary>
-        private void DrawLabels(DrawingContext dc, double w, double cx, double cy, double scale)
-        {
-            if (!ShowLabels) { return; }
-
-            // подпись «пол» прижата к левому краю панели на подложке (S40, S41, E53): линия пола
-            // длиной 8 м уходит за край, левый конец вне панели; линия на экране горизонтальна
-            // (на обоих концах f = 1), поэтому высота подписи — Y проекции точки цели;
-            // текст на x = 12, чтобы подложка (левое поле 8) начиналась в 4 px от края и не обрезалась
-            var floorY = Project(targetXm, 0, targetZm, cx, cy, scale).Y;
-            TextOnPill(dc, MakeText("пол", 11, FloorPen.Brush), 12, floorY - 16);
-
-            // подпись панели прижата к правому верхнему углу: слева её перекрывает HUD пробы;
-            // позиция текста сохранена, подложка с полями 8 и 4 рисуется вокруг него
-            var deg = (cameraYawRad * 180.0 / Math.PI).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
-            var title = MakeText("сцена 3D (азимут " + deg + "°), сетка пола 1 м", 13, LabelBrush);
-            TextOnPill(dc, title, w - title.Width - 8, 6);
-        }
-
-        /// <summary>Линия на полу от (x1, 0, z1) до (x2, 0, z2) в проекции сцены.</summary>
-        private void FloorLine(DrawingContext dc, double x1, double z1, double x2, double z2, Pen pen, double cx, double cy, double scale)
-        {
-            dc.DrawLine(pen, Project(x1, 0, z1, cx, cy, scale), Project(x2, 0, z2, cx, cy, scale));
-        }
+        /// <summary>Цель камеры сцены из последнего кадра SceneFollower (S26) — общая для OnRender и ReferenceBounds: расчёт в GhostSceneView (T111f8ea2); пол и подписи получают цель параметрами (T111f8ea3).</summary>
+        private void UpdateCameraTarget() => scene.UpdateCameraTarget();
 
         /// <summary>Горизонтальный корень позы в мире: heading-фрейм на RootForward/RootSide (высота добавляется отдельно в Solve).
         /// internal: окно зовёт для зон игрового экрана вдвоём (trial-duel, T107f) — прежняя копия GhostRootOf удалена.</summary>
@@ -453,219 +362,6 @@ namespace PlayerTrial
         /// RootHeight остаётся своей); иначе кадр как прежде. Пользователя нет — null.
         /// </summary>
         private CanonicalFrame? DrawnUserFrame() => GhostUserAnchor.DrawnFrame(user, reference, userAnchor.Anchor, UserAtReferenceRoot);
-
-        /// <summary>Обёртка прямой кинематики: тело перенесено в GhostPoseSolver слово в слово (T111f8ea1); вызовы холста прежние.</summary>
-        private static GhostJoints Solve(CanonicalFrame f, GhostLengths len, double rootShiftU, double headShiftXM = 0.0, double headShiftYM = 0.0) => GhostPoseSolver.Solve(f, len, rootShiftU, headShiftXM, headShiftYM);
-
-        /// <summary>
-        /// Прямая кинематика: корень от RootForward/RootSide/RootHeight с heading, торс по lean/turn, кости по направлениям
-        /// канонической позы. Разметка переда/зада (S20): конечности — конусы с закруглёнными концами тремя слоями
-        /// (ободок + перед/зад со смещением в 3D по fwdT до проекции, ближний слой поверх дальнего), панели торса
-        /// ±fwdT*0.08*leg, бейсболка с козырьком вперёд по heading, стрелка направления на полу от проекции корня
-        /// вперёд по heading.
-        /// rootShiftU — сдвиг корня по вертикали в долях длины ноги (S32: эталон опускается на пол, у пользователя 0).
-        /// </summary>
-        private void DrawGhost(DrawingContext dc, CanonicalFrame f, Color baseColor, GhostSkin skin, double[]? deviation, double opacity, double cx, double cy, double scale, double rootShiftU, double headShiftXM = 0.0, double headShiftYM = 0.0)
-        {
-            var l = lengths;
-            var j = Solve(f, l, rootShiftU, headShiftXM, headShiftYM); // сдвиг головы только у эталона (S81, T78)
-            var leg = Math.Max(l.LegLength, 0.1);
-
-            // экран: 3D-проекция сцены (S18), зеркало внутри Project; F — перспективный множитель для радиусов
-            Point P(GhostVec p) => Project(p.X, p.Y, p.Z, cx, cy, scale);
-            double F(GhostVec p) => DepthFactor(p.X, p.Z);
-            void Line(GhostVec a, GhostVec b, double widthPx, Color color, double alpha)
-            {
-                var brush = GhostSkin.Fade(color, alpha);
-                dc.DrawLine(new Pen(brush, widthPx) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, P(a), P(b));
-            }
-
-            // капсула конечности — конус с закруглёнными концами (S43): пиксельный радиус каждого конца =
-            // радиус сустава в метрах × scale × глубина конца; три слоя одной формы (S20, E7): тонкий
-            // ободок базы, поверх зад и перед ядром ~85% со смещением концов в 3D по fwdT до проекции;
-            // слои красятся цветом стороны (S1 trial-ghost-sides.md): чётные индексы — левые кости
-            // (uArmL, lArmL, thighL, shinL), нечётные — правые; ближний к камере слой рисуется последним —
-            // сзади виден тёмный оттенок стороны, спереди яркий, в профиль слои сходятся на ребре ободка
-            void Capsule(int index, GhostVec a, GhostVec b, double radiusA, double radiusB)
-            {
-                if (!f.BoneValid[index])
-                {
-                    return;
-                }
-
-                void Cone(GhostVec from, GhostVec to, double raPx, double rbPx, Color color, double alpha)
-                {
-                    dc.DrawGeometry(GhostSkin.Fade(color, alpha), null, ConeGeometry(P(from), P(to), raPx, rbPx));
-                }
-
-                var raPx = radiusA * scale * F(a);
-                var rbPx = radiusB * scale * F(b);
-                var side = (index & 1) == 0 ? skin.Left : skin.Right;
-                var paint = deviation != null ? GhostSkin.DeviationColor(deviation[index], baseColor) : side.Rim;
-                Cone(a, b, raPx, rbPx, paint, 1.0);
-                var offA = j.FwdT * (radiusA * FrontBackOffsetFrac);
-                var offB = j.FwdT * (radiusB * FrontBackOffsetFrac);
-                var layerRa = raPx * FrontBackWidthFrac;
-                var layerRb = rbPx * FrontBackWidthFrac;
-                if (F(a + offA) >= F(a - offA))
-                {
-                    Cone(a - offA, b - offB, layerRa, layerRb, side.Back, skin.BackOpacity);
-                    Cone(a + offA, b + offB, layerRa, layerRb, side.Front, skin.FrontOpacity);
-                }
-                else
-                {
-                    Cone(a + offA, b + offB, layerRa, layerRb, side.Front, skin.FrontOpacity);
-                    Cone(a - offA, b - offB, layerRa, layerRb, side.Back, skin.BackOpacity);
-                }
-            }
-
-            // стрелка направления на полу (S20): от проекции корня на пол вперёд по heading, до полупрозрачной фигуры
-            if (ShowDirectionArrow)
-            {
-                var rootFloor = new GhostVec(j.Root.X, 0, j.Root.Z);
-                var arrowLen = ArrowLengthFrac * leg;
-                var arrowTip = rootFloor + (j.FwdH * arrowLen);
-                var arrowWidth = Math.Max(2.0 * F(rootFloor), 1.5);
-                Line(rootFloor, arrowTip, arrowWidth, baseColor, ArrowOpacity);
-                var barbLen = arrowLen * 0.3;
-                Line(arrowTip, arrowTip + (GhostVec.RotateY(j.FwdH, ArrowBarbAngleRad) * (-barbLen)), arrowWidth * 0.8, baseColor, ArrowOpacity);
-                Line(arrowTip, arrowTip + (GhostVec.RotateY(j.FwdH, -ArrowBarbAngleRad) * (-barbLen)), arrowWidth * 0.8, baseColor, ArrowOpacity);
-            }
-
-            dc.PushOpacity(opacity);
-
-            // туловище: базовый четырёхугольник с краской отклонений + панели переда/зада ±fwdT (S20)
-            Color torsoColor;
-            if (deviation != null)
-            {
-                var sum = 0.0;
-                var n = 0;
-                for (var i = 0; i < deviation.Length; i++)
-                {
-                    if (f.BoneValid[i])
-                    {
-                        sum += deviation[i];
-                        n++;
-                    }
-                }
-
-                torsoColor = n > 0 ? GhostSkin.DeviationColor(sum / n, baseColor) : baseColor;
-            }
-            else
-            {
-                torsoColor = baseColor;
-            }
-
-            var torsoBrush = new SolidColorBrush(torsoColor);
-            var fNeck = F(j.Neck); // толщина торса и позвоночника по глубине шеи
-            dc.DrawGeometry(torsoBrush, new Pen(torsoBrush, 0.04 * scale * fNeck) { LineJoin = PenLineJoin.Round }, Quad(P(j.ShL), P(j.ShR), P(j.HipR), P(j.HipL)));
-
-            // панели торса: те же слои перед/зад, что у капсул; ближний к камере поверх
-            var panelOff = j.FwdT * (TorsoPanelOffsetFrac * leg);
-            var panelPenWidth = 0.02 * scale * fNeck;
-            var frontNearer = F(j.Neck + panelOff) >= F(j.Neck - panelOff);
-            void Panel(GhostVec off, Color color, double alpha)
-            {
-                var brush = GhostSkin.Fade(color, alpha);
-                dc.DrawGeometry(brush, new Pen(brush, panelPenWidth) { LineJoin = PenLineJoin.Round }, Quad(P(j.ShL + off), P(j.ShR + off), P(j.HipR + off), P(j.HipL + off)));
-            }
-
-            if (frontNearer)
-            {
-                Panel(-panelOff, skin.Back, skin.PanelBackOpacity);
-                Panel(panelOff, skin.Front, skin.PanelFrontOpacity);
-            }
-            else
-            {
-                Panel(panelOff, skin.Front, skin.PanelFrontOpacity);
-                Panel(-panelOff, skin.Back, skin.PanelBackOpacity);
-            }
-
-            dc.DrawLine(new Pen(torsoBrush, 0.02 * scale * fNeck) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, P(j.Root), P(j.Neck));
-
-            // голова и бейсболка (S20, S27): купол — верх эллипса головы над хордой, увеличен на 6%,
-            // сплошная заливка Cap — виден спереди, сзади и сбоку; козырёк наклонён вниз на 22° и
-            // торчит вперёд по heading — маркер переда фигуры. Порядок: сзади козырёк за головой —
-            // рисуется до эллипса, спереди — после эллипса и до купола
-            var fHead = F(j.HeadC);
-            var headP = P(j.HeadC);
-            var rx = l.HeadR * scale * fHead;
-            var ry = l.HeadR * 1.15 * scale * fHead;
-            var capK = 0.25; // хорда купола на 0.25*ry выше центра эллипса головы
-            var capRx = rx * 1.06;
-            var capRy = ry * 1.06;
-            var capHalfW = capRx * Math.Sqrt(1 - (capK * capK));
-            var capChordY = headP.Y - (capK * capRy);
-            var tilt = 22 * Math.PI / 180; // козырёк наклонён вниз (S27)
-            var fv = (j.FwdH * Math.Cos(tilt)) - (new GhostVec(0, 1, 0) * Math.Sin(tilt));
-            var brimBaseL = j.HeadC - (j.LeftH * (0.85 * l.HeadR)) + (new GhostVec(0, 1, 0) * (0.2 * l.HeadR));
-            var brimBaseR = j.HeadC + (j.LeftH * (0.85 * l.HeadR)) + (new GhostVec(0, 1, 0) * (0.2 * l.HeadR));
-            var brimTipL = brimBaseL + (fv * (GhostPoseSolver.CapBrimForwardFrac * l.HeadR)) + (j.LeftH * (0.55 * l.HeadR));
-            var brimTipR = brimBaseR + (fv * (GhostPoseSolver.CapBrimForwardFrac * l.HeadR)) - (j.LeftH * (0.55 * l.HeadR));
-            void Brim()
-            {
-                dc.DrawGeometry(GhostSkin.Fade(skin.Brim, 1.0), null, Quad(P(brimBaseL), P(brimBaseR), P(brimTipR), P(brimTipL)));
-            }
-
-            var brimAhead = F(j.HeadC + (fv * (GhostPoseSolver.CapBrimForwardFrac * l.HeadR * 0.5))) > fHead;
-            if (!brimAhead)
-            {
-                Brim();
-            }
-
-            dc.DrawEllipse(torsoBrush, null, headP, rx, ry);
-            if (brimAhead)
-            {
-                Brim();
-            }
-
-            var crown = new StreamGeometry();
-            using (var ctx = crown.Open())
-            {
-                ctx.BeginFigure(new Point(headP.X - capHalfW, capChordY), true, true);
-                ctx.ArcTo(new Point(headP.X + capHalfW, capChordY), new Size(capRx, capRy), 0, false, SweepDirection.Clockwise, true, false);
-            }
-
-            crown.Freeze();
-            dc.DrawGeometry(GhostSkin.Fade(skin.Cap, 1.0), null, crown);
-
-            // капсулы по костям: индекс = порядок CanonicalFrame.BoneNames (индекс отклонения и цвет
-            // стороны — чётные левые, нечётные правые, S1 trial-ghost-sides.md); радиусы суставов
-            // (S43): соседние сегменты делят радиус в общем суставе (колено и локоть — среднее соседних)
-            var rHip = 0.17 * l.Thigh;
-            var rKnee = 0.5 * ((0.17 * l.Thigh) + (0.12 * l.Shin));
-            var rAnkle = 0.12 * l.Shin;
-            var rSh = 0.17 * l.UpperArm;
-            var rElbow = 0.5 * ((0.17 * l.UpperArm) + (0.14 * l.LowerArm));
-            var rWrist = 0.14 * l.LowerArm;
-            Capsule(0, j.ShL, j.ElbowL, rSh, rElbow);
-            Capsule(1, j.ShR, j.ElbowR, rSh, rElbow);
-            Capsule(2, j.ElbowL, j.WristL, rElbow, rWrist);
-            Capsule(3, j.ElbowR, j.WristR, rElbow, rWrist);
-            Capsule(4, j.HipL, j.KneeL, rHip, rKnee);
-            Capsule(5, j.HipR, j.KneeR, rHip, rKnee);
-            Capsule(6, j.KneeL, j.AnkleL, rKnee, rAnkle);
-            Capsule(7, j.KneeR, j.AnkleR, rKnee, rAnkle);
-
-            dc.Pop();
-        }
-
-        /// <summary>Четырёхугольник по четырём экранным точкам (торс, панели, козырёк): тело в GhostRenderHelpers (T111f8ea2).</summary>
-        private static StreamGeometry Quad(Point a, Point b, Point c, Point d) => GhostRenderHelpers.Quad(a, b, c, d);
-
-        /// <summary>
-        /// Конус с закруглёнными концами (S43): замкнутая фигура по двум экранным точкам и пиксельным
-        /// радиусам концов (ra у точки a, rb у точки b; rb может равняться ra). Боковые стороны — внешние
-        /// касательные окружностей концов, торцы — дуги радиусов rb и ra; вырожденный случай (концы
-        /// совпали) — эллипс радиуса max(ra, rb). Тело в GhostRenderHelpers (T111f8ea2).
-        /// </summary>
-        private static StreamGeometry ConeGeometry(Point a, Point b, double ra, double rb) => GhostRenderHelpers.ConeGeometry(a, b, ra, rb);
-
-        /// <summary>Текст подписи (S41): тело в GhostRenderHelpers (T111f8ea2), холст даёт пиксели на DIP своего элемента.</summary>
-        private FormattedText MakeText(string text, double size, Brush brush) => GhostRenderHelpers.MakeText(text, size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-
-        /// <summary>Подпись на пилюле-подложке (S41): тело в GhostRenderHelpers (T111f8ea2).</summary>
-        private void TextOnPill(DrawingContext dc, FormattedText text, double x, double y) => GhostRenderHelpers.TextOnPill(dc, text, x, y);
 
         private static T Freeze<T>(T freezable)
             where T : Freezable
