@@ -1,9 +1,6 @@
 using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
 using System.Threading;
 using nuitrack;
-using nuitrack.device;
 
 namespace DanceLab.Capture.Nuitrack
 {
@@ -11,19 +8,21 @@ namespace DanceLab.Capture.Nuitrack
     /// Источник на Nuitrack. Скелет: суставы в метрах (Nuitrack отдаёт миллиметры), система координат сенсора,
     /// уверенность из Joint.Confidence. Глубина uint16 (как отдал Nuitrack), цвет RGB24.
     /// Nuitrack отдаёт события только внутри Nuitrack.Update, поэтому у источника свой поток-насос.
+    /// Здесь жизненный цикл и подписки; инициализация Nuitrack в NuitrackRuntime, преобразование
+    /// кадров в NuitrackFrames, насос в NuitrackPump (T111f8sc5, дробление по правилу размеров).
     /// </summary>
     public sealed class NuitrackPoseSource : IPoseSource, IRawImageSource
     {
         public const string Id = "nuitrack";
         private readonly string sensorId;
         private readonly string? skeletonEngine;
+        private readonly NuitrackRuntime runtime;
         private readonly object sync = new object();
         private DepthSensor? depthSensor;
         private ColorSensor? colorSensor;
         private SkeletonTracker? skeletonTracker;
         private Thread? pump;
         private volatile bool running;
-        private bool initialized;
         private bool wantSkeleton;
         private bool wantImages;
         private bool sceneSent;
@@ -36,6 +35,7 @@ namespace DanceLab.Capture.Nuitrack
             this.sensorId = sensorId;
             this.skeletonEngine = skeletonEngine;
             Sensor = new SensorInfo(sensorId, null, null, null);
+            runtime = new NuitrackRuntime(sensorId, skeletonEngine, ConfigOverrides, ConfigResults);
         }
 
         /// <summary>false: не создавать цветовой датчик (только для скелета, диагностика частоты). Задаётся до Start.</summary>
@@ -65,6 +65,9 @@ namespace DanceLab.Capture.Nuitrack
         public event Action<ImageFrame>? DepthReceived;
 
         public event Action<ImageFrame>? ColorReceived;
+
+        /// <summary>Последняя ошибка потока-насоса, если он остановился или сбоил.</summary>
+        public string? LastError { get; private set; }
 
         public void Start()
         {
@@ -119,82 +122,26 @@ namespace DanceLab.Capture.Nuitrack
                 return;
             }
 
-            nuitrack.Nuitrack.Init();
-            initialized = true;
-            Version = nuitrack.Nuitrack.GetVersion().ToString();
-            var devices = nuitrack.Nuitrack.GetDeviceList();
-            if (devices.Count == 0)
-            {
-                nuitrack.Nuitrack.Release();
-                initialized = false;
-                throw new InvalidOperationException("Nuitrack не нашёл устройств.");
-            }
-
-            var device = devices[0];
-            nuitrack.Nuitrack.SetDevice(device);
-            if (skeletonEngine != null)
-            {
-                nuitrack.Nuitrack.SetConfigValue("Skeletonization.Type", skeletonEngine);
-            }
-
-            foreach (var kv in ConfigOverrides)
-            {
-                try
-                {
-                    if (kv.Value != "?")
-                    {
-                        nuitrack.Nuitrack.SetConfigValue(kv.Key, kv.Value);
-                    }
-
-                    ConfigResults[kv.Key] = nuitrack.Nuitrack.GetConfigValue(kv.Key);
-                }
-                catch (System.Exception ex)
-                {
-                    ConfigResults[kv.Key] = "ошибка: " + ex.Message;
-                }
-            }
-
-            Engine = nuitrack.Nuitrack.GetConfigValue("Skeletonization.Type");
-
-            depthSensor = DepthSensor.Create();
-            colorSensor = UseColorSensor ? ColorSensor.Create() : null;
-            skeletonTracker = SkeletonTracker.Create();
+            runtime.Init();
+            Version = runtime.Version;
+            runtime.SelectDevice();
+            runtime.ApplyOverrides();
+            Engine = runtime.ReadEngine();
+            depthSensor = runtime.CreateDepthSensor();
+            colorSensor = runtime.CreateColorSensor(UseColorSensor);
+            skeletonTracker = runtime.CreateSkeletonTracker();
             depthSensor.OnUpdateEvent += OnDepth;
             if (colorSensor != null)
             {
                 colorSensor.OnUpdateEvent += OnColor;
             }
+
             skeletonTracker.OnSkeletonUpdateEvent += OnSkeleton;
-
-            var dm = depthSensor.GetOutputMode();
-            var cm = colorSensor?.GetOutputMode();
-            string? serial = null;
-            try
-            {
-                serial = device.GetInfo(DeviceInfoType.SERIAL_NUMBER);
-            }
-            catch (System.Exception)
-            {
-                serial = null;
-            }
-
-            Sensor = new SensorInfo(
-                sensorId,
-                serial,
-                new FrameSize(dm.Size.Width, dm.Size.Height, dm.FPS, "Depth16"),
-                cm == null ? null : new FrameSize(cm.Value.Size.Width, cm.Value.Size.Height, cm.Value.FPS, "Rgb24"));
-            sceneOnce = new SceneInfo(null, new Dictionary<string, object>
-            {
-                { "depthHFovRad", (double)dm.HFOV },
-                { "depthVFovRad", (double)dm.VFOV },
-                { "depthFx", (double)dm.FX },
-                { "depthFy", (double)dm.FY },
-                { "depthCx", (double)dm.CX },
-                { "depthCy", (double)dm.CY },
-            });
+            var metadata = runtime.BuildMetadata(depthSensor, colorSensor);
+            Sensor = metadata.Sensor;
+            sceneOnce = metadata.Scene;
             sceneSent = false;
-
-            nuitrack.Nuitrack.Run();
+            runtime.Run();
             running = true;
             pump = new Thread(Pump) { IsBackground = true, Name = "nuitrack-pump" };
             pump.Start();
@@ -228,37 +175,16 @@ namespace DanceLab.Capture.Nuitrack
             depthSensor = null;
             colorSensor = null;
             skeletonTracker = null;
-            if (initialized)
-            {
-                nuitrack.Nuitrack.Release();
-                initialized = false;
-            }
+            runtime.Release();
         }
 
         private void Pump()
         {
-            while (running)
-            {
-                try
-                {
-                    nuitrack.Nuitrack.Update();
-                }
-                catch (LicenseNotAcquiredException)
-                {
-                    running = false;
-                    LastError = "Лицензия Nuitrack не получена (пробная лицензия требует активации в Nuitrack.exe).";
-                    return;
-                }
-                catch (System.Exception ex)
-                {
-                    LastError = ex.Message;
-                    Thread.Sleep(10);
-                }
-            }
+            NuitrackPump.Run(
+                () => running,
+                message => { running = false; LastError = message; },
+                message => LastError = message);
         }
-
-        /// <summary>Последняя ошибка потока-насоса, если он остановился или сбоил.</summary>
-        public string? LastError { get; private set; }
 
         private void OnSkeleton(SkeletonData data)
         {
@@ -269,18 +195,6 @@ namespace DanceLab.Capture.Nuitrack
             }
 
             var host = DateTime.UtcNow.Ticks;
-            var users = new List<TrackedUser>();
-            foreach (var s in data.Skeletons)
-            {
-                var joints = new List<RawJoint>(s.Joints.Length);
-                foreach (var j in s.Joints)
-                {
-                    joints.Add(new RawJoint(j.Type.ToString(), j.Real.X / 1000.0, j.Real.Y / 1000.0, j.Real.Z / 1000.0, j.Confidence, null));
-                }
-
-                users.Add(new TrackedUser(s.ID, joints));
-            }
-
             SceneInfo? scene = null;
             if (!sceneSent)
             {
@@ -288,7 +202,7 @@ namespace DanceLab.Capture.Nuitrack
                 sceneSent = true;
             }
 
-            handler(new SkeletonFrame((long)data.Timestamp, host, users, scene));
+            handler(NuitrackFrames.ToSkeletonFrame(data, host, scene));
         }
 
         private void OnDepth(DepthFrame frame)
@@ -299,10 +213,7 @@ namespace DanceLab.Capture.Nuitrack
                 return;
             }
 
-            var host = DateTime.UtcNow.Ticks;
-            var data = new byte[frame.Cols * frame.Rows * 2];
-            Marshal.Copy(frame.Data, data, 0, data.Length);
-            handler(new ImageFrame((long)frame.Timestamp, host, frame.Cols, frame.Rows, "Depth16", data));
+            handler(NuitrackFrames.ToImage(frame, DateTime.UtcNow.Ticks));
         }
 
         private void OnColor(ColorFrame frame)
@@ -313,10 +224,7 @@ namespace DanceLab.Capture.Nuitrack
                 return;
             }
 
-            var host = DateTime.UtcNow.Ticks;
-            var data = new byte[frame.Cols * frame.Rows * 3];
-            Marshal.Copy(frame.Data, data, 0, data.Length);
-            handler(new ImageFrame((long)frame.Timestamp, host, frame.Cols, frame.Rows, "Rgb24", data));
+            handler(NuitrackFrames.ToImage(frame, DateTime.UtcNow.Ticks));
         }
     }
 }
