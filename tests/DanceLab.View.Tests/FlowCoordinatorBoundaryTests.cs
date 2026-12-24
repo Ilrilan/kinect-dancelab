@@ -129,5 +129,67 @@ namespace DanceLab.View.Tests
             Assert.Equal("PreGame.Menu → PreGame.Login; Cancel; Gesture", Assert.Single(FlowLines(journal)));
             journal.Dispose();
         }
+
+        /// <summary>Догон шага (T111f4b): автомат и линза на ступени PreGame, экран тот же,
+        /// шаг различается — первой идёт строка «шаг догнан» (Program), за ней строка команды,
+        /// и прежнее состояние строки команды уже новый шаг.</summary>
+        [Fact]
+        public void Handle_BothPreGame_SameScreen_StepDiffers_CatchUpLineFirst()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var from = FlowState.PreGame(PreGameScreen.Login, "Counting");
+            var to = FlowState.PreGame(PreGameScreen.Login, "Question");
+            var menu = FlowState.PreGame(PreGameScreen.Menu);
+            var window = to; // окно уже на новом шаге: событие смены данных не подано
+            var machine = new FlowMachine(Row(to, CommandKind.Cancel, menu, "ShowMenu"), from);
+            var actions = new FlowActions();
+            actions.Register("ShowMenu", step => window = step.To);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => window);
+
+            coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
+
+            Assert.Equal(menu, machine.State); // вошёл по строке от нового шага
+            var lines = FlowLines(journal);
+            Assert.Equal(2, lines.Length);
+            Assert.Equal("PreGame.Login.Counting → PreGame.Login.Question; Program; шаг догнан", lines[0]);
+            Assert.Equal("PreGame.Login.Question → PreGame.Menu; Cancel; Gesture", lines[1]); // прежнее состояние уже новый шаг
+            journal.Dispose();
+        }
+
+        /// <summary>Догона нет (T111f4b): экран различается, либо обе стороны на ступени Play —
+        /// строки «шаг догнан» в журнале нет.</summary>
+        [Fact]
+        public void Handle_ScreenDiffers_OrBothOnPlay_NoCatchUpLine()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var login = FlowState.PreGame(PreGameScreen.Login, "Counting");
+            var menu = FlowState.PreGame(PreGameScreen.Menu);
+
+            // экран различается: автомат Login.Counting, линза Menu
+            var window = menu;
+            var machine = new FlowMachine(Row(menu, CommandKind.Cancel, FlowState.PreGame(PreGameScreen.Login), "ShowMenu"), login);
+            var actions = new FlowActions();
+            actions.Register("ShowMenu", step => window = step.To);
+            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => window);
+            coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Login), machine.State);
+            Assert.Single(FlowLines(journal)); // только строка команды
+
+            // обе стороны на ступени Play (шаги различаются): правила догона нет
+            var playing = FlowState.Play(PlaySteps.Playing);
+            var paused = FlowState.Play(PlaySteps.Paused);
+            window = paused;
+            var machine2 = new FlowMachine(Row(playing, CommandKind.Cancel, paused, "EnterPause"), playing);
+            var actions2 = new FlowActions();
+            actions2.Register("EnterPause", step => window = step.To);
+            var coordinator2 = new FlowCoordinator(machine2, actions2, new FlowGuards(), journal, () => window);
+            coordinator2.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
+            Assert.Equal(paused, machine2.State);
+
+            var lines = FlowLines(journal);
+            Assert.Equal(2, lines.Length); // обе строки — строки команд
+            Assert.DoesNotContain("шаг догнан", string.Join("\n", lines));
+            journal.Dispose();
+        }
     }
 }

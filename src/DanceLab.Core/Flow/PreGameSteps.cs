@@ -16,7 +16,7 @@ namespace DanceLab.Core.Flow
     public static partial class PreGameSteps
     {
         /// <summary>Шаги по экранам: 10 экранов с шагами; собирается один раз из массивов
-        /// частей. Строки шагов объявляют задачи семейств таблицы (T111f4b и далее).</summary>
+        /// частей. Строки шагов объявляют задачи семейств таблицы (T111f4c-j).</summary>
         public static readonly IReadOnlyDictionary<PreGameScreen, IReadOnlyList<string>> All;
 
         /// <summary>Экраны с шагами — ключи All.</summary>

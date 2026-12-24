@@ -94,7 +94,8 @@ namespace PlayerTrial
 
         /// <summary>Один переход (фазы): правило границы ступени Play (T111f3c1b), подбор строки
         /// через Find с условиями реестра, Jump, действие, сверка исхода, журнал; с C1b причина
-        /// действия ставится в журнал до Jump. Строки нет —
+        /// действия ставится в журнал до Jump. Догон шага на том же экране пишется в журнал
+        /// (T111f4b, детектор пропущенного события). Строки нет —
         /// команда ничего не делает; все условия строки ложны — строка «отказано: <имена>»,
         /// состояние и действие не меняются (S5).</summary>
         private void Transition(FlowCommand command)
@@ -102,7 +103,15 @@ namespace PlayerTrial
             var lens = readState();
             if (machine.State.Stage != Stage.Play || lens.Stage != Stage.Play)
             {
+                var before = machine.State; // прежнее состояние автомата для строки догона шага (T111f4b)
                 machine.Jump(lens); // граница ступени Play и экраны до игры: автомат следует за окном
+                if (before.Stage == Stage.PreGame && lens.Stage == Stage.PreGame
+                    && before.Screen == lens.Screen && before.Step != lens.Step)
+                {
+                    // автомат отстал от окна по шагу на том же экране: детектор пропущенного
+                    // события (T111f4b), тем же способом, что программный переход (NoteProgram)
+                    journal?.Note("flow", before.Name + " → " + lens.Name + "; Program; шаг догнан");
+                }
             }
 
             var from = machine.State;

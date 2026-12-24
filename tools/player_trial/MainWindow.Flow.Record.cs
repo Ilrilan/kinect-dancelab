@@ -84,6 +84,11 @@ namespace PlayerTrial
             StartAttempt();
         }
 
+        /// <summary>Условия строк семейства Record до игры (T111f4c-j) регистрируются здесь.</summary>
+        internal static void RegisterRecordFlowGuards(FlowGuards guards, IRecordFlowNode node)
+        {
+        }
+
         /// <summary>Регистрации действий строк Press целей до игры семейства Record
         /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
         /// тела — те же методы узла, что зовут подписки; ввидовые Show идут через ShowScreen.

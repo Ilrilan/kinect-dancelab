@@ -94,6 +94,11 @@ namespace PlayerTrial
             }
         }
 
+        /// <summary>Условия строк семейства Scene до игры (T111f4c-j) регистрируются здесь.</summary>
+        internal static void RegisterSceneFlowGuards(FlowGuards guards, ISceneFlowNode node)
+        {
+        }
+
         /// <summary>Регистрации действий строк Press целей до игры семейства Scene
         /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
         /// тела — те же методы узла, что зовут подписки. Регистрации никто не зовёт:

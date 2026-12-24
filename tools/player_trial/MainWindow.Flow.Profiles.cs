@@ -52,6 +52,11 @@ namespace PlayerTrial
             preGame.ScreenShown += OnPreGameScreenShown;
         }
 
+        /// <summary>Условия строк семейства Profiles до игры (T111f4c-j) регистрируются здесь.</summary>
+        internal static void RegisterProfilesFlowGuards(FlowGuards guards, IProfilesFlowNode node)
+        {
+        }
+
         /// <summary>Регистрации действий строк Press целей до игры семейства Profiles
         /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
         /// тела — те же методы узла, что зовут подписки; ввидовые Show идут через ShowScreen.

@@ -107,6 +107,11 @@ namespace PlayerTrial
             return (PlayerSide)Enum.Parse(typeof(PlayerSide), side, false);
         }
 
+        /// <summary>Условия строк семейства Login до игры (T111f4c-j) регистрируются здесь.</summary>
+        internal static void RegisterLoginFlowGuards(FlowGuards guards, ILoginFlowNode node)
+        {
+        }
+
         /// <summary>Регистрации действий строк Press целей до игры семейства Login
         /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
         /// тела — те же методы узла, что зовут подписки; кнопки целей подают команды с

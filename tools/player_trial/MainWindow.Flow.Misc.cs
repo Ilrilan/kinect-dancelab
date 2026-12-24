@@ -86,6 +86,11 @@ namespace PlayerTrial
             throw new ArgumentException("неизвестный способ или значение: " + methodState, nameof(methodState));
         }
 
+        /// <summary>Условия строк семейства Misc до игры (T111f4c-j) регистрируются здесь.</summary>
+        internal static void RegisterMiscFlowGuards(FlowGuards guards, IMiscFlowNode node)
+        {
+        }
+
         /// <summary>Регистрации действий строк Press целей до игры семейства Misc
         /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
         /// тела — методы вида; у мостов путь решает действие.</summary>

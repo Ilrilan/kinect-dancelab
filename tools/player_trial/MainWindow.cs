@@ -1016,6 +1016,8 @@ namespace PlayerTrial
         internal readonly FlowMachine machine;
         internal readonly FlowActions actions;
         internal readonly FlowGuards guards; // реестр условий строк (specs/player/trial-architecture-change.md): фичи регистрируют условия по именам из PlayerFlow.Guards, как действия в actions
+        internal readonly PreGameStepReaders stepReaders; // реестр читателей шага экрана до игры (T111f4b): линза берёт шаг из данных фич и вида
+        internal readonly PreGameFlow preGameFlow; // раковина событий до игры (T111f4): фича подаёт события через эту поверхность, переходников ввода не знает
         internal readonly FlowCoordinator coordinator;
         internal readonly GestureInput gestureInput;
         internal readonly PointerInput pointerInput;
@@ -1620,6 +1622,7 @@ namespace PlayerTrial
             machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
             actions = new FlowActions();
             guards = new FlowGuards(); // условия строк регистрирует RegisterFlowGuards (этап B: по семействам действий)
+            stepReaders = new PreGameStepReaders(); // до координатора: линза ReadFlowState читает шаг у реестра (T111f4b)
             coordinator = new FlowCoordinator(machine, actions, guards, journal, ReadFlowState);
             userInput = new UserInput(
                 coordinator.Handle,
@@ -1636,8 +1639,14 @@ namespace PlayerTrial
                 },
                 inputOptions);
             attemptFlow = new AttemptFlow(userInput, machine, coordinator); // события попытки (T111f3b4+T111f3c1a): автомат и координатор созданы выше; до RegisterFlowActions и до первого обращения фичи
+            preGameFlow = new PreGameFlow(userInput); // события до игры (T111f4): вход команд создан выше; фичам поверхность передадут задачи семейств (T111f4c-j)
             RegisterFlowActions();
             RegisterFlowGuards();
+            RegisterMiscFlowGuards(guards, this); // условия строк семейств до игры (T111f4c-j) регистрируются здесь; пока реестры пусты — поведение игры не меняется
+            RegisterSceneFlowGuards(guards, this);
+            RegisterRecordFlowGuards(guards, this);
+            RegisterProfilesFlowGuards(guards, this);
+            RegisterLoginFlowGuards(guards, this);
             gestureInput = new GestureInput(gestures, userInput, journal); // кивок и покачивание идут через общий вход: подписки окна на Shake и FreeNod сняты (T111f2b2)
             pointerInput = new PointerInput(this, userInput); // мышь по кнопкам с объявленной командой: «назад» шапки — через таблицу (T111f2c2); освобождается вместе с окном — как gestureInput, у окна нет Dispose-сайта
             keyboardInput = new KeyboardInput(userInput, journal); // Space и R через общий вход на ступени Play (T111f3b1); освобождения подписок нет — подписок на события у переходника нет
