@@ -88,8 +88,7 @@ namespace PlayerTrial
 
         /// <summary>Регистрации действий строк Press целей до игры семейства Misc
         /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
-        /// тела — те же методы узла, что зовут подписки. Регистрации никто не зовёт:
-        /// поведение игры не меняется (перевод кнопок — следующие задачи семейств).</summary>
+        /// тела — методы вида; у мостов путь решает действие.</summary>
         internal static void RegisterMiscFlowActions(FlowActions actions, IMiscFlowNode node)
         {
             actions.Register(Targets.TutorialOpen, step => node.OpenTutorialFromHeader());

@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using DanceLab.Core.Flow;
 using PlayerTrial;
@@ -37,8 +38,8 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Нажатие MouseLeftButtonDown: событие подаётся на корне (маршрут прямой),
-        /// Source — нажатый элемент.</summary>
-        private static void Press(Grid root, UIElement pressed)
+        /// Source — нажатый элемент (не обязательно UIElement, например Run).</summary>
+        private static void Press(Grid root, object pressed)
         {
             root.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
             {
@@ -133,6 +134,33 @@ namespace DanceLab.View.Tests
                 Press(root, border);
 
                 Assert.Empty(commands);
+            });
+        }
+
+        /// <summary>(д) Источник — текстовый элемент Run внутри TextBlock, лежащей в элементе
+        /// с командой Press: Run не визуален, обход родителей идёт по логическим родителям,
+        /// без исключения; команда подаётся с той же целью и источником Pointer.</summary>
+        [Fact]
+        public void RunInside_TextBlockInElementWithPress_MouseDown_GivesCommandNoException()
+        {
+            StaRunner.Run(() =>
+            {
+                var (source, root, commands) = Setup();
+                var border = new Border { Width = 200, Height = 120 };
+                FlowDecl.SetKind(border, CommandKind.Press);
+                FlowDecl.SetTarget(border, "Record.Open:gLO_sBM_cAll_d14");
+                var label = new TextBlock();
+                var run = new Run("диагональ");
+                label.Inlines.Add(run);
+                border.Child = label;
+                root.Children.Add(border);
+
+                Press(root, run);
+
+                var command = Assert.Single(commands);
+                Assert.Equal(CommandKind.Press, command.Kind);
+                Assert.Equal("Record.Open:gLO_sBM_cAll_d14", command.TargetId);
+                Assert.Equal(FlowSource.Pointer, command.Source);
             });
         }
     }

@@ -1087,17 +1087,9 @@ namespace PlayerTrial
         /// пропуск проверки без записи результата.</summary>
         public event Action? SceneCheckSkipped;
 
-        /// <summary>«Сохранить» на параметрах сцены (S117, T109t1): окно пишет выбранную ступень
-        /// (SelectedDiagonalStep) в хранилище сцены и возвращает сцену через SetScene.</summary>
-        public event Action? SceneParamsSaveRequested;
-
         /// <summary>Кнопка «Настройка сцены» главного меню (S116, T109t2): окно открывает
         /// полную настройку с шага диагонали.</summary>
         public event Action? SceneSetupRequested;
-
-        /// <summary>Кнопки «−» и «+» экрана настроек (S2, T110ae2): «−» даёт −1, «+» даёт +1;
-        /// границы решает окно.</summary>
-        public event Action<int>? SettingsHoldStepRequested;
 
         /// <summary>«Дальше ›» шага диагонали полной настройки (S112, T109t2): диагональ —
         /// SelectedSetupDiagonalStep.</summary>

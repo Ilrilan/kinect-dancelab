@@ -417,11 +417,6 @@ namespace PlayerTrial
         /// без выбора сохранять нечего (T111f5d2g).</summary>
         internal bool HasSceneParamsChoice => selectedDiagonal != null
             || selectedSensorHeight != null || selectedHeightBySensor;
-        /// <summary>Читатель поля события «Сохранить» (T111f5d2g): подъёмов у события больше
-        /// нет (кнопка подаёт команду SceneParams.Save), подписка снята, но объявление живёт
-        /// до задачи z, а без обращения из объявляющего класса компиляция падает (CS0067 как
-        /// ошибка, TreatWarningsAsErrors). Снимается в z вместе с объявлением.</summary>
-        internal Action? SceneParamsSaveRequestedKeep => SceneParamsSaveRequested;
         /// <summary>Строки таблицы параметров (S117): диагональ внесена, остальные величины
         /// измерены игрой; чего нет — прочерк.</summary>
         private List<(string Name, string Value, string Mark)> SceneParamRows()

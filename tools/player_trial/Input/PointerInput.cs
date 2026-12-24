@@ -59,7 +59,9 @@ namespace PlayerTrial
 
         /// <summary>Нажатие некнопочного элемента (T111f5d2i): от источника события вверх по
         /// родителям до первого FrameworkElement с объявленной командой; кнопка на пути —
-        /// ничего (её команду подаёт Click). Элемент без команды ничего не подаёт: прочие
+        /// ничего (её команду подаёт Click). Источники вне визуального дерева (текстовые
+        /// элементы вроде Run) идут по логическим родителям: VisualTreeHelper на них
+        /// бросает исключение. Элемент без команды ничего не подаёт: прочие
         /// обработчики MouseLeftButtonDown (PauseScreensView, SceneCanvas) не задеваются.</summary>
         private void OnMouseDown(object sender, RoutedEventArgs e)
         {
@@ -77,7 +79,9 @@ namespace PlayerTrial
                     return;
                 }
 
-                var parent = VisualTreeHelper.GetParent(node);
+                var parent = node is Visual || node is System.Windows.Media.Media3D.Visual3D
+                    ? VisualTreeHelper.GetParent(node)
+                    : null;
                 if (parent == null && (node is FrameworkElement || node is FrameworkContentElement))
                 {
                     parent = LogicalTreeHelper.GetParent(node);

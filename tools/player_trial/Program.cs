@@ -4,7 +4,6 @@
 using System;
 using System.IO;
 using System.Windows;
-using DanceLab.Core.Profiles;
 
 namespace PlayerTrial
 {

@@ -109,12 +109,6 @@ namespace PlayerTrial
         /// <summary>Текст ошибки последнего нажатия включателя (S156, T156): пусто — ошибки нет;
         /// для проверок и регрессии.</summary>
         public string SettingsErrorText => settingsErrorText;
-        /// <summary>Нажатие включателя способа на странице способов (S156, T156): метод и новое
-        /// значение; сохранение и правило «нельзя выключить всё» — у окна. Подъёмы сняты
-        /// (T111f5d2h: кнопка подаёт команду Settings.MethodToggle:); объявление остаётся
-        /// до задачи z: есть читатель в проверках без окна.</summary>
-        public event Action<SettingsMethod, bool>? SettingsMethodToggled;
-
         /// <summary>Экран «Настройки» (specs/player/trial-settings.md, S2, T110ae3; S156, T156):
         /// открывается на первой странице — удержание; на второй — «Способы подтверждения»
         /// (шесть строк с кнопками-переключателями). Кнопка на границе остаётся видимой и ничего
@@ -123,12 +117,6 @@ namespace PlayerTrial
         private void RebuildSettings()
         {
             settingsPage = 0; // экран открывается на первой странице (S156, T156)
-            // T111f5d2h: подъёмы SettingsHoldStepRequested и SettingsMethodToggled ушли в
-            // команды таблицы, но объявления живы до задачи z (SettingsHoldStepRequested
-            // объявлена в PreGameChrome.cs, SettingsMethodToggled подписана старой проверкой
-            // без окна). Чтение ниже держит компилятор (CS0067), действий не делает.
-            _ = SettingsHoldStepRequested;
-            _ = SettingsMethodToggled;
             RebuildSettingsPage();
         }
 

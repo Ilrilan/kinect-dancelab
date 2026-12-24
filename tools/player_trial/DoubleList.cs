@@ -3,7 +3,6 @@
 // Options.cs; приватный ParseDoubleList стал внутренним DoubleList.Parse).
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace PlayerTrial
 {

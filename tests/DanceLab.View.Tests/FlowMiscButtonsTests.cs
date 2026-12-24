@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -43,7 +42,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>«−» и «+» несут Press с целями Settings.HoldStep:-1 и Settings.HoldStep:1,
-        /// действия жеста нет, подъём Click события окна не поднимает.</summary>
+        /// действия жеста нет; событий у вида больше нет.</summary>
         [Fact]
         public void StepButtons_DeclarePressCommands_NoClickNoGesture()
         {
@@ -51,8 +50,6 @@ namespace DanceLab.View.Tests
             {
                 var chrome = BuildChrome();
                 chrome.Show(PreGameScreen.Settings);
-                var steps = new List<int>();
-                chrome.SettingsHoldStepRequested += steps.Add;
 
                 var minus = chrome.SettingsMinusButton!;
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(minus));
@@ -65,7 +62,6 @@ namespace DanceLab.View.Tests
                 Assert.Equal(Targets.SettingsHoldStep(1), FlowDecl.GetTarget(plus));
                 Assert.Null(Gesture.GetAction(plus));
                 Click(plus);
-                Assert.Empty(steps);
             });
         }
 
@@ -119,8 +115,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Включатели способов несут Press Settings.MethodToggle: с методом и новым
-        /// значением (все включены — цель «...Off»), действия жеста нет, подъём Click события
-        /// окна не поднимает.</summary>
+        /// значением (все включены — цель «...Off»), действия жеста нет.</summary>
         [Fact]
         public void ToggleButtons_DeclarePressCommands_NoClickNoGesture()
         {
@@ -130,8 +125,6 @@ namespace DanceLab.View.Tests
                 chrome.SetTuning(new TuningSettings(2.5)); // все способы включены (S156)
                 chrome.Show(PreGameScreen.Settings);
                 chrome.ShowMethodsPage();
-                var toggles = new List<(PreGameChrome.SettingsMethod, bool)>();
-                chrome.SettingsMethodToggled += (method, value) => toggles.Add((method, value));
 
                 foreach (var (method, _) in PreGameChrome.MethodRows)
                 {
@@ -141,8 +134,6 @@ namespace DanceLab.View.Tests
                     Assert.Null(Gesture.GetAction(button));
                     Click(button);
                 }
-
-                Assert.Empty(toggles);
             });
         }
 
