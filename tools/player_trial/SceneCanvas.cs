@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -18,16 +17,19 @@ namespace PlayerTrial
     /// линией цветом человека, достроенные (Reconstructed/Extrapolated) золотым, Invalid пропускаются.
     /// Цвет человека — по id (палитра из 4), подпись id рядом с корнем. Пол — горизонтальная линия
     /// на оценке пола (вид спереди), сетка 1 м как в GhostCanvas.
+    /// Дробление (T111f8ea4, T111f8ea5): SkeletonBones, AxonGeometry, AxonLabelLayout, AxonSceneShapes,
+    /// SceneViews и SceneTextStack вынесены в свои файлы; здесь состояние холста, публичные методы,
+    /// OnRender с DrawAxon и ввод вращения аксонометрии.
     /// </summary>
     internal sealed class SceneCanvas : FrameworkElement
     {
         private static readonly Brush Background = AxonGeometry.Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x19)));
         private static readonly Pen GridPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x2c, 0x2e, 0x36)), 1));
-        private static readonly Pen FloorPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x4c, 0xaf, 0x50)), 2));
         private static readonly Brush LabelBrush = AxonGeometry.Freeze(new SolidColorBrush(Color.FromRgb(0x9a, 0xa0, 0xaa)));
-        private static readonly Brush CaptionPillBrush = AxonGeometry.Freeze(new SolidColorBrush(Color.FromArgb(0xB0, 0x10, 0x11, 0x14)));
 
         private static readonly (int id, ReconstructedPose pose)[] EmptyUsers = Array.Empty<(int id, ReconstructedPose pose)>();
+
+        private readonly SceneTextStack textStack;
 
         private readonly bool top;
 
@@ -72,6 +74,7 @@ namespace PlayerTrial
 
         public SceneCanvas(bool topView, string title)
         {
+            textStack = new SceneTextStack(this);
             top = topView;
             this.title = title;
             ClipToBounds = true;
@@ -83,6 +86,7 @@ namespace PlayerTrial
         /// </summary>
         public SceneCanvas(string title)
         {
+            textStack = new SceneTextStack(this);
             axon = true;
             this.title = title;
             ClipToBounds = true;
@@ -180,22 +184,22 @@ namespace PlayerTrial
             {
                 // подсказка вращения вместо заголовка (S118, T109t4): «Вращение: мышь или
                 // стрелки» тусклым в левом верхнем углу холста
-                var hint = MakeText("Вращение: мышь или стрелки", HintFontSize, LabelBrush);
-                Caption(dc, hint, 12, 10);
+                var hint = textStack.MakeText("Вращение: мышь или стрелки", HintFontSize, LabelBrush);
+                textStack.Caption(dc, hint, 12, 10);
                 DrawAxon(dc, w, h);
             }
             else if (top)
             {
                 // подпись панели прижата к правому верхнему углу: слева она пересекается с осевой меткой «5 м»
-                var ft = MakeText(title, 13, LabelBrush);
-                Caption(dc, ft, w - ft.Width - 12, 10);
-                DrawTop(dc, w, h);
+                var ft = textStack.MakeText(title, 13, LabelBrush);
+                textStack.Caption(dc, ft, w - ft.Width - 12, 10);
+                SceneViews.DrawTop(dc, w, h, users, TrackerId, GridPen, LabelBrush, textStack.Text);
             }
             else
             {
-                var ft = MakeText(title, 13, LabelBrush);
-                Caption(dc, ft, 12, 10);
-                DrawFront(dc, w, h);
+                var ft = textStack.MakeText(title, 13, LabelBrush);
+                textStack.Caption(dc, ft, 12, 10);
+                SceneViews.DrawFront(dc, w, h, floorYm, floorReady, users, TrackerId, GridPen, LabelBrush, textStack.Text);
             }
         }
 
@@ -217,15 +221,11 @@ namespace PlayerTrial
                         dc.DrawEllipse(shape.Pen.Brush, shape.Pen, shape.A, shape.R, shape.R);
                         break;
                     case AxonShapeKind.Label:
-                        Text(dc, shape.Text, shape.A.X, shape.A.Y, LabelFontSize, LabelBrush);
+                        textStack.Text(dc, shape.Text, shape.A.X, shape.A.Y, LabelFontSize, LabelBrush);
                         break;
                 }
             }
         }
-
-        private static readonly Pen AxonScreenPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x7f, 0xd3, 0xff)), 2));
-        private static readonly Pen AxonSensorPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xba, 0x68, 0xc8)), 1.5));
-        private static readonly Pen AxonPlayerPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xff, 0xb7, 0x4d)), 2.5));
 
         /// <summary>Вид аксонометрии для проверки «экран, сенсор, пол и игрок нарисованы»
         /// (T109t2, масштаб T109t4): масштаб считается по габаритам фигур сцены (телевизор,
@@ -243,123 +243,12 @@ namespace PlayerTrial
                 return shapes;
             }
 
-            var unit = CollectAxonShapes(1.0); // проекция при единичном масштабе
+            var unit = AxonSceneShapes.Collect( // проекция при единичном масштабе
+                1.0, w, h, axonViewYawDeg, axonViewPitchDeg, axonScreen, axonFloor,
+                axonPlayerStart, axonFacingDeg, axonSensors, users, GridPen, textStack.Text);
             AxonGeometry.FitToCanvas(unit, w, h, GridPen);
-            AxonLabelLayout.Place(unit, w, h, text => MakeText(text, LabelFontSize, LabelBrush), GridPen);
+            AxonLabelLayout.Place(unit, w, h, text => textStack.MakeText(text, LabelFontSize, LabelBrush), GridPen);
             return unit;
-        }
-
-        /// <summary>Сбор фигур аксонометрии при заданном масштабе (T109t2): пол сеткой,
-        /// телевизор, сенсоры с пирамидами, игрок и живые скелеты; подписи стоят на точках
-        /// привязки — их расставляет PlaceAxonLabels (T109t4).</summary>
-        private List<AxonShape> CollectAxonShapes(double scale)
-        {
-            var shapes = new List<AxonShape>();
-            var w = ActualWidth;
-            var h = ActualHeight;
-            var cx = w / 2;
-            var cy = h / 2;
-            var yaw = axonViewYawDeg * Math.PI / 180.0;
-            var pitch = axonViewPitchDeg * Math.PI / 180.0;
-            var cosYaw = Math.Cos(yaw);
-            var sinYaw = Math.Sin(yaw);
-            var cosPitch = Math.Cos(pitch);
-            var sinPitch = Math.Sin(pitch);
-
-            Point Project(Vec3 p)
-            {
-                var x1 = (p.X * cosYaw) + (p.Z * sinYaw);
-                var z1 = (-p.X * sinYaw) + (p.Z * cosYaw);
-                var y2 = (p.Y * cosPitch) - (z1 * sinPitch);
-                return new Point(cx + (x1 * scale), cy - (y2 * scale));
-            }
-
-            void Line(Pen pen, Vec3 a, Vec3 b) => shapes.Add(new AxonShape { Kind = AxonShapeKind.Line, Pen = pen, A = Project(a), B = Project(b) });
-            void Dot(Pen pen, Vec3 a, double r) => shapes.Add(new AxonShape { Kind = AxonShapeKind.Ellipse, Pen = pen, A = Project(a), R = r });
-            void Label(string text, Vec3 a) => shapes.Add(new AxonShape { Kind = AxonShapeKind.Label, Text = text, A = Project(a) });
-
-            // пол (S118): сетка 1 м на высоте пола из сцены, без пола — на нуле сенсора
-            var floorY = -(axonFloor?.SensorHeightM ?? 0.0);
-            for (var x = -3; x <= 3; x++)
-            {
-                Line(GridPen, new Vec3(x, floorY, -3.0), new Vec3(x, floorY, 4.0));
-            }
-
-            for (var z = -3; z <= 4; z++)
-            {
-                Line(GridPen, new Vec3(-3.0, floorY, z), new Vec3(3.0, floorY, z));
-            }
-
-            // телевизор прямоугольником ScreenPlane (S118): четыре угла замкнутой рамкой
-            if (axonScreen is { } screen)
-            {
-                var c0 = screen.Point(0.0, 0.0);
-                var c1 = screen.Point(1.0, 0.0);
-                var c2 = screen.Point(1.0, 1.0);
-                var c3 = screen.Point(0.0, 1.0);
-                Line(AxonScreenPen, c0, c1);
-                Line(AxonScreenPen, c1, c2);
-                Line(AxonScreenPen, c2, c3);
-                Line(AxonScreenPen, c3, c0);
-                Label("Телевизор " + screen.DiagonalIn.ToString("0", CultureInfo.InvariantCulture) + "″", c2);
-            }
-
-            // сенсоры списком Sensors (S118): точка у нуля сенсора и пирамида поля зрения 70 на 60 градусов
-            foreach (var sensor in axonSensors)
-            {
-                var apex = new Vec3(0.0, 0.0, 0.0);
-                Dot(AxonSensorPen, apex, 4);
-                Label("Сенсор", new Vec3(0.0, 0.18, 0.0));
-                var halfH = 35.0 * Math.PI / 180.0;
-                var halfV = 30.0 * Math.PI / 180.0;
-                var len = 3.5;
-                Vec3 End(double hRad, double vRad)
-                {
-                    return new Vec3(
-                        Math.Sin(hRad) * Math.Cos(vRad) * len,
-                        Math.Sin(vRad) * len,
-                        -Math.Cos(hRad) * Math.Cos(vRad) * len);
-                }
-
-                var e00 = End(-halfH, -halfV);
-                var e10 = End(halfH, -halfV);
-                var e11 = End(halfH, halfV);
-                var e01 = End(-halfH, halfV);
-                Line(AxonSensorPen, apex, e00);
-                Line(AxonSensorPen, apex, e10);
-                Line(AxonSensorPen, apex, e11);
-                Line(AxonSensorPen, apex, e01);
-                Line(AxonSensorPen, e00, e10);
-                Line(AxonSensorPen, e10, e11);
-                Line(AxonSensorPen, e11, e01);
-                Line(AxonSensorPen, e01, e00);
-            }
-
-            // игрок в точке ритуала лицом по FacingDeg (S118): ноги, корпус, линия плеч, голова и стрелка направления
-            if (axonPlayerStart is { } start)
-            {
-                var facing = double.IsNaN(axonFacingDeg) ? 0.0 : axonFacingDeg * Math.PI / 180.0;
-                var fwd = new Vec3(Math.Sin(facing), 0.0, Math.Cos(facing));
-                var side = new Vec3(Math.Cos(facing), 0.0, -Math.Sin(facing));
-                var footL = new Vec3(start.X + (side.X * 0.12), floorY, start.Z + (side.Z * 0.12));
-                var footR = new Vec3(start.X - (side.X * 0.12), floorY, start.Z - (side.Z * 0.12));
-                var neck = new Vec3(start.X, start.Y + 0.55, start.Z);
-                var head = new Vec3(start.X, start.Y + 0.73, start.Z);
-                Line(AxonPlayerPen, footL, start);
-                Line(AxonPlayerPen, footR, start);
-                Line(AxonPlayerPen, start, neck);
-                Line(AxonPlayerPen, neck - (side * 0.20), neck + (side * 0.20));
-                Dot(AxonPlayerPen, head, 6);
-                Line(AxonPlayerPen, start + (fwd * 0.15), start + (fwd * 0.45));
-            }
-
-            // живые скелеты людей из кадра (S118)
-            foreach (var u in users)
-            {
-                DrawUser(null, u.id, u.pose, j => Project(new Vec3(j.X, j.Y, j.Z)), shapes);
-            }
-
-            return shapes;
         }
 
         /// <summary>Клавиши и мышь вращают вид аксонометрии (S118): стрелки влево/вправо — азимут,
@@ -436,109 +325,6 @@ namespace PlayerTrial
             }
 
             e.Handled = true;
-        }
-
-        /// <summary>Вид спереди (x, y): масштаб и сетка как в GhostCanvas, пол — линия на оценке пола.</summary>
-        private void DrawFront(DrawingContext dc, double w, double h)
-        {
-            var scale = h / 3.2;
-            var floorPx = floorReady ? h * 0.86 - (floorYm * scale) : h * 0.86;
-            var cx = w / 2;
-            var sign = Topology.ScreenXSign(TrackerId);
-
-            for (var m = -3; m <= 3; m++)
-            {
-                var x = cx + (m * scale);
-                dc.DrawLine(GridPen, new Point(x, 0), new Point(x, h));
-            }
-
-            for (var m = 1; floorPx - (m * scale) > 0; m++)
-            {
-                var y = floorPx - (m * scale);
-                dc.DrawLine(GridPen, new Point(0, y), new Point(w, y));
-            }
-
-            if (floorReady)
-            {
-                dc.DrawLine(FloorPen, new Point(0, floorPx), new Point(w, floorPx));
-                Text(dc, "пол " + floorYm.ToString("0.00", CultureInfo.InvariantCulture) + " м", 6, floorPx - 16, 11, FloorPen.Brush);
-            }
-
-            // масштабные метки высоты (S29): 0..3 м от пола вверх, пропускаем метки под подписью панели или у нижней кромки
-            for (var m = 0; m <= 3; m++)
-            {
-                // при готовой оценке пола нулевую линию уже подписывает зелёная метка «пол X.XX м»
-                if (m == 0 && floorReady)
-                {
-                    continue;
-                }
-
-                var y = floorPx - (m * scale);
-                if (y - 14 < 36 || y > h - 6)
-                {
-                    continue;
-                }
-
-                Text(dc, m.ToString(CultureInfo.InvariantCulture) + " м", 10, y - 14, 11, LabelBrush);
-            }
-
-            foreach (var u in users)
-            {
-                DrawUser(dc, u.id, u.pose, j => new Point(cx + (sign * j.X * scale), floorPx - (j.Y * scale)));
-            }
-        }
-
-        /// <summary>Вид сверху (x, z): сенсор у нижней кромки, глубина — вверх по экрану, сетка 1 м.</summary>
-        private void DrawTop(DrawingContext dc, double w, double h)
-        {
-            var scale = Math.Min((h - 40) / 5.0, w / 5.0);
-            var cx = w / 2;
-            var originY = h - 20;
-            var sign = Topology.ScreenXSign(TrackerId);
-
-            for (var m = 0; m <= 5; m++)
-            {
-                var y = originY - (m * scale);
-                dc.DrawLine(GridPen, new Point(0, y), new Point(w, y));
-                Text(dc, m + " м", 10, y - 14, 11, LabelBrush);
-            }
-
-            for (var m = -2; m <= 2; m++)
-            {
-                var x = cx + (m * scale);
-                dc.DrawLine(GridPen, new Point(x, 0), new Point(x, h));
-            }
-
-            dc.DrawEllipse(null, new Pen(LabelBrush, 1), new Point(cx, originY), 5, 5);
-            Text(dc, "сенсор", cx + 8, originY - 8, 11, LabelBrush);
-
-            foreach (var u in users)
-            {
-                DrawUser(dc, u.id, u.pose, j => new Point(cx + (sign * j.X * scale), originY - (j.Z * scale)));
-            }
-        }
-
-        private void DrawUser(
-            DrawingContext? dc, int id, ReconstructedPose pose, Func<ReconstructedJoint, Point> map, List<AxonShape>? sink = null)
-        {
-            SkeletonBones.Draw(dc, id, pose, map, sink, Text);
-        }
-
-        private FormattedText MakeText(string text, double size, Brush brush)
-        {
-            return new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        }
-
-        /// <summary>Подпись вида (S29): пилюля-подложка скруглённым прямоугольником, чтобы текст читался поверх линий сетки.</summary>
-        private void Caption(DrawingContext dc, FormattedText ft, double x, double y)
-        {
-            dc.DrawRoundedRectangle(CaptionPillBrush, null, new Rect(x - 8, y - 4, ft.Width + 16, ft.Height + 8), 4, 4);
-            dc.DrawText(ft, new Point(x, y));
-        }
-
-        private void Text(DrawingContext dc, string text, double x, double y, double size, Brush brush)
-        {
-            dc.DrawText(MakeText(text, size, brush), new Point(x, y));
         }
     }
 }
