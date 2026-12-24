@@ -57,5 +57,55 @@ namespace DanceLab.Core.Flow
                 }
             }
         }
+
+        /// <summary>Клетка строки шага для задач семейств (T111f4b2): ключ (kind, target) —
+        /// для Press семейство передаёт цель, для остальных видов null; варианты идут
+        /// в порядке перечисления, каждый — FlowEdge(Guard, To, Action). Пустой список
+        /// вариантов — ArgumentException.</summary>
+        internal static KeyValuePair<FlowKey, IReadOnlyList<FlowEdge>> StepCell(
+            CommandKind kind,
+            string? target,
+            params (string? Guard, FlowState To, string Action)[] variants)
+        {
+            if (variants == null || variants.Length == 0)
+            {
+                throw new ArgumentException("клетка строки шага без вариантов: " + kind, nameof(variants));
+            }
+
+            var edges = new FlowEdge[variants.Length];
+            for (var i = 0; i < variants.Length; i++)
+            {
+                edges[i] = new FlowEdge(variants[i].Guard, variants[i].To, variants[i].Action);
+            }
+
+            return new KeyValuePair<FlowKey, IReadOnlyList<FlowEdge>>(new FlowKey(kind, target), edges);
+        }
+
+        /// <summary>Строка состояния шага для задач семейств (T111f4b2): клетки кладутся
+        /// в новую строку состояния; повтор ключа в одной строке и повтор состояния —
+        /// InvalidOperationException с именем состояния и ключа.</summary>
+        internal static void AddStepRow(
+            Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> rows,
+            FlowState state,
+            params KeyValuePair<FlowKey, IReadOnlyList<FlowEdge>>[] cells)
+        {
+            if (rows.ContainsKey(state))
+            {
+                throw new InvalidOperationException("строка шага уже объявлена: " + state.Name);
+            }
+
+            var row = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>();
+            foreach (var cell in cells)
+            {
+                if (row.ContainsKey(cell.Key))
+                {
+                    throw new InvalidOperationException(state.Name + ": повтор ключа строки шага: " + cell.Key);
+                }
+
+                row.Add(cell.Key, cell.Value);
+            }
+
+            rows.Add(state, row);
+        }
     }
 }

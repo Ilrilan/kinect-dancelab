@@ -1,0 +1,27 @@
+// T111f4b2: часть заглушки узла — семейство Record (записи, карточка записи, показы,
+// «Ракурс», ряды ракурсов): члены IRecordFlowNode перенесены из FlowPreGameActionsStubNode.cs
+// слово в слово; факты не меняются.
+
+using System.Collections.Generic;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Часть заглушки узла: члены IRecordFlowNode.</summary>
+    internal sealed partial class NodeStub
+    {
+        public void OpenRecordFromLibrary(string seq) => Note("OpenRecordFromLibrary:" + seq);
+        public void OpenRecordFromCard(string seq) => Note("OpenRecordFromCard:" + seq);
+        public void StartFromCard() => Note("StartFromCard");
+        public void StartPreview() => Note("StartPreview");
+        public void DancePreview() => Note("DancePreview");
+        public void BackToLibrary() => Note("BackToLibrary");
+        public void PickCardView(int number) => Note("PickCardView:" + number);
+        public void PickCardViewAndClose(int number) => Note("PickCardViewAndClose:" + number);
+        public void PickSecondView(int number) => Note("PickSecondView:" + number);
+        public void SetViewsCount(int count) => Note("SetViewsCount:" + count);
+        public void BackToCameraMainRow() => Note("BackToCameraMainRow");
+        public void SetGenre(string genreCode) => Note("SetGenre:" + genreCode); // T111f5d2z1
+        public void SetClass(bool advanced, bool full) => Note("SetClass:" + advanced + full);
+        public void OpenSecondRow() => Note("OpenSecondRow");
+    }
+}

@@ -1,0 +1,31 @@
+// T111f4b2: часть заглушки узла — семейство Scene (проверка сцены, параметры сцены,
+// полная настройка, «3D сцена»): члены ISceneFlowNode перенесены из
+// FlowPreGameActionsStubNode.cs слово в слово; факты не меняются.
+
+using System.Collections.Generic;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Часть заглушки узла: члены ISceneFlowNode.</summary>
+    internal sealed partial class NodeStub
+    {
+        public void SkipSceneCheck() => Note("SkipSceneCheck");
+        public void OpenSceneParams() => Note("OpenSceneParams");
+        public void ApplySceneParamsSave() => Note("ApplySceneParamsSave");
+        public void ShowSceneParamsHeight() => Note("ShowSceneParamsHeight");
+        public void StepSensorHeightDown() => Note("StepSensorHeightDown"); // T111f5d2ze: полоса высоты «Параметров сцены»
+        public void StepSensorHeightUp() => Note("StepSensorHeightUp");
+        public void SelectHeightBySensor() => Note("SelectHeightBySensor");
+        public void ShowDiagonalBand() => Note("ShowDiagonalBand");
+        public void SelectSceneParamsDiagonal(string step) => Note("SelectSceneParamsDiagonal:" + step);
+        public void StartSceneSetup() => Note("StartSceneSetup");
+        public void OpenScene3d() => Note("OpenScene3d");
+        public void GoSceneSetupNext() => Note("GoSceneSetupNext");
+        public void GoSceneSetupReady() => Note("GoSceneSetupReady");
+        public void RestartSceneSetupShow() => Note("RestartSceneSetupShow");
+        public void RestartSceneSetup() => Note("RestartSceneSetup");
+        public void KeepSceneSetupAsIs() => Note("KeepSceneSetupAsIs");
+        public void FinishSceneSetupAtDone() => Note("FinishSceneSetupAtDone");
+        public void SelectSceneSetupDiagonal(string step) => Note("SelectSceneSetupDiagonal:" + step);
+    }
+}

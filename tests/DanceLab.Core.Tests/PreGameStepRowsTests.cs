@@ -178,5 +178,66 @@ namespace DanceLab.Core.Tests
 
             Assert.Equal(14, playStates);
         }
+
+        /// <summary>(6) StepCell (T111f4b2): ключ (вид, цель) и варианты строк в порядке
+        /// перечисления, каждый вариант — FlowEdge(Guard, To, Action); пустой список
+        /// вариантов — ArgumentException.</summary>
+        [Fact]
+        public void StepCell_BuildsKeyAndVariantsInOrder()
+        {
+            var menu = FlowState.PreGame(PreGameScreen.Menu);
+            var records = FlowState.PreGame(PreGameScreen.Records);
+            var cell = PlayerFlow.StepCell(
+                CommandKind.Press,
+                "Test.A",
+                ("TestGuard", menu, "TestFirst"),
+                (null, records, "TestSecond"));
+
+            Assert.Equal(CommandKind.Press, cell.Key.Kind);
+            Assert.Equal("Test.A", cell.Key.TargetId);
+            Assert.Equal(2, cell.Value.Count);
+            Assert.Equal("TestGuard", cell.Value[0].Guard);
+            Assert.Equal(menu, cell.Value[0].To);
+            Assert.Equal("TestFirst", cell.Value[0].Action);
+            Assert.Null(cell.Value[1].Guard);
+            Assert.Equal(records, cell.Value[1].To);
+            Assert.Equal("TestSecond", cell.Value[1].Action);
+
+            var plain = PlayerFlow.StepCell(CommandKind.Confirm, null, (null, menu, "TestOnly"));
+            Assert.Equal(CommandKind.Confirm, plain.Key.Kind);
+            Assert.Null(plain.Key.TargetId);
+            Assert.Single(plain.Value);
+
+            Assert.Throws<ArgumentException>(() => PlayerFlow.StepCell(CommandKind.Confirm, null));
+        }
+
+        /// <summary>(7) AddStepRow (T111f4b2): строка складывается целиком; повтор ключа
+        /// в одной строке и повтор состояния — InvalidOperationException с именем
+        /// состояния и ключа; ошибочная строка состояние не занимает.</summary>
+        [Fact]
+        public void AddStepRow_AddsRow_DuplicateKeyOrState_Throws()
+        {
+            var rows = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>();
+            var main = PreGameSteps.State(PreGameScreen.Camera, "Main");
+            var confirm = PlayerFlow.StepCell(CommandKind.Confirm, null, (null, FlowState.PreGame(PreGameScreen.Menu), "TestC"));
+            var press = PlayerFlow.StepCell(CommandKind.Press, "Test.A", (null, FlowState.PreGame(PreGameScreen.Records), "TestP"));
+
+            PlayerFlow.AddStepRow(rows, main, confirm, press);
+
+            Assert.Equal(2, rows[main].Count);
+            Assert.Equal("TestC", rows[main][confirm.Key][0].Action);
+            Assert.Equal("TestP", rows[main][press.Key][0].Action);
+
+            var second = PreGameSteps.State(PreGameScreen.Camera, "Second");
+            var keyError = Assert.Throws<InvalidOperationException>(
+                () => PlayerFlow.AddStepRow(rows, second, confirm, confirm));
+            Assert.Contains(second.Name, keyError.Message, StringComparison.Ordinal);
+            Assert.Contains("Confirm", keyError.Message, StringComparison.Ordinal);
+            Assert.False(rows.ContainsKey(second), "ошибочная строка заняла состояние");
+
+            var stateError = Assert.Throws<InvalidOperationException>(
+                () => PlayerFlow.AddStepRow(rows, main, press));
+            Assert.Contains(main.Name, stateError.Message, StringComparison.Ordinal);
+        }
     }
 }

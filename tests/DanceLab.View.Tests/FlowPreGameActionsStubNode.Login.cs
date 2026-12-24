@@ -1,0 +1,26 @@
+// T111f4b2: часть заглушки узла — семейство Login (вход, парный вход, ряд входа):
+// члены ILoginFlowNode перенесены из FlowPreGameActionsStubNode.cs слово в слово;
+// факты не меняются.
+
+using System.Collections.Generic;
+using DanceLab.Core.Play;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Часть заглушки узла: члены ILoginFlowNode.</summary>
+    internal sealed partial class NodeStub
+    {
+        public void EnterAsCurrentProfile() => Note("EnterAsCurrentProfile");
+        public void RemeasureMeasures() => Note("RemeasureMeasures");
+        public void EnterDuo() => Note("EnterDuo");
+        public void EnterSolo(PlayerSide side) => Note("EnterSolo:" + side);
+        public void AcceptDuoSlot(PlayerSide side) => Note("AcceptDuoSlot:" + side);
+        public void OpenDuoSlotProfiles(PlayerSide side) => Note("OpenDuoSlotProfiles:" + side);
+        public void OpenDuoSlotNewProfile(PlayerSide side) => Note("OpenDuoSlotNewProfile:" + side);
+        public void EnterDuoMode() => Note("EnterDuoMode");
+        public void DeclineDuoConfirm() => Note("DeclineDuoConfirm");
+        public void SetPlayersCount(int count) => Note("SetPlayersCount:" + count);
+        public void OpenNewProfileScreen() => Note("OpenNewProfileScreen"); // T111f5d2e: «Новый профиль» ряда входа зовёт метод вида
+        public void OpenProfilesFromLogin() => Note("OpenProfilesFromLogin"); // T111f5d2ze: «Выбрать профиль» ряда входа
+    }
+}
