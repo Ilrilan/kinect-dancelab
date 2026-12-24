@@ -26,13 +26,6 @@ namespace VoiceProbe
 
         private static StreamWriter? _log;
 
-        // Печать по Heard (T81): фраза запоминается; секунды конца приходят из Command сразу
-        // после Heard, тогда же фраза печатается; фразы вне словаря печатаются при следующей
-        // фразе или в конце прогона.
-        private static string? _pendingText;
-        private static double _pendingConfidence;
-        private static VoiceCommand? _pendingCommand;
-
         // Часы уровня звука: печатать не чаще 5 раз в секунду.
         private static readonly Stopwatch LevelClock = new Stopwatch();
 
@@ -181,7 +174,7 @@ namespace VoiceProbe
                 var count = 0;
                 for (var i = 0; i < phrases.Count; i++)
                 {
-                    var file = Transliterate(phrases[i]) + ".wav";
+                    var file = PhraseTransliterator.Transliterate(phrases[i]) + ".wav";
                     synth.SetOutputToWaveFile(
                         Path.Combine(dir, file),
                         new SpeechAudioFormatInfo(16000, AudioBitsPerSample.Sixteen, AudioChannel.Mono));
@@ -237,7 +230,7 @@ namespace VoiceProbe
                 synth.SelectVoiceByHints(VoiceGender.NotSet, VoiceAge.NotSet, 0, new CultureInfo("ru-RU"));
                 foreach (var phrase in VoicePhraseTable.Default.Phrases)
                 {
-                    var file = Transliterate(phrase) + ".wav";
+                    var file = PhraseTransliterator.Transliterate(phrase) + ".wav";
                     if (File.Exists(Path.Combine(dir, file)) || !known.Add(file))
                         continue;
                     synth.SetOutputToWaveFile(
@@ -286,8 +279,8 @@ namespace VoiceProbe
                     listener.Command += commands.Add;
                     foreach (var entry in entries)
                     {
-                        var wavPath = Path.Combine(dir, entry.File);
-                        var data = ReadWavPcm16kMono(wavPath, out var error);
+                    var wavPath = Path.Combine(dir, entry.File);
+                    var data = WavReader.ReadWavPcm16kMono(wavPath, out var error);
                         if (data == null)
                         {
                             Line("ФАЙЛ: " + error);
@@ -339,7 +332,7 @@ namespace VoiceProbe
                 Line("файл не найден: " + wavPath);
                 return 2;
             }
-            var data = ReadWavPcm16kMono(wavPath, out var error);
+            var data = WavReader.ReadWavPcm16kMono(wavPath, out var error);
             if (data == null)
             {
                 Line(error!);
@@ -350,11 +343,12 @@ namespace VoiceProbe
             {
                 using (var listener = new VoiceListener(model, VoicePhraseTable.Default))
                 {
-                    listener.Heard += OnHeard;
-                    listener.Command += OnCommand;
+                    var print = new PendingPrintBuffer(Line);
+                    listener.Heard += print.OnHeard;
+                    listener.Command += print.OnCommand;
                     listener.Feed(data, data.Length);
                     listener.Stop();
-                    FlushPending();
+                    print.FlushPending();
                 }
             }
             catch (InvalidOperationException ex)
@@ -377,15 +371,16 @@ namespace VoiceProbe
             {
                 using (var listener = new VoiceListener(model, VoicePhraseTable.Default))
                 {
-                    listener.Heard += OnHeard;
-                    listener.Command += OnCommand;
+                    var print = new PendingPrintBuffer(Line);
+                    listener.Heard += print.OnHeard;
+                    listener.Command += print.OnCommand;
                     listener.Level += OnLevel;
                     listener.Start(devicePart);
                     Line("слушаю микрофон " + seconds + " с, устройство: " + devicePart);
                     LevelClock.Restart();
                     Thread.Sleep(seconds * 1000);
                     listener.Stop();
-                    FlushPending();
+                    print.FlushPending();
                 }
             }
             catch (InvalidOperationException ex)
@@ -396,59 +391,6 @@ namespace VoiceProbe
             return 0;
         }
 
-        private static void OnHeard(string text, double confidence)
-        {
-            FlushPending();
-            lock (StateLock)
-            {
-                _pendingText = text;
-                _pendingConfidence = confidence;
-                _pendingCommand = null;
-            }
-        }
-
-        private static void OnCommand(VoiceCommand command)
-        {
-            lock (StateLock)
-            {
-                _pendingCommand = command;
-            }
-            FlushPending();
-        }
-
-        /// <summary>Печать одной фразы: секунды конца (если известны), уверенность, текст, действие команды.</summary>
-        private static void FlushPending()
-        {
-            string? text;
-            double confidence;
-            VoiceCommand? command;
-            lock (StateLock)
-            {
-                text = _pendingText;
-                confidence = _pendingConfidence;
-                command = _pendingCommand;
-                _pendingText = null;
-                _pendingCommand = null;
-            }
-            if (text == null)
-                return;
-            var conf = confidence.ToString("0.00", CultureInfo.InvariantCulture);
-            if (command != null)
-            {
-                var details = command.Action.ToString();
-                if (command.GenreCode != null)
-                    details += " " + command.GenreCode;
-                if (command.TypeNumber != null)
-                    details += " тип " + command.TypeNumber.Value;
-                Line("конец " + command.EndSec.ToString("0.00", CultureInfo.InvariantCulture)
-                    + " с, уверенность " + conf + ", \"" + text + "\", действие " + details);
-            }
-            else
-            {
-                Line("конец -, уверенность " + conf + ", \"" + text + "\"");
-            }
-        }
-
         /// <summary>Уровень звука: не чаще 5 раз в секунду (T81).</summary>
         private static void OnLevel(double level)
         {
@@ -456,135 +398,6 @@ namespace VoiceProbe
                 return;
             LevelClock.Restart();
             Line("уровень " + level.ToString("0.00", CultureInfo.InvariantCulture));
-        }
-
-        /// <summary>
-        /// Разбор WAV вручную (T81): chunk «fmt » проверяется (PCM 1, каналов 1, 16000 Гц,
-        /// 16 бит), звук берётся из chunk «data»; не совпадает: сообщение в error и null.
-        /// </summary>
-        private static byte[]? ReadWavPcm16kMono(string path, out string? error)
-        {
-            error = null;
-            var bytes = File.ReadAllBytes(path);
-            if (bytes.Length < 12
-                || Encoding.ASCII.GetString(bytes, 0, 4) != "RIFF"
-                || Encoding.ASCII.GetString(bytes, 8, 4) != "WAVE")
-            {
-                error = "не WAV-файл: " + path;
-                return null;
-            }
-            var pos = 12;
-            var fmtOk = false;
-            byte[]? data = null;
-            while (pos + 8 <= bytes.Length)
-            {
-                var id = Encoding.ASCII.GetString(bytes, pos, 4);
-                var size = BitConverter.ToInt32(bytes, pos + 4);
-                var body = pos + 8;
-                if (size < 0 || body + size > bytes.Length)
-                {
-                    error = "повреждённый WAV, chunk \"" + id + "\" выходит за файл: " + path;
-                    return null;
-                }
-                if (id == "fmt ")
-                {
-                    if (size < 16)
-                    {
-                        error = "повреждённый WAV, короткий chunk \"fmt \": " + path;
-                        return null;
-                    }
-                    var format = BitConverter.ToUInt16(bytes, body);
-                    var channels = BitConverter.ToUInt16(bytes, body + 2);
-                    var rate = BitConverter.ToInt32(bytes, body + 4);
-                    var bits = BitConverter.ToUInt16(bytes, body + 14);
-                    if (format != 1 || channels != 1 || rate != 16000 || bits != 16)
-                    {
-                        error = "неожиданный формат WAV \"" + path + "\": формат " + format
-                            + ", каналов " + channels + ", частота " + rate + ", бит " + bits
-                            + "; нужен PCM 1, моно, 16000 Гц, 16 бит";
-                        return null;
-                    }
-                    fmtOk = true;
-                }
-                else if (id == "data" && data == null)
-                {
-                    data = new byte[size];
-                    Buffer.BlockCopy(bytes, body, data, 0, size);
-                }
-                // Чанки выровнены до чётного размера.
-                pos = body + size + (size & 1);
-            }
-            if (!fmtOk)
-            {
-                error = "в WAV нет chunk \"fmt \": " + path;
-                return null;
-            }
-            if (data == null)
-            {
-                error = "в WAV нет chunk \"data\": " + path;
-                return null;
-            }
-            return data;
-        }
-
-        /// <summary>Имя файла из фразы: латиница, пробел в подчёркивание, прочий символ пропускается (T81).</summary>
-        private static string Transliterate(string phrase)
-        {
-            var builder = new StringBuilder();
-            foreach (var ch in phrase)
-            {
-                if (ch == ' ')
-                {
-                    builder.Append('_');
-                    continue;
-                }
-                var latin = TransliterateLetter(ch);
-                if (latin != null)
-                    builder.Append(latin);
-            }
-            return builder.ToString();
-        }
-
-        /// <summary>Таблица транслитерации T81, строчные буквы словаря; прочий символ: null.</summary>
-        private static string? TransliterateLetter(char ch)
-        {
-            switch (ch)
-            {
-                case 'а': return "a";
-                case 'б': return "b";
-                case 'в': return "v";
-                case 'г': return "g";
-                case 'д': return "d";
-                case 'е': return "e";
-                case 'ё': return "e";
-                case 'ж': return "zh";
-                case 'з': return "z";
-                case 'и': return "i";
-                case 'й': return "y";
-                case 'к': return "k";
-                case 'л': return "l";
-                case 'м': return "m";
-                case 'н': return "n";
-                case 'о': return "o";
-                case 'п': return "p";
-                case 'р': return "r";
-                case 'с': return "s";
-                case 'т': return "t";
-                case 'у': return "u";
-                case 'ф': return "f";
-                case 'х': return "h";
-                case 'ц': return "c";
-                case 'ч': return "ch";
-                case 'ш': return "sh";
-                case 'щ': return "sch";
-                case 'ъ': return "";
-                case 'ы': return "y";
-                case 'ь': return "";
-                case 'э': return "e";
-                case 'ю': return "yu";
-                case 'я': return "ya";
-                default: return null;
-            }
         }
 
         /// <summary>Каталог модели по умолчанию: data/models/vosk-model-ru-0.42 от корня (T81, T85).</summary>
