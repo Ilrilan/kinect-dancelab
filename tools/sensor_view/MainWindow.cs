@@ -38,8 +38,7 @@ namespace SensorView
         private bool busy;
         private bool wantRunning;
         private int tick;
-        private WriteableBitmap? depthBitmap;
-        private ImageFrame? lastDepthDrawn;
+        private readonly DepthImageRenderer depthRenderer;
 
         public MainWindow()
         {
@@ -47,6 +46,7 @@ namespace SensorView
             Width = 1320;
             Height = 780;
             Background = new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
+            depthRenderer = new DepthImageRenderer(depthImage);
 
             trackerBox.Items.Add("Kinect SDK 2.0");
             trackerBox.Items.Add("Nuitrack нативный");
@@ -299,7 +299,7 @@ namespace SensorView
                 sb.AppendLine("ЛЮДИ В КАДРЕ: " + f.Users.Count);
                 if (f.Users.Count > 0)
                 {
-                    AppendUser(sb, replayTracker, f.Users[0], lastFloor);
+                    StatsTextBuilder.AppendUser(sb, replayTracker, f.Users[0], lastFloor);
                 }
 
                 stats.Text = sb.ToString();
@@ -663,18 +663,18 @@ namespace SensorView
 
             front.SetData(frame, s.TrackerId, lastFloor, lastHFov);
             top.SetData(frame, s.TrackerId, lastFloor, lastHFov);
-            var face = FaceText(frame, out var faceOk);
+            var face = StatsTextBuilder.FaceText(frame, out var faceOk);
             front.SetFace(face, faceOk);
             top.SetFace(face, faceOk);
 
             if (tick % 3 == 0)
             {
-                stats.Text = BuildStats(s, frame);
+                stats.Text = StatsTextBuilder.BuildStats(s, frame, depthBox.IsChecked == true, LimitMinutes(), lastFloor);
             }
 
             if (tick % 4 == 0 && depthBox.IsChecked == true)
             {
-                DrawDepth(s.LatestDepth);
+                depthRenderer.Draw(s.LatestDepth);
             }
 
             if (!busy && recState == RecState.Idle && s.Elapsed.TotalMinutes >= LimitMinutes())
@@ -685,218 +685,7 @@ namespace SensorView
             }
         }
 
-        /// <summary>Результат Kinect Face API из Scene.Other кадра: лицо найдено только когда оно обращено к сенсору.</summary>
-        private static string? FaceText(SkeletonFrame? frame, out bool ok)
-        {
-            ok = false;
-            if (frame == null || frame.Users.Count == 0)
-            {
-                return frame?.Scene?.Other != null && frame.Scene.Other.ContainsKey("faceTracked") ? "человека нет" : null;
-            }
-
-            var other = frame.Scene?.Other;
-            if (other == null || !other.TryGetValue("faceTracked", out var ft) || !(ft is bool tracked))
-            {
-                return null;
-            }
-
-            ok = tracked;
-            if (!tracked)
-            {
-                return "ЛИЦА НЕТ (спиной или боком)";
-            }
-
-            var yaw = other.TryGetValue("faceYawDeg", out var y) && y is double yd ? yd : 0;
-            return "ЛИЦО НАЙДЕНО, поворот головы " + yaw.ToString("0", CultureInfo.InvariantCulture) + " град";
-        }
-
         private double[]? lastFloor;
         private double? lastHFov;
-
-        private string BuildStats(LiveSession s, SkeletonFrame? frame)
-        {
-            var inv = CultureInfo.InvariantCulture;
-            var snap = s.Snapshot();
-            var sb = new StringBuilder();
-            sb.AppendLine("Трекер: " + s.TrackerId + " " + s.Version + (s.Engine != null ? " (" + s.Engine + ")" : string.Empty));
-            if (s.Sensor.Serial != null)
-            {
-                sb.AppendLine("Сенсор: " + s.Sensor.Serial);
-            }
-
-            if (s.Sensor.Depth != null)
-            {
-                sb.AppendLine("Глубина: " + s.Sensor.Depth.Width + "x" + s.Sensor.Depth.Height + " " + s.Sensor.Depth.Fps.ToString("0", inv) + " кадр/с (паспорт)");
-            }
-
-            sb.AppendLine("Работает: " + s.Elapsed.ToString(@"mm\:ss") + " из " + LimitMinutes().ToString("0.#", inv) + " мин");
-            sb.AppendLine();
-            sb.AppendLine("СКЕЛЕТ");
-            sb.AppendLine("  частота:  " + snap.Fps.ToString("0.0", inv) + " кадр/с");
-            sb.AppendLine("  интервал: " + snap.MeanMs.ToString("0.0", inv) + " мс, разброс " + snap.JitterMs.ToString("0.0", inv) + ", максимум " + snap.MaxMs.ToString("0.0", inv));
-            sb.AppendLine("  кадров:   " + snap.Total);
-            if (depthBox.IsChecked == true)
-            {
-                sb.AppendLine("ГЛУБИНА");
-                sb.AppendLine("  частота:  " + snap.DepthFps.ToString("0.0", inv) + " кадр/с, кадров " + snap.DepthTotal);
-            }
-
-            sb.AppendLine();
-            if (frame == null)
-            {
-                sb.AppendLine("Кадров от трекера пока нет.");
-                if (s.LastError != null)
-                {
-                    sb.AppendLine("Ошибка трекера: " + s.LastError);
-                }
-
-                return sb.ToString();
-            }
-
-            var faceLine = FaceText(frame, out _);
-            if (faceLine != null)
-            {
-                sb.AppendLine(faceLine);
-            }
-
-            sb.AppendLine("ЛЮДИ В КАДРЕ: " + frame.Users.Count);
-            if (frame.Users.Count > 0)
-            {
-                AppendUser(sb, s.TrackerId, frame.Users[0], lastFloor);
-            }
-
-            sb.AppendLine();
-            sb.AppendLine("ПОЛ");
-            if (lastFloor == null)
-            {
-                sb.AppendLine("  трекер плоскость пола не отдаёт");
-                sb.AppendLine("  (из глубины: tools/capture_report/scene.ts)");
-            }
-            else
-            {
-                var g = FloorGeometry.FromPlane(lastFloor);
-                sb.AppendLine("  плоскость: " + string.Join(", ", Array.ConvertAll(lastFloor, v => v.ToString("0.000", inv))));
-                if (g.HasValue)
-                {
-                    sb.AppendLine("  высота сенсора: " + g.Value.HeightM.ToString("0.000", inv) + " м");
-                    sb.AppendLine("  наклон: " + g.Value.PitchDeg.ToString("0.0", inv) + " град, крен: " + g.Value.RollDeg.ToString("0.0", inv) + " град");
-                }
-            }
-
-            if (s.LastError != null)
-            {
-                sb.AppendLine();
-                sb.AppendLine("Ошибка трекера: " + s.LastError);
-            }
-
-            return sb.ToString();
-        }
-
-        private static void AppendUser(StringBuilder sb, string trackerId, TrackedUser u, double[]? floor)
-        {
-            var inv = CultureInfo.InvariantCulture;
-            int tracked = 0, inferred = 0, missing = 0, rebuilt = 0;
-            double confSum = 0;
-            int confN = 0;
-            RawJoint? ls = null, rs = null, root = null, head = null;
-            foreach (var j in u.Joints)
-            {
-                var gone = j.State == "not-tracked" || j.Conf == 0 || (Math.Abs(j.X) < 0.01 && Math.Abs(j.Y) < 0.01 && Math.Abs(j.Z) < 0.01);
-                if (gone)
-                {
-                    missing++;
-                }
-                else if (j.State == "reconstructed" || j.State == "extrapolated")
-                {
-                    rebuilt++;
-                }
-                else if (j.State == "inferred")
-                {
-                    inferred++;
-                }
-                else
-                {
-                    tracked++;
-                }
-
-                if (j.Conf.HasValue && !gone)
-                {
-                    confSum += j.Conf.Value;
-                    confN++;
-                }
-
-                if (j.Name == Topology.LeftShoulder(trackerId))
-                {
-                    ls = j;
-                }
-                else if (j.Name == Topology.RightShoulder(trackerId))
-                {
-                    rs = j;
-                }
-                else if (j.Name == Topology.Root(trackerId))
-                {
-                    root = j;
-                }
-                else if (j.Name == "Head")
-                {
-                    head = j;
-                }
-            }
-
-            sb.AppendLine("  id " + u.Id + ", суставов: " + tracked + " надёжных, " + inferred + " достроено трекером, " + rebuilt + " достроено нами, " + missing + " нет");
-            if (confN > 0)
-            {
-                sb.AppendLine("  уверенность в среднем: " + (confSum / confN).ToString("0.00", inv));
-            }
-
-            if (root != null)
-            {
-                sb.AppendLine("  расстояние до таза: " + root.Z.ToString("0.00", inv) + " м, смещение x " + root.X.ToString("0.00", inv) + " м");
-            }
-
-            if (head != null && floor != null)
-            {
-                sb.AppendLine("  голова над полом: " + FloorGeometry.HeightAbove(floor, head.X, head.Y, head.Z).ToString("0.00", inv) + " м");
-            }
-
-            if (ls != null && rs != null)
-            {
-                var faces = Topology.FacesSensorByLabels(trackerId, ls.X, rs.X);
-                sb.AppendLine("  по меткам плеч: " + (faces ? "лицом к сенсору" : "спиной к сенсору"));
-                sb.AppendLine("  ширина плеч: " + Math.Sqrt(((ls.X - rs.X) * (ls.X - rs.X)) + ((ls.Z - rs.Z) * (ls.Z - rs.Z))).ToString("0.00", inv) + " м");
-            }
-        }
-
-        private void DrawDepth(ImageFrame? f)
-        {
-            if (f == null || ReferenceEquals(f, lastDepthDrawn) || f.Format != "Depth16" || f.Data.Length < f.Width * f.Height * 2)
-            {
-                return;
-            }
-
-            lastDepthDrawn = f;
-            if (depthBitmap == null || depthBitmap.PixelWidth != f.Width || depthBitmap.PixelHeight != f.Height)
-            {
-                depthBitmap = new WriteableBitmap(f.Width, f.Height, 96, 96, PixelFormats.Gray8, null);
-                depthImage.Source = depthBitmap;
-            }
-
-            var pixels = new byte[f.Width * f.Height];
-            for (var i = 0; i < pixels.Length; i++)
-            {
-                int mm = f.Data[2 * i] | (f.Data[(2 * i) + 1] << 8);
-                if (mm == 0)
-                {
-                    pixels[i] = 0;
-                    continue;
-                }
-
-                var t = (mm - 500) / 4000.0;
-                t = Math.Max(0, Math.Min(1, t));
-                pixels[i] = (byte)(255 - (t * 230));
-            }
-
-            depthBitmap.WritePixels(new Int32Rect(0, 0, f.Width, f.Height), pixels, f.Width, 0);
-        }
     }
 }
