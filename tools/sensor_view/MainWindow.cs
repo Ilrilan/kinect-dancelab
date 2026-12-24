@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -39,6 +38,7 @@ namespace SensorView
         private int tick;
         private readonly DepthImageRenderer depthRenderer;
         private readonly RecordingController recording;
+        private readonly ReplayController replay;
 
         public MainWindow()
         {
@@ -48,6 +48,7 @@ namespace SensorView
             Background = new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
             depthRenderer = new DepthImageRenderer(depthImage);
             recording = new RecordingController(recButton, recSecondsBox, recNameBox, status, front, top, () => session, () => busy);
+            replay = new ReplayController(front, top, status, stats, startButton, trackerBox, () => reconOn, () => lastFloor, v => lastFloor = v, () => tick++);
 
             trackerBox.Items.Add("Kinect SDK 2.0");
             trackerBox.Items.Add("Nuitrack нативный");
@@ -143,7 +144,7 @@ namespace SensorView
             var replayPath = Opt("--replay");
             if (replayPath != null)
             {
-                LoadReplay(replayPath, double.TryParse(Opt("--replay-from"), NumberStyles.Float, CultureInfo.InvariantCulture, out var from) ? from : 0);
+                replay.Load(replayPath, double.TryParse(Opt("--replay-from"), NumberStyles.Float, CultureInfo.InvariantCulture, out var from) ? from : 0);
                 await ShotIfRequested(Opt);
                 return;
             }
@@ -236,75 +237,9 @@ namespace SensorView
             Close();
         }
 
-        private System.Collections.Generic.List<SkeletonFrame>? replay;
-        private System.Collections.Generic.List<SkeletonFrame>? replayRecon;
-        private string replayTracker = Topology.Kinect;
-        private DateTime replayStart;
-        private double replayFrom;
-        private string replayName = string.Empty;
-
-        private void LoadReplay(string path, double fromSeconds)
-        {
-            using var reader = new SkeletonRecordReader(System.IO.File.OpenRead(path));
-            replayTracker = reader.Header.TrackerId;
-            replay = new System.Collections.Generic.List<SkeletonFrame>(reader.ReadFrames());
-            replayFrom = fromSeconds;
-            replayRecon = new System.Collections.Generic.List<SkeletonFrame>(replay.Count);
-            var rec = new MultiUserReconstructor(replayTracker);
-            foreach (var rf in replay)
-            {
-                replayRecon.Add(rec.Process(rf));
-            }
-
-            replayStart = DateTime.UtcNow;
-            replayName = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(path) ?? path) + " (" + reader.Header.Scenario + ")";
-            startButton.IsEnabled = false;
-            trackerBox.IsEnabled = false;
-            status.Text = "Воспроизведение записи: " + replayName;
-        }
-
         private void OnReplayTick()
         {
-            if (replay == null || replay.Count < 2)
-            {
-                return;
-            }
-
-            var t0 = replay[0].DeviceTimeUs;
-            var total = (replay[replay.Count - 1].DeviceTimeUs - t0) / 1e6;
-            var pos = replayFrom + (DateTime.UtcNow - replayStart).TotalSeconds;
-            pos = total > 0 ? pos % total : 0;
-            var idx = 0;
-            while (idx < replay.Count - 1 && ((replay[idx + 1].DeviceTimeUs - t0) / 1e6) <= pos)
-            {
-                idx++;
-            }
-
-            var f = reconOn && replayRecon != null ? replayRecon[idx] : replay[idx];
-            double[]? floor = f.Scene?.FloorPlane;
-            if (floor != null)
-            {
-                lastFloor = floor;
-            }
-
-            front.SetData(f, replayTracker, lastFloor, null);
-            top.SetData(f, replayTracker, lastFloor, null);
-            if (tick++ % 3 == 0)
-            {
-                var sb = new StringBuilder();
-                sb.AppendLine("ЗАПИСЬ: " + replayName);
-                sb.AppendLine("Трекер: " + replayTracker);
-                sb.AppendLine("Время: " + pos.ToString("0.0", CultureInfo.InvariantCulture) + " из " + total.ToString("0.0", CultureInfo.InvariantCulture) + " с (по кругу)");
-                sb.AppendLine("Кадр " + idx + " из " + replay.Count);
-                sb.AppendLine();
-                sb.AppendLine("ЛЮДИ В КАДРЕ: " + f.Users.Count);
-                if (f.Users.Count > 0)
-                {
-                    StatsTextBuilder.AppendUser(sb, replayTracker, f.Users[0], lastFloor);
-                }
-
-                stats.Text = sb.ToString();
-            }
+            replay.Tick();
         }
 
         private void OnRecordButton()
@@ -511,7 +446,7 @@ namespace SensorView
 
         private async void OnTick()
         {
-            if (replay != null)
+            if (replay.Active)
             {
                 OnReplayTick();
                 return;
