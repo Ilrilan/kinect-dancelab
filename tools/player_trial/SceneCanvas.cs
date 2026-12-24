@@ -19,7 +19,7 @@ namespace PlayerTrial
     /// на оценке пола (вид спереди), сетка 1 м как в GhostCanvas.
     /// Дробление (T111f8ea4, T111f8ea5): SkeletonBones, AxonGeometry, AxonLabelLayout, AxonSceneShapes,
     /// SceneViews и SceneTextStack вынесены в свои файлы; здесь состояние холста, публичные методы,
-    /// OnRender с DrawAxon и ввод вращения аксонометрии.
+    /// OnRender с DrawAxon и тонкие вызовы ввода; ввод вращения аксонометрии в AxonViewInput (T111f8ea6).
     /// </summary>
     internal sealed class SceneCanvas : FrameworkElement
     {
@@ -54,8 +54,8 @@ namespace PlayerTrial
         /// <summary>Наклон вида аксонометрии, градусы; вращается мышью и клавишами (S118, на глаз).</summary>
         private double axonViewPitchDeg = 22.0;
 
-        /// <summary>Точка захвата мыши для вращения вида; захвата нет — null.</summary>
-        private Point? axonDragOrigin;
+        /// <summary>Ввод вращения аксонометрии (T111f8ea6): клавиши и мышь, логика в AxonViewInput.</summary>
+        private readonly AxonViewInput axonInput;
 
         /// <summary>Размер шрифта подсказки «Вращение: мышь или стрелки» в левом верхнем углу
         /// холста (S118, T109t4): 0,02 высоты игровой площади; ведёт PreGameChrome.</summary>
@@ -75,6 +75,7 @@ namespace PlayerTrial
         public SceneCanvas(bool topView, string title)
         {
             textStack = new SceneTextStack(this);
+            axonInput = new AxonViewInput(axon, RotateAxon, () => Focus(), () => CaptureMouse(), () => IsMouseCaptured, ReleaseMouseCapture);
             top = topView;
             this.title = title;
             ClipToBounds = true;
@@ -91,6 +92,7 @@ namespace PlayerTrial
             this.title = title;
             ClipToBounds = true;
             Focusable = true; // клавиши вращения приходят в холст после клика (S118)
+            axonInput = new AxonViewInput(axon, RotateAxon, () => Focus(), () => CaptureMouse(), () => IsMouseCaptured, ReleaseMouseCapture);
         }
 
         /// <summary>
@@ -251,80 +253,42 @@ namespace PlayerTrial
             return unit;
         }
 
-        /// <summary>Клавиши и мышь вращают вид аксонометрии (S118): стрелки влево/вправо — азимут,
-        /// вверх/вниз — наклон; перетаскивание мышью вращает за курсором.</summary>
+        /// <summary>Тонкие вызовы ввода вращения аксонометрии (T111f8ea6): клавиши и мышь
+        /// передаются в AxonViewInput; Handled ставится на обработанном вводе.</summary>
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
-            if (!axon)
+            if (axonInput.KeyDown(e.Key))
             {
-                return;
-            }
-
-            switch (e.Key)
-            {
-                case Key.Left:
-                    RotateAxon(-10.0, 0.0);
-                    e.Handled = true;
-                    break;
-                case Key.Right:
-                    RotateAxon(10.0, 0.0);
-                    e.Handled = true;
-                    break;
-                case Key.Up:
-                    RotateAxon(0.0, 5.0);
-                    e.Handled = true;
-                    break;
-                case Key.Down:
-                    RotateAxon(0.0, -5.0);
-                    e.Handled = true;
-                    break;
+                e.Handled = true;
             }
         }
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonDown(e);
-            if (!axon)
+            if (axonInput.Press(e.GetPosition(this)))
             {
-                return;
+                e.Handled = true;
             }
-
-            axonDragOrigin = e.GetPosition(this);
-            Focus();
-            CaptureMouse();
-            e.Handled = true;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if (!axon || axonDragOrigin == null || !IsMouseCaptured)
+            if (axonInput.Drag(e.GetPosition(this)))
             {
-                return;
+                e.Handled = true;
             }
-
-            var position = e.GetPosition(this);
-            RotateAxon((position.X - axonDragOrigin.Value.X) * 0.4, -(position.Y - axonDragOrigin.Value.Y) * 0.4);
-            axonDragOrigin = position;
-            e.Handled = true;
         }
 
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonUp(e);
-            if (!axon)
+            if (axonInput.Release())
             {
-                return;
+                e.Handled = true;
             }
-
-            axonDragOrigin = null;
-            if (IsMouseCaptured)
-            {
-                ReleaseMouseCapture();
-            }
-
-            e.Handled = true;
         }
     }
 }
