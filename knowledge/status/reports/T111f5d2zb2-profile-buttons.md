@@ -1,0 +1,25 @@
+# T111f5d2zB2: кнопки семейства профилей объявляют команды таблицы
+
+Статус: завершена, полный прогон зелёный.
+
+## Подтверждено
+
+- tools/player_trial/PreGameChrome.Profiles.cs: «Новый профиль» списка (RebuildProfiles) строится `new BandItem("Новый профиль", CommandKind.Press, Targets.ProfileNew)`; карточка игрока (PlayerCardItem) строится конструктором с командой `Targets.ProfileCard(profile.Id)` и содержимым, локальная Pick снята, комментарий поправлен; в редакторе (RebuildProfileEdit) локальные Remeasure и Cancel сняты, «Перезаписать мерки» несёт `Targets.RemeasureMeasures`, «Отмена» несёт `Targets.ProfileEditCancel`, порядок кнопок и индексы bandButtons[1..3] прежние, комментарий перед SetBand переписан; пятна палитры (RebuildProfileColours) несут `Targets.ProfileColour(index)`, содержимое прежнее (у выбранного «Выбран»), локальная Pick снята; строка рекомендаций (RebuildNextUp) зовёт перегрузку с целью `Targets.RecommendOpen(pick.Seq)`; перегрузка MakeRowCard с Action снята вместе с комментарием, комментарий перегрузки с целью поправлен. Размер 828 -> 804.
+- tools/player_trial/PreGameChrome.cs: объявление события RecommendationOpened с комментарием снято. Размер 977 -> 977 (снятые строки заменены читателем поля события, см. ниже).
+- tools/player_trial/MainWindow.Flow.Record.cs: подписка `preGame.RecommendationOpened += OpenRecordFromLibrary` снята (метод SubscribeRecordRecommendFlow оставлен: вызов в MainWindow.cs:1678, файл не мой); комментарий в шапке файла, комментарий метода и комментарий над RegisterRecordFlowActions («Регистрации никто не зовёт») переписаны; комментарий OpenRecordFromLibrary назван телом команд Record.Open и Recommend.Open. Регистрация RecommendOpenPrefix не менялась. Размер 90 -> 89.
+- tools/player_trial/MainWindow.Flow.Profiles.cs: комментарий над RegisterProfilesFlowActions переписан; комментарий регистрации Profile.Delete переписан по нынешнему коду (ConfirmProfileDelete ведёт список «Кто играет», а не Show(Profile)). Размер 71 -> 71.
+- tools/player_trial/Features/RecordCardFeature.cs:352: комментарий ResolveTake больше не называет событие RecordOpened живым. Размер 512 -> 512.
+- tools/player_trial/PreGameChrome.Login.cs: мёртвый строитель MakePlayersTarget снят вместе с комментарием (поиском по имени читателей не найдено). Размер 649 -> 641.
+- Читатели GetAction у переводимых кнопок: найден один, tools/player_trial/Regression/PreGameStylesRecordsRegression.cs:239 (жмёт карточку игрока через Gesture.GetAction) — переведён на `RaiseEvent(Button.ClickEvent)` с тем же последующим ассертом; проверены и чисты: LayoutFitsTargets.cs:168 (уже учитывает FlowDecl.GetKind), BandCommandTests.cs, FlowMenuButtonsTests.cs, FlowLoginButtonsTests.cs, FlowSceneButtonsTests.cs, FlowMiscButtonsTests.cs, FlowRecordButtonsTests.cs, RecordCardCommandTests.cs (чужие кнопки); Shots — попаданий нет; profileCardButtons, profileCardNames, markedProfileCard, profileCancelButton, editorSaveButton в Regression/Shots/тестах читателями действий не являются; FlowPreGameActionsTests.cs:138 (RecommendOpenPrefix в списке регистраций) не ломается.
+- Тесты: tests/DanceLab.View.Tests/FlowProfilesButtonsTests.cs (185 -> 190): факт (б) переведён на команды («Перезаписать мерки» Ritual.RemeasureMeasures, «Отмена» Profile.EditCancel), факт (е) переименован в NextUpRow_DeclaresRecommendOpenTarget и проверяет Recommend.Open:seq, шапка файла поправлена; новый файл FlowProfileExtraButtonsTests.cs (133 строки, 4 новых факта): WhoPlaysBand_DeclaresNewAndCardTargets (Profile.New и Profile.Card:id, GetAction пуст), ColoursBand_DeclaresColourTargets (шесть пятен Profile.Colour:0..5, «Выбран» на пятне цвета Ани), ViewActions_LeadToProfileScreens (Новый профиль -> Изменить, Отмена из создания -> Кто играет, карточка -> Профиль, Отмена из правки -> Профиль, пятно -> Изменить с запомненным цветом), PlayerCard_FeedsSameCommandOnce (клик и жест дают ровно одну команду с разными источниками). Новых фактов 4.
+- Полный прогон copy_check.sh s52-zb2 f5d2zb2: build exit 0, ошибок 0; Core 984 (982 passed, 2 skipped), Capture 93, Voice 23 (22 passed, 1 skipped), View 1338 (1334 прежних плюс 4 новых, 0 failed), test exit 0, отказов 0.
+
+## Неверно или неточно
+
+- Бриф не предусматривал побочный эффект снятия подъёма RitualRequested: единственный raise был в снятой локальной функции Remeasure, TreatWarningsAsErrors даёт CS0067, а держатель (подписка в MainWindow.Flow.Login.cs:45) в моём списке файлов не числится. Сделал по прецеденту семейства Scene (MainWindow.Flow.Scene.cs:11-12): объявление события живёт в PreGameChrome.cs до задачи чистки z, компиляцию держит читатель поля события HasRitualRequestedSubscribers; снимает его задача zC вместе с держателем. Поведение игры не меняется.
+- Индекс выбранного пятна в брифе не назван: цвет Ани «#FFC24A» в палитре второй (индекс 1), поэтому проверка «Выбран» стоит на пятне 1, а не 0 (ProfilePalette, PreGameChrome.cs:886).
+- Строка рекомендаций без окна строится, отдельной пометки не требует.
+
+## Пропущено
+
+- нет.

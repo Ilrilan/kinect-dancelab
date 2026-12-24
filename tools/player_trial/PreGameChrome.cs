@@ -914,6 +914,12 @@ namespace PlayerTrial
         /// <summary>«Перезаписать мерки» на экране профиля: идентификатор профиля (S67, T71).</summary>
         public event Action<string?>? RitualRequested;
 
+        // Подъёмов нет (T111f5d2zb2): «Перезаписать мерки» редактора подаёт команду
+        // Ritual.RemeasureMeasures, тело зовёт регистрация окна. Объявление живёт до задачи
+        // чистки z (T111f5d2z) вместе с держателем, подпиской в MainWindow.Flow.Login.cs;
+        // компиляцию держит читатель поля события ниже (CS0067 как ошибка).
+        internal bool HasRitualRequestedSubscribers => RitualRequested != null;
+
         /// <summary>«Это я» на входе: профиль из последнего SetRitual (S58, T72a).</summary>
         public event Action? LoginAccepted;
 
@@ -928,10 +934,6 @@ namespace PlayerTrial
 
         /// <summary>Клик по шестерёнке в шапке: отладка (S69, T68).</summary>
         public event Action? DebugRequested;
-
-        /// <summary>«Открыть» в разделе «Что потренировать дальше»: Seq танца варианта
-        /// (trial-history, раздел 6, T103d2b).</summary>
-        public event Action<string>? RecommendationOpened;
 
         /// <summary>Раздел «Что потренировать дальше» построен с вариантами: окно в этот момент
         /// запускает модель и спрашивает совет (trial-history, раздел 5, T103d2b).</summary>

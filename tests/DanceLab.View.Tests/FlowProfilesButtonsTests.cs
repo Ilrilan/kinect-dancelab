@@ -2,9 +2,7 @@
 // (specs/player/trial-architecture.md, T111f5d2d пункт f): у каждой переведённой кнопки
 // объявлен Press с той же целью, что у прежнего события или Show, и действия жеста нет
 // (Gesture.GetAction); своего обработчика Click нет — клик подаёт ровно одну команду
-// через PointerInput (иначе действие выполнилось бы дважды). Кнопки, оставшиеся
-// событиями («Перезаписать мерки», «Отмена» редактора, строка рекомендаций), команд не
-// объявляют. Окно не
+// через PointerInput (иначе действие выполнилось бы дважды). Окно не
 // создаётся, поток STA (StaRunner), как в GameChromeCommandsTests.
 
 using System;
@@ -87,8 +85,9 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(б) Полоса «Изменить»: «Цвет ›» и «Сохранить» объявляют команды;
-        /// «Перезаписать мерки» и «Отмена» остались событиями — команды нет.</summary>
+        /// <summary>(б) Полоса «Изменить»: все четыре кнопки объявляют команды:
+        /// «Цвет ›», «Перезаписать мерки» (Ritual.RemeasureMeasures), «Сохранить»,
+        /// «Отмена» (Profile.EditCancel); действия жеста нет.</summary>
         [Fact]
         public void EditorBand_DeclaresCommandsForColoursAndSave()
         {
@@ -100,12 +99,16 @@ namespace DanceLab.View.Tests
                 var buttons = DescendantButtons(chrome.Root);
                 var colours = ByText(buttons, "Цвет ›");
                 Assert.Equal((CommandKind.Press, (string?)Targets.ProfileColours), (FlowDecl.GetKind(colours), FlowDecl.GetTarget(colours)));
+                var remeasure = ByText(buttons, "Перезаписать мерки");
+                Assert.Equal((CommandKind.Press, (string?)Targets.RemeasureMeasures), (FlowDecl.GetKind(remeasure), FlowDecl.GetTarget(remeasure)));
                 var save = ByText(buttons, "Сохранить");
                 Assert.Equal((CommandKind.Press, (string?)Targets.ProfileSave), (FlowDecl.GetKind(save), FlowDecl.GetTarget(save)));
-                Assert.Null(FlowDecl.GetKind(ByText(buttons, "Перезаписать мерки"))); // событие RitualRequested осталось
-                Assert.Null(FlowDecl.GetKind(ByText(buttons, "Отмена"))); // событие ProfileClosed осталось
+                var cancel = ByText(buttons, "Отмена");
+                Assert.Equal((CommandKind.Press, (string?)Targets.ProfileEditCancel), (FlowDecl.GetKind(cancel), FlowDecl.GetTarget(cancel)));
                 Assert.Null(Gesture.GetAction(colours));
+                Assert.Null(Gesture.GetAction(remeasure));
                 Assert.Null(Gesture.GetAction(save));
+                Assert.Null(Gesture.GetAction(cancel));
             });
         }
 
@@ -168,11 +171,11 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(е) Строка-карточка «Что потренировать» осталась событием
-        /// RecommendationOpened: подписка живёт в файле семейства Record (MainWindow.Flow.Record.cs),
-        /// её переводит задача d, не эта (T111f5d2f); команды нет, действие жеста есть.</summary>
+        /// <summary>(е) Строка-карточка «Что потренировать» объявляет Press Recommend.Open:seq
+        /// (T111f5d2zb2): то же действие, что прежнее событие RecommendationOpened;
+        /// действия жеста нет.</summary>
         [Fact]
-        public void NextUpRow_StaysEventButton_UntilRecordFamilyTask()
+        public void NextUpRow_DeclaresRecommendOpenTarget()
         {
             StaRunner.Run(() =>
             {
@@ -185,8 +188,9 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.NextUp);
                 var card = Assert.Single(DescendantButtons(chrome.Root),
                     button => (TextOf(button) ?? string.Empty).IndexOf(seq, StringComparison.Ordinal) >= 0);
-                Assert.Null(FlowDecl.GetKind(card)); // команды нет: кнопка осталась событием до задачи d
-                Assert.NotNull(Gesture.GetAction(card)); // действие жеста осталось (строка-карточка, S147)
+                Assert.Equal(CommandKind.Press, FlowDecl.GetKind(card));
+                Assert.Equal(Targets.RecommendOpen(seq), FlowDecl.GetTarget(card));
+                Assert.Null(Gesture.GetAction(card));
             });
         }
 

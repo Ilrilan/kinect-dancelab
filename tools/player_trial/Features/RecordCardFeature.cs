@@ -350,7 +350,7 @@ namespace PlayerTrial
                 + "|" + entry.TypeNo;
         }
         /// <summary>Открытие связки из библиотеки (T95, раздел 5): запомненное исполнение,
-        /// если оно есть, иначе первое — Seq события RecordOpened.</summary>
+        /// если оно есть, иначе первое — Seq из цели команды Record.Open.</summary>
         internal string ResolveTake(string seq)
         {
             var entry = catalog.FirstOrDefault(e => e.Seq == seq);

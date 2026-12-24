@@ -261,7 +261,7 @@ namespace PlayerTrial
 
             if (end == totalItems)
             {
-                items.Add(new BandItem("Новый профиль", (Action)OpenNewProfileFromList));
+                items.Add(new BandItem("Новый профиль", CommandKind.Press, Targets.ProfileNew));
             }
 
             SetBand(pageCount > 1, items.ToArray());
@@ -298,15 +298,12 @@ namespace PlayerTrial
             RebuildProfiles();
         }
         /// <summary>Карточка игрока в полосе «Кто играет» (S147, T109ld; T110y2): BandItem с
-        /// содержимым карточки; клик и жест открывают «Профиль»; текущий игрок отмечен.</summary>
+        /// содержимым карточки; команду Profile.Card ведёт таблица переходов, своего
+        /// обработчика нет; текущий игрок отмечен.</summary>
         private BandItem PlayerCardItem(UserProfile profile, bool isCurrent)
         {
-            void Pick()
-            {
-                SelectProfileRow(profile.Id); // выбор открывает «Профиль» (S147)
-            }
-
-            return new BandItem(profile.Name, (Action)Pick, PlayerCardContent(profile, isCurrent), isCurrent);
+            return new BandItem(profile.Name, CommandKind.Press, Targets.ProfileCard(profile.Id),
+                PlayerCardContent(profile, isCurrent), isCurrent);
         }
         /// <summary>Содержимое карточки игрока (S147, T109ld): круг аватара, имя и «заходил …»
         /// по времени Москвы; имя текущего игрока акцентом. С отступом внутри карточки (T109lm);
@@ -561,7 +558,7 @@ namespace PlayerTrial
             {
                 var pick = recommendations[i];
                 var rowText = RecommendRowText(pick);
-                var card = MakeRowCard(rowText, "Открыть карточку записи танца", () => RecommendationOpened?.Invoke(pick.Seq));
+                var card = MakeRowCard(rowText, "Открыть карточку записи танца", Targets.RecommendOpen(pick.Seq));
                 cards.Add(card);
                 recommendRowTexts.Add(rowText);
                 nextUpRowButtons.Add(card);
@@ -621,25 +618,14 @@ namespace PlayerTrial
             button.Content = label;
             return button;
         }
-        /// <summary>Строка-карточка с командой (T111f5d2f): мышь и жест ведёт таблица
-        /// переходов по объявленной цели, своего обработчика нет — иначе действие
-        /// выполнилось бы дважды.</summary>
+        /// <summary>Строка-карточка с командой (T111f5d2f, T111f5d2z1): мышь и жест ведёт
+        /// таблица переходов по объявленной цели, своего обработчика нет — иначе действие
+        /// выполнилось бы дважды. История и строки рекомендаций.</summary>
         private Button MakeRowCard(string text, string tooltip, string target)
         {
             var button = MakeRowCard(text, tooltip);
             FlowDecl.SetKind(button, CommandKind.Press);
             FlowDecl.SetTarget(button, target);
-            return button;
-        }
-        /// <summary>Строка-карточка с действием: клик и жест зовут одно — карточка записи
-        /// (S147). Осталась для строк рекомендаций: событие RecommendationOpened держит
-        /// подписка окна семейства Record (MainWindow.Flow.Record.cs), её переводит
-        /// задача семейства d, не эта (T111f5d2f).</summary>
-        private Button MakeRowCard(string text, string tooltip, Action onClick)
-        {
-            var button = MakeRowCard(text, tooltip);
-            button.Click += (s, e) => onClick();
-            Gesture.SetAction(button, onClick); // цель жеста: строка-карточка открывает карточку записи (S147)
             return button;
         }
         /// <summary>Полное название танца по попытке (trial-history, раздел 6, T103d2e): форму
@@ -744,26 +730,16 @@ namespace PlayerTrial
             contentRowLabel = null;
             var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
 
-            void Remeasure()
-            {
-                RitualRequested?.Invoke(editingProfileId); // вход в режим перезаписи (S67, T72b)
-            }
-
-            void Cancel()
-            {
-                CancelEditor();
-            }
-
-            // «Цвет ›» и «Сохранить» с командами (T111f5d2f): мышь и жест ведёт таблица
+            // Полоса «Изменить» с командами (T111f5d2f, T111f5d2z1): мышь и жест ведёт таблица
             // переходов, своих обработчиков нет; «Сохранить» одна на ProfileCreated и
-            // ProfileEdited — путь решает действие окна; «Перезаписать мерки» и «Отмена»
-            // остались событиями (RitualRequested, ProfileClosed и Show «Назада»), команд
-            // у таблицы для них нет.
+            // ProfileEdited — путь решает действие окна; «Перезаписать мерки» зовёт
+            // Ritual.RemeasureMeasures, «Отмена» — мост Profile.EditCancel: закрывает
+            // профиль или ведёт назад, путь решает действие окна.
             SetBand(false,
                 new BandItem("Цвет ›", CommandKind.Press, Targets.ProfileColours),
-                new BandItem("Перезаписать мерки", (Action)Remeasure),
+                new BandItem("Перезаписать мерки", CommandKind.Press, Targets.RemeasureMeasures),
                 new BandItem("Сохранить", CommandKind.Press, Targets.ProfileSave),
-                new BandItem("Отмена", (Action)Cancel));
+                new BandItem("Отмена", CommandKind.Press, Targets.ProfileEditCancel));
             editorSaveButton = bandButtons.Count > 2 ? bandButtons[2] : null; // доступность ведёт имя (S67)
             profileCancelButton = bandButtons.Count > 3 ? bandButtons[3] : null; // проверка регрессии «отмена карточки места» (T107c3)
             if (bandButtons.Count > 1)
@@ -852,17 +828,10 @@ namespace PlayerTrial
             for (var i = 0; i < ProfilePalette.Length; i++)
             {
                 var index = i;
-                void Pick()
-                {
-                    PickEditorColour(index);
-                }
-
                 // пятна полосы: содержимое-View у каждого (пустое), у выбранного надпись
                 // «Выбран» — путь регрессии и голоса; рамку акцента ставит разметка ниже
-                items.Add(new BandItem(string.Empty, (Action)Pick,
-                    index == editorColorIndex
-                        ? SelectedSpotLabel()
-                        : new Grid(), index == editorColorIndex));
+                items.Add(new BandItem(string.Empty, CommandKind.Press, Targets.ProfileColour(index),
+                    index == editorColorIndex ? SelectedSpotLabel() : new Grid(), index == editorColorIndex));
             }
 
             SetBand(false, items.ToArray());

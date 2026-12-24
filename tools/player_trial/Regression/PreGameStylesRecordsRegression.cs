@@ -236,7 +236,7 @@ namespace PlayerTrial
             var anyaCard = window.preGame.ProfileCardButton("Аня");
             checks.Assert(anyaCard != null, "карточка «Аня» найдена на «Кто играет»",
                 "screen=" + window.preGame.CurrentScreen);
-            (Gesture.GetAction(anyaCard!) as Action)?.Invoke(); // тот же путь, что клик мышью и жест
+            anyaCard!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // путь мыши: команду Profile.Card ведёт таблица (T111f5d2zb2)
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Profile && window.preGame.ProfileStatusText.Contains("Аня"),
                 "выбор карточки открывает «Профиль» со сводкой игрока",

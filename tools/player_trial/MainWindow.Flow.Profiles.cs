@@ -55,15 +55,14 @@ namespace PlayerTrial
         /// <summary>Регистрации действий строк Press целей до игры семейства Profiles
         /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
         /// тела — те же методы узла, что зовут подписки; ввидовые Show идут через ShowScreen.
-        /// Регистрации никто не зовёт: поведение игры не меняется (перевод кнопок —
-        /// следующие задачи семейств).</summary>
+        /// Регистрации зовут переведённые кнопки видов; поведение игры не меняется.</summary>
         internal static void RegisterProfilesFlowActions(FlowActions actions, IProfilesFlowNode node)
         {
             actions.Register(Targets.ProfileOpen, step => node.OpenProfiles()); // плашка шапки на всех экранах до игры (PreGameChrome.cs:1299)
             actions.Register(Targets.ProfileClose, step => node.CloseProfiles()); // мост: путь ведёт CloseProfiles (ProfilesFeature.cs:302)
             actions.Register(Targets.ProfileSave, step => node.SaveProfile()); // мост: путь решают CreateProfile/EditProfile
             actions.Register(Targets.ProfileSelectPrefix, step => node.SelectProfile(Targets.AfterColon(step)));
-            actions.Register(Targets.ProfileDelete, step => node.DeleteSelectedProfile()); // мост: Show(Profile) после удаления; id знает вид
+            actions.Register(Targets.ProfileDelete, step => node.DeleteSelectedProfile()); // мост: прежнее действие «Удалить», после удаления список «Кто играет» (T111f5d2f)
             actions.Register(Targets.ProfileDeleteScreen, step => node.OpenDeleteScreen()); // «Удалить» на профиле: прежнее действие кнопки OpenProfileDelete (PreGameChrome.Profiles.cs:415)
             actions.Register(Targets.ProfileDeleteCancel, step => node.CancelDeleteScreen()); // «Отмена» экрана «Удалить»: прежнее действие кнопки (PreGameChrome.Profiles.cs:920)
             actions.Register(Targets.ProfileEdit, step => node.EditSelectedProfile()); // «Изменить»: прежнее действие кнопки OpenProfileEdit (PreGameChrome.Profiles.cs:414)

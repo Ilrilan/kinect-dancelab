@@ -8,9 +8,11 @@
 // положения «Ракурса»; их события остались без подъёмов и объявлений (PreGameChrome.cs),
 // подписки сняты. T111f5d2i: подписка RecordOpened снята — карточка записи объявляет команду
 // Record.Open тем же путём, что кнопки; подъёмов события нет (объявление снято).
-// Остались подписки TakeSelected, SpeedSelected, ViewCameraSelected и RecommendationOpened:
-// подъёмы живы (ряды исполнений без соседа, ступени скорости, ряд-исполнение внутри
-// PickCardViewAndClose).
+// Остались подписки TakeSelected, SpeedSelected и ViewCameraSelected: подъёмы живы
+// (ряды исполнений без соседа, ступени скорости, ряд-исполнение внутри
+// PickCardViewAndClose). Подписка RecommendationOpened снята (T111f5d2zb2): строка
+// рекомендаций — команда Recommend.Open, то же действие зовёт регистрация
+// RecommendOpenPrefix.
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
@@ -68,12 +70,12 @@ namespace PlayerTrial
 
         private void SubscribeRecordRecommendFlow()
         {
-            preGame.RecommendationOpened += OpenRecordFromLibrary; // «Открыть» рекомендации: тот же путь, что выбор карточки в библиотеке
+            // подписка RecommendationOpened снята (T111f5d2zb2): строка рекомендаций —
+            // команда Recommend.Open, тело зовёт регистрация RecommendOpenPrefix
         }
 
-        /// <summary>Тело команды Record.Open (регистрация RecordOpenPrefix, T111f5d2i) и
-        /// подписки RecommendationOpened (T111f5d2a3): из библиотеки берётся запомненное
-        /// исполнение связки.</summary>
+        /// <summary>Тело команд Record.Open и Recommend.Open (регистрации RecordOpenPrefix
+        /// и RecommendOpenPrefix): из библиотеки берётся запомненное исполнение связки.</summary>
         private void OpenRecordFromLibrary(string seq)
         {
             OpenRecord(ResolveTake(seq));
@@ -91,8 +93,7 @@ namespace PlayerTrial
         /// <summary>Регистрации действий строк Press целей до игры семейства Record
         /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
         /// тела — те же методы узла, что зовут подписки; ввидовые Show идут через ShowScreen.
-        /// Регистрации никто не зовёт: поведение игры не меняется (перевод кнопок —
-        /// следующие задачи семейств).</summary>
+        /// Регистрации зовут переведённые кнопки видов; поведение игры не меняется.</summary>
         internal static void RegisterRecordFlowActions(FlowActions actions, IRecordFlowNode node)
         {
             actions.Register(Targets.RecordDance, step => node.ShowScreen(PreGameScreen.Styles)); // «Танцевать» библиотеки: вид звал Show(Styles) (PreGameChrome.Menu.cs:45)

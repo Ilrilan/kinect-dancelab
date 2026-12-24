@@ -846,15 +846,5 @@ namespace PlayerTrial
             button.Click += (s, e) => onClick();
             loginButtons.Children.Add(button);
         }
-        /// <summary>Кнопка числа игроков ряда 2 (S145, T109lc): вид цели сетки, выбранная на
-        /// акценте; команда Players.Count:n объявлена цели, мышь и жест ведёт таблица (T111f5d2e).</summary>
-        private Button MakePlayersTarget(string title, bool selected, int count)
-        {
-            var button = TargetButtons.MakeTargetButton(title);
-            TargetButtons.MarkTargetSelected(button, selected);
-            FlowDecl.SetKind(button, CommandKind.Press);
-            FlowDecl.SetTarget(button, Targets.PlayersCount(count));
-            return button;
-        }
     }
 }
