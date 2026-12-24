@@ -1642,104 +1642,36 @@ namespace PlayerTrial
             pointerInput = new PointerInput(this, userInput); // мышь по кнопкам с объявленной командой: «назад» шапки — через таблицу (T111f2c2); освобождается вместе с окном — как gestureInput, у окна нет Dispose-сайта
             keyboardInput = new KeyboardInput(userInput, journal); // Space и R через общий вход на ступени Play (T111f3b1); освобождения подписок нет — подписок на события у переходника нет
 
-            preGame.TutorialRequested += OpenTutorialFromHeader; // «✋ Обучение» в шапке (S80, T78)
-            preGame.TutorialSkipRequested += FinishTutorial; // «Пропустить» (S80, T78)
-            preGame.TutorialSpeakerToggled += ToggleTutorialSpeaker; // кнопка звука (S81, T78)
-            preGame.SceneCheckSkipped += SkipSceneCheck; // «Позже» на быстрой проверке сцены (S114, T109s)
+            SubscribeMiscTutorialFlow();
+            SubscribeSceneCheckFlow();
             gestures.Activated += OnGestureActivated; // нажатия жестом: зачёт шагов обучения (S82, T78)
             voice = new VoiceController(RepoRoot()); // голосовые команды: модель, устройство, состояние (S86, T82)
             preGame.VoiceToggled += ToggleVoice; // кнопка микрофона в шапке (S90)
             voiceInput = new VoiceInput(voice, userInput, journal, LegacyVoiceCommand, () => stage == Stage.Play); // голос через общий вход: «да» — Confirm(Voice), команды ступени Play — по таблице PlayCommandOf (T111f3b2), «назад» и экраны до игры — прежний маршрут окна (T111f2b3)
             voice.StatusChanged += OnVoiceStatusChanged; // индикатор шапки (S86)
             voice.VoiceAllowed = tuning.Voice; // выключатель голоса из настройки при старте (S156, T156); подписка выше — статус дойдёт до шапки
-            preGame.RecordOpened += seq => OpenRecord(ResolveTake(seq)); // из библиотеки берётся запомненное исполнение связки (T95, раздел 5)
-            preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7)
-            preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Records); // «Назад» карточки и шапки ведут к записям стиля (S145)
-            preGame.StartRequested += () => StartFromCard(); // «Старт» на карточке (S66, T70)
+            SubscribeRecordFlow();
 
-            // Экраны показа (S106, trial-dance-flow.md, T109o2): «Посмотреть» — режим показа,
-            // «Сразу танцевать» и «Танцевать» — попытка (через ожидание начальной позы при
-            // сенсоре), «К трекам» экрана «Показ закончен» — в главное меню
-            preGame.PreviewWatchSelected += StartPreview;
-            preGame.PreviewDanceSelected += () => { ShowPreGame(false); StartAttempt(); };
-            preGame.PreviewDoneDanceSelected += () => { ShowPreGame(false); StartAttempt(); };
-            preGame.PreviewDoneLibrarySelected += () => BackToLibrary();
-            preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
-            preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc)
-            preGame.ViewsCountSelected += SetViewsCount; // кнопки «Один ракурс»/«Два ракурса» экрана «Ракурсы эталона» (S130, S134, T109zc2)
-            preGame.SecondViewSelected += PickSecondView; // положения ряда второго ракурса (S132, T109zc)
+            SubscribeRecordPreviewFlow();
 
             // экран профиля и вход (S67, T71, T72); хранилище --profiles (S68)
             profilesPath = opts.Profiles == null
                 ? ProfileStore.DefaultPath
                 : Path.IsPathRooted(opts.Profiles) ? opts.Profiles : Path.Combine(RepoRoot(), opts.Profiles);
-            preGame.ProfileOpened += () => OpenProfiles();
-            preGame.ProfileClosed += CloseProfiles; // «Назад» на профиле, «Отмена» в перезаписи мерок (S67)
-            preGame.LoginAccepted += () => // «Это я» на входе (S60, S61, T72b)
-            {
-                if (ritualMatch.Profile != null)
-                {
-                    EnterAs(ritualMatch.Profile, ritualMeasures);
-                }
-                else
-                {
-                    remeasureProfileId = null;
-                    preGame.Show(PreGameScreen.Menu); // после входа открывается главное меню (S140)
-                }
-            };
-            preGame.RitualRequested += id => // «Перезаписать мерки» на профиле (S67, T72b); «Повторить» на входе больше нет (trial-scene S111, T109s)
-            {
-                remeasureProfileId = id;
-                ShowLogin();
-            };
-            preGame.DuoPlayRequested += EnterDuo; // «Играть вдвоём» на входе (trial-duel, раздел 4, T107c)
-            preGame.DuoSoloRequested += EnterSolo; // «Войти одному» под именем места (trial-duel, раздел 4)
-            preGame.DuoSlotAccepted += AcceptDuoSlot; // «Это я» места: профиль закрепляется за местом (T107c2)
-            preGame.DuoSlotProfile += OpenDuoSlotProfiles; // «Выбрать профиль» места (T107c2)
-            preGame.DuoSlotNewProfile += OpenDuoSlotNewProfile; // «Новый профиль» места (T107c2)
-            preGame.DuoAnswerRequested += yes => ApplyDuoAnswer(null, yes); // голос «да»/«нет» на входе вдвоём: ответ без места (T110aa, S23)
-            preGame.DuoJoinRequested += () => SwitchLoginMode(toDuo: true); // «Войти вдвоём» с одиночного входа (T107c2)
-            preGame.DuoConfirmRequested += () => SwitchLoginMode(toDuo: true); // «Да, вдвоём» вопроса входа (trial-duel-change, T110z1)
-            preGame.DuoDeclineRequested += () => // «Нет, один» вопроса входа: отказ запоминается, вопрос скрыт (T110z1, S13)
-            {
-                duoConfirmDeclined = true;
-                preGame.SetDuoConfirmOffer(false);
-            };
-            preGame.SceneParamsRequested += () => // «Параметры сцены» главного меню (S116, S117, T109t1)
-            {
-                preGame.SetScene(scene); // таблица строится по свежей сцене
-                preGame.Show(PreGameScreen.SceneParams);
-            };
-            preGame.SceneParamsSaveRequested += ApplySceneParamsSave; // «Сохранить» диагональ (S117, T109t1)
-            preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2)
-            preGame.Scene3dRequested += OpenScene3d; // «3D сцена» главного меню (S116, T109t2)
-            preGame.SettingsRequested += () => preGame.Show(PreGameScreen.Settings); // «Настройки» главного меню (S2, T110ae2)
-            preGame.SettingsHoldStepRequested += steps => ApplyTuning(tuning.StepHold(steps)); // «−»/«+» экрана настроек (S2, T110ae2)
-            preGame.SettingsMethodToggled += ApplyMethodToggle; // включатели способов экрана настроек (S156, T156)
-            preGame.SceneSetupNext += GoSceneSetupNext; // «Дальше ›» диагонали (S112, T109t2)
-            preGame.SceneSetupReady += GoSceneSetupReady; // «Готов» края зоны сенсора (S112, T109t2)
-            preGame.SceneSetupRetry += RestartSceneSetupShow; // «Повторить показ» (S113, T110s2)
-            preGame.SceneSetupRestart += RestartSceneSetup; // «Повторить настройку» (S113, T110s2)
-            preGame.SceneSetupKeep += KeepSceneSetupAsIs; // «Сохранить как есть» (S113, T109t2)
-            preGame.SceneSetupFinishRequested += () =>
-            {
-                if (sceneSetupActive && sceneSetupStage == SceneSetupStage.Done)
-                {
-                    FinishSceneSetup(); // кивок, голос «да» или кнопка «Готов» шага итога (S126, T110ac)
-                }
-            };
-            preGame.PlayersCountSelected += SetPlayersCount; // «Игроки: 1 · 2» на карточке записи (trial-duel, раздел 4)
-            preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
-            preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
-            preGame.ProfileSelected += id => SelectProfile(id);
-            preGame.ProfileDeleted += id => DeleteProfile(id);
+            SubscribeProfilesFlow();
+            SubscribeLoginFlow();
+            SubscribeLoginDuoFlow();
+            SubscribeSceneParamsFlow();
+            SubscribeMiscSettingsFlow();
+            SubscribeSceneSetupFlow();
+            SubscribeLoginPlayersFlow();
+            SubscribeProfilesEditFlow();
 
             // локальная модель советов и раздел «Что потренировать дальше» (trial-history,
             // разделы 5-6, T103d2b); отладка клиента идёт и из фоновых потоков — в поток интерфейса
             advisor = new AdvisorClient(RepoRoot(), AdvisorDebug);
-            preGame.RecommendationOpened += seq => OpenRecord(ResolveTake(seq)); // «Открыть» рекомендации: тот же путь, что выбор карточки в библиотеке
-            preGame.RecommendSectionShown += AdvisorOnSectionShown;
-            preGame.ScreenShown += OnPreGameScreenShown;
+            SubscribeRecordRecommendFlow();
+            SubscribeProfilesHistoryFlow();
 
             // события игрового экрана подают команды через общий вход (T111f3b1,
             // specs/player/trial-play-states.md, «Команды и события ступени Play»); жест по
