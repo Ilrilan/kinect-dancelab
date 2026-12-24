@@ -98,13 +98,9 @@ namespace DanceLab.Core.Reconstruction
             }
 
             var output = new Dictionary<string, ReconstructedJoint>();
-            var limbJoints = new HashSet<string>();
             foreach (var limbName in LimbNames.All)
             {
                 var (rootName, midName, endName) = LimbNames.Joints(trackerId, limbName);
-                limbJoints.Add(rootName);
-                limbJoints.Add(midName);
-                limbJoints.Add(endName);
                 if (raw.TryGetValue(rootName, out var rootRaw) && raw.TryGetValue(midName, out var midRaw) && raw.TryGetValue(endName, out var endRaw))
                 {
                     rebuilder.ProcessLimb(limbs[limbName], frame.DeviceTimeUs, step, rootRaw, midRaw, endRaw, output);

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 
@@ -18,7 +17,6 @@ namespace DanceLab.Capture
     /// </summary>
     public sealed class SkeletonRecordWriter : IDisposable
     {
-        private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);
         private readonly Stream stream;
         private readonly bool leaveOpen;
         private readonly BlockingCollection<SkeletonFrame> queue;

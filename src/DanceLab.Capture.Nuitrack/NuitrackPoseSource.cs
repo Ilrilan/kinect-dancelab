@@ -213,7 +213,8 @@ namespace DanceLab.Capture.Nuitrack
                 return;
             }
 
-            handler(NuitrackFrames.ToImage(frame, DateTime.UtcNow.Ticks));
+            var host = DateTime.UtcNow.Ticks;
+            handler(NuitrackFrames.ToImage(frame, host));
         }
 
         private void OnColor(ColorFrame frame)
@@ -224,7 +225,8 @@ namespace DanceLab.Capture.Nuitrack
                 return;
             }
 
-            handler(NuitrackFrames.ToImage(frame, DateTime.UtcNow.Ticks));
+            var host = DateTime.UtcNow.Ticks;
+            handler(NuitrackFrames.ToImage(frame, host));
         }
     }
 }

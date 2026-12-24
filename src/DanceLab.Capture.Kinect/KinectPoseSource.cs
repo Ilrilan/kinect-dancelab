@@ -17,7 +17,6 @@ namespace DanceLab.Capture.Kinect
     {
         public const string Id = "kinect-sdk-2";
         private readonly KinectSensor sensor;
-        private readonly string sensorId;
         private readonly object sync = new object();
         private readonly KinectFaceTracker faceTracker = new KinectFaceTracker();
         private readonly KinectImageReaders images = new KinectImageReaders();
@@ -29,7 +28,6 @@ namespace DanceLab.Capture.Kinect
 
         public KinectPoseSource(string sensorId)
         {
-            this.sensorId = sensorId;
             var s = KinectSensor.GetDefault();
             sensor = s ?? throw new InvalidOperationException("Kinect не найден (KinectSensor.GetDefault вернул null).");
             var depth = sensor.DepthFrameSource.FrameDescription;

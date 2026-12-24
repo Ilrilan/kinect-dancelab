@@ -22,7 +22,6 @@ namespace DanceLab.Core.Scene
 
         private const double InitialLambda = 1e-6;
         private const double LambdaFloor = 1e-12;
-        private const double LambdaCeiling = 1e12;
 
         /// <summary>
         /// Общая процедура минимизации: демпфированный Ньютон с аналитическими производными.
