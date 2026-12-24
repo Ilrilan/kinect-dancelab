@@ -83,8 +83,9 @@
 | Points | SceneSolved | SceneSolvedRetry | Retry | SceneSetup.Retry |
 | Points | SceneSolved | SceneSolvedPlace | Place | SceneSetup.Place |
 | Points | SceneSolved | SceneSolvedSaved | Done | SceneSetup.Done |
-| Points | SceneSolved | | Points (второй круг) | SceneSetup.SecondRound |
-| Points | Elapsed | | Points (пауза круга кончилась) | SceneSetup.SecondRound |
+| Points | SceneSolved | SceneSolvedSecondRound | Points (тот же шаг: пауза круга) | SceneSetup.RoundPause |
+| Points | SceneSolved | SceneSolvedAccuracyLow | AccuracyLow | SceneSetup.AccuracyLow |
+| Points | Elapsed | SceneSetupPauseOver | Place (второй круг, центр) | SceneSetup.SecondRound |
 | Retry | Confirm | | Points | SceneSetup.Points |
 | Retry | Press SceneSetup.Retry | | Points | SceneSetup.Points |
 | AccuracyLow | Confirm | AccuracyLowNodAllowed | Ready | SceneSetup.Restart |
@@ -97,6 +98,10 @@
 | любой | Back | | Menu | HeaderBack |
 
 Строки клетки экрана (Press SceneSetup.DiagonalStep:<ступень>) действуют на всех шагах. На Diagonal, Ready, Retry и Done команды Cancel строки не имеют (сегодня покачивание ничего не делает).
+
+Исход решателя едет в `TargetId` события `SceneSolved` одним из пяти имён: `Retry` (показы места не считаются), `Place` (место решено, в круге есть следующее), `Saved` (конец круга в допуске, сцена записана), `SecondRound` (конец круга вне допуска, круг не последний: пауза круга), `AccuracyLow` (конец круга вне допуска, круг последний). Решатель и тики пишут данные (результаты решателя, запись сцены, концы выдержек и пауз) и подают событие; шаг экрана меняет только действие строки. Пока пауза круга идёт, тик ничего не подаёт.
+
+Поправка таблицы 25.12.2026 (сверка с кодом до задач часов и решателя): добавлен вход в шаг `AccuracyLow` (решатель после последнего круга); после паузы круга настройка идёт на шаг места `Place` второго круга (прежде было записано `Points`); пауза круга получила условие `SceneSetupPauseOver`, второй круг и низкая точность получили явные условия; пауза круга получила своё действие `SceneSetup.RoundPause`.
 
 ### Быстрая проверка (экран SceneCheck)
 
@@ -277,7 +282,8 @@
 | `PreviewOfferWanted` | предложение показа ещё не показано и попытки этой записи нет в истории |
 | `GateWanted` | условие ступени Play, повторяется |
 | `AccuracyLowNodAllowed` | источник не жест, либо задержка кивка истекла |
-| `SceneSolvedRetry`, `SceneSolvedPlace`, `SceneSolvedSaved` | исход решателя из `TargetId` события |
+| `SceneSolvedRetry`, `SceneSolvedPlace`, `SceneSolvedSaved`, `SceneSolvedSecondRound`, `SceneSolvedAccuracyLow` | исход решателя из `TargetId` события |
+| `SceneSetupPauseOver` | пауза круга назначена и часы настройки дошли до её конца |
 | `SceneCheckPassed` | средняя ошибка не выше допуска |
 | `TutorialNext<Шаг>` | следующий шаг плана обучения |
 | `RitualRestart`, `RitualDone<Совпадение>`, `RitualTimedOut<Совпадение>`, `RitualGreet`, `RitualRemeasured`, `RitualBodiesLost` | исход счёта из `TargetId` события и совпадение профиля по порогам узнавания |
@@ -345,8 +351,8 @@
 ## Tasks
 
 - [x] T111f4a Ядро: шаги экранов (`PreGameSteps`), копирование клеток экрана в шаги, виды-события, тесты ядра. Строк не меняет. Сделано 25.12.2026 (99f93a7): 48 шагов у 10 экранов (в брифе ведущего ошибочно было 49 у 11), состояний и ключей таблицы 86, вариантов 841; Core 996, View 1365, Capture 93, Voice 23; второй контур подтверждён (партия 76).
-- [ ] T111f4b Окно: линза с шагом, реестр читателей шага (`PreGameStepReaders`, проверка `PreGameSteps.Has` при чтении), поверхность `IPreGameFlow` (файл `tools/player_trial/Flow/PreGameFlow.cs`), крюки условий семей `Register<семейство>FlowGuards` в файлах `MainWindow.Flow.<семейство>.cs`, проверки проводки и детектор отставания шага (строка журнала «шаг догнан»). Поведение не меняется. Сделано 25.12.2026 (6e3d36f): View 1373; проверка 139 основной ветки: сборка 0 и 0, экраны до игры 730, игровое оформление 197, отказов 0, строк «шаг догнан» нет; второй контур подтверждён (партия 76).
-- [ ] T111f4b2 Подготовка к задачам семейств: помощники клеток строк шагов (`StepCell`, `AddStepRow`), имена условий до игры (`PreGameGuards`), заглушка узла и каталог состояний тестов по частям семей, общая проверка «на шаге есть строки для видимых команд» (`PreGameStepRowsCoverage`). Поведение не меняется.
+- [x] T111f4b Окно: линза с шагом, реестр читателей шага (`PreGameStepReaders`, проверка `PreGameSteps.Has` при чтении), поверхность `IPreGameFlow` (файл `tools/player_trial/Flow/PreGameFlow.cs`), крюки условий семей `Register<семейство>FlowGuards` в файлах `MainWindow.Flow.<семейство>.cs`, проверки проводки и детектор отставания шага (строка журнала «шаг догнан»). Поведение не меняется. Сделано 25.12.2026 (6e3d36f): View 1373; проверка 139 основной ветки: сборка 0 и 0, экраны до игры 730, игровое оформление 197, отказов 0, строк «шаг догнан» нет; второй контур подтверждён (партия 76).
+- [x] T111f4b2 Подготовка к задачам семейств: помощники клеток строк шагов (`StepCell`, `AddStepRow`), имена условий до игры (`PreGameGuards`), заглушка узла и каталог состояний тестов по частям семей, общая проверка «на шаге есть строки для видимых команд» (`PreGameStepRowsCoverage`). Поведение не меняется. Сделано 25.12.2026 (ebb45da, два файла довнесены 0522f34; поправка после первого контура 7351caf: общая проверка читает вид до игры напрямую, без отражения): Core 998, View 1376, Capture 93, Voice 23; проверка 141 основной ветки зелёная.
 - [ ] T111f4c Настройки, ряд ракурса, полоса параметров сцены: шаги и строки.
 - [ ] T111f4d Настройка сцены: семь шагов, событие решателя и часов.
 - [ ] T111f4e Быстрая проверка: шесть шагов.
