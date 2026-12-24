@@ -16,7 +16,8 @@ namespace DanceLab.View.Tests
     /// S133, раздел Contract «Тесты»): без окна, в потоке STA (как LayoutFitsTests). Строка
     /// показывает внесённую и измеренную величины и отметку; ступени по сантиметру от 0,80 до
     /// 2,00 м в режиме полосы «Высота сенсора ›» и ступень «по сенсору»; выбор пишется только
-    /// «Сохранить» тем же событием SceneParamsSaveRequested.
+    /// «Сохранить»: кнопка подаёт команду таблицы SceneParams.Save, без выбранной ступени
+    /// действие ничего не делает (T111f5d2g).
     /// </summary>
     public class SceneParamsHeightScreenTests
     {
@@ -201,7 +202,8 @@ namespace DanceLab.View.Tests
 
         /// <summary>Ступени высоты (S133): режим полосы «Высота сенсора ›» с «− 1 см», «+ 1 см»
         /// и «по сенсору»; шаг по сантиметру от измеренной вниз до сантиметра; границы
-        /// 0,80-2,00 м; выбор пишется только «Сохранить» тем же событием, что у диагонали.</summary>
+        /// 0,80-2,00 м; выбор пишется только «Сохранить»: без выбора у действия таблицы
+        /// сохранять нечего (HasSceneParamsChoice, T111f5d2g).</summary>
         [Fact]
         public void HeightSteps_OneCentimetreFromMeasured_ClampedAndCommittedBySave()
         {
@@ -215,20 +217,22 @@ namespace DanceLab.View.Tests
                 chrome.SetScene(MeasuredScene());
                 chrome.Show(PreGameScreen.SceneParams);
 
-                var saved = 0;
-                chrome.SceneParamsSaveRequested += () => saved++;
                 var screen = Capture(chrome, root);
 
-                // из режима диагонали открывается режим высоты теми же кнопками полосы
+                // из режима диагонали открывается режим высоты теми же кнопками полосы;
+                // кнопка подаёт команду (объявление проверяет FlowSceneButtonsTests), нажатие
+                // ведёт тем же действием, которое теперь исполняет таблица (T111f5d2g)
                 Assert.Equal(new[] { "43", "50", "55", "65" }, Titles(screen.DiagonalTitles));
-                ClickBandButton(screen, "Высота сенсора ›", "открытие режима высоты");
+                Assert.NotNull(FindBandButton(screen, "Высота сенсора ›"));
+                chrome.OpenHeightBand();
                 screen = Capture(chrome, root); // полоса перестроена: подписи снимаются заново
                 Assert.Empty(screen.DiagonalTitles);
                 Assert.Equal(new[] { "− 1 см", "+ 1 см", "по сенсору", "‹ Диагональ" }, Titles(screen.HeightTitles));
 
-                // без выбора «Сохранить» ничего не пишет
-                ClickBandButton(screen, "Сохранить", "сохранение без выбора");
-                Assert.Equal(0, saved);
+                // без выбора «Сохранить» ничего не пишет: кнопка подаёт команду, но у действия
+                // таблицы сохранять нечего (прежнее условие кнопки теперь в HasSceneParamsChoice)
+                Assert.NotNull(FindBandButton(screen, "Сохранить"));
+                Assert.False(chrome.HasSceneParamsChoice);
 
                 // старт от измеренной 1,067 по ближайшему сантиметру: 1,07; шесть шагов вверх — 1,13
                 for (var i = 0; i < 6; i++)
@@ -255,9 +259,8 @@ namespace DanceLab.View.Tests
 
                 Assert.Equal(0.80, chrome.SelectedSensorHeightStep);
 
-                // с выбором «Сохранить» зовёт то же событие, что у диагонали
-                ClickBandButton(screen, "Сохранить", "сохранение с выбором");
-                Assert.Equal(1, saved);
+                // с выбранной ступенью действие таблицы сохранит: прежнее условие кнопки выполнено
+                Assert.True(chrome.HasSceneParamsChoice);
 
                 // «по сенсору»: выбор высоты снимается, строка показывает измеренную и «измерено»
                 ClickBandButton(screen, "по сенсору", "ступень по сенсору");
@@ -310,7 +313,8 @@ namespace DanceLab.View.Tests
             }, chrome =>
             {
                 var screen = new Screen { Chrome = chrome, Root = (Grid)chrome.Root };
-                ClickBandButton(screen, "Высота сенсора ›", "открытие режима высоты");
+                Assert.NotNull(FindBandButton(screen, "Высота сенсора ›")); // команду проверяет FlowSceneButtonsTests
+                chrome.OpenHeightBand(); // то же действие, что теперь исполняет таблица (T111f5d2g)
                 ClickBandButton(screen, "+ 1 см", "шаг вверх");
                 ClickBandButton(screen, "по сенсору", "ступень по сенсору");
             });

@@ -1,16 +1,14 @@
 // T111f5d2g: безоконная проверка кнопок экранов сцены с объявленными командами
 // (specs/player/trial-architecture.md, T111f5d2d пункт g): у каждой переведённой кнопки
-// «Настройка сцены», «Позже», ступеней диагонали, «Дальше ›», «Готов», «Повторить показ»,
-// «Повторить настройку», «Сохранить как есть» объявлен Press той же цели из
-// Targets.PreGame.Scene, а действия жеста нет (Band.SetBand ставит обработчик Click и
-// Gesture.SetAction только кнопкам с действием, поэтому пустой GetAction и отсутствие
-// команды вида показывает перевод). Мышь и жест ведёт таблица: подъём Click на кнопке
-// с командой даёт ровно одну команду через PointerInput. Кнопки, оставшиеся событиями
-// по решению задачи («Сохранить» с проверкой выбора, «Высота сенсора ›» и полоса высоты:
-// существующий безоконный тест жмёт их подъёмом Click, отчёт T111f5d2g-scene-buttons.md),
-// команды не объявляют. Подъёмы событий вне кнопок (кивок и покачивание HeadAnswer)
-// сохранены. Окно не создаётся, поток STA (как SceneParamsHeightScreenTests и
-// GameChromeCommandsTests).
+// «Настройка сцены», «Позже», ступеней диагонали, «Высота сенсора ›», «Сохранить»,
+// «Дальше ›», «Готов», «Повторить показ», «Повторить настройку», «Сохранить как есть»
+// объявлен Press той же цели из Targets.PreGame.Scene, а действия жеста нет (Band.SetBand
+// ставит обработчик Click и Gesture.SetAction только кнопкам с действием, поэтому пустой
+// GetAction и отсутствие команды вида показывает перевод). Мышь и жест ведёт таблица:
+// подъём Click на кнопке с командой даёт ровно одну команду через PointerInput. Кнопки
+// полосы высоты («± 1 см», «по сенсору», «‹ Диагональ») остались действиями: команды
+// не объявляют. Подъёмы событий вне кнопок (кивок и покачивание HeadAnswer) сохранены.
+// Окно не создаётся, поток STA (как SceneParamsHeightScreenTests и GameChromeCommandsTests).
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -158,8 +156,8 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(д) Ступени диагонали «Параметров сцены» объявляют Press строителя с той
-        /// же ступенью; «Сохранить» с проверкой выбора и «Высота сенсора ›» остались
-        /// действиями: команды нет, действие жеста на месте.</summary>
+        /// же ступенью; «Сохранить» и «Высота сенсора ›» подают команды таблицы (T111f5d2g);
+        /// полоса высоты остаётся действиями: команды нет, действие жеста на месте.</summary>
         [Fact]
         public void SceneParamsDiagonalSteps_DeclareBuilders_OthersKeptAsActions()
         {
@@ -173,11 +171,12 @@ namespace DanceLab.View.Tests
                     AssertCommand(ButtonOf(chrome, title)!, Targets.SceneParamsDiagonalStep(title));
                 }
 
-                var save = ButtonOf(chrome, "Сохранить")!;
-                var height = ButtonOf(chrome, "Высота сенсора ›")!;
-                Assert.Null(FlowDecl.GetKind(save)); // осталась действием: отчёт задачи
-                Assert.Null(FlowDecl.GetKind(height)); // осталась действием: отчёт задачи
-                Assert.NotNull(Gesture.GetAction(height));
+                AssertCommand(ButtonOf(chrome, "Сохранить")!, Targets.SceneParamsSave);
+                AssertCommand(ButtonOf(chrome, "Высота сенсора ›")!, Targets.SceneParamsHeight);
+                chrome.OpenHeightBand(); // режим высоты: ступени сантиметра остаются действиями
+                var back = ButtonOf(chrome, "‹ Диагональ")!;
+                Assert.Null(FlowDecl.GetKind(back));
+                Assert.NotNull(Gesture.GetAction(back));
             });
         }
 

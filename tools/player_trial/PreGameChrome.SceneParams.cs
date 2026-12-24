@@ -248,21 +248,13 @@ namespace PlayerTrial
                     items.Add(new BandItem(title, CommandKind.Press, Targets.SceneParamsDiagonalStep(title)));
                 }
 
-                // «Высота сенсора ›» остаётся действием (безоконный тест жмёт её подъёмом
-                // Click, отчёт T111f5d2g-scene-buttons.md); тело у кнопки и действия общее
-                items.Add(new BandItem("Высота сенсора ›", OpenHeightBand));
+                // «Высота сенсора ›» подаёт команду таблицы; то же тело зовёт действие
+                // таблицы (OpenHeightBand, T111f5d2g)
+                items.Add(new BandItem("Высота сенсора ›", CommandKind.Press, Targets.SceneParamsHeight));
                 heightButtonTitles.Add("Высота сенсора ›");
             }
 
-            void Save()
-            {
-                if (selectedDiagonal != null || selectedSensorHeight != null || selectedHeightBySensor)
-                {
-                    SceneParamsSaveRequested?.Invoke(); // диагональ и высоту пишет окно в хранилище сцены (S117, S133)
-                }
-            }
-
-            items.Add(new BandItem("Сохранить", (Action)Save));
+            items.Add(new BandItem("Сохранить", CommandKind.Press, Targets.SceneParamsSave));
             SetBand(false, items.ToArray());
             if (!sceneParamsHeightBand)
             {
@@ -413,13 +405,23 @@ namespace PlayerTrial
             ApplyDiagonalHighlight(step.ToString("0", System.Globalization.CultureInfo.InvariantCulture));
         }
         /// <summary>Открытие полосы высоты сенсора (S133): тело бывшей локальной функции
-        /// кнопки «Высота сенсора ›»; зовётся и её действием, и действием таблицы по цели
-        /// SceneParams.Height (T111f5d2g).</summary>
+        /// кнопки «Высота сенсора ›»; зовётся действием таблицы по цели SceneParams.Height
+        /// (T111f5d2g).</summary>
         internal void OpenHeightBand()
         {
             sceneParamsHeightBand = true;
             BuildSceneParamsBand();
         }
+        /// <summary>Выбрана ли ступень (диагональ или высота, S117, S133): прежнее условие
+        /// кнопки «Сохранить», теперь его читает узел окна перед действием таблицы:
+        /// без выбора сохранять нечего (T111f5d2g).</summary>
+        internal bool HasSceneParamsChoice => selectedDiagonal != null
+            || selectedSensorHeight != null || selectedHeightBySensor;
+        /// <summary>Читатель поля события «Сохранить» (T111f5d2g): подъёмов у события больше
+        /// нет (кнопка подаёт команду SceneParams.Save), подписка снята, но объявление живёт
+        /// до задачи z, а без обращения из объявляющего класса компиляция падает (CS0067 как
+        /// ошибка, TreatWarningsAsErrors). Снимается в z вместе с объявлением.</summary>
+        internal Action? SceneParamsSaveRequestedKeep => SceneParamsSaveRequested;
         /// <summary>Строки таблицы параметров (S117): диагональ внесена, остальные величины
         /// измерены игрой; чего нет — прочерк.</summary>
         private List<(string Name, string Value, string Mark)> SceneParamRows()

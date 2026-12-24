@@ -5,8 +5,11 @@
 // методов стоят в MainWindow.cs на местах первых строк блока. T111f5d2a3: те же тела
 // зовут регистрации действий таблицы (RegisterSceneFlowActions). T111f5d2g: заглушки тел
 // полосы высоты и ступеней диагонали заменены вызовами методов вида; подписки не сняты:
-// у всех событий остались подъёмы вне переведённых кнопок (кивки, покачивания, пункты
-// меню другой задачи, кнопка «Сохранить» с проверкой выбора).
+// у событий остались подъёмы вне переведённых кнопок (кивки, покачивания, пункты меню
+// другой задачи). «Сохранить» параметров подаёт команду SceneParams.Save, прежнее условие
+// «только при выбранной ступени» стоит в реализации узла (читает HasSceneParamsChoice);
+// подписка снята: подъёмов у события нет, объявление живёт до задачи z, компиляцию держит
+// читатель поля события в PreGameChrome.SceneParams.cs (CS0067 как ошибка).
 using System.Globalization;
 using DanceLab.Core.Flow;
 
@@ -45,7 +48,9 @@ namespace PlayerTrial
         private void SubscribeSceneParamsFlow()
         {
             preGame.SceneParamsRequested += OpenSceneParams; // «Параметры сцены» главного меню (S116, S117, T109t1)
-            preGame.SceneParamsSaveRequested += ApplySceneParamsSave; // «Сохранить» диагональ (S117, T109t1)
+            // подписка SceneParamsSaveRequested снята (T111f5d2g): «Сохранить» подаёт команду
+            // SceneParams.Save, подъёмов у события не осталось; объявление события живёт до
+            // задачи z, компиляцию держит читатель поля в PreGameChrome.SceneParams.cs
             preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2)
             preGame.Scene3dRequested += OpenScene3d; // «3D сцена» главного меню (S116, T109t2)
         }
@@ -104,7 +109,15 @@ namespace PlayerTrial
         void ISceneFlowNode.ShowScreen(PreGameScreen screen) => preGame.Show(screen);
         void ISceneFlowNode.SkipSceneCheck() => SkipSceneCheck();
         void ISceneFlowNode.OpenSceneParams() => OpenSceneParams();
-        void ISceneFlowNode.ApplySceneParamsSave() => ApplySceneParamsSave();
+        void ISceneFlowNode.ApplySceneParamsSave()
+        {
+            if (!preGame.HasSceneParamsChoice)
+            {
+                return; // прежнее условие кнопки «Сохранить»: без выбранной ступени ничего (S117, S133)
+            }
+
+            ApplySceneParamsSave();
+        }
         void ISceneFlowNode.StartSceneSetup() => StartSceneSetup();
         void ISceneFlowNode.OpenScene3d() => OpenScene3d();
         void ISceneFlowNode.GoSceneSetupNext() => GoSceneSetupNext();
