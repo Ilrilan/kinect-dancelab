@@ -1,0 +1,128 @@
+// T111f5d2a2: тесты ядра — строки Press семейства Misc (обучение и настройка) в таблице:
+// таблица строится, у каждой цели клетка на ожидаемом экране с именем действия, равным
+// ключу цели; число новых ключей Press семейства равно числу целей; строитель цели
+// отвергает пустой аргумент и аргумент с двоеточием. Образец обращения к таблице —
+// PlayerFlowPreGameTests.cs (T111f5d2a).
+
+using System;
+using System.Collections.Generic;
+using DanceLab.Core.Flow;
+using Xunit;
+
+namespace DanceLab.Core.Tests
+{
+    /// <summary>Ядро, Flow (T111f5d2a2): строки Press семейства Misc в таблице.</summary>
+    public class PlayerFlowPreGameMiscRowsTests
+    {
+        private static FlowState Screen(PreGameScreen screen)
+        {
+            return FlowState.PreGame(screen);
+        }
+
+        /// <summary>Клетка цели на экране: ключ (Press, цель), единственный вариант строки.</summary>
+        private static FlowEdge SingleEdge(FlowState screen, string target)
+        {
+            Assert.True(
+                PlayerFlow.Table.TryGetValue(screen, out var row),
+                "На экране нет строки таблицы: " + screen.Name);
+            Assert.True(row.ContainsKey(new FlowKey(CommandKind.Press, target)), "Нет клетки цели: " + target);
+            return Assert.Single(row[new FlowKey(CommandKind.Press, target)]);
+        }
+
+        /// <summary>(1) Кнопки главного меню: «Обучение» ведёт на экран обучения, «Настройки»
+        /// на экран настроек; имя действия равно ключу цели.</summary>
+        [Fact]
+        public void MenuButtons_OpenTutorialAndSettings()
+        {
+            var tutorial = SingleEdge(Screen(PreGameScreen.Menu), Targets.TutorialOpen);
+            Assert.Equal(Screen(PreGameScreen.Tutorial), tutorial.To);
+            Assert.Equal(Targets.TutorialOpen, tutorial.Action);
+
+            var settings = SingleEdge(Screen(PreGameScreen.Menu), Targets.SettingsOpen);
+            Assert.Equal(Screen(PreGameScreen.Settings), settings.To);
+            Assert.Equal(Targets.SettingsOpen, settings.Action);
+        }
+
+        /// <summary>(2) «Пропустить» экрана обучения — мост: тот же экран, путь решает
+        /// действие (за Show(Menu) следует условная быстрая проверка сцены).</summary>
+        [Fact]
+        public void TutorialSkip_IsBridgeOnTutorialScreen()
+        {
+            var edge = SingleEdge(Screen(PreGameScreen.Tutorial), Targets.TutorialSkip);
+            Assert.Equal(Screen(PreGameScreen.Tutorial), edge.To);
+            Assert.Equal(Targets.TutorialSkip, edge.Action);
+        }
+
+        /// <summary>(3) Экран настроек: «‹», «›», шаг удержания и включатель способа — мосты
+        /// (тот же экран); у строителей ключ строки и имя действия — приставка с двоеточием.</summary>
+        [Fact]
+        public void SettingsButtons_AreBridgesOnSettingsScreen()
+        {
+            foreach (var target in new[]
+                     {
+                         Targets.SettingsHoldPage,
+                         Targets.SettingsMethodsPage,
+                         Targets.SettingsHoldStepPrefix,
+                         Targets.SettingsMethodTogglePrefix,
+                     })
+            {
+                var edge = SingleEdge(Screen(PreGameScreen.Settings), target);
+                Assert.Equal(Screen(PreGameScreen.Settings), edge.To);
+                Assert.Equal(target, edge.Action);
+            }
+        }
+
+        /// <summary>(4) Число новых ключей Press семейства Misc в таблице равно числу целей
+        /// (семь); повтора цели на нескольких экранах нет: имена уникальны.</summary>
+        [Fact]
+        public void FamilyPressKeys_CountEqualsTargets()
+        {
+            var expected = new HashSet<string>
+            {
+                Targets.TutorialOpen,
+                Targets.TutorialSkip,
+                Targets.SettingsOpen,
+                Targets.SettingsHoldPage,
+                Targets.SettingsMethodsPage,
+                Targets.SettingsHoldStepPrefix,
+                Targets.SettingsMethodTogglePrefix,
+            };
+            var actual = new HashSet<string>();
+            foreach (var row in PlayerFlow.Table.Values)
+            {
+                foreach (var key in row.Keys)
+                {
+                    if (key.Kind == CommandKind.Press && key.TargetId != null
+                        && (key.TargetId.StartsWith("Tutorial.", StringComparison.Ordinal)
+                            || key.TargetId.StartsWith("Settings.", StringComparison.Ordinal)))
+                    {
+                        actual.Add(key.TargetId);
+                    }
+                }
+            }
+
+            Assert.Equal(expected, actual);
+        }
+
+        /// <summary>(5) Строители целей: приставка с двоеточием, аргумент без двоеточия;
+        /// число инвариантной культурой.</summary>
+        [Fact]
+        public void Builders_PrefixedTargets()
+        {
+            Assert.Equal("Settings.HoldStep:-1", Targets.SettingsHoldStep(-1));
+            Assert.Equal("Settings.HoldStep:1", Targets.SettingsHoldStep(1));
+            Assert.Equal("Settings.MethodToggle:NodOn", Targets.SettingsMethodToggle("NodOn"));
+        }
+
+        /// <summary>(6) Строитель цели отвергает пустой аргумент и аргумент с двоеточием
+        /// (ArgumentException).</summary>
+        [Fact]
+        public void Builder_RejectsEmptyAndColonArgument()
+        {
+            Assert.Throws<ArgumentException>(() => Targets.SettingsMethodToggle(string.Empty));
+            Assert.Throws<ArgumentException>(() => Targets.SettingsMethodToggle(null!));
+            Assert.Throws<ArgumentException>(() => Targets.SettingsMethodToggle("Nod:On"));
+            Assert.Throws<ArgumentException>(() => Targets.Prefixed(Targets.SettingsHoldStepPrefix, "1:2"));
+        }
+    }
+}
