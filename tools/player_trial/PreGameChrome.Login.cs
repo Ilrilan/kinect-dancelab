@@ -47,20 +47,22 @@ namespace PlayerTrial
         public string LoginDuoRightLine => duoRightLine.Text;
         /// <summary>Кнопка «Играть вдвоём» входа вдвоём; не показана — null (T107c).</summary>
         public Button? LoginDuoPlayButton => duoLoginOn && duoPlayButton.Visibility == Visibility.Visible ? duoPlayButton : null;
-        /// <summary>Кнопка «Да, вдвоём» вопроса входа; вопрос не показан — null (trial-duel-change, T110z1).</summary>
-        public Button? LoginDuoConfirmButton => loginDuoConfirmOffer && !duoLoginOn
+        /// <summary>Кнопка «Да, вдвоём» вопроса входа; вопрос не показан — null (trial-duel-change,
+        /// T110z1; условие вопроса — свойство LoginDuoConfirmOffer, T110g3).</summary>
+        public Button? LoginDuoConfirmButton => LoginDuoConfirmOffer
             && duoConfirmButton.Visibility == Visibility.Visible ? duoConfirmButton : null;
-        /// <summary>Кнопка «Нет, один» вопроса входа; вопрос не показан — null (trial-duel-change, T110z1).</summary>
-        public Button? LoginDuoDeclineButton => loginDuoConfirmOffer && !duoLoginOn
+        /// <summary>Кнопка «Нет, один» вопроса входа; вопрос не показан — null (trial-duel-change,
+        /// T110z1; условие вопроса — свойство LoginDuoConfirmOffer, T110g3).</summary>
+        public Button? LoginDuoDeclineButton => LoginDuoConfirmOffer
             && duoDeclineButton.Visibility == Visibility.Visible ? duoDeclineButton : null;
-        /// <summary>Заголовок вопроса «Играем вдвоём?» — для проверок (trial-duel-change, T110z1);
-        /// вопрос не показан — пусто.</summary>
-        public string LoginDuoConfirmHeading => loginDuoConfirmOffer && !duoLoginOn && !remeasureMode
+        /// <summary>Заголовок вопроса «Играем вдвоём?» — для проверок (trial-duel-change, T110z1;
+        /// условие вопроса — свойство LoginDuoConfirmOffer, T110g3); вопрос не показан — пусто.</summary>
+        public string LoginDuoConfirmHeading => LoginDuoConfirmOffer
             ? loginHeading.Text
             : string.Empty;
-        /// <summary>Подсказка вопроса «Играем вдвоём?» — для проверок (trial-duel-change, T110z1);
-        /// вопрос не показан — пусто.</summary>
-        public string LoginDuoConfirmNote => loginDuoConfirmOffer && !duoLoginOn && !remeasureMode
+        /// <summary>Подсказка вопроса «Играем вдвоём?» — для проверок (trial-duel-change, T110z1;
+        /// условие вопроса — свойство LoginDuoConfirmOffer, T110g3); вопрос не показан — пусто.</summary>
+        public string LoginDuoConfirmNote => LoginDuoConfirmOffer
             ? loginNote.Text
             : string.Empty;
         /// <summary>Кнопка «Войти одному» левого места; входа вдвоём нет — null (T107c).</summary>
@@ -87,7 +89,7 @@ namespace PlayerTrial
             return FindDuoButton(side == 0 ? duoLeftRow : duoRightRow, text)
                 ?? FindDuoButton(side == 0 ? duoLeftExtra : duoRightExtra, text);
         }
-        private static Button? FindDuoButton(StackPanel panel, string text)
+        private static Button? FindDuoButton(Panel panel, string text)
         {
             foreach (var child in panel.Children)
             {

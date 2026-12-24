@@ -641,8 +641,9 @@ namespace PlayerTrial
         /// <summary>Полоса прогресса человека: заполнение меняет UpdateLoginState (S63, T72a).</summary>
         private readonly Border loginProgress;
 
-        /// <summary>Ряд кнопок входа: перестраивает UpdateLoginState (S63, T72a).</summary>
-        private readonly StackPanel loginButtons;
+        /// <summary>Ряд кнопок входа с переносом по ширине блока состояния (T110g3):
+        /// перестраивает UpdateLoginState (S63, T72a).</summary>
+        private readonly WrapPanel loginButtons;
 
         /// <summary>Ключ состояния ряда кнопок входа (T110z4): ряд перестраивается только при смене
         /// состояния, иначе кнопка под мышью заменяется новой между нажатием и отпусканием и клик
@@ -1618,7 +1619,11 @@ namespace PlayerTrial
             };
             loginState.Children.Add(loginProgress);
 
-            loginButtons = new StackPanel { Orientation = Orientation.Horizontal };
+            // ряд кнопок входа с переносом (T110g3, «Это вы?»): в средней колонке небольшого
+            // окна три кнопки (604 px) не помещаются — не поместившиеся по ширине блока
+            // состояния переходят на следующую строку с тем же промежутком, порядок кнопок
+            // слева направо сохраняется; в широком окне вид прежний, одна строка
+            loginButtons = new WrapPanel();
             loginState.Children.Add(loginButtons);
 
             // блок входа вдвоём (trial-duel, раздел 4, T107c): строки «Слева/Справа» с полосами

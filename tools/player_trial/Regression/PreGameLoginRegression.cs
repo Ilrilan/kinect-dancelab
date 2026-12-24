@@ -10,6 +10,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
@@ -101,6 +102,12 @@ namespace PlayerTrial
                 "similarity=" + window.RitualMatchForChecks.Similarity.ToString("0.000", inv) + ", KnownAt=" + ProfileMatcher.KnownAt.ToString("0.00", inv));
             checks.Assert(leftSettleAt >= 0.9 && leftSettleAt <= 1.1, "счёт призрака начинается с появлением человека",
                 "leaderT на выходе из стойки=" + leftSettleAt.ToString("0.00", inv));
+
+            // 1b-1-проверка «Это вы?» (T110g3, specs/player/trial-pre-game.md): экран входа
+            // приводится к предложению (сходство «Демо» между KnownAt и SuggestAt, как в
+            // StateChange_RebuildsRow) и проверяется «кнопки ряда входа внутри площади»;
+            // после проверки ряд возвращён в состояние до шага (Done с узнаванием)
+            CheckLoginSuggestRowInArea();
 
             // 1c: вход выполняется сам по приветствию (S60, S61): ещё до 2.1 секунды — профиль текущий,
             // мерки дописаны версией, главное меню открыто, хранилище сохранено
@@ -194,6 +201,53 @@ namespace PlayerTrial
                 + " " + demos.CheckMock.Width.ToString("0", inv) + "x" + demos.CheckMock.Height.ToString("0", inv)
                 + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + ((0.733 - 0.154) * window.shell.ActualHeight).ToString("0", inv)
                 + " (левый край " + checkSlots[0].X.ToString("0", inv) + ")");
+        }
+
+        /// <summary>Проверка «кнопки ряда входа внутри площади» в состоянии «Это вы?» (T110g3,
+        /// specs/player/trial-pre-game.md): ряд из трёх кнопок («Это я», «Выбрать профиль»,
+        /// «Новый профиль») целиком в площади и в блоке состояния; после проверки ряд возвращён
+        /// в состояние до шага, чтобы вход по приветствию шёл как прежде.</summary>
+        private void CheckLoginSuggestRowInArea()
+        {
+            var savedState = window.LastRitualStateForChecks;
+            var savedMatch = window.RitualMatchForChecks;
+            var suggestSimilarity = (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0;
+            window.preGame.SetRitual(savedState, new ProfileMatch(savedMatch.Profile, suggestSimilarity), string.Empty);
+            window.shell.UpdateLayout(); // раскладка ряда, как в соседних шагах проверки
+            var state = window.preGame.LoginStateBounds;
+            var itIsMe = LoginButtonBounds(window.preGame.LoginButtonByText("Это я"));
+            var pick = LoginButtonBounds(window.preGame.LoginButtonByText("Выбрать профиль"));
+            var newProfile = LoginButtonBounds(window.preGame.LoginButtonByText("Новый профиль"));
+            window.preGame.SetRitual(savedState, savedMatch, string.Empty); // ряд как до шага
+            checks.Assert(!state.IsEmpty && !itIsMe.IsEmpty && !pick.IsEmpty && !newProfile.IsEmpty,
+                "в «Это вы?» ряд из трёх кнопок построен",
+                "блок размечен=" + !state.IsEmpty + ", «Это я»=" + !itIsMe.IsEmpty
+                + ", «Выбрать профиль»=" + !pick.IsEmpty + ", «Новый профиль»=" + !newProfile.IsEmpty);
+            checks.Assert(ui.InPlayArea(itIsMe) && ui.InPlayArea(pick) && ui.InPlayArea(newProfile),
+                "кнопки ряда входа внутри площади",
+                "«Это я»=" + itIsMe.ToString(inv) + ", «Выбрать профиль»=" + pick.ToString(inv)
+                + ", «Новый профиль»=" + newProfile.ToString(inv));
+            checks.Assert(Inside(itIsMe, state) && Inside(pick, state) && Inside(newProfile, state),
+                "кнопки ряда входа внутри блока состояния",
+                "блок=" + state.ToString(inv) + ", «Это я»=" + itIsMe.ToString(inv)
+                + ", «Выбрать профиль»=" + pick.ToString(inv) + ", «Новый профиль»=" + newProfile.ToString(inv));
+        }
+
+        /// <summary>Границы кнопки ряда входа в координатах корня экранов до трека (T110g3);
+        /// кнопки нет — пустой прямоугольник.</summary>
+        private Rect LoginButtonBounds(Button? button)
+        {
+            return button != null
+                ? button.TransformToAncestor(window.preGame.Root).TransformBounds(new Rect(button.RenderSize))
+                : Rect.Empty;
+        }
+
+        /// <summary>Границы целиком внутри площади с допуском 0,5 пикселя (T110g3).</summary>
+        private static bool Inside(Rect bounds, Rect area)
+        {
+            return !bounds.IsEmpty && !area.IsEmpty
+                && bounds.Left >= area.Left - 0.5 && bounds.Top >= area.Top - 0.5
+                && bounds.Right <= area.Right + 0.5 && bounds.Bottom <= area.Bottom + 0.5;
         }
     }
 }

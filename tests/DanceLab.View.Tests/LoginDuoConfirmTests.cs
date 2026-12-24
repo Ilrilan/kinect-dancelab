@@ -179,7 +179,7 @@ namespace DanceLab.View.Tests
                 declineSeen = decline != null;
                 confirmText = confirm == null ? string.Empty : ContentText(confirm);
                 declineText = decline == null ? string.Empty : ContentText(decline);
-                rowButtons = (confirm!.Parent as StackPanel)?.Children.Count ?? -1;
+                rowButtons = (confirm!.Parent as Panel)?.Children.Count ?? -1;
                 digitHidden = TextOf(chromeRoot, "3") == null;
                 captionHidden = TextOf(chromeRoot, "Три") == null;
             });
