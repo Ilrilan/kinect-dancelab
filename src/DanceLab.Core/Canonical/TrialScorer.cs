@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace DanceLab.Core.Canonical
 {
@@ -33,18 +32,9 @@ namespace DanceLab.Core.Canonical
         /// <summary>Число шагов сетки поиска сдвига (шаг окна 0.05 с при ShiftWindow 0.35).</summary>
         private const int ShiftSteps = 14;
 
-        /// <summary>Число кадров скользящего среднего направлений костей игрока и эталона (player/trial-scoring-motion).</summary>
-        private const int SmoothFrames = 5;
-
-        /// <summary>Кадры реже этой частоты: сглаживание не применяется, скорость по последним двум кадрам.</summary>
-        private const double MinSmoothFps = 15.0;
-
-        /// <summary>Разрыв кадров больше этого, секунды: скорость по последним двум кадрам без сглаживания.</summary>
-        private const double MaxSmoothGapSec = 0.2;
-
         private readonly CanonicalTrack reference;
         private readonly TrialParams p;
-        private readonly List<(double T, double Score)> history = new List<(double, double)>();
+        private readonly TrialScoreAccumulator accumulator;
 
         /// <summary>Скорость игрока: окно последних кадров и сглаженные направления (player/trial-scoring-motion).</summary>
         private readonly SpeedTrack userSpeeds = new SpeedTrack();
@@ -53,18 +43,14 @@ namespace DanceLab.Core.Canonical
         private readonly SpeedTrack refSpeeds = new SpeedTrack();
 
         private double shift;
-        private double totalSum;
-        private int totalN;
-        private int motionFrames;
         private bool holdCredit;
-        private int errors;
-        private bool errorEpisode;
         private double lastT = double.NaN;
 
         public TrialScorer(CanonicalTrack reference, TrialParams? parameters = null)
         {
             this.reference = reference ?? throw new ArgumentNullException(nameof(reference));
             p = parameters ?? new TrialParams();
+            accumulator = new TrialScoreAccumulator(p);
         }
 
         public TrialScore Update(double tSec, CanonicalFrame user)
@@ -115,9 +101,7 @@ namespace DanceLab.Core.Canonical
             var refFrame = reference.Sample(tSec - shift);
             var refSpeed = refSpeeds.Update(tSec, refFrame.Bones, refFrame.BoneValid);
             var comparison = TrialComparer.Compare(refFrame, user);
-            var effective = Math.Max(0, Math.Min(comparison.MeanDeviationRad, p.Saturation) - p.DeadZone);
-            var span = Math.Max(p.Saturation - p.DeadZone, 1e-9);
-            var score = 1.0 - (effective / span);
+            var score = TrialFrameScore.FromDeviation(p, comparison.MeanDeviationRad);
 
             // доля движения кадра (player/trial-scoring-motion): за эталонным движением — по отношению
             // скоростей, за неподвижный эталон — только кредит удержания после совпадающего движения
@@ -139,7 +123,7 @@ namespace DanceLab.Core.Canonical
             // балл кадра: балл формы, умноженный на 1 − MotionWeight + MotionWeight · m
             // (player/trial-scoring-motion): при MotionWeight 1 это доля движения, при 0 —
             // балл формы без доли (так --scan-still печатает оба числа одним скорером)
-            var frameScore = score * (1.0 - p.MotionWeight + (p.MotionWeight * motion));
+            var frameScore = TrialFrameScore.ApplyMotion(p, score, motion);
 
             // порог покрытия (T14/P0.4): костей в сравнении меньше минимума — кадр непокрытый,
             // как при Coverage 0: без оценки и без ошибок; Coverage наружу отдаётся фактический
@@ -147,171 +131,20 @@ namespace DanceLab.Core.Canonical
             var covered = comparedBones >= p.MinCoverageBones;
             if (covered)
             {
-                history.Add((tSec, frameScore));
-                totalSum += frameScore;
-                totalN++;
-                if (referenceMoves)
-                {
-                    motionFrames++;
-                }
-
-                while (history.Count > 0 && history[0].T < tSec - p.RunningWindow)
-                {
-                    history.RemoveAt(0);
-                }
+                accumulator.Add(tSec, frameScore, referenceMoves);
             }
 
             // дебаунс ошибок (T14/P0.3): +1 только на переходе в эпизод выше порога;
             // эпизод закрывается падением среднего ниже ErrorThreshold или провалом покрытия
-            if (comparison.MeanDeviationRad > p.ErrorThreshold && covered)
-            {
-                if (!errorEpisode)
-                {
-                    errors++;
-                    errorEpisode = true;
-                }
-            }
-            else
-            {
-                errorEpisode = false;
-            }
-
-            var running = 0.0;
-            foreach (var entry in history)
-            {
-                running += entry.Score;
-            }
+            accumulator.CountError(comparison.MeanDeviationRad > p.ErrorThreshold && covered);
 
             return new TrialScore(
-                history.Count > 0 ? running / history.Count : 0.0,
-                totalN > 0 ? totalSum / totalN : 0.0,
-                errors,
+                accumulator.RunningMean(),
+                accumulator.TotalMean(),
+                accumulator.Errors,
                 comparison.Coverage,
                 shift,
-                totalN > 0 ? motionFrames / (double)totalN : 0.0);
+                accumulator.MotionRatio());
         }
-
-        /// <summary>
-        /// Окно последних SmoothFrames кадров одного источника — игрока или эталона (player/trial-scoring-motion):
-        /// направления костей сглаживаются скользящим средним с нормировкой после усреднения, скорость — угол
-        /// между сглаженными направлениями текущего и предыдущего кадров, делённый на реальный интервал между
-        /// ними; при кадрах реже MinSmoothFps в секунду или разрыве больше MaxSmoothGapSec скорость считается
-        /// по последним двум кадрам без сглаживания. У игрока и эталона окно и сглаживание одинаковые, кадры
-        /// эталона сэмплируются в моменты кадров игрока — задержки между скоростями нет.
-        /// </summary>
-        private sealed class SpeedTrack
-        {
-            private readonly List<(double T, double[] Bones, bool[] Valid)> frames =
-                new List<(double, double[], bool[])>();
-
-            private double[]? smoothBones;
-            private bool[]? smoothValid;
-            private double smoothT = double.NaN;
-
-            /// <summary>Добавляет кадр источника в окно и возвращает скорость поворота направлений, радиан в секунду.</summary>
-            public double Update(double tSec, double[] bones, bool[] valid)
-            {
-                frames.Add((tSec, (double[])bones.Clone(), (bool[])valid.Clone()));
-                if (frames.Count > SmoothFrames)
-                {
-                    frames.RemoveAt(0);
-                }
-
-                var smoothed = new double[CanonicalFrame.BoneCount * 3];
-                var smoothedValid = new bool[CanonicalFrame.BoneCount];
-                for (var i = 0; i < CanonicalFrame.BoneCount; i++)
-                {
-                    double sx = 0, sy = 0, sz = 0;
-                    var any = false;
-                    foreach (var frame in frames)
-                    {
-                        if (!frame.Valid[i])
-                        {
-                            continue;
-                        }
-
-                        sx += frame.Bones[i * 3];
-                        sy += frame.Bones[(i * 3) + 1];
-                        sz += frame.Bones[(i * 3) + 2];
-                        any = true;
-                    }
-
-                    if (!any)
-                    {
-                        continue;
-                    }
-
-                    var n = new Vec3(sx, sy, sz).Normalized();
-                    if (n.Length < 1e-9)
-                    {
-                        continue;
-                    }
-
-                    smoothed[i * 3] = n.X;
-                    smoothed[(i * 3) + 1] = n.Y;
-                    smoothed[(i * 3) + 2] = n.Z;
-                    smoothedValid[i] = true;
-                }
-
-                var speed = 0.0;
-                if (!double.IsNaN(smoothT))
-                {
-                    var gap = tSec - smoothT;
-                    if (gap > 0)
-                    {
-                        if (gap > MaxSmoothGapSec || WindowFpsBelowMin())
-                        {
-                            speed = PairSpeed(
-                                frames[frames.Count - 2].Bones, frames[frames.Count - 2].Valid,
-                                frames[frames.Count - 1].Bones, frames[frames.Count - 1].Valid,
-                                gap);
-                        }
-                        else
-                        {
-                            speed = PairSpeed(smoothBones!, smoothValid!, smoothed, smoothedValid, gap);
-                        }
-                    }
-                }
-
-                smoothBones = smoothed;
-                smoothValid = smoothedValid;
-                smoothT = tSec;
-                return speed;
-            }
-
-            /// <summary>Кадры в окне сглаживания идут реже MinSmoothFps в секунду.</summary>
-            private bool WindowFpsBelowMin()
-            {
-                if (frames.Count < 2)
-                {
-                    return false;
-                }
-
-                var span = frames[frames.Count - 1].T - frames[0].T;
-                return span > 0 && (frames.Count - 1) / span < MinSmoothFps;
-            }
-        }
-
-        /// <summary>Средняя по костям, валидным в обоих кадрах, скорость поворота направлений, радиан в секунду.</summary>
-        private static double PairSpeed(double[] a, bool[] aValid, double[] b, bool[] bValid, double gap)
-        {
-            var sum = 0.0;
-            var bones = 0;
-            for (var i = 0; i < CanonicalFrame.BoneCount; i++)
-            {
-                if (!aValid[i] || !bValid[i])
-                {
-                    continue;
-                }
-
-                sum += Vec3.Angle(BoneVec(a, i), BoneVec(b, i)) / gap;
-                bones++;
-            }
-
-            return bones > 0 ? sum / bones : 0.0;
-        }
-
-        private static Vec3 BoneVec(double[] bones, int i) =>
-            new Vec3(bones[i * 3], bones[(i * 3) + 1], bones[(i * 3) + 2]);
     }
 }
