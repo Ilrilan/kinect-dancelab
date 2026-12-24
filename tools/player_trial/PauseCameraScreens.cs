@@ -11,7 +11,6 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.Core.Gestures;
 
 namespace PlayerTrial

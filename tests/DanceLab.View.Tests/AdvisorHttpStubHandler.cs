@@ -1,7 +1,7 @@
-// T111f8sd1: подменный транспорт для безоконных тестов AdvisorHttp/AdvisorServer в
-// DanceLab.View.Tests. Живёт в player_trial, потому что в тестовом проекте нет ссылки
-// System.Net.Http (менять csproj тестов бриф запрещает): типы, производные от
-// HttpMessageHandler, из тестов не видны. Продакшн-код заглушку не использует.
+// T111f8sd1: подменный транспорт для безоконных тестов AdvisorHttp/AdvisorServer.
+// Живёт в tests/DanceLab.View.Tests рядом с тестами: ссылка System.Net.Http в
+// тестовом проекте есть (задача T111f8sg1), поэтому типы, производные от
+// HttpMessageHandler, из тестов видны. Продакшн-код заглушку не использует.
 
 using System;
 using System.Net;
@@ -15,7 +15,7 @@ namespace PlayerTrial
     /// <summary>Заглушка транспорта AdvisorHttp: код ответа на GET (/health), тело ответа
     /// на POST (/v1/chat/completions), необязательный сбой отправки; последнее тело POST
     /// сохраняется и передаётся в колбэк onPostBody. Создаётся только фабрикой
-    /// AdvisorHttpTestFactory: из тестового проекта типы над System.Net.Http не видны.</summary>
+    /// AdvisorHttpTestFactory.</summary>
     internal sealed class AdvisorHttpStubHandler : HttpMessageHandler
     {
         private readonly int healthCode;

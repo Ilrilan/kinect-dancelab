@@ -1,9 +1,9 @@
-// T111f8sd1: фабрика тестового транспорта для DanceLab.View.Tests: тестовый проект не
-// ссылается на System.Net.Http (менять csproj бриф запрещает), поэтому инстанцирование
-// AdvisorHttpStubHandler (его база HttpMessageHandler) и вызов ctor AdvisorHttp с
-// HttpMessageHandler происходят здесь, внутри player_trial. Сигнатура фабрики упоминает
-// только типы PlayerTrial и базовые типы, чтобы тесты собирались без ссылки. В
-// продакшн-коде не используется.
+// T111f8sd1: фабрика тестового транспорта для DanceLab.View.Tests. Живёт в
+// tests/DanceLab.View.Tests рядом с тестами: ссылка System.Net.Http в тестовом
+// проекте есть (задача T111f8sg1), поэтому инстанцирование AdvisorHttpStubHandler
+// (его база HttpMessageHandler) и вызов ctor AdvisorHttp с HttpMessageHandler
+// происходят здесь. Сигнатура фабрики упоминает только типы PlayerTrial и базовые
+// типы. В продакшн-коде не используется.
 
 using System;
 

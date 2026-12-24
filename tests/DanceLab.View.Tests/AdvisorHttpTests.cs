@@ -2,8 +2,8 @@
 // порт и адреса прежние, POST /v1/chat/completions собирает messages и лимиты, ответ
 // берётся из choices[0].message.content, /health считает готовым по коду 200, Dispose
 // безопасен дважды. Без сети и без окна: транспорт подменяется фабрикой
-// AdvisorHttpTestFactory (типы System.Net.Http в тестовом проекте недоступны, поэтому
-// заглушка и фабрика живут в player_trial).
+// AdvisorHttpTestFactory (заглушка и фабрика лежат в tests/DanceLab.View.Tests,
+// ссылка System.Net.Http в тестовом проекте есть, задача T111f8sg1).
 
 using System;
 using System.Collections.Generic;
