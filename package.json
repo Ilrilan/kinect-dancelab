@@ -8,7 +8,7 @@
     "lint": "eslint tools",
     "format": "prettier --write \"tools/**/*.ts\"",
     "format:check": "prettier --check \"tools/**/*.ts\"",
-    "test": "node --test tools/capture_report/report.test.ts tools/capture_report/scene.test.ts tools/capture_report/run_io.test.ts tools/capture_report/noise.test.ts tools/capture_report/geometry.test.ts tools/capture_report/planes.test.ts tools/capture_report/cloud.test.ts tools/capture_report/analyze.test.ts",
+    "test": "node --test tools/capture_report/report.test.ts tools/capture_report/scene.test.ts tools/capture_report/run_io.test.ts tools/capture_report/noise.test.ts tools/capture_report/geometry.test.ts tools/capture_report/planes.test.ts tools/capture_report/cloud.test.ts tools/capture_report/analyze.test.ts tools/capture_report/metrics.test.ts tools/capture_report/anatomy.test.ts tools/capture_report/format.test.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "devDependencies": {
