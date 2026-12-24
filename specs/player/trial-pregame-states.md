@@ -1,11 +1,11 @@
 # Player: внутренние шаги экранов до игры в таблице переходов
 
-> Status: draft
+> Status: realisation
 > Parent: [trial-architecture.md](trial-architecture.md) (задача T111f4)
 
 Внутренние шаги экранов до игры (стадии настройки сцены, точки быстрой проверки, шаги обучения, страницы настроек и полосы параметров, ряд второго ракурса, ситуации входа, происхождение списков профилей и редактора) описаны именованными шагами экранов в таблице переходов. Строки-мосты сняты: каждую команду экрана ведёт строка таблицы, а переходы по часам, решателю сцены и трекерам идут событиями с источником `Program`. Поведение игры сохраняется.
 
-Сценарии поведения: существующие, новых нет: [trial-scene.md](trial-scene.md), [trial-duel.md](trial-duel.md), [trial-gesture-menu.md](trial-gesture-menu.md), [trial-settings.md](trial-settings.md), [trial.md](trial.md), [trial-dance-flow.md](trial-dance-flow.md) (S106). Проект контракта составлен ведущим проекта 25.12.2026 по семи разведкам кода (`knowledge/status/reports/facts-t111f4-bridges.md`, `facts-t111f4-scene.md`, `facts-t111f4-tutorial-settings.md`, `facts-t111f4-login-profiles.md`, `facts-t111f4-mechanism.md`, `facts-t111f4-paths2.md`, `facts-t111f4-login-states.md`) с решениями по умолчанию, показан владельцу и до разбивки на задачи разбирается архитектурным критиком.
+Сценарии поведения: существующие, новых нет: [trial-scene.md](trial-scene.md), [trial-duel.md](trial-duel.md), [trial-gesture-menu.md](trial-gesture-menu.md), [trial-settings.md](trial-settings.md), [trial.md](trial.md), [trial-dance-flow.md](trial-dance-flow.md) (S106). Проект контракта составлен ведущим проекта 25.12.2026 по семи разведкам кода (`knowledge/status/reports/facts-t111f4-bridges.md`, `facts-t111f4-scene.md`, `facts-t111f4-tutorial-settings.md`, `facts-t111f4-login-profiles.md`, `facts-t111f4-mechanism.md`, `facts-t111f4-paths2.md`, `facts-t111f4-login-states.md`) с решениями по умолчанию, показан владельцу; разобран архитектурным критиком 25.12.2026 (`knowledge/status/reports/arch-critic-pregame-states.md`, вердикт «принять с замечаниями»): пять обязательных правок внесены, замечания задачам вынесены в раздел «Требования к задачам и брифам».
 
 ---
 
@@ -13,12 +13,12 @@
 
 Шаг экрана это `FlowState.Step` при `Stage.PreGame`; в журнале состояние пишется `PreGame.<Экран>.<Шаг>`, экран без шагов пишется как прежде (`PreGame.Styles`). Правила родительского контракта действуют все; ниже только то, что добавляется.
 
-1. Линза читает шаг. Вне ступени `Play` координатор перед командой читает у окна не только экран, но и шаг: читатель шага регистрирует семейство экрана в своём файле окна (`MainWindow.Flow.<семейство>.cs`), читатель берёт шаг из данных фичи или вида, которые уже есть (стадия настройки, номер точки, шаг обучения, страница, состояние ряда, ситуация входа). Экран без читателя даёт пустой шаг. События «состояние изменилось» нет и не заводится: автомат следует за окном, как и прежде.
+1. Линза читает шаг. Вне ступени `Play` координатор перед командой читает у окна не только экран, но и шаг: читатель шага регистрирует семейство экрана в своём файле окна (`MainWindow.Flow.<семейство>.cs`), читатель берёт шаг из данных фичи или вида, которые уже есть (стадия настройки, номер точки, шаг обучения, страница, состояние ряда, ситуация входа). Экран без читателя даёт пустой шаг. События «состояние изменилось» нет и не заводится: автомат следует за окном, как и прежде. Источник истины один: вне ступени `Play` это данные фичи и вида, автомат их проекция; строки ведут команды, а не данные. Чтение экрана и шага остаётся временной линзой родительского контракта: задача T111f5d снимает её вместе с последним писателем экранов, и тогда шаги читаются у автомата. Читатели шага пользуются только объявленными поверхностями фич и вида, закрытых полей не трогают.
 2. Клетки экрана и клетки шага. Строка, объявленная для экрана (пустой шаг), действует на каждом шаге этого экрана. Строка, объявленная для шага, заменяет на этом шаге клетку экрана с тем же ключом. Сборщик таблицы копирует клетки экрана в каждый шаг экрана при сборке, машина и координатор не меняются.
 3. Сверка исхода у всех строк. Мостов в таблице нет, поэтому после каждого действия линза должна читать цель строки целиком (экран и шаг); расхождение даёт окончание «; окно осталось: <имя>», как сегодня.
-4. События до игры. Новые виды команд с единственным источником `Program`: `Elapsed` (истекли часы шага: выдержка на месте, пауза круга, показ итога), `SceneSolved` (решатель полной настройки вычислил исход), `SceneCheckPoint` (принята точка быстрой проверки), `TutorialStepDone` (жест шага обучения выполнен верно), `RitualOutcome` (счёт входа сменил фазу или исход). Событие `StopPoseFired` используется повторно на шаге обучения «Стоп». Данные события едут в `TargetId` (исход решателя, номер точки, имя исхода счёта), условия строк их читают. Фича подаёт событие через узкую поверхность по образцу `IAttemptFlow`; источники ввода подать эти виды не могут.
+4. События до игры. Новые виды команд с единственным источником `Program`: `Elapsed` (истекли часы шага: выдержка на месте, пауза круга, показ итога), `SceneSolved` (решатель полной настройки вычислил исход), `SceneCheckPoint` (принята точка быстрой проверки), `TutorialStepDone` (жест шага обучения выполнен верно), `LoginOutcome` (счёт входа сменил фазу или исход, тела входа вдвоём пропали из кадра). Событие `StopPoseFired` используется повторно на шаге обучения «Стоп». Данные события едут в `TargetId` (исход решателя, номер точки, имя исхода счёта), условия строк их читают. Фича подаёт событие через узкую поверхность по образцу `IAttemptFlow`; источники ввода подать эти виды не могут. Любая смена данных шага, случившаяся без команды (часы, решатель, трекеры), подаётся событием в том же методе, который меняет данные.
 5. Действия это существующие методы фич и вида. Каждое действие оставляет окно на шаге-цели строки. Тело действия не пишет шаг автомата. Там, где тело прежде выбирало путь по данным, у строки есть варианты с условиями, и условие с действием читают одни данные через общий именованный предикат.
-6. Строки «тот же шаг». На ступени до игры строка, ведущая из шага в тот же шаг, допустима: действие меняет только данные внутри экрана (вкладку, страницу, вопрос места, закрепление профиля за местом). Так сегодня работают строки «тот же экран». Правило «клеток „тот же шаг“ нет» относится к выбору шага хода танца и здесь не нарушается: цель у варианта одна.
+6. Строки «тот же шаг». На ступени до игры строка, ведущая из шага в тот же шаг, допустима: действие меняет только данные внутри экрана (вкладку, страницу, вопрос места, закрепление профиля за местом). Так сегодня работают строки «тот же экран». Правило «клеток „тот же шаг“ нет» относится к выбору шага хода танца и здесь не нарушается: цель у варианта одна. Граница: в строке «тот же шаг» цель названа явно; действие меняет только данные внутри экрана или подаёт следующую команду, но не показывает другой экран и не выбирает экран по флагам.
 7. Ответы головой. Пары ответов вида (`HeadAnswer`) на экранах входа, проверки сцены, параметров сцены, настройки сцены и настроек снимаются: кивок это команда `Confirm`, покачивание это команда `Cancel`, их ведут строки таблицы. На экране без ответа строки для команды нет, команда ничего не делает.
 8. Вход вдвоём по местам. Правило ответов мест остаётся чистой функцией ядра (`DanceLoginAnswers.Decide`) и таблицей не дублируется. Исходы трекеров места (кивок и покачивание тела своего места) и голосовой ответ без места фича пропускает через правило и подаёт результат теми же командами, что кнопки места: «Играть вдвоём» (`Duo.Play`), «Войти одному» (`Duo.Solo:<место>`), «Это я» (`Duo.SlotAccept:<место>`), «Выбрать профиль» (`Duo.SlotProfile:<место>`), «Новый профиль» (`Duo.SlotNewProfile:<место>`), вопрос «войти одному?» (`Duo.AskSolo:<место>`, только источник `Program`). Виды мест, флаги вопросов и закреплённые профили остаются данными фичи.
 
@@ -69,7 +69,7 @@
 
 ## Таблица переходов
 
-Запись «A → B» в колонке цели: шаг-цель на том же экране. «Вход» в колонке цели: варианты после входа игрока: условие `TutorialDue` ведёт на Tutorial, условие `SceneCheckNoScreen` на SceneCheck.NoScreen, условие `SceneCheckWanted` на SceneCheck.Point1, иначе Menu.
+Запись «A → B» в колонке цели: шаг-цель на том же экране. «Вход» в колонке цели: запись четырёх вариантов после входа игрока, которую сборщик таблицы разворачивает в четыре строки в заданном порядке (условие `TutorialDue` ведёт на Tutorial, `SceneCheckNoScreen` на SceneCheck.NoScreen, `SceneCheckWanted` на SceneCheck.Point1, безусловная на Menu идёт последней); в собранной таблице это четыре настоящие строки, у каждой ровно одна цель.
 
 ### Настройка сцены (экран SceneSetup)
 
@@ -131,6 +131,7 @@
 | Height | Press SceneParams.HeightDown, HeightUp, HeightBySensor | | Height | одноимённые действия (T111f5d2zE) |
 | Diagonal | Press SceneParams.DiagonalStep:<ступень> | | Diagonal | одноимённое действие |
 | Diagonal, Height | Press SceneParams.Save | | тот же шаг | SceneParams.Save |
+| любой | Cancel | | Menu | ShowMenu |
 | любой | Back | | Menu | HeaderBack |
 
 ### Обучение (экран Tutorial)
@@ -182,19 +183,25 @@
 | Profiles.DuoSlot | Press Profile.New | | ProfileEdit.DuoNew | Profiles.NewForPlace |
 | Profiles.DuoSlot | Press Profile.Card:<id> | | Profile.DuoSlot | Profiles.Open |
 | Profiles.Remeasure | Back, Cancel, Press Profile.Close | | Profile.Plain | Profiles.Close |
+| Profiles.Remeasure | Press Profile.Card:<id> | TutorialDue, иначе | Tutorial, Menu | Profiles.Select |
 | Profile.Plain | Press Profile.Select:<id> | | Вход | Profiles.Select |
 | Profile.Plain | Press Ritual.RemeasureMeasures | | Login.Remeasure | Login.Remeasure |
 | Profile.DuoSlot | Press Profile.Select:<id> | | Login.Duo | Profiles.SelectForPlace |
+| Profile (оба шага) | Cancel | | Profiles (тот же шаг списка, откуда открыты) | ProfileBack |
 | Profile (оба шага) | Back | | Profiles (тот же шаг списка, откуда открыты) | HeaderBack |
 | ProfileEdit.New | Press Profile.Save | TutorialDue, иначе | Tutorial, Menu | Profile.Create |
-| ProfileEdit.New | Press Profile.EditCancel, Back | | Login | Profiles.Close |
+| ProfileEdit.New | Press Profile.EditCancel, Cancel, Back | | Login | Profiles.Close |
 | ProfileEdit.DuoNew | Press Profile.Save | | Login.Duo | Profile.CreateForPlace |
-| ProfileEdit.DuoNew | Press Profile.EditCancel, Back | | Login.Duo | Profiles.Close |
+| ProfileEdit.DuoNew | Press Profile.EditCancel, Cancel, Back | | Login.Duo | Profiles.Close |
 | ProfileEdit.NewFromList | Press Profile.Save | TutorialDue, иначе | Tutorial, Menu | Profile.Create |
-| ProfileEdit.NewFromList | Press Profile.EditCancel, Back | | Profiles.Plain | ProfileEdit.Cancel |
+| ProfileEdit.NewFromList | Press Profile.EditCancel, Cancel, Back | | Profiles.Plain | ProfileEdit.Cancel |
 | ProfileEdit.Edit | Press Profile.Save | | Profile.Plain | ProfileEdit.ApplyEdit |
-| ProfileEdit.Edit | Press Profile.EditCancel, Back | | Profile.Plain | ProfileEdit.Cancel |
-| ProfileEdit (все шаги) | Press Profile.Colours:<n>, Profile.Open и прочие клетки экрана | | как сегодня | как сегодня |
+| ProfileEdit.Edit | Press Profile.EditCancel, Cancel, Back | | Profile.Plain | ProfileEdit.Cancel |
+| ProfileEdit (все шаги) | Press Profile.Colours | | ProfileColours | Profile.Colours |
+| ProfileColours | Press Profile.Colour:<n> | | ProfileEdit (тот же шаг) | Profile.Colour |
+| ProfileColours | Cancel, Back | | ProfileEdit (тот же шаг) | ShowProfileEdit, HeaderBack |
+| ProfileEdit (все шаги) | Press Profile.Open | | Profiles (шаг по данным читателя) | Profile.Open |
+| ProfileEdit (все шаги) | Press Ritual.RemeasureMeasures | | Login.Remeasure | Login.Remeasure |
 
 Создание профиля быструю проверку сцены не открывает (как сегодня: `CreateProfile` зовёт `ApplyProfiles` без `OpenSceneCheckAfterLogin`). Условие `ProfilesReturn<Экран>` читает адрес возврата списка (`ProfileReturnScreen`); адрес остаётся данным вида, автомат стека возврата не ведёт.
 
@@ -210,8 +217,10 @@
 | PreviewOffer | Press Preview.Dance | | Play.Countdown | Record.Dance |
 | PreviewDone | Press PreviewDone.Dance | GateWanted | Play.WaitStartPose | Record.Dance |
 | PreviewDone | Press PreviewDone.Dance | | Play.Countdown | Record.Dance |
-| PreviewDone | Press PreviewDone.Library | | Menu | как сегодня |
+| PreviewDone | Press PreviewDone.Library | | Menu | PreviewDone.Library |
+| PreviewOffer, PreviewDone | Cancel | | Record | CardBack |
 | PreviewOffer, PreviewDone | Back | | Record | HeaderBack |
+| Record | Press Players.Count:<n> | | Record | Players.SetCount |
 
 Условие `GateWanted` то же, что на ступени Play (сенсорная сессия или её суррогат). Программная запись шага внутри старта попытки (`NoteProgram`) остаётся: она пишет тот же шаг, что и строка, и меняет только лишнюю строку `flow`.
 
@@ -221,10 +230,14 @@
 |---|---|---|---|---|
 | Question | Confirm, Press Duo.Confirm | | Login.Duo | Login.DuoYes |
 | Question | Cancel, Press Duo.Decline | | Login.Counting | Login.DuoNo |
-| Counting | RitualOutcome | RitualRestart | Login.Counting | Login.RitualRestart |
-| Counting | RitualOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
-| Counting | RitualOutcome | RitualTimedOutKnown, RitualTimedOutSuggest, RitualTimedOutNone | Login.TimedOut.Known, TimedOut.Suggest, TimedOut.None | Login.RitualResult |
-| Counting | RitualOutcome | RitualGreet | Вход | Login.Enter |
+| Counting | LoginOutcome | RitualRestart | Login.Counting | Login.RitualRestart |
+| Counting | LoginOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
+| Counting | LoginOutcome | RitualTimedOutKnown, RitualTimedOutSuggest, RitualTimedOutNone | Login.TimedOut.Known, TimedOut.Suggest, TimedOut.None | Login.RitualResult |
+| Counting | LoginOutcome | RitualGreet | Вход | Login.Enter |
+| Question | LoginOutcome | RitualRestart | Login.Question | Login.RitualRestart |
+| Question | LoginOutcome | RitualGreet | Вход | Login.Enter |
+| Question | LoginOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
+| Question | LoginOutcome | RitualTimedOutKnown, RitualTimedOutSuggest, RitualTimedOutNone | Login.TimedOut.Known, TimedOut.Suggest, TimedOut.None | Login.RitualResult |
 | Counting, Question | Press Duo.Join | | Login.Duo | Login.DuoYes |
 | NoSensor | Press Login.PickProfile | | Profiles.FromLogin | Profiles.Open |
 | Done.Known | Confirm, Press Login.ThisIsMe | | Вход | Login.Enter |
@@ -238,8 +251,9 @@
 | TimedOut.Suggest | Cancel, Press Login.PickProfile | | Profiles.FromLogin | Profiles.Open |
 | TimedOut.None | Confirm, Cancel, Press Login.PickProfile | | Profiles.FromLogin | Profiles.Open |
 | Done и TimedOut (шесть шагов) | Press Duo.Join | | Login.Duo | Login.DuoYes |
+| Remeasure | Press Login.PickProfile | | Profiles.Remeasure | Profiles.Open |
 | Remeasure | Press Profile.Close | | Profile.Plain | Profiles.Close |
-| Remeasure | RitualOutcome | RitualRemeasured | Profile.Plain | Login.RemeasureDone |
+| Remeasure | LoginOutcome | RitualRemeasured | Profile.Plain | Login.RemeasureDone |
 | Login.Duo | Press Duo.SlotAccept:<место> | | Login.Duo | Duo.AcceptSuggested |
 | Login.Duo | Press Duo.SlotProfile:<место> | | Profiles.DuoSlot | Duo.ChooseProfile |
 | Login.Duo | Press Duo.SlotNewProfile:<место> | | ProfileEdit.DuoNew | Duo.NewProfile |
@@ -248,7 +262,7 @@
 | Login.Duo | Press Duo.AskSolo:<место> (Program) | | Login.Duo | Duo.AskSolo |
 | Login.Duo | Confirm (голос «да») | | Login.Duo | Duo.VoiceYes |
 | Login.Duo | Cancel (голос «нет») | | Login.Duo | Duo.VoiceNo |
-| Login.Duo | RitualOutcome | RitualBodiesLost | Login.Counting | Login.DuoLost |
+| Login.Duo | LoginOutcome | RitualBodiesLost | Login.Counting | Login.DuoLost |
 
 `Duo.VoiceYes` и `Duo.VoiceNo` применяют правило ответов к ответу без места и подают команду результата с источником `Program`; вторая команда ждёт конца перехода в очереди координатора. Правило вернуло «нет действия»: вопрос места снимается, команда не подаётся. Вход одним (`Duo.EnterSolo`) и вход вдвоём (`Duo.Enter`) читают данные мест, как сегодня `EnterSolo` и `EnterDuo`.
 
@@ -273,6 +287,16 @@
 
 Действия названы по эффекту и зовут существующие методы: фич (`SceneSetupFeature`, `SceneCheckFeature`, `TutorialFeature`, `ProfilesFeature`, `LoginFeature`, `RecordCardFeature`) и вида (`PreGameChrome`), а также методы окна, где их зовут сегодняшние регистрации. Действие `Tutorial.Step` получает шаг-цель из строки. Действия `Profiles.Close`, `ProfileEdit.Cancel` и `HeaderBack` зовут тот же `GoBack` окна, что сегодня. Действия входа (`Login.Enter`, `Duo.EnterSolo`, `Duo.Enter`) после `ApplyProfiles` и `Show(Menu)` зовут `OpenSceneCheckAfterLogin`, как сегодня.
 
+## Требования к задачам и брифам
+
+1. Действие берёт цель показа из `step.To`, прежний шаг (если нужен) из `step.From` и не читает состояние автомата: после перехода там уже целевой шаг (урок `knowledge/zettel/flow-step-before-action.md`). Сегодня ветвятся сами и переводятся на строки с условиями: старт попытки (`RecordCardFeature`, `AttemptFeature.StartAttempt`), применение профилей и закрытие списка (`ProfilesFeature`), отмена редактора (`PreGameChrome`), решатель настройки (`MainWindow.Solver.cs`), ответы мест (`LoginFeature`).
+2. Ветвь по данным, сводимым к шагу, снимается строкой с условием; условие и действие читают один именованный предикат. Ветвь по данным, не сводимым к шагу (профиля нет, носитель не открыт), остаётся в теле.
+3. Решатель настройки подаёт `SceneSolved` с исходом в `TargetId` и не зовёт начала шагов сам; тики часов подают `Elapsed`; каждый писатель данных шага подаёт событие в том же методе.
+4. Детекторы в задачах: тест окна перечисляет все достижимые шаги читателей и требует строки для видимых команд; читатель шага заявляет `PreGameSteps.Has(экран, шаг)`; в новых файлах `MainWindow.Flow.<семейство>.cs` нет обращений к закрытым полям вида и фич.
+5. Регистрации действий и условий семьи кладутся в файл семьи `MainWindow.Flow.<семейство>.cs` (правило «регистрации в MainWindow.Input.cs» на этот этап читается так); файл `MainWindow.Input.cs` правят только задачи a, b и k.
+6. Задачи входа делят файлы: задача i раньше задачи j; j режется на две части, если исполнитель не укладывается в бюджет.
+7. Условия исхода счёта опираются на одну чистую функцию ядра (исход и совпадение лежат в `TargetId` и данных), условия остаются тонкими обёртками. Семейство `ProfilesReturn<Экран>` регистрируется одним циклом по перечислению `PreGameScreen`.
+
 ## Контракт
 
 Контракт вводится в составе родительского контракта автомата состояний (подтверждён владельцем 22.12.2026, задача T111f4), решения по умолчанию показаны владельцу 25.12.2026.
@@ -281,15 +305,15 @@
 
 - `PreGameSteps`: имена шагов по семействам (частичные файлы `PreGameSteps.<семейство>.cs`), `Of(screen)` даёт шаги экрана, `Has(screen, step)`.
 - Сборщик таблицы: после слияния семейств клетки экрана копируются в каждый шаг экрана, клетки шага заменяют клетки с тем же ключом; повтор ключа внутри одного шага даёт ошибку сборки. `FlowMachine`, `FlowKey`, `FlowEdge` без изменений, кроме снятия свойства `Bridge` в конце.
-- `CommandKind` дополнен видами-событиями `Elapsed`, `SceneSolved`, `SceneCheckPoint`, `TutorialStepDone`, `RitualOutcome`; `UserInput` принимает их только с источником `Program`.
+- `CommandKind` дополнен видами-событиями `Elapsed`, `SceneSolved`, `SceneCheckPoint`, `TutorialStepDone`, `LoginOutcome`; `UserInput` принимает их только с источником `Program`.
 - Новые цели: `Login.PickProfile` (T111f5d2zE), `Duo.AskSolo:` со строителем `DuoAskSolo(side)`.
 - Строки-мосты сняты все: помощник `BridgeCell`, пометка строк `Legacy…` и сами имена `Legacy…` исчезают из таблицы.
 
 ### Окно (`tools/player_trial`)
 
 - Линза (`ReadFlowState`) вне ступени `Play` возвращает `FlowState.PreGame(экран, шаг)`; читатели шага регистрируются семействами.
-- Поверхность подачи событий `IPreGameFlow` (объявлена в ядре потока рядом с `AttemptFlow`, реализует окно, передаётся фичам в конструкторах): `Emit(CommandKind kind, string? targetId)`.
-- Фичи подают события в точках, где сегодня меняют стадию или шаг сами: решатель настройки (исход в данных, событие `SceneSolved`), тики настройки, проверки и обучения (`Elapsed`, `SceneCheckPoint`, `TutorialStepDone`, `StopPoseFired`), шаг счёта входа и тик входа вдвоём (`RitualOutcome`), обработчики жестов обучения (`TutorialStepDone`).
+- Поверхность подачи событий `IPreGameFlow` (объявлена в файле `tools/player_trial/Flow/PreGameFlow.cs` рядом с `AttemptFlow`, реализует окно классом `PreGameFlow`, передаётся фичам в конструкторах): `Emit(CommandKind kind, string? targetId)`.
+- Фичи подают события в точках, где сегодня меняют стадию или шаг сами: решатель настройки (исход в данных, событие `SceneSolved`), тики настройки, проверки и обучения (`Elapsed`, `SceneCheckPoint`, `TutorialStepDone`, `StopPoseFired`), шаг счёта входа и тик входа вдвоём (`LoginOutcome`), обработчики жестов обучения (`TutorialStepDone`).
 - Пар вида `HeadAnswer`, `AnswerHead` и обёртки `CancelRow`, `ResumeRow` снимаются вместе с последним читателем.
 - `KeyboardInput`: `Space` и `R` вне ступени `Play` остаются у окна (не команды экранов до игры).
 - `GestureInput`, `VoiceInput`, `PointerInput` не меняются: кивок и покачивание уже идут командами `Confirm` и `Cancel`.
@@ -303,6 +327,8 @@
 
 - Ранний кивок на шаге `SceneSetup.AccuracyLow` (первые 1,5 с) пишет строку отказа в журнале; раньше он проходил молча. На экране ничего не меняется.
 - Нажатие «Старт» на карточке без записи даёт окончание «окно осталось»; из окна кнопки в этом состоянии нет.
+- Голосовой ответ на входе вдвоём пишет в журнале две строки `flow`: ответ без места и команда результата.
+- Смена ситуации входа по числу людей в кадре (второй человек появился или ушёл) идёт без события: автомат догоняет окно правилом границы при следующей команде.
 
 ### Out of scope
 
@@ -313,13 +339,13 @@
 
 ### Вопросы владельцу (не блокируют: принято «сохранить как есть»)
 
-- Строки «тот же шаг» на ступени до игры допущены для смен данных внутри экрана. Согласны ли вы с таким чтением правила «клеток „тот же шаг“ нет»?
+- Строки «тот же шаг» на ступени до игры допущены для смен данных внутри экрана. Согласны ли вы с таким чтением правила «клеток „тот же шаг“ нет»? Решение записывается в `specs/decisions.md`.
 - Ответы мест входа вдвоём (кивок и покачивание тела своего места) идут через таблицу теми же командами, что кнопки места, а адресат остаётся за правилом ядра. Нужно ли, чтобы журнал писал ответ места отдельной строкой до команды?
 
 ## Tasks
 
 - [ ] T111f4a Ядро: шаги экранов (`PreGameSteps`), копирование клеток экрана в шаги, виды-события, тесты ядра. Строк не меняет.
-- [ ] T111f4b Окно: линза с шагом, читатели шага (пока пустые), поверхность `IPreGameFlow`, проверки проводки. Поведение не меняется.
+- [ ] T111f4b Окно: линза с шагом, реестр читателей шага (пока пустые), поверхность `IPreGameFlow`, регистрации действий и условий семей в файлах `MainWindow.Flow.<семейство>.cs`, проверки проводки и детектор отставания шага. Поведение не меняется.
 - [ ] T111f4c Настройки, ряд ракурса, полоса параметров сцены: шаги и строки.
 - [ ] T111f4d Настройка сцены: семь шагов, событие решателя и часов.
 - [ ] T111f4e Быстрая проверка: шесть шагов.
@@ -327,5 +353,5 @@
 - [ ] T111f4g Профили и редактор: шаги происхождения, возврат списка условиями.
 - [ ] T111f4h Записи и показ: старт попытки строками с условиями.
 - [ ] T111f4i Вход соло и перезапись мерок.
-- [ ] T111f4j Вход вдвоём.
-- [ ] T111f4k Итог: пары ответов вида и обёртки сняты, мостов в таблице нет (тест), `BridgeCell` и свойство `Bridge` сняты, полный прогон.
+- [ ] T111f4j Вход вдвоём: часть 1, читатель шага Duo и строки кнопок места; часть 2, голос и ответы мест через правило ядра.
+- [ ] T111f4k Итог: пары ответов вида и обёртки `CancelRow`, `ResumeRow` сняты (шесть регистраций ступени `Play`, проходивших через обёртки, переписаны прямыми без смены поведения, прогоняются семейства координатора), мостов в таблице нет (тест), `BridgeCell` и свойство `Bridge` сняты, полный прогон.
