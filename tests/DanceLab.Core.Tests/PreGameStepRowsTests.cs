@@ -1,0 +1,182 @@
+// T111f4a: тесты ядра — копирование клеток экрана в шаги (specs/player/trial-pregame-states.md,
+// «Механизм», пункт 2): на каждом шаге все ключи строки экрана; строка шага, объявленная
+// семейством, заменяет клетку с тем же ключом только на этом шаге; ошибки сборки —
+// неизвестный шаг, шаг у экрана без шагов, экран с шагами без строки; у экранов без шагов
+// новых состояний нет; ступень Play — по-прежнему 14 состояний.
+
+using System;
+using System.Collections.Generic;
+using DanceLab.Core.Flow;
+using Xunit;
+
+namespace DanceLab.Core.Tests
+{
+    /// <summary>Ядро, Flow (T111f4a): разлив строк экранов в шаги (ExpandStepRows).</summary>
+    public class PreGameStepRowsTests
+    {
+        /// <summary>Синтетическая таблица из клеток «состояние → ключ → строка».</summary>
+        private static Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> Table(
+            params (FlowState State, FlowKey Key, FlowEdge Edge)[] cells)
+        {
+            var table = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>();
+            foreach (var cell in cells)
+            {
+                if (!table.TryGetValue(cell.State, out var row))
+                {
+                    row = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>();
+                    table.Add(cell.State, row);
+                }
+
+                ((Dictionary<FlowKey, IReadOnlyList<FlowEdge>>)row).Add(cell.Key, new[] { cell.Edge });
+            }
+
+            return table;
+        }
+
+        /// <summary>(1) На настоящей таблице каждый шаг каждого экрана: все ключи строки
+        /// экрана есть в строке шага; сегодня семейства шаги не объявляют, поэтому строка
+        /// шага — точная копия (те же число и действия клеток).</summary>
+        [Fact]
+        public void RealTable_EveryStepRow_ContainsScreenRowKeys()
+        {
+            foreach (var pair in PreGameSteps.All)
+            {
+                var screen = FlowState.PreGame(pair.Key);
+                var screenRow = PlayerFlow.Table[screen];
+                foreach (var step in pair.Value)
+                {
+                    var stepRow = PlayerFlow.Table[PreGameSteps.State(pair.Key, step)];
+                    Assert.Equal(screenRow.Count, stepRow.Count);
+                    foreach (var key in screenRow.Keys)
+                    {
+                        Assert.True(stepRow.ContainsKey(key), screen.Name + "." + step + ": нет ключа " + key);
+                        Assert.Equal(screenRow[key], stepRow[key]);
+                    }
+                }
+            }
+        }
+
+        /// <summary>(2) Синтетическая таблица: клетка шага, объявленная семейством, заменяет
+        /// клетку экрана с тем же ключом только на этом шаге; соседний шаг и строка экрана
+        /// не тронуты; новый ключ шага добавлен только ему.</summary>
+        [Fact]
+        public void ExpandStepRows_StepRowReplacesCellOnlyOnThatStep()
+        {
+            var screen = FlowState.PreGame(PreGameScreen.Camera);
+            var confirm = new FlowKey(CommandKind.Confirm, null);
+            var cancel = new FlowKey(CommandKind.Cancel, null);
+            var pressScreen = new FlowKey(CommandKind.Press, "Test.A");
+            var main = PreGameSteps.State(PreGameScreen.Camera, "Main");
+            var second = PreGameSteps.State(PreGameScreen.Camera, "Second");
+            var pressExtra = new FlowKey(CommandKind.Press, "Test.MainExtra");
+            var table = Table(
+                (screen, confirm, new FlowEdge(null, FlowState.PreGame(PreGameScreen.Menu), "TestScreenConfirm")),
+                (screen, cancel, new FlowEdge(null, FlowState.PreGame(PreGameScreen.Menu), "TestScreenCancel")),
+                (screen, pressScreen, new FlowEdge(null, FlowState.PreGame(PreGameScreen.Records), "TestScreenPress")),
+                (main, confirm, new FlowEdge(null, FlowState.PreGame(PreGameScreen.Records), "TestStepConfirm")),
+                (main, pressExtra, new FlowEdge(null, second, "TestStepExtra")));
+
+            // сборщик разливает строки всех экранов с шагами: остальным даём пустые строки
+            foreach (var withSteps in PreGameSteps.All.Keys)
+            {
+                if (!table.ContainsKey(FlowState.PreGame(withSteps)))
+                {
+                    table.Add(
+                        FlowState.PreGame(withSteps),
+                        new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>());
+                }
+            }
+
+            PlayerFlow.ExpandStepRows(table);
+
+            // шаг Main: Confirm заменён клеткой шага, Cancel и Press экрана сохранены, новый ключ добавлен
+            Assert.Equal(4, table[main].Count);
+            Assert.Equal("TestStepConfirm", table[main][confirm][0].Action);
+            Assert.Equal("TestScreenCancel", table[main][cancel][0].Action);
+            Assert.Equal("TestScreenPress", table[main][pressScreen][0].Action);
+            Assert.Equal("TestStepExtra", table[main][pressExtra][0].Action);
+
+            // соседний шаг Second — точная копия строки экрана, чужой ключ Main не попал
+            Assert.Equal(3, table[second].Count);
+            Assert.Equal("TestScreenConfirm", table[second][confirm][0].Action);
+            Assert.Equal("TestScreenPress", table[second][pressScreen][0].Action);
+            Assert.False(table[second].ContainsKey(pressExtra));
+
+            // строка экрана осталась как была
+            Assert.Equal(3, table[screen].Count);
+            Assert.Equal("TestScreenConfirm", table[screen][confirm][0].Action);
+            Assert.Equal("TestScreenPress", table[screen][pressScreen][0].Action);
+        }
+
+        /// <summary>(3) Неизвестный шаг у экрана с шагами и шаг у экрана без шагов —
+        /// InvalidOperationException с именем состояния.</summary>
+        [Fact]
+        public void ExpandStepRows_UnknownStepOrStepOnSteplessScreen_Throws()
+        {
+            var unknown = Table(
+                (PreGameSteps.State(PreGameScreen.Camera, "Third"),
+                    new FlowKey(CommandKind.Confirm, null),
+                    new FlowEdge(null, FlowState.PreGame(PreGameScreen.Menu), "TestX")));
+            var error = Assert.Throws<InvalidOperationException>(() => PlayerFlow.ExpandStepRows(unknown));
+            Assert.Contains("PreGame.Camera.Third", error.Message, StringComparison.Ordinal);
+
+            var stepless = Table(
+                (PreGameSteps.State(PreGameScreen.Menu, "Main"),
+                    new FlowKey(CommandKind.Confirm, null),
+                    new FlowEdge(null, FlowState.PreGame(PreGameScreen.Menu), "TestX")));
+            error = Assert.Throws<InvalidOperationException>(() => PlayerFlow.ExpandStepRows(stepless));
+            Assert.Contains("PreGame.Menu.Main", error.Message, StringComparison.Ordinal);
+        }
+
+        /// <summary>(4) У экрана с шагами нет строки — InvalidOperationException с именем
+        /// состояния.</summary>
+        [Fact]
+        public void ExpandStepRows_ScreenWithStepsWithoutRow_Throws()
+        {
+            var table = Table(
+                (PreGameSteps.State(PreGameScreen.Camera, "Main"),
+                    new FlowKey(CommandKind.Confirm, null),
+                    new FlowEdge(null, FlowState.PreGame(PreGameScreen.Menu), "TestX")));
+
+            var error = Assert.Throws<InvalidOperationException>(() => PlayerFlow.ExpandStepRows(table));
+
+            Assert.Contains("PreGame.Camera", error.Message, StringComparison.Ordinal);
+        }
+
+        /// <summary>(5) На настоящей таблице: у экранов без шагов новых состояний нет,
+        /// на ступени Play по-прежнему 14 состояний.</summary>
+        [Fact]
+        public void RealTable_SteplessScreensHaveNoStepStates_PlayStill14()
+        {
+            var stepless = 0;
+            foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
+            {
+                if (PreGameSteps.Of(screen).Count > 0)
+                {
+                    continue;
+                }
+
+                stepless++;
+                foreach (var state in PlayerFlow.Table.Keys)
+                {
+                    Assert.False(
+                        state.Stage == Stage.PreGame && state.Screen == screen && !string.IsNullOrEmpty(state.Step),
+                        "лишнее состояние: " + state.Name);
+                }
+            }
+
+            Assert.Equal(14, stepless);
+
+            var playStates = 0;
+            foreach (var state in PlayerFlow.Table.Keys)
+            {
+                if (state.Stage == Stage.Play)
+                {
+                    playStates++;
+                }
+            }
+
+            Assert.Equal(14, playStates);
+        }
+    }
+}

@@ -109,14 +109,20 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Targets.CameraPickPrefix, edge.Action);
         }
 
-        /// <summary>(4) Старые мосты: все 14 строк с именем действия Legacy… несут Bridge,
-        /// других строк с Legacy в таблице нет.</summary>
+        /// <summary>(4) Старые мосты: на состояниях с пустым шагом все 14 строк с именем
+        /// действия Legacy… несут Bridge, других таких строк нет; на шагах лежат копии
+        /// строк экрана (T111f4a).</summary>
         [Fact]
         public void LegacyRows_CarryBridge()
         {
             var legacyRows = 0;
             foreach (var stateRow in PlayerFlow.Table)
             {
+                if (!string.IsNullOrEmpty(stateRow.Key.Step))
+                {
+                    continue; // шаги — копии строк экрана (T111f4a)
+                }
+
                 foreach (var edges in stateRow.Value.Values)
                 {
                     foreach (var edge in edges)
@@ -137,15 +143,15 @@ namespace DanceLab.Core.Tests
 
         /// <summary>(5) У прочих строк экранов до игры Bridge нет (Confirm/Cancel/Back
         /// без Legacy и Press-клетки, ведущие на другой экран); строки Legacy… проверяет
-        /// факт 4.</summary>
+        /// факт 4; на шагах копии строк экрана (T111f4a), их проверяет факт 2.</summary>
         [Fact]
         public void OtherPreGameRows_NoBridge()
         {
             foreach (var stateRow in PlayerFlow.Table)
             {
-                if (stateRow.Key.Stage != Stage.PreGame)
+                if (stateRow.Key.Stage != Stage.PreGame || !string.IsNullOrEmpty(stateRow.Key.Step))
                 {
-                    continue;
+                    continue; // шаги — копии строк экрана (T111f4a)
                 }
 
                 foreach (var cell in stateRow.Value)
@@ -168,15 +174,21 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(6) Всюду в таблице помеченных строк ровно 29: 15 мостов пути и
-        /// 14 старых мостов Legacy…; числа ключей и вариантов не меняются.</summary>
+        /// <summary>(6) Помеченных строк ровно 29 на состояниях с пустым шагом: 15 мостов
+        /// пути и 14 старых мостов Legacy…; на шагах лежат копии тех же строк (T111f4a),
+        /// числа ключей и вариантов не меняются.</summary>
         [Fact]
         public void WholeTable_MarkedRows_Are29()
         {
             var marked = 0;
-            foreach (var edges in PlayerFlow.Table.Values)
+            foreach (var stateRow in PlayerFlow.Table)
             {
-                foreach (var list in edges.Values)
+                if (!string.IsNullOrEmpty(stateRow.Key.Step))
+                {
+                    continue; // шаги — копии строк экрана (T111f4a)
+                }
+
+                foreach (var list in stateRow.Value.Values)
                 {
                     foreach (var edge in list)
                     {

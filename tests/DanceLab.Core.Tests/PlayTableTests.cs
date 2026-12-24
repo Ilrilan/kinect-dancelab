@@ -52,15 +52,15 @@ namespace DanceLab.Core.Tests
                 + "; лишние: " + string.Join("; ", actualSorted.Except(expectedSorted)));
         }
 
-        /// <summary>(б) Числа: 38 состояний — 24 экрана до игры и 14 шагов (корень ступени
-        /// Play снят T111f3b0); 38 ключей таблицы: 37 стало 38 — у Menu появилась строка Press
-        /// строк до игры пяти семейств (T111f5d2a2); каждый из 14 шагов — ключ таблицы и входит
-        /// в States.</summary>
+        /// <summary>(б) Числа: 86 состояний — 24 экрана до игры, 48 шагов экранов до игры
+        /// (T111f4a) и 14 шагов ступени Play (корень снят T111f3b0); 86 ключей таблицы:
+        /// было 38 — +48 состояний шагов экранов до игры (T111f4a); каждый из 14 шагов —
+        /// ключ таблицы и входит в States.</summary>
         [Fact]
-        public void Counts_38States_37TableKeys_14StepsPresent()
+        public void Counts_86States_86TableKeys_14StepsPresent()
         {
-            Assert.Equal(38, PlayerFlow.States.Count);
-            Assert.Equal(38, PlayerFlow.Table.Count); // было 37: +1 строка Menu, клетки Press пяти семейств (T111f5d2a2)
+            Assert.Equal(86, PlayerFlow.States.Count); // было 38: +48 шагов экранов до игры (T111f4a)
+            Assert.Equal(86, PlayerFlow.Table.Count); // было 38: +48 состояний шагов экранов до игры (T111f4a)
             foreach (var step in PlaySteps.All)
             {
                 var state = PlaySteps.State(step);

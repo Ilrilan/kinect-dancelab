@@ -134,6 +134,53 @@ namespace DanceLab.View.Tests
             Assert.Empty(marshaled);
         }
 
+        /// <summary>(T111f4) Пять видов-событий до игры: от Program доходят до раковины,
+        /// от Gesture, Voice, Pointer, Keyboard — ArgumentException, в раковину и маршалер
+        /// ничего не уходит.</summary>
+        [Fact]
+        public void Submit_PreGameEvents_ProgramReachesSink_InputSourcesThrow()
+        {
+            var kinds = new[]
+            {
+                CommandKind.Elapsed,
+                CommandKind.SceneSolved,
+                CommandKind.SceneCheckPoint,
+                CommandKind.TutorialStepDone,
+                CommandKind.LoginOutcome,
+            };
+            var commands = new List<FlowCommand>();
+            var input = new UserInput(commands.Add, action => action(), new InputOptions());
+
+            foreach (var kind in kinds)
+            {
+                input.Submit(new FlowCommand(kind, null, FlowSource.Program));
+            }
+
+            Assert.Equal(5, commands.Count);
+            Assert.Equal(
+                kinds,
+                new[] { commands[0].Kind, commands[1].Kind, commands[2].Kind, commands[3].Kind, commands[4].Kind });
+
+            var marshaled = new List<Action>();
+            var rejected = new UserInput(commands.Add, marshaled.Add, new InputOptions());
+            foreach (var kind in kinds)
+            {
+                foreach (var source in new[]
+                         {
+                             FlowSource.Gesture,
+                             FlowSource.Voice,
+                             FlowSource.Pointer,
+                             FlowSource.Keyboard,
+                         })
+                {
+                    Assert.Throws<ArgumentException>(() => rejected.Submit(new FlowCommand(kind, null, source)));
+                }
+            }
+
+            Assert.Equal(5, commands.Count); // от источников ввода новых команд не добавилось
+            Assert.Empty(marshaled);
+        }
+
         /// <summary>На каждую команду маршалер зван ровно один раз; раковина не звана, пока
         /// маршалер не исполнил переданное действие.</summary>
         [Fact]

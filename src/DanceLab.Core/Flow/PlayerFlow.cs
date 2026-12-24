@@ -21,7 +21,10 @@
 // Retry остаётся в CommandKind для шагов настройки сцены (отдельная задача), строк в
 // таблице нет. Изменение trial-architecture-change.md, этап A (задача A1): на каждый ключ
 // — упорядоченный список вариантов строк, применяемая строка идёт первой; на этапе A
-// каждый ключ держит ровно один вариант с пустым условием.
+// каждый ключ держит ровно один вариант с пустым условием. Шаги экранов до игры
+// (T111f4, specs/player/trial-pregame-states.md): строка экрана копируется в каждый
+// его шаг при сборке; строка шага, объявленная семейством, заменяет клетку экрана
+// с тем же ключом (ExpandStepRows, PlayerFlow.PreGameSteps.cs).
 
 namespace DanceLab.Core.Flow
 {
@@ -90,6 +93,10 @@ namespace DanceLab.Core.Flow
                 }
             }
 
+            // шаги экранов до игры (T111f4a): копия строки экрана в каждый шаг, поверх —
+            // клетки шага, объявленные семействами
+            ExpandStepRows(table);
+
             foreach (var pair in PlayRows)
             {
                 table.Add(pair.Key, pair.Value);
@@ -116,9 +123,10 @@ namespace DanceLab.Core.Flow
         /// изменения (trial-architecture-change.md) список пуст.</summary>
         public static IReadOnlyList<string> Guards { get; }
 
-        /// <summary>Все состояния уровня экранов: 24 экрана до игры с пустым шагом и
-        /// 14 именованных шагов ступени Play (корня у ступени Play больше нет, T111f3b0);
-        /// собираются по всем частям таблицы, состояния без строк тоже (Menu).</summary>
+        /// <summary>Все состояния уровня экранов: 24 экрана до игры с пустым шагом, 48 шагов
+        /// экранов с шагами (T111f4a) и 14 именованных шагов ступени Play (корня у ступени
+        /// Play больше нет, T111f3b0); собираются по ключам собранной таблицы, состояния
+        /// без строк тоже (Menu).</summary>
         public static IReadOnlyList<FlowState> States { get; }
 
         // Состояния без строк: Menu — ключом таблицы не является (шапка файла).
@@ -127,8 +135,7 @@ namespace DanceLab.Core.Flow
         private static IReadOnlyList<FlowState> CollectStates()
         {
             var states = new List<FlowState>();
-            AppendKeys(states, ScreensRows);
-            AppendKeys(states, PlayRows);
+            AppendKeys(states, TableData);
             foreach (var state in RowlessStates)
             {
                 if (!states.Contains(state))

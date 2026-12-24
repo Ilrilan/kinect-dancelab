@@ -241,15 +241,16 @@ namespace DanceLab.Core.Tests
             Assert.Equal(FlowState.PreGame(PreGameScreen.Login), machine.State);
         }
 
-        /// <summary>(8) Ровно 38 состояний и 38 ключей (корень ступени Play снят T111f3b0 —
-        /// остались 24 экрана до игры и 14 шагов); 37 стало 38: у Menu появилась строка Press
-        /// строк до игры пяти семейств (T111f5d2a2); у PreGame-экранов строки только из своего
-        /// столбца таблицы.</summary>
+        /// <summary>(8) Ровно 86 состояний и 86 ключей: было 38 (24 экрана до игры и 14
+        /// шагов ступени Play), T111f4a добавил 48 состояний шагов экранов до игры; у
+        /// PreGame-экранов строки только из своего столбца таблицы; на каждом шаге экрана
+        /// таблица отвечает только теми видами, что разрешены экрану (обход по
+        /// PreGameSteps.All).</summary>
         [Fact]
         public void Counts_And_ColumnsMatchSpec()
         {
-            Assert.Equal(38, PlayerFlow.States.Count);
-            Assert.Equal(38, PlayerFlow.Table.Count); // было 37: +1 строка Menu, клетки Press пяти семейств (T111f5d2a2)
+            Assert.Equal(86, PlayerFlow.States.Count); // было 38: +48 шагов экранов до игры (T111f4a)
+            Assert.Equal(86, PlayerFlow.Table.Count); // было 38: +48 состояний шагов экранов до игры (T111f4a)
 
             foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
             {
@@ -263,6 +264,24 @@ namespace DanceLab.Core.Tests
                     }
 
                     Assert.Null(Send(machine, new FlowCommand(kind, null, FlowSource.Gesture)));
+                }
+            }
+
+            foreach (var pair in PreGameSteps.All)
+            {
+                var allowed = AllowedColumns[pair.Key];
+                foreach (var step in pair.Value)
+                {
+                    var machine = new FlowMachine(PlayerFlow.Table, PreGameSteps.State(pair.Key, step));
+                    foreach (CommandKind kind in Enum.GetValues(typeof(CommandKind)))
+                    {
+                        if (Array.IndexOf(allowed, kind) >= 0)
+                        {
+                            continue;
+                        }
+
+                        Assert.Null(Send(machine, new FlowCommand(kind, null, FlowSource.Gesture)));
+                    }
                 }
             }
         }
@@ -284,9 +303,14 @@ namespace DanceLab.Core.Tests
             }
 
             var legacyCount = 0;
-            foreach (var row in PlayerFlow.Table.Values)
+            foreach (var stateRow in PlayerFlow.Table)
             {
-                foreach (var edges in row.Values)
+                if (!string.IsNullOrEmpty(stateRow.Key.Step))
+                {
+                    continue; // на шагах копии строк экрана (T111f4a): те же мосты, считает список Bridges выше
+                }
+
+                foreach (var edges in stateRow.Value.Values)
                 {
                     foreach (var edge in edges)
                     {
@@ -387,6 +411,7 @@ namespace DanceLab.Core.Tests
             foreach (var stateRow in PlayerFlow.Table)
             {
                 if (stateRow.Key.Stage != Stage.PreGame
+                    || !string.IsNullOrEmpty(stateRow.Key.Step) // шаги — копии строк экрана (T111f4a)
                     || !stateRow.Value.TryGetValue(new FlowKey(CommandKind.Back, null), out var edges))
                 {
                     continue;
@@ -449,6 +474,11 @@ namespace DanceLab.Core.Tests
             var profileBackRows = 0;
             foreach (var stateRow in PlayerFlow.Table)
             {
+                if (!string.IsNullOrEmpty(stateRow.Key.Step))
+                {
+                    continue; // шаги — копии строк экрана (T111f4a)
+                }
+
                 foreach (var pair in stateRow.Value)
                 {
                     if (pair.Value[0].Action != "ProfileBack")

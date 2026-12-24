@@ -58,15 +58,16 @@ namespace PlayerTrial
 
         /// <summary>Прямая подача команды: в раковину уходит только через маршалер —
         /// ровно один вызов маршалера на команду (Contract «Переходники»). Виды-события
-        /// попытки (T111f3b0) принимаются только с источником Program — источники ввода
-        /// подать их не могут (спека trial-play-states.md, «Команды и события ступени Play»);
-        /// чужой источник — ArgumentException, в раковину ничего не уходит.</summary>
+        /// попытки (T111f3b0) и события до игры (T111f4) принимаются только с источником
+        /// Program — источники ввода их подать не могут (спеки trial-play-states.md и
+        /// trial-pregame-states.md); чужой источник — ArgumentException, в раковину ничего
+        /// не уходит.</summary>
         public void Submit(in FlowCommand command)
         {
-            if (IsAttemptEvent(command.Kind) && command.Source != FlowSource.Program)
+            if (IsProgramEvent(command.Kind) && command.Source != FlowSource.Program)
             {
                 throw new ArgumentException(
-                    "событие попытки подаётся только с источником Program: " + command.Kind,
+                    "событие подаётся только с источником Program: " + command.Kind,
                     nameof(command));
             }
 
@@ -74,14 +75,20 @@ namespace PlayerTrial
             marshalToUi(() => sink(copy));
         }
 
-        /// <summary>Вид команды — событие попытки: единственный источник — Program.</summary>
-        private static bool IsAttemptEvent(CommandKind kind)
+        /// <summary>Вид команды — событие: попытки (T111f3b0) и события до игры (T111f4)
+        /// тоже принимает только источник Program.</summary>
+        private static bool IsProgramEvent(CommandKind kind)
         {
             return kind == CommandKind.CountdownTick
                 || kind == CommandKind.StartPoseHeld
                 || kind == CommandKind.PlaybackEnded
                 || kind == CommandKind.StopPoseFired
-                || kind == CommandKind.PauseScreensClosed; // окно закрыло экраны паузы само (B7c)
+                || kind == CommandKind.PauseScreensClosed // окно закрыло экраны паузы само (B7c)
+                || kind == CommandKind.Elapsed
+                || kind == CommandKind.SceneSolved
+                || kind == CommandKind.SceneCheckPoint
+                || kind == CommandKind.TutorialStepDone
+                || kind == CommandKind.LoginOutcome;
         }
     }
 }

@@ -166,11 +166,10 @@ namespace DanceLab.Core.Tests
             return new FlowStep(from, command, edge.To, edge.Action, edge.Guard);
         }
 
-        /// <summary>(7, B2+B1+B5+B4+B7c Инварианты этапа B по настоящей таблице: 377 строк-вариантов
-        /// (138 строк экранов до игры + 239 строк ступени Play), 288 стало 377: +89 клеток Press
-        /// строк до игры пяти семейств (T111f5d2a2: Record 16, Login 13, Profiles 37, Scene 16,
-        /// Misc 7), 58 ключей с несколькими вариантами, всякое непустое Guard равно одному из
-        /// двенадцати имён PlayGuards.</summary>
+        /// <summary>(7, B2+B1+B5+B4+B7c) Инварианты этапа B по настоящей таблице: 841
+        /// строка-вариант — 390 строк экранов до игры и ступени Play плюс 451 копия клеток
+        /// строк экранов в шагах экранов до игры (T111f4a); 58 ключей с несколькими
+        /// вариантами, всякое непустое Guard равно одному из двенадцати имён PlayGuards.</summary>
         [Fact]
         public void StageB_RealTable_VariantAndGuardCounts()
         {
@@ -214,8 +213,8 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(390, variants); // было 288: +89 клеток Press пяти семейств до игры (T111f5d2a2); было 377: +8 клеток zA (T111f5d2a5, T111f5d2z1); стало 390: +5 клеток ze: полоса высоты 4 и «Выбрать профиль» ряда входа (T111f5d2ze)
-            Assert.Equal(58, multiVariantKeys);
+            Assert.Equal(841, variants); // было 390: +451 копия клеток строк экранов в шагах экранов до игры (T111f4a); история: 288 → +89 Press (T111f5d2a2) → +8 zA (T111f5d2a5, T111f5d2z1) → +5 ze (T111f5d2ze)
+            Assert.Equal(58, multiVariantKeys); // на шагах копии тех же списков вариантов, ключей с несколькими вариантами не прибавилось
         }
 
         /// <summary>(7а, B2) Find на настоящей таблице выбирает первый вариант с истинным

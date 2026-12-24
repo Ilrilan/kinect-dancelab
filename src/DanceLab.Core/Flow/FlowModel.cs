@@ -50,7 +50,8 @@ namespace DanceLab.Core.Flow
     /// <summary>
     /// Вид команды игрока (SA1): «да», «нет», «назад», нажатие цели, старт, продолжить,
     /// сначала, к трекам, повтор, листание; события попытки (T111f3a) — источник только
-    /// Program, источники ввода их подать не могут.
+    /// Program, источники ввода их подать не могут; события до игры (T111f4) тоже
+    /// принимает только источник Program.
     /// </summary>
     public enum CommandKind
     {
@@ -70,6 +71,11 @@ namespace DanceLab.Core.Flow
         PlaybackEnded,
         StopPoseFired,
         PauseScreensClosed,
+        Elapsed,
+        SceneSolved,
+        SceneCheckPoint,
+        TutorialStepDone,
+        LoginOutcome,
     }
 
     /// <summary>Откуда пришла команда (SA1): источники переводят сырой ввод в команду и больше ничего не решают.</summary>
