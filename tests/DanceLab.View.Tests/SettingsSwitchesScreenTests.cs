@@ -17,8 +17,8 @@ namespace DanceLab.View.Tests
     /// Включатели способов на экране «Настройки» без окна (specs/player/
     /// trial-gesture-menu-confirmation.md, S156, T156): блок «Способы подтверждения» — шесть
     /// строк «подпись + кнопка-переключатель „вкл“/„выкл“» на второй странице (кнопки «‹»
-    /// и «›», экран открывается на первой — удержание); нажатие вызывает SettingsMethodToggled
-    /// с методом и новым значением; SetTuning обновляет тексты кнопок на открытой странице;
+    /// и «›», экран открывается на первой — удержание); включатели несут команды Press
+    /// с методом и новым значением (T111f5d2h); SetTuning обновляет тексты кнопок на открытой странице;
     /// ошибка последнего нажатия (ShowSettingsError) показывается и сбрасывается следующим
     /// нажатием; компоновка обеих страниц проходит поле содержания и предел целей; подсказки
     /// собираются по включателям (один сборщик GestureHint, три случая). Окно не создаётся
@@ -76,7 +76,7 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void SettingsMethodsPage_SixRows_Values_ToggleEvent_AndBack()
+        public void SettingsMethodsPage_SixRows_Values_ToggleCommands_AndBack()
         {
             StaRunner.Run(() =>
             {
@@ -92,7 +92,7 @@ namespace DanceLab.View.Tests
 
                 // «›» открывает страницу способов: шесть строк-переключателей, все «вкл»
                 Assert.NotNull(chrome.SettingsMethodsForwardButton);
-                Click(chrome.SettingsMethodsForwardButton!);
+                chrome.ShowMethodsPage(); // действие таблицы: страница способов (T111f5d2h)
                 Assert.Equal(2, chrome.SettingsPage);
                 Assert.Null(chrome.SettingsMinusButton);
                 Assert.Null(chrome.SettingsPlusButton);
@@ -104,16 +104,17 @@ namespace DanceLab.View.Tests
                     Assert.Equal("вкл", ButtonText(button!));
                 }
 
-                // нажатие вызывает событие окна с методом и новым значением (S156, T156)
-                var toggles = new List<(PreGameChrome.SettingsMethod Method, bool Value)>();
-                chrome.SettingsMethodToggled += (method, value) => toggles.Add((method, value));
-                Click(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!);
-                Click(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!);
-                Assert.Equal(new[]
-                {
-                    (PreGameChrome.SettingsMethod.Nod, false),
-                    (PreGameChrome.SettingsMethod.Voice, false),
-                }, toggles);
+                // включатели несут команды Press с методом и новым значением (S156, T156,
+                // T111f5d2h): как их читает PointerInput (FlowDecl.GetKind/GetTarget); все
+                // способы включены, обе цели «Off»
+                Assert.Equal(CommandKind.Press,
+                    FlowDecl.GetKind(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!));
+                Assert.Equal(Targets.SettingsMethodToggle("NodOff"),
+                    FlowDecl.GetTarget(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!));
+                Assert.Equal(CommandKind.Press,
+                    FlowDecl.GetKind(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!));
+                Assert.Equal(Targets.SettingsMethodToggle("VoiceOff"),
+                    FlowDecl.GetTarget(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!));
 
                 // окно применяет (SetTuning): тексты кнопок обновляются, страница сохраняется
                 chrome.SetTuning(new TuningSettings(2.5, nod: false, shake: true, sideArm: true, foot: true, cursorHold: true, voice: false));
@@ -123,7 +124,7 @@ namespace DanceLab.View.Tests
                 Assert.Equal("выкл", ButtonText(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!));
 
                 // «‹» возвращает страницу удержания: включателей нет, «−»/«+» на месте
-                Click(chrome.SettingsHoldBackButton!);
+                chrome.ShowHoldPage(); // действие таблицы: страница удержания (T111f5d2h)
                 Assert.Equal(1, chrome.SettingsPage);
                 Assert.Null(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod));
                 Assert.NotNull(chrome.SettingsMinusButton);
@@ -206,7 +207,7 @@ namespace DanceLab.View.Tests
                     .Count(b => b.Button.Visibility == Visibility.Visible && b.Bounds.Top >= bandTop));
 
                 // страница 2: шесть строк-переключателей в поле содержания, «‹» в полосе
-                Click(chrome.SettingsMethodsForwardButton!);
+                chrome.ShowMethodsPage(); // действие таблицы: страница способов (T111f5d2h)
                 chrome.Root.UpdateLayout();
                 var buttons = CollectButtons(chrome.Root, chrome.Root);
                 var visible = buttons.Where(b => b.Button.Visibility == Visibility.Visible).ToList();
@@ -244,7 +245,7 @@ namespace DanceLab.View.Tests
                 var chrome = BuildChrome();
                 chrome.SetTuning(new TuningSettings(2.5));
                 chrome.Show(PreGameScreen.Settings);
-                Click(chrome.SettingsMethodsForwardButton!);
+                chrome.ShowMethodsPage(); // действие таблицы: страница способов (T111f5d2h)
                 chrome.Root.UpdateLayout();
 
                 var visible = CollectButtons(chrome.Root, chrome.Root)

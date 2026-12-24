@@ -2,8 +2,8 @@
 // Удержание перенесено из PreGameChrome.cs (T111f5d1, T110ae3); включатели способов (S156,
 // T156, specs/player/trial-gesture-menu-confirmation.md): вторая страница экрана «Настройки»,
 // шесть строк «подпись + кнопка-переключатель „вкл“/„выкл“», кнопки страниц «‹» и «›»
-// (состояние страницы — в chrome, экран открывается на первой), событие окна
-// SettingsMethodToggled (метод и новое значение), ошибка «нельзя выключить всё» вместо
+// (состояние страницы — в chrome, экран открывается на первой), кнопки подают команды
+// таблицы (T111f5d2h: шаги удержания, страницы, включатели), ошибка «нельзя выключить всё» вместо
 // сообщения о сохранении (ShowSettingsError), сбрасывается при следующем нажатии.
 
 using System;
@@ -110,16 +110,42 @@ namespace PlayerTrial
         /// для проверок и регрессии.</summary>
         public string SettingsErrorText => settingsErrorText;
         /// <summary>Нажатие включателя способа на странице способов (S156, T156): метод и новое
-        /// значение; сохранение и правило «нельзя выключить всё» — у окна.</summary>
+        /// значение; сохранение и правило «нельзя выключить всё» — у окна. Подъёмы сняты
+        /// (T111f5d2h: кнопка подаёт команду Settings.MethodToggle:); объявление остаётся
+        /// до задачи z: есть читатель в проверках без окна.</summary>
         public event Action<SettingsMethod, bool>? SettingsMethodToggled;
 
         /// <summary>Экран «Настройки» (specs/player/trial-settings.md, S2, T110ae3; S156, T156):
         /// открывается на первой странице — удержание; на второй — «Способы подтверждения»
         /// (шесть строк с кнопками-переключателями). Кнопка на границе остаётся видимой и ничего
-        /// не делает: границы решает окно (SettingsHoldStepRequested, SettingsMethodToggled).</summary>
+        /// не делает: границы решает окно (T111f5d2h: кнопки подают команды таблицы,
+        /// границы шага и способы ведёт окно).</summary>
         private void RebuildSettings()
         {
             settingsPage = 0; // экран открывается на первой странице (S156, T156)
+            // T111f5d2h: подъёмы SettingsHoldStepRequested и SettingsMethodToggled ушли в
+            // команды таблицы, но объявления живы до задачи z (SettingsHoldStepRequested
+            // объявлена в PreGameChrome.cs, SettingsMethodToggled подписана старой проверкой
+            // без окна). Чтение ниже держит компилятор (CS0067), действий не делает.
+            _ = SettingsHoldStepRequested;
+            _ = SettingsMethodToggled;
+            RebuildSettingsPage();
+        }
+
+        /// <summary>Страница способов экрана «Настройки», тело кнопки «›» (T111f5d2h):
+        /// зовёт зарегистрированное действие окна; вид страницу сам больше не переключает,
+        /// без Show — страница меняется внутри экрана.</summary>
+        internal void ShowMethodsPage()
+        {
+            settingsPage = 1;
+            RebuildSettingsPage();
+        }
+
+        /// <summary>Страница удержания экрана «Настройки», тело кнопки «‹» (T111f5d2h):
+        /// как ShowMethodsPage, без Show.</summary>
+        internal void ShowHoldPage()
+        {
+            settingsPage = 0;
             RebuildSettingsPage();
         }
 
@@ -133,28 +159,6 @@ namespace PlayerTrial
             void GoToMenu()
             {
                 Show(PreGameScreen.Menu);
-            }
-
-            void Minus()
-            {
-                SettingsHoldStepRequested?.Invoke(-1); // границы решает окно (S2, T110ae2)
-            }
-
-            void Plus()
-            {
-                SettingsHoldStepRequested?.Invoke(+1);
-            }
-
-            void ShowMethodsPage()
-            {
-                settingsPage = 1;
-                RebuildSettingsPage();
-            }
-
-            void ShowHoldPage()
-            {
-                settingsPage = 0;
-                RebuildSettingsPage();
             }
 
             HeadAnswer = (null, (Action)GoToMenu);
@@ -176,7 +180,10 @@ namespace PlayerTrial
                 box.Children.Add(value);
                 settingsHoldValueText = FormatHoldSec(holdSec);
                 contentPanel.Children.Add(box);
-                SetBand(false, new BandItem("−", (Action)Minus), new BandItem("+", (Action)Plus), new BandItem("›", (Action)ShowMethodsPage));
+                SetBand(false,
+                    new BandItem("−", CommandKind.Press, Targets.SettingsHoldStep(-1)),
+                    new BandItem("+", CommandKind.Press, Targets.SettingsHoldStep(+1)),
+                    new BandItem("›", CommandKind.Press, Targets.SettingsMethodsPage)); // страницы ведёт таблица (T111f5d2h)
                 settingsMinusButton = FindBandButton("−");
                 settingsPlusButton = FindBandButton("+");
             }
@@ -185,7 +192,7 @@ namespace PlayerTrial
                 box.Children.Add(GameStyle.MakeText("Способы подтверждения", 18, GameStyle.Solid(GameStyle.DimColor)));
                 box.Children.Add(BuildMethodTable()); // таблица из двух столбцов (правка первого контура T157b)
                 contentPanel.Children.Add(box);
-                SetBand(false, new BandItem("‹", (Action)ShowHoldPage));
+                SetBand(false, new BandItem("‹", CommandKind.Press, Targets.SettingsHoldPage));
                 settingsMinusButton = null;
                 settingsPlusButton = null;
             }
@@ -201,8 +208,8 @@ namespace PlayerTrial
         /// выровнены правым краем по границе первого столбца, кнопки-переключатели «вкл»/«выкл»
         /// в одном втором столбце, одной ширины, левые края равны. Отступы и высоты строк
         /// прежние: строка 10 сверху, кнопка высоты 40. Кнопка — цель жеста, как кнопки
-        /// полосы; нажатие поднимает SettingsMethodToggled с методом и новым значением,
-        /// границы решает окно.</summary>
+        /// полосы; несёт команду Press (T111f5d2h): метод и новое значение — в цели
+        /// Settings.MethodToggle:, своего обработчика нет, границы решает окно.</summary>
         private Grid BuildMethodTable()
         {
             var table = new Grid
@@ -223,18 +230,13 @@ namespace PlayerTrial
                 Grid.SetColumn(labelBlock, 0);
                 table.Children.Add(labelBlock);
 
-                void Toggle()
-                {
-                    SettingsMethodToggled?.Invoke(method, !MethodOn(method)); // новое значение (S156, T156)
-                }
-
                 var button = TargetButtons.MakeTemplatedButton(10.0, new Thickness(12, 4, 12, 4), true);
                 button.Width = 88; // одна ширина: прежняя MinWidth (T157b)
                 button.Height = 40;
                 button.Margin = new Thickness(18, 10, 0, 0); // прежний зазор 18 до подписи, строка 10 сверху
                 button.Content = GameStyle.MakeText(MethodOn(method) ? "вкл" : "выкл", 18, GameStyle.Solid(GameStyle.TextColor));
-                button.Click += (s, e) => Toggle();
-                Gesture.SetAction(button, (Action)Toggle); // клик мышью и жест зовут одно действие (S74)
+                FlowDecl.SetKind(button, CommandKind.Press); // команда вместо события: мышь и жест ведёт таблица (T111f5d2h)
+                FlowDecl.SetTarget(button, Targets.SettingsMethodToggle(method + (MethodOn(method) ? "Off" : "On"))); // новое значение (S156, T156)
                 Grid.SetRow(button, row);
                 Grid.SetColumn(button, 1);
                 table.Children.Add(button);

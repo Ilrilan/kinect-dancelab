@@ -51,12 +51,12 @@ namespace DanceLab.View.Tests
                 Assert.NotNull(chrome.SettingsMinusButton);
                 Assert.NotNull(chrome.SettingsPlusButton);
 
-                // «−» поднимает событие с −1, «+» с +1 (S2); границы решает окно
-                var steps = new List<int>();
-                chrome.SettingsHoldStepRequested += steps.Add;
-                chrome.SettingsMinusButton!.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                chrome.SettingsPlusButton!.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                Assert.Equal(new[] { -1, 1 }, steps);
+                // «−» и «+» несут команды Press с шагами -1 и +1 (S2, T111f5d2h): как их читает
+                // PointerInput (FlowDecl.GetKind/GetTarget); границы шага решает окно
+                Assert.Equal(CommandKind.Press, FlowDecl.GetKind(chrome.SettingsMinusButton!));
+                Assert.Equal(Targets.SettingsHoldStep(-1), FlowDecl.GetTarget(chrome.SettingsMinusButton!));
+                Assert.Equal(CommandKind.Press, FlowDecl.GetKind(chrome.SettingsPlusButton!));
+                Assert.Equal(Targets.SettingsHoldStep(1), FlowDecl.GetTarget(chrome.SettingsPlusButton!));
 
                 // окно подаёт новое значение: текст «2,0 с» (S2)
                 chrome.SetTuning(new TuningSettings(2.0));

@@ -3,7 +3,9 @@
 // (SettingsFeature); «Настройки» главного меню по экрану кнопки. Строки подписок
 // перенесены из MainWindow.cs слово в слово; порядок подписок прежний: вызовы методов
 // стоят в MainWindow.cs на местах первых строк блока. T111f5d2a3: те же тела зовут
-// регистрации действий таблицы (RegisterMiscFlowActions); подписки и события не сняты.
+// регистрации действий таблицы (RegisterMiscFlowActions). T111f5d2h: подписки
+// SettingsHoldStepRequested и SettingsMethodToggled сняты, кнопки экрана настроек подают
+// команды; тела страниц способов и удержания зовут методы вида.
 using System;
 using DanceLab.Core.Flow;
 
@@ -34,8 +36,8 @@ namespace PlayerTrial
         private void SubscribeMiscSettingsFlow()
         {
             preGame.SettingsRequested += ShowSettingsScreen; // «Настройки» главного меню (S2, T110ae2)
-            preGame.SettingsHoldStepRequested += ApplyHoldStep; // «−»/«+» экрана настроек (S2, T110ae2)
-            preGame.SettingsMethodToggled += ApplyMethodToggle; // включатели способов экрана настроек (S156, T156)
+            // SettingsHoldStepRequested и SettingsMethodToggled сняты (T111f5d2h): единственные
+            // подъёмы были на кнопках «−»/«+» и включателях, те подают команды таблицы
         }
 
         /// <summary>Тело подписки SettingsRequested (T111f5d2a3).</summary>
@@ -94,8 +96,8 @@ namespace PlayerTrial
         void IMiscFlowNode.OpenTutorialFromHeader() => OpenTutorialFromHeader();
         void IMiscFlowNode.ShowSettingsScreen() => ShowSettingsScreen();
         void IMiscFlowNode.FinishTutorial() => FinishTutorial();
-        void IMiscFlowNode.ShowSettingsMethodsPage() => preGame.Show(PreGameScreen.Settings); // вид показывал страницу способов; Show строит страницу удержания (PreGameChrome.Settings.cs:121) — расходится, тело переведёт вид (T111f5d2c)
-        void IMiscFlowNode.ShowSettingsHoldPage() => preGame.Show(PreGameScreen.Settings); // равноценно: экран строится на странице удержания (ShowHoldPage вёл туда же, PreGameChrome.Settings.cs:154)
+        void IMiscFlowNode.ShowSettingsMethodsPage() => preGame.ShowMethodsPage(); // страница способов внутри экрана, без Show (T111f5d2h)
+        void IMiscFlowNode.ShowSettingsHoldPage() => preGame.ShowHoldPage(); // страница удержания внутри экрана, без Show (T111f5d2h)
         void IMiscFlowNode.ApplyHoldStep(int steps) => ApplyHoldStep(steps);
         void IMiscFlowNode.ToggleSettingsMethod(string methodState)
         {
