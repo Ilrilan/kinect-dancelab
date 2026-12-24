@@ -396,7 +396,6 @@ namespace PlayerTrial
             return list;
         }
 
-
         private void CollectGestureTargets(DependencyObject node, List<GestureTarget> list)
         {
             var count = VisualTreeHelper.GetChildrenCount(node);
@@ -405,7 +404,8 @@ namespace PlayerTrial
                 var child = VisualTreeHelper.GetChild(node, i);
                 if (child is FrameworkElement element && element.IsVisible
                     && (element.Tag as string) != "no-gesture"
-                    && ((element is Button button && button.IsEnabled) || Gesture.GetAction(element) != null))
+                    && ((element is Button button && button.IsEnabled) || Gesture.GetAction(element) != null
+                        || FlowDecl.GetKind(element) != null)) // некнопочный с командой — тоже цель (T111f5d2i)
                 {
                     try
                     {

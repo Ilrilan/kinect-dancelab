@@ -97,12 +97,21 @@ namespace PlayerTrial
             return window.CatalogForChecks.FirstOrDefault(e => e.Seq == seq)?.TypeNo ?? "—";
         }
 
-        // клик по карточке библиотеки по её реальному пути: рамка карточки ловит MouseLeftButtonDown (T96)
+        // клик по карточке библиотеки тем же событием мыши (T96; T111f5d2i): своего
+        // обработчика у карточки нет — событие подаётся на корень окна, где его ловит
+        // PointerInput; Source карточка: маршрут прямой, у события Source и OriginalSource —
+        // карточка, как у реального клика по ней
         public void OpenCard(Border? card)
         {
-            card?.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            if (card == null)
+            {
+                return;
+            }
+
+            window.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
             {
                 RoutedEvent = UIElement.MouseLeftButtonDownEvent,
+                Source = card,
             });
         }
 

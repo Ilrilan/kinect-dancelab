@@ -165,11 +165,11 @@ namespace DanceLab.View.Tests
                 var child = VisualTreeHelper.GetChild(node, i);
                 if (child is FrameworkElement element && VisibleToRoot(element, visualRoot)
                     && (element.Tag as string) != "no-gesture"
-                    && ((element is Button button && button.IsEnabled) || Gesture.GetAction(element) != null))
+                    && ((element is Button button && button.IsEnabled) || Gesture.GetAction(element) != null
+                        || FlowDecl.GetKind(element) != null)) // некнопочный с командой — тоже цель (T111f5d2i)
                 {
                     list.Add(element);
                 }
-
                 if (child is Visual || child is System.Windows.Media.Media3D.Visual3D)
                 {
                     CollectTargets(child, visualRoot, list);

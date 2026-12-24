@@ -163,7 +163,10 @@ namespace PlayerTrial
             checks.Assert(comboCard != null, "карточка «Связка 5» найдена на «Записях»",
                 "карточек=" + window.preGame.CardTitles.Count.ToString(inv));
             var firstTakeOfCombo5 = window.preGame.RecordOfType(5);
-            (Gesture.GetAction(comboCard!) as Action)?.Invoke(); // тот же путь, что клик мышью и жест
+            checks.Assert(FlowDecl.GetKind(comboCard!) == CommandKind.Press && FlowDecl.GetTarget(comboCard!) == Targets.RecordOpen(firstTakeOfCombo5?.Seq ?? string.Empty),
+                "карточка «Связка 5» объявляет команду Record.Open первого исполнения (T111f5d2i)",
+                "target=" + FlowDecl.GetTarget(comboCard!));
+            new CatalogUi(window).OpenCard(comboCard); // тот же путь, что клик мышью: PointerInput по MouseLeftButtonDown (T111f5d2i)
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Record && window.CardSeqForChecks == (firstTakeOfCombo5?.Seq ?? string.Empty),
                 "карточка «Связка 5» открыта с записи первого исполнения",

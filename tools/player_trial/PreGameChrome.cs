@@ -896,9 +896,6 @@ namespace PlayerTrial
             public List<RecordEntry> Takes = new List<RecordEntry>();
         }
 
-        /// <summary>Клик по карточке записи: Seq (S66, T68).</summary>
-        public event Action<string>? RecordOpened;
-
         /// <summary>Кнопка ряда «Исполнение» на карточке записи: Seq выбранного исполнения (T95, раздел 7).</summary>
         public event Action<string>? TakeSelected;
 

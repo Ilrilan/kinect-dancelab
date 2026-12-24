@@ -277,8 +277,8 @@ namespace PlayerTrial
             }
         }
         /// <summary>Карточка записи на «Записях» (S144; T110y3a): название в две строки,
-        /// длительность и шкала сложности; клик и жест открывают карточку записи по Seq.
-        /// Геометрию слота ряда ставит PlaceCardsRow.</summary>
+        /// длительность и шкала сложности; мышь и жест открывают карточку командой
+        /// Record.Open:Seq (T111f5d2i). Геометрию слота ряда ставит PlaceCardsRow.</summary>
         private FrameworkElement MakeRecordsCard(RecordCard card, string title)
         {
             var first = card.Takes[0];
@@ -323,8 +323,8 @@ namespace PlayerTrial
             style.Triggers.Add(hover);
             cardBorder.Style = style;
 
-            cardBorder.MouseLeftButtonDown += (s, e) => RecordOpened?.Invoke(first.Seq);
-            Gesture.SetAction(cardBorder, () => RecordOpened?.Invoke(first.Seq)); // цель жеста (S74)
+            FlowDecl.SetKind(cardBorder, CommandKind.Press); // команда карточки (T111f5d2i): мышь и жест ведёт таблица, как у кнопок
+            FlowDecl.SetTarget(cardBorder, Targets.RecordOpen(first.Seq));
             return cardBorder;
         }
         /// <summary>

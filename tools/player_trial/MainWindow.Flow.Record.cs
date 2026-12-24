@@ -6,9 +6,11 @@
 // T111f5d2a3: те же тела зовут регистрации действий таблицы (RegisterRecordFlowActions).
 // T111f5d2d: командами таблицы стали «Ракурс ›», «Старт», кнопки показа, число ракурсов и
 // положения «Ракурса»; их события остались без подъёмов и объявлений (PreGameChrome.cs),
-// подписки сняты. Остались подписки RecordOpened, TakeSelected, SpeedSelected,
-// ViewCameraSelected и RecommendationOpened: подъёмы живы (карточка записи и её ряды
-// исполнений без соседа, ступени скорости, ряд-исполнение внутри PickCardViewAndClose).
+// подписки сняты. T111f5d2i: подписка RecordOpened снята — карточка записи объявляет команду
+// Record.Open тем же путём, что кнопки; подъёмов события нет (объявление снято).
+// Остались подписки TakeSelected, SpeedSelected, ViewCameraSelected и RecommendationOpened:
+// подъёмы живы (ряды исполнений без соседа, ступени скорости, ряд-исполнение внутри
+// PickCardViewAndClose).
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
@@ -39,7 +41,9 @@ namespace PlayerTrial
     {
         private void SubscribeRecordFlow()
         {
-            preGame.RecordOpened += OpenRecordFromLibrary; // из библиотеки берётся запомненное исполнение связки (T95, раздел 5)
+            // подписка RecordOpened снята (T111f5d2i): карточка записи — команда Record.Open,
+            // тело зовёт регистрация RecordOpenPrefix; из библиотеки берётся запомненное
+            // исполнение связки (T95, раздел 5)
             preGame.TakeSelected += seq => OpenRecord(seq); // выбор исполнения на карточке записи (T95, раздел 7): «‹»/«›» без соседа остаются действиями (T111f5d2d)
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Records); // «Назад» карточки и шапки ведут к записям стиля (S145)
             // подписка StartRequested снята (T111f5d2d): «Старт» — команда Record.Start, тело
@@ -64,8 +68,9 @@ namespace PlayerTrial
             preGame.RecommendationOpened += OpenRecordFromLibrary; // «Открыть» рекомендации: тот же путь, что выбор карточки в библиотеке
         }
 
-        /// <summary>Тело подписок RecordOpened и RecommendationOpened (T111f5d2a3):
-        /// из библиотеки берётся запомненное исполнение связки.</summary>
+        /// <summary>Тело команды Record.Open (регистрация RecordOpenPrefix, T111f5d2i) и
+        /// подписки RecommendationOpened (T111f5d2a3): из библиотеки берётся запомненное
+        /// исполнение связки.</summary>
         private void OpenRecordFromLibrary(string seq)
         {
             OpenRecord(ResolveTake(seq));
