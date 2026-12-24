@@ -28,7 +28,7 @@ namespace DanceLab.Core.Tests
             (PreGameScreen.PreviewOffer, "Preview.Dance", PreGameScreen.PreviewOffer),
             (PreGameScreen.PreviewDone, "PreviewDone.Dance", PreGameScreen.PreviewDone),
             (PreGameScreen.PreviewDone, "PreviewDone.Library", PreGameScreen.Menu),
-            (PreGameScreen.Camera, "Camera.Pick:", PreGameScreen.Camera),
+            (PreGameScreen.Camera, "Camera.Pick:", PreGameScreen.Record), // T111f5d2a4: PickCardViewAndClose безусловно зовёт Show(Record)
             (PreGameScreen.Camera, "Camera.Second:", PreGameScreen.Camera),
             (PreGameScreen.Camera, "Camera.Views", PreGameScreen.Views),
             (PreGameScreen.Camera, "Camera.Main", PreGameScreen.Camera),

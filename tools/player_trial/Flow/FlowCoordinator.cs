@@ -9,8 +9,9 @@
 // (specs/player/trial-architecture-change.md) сверка «шаг = линза(поля)» и окончание строки
 // flow «; флаги разошлись» сняты: признаки хода читаются из шага автомата, сверке нет чему
 // расходиться. После действия сверяется состояние окна с целью строки — To (у строк-мостов
-// сверка не делается: их путь решает прежний код) и при расхождении дописывается
-// «; окно осталось: <имя>» — детектор ошибки таблицы. Строка flow описана в
+// сверка не делается: мост — свойство Bridge самой строки, T111f5d2a4, её путь решает
+// действие; приставка Legacy в имени действия больше не признак моста) и при расхождении
+// дописывается «; окно осталось: <имя>» — детектор ошибки таблицы. Строка flow описана в
 // specs/player/trial-debug-journal.md (Contract, «Строка flow»). Изменение
 // trial-architecture-change.md (сценарии S1, S5, S8): переход — фазы (правило границы, подбор
 // строки по условиям реестра FlowGuards, Jump, действие, сверка исхода, журнал); команда
@@ -140,8 +141,7 @@ namespace PlayerTrial
             actions.Execute(step); // исключения из действия не глотаются
 
             var details = Head(step.From, step.To, step.Command);
-            var isBridge = step.Action.StartsWith("Legacy", StringComparison.Ordinal);
-            if (!isBridge)
+            if (!edge.Bridge) // мост — свойство строки (T111f5d2a4), приставка Legacy не проверяется
             {
                 var windowState = readState();
                 if (!windowState.Equals(step.To))

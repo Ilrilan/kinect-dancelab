@@ -36,12 +36,12 @@ namespace DanceLab.Core.Flow
                 PressCell(Targets.TutorialOpen, S(PreGameScreen.Tutorial), Targets.TutorialOpen),
                 PressCell(Targets.SettingsOpen, S(PreGameScreen.Settings), Targets.SettingsOpen));
 
-            // Экран обучения: «Пропустить» — мост (тот же экран): в FinishTutorial после
+            // Экран обучения: «Пропустить» — мост пути (тот же экран): в FinishTutorial после
             // безусловного Show(PreGameScreen.Menu) (TutorialFeature.cs:423) тот же метод
             // зовёт OpenSceneCheckAfterLogin, и тот при сессии и экране Menu открывает
             // SceneCheck (SceneCheckFeature.cs:362-378): переход не один, путь решает действие.
             AddRow(S(PreGameScreen.Tutorial),
-                PressCell(Targets.TutorialSkip, S(PreGameScreen.Tutorial), Targets.TutorialSkip));
+                BridgeCell(Targets.TutorialSkip, PreGameScreen.Tutorial, Targets.TutorialSkip));
 
             // Экран настроек: «‹» и «›» перестраивают страницу внутри вида без Show
             // (PreGameChrome.Settings.cs:148-158, BandItem 179 и 188); «−»/«+» шага удержания

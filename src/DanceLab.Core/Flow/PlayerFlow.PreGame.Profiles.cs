@@ -22,7 +22,7 @@ namespace DanceLab.Core.Flow
                 // (раздел 1 фактов), один безусловный Show в OpenProfiles — «Кто играет».
                 [S(PreGameScreen.Login)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    PressCell(Targets.ProfileClose, S(PreGameScreen.Login), Targets.ProfileClose)), // мост: CloseProfiles, путь решает подписка
+                    BridgeCell(Targets.ProfileClose, PreGameScreen.Login, Targets.ProfileClose)), // мост пути: CloseProfiles, путь решает подписка
                 [S(PreGameScreen.Menu)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Styles)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Records)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
@@ -31,10 +31,10 @@ namespace DanceLab.Core.Flow
                 [S(PreGameScreen.Views)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Profiles)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    PressCell(Targets.ProfileClose, S(PreGameScreen.Profiles), Targets.ProfileClose)), // мост: «‹ Назад» и покачивание, CloseProfiles
+                    BridgeCell(Targets.ProfileClose, PreGameScreen.Profiles, Targets.ProfileClose)), // мост пути: «‹ Назад» и покачивание, CloseProfiles
                 [S(PreGameScreen.Profile)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    PressCell(Targets.ProfileSelectPrefix, S(PreGameScreen.Profile), Targets.ProfileSelectPrefix), // мост: вход вдвоём, обучение, меню
+                    BridgeCell(Targets.ProfileSelectPrefix, PreGameScreen.Profile, Targets.ProfileSelectPrefix), // мост пути: вход вдвоём, обучение, меню
                     PressCell(Targets.ProfileDeleteScreen, S(PreGameScreen.ProfileDelete), Targets.ProfileDeleteScreen),
                     PressCell(Targets.ProfileEdit, S(PreGameScreen.ProfileEdit), Targets.ProfileEdit),
                     PressCell(Targets.ProfileHistory, S(PreGameScreen.History), Targets.ProfileHistory),
@@ -42,8 +42,8 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.ProfileMeasures, S(PreGameScreen.Measures), Targets.ProfileMeasures)),
                 [S(PreGameScreen.ProfileEdit)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    PressCell(Targets.ProfileClose, S(PreGameScreen.ProfileEdit), Targets.ProfileClose), // мост: «Отмена», CloseProfiles
-                    PressCell(Targets.ProfileSave, S(PreGameScreen.ProfileEdit), Targets.ProfileSave), // мост: создание, правка, вход вдвоём, обучение
+                    BridgeCell(Targets.ProfileClose, PreGameScreen.ProfileEdit, Targets.ProfileClose), // мост пути: «Отмена», CloseProfiles
+                    BridgeCell(Targets.ProfileSave, PreGameScreen.ProfileEdit, Targets.ProfileSave), // мост пути: создание, правка, вход вдвоём, обучение
                     PressCell(Targets.ProfileColours, S(PreGameScreen.ProfileColours), Targets.ProfileColours)),
                 [S(PreGameScreen.ProfileColours)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.ProfileDelete)] = PressRow(

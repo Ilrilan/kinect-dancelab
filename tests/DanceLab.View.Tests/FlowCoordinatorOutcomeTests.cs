@@ -2,10 +2,10 @@
 // строки (specs/player/trial-play-states.md, «Таблица переходов ступени Play»; Contract
 // «Переходники: один вход команд» в specs/player/trial-architecture.md): состояние окна
 // равно To строки — окончания «окно осталось» нет; не равно To — строка кончается
-// «; окно осталось: <имя>»; у строки-моста
-// (действие на Legacy) сверка не делается. Журнал — SessionJournal.Start во временном
-// каталоге. Окно не создаётся. Факты перенесены из FlowCoordinatorTests (правило владельца
-// о размерах файлов); помощники чтения журнала у каждого файла свои.
+// «; окно осталось: <имя>»; у строки-моста (Bridge строки, T111f5d2a4) сверка не делается.
+// Журнал — SessionJournal.Start во временном каталоге. Окно не создаётся. Факты перенесены
+// из FlowCoordinatorTests (правило владельца о размерах файлов); помощники чтения журнала
+// у каждого файла свои.
 
 using System;
 using System.Collections.Generic;
@@ -137,8 +137,9 @@ namespace DanceLab.View.Tests
             journal.Dispose();
         }
 
-        /// <summary>(г, T111f3b0) Строка-мост (действие на Legacy): сверка с исходами не
-        /// делается — окно осталось не в To (Login), а «окно осталось» в строке нет.</summary>
+        /// <summary>(г, T111f3b0+T111f5d2a4) Строка-мост реальной таблицы (LegacyHeadYes
+        /// несёт Bridge): сверка с исходами не делается — окно осталось не в To (Login),
+        /// а «окно осталось» в строке нет.</summary>
         [Fact]
         public void Handle_Bridge_WindowStateDiffersFromTo_NoCheck()
         {

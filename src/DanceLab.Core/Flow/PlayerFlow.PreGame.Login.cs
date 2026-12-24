@@ -2,8 +2,9 @@
 // (specs/player/trial-architecture.md, пункт T111f5d2a2; факты
 // knowledge/status/reports/facts-t111f5d2-raise.md, разделы 1 и 3). Экран после действия
 // указан только там, где переход один и безусловный (ShowLogin, OpenProfiles,
-// OpenNewProfileScreen); остальные клетки — строки-мосты: тот же экран, путь решает
-// действие (перечень мостов — в отчёте задачи, уходит в T111f4).
+// OpenNewProfileScreen); у клеток, чей дальнейший экран решает действие окна, строка —
+// мост пути (BridgeCell, T111f5d2a4); остальные клетки с тем же экраном остаются
+// PressCell — сверка координатора их проверяет.
 
 namespace DanceLab.Core.Flow
 {
@@ -18,9 +19,9 @@ namespace DanceLab.Core.Flow
             return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
                 [S(PreGameScreen.Login)] = LoginRow(
-                    PressCell(Targets.LoginThisIsMe, S(PreGameScreen.Login), Targets.LoginThisIsMe),
-                    PressCell(Targets.DuoPlay, S(PreGameScreen.Login), Targets.DuoPlay),
-                    PressCell(Targets.DuoSoloPrefix, S(PreGameScreen.Login), Targets.DuoSoloPrefix),
+                    BridgeCell(Targets.LoginThisIsMe, PreGameScreen.Login, Targets.LoginThisIsMe),
+                    BridgeCell(Targets.DuoPlay, PreGameScreen.Login, Targets.DuoPlay),
+                    BridgeCell(Targets.DuoSoloPrefix, PreGameScreen.Login, Targets.DuoSoloPrefix),
                     PressCell(Targets.DuoSlotAcceptPrefix, S(PreGameScreen.Login), Targets.DuoSlotAcceptPrefix),
                     PressCell(Targets.DuoSlotProfilePrefix, S(PreGameScreen.Profiles), Targets.DuoSlotProfilePrefix),
                     PressCell(Targets.DuoSlotNewProfilePrefix, S(PreGameScreen.ProfileEdit), Targets.DuoSlotNewProfilePrefix),

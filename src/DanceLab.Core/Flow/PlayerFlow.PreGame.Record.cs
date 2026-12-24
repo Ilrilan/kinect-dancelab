@@ -1,10 +1,11 @@
 // T111f5d2a2: семейство Record — строки Press до игры: запись, ракурсы, показ записи
 // (specs/player/trial-architecture.md, пункт T111f5d2a2; факты — knowledge/status/reports/
 // facts-t111f5d2-raise.md, разделы 1 и 3). Клетка на каждом экране, где кнопка показана
-// (колонка «Экран» фактов). Экран после действия указан только при одном безусловном
-// переходе (Show в подписке или в методе фичи без условий), остальное — мосты: тот же
-// экран, путь решает действие. Имя действия равно ключу цели; у строителя ключ и действие —
-// приставка с двоеточием.
+// (колонка «Экран» фактов). Экран после действия указан при одном безусловном переходе
+// (Show в подписке или в методе фичи без условий); у клеток, чей дальнейший экран решает
+// действие окна, строка — мост пути (BridgeCell, T111f5d2a4); остальные клетки с тем же
+// экраном остаются PressCell — сверка координатора их проверяет. Имя действия равно ключу
+// цели; у строителя ключ и действие — приставка с двоеточием.
 
 namespace DanceLab.Core.Flow
 {
@@ -30,32 +31,35 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.RecordOpenPrefix, S(PreGameScreen.Record), Targets.RecordOpenPrefix)),
 
                 // Record: выбор исполнения — тот же OpenRecord (Show(Record)); «Старт» — мост
-                // (StartFromCard: предложение показа под условием или попытка,
-                // RecordCardFeature.cs:367-388); «Ракурс ›» — безусловный Show(Camera)
+                // пути (BridgeCell): StartFromCard ведёт под условием на показ или в попытку
+                // (RecordCardFeature.cs:367-388); «Ракурс ›» — безусловный Show(Camera)
                 // (PreGameChrome.Card.cs:247-257).
                 [S(PreGameScreen.Record)] = RecordPressRow(
                     PressCell(Targets.RecordTakePrefix, S(PreGameScreen.Record), Targets.RecordTakePrefix),
-                    PressCell(Targets.RecordStart, S(PreGameScreen.Record), Targets.RecordStart),
+                    BridgeCell(Targets.RecordStart, PreGameScreen.Record, Targets.RecordStart),
                     PressCell(Targets.RecordCamera, S(PreGameScreen.Camera), Targets.RecordCamera)),
 
-                // PreviewOffer: «Посмотреть» — режим показа без Show (PreviewFlow.cs:51), мост;
-                // «Сразу танцевать» — попытка из окна (ShowPreGame(false) и StartAttempt), мост.
+                // PreviewOffer: «Посмотреть» — режим показа без Show, окно остаётся
+                // (PreviewFlow.cs:51); «Сразу танцевать» — попытка из окна
+                // (ShowPreGame(false) и StartAttempt), мост пути.
                 [S(PreGameScreen.PreviewOffer)] = RecordPressRow(
                     PressCell(Targets.PreviewWatch, S(PreGameScreen.PreviewOffer), Targets.PreviewWatch),
-                    PressCell(Targets.PreviewDance, S(PreGameScreen.PreviewOffer), Targets.PreviewDance)),
+                    BridgeCell(Targets.PreviewDance, PreGameScreen.PreviewOffer, Targets.PreviewDance)),
 
-                // PreviewDone: «Танцевать» — попытка из окна, мост; «К трекам» — безусловный
-                // Show(Menu) (RecordCardFeature.cs:431).
+                // PreviewDone: «Танцевать» — попытка из окна, мост пути; «К трекам» —
+                // безусловный Show(Menu) (RecordCardFeature.cs:431).
                 [S(PreGameScreen.PreviewDone)] = RecordPressRow(
-                    PressCell(Targets.PreviewDoneDance, S(PreGameScreen.PreviewDone), Targets.PreviewDoneDance),
+                    BridgeCell(Targets.PreviewDoneDance, PreGameScreen.PreviewDone, Targets.PreviewDoneDance),
                     PressCell(Targets.PreviewDoneLibrary, S(PreGameScreen.Menu), Targets.PreviewDoneLibrary)),
 
-                // Camera: выбор положения и положения второго ракурса — экран ведёт панель сам,
-                // без Show, мосты (ViewsFeature.cs:736, 759); «Ракурсы ›» — безусловный
-                // Show(Views) (PreGameChrome.Camera.cs:129); «Основной ›» — возврат в основной
-                // ряд того же экрана, мост (PreGameChrome.Camera.cs:130, 168-173).
+                // Camera: выбор положения — PickCardViewAndClose безусловно зовёт Show(Record)
+                // (PreGameChrome.Camera.cs, T111f5d2a4), явный экран Record, не мост;
+                // положение второго ракурса — экран ведёт панель сам, без Show
+                // (ViewsFeature.cs:759); «Ракурсы ›» — безусловный Show(Views)
+                // (PreGameChrome.Camera.cs:129); «Основной ›» — возврат в основной
+                // ряд того же экрана (PreGameChrome.Camera.cs:130, 168-173).
                 [S(PreGameScreen.Camera)] = RecordPressRow(
-                    PressCell(Targets.CameraPickPrefix, S(PreGameScreen.Camera), Targets.CameraPickPrefix),
+                    PressCell(Targets.CameraPickPrefix, S(PreGameScreen.Record), Targets.CameraPickPrefix),
                     PressCell(Targets.CameraSecondPrefix, S(PreGameScreen.Camera), Targets.CameraSecondPrefix),
                     PressCell(Targets.CameraViews, S(PreGameScreen.Views), Targets.CameraViews),
                     PressCell(Targets.CameraMain, S(PreGameScreen.Camera), Targets.CameraMain)),

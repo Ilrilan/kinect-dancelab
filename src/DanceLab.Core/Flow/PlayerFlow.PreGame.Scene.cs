@@ -28,7 +28,7 @@ namespace DanceLab.Core.Flow
                 PressCell(Targets.SceneSetupRequested, S(PreGameScreen.SceneSetup), Targets.SceneSetupRequested),
                 PressCell(Targets.Scene3dOpen, S(PreGameScreen.Scene3d), Targets.Scene3dOpen));
             AddSceneRow(rows, S(PreGameScreen.SceneCheck),
-                PressCell(Targets.SceneCheckSkipped, S(PreGameScreen.SceneCheck), Targets.SceneCheckSkipped),
+                BridgeCell(Targets.SceneCheckSkipped, PreGameScreen.SceneCheck, Targets.SceneCheckSkipped),
                 PressCell(Targets.SceneSetupRequested, S(PreGameScreen.SceneSetup), Targets.SceneSetupRequested));
             AddSceneRow(rows, S(PreGameScreen.SceneParams),
                 PressCell(Targets.SceneParamsDiagonalStepPrefix, S(PreGameScreen.SceneParams), Targets.SceneParamsDiagonalStepPrefix),
@@ -42,7 +42,7 @@ namespace DanceLab.Core.Flow
                 PressCell(Targets.SceneSetupRetry, S(PreGameScreen.SceneSetup), Targets.SceneSetupRetry),
                 PressCell(Targets.SceneSetupRestart, S(PreGameScreen.SceneSetup), Targets.SceneSetupRestart),
                 PressCell(Targets.SceneSetupKeep, S(PreGameScreen.SceneSetup), Targets.SceneSetupKeep),
-                PressCell(Targets.SceneSetupFinish, S(PreGameScreen.SceneSetup), Targets.SceneSetupFinish));
+                BridgeCell(Targets.SceneSetupFinish, PreGameScreen.SceneSetup, Targets.SceneSetupFinish));
             return rows;
         }
 
