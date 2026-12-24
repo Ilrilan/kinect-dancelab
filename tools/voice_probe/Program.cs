@@ -1,15 +1,6 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Globalization;
 using System.IO;
-using System.Linq;
-using System.Speech.AudioFormat;
-using System.Speech.Synthesis;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Threading;
 using DanceLab.Voice;
 
 namespace VoiceProbe
@@ -21,13 +12,9 @@ namespace VoiceProbe
     /// </summary>
     internal static class Program
     {
-        private static readonly object StateLock = new object();
         private static readonly object WriteLock = new object();
 
         private static StreamWriter? _log;
-
-        // Часы уровня звука: печатать не чаще 5 раз в секунду.
-        private static readonly Stopwatch LevelClock = new Stopwatch();
 
         private static int Main(string[] args)
         {
@@ -101,15 +88,15 @@ namespace VoiceProbe
                 if (list)
                     return ListDevices();
                 if (ttsNewDir != null)
-                    return SynthesizeNewFixtures(ttsNewDir);
+                    return FixtureSynthesizer.SynthesizeNewFixtures(ttsNewDir, Line);
                 if (fixturesDir != null)
-                    return CheckFixtures(fixturesDir, root, modelDir);
+                    return FixtureChecker.CheckFixtures(fixturesDir, root, modelDir, Line);
                 if (ttsDir != null)
-                    return SynthesizeFixtures(ttsDir);
+                    return FixtureSynthesizer.SynthesizeFixtures(ttsDir, Line);
                 if (wavPath != null)
-                    return RecognizeFile(wavPath, root, modelDir);
+                    return MicrophoneListener.RecognizeFile(wavPath, root, modelDir, Line);
                 if (listen)
-                    return ListenMicrophone(seconds, devicePart, root, modelDir);
+                    return MicrophoneListener.ListenMicrophone(seconds, devicePart, root, modelDir, Line);
                 PrintHelp();
                 return 0;
             }
@@ -151,257 +138,8 @@ namespace VoiceProbe
             return 0;
         }
 
-        /// <summary>
-        /// Синтез фикстур (T81): фразы словаря установленным русским голосом ru-RU в WAV
-        /// 16 кГц моно 16 бит, рядом manifest.json с парами файл-фраза в порядке словаря.
-        /// Русского голоса нет: сообщение и код 2.
-        /// </summary>
-        private static int SynthesizeFixtures(string dir)
-        {
-            Directory.CreateDirectory(dir);
-            using (var synth = new SpeechSynthesizer())
-            {
-                var russian = synth.GetInstalledVoices().Any(v =>
-                    string.Equals(v.VoiceInfo.Culture.TwoLetterISOLanguageName, "ru", StringComparison.OrdinalIgnoreCase));
-                if (!russian)
-                {
-                    Line("русский голос синтеза не найден: нужен голос ru-RU (например, \"Microsoft Irina Desktop\")");
-                    return 2;
-                }
-                synth.SelectVoiceByHints(VoiceGender.NotSet, VoiceAge.NotSet, 0, new CultureInfo("ru-RU"));
-                var phrases = VoicePhraseTable.Default.Phrases;
-                var manifest = new StringBuilder("[");
-                var count = 0;
-                for (var i = 0; i < phrases.Count; i++)
-                {
-                    var file = PhraseTransliterator.Transliterate(phrases[i]) + ".wav";
-                    synth.SetOutputToWaveFile(
-                        Path.Combine(dir, file),
-                        new SpeechAudioFormatInfo(16000, AudioBitsPerSample.Sixteen, AudioChannel.Mono));
-                    // В System.Speech текстовый метод называется Speak (SpeakText — это Microsoft.Speech).
-                    synth.Speak(phrases[i]);
-                    synth.SetOutputToNull();
-                    count++;
-                    if (i > 0)
-                        manifest.Append(',');
-                    manifest.Append("{\"file\":\"").Append(file).Append("\",\"phrase\":\"").Append(phrases[i]).Append("\"}");
-                }
-                manifest.Append(']');
-                var manifestPath = Path.Combine(dir, "manifest.json");
-                File.WriteAllText(manifestPath, manifest.ToString(), new UTF8Encoding(false));
-                Line("создано файлов: " + count);
-                Line("манифест: " + manifestPath);
-            }
-            return 0;
-        }
-
-        /// <summary>Запись манифеста фикстур: файл со звуком и фраза словаря (T110x2a).</summary>
-        private sealed class ManifestEntry
-        {
-            [JsonPropertyName("file")]
-            public string File { get; set; } = "";
-
-            [JsonPropertyName("phrase")]
-            public string Phrase { get; set; } = "";
-        }
-
-        /// <summary>
-        /// Дополнение фикстур (T110x2a): синтез только тех фраз словаря, для которых WAV ещё нет;
-        /// существующие файлы не перезаписываются, новые записи добавляются в конец манифеста.
-        /// Русского голоса нет: сообщение и код 2.
-        /// </summary>
-        private static int SynthesizeNewFixtures(string dir)
-        {
-            Directory.CreateDirectory(dir);
-            var manifestPath = Path.Combine(dir, "manifest.json");
-            var entries = new List<ManifestEntry>();
-            if (File.Exists(manifestPath))
-                entries = JsonSerializer.Deserialize<List<ManifestEntry>>(File.ReadAllBytes(manifestPath)) ?? new List<ManifestEntry>();
-            var known = new HashSet<string>(entries.Select(e => e.File));
-            using (var synth = new SpeechSynthesizer())
-            {
-                var russian = synth.GetInstalledVoices().Any(v =>
-                    string.Equals(v.VoiceInfo.Culture.TwoLetterISOLanguageName, "ru", StringComparison.OrdinalIgnoreCase));
-                if (!russian)
-                {
-                    Line("русский голос синтеза не найден: нужен голос ru-RU (например, \"Microsoft Irina Desktop\")");
-                    return 2;
-                }
-                synth.SelectVoiceByHints(VoiceGender.NotSet, VoiceAge.NotSet, 0, new CultureInfo("ru-RU"));
-                foreach (var phrase in VoicePhraseTable.Default.Phrases)
-                {
-                    var file = PhraseTransliterator.Transliterate(phrase) + ".wav";
-                    if (File.Exists(Path.Combine(dir, file)) || !known.Add(file))
-                        continue;
-                    synth.SetOutputToWaveFile(
-                        Path.Combine(dir, file),
-                        new SpeechAudioFormatInfo(16000, AudioBitsPerSample.Sixteen, AudioChannel.Mono));
-                    // В System.Speech текстовый метод называется Speak (SpeakText — это Microsoft.Speech).
-                    synth.Speak(phrase);
-                    synth.SetOutputToNull();
-                    entries.Add(new ManifestEntry { File = file, Phrase = phrase });
-                    Line("создано: " + file);
-                }
-            }
-
-            File.WriteAllText(manifestPath, JsonSerializer.Serialize(entries), new UTF8Encoding(false));
-            Line("всего записей в манифесте: " + entries.Count);
-            Line("манифест: " + manifestPath);
-            return 0;
-        }
-
-        /// <summary>
-        /// Проверка фикстур (T110x2a): каждая WAV манифеста подаётся в один слушатель (модель
-        /// грузится один раз); команда должна прийти ровно одна и с действием своей фразы
-        /// словаря. По строке на фикстуру и итог «N из M». Модели нет: сообщение и код 2.
-        /// </summary>
-        private static int CheckFixtures(string dir, string? root, string? modelDir)
-        {
-            var manifestPath = Path.Combine(dir, "manifest.json");
-            if (!File.Exists(manifestPath))
-            {
-                Line("манифест не найден: " + manifestPath);
-                return 2;
-            }
-            var entries = JsonSerializer.Deserialize<List<ManifestEntry>>(File.ReadAllBytes(manifestPath)) ?? new List<ManifestEntry>();
-            if (entries.Count == 0)
-            {
-                Line("манифест пуст: " + manifestPath);
-                return 2;
-            }
-            var model = modelDir ?? DefaultModelPath(root);
-            var ok = 0;
-            try
-            {
-                using (var listener = new VoiceListener(model, VoicePhraseTable.Default))
-                {
-                    var commands = new List<VoiceCommand>();
-                    listener.Command += commands.Add;
-                    foreach (var entry in entries)
-                    {
-                    var wavPath = Path.Combine(dir, entry.File);
-                    var data = WavReader.ReadWavPcm16kMono(wavPath, out var error);
-                        if (data == null)
-                        {
-                            Line("ФАЙЛ: " + error);
-                            continue;
-                        }
-                        commands.Clear();
-                        listener.Feed(data, data.Length);
-                        listener.Stop();
-                        var expected = VoicePhraseTable.Default.Parse(entry.Phrase, 1.0, 0.0);
-                        if (expected != null && commands.Count == 1
-                            && commands[0].Action == expected.Action
-                            && string.Equals(commands[0].GenreCode, expected.GenreCode, StringComparison.Ordinal)
-                            && commands[0].TypeNumber == expected.TypeNumber)
-                        {
-                            ok++;
-                            var details = expected.Action.ToString();
-                            if (expected.GenreCode != null)
-                                details += " " + expected.GenreCode;
-                            if (expected.TypeNumber != null)
-                                details += " тип " + expected.TypeNumber.Value;
-                            Line("ok \"" + entry.Phrase + "\" → " + details
-                                + ", уверенность " + commands[0].Confidence.ToString("0.00", CultureInfo.InvariantCulture));
-                        }
-                        else
-                        {
-                            var heard = commands.Count == 1 ? "действие " + commands[0].Action : "команд " + commands.Count;
-                            Line("FAIL \"" + entry.Phrase + "\": " + heard);
-                        }
-                    }
-                }
-            }
-            catch (InvalidOperationException ex)
-            {
-                Line(ex.Message);
-                return 2;
-            }
-            Line("узнаются своими действиями: " + ok + " из " + entries.Count);
-            return ok == entries.Count ? 0 : 1;
-        }
-
-        /// <summary>
-        /// Распознать звуковой файл (T81): WAV 16 кГц моно 16 бит со знаком, весь массив в
-        /// Feed, затем Stop; печать по Heard, секунды конца из Command. Модель грузится здесь.
-        /// </summary>
-        private static int RecognizeFile(string wavPath, string? root, string? modelDir)
-        {
-            if (!File.Exists(wavPath))
-            {
-                Line("файл не найден: " + wavPath);
-                return 2;
-            }
-            var data = WavReader.ReadWavPcm16kMono(wavPath, out var error);
-            if (data == null)
-            {
-                Line(error!);
-                return 2;
-            }
-            var model = modelDir ?? DefaultModelPath(root);
-            try
-            {
-                using (var listener = new VoiceListener(model, VoicePhraseTable.Default))
-                {
-                    var print = new PendingPrintBuffer(Line);
-                    listener.Heard += print.OnHeard;
-                    listener.Command += print.OnCommand;
-                    listener.Feed(data, data.Length);
-                    listener.Stop();
-                    print.FlushPending();
-                }
-            }
-            catch (InvalidOperationException ex)
-            {
-                Line(ex.Message);
-                return 2;
-            }
-            return 0;
-        }
-
-        /// <summary>
-        /// Слушать микрофон заданное число секунд и выйти (T81): уровень не чаще 5 раз в
-        /// секунду, фразы как в --wav. Устройство не найдено или модели нет: текст
-        /// исключения и код 2.
-        /// </summary>
-        private static int ListenMicrophone(int seconds, string devicePart, string? root, string? modelDir)
-        {
-            var model = modelDir ?? DefaultModelPath(root);
-            try
-            {
-                using (var listener = new VoiceListener(model, VoicePhraseTable.Default))
-                {
-                    var print = new PendingPrintBuffer(Line);
-                    listener.Heard += print.OnHeard;
-                    listener.Command += print.OnCommand;
-                    listener.Level += OnLevel;
-                    listener.Start(devicePart);
-                    Line("слушаю микрофон " + seconds + " с, устройство: " + devicePart);
-                    LevelClock.Restart();
-                    Thread.Sleep(seconds * 1000);
-                    listener.Stop();
-                    print.FlushPending();
-                }
-            }
-            catch (InvalidOperationException ex)
-            {
-                Line(ex.Message);
-                return 2;
-            }
-            return 0;
-        }
-
-        /// <summary>Уровень звука: не чаще 5 раз в секунду (T81).</summary>
-        private static void OnLevel(double level)
-        {
-            if (LevelClock.ElapsedMilliseconds < 200)
-                return;
-            LevelClock.Restart();
-            Line("уровень " + level.ToString("0.00", CultureInfo.InvariantCulture));
-        }
-
         /// <summary>Каталог модели по умолчанию: data/models/vosk-model-ru-0.42 от корня (T81, T85).</summary>
-        private static string DefaultModelPath(string? root)
+        internal static string DefaultModelPath(string? root)
         {
             return Path.Combine(root ?? Directory.GetCurrentDirectory(), "data", "models", "vosk-model-ru-0.42");
         }
