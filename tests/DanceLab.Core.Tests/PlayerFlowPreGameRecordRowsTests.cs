@@ -19,7 +19,11 @@ namespace DanceLab.Core.Tests
         private static readonly (PreGameScreen Screen, string Target, PreGameScreen To)[] ExpectedCells =
         {
             (PreGameScreen.Menu, "Record.Dance", PreGameScreen.Styles),
+            (PreGameScreen.Styles, "Record.Genre:", PreGameScreen.Records), // T111f5d2z1
             (PreGameScreen.Records, "Record.Open:", PreGameScreen.Record),
+            (PreGameScreen.Records, "Record.ClassBasic", PreGameScreen.Records), // T111f5d2z1
+            (PreGameScreen.Records, "Record.ClassAdvanced", PreGameScreen.Records),
+            (PreGameScreen.Records, "Record.ClassFull", PreGameScreen.Records),
             (PreGameScreen.History, "Record.Open:", PreGameScreen.Record),
             (PreGameScreen.Record, "Record.Take:", PreGameScreen.Record),
             (PreGameScreen.Record, "Record.Start", PreGameScreen.Record),
@@ -33,6 +37,7 @@ namespace DanceLab.Core.Tests
             (PreGameScreen.Camera, "Camera.Views", PreGameScreen.Views),
             (PreGameScreen.Camera, "Camera.Main", PreGameScreen.Camera),
             (PreGameScreen.Views, "Views.Count:", PreGameScreen.Views),
+            (PreGameScreen.Views, "Camera.SecondRow", PreGameScreen.Camera), // T111f5d2z1
             (PreGameScreen.NextUp, "Recommend.Open:", PreGameScreen.Record),
         };
 
@@ -40,6 +45,10 @@ namespace DanceLab.Core.Tests
         private static readonly string[] TargetNames =
         {
             "Record.Dance",
+            "Record.Genre:",
+            "Record.ClassBasic",
+            "Record.ClassAdvanced",
+            "Record.ClassFull",
             "Record.Start",
             "Record.Camera",
             "Record.Open:",
@@ -52,6 +61,7 @@ namespace DanceLab.Core.Tests
             "Camera.Second:",
             "Camera.Views",
             "Camera.Main",
+            "Camera.SecondRow",
             "Views.Count:",
             "Recommend.Open:",
         };
@@ -135,7 +145,7 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void SeqBuilders_RejectEmptyAndColonArguments()
         {
-            foreach (var builder in new Func<string, string>[] { Targets.RecordOpen, Targets.RecordTake, Targets.RecommendOpen })
+            foreach (var builder in new Func<string, string>[] { Targets.RecordOpen, Targets.RecordTake, Targets.RecommendOpen, Targets.RecordGenre }) // T111f5d2z1
             {
                 Assert.Throws<ArgumentException>(() => builder(string.Empty));
                 Assert.Throws<ArgumentException>(() => builder("a:b"));
@@ -153,6 +163,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal("Camera.Pick:3", Targets.CameraPick(3));
             Assert.Equal("Camera.Second:12", Targets.CameraSecond(12));
             Assert.Equal("Views.Count:2", Targets.ViewsCount(2));
+            Assert.Equal("Record.Genre:folk", Targets.RecordGenre("folk")); // T111f5d2z1
         }
 
         /// <summary>(6) У каждой клетки семейства имя действия равно ключу цели, условие пусто.</summary>

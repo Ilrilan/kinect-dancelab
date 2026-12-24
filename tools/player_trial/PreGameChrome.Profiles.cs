@@ -195,6 +195,13 @@ namespace PlayerTrial
             OpenProfileEditor(selectedProfileId, PreGameScreen.Profile, closes: false);
             Show(PreGameScreen.ProfileEdit);
         }
+        /// <summary>«Новый профиль» списка «Кто играет» как действие таблицы (T111f5d2z1):
+        /// прежнее тело кнопки — редактор в режиме создания с возвратом на список.</summary>
+        internal void OpenNewProfileFromList()
+        {
+            OpenProfileEditor(null, PreGameScreen.Profiles, closes: false);
+            Show(PreGameScreen.ProfileEdit);
+        }
         /// <summary>«Цвет ›» на «Изменить» (S147, T109ld): экран шести пятен палитры. Для состояний снимков.</summary>
         public void OpenProfileColours()
         {
@@ -211,7 +218,7 @@ namespace PlayerTrial
             Show(PreGameScreen.ProfileDelete);
         }
         /// <summary>Клик по карточке игрока на «Кто играет» (S147, T109ld): выбор открывает «Профиль».</summary>
-        private void SelectProfileRow(string id)
+        internal void SelectProfileRow(string id)
         {
             selectedProfileId = id;
             Show(PreGameScreen.Profile);
@@ -254,13 +261,7 @@ namespace PlayerTrial
 
             if (end == totalItems)
             {
-                void Create()
-                {
-                    OpenProfileEditor(null, PreGameScreen.Profiles, closes: false);
-                    Show(PreGameScreen.ProfileEdit);
-                }
-
-                items.Add(new BandItem("Новый профиль", (Action)Create));
+                items.Add(new BandItem("Новый профиль", (Action)OpenNewProfileFromList));
             }
 
             SetBand(pageCount > 1, items.ToArray());
@@ -853,8 +854,7 @@ namespace PlayerTrial
                 var index = i;
                 void Pick()
                 {
-                    editorColorIndex = index;
-                    Show(PreGameScreen.ProfileEdit); // выбор возвращает на «Изменить» (S147)
+                    PickEditorColour(index);
                 }
 
                 // пятна полосы: содержимое-View у каждого (пустое), у выбранного надпись
@@ -948,10 +948,17 @@ namespace PlayerTrial
         {
             SaveEditor(editingProfileId == null ? null : ProfileById(editingProfileId));
         }
+        /// <summary>Пятно палитры экрана «Цвет» как действие таблицы (T111f5d2z1): прежнее
+        /// тело кнопки — запомнить цвет и вернуться на «Изменить».</summary>
+        internal void PickEditorColour(int index)
+        {
+            editorColorIndex = index;
+            Show(PreGameScreen.ProfileEdit); // выбор возвращает на «Изменить» (S147)
+        }
         /// <summary>«Отмена» и «‹ Назад» экрана «Изменить» (S147, T109ld): правка и создание со
         /// списка возвращают на свой уровень, создание со входа закрывает экраны профилей,
         /// карточка места входа вдвоём ведёт на вход вдвоём (trial-duel, раздел 4, T107c3).</summary>
-        private void CancelEditor()
+        internal void CancelEditor()
         {
             if (editBackCloses || loginDuoCreateMode)
             {

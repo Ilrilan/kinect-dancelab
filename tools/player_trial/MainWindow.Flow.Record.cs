@@ -35,6 +35,9 @@ namespace PlayerTrial
         void PickCardViewAndClose(int number);
         void SetViewsCount(int count);
         void BackToCameraMainRow();
+        void SetGenre(string genreCode);
+        void SetClass(bool advanced, bool full);
+        void OpenSecondRow();
     }
 
     internal sealed partial class MainWindow : IRecordFlowNode
@@ -93,11 +96,15 @@ namespace PlayerTrial
         internal static void RegisterRecordFlowActions(FlowActions actions, IRecordFlowNode node)
         {
             actions.Register(Targets.RecordDance, step => node.ShowScreen(PreGameScreen.Styles)); // «Танцевать» библиотеки: вид звал Show(Styles) (PreGameChrome.Menu.cs:45)
+            actions.Register(Targets.RecordGenrePrefix, step => node.SetGenre(Targets.AfterColon(step))); // полоса стилей на «Стилях»: ведёт на «Записи» (T111f5d2z1)
+            actions.Register(Targets.RecordClassBasic, step => node.SetClass(false, false)); // вкладки класса на «Записях»: экран тот же (T111f5d2z1)
+            actions.Register(Targets.RecordClassAdvanced, step => node.SetClass(true, false));
+            actions.Register(Targets.RecordClassFull, step => node.SetClass(false, true));
             actions.Register(Targets.RecordOpenPrefix, step => node.OpenRecordFromLibrary(Targets.AfterColon(step)));
             actions.Register(Targets.RecordTakePrefix, step => node.OpenRecordFromCard(Targets.AfterColon(step)));
             actions.Register(Targets.RecordStart, step => node.StartFromCard()); // мост: Show(PreviewOffer) под условием (RecordCardFeature.cs:367)
             actions.Register(Targets.RecordCamera, step => node.ShowScreen(PreGameScreen.Camera)); // «Ракурс ›» карточки: Show в виде (PreGameChrome.Card.cs:257)
-            actions.Register(Targets.PreviewWatch, step => node.StartPreview()); // мост: показ без Show (PreviewFlow.cs:51)
+            actions.Register(Targets.PreviewWatch, step => node.StartPreview()); // мост: показ уводит окно на игровой экран показа (T111f5d2a5)
             actions.Register(Targets.PreviewDance, step => node.DancePreview());
             actions.Register(Targets.PreviewDoneDance, step => node.DancePreview());
             actions.Register(Targets.PreviewDoneLibrary, step => node.BackToLibrary());
@@ -105,6 +112,11 @@ namespace PlayerTrial
             actions.Register(Targets.CameraSecondPrefix, step => node.PickSecondView(Targets.Number(step)));
             actions.Register(Targets.CameraViews, step => node.ShowScreen(PreGameScreen.Views)); // «Ракурсы ›» экрана «Ракурс»: Show в виде (PreGameChrome.Camera.cs:129)
             actions.Register(Targets.CameraMain, step => node.BackToCameraMainRow()); // «Основной ›»: та же ветка возврата во второй ряд (PreGameChrome.Camera.cs:168)
+            actions.Register(Targets.CameraSecondRow, step =>
+            {
+                node.OpenSecondRow();
+                node.ShowScreen(PreGameScreen.Camera);
+            }); // «Второй ›»: ряд второго ракурса и Show(Camera) — то же, что RebuildViews (T111f5d2z1)
             actions.Register(Targets.ViewsCountPrefix, step => node.SetViewsCount(Targets.Number(step)));
             actions.Register(Targets.RecommendOpenPrefix, step => node.OpenRecordFromLibrary(Targets.AfterColon(step)));
         }
@@ -122,5 +134,8 @@ namespace PlayerTrial
         void IRecordFlowNode.PickCardViewAndClose(int number) => preGame.PickCardViewAndClose(number); // выбор и закрытие экрана — тело прежней кнопки (T111f5d2d)
         void IRecordFlowNode.SetViewsCount(int count) => SetViewsCount(count);
         void IRecordFlowNode.BackToCameraMainRow() => preGame.CameraRowBack(); // из второго ряда в основной (PreGameChrome.Camera.cs:46-56)
+        void IRecordFlowNode.SetGenre(string genreCode) => preGame.SetGenre(genreCode); // полоса стилей: метод вида (PreGameChrome.Styles.cs)
+        void IRecordFlowNode.SetClass(bool advanced, bool full) => preGame.SetClass(advanced, full); // вкладка класса: метод вида (PreGameChrome.Styles.cs)
+        void IRecordFlowNode.OpenSecondRow() => preGame.OpenSecondRow(); // ряд второго ракурса: метод вида (PreGameChrome.Camera.cs)
     }
 }

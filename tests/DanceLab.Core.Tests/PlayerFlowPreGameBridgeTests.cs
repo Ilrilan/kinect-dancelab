@@ -1,5 +1,5 @@
 // T111f5d2a4: мосты пути помечены в таблице (specs/player/trial-architecture.md,
-// пункт T111f5d2a4). Bridge у FlowEdge: у 14 клеток-мостов пути (BridgeCell) флаг стоит,
+// пункт T111f5d2a4). Bridge у FlowEdge: у 15 клеток-мостов пути (BridgeCell) флаг стоит,
 // у остальных клеток с тем же экраном его нет; Camera.Pick: ведёт на карточку записи
 // и не мост; 14 старых строк Legacy… несут тот же флаг через помощник Row.
 
@@ -13,19 +13,20 @@ namespace DanceLab.Core.Tests
     /// <summary>Ядро, таблица Press до игры (T111f5d2a4): флаг Bridge у мостов пути.</summary>
     public class PlayerFlowPreGameBridgeTests
     {
-        /// <summary>14 мостов пути (BridgeCell) по семействам: экран и цель клетки.</summary>
+        /// <summary>15 мостов пути (BridgeCell) по семействам: экран и цель клетки.</summary>
         private static readonly (PreGameScreen Screen, string Target)[] PathBridges =
         {
             (PreGameScreen.Record, Targets.RecordStart),
             (PreGameScreen.PreviewOffer, Targets.PreviewDance),
+            (PreGameScreen.PreviewOffer, Targets.PreviewWatch), // T111f5d2a5: показ уводит окно на игровой экран
             (PreGameScreen.PreviewDone, Targets.PreviewDoneDance),
             (PreGameScreen.Login, Targets.LoginThisIsMe),
             (PreGameScreen.Login, Targets.DuoPlay),
             (PreGameScreen.Login, Targets.DuoSoloPrefix),
             (PreGameScreen.Login, Targets.ProfileClose),
             (PreGameScreen.Profiles, Targets.ProfileClose),
-            (PreGameScreen.ProfileEdit, Targets.ProfileClose),
             (PreGameScreen.ProfileEdit, Targets.ProfileSave),
+            (PreGameScreen.ProfileEdit, Targets.ProfileEditCancel), // T111f5d2z1: «Отмена» редактора
             (PreGameScreen.Profile, Targets.ProfileSelectPrefix),
             (PreGameScreen.SceneCheck, Targets.SceneCheckSkipped),
             (PreGameScreen.SceneSetup, Targets.SceneSetupFinish),
@@ -45,7 +46,7 @@ namespace DanceLab.Core.Tests
             return false;
         }
 
-        /// <summary>(1) Каждая из 14 клеток-мостов пути: Bridge стоит, вариант один и
+        /// <summary>(1) Каждая из 15 клеток-мостов пути: Bridge стоит, вариант один и
         /// безусловный, цель — тот же экран.</summary>
         [Fact]
         public void PathBridges_MarkedOneUnconditionalVariantToSameScreen()
@@ -167,7 +168,7 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(6) Всюду в таблице помеченных строк ровно 28: 14 мостов пути и
+        /// <summary>(6) Всюду в таблице помеченных строк ровно 29: 15 мостов пути и
         /// 14 старых мостов Legacy…; числа ключей и вариантов не меняются.</summary>
         [Fact]
         public void WholeTable_MarkedRows_Are28()

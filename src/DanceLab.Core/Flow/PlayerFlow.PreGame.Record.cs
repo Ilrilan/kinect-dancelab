@@ -12,7 +12,7 @@ namespace DanceLab.Core.Flow
     using System.Collections.Generic;
 
     /// <summary>Часть таблицы: строки Press семейства Record (запись, ракурсы, показ записи):
-    /// 15 целей, 16 клеток на 9 экранах (T111f5d2a2).</summary>
+    /// 20 целей, 21 клетка на 10 экранах (T111f5d2a2, T111f5d2z1).</summary>
     public static partial class PlayerFlow
     {
         internal static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PreGameRecordRows()
@@ -23,9 +23,18 @@ namespace DanceLab.Core.Flow
                 [S(PreGameScreen.Menu)] = RecordPressRow(
                     PressCell(Targets.RecordDance, S(PreGameScreen.Styles), Targets.RecordDance)),
 
-                // Records и History: карточка записи (ПК.Styles.cs:309-327, ПК.Profiles.cs:624-638);
-                // OpenRecord безусловно зовёт Show(Record) (RecordCardFeature.cs:324).
+                // Styles: полоса стилей — ведёт на «Записи» (T111f5d2z1).
+                [S(PreGameScreen.Styles)] = RecordPressRow(
+                    PressCell(Targets.RecordGenrePrefix, S(PreGameScreen.Records), Targets.RecordGenrePrefix)),
+
+                // Records: вкладки класса — список записей класса, экран тот же
+                // (T111f5d2z1). History: карточка записи (ПК.Styles.cs:309-327,
+                // ПК.Profiles.cs:624-638); OpenRecord безусловно зовёт Show(Record)
+                // (RecordCardFeature.cs:324).
                 [S(PreGameScreen.Records)] = RecordPressRow(
+                    PressCell(Targets.RecordClassBasic, S(PreGameScreen.Records), Targets.RecordClassBasic),
+                    PressCell(Targets.RecordClassAdvanced, S(PreGameScreen.Records), Targets.RecordClassAdvanced),
+                    PressCell(Targets.RecordClassFull, S(PreGameScreen.Records), Targets.RecordClassFull),
                     PressCell(Targets.RecordOpenPrefix, S(PreGameScreen.Record), Targets.RecordOpenPrefix)),
                 [S(PreGameScreen.History)] = RecordPressRow(
                     PressCell(Targets.RecordOpenPrefix, S(PreGameScreen.Record), Targets.RecordOpenPrefix)),
@@ -39,11 +48,12 @@ namespace DanceLab.Core.Flow
                     BridgeCell(Targets.RecordStart, PreGameScreen.Record, Targets.RecordStart),
                     PressCell(Targets.RecordCamera, S(PreGameScreen.Camera), Targets.RecordCamera)),
 
-                // PreviewOffer: «Посмотреть» — режим показа без Show, окно остаётся
-                // (PreviewFlow.cs:51); «Сразу танцевать» — попытка из окна
+                // PreviewOffer: «Посмотреть» начинает показ и скрывает экраны до игры, окно
+                // уходит на игровой экран показа (Attempt.BeginPreview, ShowPreGame(false)):
+                // мост пути (T111f5d2a5); «Сразу танцевать» — попытка из окна
                 // (ShowPreGame(false) и StartAttempt), мост пути.
                 [S(PreGameScreen.PreviewOffer)] = RecordPressRow(
-                    PressCell(Targets.PreviewWatch, S(PreGameScreen.PreviewOffer), Targets.PreviewWatch),
+                    BridgeCell(Targets.PreviewWatch, PreGameScreen.PreviewOffer, Targets.PreviewWatch),
                     BridgeCell(Targets.PreviewDance, PreGameScreen.PreviewOffer, Targets.PreviewDance)),
 
                 // PreviewDone: «Танцевать» — попытка из окна, мост пути; «К трекам» —
@@ -65,9 +75,11 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.CameraMain, S(PreGameScreen.Camera), Targets.CameraMain)),
 
                 // Views: «Один ракурс»/«Два ракурса» — число ведёт панель, без Show, мост
-                // (ViewsFeature.cs:748).
+                // (ViewsFeature.cs:748); «Второй ›» открывает ряд второго ракурса и ведёт
+                // на «Ракурс» (T111f5d2z1).
                 [S(PreGameScreen.Views)] = RecordPressRow(
-                    PressCell(Targets.ViewsCountPrefix, S(PreGameScreen.Views), Targets.ViewsCountPrefix)),
+                    PressCell(Targets.ViewsCountPrefix, S(PreGameScreen.Views), Targets.ViewsCountPrefix),
+                    PressCell(Targets.CameraSecondRow, S(PreGameScreen.Camera), Targets.CameraSecondRow)),
 
                 // NextUp: строка-карточка рекомендации — тот же OpenRecord (Show(Record)).
                 [S(PreGameScreen.NextUp)] = RecordPressRow(

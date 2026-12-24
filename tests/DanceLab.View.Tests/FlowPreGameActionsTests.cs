@@ -38,6 +38,9 @@ namespace DanceLab.View.Tests
             public void PickSecondView(int number) => Note("PickSecondView:" + number);
             public void SetViewsCount(int count) => Note("SetViewsCount:" + count);
             public void BackToCameraMainRow() => Note("BackToCameraMainRow");
+            public void SetGenre(string genreCode) => Note("SetGenre:" + genreCode); // T111f5d2z1
+            public void SetClass(bool advanced, bool full) => Note("SetClass:" + advanced + full);
+            public void OpenSecondRow() => Note("OpenSecondRow");
             public void EnterAsCurrentProfile() => Note("EnterAsCurrentProfile");
             public void RemeasureMeasures() => Note("RemeasureMeasures");
             public void EnterDuo() => Note("EnterDuo");
@@ -57,6 +60,10 @@ namespace DanceLab.View.Tests
             public void EditSelectedProfile() => Note("EditSelectedProfile"); // T111f5d2f: члены узла переведённых кнопок «Изменить» и экрана «Удалить»
             public void OpenDeleteScreen() => Note("OpenDeleteScreen");
             public void CancelDeleteScreen() => Note("CancelDeleteScreen");
+            public void OpenNewProfileFromList() => Note("OpenNewProfileFromList"); // T111f5d2z1
+            public void SelectProfileCard(string id) => Note("SelectProfileCard:" + id);
+            public void PickProfileColour(int index) => Note("PickProfileColour:" + index);
+            public void CancelProfileEditor() => Note("CancelProfileEditor");
             public void SkipSceneCheck() => Note("SkipSceneCheck");
             public void OpenSceneParams() => Note("OpenSceneParams");
             public void ApplySceneParamsSave() => Note("ApplySceneParamsSave");
@@ -121,14 +128,15 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void RegisterRecord_RegistersAllFifteenTargets()
+        public void RegisterRecord_RegistersAllTwentyTargets()
         {
             var (_, actions) = RegisterAll();
             AssertRegistered(actions, Targets.RecordDance, Targets.RecordOpenPrefix, Targets.RecordTakePrefix,
                 Targets.RecordStart, Targets.RecordCamera, Targets.PreviewWatch, Targets.PreviewDance,
                 Targets.PreviewDoneDance, Targets.PreviewDoneLibrary, Targets.CameraPickPrefix,
                 Targets.CameraSecondPrefix, Targets.CameraViews, Targets.CameraMain, Targets.ViewsCountPrefix,
-                Targets.RecommendOpenPrefix);
+                Targets.RecommendOpenPrefix, Targets.RecordGenrePrefix, Targets.RecordClassBasic,
+                Targets.RecordClassAdvanced, Targets.RecordClassFull, Targets.CameraSecondRow); // T111f5d2z1
         }
 
         [Fact]
@@ -142,13 +150,14 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void RegisterProfiles_RegistersAllTwelveTargets()
+        public void RegisterProfiles_RegistersAllSixteenTargets()
         {
             var (_, actions) = RegisterAll();
             AssertRegistered(actions, Targets.ProfileOpen, Targets.ProfileClose, Targets.ProfileSave,
                 Targets.ProfileSelectPrefix, Targets.ProfileDelete, Targets.ProfileDeleteScreen,
                 Targets.ProfileDeleteCancel, Targets.ProfileEdit, Targets.ProfileHistory, Targets.ProfileNextUp,
-                Targets.ProfileMeasures, Targets.ProfileColours);
+                Targets.ProfileMeasures, Targets.ProfileColours, Targets.ProfileNew, Targets.ProfileCardPrefix,
+                Targets.ProfileColourPrefix, Targets.ProfileEditCancel); // T111f5d2z1
         }
 
         [Fact]

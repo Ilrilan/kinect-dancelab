@@ -43,6 +43,22 @@ namespace DanceLab.Core.Flow
         /// <summary>«Основной ›» ряда второго ракурса (PreGameChrome.Camera.cs:130).</summary>
         public const string CameraMain = "Camera.Main";
 
+        /// <summary>Вкладка класса на «Записях» (базовый разбор): список записей класса,
+        /// экран тот же (T111f5d2z1).</summary>
+        public const string RecordClassBasic = "Record.ClassBasic";
+
+        /// <summary>Вкладка класса на «Записях» (продвинутый разбор): экран тот же
+        /// (T111f5d2z1).</summary>
+        public const string RecordClassAdvanced = "Record.ClassAdvanced";
+
+        /// <summary>Вкладка класса на «Записях» (полный список): экран тот же
+        /// (T111f5d2z1).</summary>
+        public const string RecordClassFull = "Record.ClassFull";
+
+        /// <summary>«Второй ›» экрана «Ракурсы эталона» (PreGameChrome.Camera.cs):
+        /// открывает ряд второго ракурса, ведёт на «Ракурс» (T111f5d2z1).</summary>
+        public const string CameraSecondRow = "Camera.SecondRow";
+
         // --- приставки ключей строк и строители: кнопки с аргументом ---
 
         /// <summary>Ключ строки карточки записи: Record.Open:&lt;seq&gt;.</summary>
@@ -59,6 +75,9 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Ключ строки числа ракурсов: Views.Count:&lt;n&gt;.</summary>
         public const string ViewsCountPrefix = "Views.Count:";
+
+        /// <summary>Ключ строки полосы стилей: Record.Genre:&lt;код&gt;.</summary>
+        public const string RecordGenrePrefix = "Record.Genre:";
 
         /// <summary>Ключ строки карточки рекомендации: Recommend.Open:&lt;seq&gt;.</summary>
         public const string RecommendOpenPrefix = "Recommend.Open:";
@@ -82,6 +101,14 @@ namespace DanceLab.Core.Flow
         {
             ArgWithoutColon(seq);
             return RecommendOpenPrefix + seq;
+        }
+
+        /// <summary>Полная цель полосы стилей: Record.Genre:&lt;код&gt;; код непустой и
+        /// без двоеточия (T111f5d2z1).</summary>
+        public static string RecordGenre(string code)
+        {
+            ArgWithoutColon(code);
+            return RecordGenrePrefix + code;
         }
 
         /// <summary>Полная цель выбора положения: Camera.Pick:&lt;n&gt;, число инвариантной культурой.</summary>

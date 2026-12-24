@@ -25,6 +25,10 @@ namespace PlayerTrial
         void EditSelectedProfile();
         void OpenDeleteScreen();
         void CancelDeleteScreen();
+        void OpenNewProfileFromList();
+        void SelectProfileCard(string id);
+        void PickProfileColour(int index);
+        void CancelProfileEditor();
     }
 
     internal sealed partial class MainWindow : IProfilesFlowNode
@@ -67,6 +71,10 @@ namespace PlayerTrial
             actions.Register(Targets.ProfileNextUp, step => node.ShowScreen(PreGameScreen.NextUp)); // «Что потренировать»: Show в виде (PreGameChrome.Profiles.cs:417)
             actions.Register(Targets.ProfileMeasures, step => node.ShowScreen(PreGameScreen.Measures)); // «Мерки»: Show в виде (PreGameChrome.Profiles.cs:418)
             actions.Register(Targets.ProfileColours, step => node.ShowScreen(PreGameScreen.ProfileColours)); // «Цвет ›»: Show в виде (PreGameChrome.Profiles.cs:762)
+            actions.Register(Targets.ProfileNew, step => node.OpenNewProfileFromList()); // «Новый профиль» списка: редактор в режиме создания (T111f5d2z1)
+            actions.Register(Targets.ProfileCardPrefix, step => node.SelectProfileCard(Targets.AfterColon(step))); // карточка игрока списка (T111f5d2z1)
+            actions.Register(Targets.ProfileColourPrefix, step => node.PickProfileColour(Targets.Number(step))); // пятно палитры экрана цветов (T111f5d2z1)
+            actions.Register(Targets.ProfileEditCancel, step => node.CancelProfileEditor()); // мост: закрывает профиль или ведёт назад, путь решает вид (T111f5d2z1)
         }
 
         // Явные реализации узла семейства Profiles (T111f5d2a3): переход к методам окна.
@@ -79,5 +87,9 @@ namespace PlayerTrial
         void IProfilesFlowNode.EditSelectedProfile() => preGame.OpenProfileEdit(); // прежнее действие кнопки «Изменить» (T111f5d2f)
         void IProfilesFlowNode.OpenDeleteScreen() => preGame.OpenProfileDelete(); // прежнее действие кнопки «Удалить» экрана профиля (T111f5d2f)
         void IProfilesFlowNode.CancelDeleteScreen() => preGame.CancelProfileDelete(); // прежнее действие кнопки «Отмена» подтверждения (T111f5d2f)
+        void IProfilesFlowNode.OpenNewProfileFromList() => preGame.OpenNewProfileFromList(); // прежнее тело кнопки «Новый профиль» списка (T111f5d2z1)
+        void IProfilesFlowNode.SelectProfileCard(string id) => preGame.SelectProfileRow(id); // прежнее действие карточки игрока (T111f5d2z1)
+        void IProfilesFlowNode.PickProfileColour(int index) => preGame.PickEditorColour(index); // прежнее тело пятна палитры (T111f5d2z1)
+        void IProfilesFlowNode.CancelProfileEditor() => preGame.CancelEditor(); // мост: «Отмена» редактора, прежнее действие кнопки (T111f5d2z1)
     }
 }

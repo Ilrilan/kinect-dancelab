@@ -31,7 +31,9 @@ namespace DanceLab.Core.Flow
                 [S(PreGameScreen.Views)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Profiles)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    BridgeCell(Targets.ProfileClose, PreGameScreen.Profiles, Targets.ProfileClose)), // мост пути: «‹ Назад» и покачивание, CloseProfiles
+                    BridgeCell(Targets.ProfileClose, PreGameScreen.Profiles, Targets.ProfileClose), // мост пути: «‹ Назад» и покачивание, CloseProfiles
+                    PressCell(Targets.ProfileNew, S(PreGameScreen.ProfileEdit), Targets.ProfileNew),
+                    PressCell(Targets.ProfileCardPrefix, S(PreGameScreen.Profile), Targets.ProfileCardPrefix)),
                 [S(PreGameScreen.Profile)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
                     BridgeCell(Targets.ProfileSelectPrefix, PreGameScreen.Profile, Targets.ProfileSelectPrefix), // мост пути: вход вдвоём, обучение, меню
@@ -42,9 +44,10 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.ProfileMeasures, S(PreGameScreen.Measures), Targets.ProfileMeasures)),
                 [S(PreGameScreen.ProfileEdit)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    BridgeCell(Targets.ProfileClose, PreGameScreen.ProfileEdit, Targets.ProfileClose), // мост пути: «Отмена», CloseProfiles
+                    BridgeCell(Targets.ProfileEditCancel, PreGameScreen.ProfileEdit, Targets.ProfileEditCancel), // мост пути: закрывает профиль или ведёт назад, путь решает вид (T111f5d2z1)
                     BridgeCell(Targets.ProfileSave, PreGameScreen.ProfileEdit, Targets.ProfileSave), // мост пути: создание, правка, вход вдвоём, обучение
-                    PressCell(Targets.ProfileColours, S(PreGameScreen.ProfileColours), Targets.ProfileColours)),
+                    PressCell(Targets.ProfileColours, S(PreGameScreen.ProfileColours), Targets.ProfileColours),
+                    PressCell(Targets.ProfileColourPrefix, S(PreGameScreen.ProfileEdit), Targets.ProfileColourPrefix)),
                 [S(PreGameScreen.ProfileColours)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.ProfileDelete)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),

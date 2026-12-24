@@ -214,7 +214,7 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(377, variants); // было 288: +89 клеток Press пяти семейств до игры (T111f5d2a2)
+            Assert.Equal(385, variants); // было 288: +89 клеток Press пяти семейств до игры (T111f5d2a2); было 377: +8 клеток zA (T111f5d2a5, T111f5d2z1)
             Assert.Equal(58, multiVariantKeys);
         }
 

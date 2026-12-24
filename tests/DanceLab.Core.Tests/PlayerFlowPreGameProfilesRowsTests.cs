@@ -28,8 +28,9 @@ namespace DanceLab.Core.Tests
             (Targets.ProfileOpen, PreGameScreen.Login, PreGameScreen.Profiles),
             (Targets.ProfileOpen, PreGameScreen.Profile, PreGameScreen.Profiles),
             (Targets.ProfileClose, PreGameScreen.Profiles, PreGameScreen.Profiles),
-            (Targets.ProfileClose, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit),
             (Targets.ProfileClose, PreGameScreen.Login, PreGameScreen.Login),
+            (Targets.ProfileNew, PreGameScreen.Profiles, PreGameScreen.ProfileEdit), // T111f5d2z1
+            (Targets.ProfileCardPrefix, PreGameScreen.Profiles, PreGameScreen.Profile),
             (Targets.ProfileSave, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit),
             (Targets.ProfileSelectPrefix, PreGameScreen.Profile, PreGameScreen.Profile),
             (Targets.ProfileDelete, PreGameScreen.ProfileDelete, PreGameScreen.Profiles),
@@ -40,6 +41,8 @@ namespace DanceLab.Core.Tests
             (Targets.ProfileNextUp, PreGameScreen.Profile, PreGameScreen.NextUp),
             (Targets.ProfileMeasures, PreGameScreen.Profile, PreGameScreen.Measures),
             (Targets.ProfileColours, PreGameScreen.ProfileEdit, PreGameScreen.ProfileColours),
+            (Targets.ProfileColourPrefix, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit), // T111f5d2z1
+            (Targets.ProfileEditCancel, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit),
         };
 
         /// <summary>(1) Таблица строится: у каждой цели есть клетка на ожидаемом экране,
@@ -95,8 +98,10 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Cells.Select(cell => cell.Target).Distinct().Count(), names.Count);
         }
 
-        /// <summary>(4) Строитель цели выбора профиля отвергает пустой аргумент и аргумент
-        /// с двоеточием (ArgumentException); полный аргумент без двоеточия строится.</summary>
+        /// <summary>(4) Строители целей выбора профиля и карточки игрока отвергают пустой
+        /// аргумент и аргумент с двоеточием (ArgumentException); полный аргумент без
+        /// двоеточия строится, пятно палитры строит число инвариантной культурой
+        /// (T111f5d2z1).</summary>
         [Fact]
         public void ProfileSelect_RejectsEmptyAndColonArgument()
         {
@@ -104,6 +109,11 @@ namespace DanceLab.Core.Tests
             Assert.Throws<ArgumentException>(() => Targets.ProfileSelect(string.Empty));
             Assert.Throws<ArgumentException>(() => Targets.ProfileSelect("a:b"));
             Assert.Equal("Profile.Select:p12", Targets.ProfileSelect("p12"));
+            Assert.Throws<ArgumentException>(() => Targets.ProfileCard(null!)); // T111f5d2z1
+            Assert.Throws<ArgumentException>(() => Targets.ProfileCard(string.Empty));
+            Assert.Throws<ArgumentException>(() => Targets.ProfileCard("a:b"));
+            Assert.Equal("Profile.Card:p13", Targets.ProfileCard("p13"));
+            Assert.Equal("Profile.Colour:4", Targets.ProfileColour(4));
         }
 
         /// <summary>(5) Клетка без условий и все имена цели семейства попадают в список
