@@ -1,6 +1,10 @@
-// T111f5d2a: семейство Profiles — строки Press до игры: профили и история
-// (specs/player/trial-architecture.md, пункт T111f5d2a). Пока набор пуст: настоящие имена
-// целей и строки приносит задача семейств, она же наполняет только этот файл.
+// T111f5d2a2: семейство Profiles — строки Press до игры: профили и история
+// (specs/player/trial-architecture.md, пункт T111f5d2a2). Имя действия строки равно
+// ключу цели. Экран после действия указан там, где переход один и безусловный (Show
+// в действии кнопки вида или один Show в методе, который зовёт подписка); там, где
+// путь решает прежний код (закрытие «откуда открыт» S67, создание или правка профиля,
+// выбор профиля: вход вдвоём и обучение), строка-мост — цель равна экрану, на котором
+// стоит кнопка (facts-t111f5d2-raise.md, разделы 1 и 3).
 
 namespace DanceLab.Core.Flow
 {
@@ -12,7 +16,67 @@ namespace DanceLab.Core.Flow
     {
         internal static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PreGameProfilesRows()
         {
-            return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>();
+            return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
+            {
+                // Profile.Open: плашка профиля шапки показана на всех экранах до игры
+                // (раздел 1 фактов), один безусловный Show в OpenProfiles — «Кто играет».
+                [S(PreGameScreen.Login)] = PressRow(
+                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
+                    PressCell(Targets.ProfileClose, S(PreGameScreen.Login), Targets.ProfileClose)), // мост: CloseProfiles, путь решает подписка
+                [S(PreGameScreen.Menu)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Styles)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Records)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Record)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Camera)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Views)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Profiles)] = PressRow(
+                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
+                    PressCell(Targets.ProfileClose, S(PreGameScreen.Profiles), Targets.ProfileClose)), // мост: «‹ Назад» и покачивание, CloseProfiles
+                [S(PreGameScreen.Profile)] = PressRow(
+                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
+                    PressCell(Targets.ProfileSelectPrefix, S(PreGameScreen.Profile), Targets.ProfileSelectPrefix), // мост: вход вдвоём, обучение, меню
+                    PressCell(Targets.ProfileDeleteScreen, S(PreGameScreen.ProfileDelete), Targets.ProfileDeleteScreen),
+                    PressCell(Targets.ProfileEdit, S(PreGameScreen.ProfileEdit), Targets.ProfileEdit),
+                    PressCell(Targets.ProfileHistory, S(PreGameScreen.History), Targets.ProfileHistory),
+                    PressCell(Targets.ProfileNextUp, S(PreGameScreen.NextUp), Targets.ProfileNextUp),
+                    PressCell(Targets.ProfileMeasures, S(PreGameScreen.Measures), Targets.ProfileMeasures)),
+                [S(PreGameScreen.ProfileEdit)] = PressRow(
+                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
+                    PressCell(Targets.ProfileClose, S(PreGameScreen.ProfileEdit), Targets.ProfileClose), // мост: «Отмена», CloseProfiles
+                    PressCell(Targets.ProfileSave, S(PreGameScreen.ProfileEdit), Targets.ProfileSave), // мост: создание, правка, вход вдвоём, обучение
+                    PressCell(Targets.ProfileColours, S(PreGameScreen.ProfileColours), Targets.ProfileColours)),
+                [S(PreGameScreen.ProfileColours)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.ProfileDelete)] = PressRow(
+                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
+                    PressCell(Targets.ProfileDelete, S(PreGameScreen.Profiles), Targets.ProfileDelete),
+                    PressCell(Targets.ProfileDeleteCancel, S(PreGameScreen.Profile), Targets.ProfileDeleteCancel)),
+                [S(PreGameScreen.History)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.NextUp)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Measures)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.PreviewOffer)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.PreviewDone)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Tutorial)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.SceneCheck)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.SceneParams)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.SceneSetup)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Scene3d)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Settings)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+                [S(PreGameScreen.Stub)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
+            };
+        }
+
+        /// <summary>Строка экрана из клеток Press: ключ клетки — (Press, цель); повтор
+        /// ключа на одном экране ловит сборщик слияния (PlayerFlow.PreGame.cs).</summary>
+        private static IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>> PressRow(
+            params KeyValuePair<FlowKey, IReadOnlyList<FlowEdge>>[] cells)
+        {
+            var row = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>(cells.Length);
+            foreach (var cell in cells)
+            {
+                row.Add(cell.Key, cell.Value);
+            }
+
+            return row;
         }
     }
 }
