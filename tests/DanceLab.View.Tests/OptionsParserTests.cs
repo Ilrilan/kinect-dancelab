@@ -1,13 +1,16 @@
-// Поверхность Options.Parse (T111f8sg3, вынесен из Program.cs): умолчания, валидация
-// --game-state, ошибки --replay и пары --journal, диапазоны --players/--camera/--zoom/--speed,
-// производные ключи --tour-set/--scene-check/--scan-window. Чистая логика, без окна.
+// Поверхность OptionsParser.Parse (T111f8sg6, вынесен из Options.cs): 8 фактов перенесены
+// из OptionsTests без изменений (через точку входа Options.Parse с прежней сигнатурой),
+// плюс 4 новых факта прямого вызова OptionsParser.Parse: умолчания, валидация --game-state,
+// ошибки --replay и пары --journal, диапазоны --players/--camera/--zoom/--speed,
+// производные ключи --tour-set/--scene-check/--scan-window, --mode/--ui/--views/--regress,
+// списки --tour-times/--tour-zooms. Чистая логика, без окна.
 using System;
 using PlayerTrial;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    public class OptionsTests
+    public class OptionsParserTests
     {
         [Fact]
         public void Parse_EmptyArgs_ReturnsDefaults()
@@ -102,6 +105,46 @@ namespace DanceLab.View.Tests
             var sw = Options.Parse(new[] { "--scan-window", "800x600" });
             Assert.Equal(800.0, sw.ScanWindowW);
             Assert.Equal(600.0, sw.ScanWindowH);
+        }
+
+        [Fact]
+        public void Parse_ModeAndUi_ValidValues_InvalidIgnored()
+        {
+            Assert.Equal("scene", OptionsParser.Parse(new[] { "--mode", "scene" }).Mode);
+            Assert.Equal("probe", OptionsParser.Parse(new[] { "--mode", "bogus" }).Mode);
+            Assert.Equal("game", OptionsParser.Parse(new[] { "--ui", "game" }).Ui);
+            Assert.Equal("debug", OptionsParser.Parse(new[] { "--ui", "bogus" }).Ui);
+            Assert.Null(OptionsParser.Parse(new[] { "--mode", "scene", "--ui", "game" }).ParseError);
+        }
+
+        [Fact]
+        public void Parse_Views_RangeChecks()
+        {
+            Assert.Equal(2, OptionsParser.Parse(new[] { "--views", "2" }).Views);
+            Assert.Null(OptionsParser.Parse(new[] { "--views", "5" }).Views);
+            Assert.Null(OptionsParser.Parse(new[] { "--views", "x" }).Views);
+        }
+
+        [Fact]
+        public void Parse_Regress_ValidValues_CaptureNeedsReplay()
+        {
+            Assert.Equal("duo", OptionsParser.Parse(new[] { "--regress", "duo" }).Regress);
+            Assert.Contains("--regress capture", OptionsParser.Parse(new[] { "--regress", "capture" }).ParseError!);
+            var ok = OptionsParser.Parse(new[] { "--regress", "capture", "--replay", "s.jsonl" });
+            Assert.Null(ok.ParseError);
+            Assert.Equal("capture", ok.Regress);
+            Assert.Equal("s.jsonl", ok.Replay);
+        }
+
+        [Fact]
+        public void Parse_TourTimesAndZooms_ListsAndClamp()
+        {
+            var t = OptionsParser.Parse(new[] { "--tour-times", "5,3.5,0,-2,abc" });
+            Assert.Equal(new[] { 5.0, 3.5 }, t.TourTimes);
+            Assert.Null(t.TourZooms);
+            var z = OptionsParser.Parse(new[] { "--tour-zooms", "0.5,4,2,2" });
+            Assert.Equal(new[] { 1.0, 3.0, 2.0, 2.0 }, z.TourZooms);
+            Assert.Null(z.TourTimes);
         }
     }
 }
