@@ -107,23 +107,25 @@
 
 | Шаг | Команда | Условие | Цель | Действие |
 |---|---|---|---|---|
-| NoScreen | Confirm | | SceneSetup.Diagonal | SceneSetup.Open |
-| NoScreen | Cancel | | Menu | SceneCheck.Skip |
-| NoScreen | Press SceneSetup.Requested | | SceneSetup.Diagonal | SceneSetup.Open |
-| NoScreen | Press SceneCheck.Skipped | | Menu | SceneCheck.Skip |
+| NoScreen | Confirm | | SceneSetup.Diagonal | SceneSetup.Requested |
+| NoScreen | Cancel | | Menu | SceneCheck.Skipped |
+| NoScreen | Press SceneSetup.Requested | | SceneSetup.Diagonal | SceneSetup.Requested |
+| NoScreen | Press SceneCheck.Skipped | | Menu | SceneCheck.Skipped |
 | Point1 | SceneCheckPoint | | Point2 | SceneCheck.PointTaken |
 | Point2 | SceneCheckPoint | | Point3 | SceneCheck.PointTaken |
 | Point3 | SceneCheckPoint | SceneCheckPassed | Done | SceneCheck.Passed |
 | Point3 | SceneCheckPoint | | Failed | SceneCheck.Failed |
-| Failed | Confirm | | SceneSetup.Diagonal | SceneSetup.Open |
-| Failed | Cancel | | Menu | SceneCheck.Skip |
-| Failed | Press SceneSetup.Requested | | SceneSetup.Diagonal | SceneSetup.Open |
-| Failed | Press SceneCheck.Skipped | | Menu | SceneCheck.Skip |
-| Done | Elapsed | | Menu | SceneCheck.Skip |
-| любой | Press SceneCheck.Skipped | | Menu | SceneCheck.Skip |
+| Failed | Confirm | | SceneSetup.Diagonal | SceneSetup.Requested |
+| Failed | Cancel | | Menu | SceneCheck.Skipped |
+| Failed | Press SceneSetup.Requested | | SceneSetup.Diagonal | SceneSetup.Requested |
+| Failed | Press SceneCheck.Skipped | | Menu | SceneCheck.Skipped |
+| Done | Elapsed | | Menu | SceneCheck.Skipped |
+| любой | Press SceneCheck.Skipped | | Menu | SceneCheck.Skipped |
 | любой | Back | | Menu | HeaderBack |
 
 На Point1, Point2, Point3 и Done команды Confirm и Cancel строки не имеют.
+
+Поправка таблицы 25.12.2026 (08:05, перед задачей быстрой проверки): имена действий приведены к правилу имени цели. Кивок и кнопка «Настроить сцену» зовут действие кнопки (`SceneSetup.Requested`); покачивание, кнопка «Позже» и автоуход итога зовут действие кнопки «Позже» (`SceneCheck.Skipped`). Три действия события точки получают свои имена: `SceneCheck.PointTaken`, `SceneCheck.Passed`, `SceneCheck.Failed`. Кнопка «Настроить сцену» есть только на шагах NoScreen и Failed, «Позже» на всех шагах, строка Back остаётся в строке экрана. Читатель шага читает данные фичи проверки: итог стоит на экране (срок итога задан) даёт Done; проверка не идёт и экрана сцены нет даёт NoScreen; проверка не идёт и итог выше допуска даёт Failed; иначе номер точки даёт Point1, Point2 или Point3. Условие `SceneCheckPassed` читает ту же среднюю ошибку по зафиксированным точкам, что решает итог.
 
 ### Параметры сцены (экран SceneParams)
 
