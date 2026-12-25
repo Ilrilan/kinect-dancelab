@@ -200,6 +200,7 @@
 | Profiles.DuoSlot | Press Profile.New | | ProfileEdit.NewFromList | Profile.New |
 | Profiles.DuoSlot | Press Profile.Card:<id> | | Profile.DuoSlot | Profile.Card:<id> |
 | Profiles.Remeasure | Back, Cancel, Press Profile.Close | | Profile.Plain | Profile.Close |
+| Profiles.Remeasure | Press Profile.New | | ProfileEdit.NewFromList | Profile.New |
 | Profiles.Remeasure | Press Profile.Card:<id> | | Profile.Plain | Profile.Card:<id> |
 | Profile.Plain | Press Profile.Select:<id> | TutorialDue | Tutorial.Point | Profile.Select:<id> |
 | Profile.Plain | Press Profile.Select:<id> | иначе | Menu | Profile.Select:<id> |
@@ -226,7 +227,7 @@
 
 Создание профиля быструю проверку сцены не открывает (как сегодня: `CreateProfile` зовёт `ApplyProfiles` без `OpenSceneCheckAfterLogin`). Условие `ProfilesReturn<Экран>` читает адрес возврата списка (`ProfileReturnScreen`); адрес остаётся данным вида, автомат стека возврата не ведёт.
 
-Поправка таблицы 25.12.2026 (07:58, перед задачей списка профилей): имена действий списка приведены к правилу имени цели (`Targets.PreGame.Profiles.cs`): имя действия строки равно ключу цели, у карточки это её ключ с двоеточием. Условия `ProfilesReturnLogin` нет: адрес возврата Login читатель даёт шагом FromLogin, безусловная строка которого ведёт на Login. Читатель шага Profiles читает флаги фичи профилей в порядке, одинаковом с закрытием списка (`ProfilesFeature.CloseProfiles`): идентификатор перезаписи мерок даёт Remeasure, иначе выбираемое место даёт DuoSlot, иначе адрес возврата Login даёт FromLogin, иначе Plain. Строка экрана Profiles с мостами Cancel и Back снимается: закрытие списка объявлено на шагах, действие `Profile.Close` уже зарегистрировано и зовёт тот же `CloseProfiles`.
+Поправка таблицы 25.12.2026 (07:58, перед задачей списка профилей): имена действий списка приведены к правилу имени цели (`Targets.PreGame.Profiles.cs`): имя действия строки равно ключу цели, у карточки это её ключ с двоеточием. Условия `ProfilesReturnLogin` нет: адрес возврата Login читатель даёт шагом FromLogin, безусловная строка которого ведёт на Login. Читатель шага Profiles читает флаги фичи профилей в порядке, одинаковом с закрытием списка (`ProfilesFeature.CloseProfiles`): идентификатор перезаписи мерок даёт Remeasure, иначе выбираемое место даёт DuoSlot, иначе адрес возврата Login даёт FromLogin, иначе Plain. Строка экрана Profiles с мостами Cancel и Back снимается: закрытие списка объявлено на шагах, действие `Profile.Close` уже зарегистрировано и зовёт тот же `CloseProfiles`. Поправка 25.12.2026 (08:51, по второму контуру задачи списка): «Новый профиль» стоит последней карточкой списка на любом шаге, включая Remeasure (вид строит её без условия), поэтому строка Press Profile.New есть и на шаге Remeasure.
 
 Поправка таблицы 25.12.2026 (08:20, перед задачей карточки профиля): имя действия выбора профиля равно ключу цели (одна регистрация `Profile.Select:<id>`, тело само различает выбор для места входа вдвоём); вход в обучение называет первый шаг Point (правило 3); возврат с карточки на список идёт целью без шага: шаг списка определяет окно по данным читателя (правило 3 механизма).
 
@@ -256,8 +257,8 @@
 
 | Шаг | Команда | Условие | Цель | Действие |
 |---|---|---|---|---|
-| Question | Confirm, Press Duo.Confirm | | Login.Duo | Login.DuoYes |
-| Question | Cancel, Press Duo.Decline | | Login.Counting | Login.DuoNo |
+| Question | Confirm, Press Duo.Confirm | | Login.Duo | Duo.Confirm |
+| Question | Cancel, Press Duo.Decline | | Login.Counting | Duo.Decline |
 | Counting | LoginOutcome | RitualRestart | Login.Counting | Login.RitualRestart |
 | Counting | LoginOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
 | Counting | LoginOutcome | RitualTimedOutKnown, RitualTimedOutSuggest, RitualTimedOutNone | Login.TimedOut.Known, TimedOut.Suggest, TimedOut.None | Login.RitualResult |
@@ -266,20 +267,20 @@
 | Question | LoginOutcome | RitualGreet | Вход | Login.Enter |
 | Question | LoginOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
 | Question | LoginOutcome | RitualTimedOutKnown, RitualTimedOutSuggest, RitualTimedOutNone | Login.TimedOut.Known, TimedOut.Suggest, TimedOut.None | Login.RitualResult |
-| Counting, Question | Press Duo.Join | | Login.Duo | Login.DuoYes |
-| NoSensor | Press Login.PickProfile | | Profiles.FromLogin | Profiles.Open |
-| Done.Known | Confirm, Press Login.ThisIsMe | | Вход | Login.Enter |
-| Done.Suggest | Confirm, Press Login.ThisIsMe | | Вход | Login.Enter |
-| Done.Suggest | Cancel, Press Login.PickProfile | | Profiles.FromLogin | Profiles.Open |
-| Done.Suggest | Press Login.NewProfile | | ProfileEdit.New | Profiles.New |
-| Done.None | Confirm, Press Login.NewProfile | | ProfileEdit.New | Profiles.New |
-| Done.None | Cancel, Press Login.PickProfile | | Profiles.FromLogin | Profiles.Open |
-| TimedOut.Known | Confirm, Press Login.ThisIsMe | | Вход | Login.Enter |
-| TimedOut.Suggest | Confirm, Press Login.ThisIsMe | | Вход | Login.Enter |
-| TimedOut.Suggest | Cancel, Press Login.PickProfile | | Profiles.FromLogin | Profiles.Open |
-| TimedOut.None | Confirm, Cancel, Press Login.PickProfile | | Profiles.FromLogin | Profiles.Open |
-| Done и TimedOut (шесть шагов) | Press Duo.Join | | Login.Duo | Login.DuoYes |
-| Remeasure | Press Login.PickProfile | | Profiles.Remeasure | Profiles.Open |
+| Counting, Question | Press Duo.Join | | Login.Duo | Duo.Join |
+| NoSensor | Press Login.PickProfile | | Profiles.FromLogin | Login.PickProfile |
+| Done.Known | Confirm, Press Login.ThisIsMe | | Вход | Login.ThisIsMe |
+| Done.Suggest | Confirm, Press Login.ThisIsMe | | Вход | Login.ThisIsMe |
+| Done.Suggest | Cancel, Press Login.PickProfile | | Profiles.FromLogin | Login.PickProfile |
+| Done.Suggest | Press Login.NewProfile | | ProfileEdit.New | Login.NewProfile |
+| Done.None | Confirm, Press Login.NewProfile | | ProfileEdit.New | Login.NewProfile |
+| Done.None | Cancel, Press Login.PickProfile | | Profiles.FromLogin | Login.PickProfile |
+| TimedOut.Known | Confirm, Press Login.ThisIsMe | | Вход | Login.ThisIsMe |
+| TimedOut.Suggest | Confirm, Press Login.ThisIsMe | | Вход | Login.ThisIsMe |
+| TimedOut.Suggest | Cancel, Press Login.PickProfile | | Profiles.FromLogin | Login.PickProfile |
+| TimedOut.None | Confirm, Cancel, Press Login.PickProfile | | Profiles.FromLogin | Login.PickProfile |
+| Done и TimedOut (шесть шагов) | Press Duo.Join | | Login.Duo | Duo.Join |
+| Remeasure | Press Login.PickProfile | | Profiles.Remeasure | Login.PickProfile |
 | Remeasure | Press Profile.Close | | Profile.Plain | Profile.Close |
 | Remeasure | LoginOutcome | RitualRemeasured | Profile.Plain | Login.RemeasureDone |
 | Login.Duo | Press Duo.SlotAccept:<место> | | Login.Duo | Duo.AcceptSuggested |
@@ -293,6 +294,8 @@
 | Login.Duo | LoginOutcome | RitualBodiesLost | Login.Counting | Login.DuoLost |
 
 `Duo.VoiceYes` и `Duo.VoiceNo` применяют правило ответов к ответу без места и подают команду результата с источником `Program`; вторая команда ждёт конца перехода в очереди координатора. Правило вернуло «нет действия»: вопрос места снимается, команда не подаётся. Вход одним (`Duo.EnterSolo`) и вход вдвоём (`Duo.Enter`) читают данные мест, как сегодня `EnterSolo` и `EnterDuo`.
+
+Поправка таблицы 25.12.2026 (08:45, перед задачей входа без вдвоём; факты: `knowledge/status/reports/facts-t111f4-login-solo.md`): имена действий строк Press, Confirm и Cancel приведены к правилу имени цели (Confirm на шагах с кнопкой «Это я» зовёт `Login.ThisIsMe`, Cancel и покачивание с «Выбрать профиль» зовут `Login.PickProfile`, Confirm на шаге Done.None зовёт `Login.NewProfile`, вопросы и вход вдвоём зовут имена кнопок `Duo.Confirm`, `Duo.Decline`, `Duo.Join`). Четыре имени действий событий заведены в коде: `Login.RitualRestart`, `Login.RitualResult`, `Login.Enter`, `Login.RemeasureDone`; исход счёта фича кладёт в `TargetId` события (`RitualRestart`, `RitualDone`, `RitualTimedOut`, `RitualGreet`, `RitualRemeasured`), совпадение профиля условия читают из данных. Пары ответов головы вида на входе и строка экрана входа с мостами `LegacyHeadYes` и `LegacyHeadNo` снимаются задачей входа вдвоём и итоговой задачей: до тех пор строка экрана держит мосты для шагов без строк (шаг Question и вход вдвоём).
 
 ## Условия
 
