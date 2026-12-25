@@ -42,35 +42,6 @@ namespace PlayerTrial
     /// </summary>
     internal sealed partial class MainWindow : Window
     {
-        /// <summary>Код возврата процесса тура (S34): 0 — PASS, 1 — FAIL; читает Program.Main.</summary>
-        public static int TourExitCode { get; internal set; }
-
-        /// <summary>Столбцы tour.tsv (S34) ровно в порядке контракта.</summary>
-        internal static readonly string[] TourTsvColumns =
-        {
-            "seq", "source", "cam", "t", "zoom", "z", "zAutoTarget", "panX", "panY",
-            "panAtLimitX", "panAtLimitY", "winW", "winH", "videoW", "videoH",
-            "boxLeft", "boxTop", "boxRight", "boxBottom", "feetY", "boxCenterDx",
-            "curLeft", "curTop", "curRight", "curBottom",
-            "ghostLeft", "ghostTop", "ghostRight", "ghostBottom", "feetDy",
-            "sceneOpaquePx", "curRootDx", "ghostRootDx",
-        };
-
-        // Статические кисти заморожены: RingIdle и Text стоят в сеттерах тёмного стиля кнопки
-        // (CreateDarkButtonStyle), Style.Seal в окне на другом потоке пытается их заморозить и
-        // инвалидирует элементы чужого потока — в параллельных тестах окна это гонка стилей
-        // (T111f2b2); заморозка кисти не меняет показ.
-
-        internal static readonly Brush Panel = Frozen(new SolidColorBrush(Color.FromRgb(0x1b, 0x1c, 0x22))); // internal: WindowChromeSetup (T111f8mw3)
-        internal static readonly Brush Text = Frozen(new SolidColorBrush(Color.FromRgb(0xe6, 0xe6, 0xea))); // internal: WindowViewParts (T111f8mw2)
-        internal static readonly Brush RingIdle = Frozen(new SolidColorBrush(Color.FromRgb(0x2a, 0x2c, 0x34))); // internal: WindowViewParts (T111f8mw2)
-
-        /// <summary>Заливка активной кнопки камеры (primary, как LeftColor в SkeletonCanvas).</summary>
-        private static readonly Brush RingActive = Frozen(new SolidColorBrush(Color.FromRgb(0x42, 0xa5, 0xf5)));
-
-        /// <summary>Тёмная подпись на выбранной (синей) кнопке камеры (S24): тёмный текст на синем.</summary>
-        private static readonly Brush RingActiveText = Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14)));
-
         // отладочная панель (B7b) — подвид DebugPanelView (T111f8vw4): элементы отладочного
         // оформления построены у подвида, окно держит переходники с прежними именами, типами
         // и доступностью; обработчики событий, читающие состояние окна, подписаны в окне
@@ -81,10 +52,6 @@ namespace PlayerTrial
         // кольцо камер (S13; ориентация T108e): кнопки ракурсов по окружности вокруг «танцора» —
         // вид сверху, камера 1 вверху (лицо), камера 5 внизу (спина), шаг 40°;
         // позиция кнопки на кольце = ракурс камеры, недоступные камеры (нет файла) не рисуются
-
-        /// <summary>Подсказка на стрелке танцора и её подписи (T108e, specs/player/trial-labels.md,
-        /// строка «Центр кольца ракурса»); регрессии сверяют её с подсказкой элемента.</summary>
-        internal const string RingArrowToolTip = "Стрелка показывает, куда смотрит танцор: камера у острия видит лицо"; // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
         internal readonly Canvas angleRing = new Canvas { Width = CameraRing.CanvasW, Height = CameraRing.CanvasH, Margin = new Thickness(10, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center }; // internal: Regression/UiGameScreensRegression (T111f8sr)
         internal readonly List<Button> ringButtons = new List<Button>(); // internal: Regression/CatalogBrowseRegression (К16-cat1)
@@ -158,7 +125,7 @@ namespace PlayerTrial
         /// в отладке код камеры плюс расхождение видов в секундах.</summary>
         internal readonly TextBlock secondViewLabel = new TextBlock // internal: WindowViewParts (T111f8mw2)
         {
-            Foreground = Text,
+            Foreground = WindowBrushes.Text,
             FontSize = 12,
             Margin = new Thickness(4, 2, 0, 0),
             Padding = new Thickness(4, 1, 4, 1),
@@ -223,10 +190,6 @@ namespace PlayerTrial
         /// <summary>Тело, которое даёт позу жестов до игры (S131, T131b1): человек игрока от
         /// PlayerPicker.PlayerId; поле каждый тик пишет UpdatePlayerPicker.</summary>
         internal int? gesturePersonId; // internal: InputWindowHost (T111f8in4)
-
-        /// <summary>Пустой список целей (S121, T110b): вход-вопрос подаёт его в Step — курсора
-        /// и ореолов нет, кивок и покачивание считаются.</summary>
-        internal static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0]; // internal: WindowGestureTick (T111f8in3)
 
         /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока; выдержка
         /// по умолчанию StopPoseParams.HoldSec (четыре секунды) — та же, что в танце, по правилу
@@ -294,13 +257,6 @@ namespace PlayerTrial
         // и держалась время удержания из настроек (T110v, T110ae2) у каждого игрока
         internal CanonicalFrame? startGateDemoFrame; // internal: Regression/UiStartGateRegression.cs (T111f8sr) // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
         internal bool startGateSessionDemo; // internal: Regression/UiStartGateRegression.cs (T111f8sr)          // суррогат сенсорной сессии без человека в кадре: ожидание
-        /// <summary>Режимы одного окна (S16): проба с видео и оценкой либо сцена сенсора без видео.</summary>
-        internal enum AppMode // internal: WindowStartup (T111f8st4)
-        {
-            Probe,
-            Scene,
-        }
-
         // Отладочная запись сеанса (specs/player/trial-debug-journal.md, T110ad2): null — записи нет,
         // все вызовы окна через ?. (S8: игра без журнала не меняется). sessionRecorder — запись
         // скелета сеанса (S2), кадры суммируются в sessionSkeletonFrames для строки закрытия;

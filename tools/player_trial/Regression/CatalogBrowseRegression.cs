@@ -207,7 +207,7 @@ namespace PlayerTrial
             var ringArrow = window.cameraRing.Arrow;
             checks.Assert(ringArrow is System.Windows.Shapes.Path,
                 "в кольце есть стрелка танцора, и она не кнопка", "тип=" + ringArrow.GetType().Name);
-            checks.Assert(ringArrow.ToolTip as string == MainWindow.RingArrowToolTip, // const — доступ по имени типа (К16-cat1)
+            checks.Assert(ringArrow.ToolTip as string == CameraRingView.ArrowToolTip, // const — доступ по имени типа (К16-cat1)
                 "подсказка стрелки равна строке из словаря меток", "подсказка=" + (ringArrow.ToolTip as string ?? "нет"));
             // угол 0 — буквальное число: CameraRing.DancerGazeDeg = 270, геометрия нарисована
             // остриём вверх (на 270), поворот добавляет разницу DancerGazeDeg - 270 = 0

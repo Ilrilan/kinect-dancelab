@@ -93,9 +93,9 @@ namespace PlayerTrial
         string IViewsHost.AppearancePath => settingsState.AppearancePath;
         List<RecordEntry> IViewsHost.Catalog => catalog;
         UiMode IViewsHost.UiMode => settingsState.UiMode;
-        Brush IViewsHost.Text => Text;
-        Brush IViewsHost.RingIdle => RingIdle;
-        Brush IViewsHost.RingActive => RingActive;
-        Brush IViewsHost.RingActiveText => RingActiveText;
+        Brush IViewsHost.Text => WindowBrushes.Text;
+        Brush IViewsHost.RingIdle => WindowBrushes.RingIdle;
+        Brush IViewsHost.RingActive => WindowBrushes.RingActive;
+        Brush IViewsHost.RingActiveText => WindowBrushes.RingActiveText;
     }
 }

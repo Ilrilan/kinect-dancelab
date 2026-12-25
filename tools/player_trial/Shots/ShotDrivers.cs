@@ -38,7 +38,7 @@ namespace PlayerTrial
         /// с шагом тика за 3 с до момента, снимает панели видео и сцены в лист «девять ракурсов»
         /// sheet-z&lt;Z&gt;-t&lt;T&gt;.png и пишет строку числового отчёта в tour.tsv; ход тура — в tour.log.
         /// Таймер окна остановлен: кадр, призрак и HUD обновляются только командами тура.
-        /// TourExitCode: 0 — PASS, 1 — FAIL; окно закрывается в конце тура.</summary>
+        /// TourReport.ExitCode: 0 — PASS, 1 — FAIL; окно закрывается в конце тура.</summary>
         internal TourRunner Tour => _tour ??= new TourRunner(window);
     }
 }

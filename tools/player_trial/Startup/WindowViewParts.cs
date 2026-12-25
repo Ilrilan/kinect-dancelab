@@ -55,14 +55,14 @@ namespace PlayerTrial
         // подвид FinalScreenView (T111f8vw1); поле окна readonly, присваивание в конструкторе
         internal static FinalScreenView MakeFinal(MainWindow window)
         {
-            return new FinalScreenView(MainWindow.Text, MainWindow.RingIdle, window.views, window.videoPanel, window.ghostPanel);
+            return new FinalScreenView(WindowBrushes.Text, WindowBrushes.RingIdle, window.views, window.videoPanel, window.ghostPanel);
         }
 
         // панель сцены сенсора (S16) и подложка mainArea — подвид SensorPanelView (T111f8vw1);
         // поле окна readonly, присваивание в конструкторе
         internal static SensorPanelView MakeSensorPanel(MainWindow window)
         {
-            return new SensorPanelView(MainWindow.Text, window.views, window.mainArea);
+            return new SensorPanelView(WindowBrushes.Text, window.views, window.mainArea);
         }
 
         // игровой экран вдвоём (trial-duel, S4, T107e) — подвид DuoScreenView (T111f8vw2);

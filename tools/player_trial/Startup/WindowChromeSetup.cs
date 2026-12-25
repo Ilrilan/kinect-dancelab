@@ -36,7 +36,7 @@ namespace PlayerTrial
         // присваивание в конструкторе
         internal static DebugPanelView MakeDebugPanel(MainWindow window)
         {
-            return new DebugPanelView(MainWindow.Text, MainWindow.Panel, window.Resources,
+            return new DebugPanelView(WindowBrushes.Text, WindowBrushes.Panel, window.Resources,
                 window.CreateDarkButtonStyle(), MainWindow.CreateDarkComboBoxStyle(), MainWindow.CreateDarkComboBoxItemStyle(),
                 MainWindow.IndexOfTracker(window.opts.Tracker), window.opts.Zoom, window.opts.Speed, window.status, window.sensorButton, window.angleRing);
         }
@@ -70,7 +70,7 @@ namespace PlayerTrial
         // Поле окна readonly, присваивание в конструкторе
         internal static CameraRingView MakeCameraRing(MainWindow window)
         {
-            return new CameraRingView(window.angleRing, MainWindow.Text);
+            return new CameraRingView(window.angleRing, WindowBrushes.Text);
         }
 
         // кнопка «Игровой экран» в строке режима отладки (S50)

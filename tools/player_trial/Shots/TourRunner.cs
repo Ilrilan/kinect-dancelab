@@ -22,7 +22,7 @@ namespace PlayerTrial
         /// с шагом тика за 3 с до момента, снимает панели видео и сцены в лист «девять ракурсов»
         /// sheet-z&lt;Z&gt;-t&lt;T&gt;.png и пишет строку числового отчёта в tour.tsv; ход тура — в tour.log.
         /// Таймер окна остановлен: кадр, призрак и HUD обновляются только командами тура.
-        /// TourExitCode: 0 — PASS, 1 — FAIL; окно закрывается в конце тура.
+        /// TourReport.ExitCode: 0 — PASS, 1 — FAIL; окно закрывается в конце тура.
         /// </summary>
     internal sealed class TourRunner
     {
@@ -93,7 +93,7 @@ namespace PlayerTrial
 
                 // каждый запуск тура начинает отчёт заново: заголовок tour.tsv пишется всегда,
                 // tour.log удалён в начале метода, чтобы дописывание строк шло с начала
-                File.WriteAllText(tsvPath, string.Join("\t", MainWindow.TourTsvColumns) + Environment.NewLine);
+                File.WriteAllText(tsvPath, string.Join("\t", TourReport.TsvColumns) + Environment.NewLine);
 
                 // кадры листов по ключу (момент, множитель), собираются за весь обход камер
                 var shots = new Dictionary<(double T, double Z), List<(string Cam, BitmapSource? Video, BitmapSource Scene)>>();
@@ -105,12 +105,12 @@ namespace PlayerTrial
 
                 FlushLog();
                 steps.SaveSheets(seqDir, source, moments, zooms, shots, inv);
-                MainWindow.TourExitCode = failures.Count == 0 ? 0 : 1;
+                TourReport.ExitCode = failures.Count == 0 ? 0 : 1;
                 Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             }
             catch (Exception ex)
             {
-                MainWindow.TourExitCode = 1;
+                TourReport.ExitCode = 1;
                 Say("RESULT: FAIL: " + ex.GetType().Name + ": " + ex.Message);
             }
 
@@ -120,7 +120,7 @@ namespace PlayerTrial
             }
             catch (Exception)
             {
-                MainWindow.TourExitCode = 1; // лог не записался: вердикт тура недоказуем, считаем тур проваленным
+                TourReport.ExitCode = 1; // лог не записался: вердикт тура недоказуем, считаем тур проваленным
             }
 
             window.Close();
@@ -131,7 +131,7 @@ namespace PlayerTrial
         /// нет, строка провала идёт в журнал ошибок набора каталога тура.</summary>
         private void RefMissing()
         {
-            MainWindow.TourExitCode = 1;
+            TourReport.ExitCode = 1;
             File.AppendAllText(
                 MainWindow.RepoPath(Path.Combine(window.opts.Tour!, "tour-set-errors.log")),
                 window.opts.Seq + ": RESULT: FAIL: эталон не загрузился" + Environment.NewLine);
@@ -194,7 +194,7 @@ namespace PlayerTrial
                 }
 
                 File.AppendAllLines(tsvPath, rows);
-                var minOpaque = TourBitmapChecks.MinSceneOpaquePx(rows, MainWindow.TourTsvColumns);
+                var minOpaque = TourBitmapChecks.MinSceneOpaquePx(rows, TourReport.TsvColumns);
                 Say("камера " + cam + ": " + moments.Count + " моментов, " + zooms.Count + " зумов, "
                     + rows.Count + " строк, sceneOpaquePx минимум " + minOpaque.ToString(inv));
                 if (minOpaque == 0)

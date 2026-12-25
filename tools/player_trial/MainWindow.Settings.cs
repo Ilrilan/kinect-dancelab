@@ -26,8 +26,6 @@ namespace PlayerTrial
 
         // Пересылки области настроек (T111f5b): тела — в SettingsFeature; пересылки остаются,
         // пока методы зовут другие области окна и проверки (шаблон выноса фичи, п. 5).
-        private static Brush Frozen(Brush brush) => SettingsFeature.Frozen(brush);
-
         internal void ApplyPlayArea() => settingsFeature.ApplyPlayArea(); // internal: WindowViewParts (T111f8mw2)
 
         internal void ApplyFullScreen(bool on) => settingsFeature.ApplyFullScreen(on); // internal: WindowKeys (T111f8mw1)
@@ -63,9 +61,9 @@ namespace PlayerTrial
 
         double ISettingsHost.NormalMaxHeight => settingsState.NormalMaxHeight;
 
-        Brush ISettingsHost.RingIdle => RingIdle;
+        Brush ISettingsHost.RingIdle => WindowBrushes.RingIdle;
 
-        Brush ISettingsHost.Text => Text;
+        Brush ISettingsHost.Text => WindowBrushes.Text;
 
         Grid ISettingsHost.PlayAreaHost => hudShell.PlayAreaHost;
 

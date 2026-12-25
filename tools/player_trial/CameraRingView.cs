@@ -19,6 +19,10 @@ namespace PlayerTrial
     /// </summary>
     internal sealed class CameraRingView
     {
+        /// <summary>Подсказка на стрелке танцора и её подписи (T108e, specs/player/trial-labels.md,
+        /// строка «Центр кольца ракурса»); регрессии сверяют её с подсказкой элемента.</summary>
+        internal const string ArrowToolTip = "Стрелка показывает, куда смотрит танцор: камера у острия видит лицо"; // internal: Regression/CatalogBrowseRegression, CameraRingViewTests (T111f8mw10)
+
         /// <summary>Стрелка танцора в центре кольца (T108e): не кнопка и не цель жеста —
         /// читают проверки регрессии через MainWindow.RingArrowElement.</summary>
         private readonly System.Windows.Shapes.Path _arrow;
@@ -38,7 +42,7 @@ namespace PlayerTrial
                 Fill = text,
                 Width = 14,
                 Height = 20,
-                ToolTip = MainWindow.RingArrowToolTip,
+                ToolTip = CameraRingView.ArrowToolTip,
                 // направление стрелки берётся из CameraRing.DancerGazeDeg, чтобы стрелка
                 // следовала за раскладкой: геометрия нарисована остриём вверх (на угол 270),
                 // поворот добавляет разницу (сейчас DancerGazeDeg - 270 = 0)
@@ -47,7 +51,7 @@ namespace PlayerTrial
             };
             Canvas.SetLeft(_arrow, CameraRing.CenterX - 7);
             Canvas.SetTop(_arrow, CameraRing.CenterY - 24);
-            _dancerLabel = new TextBlock { Text = "танцор", Foreground = text, FontSize = 10, Width = CameraRing.CanvasW, TextAlignment = TextAlignment.Center, ToolTip = MainWindow.RingArrowToolTip };
+            _dancerLabel = new TextBlock { Text = "танцор", Foreground = text, FontSize = 10, Width = CameraRing.CanvasW, TextAlignment = TextAlignment.Center, ToolTip = CameraRingView.ArrowToolTip };
             Canvas.SetLeft(_dancerLabel, 0);
             Canvas.SetTop(_dancerLabel, CameraRing.CenterY + 2);
             angleRing.Children.Add(_arrow);

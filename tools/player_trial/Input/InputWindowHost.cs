@@ -102,7 +102,7 @@ namespace PlayerTrial
         string? IUiModeSwitchHost.CurrentCamera => window.viewsFeature.CurrentCamera;
         double IUiModeSwitchHost.SpeedFactor => window.speedFactor;
         double IUiModeSwitchHost.ZoomValue => window.debugPanel.ZoomSlider.Value;
-        bool IUiModeSwitchHost.ModeScene => window.mode == MainWindow.AppMode.Scene;
+        bool IUiModeSwitchHost.ModeScene => window.mode == AppMode.Scene;
         ComboBox IUiModeSwitchHost.ModeBox => window.debugPanel.ModeBox;
         StackPanel IUiModeSwitchHost.Bars => window.debugPanel.Bars;
         Border IUiModeSwitchHost.HudPlate => window.hudPlate;

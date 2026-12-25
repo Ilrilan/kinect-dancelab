@@ -77,7 +77,7 @@ namespace PlayerTrial
             // тур (S34): код возврата процесса — вердикт тура (0 PASS, 1 FAIL), если он был
             var window = new MainWindow(opts);
             var code = app.Run(window);
-            return MainWindow.TourExitCode != 0 ? MainWindow.TourExitCode : code;
+            return TourReport.ExitCode != 0 ? TourReport.ExitCode : code;
         }
 
         /// <summary>
@@ -85,7 +85,7 @@ namespace PlayerTrial
         /// Повторный app.Run(window) в WPF невозможен, поэтому схема: одно app.Run() без окна,
         /// окна показываются по очереди Show(), следующее открывается в обработчике Closed
         /// предыдущего, app.Shutdown() после последнего. Итог тура — в data/preview/tour/tour-set.log,
-        /// код возврата 0, если все записи прошли (TourExitCode у каждой записи).
+        /// код возврата 0, если все записи прошли (TourReport.ExitCode у каждой записи).
         /// </summary>
         private static int RunTourSet(Application app, Options opts)
         {
@@ -127,7 +127,7 @@ namespace PlayerTrial
                 var window = new MainWindow(opts, seq);
                 window.Closed += (s, e) =>
                 {
-                    if (MainWindow.TourExitCode != 0)
+                    if (TourReport.ExitCode != 0)
                     {
                         exit = 1;
                         File.AppendAllText(logPath, seq + ": FAIL" + Environment.NewLine);

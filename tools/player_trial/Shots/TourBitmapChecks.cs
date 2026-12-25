@@ -99,7 +99,7 @@ namespace PlayerTrial
         }
 
         /// <summary>Минимум столбца sceneOpaquePx по строкам tour.tsv; нет ни одного числа — 0.
-        /// Столбец ищется по имени в переданных столбцах отчёта (MainWindow.TourTsvColumns):
+        /// Столбец ищется по имени в переданных столбцах отчёта (TourReport.TsvColumns):
         /// он больше не последний (дальше curRootDx и ghostRootDx, S34/E54).</summary>
         internal static int MinSceneOpaquePx(IEnumerable<string> rows, string[] tsvColumns)
         {

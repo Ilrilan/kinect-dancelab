@@ -1,6 +1,7 @@
 // Startup/WindowGestureTick.cs — тик жестов окна (T111f8in3): тело UpdateGestures() из
 // MainWindow.Input.cs перенесено слово в слово; в окне остаётся переходник одной строкой.
 // Члены окна читаются через параметр window, статические члены окна — через MainWindow.
+using System.Collections.Generic;
 using System.Globalization;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
@@ -13,6 +14,10 @@ namespace PlayerTrial
     /// </summary>
     internal static class WindowGestureTick
     {
+        /// <summary>Пустой список целей (S121, T110b): вход-вопрос подаёт его в Step — курсора
+        /// и ореолов нет, кивок и покачивание считаются.</summary>
+        private static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0];
+
         /// <summary>
         /// Тик жестов (S72-S77): в игровом оформлении на экранах до трека, где разрешены жесты, и на паузе
         /// без отсчёта попытки и без итоговой карточки; иначе слой пуст.
@@ -48,7 +53,7 @@ namespace PlayerTrial
                 {
                     var loginPose = window.gestureDemoPose ?? window.NearestPoseForGestures();
                     window.gestures.Step(1.0 / 30.0, loginPose,
-                        MainWindow.NoGestureTargets, window.shell.ActualWidth, window.shell.ActualHeight, null);
+                        NoGestureTargets, window.shell.ActualWidth, window.shell.ActualHeight, null);
                 }
                 else
                 {

@@ -155,7 +155,7 @@ namespace PlayerTrial
             }
             else if (window.carrierState.VideoOk)
             {
-                window.SetStatus(window.mode == MainWindow.AppMode.Scene
+                window.SetStatus(window.mode == AppMode.Scene
                         ? "Сцена сенсора: сенсор не запущен, «Старт сенсора» его запускает."
                         : "Идёт проба: " + window.opts.Seq + ", без сенсора (--no-sensor). Space: пауза/плей, R: рестарт.");
             }

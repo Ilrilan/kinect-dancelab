@@ -1,7 +1,7 @@
 // T111f8vw3: безоконные проверки подвида «кольцо камер» (стрелка танцора и подпись
 // в центре кольца, S13, S24, T108e): построение кладёт стрелку и подпись в холст
 // кольца в прежнем порядке, на позициях CameraRing, с поворотом по DancerGazeDeg
-// и подсказкой из MainWindow.RingArrowToolTip. Поток STA (StaRunner), окно не
+// и подсказкой из CameraRingView.ArrowToolTip. Поток STA (StaRunner), окно не
 // создаётся — как в PausePillViewTests.
 
 using System;
@@ -80,14 +80,14 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(г) Подсказка стрелки и подписи равна словарю меток окна
-        /// MainWindow.RingArrowToolTip (регрессия К16-cat1 сверяет по ней).</summary>
+        /// CameraRingView.ArrowToolTip (регрессия К16-cat1 сверяет по ней).</summary>
         [Fact]
         public void Build_ToolTipsComeFromSharedLabel()
         {
             Run((_, view) =>
             {
-                Assert.Equal(MainWindow.RingArrowToolTip, view.Arrow.ToolTip);
-                Assert.Equal(MainWindow.RingArrowToolTip, view.DancerLabel.ToolTip);
+                Assert.Equal(CameraRingView.ArrowToolTip, view.Arrow.ToolTip);
+                Assert.Equal(CameraRingView.ArrowToolTip, view.DancerLabel.ToolTip);
             });
         }
 
