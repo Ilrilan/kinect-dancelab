@@ -2,12 +2,15 @@
 // (specs/player/trial-architecture.md, пункт T111f5d2a2). Имя действия строки равно
 // ключу цели. Экран после действия указан там, где переход один и безусловный (Show
 // в действии кнопки вида или один Show в методе, который зовёт подписка); там, где
-// путь решает прежний код (закрытие «откуда открыт» S67, создание или правка профиля,
-// выбор профиля: вход вдвоём и обучение), строка-мост — цель равна экрану, на котором
-// стоит кнопка (facts-t111f5d2-raise.md, разделы 1 и 3).
+// путь решает прежний код (создание или правка профиля, выбор профиля: вход вдвоём
+// и обучение), строка-мост — цель равна экрану, на котором стоит кнопка
+// (facts-t111f5d2-raise.md, разделы 1 и 3). T111f4: закрытие списка «откуда открыт»
+// больше не мост — строки Back, Cancel и Press Profile.Close объявлены на шагах
+// списка (specs/player/trial-pregame-states.md, «Профили и редактор»).
 
 namespace DanceLab.Core.Flow
 {
+    using System;
     using System.Collections.Generic;
 
     /// <summary>Часть таблицы: строки Press семейства Profiles (профили и история) в виде
@@ -16,7 +19,7 @@ namespace DanceLab.Core.Flow
     {
         internal static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PreGameProfilesRows()
         {
-            return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
+            var rows = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
                 // Profile.Open: плашка профиля шапки показана на всех экранах до игры
                 // (раздел 1 фактов), один безусловный Show в OpenProfiles — «Кто играет».
@@ -30,10 +33,7 @@ namespace DanceLab.Core.Flow
                 [S(PreGameScreen.Camera)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Views)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Profiles)] = PressRow(
-                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    BridgeCell(Targets.ProfileClose, PreGameScreen.Profiles, Targets.ProfileClose), // мост пути: «‹ Назад» и покачивание, CloseProfiles
-                    PressCell(Targets.ProfileNew, S(PreGameScreen.ProfileEdit), Targets.ProfileNew),
-                    PressCell(Targets.ProfileCardPrefix, S(PreGameScreen.Profile), Targets.ProfileCardPrefix)),
+                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)), // T111f4: мост Profile.Close и клетки New/Card переехали на шаги списка
                 [S(PreGameScreen.Profile)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
                     BridgeCell(Targets.ProfileSelectPrefix, PreGameScreen.Profile, Targets.ProfileSelectPrefix), // мост пути: вход вдвоём, обучение, меню
@@ -68,6 +68,60 @@ namespace DanceLab.Core.Flow
                 [S(PreGameScreen.Settings)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Stub)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
             };
+
+            // Строки шагов списка «Кто играет» (T111f4, specs/player/trial-pregame-states.md,
+            // «Профили и редактор»): закрытие списка — Back, Cancel и Press Profile.Close
+            // с шага Plain ведут на экран, откуда список открыт (по одному условию на
+            // каждый экран вне поддерева профилей, кроме Login), с FromLogin и DuoSlot —
+            // на вход, с Remeasure — на карточку профиля; «Новый профиль» ведёт в редактор
+            // создания из списка, карточка игрока — на карточку профиля; на шаге Remeasure
+            // кнопки «Новый профиль» нет.
+            var closeVariants = PlainCloseVariants();
+            var profileEditNewFromList = PreGameSteps.State(PreGameScreen.ProfileEdit, "NewFromList");
+            var profilePlain = PreGameSteps.State(PreGameScreen.Profile, "Plain");
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Profiles, "Plain"),
+                StepCell(CommandKind.Cancel, null, closeVariants),
+                StepCell(CommandKind.Back, null, closeVariants),
+                StepCell(CommandKind.Press, Targets.ProfileClose, closeVariants),
+                PressCell(Targets.ProfileNew, profileEditNewFromList, Targets.ProfileNew),
+                PressCell(Targets.ProfileCardPrefix, profilePlain, Targets.ProfileCardPrefix));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Profiles, "FromLogin"),
+                StepCell(CommandKind.Cancel, null, (null, S(PreGameScreen.Login), Targets.ProfileClose)),
+                StepCell(CommandKind.Back, null, (null, S(PreGameScreen.Login), Targets.ProfileClose)),
+                StepCell(CommandKind.Press, Targets.ProfileClose, (null, S(PreGameScreen.Login), Targets.ProfileClose)),
+                PressCell(Targets.ProfileNew, profileEditNewFromList, Targets.ProfileNew),
+                PressCell(Targets.ProfileCardPrefix, profilePlain, Targets.ProfileCardPrefix));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Profiles, "DuoSlot"),
+                StepCell(CommandKind.Cancel, null, (null, S(PreGameScreen.Login), Targets.ProfileClose)),
+                StepCell(CommandKind.Back, null, (null, S(PreGameScreen.Login), Targets.ProfileClose)),
+                StepCell(CommandKind.Press, Targets.ProfileClose, (null, S(PreGameScreen.Login), Targets.ProfileClose)),
+                PressCell(Targets.ProfileNew, profileEditNewFromList, Targets.ProfileNew),
+                PressCell(Targets.ProfileCardPrefix, PreGameSteps.State(PreGameScreen.Profile, "DuoSlot"), Targets.ProfileCardPrefix));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Profiles, "Remeasure"),
+                StepCell(CommandKind.Cancel, null, (null, profilePlain, Targets.ProfileClose)),
+                StepCell(CommandKind.Back, null, (null, profilePlain, Targets.ProfileClose)),
+                StepCell(CommandKind.Press, Targets.ProfileClose, (null, profilePlain, Targets.ProfileClose)),
+                PressCell(Targets.ProfileCardPrefix, profilePlain, Targets.ProfileCardPrefix));
+            return rows;
+        }
+
+        /// <summary>Варианты закрытия списка с шага Plain (T111f4): по одному условному
+        /// варианту на каждый экран, для которого PreGameGuards.ProfilesReturn даёт
+        /// константу, в порядке перечисления PreGameScreen; цель — тот экран, действие
+        /// одно.</summary>
+        private static (string? Guard, FlowState To, string Action)[] PlainCloseVariants()
+        {
+            var variants = new List<(string? Guard, FlowState To, string Action)>();
+            foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
+            {
+                var guard = PreGameGuards.ProfilesReturn(screen);
+                if (guard != null)
+                {
+                    variants.Add((guard, S(screen), Targets.ProfileClose));
+                }
+            }
+
+            return variants.ToArray();
         }
 
         /// <summary>Строка экрана из клеток Press: ключ клетки — (Press, цель); повтор

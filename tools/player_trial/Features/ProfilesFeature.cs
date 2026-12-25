@@ -288,6 +288,25 @@ namespace PlayerTrial
         }
 
 
+        /// <summary>Шаг списка «Кто играет» (T111f4, specs/player/trial-pregame-states.md,
+        /// «Профили и редактор»): порядок тот же, что у CloseProfiles — идентификатор
+        /// перезаписи мерок даёт Remeasure, выбираемое место — DuoSlot, адрес возврата
+        /// Login — FromLogin, иначе Plain.</summary>
+        internal string ListStep(PreGameScreen returnScreen)
+        {
+            if (remeasureProfileId != null)
+            {
+                return "Remeasure";
+            }
+
+            if (duoSlotChoosing != null)
+            {
+                return "DuoSlot";
+            }
+
+            return returnScreen == PreGameScreen.Login ? "FromLogin" : "Plain";
+        }
+
         /// <summary>«Назад» на экране профиля и «Отмена» перезаписи мерок (S67): отмена возвращает на экран профиля
         /// без записи, «Назад» — на экран, откуда открыты профили (при выборе для места входа
         /// вдвоём — на вход вдвоём без изменений, T107c2); сюда же ведёт «Отмена» карточки

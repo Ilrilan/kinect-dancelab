@@ -27,10 +27,9 @@ namespace DanceLab.Core.Tests
             (Targets.ProfileOpen, PreGameScreen.Menu, PreGameScreen.Profiles),
             (Targets.ProfileOpen, PreGameScreen.Login, PreGameScreen.Profiles),
             (Targets.ProfileOpen, PreGameScreen.Profile, PreGameScreen.Profiles),
-            (Targets.ProfileClose, PreGameScreen.Profiles, PreGameScreen.Profiles),
             (Targets.ProfileClose, PreGameScreen.Login, PreGameScreen.Login),
-            (Targets.ProfileNew, PreGameScreen.Profiles, PreGameScreen.ProfileEdit), // T111f5d2z1
-            (Targets.ProfileCardPrefix, PreGameScreen.Profiles, PreGameScreen.Profile),
+            // T111f4: клетки Profile.Close, Profile.New и Profile.Card: списка переехали
+            // на шаги Profiles, их проверяет PlayerFlowPreGameProfilesStepRowsTests.cs
             (Targets.ProfileSave, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit),
             (Targets.ProfileSelectPrefix, PreGameScreen.Profile, PreGameScreen.Profile),
             (Targets.ProfileDelete, PreGameScreen.ProfileDelete, PreGameScreen.Profiles),
@@ -76,8 +75,18 @@ namespace DanceLab.Core.Tests
             }
         }
 
+        /// <summary>Имена целей, перенесённые из списка клеток на шаги Profiles (T111f4):
+        /// клетки на шагах проверяет PlayerFlowPreGameProfilesStepRowsTests.cs.</summary>
+        private static readonly string[] StepNames = new[]
+        {
+            Targets.ProfileClose, // шаг Plain: пятнадцать условных вариантов
+            Targets.ProfileNew,
+            Targets.ProfileCardPrefix,
+        };
+
         /// <summary>(3) Новых ключей Press семейства в таблице, по именам, — по числу
-        /// целей: повторы на нескольких экранах считаются один раз.</summary>
+        /// целей: повторы на нескольких экранах считаются один раз; имена шагов Profiles
+        /// входят отдельным перечнем StepNames.</summary>
         [Fact]
         public void FamilyPressKeys_CountedByNames_EqualsTargetCount()
         {
@@ -95,7 +104,11 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(Cells.Select(cell => cell.Target).Distinct().Count(), names.Count);
+            var expected = Cells.Select(cell => cell.Target)
+                .Concat(StepNames)
+                .Distinct()
+                .Count();
+            Assert.Equal(expected, names.Count);
         }
 
         /// <summary>(4) Строители целей выбора профиля и карточки игрока отвергают пустой

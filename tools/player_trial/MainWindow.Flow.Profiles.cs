@@ -6,6 +6,10 @@
 // таблицы (RegisterProfilesFlowActions). T111f5d2f: кнопки вида подают команды напрямую;
 // подписка ProfileSelected снята (после перевода «Танцевать» подъёмов не осталось),
 // остальные подписки остались: события поднимают кнопки входа, редактор и удаление.
+// T111f4: шаги списка «Кто играет» читает читатель шага экрана Profiles (ListStep фичи
+// профилей по адресу возврата и флагам), условия строк закрытия списка регистрирует
+// RegisterProfilesFlowGuards (specs/player/trial-pregame-states.md, «Профили и редактор»).
+using System;
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
@@ -29,6 +33,10 @@ namespace PlayerTrial
         void SelectProfileCard(string id);
         void PickProfileColour(int index);
         void CancelProfileEditor();
+
+        /// <summary>Экран, с которого открыт список профилей: куда ведёт закрытие
+        /// с шага Plain (S67, T111f4).</summary>
+        PreGameScreen ProfileReturnScreen { get; }
     }
 
     internal sealed partial class MainWindow : IProfilesFlowNode
@@ -37,6 +45,9 @@ namespace PlayerTrial
         {
             preGame.ProfileOpened += () => OpenProfiles();
             preGame.ProfileClosed += CloseProfiles; // «Назад» на профиле, «Отмена» в перезаписи мерок (S67)
+            // читатель шага списка «Кто играет» (T111f4): шаг из флагов фичи профилей
+            // и адреса возврата вида (ProfilesFeature.ListStep), в порядке CloseProfiles
+            stepReaders.Register(PreGameScreen.Profiles, () => Profiles.ListStep(preGame.ProfileReturnScreen));
         }
 
         private void SubscribeProfilesEditFlow()
@@ -52,9 +63,23 @@ namespace PlayerTrial
             preGame.ScreenShown += OnPreGameScreenShown;
         }
 
-        /// <summary>Условия строк семейства Profiles до игры (T111f4c-j) регистрируются здесь.</summary>
+        /// <summary>Условия строк семейства Profiles до игры (T111f4c-j) регистрируются здесь.
+        /// T111f4: условия закрытия списка с шага Plain — по одному на каждый экран, для
+        /// которого PreGameGuards.ProfilesReturn даёт константу; условие сравнивает адрес
+        /// возврата списка с экраном строки (specs/player/trial-pregame-states.md).</summary>
         internal static void RegisterProfilesFlowGuards(FlowGuards guards, IProfilesFlowNode node)
         {
+            foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
+            {
+                var guard = PreGameGuards.ProfilesReturn(screen);
+                if (guard == null)
+                {
+                    continue;
+                }
+
+                var returnScreen = screen; // экран в локальную до лямбды
+                guards.Register(guard, step => node.ProfileReturnScreen == returnScreen);
+            }
         }
 
         /// <summary>Регистрации действий строк Press целей до игры семейства Profiles
@@ -95,5 +120,6 @@ namespace PlayerTrial
         void IProfilesFlowNode.SelectProfileCard(string id) => preGame.SelectProfileRow(id); // прежнее действие карточки игрока (T111f5d2z1)
         void IProfilesFlowNode.PickProfileColour(int index) => preGame.PickEditorColour(index); // прежнее тело пятна палитры (T111f5d2z1)
         void IProfilesFlowNode.CancelProfileEditor() => preGame.CancelEditor(); // мост: «Отмена» редактора, прежнее действие кнопки (T111f5d2z1)
+        PreGameScreen IProfilesFlowNode.ProfileReturnScreen => preGame.ProfileReturnScreen; // экран, с которого открыт список (S67, T111f4)
     }
 }

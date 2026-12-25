@@ -36,7 +36,7 @@ namespace DanceLab.Core.Tests
             new("Record", 10, 2),
             new("Camera", 19, 0),
             new("Views", 6, 1),
-            new("Profiles", 30, 0),
+            new("Profiles", 66, 3),
             new("Profile", 27, 0),
             new("ProfileEdit", 35, 0),
             new("ProfileColours", 4, 0),
@@ -75,7 +75,6 @@ namespace DanceLab.Core.Tests
             new(PreGameScreen.Login, Targets.DuoPlay),
             new(PreGameScreen.Login, Targets.DuoSoloPrefix),
             new(PreGameScreen.Login, Targets.ProfileClose),
-            new(PreGameScreen.Profiles, Targets.ProfileClose),
             new(PreGameScreen.ProfileEdit, Targets.ProfileSave),
             new(PreGameScreen.ProfileEdit, Targets.ProfileEditCancel),
             new(PreGameScreen.Profile, Targets.ProfileSelectPrefix),
@@ -86,7 +85,6 @@ namespace DanceLab.Core.Tests
         {
             new(PreGameScreen.Login, "Confirm:LegacyHeadYes; Cancel:LegacyHeadNo"),
             new(PreGameScreen.SceneCheck, "Confirm:LegacyHeadYes; Cancel:LegacyHeadNo"),
-            new(PreGameScreen.Profiles, "Cancel:LegacyCloseProfiles; Back:LegacyCloseProfiles"),
             new(PreGameScreen.ProfileEdit, "Cancel:LegacyCancelEditor; Back:LegacyCancelEditor"),
         };
 

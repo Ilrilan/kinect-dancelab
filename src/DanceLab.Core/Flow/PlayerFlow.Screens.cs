@@ -66,9 +66,6 @@ namespace DanceLab.Core.Flow
             [S(PreGameScreen.Settings)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
-            [S(PreGameScreen.Profiles)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Profiles), "LegacyCloseProfiles"),
-                (CommandKind.Back, S(PreGameScreen.Profiles), "LegacyCloseProfiles")),
             [S(PreGameScreen.Profile)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Profiles), "ProfileBack"),
                 (CommandKind.Back, S(PreGameScreen.Profiles), "HeaderBack")),
