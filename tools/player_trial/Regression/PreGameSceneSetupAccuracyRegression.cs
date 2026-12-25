@@ -167,16 +167,20 @@ namespace PlayerTrial
                 }
             }
 
+            // T111f4d часть a: пары ответов головы на шагах настройки сцены сняты, кивок
+            // и покачивание ведут строки таблицы шага AccuracyLow — Confirm и Cancel (T111f4fx1)
+            var confirmRows = window.machine.Rows(new FlowCommand(CommandKind.Confirm, null, default)).Count;
+            var cancelRows = window.machine.Rows(new FlowCommand(CommandKind.Cancel, null, default)).Count;
             checks.Assert(window.SceneSetupStageForChecks == SceneSetupStage.AccuracyLow
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.AccuracyLow
                     && window.preGame.SceneSetupResultText.StartsWith("Точность низка", StringComparison.Ordinal)
-                    && window.preGame.HeadAnswer.Yes != null && window.preGame.HeadAnswer.No != null
+                    && confirmRows > 0 && cancelRows > 0
                     && MainWindow.FindTextBlockByText(window.preGame.Root, "Кивок — повторить настройку") != null
                     && MainWindow.FindTextBlockByText(window.preGame.Root, "Покачивание головой — сохранить как есть") != null
                     && MainWindow.FindTextBlockByText(window.preGame.Root, "Можно голосом: „да“ или „нет“") != null,
                 "после шести мест двух кругов открыт шаг «Точность низка» с тремя строками инструкции",
                 "stage=" + window.SceneSetupStageForChecks + ", result=«" + window.preGame.SceneSetupResultText + "»"
-                + ", yes=" + (window.preGame.HeadAnswer.Yes != null) + ", no=" + (window.preGame.HeadAnswer.No != null));
+                + ", confirm=" + confirmRows.ToString(inv) + ", cancel=" + cancelRows.ToString(inv));
             window.shell.UpdateLayout();
             ui.AssertScreenFits("полная настройка: точность низка");
             checks.Assert(window.CollectGestureTargets(window.preGame.GestureRoot!).Count == 5,
