@@ -72,12 +72,15 @@ namespace PlayerTrial
         private static readonly Brush RingActiveText = Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14)));
 
         internal Options OptsForChecks => opts; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение: поле окна переписывается при смене записи
-        private readonly ComboBox trackerBox = new ComboBox { Width = 150, Margin = new Thickness(10, 8, 8, 8) };
-        private readonly Button recordButton = new Button { Content = "Запись", Width = 90, Margin = new Thickness(0, 8, 8, 8) };
+        // отладочная панель (B7b) — подвид DebugPanelView (T111f8vw4): элементы отладочного
+        // оформления построены у подвида, окно держит переходники с прежними именами, типами
+        // и доступностью; обработчики событий, читающие состояние окна, подписаны в окне
+        private readonly DebugPanelView debugPanel = null!;
+        private ComboBox trackerBox => debugPanel.TrackerBox;
+        private Button recordButton => debugPanel.RecordButton;
 
         // переключатель режимов одного окна (S16): «Проба» / «Сцена сенсора»
-        private readonly TextBlock modeLabel = new TextBlock { Foreground = Text, Text = "Режим:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 8, 4, 8) };
-        private readonly ComboBox modeBox = new ComboBox { Width = 140, Margin = new Thickness(0, 8, 8, 8) };
+        private ComboBox modeBox => debugPanel.ModeBox;
 
         // панель «Сцена сенсора» (S16) — подвид SensorPanelView (T111f8vw1)
         private readonly SensorPanelView sensorPanel = null!;
@@ -88,12 +91,11 @@ namespace PlayerTrial
         private TextBlock sceneNoSensor => sensorPanel.SceneNoSensor;
 
         // вторая строка тулбара: управление воспроизведением (S12), отсчёт попытки (S14), ракурс (S13), скорость (S17)
-        private readonly Button playButton = new Button { Content = "⏸ Пауза", Width = 100, FontSize = 20, Margin = new Thickness(10, 8, 8, 8) };
-        private readonly Button restartButton = new Button { Content = "⟳ Рестарт", Width = 100, FontSize = 20, Margin = new Thickness(0, 8, 8, 8) };
-        private readonly Button attemptButton = new Button { Content = "Попытка", Width = 100, FontSize = 20, Margin = new Thickness(0, 8, 8, 8) };
-        private readonly TextBlock countdownLabel = new TextBlock { Foreground = Text, Text = "Отсчёт:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
+        private Button playButton => debugPanel.PlayButton;
+        private Button restartButton => debugPanel.RestartButton;
+        private Button attemptButton => debugPanel.AttemptButton;
         // S24: поле отсчёта — высота обычного поля, а не ряда тулбара
-        internal readonly ComboBox countdownBox = new ComboBox { Width = 70, Height = 40, FontSize = 18, VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) }; // internal: Regression/UiCountdownRestartRegression.cs (T111f8sr)
+        internal ComboBox countdownBox => debugPanel.CountdownBox; // internal: Regression/UiCountdownRestartRegression.cs (T111f8sr)
 
         // кольцо камер (S13; ориентация T108e): кнопки ракурсов по окружности вокруг «танцора» —
         // вид сверху, камера 1 вверху (лицо), камера 5 внизу (спина), шаг 40°;
@@ -118,32 +120,19 @@ namespace PlayerTrial
         /// null — не выбран. Пишут кнопки кольца игрового экрана (далее — карточка записи и голос),
         /// учитывается при загрузке записи: wanted = viewCamera ?? opts.Camera.</summary>
         internal string? viewCamera; // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
-        private readonly TextBlock speedLabel = new TextBlock { Foreground = Text, Text = "Скорость", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
-        internal readonly Slider speedSlider = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) }; // internal: Regression/MusicPlaybackRegression.cs, MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs, Regression/UiStartRegression (T111f8sr)
-        private readonly TextBlock speedValue = new TextBlock { Foreground = Text, Text = "x1.0", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
+        internal Slider speedSlider => debugPanel.SpeedSlider; // internal: Regression/MusicPlaybackRegression.cs, MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs, Regression/UiStartRegression (T111f8sr)
+        private TextBlock speedValue => debugPanel.SpeedValue;
 
         // Подпись звука в отладочной полосе рядом со значением скорости (specs/player/trial-sound.md, раздел 5,
         // T106b, S10): «Звук: подготовленный файл, 0,5×» или «Звук носителя, тон изменён»; на ступени 1
         // пустая. Отдельная от строки SetStatus (её перезаписывают сообщения); полоса bars в игре скрыта
-        private readonly TextBlock soundValue = new TextBlock { Foreground = Text, Text = string.Empty, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 8, 12, 8) };
+        private TextBlock soundValue => debugPanel.SoundValue;
 
         // регулятор кадра (S21, T11): множитель поверх авто-зума видео (T12: авто-кадр по bbox танцора)
         // и зума сцены призраков; умолчание 1.0 (чистый авто-кадр); один слайдер меняет оба сразу (S19)
-        private readonly TextBlock zoomLabel = new TextBlock { Foreground = Text, Text = "Кадр", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
-        internal readonly Slider zoomSlider = new Slider { Width = 120, Minimum = 1.0, Maximum = 3.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) }; // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
-        private readonly TextBlock zoomValue = new TextBlock { Foreground = Text, Text = "x1.0 × авто", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
-        private readonly TextBlock countdownText = new TextBlock
-        {
-            Foreground = Text,
-            Background = new SolidColorBrush(Color.FromArgb(0xb0, 0x10, 0x11, 0x14)),
-            FontSize = 110,
-            FontWeight = FontWeights.Bold,
-            Padding = new Thickness(24),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            IsHitTestVisible = false,
-            Visibility = Visibility.Collapsed,
-        };
+        internal Slider zoomSlider => debugPanel.ZoomSlider; // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
+        private TextBlock zoomValue => debugPanel.ZoomValue;
+        private TextBlock countdownText => debugPanel.CountdownText;
         private readonly DispatcherTimer countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
 
         // финальный экран итогов трека (T20, аудит P1.9) — подвид FinalScreenView (T111f8vw1):
@@ -609,20 +598,14 @@ namespace PlayerTrial
         private double normalMaxHeight;
 
         /// <summary>Кнопка «Игровой экран» в строке режима отладки (S50).</summary>
-        private readonly Button uiButton = new Button { Content = "Игровой экран", Width = 125 };
+        private Button uiButton => debugPanel.UiButton;
 
         /// <summary>Панель управления отладки.</summary>
-        internal readonly StackPanel controls = new StackPanel { Orientation = Orientation.Horizontal, Background = Panel }; // internal: Regression/UiGameScreensRegression (T111f8sr)
+        internal StackPanel controls => debugPanel.Controls; // internal: Regression/UiGameScreensRegression (T111f8sr)
 
         /// <summary>Обе панели отладки (строка режима и управление).</summary>
-        internal readonly StackPanel bars = new StackPanel { Background = Panel }; // internal: Regression/UiGameScreensRegression (T111f8sr)
-        private readonly TextBlock hud = new TextBlock
-        {
-            Foreground = Text,
-            FontFamily = new FontFamily("Consolas"),
-            FontSize = 15,
-            IsHitTestVisible = false,
-        };
+        internal StackPanel bars => debugPanel.Bars; // internal: Regression/UiGameScreensRegression (T111f8sr)
+        private TextBlock hud => debugPanel.Hud;
 
         // подложка HUD сцены (S41): плотная плашка цвета фона — подписи «без сенсора»/«время»
         // читаются при любом зуме, призрак проходит под ней; в ghostPanel добавляется подложка,
@@ -884,85 +867,38 @@ namespace PlayerTrial
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
 
-            // S23: window-level тёмный стиль кнопки — тулбар, кольцо камер и финальная карта;
-            // наведение и нажатие не белят кнопку и не прячут подпись
-            Resources.Add(typeof(Button), CreateDarkButtonStyle());
+            // отладочная панель (B7b) — подвид DebugPanelView (T111f8vw4): тёмные стили окна
+            // (S23, E32), наполнение селекторов, стартовые --zoom/--speed и сборка bar/controls/bars
+            // построены у подвида на месте прежнего диапазона; status и sensorButton — поля окна
+            debugPanel = new DebugPanelView(Text, Panel, Resources,
+                CreateDarkButtonStyle(), CreateDarkComboBoxStyle(), CreateDarkComboBoxItemStyle(),
+                IndexOfTracker(opts.Tracker), opts.Zoom, opts.Speed, status, sensorButton, angleRing);
 
-            // E32: тёмные ComboBox и ComboBoxItem как умолчания окна — тулбар целиком в одной
-            // тёмной теме; стилизация свойствами не перекрашивает popup (шаблон Aero2 красит
-            // его системными кистями), поэтому полный шаблон из XAML-строки
-            Resources.Add(typeof(ComboBox), CreateDarkComboBoxStyle());
-            Resources.Add(typeof(ComboBoxItem), CreateDarkComboBoxItemStyle());
-
-            trackerBox.Items.Add("Kinect SDK 2.0");
-            trackerBox.Items.Add("Nuitrack нативный");
-            trackerBox.Items.Add("Nuitrack AI");
-            trackerBox.SelectedIndex = IndexOfTracker(opts.Tracker);
             trackerBox.SelectionChanged += async (s, e) => await OnTrackerChanged();
             sensorButton.Click += async (s, e) => await OnSensorButton();
             recordButton.Click += (s, e) => ToggleRecord();
-            modeBox.Items.Add("Проба");
-            modeBox.Items.Add("Сцена сенсора");
-            modeBox.SelectedIndex = 0;
             modeBox.SelectionChanged += (s, e) => OnModeChanged();
-
-            countdownBox.Items.Add("3");
-            countdownBox.Items.Add("4");
-            countdownBox.Items.Add("5");
-            countdownBox.SelectedIndex = 2;
             speedSlider.ValueChanged += (s, e) => OnSpeedChanged();
             zoomSlider.ValueChanged += (s, e) => OnZoomChanged();
             countdownTimer.Tick += (s, e) => CountdownTick();
 
-            // стартовый множитель кадра (S21): --zoom либо умолчание слайдера 1.0 (ValueChanged на инициализатор не срабатывает)
-            if (opts.Zoom.HasValue)
-            {
-                zoomSlider.Value = opts.Zoom.Value;
-            }
-
+            // стартовый множитель кадра (S21): --zoom у подвида, слайдер стоит на значении
+            // аргумента до подписки окна; умолчание 1.0 и обработчик зовутся отсюда
             OnZoomChanged();
 
-            // стартовая скорость (--speed, раздел 2 specs/player/trial-sound.md, T106e):
-            // скорость задана до открытия записи (LoadRecord идёт позже, по Loaded), как выбор
-            // ступени в ряду «Скорость» карточки записи: OnSpeedChanged ведёт speedFactor и
-            // подсветку ступени на карточке и на игровом экране; запись грузится уже с ней
-            if (opts.Speed.HasValue)
+            // стартовая скорость (--speed, раздел 2 specs/player/trial-sound.md, T106e): подвид
+            // ставит слайдер до подписки окна, событие ValueChanged до обработчика не доходит;
+            // условие повторяет срабатывание события (значение изменилось от 1.0) здесь
+            if (opts.Speed.HasValue && speedSlider.Value != 1.0)
             {
-                speedSlider.Value = opts.Speed.Value;
+                OnSpeedChanged();
             }
 
             // стрелка танцора в центре кольца камер (S13, S24, T108e) — подвид
             // CameraRingView (T111f8vw3): стрелка и подпись «танцор» построены у подвида,
             // окно держит переходник ringArrow; порядок детей angleRing прежний
             cameraRing = new CameraRingView(angleRing, Text);
-
-            var bar = new DockPanel { Background = Panel, LastChildFill = false };
-            DockPanel.SetDock(status, Dock.Right);
-            bar.Children.Add(status);
-            bar.Children.Add(modeLabel);
-            bar.Children.Add(modeBox);
-            uiButton.Margin = new Thickness(8, 8, 8, 8);
             uiButton.Click += (s, e) => SetUiMode(UiMode.Game);
-            bar.Children.Add(uiButton);
-            bar.Children.Add(trackerBox);
-            bar.Children.Add(sensorButton);
-            bar.Children.Add(recordButton);
-
-            controls.Children.Add(playButton);
-            controls.Children.Add(restartButton);
-            controls.Children.Add(attemptButton);
-            controls.Children.Add(countdownLabel);
-            controls.Children.Add(countdownBox);
-            controls.Children.Add(angleRing);
-            controls.Children.Add(speedLabel);
-            controls.Children.Add(speedSlider);
-            controls.Children.Add(speedValue);
-            controls.Children.Add(soundValue); // подпись звука рядом со значением скорости (T106b, S10)
-            controls.Children.Add(zoomLabel);
-            controls.Children.Add(zoomSlider);
-            controls.Children.Add(zoomValue);
-            bars.Children.Add(bar);
-            bars.Children.Add(controls);
 
             media.MediaOpened += (s, e) =>
             {
