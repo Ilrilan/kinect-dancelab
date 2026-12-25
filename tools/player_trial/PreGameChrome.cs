@@ -115,52 +115,43 @@ namespace PlayerTrial
         /// отложено до решения ведущего проекта (расхождение — в отчёте T109t1).</summary>
         private static readonly double[] DiagonalSteps = { 43, 50, 55, 65 };
 
-        /// <summary>Экран полной настройки сцены (S112, S113, T109t2): макет и колонка текста
-        /// стоят парой по центру площади (T109t4), кнопки шагов строит RebuildSceneSetup в ряду 2.</summary>
-        private readonly Grid sceneSetupScreen = new Grid { Visibility = Visibility.Collapsed };
+        /// <summary>Подвид таблицы «Параметры сцены» (T111f8pg3): колонки таблицы строит
+        /// SceneParamsView; таблица остаётся полем класса и приходит подвиду параметром.</summary>
+        private readonly SceneParamsView sceneParamsView = null!;
 
-        /// <summary>Макет экрана телевизора 16:9 с углами и точками проверки (S112, S113, T109t2);
-        /// размер 0,20 высоты площади ведёт UpdateSceneSetupMetrics (T109t4).</summary>
-        private readonly Canvas sceneSetupView = new Canvas();
+        /// <summary>Подвид экрана полной настройки сцены (T111f8pg3): построение экрана,
+        /// макета, колонки текста, рамки, панели места, слоя точек и кольца перенесено
+        /// в SceneSetupView; здесь поле подвида и переходники с прежними именами.</summary>
+        private readonly SceneSetupView sceneSetupScreenView = null!;
 
-        /// <summary>Рамка вокруг макета полной настройки (T109t2); зазор до колонки текста
-        /// 0,02 ширины площади ведёт UpdateSceneSetupMetrics (T109t4).</summary>
-        private Border sceneSetupFrame = new Border();
+        /// <summary>Экран полной настройки сцены (S112, S113, T109t2): переходник к подвиду
+        /// (T111f8pg3).</summary>
+        private Grid sceneSetupScreen => sceneSetupScreenView.Screen;
 
-        /// <summary>Колонка текста полной настройки (подсказка, счётчик, результат): ширина
-        /// не меньше 0,34 ширины площади (T109t4).</summary>
-        private StackPanel sceneSetupTexts = new StackPanel();
+        /// <summary>Макет экрана телевизора 16:9 с углами и точками проверки (S112, S113, T109t2):
+        /// переходник к подвиду (T111f8pg3).</summary>
+        private Canvas sceneSetupView => sceneSetupScreenView.Layout;
 
-        /// <summary>Слой точек шага показов (S112, T110s2): кружки пяти точек поверх экрана
-        /// в долях игрового поля (та же система координат, что у курсора жеста) и кольцо
-        /// заполнения; виден только на шаге Points.</summary>
-        private readonly Canvas sceneSetupPointsLayer = new Canvas
-        {
-            IsHitTestVisible = false,
-            Visibility = Visibility.Hidden,
-        };
+        /// <summary>Рамка вокруг макета полной настройки (T109t2): переходник к подвиду
+        /// (T111f8pg3).</summary>
+        private Border sceneSetupFrame => sceneSetupScreenView.Frame;
 
-        /// <summary>Кружки пяти точек калибровки (S112, T110s2): круг 24 пикселя; текущая
-        /// подсвечена акцентом, остальные тусклые.</summary>
-        private readonly Ellipse[] sceneSetupDots = new Ellipse[5];
+        /// <summary>Колонка текста полной настройки (подсказка, счётчик, результат): переходник
+        /// к подвиду (T111f8pg3).</summary>
+        private StackPanel sceneSetupTexts => sceneSetupScreenView.Texts;
+
+        /// <summary>Слой точек шага показов (S112, T110s2): переходник к подвиду (T111f8pg3).</summary>
+        private Canvas sceneSetupPointsLayer => sceneSetupScreenView.PointsLayer;
+
+        /// <summary>Кружки пяти точек калибровки (S112, T110s2): переходник к подвиду (T111f8pg3).</summary>
+        private Ellipse[] sceneSetupDots => sceneSetupScreenView.Dots;
 
         /// <summary>Кольцо заполнения удержания вокруг подсвеченной точки (S112, T110s2):
-        /// контур будущего кольца (наружный диаметр вдвое больше кружка, 48 пикселей).</summary>
-        private readonly Ellipse sceneSetupRingTrack = new Ellipse
-        {
-            Width = 48,
-            Height = 48,
-            StrokeThickness = 6,
-            Visibility = Visibility.Hidden,
-        };
+        /// переходник к подвиду (T111f8pg3).</summary>
+        private Ellipse sceneSetupRingTrack => sceneSetupScreenView.RingTrack;
 
-        /// <summary>Заполнение кольца удержания (S112, T110s2): дуга растёт с накоплением,
-        /// наружный диаметр 48 пикселей; геометрию строит ApplySceneSetupRing.</summary>
-        private readonly Path sceneSetupRing = new Path
-        {
-            StrokeThickness = 6,
-            Visibility = Visibility.Hidden,
-        };
+        /// <summary>Заполнение кольца удержания (S112, T110s2): переходник к подвиду (T111f8pg3).</summary>
+        private Path sceneSetupRing => sceneSetupScreenView.Ring;
 
         /// <summary>Точки калибровки в долях игровой площади в порядке показа (S112, T110s2):
         /// центр, левая верхняя, правая верхняя, правая нижняя, левая нижняя — те же числа, что
@@ -170,10 +161,10 @@ namespace PlayerTrial
             (0.5, 0.5), (0.15, 0.85), (0.85, 0.85), (0.85, 0.15), (0.15, 0.15)
         };
 
-        /// <summary>Панель шага места (S128, T110af3a): заголовок и вторая строка в поле
-        /// содержания вместо пары «макет + колонка»; в поле содержания её пересаживает
-        /// RebuildSceneSetup, видимость ведёт ApplySceneSetupStepVisuals.</summary>
-        private StackPanel sceneSetupPlacePanel = new StackPanel();
+        /// <summary>Панель шага места (S128, T110af3a): переходник к подвиду (T111f8pg3);
+        /// в поле содержания её пересаживает RebuildSceneSetup, видимость ведёт
+        /// ApplySceneSetupStepVisuals.</summary>
+        private StackPanel sceneSetupPlacePanel => sceneSetupScreenView.PlacePanel;
 
         /// <summary>Заголовок шага места («Сместитесь на шаг влево», S128, T110af3a);
         /// текст ведёт окно через SetSceneSetupPlaceHint, размер — UpdateSceneSetupMetrics.</summary>
@@ -185,27 +176,25 @@ namespace PlayerTrial
         private readonly TextBlock sceneSetupPlaceRemaining =
             GameStyle.MakeText(string.Empty, 16, GameStyle.Solid(GameStyle.DimColor));
 
-        /// <summary>Панель инструкции шага «Точность низка» (S130, T110af3a): три строки
-        /// постоянным текстом под строкой результата в колонке текста; видна только на
-        /// шаге AccuracyLow (ведёт ApplySceneSetupStepVisuals).</summary>
-        private readonly StackPanel sceneSetupLowInstructions = new StackPanel();
+        /// <summary>Панель инструкции шага «Точность низка» (S130, T110af3a): переходник
+        /// к подвиду (T111f8pg3).</summary>
+        private StackPanel sceneSetupLowInstructions => sceneSetupScreenView.LowInstructions;
 
-        /// <summary>Строки инструкции шага «Точность низка» (S130, T110af3a): «Кивок —
-        /// повторить настройку», «Покачивание головой — сохранить как есть», «Можно голосом:
-        /// „да“ или „нет“»; размер и отступы ведёт UpdateSceneSetupMetrics.</summary>
-        private readonly TextBlock[] sceneSetupLowInstructionLines =
-        {
-            GameStyle.MakeText("Кивок — повторить настройку", 16, GameStyle.Solid(GameStyle.TextColor)),
-            GameStyle.MakeText("Покачивание головой — сохранить как есть", 16, GameStyle.Solid(GameStyle.TextColor)),
-            GameStyle.MakeText("Можно голосом: „да“ или „нет“", 16, GameStyle.Solid(GameStyle.TextColor)),
-        };
+        /// <summary>Строки инструкции шага «Точность низка» (S130, T110af3a): переходник
+        /// к подвиду (T111f8pg3).</summary>
+        private TextBlock[] sceneSetupLowInstructionLines => sceneSetupScreenView.LowInstructionLines;
 
         /// <summary>Холст аксонометрии 3D сцены (S118, T109t2); сцену ставит RebuildScene3d,
         /// живых людей подаёт окно на тиках.</summary>
         private readonly SceneCanvas scene3dCanvas = new SceneCanvas("3D сцена");
 
-        /// <summary>Подпись «Сцена не настроена» поверх аксонометрии (S118, T109t2).</summary>
-        private readonly TextBlock scene3dCaption = GameStyle.MakeText("Сцена не настроена", 20, GameStyle.Solid(GameStyle.DimColor));
+        /// <summary>Подвид экрана 3D сцены (T111f8pg3): построение подписи перенесено
+        /// в Scene3dView; экран и холст остаются полями класса и приходят параметрами.</summary>
+        private readonly Scene3dView scene3dView = null!;
+
+        /// <summary>Подпись «Сцена не настроена» поверх аксонометрии (S118, T109t2):
+        /// переходник к подвиду (T111f8pg3).</summary>
+        private TextBlock scene3dCaption => scene3dView.Caption;
 
         /// <summary>Шрифт подсказки проверки (T109t4): 0,03 высоты площади;
         /// ведёт UpdateGridMetrics.</summary>
@@ -576,111 +565,21 @@ namespace PlayerTrial
             profileButton.SizeChanged += (s, e) => UpdatePlateOffsets();
             headerGearButton.Click += (s, e) => DebugRequested?.Invoke();
 
-            // «Параметры сцены» (S117, T109t1): таблица двумя блоками по семь строк — текст без
-            // целей жеста; в рамке с полосой левый блок стоит от левого края первого слота,
-            // правый от левого края четвёртого, ширина каждого два слота и зазор; колонки,
-            // поля и пересадку в поле содержания ведёт RebuildSceneParams (T110y3b)
-            for (var i = 0; i < 5; i++)
-            {
-                sceneParamsTable.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                if (i < 4)
-                {
-                    sceneParamsTable.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
-                }
-            }
+            // «Параметры сцены» (S117, T109t1): подвид SceneParamsView строит колонки таблицы
+            // (T111f8pg3); таблица остаётся полем класса, поля и пересадку в поле содержания
+            // ведёт RebuildSceneParams (T110y3b)
+            sceneParamsView = new SceneParamsView(sceneParamsTable);
 
-            // полная настройка сцены (S112, S113, T110s2): макет и колонка текста стоят парой
-            // по центру площади (T109t4) на шагах кроме показов; размеры от площади ведёт
-            // UpdateSceneSetupMetrics; кнопки шагов строит RebuildSceneSetup
-            sceneSetupView.Background = GameStyle.Solid(GameStyle.TrackColor);
-            sceneSetupHint.TextWrapping = TextWrapping.Wrap;
-            sceneSetupTexts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            sceneSetupTexts.Children.Add(sceneSetupHint);
-            sceneSetupTexts.Children.Add(sceneSetupCounter);
-            sceneSetupTexts.Children.Add(sceneSetupResult);
-            // инструкция шага «Точность низка» (S130, T110af3a): три строки постоянным текстом
-            // под строкой результата в колонке текста
-            foreach (var line in sceneSetupLowInstructionLines)
-            {
-                sceneSetupLowInstructions.Children.Add(line);
-            }
+            // полная настройка сцены (S112, S113, T110s2): подвид SceneSetupView строит экран,
+            // макет, колонку текста, рамку, панель места, слой точек и кольцо (T111f8pg3);
+            // подписок на события в куске нет, панель пары подвид отдаёт свойством Pair
+            sceneSetupScreenView = new SceneSetupView(root, sceneSetupHint, sceneSetupCounter,
+                sceneSetupResult, sceneSetupPlaceTitle, sceneSetupPlaceRemaining, sceneSetupTopStrip);
+            sceneSetupPair = sceneSetupScreenView.Pair;
 
-            sceneSetupTexts.Children.Add(sceneSetupLowInstructions);
-            var setupPanel = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                IsHitTestVisible = false, // панель текстовая: целей жеста и нажатий в ней нет
-            };
-            sceneSetupFrame = new Border
-            {
-                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
-                Margin = new Thickness(0, 0, 16, 0),
-                Child = sceneSetupView,
-            };
-            setupPanel.Children.Add(sceneSetupFrame);
-            setupPanel.Children.Add(sceneSetupTexts);
-            sceneSetupPair = setupPanel;
-            sceneSetupScreen.Children.Add(setupPanel);
-
-            // шаг места (S128, T110af3a): заголовок и вторая строка по центру поля содержания
-            // вместо пары «макет + колонка»; панель текстовая, целей жеста и нажатий в ней нет;
-            // в поле содержания её пересаживает RebuildSceneSetup
-            sceneSetupPlaceTitle.TextWrapping = TextWrapping.Wrap;
-            sceneSetupPlacePanel = new StackPanel
-            {
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                IsHitTestVisible = false,
-            };
-            sceneSetupPlacePanel.Children.Add(sceneSetupPlaceTitle);
-            sceneSetupPlacePanel.Children.Add(sceneSetupPlaceRemaining);
-            sceneSetupScreen.Children.Add(sceneSetupPlacePanel);
-
-            // шаг показов (S112, T110s2): кружки точек поверх экрана в долях игрового поля —
-            // та же система координат, что у курсора жеста; слой и верхняя полоса текстов
-            // видит только SetSceneSetupStep(Points)
-            for (var i = 0; i < sceneSetupDots.Length; i++)
-            {
-                var dot = new Ellipse
-                {
-                    Width = 24,
-                    Height = 24,
-                    Fill = GameStyle.Solid(GameStyle.DimColor),
-                    Opacity = 0.55,
-                };
-                sceneSetupDots[i] = dot;
-                sceneSetupPointsLayer.Children.Add(dot);
-            }
-
-            sceneSetupRingTrack.Stroke = GameStyle.Solid(GameStyle.PanelBorder);
-            sceneSetupRing.Stroke = GameStyle.Solid(GameStyle.AccentColor);
-            sceneSetupPointsLayer.Children.Add(sceneSetupRingTrack);
-            sceneSetupPointsLayer.Children.Add(sceneSetupRing);
-            Grid.SetRow(sceneSetupPointsLayer, 0); // вся игровая площадь
-            Grid.SetRowSpan(sceneSetupPointsLayer, 6);
-            sceneSetupScreen.Children.Add(sceneSetupPointsLayer);
-            sceneSetupTopStrip.HorizontalAlignment = HorizontalAlignment.Center;
-            Grid.SetRow(sceneSetupTopStrip, 0); // верхние 0,12 высоты площади (S112, T110s2)
-            Grid.SetRowSpan(sceneSetupTopStrip, 6);
-            sceneSetupScreen.Children.Add(sceneSetupTopStrip);
-            sceneSetupScreen.IsHitTestVisible = false; // экран целей жеста не держит, нажатия идут сквозь
-            Grid.SetRow(sceneSetupScreen, 0); // вся игровая площадь: слой точек шага
-            // показов и верхняя полоса текстов рисуются поверх всего поля (S112, T110s2);
-            // пару «макет + колонка» в поле содержания пересаживает RebuildSceneSetup (T110y3b)
-            Grid.SetRowSpan(sceneSetupScreen, 5);
-            root.Children.Add(sceneSetupScreen);
-
-            // 3D сцена (S118, T109t2): аксонометрия комнаты, целей нет, кроме шапки; подпись
-            // «Сцена не настроена» поверх холста, сцену ставит RebuildScene3d. В рамке с полосой
-            // экран стоит в поле содержания — туда его пересаживает RebuildScene3d (T110y3b)
-            scene3dCaption.HorizontalAlignment = HorizontalAlignment.Center;
-            scene3dCaption.VerticalAlignment = VerticalAlignment.Center;
-            scene3dScreen.Children.Add(scene3dCanvas);
-            scene3dScreen.Children.Add(scene3dCaption);
+            // 3D сцена (S118, T109t2): подвид Scene3dView строит подпись поверх холста
+            // (T111f8pg3); сцену ставит RebuildScene3d, пересадку ведёт RebuildScene3d (T110y3b)
+            scene3dView = new Scene3dView(scene3dScreen, scene3dCanvas);
 
             // размеры плашек шапки, колонок сетки и высоты целей ведёт размер окна
             root.SizeChanged += (s, e) => UpdateGridMetrics();
