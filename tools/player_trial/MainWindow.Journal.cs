@@ -202,14 +202,14 @@ namespace PlayerTrial
         // Пересылки области истории попыток (T111f5c): тела — в Features/HistoryFeature.cs;
         // пересылки остаются, пока методы зовут другие области окна и проверки (Regression/,
         // Shots/) — шаблон выноса фичи, п. 5.
-        private void EnsureHistory() => historyFeature.EnsureHistory();
+        internal void EnsureHistory() => historyFeature.EnsureHistory(); // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
 
-        private double TrackDurationSec() => historyFeature.TrackDurationSec();
+        internal double TrackDurationSec() => historyFeature.TrackDurationSec(); // internal: Regression/PreGameHistoryAttemptsRegression (T111f8sr)
 
 
         private void AppendAttemptsForAll(bool done, double sec) => historyFeature.AppendAttemptsForAll(done, sec);
 
-        private void AppendAttempt(bool done, double sec) => historyFeature.AppendAttempt(done, sec);
+        internal void AppendAttempt(bool done, double sec) => historyFeature.AppendAttempt(done, sec); // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
         private void AppendAttempt(bool done, double sec, PlayerRun run) => historyFeature.AppendAttempt(done, sec, new DuoRunForward(run)); // адаптер над вложенным типом окна (T111f5b2)
 

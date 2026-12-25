@@ -167,8 +167,8 @@ namespace PlayerTrial
         // Сумма и счётчик покрытий оценённых кадров одного игрока (T20): TrialScore.Coverage —
         // покрытие последнего сравнения, не среднее, поэтому копятся по кадрам. Одиночная игра
         // держит их в soloBody, у окна прежние имена полей (T107d); игрок пары — своё в PlayerRun.
-        private double coverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; }
-        private int coverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; }
+        internal double coverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression (T111f8sr)
+        internal int coverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression (T111f8sr)
 
         private readonly ScaleTransform videoZoom = new ScaleTransform(1.0, 1.0); // зум кадра видео (S21), ведёт авто-кадр × слайдер на тике
         private readonly TranslateTransform videoPan = new TranslateTransform(); // авто-панорама видео (S21, T12), ведёт следящий кадр
@@ -585,12 +585,12 @@ namespace PlayerTrial
         internal string profilesPath { get => Profiles.profilesPath; private set => Profiles.profilesPath = value; } // internal: Regression/PreGameLoginRegression читает (К16-d)
 
         /// <summary>Текущий профиль из последнего применения хранилища: смена сбрасывает калибровку (S67, T71).</summary>
-        private string? appliedProfileId { get => Profiles.appliedProfileId; set => Profiles.appliedProfileId = value; }
+        internal string? appliedProfileId { get => Profiles.appliedProfileId; set => Profiles.appliedProfileId = value; } // internal: Regression/PreGameHistoryTailRegression (T111f8sr)
 
         internal Stage StageForChecks => stage; // internal: Regression/PreGameUiChecks (К16-b), только чтение
 
         /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
-        private string cardSeq = string.Empty;
+        internal string cardSeq = string.Empty; // internal: Regression/PreGamePlaybackRegression, PreGameDemoHistoryRegression (T111f8sr)
 
 
         /// <summary>Обёртка игровой площади (T109lf, «Считалка» specs/player/trial-layout-gesture.md):
@@ -686,18 +686,18 @@ namespace PlayerTrial
 
         /// <summary>Чей список в history: id профиля, в состояниях снимков — с префиксом демо-
         /// режима; смена профиля сбрасывает список при следующем EnsureHistory.</summary>
-        private string historyOwner { get => historyFeature.historyOwner; set => historyFeature.historyOwner = value; }
+        internal string historyOwner { get => historyFeature.historyOwner; set => historyFeature.historyOwner = value; } // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
 
         /// <summary>Признак демонстрационной истории (trial-history, раздел 7, S12): в состояниях
         /// снимков history и next-up список берётся из DemoHistory.Build(), рабочий файл истории
         /// не читается и не меняется.</summary>
-        private bool demoHistory { get => historyFeature.demoHistory; set => historyFeature.demoHistory = value; }
+        internal bool demoHistory { get => historyFeature.demoHistory; set => historyFeature.demoHistory = value; } // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
 
 
         /// <summary>Клиент локальной модели для советов (trial-history, раздел 5, T103d2b): живёт
         /// с окном, запуск при показе экрана «Что потренировать», отложенная выгрузка при уходе
         /// с него, остановка при закрытии окна.</summary>
-        private AdvisorClient? advisor;
+        internal AdvisorClient? advisor; // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
         // разворот направления взгляда живой позы (S39): состояние через кадры; Reset при
         // рестарте с нуля и при пропаже пользователя (новое появление — направление заново);
@@ -752,7 +752,7 @@ namespace PlayerTrial
         // все вызовы окна через ?. (S8: игра без журнала не меняется). sessionRecorder — запись
         // скелета сеанса (S2), кадры суммируются в sessionSkeletonFrames для строки закрытия;
         // время последнего кадра живого сенсора — для строки gap (S5, одна строка на пропуск)
-        private SessionJournal? journal;
+        internal SessionJournal? journal; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
         internal SessionJournal? JournalForChecks => journal; // internal: Regression/PreGameSceneSetupAccuracyRegression (К16-g), только чтение: журнал читается в момент проверки
 
         // Общий вход команд (T111f2b2, specs/player/trial-architecture.md, «Переходники: один

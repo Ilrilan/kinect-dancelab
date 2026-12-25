@@ -527,7 +527,7 @@ namespace PlayerTrial
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         private readonly Button sensorButton = new Button { Content = "Старт сенсора", Width = 110, Margin = new Thickness(0, 8, 8, 8) };
         private LiveRecorder? recorder;
-        private PlayerSession? session;
+        internal PlayerSession? session; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
         private bool busy;
         private bool wantRunning;
         // сторож сессии Nuitrack-триала (T19, аудит P1.8): триальная лицензия убивает сессию

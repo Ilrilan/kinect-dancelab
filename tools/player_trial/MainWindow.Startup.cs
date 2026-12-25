@@ -1019,7 +1019,7 @@ namespace PlayerTrial
         /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
         /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
         /// окна), держится до смены профиля и пополняется после каждой записанной попытки.</summary>
-        private IReadOnlyList<TrialAttempt> history { get => historyFeature.history; set => historyFeature.history = value; }
+        internal IReadOnlyList<TrialAttempt> history { get => historyFeature.history; set => historyFeature.history = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
         private int tick;
         private double lastVideoSeconds;
     }

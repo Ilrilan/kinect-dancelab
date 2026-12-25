@@ -593,7 +593,7 @@ namespace PlayerTrial
         /// панель сцены с призраком эталона, поверх неё панель видео, когда запись с видео.</summary>
         private readonly Grid duoCenter = new Grid();
         private readonly Grid views = new Grid();
-        private CanonicalTrack? track;
+        internal CanonicalTrack? track; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
         private GhostLengths ghostLen { get => attemptFeature.ghostLen; set => attemptFeature.ghostLen = value; } // пересылка: поле переехало в AttemptFeature (T111f5b); зовут Duo и Card
     }
 }

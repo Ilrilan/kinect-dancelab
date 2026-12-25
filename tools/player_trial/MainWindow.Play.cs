@@ -51,14 +51,14 @@ namespace PlayerTrial
         /// (T111f5b2): типы soloBody/duoPlayers фиче не видны. Контролы вида фиче не передаются
         /// (T111f5e, правило 9 шаблона): элементы отладочного слоя, призрак и видео-трансформы
         /// окно соединяет с видом (UseAttemptElements), показ идёт через IAttemptView.</summary>
-        private AttemptFeature attemptFeature => _attemptFeature ??= CreateAttemptFeature();
+        internal AttemptFeature attemptFeature => _attemptFeature ??= CreateAttemptFeature(); // internal: Regression/PreGameHistoryAttemptsRegression (T111f8sr)
 
         // --- флаги хода танца переехали в AttemptFeature (T111f3-lite): окно только читает
         // (читатели — Input, Journal, Views, Duo, Startup и MediaOpened); записи остаются в
         // реализации IGameChecks ниже и в командах попытки/обработчике MediaOpened ---
         internal bool paused => attemptFeature.Paused; // internal: Regression/PreGameProfileEditorRegression (К16-i), только чтение
         private bool previewMode => attemptFeature.PreviewMode;
-        private int countdownRemaining => attemptFeature.CountdownRemaining;
+        internal int countdownRemaining => attemptFeature.CountdownRemaining; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
         internal bool finalShown => attemptFeature.FinalShown; // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs (T111f8sr)
         internal bool pauseMenuOpen => attemptFeature.PauseMenuOpen; // internal: Regression/UiGameScreensRegression (T111f8sr)
         private bool startGate => attemptFeature.StartGate;
@@ -187,7 +187,7 @@ namespace PlayerTrial
 
         private void TogglePlay(bool fromStopPose = false) => attemptFeature.TogglePlay(fromStopPose);
 
-        private void UpdatePlayButton() => attemptFeature.UpdatePlayButton();
+        internal void UpdatePlayButton() => attemptFeature.UpdatePlayButton(); // internal: Regression/PreGamePlaybackRegression, PreGameHistoryAttemptsRegression (T111f8sr)
 
         /// <summary>Конец носителя (T111f3b4): таймер и обработчики конца носителя подают
         /// событие PlaybackEnded в автомат — тело ведёт действие AttemptFinish строки таблицы.
@@ -212,7 +212,7 @@ namespace PlayerTrial
 
         internal void HideFinalOverlay() => attemptFeature.HideFinalOverlay(); // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
 
-        private void RestartFromZero(bool viaStartGate = false) => attemptFeature.RestartFromZero(viaStartGate);
+        internal void RestartFromZero(bool viaStartGate = false) => attemptFeature.RestartFromZero(viaStartGate); // internal: Regression/PreGameHistoryAttemptsRegression (T111f8sr)
 
         // --- Поведение окна вне области, которое зовёт переносимый код фичи. Явные
         // реализации: одноимённые члены окна private в файлах других областей — задача

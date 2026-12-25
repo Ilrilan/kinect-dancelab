@@ -909,7 +909,7 @@ namespace PlayerTrial
         /// воспроизведения не трогаются; следящий кадр и кадр сцены сбрасываются под новые размеры панелей.
         /// Скругление маской не применяется: видео MediaElement аппаратное и маску не уважает.
         /// </summary>
-        private void SetUiMode(UiMode ui)
+        internal void SetUiMode(UiMode ui) // internal: Regression/PreGamePlaybackRegression (T111f8sr)
         {
             if (ui == uiMode)
             {

@@ -36,7 +36,7 @@ namespace PlayerTrial
 
         /// <summary>Текст содержимого кнопки для поиска (строка, TextBlock, подпись из TextBlock):
         /// тело в ControlSearch.ButtonContentText, зовут из частичного класса (PreGameRegression).</summary>
-        private static string ButtonContentText(Button button) => ControlSearch.ButtonContentText(button);
+        internal static string ButtonContentText(Button button) => ControlSearch.ButtonContentText(button); // internal: Regression/PreGameHistoryAttemptsRegression (T111f8sr)
 
 
         /// <summary>Первое текстовое поле под корнем (поле имени редактора профиля, T109a).</summary>

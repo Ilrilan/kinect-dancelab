@@ -30,19 +30,19 @@ namespace PlayerTrial
 
         private void AdvisorOnSectionShown() => historyFeature.AdvisorOnSectionShown();
 
-        private void AdvisorOpenAndAsk() => historyFeature.AdvisorOpenAndAsk();
+        internal void AdvisorOpenAndAsk() => historyFeature.AdvisorOpenAndAsk(); // internal: Regression/PreGameHistoryTailRegression (T111f8sr)
 
-        private static string AdvisorFailNote(string reason) => HistoryFeature.AdvisorFailNote(reason);
+        internal static string AdvisorFailNote(string reason) => HistoryFeature.AdvisorFailNote(reason); // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
-        private DanceRef? FindDanceRef(string seq) => historyFeature.FindDanceRef(seq);
+        internal DanceRef? FindDanceRef(string seq) => historyFeature.FindDanceRef(seq); // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
         // Пересылки полей области, которые зовут проверки (Regression/PreGameRegression):
         // имена и доступность прежние (шаблон выноса фичи, п. 2 и п. 5).
-        private List<DanceRef>? danceRefs => historyFeature.danceRefs;
+        internal List<DanceRef>? danceRefs => historyFeature.danceRefs; // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
 
-        private bool advisorEverOpened => historyFeature.advisorEverOpened;
+        internal bool advisorEverOpened => historyFeature.advisorEverOpened; // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
-        private HistoryFeature.AdvisorAskOutcome? advisorLast { get => historyFeature.advisorLast; set => historyFeature.advisorLast = value; }
+        internal HistoryFeature.AdvisorAskOutcome? advisorLast { get => historyFeature.advisorLast; set => historyFeature.advisorLast = value; } // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
 
         // Поверхность окна IHistoryHost: явные реализации ведут к существующим членам окна.
         bool IHistoryHost.AdvisorAutoEnabled => AdvisorAutoEnabled;
@@ -80,11 +80,11 @@ namespace PlayerTrial
         double IHistoryHost.SpeedFactor => speedFactor;
 
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
-        private TrialScore? lastScore { get => soloBody.LastScore; set => soloBody.LastScore = value; }
+        internal TrialScore? lastScore { get => soloBody.LastScore; set => soloBody.LastScore = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression (T111f8sr)
         /// <summary>Попытка в ходу (specs/player/trial-history.md, раздел 2, T103c): поднимается на
         /// первом оценённом кадре (где копится coverageSum); гасится после каждой записи в историю,
         /// в RestartFromZero и при загрузке записи. Состояние одного игрока — soloBody (T107d).</summary>
-        private bool attemptOpen { get => soloBody.AttemptOpen; set => soloBody.AttemptOpen = value; }
+        internal bool attemptOpen { get => soloBody.AttemptOpen; set => soloBody.AttemptOpen = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression (T111f8sr)
         /// <summary>Модель советов запускается сама только в обычной игре: в состояниях снимков
         /// (--game-state) и в регрессиях раздел показывает шаблонную фразу без запуска модели
         /// (trial-history, S12, T103d2b); в регрессии pregame модель включает явный шаг
