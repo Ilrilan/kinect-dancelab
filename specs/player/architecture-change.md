@@ -1,4 +1,4 @@
-# Изменение: фазы перехода, условия строк и идемпотентные действия в архитектуре пробы игрока
+# Изменение: фазы перехода, условия строк и идемпотентные действия в архитектуре игрока
 
 > Status: done
 > Revision of: [architecture.md](architecture.md), [play-states.md](play-states.md), [debug-journal.md](debug-journal.md)
