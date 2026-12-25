@@ -201,10 +201,11 @@
 | Profiles.DuoSlot | Press Profile.Card:<id> | | Profile.DuoSlot | Profile.Card:<id> |
 | Profiles.Remeasure | Back, Cancel, Press Profile.Close | | Profile.Plain | Profile.Close |
 | Profiles.Remeasure | Press Profile.Card:<id> | | Profile.Plain | Profile.Card:<id> |
-| Profile.Plain | Press Profile.Select:<id> | TutorialDue, иначе | Tutorial, Menu | Profiles.Select |
-| Profile.DuoSlot | Press Profile.Select:<id> | | Login.Duo | Profiles.SelectForPlace |
-| Profile (оба шага) | Cancel | | Profiles (тот же шаг списка, откуда открыты) | ProfileBack |
-| Profile (оба шага) | Back | | Profiles (тот же шаг списка, откуда открыты) | HeaderBack |
+| Profile.Plain | Press Profile.Select:<id> | TutorialDue | Tutorial.Point | Profile.Select:<id> |
+| Profile.Plain | Press Profile.Select:<id> | иначе | Menu | Profile.Select:<id> |
+| Profile.DuoSlot | Press Profile.Select:<id> | | Login.Duo | Profile.Select:<id> |
+| Profile (оба шага) | Cancel | | Profiles (шаг по данным читателя) | ProfileBack |
+| Profile (оба шага) | Back | | Profiles (шаг по данным читателя) | HeaderBack |
 | ProfileEdit.New | Press Profile.Save | TutorialDue, иначе | Tutorial, Menu | Profile.Create |
 | ProfileEdit.New | Press Profile.EditCancel, Cancel, Back | | Login | Profiles.Close |
 | ProfileEdit.DuoNew | Press Profile.Save | | Login.Duo | Profile.CreateForPlace |
@@ -222,6 +223,8 @@
 Создание профиля быструю проверку сцены не открывает (как сегодня: `CreateProfile` зовёт `ApplyProfiles` без `OpenSceneCheckAfterLogin`). Условие `ProfilesReturn<Экран>` читает адрес возврата списка (`ProfileReturnScreen`); адрес остаётся данным вида, автомат стека возврата не ведёт.
 
 Поправка таблицы 25.12.2026 (07:58, перед задачей списка профилей): имена действий списка приведены к правилу имени цели (`Targets.PreGame.Profiles.cs`): имя действия строки равно ключу цели, у карточки это её ключ с двоеточием. Условия `ProfilesReturnLogin` нет: адрес возврата Login читатель даёт шагом FromLogin, безусловная строка которого ведёт на Login. Читатель шага Profiles читает флаги фичи профилей в порядке, одинаковом с закрытием списка (`ProfilesFeature.CloseProfiles`): идентификатор перезаписи мерок даёт Remeasure, иначе выбираемое место даёт DuoSlot, иначе адрес возврата Login даёт FromLogin, иначе Plain. Строка экрана Profiles с мостами Cancel и Back снимается: закрытие списка объявлено на шагах, действие `Profile.Close` уже зарегистрировано и зовёт тот же `CloseProfiles`.
+
+Поправка таблицы 25.12.2026 (08:20, перед задачей карточки профиля): имя действия выбора профиля равно ключу цели (одна регистрация `Profile.Select:<id>`, тело само различает выбор для места входа вдвоём); вход в обучение называет первый шаг Point (правило 3); возврат с карточки на список идёт целью без шага: шаг списка определяет окно по данным читателя (правило 3 механизма).
 
 Поправка таблицы 25.12.2026 по сверке с кодом до задачи (решение ведущего по умолчанию, показано владельцу; факты: `knowledge/status/reports/facts-t111f4-profiles-rows.md`): «Новый профиль» списка с любого шага списка открывает редактор с возвратом в список (шаг NewFromList); создание профиля для места вдвоём открывается строкой экрана входа (задача j), в списке такой клетки нет; карточка списка открывает профиль, в том числе при перезаписи мерок (шаг профиля по данным читателя); кнопка перезаписи мерок стоит на редакторе, а не на карточке профиля; отмена редактора, открытого из списка, возвращает в список на шаг по данным читателя. Клетка перезаписи мерок на ProfileEdit сегодня объявлена в файле строк семейства входа: задача семейства профилей переносит её объявление в файл строк профилей, действие остаётся за входом. «Выбрать» на карточке профиля ведёт двумя вариантами, как «Сохранить»: `ApplyProfiles` без открытия быстрой проверки, обучение назначено → Tutorial, иначе Menu (прежняя запись «Вход» обещала проверку сцены, которой на этом пути нет).
 

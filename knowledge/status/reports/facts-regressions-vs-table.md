@@ -1,0 +1,47 @@
+# Регрессии окна против таблицы переходов: устаревшие утверждения
+
+Набор: метод RunPreGameRegression (tools/player_trial/Regression/PreGameRegression.cs:41). Классы по порядку вызова: PreGameLoginRegression, PreGameSceneCheckRegression, PreGameMenuRegression, PreGameSceneSetupEntryRegression, PreGameSceneSetupPointsRegression, PreGameSceneSetupAccuracyRegression, PreGameSceneSetupAnswersRegression, PreGameSceneSetupExitRegression, PreGameRitualProfilesRegression, PreGameProfileEditorRegression, PreGameStylesRecordsRegression, PreGameStyleGesturesRegression, PreGameTutorialStepsRegression, PreGameVoiceSpeedAngleRegression, PreGameRecordCardGesturesRegression, плюс inline-шаги в PreGameRegression.cs; DuoRegression запускается отдельно.
+
+Прогон-факт: в наборе отказ один (PreGameSceneSetupAccuracyRegression.cs:170-179), набор останавливается на первом отказе, значит файлы до него в порядке вызова (Login, SceneCheck, Menu, SceneSetupEntry, SceneSetupPoints) прошли живьём и их условия актуальны; файлы от Answers и дальше в этом прогоне не выполнялись, Duo идёт отдельно.
+
+PreGameRegression.cs: устаревших 0, под вопросом 0. Проверял п.2 (имён Legacy*/RecordStart/Preview* нет), п.3 (flow-строка 810 ждёт «→ PreGame.Login; Program;» с источником Program; у экрана Login читателя шага нет, формат не менялся), п.6 (StepSceneSetup/тики часы сами подают Elapsed, таблица ведёт: src/DanceLab.Core/Flow/PlayerFlow.PreGame.Scene.cs:50-77).
+
+PreGameSceneSetupAccuracyRegression.cs: устаревших 1, под вопросом 0.
+- 170-179 | stage AccuracyLow и preGame.HeadAnswer.Yes != null и No != null | пары ответов головы шагов настройки сняты (01cf19d, T111f4d); вид пишет HeadAnswer = (null, null) при каждой перестройке экрана | tools/player_trial/PreGameChrome.SceneSetup.cs:255; кивок/покачивание идут командами Confirm/Cancel таблицы (MainWindow.Flow.Scene.cs:135, PlayerFlow.PreGame.Scene.cs:70-75)
+- Соседние условия того же файла актуальны: три строки инструкции «Кивок — повторить настройку» и т.д. существуют (PreGameChrome.cs:383-385); целей 5 на AccuracyLow = шапка (Нет, Назад, профиль) + 2 кнопки полосы (PreGameChrome.Header.cs:32-35, 83-90; PreGameChrome.SceneSetup.cs:318-323); кивок с задержкой ведёт на Ready строкой Confirm (PlayerFlow.PreGame.Scene.cs:71).
+
+PreGameSceneSetupEntryRegression.cs: устаревших 0, под вопросом 0. Проверял п.5 (счёт целей 8 на диагонали, 4 на готовности, 0 на показах: шапка вне целей только на Points, PreGameChrome.Header.cs:83-90), п.6 (кнопки полосы подают команды таблицы: PreGameChrome.SceneSetup.cs:283-303, строки Diagonal/Ready в PlayerFlow.PreGame.Scene.cs:51-60). Файл прошёл живьём до отказа.
+
+PreGameSceneSetupPointsRegression.cs: устаревших 0, под вопросом 0 (прошёл живьём; тики StepSceneSetup остаются драйвером часов, Elapsed-строки шагов Place/Points в PlayerFlow.PreGame.Scene.cs:61-67).
+
+PreGameSceneSetupAnswersRegression.cs: устаревших 0, под вопросом 0. Проверял п.1 (HeadAnswer не читает), п.2 (имен нет), п.5 (целей 4 на шаге повтора: шапка 3 + «Повторить показ», PreGameChrome.SceneSetup.cs:313-317), п.6 (покачивание на AccuracyLow ждёт Done с «Сцена сохранена как есть» — строка Cancel шага AccuracyLow ведёт в Done c Keep, PlayerFlow.PreGame.Scene.cs:73-75; голос «да»/«нет» на шагах настройки разрешён перечнем в MainWindow.VoiceAnswers.cs:24).
+
+PreGameSceneCheckRegression.cs: устаревших 0, под вопросом 0 (прошёл живьём). Проверял п.1 (пары головы на быстрой проверке остались: PreGameChrome.SceneCheck.cs:280 HeadAnswer = (OpenSetup, Skip); строка экрана Confirm/Cancel с мостами LegacyHeadYes/LegacyHeadNo в таблице: src/DanceLab.Core/Flow/PlayerFlow.Screens.cs:44-47), п.5 (целей 5), п.6 (StepSceneCheck остаётся драйвером).
+
+PreGameMenuRegression.cs: устаревших 0, под вопросом 0 (прошёл живьём). Проверял п.5 (целей 9 и 4 на меню), п.6 (тики настройки сцены:123). Переход «Настройки» меню на Settings.Hold (ba7eeff) на условия этого файла не влияет.
+
+PreGameLoginRegression.cs: устаревших 0, под вопросом 0 (прошёл живьём). Проверял п.1 (пары головы на входе ставятся: PreGameChrome.Login.cs:543, 774-829; строка экрана Login Confirm/Cancel в таблице: PlayerFlow.Screens.cs:26-28), п.6 (тик ритуала окном:51-54).
+
+PreGameSceneSetupExitRegression.cs: устаревших 0, под вопросом 0. Проверял п.5 (целей 3 на «3D сцена»: шапка с «Нет», «‹ Главное», плашка профиля; клетка Cancel у экрана Scene3d есть, «Нет» видна: PlayerFlow.Screens.cs:66-68), п.6 (GoBack с настройки ведёт в Menu: строка Back экрана SceneSetup, PlayerFlow.Screens.cs:103-104).
+
+PreGameRitualProfilesRegression.cs: устаревших 0, под вопросом 0. Проверял п.1 (HeadAnswer на входе и после ритуала: ставится в PreGameChrome.Login.cs:774-829, мосты LegacyHeadYes/LegacyHeadNo на входе в таблице: PlayerFlow.Screens.cs:26-28; 102: HasHeadAnswer после ритуала), п.6 (тики ритуала, OnVoiceCommand напрямую — вход не переведён на таблицу шагов, экран без читателя шага).
+
+PreGameProfileEditorRegression.cs: устаревших 0, под вопросом 0. Проверял п.1 (пар головы нет), п.5 (ожидаемых счётчиков целей нет, кроме AssertScreenFits expectedTargets 7 на «Изменить профиль»:89; экран редактора коммитами таблицы не трогался, строки Cancel/Back экрана ProfileEdit ведут мостом LegacyCancelEditor: PlayerFlow.Screens.cs:56-58), п.2 (имен снятых действий нет).
+
+PreGameStylesRecordsRegression.cs: устаревших 0, под вопросом 0. Проверял п.2 (карточка и предложение показа несут цели таблицы: Targets.RecordOpen/RecordStart/RecordCamera: PreGameChrome.Card.cs:247-251; PreViewOffer:365-367; строки Press карточки в таблице: PlayerFlow.PreGame.Record.cs:63-80), п.3 (число строк flow не проверяется), п.5 (полоса карточки: BandCount 6 = ступени скорости + «Ракурс ›» + «Старт», PreGameChrome.Card.cs:237-251), п.6 (покачивание на «Записях» и «Стиле» ждёт переходов строк Cancel: PlayerFlow.Screens.cs:29-34; кнопки шапки жмут команды таблицы).
+
+PreGameStyleGesturesRegression.cs: устаревших 0, под вопросом 0. Проверял п.1, п.2 (имен нет), п.5 (числа целей не фиксированы, кроме ореолов libTargets), п.6 (кивки/покачивания на «Стиле» и «Записях» идут строками Cancel экранов: PlayerFlow.Screens.cs:29-34).
+
+PreGameTutorialStepsRegression.cs: устаревших 0, под вопросом 0. Проверял п.1 (пар головы нет), п.2 (TutorialSkip существует как цель «Пропустить» с тремя вариантами: PlayerFlow.PreGame.Misc.cs:66-70), п.4 (прогон следит за preGame.CurrentTutorialStep и заголовками шагов, а не за автоматом), п.6 (последовательность Point, Nod, SideArm, Foot, Hold, Shake, Stop совпадает со строками шагов обучения: PlayerFlow.PreGame.Misc.cs:62-96; переходы шагов событиями Elapsed/TutorialStepDone/StopPoseFired; покачивание ведёт в Stop только со строки Shake, клетка Cancel с экрана снята: PlayerFlow.Screens.cs:94-98; «Пропустить» с первого шага ждёт Menu: строка без условия ведёт в Menu).
+
+PreGameVoiceSpeedAngleRegression.cs: устаревших 0, под вопросом 0. Проверял п.2 (LegacyCameraRowBack в регрессии не упоминается), п.4 (экран «Ракурс» имеет читателя шага Main/Second: MainWindow.Flow.Record.cs:93; регрессия считает только экраны и статусы карточки, автомата не читает), п.5 (число кнопок ракурса против CameraPositions:155-159), п.6 (покачивание с «Ракурса» ждёт карточку записи: строка Cancel шага Camera.Main ведёт в Record, PlayerFlow.PreGame.Record.cs:126-131; выбор положения ждёт карточку: строка Camera экрана, Record.cs:100-106; «Старт» с карточки ждёт Play: строка RecordStart с условиями, Record.cs:64-67).
+
+PreGameRecordCardGesturesRegression.cs: устаревших 0, под вопросом 0. Проверял п.1 (пар головы нет), п.2 (имен Legacy нет), п.5 (число целей карточки не фиксируется), п.6 (покачивание с карточки ждёт «Записи»: строка Cancel экрана Record, PlayerFlow.Screens.cs:38-40; первый «Старт» ждёт предложение показа: клетка RecordStart с условием PreviewOfferWanted, PlayerFlow.PreGame.Record.cs:64-66; предложение закрыто ui.HandlePreviewOffer).
+
+PreGameSceneDemos.cs: устаревших 0, под вопросом 0 (помощник: SetupPlaceWait, SetupEnterPoints, SetupReachAccuracyLow; тики StepSceneSetup остаются драйвером часов, Elapsed-строки шагов Place/Points/Done в таблице: PlayerFlow.PreGame.Scene.cs:57-78; условия по stage и sceneSetupAims совпадают с таблицей).
+
+PreGameUiChecks.cs: устаревших 0, под вопросом 0 (помощник: AssertScreenFits с необязательным expectedTargets:76-106, HandlePreviewOffer:132, ZoneAim, HasText/CountText; фиксированные числа целей в наборе только на «Изменить профиль» и ракурсах эталона CatalogBrowse/UiRegression, в набор «экраны до игры» не входящих).
+
+DuoRegression.cs: устаревших 0, под вопросом 0. Проверял п.1 (пары головы на входе вдвоём: DuoLogin ставит HeadAnswer, Login.cs:543; DuoRegression:156-159, 551-553), п.2 (имен снятых действий нет), п.3 (проверка «переходы без расхождений» по журналу:1311-1335 — это детектор самой таблицы, не утверждение о старом формате), п.5 (CollectPauseGestureTargets без фиксированных чисел:916, 1112), п.6 (тики DuoTick и OnVoiceCommand идут мимо таблицы шагов: экран входа без читателя шага).
+
+Итог по набору: устаревших 1, под вопросом 0. Единственное устаревшее место: PreGameSceneSetupAccuracyRegression.cs:170-179 (требование HeadAnswer.Yes/No на шаге AccuracyLow настройки сцены; пары сняты коммитом 01cf19d, вид обнуляет их в PreGameChrome.SceneSetup.cs:255, кивок и покачивание шага идут командами Confirm/Cancel таблицы: PlayerFlow.PreGame.Scene.cs:70-75, охрана задержки кивка: PlayerFlow.PreGame.Scene.cs:134-135).
