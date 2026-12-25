@@ -27,7 +27,7 @@ namespace PlayerTrial
     /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
     /// вложенных типов окна), остальные члены окна — через IAttemptHost. Контролы вида фиче
     /// не передаются (T111f5e, правило 9 шаблона): весь показ — через IAttemptView.</summary>
-    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner
+    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner, IAttemptStopPoseHost
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -42,9 +42,7 @@ namespace PlayerTrial
         private readonly PlayerPicker playerPicker;
         private readonly IAttemptBody soloBody;
         private readonly IAttemptDuoRun[] duoPlayers;
-        private readonly StopPoseTracker[] stopPoseTrackers;
-        private readonly StopPoseParams stopPoseParams;
-        private readonly StopPoseWatcher stopPose;  // сущность «поза остановки» (T111f8c): тики, интервалы, лидер
+        private readonly AttemptStopPoseOps stopPoseOps; // логика позы остановки (T111f8af1): владелец наблюдателя StopPoseWatcher (T111f8c)
         private readonly StartGateWatcher startGateWatcher; // сущность «ожидание начальной позы» (T111f8h): удержание, подсказки, время удержания
         private readonly DispatcherTimer countdownTimer;
         private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
@@ -179,9 +177,7 @@ namespace PlayerTrial
             this.playerPicker = playerPicker;
             this.soloBody = soloBody;
             this.duoPlayers = duoPlayers;
-            this.stopPoseTrackers = stopPoseTrackers;
-            this.stopPoseParams = stopPoseParams;
-            stopPose = new StopPoseWatcher(stopPoseTrackers, stopPoseParams); // T111f8c: из уже переданных трекеров и параметров
+            stopPoseOps = new AttemptStopPoseOps(stopPoseTrackers, stopPoseParams, this, game); // логика позы остановки (T111f8af1): владелец StopPoseWatcher (T111f8c) — сущность
             startGateWatcher = new StartGateWatcher(CoverageOk); // T111f8h: правило покрытия — от фичи (CoverageOk); буферы тика — в собственности наблюдателей (T111f8ad)
             this.countdownTimer = countdownTimer;
             this.cardFactory = card;
@@ -537,15 +533,9 @@ namespace PlayerTrial
 
         /// <summary>Действие по эффекту строки «PauseByStopPose» (B3): отметка отката и диагностика
         /// позы остановки, пауза с меню; показа здесь нет — его на шаге Preview ведёт действие
-        /// PreviewEndByPose (B4); причину «поза остановки танца» ставит координатор (C1b).</summary>
-        internal void PauseByStopPose(int playerIndex)
-        {
-            state.StopPoseStartClock = double.IsNaN(stopPose.HoldStartTrackSec(playerIndex)) ? ClockSeconds() : stopPose.HoldStartTrackSec(playerIndex);
-            ResetStopPoseTrackers(); // Fired держится до Reset: пауза уже поставлена, удержание начинается заново
-            RestartDiag("поза-остановки", "clock=" + Pos() + "s начало_позы="
-                + state.StopPoseStartClock.ToString("0.000", CultureInfo.InvariantCulture));
-            playback.PauseFromStopPose();
-        }
+        /// PreviewEndByPose (B4); причину «поза остановки танца» ставит координатор (C1b).
+        /// Тело — в AttemptStopPoseOps (T111f8af1).</summary>
+        internal void PauseByStopPose(int playerIndex) => stopPoseOps.PauseByStopPose(playerIndex);
 
 
         /// <summary>Текст кнопки плей/пауза всегда синхронен состоянию (кнопка и Space меняют одно и то же).
@@ -674,77 +664,36 @@ namespace PlayerTrial
         /// По результату тика: вне идущего трека (не пауза, не отсчёт, не итоговая карточка) и на
         /// отрезках эталона — сброс трекеров, при срабатывании — событие StopPoseFired в автомат (B3), иначе —
         /// показ индикатора (S107, T110p): плашка с числом секунд до паузы ведёт видом
-        /// (IAttemptView.SetStopPoseHold).
+        /// (IAttemptView.SetStopPoseHold). Тело — в AttemptStopPoseOps (T111f8af1).
         /// </summary>
-        internal void UpdateStopPoseTick(double t)
-        {
-            var duoAttempt = DuoAttemptOn();
-            if (duoAttempt)
-            {
-                for (var i = 0; i < stopPose.TickFrames.Length && i < duoPlayers.Length; i++)
-                {
-                    stopPose.TickFrames[i] = duoPlayers[i].LastFrame;
-                }
-            }
-            else
-            {
-                stopPose.TickFrames[0] = soloBody.LastFrame;
-            }
-
-            var running = !(track == null || flags.Paused || countdownRemaining > 0 || flags.FinalShown);
-            var players = duoAttempt ? Math.Min(stopPoseTrackers.Length, duoPlayers.Length) : 1;
-            var tick = stopPose.Update(DateTime.UtcNow, t, running, demoInput.StopPoseDemoFrame, players, stopPose.TickFrames);
-            if (!tick.Active)
-            {
-                ResetStopPoseTrackers(); // поза ничего не делает вне идущего трека или на отрезке эталона (S101)
-                return;
-            }
-
-            if (tick.Fired)
-            {
-                // Событие попытки (T111f3b4): сработал игрок — команда в автомат с номером
-                // игрока в цели, строка Playing/Preview | StopPoseFired; паузу ставит действие
-                // PauseByStopPose с номером игрока из цели (совместимый вход FireStopPose снят в B7d-2)
-                flow.Emit(CommandKind.StopPoseFired, tick.PlayerIndex.ToString(CultureInfo.InvariantCulture));
-                return;
-            }
-
-            game.SetStopPoseHold(tick.Holding, tick.Holding ? GameChrome.StopPoseSecondsLeft(tick.LeaderHeldSec, stopPoseParams.HoldSec) : 0);
-        }
+        internal void UpdateStopPoseTick(double t) => stopPoseOps.UpdateStopPoseTick(t);
 
 
         /// <summary>Действие строки «PreviewEndByPose» (B4): поза остановки останавливает показ
         /// (S106, T109o2): конец показа без итога; причину «поза остановки танца» ставит
-        /// координатор (C1b). Шаг не пишет: его пишет автомат по строке.</summary>
-        internal void PreviewEndByPose()
-        {
-            EndPreview(done: false, sec: ClockSeconds()); // поза остановки останавливает показ (S106, T109o2)
-        }
+        /// координатор (C1b). Шаг не пишет: его пишет автомат по строке.
+        /// Тело — в AttemptStopPoseOps (T111f8af1).</summary>
+        internal void PreviewEndByPose() => stopPoseOps.PreviewEndByPose();
 
 
 
         /// <summary>Сброс всех трекеров позы остановки: удержание и срабатывание начинаются заново.
         /// Индикатор позы прячется тем же сбросом: пауза, отсчёт, итоговая карточка, ожидание
-        /// начальной позы, показ, срабатывание и загрузка записи зовут этот сброс (S107, T110p).</summary>
-        internal void ResetStopPoseTrackers()
-        {
-            stopPose.Reset(); // трекеры живут в наблюдателе (T111f8c)
-
-            game.SetStopPoseHold(false, 0);
-        }
+        /// начальной позы, показ, срабатывание и загрузка записи зовут этот сброс (S107, T110p).
+        /// Тело — в AttemptStopPoseOps (T111f8af1).</summary>
+        internal void ResetStopPoseTrackers() => stopPoseOps.ResetStopPoseTrackers();
 
 
         /// <summary>Интервалы эталона, где позу остановки держит сам танцор записи: считаются при
         /// загрузке записи и при смене скорости (контракт «Замер по каталогу»); порог удержания
-        /// масштабируется скоростью внутри Find. Владелец интервалов — StopPoseWatcher (T111f8c).</summary>
-        internal void RecomputeStopPoseIntervals()
-        {
-            stopPose.RecomputeIntervals(track, speedFactor);
-        }
+        /// масштабируется скоростью внутри Find. Владелец интервалов — StopPoseWatcher (T111f8c).
+        /// Тело — в AttemptStopPoseOps (T111f8af1).</summary>
+        internal void RecomputeStopPoseIntervals() => stopPoseOps.RecomputeStopPoseIntervals();
 
 
-        /// <summary>Часы трека внутри эталонного интервала позы: распознавание на отрезке не работает.</summary>
-        internal bool InReferenceStopPose(double t) => stopPose.InReferenceStopPose(t);
+        /// <summary>Часы трека внутри эталонного интервала позы: распознавание на отрезке не работает.
+        /// Тело — в AttemptStopPoseOps (T111f8af1).</summary>
+        internal bool InReferenceStopPose(double t) => stopPoseOps.InReferenceStopPose(t);
 
 
         /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
@@ -932,21 +881,41 @@ namespace PlayerTrial
 
         void IAttemptActions.RecomputeStopPoseIntervals() => RecomputeStopPoseIntervals();
 
-        // --- Интервалы эталона позы остановки: владелец — наблюдатель StopPoseWatcher (T111f8c).
-        // Зовёт окно — пересылка для регрессий (Regression/UiRegression.cs, Regression/DuoRegression.cs). ---
-        internal IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals => stopPose.Intervals;
+        // --- Интервалы эталона позы остановки: владелец — наблюдатель StopPoseWatcher (T111f8c)
+        // в сущности AttemptStopPoseOps (T111f8af1). Зовёт окно — пересылка для регрессий
+        // (Regression/UiRegression.cs, Regression/DuoRegression.cs). ---
+        internal IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals => stopPoseOps.StopPoseIntervals;
 
-        internal void SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) => stopPose.SetIntervals(intervals);
+        internal void SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) => stopPoseOps.SetStopPoseIntervals(intervals);
 
-        IReadOnlyList<(double FromSec, double ToSec)> IAttemptActions.StopPoseIntervals => stopPose.Intervals;
+        IReadOnlyList<(double FromSec, double ToSec)> IAttemptActions.StopPoseIntervals => stopPoseOps.StopPoseIntervals;
 
-        void IAttemptActions.SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) => stopPose.SetIntervals(intervals);
+        void IAttemptActions.SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) => stopPoseOps.SetStopPoseIntervals(intervals);
 
         void IAttemptActions.RestartFromZero() => RestartFromZero();
 
         void IAttemptActions.ClosePauseCameraScreens() => ClosePauseCameraScreens();
 
         void IAttemptActions.ResetBodyCalibration() => ResetBodyCalibration();
+
+        // --- IAttemptStopPoseHost: узкая поверхность фичи и окна для AttemptStopPoseOps (T111f8af1,
+        // правило 9 шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
+        bool IAttemptStopPoseHost.DuoAttemptOn() => DuoAttemptOn();
+        IAttemptDuoRun[] IAttemptStopPoseHost.DuoPlayers => duoPlayers;
+        IAttemptBody IAttemptStopPoseHost.SoloBody => soloBody;
+        CanonicalTrack? IAttemptStopPoseHost.Track => track;
+        bool IAttemptStopPoseHost.Paused => flags.Paused;
+        bool IAttemptStopPoseHost.FinalShown => flags.FinalShown;
+        int IAttemptStopPoseHost.CountdownRemaining => countdownRemaining;
+        CanonicalFrame? IAttemptStopPoseHost.StopPoseDemoFrame => demoInput.StopPoseDemoFrame;
+        double IAttemptStopPoseHost.SpeedFactor => speedFactor;
+        double IAttemptStopPoseHost.ClockSeconds() => ClockSeconds();
+        string IAttemptStopPoseHost.Pos() => Pos();
+        void IAttemptStopPoseHost.EndPreview(bool done, double sec) => EndPreview(done, sec);
+        void IAttemptStopPoseHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
+        void IAttemptStopPoseHost.PauseFromStopPose() => playback.PauseFromStopPose();
+        double IAttemptStopPoseHost.StopPoseStartClock { get => state.StopPoseStartClock; set => state.StopPoseStartClock = value; }
+        void IAttemptStopPoseHost.EmitStopPoseFired(int playerIndex) => flow.Emit(CommandKind.StopPoseFired, playerIndex.ToString(CultureInfo.InvariantCulture));
 
         // --- IPlaybackOwner: узкая поверхность владельца для AttemptPlayback (T111f8w, правило 9
         // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
