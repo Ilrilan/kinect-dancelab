@@ -48,14 +48,14 @@ namespace PlayerTrial
         private void UpdateSecondView() => viewsFeature.UpdateSecondView();
         internal void SetViewCount(int count) => viewsFeature.SetViewCount(count);
         internal void SetViewsCount(int count) => viewsFeature.SetViewsCount(count); // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
-        private void PickSecondView(int number) => viewsFeature.PickSecondView(number);
+        internal void PickSecondView(int number) => viewsFeature.PickSecondView(number); // internal: WindowFlowActions (T111f8in3)
         internal void SwitchAngle(string cam) => viewsFeature.SwitchAngle(cam); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
-        private bool AngleAvailable(string cam) => viewsFeature.AngleAvailable(cam);
+        internal bool AngleAvailable(string cam) => viewsFeature.AngleAvailable(cam); // internal: WindowFlowActions (T111f8in3)
         private void PickCardView(int number) => viewsFeature.PickCardView(number);
         internal void OnZoomChanged() => viewsFeature.OnZoomChanged(); // internal: WindowChromeSetup (T111f8mw3)
         private void UpdateCardViewCamera() => viewsFeature.UpdateCardViewCamera();
         private string AngleButtonLabel(string cam) => viewsFeature.AngleButtonLabel(cam);
-        private void VoiceViewAngle(int number, bool onPause) => viewsFeature.VoiceViewAngle(number, onPause);
+        internal void VoiceViewAngle(int number, bool onPause) => viewsFeature.VoiceViewAngle(number, onPause); // internal: WindowVoiceRoute (T111f8in3)
         internal static double YawRad(string cam) => ViewsFeature.YawRad(cam); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
 
         // --- IViewsHost: окно отдаёт фиче общее состояние и члены вне области; явная

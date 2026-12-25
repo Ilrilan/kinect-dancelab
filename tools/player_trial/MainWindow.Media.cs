@@ -31,7 +31,7 @@ namespace PlayerTrial
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
         private void ApplyVideoLayout() => mediaFeature.ApplyVideoLayout();
         private void StartPreview() => mediaFeature.StartPreview();
-        private void StopPreviewByButton() => mediaFeature.StopPreviewByButton();
+        internal void StopPreviewByButton() => mediaFeature.StopPreviewByButton(); // internal: WindowFlowActions (T111f8in3)
         private void ApplySpeedSound() => mediaFeature.ApplySpeedSound();
         private void RemoveSpeedSound() => mediaFeature.RemoveSpeedSound();
         private void TrackSpeedSound() => mediaFeature.TrackSpeedSound();

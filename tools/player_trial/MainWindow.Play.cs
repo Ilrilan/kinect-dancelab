@@ -176,7 +176,7 @@ namespace PlayerTrial
 
         internal void UpdateGameChrome(double t) => attemptFeature.UpdateGameChrome(t);
 
-        private void RefreshPauseCameraScreens() => attemptFeature.RefreshPauseCameraScreens();
+        internal void RefreshPauseCameraScreens() => attemptFeature.RefreshPauseCameraScreens(); // internal: WindowFlowActions (T111f8in3)
 
         private void ClosePauseCameraScreens() => attemptFeature.ClosePauseCameraScreens();
 
@@ -208,7 +208,7 @@ namespace PlayerTrial
         internal void ShowFinalOverlay() => attemptFeature.ShowFinalOverlay();
 
 
-        private void FinalToTracks() => attemptFeature.FinalToTracks();
+        internal void FinalToTracks() => attemptFeature.FinalToTracks(); // internal: WindowFlowActions (T111f8in3)
 
         internal void HideFinalOverlay() => attemptFeature.HideFinalOverlay(); // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
 

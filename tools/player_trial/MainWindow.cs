@@ -493,7 +493,7 @@ namespace PlayerTrial
         private bool sceneSetupActive;
         internal bool SceneSetupActiveForChecks => sceneSetupActive; // internal: Regression/PreGameSceneSetup*Regression (К16-g), только чтение: поле переписывает фича настройки
 
-        private SceneSetupStage sceneSetupStage = SceneSetupStage.Diagonal;
+        internal SceneSetupStage sceneSetupStage = SceneSetupStage.Diagonal; // internal: WindowGestureTick (T111f8in3)
 
         /// <summary>Диагональ выбранного шага полной настройки, дюймы; до «Дальше ›» — null.</summary>
         private double? sceneSetupDiagonal;
@@ -506,7 +506,7 @@ namespace PlayerTrial
         private int sceneSetupPoint;
 
         /// <summary>Экран прошлого решения: действует после поправки (S113).</summary>
-        private ScreenPlane? sceneSetupSolved;
+        internal ScreenPlane? sceneSetupSolved; // internal: WindowGestureTick (T111f8in3)
 
         /// <summary>Среднее смещение показов прошлого сошедшегося места, м (S113).</summary>
         private double sceneSetupLastMeanM = double.NaN;
@@ -552,7 +552,7 @@ namespace PlayerTrial
 
         /// <summary>Пустой список целей (S121, T110b): вход-вопрос подаёт его в Step — курсора
         /// и ореолов нет, кивок и покачивание считаются.</summary>
-        private static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0];
+        internal static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0]; // internal: WindowGestureTick (T111f8in3)
 
         internal bool tutorialFrozen { get => tutorial.tutorialFrozen; set => tutorial.tutorialFrozen = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставят снимки
         /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока; выдержка
