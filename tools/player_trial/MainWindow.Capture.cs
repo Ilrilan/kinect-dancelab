@@ -44,7 +44,7 @@ namespace PlayerTrial
         internal void OnModeChanged() => sensorSession.OnModeChanged(this); // internal: WindowChromeSetup (T111f8mw3)
 
 
-        private static int NearestUserId(SkeletonFrame frame, string trackerId) => CapturePeople.NearestUserId(frame, trackerId); // логика вынесена в CapturePeople (T111f8sl5)
+        internal static int NearestUserId(SkeletonFrame frame, string trackerId) => CapturePeople.NearestUserId(frame, trackerId); // логика вынесена в CapturePeople (T111f8sl5); internal: InputWindowHost (T111f8in4)
 
 
         /// <summary>Выбор игрока — единственный владелец решения «кто игрок» (принцип 2, S131, T131b1):

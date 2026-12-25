@@ -178,7 +178,7 @@ namespace PlayerTrial
 
         internal void RefreshPauseCameraScreens() => attemptFeature.RefreshPauseCameraScreens(); // internal: WindowFlowActions (T111f8in3)
 
-        internal void ClosePauseCameraScreens() => attemptFeature.ClosePauseCameraScreens(); // internal: CarrierWindowHost (T111f8mw4)
+        internal void ClosePauseCameraScreens() => attemptFeature.ClosePauseCameraScreens(); // internal: CarrierWindowHost (T111f8mw4); InputWindowHost (T111f8in4)
 
         internal void PlayOrResume() => attemptFeature.PlayOrResume(); // internal: WindowKeys (T111f8mw1)
 
@@ -197,7 +197,7 @@ namespace PlayerTrial
         /// <summary>Окно закрыло экраны ракурсов паузы само (B7c): отказ носителя и смена
         /// оформления подают событие PauseScreensClosed в автомат — тело ведёт действие
         /// PauseCameraClose строки таблицы шагов экранов.</summary>
-        internal void PauseScreensClosedByWindow() => attemptFlow.Emit(CommandKind.PauseScreensClosed, null); // internal: CarrierWindowHost (T111f8mw4)
+        internal void PauseScreensClosedByWindow() => attemptFlow.Emit(CommandKind.PauseScreensClosed, null); // internal: CarrierWindowHost (T111f8mw4); InputWindowHost (T111f8in4)
 
         internal void StartAttempt() => attemptFeature.StartAttempt(); // internal: Regression/UiStartGateRegression.cs (T111f8sr)
 

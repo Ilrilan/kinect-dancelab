@@ -35,9 +35,9 @@ namespace PlayerTrial
         private string ResolveTake(string seq) => recordCard.ResolveTake(seq);
         internal void BackToLibrary() => recordCard.BackToLibrary(); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         internal void LoadRecord(string seq) => recordCard.LoadRecord(seq); // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, (T111f8sr)
-        private RecordEntry? TitleEntry(string seq) => recordCard.TitleEntry(seq);
+        internal RecordEntry? TitleEntry(string seq) => recordCard.TitleEntry(seq); // internal: InputWindowHost (T111f8in4)
         internal void OnSpeedChanged() => recordCard.OnSpeedChanged(); // internal: WindowChromeSetup (T111f8mw3)
-        private static string GameTrackTitle(string seq, bool gameForm, RecordEntry? entry) => RecordCardFeature.GameTrackTitle(seq, gameForm, entry);
+        internal static string GameTrackTitle(string seq, bool gameForm, RecordEntry? entry) => RecordCardFeature.GameTrackTitle(seq, gameForm, entry); // internal: InputWindowHost (T111f8in4)
 
         // --- IRecordCardHost: члены окна вне области, которые зовёт перенесённый код фичи ---
         TextBlock IRecordCardHost.Status => status;

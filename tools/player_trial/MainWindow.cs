@@ -272,7 +272,7 @@ namespace PlayerTrial
         private bool duoConfirmDeclined;
 
         /// <summary>Места входа вдвоём: тела кадра раскладывает PlayerSlots (trial-duel, раздел 4).</summary>
-        private PlayerSlots loginSlots = new PlayerSlots();
+        internal PlayerSlots loginSlots = new PlayerSlots(); // internal: InputWindowHost (T111f8in4)
 
         /// <summary>Счёт «Три счёта» входа вдвоём: экземпляр на место (trial-duel, раздел 4);
         /// создаётся в конструкторе в темпе настройки (T110ae2).</summary>
@@ -373,7 +373,7 @@ namespace PlayerTrial
 
         /// <summary>Места для жестов на экранах до трека (trial-duel, S10, T107f): тела кадра идут
         /// через тот же PlayerSlots.Update на тиках меню; попытка ещё не идёт, attemptSlots не тикает.</summary>
-        private readonly PlayerSlots gestureMenuSlots = new PlayerSlots();
+        internal readonly PlayerSlots gestureMenuSlots = new PlayerSlots(); // internal: InputWindowHost (T111f8in4)
 
         /// <summary>
         /// Журнал окна (specs/player/trial-labels.md, S3, раздел 5): куда уходят строки Say из кода
@@ -518,7 +518,7 @@ namespace PlayerTrial
 
         /// <summary>Тело, которое даёт позу жестов до игры (S131, T131b1): человек игрока от
         /// PlayerPicker.PlayerId; поле каждый тик пишет UpdatePlayerPicker.</summary>
-        private int? gesturePersonId;
+        internal int? gesturePersonId; // internal: InputWindowHost (T111f8in4)
 
         /// <summary>Пустой список целей (S121, T110b): вход-вопрос подаёт его в Step — курсора
         /// и ореолов нет, кивок и покачивание считаются.</summary>

@@ -38,7 +38,7 @@ namespace PlayerTrial
         // --- Пересылки (шаблон выноса, пункт 5): методы зовутся из других областей окна и из проверок ---
         private void ApplyDuoAnswer(int? place, bool yes) => login.ApplyDuoAnswer(place, yes);
         private void StepDuoHead(int side, double dtSec, ReconstructedPose? pose) => login.StepDuoHead(side, dtSec, pose);
-        private static List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId) => LoginFeature.CollectBodySpots(frame, trackerId); // зовёт MainWindow.Input.cs:390
+        internal static List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId) => LoginFeature.CollectBodySpots(frame, trackerId); // зовёт MainWindow.Input.cs:390; internal: InputWindowHost (T111f8in4)
         private void EnterSolo(PlayerSide side) => login.EnterSolo(side);
         private void AcceptDuoSlot(PlayerSide side) => login.AcceptDuoSlot(side);
         private void OpenDuoSlotProfiles(PlayerSide side) => login.OpenDuoSlotProfiles(side);

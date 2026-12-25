@@ -32,7 +32,7 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window, IGameChecks, IEdgePagerHost, IGestureScanHost, IGesturePlaneHost, IGesturePoseHost, IVoiceGateHost, IUiModeSwitchHost // T111f8in1 + T111f8in2: поверхности EdgePagerDriver, GestureTargetScanner, GesturePlaneResolver, GesturePosePicker, VoiceGate и UiModeSwitcher; реализации явные ниже
+    internal sealed partial class MainWindow : Window, IGameChecks // T111f8in1 + T111f8in2: поверхности EdgePagerDriver, GestureTargetScanner, GesturePlaneResolver, GesturePosePicker, VoiceGate и UiModeSwitcher; реализации явные переехали в InputWindowHost (T111f8in4), помощники получают его вместо окна
     {
 
         /// <summary>
@@ -208,124 +208,24 @@ namespace PlayerTrial
         // Features/GesturePlaneResolver.cs слово в слово; состояние окна сущности читают через узкие
         // поверхности (явные реализации ниже), прежние имена — переходники к ним ---
         private EdgePagerDriver? _edgePagerDriverField;
-        private EdgePagerDriver edgePagerDriver => _edgePagerDriverField ??= new EdgePagerDriver(this, edgePager);
+        private EdgePagerDriver edgePagerDriver => _edgePagerDriverField ??= new EdgePagerDriver(inputHost, edgePager);
         private GestureTargetScanner? _gestureTargetScannerField;
-        private GestureTargetScanner gestureTargetScanner => _gestureTargetScannerField ??= new GestureTargetScanner(this);
+        private GestureTargetScanner gestureTargetScanner => _gestureTargetScannerField ??= new GestureTargetScanner(inputHost);
         private GesturePlaneResolver? _gesturePlaneResolverField;
-        private GesturePlaneResolver gesturePlaneResolver => _gesturePlaneResolverField ??= new GesturePlaneResolver(this);
+        private GesturePlaneResolver gesturePlaneResolver => _gesturePlaneResolverField ??= new GesturePlaneResolver(inputHost);
 
-        // --- Явная реализация IEdgePagerHost (T111f8in1): поверхность EdgePagerDriver, по одной строке на член ---
-        Stage IEdgePagerHost.Stage => stage;
-        bool IEdgePagerHost.CursorVisible => gestures.CursorVisible;
-        PointingState? IEdgePagerHost.LastPointing => gestures.LastPointing;
-        int IEdgePagerHost.StepCount => gestures.StepCount;
-        double IEdgePagerHost.CursorX => gestures.CursorX;
-        double IEdgePagerHost.ShellWidth => shell.ActualWidth;
-        bool IEdgePagerHost.CanTurnForward => preGame.CanTurnForward;
-        bool IEdgePagerHost.CanTurnBackward => preGame.CanTurnBackward;
-        void IEdgePagerHost.TurnPage(int delta) => preGame.TurnPage(delta);
-        void IEdgePagerHost.SetPageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
-            => preGame.SetPageIndicator(showForward, showBackward, forwardProgress, backwardProgress);
-        bool IEdgePagerHost.PauseCameraOpen => game.PauseCameraOpen;
-        bool IEdgePagerHost.PauseViewsOpen => game.PauseViewsOpen;
-        int IEdgePagerHost.PauseCameraPage => game.PauseCameraPage;
-        int IEdgePagerHost.PauseCameraPagesCount() => game.PauseCameraPagesCount();
-        void IEdgePagerHost.SetPausePageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
-            => game.SetPausePageIndicator(showForward, showBackward, forwardProgress, backwardProgress);
-        void IEdgePagerHost.TurnPausePage(int delta) => gestureInput.TurnPage(delta);
-
-        // --- Явная реализация IGestureScanHost (T111f8in1): поверхность GestureTargetScanner ---
-        bool IGestureScanHost.FinalShown => game.FinalShown;
-        Panel IGestureScanHost.FinalBandRoot => game.FinalBandRoot;
-        bool IGestureScanHost.PauseViewsOpen => game.PauseViewsOpen;
-        Panel IGestureScanHost.PauseViewsRoot => game.PauseViewsRoot;
-        bool IGestureScanHost.PauseCameraOpen => game.PauseCameraOpen;
-        Panel IGestureScanHost.PauseCameraRoot => game.PauseCameraRoot;
-        Panel IGestureScanHost.PauseMenuRoot => game.PauseMenuRoot;
-        Button IGestureScanHost.NoButton => game.NoButton;
-        bool IGestureScanHost.PauseMenuOpen => pauseMenuOpen;
-        Grid IGestureScanHost.Shell => shell;
-
-        // --- Явная реализация IGesturePlaneHost (T111f8in1): поверхность GesturePlaneResolver ---
-        bool IGesturePlaneHost.GestureSceneSuppressed => gestureSceneSuppressed;
-        bool IGesturePlaneHost.GesturePlaneFromScene => gesturePlaneFromScene;
-        bool IGesturePlaneHost.NoSensor => opts.NoSensor;
-        string? IGesturePlaneHost.Regress => opts.Regress;
-        string? IGesturePlaneHost.GameState => opts.GameState;
-        ScreenPlane? IGesturePlaneHost.SceneScreen => scene.Screen;
-        ScreenPlane? IGesturePlaneHost.AssumedScreen() => scene.AssumedScreen();
+        private InputWindowHost? _inputHostField;
+        private InputWindowHost inputHost => _inputHostField ??= new InputWindowHost(this); // T111f8in4: шесть поверхностей ввода у переходника, помощники получают его вместо окна
 
         // --- T111f8in2: тела ушли в Features/GesturePosePicker.cs, Features/VoiceGate.cs и
         // Features/UiModeSwitcher.cs слово в слово; состояние окна сущности читают через узкие
         // поверхности (явные реализации ниже), прежние имена — переходники к ним ---
         private GesturePosePicker? _gesturePosePickerField;
-        private GesturePosePicker gesturePosePicker => _gesturePosePickerField ??= new GesturePosePicker(this);
+        private GesturePosePicker gesturePosePicker => _gesturePosePickerField ??= new GesturePosePicker(inputHost);
         private VoiceGate? _voiceGateField;
-        internal VoiceGate voiceGate => _voiceGateField ??= new VoiceGate(this); // internal: WindowVoiceRoute (T111f8in3)
+        internal VoiceGate voiceGate => _voiceGateField ??= new VoiceGate(inputHost); // internal: WindowVoiceRoute (T111f8in3)
         private UiModeSwitcher? _uiModeSwitcherField;
-        private UiModeSwitcher uiModeSwitcher => _uiModeSwitcherField ??= new UiModeSwitcher(this);
-
-        // --- Явная реализация IGesturePoseHost (T111f8in2): поверхность GesturePosePicker, по одной строке на член ---
-        PlayerSession? IGesturePoseHost.Session => session;
-        PreGameScreen IGesturePoseHost.CurrentScreen => preGame.CurrentScreen;
-        bool IGesturePoseHost.LoginDuoConfirmOffer => preGame.LoginDuoConfirmOffer;
-        bool IGesturePoseHost.LoginDuoMode => preGame.LoginDuoMode;
-        int? IGesturePoseHost.DuoSlotChoosing => duoSlotChoosing;
-        int? IGesturePoseHost.DuoSlotCreating => duoSlotCreating;
-        PlayerSlots IGesturePoseHost.LoginSlots => loginSlots;
-        PlayerSlots IGesturePoseHost.AttemptSlots => attemptSlots;
-        PlayerSlots IGesturePoseHost.GestureMenuSlots => gestureMenuSlots;
-        bool IGesturePoseHost.Duo => duo;
-        int? IGesturePoseHost.GesturePersonId => gesturePersonId;
-        Stage IGesturePoseHost.Stage => stage;
-        int IGesturePoseHost.NearestUserId(SkeletonFrame frame, string trackerId) => NearestUserId(frame, trackerId);
-        List<BodySpot> IGesturePoseHost.CollectBodySpots(SkeletonFrame frame, string trackerId) => CollectBodySpots(frame, trackerId);
-
-        // --- Явная реализация IVoiceGateHost (T111f8in2): поверхность VoiceGate ---
-        bool IVoiceGateHost.VoiceFrozen => voiceFrozen;
-        UiMode IVoiceGateHost.UiMode => uiMode;
-        Stage IVoiceGateHost.Stage => stage;
-        PreGameScreen IVoiceGateHost.CurrentScreen => preGame.CurrentScreen;
-        bool IVoiceGateHost.VoiceQuestionStep(PreGameScreen screen) => VoiceQuestionStep(screen, stepReaders.Read(screen));
-        bool IVoiceGateHost.IsPaused => paused;
-        int IVoiceGateHost.CountdownRemaining => countdownRemaining;
-        SessionJournal? IVoiceGateHost.Journal => journal;
-        bool IVoiceGateHost.Microphone { get => inputOptions.Microphone; set => inputOptions.Microphone = value; }
-        void IVoiceGateHost.SetVoice(VoiceStatus status, double level01, string lastPhrase) => preGame.SetVoice(status, level01, lastPhrase);
-        void IVoiceGateHost.ShowVoicePhrase(string? phrase) => game.ShowVoicePhrase(phrase);
-        VoiceController IVoiceGateHost.Voice => voice;
-        VoiceInput IVoiceGateHost.VoiceInput => voiceInput;
-
-        // --- Явная реализация IUiModeSwitchHost (T111f8in2): поверхность UiModeSwitcher ---
-        UiMode IUiModeSwitchHost.UiMode { get => uiMode; set => uiMode = value; }
-        InputOptions IUiModeSwitchHost.InputOptions => inputOptions;
-        Options IUiModeSwitchHost.Opts => opts;
-        string? IUiModeSwitchHost.CurrentCamera => currentCamera;
-        double IUiModeSwitchHost.SpeedFactor => speedFactor;
-        double IUiModeSwitchHost.ZoomValue => zoomSlider.Value;
-        bool IUiModeSwitchHost.ModeScene => mode == AppMode.Scene;
-        ComboBox IUiModeSwitchHost.ModeBox => modeBox;
-        StackPanel IUiModeSwitchHost.Bars => bars;
-        Border IUiModeSwitchHost.HudPlate => hudPlate;
-        FrameworkElement IUiModeSwitchHost.PreGameRoot => preGame.Root;
-        DockPanel IUiModeSwitchHost.PlayRoot => playRoot;
-        GameChrome IUiModeSwitchHost.Chrome => game;
-        Grid IUiModeSwitchHost.Views => views;
-        Grid IUiModeSwitchHost.DuoViews => duoViews;
-        Grid IUiModeSwitchHost.VideoPanel => videoPanel;
-        Grid IUiModeSwitchHost.GhostPanel => ghostPanel;
-        GhostCanvas IUiModeSwitchHost.Ghost => ghost;
-        IReadOnlyList<Button> IUiModeSwitchHost.RingButtons => ringButtons;
-        void IUiModeSwitchHost.ApplyStage() => ApplyStage();
-        void IUiModeSwitchHost.ClosePauseCameraScreens() => ClosePauseCameraScreens();
-        void IUiModeSwitchHost.PauseScreensClosedByWindow() => PauseScreensClosedByWindow();
-        void IUiModeSwitchHost.UpdatePlayButton() => UpdatePlayButton();
-        void IUiModeSwitchHost.UpdateCardViewCamera() => UpdateCardViewCamera();
-        string IUiModeSwitchHost.GameTrackTitle(string seq, bool gameForm, RecordEntry? entry) => GameTrackTitle(seq, gameForm, entry);
-        RecordEntry? IUiModeSwitchHost.TitleEntry(string seq) => TitleEntry(seq);
-        string IUiModeSwitchHost.AngleButtonLabel(string cam) => AngleButtonLabel(cam);
-        void IUiModeSwitchHost.FollowerReset(double zoom) => follower?.Reset(zoom);
-        void IUiModeSwitchHost.SetStatus(string text) => SetStatus(text);
+        private UiModeSwitcher uiModeSwitcher => _uiModeSwitcherField ??= new UiModeSwitcher(inputHost);
 
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         internal readonly TextBlock status = new TextBlock { Foreground = Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), MaxWidth = 640, TextTrimming = TextTrimming.CharacterEllipsis }; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
@@ -349,7 +249,7 @@ namespace PlayerTrial
         /// <summary>Внутренний выключатель регрессии (S120, T110d): плоскость курсора берётся
         /// только из сцены — сохранённый экран, иначе экран по предположению, иначе null;
         /// демо-подмены нет даже без сенсора.</summary>
-        private bool gesturePlaneFromScene;
+        internal bool gesturePlaneFromScene; // internal: InputWindowHost (T111f8in4)
         internal ReconstructedPose? gestureDemoPose = null;       // синтетический человек вместо сенсора (снимки, регрессия); internal: Regression/PreGameStyleGesturesRegression (К16-j)
         internal PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются; internal: WindowGestureTick (T111f8in3)
         internal string gestureFitsNote = string.Empty;           // последняя заметка о непомещающихся зонах (регрессия, S99); internal: WindowGestureTick (T111f8in3)
