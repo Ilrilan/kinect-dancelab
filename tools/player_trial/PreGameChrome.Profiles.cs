@@ -13,6 +13,10 @@
 // SetRecommendations/SetAdvice, листание и проверки регрессии) вынесена в ProfilesLibrary
 // (T111f8pr2): класс держит ленивый экземпляр, переходники с прежними именами, сигнатурами
 // и доступностью, а к полям группы, которые ещё читает или пишет класс и листание, — свойства.
+// Открытие экранов редактора («Новый профиль» входа и списка, «Изменить», «Цвет», «Удалить»,
+// шаг редактора) вынесено в ProfileEditorEntry (T111f8pr4): класс держит ленивый экземпляр,
+// переходники с прежними именами, сигнатурами и доступностью, а к полям группы, которые ещё
+// читает класс и ленивые виды, — свойства (явная реализация IProfileEditorEntryHost).
 
 using System;
 using System.Collections.Generic;
@@ -38,7 +42,7 @@ namespace PlayerTrial
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// Вид реализует поверхность показа фичи профилей (T111f5b, Features/ProfilesFeature.cs).
     /// </summary>
-    internal sealed partial class PreGameChrome : IProfilesView, IHistoryView, IProfileContentHost
+    internal sealed partial class PreGameChrome : IProfilesView, IHistoryView, IProfileContentHost, IProfileEditorEntryHost
     {
         /// <summary>Обновляет плашку профиля и видимый экран профилей (S67, T68, T71; S147, T109ld) —
         /// тело в ProfilesLibrary (T111f8pr2).</summary>
@@ -77,81 +81,26 @@ namespace PlayerTrial
         /// <summary>Кнопка «Отмена» экрана «Изменить» — для проверок регрессии (trial-duel, раздел 4, T107c3).</summary>
         public FrameworkElement? ProfileCancelButtonElement => profileCancelButton;
         /// <summary>«Новый профиль» на входе и под строкой места входа вдвоём (S63, T72a;
-        /// trial-duel, раздел 4, T107c2): экран «Изменить» в режиме создания; «Отмена» и
-        /// «‹ Назад» закрывают экраны профилей (окно ведёт на вход), событие наружу не уходит (S67, T71).</summary>
-        public void OpenNewProfileScreen()
-        {
-            OpenProfileEditor(null, PreGameScreen.Profile, closes: true);
-            Show(PreGameScreen.ProfileEdit);
-        }
+        /// trial-duel, раздел 4, T107c2) — тело в ProfileEditorEntry (T111f8pr4).</summary>
+        public void OpenNewProfileScreen() => profileEditorEntry.OpenNewProfileScreen();
         /// <summary>Профильные экраны поддерева (S147, T109ld): «Кто играет», «Профиль», «Изменить»,
         /// «Цвет», «Удалить», «История», «Что потренировать», «Мерки» — тело в ProfilesLibrary (T111f8pr2).</summary>
         public static bool IsProfileScreen(PreGameScreen screen) => ProfilesLibrary.IsProfileScreen(screen);
         /// <summary>Число страниц «Кто играет» (S147, T110y2): карточки игроков и «Новый
         /// профиль» последняя — страницами по пять — тело в ProfilesLibrary (T111f8pr2).</summary>
         private int CountProfilesPages() => profilesLibrary.CountProfilesPages();
-        /// <summary>Открывает экран «Изменить» для профиля id; null — режим создания нового профиля
-        /// (S67, T71). back — куда ведёт «‹ Назад» и «Отмена» (S147, T109ld): «Профиль» у правки,
-        /// «Кто играет» у создания со списка; closes — закрытие экранов профилей (создание со входа).</summary>
-        private void OpenProfileEditor(string? id, PreGameScreen back, bool closes)
-        {
-            editingProfileId = id;
-            profileEditor.editBack = back;
-            profileEditor.editBackCloses = closes;
-            var profile = id == null ? null : ProfileById(id);
-            editorName = profile == null ? string.Empty : profile.Name;
-            // цвет профиля, если он есть в палитре, иначе первый (S67, T71)
-            profileEditor.editorColorIndex = profile != null && Array.IndexOf(ProfilePalette, profile.ColorHex) >= 0
-                ? Array.IndexOf(ProfilePalette, profile.ColorHex)
-                : 0;
-        }
         /// <summary>Шаг редактора для читателя шага таблицы (T111f4, specs/player/
-        /// trial-pregame-states.md, «Профили и редактор»): карточка места входа вдвоём —
-        /// DuoNew, правка существующего — Edit, создание со входа — New (editBackCloses),
-        /// иначе создание из списка — NewFromList.</summary>
-        internal string EditorStep()
-        {
-            if (loginDuoCreateMode)
-            {
-                return "DuoNew";
-            }
-
-            if (editingProfileId != null)
-            {
-                return "Edit";
-            }
-
-            return editBackCloses ? "New" : "NewFromList";
-        }
-        /// <summary>«Изменить» на «Профиле» (S147, T109ld): правка выбранного игрока, «‹ Назад» на «Профиль».
-        /// Для состояний снимков (S57, T109ld).</summary>
-        public void OpenProfileEdit()
-        {
-            OpenProfileEditor(selectedProfileId, PreGameScreen.Profile, closes: false);
-            Show(PreGameScreen.ProfileEdit);
-        }
-        /// <summary>«Новый профиль» списка «Кто играет» как действие таблицы (T111f5d2z1):
-        /// прежнее тело кнопки — редактор в режиме создания с возвратом на список.</summary>
-        internal void OpenNewProfileFromList()
-        {
-            OpenProfileEditor(null, PreGameScreen.Profiles, closes: false);
-            Show(PreGameScreen.ProfileEdit);
-        }
-        /// <summary>«Цвет ›» на «Изменить» (S147, T109ld): экран шести пятен палитры. Для состояний снимков.</summary>
-        public void OpenProfileColours()
-        {
-            Show(PreGameScreen.ProfileColours);
-        }
-        /// <summary>«Удалить» на «Профиле» (S147, T109ld): подтверждение удаления выбранного. Для состояний снимков.</summary>
-        public void OpenProfileDelete()
-        {
-            if (selectedProfileId != null)
-            {
-                profileDelete.deleteProfileId = selectedProfileId;
-            }
-
-            Show(PreGameScreen.ProfileDelete);
-        }
+        /// trial-pregame-states.md, «Профили и редактор») — тело в ProfileEditorEntry (T111f8pr4).</summary>
+        internal string EditorStep() => profileEditorEntry.EditorStep();
+        /// <summary>«Изменить» на «Профиле» (S147, T109ld) — тело в ProfileEditorEntry (T111f8pr4).</summary>
+        public void OpenProfileEdit() => profileEditorEntry.OpenProfileEdit();
+        /// <summary>«Новый профиль» списка «Кто играет» как действие таблицы (T111f5d2z1) —
+        /// тело в ProfileEditorEntry (T111f8pr4).</summary>
+        internal void OpenNewProfileFromList() => profileEditorEntry.OpenNewProfileFromList();
+        /// <summary>«Цвет ›» на «Изменить» (S147, T109ld) — тело в ProfileEditorEntry (T111f8pr4).</summary>
+        public void OpenProfileColours() => profileEditorEntry.OpenProfileColours();
+        /// <summary>«Удалить» на «Профиле» (S147, T109ld) — тело в ProfileEditorEntry (T111f8pr4).</summary>
+        public void OpenProfileDelete() => profileEditorEntry.OpenProfileDelete();
         /// <summary>Клик по карточке игрока на «Кто играет» (S147, T109ld): выбор открывает «Профиль» —
         /// тело в ProfilesLibrary (T111f8pr2).</summary>
         internal void SelectProfileRow(string id) => profilesLibrary.SelectProfileRow(id);
@@ -383,13 +332,17 @@ namespace PlayerTrial
         /// <summary>Экран «Мерки» (S147, T109ld): таблица мерок выбранного игрока, целей нет,
         /// кроме шапки; содержимое перестраивает RebuildMeasures.</summary>
         private readonly Grid measuresScreen = new Grid { Visibility = Visibility.Collapsed };
-        /// <summary>Профиль в режиме правки; null — создаётся новый профиль (S67, T71).</summary>
-        private string? editingProfileId;
+        /// <summary>Профиль в режиме правки; null — создаётся новый профиль (S67, T71) —
+        /// живёт в ProfileEditorEntry (T111f8pr4); пишет открытие редактора, читают ленивый
+        /// вид редактора и EditingProfileId (PreGameChrome.Login.cs).</summary>
+        private string? editingProfileId { get => profileEditorEntry.EditingProfileId; set => profileEditorEntry.EditingProfileId = value; }
         /// <summary>Куда ведёт «‹ Назад» с экрана «Изменить» (S147, T109ld): хранит
-        /// ProfileEditorView, читают BackButtonLabels и EditorStep (T111f8pr1).</summary>
+        /// ProfileEditorView, читают BackButtonLabels и ProfileEditorEntry через
+        /// поверхность (T111f8pr1, T111f8pr4).</summary>
         private PreGameScreen editBack => profileEditor.editBack;
         /// <summary>Правка открыта со входа или карточки места входа вдвоём (T107c3): хранит
-        /// ProfileEditorView, читает EditorStep (T111f8pr1).</summary>
+        /// ProfileEditorView, читают BackButtonLabels и ProfileEditorEntry через
+        /// поверхность (T111f8pr1, T111f8pr4).</summary>
         private bool editBackCloses => profileEditor.editBackCloses;
         /// <summary>Ряд целей над карточкой записи (S145, T110y2): кнопки «Один», «Вдвоём»,
         /// «‹»/«›» исполнений (подвид `BandFrame`, T111f8l); партиалы вида читают напрямую.</summary>
@@ -424,6 +377,29 @@ namespace PlayerTrial
         double IProfileContentHost.LayoutHeight => LayoutHeight;
         TextBox? IProfileContentHost.EditorNameField => editorNameField;
         Brush IProfileContentHost.ColorBrush(string colorHex) => ColorBrush(colorHex);
+
+        // --- T111f8pr4: открытие экранов редактора профилей («Новый профиль» входа и списка,
+        // «Изменить», «Цвет», «Удалить», шаг редактора) вынесено в ProfileEditorEntry (правило
+        // размеров файлов); состояние группы (editingProfileId) живёт в типе, чужие поля и
+        // операции окна приходят поверхностью IProfileEditorEntryHost, которую класс реализует
+        // явно ниже; тип строится лениво, потому что члены класса доступны только после
+        // конструктора ---
+        private ProfileEditorEntry? profileEditorEntryField;
+
+        /// <summary>Открытие экранов редактора профилей (T111f8pr4): строится лениво.</summary>
+        private ProfileEditorEntry profileEditorEntry => profileEditorEntryField ??= new ProfileEditorEntry(this);
+
+        // --- IProfileEditorEntryHost: чужие члены окна, которые зовёт ProfileEditorEntry (T111f8pr4) ---
+        string IProfileEditorEntryHost.EditorName { set => editorName = value; }
+        bool IProfileEditorEntryHost.LoginDuoCreateMode => loginDuoCreateMode;
+        string? IProfileEditorEntryHost.SelectedProfileId => selectedProfileId;
+        UserProfile? IProfileEditorEntryHost.ProfileById(string id) => ProfileById(id);
+        void IProfileEditorEntryHost.Show(PreGameScreen screen) => Show(screen);
+        string[] IProfileEditorEntryHost.ProfilePalette => ProfilePalette;
+        PreGameScreen IProfileEditorEntryHost.EditBack { set => profileEditor.editBack = value; }
+        bool IProfileEditorEntryHost.EditBackCloses { get => profileEditor.editBackCloses; set => profileEditor.editBackCloses = value; }
+        int IProfileEditorEntryHost.EditorColorIndex { set => profileEditor.editorColorIndex = value; }
+        string? IProfileEditorEntryHost.DeleteProfileId { set => profileDelete.deleteProfileId = value; }
 
         // --- T111f8pr2: состояние и входы библиотеки профилей вынесены в ProfilesLibrary
         // (правило размеров файлов); состояние группы живёт в типе, операции класса
