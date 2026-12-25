@@ -60,7 +60,7 @@ namespace DanceLab.View.Tests
             BuildLogin(chrome => chrome.SetLoginDuo(true), chrome =>
             {
                 Assert.True(chrome.LoginDuoMode); // режим вдвоём
-                var rows = chrome.LoginDuoRowsBounds; // панель мест показана и размечена
+                var rows = LoginScreenProbe.DuoRowsBounds(chrome); // панель мест показана и размечена
                 Assert.True(rows.Width > 0 && rows.Height > 0);
                 Assert.NotNull(chrome.LoginDuoLeftSoloButton); // «Войти одному» левого места доступна
             });
@@ -73,12 +73,12 @@ namespace DanceLab.View.Tests
         {
             BuildLogin(chrome => chrome.SetLoginDuo(true), chrome =>
             {
-                var before = chrome.LoginDuoRowsBounds;
+                var before = LoginScreenProbe.DuoRowsBounds(chrome);
                 chrome.SetLoginDuo(true); // повторный вызов с тем же значением
                 Assert.True(chrome.LoginDuoMode); // режим не сменился
                 Assert.Equal(string.Empty, chrome.LoginDuoLeftLine); // строки мест пусты
                 Assert.Equal(string.Empty, chrome.LoginDuoRightLine);
-                Assert.Equal(before, chrome.LoginDuoRowsBounds); // панель не перестраивалась
+                Assert.Equal(before, LoginScreenProbe.DuoRowsBounds(chrome)); // панель не перестраивалась
             });
         }
 
@@ -118,7 +118,7 @@ namespace DanceLab.View.Tests
                 Assert.False(chrome.LoginDuoMode); // режим снят
                 Assert.Equal(string.Empty, chrome.LoginDuoLeftLine); // строки мест очищены
                 Assert.Equal(string.Empty, chrome.LoginDuoRightLine);
-                Assert.True(chrome.LoginDuoRowsBounds.Width == 0); // панель мест скрыта
+                Assert.True(LoginScreenProbe.DuoRowsBounds(chrome).Width == 0); // панель мест скрыта
                 Assert.Null(chrome.LoginDuoLeftSoloButton); // «Войти одному» недоступна
             });
         }

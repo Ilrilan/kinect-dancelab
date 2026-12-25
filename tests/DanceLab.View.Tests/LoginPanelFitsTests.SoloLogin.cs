@@ -23,11 +23,11 @@ namespace DanceLab.View.Tests
             Rect userLabel = Rect.Empty, userFrame = Rect.Empty;
             BuildLogin(1320.0, 780.0, _ => { }, (chrome, _) =>
             {
-                screen = chrome.LoginScreenBounds;
-                leaderLabel = chrome.LoginLeaderLabelBounds;
-                leaderFrame = chrome.LoginLeaderFrameBounds;
-                userLabel = chrome.LoginUserLabelBounds;
-                userFrame = chrome.LoginUserFrameBounds;
+                screen = LoginScreenProbe.ScreenBounds(chrome);
+                leaderLabel = LoginScreenProbe.LeaderLabelBounds(chrome);
+                leaderFrame = LoginScreenProbe.LeaderFrameBounds(chrome);
+                userLabel = LoginScreenProbe.UserLabelBounds(chrome);
+                userFrame = LoginScreenProbe.UserFrameBounds(chrome);
                 output.WriteLine($"screen {screen}, leader label {leaderLabel}, leader frame {leaderFrame}, "
                     + $"user label {userLabel}, user frame {userFrame}");
             });
@@ -54,12 +54,12 @@ namespace DanceLab.View.Tests
             double canvasHeight = -1;
             BuildLogin(1265.0, 715.0, _ => { }, (chrome, _) =>
             {
-                screen = chrome.LoginScreenBounds;
-                leaderLabel = chrome.LoginLeaderLabelBounds;
-                leaderFrame = chrome.LoginLeaderFrameBounds;
-                userLabel = chrome.LoginUserLabelBounds;
-                userFrame = chrome.LoginUserFrameBounds;
-                canvasHeight = chrome.LoginLeaderScene.ActualHeight;
+                screen = LoginScreenProbe.ScreenBounds(chrome);
+                leaderLabel = LoginScreenProbe.LeaderLabelBounds(chrome);
+                leaderFrame = LoginScreenProbe.LeaderFrameBounds(chrome);
+                userLabel = LoginScreenProbe.UserLabelBounds(chrome);
+                userFrame = LoginScreenProbe.UserFrameBounds(chrome);
+                canvasHeight = LoginScreenProbe.LeaderScene(chrome).ActualHeight;
                 output.WriteLine($"screen {screen}, canvas {canvasHeight:0.0}, leader label {leaderLabel}, "
                     + $"leader frame {leaderFrame}, user label {userLabel}, user frame {userFrame}");
             });
@@ -85,8 +85,8 @@ namespace DanceLab.View.Tests
             BuildLogin(1920.0, 1080.0, chrome =>
                 chrome.SetRitualScene(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), null, 0, string.Empty), (chrome, _) =>
             {
-                leaderHeight = chrome.LoginLeaderScene.ActualHeight;
-                userHeight = chrome.LoginUserScene.ActualHeight;
+                leaderHeight = LoginScreenProbe.LeaderScene(chrome).ActualHeight;
+                userHeight = LoginScreenProbe.UserScene(chrome).ActualHeight;
                 output.WriteLine($"canvas heights: leader {leaderHeight:0.0}, user {userHeight:0.0}");
             });
 

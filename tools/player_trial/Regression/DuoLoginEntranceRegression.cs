@@ -50,33 +50,33 @@ namespace PlayerTrial
             checks.Assert(window.preGame.LoginDuoRightLine.StartsWith("Справа:", StringComparison.Ordinal),
                 "на входе видна строка «Справа:»", "right=" + window.preGame.LoginDuoRightLine);
             checks.Assert(window.preGame.LoginDuoPlayButton == null
-                    && window.preGame.LoginDuoSideButton(0, "Войти одному") == null
-                    && window.preGame.LoginDuoSideButton(1, "Войти одному") == null
-                    && window.preGame.LoginDuoSideButton(0, "Это я") == null
-                    && window.preGame.LoginDuoSideButton(1, "Это я") == null
-                    && window.preGame.LoginDuoSideButton(0, "Выбрать профиль") == null
-                    && window.preGame.LoginDuoSideButton(1, "Выбрать профиль") == null
-                    && window.preGame.LoginDuoSideButton(0, "Новый профиль") == null
-                    && window.preGame.LoginDuoSideButton(1, "Новый профиль") == null,
+                    && LoginScreenProbe.DuoSideButton(window.preGame,0, "Войти одному") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame,1, "Войти одному") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame,0, "Это я") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame,1, "Это я") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame,0, "Выбрать профиль") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame,1, "Выбрать профиль") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame,0, "Новый профиль") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame,1, "Новый профиль") == null,
                 "до конца счёта у строк мест кнопок нет",
                 "left=" + window.preGame.LoginDuoLeftLine + ", right=" + window.preGame.LoginDuoRightLine);
-            var frameBounds = window.preGame.LoginDuoSceneFrameBounds;
+            var frameBounds = LoginScreenProbe.DuoSceneFrameBounds(window.preGame);
             checks.Assert(!frameBounds.IsEmpty && frameBounds.Left >= -0.5
-                    && frameBounds.Right <= window.preGame.LoginSceneColumnWidth + 0.5,
+                    && frameBounds.Right <= LoginScreenProbe.SceneColumnWidth(window.preGame) + 0.5,
                 "рамка сцены входа вдвоём внутри колонки сцены",
                 "frame=" + frameBounds.ToString(inv) + ", columnWidth="
-                + window.preGame.LoginSceneColumnWidth.ToString("0.0", inv));
+                + LoginScreenProbe.SceneColumnWidth(window.preGame).ToString("0.0", inv));
 
             // блок состояния правее сцены и не наезжает на неё (T110g2, S122): прежде рамка
             // простиралась на все три колонки, и блок состояния рисовался поверх сцены
-            var stateBounds = window.preGame.LoginStateBounds;
+            var stateBounds = LoginScreenProbe.StateBounds(window.preGame);
             checks.Assert(!stateBounds.IsEmpty && !frameBounds.IsEmpty
                     && stateBounds.Left >= frameBounds.Right - 0.5,
                 "блок состояния входа вдвоём правее сцены и не наезжает на неё",
                 "state=" + stateBounds.ToString(inv) + ", frame=" + frameBounds.ToString(inv));
 
             // строки мест и кнопки входа вдвоём внутри площади (T110g2, S122)
-            var duoRowsBounds = window.preGame.LoginDuoRowsBounds;
+            var duoRowsBounds = LoginScreenProbe.DuoRowsBounds(window.preGame);
             checks.Assert(!duoRowsBounds.IsEmpty && duoRowsBounds.Left >= -0.5 && duoRowsBounds.Top >= -0.5
                     && duoRowsBounds.Right <= window.preGame.Root.ActualWidth + 0.5
                     && duoRowsBounds.Bottom <= window.preGame.Root.ActualHeight + 0.5,

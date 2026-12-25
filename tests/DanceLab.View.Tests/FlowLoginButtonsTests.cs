@@ -55,9 +55,9 @@ namespace DanceLab.View.Tests
             {
                 var chrome = new PreGameChrome();
                 ShowSuggestLogin(chrome);
-                AssertCommand(chrome.LoginButtonByText("Это я")!, Targets.LoginThisIsMe);
-                AssertCommand(chrome.LoginButtonByText("Выбрать профиль")!, Targets.LoginPickProfile);
-                AssertCommand(chrome.LoginButtonByText("Новый профиль")!, Targets.LoginNewProfile);
+                AssertCommand(LoginScreenProbe.ButtonByText(chrome,"Это я")!, Targets.LoginThisIsMe);
+                AssertCommand(LoginScreenProbe.ButtonByText(chrome,"Выбрать профиль")!, Targets.LoginPickProfile);
+                AssertCommand(LoginScreenProbe.ButtonByText(chrome,"Новый профиль")!, Targets.LoginNewProfile);
             });
         }
 
@@ -70,11 +70,11 @@ namespace DanceLab.View.Tests
             {
                 var chrome = new PreGameChrome();
                 ShowDoneLogin(chrome, 0.99, RitualPhase.Done);
-                AssertCommand(chrome.LoginButtonByText("Это я")!, Targets.LoginThisIsMe);
-                Assert.Null(chrome.LoginButtonByText("Новый профиль")); // при узнавании ряда «Новый профиль» нет
+                AssertCommand(LoginScreenProbe.ButtonByText(chrome,"Это я")!, Targets.LoginThisIsMe);
+                Assert.Null(LoginScreenProbe.ButtonByText(chrome,"Новый профиль")); // при узнавании ряда «Новый профиль» нет
                 ShowDoneLogin(chrome, 0.99, RitualPhase.TimedOut);
-                AssertCommand(chrome.LoginButtonByText("Это я")!, Targets.LoginThisIsMe);
-                AssertCommand(chrome.LoginButtonByText("Выбрать профиль")!, Targets.LoginPickProfile);
+                AssertCommand(LoginScreenProbe.ButtonByText(chrome,"Это я")!, Targets.LoginThisIsMe);
+                AssertCommand(LoginScreenProbe.ButtonByText(chrome,"Выбрать профиль")!, Targets.LoginPickProfile);
             });
         }
 
@@ -91,10 +91,10 @@ namespace DanceLab.View.Tests
                 chrome.SetRitualDuo("Заголовок", "Пояснение", "Слева", 0.5,
                     PreGameChrome.DuoSlotButtons.Confirm, "Справа", 0.5,
                     PreGameChrome.DuoSlotButtons.Choose, playVisible: false);
-                AssertCommand(chrome.LoginDuoSideButton(0, "Это я")!, Targets.DuoSlotAccept("Left"));
-                AssertCommand(chrome.LoginDuoSideButton(0, "Выбрать профиль")!, Targets.DuoSlotProfile("Left"));
-                AssertCommand(chrome.LoginDuoSideButton(1, "Выбрать профиль")!, Targets.DuoSlotProfile("Right"));
-                AssertCommand(chrome.LoginDuoSideButton(1, "Новый профиль")!, Targets.DuoSlotNewProfile("Right"));
+                AssertCommand(LoginScreenProbe.DuoSideButton(chrome,0, "Это я")!, Targets.DuoSlotAccept("Left"));
+                AssertCommand(LoginScreenProbe.DuoSideButton(chrome,0, "Выбрать профиль")!, Targets.DuoSlotProfile("Left"));
+                AssertCommand(LoginScreenProbe.DuoSideButton(chrome,1, "Выбрать профиль")!, Targets.DuoSlotProfile("Right"));
+                AssertCommand(LoginScreenProbe.DuoSideButton(chrome,1, "Новый профиль")!, Targets.DuoSlotNewProfile("Right"));
             });
         }
 
@@ -113,7 +113,7 @@ namespace DanceLab.View.Tests
                     PreGameChrome.DuoSlotButtons.Solo, playVisible: true);
                 AssertCommand(chrome.LoginDuoPlayButton!, Targets.DuoPlay);
                 AssertCommand(chrome.LoginDuoLeftSoloButton!, Targets.DuoSolo("Left"));
-                AssertCommand(chrome.LoginDuoSideButton(1, "Войти одному")!, Targets.DuoSolo("Right"));
+                AssertCommand(LoginScreenProbe.DuoSideButton(chrome,1, "Войти одному")!, Targets.DuoSolo("Right"));
             });
         }
 
@@ -181,7 +181,7 @@ namespace DanceLab.View.Tests
                 var root = new Grid { Children = { chrome.Root } };
                 var pointer = new PointerInput(root, input);
                 var gesture = new GestureInput(new GestureController(), input, null);
-                var itsMe = chrome.LoginButtonByText("Это я")!;
+                var itsMe = LoginScreenProbe.ButtonByText(chrome,"Это я")!;
 
                 itsMe.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // путь мыши
                 var command = Assert.Single(commands);
@@ -206,7 +206,7 @@ namespace DanceLab.View.Tests
             {
                 var chrome = new PreGameChrome();
                 chrome.Show(PreGameScreen.Login, "p1"); // вход в режиме перезаписи мерок (S67)
-                AssertCommand(chrome.LoginButtonByText("Отмена")!, Targets.ProfileClose);
+                AssertCommand(LoginScreenProbe.ButtonByText(chrome,"Отмена")!, Targets.ProfileClose);
             });
         }
 

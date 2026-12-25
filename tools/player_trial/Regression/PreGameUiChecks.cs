@@ -55,10 +55,10 @@ namespace PlayerTrial
         public void AssertLoginPanelsInArea() // панели «Эталон» и «Вы» целиком в площади (T110g2, S122)
         {
             window.shell.UpdateLayout();
-            var leaderLabelBounds = window.preGame.LoginLeaderLabelBounds;
-            var leaderFrameBounds = window.preGame.LoginLeaderFrameBounds;
-            var userLabelBounds = window.preGame.LoginUserLabelBounds;
-            var userFrameBounds = window.preGame.LoginUserFrameBounds;
+            var leaderLabelBounds = LoginScreenProbe.LeaderLabelBounds(window.preGame);
+            var leaderFrameBounds = LoginScreenProbe.LeaderFrameBounds(window.preGame);
+            var userLabelBounds = LoginScreenProbe.UserLabelBounds(window.preGame);
+            var userFrameBounds = LoginScreenProbe.UserFrameBounds(window.preGame);
             checks.Assert(InPlayArea(leaderLabelBounds) && InPlayArea(leaderFrameBounds)
                     && InPlayArea(userLabelBounds) && InPlayArea(userFrameBounds),
                 "панели «Эталон» и «Вы» целиком в площади: подписи и рамки не обрезаны",

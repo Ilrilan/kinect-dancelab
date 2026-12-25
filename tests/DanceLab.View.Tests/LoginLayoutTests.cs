@@ -124,9 +124,9 @@ namespace DanceLab.View.Tests
             BuildLogin(chrome2 =>
                 chrome2.SetRitualScene(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), null, 0, string.Empty), (chrome, chromeRoot) =>
             {
-                columns = chrome.LoginColumnCount;
-                var leader = chrome.LoginLeaderScene;
-                var user = chrome.LoginUserScene;
+                columns = LoginScreenProbe.ColumnCount(chrome);
+                var leader = LoginScreenProbe.LeaderScene(chrome);
+                var user = LoginScreenProbe.UserScene(chrome);
                 leaderWidth = leader.ActualWidth;
                 userWidth = user.ActualWidth;
                 leaderHeight = leader.ActualHeight;
@@ -137,7 +137,7 @@ namespace DanceLab.View.Tests
                 userSwitch = user.UserAtReferenceRoot;
                 leaderBounds = BoundsIn(leader, chromeRoot);
                 userBounds = BoundsIn(user, chromeRoot);
-                standVisibility = chrome.LoginStandTextVisibility;
+                standVisibility = LoginScreenProbe.StandTextVisibility(chrome);
                 standTextFound = TextOf(chromeRoot, "Встаньте перед сенсором") != null;
                 standFontSize = TextOf(chromeRoot, "Встаньте перед сенсором")?.FontSize ?? -1;
                 leaderFont = TextOf(chromeRoot, "Эталон")?.FontSize ?? -1;
@@ -189,9 +189,9 @@ namespace DanceLab.View.Tests
             BuildLogin(chrome2 => chrome2.SetRitualScene(
                 new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0.4), 1, "в стороны"), (chrome, _) =>
             {
-                standVisibility = chrome.LoginStandTextVisibility;
-                userDrawnInLeader = chrome.LoginLeaderScene.UserBounds().HasValue;
-                userDrawnInUser = chrome.LoginUserScene.UserBounds().HasValue;
+                standVisibility = LoginScreenProbe.StandTextVisibility(chrome);
+                userDrawnInLeader = LoginScreenProbe.LeaderScene(chrome).UserBounds().HasValue;
+                userDrawnInUser = LoginScreenProbe.UserScene(chrome).UserBounds().HasValue;
                 output.WriteLine($"leader UserBounds has value: {userDrawnInLeader}, user UserBounds: {userDrawnInUser}");
             });
 

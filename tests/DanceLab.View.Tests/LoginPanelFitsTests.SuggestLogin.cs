@@ -50,10 +50,10 @@ namespace DanceLab.View.Tests
             Rect state = Rect.Empty, itIsMe = Rect.Empty, pick = Rect.Empty, newProfile = Rect.Empty;
             BuildLogin(1265.0, 715.0, FeedSuggest, (chrome, root) =>
             {
-                state = chrome.LoginStateBounds;
-                itIsMe = ButtonBounds(root, chrome.LoginButtonByText("Это я"));
-                pick = ButtonBounds(root, chrome.LoginButtonByText("Выбрать профиль"));
-                newProfile = ButtonBounds(root, chrome.LoginButtonByText("Новый профиль"));
+                state = LoginScreenProbe.StateBounds(chrome);
+                itIsMe = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Это я"));
+                pick = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Выбрать профиль"));
+                newProfile = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Новый профиль"));
                 output.WriteLine($"state {state}, itIsMe {itIsMe}, pick {pick}, newProfile {newProfile}");
             });
 
@@ -79,10 +79,10 @@ namespace DanceLab.View.Tests
             Rect state = Rect.Empty, itIsMe = Rect.Empty, pick = Rect.Empty, newProfile = Rect.Empty;
             BuildLogin(1920.0, 1080.0, FeedSuggest, (chrome, root) =>
             {
-                state = chrome.LoginStateBounds;
-                itIsMe = ButtonBounds(root, chrome.LoginButtonByText("Это я"));
-                pick = ButtonBounds(root, chrome.LoginButtonByText("Выбрать профиль"));
-                newProfile = ButtonBounds(root, chrome.LoginButtonByText("Новый профиль"));
+                state = LoginScreenProbe.StateBounds(chrome);
+                itIsMe = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Это я"));
+                pick = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Выбрать профиль"));
+                newProfile = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Новый профиль"));
                 output.WriteLine($"state {state}, itIsMe {itIsMe}, pick {pick}, newProfile {newProfile}");
             });
 
