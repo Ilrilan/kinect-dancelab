@@ -130,6 +130,60 @@ namespace DanceLab.View.Tests
             journal.Dispose();
         }
 
+        /// <summary>Возврат из ступени Play без журнала (null в координатор и в фичу): не бросает,
+        /// BackToLibrary один раз, ApplyProfiles(false) один раз, текущий профиль снят.</summary>
+        [Fact]
+        public void ReturnToStart_NoJournal_ResetsProfileAndCallsLibrary()
+        {
+            var lens = FlowState.Play(string.Empty);
+            var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(string.Empty));
+            var coordinator = new FlowCoordinator(machine, new FlowActions(), new FlowGuards(), null, () => lens);
+            var profile = UserProfile.Create("игрок", "#224488", new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc));
+            var host = new StubHost
+            {
+                Stage = Stage.Play,
+                Profiles = new ProfileStoreState(new[] { profile }, profile.Id),
+            };
+            var profiles = new StubProfiles();
+            var libraryCalls = 0;
+            var feature = new LoginReturn(
+                host, null, () => profiles, () => libraryCalls++,
+                () => lens = FlowState.PreGame(PreGameScreen.Login), coordinator);
+
+            feature.ReturnToStart("причина");
+
+            Assert.Equal(1, libraryCalls); // сброс попытки тем же кодом, что «К трекам»
+            Assert.False(Assert.Single(profiles.ApplyCalls)); // ApplyProfiles(openLibrary: false)
+            Assert.Null(host.Profiles.CurrentId); // текущего профиля больше нет
+        }
+
+        /// <summary>После возврата список профилей остаётся: одна запись, текущего профиля нет.</summary>
+        [Fact]
+        public void ReturnToStart_KeepsProfileList()
+        {
+            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
+            var lens = FlowState.Play(string.Empty);
+            var machine = new FlowMachine(PlayerFlow.Table, FlowState.Play(string.Empty));
+            var coordinator = new FlowCoordinator(machine, new FlowActions(), new FlowGuards(), journal, () => lens);
+            var profile = UserProfile.Create("игрок", "#224488", new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc));
+            var host = new StubHost
+            {
+                Stage = Stage.Play,
+                Profiles = new ProfileStoreState(new[] { profile }, profile.Id),
+            };
+            var profiles = new StubProfiles();
+            var libraryCalls = 0;
+            var feature = new LoginReturn(
+                host, journal, () => profiles, () => libraryCalls++,
+                () => lens = FlowState.PreGame(PreGameScreen.Login), coordinator);
+
+            feature.ReturnToStart("причина");
+
+            Assert.Equal(profile.Id, Assert.Single(host.Profiles.Profiles).Id); // список профилей тот же
+            Assert.Null(host.Profiles.CurrentId); // текущего профиля больше нет
+            journal.Dispose();
+        }
+
         /// <summary>Заглушка окна (ILoginHost) и раковины событий (IPreGameFlow): общее состояние —
         /// простые поля, счёт и руководитель — настоящие типы ядра, подаваемые события записываются.</summary>
         private sealed class StubHost : ILoginHost, IPreGameFlow
