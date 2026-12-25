@@ -40,7 +40,7 @@ namespace PlayerTrial
     /// видео/оценка/эталон-призрак не останавливаются; калибровка ноги и пол сбрасываются только при
     /// смене трекера. Код-построенный UI по образцу tools/sensor_view.
     /// </summary>
-    internal sealed partial class MainWindow : Window
+    internal sealed partial class MainWindow : Window, ICarrierEventsHost
     {
         /// <summary>Код возврата процесса тура (S34): 0 — PASS, 1 — FAIL; читает Program.Main.</summary>
         public static int TourExitCode { get; private set; }
@@ -176,6 +176,9 @@ namespace PlayerTrial
         // Держатель создаётся вместе с окном: флаги пишут обработчики носителей и читает тик, в том числе
         // когда фича попытки ещё не создана. Имена прежние, чтобы код окна, регрессий и снимков не менялся. ---
         private readonly CarrierState carrierState = new CarrierState();
+        // обработчики событий носителей (T111f8ce1): тела уехали в Features/CarrierEvents.cs,
+        // окно реализует ICarrierEventsHost явно (реализации после конструктора)
+        private readonly CarrierEvents carrierEvents = null!;
         internal string? speedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         internal double speedSoundStep { get => carrierState.SpeedSoundStep; set => carrierState.SpeedSoundStep = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         internal bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
@@ -900,180 +903,16 @@ namespace PlayerTrial
             cameraRing = new CameraRingView(angleRing, Text);
             uiButton.Click += (s, e) => SetUiMode(UiMode.Game);
 
-            media.MediaOpened += (s, e) =>
-            {
-                mediaOk = true; // носитель открыт: видео или музыка (specs/player/trial-sound.md, раздел 2)
-                media.SpeedRatio = speedFactor;
-                // видео без звуковой дорожки (specs/player/trial-sound.md, раздел 5): строка состояния
-                // называет причину; в игре без имени файла, в отладке с именем
-                if (videoOk && !media.HasAudio)
-                {
-                    SetStatus(uiMode == UiMode.Game
-                        ? "У видео нет звуковой дорожки."
-                        : "У видео нет звуковой дорожки. " + Path.GetFileName(currentVideoFile ?? string.Empty));
-                }
-
-                if (pendingRestore.HasValue)
-                {
-                    // переключение ракурса (S13): восстановить позицию; носитель — по шагу автомата на
-                    // ступени Play (операция «применить шаг к носителю», C1c-2) или по прежнему состоянию
-                    // носителя вне её — не автоплей с нуля
-                    media.Position = pendingRestore.Value;
-                    pendingRestore = null;
-                    switchingCamera = false; // часы призраков снова идут по позиции видео (S19)
-                    var resume = pendingResume;
-                    pendingResume = false;
-                    bool haltedAfterSwitch;
-                    if (stage == Stage.Play)
-                    {
-                        haltedAfterSwitch = attempt.ApplyStepToCarrier(); // на ступени Play носитель следует шагу автомата; причина журнала не нужна: паузу ведёт шаг
-                    }
-                    else
-                    {
-                        attempt.ResumeOrHold(resume); // вне ступени Play: операция носителя с прежней причиной «смена ракурса» (T111f3-lite)
-                        haltedAfterSwitch = !resume;
-                    }
-
-                    if (haltedAfterSwitch)
-                    {
-                        media.Pause();
-                    }
-                    else
-                    {
-                        media.Play();
-                    }
-                }
-                else
-                {
-                    // Ожидание начальной позы (S104, T109n) и экраны показа (S106, T109o2):
-                    // носитель, открывшийся во время ожидания или за экраном предложения и
-                    // «Показа закончен», стоит на нуле — автоплей разорвал бы ожидание и звучал
-                    // бы за экраном показа (остановка на «Старте» не действует на ещё закрытый носитель).
-                    // На ступени Play носитель следует шагу автомата (C1c-2): на шаге, где носитель стоит,
-                    // он стоит и после открытия. Вне ступени экран показа считает окно и передаёт
-                    // команде одним значением (T111f3-lite)
-                    var holdAtZero = stage == Stage.Play
-                        ? attempt.ApplyStepToCarrier()
-                        : attempt.HoldAtZero(stage == Stage.PreGame
-                            && (preGame.CurrentScreen == PreGameScreen.PreviewOffer
-                                || preGame.CurrentScreen == PreGameScreen.PreviewDone));
-                    if (holdAtZero)
-                    {
-                        media.Pause();
-                        media.Position = TimeSpan.Zero;
-                    }
-                }
-
-                if (viewCount == 2 && media2Ok && videoOk)
-                {
-                    // второй вид — на время трека (S131): главный носитель мог восстановить
-                    // позицию после смены ракурса (pendingRestore выше); состояние пуска и паузы общее
-                    media2.Position = media.Position;
-                    if (paused)
-                    {
-                        media2.Pause();
-                    }
-                    else
-                    {
-                        media2.Play();
-                    }
-                }
-
-                RestartDiag("музыка-открыта", string.Empty);
-                UpdatePlayButton();
-            };
-            media.MediaFailed += (s, e) =>
-            {
-                switchingCamera = false;
-                journal?.Note("event", "видео не открылось: " + e.ErrorException.Message); // причина закрытия экранов ракурсов: строка хода называет только факт (B7c)
-                var pauseScreensWereOpen = game.PauseCameraOpen || game.PauseViewsOpen;
-                ClosePauseCameraScreens(); // отказ носителя: экраны ракурсов не остаются поверх (S103, T109le3)
-                if (pauseScreensWereOpen)
-                {
-                    PauseScreensClosedByWindow(); // на ступени Play шаг после закрытия экранов пишет автомат (B7c)
-                }
-
-                SetStatus("Видео не открылось: " + e.ErrorException.Message);
-            };
-            media2.MediaOpened += (s, e) =>
-            {
-                media2Ok = true;
-                media2.SpeedRatio = speedFactor;
-                // позиция на время трека (S131): главный носитель мог уже уйти или стоять
-                // на восстановленной после смены ракурса позиции
-                media2.Position = media.Position;
-                RestartDiag("второй-вид-открыт", "clock=" + ClockSeconds().ToString("0.000", CultureInfo.InvariantCulture)
-                    + " файл=" + Path.GetFileName(currentVideoFile2 ?? string.Empty));
-                if (paused)
-                {
-                    media2.Pause();
-                }
-                else
-                {
-                    media2.Play();
-                }
-            };
-            media2.MediaFailed += (s, e) =>
-            {
-                media2Ok = false;
-                SetStatus("Видео второго ракурса не открылось: " + e.ErrorException.Message);
-                // S133: без нужной камеры второй вид показывает призрак эталона под углом второй камеры
-                media2.Visibility = Visibility.Collapsed;
-                secondGhost.Visibility = Visibility.Visible;
-            };
-            media.MediaEnded += (s, e) =>
-            {
-                mediaEndedCount++; // счётчик для регрессии музыки (T98c)
-                if (!videoOk)
-                {
-                    // конец файла музыки попытку не завершает (S4, T98c, specs/player/trial-sound.md,
-                    // раздел 3): часы трека идут дальше резервными часами от точки конца файла с текущей
-                    // скоростью; итог показывает только конец движения (тик окна)
-                    musicEndSeconds = media.Position.TotalSeconds;
-                    musicTailClock.Restart();
-                    musicTailClock.SetRate(speedFactor);
-                    musicEnded = true;
-                    return;
-                }
-
-                FinishPlayback(); // конец носителя: пауза и итог (T20, S28) — только у видео
-            };
-
-            // подготовленный звук (T106b): открытие ставит позицию на время трека (файл открывается
-            // асинхронно, трек мог уйти), скорость файла вариантов всегда 1; неудача открытия
-            // снимает подготовленный звук тем же методом ApplySpeedSound — носитель снова звучит
-            speedMedia.MediaOpened += (s, e) =>
-            {
-                speedSoundOpened = true;
-                speedSoundRetries = 0;
-                speedMediaOpenedCount++;
-                speedSoundFailMessage = null;
-                var openedPath = speedMedia.Source?.LocalPath ?? speedMedia.Source?.ToString();
-                if (speedSoundFailedFile != null && openedPath != null && speedSoundFailedFile == openedPath)
-                {
-                    speedSoundFailedFile = null; // открылось после отметки неудачи: цель реабилитирована
-                }
-
-                if (speedSoundFile != null)
-                {
-                    var expectedOpen = ClockSeconds() / speedSoundStep;
-                    speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, expectedOpen));
-                    RestartDiag("второй-открыт", "clock=" + ClockSeconds().ToString("0.000", CultureInfo.InvariantCulture)
-                        + " ожидаемая=" + expectedOpen.ToString("0.000", CultureInfo.InvariantCulture)
-                        + " speedStep=" + speedSoundStep.ToString("0.0", CultureInfo.InvariantCulture));
-                }
-            };
-            speedMedia.MediaFailed += (s, e) =>
-            {
-                speedMediaFailedCount++;
-                // файл вариантов не открылся (S10): цель помечается неудачей, тот же метод
-                // ApplySpeedSound снимает подготовленный звук — носитель снова звучит
-                speedSoundFailedFile = speedSoundFile;
-                speedSoundFailedStep = speedSoundStep;
-                speedSoundFailMessage = e.ErrorException.Message;
-                SetStatus("Файл вариантов не открылся: " + e.ErrorException.Message);
-                ApplySpeedSound();
-            };
+            // обработчики событий носителей (T111f8ce1): тела семи обработчиков уехали в
+            // Features/CarrierEvents.cs, окно подставляет себя как ICarrierEventsHost
+            carrierEvents = new CarrierEvents(this);
+            media.MediaOpened += (s, e) => carrierEvents.MediaOpened();
+            media.MediaFailed += (s, e) => carrierEvents.MediaFailed(e.ErrorException.Message);
+            media2.MediaOpened += (s, e) => carrierEvents.Media2Opened();
+            media2.MediaFailed += (s, e) => carrierEvents.Media2Failed(e.ErrorException.Message);
+            media.MediaEnded += (s, e) => carrierEvents.MediaEnded();
+            speedMedia.MediaOpened += (s, e) => carrierEvents.SpeedMediaOpened();
+            speedMedia.MediaFailed += (s, e) => carrierEvents.SpeedMediaFailed(e.ErrorException.Message);
 
             // зум кадра видео (S21, T12) + следящая панорама videoPan (горизонталь и вертикаль,
             // ведётся на тике по root2d из cams.json): центр трансформа (0.5, 0.5), панорама
@@ -1296,6 +1135,55 @@ namespace PlayerTrial
             Closing += (s, e) => StopNow();
             Loaded += async (s, e) => await ApplyStartup();
         }
+
+        // --- ICarrierEventsHost: явная реализация окна (T111f8ce1): обработчики событий носителей
+        // уехали в Features/CarrierEvents.cs, одноимённые члены окна остаются на месте ---
+
+        MediaElement ICarrierEventsHost.media => media;
+        MediaElement ICarrierEventsHost.media2 => media2;
+        MediaElement ICarrierEventsHost.speedMedia => speedMedia;
+        GhostCanvas ICarrierEventsHost.secondGhost => secondGhost;
+        bool ICarrierEventsHost.mediaOk { set => mediaOk = value; }
+        bool ICarrierEventsHost.media2Ok { get => media2Ok; set => media2Ok = value; }
+        bool ICarrierEventsHost.videoOk => videoOk;
+        double ICarrierEventsHost.speedFactor => speedFactor;
+        UiMode ICarrierEventsHost.uiMode => uiMode;
+        string? ICarrierEventsHost.currentVideoFile => currentVideoFile;
+        string? ICarrierEventsHost.currentVideoFile2 => currentVideoFile2;
+        TimeSpan? ICarrierEventsHost.pendingRestore { get => pendingRestore; set => pendingRestore = value; }
+        bool ICarrierEventsHost.pendingResume { get => pendingResume; set => pendingResume = value; }
+        bool ICarrierEventsHost.switchingCamera { set => switchingCamera = value; }
+        Stage ICarrierEventsHost.stage => stage;
+        PreGameScreen ICarrierEventsHost.CurrentScreen => preGame.CurrentScreen;
+        bool ICarrierEventsHost.paused => paused;
+        int ICarrierEventsHost.viewCount => viewCount;
+        SessionJournal? ICarrierEventsHost.journal => journal;
+        bool ICarrierEventsHost.PauseCameraOpen => game.PauseCameraOpen;
+        bool ICarrierEventsHost.PauseViewsOpen => game.PauseViewsOpen;
+        int ICarrierEventsHost.mediaEndedCount { get => mediaEndedCount; set => mediaEndedCount = value; }
+        double ICarrierEventsHost.musicEndSeconds { set => musicEndSeconds = value; }
+        StopwatchLike ICarrierEventsHost.musicTailClock => musicTailClock;
+        bool ICarrierEventsHost.musicEnded { set => musicEnded = value; }
+        bool ICarrierEventsHost.speedSoundOpened { set => speedSoundOpened = value; }
+        int ICarrierEventsHost.speedSoundRetries { set => speedSoundRetries = value; }
+        int ICarrierEventsHost.speedMediaOpenedCount { get => speedMediaOpenedCount; set => speedMediaOpenedCount = value; }
+        int ICarrierEventsHost.speedMediaFailedCount { get => speedMediaFailedCount; set => speedMediaFailedCount = value; }
+        string? ICarrierEventsHost.speedSoundFailMessage { set => speedSoundFailMessage = value; }
+        string? ICarrierEventsHost.speedSoundFailedFile { get => speedSoundFailedFile; set => speedSoundFailedFile = value; }
+        double ICarrierEventsHost.speedSoundFailedStep { set => speedSoundFailedStep = value; }
+        string? ICarrierEventsHost.speedSoundFile => speedSoundFile;
+        double ICarrierEventsHost.speedSoundStep => speedSoundStep;
+        void ICarrierEventsHost.SetStatus(string text) => SetStatus(text);
+        void ICarrierEventsHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
+        void ICarrierEventsHost.UpdatePlayButton() => UpdatePlayButton();
+        double ICarrierEventsHost.ClockSeconds() => ClockSeconds();
+        void ICarrierEventsHost.ClosePauseCameraScreens() => ClosePauseCameraScreens();
+        void ICarrierEventsHost.PauseScreensClosedByWindow() => PauseScreensClosedByWindow();
+        void ICarrierEventsHost.FinishPlayback() => FinishPlayback();
+        void ICarrierEventsHost.ApplySpeedSound() => ApplySpeedSound();
+        bool ICarrierEventsHost.ApplyStepToCarrier() => attempt.ApplyStepToCarrier();
+        void ICarrierEventsHost.ResumeOrHold(bool resume) => attempt.ResumeOrHold(resume);
+        bool ICarrierEventsHost.HoldAtZero(bool previewScreenOpen) => attempt.HoldAtZero(previewScreenOpen);
 
         /// <summary>Зацепка проверок без сенсора (trial-duel-change, T110z1, S16): число людей на
         /// экране входа в демо — его ведут UpdateLoginMode и StepRitual; −1 (по умолчанию) — число
