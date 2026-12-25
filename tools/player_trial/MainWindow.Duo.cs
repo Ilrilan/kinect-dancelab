@@ -81,193 +81,35 @@ namespace PlayerTrial
         /// переходник к DuoAttemptRunner (T111f8du1).</summary>
         private void UpdateLiveDuo(double t) => duoAttempt.UpdateLiveDuo(t);
 
-        /// <summary>
-        /// Раскладка игрового экрана вдвоём (trial-duel, S4, T107e), на каждом тике окна: при
-        /// DuoAttemptOn в игровой оформлении вместо сетки views показывается duoViews — три
-        /// колонки по DuoLayout.Layout по фактическим размерам области, панели видео и сцены
-        /// переносятся в центральную колонку (сцена продолжает вести следящий кадр и даёт зонам
-        /// масштаб и пол, видео ложится поверх); иначе всё возвращается в views, как в одиночной
-        /// игре. Разделители — по LeftDividerX и RightDividerX из DuoLayout.
-        /// </summary>
-        private void UpdateDuoLayout()
-        {
-            var on = DuoAttemptOn() && uiMode == UiMode.Game;
-            game.SetDuoScreen(on); // плашка «Совпадение» шапки: вдвоём скрыта, проценты над зонами (S6, T107f)
-            if (on)
-            {
-                if (videoPanel.Parent != duoCenter)
-                {
-                    views.Children.Remove(videoPanel);
-                    views.Children.Remove(ghostPanel);
-                    duoCenter.Children.Add(ghostPanel);  // сцена с призраком эталона (низ)
-                    duoCenter.Children.Add(videoPanel);  // видео поверх, когда запись с видео
-                }
+        // --- Раскладка и зоны (T111f8du2): тела ушли в DuoLayoutView (tools/player_trial/DuoLayoutView.cs)
+        // и Features/DuoZoneRenderer.cs слово в слово; окно держит ленивые экземпляры и переходники
+        // с прежними именами — их зовут тик окна (MainWindow.Startup.cs) ---
+        private DuoLayoutView? duoLayoutField;
+        private DuoLayoutView duoLayout => duoLayoutField ??= new DuoLayoutView(
+            videoPanel, ghostPanel, secondViewPanel, duoCenter, views, duoViews, hudPlate,
+            duoDividerLayer, duoLeftDivider, duoRightDivider,
+            duoAttemptOn: DuoAttemptOn, uiMode: () => uiMode, videoOk: () => videoOk,
+            setDuoScreen: on => game.SetDuoScreen(on), applyVideoLayout: ApplyVideoLayout,
+            setZoneScore: (index, name, hasScore, running01) => game.SetZoneScore(index, name, hasScore, running01),
+            clearZoneGhostLeft: () => zoneGhostLeft.SetUser(null, null),
+            clearZoneGhostRight: () => zoneGhostRight.SetUser(null, null));
 
-                if (secondViewPanel.Parent != duoCenter)
-                {
-                    // второй вид в парной игре (S131, S132, T109zg): отдельным ребёнком средней
-                    // колонки поверх панели видео — внутри ghostPanel его закрывает непрозрачное
-                    // видео; отсюда второй вид виден и у записей с видео, и без
-                    ghostPanel.Children.Remove(secondViewPanel);
-                    duoCenter.Children.Add(secondViewPanel);
-                }
+        /// <summary>Раскладка игрового экрана вдвоём (trial-duel, S4, T107e): переходник
+        /// к DuoLayoutView (T111f8du2), зовёт тик окна.</summary>
+        private void UpdateDuoLayout() => duoLayout.Update();
 
-                views.Visibility = Visibility.Collapsed;
-                duoViews.Visibility = Visibility.Visible;
-                videoPanel.Margin = new Thickness(0); // колонки вплотную, разделитель рисуется поверх
-                ghostPanel.Margin = new Thickness(0);
-                videoPanel.Visibility = videoOk ? Visibility.Visible : Visibility.Collapsed;
-                ghostPanel.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                if (videoPanel.Parent == duoCenter)
-                {
-                    duoCenter.Children.Remove(videoPanel);
-                    duoCenter.Children.Remove(ghostPanel);
-                    if (secondViewPanel.Parent == duoCenter)
-                    {
-                        duoCenter.Children.Remove(secondViewPanel);
-                    }
+        private DuoZoneRenderer? duoZoneField;
+        private DuoZoneRenderer duoZone => duoZoneField ??= new DuoZoneRenderer(
+            zoneGhostLeft, zoneGhostRight, ghost, mainArea,
+            ghostLen: () => ghostLen, track: () => track, duoAttemptOn: DuoAttemptOn,
+            playerBySide: side => PlayerBySide(side), coverageOk: comparison => CoverageOk(comparison),
+            setZoneLost: (index, lost) => game.SetZoneLost(index, lost),
+            setZoneScore: (index, name, hasScore, running01) => game.SetZoneScore(index, name, hasScore, running01),
+            duoLostHintSec: DuoLostHintSec);
 
-                    views.Children.Add(videoPanel);
-                    views.Children.Add(ghostPanel);
-                }
-
-                if (secondViewPanel.Parent != ghostPanel)
-                {
-                    // возврат в панель сцены на прежнее место — перед подложкой HUD и оверлеями
-                    // отсчёта и итога, чтобы они остались поверх второго вида (T109zb, T109zg)
-                    duoCenter.Children.Remove(secondViewPanel); // без ребенка Remove безвреден
-                    ghostPanel.Children.Insert(Math.Max(0, ghostPanel.Children.IndexOf(hudPlate)), secondViewPanel);
-                }
-
-                duoViews.Visibility = Visibility.Collapsed;
-                views.Visibility = Visibility.Visible;
-                // поля панелей — как у игрового экрана одиночной игры (SetUiMode)
-                var isGame = uiMode == UiMode.Game;
-                videoPanel.Margin = new Thickness(isGame ? 0 : 10, 0, isGame ? 6 : 5, isGame ? 0 : 10);
-                ghostPanel.Margin = new Thickness(isGame ? 6 : 5, 0, isGame ? 0 : 10, isGame ? 0 : 10);
-                ApplyVideoLayout(); // колонки и видимость панелей по наличию видео
-                game.SetZoneScore(0, string.Empty, false, 0);
-                game.SetZoneScore(1, string.Empty, false, 0);
-                zoneGhostLeft.SetUser(null, null);
-                zoneGhostRight.SetUser(null, null);
-            }
-
-            if (duoViews.Visibility == Visibility.Visible && duoDividerLayer.ActualWidth > 0)
-            {
-                var rects = DuoLayout.Layout(duoViews.ActualWidth, duoViews.ActualHeight);
-                Canvas.SetLeft(duoLeftDivider, rects.LeftDividerX);
-                Canvas.SetLeft(duoRightDivider, rects.RightDividerX);
-                duoLeftDivider.Height = duoDividerLayer.ActualHeight;
-                duoRightDivider.Height = duoDividerLayer.ActualHeight;
-            }
-        }
-
-        /// <summary>
-        /// Зоны игрового экрана вдвоём (trial-duel, S5, T107e), на каждом тике окна. Каждой зоне:
-        /// бледный призрак эталона (непрозрачность 0.35) и призрак игрока с краской отклонений, как
-        /// в одиночной игре; линия пола — та же, что у центрального холста (сдвигается на сдвиг
-        /// верха холста зоны). Вид статичный SetStaticView: ось середины зоны всегда равна корню
-        /// эталона (T110k), масштаб — ZoneProjection.ZoneScale по высотам холстов зоны и центра
-        /// (призрак целиком под строкой имени, T107f). Ось и масштаб считает слой вида
-        /// (ZoneProjection.AxisCenterX, T107f); призрак игрока стоит у корня эталона (S123,
-        /// UserAtReferenceRoot у призраков зон) и сдвинут только своим перемещением, поэтому
-        /// вид зоны один и тот же с кадром игрока и без него.
-        /// </summary>
-        private void UpdateZones(double t)
-        {
-            if (!DuoAttemptOn() || track == null)
-            {
-                zoneGhostLeft.SetUser(null, null);
-                zoneGhostRight.SetUser(null, null);
-                game.SetZoneLost(0, false); // в одиночной игре подсказок зон нет (S8, T107f)
-                game.SetZoneLost(1, false);
-                return;
-            }
-
-            var reference = track.Sample(t);
-            var scale = ghost.ScalePxPerM;     // масштаб и пол центрального холста (T107e)
-            var floorScreenY = ghost.FloorScreenY;
-            var refRoot = GhostCanvas.RootOf(reference, ghostLen);
-            zoneGhostLeft.SetLengths(ghostLen); // пропорции зон — как у центрального призрака
-            zoneGhostRight.SetLengths(ghostLen);
-            zoneGhostLeft.SetReference(reference);
-            zoneGhostRight.SetReference(reference);
-
-            UpdateZoneSide(zoneGhostLeft, 0, PlayerSide.Left, refRoot, scale, floorScreenY, t);
-            UpdateZoneSide(zoneGhostRight, 1, PlayerSide.Right, refRoot, scale, floorScreenY, t);
-        }
-
-        /// <summary>Тик одной зоны (T107e): статичный вид от корня эталона и строка «имя NN%»
-        /// над зоной; кадра игрока нет — призрак игрока не рисуется, вид зоны тот же (T110k:
-        /// ось середины зоны всегда равна корню эталона, множитель перспективы 1). Ось и масштаб
-        /// зоны — только через ZoneProjection слоя вида (trial-duel, Contract 2, T107f);
-        /// масштаб — ZoneScale по высотам холстов зоны и центра, линия пола — центра со сдвигом.
-        /// Тела игрока нет дольше секунды — подсказка «игрока не видно» по LostSinceSec игрока
-        /// (S8, T107f2).</summary>
-        private void UpdateZoneSide(GhostCanvas zoneGhost, int index, PlayerSide side,
-            GhostVec refRoot, double scale, double floorScreenY, double t)
-        {
-            var zoneWidth = zoneGhost.ActualWidth;
-            if (zoneWidth < 50 || double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0)
-            {
-                return; // зона ещё не разложилась или масштаб центра не готов
-            }
-
-            // линия пола зоны: та же линия, что у центра, минус сдвиг верха холста зоны
-            // (строка «имя NN%» над холстом) относительно верха центрального холста
-            var floor = floorScreenY;
-            try
-            {
-                var zoneTop = zoneGhost.TranslatePoint(new Point(0, 0), mainArea).Y;
-                var centerTop = ghost.TranslatePoint(new Point(0, 0), mainArea).Y;
-                floor = floorScreenY - (zoneTop - centerTop);
-            }
-            catch (Exception)
-            {
-                // холсты ещё не в дереве: пол без сдвига, зона догонит на следующем тике
-            }
-
-            // масштаб зоны: масштаб центра, уменьшенный во столько раз, во сколько холст зоны
-            // ниже холста центра, но не больше масштаба центра (S5, T107f)
-            var zoneScale = ZoneProjection.ZoneScale(scale, zoneGhost.ActualHeight, ghost.ActualHeight);
-
-            var run = PlayerBySide(side);
-            if (run.LastFrame is CanonicalFrame frame)
-            {
-                // ось середины зоны — корень эталона (T110k): ось считает слой вида, множитель
-                // перспективы 1; призрак игрока стоит у корня эталона (S123)
-                var frame2 = new ZoneFrame(scale, floor, refRoot.X, refRoot.Z, refRoot.X, refRoot.Z);
-                var centerScreenX = ZoneProjection.AxisCenterX(frame2, zoneWidth);
-
-                // краска отклонений с тем же гейтом покрытия, что в одиночной игре
-                var deviation = run.LastComparison is TrialComparison comparison && CoverageOk(comparison)
-                    ? comparison.BoneDeviationRad
-                    : null;
-                zoneGhost.SetUser(frame, deviation);
-                zoneGhost.SetStaticView(zoneScale, floor, centerScreenX);
-            }
-            else
-            {
-                zoneGhost.SetUser(null, null);
-                // ось середины зоны — корень эталона и без кадра игрока (T110k): вид зоны один
-                // и тот же с кадром игрока и без; глубина — корень эталона, множитель
-                // перспективы 1
-                var frame2 = new ZoneFrame(scale, floor, refRoot.X, refRoot.Z, refRoot.X, refRoot.Z);
-                var centerScreenX = ZoneProjection.AxisCenterX(frame2, zoneWidth);
-                zoneGhost.SetStaticView(zoneScale, floor, centerScreenX);
-            }
-
-            // подсказка «игрока не видно»: тело игрока отсутствует дольше секунды (S8, T107f2);
-            // LostSinceSec — время трека первого пустого тика с начала попытки: время пустоты
-            // места EmptySinceSec переживает «Сначала», по нему подсказка запаздывала
-            game.SetZoneLost(index, run.LostSinceSec != null && (t - run.LostSinceSec.Value) > DuoLostHintSec);
-
-            var score = run.LastScore;
-            game.SetZoneScore(index, run.Name, score != null, score?.Running01 ?? 0);
-        }
+        /// <summary>Зоны игрового экрана вдвоём (trial-duel, S5, T107e): переходник
+        /// к DuoZoneRenderer (T111f8du2), зовёт тик окна.</summary>
+        private void UpdateZones(double t) => duoZone.Update(t);
 
         /// <summary>Узнавание демо-входа вдвоём (T107c, T107c2): позы двух демо-людей одинаковы,
         /// мерки дали бы одно совпадение на обе стороны, поэтому слева принудительно «Аня»,
