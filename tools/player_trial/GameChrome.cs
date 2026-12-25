@@ -56,19 +56,10 @@ namespace PlayerTrial
         // частица GameChrome.NoButton.cs (правило кнопки «Нет»).
         private Grid _countdown = null!;
 
-        /// <summary>Карточка результатов — элемент оверлея (подвид FinalResultsView, T111f8sl34):
-        /// видимость ведёт подвид показа; читают правило таблетки и частица GameChrome.NoButton.cs
-        /// (правило кнопки «Нет»).</summary>
-        private Border _finalCard => finalOverlay.Card;
-
         /// <summary>Показ итоговой карточки и полосы итогов (S55, S151, T110y4) — подвид
         /// FinalResultsView (T111f8sl34): построение FinalCard и FinalBand, показ и скрытие,
         /// флаг итогов у подвида.</summary>
         private readonly FinalResultsView finalOverlay = null!;
-
-        /// <summary>Меню паузы (S103, S148) — подвид PauseMenuBand (T111f8sl16): построение
-        /// и раскладка у подвида; открытие ведёт вид.</summary>
-        private readonly PauseMenuBand pauseMenu = null!;
 
         /// <summary>Ожидание начальной позы (S104) — подвид StartGate (T111f8sl16):
         /// построение, раскладка и доля удержания у подвида; открытие ведёт вид.</summary>
@@ -99,25 +90,11 @@ namespace PlayerTrial
         /// и показ у подвида; размещение элементов в панелях зон ведёт окно.</summary>
         private readonly DuelZoneViews zoneViews = null!;
 
-        // Состояние паузы: читают правило таблетки (подвид через функцию) и частица
-        // GameChrome.NoButton.cs.
-        private bool _pausePaused;
-
-        /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): окно передаёт по своему
-        /// SizeChanged, как PreGameChrome.UpdateGridMetrics, — оверлей лежит между полосами HUD
-        /// и по высоте окну не равен (592 из 780 при высоте окна 780).</summary>
-        private double _windowWidth;
-        private double _windowHeight;
-
         /// <summary>Экраны ракурсов на паузе (S148, T109le) — подвид PauseCameraScreens
         /// (T111f8j): элементы, состояние и операции экранов «Ракурс» и «Ракурсы эталона»
         /// живут в отдельном классе; связь — три действия (скрыть планшет меню паузы,
         /// вернуть меню по запрошенному состоянию, обновить таблетку) и восемь событий.</summary>
         private readonly PauseCameraScreens screens = null!;
-
-        /// <summary>Меню паузы открыто (SetPauseMenu): экран положений прячет его планшет,
-        /// закрытие экрана возвращает.</summary>
-        private bool _pauseMenuRequested;
 
         /// <summary>Верхняя полоса HUD (S52).</summary>
         public FrameworkElement Top { get; }
@@ -161,33 +138,13 @@ namespace PlayerTrial
         /// (подвид `PauseCameraScreens`, T111f8j).</summary>
         internal FrameworkElement PausePageArrowForwardElement => screens.ArrowForwardElement;
 
-        /// <summary>Панель меню паузы (S103, S148): корень целей жестов на паузе — кнопки меню;
-        /// полосы HUD целей жеста не имеют (их Tag «no-gesture» целиком).</summary>
-        public Panel PauseMenuRoot { get; private set; } = null!;
-
         /// <summary>Корень полосы итоговой карточки (S151, T110y4): строка подсказки и полоса
         /// «Старт»/«К трекам» внизу — цели жестов на итогах, как у меню паузы (подвид
         /// FinalResultsView, T111f8sl34).</summary>
         public Panel FinalBandRoot => finalOverlay.BandRoot;
 
-        /// <summary>Итоговая карточка показана (S151, T110y4) — для проверок регрессии
-        /// (подвид FinalResultsView, T111f8sl34).</summary>
-        public bool FinalShown => finalOverlay.Shown;
-
         /// <summary>Кнопка ракурса «◉» нижней полосы — для проверок регрессии (T96).</summary>
         public FrameworkElement CameraButtonElement => bottomBand.CameraButtonElement;
-
-        /// <summary>Надпись «Приготовиться» под кольцом отсчёта — для проверок регрессии (T109m).</summary>
-        public FrameworkElement PrepareTextElement => countdown.PrepareText;
-
-        /// <summary>Индикатор позы остановки показан (S107, T110p) — для тестов и регрессии.</summary>
-        public bool StopPoseHoldVisible { get; private set; }
-
-        /// <summary>Число секунд на индикаторе позы остановки (S107, T110p) — для тестов и регрессии.</summary>
-        public int StopPoseHoldSeconds { get; private set; }
-
-        /// <summary>Корень плашки индикатора позы остановки (S107, T110p) — для тестов.</summary>
-        public FrameworkElement StopPoseHoldRoot { get; private set; } = null!;
 
         /// <summary>Текст «Ракурс —» верхней полосы — для проверок регрессии (T96).</summary>
         public FrameworkElement CameraTextElement => topBand.CameraTextElement;
@@ -397,44 +354,6 @@ namespace PlayerTrial
         public void SetZoom(double zoom)
             => zoomControl.SetZoom(zoom);
 
-        /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта и без карточки результатов.</summary>
-        public void SetPaused(bool paused)
-        {
-            _pausePaused = paused;
-            UpdatePausePill();
-        }
-
-        /// <summary>Таблетка «Пауза» (S54): правило видимости ведёт подвид PausePillView
-        /// (T111f8sl24); после него обновляется кнопка «Нет» (S155, T155b).</summary>
-        private void UpdatePausePill()
-        {
-            pausePill.Update();
-            UpdateNoButton(); // «Нет» на паузе и итогах (S155, T155b) — видимость ведёт частица GameChrome.NoButton.cs
-        }
-
-        /// <summary>Меню паузы (S103, S148): открыть или закрыть; открывается на любой паузе
-        /// трека — позой остановки, клавишей или кнопкой. Запрошенное состояние помнится:
-        /// экран положений прячет планшет меню, закрытие экрана возвращает (T109le). При
-        /// открытии нижняя полоса HUD скрыта, при закрытии возвращается; верхняя видна
-        /// (S148, редакция 3, T110y1). Повторный вызов с тем же состоянием нижнюю полосу HUD
-        /// не трогает (правка первого контура T110y1b): окно зовёт SetPauseMenu(false) вне
-        /// паузы при каждом обновлении игры и не должен возвращать полосу, скрытую отладкой.</summary>
-        public void SetPauseMenu(bool open)
-        {
-            var changed = _pauseMenuRequested != open;
-            _pauseMenuRequested = open;
-            pauseMenu.Root.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            if (changed)
-            {
-                // нижняя полоса HUD меняется только при смене состояния меню (правка первого
-                // контура T110y1b): окно зовёт SetPauseMenu(false) вне паузы при каждом
-                // обновлении игры и не должен возвращать полосу, скрытую отладкой
-                UpdateBottomVisibility(bottomBand.GameUiShown);
-            }
-
-            UpdatePausePill();
-        }
-
         /// <summary>Видимость нижней полосы HUD одним правилом (правка первого контура
         /// T110y1b): полоса видна, когда игровое оформление показано, меню паузы закрыто
         /// и итоговая карточка не показана (S151, T110y4). Окно зовёт метод при смене
@@ -443,18 +362,6 @@ namespace PlayerTrial
         /// возврата в отладку снова становилась видимой.</summary>
         public void UpdateBottomVisibility(bool gameUiShown)
             => bottomBand.UpdateBottomVisibility(gameUiShown);
-
-        /// <summary>Текст строки подсказки меню паузы (S148, редакция 3, T110y1): окно ставит
-        /// его при открытии меню — тот же, что в строке подсказки главного меню.</summary>
-        public void SetPauseMenuHint(string text)
-        {
-            pauseMenu.Hint.Text = text ?? string.Empty;
-        }
-
-        /// <summary>Надпись «Приготовиться» под кольцом отсчёта (S102): пусто или null — скрыта.
-        /// Пересылка подвиду CountdownView (T111f8sl24).</summary>
-        public void ShowPrepare(string? text)
-            => countdown.ShowPrepare(text);
 
         /// <summary>Ожидание начальной позы (S104): открыть или закрыть; закрывает и таблетку
         /// «Пауза» — у ожидания своя надпись по центру.</summary>
@@ -495,64 +402,8 @@ namespace PlayerTrial
         /// проверок (T110v).</summary>
         public double StartGateProgressFraction => startGate.FillColumn.Width.Value;
 
-        /// <summary>Надпись «Показ» — для проверок регрессии и снимков (T109o2).</summary>
-        public FrameworkElement PreviewRoot => previewPill.Root;
-
         /// <summary>Кнопка «Остановить показ» нижней полосы — для проверок регрессии (T109o2).</summary>
         public FrameworkElement PreviewStopButtonElement => bottomBand.PreviewStopButtonElement;
-
-        /// <summary>Размер окна для расчёта меню паузы (S148, T109m5) и экранов ракурсов
-        /// паузы (T109le): тот же путь, что PreGameChrome.UpdateGridMetrics — окно сообщает
-        /// свои размеры по SizeChanged. Оверлей меню лежит между полосами HUD и по высоте
-        /// окну не равен, поэтому мерить кнопки по нему нельзя (дефект T109m-critic п.13).</summary>
-        public void SetWindowSize(double width, double height)
-        {
-            _windowWidth = width;
-            _windowHeight = height;
-            pauseMenu.Layout(width, height); // размеры и раскладку ведёт подвид (T111f8sl16)
-            finalOverlay.Layout(width, height); // размеры и раскладку полосы итогов ведёт подвид (T111f8sl16)
-            screens.Layout(width, height); // размеры и раскладку ведёт подвид (T111f8j)
-            startGate.Layout(width, height);
-        }
-
-        /// <summary>Последняя голосовая фраза на паузе (S88, T82): пусто или null: пластина скрыта.
-        /// Пересылка подвиду VoicePhrasePill (T111f8sl34).</summary>
-        public void ShowVoicePhrase(string? phrase)
-            => voicePill.ShowPhrase(phrase);
-
-        /// <summary>Секунды до паузы на индикаторе позы остановки (S107, trial-dance-flow.md,
-        /// T110p): holdSec − heldSec с округлением вверх, минимум 1. Нечисловой аргумент или
-        /// не положительный holdSec дают 1. Пересылка подвиду StopPoseHoldView (T111f8sl24).</summary>
-        public static int StopPoseSecondsLeft(double heldSec, double holdSec)
-            => StopPoseHoldView.SecondsLeft(heldSec, holdSec);
-
-        /// <summary>Индикатор позы остановки (S107, T110p): visible — плашка с силуэтом и числом
-        /// секунд по центру игрового экрана, иначе скрыта; без анимации. Зовёт окно каждый тик
-        /// распознавания позы; пауза, отсчёт попытки, «Приготовиться», итоговая карточка,
-        /// ожидание начальной позы и показ зовут с visible=false. Флаги остаются свойствами
-        /// вида, текст и видимость ведёт подвид (T111f8sl24).</summary>
-        public void SetStopPoseHold(bool visible, int secondsLeft)
-        {
-            StopPoseHoldVisible = visible;
-            StopPoseHoldSeconds = secondsLeft;
-            stopPose.SetVisible(visible, secondsLeft);
-        }
-
-        /// <summary>
-        /// Отсчёт (S54): null или меньше 1 — скрыт; иначе цифра видна, при смене числа —
-        /// анимация масштаба 0.7 → 1.0 за 200 мс. Пересылка подвиду CountdownView
-        /// (T111f8sl24).
-        /// </summary>
-        public void ShowCountdown(int? seconds)
-            => countdown.ShowCountdown(seconds);
-
-        /// <summary>Карточка результатов (S55): title null — скрыта; иначе заголовок, число и статистика;
-        /// bigFontSize — размер крупного текста (по умолчанию 88, длинное пояснение — меньше).
-        /// С итогами показывается и прячется полоса внизу (S151, T110y4); видимость нижней
-        /// полосы HUD ведёт UpdateBottomVisibility. Пересылка подвиду FinalResultsView
-        /// (T111f8sl34).</summary>
-        public void ShowFinal(string? title, string? bigText, string? stats, double bigFontSize = 88)
-            => finalOverlay.Show(title, bigText, stats, bigFontSize);
 
         /// <summary>Колонка итога одного игрока в игре вдвоём (trial-duel, раздел 4 «Итог», T107d).</summary>
         public sealed class DuoFinalColumn
@@ -644,20 +495,5 @@ namespace PlayerTrial
         /// Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
         public void OpenPauseMainRow()
             => screens.OpenMainRow();
-
-        /// <summary>Скрыть все оверлеи: пауза снята, отсчёт скрыт, карточка скрыта, меню паузы,
-        /// экраны ракурсов паузы и ожидание начальной позы закрыты, режим показа выключен.</summary>
-        public void HideAllOverlays()
-        {
-            SetPaused(false);
-            ShowCountdown(null);
-            ShowPrepare(null);
-            ShowFinal(null, null, null);
-            SetStopPoseHold(false, 0); // индикатор позы не остаётся над меню паузы и итогом (S107, T110p)
-            SetPauseMenu(false);
-            ShowStartGate(false);
-            ClosePauseCameraScreens();
-            SetPreview(false);
-        }
     }
 }
