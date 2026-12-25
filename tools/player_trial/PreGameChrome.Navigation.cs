@@ -1,6 +1,8 @@
 // PreGameChrome.Navigation.cs — навигация: Show, GoBack, страницы, хлебные крошки.
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Navigation» в partial-класс, без изменения кода.
+// Чистые таблицы вынесены в отдельные типы (T111f8sl4): BandFrameScreens, BackRoutes,
+// ScreenTitles, BackButtonLabels.
 
 using System;
 using System.Collections.Generic;
@@ -65,25 +67,10 @@ namespace PlayerTrial
         /// записи, карточка записи, экраны профилей, обучение.</summary>
         public void Show(PreGameScreen screen, string? remeasureProfileId = null)
         {
-            // рамка первым действием (T110y1, T110y2): полоса снизу — для Menu, Styles,
-            // Record, Camera, Views, Profiles, Profile, ProfileEdit, ProfileColours, ProfileDelete;
-            // экраны сцены — T110y3b; с T110y3a — ещё Records, History, NextUp, Measures, Tutorial,
-            // PreviewOffer, PreviewDone; вход (и неоткрытая более заглушка, T110y3c) — без рамки
-            UseBandFrame(screen == PreGameScreen.Menu || screen == PreGameScreen.Styles
-                || screen == PreGameScreen.Record || screen == PreGameScreen.Camera
-                || screen == PreGameScreen.Views || screen == PreGameScreen.Profiles
-                || screen == PreGameScreen.Profile || screen == PreGameScreen.ProfileEdit
-                || screen == PreGameScreen.ProfileColours || screen == PreGameScreen.ProfileDelete
-                || screen == PreGameScreen.SceneCheck || screen == PreGameScreen.SceneParams
-                || screen == PreGameScreen.SceneSetup || screen == PreGameScreen.Scene3d
-                || screen == PreGameScreen.Settings
-                || screen == PreGameScreen.Records
-                || screen == PreGameScreen.History
-                || screen == PreGameScreen.NextUp
-                || screen == PreGameScreen.Measures
-                || screen == PreGameScreen.Tutorial
-                || screen == PreGameScreen.PreviewOffer
-                || screen == PreGameScreen.PreviewDone);
+            // рамка первым действием (T110y1, T110y2, T110y3a, T110y3b): перечень экранов
+            // рамки в BandFrameScreens (T111f8sl4); вход (и неоткрытая более заглушка,
+            // T110y3c) — без рамки
+            UseBandFrame(BandFrameScreens.Includes(screen));
             // вход в поддерево профилей с чужого экрана запоминает, куда ведёт «‹ Назад» (S67, S142);
             // возврат с входа в режиме перезаписи экран возврата не меняет: «Назад» ведёт туда,
             // откуда профили были открыты до перезаписи (S67)
@@ -260,59 +247,12 @@ namespace PlayerTrial
             SetBreadcrumbs();
             ScreenShown?.Invoke(screen); // окно ведёт модель по переходам экрана профиля (T103d2b)
         }
-        /// <summary>«‹ Назад» шапки (S142): текст уровня решает, куда вести, и там же «нет» головой.</summary>
+        /// <summary>«‹ Назад» шапки (S142): текст уровня решает, куда вести, и там же «нет» головой.
+        /// Таблица переходов в BackRoutes (T111f8sl4).</summary>
         public void GoBack()
         {
-            switch (CurrentScreen)
-            {
-                case PreGameScreen.Styles:
-                case PreGameScreen.SceneCheck: // общий выход шапки: как «Позже», без записи (T109t4)
-                case PreGameScreen.SceneParams: // «‹ Главное»: параметры открыты из меню (S117, T109t1)
-                case PreGameScreen.Settings: // «‹ Главное»: настройки открыты из меню (S2, T110ae3)
-                case PreGameScreen.SceneSetup: // выход без сохранения (S112, T109t2)
-                case PreGameScreen.Scene3d:
-                case PreGameScreen.Stub:
-                    Show(PreGameScreen.Menu);
-                    break;
-                case PreGameScreen.Records:
-                    Show(PreGameScreen.Styles);
-                    break;
-                case PreGameScreen.Record:
-                    LibraryRequested?.Invoke(); // «‹ Записи»: тот же путь, что прежняя кнопка «Назад» карточки
-                    break;
-                case PreGameScreen.Camera:
-                    CameraRowBack(); // из ряда второго ракурса — в основной, из основного на карточку (S146, T109zc2)
-                    break;
-                case PreGameScreen.Views:
-                    secondRowOpen = false; // «‹ Назад» с «Ракурсов эталона» ведёт в основной ряд (S146, T109zc2)
-                    Show(PreGameScreen.Camera);
-                    break;
-                case PreGameScreen.Tutorial:
-                    Show(PreGameScreen.Menu); // уход из обучения иначе, чем по шагам: не отмечается (S80)
-                    break;
-                case PreGameScreen.Profiles:
-                    ProfileClosed?.Invoke(); // «‹ Главное» и «нет» головой: туда, откуда открыты (S142)
-                    break;
-                case PreGameScreen.Profile:
-                    Show(PreGameScreen.Profiles); // «‹ Кто играет» (S147, T109ld)
-                    break;
-                case PreGameScreen.ProfileEdit:
-                    CancelEditor(); // «‹ Профиль», у создания со входа закрытие экранов (S147, T109ld)
-                    break;
-                case PreGameScreen.ProfileColours:
-                    Show(PreGameScreen.ProfileEdit); // выбор цвета возвращает на «Изменить» (S147)
-                    break;
-                case PreGameScreen.ProfileDelete:
-                case PreGameScreen.History:
-                case PreGameScreen.NextUp:
-                case PreGameScreen.Measures:
-                    Show(PreGameScreen.Profile); // «‹ Профиль» (S147, T109ld)
-                    break;
-                case PreGameScreen.PreviewOffer:
-                case PreGameScreen.PreviewDone:
-                    Show(PreGameScreen.Record); // «‹ Назад» шапки экранов показа ведёт на карточку (S106, T109o2; подпись T109lm)
-                    break;
-            }
+            BackRoutes.Run(CurrentScreen, screen => Show(screen), () => LibraryRequested?.Invoke(),
+                CameraRowBack, () => secondRowOpen = false, () => ProfileClosed?.Invoke(), CancelEditor);
         }
         /// <summary>Есть ли листаемый список на текущем экране (T110y2, S149; T110y3a): «Стиль»,
         /// «Ракурс», «Кто играет», «Записи», «История», «Что потренировать»; листаемому нужны
@@ -454,136 +394,13 @@ namespace PlayerTrial
             backButton.Visibility = CurrentScreen == PreGameScreen.Login || CurrentScreen == PreGameScreen.Menu
                 ? Visibility.Collapsed
                 : Visibility.Visible;
-            backButton.Content = GameStyle.MakeText(BackButtonText(), 15, GameStyle.Solid(GameStyle.TextColor));
-            switch (CurrentScreen)
-            {
-                case PreGameScreen.Login:
-                    breadcrumbs.Text = "Вход";
-                    break;
-                case PreGameScreen.Menu:
-                    breadcrumbs.Text = "Главное меню";
-                    break;
-                case PreGameScreen.Styles:
-                    breadcrumbs.Text = "Стиль";
-                    break;
-                case PreGameScreen.Records:
-                    breadcrumbs.Text = "Записи: " + RecordCatalog.GenreName(genreCode);
-                    break;
-                case PreGameScreen.Record:
-                    // заголовок карточки — название записи («Связка 1»), стиль называют «‹ Записи»
-                    // и строка состояния (S145, уточнение 18.12.2026; T109lm)
-                    breadcrumbs.Text = currentRecord == null
-                        ? "Записи"
-                        : RecordTitle(currentRecord);
-                    break;
-                case PreGameScreen.Camera:
-                    breadcrumbs.Text = "Ракурс"; // экран положений (S146, T109lc)
-                    break;
-                case PreGameScreen.Views:
-                    breadcrumbs.Text = "Ракурсы эталона"; // экран числа ракурсов (S146, T109zc2)
-                    break;
-                case PreGameScreen.Tutorial:
-                    breadcrumbs.Text = "Обучение";
-                    break;
-                case PreGameScreen.SceneCheck:
-                    breadcrumbs.Text = "Проверка сцены";
-                    break;
-                case PreGameScreen.SceneParams:
-                    breadcrumbs.Text = "Параметры сцены"; // S117, T109t1
-                    break;
-                case PreGameScreen.SceneSetup:
-                    breadcrumbs.Text = "Настройка сцены"; // S112, T109t2
-                    break;
-                case PreGameScreen.Scene3d:
-                    breadcrumbs.Text = "3D сцена"; // S118, T109t2
-                    break;
-                case PreGameScreen.Settings:
-                    breadcrumbs.Text = "Настройки"; // specs/player/trial-settings.md, S2, T110ae3
-                    break;
-                case PreGameScreen.Profiles:
-                    breadcrumbs.Text = "Кто играет"; // S147, T109ld
-                    break;
-                case PreGameScreen.Profile:
-                    breadcrumbs.Text = "Профиль";
-                    break;
-                case PreGameScreen.ProfileEdit:
-                    breadcrumbs.Text = "Изменить"; // S147, T109ld
-                    break;
-                case PreGameScreen.ProfileColours:
-                    breadcrumbs.Text = "Цвет";
-                    break;
-                case PreGameScreen.ProfileDelete:
-                    breadcrumbs.Text = "Удалить";
-                    break;
-                case PreGameScreen.History:
-                    breadcrumbs.Text = "История";
-                    break;
-                case PreGameScreen.NextUp:
-                    breadcrumbs.Text = "Что потренировать";
-                    break;
-                case PreGameScreen.Measures:
-                    breadcrumbs.Text = "Мерки";
-                    break;
-                case PreGameScreen.PreviewOffer:
-                    breadcrumbs.Text = "Показ"; // предложение показа (S106, T109o2)
-                    break;
-                case PreGameScreen.PreviewDone:
-                    breadcrumbs.Text = "Показ закончен"; // конец показа (S106, T109o2)
-                    break;
-                case PreGameScreen.Stub:
-                    breadcrumbs.Text = stubTitle;
-                    break;
-                default:
-                    breadcrumbs.Text = string.Empty;
-                    break;
-            }
-        }
-        /// <summary>Текст «‹ Назад» по уровню (S142, словарь меток): куда ведёт кнопка шапки.</summary>
-        private string BackButtonText()
-        {
-            switch (CurrentScreen)
-            {
-                case PreGameScreen.Styles:
-                case PreGameScreen.Tutorial:
-                case PreGameScreen.SceneCheck: // шапка общая на быстрой проверке (S114, T109t4)
-                case PreGameScreen.SceneParams: // параметры сцены открыты из главного меню (S117, T109t1)
-                case PreGameScreen.Settings: // настройки открыты из главного меню — экран первого уровня (S2, specs/player/trial-settings.md, T110ae4)
-                case PreGameScreen.SceneSetup:
-                case PreGameScreen.Scene3d:
-                case PreGameScreen.Stub:
-                    return "‹ Главное";
-                case PreGameScreen.Records:
-                    return "‹ Стили";
-                case PreGameScreen.Record:
-                    return "‹ Записи";
-                case PreGameScreen.Views:
-                    return "‹ Ракурс"; // «‹ Назад» с «Ракурсов эталона» ведёт на «Ракурс» (S146, T109zc2)
-                case PreGameScreen.Profiles:
-                    return ProfileReturnScreen == PreGameScreen.Menu
-                        ? "‹ Главное"
-                        : ProfileReturnScreen == PreGameScreen.Login ? "‹ Назад"
-                        : ProfileReturnScreen == PreGameScreen.Styles ? "‹ Стили" : "‹ Записи";
-                case PreGameScreen.Profile:
-                    return "‹ Кто играет"; // S147, T109ld
-                case PreGameScreen.ProfileEdit:
-                    if (editBackCloses)
-                    {
-                        return "‹ Назад"; // создание со входа: закрытие экранов профилей (S67, T107c3)
-                    }
-
-                    return editBack == PreGameScreen.Profiles ? "‹ Кто играет" : "‹ Профиль";
-                case PreGameScreen.ProfileColours:
-                case PreGameScreen.ProfileDelete:
-                case PreGameScreen.History:
-                case PreGameScreen.NextUp:
-                case PreGameScreen.Measures:
-                    return "‹ Профиль"; // S147, T109ld
-                case PreGameScreen.PreviewOffer:
-                case PreGameScreen.PreviewDone:
-                    return "‹ Назад"; // ведёт на карточку записи, подпись без уровня (S106, 19.12.2026; T109lm)
-                default:
-                    return "‹ Назад";
-            }
+            backButton.Content = GameStyle.MakeText(
+                BackButtonLabels.For(CurrentScreen, ProfileReturnScreen, editBack, editBackCloses),
+                15, GameStyle.Solid(GameStyle.TextColor));
+            // заголовок по экрану: чистая таблица ScreenTitles (T111f8sl4); название записи
+            // карточки даёт RecordTitle (S145, уточнение 18.12.2026; T109lm)
+            breadcrumbs.Text = ScreenTitles.For(CurrentScreen, stubTitle, genreCode,
+                currentRecord == null ? null : RecordTitle(currentRecord));
         }
     }
 }
