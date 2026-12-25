@@ -46,6 +46,7 @@ namespace PlayerTrial
         ScreenPlane? ISceneSetupHost.SceneSetupActing { get => sceneSetupActing; set => sceneSetupActing = value; }
         ScreenPlane? ISceneSetupHost.SceneSetupSolved { get => sceneSetupSolved; set => sceneSetupSolved = value; }
         double ISceneSetupHost.SceneSetupLastMeanM { get => sceneSetupLastMeanM; set => sceneSetupLastMeanM = value; }
+        double ISceneSetupHost.SceneSetupLastDeviationM => sceneSetupLastDeviationM; // пишет решатель, фича читает (T111f4d, часть b2)
         double ISceneSetupHost.SceneSetupCenterX { get => sceneSetupCenterX; set => sceneSetupCenterX = value; }
         double ISceneSetupHost.SceneSetupCenterZ { get => sceneSetupCenterZ; set => sceneSetupCenterZ = value; }
         List<(double X, double Z)> ISceneSetupHost.SceneSetupCenterSamples => sceneSetupCenterSamples;
@@ -58,8 +59,10 @@ namespace PlayerTrial
         int ISceneSetupHost.SetupMaxRounds => SetupMaxRounds;
         double ISceneSetupHost.AccuracyLowNodDelaySec => AccuracyLowNodDelaySec;
         double ISceneSetupHost.SceneSetupDoneSec => SceneSetupDoneSec;
+        double ISceneSetupHost.SceneSetupPauseSec => SceneSetupPauseSec;
         string ISceneSetupHost.SceneSetupHintDiagonal => SceneSetupHintDiagonal;
         string ISceneSetupHost.SceneSetupHintReady => SceneSetupHintReady;
+        string ISceneSetupHost.SceneSetupHintRetry => SceneSetupHintRetry;
 
         // --- Пересылки области настройки сцены (шаблон, шаг 5): тела — в SceneSetupFeature;
         // пересылка снимается, когда вызывающая область сама становится фичей. ---

@@ -7,7 +7,8 @@
 // SceneSetup.Requested целятся в шаг Diagonal (настройка открывается с него).
 // На Diagonal, Ready, Retry и Done команды Cancel строки не имеют. Часть b1: часы
 // настройки подают Elapsed (выдержка места, конец паузы круга, автоуход итога), шаг
-// экрана меняет действие строки; решатель меняет шаг внутри фичи, как сегодня (b2).
+// экрана меняет действие строки. Часть b2: решатель полной настройки подаёт SceneSolved
+// с исходом в TargetId, пять строк шага Points с условиями ведут к действиям шага-цели.
 
 namespace DanceLab.Core.Flow
 {
@@ -15,8 +16,8 @@ namespace DanceLab.Core.Flow
 
     /// <summary>Часть таблицы: строки Press семейства Scene (сцена) в виде
     /// «экран или шаг → (ключ строки → варианты строк)»: Menu 3 клетки, SceneCheck 2,
-    /// SceneParams 8, строки шагов SceneSetup 16 вариантов на семи шагах; целей
-    /// по именам 18 (SceneSetup.Requested на трёх экранах, остальные без повторов).</summary>
+    /// SceneParams 8, строки шагов SceneSetup 21 вариант на семи шагах; целей
+    /// по именам 22 (SceneSetup.Requested на трёх экранах, остальные без повторов).</summary>
     public static partial class PlayerFlow
     {
         /// <summary>Строки Press семейства Scene: кнопки проверки сцены, параметров,
@@ -56,7 +57,13 @@ namespace DanceLab.Core.Flow
             AddStepRow(rows, SceneSetupStep("Place"),
                 StepCell(CommandKind.Elapsed, null, (null, SceneSetupStep("Points"), Targets.SceneSetupPoints)));
             AddStepRow(rows, SceneSetupStep("Points"),
-                StepCell(CommandKind.Elapsed, null, (PreGameGuards.SceneSetupPauseOver, SceneSetupStep("Place"), Targets.SceneSetupSecondRound)));
+                StepCell(CommandKind.Elapsed, null, (PreGameGuards.SceneSetupPauseOver, SceneSetupStep("Place"), Targets.SceneSetupSecondRound)),
+                StepCell(CommandKind.SceneSolved, null,
+                    (PreGameGuards.SceneSolvedRetry, SceneSetupStep("Retry"), Targets.SceneSetupRetry),
+                    (PreGameGuards.SceneSolvedPlace, SceneSetupStep("Place"), Targets.SceneSetupPlace),
+                    (PreGameGuards.SceneSolvedSaved, SceneSetupStep("Done"), Targets.SceneSetupDone),
+                    (PreGameGuards.SceneSolvedSecondRound, SceneSetupStep("Points"), Targets.SceneSetupRoundPause),
+                    (PreGameGuards.SceneSolvedAccuracyLow, SceneSetupStep("AccuracyLow"), Targets.SceneSetupAccuracyLow)));
             AddStepRow(rows, SceneSetupStep("Retry"),
                 StepCell(CommandKind.Confirm, null, (null, SceneSetupStep("Points"), Targets.SceneSetupPoints)),
                 StepCell(CommandKind.Press, Targets.SceneSetupRetry, (null, SceneSetupStep("Points"), Targets.SceneSetupPoints)));

@@ -61,6 +61,22 @@ namespace DanceLab.Core.Flow
         /// (T111f4d, строки шагов настройки сцены).</summary>
         public const string SceneSetupPoints = "SceneSetup.Points";
 
+        /// <summary>Действие строки SceneSolved шага Points: шаг места следующего места
+        /// круга (T111f4d, часть b2).</summary>
+        public const string SceneSetupPlace = "SceneSetup.Place";
+
+        /// <summary>Действие строки SceneSolved шага Points: конец круга в допуске,
+        /// шаг итога настройки (T111f4d, часть b2).</summary>
+        public const string SceneSetupDone = "SceneSetup.Done";
+
+        /// <summary>Действие строки SceneSolved шага Points: конец круга вне допуска,
+        /// круг не последний — пауза круга на том же шаге (T111f4d, часть b2).</summary>
+        public const string SceneSetupRoundPause = "SceneSetup.RoundPause";
+
+        /// <summary>Действие строки SceneSolved шага Points: конец круга вне допуска,
+        /// круг последний — шаг низкой точности (T111f4d, часть b2).</summary>
+        public const string SceneSetupAccuracyLow = "SceneSetup.AccuracyLow";
+
         /// <summary>«Повторить настройку» при низкой точности.</summary>
         public const string SceneSetupRestart = "SceneSetup.Restart";
 

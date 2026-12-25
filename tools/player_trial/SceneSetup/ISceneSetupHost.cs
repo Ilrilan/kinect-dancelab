@@ -40,6 +40,7 @@ namespace PlayerTrial
         ScreenPlane? SceneSetupActing { get; set; }
         ScreenPlane? SceneSetupSolved { get; set; }
         double SceneSetupLastMeanM { get; set; }
+        double SceneSetupLastDeviationM { get; } // отклонение последнего не сошедшегося решателя (T111f4d, часть b2): пишет Solver, фича читает
         double SceneSetupCenterX { get; set; }
         double SceneSetupCenterZ { get; set; }
         List<(double X, double Z)> SceneSetupCenterSamples { get; }
@@ -54,7 +55,9 @@ namespace PlayerTrial
         int SetupMaxRounds { get; }
         double AccuracyLowNodDelaySec { get; }
         double SceneSetupDoneSec { get; }
+        double SceneSetupPauseSec { get; }
         string SceneSetupHintDiagonal { get; }
         string SceneSetupHintReady { get; }
+        string SceneSetupHintRetry { get; }
     }
 }

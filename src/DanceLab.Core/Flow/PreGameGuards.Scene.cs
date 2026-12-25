@@ -16,5 +16,26 @@ namespace DanceLab.Core.Flow
         /// <summary>Elapsed на шаге Points настройки сцены (T111f4d): пауза круга назначена
         /// и часы настройки дошли до её конца.</summary>
         public const string SceneSetupPauseOver = "SceneSetupPauseOver";
+
+        /// <summary>SceneSolved на шаге Points настройки сцены (T111f4d, часть b2): решатель
+        /// не сошёлся, показы места не считаются. Условия читают исход из TargetId события
+        /// SceneSolved; строка ведёт на свой шаг и своё действие.</summary>
+        public const string SceneSolvedRetry = "SceneSolvedRetry";
+
+        /// <summary>SceneSolved на шаге Points (T111f4d, часть b2): место решено,
+        /// в круге есть следующее.</summary>
+        public const string SceneSolvedPlace = "SceneSolvedPlace";
+
+        /// <summary>SceneSolved на шаге Points (T111f4d, часть b2): конец круга в допуске,
+        /// сцена записана.</summary>
+        public const string SceneSolvedSaved = "SceneSolvedSaved";
+
+        /// <summary>SceneSolved на шаге Points (T111f4d, часть b2): конец круга вне допуска,
+        /// круг не последний — пауза круга.</summary>
+        public const string SceneSolvedSecondRound = "SceneSolvedSecondRound";
+
+        /// <summary>SceneSolved на шаге Points (T111f4d, часть b2): конец круга вне допуска,
+        /// круг последний.</summary>
+        public const string SceneSolvedAccuracyLow = "SceneSolvedAccuracyLow";
     }
 }

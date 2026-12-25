@@ -40,5 +40,11 @@ namespace DanceLab.View.Tests
             Note("SceneSetupPauseOver");
             return false;
         }
+
+        public void BeginSceneSetupRetry() => Note("BeginSceneSetupRetry"); // T111f4d (часть b2): действия строк SceneSolved шага Points
+        public void BeginNextSceneSetupPlace() => Note("BeginNextSceneSetupPlace");
+        public void ShowSceneSetupSolved() => Note("ShowSceneSetupSolved");
+        public void StartRoundPause() => Note("StartRoundPause");
+        public void BeginSceneSetupAccuracyLow() => Note("BeginSceneSetupAccuracyLow");
     }
 }

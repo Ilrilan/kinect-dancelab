@@ -58,6 +58,15 @@ namespace PlayerTrial
         /// <summary>До каких часов настройки показывается «Принято» (S112, на глаз: 1,2 с).</summary>
         private double sceneSetupAcceptedUntil = -1.0;
 
+        // Имена исходов решателя полной настройки (T111f4d, часть b2): решатель подаёт их в
+        // TargetId события SceneSolved, условия строк шага Points их читают
+        // (PreGameGuards.SceneSolved*), строка ведёт шаг к действию.
+        internal const string SolvedRetry = "Retry";
+        internal const string SolvedPlace = "Place";
+        internal const string SolvedSaved = "Saved";
+        internal const string SolvedSecondRound = "SecondRound";
+        internal const string SolvedAccuracyLow = "AccuracyLow";
+
         internal SceneSetupFeature(ISceneSetupHost host, ISceneSetupView preGame, SessionJournal? journal,
             SceneSetupShowAccept sceneSetupAccept, ISceneCheckActions sceneCheck, IPreGameFlow flow)
         {
@@ -111,6 +120,7 @@ namespace PlayerTrial
         private ScreenPlane? sceneSetupActing { get => host.SceneSetupActing; set => host.SceneSetupActing = value; }
         private ScreenPlane? sceneSetupSolved { get => host.SceneSetupSolved; set => host.SceneSetupSolved = value; }
         private double sceneSetupLastMeanM { get => host.SceneSetupLastMeanM; set => host.SceneSetupLastMeanM = value; }
+        private double sceneSetupLastDeviationM => host.SceneSetupLastDeviationM; // только чтение: пишет решатель (T111f4d, часть b2)
         private double sceneSetupCenterX { get => host.SceneSetupCenterX; set => host.SceneSetupCenterX = value; }
         private double sceneSetupCenterZ { get => host.SceneSetupCenterZ; set => host.SceneSetupCenterZ = value; }
         private List<(double X, double Z)> sceneSetupCenterSamples => host.SceneSetupCenterSamples;
@@ -125,8 +135,10 @@ namespace PlayerTrial
         private int SetupMaxRounds => host.SetupMaxRounds;
         private double AccuracyLowNodDelaySec => host.AccuracyLowNodDelaySec;
         private double SceneSetupDoneSec => host.SceneSetupDoneSec;
+        private double SceneSetupPauseSec => host.SceneSetupPauseSec;
         private string SceneSetupHintDiagonal => host.SceneSetupHintDiagonal;
         private string SceneSetupHintReady => host.SceneSetupHintReady;
+        private string SceneSetupHintRetry => host.SceneSetupHintRetry;
 
         // === Методы области настройки сцены: перенесены из MainWindow.SceneSetup.cs слово в слово (T111f5b). ===
         /// <summary>Полная настройка открыта с шага диагонали (S112, T109t2): прежняя ступень
@@ -567,6 +579,70 @@ namespace PlayerTrial
             sceneSetupPauseUntil = -1.0;
             sceneSetupRound++;
             BeginSceneSetupPlace(SceneSetupPlace.Center);
+        }
+
+        // --- Шаги после исхода решателя (T111f4d, часть b2): решатель подаёт SceneSolved
+        // с исходом, действия строк шага Points зовут эти методы — тексты и значения те же,
+        // что решатель писал прежде. ---
+
+        /// <summary>Шаг повтора после неудачи решателя (S113, T110s2): стадия Retry,
+        /// подсказка, счётчик с нуля, пустые строки полосы и хода, статус с отклонением
+        /// последнего не сошедшегося решателя (sceneSetupLastDeviationM).</summary>
+        internal void BeginSceneSetupRetry()
+        {
+            sceneSetupStage = SceneSetupStage.Retry;
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
+            preGame.SetSceneSetupHint(SceneSetupHintRetry);
+            preGame.SetSceneSetupCounter(0, SceneSetupTargets.Length);
+            preGame.SetSceneSetupPassLine(string.Empty);
+            preGame.SetSceneSetupHold(0.0);
+            preGame.SetSceneSetupResult(string.Empty);
+            preGame.SetSceneSetupStatus("Кивните: показать точки ещё раз\nОтклонение "
+                + (double.IsNaN(sceneSetupLastDeviationM) ? 0.0 : sceneSetupLastDeviationM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
+        }
+
+        /// <summary>Шаг места следующего места круга (S113, T110af3b): порядок внутри
+        /// круга — центр, лево, право.</summary>
+        internal void BeginNextSceneSetupPlace()
+        {
+            BeginSceneSetupPlace(sceneSetupPlace == SceneSetupPlace.Center
+                ? SceneSetupPlace.Left
+                : SceneSetupPlace.Right);
+        }
+
+        /// <summary>Шаг итога после сохранения сцены (S126, T110ac): «Сцена настроена»
+        /// со средним смещением последнего круга (sceneSetupLastMeanM).</summary>
+        internal void ShowSceneSetupSolved()
+        {
+            ShowSceneSetupDone("Сцена настроена",
+                "Среднее смещение "
+                + (sceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
+        }
+
+        /// <summary>Пауза круга (S113, T110af3b): строка результата «Поправка внесена…»
+        /// и конец паузы на часах настройки; после паузы — место центра второго круга.</summary>
+        internal void StartRoundPause()
+        {
+            preGame.SetSceneSetupResult("Поправка внесена. Среднее смещение "
+                + (sceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
+                + " см. Пройдите круг ещё раз: центр, влево, вправо");
+            sceneSetupPauseUntil = sceneSetupClock + SceneSetupPauseSec; // после паузы — Place(Center) второго круга
+        }
+
+        /// <summary>Шаг «Точность низка» после последнего круга вне допуска (S130,
+        /// T110af3b): задержка кива ведётся от открытия шага, поле содержания — только
+        /// «Точность низка» и инструкция.</summary>
+        internal void BeginSceneSetupAccuracyLow()
+        {
+            sceneSetupAccuracyLowOpenedAt = sceneSetupClock; // задержка кива без цели ведётся от открытия шага (S130, T110af3b)
+            sceneSetupStage = SceneSetupStage.AccuracyLow;
+            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+            preGame.SetSceneSetupHint(string.Empty); // поле содержания — только «Точность низка» и инструкция (S130, снимок T110af3c)
+            preGame.SetSceneSetupPassLine(string.Empty);
+            preGame.SetSceneSetupHold(0.0);
+            preGame.SetSceneSetupResult("Точность низка ("
+                + (sceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см)");
+            preGame.SetSceneSetupStatus("Кивните: повторить настройку\nПокачайте головой: сохранить как есть");
         }
 
         /// <summary>

@@ -34,6 +34,11 @@ namespace PlayerTrial
 {
     internal sealed partial class MainWindow : Window
     {
+        /// <summary>Отклонение последнего не сошедшегося решателя, м (T111f4d, часть b2):
+        /// пишет SolveSceneSetup рядом с sceneSetupLastMeanM, читает фича настройки через
+        /// ISceneSetupHost для статуса шага повтора; решателя нет — NaN.</summary>
+        private double sceneSetupLastDeviationM = double.NaN;
+
 
         /// <summary>Гейт покрытия (T14/P0.4): валидных костей в сравнении не меньше MinCoverageBones.</summary>
         private bool CoverageOk(TrialComparison comparison) => trialParams.CoverageOk(comparison);
@@ -46,12 +51,13 @@ namespace PlayerTrial
 
         /// <summary>Место завершено пятью показами (S113, T110s2; круги и места T110af3b):
         /// решатель по показам всех принятых мест с начальным приближением — экран,
-        /// действовавший в этом месте. Не сошёлся — «Не получилось…», показы этого места
-        /// сбрасываются, показы прежних мест остаются. Сошёлся — поправка внесена; место не
-        /// последнее в круге — шаг места следующего; место Right — конец круга: среднее
-        /// смещение места по решённому экрану в допуске — «Сцена настроена» с сохранением,
-        /// после первого круга пауза и второй круг с места центра, после второго —
-        /// «Точность низка».</summary>
+        /// действовавший в этом месте. Т111f4d, часть b2: решатель считает результат, пишет
+        /// данные (показы не сошедшегося места, среднее, центр настройки, запись сцены) и
+        /// подаёт SceneSolved с исходом в TargetId; шаг экрана переводит действие строки
+        /// (PreGameFlow.PreGame.Scene, шаг Points): не сошёлся — Retry (отклонение —
+        /// sceneSetupLastDeviationM), место не последнее — Place, конец круга в допуске —
+        /// Saved (сцена записана здесь), конец круга вне допуска — SecondRound или
+        /// AccuracyLow.</summary>
         private void SolveSceneSetup()
         {
             var diagonal = sceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn;
@@ -89,15 +95,8 @@ namespace PlayerTrial
                 sceneSetupAims.RemoveRange(sceneSetupAims.Count - sceneSetupPassAims.Count, sceneSetupPassAims.Count);
                 sceneSetupPassAims.Clear();
                 sceneSetupCenterSamples.Clear(); // показы места сброшены — пробы центра тоже (T110af3b)
-                sceneSetupStage = SceneSetupStage.Retry;
-                preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
-                preGame.SetSceneSetupHint(SceneSetupHintRetry);
-                preGame.SetSceneSetupCounter(0, SceneSetupTargets.Length);
-                preGame.SetSceneSetupPassLine(string.Empty);
-                preGame.SetSceneSetupHold(0.0);
-                preGame.SetSceneSetupResult(string.Empty);
-                preGame.SetSceneSetupStatus("Кивните: показать точки ещё раз\nОтклонение "
-                    + (double.IsNaN(deviationM) ? 0.0 : deviationM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
+                sceneSetupLastDeviationM = deviationM; // статус шага повтора читает фича (T111f4d, часть b2)
+                preGameFlow.Emit(CommandKind.SceneSolved, SceneSetupFeature.SolvedRetry); // шаг повтора ведёт действие строки
                 return;
             }
 
@@ -146,9 +145,7 @@ namespace PlayerTrial
             {
                 // место не последнее в круге (S113, T110af3b): следующий шаг места,
                 // порядок внутри круга — центр, лево, право
-                BeginSceneSetupPlace(sceneSetupPlace == SceneSetupPlace.Center
-                    ? SceneSetupPlace.Left
-                    : SceneSetupPlace.Right);
+                preGameFlow.Emit(CommandKind.SceneSolved, SceneSetupFeature.SolvedPlace); // шаг места ведёт действие строки
                 return;
             }
 
@@ -160,30 +157,17 @@ namespace PlayerTrial
                     .WithScreen(result.Plane, DateTime.UtcNow)
                     .WithCheck(mean, DateTime.UtcNow);
                 SaveScene();
-                ShowSceneSetupDone("Сцена настроена",
-                    "Среднее смещение "
-                    + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
+                preGameFlow.Emit(CommandKind.SceneSolved, SceneSetupFeature.SolvedSaved); // шаг итога ведёт действие строки
                 return;
             }
 
             if (sceneSetupRound < SetupMaxRounds)
             {
-                preGame.SetSceneSetupResult("Поправка внесена. Среднее смещение "
-                    + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
-                    + " см. Пройдите круг ещё раз: центр, влево, вправо");
-                sceneSetupPauseUntil = sceneSetupClock + SceneSetupPauseSec; // после паузы — Place(Center) второго круга
+                preGameFlow.Emit(CommandKind.SceneSolved, SceneSetupFeature.SolvedSecondRound); // паузу круга ведёт действие строки
                 return;
             }
 
-            sceneSetupAccuracyLowOpenedAt = sceneSetupClock; // задержка кива без цели ведётся от открытия шага (S130, T110af3b)
-            sceneSetupStage = SceneSetupStage.AccuracyLow;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
-            preGame.SetSceneSetupHint(string.Empty); // поле содержания — только «Точность низка» и инструкция (S130, снимок T110af3c)
-            preGame.SetSceneSetupPassLine(string.Empty);
-            preGame.SetSceneSetupHold(0.0);
-            preGame.SetSceneSetupResult("Точность низка ("
-                + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см)");
-            preGame.SetSceneSetupStatus("Кивните: повторить настройку\nПокачайте головой: сохранить как есть");
+            preGameFlow.Emit(CommandKind.SceneSolved, SceneSetupFeature.SolvedAccuracyLow); // шаг низкой точности ведёт действие строки
         }
 
 

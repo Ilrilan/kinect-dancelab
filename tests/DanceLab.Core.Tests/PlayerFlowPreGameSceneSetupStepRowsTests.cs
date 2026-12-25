@@ -119,14 +119,15 @@ namespace DanceLab.Core.Tests
 
         /// <summary>(6) На шагах Place и Points копия строки экрана на месте (Back и
         /// общий Profile.Open) рядом со строками шагов; строка Elapsed шагов — в
-        /// PlayerFlowPreGameSceneSetupEventRowsTests (часть b1).</summary>
+        /// PlayerFlowPreGameSceneSetupEventRowsTests (часть b1); строка SceneSolved
+        /// шага Points — в PlayerFlowPreGameSceneSetupSolvedRowsTests (часть b2).</summary>
         [Fact]
         public void PlaceAndPoints_KeepScreenRowCopy()
         {
             foreach (var step in new[] { "Place", "Points" })
             {
                 var row = PlayerFlow.Table[Step(step)];
-                Assert.Equal(3, row.Count);
+                Assert.Equal(step == "Points" ? 4 : 3, row.Count); // Points: плюс клетка SceneSolved (часть b2)
                 Assert.True(row.ContainsKey(new FlowKey(CommandKind.Back, null)));
                 Assert.True(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.ProfileOpen)));
                 Assert.True(row.ContainsKey(new FlowKey(CommandKind.Elapsed, null)));

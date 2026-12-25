@@ -55,7 +55,7 @@ namespace DanceLab.Core.Tests
             [(PreGameScreen.SceneSetup, "Diagonal")] = new[] { CommandKind.Confirm, CommandKind.Back },
             [(PreGameScreen.SceneSetup, "Ready")] = new[] { CommandKind.Confirm, CommandKind.Back },
             [(PreGameScreen.SceneSetup, "Place")] = new[] { CommandKind.Back, CommandKind.Elapsed },
-            [(PreGameScreen.SceneSetup, "Points")] = new[] { CommandKind.Back, CommandKind.Elapsed },
+            [(PreGameScreen.SceneSetup, "Points")] = new[] { CommandKind.Back, CommandKind.Elapsed, CommandKind.SceneSolved }, // T111f4d, часть b2: клетка SceneSolved
             [(PreGameScreen.SceneSetup, "Retry")] = new[] { CommandKind.Confirm, CommandKind.Back },
             [(PreGameScreen.SceneSetup, "AccuracyLow")] = new[] { CommandKind.Confirm, CommandKind.Cancel, CommandKind.Back },
             [(PreGameScreen.SceneSetup, "Done")] = new[] { CommandKind.Confirm, CommandKind.Back, CommandKind.Elapsed },

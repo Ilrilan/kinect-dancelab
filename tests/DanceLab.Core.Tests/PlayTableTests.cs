@@ -378,7 +378,9 @@ namespace DanceLab.Core.Tests
         /// PlayGuards: три семейства рестарта и старта (B2), шесть плей/паузы (B1, B3)
         /// AccuracyLowNodAllowed, T111f4d (часть b1 добавила SceneSetupPauseOver),
         /// T111f4h (PreviewOfferWanted), T111f4f — условия шагов обучения TutorialDue,
-        /// SceneCheckNoScreen, SceneCheckWanted.</summary>
+        /// SceneCheckNoScreen, SceneCheckWanted; T111f4d (часть b2): SceneSolvedRetry,
+        /// SceneSolvedPlace, SceneSolvedSaved, SceneSolvedSecondRound,
+        /// SceneSolvedAccuracyLow.</summary>
         [Fact]
         public void Guards_NamedByStageB()
         {
@@ -403,6 +405,11 @@ namespace DanceLab.Core.Tests
                     PreGameGuards.SceneCheckWanted,
                     PreGameGuards.SceneSetupPauseOver,
                     PreGameGuards.PreviewOfferWanted,
+                    PreGameGuards.SceneSolvedRetry,
+                    PreGameGuards.SceneSolvedPlace,
+                    PreGameGuards.SceneSolvedSaved,
+                    PreGameGuards.SceneSolvedSecondRound,
+                    PreGameGuards.SceneSolvedAccuracyLow,
                 },
                 new HashSet<string>(PlayerFlow.Guards));
         }

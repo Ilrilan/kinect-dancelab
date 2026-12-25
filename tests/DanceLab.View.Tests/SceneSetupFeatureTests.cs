@@ -583,8 +583,10 @@ namespace DanceLab.View.Tests
             public int SetupMaxRounds => 2;
             public double AccuracyLowNodDelaySec => 1.5;
             public double SceneSetupDoneSec => 4.0;
+            public double SceneSetupPauseSec => 4.0;
             public string SceneSetupHintDiagonal => "Выберите диагональ телевизора";
             public string SceneSetupHintReady => "Встаньте на своё место, лицом к телевизору. Показы делаются три раза: отсюда, затем на шаг влево и на шаг вправо.";
+            public string SceneSetupHintRetry => "Не получилось, покажите на точки ещё раз";
             public string SceneSetupPlaceTitleLeft => "Сместитесь на шаг влево";
             public string SceneSetupPlaceTitleRight => "Сместитесь на шаг вправо";
             public string SceneSetupPlaceTitleCenter => "Вернитесь в центр";
@@ -638,6 +640,8 @@ namespace DanceLab.View.Tests
             public ScreenPlane? SceneSetupSolved { get; set; }
 
             public double SceneSetupLastMeanM { get; set; } = double.NaN;
+
+            public double SceneSetupLastDeviationM => double.NaN; // решатель в тестах подставной, отклонения нет (T111f4d, часть b2)
 
             public double SceneSetupCenterX { get; set; } = double.NaN;
 
