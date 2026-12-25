@@ -27,7 +27,7 @@ namespace PlayerTrial
     /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
     /// вложенных типов окна), остальные члены окна — через IAttemptHost. Контролы вида фиче
     /// не передаются (T111f5e, правило 9 шаблона): весь показ — через IAttemptView.</summary>
-    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner, IAttemptStopPoseHost, IAttemptStartGateHost, IAttemptLiveHost, IAttemptHudHost, IAttemptCommandsHost
+    internal sealed class AttemptFeature : IAttemptActions
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -47,6 +47,7 @@ namespace PlayerTrial
         private readonly AttemptLiveRun liveRun; // живой тик и тело игрока (T111f8af3): владелец показа тела UserBodyDisplay (T111f8sl15)
         private readonly AttemptHudOps hudOps; // надписи экрана (T111f8af3): табло отладки и паузы, игровой экран, строка ног
         private readonly AttemptFlowCommands commands; // команды автомата (T111f8af4): явные реализации IAttemptActions — сущность
+        private readonly AttemptStageOps stageOps; // входы попытки (T111f8af5): StagePlay, StartAttempt, RestartFromEnd, PauseByStopPose — сущность
         private readonly DispatcherTimer countdownTimer;
         private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
         private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ход танца в ответ (правило 9, T111f5b3-2)
@@ -57,43 +58,10 @@ namespace PlayerTrial
 
         // --- члены окна вне области, которые перенесённые тела зовут по именам: чтение и запись
         // через поверхность, имена сохранены — перенесённые тела не менялись (как в TutorialFeature) ---
-        private UiMode uiMode => host.UiMode;
-        private Stage stage => host.Stage;
-        private PlayerSession? session => host.Session;
-        private Options opts => host.Opts;
-        private CanonicalTrack? track => host.Track;
         private bool mediaOk => carrierState.MediaOk;
-        private bool media2Ok => carrierState.Media2Ok;
-        private bool videoOk => carrierState.VideoOk;
         private int countdownRemaining { get => state.CountdownRemaining; set => state.CountdownRemaining = value; }
         private bool musicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
-        private double speedFactor => carrierState.SpeedFactor;
-        private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
-        private string? currentMusicFile => carrierState.CurrentMusicFile;
-        private string? speedSoundFile => carrierState.SpeedSoundFile;
-        private bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; }
-        private double speedSoundStep => carrierState.SpeedSoundStep;
-        private DateTime speedSoundAppliedUtc { set => carrierState.SpeedSoundAppliedUtc = value; }
-        private string? speedSoundPendingSource { set => carrierState.SpeedSoundPendingSource = value; }
-        private IAttemptClock musicTailClock => host.MusicTailClock;
-        private IAttemptClock fallbackClock => host.FallbackClock;
-        private int countdownIndex => host.CountdownIndex;
-        private string? currentCamera => Views.CurrentCamera;
-        private int viewCount => Views.ViewCount;
-        private string secondViewCamera => Views.SecondViewCamera;
-        private TrialParams trialParams => host.TrialParams;
-        private IAttemptDemoInput demoInput => host.DemoInput; // суррогаты регрессий и снимков: чтение через узкий контракт (T111f8sl37); пишут регрессии и снимки через окно
-        private bool DuoAttemptOn() => host.DuoAttemptOn();
         private bool CoverageOk(TrialComparison comparison) => host.CoverageOk(comparison);
-        private void RestartDiag(string who, string extra) => host.RestartDiag(who, extra);
-        private string Pos() => Media.Pos();
-        private double ClockSeconds() => host.ClockSeconds();
-        private void EndPreview(bool done, double sec) => Media.EndPreview(done, sec);
-        private void AppendAttemptsForAll(bool done, double sec) => History.AppendAttemptsForAll(done, sec);
-        private string AttemptPlayersText() => host.AttemptPlayersText();
-        private void BackToLibrary() => Card.BackToLibrary();
-        private void SetStatus(string text) => Card.SetStatus(text);
-        private void StartDuoAttempt() => host.StartDuoAttempt();
 
         // --- состояние области (перенесено из MainWindow.cs: строки полей одной области удалены
         // из главного файла окна; поле переезжает, если его пользователи — только файлы этой
@@ -166,8 +134,6 @@ namespace PlayerTrial
             this.playerPicker = playerPicker;
             this.soloBody = soloBody;
             this.duoPlayers = duoPlayers;
-            stopPoseOps = new AttemptStopPoseOps(stopPoseTrackers, stopPoseParams, this, game); // логика позы остановки (T111f8af1): владелец StopPoseWatcher (T111f8c) — сущность
-            startGateOps = new AttemptStartGateOps(CoverageOk, this, game); // логика ожидания начальной позы (T111f8af2): владелец StartGateWatcher (T111f8h) — сущность
             this.countdownTimer = countdownTimer;
             this.cardFactory = card;
             this.mediaFactory = mediaActions;
@@ -176,15 +142,27 @@ namespace PlayerTrial
             this.viewsFactory = views;
             this.sceneFactory = scene;
             flags = new AttemptFlags(flow, carrierState); // читальщик признаков хода над поверхностью хода и данным носителя (C1c-1, C1c-2)
-            playback = new AttemptPlayback(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, this); // управление воспроизведением (T111f8w)
-            restart = new AttemptRestart(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, this); // отсчёт и рестарт (T111f8x2)
+            var ownerHost = new AttemptOwnerHost(host, restartState, carrierState, state, soloBody, card, mediaActions, history, views, // держатель поверхностей владельца (T111f8af5); лямбды читают поля фичи в момент вызова
+                viaStartGate => RestartFromZeroCore(viaStartGate), fromStep => restart!.Restart(fromStep), // поле присвоится ниже; лямбда читает его в момент вызова
+                () => ClosePauseCameraScreensCore(), () => ShowFinalOverlayByMode(), () => HideFinalOverlayCore(),
+                open => SetPauseMenuCore(open), () => UpdatePlayButton(), () => StartGateWanted(), () => TogglePlay(),
+                () => ResetStopPoseTrackers(), () => ResetStartGateHold());
+            var opsHost = new AttemptOpsHost(host, state, flags, carrierState, host.DemoInput, duoPlayers, soloBody, journal, countdownTimer, flow, mediaActions, login, // держатель поверхностей сущностей (T111f8af5)
+                () => playback!.PauseFromStopPose(), viaStartGate => RestartFromZeroCore(viaStartGate), open => SetPauseMenuCore(open), // поле присвоится ниже; лямбда читает его в момент вызова
+                () => HideFinalOverlayCore(), () => ResetStopPoseTrackers(), () => ResetStartGateHold(),
+                () => ClosePauseCameraScreensCore(), () => StartGateWanted(), () => StartHeld(), () => Start());
+            stopPoseOps = new AttemptStopPoseOps(stopPoseTrackers, stopPoseParams, opsHost, game); // логика позы остановки (T111f8af1): владелец StopPoseWatcher (T111f8c) — сущность
+            startGateOps = new AttemptStartGateOps(CoverageOk, opsHost, game); // логика ожидания начальной позы (T111f8af2): владелец StartGateWatcher (T111f8h) — сущность
+            playback = new AttemptPlayback(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, ownerHost); // управление воспроизведением (T111f8w)
+            restart = new AttemptRestart(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, ownerHost); // отсчёт и рестарт (T111f8x2)
             videoFrame = new VideoFrameStep(game, media, follower, carrierState, () => Views.CurrentCamera); // шаг кадра видео (T111f8sl15)
             userDisplay = new UserBodyDisplay(game, soloBody, state, () => host.Track, () => sceneFactory()); // сброс и показ тела человека (T111f8sl15)
             pauseScreens = new PauseScreensOps(game, viewsFactory, () => host.UiMode, () => host.Stage, carrierState, () => playback.Pause()); // экраны паузы и ракурсов (T111f8sl15)
             finalOverlay = new FinalOverlay(game, soloBody, duoPlayers, state, () => host.UiMode, () => host.DuoAttemptOn(), () => Card.BackToLibrary()); // итоговая вуаль (T111f8sl15)
-            liveRun = new AttemptLiveRun(this, game, state, flags, soloBody, userDisplay, playerPicker, sceneFactory); // живой тик и тело игрока (T111f8af3) — сущность
-            hudOps = new AttemptHudOps(this, game, state, flags, soloBody, media, sceneFactory); // надписи экрана (T111f8af3) — сущность
-            commands = new AttemptFlowCommands(this, game); // команды автомата (T111f8af4) — сущность
+            liveRun = new AttemptLiveRun(opsHost, game, state, flags, soloBody, userDisplay, playerPicker, sceneFactory); // живой тик и тело игрока (T111f8af3) — сущность
+            hudOps = new AttemptHudOps(opsHost, game, state, flags, soloBody, media, sceneFactory); // надписи экрана (T111f8af3) — сущность
+            commands = new AttemptFlowCommands(opsHost, game); // команды автомата (T111f8af4) — сущность
+            stageOps = new AttemptStageOps(opsHost, flow, state, carrierState, playback, restart, stopPoseOps); // входы попытки (T111f8af5) — сущность
         }
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
@@ -311,30 +289,8 @@ namespace PlayerTrial
         /// вида. Шаг автомата не пишет: его пишет окно (IGameChecks.StagePlay) тем же единственным
         /// методом записи FlowMachine.Jump (с задачи C2 изменения автомата, specs/player/
         /// trial-architecture-change.md, прямо из окна). Шаги с суффиксом .Stop и прочие имена —
-        /// ArgumentException: их ставит только автомат по строке.</summary>
-        internal void StagePlay(string step)
-        {
-            switch (step)
-            {
-                case PlaySteps.Playing:
-                case PlaySteps.Paused:
-                case PlaySteps.WaitStartPose:
-                case PlaySteps.PauseMenu:
-                case PlaySteps.PauseCamera:
-                case PlaySteps.PauseViews:
-                case PlaySteps.Countdown:
-                case PlaySteps.Final:
-                    carrierState.Halted = PlaySteps.CarrierHalted(step); // данные носителя по шагу (C1c-2): на шагах, где носитель стоит, — стоит, иначе идёт
-                    break;
-                case PlaySteps.Preview: break; // показ: носитель стоит или идёт по данным носителя, шаг их не задаёт
-                default: throw new ArgumentException("шаг без постановки водителем: " + step, nameof(step));
-            }
-
-            if (step == PlaySteps.Countdown && stage == Stage.Play)
-            {
-                countdownRemaining = 3; // данные попытки — только на ступени Play
-            }
-        }
+        /// ArgumentException: их ставит только автомат по строке. Тело — в AttemptStageOps (T111f8af5).</summary>
+        internal void StagePlay(string step) => stageOps.StagePlay(step);
 
 
         /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем
@@ -390,12 +346,8 @@ namespace PlayerTrial
 
         /// <summary>Действие по эффекту строки «RestartFromEnd» (B1): продолжение с конца файла —
         /// подготовка продолжения и пуск с нуля действием Restart задачи B2; fromStep — прежний шаг
-        /// строки для диагностики рестарта (C1c-2).</summary>
-        internal void RestartFromEnd(string fromStep = "")
-        {
-            playback.ResumePrep();
-            restart.Restart(fromStep);
-        }
+        /// строки для диагностики рестарта (C1c-2). Тело — в AttemptStageOps (T111f8af5).</summary>
+        internal void RestartFromEnd(string fromStep = "") => stageOps.RestartFromEnd(fromStep);
 
         /// <summary>Действие по эффекту строки «PrepareEnd» (B1); тело в AttemptPlayback.</summary>
         internal void PrepareEnd() => playback.PrepareEnd();
@@ -412,8 +364,8 @@ namespace PlayerTrial
         /// <summary>Действие по эффекту строки «PauseByStopPose» (B3): отметка отката и диагностика
         /// позы остановки, пауза с меню; показа здесь нет — его на шаге Preview ведёт действие
         /// PreviewEndByPose (B4); причину «поза остановки танца» ставит координатор (C1b).
-        /// Тело — в AttemptStopPoseOps (T111f8af1).</summary>
-        internal void PauseByStopPose(int playerIndex) => stopPoseOps.PauseByStopPose(playerIndex);
+        /// Тело — в AttemptStageOps (T111f8af5).</summary>
+        internal void PauseByStopPose(int playerIndex) => stageOps.PauseByStopPose(playerIndex);
 
 
         /// <summary>Текст кнопки плей/пауза всегда синхронен состоянию (кнопка и Space меняют одно и то же).
@@ -439,19 +391,9 @@ namespace PlayerTrial
         /// «Танцевать» после показа; пауза видео и обратный отсчёт 3-5 с поверх сцены, по нулю
         /// рестарт с нуля. Тела — те же, что у действий строк Start (B2): StartHeld или Start по
         /// условию начала (S104). Шаг пишется до тела (B7a, C1c-2): программный переход в шаг ядра
-        /// рестарта — WaitStartPose или Countdown — стоит первым оператором, тело читает уже новый шаг.</summary>
-        internal void StartAttempt()
-        {
-            if (StartGateWanted())
-            {
-                flow.NoteProgram(PlaySteps.WaitStartPose, "попытка: ожидание начальной позы"); // шаг до тела: автомат и строку flow пишет координатор
-                StartHeld();
-                return;
-            }
-
-            flow.NoteProgram(PlaySteps.Countdown, "попытка: старт"); // шаг до тела
-            Start();
-        }
+        /// рестарта — WaitStartPose или Countdown — стоит первым оператором, тело читает уже новый шаг.
+        /// Тело — в AttemptStageOps (T111f8af5).</summary>
+        internal void StartAttempt() => stageOps.StartAttempt();
 
         /// <summary>Действие по эффекту строки «Start» ступени Play (B2); тело в AttemptRestart.</summary>
         internal void Start() => restart.Start();
@@ -681,148 +623,5 @@ namespace PlayerTrial
         void IAttemptActions.ClosePauseCameraScreens() => ClosePauseCameraScreens();
 
         void IAttemptActions.ResetBodyCalibration() => ResetBodyCalibration();
-
-        // --- IAttemptStopPoseHost: узкая поверхность фичи и окна для AttemptStopPoseOps (T111f8af1,
-        // правило 9 шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
-        bool IAttemptStopPoseHost.DuoAttemptOn() => DuoAttemptOn();
-        IAttemptDuoRun[] IAttemptStopPoseHost.DuoPlayers => duoPlayers;
-        IAttemptBody IAttemptStopPoseHost.SoloBody => soloBody;
-        CanonicalTrack? IAttemptStopPoseHost.Track => track;
-        bool IAttemptStopPoseHost.Paused => flags.Paused;
-        bool IAttemptStopPoseHost.FinalShown => flags.FinalShown;
-        int IAttemptStopPoseHost.CountdownRemaining => countdownRemaining;
-        CanonicalFrame? IAttemptStopPoseHost.StopPoseDemoFrame => demoInput.StopPoseDemoFrame;
-        double IAttemptStopPoseHost.SpeedFactor => speedFactor;
-        double IAttemptStopPoseHost.ClockSeconds() => ClockSeconds();
-        string IAttemptStopPoseHost.Pos() => Pos();
-        void IAttemptStopPoseHost.EndPreview(bool done, double sec) => EndPreview(done, sec);
-        void IAttemptStopPoseHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
-        void IAttemptStopPoseHost.PauseFromStopPose() => playback.PauseFromStopPose();
-        double IAttemptStopPoseHost.StopPoseStartClock { get => state.StopPoseStartClock; set => state.StopPoseStartClock = value; }
-        void IAttemptStopPoseHost.EmitStopPoseFired(int playerIndex) => flow.Emit(CommandKind.StopPoseFired, playerIndex.ToString(CultureInfo.InvariantCulture));
-
-        // --- IAttemptStartGateHost: узкая поверхность фичи и окна для AttemptStartGateOps
-        // (T111f8af2, правило 9 шаблона выноса): каждый член — одна строка через существующие
-        // пересылки фичи ---
-        bool IAttemptStartGateHost.DuoAttemptOn() => DuoAttemptOn();
-        IAttemptDuoRun[] IAttemptStartGateHost.DuoPlayers => duoPlayers;
-        IAttemptBody IAttemptStartGateHost.SoloBody => soloBody;
-        CanonicalTrack? IAttemptStartGateHost.Track => track;
-        bool IAttemptStartGateHost.StartGate => flags.StartGate;
-        TrialParams IAttemptStartGateHost.TrialParams => trialParams;
-        TuningSettings IAttemptStartGateHost.Tuning => host.Tuning;
-        PlayerSession? IAttemptStartGateHost.Session => session;
-        CanonicalFrame? IAttemptStartGateHost.StartGateDemoFrame => demoInput.StartGateDemoFrame;
-        bool IAttemptStartGateHost.StartGateSessionDemo => demoInput.StartGateSessionDemo;
-        void IAttemptStartGateHost.EmitStartPoseHeld() => flow.Emit(CommandKind.StartPoseHeld, null);
-
-        // --- IAttemptLiveHost: узкая поверхность фичи и окна для AttemptLiveRun (T111f8af3,
-        // правило 9 шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
-        PlayerSession? IAttemptLiveHost.Session => session;
-        Options IAttemptLiveHost.Opts => opts;
-        CanonicalTrack? IAttemptLiveHost.Track => track;
-        bool IAttemptLiveHost.DuoAttemptOn() => DuoAttemptOn();
-        void IAttemptLiveHost.UpdateLiveDuo(double t) => host.UpdateLiveDuo(t);
-        bool IAttemptLiveHost.CoverageOk(TrialComparison comparison) => CoverageOk(comparison);
-        double IAttemptLiveHost.PoseScore01(double meanDevRad) => host.PoseScore01(meanDevRad);
-        double IAttemptLiveHost.ProfileLegM() => Login.ProfileLegM();
-
-        // --- IAttemptHudHost: узкая поверхность фичи и окна для AttemptHudOps (T111f8af3,
-        // правило 9 шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
-        UiMode IAttemptHudHost.UiMode => uiMode;
-        PlayerSession? IAttemptHudHost.Session => session;
-        Options IAttemptHudHost.Opts => opts;
-        CanonicalTrack? IAttemptHudHost.Track => track;
-        bool IAttemptHudHost.MediaOk => mediaOk;
-        double IAttemptHudHost.SpeedFactor => speedFactor;
-
-        // --- IAttemptCommandsHost: узкая поверхность фичи и окна для AttemptFlowCommands (T111f8af4,
-        // правило 9 шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
-        void IAttemptCommandsHost.NoteProgram(string step, string reason) => flow.NoteProgram(step, reason);
-        bool IAttemptCommandsHost.CarrierHalted { get => carrierState.Halted; set => carrierState.Halted = value; }
-        bool IAttemptCommandsHost.StartGate => flags.StartGate;
-        bool IAttemptCommandsHost.Paused => flags.Paused;
-        int IAttemptCommandsHost.CountdownRemaining { set => state.CountdownRemaining = value; }
-        SessionJournal? IAttemptCommandsHost.Journal => journal;
-        DispatcherTimer IAttemptCommandsHost.CountdownTimer => countdownTimer;
-        void IAttemptCommandsHost.RestartFromZeroCore() => RestartFromZeroCore();
-        void IAttemptCommandsHost.SetPauseMenuCore(bool open) => SetPauseMenuCore(open);
-        void IAttemptCommandsHost.HideFinalOverlayCore() => HideFinalOverlayCore();
-        void IAttemptCommandsHost.ResetStopPoseTrackers() => ResetStopPoseTrackers();
-        void IAttemptCommandsHost.ResetStartGateHold() => ResetStartGateHold();
-        void IAttemptCommandsHost.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
-
-        // --- IPlaybackOwner: узкая поверхность владельца для AttemptPlayback (T111f8w, правило 9
-        // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
-        bool IPlaybackOwner.MediaOk => mediaOk;
-        bool IPlaybackOwner.Media2Ok => media2Ok;
-        bool IPlaybackOwner.VideoOk => videoOk;
-        bool IPlaybackOwner.MusicEnded => musicEnded;
-        double IPlaybackOwner.SpeedFactor => speedFactor;
-        int IPlaybackOwner.ViewCount => viewCount;
-        double IPlaybackOwner.StopPoseStartClock => state.StopPoseStartClock;
-        DateTime IPlaybackOwner.RestartClockGuardUtc { set => restartState.ClockGuardUtc = value; }
-        string? IPlaybackOwner.SpeedSoundFile => speedSoundFile;
-        double IPlaybackOwner.SpeedSoundStep => speedSoundStep;
-        bool IPlaybackOwner.SpeedSoundOpened => speedSoundOpened;
-        UiMode IPlaybackOwner.UiMode => uiMode;
-        string IPlaybackOwner.MenuHintText => host.MenuHintText;
-        IAttemptClock IPlaybackOwner.MusicTailClock => musicTailClock;
-        string IPlaybackOwner.Pos() => Pos();
-        double IPlaybackOwner.ClockSeconds() => ClockSeconds();
-        void IPlaybackOwner.EndPreview(bool done, double sec) => EndPreview(done, sec);
-        void IPlaybackOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
-        void IPlaybackOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
-        void IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
-        void IPlaybackOwner.RestartFromZeroByEffect(string fromStep) => restart.Restart(fromStep);
-        void IPlaybackOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
-        void IPlaybackOwner.ShowFinalOverlayByMode() => ShowFinalOverlayByMode();
-
-        // --- IRestartOwner: узкая поверхность владельца для RestartMedia (T111f8x1, правило 9
-        // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
-        bool IRestartOwner.MediaOk => mediaOk;
-        bool IRestartOwner.Media2Ok => media2Ok;
-        bool IRestartOwner.VideoOk => videoOk;
-        int IRestartOwner.ViewCount => viewCount;
-        string? IRestartOwner.CurrentMusicFile => currentMusicFile;
-        int IRestartOwner.MediaGeneration { get => mediaGeneration; set => mediaGeneration = value; }
-        string? IRestartOwner.SpeedSoundFile => speedSoundFile;
-        bool IRestartOwner.SpeedSoundOpened { get => speedSoundOpened; set => speedSoundOpened = value; }
-        DateTime IRestartOwner.SpeedSoundAppliedUtc { set => speedSoundAppliedUtc = value; }
-        string? IRestartOwner.SpeedSoundPendingSource { set => speedSoundPendingSource = value; }
-        DateTime IRestartOwner.RestartClockGuardUtc { set => restartState.ClockGuardUtc = value; }
-        DateTime IRestartOwner.RestartClockStartUtc { set => restartState.ClockStartUtc = value; }
-        int IRestartOwner.RestartClockFixes { set => restartState.ClockFixes = value; }
-        UiMode IRestartOwner.UiMode => uiMode;
-        void IRestartOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
-        void IRestartOwner.SetStatus(string text) => SetStatus(text);
-        IAttemptClock IRestartOwner.FallbackClock => fallbackClock;
-
-        // --- IRestartOwner, группа «отсчёт и рестарт» (T111f8x2, правило 9 шаблона выноса):
-        // члены AttemptRestart — каждая строка через существующие пересылки фичи ---
-        bool IRestartOwner.MusicEnded { get => musicEnded; set => musicEnded = value; }
-        int IRestartOwner.CountdownIndex => countdownIndex;
-        CanonicalTrack? IRestartOwner.Track => track;
-        string IRestartOwner.Seq => opts.Seq;
-        string? IRestartOwner.Regress => opts.Regress;
-        TrialParams IRestartOwner.TrialParams => trialParams;
-        double IRestartOwner.SpeedSoundStep => speedSoundStep;
-        System.Diagnostics.Stopwatch IRestartOwner.RestartDiagClock => restartState.DiagClock;
-        int IRestartOwner.RestartDiagRun { get => restartState.DiagRun; set => restartState.DiagRun = value; }
-        List<string> IRestartOwner.RestartDiagLines => restartState.DiagLines;
-        IAttemptBody IRestartOwner.SoloBody => soloBody;
-        string IRestartOwner.AttemptPlayersText() => AttemptPlayersText();
-        void IRestartOwner.HideFinalOverlayCore() => HideFinalOverlayCore();
-        void IRestartOwner.SetPauseMenuCore(bool open) => SetPauseMenuCore(open);
-        void IRestartOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
-        void IRestartOwner.UpdatePlayButton() => UpdatePlayButton();
-        bool IRestartOwner.StartGateWanted() => StartGateWanted();
-        void IRestartOwner.TogglePlay() => TogglePlay();
-        void IRestartOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
-        void IRestartOwner.ResetStopPoseTrackers() => ResetStopPoseTrackers();
-        void IRestartOwner.ResetStartGateHold() => ResetStartGateHold();
-        bool IRestartOwner.DuoAttemptOn() => DuoAttemptOn();
-        void IRestartOwner.StartDuoAttempt() => StartDuoAttempt();
-        double IRestartOwner.ClockSeconds() => ClockSeconds();
     }
 }
