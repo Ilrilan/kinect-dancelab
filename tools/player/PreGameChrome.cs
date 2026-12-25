@@ -266,6 +266,74 @@ namespace DanceLab.Player
                 SetStatusLine, UpdateGridMetrics, UpdateRecordCardGeometry,
                 () => CurrentScreen, () => HasPages);
 
+            DefineFrameRows();
+
+            // поле содержания в строке 0 под шапкой (0,154-0,733 H), полоса в строке 3
+            // (0,774-0,938 H); высоты строк и полей ведёт ApplyBandFrameMetrics от площади
+            band.Attach(); // элементы рамки на прежнем месте построения, порядок тот же (T111f8l)
+
+            // строка состояния: подсказки окна (в рамке стоит в строке 1)
+            root.Children.Add(statusHint);
+
+            // шапка (T111f8pg2): построение уехало в подвид HeaderView («‹ Назад», хлебные
+            // крошки, правый ряд: микрофон, блок голоса, звук обучения, плашка профиля,
+            // отладка); подписки на события элементов остаются в классе, в прежнем порядке
+            headerView = new HeaderView(root, header);
+            WireHeaderEvents();
+
+            // «Параметры сцены» (S117, T109t1): подвид SceneParamsView строит колонки таблицы
+            // (T111f8pg3); таблица остаётся полем класса, поля и пересадку в поле содержания
+            // ведёт RebuildSceneParams (T110y3b)
+            new SceneParamsView(sceneParamsTable); // колонки таблицы строит конструктор подвида; мёртвое поле sceneParamsView снято (T111f8pg5a)
+
+            // полная настройка сцены (S112, S113, T110s2): подвид SceneSetupView строит экран,
+            // макет, колонку текста, рамку, панель места, слой точек и кольцо (T111f8pg3);
+            // подписок на события в куске нет, панель пары подвид отдаёт свойством Pair
+            sceneSetupScreenView = new SceneSetupView(root, sceneSetupHint, sceneSetupCounter,
+                sceneSetupResult, sceneSetupPlaceTitle, sceneSetupPlaceRemaining, sceneSetupTopStrip);
+            sceneSetupPair = sceneSetupScreenView.Pair;
+
+            // 3D сцена (S118, T109t2): подвид Scene3dView строит подпись поверх холста
+            // (T111f8pg3); сцену ставит RebuildScene3d, пересадку ведёт RebuildScene3d (T110y3b)
+            scene3dView = new Scene3dView(scene3dScreen, scene3dCanvas);
+
+            WireRootEvents();
+
+            PlaceMeasuresScreen();
+
+            editorNameField = MakeNameEditor();
+
+            // экран входа (specs/player/pre-game.md, S58, S59, S63, S122, T110g): построение
+            // уехало в подвиды (T111f8pg4): сетку и панели сцен строит LoginScenesView, блок
+            // состояния — LoginStateBlockView, панель входа вдвоём — LoginDuoPanelView. Холст
+            // панели «Вы» — поле класса: его читает делегат BuildLoginUserSceneHost прямо при
+            // построении подвида (T111f8pg1); подписка размера остаётся в классе
+            loginUserScene = MakeLoginSceneCanvas();
+            loginScenesView = new LoginScenesView(loginScreen, loginUserScene, MakeLoginSceneCanvas,
+                BuildLoginUserSceneHost, MakeLoginScenePanelTuple);
+            loginScreen.SizeChanged += (s, e) => UpdateLoginPanelSizes();
+            loginStateBlockView = new LoginStateBlockView();
+            loginDuoPanelView = new LoginDuoPanelView(loginStateBlockView.State, BuildDuoSideRow, MakeDuoBar);
+            PlaceLoginStateBlock();
+
+            // экран обучения жестам и колонка текста шага (T111f8pg1): построение уехало в
+            // подвид TutorialView; точки шагов строит делегат BuildTutorialDots
+            tutorialView = new TutorialView(root, tutorialInfoPanel, tutorialTitle, tutorialDotsPanel, BuildTutorialDots);
+
+            // экран быстрой проверки сцены (T111f8pg1): построение макета уехало в подвид
+            // SceneCheckMockView; подписка размера макета остаётся в классе
+            sceneCheckMockView = new SceneCheckMockView(sceneCheckScreen, sceneCheckView, sceneCheckRing, sceneCheckViewHost);
+            sceneCheckViewHost.SizeChanged += (s, e) => UpdateSceneCheckMockSize();
+            // в рамке с полосой экран проверки стоит в поле содержания — слева три слота под
+            // макет, справа два слота под тексты; колонки и пересадку ведёт RebuildSceneCheck
+            // (T110y3b)
+
+            PlaceLoginScreen();
+        }
+
+        /// <summary>Строки рамки: веса строк, свойства шапки и строки подсказки.</summary>
+        private void DefineFrameRows()
+        {
             // строки рамки («Считалка», specs/player/layout-gesture.md, редакция 3):
             // в тысячных H 733/33/8/164/62; звёздные как запас до первого измерения,
             // точные пиксели от площади ставит ApplyBandFrameMetrics. Прежняя сетка
@@ -285,18 +353,11 @@ namespace DanceLab.Player
             statusHint.Margin = new Thickness(16, 0, 16, 0);
             statusHint.TextWrapping = TextWrapping.NoWrap; // одна строка, обрезка многоточием
             statusHint.TextTrimming = TextTrimming.CharacterEllipsis;
+        }
 
-            // поле содержания в строке 0 под шапкой (0,154-0,733 H), полоса в строке 3
-            // (0,774-0,938 H); высоты строк и полей ведёт ApplyBandFrameMetrics от площади
-            band.Attach(); // элементы рамки на прежнем месте построения, порядок тот же (T111f8l)
-
-            // строка состояния: подсказки окна (в рамке стоит в строке 1)
-            root.Children.Add(statusHint);
-
-            // шапка (T111f8pg2): построение уехало в подвид HeaderView («‹ Назад», хлебные
-            // крошки, правый ряд: микрофон, блок голоса, звук обучения, плашка профиля,
-            // отладка); подписки на события элементов остаются в классе, в прежнем порядке
-            headerView = new HeaderView(root, header);
+        /// <summary>Подписки шапки: сдвиг «‹ …» от плашки и события кнопок шапки.</summary>
+        private void WireHeaderEvents()
+        {
             // сдвиг «‹ …» от левого края зависит от ширины плашки, а она своя на каждом
             // экране (текст уровня); SizeChanged переигрывает UpdatePlateOffsets (T109lb2)
             backButton.SizeChanged += (s, e) => UpdatePlateOffsets();
@@ -304,34 +365,30 @@ namespace DanceLab.Player
             headerView.TutorialSoundButton.Click += (s, e) => TutorialSpeakerToggled?.Invoke();
             headerView.ProfileButton.SizeChanged += (s, e) => UpdatePlateOffsets();
             headerView.GearButton.Click += (s, e) => DebugRequested?.Invoke();
+        }
 
-            // «Параметры сцены» (S117, T109t1): подвид SceneParamsView строит колонки таблицы
-            // (T111f8pg3); таблица остаётся полем класса, поля и пересадку в поле содержания
-            // ведёт RebuildSceneParams (T110y3b)
-            new SceneParamsView(sceneParamsTable); // колонки таблицы строит конструктор подвида; мёртвое поле sceneParamsView снято (T111f8pg5a)
-
-            // полная настройка сцены (S112, S113, T110s2): подвид SceneSetupView строит экран,
-            // макет, колонку текста, рамку, панель места, слой точек и кольцо (T111f8pg3);
-            // подписок на события в куске нет, панель пары подвид отдаёт свойством Pair
-            sceneSetupScreenView = new SceneSetupView(root, sceneSetupHint, sceneSetupCounter,
-                sceneSetupResult, sceneSetupPlaceTitle, sceneSetupPlaceRemaining, sceneSetupTopStrip);
-            sceneSetupPair = sceneSetupScreenView.Pair;
-
-            // 3D сцена (S118, T109t2): подвид Scene3dView строит подпись поверх холста
-            // (T111f8pg3); сцену ставит RebuildScene3d, пересадку ведёт RebuildScene3d (T110y3b)
-            scene3dView = new Scene3dView(scene3dScreen, scene3dCanvas);
-
+        /// <summary>Подписки размера окна и площади: рамка следует за размерами.</summary>
+        private void WireRootEvents()
+        {
             // размеры плашек шапки, колонок сетки и высоты целей ведёт размер окна
             root.SizeChanged += (s, e) => UpdateGridMetrics();
             // смена размера площади (родителя корня) без смены экрана: выход из полного
             // экрана, уменьшение окна мышью — рамка следует за площадью (T110y3d2)
             root.AreaResized += (s, e) => UpdateGridMetrics();
+        }
 
+        /// <summary>Экран «Мерки»: строка, охват и добавление в корень.</summary>
+        private void PlaceMeasuresScreen()
+        {
             // экран «Мерки» (S147, T109ld): таблица мерок поверх строк 2-4, целей нет, кроме шапки
             Grid.SetRow(measuresScreen, 2);
             Grid.SetRowSpan(measuresScreen, 3);
             root.Children.Add(measuresScreen);
+        }
 
+        /// <summary>Поле имени «Изменить»: создание и подписка изменения текста, отдаёт поле.</summary>
+        private TextBox MakeNameEditor()
+        {
             // поле имени «Изменить» (S147, T109ld): вне дерева до первого построения экрана —
             // BuildEditorContent ставит его в поле содержания; прежняя строка состояния с
             // надписью «Имя» убрана (правка T110y2f: в новой рамке надпись висела в углу окна)
@@ -352,36 +409,21 @@ namespace DanceLab.Player
                 editorName = nameField.Text;
                 UpdateSaveAvailability();
             };
-            editorNameField = nameField;
+            return nameField;
+        }
 
-            // экран входа (specs/player/pre-game.md, S58, S59, S63, S122, T110g): построение
-            // уехало в подвиды (T111f8pg4): сетку и панели сцен строит LoginScenesView, блок
-            // состояния — LoginStateBlockView, панель входа вдвоём — LoginDuoPanelView. Холст
-            // панели «Вы» — поле класса: его читает делегат BuildLoginUserSceneHost прямо при
-            // построении подвида (T111f8pg1); подписка размера остаётся в классе
-            loginUserScene = MakeLoginSceneCanvas();
-            loginScenesView = new LoginScenesView(loginScreen, loginUserScene, MakeLoginSceneCanvas,
-                BuildLoginUserSceneHost, MakeLoginScenePanelTuple);
-            loginScreen.SizeChanged += (s, e) => UpdateLoginPanelSizes();
-            loginStateBlockView = new LoginStateBlockView();
-            loginDuoPanelView = new LoginDuoPanelView(loginStateBlockView.State, BuildDuoSideRow, MakeDuoBar);
+        /// <summary>Блок состояния входа: колонка, строка, охват и добавление на экран входа.</summary>
+        private void PlaceLoginStateBlock()
+        {
             Grid.SetColumn(loginStateBlockView.State, 1);
             Grid.SetRow(loginStateBlockView.State, 2); // блок входа ниже шапки (T109lm): строки 3-6 входа
             Grid.SetRowSpan(loginStateBlockView.State, 4);
             loginScreen.Children.Add(loginStateBlockView.State);
+        }
 
-            // экран обучения жестам и колонка текста шага (T111f8pg1): построение уехало в
-            // подвид TutorialView; точки шагов строит делегат BuildTutorialDots
-            tutorialView = new TutorialView(root, tutorialInfoPanel, tutorialTitle, tutorialDotsPanel, BuildTutorialDots);
-
-            // экран быстрой проверки сцены (T111f8pg1): построение макета уехало в подвид
-            // SceneCheckMockView; подписка размера макета остаётся в классе
-            sceneCheckMockView = new SceneCheckMockView(sceneCheckScreen, sceneCheckView, sceneCheckRing, sceneCheckViewHost);
-            sceneCheckViewHost.SizeChanged += (s, e) => UpdateSceneCheckMockSize();
-            // в рамке с полосой экран проверки стоит в поле содержания — слева три слота под
-            // макет, справа два слота под тексты; колонки и пересадку ведёт RebuildSceneCheck
-            // (T110y3b)
-
+        /// <summary>Экран входа: строка, охват и добавление в корень поверх всей сетки.</summary>
+        private void PlaceLoginScreen()
+        {
             // экран входа строится поверх всей сетки (строки 0-4): шапки на входе нет (S142)
             Grid.SetRow(loginScreen, 0);
             Grid.SetRowSpan(loginScreen, 5);
