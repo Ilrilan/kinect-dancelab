@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 using Xunit.Abstractions;
@@ -12,7 +12,7 @@ using Xunit.Abstractions;
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка доводки экрана входа (T110g2, specs/player/trial-pre-game.md, S122):
+    /// Безоконная проверка доводки экрана входа (T110g2, specs/player/pre-game.md, S122):
     /// во входе вдвоём блок состояния стоит правее рамки сцены и не наезжает на неё (дефект A:
     /// прежде рамка сцены простиралась на все три колонки, боковые панели были скрыты, и блок
     /// состояния занимал всю ширину поверх сцены); в одиночном входе подписи «Эталон»/«Вы» и

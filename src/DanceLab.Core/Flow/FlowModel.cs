@@ -1,5 +1,5 @@
 // T111f1: типы состояния, команды и переходов автомата состояний игры
-// (specs/player/trial-architecture.md, Contract «Ядро: автомат состояний»).
+// (specs/player/architecture.md, Contract «Ядро: автомат состояний»).
 
 namespace DanceLab.Core.Flow
 {
@@ -98,7 +98,7 @@ namespace DanceLab.Core.Flow
     public readonly record struct FlowKey(CommandKind Kind, string? TargetId);
 
     /// <summary>
-    /// Одна строка таблицы (контракт изменения автомата, specs/player/trial-architecture-change.md,
+    /// Одна строка таблицы (контракт изменения автомата, specs/player/architecture-change.md,
     /// задача B8): условие, ровно одна цель и действие. Guard — имя условия строки из
     /// PlayerFlow.Guards или null (условия нет): строка применяется, только если её условие
     /// истинно. Позиционные параметры — в порядке Guard, To, Action.

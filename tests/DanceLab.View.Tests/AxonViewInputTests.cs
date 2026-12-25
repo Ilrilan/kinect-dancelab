@@ -7,7 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

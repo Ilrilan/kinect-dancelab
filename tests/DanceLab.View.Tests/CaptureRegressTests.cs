@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Чистые расчёты ожиданий регрессии --regress capture (T111c, specs/player/trial-replay.md,
+    /// Чистые расчёты ожиданий регрессии --regress capture (T111c, specs/player/replay.md,
     /// разделы «Ожидания по записи владельца „movements"» и «Спокойный курсор по записи владельца
     /// „pointing"»): подсчёт событий в интервале секунд записи (T110y3i: метрики курсора
     /// считает честный CursorMetrics, проверки старого расчёта удалены).

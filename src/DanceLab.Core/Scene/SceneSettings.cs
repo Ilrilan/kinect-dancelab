@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Scene
 {
     /// <summary>
-    /// Сцена комнаты (specs/player/trial-scene.md, Contract, S110): телевизор, пол, направление и точка
+    /// Сцена комнаты (specs/player/scene.md, Contract, S110): телевизор, пол, направление и точка
     /// игрока, результат последней проверки. Неизменяемый: With-методы возвращают копию.
     /// </summary>
     public sealed class SceneSettings

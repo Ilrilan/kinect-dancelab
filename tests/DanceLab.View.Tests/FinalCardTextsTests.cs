@@ -6,7 +6,7 @@
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -17,7 +17,7 @@ namespace DanceLab.View.Tests
     {
         /// <summary>Оценка для фактов: итог 45,6% (формат «0» → «46%»), 3 грубые ошибки,
         /// покрытие последнего кадра 83,2%.</summary>
-        private static TrialScore Score() => new TrialScore(0.9, 0.456, 3, 0.832, 0);
+        private static AttemptScore Score() => new AttemptScore(0.9, 0.456, 3, 0.832, 0);
 
         /// <summary>Соло, без оценки, в игре: «Трек закончен», подсказка про сенсор, размер 32,
         /// пояснение про «Старт» и «К трекам».</summary>
@@ -66,7 +66,7 @@ namespace DanceLab.View.Tests
             Assert.Contains("Покрытие: 75%", card.Stats);
         }
 
-        /// <summary>Накопителей нет — покрытие последнего кадра (TrialScore.Coverage).</summary>
+        /// <summary>Накопителей нет — покрытие последнего кадра (AttemptScore.Coverage).</summary>
         [Fact]
         public void Solo_Coverage_ZeroCount_FallsBackToScoreCoverage()
         {
@@ -82,7 +82,7 @@ namespace DanceLab.View.Tests
             var runs = new List<IAttemptDuoRun>
             {
                 new StubAttemptDuoRun { Name = "Аня", LastScore = Score(), CoverageSum = 1.5, CoverageCount = 2 },
-                new StubAttemptDuoRun { Name = "Оля", LastScore = new TrialScore(0.8, 0.72, 1, 0.5, 0), CoverageSum = 0.5, CoverageCount = 1 }
+                new StubAttemptDuoRun { Name = "Оля", LastScore = new AttemptScore(0.8, 0.72, 1, 0.5, 0), CoverageSum = 0.5, CoverageCount = 1 }
             };
             var card = FinalCardTexts.Duo(runs, 75);
             Assert.Equal(2, card.Columns.Count);

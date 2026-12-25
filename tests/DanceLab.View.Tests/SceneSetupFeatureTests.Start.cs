@@ -1,4 +1,4 @@
-// T111f5b: безоконная проверка фичи «настройка сцены» (specs/player/trial-architecture.md,
+// T111f5b: безоконная проверка фичи «настройка сцены» (specs/player/architecture.md,
 // раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с подставными поверхностями — записывающие
 // заглушки вида и окна; после метода фичи заглушки записали ожидаемые вызовы вида и окна с
 // ожидаемыми аргументами и общее состояние окна изменилось как в сегодняшнем коде. Запись сцены
@@ -21,7 +21,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

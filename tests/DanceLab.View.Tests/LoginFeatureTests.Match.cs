@@ -1,5 +1,5 @@
 // T111f4 (шаг второй): факты фичи входа — MatchKind по данным совпадения и пороги
-// LoginMatch, те же, что ряды кнопок вида (specs/player/trial-pregame-states.md,
+// LoginMatch, те же, что ряды кнопок вида (specs/player/pregame-states.md,
 // таблица «Вход (экран Login)», поправка 10:10). Подачу события LoginOutcome по окончании
 // счёта и при перезапуске в заглушке не довести: ветки StepRitual требуют кадра сенсора
 // или демо-трека руководителя, у заглушки хоста их нет; подаваемый состав исходов
@@ -7,7 +7,7 @@
 
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

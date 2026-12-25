@@ -4,7 +4,7 @@ using System.Globalization;
 namespace DanceLab.Core.Settings
 {
     /// <summary>
-    /// Настройка игры: время удержания позы и жеста (specs/player/trial-settings.md, Contract,
+    /// Настройка игры: время удержания позы и жеста (specs/player/settings.md, Contract,
     /// раздел «Ядро») и включатели способов подтверждения (specs/player/
     /// trial-gesture-menu-confirmation.md, S156, T156). <see cref="HoldSec"/> всегда в границах
     /// MinHoldSec..MaxHoldSec; шесть логических полей (Nod, Shake, SideArm, Foot, CursorHold,
@@ -89,7 +89,7 @@ namespace DanceLab.Core.Settings
             return WithHoldSec(HoldSec + (steps * HoldStepSec));
         }
 
-        /// <summary>Число секунд со словом «секунда» по-русски (specs/player/trial-settings.md,
+        /// <summary>Число секунд со словом «секунда» по-русски (specs/player/settings.md,
         /// подпись экрана настроек и счёт обучения, T110ae4): целое 1 — «1 секунду», целые 2..4 —
         /// «N секунды», целые 5 и больше — «N секунд», дробное — «N,N секунды» (запятая, один
         /// знак). Числа в инвариантной культуре.</summary>

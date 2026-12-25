@@ -1,5 +1,5 @@
-// T111f2b1: безоконная проверка проведения команды (specs/player/trial-architecture.md,
-// Contract «Переходники: один вход команд»; строка flow — specs/player/trial-debug-journal.md):
+// T111f2b1: безоконная проверка проведения команды (specs/player/architecture.md,
+// Contract «Переходники: один вход команд»; строка flow — specs/player/debug-journal.md):
 // строки нет — действия и строки flow нет; настоящая строка — действие один раз и точный текст
 // в журнале; временная линза состояния (правило границы T111f3c1b: вне ступени Play автомат
 // следует за окном, здесь оба вне её; сверка с To после действия, у мостов сверка не делается);
@@ -12,7 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

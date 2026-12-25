@@ -5,7 +5,7 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Хранилище настройки вида (specs/player/trial-reference-views.md, Contract, S130): круг Save → Load, умолчания, повреждённые и посторонние файлы, нормализация значений вне диапазона.</summary>
+    /// <summary>Хранилище настройки вида (specs/player/reference-views.md, Contract, S130): круг Save → Load, умолчания, повреждённые и посторонние файлы, нормализация значений вне диапазона.</summary>
     public class AppearanceStoreTests : IDisposable
     {
         /// <summary>Временный каталог под файлы теста, удаляется в Dispose.</summary>

@@ -1,6 +1,6 @@
 namespace DanceLab.Core.Profiles
 {
-    /// <summary>Фаза ритуала знакомства (specs/player/trial-pre-game.md, S59, S63, T67).</summary>
+    /// <summary>Фаза ритуала знакомства (specs/player/pre-game.md, S59, S63, T67).</summary>
     public enum RitualPhase
     {
         /// <summary>Человека нет или ритуал ещё не начат.</summary>

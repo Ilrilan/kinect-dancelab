@@ -1,4 +1,4 @@
-// T111f8pg2: безоконные проверки подвида шапки экранов до игры (specs/player/trial-architecture.md,
+// T111f8pg2: безоконные проверки подвида шапки экранов до игры (specs/player/architecture.md,
 // раздел «Виды», T111f8sa): «‹ Назад» и хлебные крошки в шапке, правый ряд и порядок пяти
 // элементов, блок голоса с полосой уровня, начальные видимости, команды, ряд 0 корневой
 // сетки. Поток STA (StaRunner), окно не создаётся — как в TutorialViewTests.
@@ -7,7 +7,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

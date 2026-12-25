@@ -1,4 +1,4 @@
-// T111f4 (механизм): правило 3 контракта specs/player/trial-pregame-states.md — сверка
+// T111f4 (механизм): правило 3 контракта specs/player/pregame-states.md — сверка
 // исхода сравнивает экран всегда, шаг только когда оба его назвали; цель без шага или окно
 // без шага расхождением не считаются (шаг определяет окно). Догон шага пишется только когда
 // прежний шаг автомата непустой: пустой шаг означает «строка вела целью без шага», автомат
@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

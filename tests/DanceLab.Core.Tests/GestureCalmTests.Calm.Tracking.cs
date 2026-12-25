@@ -9,7 +9,7 @@ using static DanceLab.Core.Tests.GestureCalmHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Спокойный курсор (specs/player/trial-gesture-menu.md, T110h3): фильтр One Euro направления
+    /// Спокойный курсор (specs/player/gesture-menu.md, T110h3): фильтр One Euro направления
     /// луча и начала луча — точки глаз (оценка скорости сглаживается с SmoothDerivativeCutoffHz),
     /// заморозка с полосой StillDeadbandDeg (точка глаз — StillDeadbandM), независимый признак
     /// остановки StillPointDetector, который на выданный луч не влияет. Шум — по измерениям записи

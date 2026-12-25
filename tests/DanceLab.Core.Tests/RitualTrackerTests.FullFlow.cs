@@ -9,7 +9,7 @@ using static DanceLab.Core.Tests.RitualTrackerHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Полный ритуал (specs/player/trial-pre-game.md, S59, S63, T67): Waiting, затем Settle с ростом прогресса, три счёта с интервалом HoldSec и Done с мерками; граница HoldSec и возврат в Settle при опускании рук. Выделено из RitualTrackerTests.cs при дроблении, T111f8u5.
+    /// Полный ритуал (specs/player/pre-game.md, S59, S63, T67): Waiting, затем Settle с ростом прогресса, три счёта с интервалом HoldSec и Done с мерками; граница HoldSec и возврат в Settle при опускании рук. Выделено из RitualTrackerTests.cs при дроблении, T111f8u5.
     /// </summary>
     public class RitualTrackerFullFlowTests
     {

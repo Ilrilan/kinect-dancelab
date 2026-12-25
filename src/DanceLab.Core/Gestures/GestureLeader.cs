@@ -4,7 +4,7 @@ using DanceLab.Core.Canonical;
 
 namespace DanceLab.Core.Gestures
 {
-    /// <summary>Шаг обучения жестам (specs/player/trial-gesture-menu.md, T74; S157, T157 —
+    /// <summary>Шаг обучения жестам (specs/player/gesture-menu.md, T74; S157, T157 —
     /// шаги новых способов).</summary>
     public enum TutorialStep
     {
@@ -32,7 +32,7 @@ namespace DanceLab.Core.Gestures
     }
 
     /// <summary>
-    /// Призрак-наставник обучения жестам (specs/player/trial-gesture-menu.md, T74): синтетические
+    /// Призрак-наставник обучения жестам (specs/player/gesture-menu.md, T74): синтетические
     /// кадры в системе торса, как у руководителя ритуала. Наставник стоит в три четверти, правым боком к
     /// зрителю (направление взгляда π + TurnRad); в Point и Nod правая рука направлена к зрителю
     /// с отклонением: в системе торса её направление повёрнуто на −TurnRad (S81, T84).

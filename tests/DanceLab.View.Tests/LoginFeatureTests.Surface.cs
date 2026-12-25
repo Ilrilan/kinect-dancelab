@@ -1,4 +1,4 @@
-// T111f5b: фича входа без окна (specs/player/trial-architecture.md, шаблон выноса, пункт 6):
+// T111f5b: фича входа без окна (specs/player/architecture.md, шаблон выноса, пункт 6):
 // записывающие заглушки ILoginView и ILoginHost; после вызова метода фичи заглушки показали
 // ожидаемые вызовы вида и окна с ожидаемыми аргументами, состояние фичи и заглушек — как в
 // сегодняшнем коде. Тела — в StaRunner: заглушки держат WPF-элементы (Root, PlayRoot), а WPF
@@ -11,9 +11,9 @@ using System.Linq;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
-using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
+using DuoSlotButtons = DanceLab.Player.PreGameChrome.DuoSlotButtons;
 
 namespace DanceLab.View.Tests
 {

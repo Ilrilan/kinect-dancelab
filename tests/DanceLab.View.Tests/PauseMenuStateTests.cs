@@ -4,7 +4,7 @@
 // Поток STA (StaRunner), окно не создаётся — как в PausePillViewTests.
 
 using System.Windows;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

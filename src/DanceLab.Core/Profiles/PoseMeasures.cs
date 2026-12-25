@@ -77,7 +77,7 @@ namespace DanceLab.Core.Profiles
         }
 
         /// <summary>
-        /// Угол поднятия каждой руки по той же формуле, что в FromPose (specs/player/trial-pre-game.md, S59, S63, T67).
+        /// Угол поднятия каждой руки по той же формуле, что в FromPose (specs/player/pre-game.md, S59, S63, T67).
         /// Нет плеча или локтя стороны: для этой стороны NaN.
         /// </summary>
         internal static (double LeftDeg, double RightDeg) ArmElevationDeg(ReconstructedPose pose)

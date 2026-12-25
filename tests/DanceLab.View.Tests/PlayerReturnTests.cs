@@ -1,4 +1,4 @@
-// T131b2+T111f3c1b: безоконная проверка программного перехода (specs/player/trial-debug-journal.md,
+// T131b2+T111f3c1b: безоконная проверка программного перехода (specs/player/debug-journal.md,
 // строка flow, NoteProgram; specs/player/trial-scene-players.md, «Возврат в начало»):
 // строка «<откуда>.Name → <куда>.Name; Program; <причина>» через Note("flow", …), без
 // окончания «окно осталось»; таблицу не спрашивает, а переход пишет в автомат тем же
@@ -11,7 +11,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

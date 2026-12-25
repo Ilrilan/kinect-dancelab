@@ -3,16 +3,16 @@
 
 using System;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     public sealed class HistoryTextsTests
     {
-        private static TrialAttempt Attempt(DateTime t, double total, int errors, bool done)
+        private static AttemptRecord Attempt(DateTime t, double total, int errors, bool done)
         {
-            return new TrialAttempt(t, "s14", "LO", "basic", "14", "Связка 14",
+            return new AttemptRecord(t, "s14", "LO", "basic", "14", "Связка 14",
                 total, errors, 0.8, 42.0, 1.0, done);
         }
 

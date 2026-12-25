@@ -1,4 +1,4 @@
-// T111f8ce1: безоконная проверка CarrierEvents (specs/player/trial-architecture.md, раздел «Фичи»,
+// T111f8ce1: безоконная проверка CarrierEvents (specs/player/architecture.md, раздел «Фичи»,
 // шаг 6): обработчики событий носителей вызываются с записывающей заглушкой ICarrierEventsHost;
 // состояние окна хранят простые поля, элементы создаются в STA-потоке, окно не создаётся.
 
@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -1,4 +1,4 @@
-// Изменение specs/player/trial-architecture-change.md, этап B, задача B2 (рестарт и старт):
+// Изменение specs/player/architecture-change.md, этап B, задача B2 (рестарт и старт):
 // безоконная проверка координатора на настоящей таблице с настоящими FlowGuards, FlowActions
 // и журналом (образцы AttemptFlowTests.cs и FlowCoordinatorOutcomeTests.cs): варианты строк
 // семейства рестарта и старта выбираются условиями GateWanted, CountdownRunning,
@@ -13,7 +13,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

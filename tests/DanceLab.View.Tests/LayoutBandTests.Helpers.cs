@@ -6,14 +6,14 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка новой рамки «Кнопки снизу» (T110y1, specs/player/trial-layout-gesture.md,
+    /// Безоконная проверка новой рамки «Кнопки снизу» (T110y1, specs/player/layout-gesture.md,
     /// редакция 3: «Считалка», S141, S143, S148, S149, контракт «Безоконная проверка раскладки»):
     /// экран строится в корне 1320 на 780 в потоке STA без окна (StaRunner), разметка
     /// Measure/Arrange/UpdateLayout, цели собираются по правилу окна CollectGestureTargets

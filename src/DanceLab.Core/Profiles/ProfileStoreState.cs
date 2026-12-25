@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Состояние хранилища профилей (specs/player/trial-pre-game.md, S68, T67): список профилей и
+    /// Состояние хранилища профилей (specs/player/pre-game.md, S68, T67): список профилей и
     /// идентификатор текущего. Неизменяемый: With-методы возвращают копию.
     /// </summary>
     public sealed class ProfileStoreState

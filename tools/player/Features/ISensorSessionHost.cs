@@ -1,0 +1,46 @@
+// Поверхность окна для контроллера сеанса сенсора (T111f8cv1) — отдельный файл по брифу.
+// Члены — прежние имена и куски состояния окна, которые читают и пишут тела контроллера
+// (OnModeChanged, OnTrackerChanged, OnSensorButton, StartAsync, StopAsync, WatchAttemptSession,
+// RestartAttemptSessionAsync); MainWindow реализует интерфейс явно, по одной строке на член.
+using System;
+using System.Windows.Controls;
+using DanceLab.Capture;
+
+namespace DanceLab.Player
+{
+    /// <summary>Поверхность окна для контроллера сеанса сенсора (T111f8cv1). MainWindow
+    /// реализует интерфейс явно; хост подаётся параметром метода (как solver.Solve(this)).</summary>
+    internal interface ISensorSessionHost
+    {
+        // элементы окна: боксы режима и трекера, кнопка сенсора, панели видов и сцены
+        ComboBox modeBox { get; }
+        ComboBox trackerBox { get; }
+        Button sensorButton { get; }
+        Grid views { get; }
+        Grid sceneView { get; }
+
+        // режим окна (S16: проба либо сцена сенсора; AppMode — внутренний тип в AppMode.cs (T111f8mw10),
+        // поэтому наружу идёт узкий флаг), сеанс сенсора, ключ трекера, opts, журнал,
+        // запись скелета сеанса, время последнего кадра сенсора
+        bool sceneMode { get; set; }
+        PlayerSession? session { get; set; } // окно держит сеанс полем: прежний читатель отражением (FlowTutorialStepsTests)
+        string SelectedKey { get; }
+        Options opts { get; }
+        SessionJournal? journal { get; }
+        LiveRecorder? sessionRecorder { set; }
+        DateTime lastSensorFrameUtc { set; }
+
+        // операции окна: строка состояния, калибровка тела, часы воспроизведения, подписки кадров,
+        // запись скелета сеанса, запись кнопкой, сенсор прегейма, пол сцены, призрак
+        void SetStatus(string text);
+        void ResetBodyCalibration();
+        void ResetReplayClock();
+        void TrackFloorY(SkeletonFrame frame);
+        void TrackReplayFrame(SkeletonFrame frame);
+        void StopSessionRecorder();
+        int StopRecorder();
+        PreGameChrome preGame { get; }
+        GhostCanvas ghost { get; }
+        SceneFeature sceneFeature { get; }
+    }
+}

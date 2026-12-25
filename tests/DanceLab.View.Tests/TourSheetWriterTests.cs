@@ -1,4 +1,4 @@
-// T111f8sl17: тесты записи листа обзора тура (PlayerTrial.TourSheetWriter).
+// T111f8sl17: тесты записи листа обзора тура (DanceLab.Player.TourSheetWriter).
 // Без окна: рендер листа выполняется на STA-потоке (StaRunner), файлы во временном каталоге.
 
 using System;
@@ -7,7 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -6,11 +6,11 @@ namespace DanceLab.Core.Canonical
     /// <summary>
     /// Вспомогательные расчёты показателей по кадрам трека: темп по углам костей, доля низких поз,
     /// повороты в минуту, доля кадров с руками вверх. Закрытая часть TrackStats, вынесенная
-    /// задачей T111f8sb6; вызывается из TrackStats.Compute (правила в specs/player/trial-pre-game.md, S65).
+    /// задачей T111f8sb6; вызывается из TrackStats.Compute (правила в specs/player/pre-game.md, S65).
     /// </summary>
     internal static class TrackStatsCompute
     {
-        /// <summary>Считает показатели по кадрам трека (правила в specs/player/trial-pre-game.md, S65).</summary>
+        /// <summary>Считает показатели по кадрам трека (правила в specs/player/pre-game.md, S65).</summary>
         public static TrackStats Compute(IReadOnlyList<CanonicalFrame> frames)
         {
             var n = frames.Count;

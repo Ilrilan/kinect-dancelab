@@ -1,5 +1,5 @@
-// T111f8o (T111f8, specs/player/trial-architecture.md): «Экран помещается в сетку»
-// (specs/player/trial-layout-gesture.md, S141, «Считалка») — перенос из окна
+// T111f8o (T111f8, specs/player/architecture.md): «Экран помещается в сетку»
+// (specs/player/layout-gesture.md, S141, «Считалка») — перенос из окна
 // (MainWindow.Input.ScreenFits) слово в слово: правило ядра, окну не принадлежит.
 
 using System.Collections.Generic;
@@ -7,7 +7,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// «Экран помещается в сетку» (specs/player/trial-layout-gesture.md, S141, «Считалка»):
+    /// «Экран помещается в сетку» (specs/player/layout-gesture.md, S141, «Считалка»):
     /// целей не больше MaxTargets, и зоны основного поля проходят Fits. Зоны плашек шапки
     /// стоят у верхнего края и по «Считалке» тянутся только до 0,17 H — это обрезка краем
     /// окна, а не сжатие соседями, поэтому в проверку они не входят.

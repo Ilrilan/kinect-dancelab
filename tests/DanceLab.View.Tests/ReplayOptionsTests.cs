@@ -1,11 +1,11 @@
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
     /// Разбор ключей игры по записи (--replay, --replay-speed, --replay-loop; T111b,
-    /// specs/player/trial-replay.md, раздел «Игра») через Options.Parse.
+    /// specs/player/replay.md, раздел «Игра») через Options.Parse.
     /// </summary>
     public class ReplayOptionsTests
     {

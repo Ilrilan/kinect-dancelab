@@ -5,7 +5,7 @@ namespace DanceLab.View.Tests
 {
     using System.Collections.Generic;
     using DanceLab.Core.Flow;
-    using PlayerTrial;
+    using DanceLab.Player;
 
     /// <summary>Раковина событий до игры в тестах (T111f4d): хранит записанные пары.</summary>
     internal sealed class RecordingPreGameFlow : IPreGameFlow

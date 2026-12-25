@@ -1,5 +1,5 @@
 // T111f8pg1: безоконные проверки подвида макета быстрой проверки сцены
-// (specs/player/trial-scene.md, S114, T109s; сетка жестов T109t4): экран получает три строки
+// (specs/player/scene.md, S114, T109s; сетка жестов T109t4): экран получает три строки
 // и девять колонок, у макета три ребёнка в порядке кольцо-контур, кольцо, точка; рамка несёт
 // макет и сидит в хосте. Поток STA (StaRunner), окно не создаётся — как в PausePillViewTests.
 
@@ -7,7 +7,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Shapes;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

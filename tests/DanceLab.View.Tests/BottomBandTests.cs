@@ -1,5 +1,5 @@
 // T111f8m: безоконные проверки подвида нижней полосы HUD BottomBand
-// (specs/player/trial-architecture.md, задача T111f8 «Размеры файлов»): построение
+// (specs/player/architecture.md, задача T111f8 «Размеры файлов»): построение
 // даёт элементы полосы и сегменты скорости, сеттеры меняют глиф play-кнопки,
 // выделение скорости и видимость «Остановить показ», правило видимости полосы
 // читает состояние вида (меню паузы, итоги), нажатия кнопок поднимают события.
@@ -12,7 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

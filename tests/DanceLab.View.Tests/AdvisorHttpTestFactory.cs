@@ -2,12 +2,12 @@
 // tests/DanceLab.View.Tests рядом с тестами: ссылка System.Net.Http в тестовом
 // проекте есть (задача T111f8sg1), поэтому инстанцирование AdvisorHttpStubHandler
 // (его база HttpMessageHandler) и вызов ctor AdvisorHttp с HttpMessageHandler
-// происходят здесь. Сигнатура фабрики упоминает только типы PlayerTrial и базовые
+// происходят здесь. Сигнатура фабрики упоминает только типы DanceLab.Player и базовые
 // типы. В продакшн-коде не используется.
 
 using System;
 
-namespace PlayerTrial
+namespace DanceLab.Player
 {
     /// <summary>Создаёт AdvisorHttp на подменном транспорте для безоконных тестов:
     /// healthCode — код ответа на GET /health, postBody — тело ответа на POST,

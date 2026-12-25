@@ -7,9 +7,9 @@ namespace DanceLab.View
 {
     /// <summary>
     /// Достройка рассчитана на одного человека: свой реконструктор на каждый id, кадр собирается из всех людей.
-    /// Общий код tools/sensor_view и tools/player_trial (аудит P2.11, specs/player/trial.md T21).
+    /// Общий код tools/sensor_view и tools/player (аудит P2.11, specs/player/player.md T21).
     /// Сохраняет последнюю достроенную позу и снимок длин костей каждого человека (TryGetUser:
-    /// нужно Canonicalizer.ToCanonical и калибровке в player_trial; остальным потребителям можно игнорировать).
+    /// нужно Canonicalizer.ToCanonical и калибровке в player; остальным потребителям можно игнорировать).
     /// </summary>
     public sealed class MultiUserReconstructor
     {

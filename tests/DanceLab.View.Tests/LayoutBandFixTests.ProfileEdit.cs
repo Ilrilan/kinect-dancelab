@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 

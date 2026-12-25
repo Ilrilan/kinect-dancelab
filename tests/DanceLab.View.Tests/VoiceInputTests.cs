@@ -1,4 +1,4 @@
-// T111f2b3 + T155: безоконная проверка источника голоса (specs/player/trial-architecture.md,
+// T111f2b3 + T155: безоконная проверка источника голоса (specs/player/architecture.md,
 // Contract «Переходники: один вход команд», правило про VoiceInput; specs/player/
 // trial-gesture-menu-confirmation.md, S155): голосовое «да» (Yes) подаёт в раковину Confirm
 // с источником Voice, голосовое «нет» (No) — Cancel с источником Voice (S155, T155),
@@ -19,7 +19,7 @@ using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
 using DanceLab.Voice;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

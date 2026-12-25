@@ -6,7 +6,7 @@ using Xunit;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Слоты полосы кнопок и ряда карточек (specs/player/trial-layout-gesture.md, «Считалка» и
+    /// Слоты полосы кнопок и ряда карточек (specs/player/layout-gesture.md, «Считалка» и
     /// подраздел «Ядро»; S100, задача T110y0). Ожидания — числа спеки для окна 1320 на 780.
     /// </summary>
     public class StripMathTests

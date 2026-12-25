@@ -8,7 +8,7 @@ using static DanceLab.Core.Tests.GestureTestsHelpers;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Курсор и состояние наведения по демо-сцене (specs/player/trial-scene.md): точки на экране и сдвиг игрока.</summary>
+    /// <summary>Курсор и состояние наведения по демо-сцене (specs/player/scene.md): точки на экране и сдвиг игрока.</summary>
     public class GesturePointingTests
     {
         [Fact]

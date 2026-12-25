@@ -7,7 +7,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

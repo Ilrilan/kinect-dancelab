@@ -7,7 +7,7 @@ using System.Windows.Controls;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 using static DanceLab.View.Tests.LayoutBandSceneHelpers;
@@ -16,7 +16,7 @@ namespace DanceLab.View.Tests
 {
     /// <summary>
     /// Безоконная проверка экранов сцены и «3D сцены» в рамке «Кнопки снизу» (T110y3b,
-    /// specs/player/trial-layout-gesture.md, S150, «Экраны сцены в рамке», контракт «Окно»):
+    /// specs/player/layout-gesture.md, S150, «Экраны сцены в рамке», контракт «Окно»):
     /// экран строится в корне 1320 на 780 в потоке STA без окна (StaRunner), цели собираются
     /// по правилу окна CollectGestureTargets, зоны полосы — по BuildStrip.
     ///

@@ -1,6 +1,6 @@
 namespace DanceLab.Core.Profiles
 {
-    /// <summary>Результат проверки ответа модели (specs/player/trial-history.md, раздел 5, S9).
+    /// <summary>Результат проверки ответа модели (specs/player/history.md, раздел 5, S9).
     /// Вынесено из AdvisorPrompts как отдельный тип (T111f8sa5).</summary>
     public sealed class AnswerCheck
     {

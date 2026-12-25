@@ -1,4 +1,4 @@
-// T111f8sl24: безоконные проверки подвида таблетки «Пауза» (specs/player/trial.md, S54):
+// T111f8sl24: безоконные проверки подвида таблетки «Пауза» (specs/player/player.md, S54):
 // построение даёт скрытую таблетку с текстом «Пауза» без кликов; правило Update показывает
 // таблетку только при паузе без отсчёта, карточки результатов, меню паузы, экранов ракурсов
 // и ожидания начальной позы. Поток STA (StaRunner), окно не создаётся — как в StartGateTests.
@@ -6,7 +6,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

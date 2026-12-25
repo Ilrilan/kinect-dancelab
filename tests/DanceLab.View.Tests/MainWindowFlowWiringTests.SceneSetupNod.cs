@@ -8,7 +8,7 @@ using System.Text;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Voice;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -19,7 +19,7 @@ namespace DanceLab.View.Tests
         /// на шаге «Точность низка» (первые полторы секунды) даёт строку отказа, окно
         /// остаётся на шаге; после задержки кивок ведёт на готовность; голосовое «да»
         /// задержки не имеет (S130, T110af3b). Отличие от прежнего поведения: раньше
-        /// ранний кивок проходил молча (specs/player/trial-pregame-states.md,
+        /// ранний кивок проходил молча (specs/player/pregame-states.md,
         /// «Отличия от поведения»). Прежний факт о мосте LegacyHeadYes на входе снят
         /// вместе с мостом настройки: различие голоса и раннего кивка живёт в условии.</summary>
         [Fact]

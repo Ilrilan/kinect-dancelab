@@ -1,5 +1,5 @@
 // T111f8ai: одно правило «профиль узнан» (ProfileMatcher.IsKnown) вместо повторов условия
-// «профиль есть и сходство не ниже порога» в коде входа (specs/player/trial-architecture.md,
+// «профиль есть и сходство не ниже порога» в коде входа (specs/player/architecture.md,
 // задача T111f8, задача T111f8ai).
 
 using System;

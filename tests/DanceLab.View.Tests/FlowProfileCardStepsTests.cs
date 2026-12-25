@@ -1,4 +1,4 @@
-// T111f4: тесты окна — шаги карточки профиля (specs/player/trial-pregame-states.md,
+// T111f4: тесты окна — шаги карточки профиля (specs/player/pregame-states.md,
 // таблица шагов Profile): читатель шага карточки даёт Plain на карточке с демо-
 // профилями и DuoSlot при выбираемом месте окна, после сброса снова Plain; условие
 // PreGameGuards.TutorialDue зарегистрировано в реестре условий окна; общая проверка
@@ -8,7 +8,7 @@
 
 using System.Reflection;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;
 

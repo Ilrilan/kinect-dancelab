@@ -8,7 +8,7 @@ using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 using static DanceLab.View.Tests.LayoutBandRecordsHelpers;
@@ -17,7 +17,7 @@ namespace DanceLab.View.Tests
 {
     /// <summary>
     /// Безоконная проверка рамки «Кнопки снизу» для экранов задачи T110y3a
-    /// (specs/player/trial-layout-gesture.md, «Считалка», S141, S144, S147, S149-S151,
+    /// (specs/player/layout-gesture.md, «Считалка», S141, S144, S147, S149-S151,
     /// контракт «Безоконная проверка раскладки»): «Записи» (вкладки класса в полосе, ряд
     /// карточек по StripMath.Row(5, W, H, paged) в поле содержания, листание у края),
     /// «История» и «Что потренировать» (полоса свёрнута, страницы по пять, кольца индикатора

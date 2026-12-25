@@ -1,4 +1,4 @@
-// T111f8o: тесты ядра — «экран помещается в сетку» (specs/player/trial-layout-gesture.md,
+// T111f8o: тесты ядра — «экран помещается в сетку» (specs/player/layout-gesture.md,
 // S141, «Считалка»): ScreenFit.Fits — перенос ScreenFits из окна (T111f8).
 
 using System.Collections.Generic;

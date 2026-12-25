@@ -3,7 +3,7 @@
 // в границах экрана настройки текст идёт в подпись колонки, иначе в строку подсказки.
 // Без окна, чистая функция.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -4,7 +4,7 @@
 // как и в ViewsFeatureTests); WPF-элементы требуют STA, каждый факт идёт через StaRunner.
 // Окно не создаётся.
 using System.Windows;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {
@@ -61,16 +61,16 @@ namespace DanceLab.View.Tests
             return new ProfileStoreState(profiles, profiles[current].Id);
         }
 
-        private static TrialAttempt Attempt(int seq)
+        private static AttemptRecord Attempt(int seq)
         {
-            return new TrialAttempt(new DateTime(2026, 12, 1, 10, 0, 0).AddMinutes(seq),
+            return new AttemptRecord(new DateTime(2026, 12, 1, 10, 0, 0).AddMinutes(seq),
                 "s" + seq.ToString(CultureInfo.InvariantCulture), "Локинг", "базовая связка", "3",
                 "Локинг · базовая связка 3", 0.72, 4, 0.86, 95.0, 1.2, done: true);
         }
 
-        private static List<TrialAttempt> Attempts(int count, int firstSeq)
+        private static List<AttemptRecord> Attempts(int count, int firstSeq)
         {
-            var attempts = new List<TrialAttempt>();
+            var attempts = new List<AttemptRecord>();
             for (var i = 0; i < count; i++)
             {
                 attempts.Add(Attempt(firstSeq + i));

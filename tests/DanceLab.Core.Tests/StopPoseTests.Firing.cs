@@ -8,7 +8,7 @@ using static DanceLab.Core.Tests.StopPoseHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Срабатывание позы остановки (specs/player/trial-dance-flow.md): Fired ровно одним кадром через HoldSec, часы трека вдвое медленнее реального времени, опускание руки в середине перезапускает счёт, стойка за десять секунд не срабатывает. Выделено из StopPoseTests.cs при дроблении, T111f8u5.
+    /// Срабатывание позы остановки (specs/player/dance-flow.md): Fired ровно одним кадром через HoldSec, часы трека вдвое медленнее реального времени, опускание руки в середине перезапускает счёт, стойка за десять секунд не срабатывает. Выделено из StopPoseTests.cs при дроблении, T111f8u5.
     /// </summary>
     public class StopPoseFiringTests
     {

@@ -1,6 +1,6 @@
 // T111f8tf1: выделено из PlayerFlowPreGameLoginStepRowsTests.cs (файл перерос норму 200 строк
 // кода после T111f4k2): факт о Confirm и Cancel строк шагов входа без вдвоём
-// (specs/player/trial-pregame-states.md, таблица «Вход (экран Login)»); тело перенесено
+// (specs/player/pregame-states.md, таблица «Вход (экран Login)»); тело перенесено
 // слово в слово, помощник Step продублирован закрытой копией (в исходном файле им пользуются
 // другие факты).
 

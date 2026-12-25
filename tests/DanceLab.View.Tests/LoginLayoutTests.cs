@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 using Xunit.Abstractions;
@@ -13,7 +13,7 @@ using Xunit.Abstractions;
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка экрана входа в три колонки (S122, T110g, specs/player/trial-pre-game.md,
+    /// Безоконная проверка экрана входа в три колонки (S122, T110g, specs/player/pre-game.md,
     /// «Панели входа»): панель «Эталон», блок состояния, панель «Вы»; холсты loginLeaderScene и
     /// loginUserScene равного размера, не пересекаются и стоят в разных половинах экрана; подписи
     /// «Эталон» и «Вы» над панелями; у обоих холстов UserAtReferenceRoot истинно (S123); без

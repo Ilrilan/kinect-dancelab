@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 

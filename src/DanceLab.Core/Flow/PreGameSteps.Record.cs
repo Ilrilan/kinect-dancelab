@@ -1,4 +1,4 @@
-// T111f4a: шаги семейства Record (specs/player/trial-pregame-states.md, «Шаги экранов»):
+// T111f4a: шаги семейства Record (specs/player/pregame-states.md, «Шаги экранов»):
 // экран Ракурс — основной ряд положений и ряд второго ракурса.
 
 namespace DanceLab.Core.Flow

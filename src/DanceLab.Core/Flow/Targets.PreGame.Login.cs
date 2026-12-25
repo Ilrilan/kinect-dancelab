@@ -1,10 +1,10 @@
 // T111f5d2a2, семейство Login: имена целей нажатия до игры, вход и вдвоём
-// (specs/player/trial-architecture.md, пункт T111f5d2a2). Правило имени: <Область>.<Кнопка>,
+// (specs/player/architecture.md, пункт T111f5d2a2). Правило имени: <Область>.<Кнопка>,
 // первый сегмент с приставкой семейства (Login, Ritual, Duo, Players); цель с аргументом
 // строится функцией, ключ строки для неё оканчивается двоеточием, аргумент двоеточия не
 // содержит — по образцу PauseCameraPrefix и PauseCamera в Targets.cs. Источники:
 // knowledge/status/reports/facts-t111f5d2-raise.md (разделы 1 и 3), подписки окна в
-// tools/player_trial/MainWindow.Flow.Login.cs.
+// tools/player/MainWindow.Flow.Login.cs.
 
 namespace DanceLab.Core.Flow
 {
@@ -26,7 +26,7 @@ namespace DanceLab.Core.Flow
         public const string LoginPickProfile = "Login.PickProfile";
 
         /// <summary>Действие строки события LoginOutcome «перезапуск счёта» (T111f4, вход
-        /// без вдвоём; specs/player/trial-pregame-states.md, поправка 25.12.2026 08:45).</summary>
+        /// без вдвоём; specs/player/pregame-states.md, поправка 25.12.2026 08:45).</summary>
         public const string LoginRitualRestart = "Login.RitualRestart";
 
         /// <summary>Действие строк события LoginOutcome «счёт окончен» и «счёт не окончен

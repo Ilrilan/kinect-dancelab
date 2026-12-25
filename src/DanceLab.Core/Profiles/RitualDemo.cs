@@ -6,7 +6,7 @@ using DanceLab.Core.Settings;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Демо-человек без сенсора (specs/player/trial-pre-game.md, S59, T72): синтетическая поза
+    /// Демо-человек без сенсора (specs/player/pre-game.md, S59, T72): синтетическая поза
     /// в именах суставов Kinect SDK повторяет руководство призрака с задержкой LagSec
     /// (до задержки и после DurationSec + LagSec — стойка). Мерки стойки даёт StanceMeasures.
     /// </summary>

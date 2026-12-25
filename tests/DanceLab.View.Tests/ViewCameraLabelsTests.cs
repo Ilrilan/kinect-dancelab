@@ -1,7 +1,7 @@
 // ViewCameraLabelsTests.cs — чистые помощники подписи ракурса без окна (T111f8sl6): номер из
 // кода «c0N» с чужим кодом по умолчанию 1, подпись «Ракурс N» в игре и «Ракурс c05» в отладке.
 using Xunit;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {

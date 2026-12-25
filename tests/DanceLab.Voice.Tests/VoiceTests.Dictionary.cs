@@ -10,10 +10,10 @@ namespace DanceLab.Voice.Tests
 {
     public partial class VoiceTests
     {
-        /// <summary>Все 57 фраз словаря с ожидаемыми действиями и параметрами (specs/player/trial-labels.md, T87;
-        /// скорость — trial-voice-menu.md, S92; полные танцы — trial-catalog.md, раздел 12;
-        /// ракурс — trial-voice-menu.md, S93; число ракурсов — trial-reference-views.md, S134, T109zc;
-        /// «да», «готово» и «нет» — trial-scene.md, S121, T110c; листание страниц — trial-voice-menu.md,
+        /// <summary>Все 57 фраз словаря с ожидаемыми действиями и параметрами (specs/player/labels.md, T87;
+        /// скорость — voice-menu.md, S92; полные танцы — catalog.md, раздел 12;
+        /// ракурс — voice-menu.md, S93; число ракурсов — reference-views.md, S134, T109zc;
+        /// «да», «готово» и «нет» — scene.md, S121, T110c; листание страниц — voice-menu.md,
         /// S87, правило «Листание голосом (T110x2)», T110x2a).</summary>
         private static readonly (string Phrase, VoiceAction Action, string? Genre, int? Type)[] DictionaryCases =
         {

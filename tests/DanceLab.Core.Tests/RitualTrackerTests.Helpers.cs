@@ -1,4 +1,4 @@
-// <summary>Отслеживатель ритуала (specs/player/trial-pre-game.md, S59, S63, T67): фазы, счёты, пропуски с запасом, таймаут, терминальные состояния и заморозка.</summary>
+// <summary>Отслеживатель ритуала (specs/player/pre-game.md, S59, S63, T67): фазы, счёты, пропуски с запасом, таймаут, терминальные состояния и заморозка.</summary>
 
 using System;
 using System.Collections.Generic;
@@ -24,7 +24,7 @@ namespace DanceLab.Core.Tests
 
         internal const double ForearmM = 0.26;
 
-        /// <summary>Удержание, передаваемое трекеру: умолчание настроек (specs/player/trial-settings.md); числа шагов считаются от него.</summary>
+        /// <summary>Удержание, передаваемое трекеру: умолчание настроек (specs/player/settings.md); числа шагов считаются от него.</summary>
         internal const double HoldSec = TuningSettings.DefaultHoldSec;
 
         /// <summary>HoldSec в шагах 1/30 с (первый кадр начинает удержание, счёт на кадре через HoldSec).</summary>
@@ -86,5 +86,5 @@ namespace DanceLab.Core.Tests
         }
     }
 }
-// <summary>Отслеживатель ритуала (specs/player/trial-pre-game.md, S59, S63, T67): фазы, счёты, пропуски с запасом, таймаут, терминальные состояния и заморозка.</summary>
+// <summary>Отслеживатель ритуала (specs/player/pre-game.md, S59, S63, T67): фазы, счёты, пропуски с запасом, таймаут, терминальные состояния и заморозка.</summary>
 

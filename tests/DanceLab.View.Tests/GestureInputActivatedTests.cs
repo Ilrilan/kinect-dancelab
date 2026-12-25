@@ -1,5 +1,5 @@
 // T111f2c2: безоконная проверка жеста на кнопке с объявленной командой (specs/player/
-// trial-architecture.md, «Нажатие цели — один путь»): реальный GestureController с
+// architecture.md, «Нажатие цели — один путь»): реальный GestureController с
 // демо-позами наведения и кивка (GestureDemo, как в GestureHeadTests) и GestureInput:
 // кивок на кнопке с объявленной командой Back подаёт в раковину Back с источником Gesture,
 // и Click кнопки не поднимается (счётчик обработчика Click равен нулю); кивок на кнопке
@@ -14,7 +14,7 @@ using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Reconstruction;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

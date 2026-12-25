@@ -49,12 +49,12 @@ namespace DanceLab.Core.Tests
         public void BuildUserPrompt_SameDanceTwiceToday_OneName()
         {
             var catalog = Catalog();
-            var history = new List<TrialAttempt>
+            var history = new List<AttemptRecord>
             {
                 A("b3", DateTime.Now.Date.AddHours(10), 0.50),
                 A("b3", DateTime.Now.Date.AddHours(11), 0.60)
             };
-            var summary = TrialHistory.Summary(history);
+            var summary = AttemptHistory.Summary(history);
             var picks = Recommendations.Build(history, catalog, DateTime.Now.Date);
 
             var userPrompt = AdvisorPrompts.BuildUserPrompt(summary, history, picks, catalog);

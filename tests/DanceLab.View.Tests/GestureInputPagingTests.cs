@@ -1,5 +1,5 @@
 // T111f3b3: безоконная проверка листания у края через переходник жестов
-// (specs/player/trial-play-states.md, «Команды и события ступени Play»): TurnPage подаёт
+// (specs/player/play-states.md, «Команды и события ступени Play»): TurnPage подаёт
 // в единый вход PageNext (+1) или PagePrev (−1) с источником Gesture, строку ввода не
 // пишет (листание — не разовое нажатие); в отладочном оформлении команд нет (К3).
 // Окно не создаётся; раковина — список команд, маршалер «исполнить сразу».
@@ -7,7 +7,7 @@
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

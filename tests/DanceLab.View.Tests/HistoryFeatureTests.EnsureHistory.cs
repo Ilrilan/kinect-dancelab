@@ -1,5 +1,5 @@
 // T111f5c: безоконная проверка фичи «история попыток, рекомендации и советчик»
-// (specs/player/trial-architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
+// (specs/player/architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
 // подставными поверхностями — записывающие заглушки IHistoryView и IHistoryHost; после метода
 // фичи заглушки записали ожидаемые вызовы вида и окна с ожидаемыми аргументами, состояние
 // фичи изменилось как в сегодняшнем коде, файл истории пишется и читается во временном
@@ -16,7 +16,7 @@ using System.Windows.Threading;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -29,8 +29,8 @@ namespace DanceLab.View.Tests
         public void EnsureHistory_LoadsFileOnceAndShows()
         {
             var pid = SetCurrentProfile("Игрок один");
-            TrialHistory.Append(host.HistoryFile(pid), Attempt(30.0));
-            TrialHistory.Append(host.HistoryFile(pid), Attempt(45.0));
+            AttemptHistory.Append(host.HistoryFile(pid), Attempt(30.0));
+            AttemptHistory.Append(host.HistoryFile(pid), Attempt(45.0));
 
             feature.EnsureHistory();
 
@@ -49,13 +49,13 @@ namespace DanceLab.View.Tests
         public void EnsureHistory_NewOwner_Reloads()
         {
             var first = SetCurrentProfile("Игрок один");
-            TrialHistory.Append(host.HistoryFile(first), Attempt());
+            AttemptHistory.Append(host.HistoryFile(first), Attempt());
             feature.EnsureHistory();
 
             var second = SetCurrentProfile("Игрок два");
-            TrialHistory.Append(host.HistoryFile(second), Attempt());
-            TrialHistory.Append(host.HistoryFile(second), Attempt());
-            TrialHistory.Append(host.HistoryFile(second), Attempt());
+            AttemptHistory.Append(host.HistoryFile(second), Attempt());
+            AttemptHistory.Append(host.HistoryFile(second), Attempt());
+            AttemptHistory.Append(host.HistoryFile(second), Attempt());
             feature.EnsureHistory();
 
             Assert.Equal(2, view.SetHistoryArgs.Count);
@@ -85,7 +85,7 @@ namespace DanceLab.View.Tests
         public void DeleteHistoryFile_RemovesFileAndIgnoresMissing()
         {
             var path = host.HistoryFile("gone-profile");
-            TrialHistory.Append(path, Attempt());
+            AttemptHistory.Append(path, Attempt());
             Assert.True(File.Exists(path));
 
             feature.DeleteHistoryFile("gone-profile");
@@ -101,7 +101,7 @@ namespace DanceLab.View.Tests
         public void DeleteHistoryFile_Error_ReportsDebug()
         {
             var path = host.HistoryFile("busy-profile");
-            TrialHistory.Append(path, Attempt());
+            AttemptHistory.Append(path, Attempt());
             using var locked = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.None); // файл держит писатель
 
             feature.DeleteHistoryFile("busy-profile");

@@ -3,7 +3,7 @@
 // в слово, прежние факты HistoryFeatureTests остаются без изменений). Подставных типов
 // не нужно: запись каталога строится конструктором.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

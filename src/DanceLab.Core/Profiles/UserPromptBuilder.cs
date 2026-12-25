@@ -6,7 +6,7 @@ using System.Text;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Пользовательский образец по шаблону раздела 5 (specs/player/trial-history.md): сводка
+    /// Пользовательский образец по шаблону раздела 5 (specs/player/history.md): сводка
     /// истории (попытки, стили — средний и последний итог целыми процентами), танцы
     /// сегодняшнего дня, варианты с причинами и числами, последняя строка — совет. Вынесено
     /// из AdvisorPrompts как отдельная сущность (T111f8sa5); дату «сегодня» сборщик получает
@@ -27,7 +27,7 @@ namespace DanceLab.Core.Profiles
         /// варианты с причинами и числами, последняя строка — совет. Стиль без оконченных
         /// попыток в сводку не входит (нет ни среднего, ни последнего итога).
         /// </summary>
-        public static string Build(HistorySummary? summary, IReadOnlyList<TrialAttempt>? history,
+        public static string Build(HistorySummary? summary, IReadOnlyList<AttemptRecord>? history,
             IReadOnlyList<Recommendation>? picks, IReadOnlyList<DanceRef>? catalog, DateTime today)
         {
             // Русские названия стилей из каталога: код → название первого встреченного танца кода.
@@ -61,7 +61,7 @@ namespace DanceLab.Core.Profiles
             return text.ToString();
         }
 
-        /// <summary>Стили сводки (по алфавиту кодов, как их отдаёт TrialHistory.Summary) через точку с запятой.</summary>
+        /// <summary>Стили сводки (по алфавиту кодов, как их отдаёт AttemptHistory.Summary) через точку с запятой.</summary>
         private static void AppendStyles(StringBuilder text, HistorySummary? summary,
             Dictionary<string, string> genreNames)
         {
@@ -98,7 +98,7 @@ namespace DanceLab.Core.Profiles
         /// вариантов и списка истории (раздел 5, T103d2f); без повторов по полному
         /// названию, в порядке истории. Кода стиля в словаре нет — сам код, как в сводке.
         /// </summary>
-        private static void AppendToday(StringBuilder text, IReadOnlyList<TrialAttempt>? history,
+        private static void AppendToday(StringBuilder text, IReadOnlyList<AttemptRecord>? history,
             Dictionary<string, string> genreNames, DateTime today)
         {
             text.Append(" Сегодня танцевали:");

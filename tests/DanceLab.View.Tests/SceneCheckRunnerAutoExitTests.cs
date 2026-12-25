@@ -7,7 +7,7 @@
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

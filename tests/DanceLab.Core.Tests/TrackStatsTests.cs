@@ -5,7 +5,7 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Показатели трека (specs/player/trial-pre-game.md, S65, T64): темп с лагом, низкие позы, повороты со сглаживанием, руки вверх, короткие треки.</summary>
+    /// <summary>Показатели трека (specs/player/pre-game.md, S65, T64): темп с лагом, низкие позы, повороты со сглаживанием, руки вверх, короткие треки.</summary>
     public class TrackStatsTests
     {
         private static readonly string[] AllBones = { "uArmL", "uArmR", "lArmL", "lArmR", "thighL", "thighR", "shinL", "shinR" };

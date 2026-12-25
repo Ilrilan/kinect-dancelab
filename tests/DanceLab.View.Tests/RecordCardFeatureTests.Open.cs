@@ -13,7 +13,7 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Flow;
 using DanceLab.View;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

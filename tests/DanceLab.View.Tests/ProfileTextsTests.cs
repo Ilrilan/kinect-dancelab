@@ -3,7 +3,7 @@
 
 using System;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

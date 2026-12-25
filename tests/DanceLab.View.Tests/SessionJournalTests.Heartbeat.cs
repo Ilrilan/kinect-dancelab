@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -31,7 +31,7 @@ namespace DanceLab.View.Tests
             Assert.Equal("ровно секунда", sensor[1].Details);
         }
 
-        /// <summary>Возврат Heartbeat (T110ai1, контракт-дельта trial-debug-journal-change.md):
+        /// <summary>Возврат Heartbeat (T110ai1, контракт-дельта debug-journal-change.md):
         /// первый вызов пишет строку и возвращает true; вызов сразу после — false и без строки;
         /// вызов через секунду — true и строка. Время задаётся тестом (контракт «Журнал»).</summary>
         [Fact]

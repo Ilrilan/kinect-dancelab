@@ -1,5 +1,5 @@
 // T111f8sl34: безоконные проверки подвида показа итоговой карточки и полосы итогов
-// (specs/player/trial.md, S55, S151, T110y4): построение даёт скрытые карточку и полосу;
+// (specs/player/player.md, S55, S151, T110y4): построение даёт скрытые карточку и полосу;
 // Show и ShowDuo показывают их и зовут три действия вида (скрыть индикатор позы остановки,
 // обновить таблетку «Пауза», правило нижней полосы HUD); title null прячет. Поток STA
 // (StaRunner), окно не создаётся — как в PausePillViewTests.
@@ -7,7 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

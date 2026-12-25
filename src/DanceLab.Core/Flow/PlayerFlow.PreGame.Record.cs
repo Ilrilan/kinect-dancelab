@@ -1,5 +1,5 @@
 // T111f5d2a2: семейство Record — строки Press до игры: запись, ракурсы, показ записи
-// (specs/player/trial-architecture.md, пункт T111f5d2a2; факты — knowledge/status/reports/
+// (specs/player/architecture.md, пункт T111f5d2a2; факты — knowledge/status/reports/
 // facts-t111f5d2-raise.md, разделы 1 и 3). Клетка на каждом экране, где кнопка показана
 // (колонка «Экран» фактов). Экран после действия указан при одном безусловном переходе
 // (Show в подписке или в методе фичи без условий); у клеток, чей дальнейший экран решает
@@ -7,13 +7,13 @@
 // сняты); остальные клетки с тем же экраном остаются PressCell — сверка координатора их
 // проверяет. Имя действия равно ключу
 // цели; у строителя ключ и действие — приставка с двоеточием.
-// T111f4c: шаги «Ракурса» (specs/player/trial-pregame-states.md, «Настройки, ряд ракурса»):
+// T111f4c: шаги «Ракурса» (specs/player/pregame-states.md, «Настройки, ряд ракурса»):
 // клетки Camera.Second: и Camera.Main целятся в свои шаги (ряд второго открыт / закрыт),
 // «Второй ›» экрана Views ведёт на шаг Camera.Second; строки Back и Cancel шагов
 // Camera.Main и Camera.Second объявлены ниже (StepCell + AddStepRow), клетки Cancel и Back
 // строки экрана Camera сняты (PlayerFlow.Screens.cs).
 // T111f4h: «Старт» карточки, «Посмотреть», «Сразу танцевать» и «Танцевать» после показа
-// ведут строками с условиями (specs/player/trial-pregame-states.md, «Записи и показ
+// ведут строками с условиями (specs/player/pregame-states.md, «Записи и показ
 // (старт попытки)»); клетки-мосты сняты. Имена действий строк не равны целям кнопок:
 // у «Танцевать» меню действие Record.OpenStyles («Record.Dance» отдано строкам попытки),
 // у «Посмотреть» — Record.Watch, у предложения показа «Старта» — Record.OfferPreview.
@@ -117,7 +117,7 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.RecommendOpenPrefix, S(PreGameScreen.Record), Targets.RecommendOpenPrefix)),
             };
 
-            // Строки шагов «Ракурса» (T111f4c, specs/player/trial-pregame-states.md,
+            // Строки шагов «Ракурса» (T111f4c, specs/player/pregame-states.md,
             // «Настройки, ряд ракурса»): Back («‹ Назад» шапки) и Cancel («Нет» шапки и
             // покачивание) из ряда второго ракурса ведут в основной ряд, из основного —
             // на карточку записи; действие одно, путь различает тело по step.To

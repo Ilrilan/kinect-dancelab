@@ -1,4 +1,4 @@
-// T111f4f (часть b): тесты окна — шаги обучения ведут событиями (specs/player/trial-pregame-states.md,
+// T111f4f (часть b): тесты окна — шаги обучения ведут событиями (specs/player/pregame-states.md,
 // «Обучение», «Механизм» п. 3-5): событие TutorialStepDone на шаге Nod ведёт на следующий
 // включённый шаг плана при всех включателях и при части выключателей; Elapsed на Point ведёт
 // на первый включённый из Nod, SideArm, Foot, Hold, иначе Shake; StopPoseFired на Stop ведёт
@@ -14,7 +14,7 @@ using System.Reflection;
 using System.Text;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

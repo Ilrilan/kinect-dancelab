@@ -1,5 +1,5 @@
 // T111f5b (+ правка после влива): безоконная проверка фичи «настройки игры»
-// (specs/player/trial-architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
+// (specs/player/architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
 // подставными поверхностями — записывающие заглушки ISettingsView и ISettingsHost; после
 // вызова метода фичи заглушки записали ожидаемые вызовы вида и окна с ожидаемыми аргументами,
 // состояние окна (настройка, ритуалы, включатели) изменилось как в сегодняшнем коде.
@@ -24,13 +24,13 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>Фича настроек, без окна: включатели способов экрана «Настройки», применение
-    /// настройки (S3, T110ae2; S156, T156), полный экран (specs/player/trial-fullscreen.md),
+    /// настройки (S3, T110ae2; S156, T156), полный экран (specs/player/fullscreen.md),
     /// тёмные стили окна.</summary>
     public partial class SettingsFeatureTests : IDisposable
     {

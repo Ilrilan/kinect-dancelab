@@ -5,7 +5,7 @@
 
 using System;
 using System.Collections.Generic;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {

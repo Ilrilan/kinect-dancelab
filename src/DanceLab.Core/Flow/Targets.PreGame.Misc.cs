@@ -1,5 +1,5 @@
 // T111f5d2a2: семейство Misc — имена целей нажатия до игры: обучение и настройка
-// (specs/player/trial-architecture.md, пункт T111f5d2a2; факты facts-t111f5d2-raise.md,
+// (specs/player/architecture.md, пункт T111f5d2a2; факты facts-t111f5d2-raise.md,
 // разделы 1 и 3). Правило имени: <Область>.<Кнопка>, первый сегмент — приставка семейства
 // (Tutorial, Settings). Цель с аргументом строится функцией, ключ её строки оканчивается
 // двоеточием, аргумент двоеточия не содержит — по образцу PauseCameraPrefix и PauseCamera

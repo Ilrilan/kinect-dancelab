@@ -1,8 +1,8 @@
-// T111f3c1b: безоконная проверка постановки шага фичей попытки (specs/player/trial-play-states.md,
+// T111f3c1b: безоконная проверка постановки шага фичей попытки (specs/player/play-states.md,
 // «Этап T111f3c1»): AttemptFeature.StagePlay ставит ровно то, что ставили снятые установщики
 // IGameChecks (Paused, Playing, Countdown, Preview), остальные поля не трогает и шаг автомата не
 // пишет — его ведёт окно (IGameChecks.StagePlay) тем же единственным методом записи FlowMachine.Jump.
-// С задачи C1c-1 изменения автомата (specs/player/trial-architecture-change.md) шесть признаков хода
+// С задачи C1c-1 изменения автомата (specs/player/architecture-change.md) шесть признаков хода
 // выводятся из шага (AttemptFlags): метод их не пишет, тест ставит шаг двойнику потока; добавлены
 // шаги, где носитель стоит (ожидание позы, меню паузы, экраны паузы): их ставят проверки и снимки.
 // Шаги с суффиксом .Stop и чужие имена — ArgumentException. Сводка фичи — как в AttemptStepTests
@@ -11,7 +11,7 @@
 using System;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

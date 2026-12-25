@@ -2,7 +2,7 @@
 // хранилища профилей по плану старта. Только демо-хранилища: рабочий файл профилей
 // в тестах не читается.
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

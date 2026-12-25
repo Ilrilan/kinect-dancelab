@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

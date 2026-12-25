@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Шкала сложности и звёзды (specs/player/trial-pre-game.md, S65, T66): доли, зажим, округление.</summary>
+    /// <summary>Шкала сложности и звёзды (specs/player/pre-game.md, S65, T66): доли, зажим, округление.</summary>
     public class DifficultyScaleTests
     {
         private static TrackStats Stats(double tempo, double lowPose, double turns, double armsUp)
@@ -124,7 +124,7 @@ namespace DanceLab.Core.Tests
             Assert.Throws<ArgumentNullException>(() => Stats(0.0, 0.0, 0.0, 0.0).Difficulty(null!));
         }
 
-        // Отношение и уровень показателя (specs/player/trial-labels.md, раздел 4): пороги 0,5 и 0,9
+        // Отношение и уровень показателя (specs/player/labels.md, раздел 4): пороги 0,5 и 0,9
         // на шкале Default (опорные числа 2.61, 0.125, 9.6, 0.35). Значения показателей — буквальные
         // числа из опорных чисел: опорное · 0.49 / 0.5 / 0.89 / 0.9 (1.2789, 1.305, 2.3229, 2.349 и т.д.).
         private static readonly (int Metric, double[] Values)[] RatioCases =

@@ -15,10 +15,10 @@ namespace DanceLab.Core.Scene
 
         internal const double DegreesToRadians = Math.PI / 180.0;
 
-        /// <summary>Минимум показов для SolveByTargets (specs/player/trial-scene.md, Contract, S112).</summary>
+        /// <summary>Минимум показов для SolveByTargets (specs/player/scene.md, Contract, S112).</summary>
         private const int MinAimCount = 5;
 
-        /// <summary>Минимум различных точек для SolveByTargets (specs/player/trial-scene.md, Contract, S112).</summary>
+        /// <summary>Минимум различных точек для SolveByTargets (specs/player/scene.md, Contract, S112).</summary>
         private const int MinDistinctPoints = 3;
 
         /// <summary>Точки считаются различными, если расстояние между ними больше этого (доли экрана).</summary>

@@ -4,7 +4,7 @@ using System.IO;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Хранилище профилей profiles.json (specs/player/trial-pre-game.md, S68, T67): публичный фасад.
+    /// Хранилище профилей profiles.json (specs/player/pre-game.md, S68, T67): публичный фасад.
     /// Load при любой неудаче (нет файла, ошибка чтения, повреждённый JSON, другая formatVersion,
     /// неверные типы) даёт Empty. Save пишет во временный файл и заменяет целевой. Чтение и разбор
     /// вынесены в ProfileStoreReader, запись — в ProfileStoreWriter (T111f8sb1).

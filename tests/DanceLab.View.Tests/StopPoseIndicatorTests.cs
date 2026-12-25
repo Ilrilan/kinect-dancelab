@@ -1,12 +1,12 @@
 using System;
 using System.Windows;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка индикатора позы остановки (S107, specs/player/trial-dance-flow.md,
+    /// Безоконная проверка индикатора позы остановки (S107, specs/player/dance-flow.md,
     /// T110p): GameChrome строится в потоке STA без создания окна, как в LayoutFitsTests.
     /// Проверки по брифу T110p:
     /// - StopPoseSecondsLeft: holdSec − heldSec с округлением вверх, минимум 1; нечисловые

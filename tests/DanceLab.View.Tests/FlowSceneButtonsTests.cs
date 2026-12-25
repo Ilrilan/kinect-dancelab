@@ -1,5 +1,5 @@
 // T111f5d2g: безоконная проверка кнопок экранов сцены с объявленными командами
-// (specs/player/trial-architecture.md, T111f5d2d пункт g): у каждой переведённой кнопки
+// (specs/player/architecture.md, T111f5d2d пункт g): у каждой переведённой кнопки
 // «Настройка сцены», «Позже», ступеней диагонали, «Высота сенсора ›», «Сохранить»,
 // «Дальше ›», «Готов», «Повторить показ», «Повторить настройку», «Сохранить как есть»
 // объявлен Press той же цели из Targets.PreGame.Scene, а действия жеста нет (Band.SetBand
@@ -18,7 +18,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

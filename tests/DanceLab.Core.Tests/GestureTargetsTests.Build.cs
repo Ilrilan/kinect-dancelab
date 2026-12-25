@@ -7,7 +7,7 @@ using static DanceLab.Core.Tests.GestureTargetsHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Зоны целей жеста (specs/player/trial-gesture-targets.md, «Ядро: размеры целей»):
+    /// Зоны целей жеста (specs/player/gesture-targets.md, «Ядро: размеры целей»):
     /// построение зон, зазор, обрезка краями, выбор курсором, допустимость экрана.
     /// </summary>
     public partial class GestureTargetsTests

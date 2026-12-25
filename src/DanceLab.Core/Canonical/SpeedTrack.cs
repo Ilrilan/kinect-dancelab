@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DanceLab.Core.Canonical
 {
-    // Вынесено из TrialScorer.cs (задача T111f8sg2): код перенесён слово в слово, тип стал internal.
+    // Вынесено из AttemptScorer.cs (задача T111f8sg2): код перенесён слово в слово, тип стал internal.
     /// <summary>
     /// Окно последних SmoothFrames кадров одного источника — игрока или эталона (player/trial-scoring-motion):
     /// направления костей сглаживаются скользящим средним с нормировкой после усреднения, скорость — угол

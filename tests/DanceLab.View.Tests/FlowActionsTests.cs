@@ -1,12 +1,12 @@
-// T111f2b1: безоконная проверка реестра именованных действий (specs/player/trial-architecture.md,
+// T111f2b1: безоконная проверка реестра именованных действий (specs/player/architecture.md,
 // Contract «Переходники: один вход команд»): Register и Execute зовут обработчик с тем же шагом;
 // повтор имени и незарегистрированное имя — InvalidOperationException (ошибка сборки, молчать
-// нельзя). С задачи C1b изменения автомата (specs/player/trial-architecture-change.md) регистрация
+// нельзя). С задачи C1b изменения автомата (specs/player/architecture-change.md) регистрация
 // может нести причину журнала: ReasonOf возвращает её или null. Окно не создаётся.
 
 using System;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

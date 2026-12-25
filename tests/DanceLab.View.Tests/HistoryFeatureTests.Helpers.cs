@@ -1,5 +1,5 @@
 // T111f5c: безоконная проверка фичи «история попыток, рекомендации и советчик»
-// (specs/player/trial-architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
+// (specs/player/architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
 // подставными поверхностями — записывающие заглушки IHistoryView и IHistoryHost; после метода
 // фичи заглушки записали ожидаемые вызовы вида и окна с ожидаемыми аргументами, состояние
 // фичи изменилось как в сегодняшнем коде, файл истории пишется и читается во временном
@@ -16,7 +16,7 @@ using System.Windows.Threading;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -26,7 +26,7 @@ namespace DanceLab.View.Tests
     {
         public List<string> Calls { get; } = new List<string>();
 
-        public List<IReadOnlyList<TrialAttempt>> SetHistoryArgs { get; } = new List<IReadOnlyList<TrialAttempt>>();
+        public List<IReadOnlyList<AttemptRecord>> SetHistoryArgs { get; } = new List<IReadOnlyList<AttemptRecord>>();
 
         public List<(IReadOnlyList<Recommendation> Picks, IReadOnlyList<DanceRef> Refs)> SetRecommendationsArgs { get; }
             = new List<(IReadOnlyList<Recommendation>, IReadOnlyList<DanceRef>)>();
@@ -35,7 +35,7 @@ namespace DanceLab.View.Tests
 
         public bool RecommendVisibleValue;
 
-        public void SetHistory(IReadOnlyList<TrialAttempt> attempts)
+        public void SetHistory(IReadOnlyList<AttemptRecord> attempts)
         {
             SetHistoryArgs.Add(attempts);
             Calls.Add("SetHistory " + attempts.Count);
@@ -100,7 +100,7 @@ namespace DanceLab.View.Tests
         public bool AdvisorAutoEnabled => AdvisorAutoEnabledValue;
         public AdvisorClient? Advisor => AdvisorValue;
         public bool AttemptOpen { get; set; }
-        public TrialScore? LastScore { get; set; }
+        public AttemptScore? LastScore { get; set; }
         public double CoverageSum { get; set; }
         public int CoverageCount { get; set; }
         public IRecordCardDuoRun[] DuoPlayers => DuoPlayersValue;
@@ -149,7 +149,7 @@ namespace DanceLab.View.Tests
 
         public bool AttemptOpen { get; set; }
 
-        public TrialScore? LastScore { get; set; }
+        public AttemptScore? LastScore { get; set; }
 
         public double CoverageSum { get; set; }
 
@@ -205,14 +205,14 @@ namespace DanceLab.View.Tests
             }
         }
 
-        private static TrialAttempt Attempt(double sec = 60.0, bool done = true)
+        private static AttemptRecord Attempt(double sec = 60.0, bool done = true)
         {
-            return new TrialAttempt(DateTime.UtcNow, "gLO_sBM_cAll_d14_mLO5_ch02", "LO", "basic", string.Empty,
+            return new AttemptRecord(DateTime.UtcNow, "gLO_sBM_cAll_d14_mLO5_ch02", "LO", "basic", string.Empty,
                 string.Empty, 0.5, 1, 0.6, sec, 1.0, done);
         }
 
         /// <summary>Профиль делается текущим; возвращает его идентификатор — им назван файл
-        /// истории (HistoryPath по id профиля, specs/player/trial-history.md, раздел 1).</summary>
+        /// истории (HistoryPath по id профиля, specs/player/history.md, раздел 1).</summary>
         private string SetCurrentProfile(string name)
         {
             var profile = UserProfile.Create(name, "#7FD3FF", DateTime.UtcNow);

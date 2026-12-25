@@ -1,5 +1,5 @@
 // T111f5d2a3: безоконная проверка регистраций действий строк Press целей до игры пяти
-// семейств (specs/player/trial-architecture.md:341): настоящий реестр FlowActions, узел —
+// семейств (specs/player/architecture.md:341): настоящий реестр FlowActions, узел —
 // заглушка. Имена регистраций совпадают с ключами целей таблицы (константы и приставки
 // строителей с двоеточием), строители зовут метод узла с тем же аргументом. Окно не
 // создаётся: регистрации стоят в статических методах файлов семейств.
@@ -7,7 +7,7 @@
 // (FlowPreGameActionsTests.Record.cs и т.д.); здесь помощники, общие всем семьям.
 
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

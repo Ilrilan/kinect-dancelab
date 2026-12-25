@@ -1,12 +1,12 @@
 // T111f8sl16: безоконные проверки подвида карточки результатов FinalCard
-// (specs/player/trial-architecture.md, задача T111f8 «Размеры файлов»): построение
+// (specs/player/architecture.md, задача T111f8 «Размеры файлов»): построение
 // даёт скрытый планшет; SetSingle заполняет одиночный вариант и прячет вариант вдвоём;
 // SetDuo заполняет колонки и длительность, колонок меньше двух — пустые строки.
 // Поток STA (StaRunner), окно не создаётся — как в ProgressTrackTests.
 
 using System;
 using System.Windows;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

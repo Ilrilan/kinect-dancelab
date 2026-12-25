@@ -13,7 +13,7 @@ namespace DanceLab.Core.Tests
         /// <summary>Кадры подаются шагом 1/30 с.</summary>
         internal const double Step = 1.0 / 30.0;
 
-        /// <summary>Окно регрессий, пиксели (specs/player/trial-scene.md, тесты курсора по сцене).</summary>
+        /// <summary>Окно регрессий, пиксели (specs/player/scene.md, тесты курсора по сцене).</summary>
         internal const double WindowW = 1320.0;
 
         internal const double WindowH = 780.0;

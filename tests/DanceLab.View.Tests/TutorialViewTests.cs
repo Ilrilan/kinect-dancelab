@@ -1,4 +1,4 @@
-// T111f8pg1: безоконные проверки подвида экрана обучения (specs/player/trial-layout-gesture.md,
+// T111f8pg1: безоконные проверки подвида экрана обучения (specs/player/layout-gesture.md,
 // «Обучение», T109ze): панель наставника в корне, порядок детей сцены и слоя курсора, колонка
 // текста шага, кнопки ряда 2. Поток STA (StaRunner), окно не создаётся — как в PausePillViewTests.
 
@@ -8,7 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

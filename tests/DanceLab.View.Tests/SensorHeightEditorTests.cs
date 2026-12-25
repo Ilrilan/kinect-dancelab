@@ -1,12 +1,12 @@
 // T111f8pgs1: безоконные проверки SensorHeightEditor (высота сенсора «Параметров сцены»,
-// specs/player/trial-pre-game.md, S133): выбор ступени вручную и «по сенсору», границы
+// specs/player/pre-game.md, S133): выбор ступени вручную и «по сенсору», границы
 // ступеней, тексты строки высоты при измеренной величине, флаг полосы высоты и условие
 // «Сохранить». Поток STA (StaRunner) там, где создаются TextBlock, окно не создаётся.
 
 using System;
 using System.Windows.Controls;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

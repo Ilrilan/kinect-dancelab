@@ -5,14 +5,14 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконные проверки правки первого контура T110y2f (specs/player/trial-layout-gesture.md,
+    /// Безоконные проверки правки первого контура T110y2f (specs/player/layout-gesture.md,
     /// S149): один индикатор листания PageIndicator на все экраны (кольцо целиком внутри окна
     /// по правилу T110y1b и на экранах паузы, показ без поднятой руки), угловая кнопка
     /// PauseCameraCornerButton по надписи текущей страницы и повторный вход на «Изменить»

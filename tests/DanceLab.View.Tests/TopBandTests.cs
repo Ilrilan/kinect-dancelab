@@ -1,5 +1,5 @@
 // T111f8m: безоконные проверки подвида верхней полосы HUD TopBand
-// (specs/player/trial-architecture.md, задача T111f8 «Размеры файлов»): построение
+// (specs/player/architecture.md, задача T111f8 «Размеры файлов»): построение
 // даёт элементы полосы, сеттеры пишут название, ракурс, оценку и видимость плашки
 // «Совпадение», нажатия «К трекам» и отладки поднимают события подвида.
 // Поток STA (StaRunner), окно не создаётся — как в PauseCameraScreensTests.
@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

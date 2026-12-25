@@ -1,7 +1,7 @@
 // Поверхность StartupPlan (T111f8st1, вынесен из MainWindow.Startup.cs): план старта
 // окна по аргументам. Чистая логика, без окна и без чтения файлов.
 using System.IO;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

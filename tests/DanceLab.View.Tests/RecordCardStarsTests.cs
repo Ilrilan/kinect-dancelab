@@ -4,7 +4,7 @@
 using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

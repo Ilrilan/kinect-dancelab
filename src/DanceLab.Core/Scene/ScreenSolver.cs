@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Scene
 {
     /// <summary>
-    /// Восстановление плоскости экрана по лучам руки (specs/player/trial-scene.md, Contract, S112):
+    /// Восстановление плоскости экрана по лучам руки (specs/player/scene.md, Contract, S112):
     /// SolveByTargets — по показам на точки экрана (S112, T110s2). Дробление файла (T111f8sa3):
     /// постановка задачи — ScreenTargetProblem, приёмка решения — ScreenSolveAcceptance,
     /// метод решения — ScreenNewtonSolver с производными ScreenNewtonDerivatives.

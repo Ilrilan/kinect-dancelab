@@ -22,7 +22,7 @@ namespace DanceLab.Core.Scene
             return points;
         }
 
-        /// <summary>Начальное приближение по умолчанию (specs/player/trial-scene.md, Contract): центр (0, 1,2, 0), азимут и наклон нули.</summary>
+        /// <summary>Начальное приближение по умолчанию (specs/player/scene.md, Contract): центр (0, 1,2, 0), азимут и наклон нули.</summary>
         internal static double[] DefaultStart() => new double[] { 0.0, 1.2, 0.0, 0.0, 0.0 };
 
         /// <summary>Стороны экрана из диагонали в дюймах: прямоугольник Aspect.</summary>

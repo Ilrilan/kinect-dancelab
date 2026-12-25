@@ -5,7 +5,7 @@ using Xunit;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Окно скоростей одного источника SpeedTrack (вынесено из TrialScorer, T111f8sg2):
+    /// Окно скоростей одного источника SpeedTrack (вынесено из AttemptScorer, T111f8sg2):
     /// сглаживание направлений, частота кадров и разрывы, скорость по последним двум кадрам.
     /// </summary>
     public class SpeedTrackTests

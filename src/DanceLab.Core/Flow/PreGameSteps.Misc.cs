@@ -1,4 +1,4 @@
-// T111f4a: шаги семейства Misc (specs/player/trial-pregame-states.md, «Шаги экранов»):
+// T111f4a: шаги семейства Misc (specs/player/pregame-states.md, «Шаги экранов»):
 // шаги обучения жестам и страницы настроек.
 
 namespace DanceLab.Core.Flow

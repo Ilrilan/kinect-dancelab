@@ -8,7 +8,7 @@ using static DanceLab.Core.Tests.GestureHeadAngleHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Кивок и покачивание по углам головы (specs/player/trial-gesture-menu.md, T110m, T110m2):
+    /// Кивок и покачивание по углам головы (specs/player/gesture-menu.md, T110m, T110m2):
     /// углы HeadYawDeg/HeadPitchDeg в позе, база углов обновляется только в покое (размах угла
     /// за HeadQuietWindowSec не больше HeadQuietRangeDeg, заморозки по расстоянию нет), кадры
     /// без углов в пределах AngleGraceSec не сбрасывают базу и взводы, кивок вне наведения

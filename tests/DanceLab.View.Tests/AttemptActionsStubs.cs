@@ -1,9 +1,9 @@
-// T111f8s (T111f8, specs/player/trial-architecture.md): заглушки тестов фичи попытки — вынесены из AttemptFeatureTests.cs слово в слово.
+// T111f8s (T111f8, specs/player/architecture.md): заглушки тестов фичи попытки — вынесены из AttemptFeatureTests.cs слово в слово.
 
 using System.Collections.Generic;
 using System.Globalization;
 using DanceLab.Core.Reconstruction;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {

@@ -1,5 +1,5 @@
 // T111f4d (часть a): тесты ядра — строки шагов настройки сцены
-// (specs/player/trial-pregame-states.md, «Настройка сцены»): таблица построчно (вид,
+// (specs/player/pregame-states.md, «Настройка сцены»): таблица построчно (вид,
 // цель, условие, цель-состояние, действие); на Diagonal, Ready, Retry и Done команды
 // Cancel строки не имеют; у Confirm на AccuracyLow ровно один вариант с условием
 // AccuracyLowNodAllowed; строка экрана SceneSetup без Confirm, Cancel и кнопок шагов;

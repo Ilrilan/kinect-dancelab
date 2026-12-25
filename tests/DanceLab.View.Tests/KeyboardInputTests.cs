@@ -1,4 +1,4 @@
-// T111f3b1: безоконная проверка источника клавиш (specs/player/trial-play-states.md,
+// T111f3b1: безоконная проверка источника клавиш (specs/player/play-states.md,
 // «Контракт (проект)» → «Новое публичное API»): PlayPause(true) пишет строку ввода «key» =
 // «Space» и подаёт Press с целью PlayPause и источником Keyboard; Restart(true) — строку
 // «key» = «R» и команду Restart с источником Keyboard; при false строка ввода пишется,
@@ -11,7 +11,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

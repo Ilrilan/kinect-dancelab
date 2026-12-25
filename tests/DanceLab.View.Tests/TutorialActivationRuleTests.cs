@@ -2,7 +2,7 @@
 // нажатия с шагом обучения.
 using System.Windows.Controls;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

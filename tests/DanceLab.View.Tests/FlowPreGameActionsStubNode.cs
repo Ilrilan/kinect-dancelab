@@ -1,12 +1,12 @@
 // T111f5d2zD: заглушка узла пяти семейств вынесена из FlowPreGameActionsTests.cs
-// (правило о размерах файлов, specs/player/trial-architecture.md, «Размеры и размещение»);
+// (правило о размерах файлов, specs/player/architecture.md, «Размеры и размещение»);
 // сами факты не меняются. T111f4b2: реализации членов каждого интерфейса семьи разнесены
 // по частям FlowPreGameActionsStubNode.<семейство>.cs; здесь класс со списком интерфейсов
 // и общие члены (журнал вызовов, запись, общий показ экрана).
 
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {

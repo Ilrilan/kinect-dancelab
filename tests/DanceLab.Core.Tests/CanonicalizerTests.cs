@@ -8,7 +8,7 @@ namespace DanceLab.Core.Tests
 {
     /// <summary>
     /// T40: живая поза — Canonicalizer заполняет боковой наклон (roll), оси торса (basis)
-    /// и развёрнутое направление взгляда через HeadingUnwrapper (specs/player/trial.md,
+    /// и развёрнутое направление взгляда через HeadingUnwrapper (specs/player/player.md,
     /// «Формат эталона, версия 2» S39).
     /// </summary>
     public class CanonicalizerTests

@@ -6,7 +6,7 @@
 
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using static DanceLab.View.Tests.LayoutFitsCatalogData;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;
 

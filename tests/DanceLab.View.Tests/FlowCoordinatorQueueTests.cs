@@ -1,4 +1,4 @@
-// Изменение автомата состояний (specs/player/trial-architecture-change.md, сценарий S8):
+// Изменение автомата состояний (specs/player/architecture-change.md, сценарий S8):
 // безоконная проверка очереди команд — команда, поданная из действия через Handle, ждёт
 // конца перехода и исполняется после него в порядке подачи; в теле следующего действия
 // виден результат, который первое действие выставило после подачи; три команды по цепочке —
@@ -13,7 +13,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

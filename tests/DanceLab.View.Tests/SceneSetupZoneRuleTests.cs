@@ -1,8 +1,8 @@
 // T111f8aj: чистые правила зоны места настройки сцены SceneSetupZoneRule (вынесены из
-// Features/SceneSetupFeature.cs, specs/player/trial-architecture.md): вход в зону на границе
+// Features/SceneSetupFeature.cs, specs/player/architecture.md): вход в зону на границе
 // и на шаг от неё, приём показов с гистерезисом, остаток дистанции. Чистые функции — без окна.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -2,7 +2,7 @@ using System;
 
 namespace DanceLab.Core.Scene
 {
-    /// <summary>Расчёт пола из плоскости Kinect (specs/player/trial-scene.md, Contract).</summary>
+    /// <summary>Расчёт пола из плоскости Kinect (specs/player/scene.md, Contract).</summary>
     public static class FloorGeometry
     {
         /// <summary>

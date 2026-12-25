@@ -31,7 +31,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DanceLab.View.Tests", "test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PoseEval", "tools\pose_eval\PoseEval.csproj", "{44555F96-AF37-42F3-8A06-BF5C9043AA7C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PlayerTrial", "tools\player_trial\PlayerTrial.csproj", "{C8D8C898-E615-4BB4-8BFC-61771DD0752C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Player", "tools\player\Player.csproj", "{C8D8C898-E615-4BB4-8BFC-61771DD0752C}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DanceLab.Voice", "src\DanceLab.Voice\DanceLab.Voice.csproj", "{39CFBADA-6A7B-4127-B199-760D8167CF33}"
 EndProject

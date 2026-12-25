@@ -5,7 +5,7 @@
 // производные ключи --tour-set/--scene-check/--scan-window, --mode/--ui/--views/--regress,
 // списки --tour-times/--tour-zooms. Чистая логика, без окна.
 using System;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

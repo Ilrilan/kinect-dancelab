@@ -1,5 +1,5 @@
-// T111f8sl24: безоконные проверки подвида индикатора позы остановки (specs/player/trial.md,
-// S107, trial-dance-flow.md, T110p): построение даёт скрытую плашку 220 на 140 без кликов;
+// T111f8sl24: безоконные проверки подвида индикатора позы остановки (specs/player/player.md,
+// S107, dance-flow.md, T110p): построение даёт скрытую плашку 220 на 140 без кликов;
 // SetVisible ставит число секунд и показывает плашку; SecondsLeft считает секунды до паузы
 // с округлением вверх и минимумом 1. Поток STA (StaRunner), окно не создаётся.
 
@@ -7,7 +7,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

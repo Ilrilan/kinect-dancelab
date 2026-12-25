@@ -1,4 +1,4 @@
-// Изменение specs/player/trial-architecture-change.md, этап B, задача B4 (показ и конец
+// Изменение specs/player/architecture-change.md, этап B, задача B4 (показ и конец
 // носителя): безоконная проверка координатора на настоящей таблице с настоящими FlowGuards,
 // FlowActions и журналом (образец FlowCoordinatorPauseScreensFamilyTests.cs): строки
 // PlaybackEnded шагов Playing, Countdown и Prepare ведут действие AttemptFinish в Final,
@@ -12,7 +12,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

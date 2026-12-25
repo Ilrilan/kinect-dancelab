@@ -5,7 +5,7 @@
 // (StaData через StaRunner) без окна.
 
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

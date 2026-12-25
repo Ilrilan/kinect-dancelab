@@ -2,7 +2,7 @@
 // срез страницы в порядке GenreOrder, подсветка выбранного стиля, команды Record.Genre,
 // последняя страница и страница за границей.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -1,0 +1,100 @@
+// MainWindow.Views.cs — ракурсы: кольцо камер, второй ракурс, внешний вид.
+// Члены области переехали в Features/ViewsFeature.cs (T111f5b, specs/player/architecture.md,
+// шаблон выноса фичи, принципы 6 и 11). Здесь остались ленивое создание фичи (конструктор окна
+// не правится), пересылки методов для чужих областей окна и проверок (Regression/, Shots/)
+// и явная реализация IViewsHost.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
+using System.Windows.Threading;
+using DanceLab.Capture;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
+using DanceLab.Core.Play;
+using DanceLab.Core.Profiles;
+using DanceLab.Core.Reconstruction;
+using DanceLab.Core.Scene;
+using DanceLab.Core.Settings;
+using DanceLab.View;
+using DanceLab.Voice;
+using DuoSlotButtons = DanceLab.Player.PreGameChrome.DuoSlotButtons;
+
+namespace DanceLab.Player
+{
+    internal sealed partial class MainWindow : Window, IViewsHost
+    {
+        private ViewsFeature? _viewsFeature;
+
+        /// <summary>Фича области ракурсов и второго вида (T111f5b): создаётся лениво при первом
+        /// обращении — конструктор окна не знает о фиче (шаблон выноса фичи, п. 4).</summary>
+        internal ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, game, preGame, // internal: читатели напрямую (T111f8mw7)
+            () => recordCard, () => attemptFeature, () => mediaFeature);
+
+        // --- Пересылки: методы области зовут другие области окна и проверки; вызывающий
+        // код в чужих файлах не менялся (шаблон выноса фичи, п. 5) ---
+        private void UpdateSecondView() => viewsFeature.UpdateSecondView();
+        internal void SetViewCount(int count) => viewsFeature.SetViewCount(count);
+        internal void SetViewsCount(int count) => viewsFeature.SetViewsCount(count); // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
+        internal void PickSecondView(int number) => viewsFeature.PickSecondView(number); // internal: WindowFlowActions (T111f8in3)
+        internal void SwitchAngle(string cam) => viewsFeature.SwitchAngle(cam); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
+        internal bool AngleAvailable(string cam) => viewsFeature.AngleAvailable(cam); // internal: WindowFlowActions (T111f8in3)
+        private void PickCardView(int number) => viewsFeature.PickCardView(number);
+        internal void OnZoomChanged() => viewsFeature.OnZoomChanged(); // internal: WindowChromeSetup (T111f8mw3)
+        internal void UpdateCardViewCamera() => viewsFeature.UpdateCardViewCamera(); // internal: InputWindowHost (T111f8in4)
+        internal string AngleButtonLabel(string cam) => viewsFeature.AngleButtonLabel(cam); // internal: InputWindowHost (T111f8in4)
+        internal void VoiceViewAngle(int number, bool onPause) => viewsFeature.VoiceViewAngle(number, onPause); // internal: WindowVoiceRoute (T111f8in3)
+
+        // --- IViewsHost: окно отдаёт фиче общее состояние и члены вне области; явная
+        // реализация — поля окна остаются закрытыми ---
+        void IViewsHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
+
+        Grid IViewsHost.Views => views;
+        Grid IViewsHost.DuoViews => duoScreen.DuoViews;
+        Grid IViewsHost.GhostPanel => ghostPanel;
+        Grid IViewsHost.DuoCenter => duoCenter;
+        Grid IViewsHost.SecondViewPanel => secondViewPanel;
+        TextBlock IViewsHost.SecondViewLabel => secondViewLabel;
+        TextBlock IViewsHost.ZoomValue => debugPanel.ZoomValue;
+        Slider IViewsHost.ZoomSlider => debugPanel.ZoomSlider;
+        Canvas IViewsHost.AngleRing => angleRing;
+        List<Button> IViewsHost.RingButtons => ringButtons;
+        MediaElement IViewsHost.Media => media;
+        MediaElement IViewsHost.Media2 => media2;
+        GhostCanvas IViewsHost.Ghost => ghost;
+        GhostCanvas IViewsHost.SecondGhost => secondGhost;
+        bool IViewsHost.VideoOk => carrierState.VideoOk;
+        bool IViewsHost.MediaOk => carrierState.MediaOk;
+        bool IViewsHost.Paused => paused;
+        bool IViewsHost.MusicEnded => carrierState.MusicEnded;
+        bool IViewsHost.SwitchingCamera { get => carrierState.SwitchingCamera; set => carrierState.SwitchingCamera = value; }
+        bool IViewsHost.PendingResume { get => carrierState.PendingResume; set => carrierState.PendingResume = value; }
+        TimeSpan? IViewsHost.PendingRestore { get => carrierState.PendingRestore; set => carrierState.PendingRestore = value; }
+        DateTime IViewsHost.RestartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
+        string? IViewsHost.ViewCamera { get => viewCamera; set => viewCamera = value; }
+        string? IViewsHost.CurrentVideoFile { get => carrierState.CurrentVideoFile; set => carrierState.CurrentVideoFile = value; }
+        string? IViewsHost.CurrentVideoFile2 { get => carrierState.CurrentVideoFile2; set => carrierState.CurrentVideoFile2 = value; }
+        bool IViewsHost.Media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
+        int IViewsHost.SecondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
+        string IViewsHost.CardSeq => cardSeq;
+        string IViewsHost.AppearancePath => settingsState.AppearancePath;
+        List<RecordEntry> IViewsHost.Catalog => catalog;
+        UiMode IViewsHost.UiMode => settingsState.UiMode;
+        Brush IViewsHost.Text => WindowBrushes.Text;
+        Brush IViewsHost.RingIdle => WindowBrushes.RingIdle;
+        Brush IViewsHost.RingActive => WindowBrushes.RingActive;
+        Brush IViewsHost.RingActiveText => WindowBrushes.RingActiveText;
+    }
+}

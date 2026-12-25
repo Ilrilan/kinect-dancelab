@@ -3,7 +3,7 @@
 // счёт страниц по пяти положений и угловой странице, шаг листания в границах
 // и за границей, сброс на первую страницу, флаг «полоса листаемая». Без WPF.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -1,6 +1,6 @@
-// T111f3a: имена целей нажатия ступени Play (specs/player/trial-play-states.md,
+// T111f3a: имена целей нажатия ступени Play (specs/player/play-states.md,
 // «Контракт» → «Новое публичное API»). Единый источник имён целей — принцип 7
-// родительского контракта (specs/player/trial-architecture.md).
+// родительского контракта (specs/player/architecture.md).
 
 namespace DanceLab.Core.Flow
 {
@@ -8,7 +8,7 @@ namespace DanceLab.Core.Flow
 
     /// <summary>
     /// Единый источник имён целей нажатия ступени Play (T111f3a, принцип 7 родительского
-    /// контракта specs/player/trial-architecture.md): простые цели — константы, составные
+    /// контракта specs/player/architecture.md): простые цели — константы, составные
     /// цели вида «имя:аргумент» строятся функциями; префиксы с двоеточием — ключи строк
     /// таблицы для составных целей.
     /// </summary>

@@ -3,14 +3,14 @@ using System.Windows;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконные тесты корня фигуры игрока у корня эталона (S123, T110f, specs/player/trial-pre-game.md):
+    /// Безоконные тесты корня фигуры игрока у корня эталона (S123, T110f, specs/player/pre-game.md):
     /// DisplayRoot числами, поведение при выключенном переключателе (первый тест до включения), габарит
     /// нарисованной фигуры при включённом, якорь от первого кадра игрока и сброс ResetFrame.
     /// Мера рендера — геометрический помощник GhostCanvas.UserBounds (S123, T110f): та же проекция,
@@ -36,7 +36,7 @@ namespace DanceLab.View.Tests
             this.output = output;
         }
 
-        /// <summary>Сцена входа (specs/player/trial-pre-game.md): холст 420 на 520, статичный вид сцены,
+        /// <summary>Сцена входа (specs/player/pre-game.md): холст 420 на 520, статичный вид сцены,
         /// длины костей FromLeg(0.85), эталон new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), игрок та же поза с реальным корнем.
         /// Часы якоря подставлены фиксированные: якорь первого кадра игрока при построении сцены детерминирован.
         /// Раскладка запрошена явно (Measure, Arrange, UpdateLayout) до чтения границ.</summary>

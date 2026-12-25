@@ -1,5 +1,5 @@
 // T111f8sl16: безоконные проверки подвида ожидания начальной позы StartGate
-// (specs/player/trial-architecture.md, задача T111f8 «Размеры файлов»): построение
+// (specs/player/architecture.md, задача T111f8 «Размеры файлов»): построение
 // даёт скрытый планшет с заголовком «Встаньте, как призрак»; SetProgress ограничивает
 // долю заполнения от 0 до 1; Layout ставит минимальную ширину планшета и шрифты от
 // игровой площади, нулевой размер ничего не меняет. Поток STA (StaRunner), окно
@@ -8,7 +8,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -5,7 +5,7 @@ using DanceLab.Core.Settings;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Отслеживатель ритуала знакомства (specs/player/trial-pre-game.md, S59, S63, T67): стойка,
+    /// Отслеживатель ритуала знакомства (specs/player/pre-game.md, S59, S63, T67): стойка,
     /// три счёта «в стороны → вверх → вниз», пропуски кадров с запасом GraceSec, таймаут от
     /// первого появления человека. Кадры подаются по одному через Update.
     /// Сущности: фазы и переходы — RitualPhaseEngine, образцы и медианы — RitualMeasureSamples,
@@ -32,8 +32,8 @@ namespace DanceLab.Core.Profiles
         public const double SettleSec = 1.0;
 
         /// <summary>Длительность уверенного удержания каждого счёта, секунды (правило удержаний
-        /// владельца 19.12.2026, specs/player/trial-gesture-menu.md, «Удержания в игре»);
-        /// без аргумента конструктора — умолчание настроек (specs/player/trial-settings.md).</summary>
+        /// владельца 19.12.2026, specs/player/gesture-menu.md, «Удержания в игре»);
+        /// без аргумента конструктора — умолчание настроек (specs/player/settings.md).</summary>
         public double HoldSec { get; }
 
         /// <summary>Запас на пропуск кадров до полного сброса, секунды.</summary>

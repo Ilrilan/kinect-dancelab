@@ -1,4 +1,4 @@
-// T111f5b-SceneCheck: безоконная проверка фичи «быстрая проверка сцены» (specs/player/trial-architecture.md,
+// T111f5b-SceneCheck: безоконная проверка фичи «быстрая проверка сцены» (specs/player/architecture.md,
 // раздел «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями — записывающие
 // заглушки ISceneCheckView и ISceneCheckHost; после вызова метода фичи заглушки записали ожидаемые
 // вызовы вида и окна с ожидаемыми аргументами, состояние (поля области живут в фиче) изменилось
@@ -16,7 +16,7 @@ using DanceLab.Core.Flow;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

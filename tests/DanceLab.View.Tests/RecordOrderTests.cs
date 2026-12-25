@@ -2,7 +2,7 @@
 // RecordCatalog.cs): стиль по GenreOrder, класс basic-advanced-full, номер типа и
 // номер танцора как число, при равенстве имя записи.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

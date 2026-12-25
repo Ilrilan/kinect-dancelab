@@ -8,7 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -46,18 +46,18 @@ namespace DanceLab.View.Tests
             }
         }
 
-        private static TrialAttempt Attempt(double sec = 60.0, bool done = true)
+        private static AttemptRecord Attempt(double sec = 60.0, bool done = true)
         {
-            return new TrialAttempt(DateTime.UtcNow, "gLO_sBM_cAll_d14_mLO5_ch02", "LO", "basic", string.Empty,
+            return new AttemptRecord(DateTime.UtcNow, "gLO_sBM_cAll_d14_mLO5_ch02", "LO", "basic", string.Empty,
                 string.Empty, 0.5, 1, 0.6, sec, 1.0, done);
         }
 
         /// <summary>История с попыткой и каталог с одной записью: правила строят варианты
         /// (та же фикстура, что у RefreshRecommendations_BuildsRefsAndShowsPicks).</summary>
-        private (IReadOnlyList<TrialAttempt> History, List<DanceRef> Refs) PicksFixture()
+        private (IReadOnlyList<AttemptRecord> History, List<DanceRef> Refs) PicksFixture()
         {
             host.CatalogValue.Add(new RecordEntry("gZZ_sBM_cAll_d14", "ZZ", advanced: false, typeNo: "14", source: "smpl"));
-            return (new List<TrialAttempt> { Attempt() }, new DanceRefCatalog().Ensure(host.Catalog));
+            return (new List<AttemptRecord> { Attempt() }, new DanceRefCatalog().Ensure(host.Catalog));
         }
 
         /// <summary>Факт: примечание при отказе модели (T103d2c): «Модель не установлена.» —
@@ -75,7 +75,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void RefreshRecommendations_EmptyInputs_ShowsEmptyPicks()
         {
-            advisor.RefreshRecommendations(Array.Empty<TrialAttempt>(), new List<DanceRef>());
+            advisor.RefreshRecommendations(Array.Empty<AttemptRecord>(), new List<DanceRef>());
 
             Assert.Single(view.SetRecommendationsArgs);
             Assert.Empty(view.SetRecommendationsArgs[0].Picks);

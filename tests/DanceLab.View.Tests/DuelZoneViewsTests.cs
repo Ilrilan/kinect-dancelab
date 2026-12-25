@@ -1,4 +1,4 @@
-// T111f8sl34: безоконные проверки подвида строк зон игрового экрана (specs/player/trial.md,
+// T111f8sl34: безоконные проверки подвида строк зон игрового экрана (specs/player/player.md,
 // trial-duel, S5-S8, T107e, T107f): строка «имя NN%» — имя цветом текста, процент цветом
 // и начертанием процента шапки, одной строкой; без оценки — прочерк; подсказка «игрока
 // не видно» скрыта по умолчанию и показывается SetZoneLost. Строка зоны набрана фрагментами
@@ -9,7 +9,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

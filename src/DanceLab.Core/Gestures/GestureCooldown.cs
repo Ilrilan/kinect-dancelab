@@ -3,7 +3,7 @@
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Кулдаун жестов (specs/player/trial-gesture-menu.md, T74, T110m): после кивка или
+    /// Кулдаун жестов (specs/player/gesture-menu.md, T74, T110m): после кивка или
     /// покачивания новые жесты не распознаются CooldownSec. Таймер общий для пути по углам
     /// лица и пути по сдвигу точки: оба проверяют IsCool на кадре и сообщают Fire о
     /// засчитанном жесте.

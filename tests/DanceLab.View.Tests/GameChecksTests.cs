@@ -1,4 +1,4 @@
-// T111f5a2: поверхность проверок IGameChecks без окна (specs/player/trial-architecture.md,
+// T111f5a2: поверхность проверок IGameChecks без окна (specs/player/architecture.md,
 // «Размеры и размещение» — абзац про IGameChecks, принцип 5): окно объявляет интерфейс в строке
 // класса и реализует каждый член явно. Поведение записей (поле действительно меняется) без окна
 // не проверяется: единственная реализация поверхности — окно, а окно в тестах не создаётся;
@@ -8,7 +8,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -2,7 +2,7 @@ namespace DanceLab.Core.Profiles
 {
     /// <summary>
     /// Моменты появления и ухода человека: таймаут от первого появления и запас на пропуск кадров
-    /// (вынесено из RitualTracker, specs/player/trial-pre-game.md, S59, S63, T67; задача T111f8sb2).
+    /// (вынесено из RitualTracker, specs/player/pre-game.md, S59, S63, T67; задача T111f8sb2).
     /// </summary>
     internal sealed class RitualTimeoutWatch
     {

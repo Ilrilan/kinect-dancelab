@@ -24,7 +24,7 @@ namespace DanceLab.Core.Tests
         /// <summary>Высота сенсора от пола до середины камеры по рулетке владельца, м (S133).</summary>
         private const double FixtureManualHeightM = 1.13;
 
-        /// <summary>Прежняя константа верха головы до S134 (specs/player/trial-pre-game.md).</summary>
+        /// <summary>Прежняя константа верха головы до S134 (specs/player/pre-game.md).</summary>
         private const double OldHeadTopM = 0.11;
 
         /// <summary>Временный каталог под файлы теста, удаляется в Dispose.</summary>

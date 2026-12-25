@@ -1,6 +1,6 @@
 using System;
 using System.Windows;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -8,7 +8,7 @@ namespace DanceLab.View.Tests
     /// <summary>
     /// Юнит-тесты порога конца ролика (T23, аудит P2.13): MediaQuirks.IsAtEnd — чистая логика
     /// ветки TogglePlay после MediaEnded (Play с конца сразу кончается, нужен рестарт с нуля),
-    /// вынесенная из tools/player_trial/MainWindow.cs. Порог 200 мс против NaturalDuration;
+    /// вынесенная из tools/player/MainWindow.cs. Порог 200 мс против NaturalDuration;
     /// Duration без TimeSpan (видео ещё не открыто) — конец не определяется.
     /// </summary>
     public class MediaQuirksTests

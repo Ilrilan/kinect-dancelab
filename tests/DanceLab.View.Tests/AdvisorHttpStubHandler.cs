@@ -10,7 +10,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace PlayerTrial
+namespace DanceLab.Player
 {
     /// <summary>Заглушка транспорта AdvisorHttp: код ответа на GET (/health), тело ответа
     /// на POST (/v1/chat/completions), необязательный сбой отправки; последнее тело POST

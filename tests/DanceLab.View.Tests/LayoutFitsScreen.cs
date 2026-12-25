@@ -11,7 +11,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsTargets;
@@ -19,7 +19,7 @@ using static DanceLab.View.Tests.LayoutFitsTargets;
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка раскладки (T109lt2, T109lt3, specs/player/trial-layout-gesture.md, S141):
+    /// Безоконная проверка раскладки (T109lt2, T109lt3, specs/player/layout-gesture.md, S141):
     /// экран PreGameChrome строится в корне Grid 1320 на 780 в потоке STA без создания окна,
     /// разметка Measure/Arrange/UpdateLayout, цели собираются по правилу окна
     /// CollectGestureTargets (MainWindow.cs): видимые и доступные кнопки без Tag «no-gesture»

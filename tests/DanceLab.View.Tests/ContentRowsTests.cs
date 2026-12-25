@@ -1,5 +1,5 @@
 // T111f8l, второй круг: безоконные проверки рядов содержания ContentRows — сущности
-// подвида BandFrame (specs/player/trial-architecture.md, T111f8 «Размеры файлов»):
+// подвида BandFrame (specs/player/architecture.md, T111f8 «Размеры файлов»):
 // ряд карточек PlaceCardsRow в поле содержания, ряд целей SetContentRow над карточкой
 // записи, повторный вызов и очистка. Поток STA (StaRunner), окно не создаётся —
 // как в LayoutBandTests.
@@ -8,7 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

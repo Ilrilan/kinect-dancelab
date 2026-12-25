@@ -1,5 +1,5 @@
 // T111f8m: безоконные проверки подвида дорожки времени ProgressTrack
-// (specs/player/trial-architecture.md, задача T111f8 «Размеры файлов»): построение
+// (specs/player/architecture.md, задача T111f8 «Размеры файлов»): построение
 // даёт надпись времени, дорожку и заполнение; SetTime пишет часы и сбрасывает
 // долю при нулевой длительности; FormatClock на трёх значениях.
 // Поток STA (StaRunner), окно не создаётся — как в PauseCameraScreensTests.
@@ -7,7 +7,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

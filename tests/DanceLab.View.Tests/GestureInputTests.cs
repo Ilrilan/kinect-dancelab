@@ -1,4 +1,4 @@
-// T111f2b2: безоконная проверка источника жестов (specs/player/trial-architecture.md,
+// T111f2b2: безоконная проверка источника жестов (specs/player/architecture.md,
 // Contract «Переходники: один вход команд»): реальный GestureController с демо-позами
 // (GestureDemo, как в GestureHeadTests) подаёт Shake и FreeNod в GestureInput; источник
 // пишет строку ввода «shake»/«nod» (принцип 3), в игровом оформлении отдаёт в UserInput
@@ -13,7 +13,7 @@ using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

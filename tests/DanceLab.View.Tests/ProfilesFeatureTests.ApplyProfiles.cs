@@ -1,4 +1,4 @@
-// T111f5b: безоконная проверка фичи профилей (specs/player/trial-architecture.md, раздел «Фичи»,
+// T111f5b: безоконная проверка фичи профилей (specs/player/architecture.md, раздел «Фичи»,
 // «Шаблон выноса фичи», п. 6): фича с подставными поверхностями — записывающие заглушки вида и
 // окна; после метода фичи заглушки записали ожидаемые вызовы вида и окна с ожидаемыми
 // аргументами и состояние фичи изменилось как в сегодняшнем коде. Методы, работающие с
@@ -12,7 +12,7 @@ using System.IO;
 using System.Linq;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

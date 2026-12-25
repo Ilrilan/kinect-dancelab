@@ -2,7 +2,7 @@
 // места настройки сцены (вынесено из SceneSetupFeature: UpdateSceneSetupPlaceHint).
 // Окно не создаётся.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

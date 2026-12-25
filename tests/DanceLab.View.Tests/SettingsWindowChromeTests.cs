@@ -1,7 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -45,7 +45,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Полный экран включён (specs/player/trial-fullscreen.md, S2): максимумы в
+        /// <summary>Полный экран включён (specs/player/fullscreen.md, S2): максимумы в
         /// бесконечность, окно без стиля, без изменения размера, развёрнутое на максимум.</summary>
         [Fact]
         public void ApplyFullScreen_On_WindowFramelessMaximized()

@@ -3,7 +3,7 @@
 // носители — настоящие MediaElement без источника (с B1 факты ведут ветки паузы и пуска:
 // Play/Pause без источника безопасны), журнал передан как null! (заглушка) — охраны тел
 // гарантируют, что журнал не пишется. Все факты — без загрузки носителей.
-// С задачи C1c-1 изменения автомата (specs/player/trial-architecture-change.md) шесть признаков хода
+// С задачи C1c-1 изменения автомата (specs/player/architecture-change.md) шесть признаков хода
 // (показ, итог, ожидание позы, отсчёт «Приготовиться», отметка отката, меню паузы) выводятся из шага
 // автомата классом AttemptFlags: тест ставит шаг двойнику потока до вызова тела, как автомат.
 
@@ -12,7 +12,7 @@ using System.Collections.Generic;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

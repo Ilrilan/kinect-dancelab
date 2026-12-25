@@ -10,7 +10,7 @@ namespace DanceLab.Core.Tests
 {
     public partial class SceneTests
     {
-        /// <summary>Полный набор полем пишется и читается обратно (specs/player/trial-scene.md, «Тесты»).</summary>
+        /// <summary>Полный набор полем пишется и читается обратно (specs/player/scene.md, «Тесты»).</summary>
         [Fact]
         public void Store_FullSettings_RoundTrip()
         {
@@ -55,7 +55,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal(65.0, loaded.Versions[0].DiagonalIn);
         }
 
-        /// <summary>Версии копятся: каждая новая калибровка дописывает прежний Current (specs/player/trial-scene.md, S110).</summary>
+        /// <summary>Версии копятся: каждая новая калибровка дописывает прежний Current (specs/player/scene.md, S110).</summary>
         [Fact]
         public void Store_Versions_AccumulateOnNewCurrent()
         {
@@ -88,7 +88,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal(75.0, loaded.Current.DiagonalIn);
         }
 
-        // Файл сцены версии 2 (specs/player/trial-scene-change.md, Contract «Ядро: хранилище
+        // Файл сцены версии 2 (specs/player/scene-change.md, Contract «Ядро: хранилище
         // сцены», S129): версия 1 читается без экрана, ошибки проверки и дат калибровки/проверки,
         // версия 2 целиком, запись после чтения версии 1 пишет версию 2.
 

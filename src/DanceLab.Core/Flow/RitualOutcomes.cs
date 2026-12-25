@@ -1,9 +1,9 @@
 // T111f4 (вход без вдвоём): имена исхода счёта в TargetId события LoginOutcome
-// (specs/player/trial-pregame-states.md, «Вход (экран Login)», поправка 25.12.2026 08:45):
+// (specs/player/pregame-states.md, «Вход (экран Login)», поправка 25.12.2026 08:45):
 // фича входа подаёт событие с исходом (LoginFeature.StepRitual), условия строк шагов входа
 // читают TargetId по этим именам (PreGameGuards.Login.cs, MainWindow.Flow.Login.cs).
 // Образец оформления: PreGameGuards.Record.cs. Класс публичный, как PreGameGuards и
-// Targets: константы зовёт фича входа в другом проекте (tools/player_trial), а ядро
+// Targets: константы зовёт фича входа в другом проекте (tools/player), а ядро
 // открывает internals только тестам ядра (CoreTestsVisibility.cs).
 
 namespace DanceLab.Core.Flow

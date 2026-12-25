@@ -1,11 +1,11 @@
-// T111f4b: безоконная проверка поверхности событий до игры (specs/player/trial-pregame-states.md,
+// T111f4b: безоконная проверка поверхности событий до игры (specs/player/pregame-states.md,
 // «Окно»): Emit подаёт команду в UserInput с тем же видом и той же целью и источником Program
 // (виды-события до игры принимает только Program); маршалер зовётся ровно один раз на команду
 // (К9, контракт «Переходники»).
 
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

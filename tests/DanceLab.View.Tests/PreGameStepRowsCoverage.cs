@@ -1,11 +1,11 @@
 // T111f4b2: общая проверка «на шаге есть строки для видимых команд»
-// (specs/player/trial-pregame-states.md): задачи семейств (T111f4c-j) зовут её на своих
+// (specs/player/pregame-states.md): задачи семейств (T111f4c-j) зовут её на своих
 // шагах. Проверка: шаг читателя окна равен названному; каждая видимая цель жеста
 // с командой Press имеет строку таблицы на состоянии (экран, шаг); каждый названный
 // вид строки имеет строку на том же состоянии. Поведение игры не меняет.
 
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

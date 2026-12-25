@@ -1,12 +1,12 @@
 // T111f8l: проверка чистого текста строки состояния StatusTexts.Resolve (вынесен из
-// PreGameChrome.cs, словарь specs/player/trial-labels.md): непустое сообщение экрана
+// PreGameChrome.cs, словарь specs/player/labels.md): непустое сообщение экрана
 // проходит как есть, пустое на экране рамки показывает подсказку жестов, вне рамки
 // пусто значит пусто, шаг показов полной настройки пустое не заменяет, шаг места —
 // слова про руку. Без окна и без STA — чистая функция.
 
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

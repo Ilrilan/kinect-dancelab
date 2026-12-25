@@ -1,6 +1,6 @@
 // Поверхность ShotStates (T111f8sg6, вынесен из Options.cs): единые перечни состояний
 // снимков и валидация --game-state. Чистая логика, без окна.
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

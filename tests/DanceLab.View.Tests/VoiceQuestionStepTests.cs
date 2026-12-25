@@ -1,10 +1,10 @@
-// T111f4b3: перечень шагов-вопросов голоса (specs/player/trial-pregame-states.md,
+// T111f4b3: перечень шагов-вопросов голоса (specs/player/pregame-states.md,
 // «Механизм», пункт 7): без окна — истина построчно по перечню VoiceQuestionStep,
 // ложь для шага вне перечня и для чужого экрана. У настроек ложного шага нет:
 // любой шаг даёт истину (T111f4b3).
 
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

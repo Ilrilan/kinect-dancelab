@@ -8,7 +8,7 @@ using static DanceLab.Core.Tests.GestureTestsHelpers;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Ядро жестов (specs/player/trial-gesture-menu.md, T74): наведение, кивок, покачивание, математика экрана, наставник.</summary>
+    /// <summary>Ядро жестов (specs/player/gesture-menu.md, T74): наведение, кивок, покачивание, математика экрана, наставник.</summary>
     public class GesturePointAtTests
     {
         /// <summary>Точка наведения справа-сверху центра окна, пиксели (луч вправо и вверх).</summary>

@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Threading;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

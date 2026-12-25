@@ -1,5 +1,5 @@
 // T111f5d2e: безоконная проверка кнопок входа и вдвоём с объявленными командами
-// (specs/player/trial-architecture.md, T111f5d2d пункт e): у каждой переведённой кнопки
+// (specs/player/architecture.md, T111f5d2d пункт e): у каждой переведённой кнопки
 // объявлен Press с той же целью, что у прежнего события или вызова вида, действия жеста
 // нет (Gesture.GetAction); своего обработчика Click нет — клик подаёт ровно одну команду
 // через PointerInput (иначе действие выполнилось бы дважды). Кнопки, оставшиеся
@@ -17,7 +17,7 @@ using System.Windows.Media;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

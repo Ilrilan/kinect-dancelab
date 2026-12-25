@@ -1,4 +1,4 @@
-// T111f5b (+ дополнение): безоконная проверка фичи «носители» (specs/player/trial-architecture.md,
+// T111f5b (+ дополнение): безоконная проверка фичи «носители» (specs/player/architecture.md,
 // раздел «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями — записывающие
 // заглушки IMediaView и IMediaHost; после вызова метода фичи заглушки записали ожидаемые вызовы
 // вида и окна с ожидаемыми аргументами, состояние окна (поля области живут в окне) изменилось
@@ -14,7 +14,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

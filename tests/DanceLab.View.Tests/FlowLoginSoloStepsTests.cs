@@ -1,4 +1,4 @@
-// T111f4 (шаг второй): тесты окна — шаги входа без вдвоём (specs/player/trial-pregame-states.md,
+// T111f4 (шаг второй): тесты окна — шаги входа без вдвоём (specs/player/pregame-states.md,
 // таблица «Вход (экран Login)», поправки 08:45 и 10:10): читатель шага даёт NoSensor без сенсора,
 // Counting в начале счёта, Done.Known/Suggest/None по данным совпадения, Remeasure в режиме
 // перезаписи мерок; девять условий исхода счёта зарегистрированы в реестре условий окна; общая
@@ -11,7 +11,7 @@ using System.Reflection;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;
 

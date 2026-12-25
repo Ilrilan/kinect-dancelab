@@ -1,4 +1,4 @@
-// C1c-1 (изменение автомата, specs/player/trial-architecture-change.md, задача C1c): безоконная
+// C1c-1 (изменение автомата, specs/player/architecture-change.md, задача C1c): безоконная
 // проверка читальщика шести признаков хода. Признаки выводятся из шага автомата чистыми
 // предикатами ядра (PlaySteps, C1a): каждый истинен ровно на своих шагах из списка всех
 // четырнадцати, вне ступени Play (пустой шаг) и на чужом имени все ложны, при смене шага
@@ -8,7 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

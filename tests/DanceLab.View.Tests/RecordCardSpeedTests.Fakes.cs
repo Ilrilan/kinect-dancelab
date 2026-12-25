@@ -12,7 +12,7 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Flow;
 using DanceLab.View;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -114,8 +114,8 @@ namespace DanceLab.View.Tests
             TextBlock IRecordCardHost.SpeedValue => SpeedValueBlock;
             Options IRecordCardHost.Opts { get => new Options(); set { } }
             List<RecordEntry> IRecordCardHost.Catalog { get => CatalogValue; set => CatalogValue = value; }
-            TrialScorer? IRecordCardHost.Scorer { get => null; set { } }
-            TrialScore? IRecordCardHost.LastScore { get => null; set { } }
+            AttemptScorer? IRecordCardHost.Scorer { get => null; set { } }
+            AttemptScore? IRecordCardHost.LastScore { get => null; set { } }
             bool IRecordCardHost.AttemptOpen { get => false; set { } }
             double IRecordCardHost.CoverageSum { get => 0; set { } }
             int IRecordCardHost.CoverageCount { get => 0; set { } }
@@ -129,11 +129,11 @@ namespace DanceLab.View.Tests
             string? IRecordCardHost.CurrentVideoFile { get => null; set { } }
             int IRecordCardHost.ViewCount => ViewCountValue;
             double IRecordCardHost.ReferenceGroundShift { get => 0; set { } }
-            IReadOnlyList<TrialAttempt> IRecordCardHost.History => Array.Empty<TrialAttempt>();
+            IReadOnlyList<AttemptRecord> IRecordCardHost.History => Array.Empty<AttemptRecord>();
             CanonicalTrack? IRecordCardHost.Track { get => null; set { } }
             Dictionary<string, CamTrack> IRecordCardHost.CamTracks { get => new Dictionary<string, CamTrack>(); set { } }
             FrameFollower IRecordCardHost.Follower { get => new FrameFollower(new Dictionary<string, CamTrack>()); set { } }
-            TrialParams IRecordCardHost.TrialParams => new TrialParams();
+            ScoringParams IRecordCardHost.AttemptParams => new ScoringParams();
             string? IRecordCardHost.CurrentMusicFile { get => null; set { } }
             bool IRecordCardHost.MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
             int IRecordCardHost.MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }

@@ -1,5 +1,5 @@
 // T111f4c: тесты ядра — шаги экрана SceneParams в таблице переходов (specs/player/
-// trial-pregame-states.md, «Параметры сцены (экран SceneParams)»): кнопки полосы ушли
+// pregame-states.md, «Параметры сцены (экран SceneParams)»): кнопки полосы ушли
 // из строки экрана на шаги NoScene, Diagonal и Height; вход на экран двухвариантный
 // (сцены нет — NoScene, иначе Diagonal); Cancel и Back остались в строке экрана.
 

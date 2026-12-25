@@ -1,12 +1,12 @@
 // T111f8sd5: безоконные проверки фабрик кнопок GameButtons (вынесены из GameStyle,
-// specs/player/trial-architecture.md, «Размеры файлов»). Поток STA (StaRunner),
+// specs/player/architecture.md, «Размеры файлов»). Поток STA (StaRunner),
 // окно не создаётся.
 
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -7,13 +7,13 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка журнала жестового курсора (T111f2a, specs/player/trial-architecture.md,
+    /// Безоконная проверка журнала жестового курсора (T111f2a, specs/player/architecture.md,
     /// принципы 2 и 3): строки о курсоре, голове и наведении пишет сам GestureController.
     /// JournalCursor трёх видов и JournalHead — по буквальному тексту строк окна; строка такта
     /// sensor собирается в WriteSensorLine из вступления окна и частей владельца; размах головы

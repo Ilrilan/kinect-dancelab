@@ -1,5 +1,5 @@
 // T111f5d2d (семейство Record): безоконные проверки кнопок, ставших командами таблицы
-// (specs/player/trial-architecture.md, T111f5d2d, пункт d): у переведённой кнопки объявлена
+// (specs/player/architecture.md, T111f5d2d, пункт d): у переведённой кнопки объявлена
 // команда Press с целью из Targets.PreGame.Record и нет ни жест-действия (Gesture.SetAction),
 // ни своего обработчика. Команды несут «Старт», «Ракурс ›», кнопки показа, число ракурсов,
 // положения «Ракурса» и угловые кнопки, «‹»/«›» исполнений с соседом (ряд строит
@@ -17,7 +17,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

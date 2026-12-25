@@ -7,7 +7,7 @@ namespace DanceLab.Core.Play
     /// сравнения кадра игрока с начальной позой.</summary>
     public static class StartGateRule
     {
-        /// <summary>Имена конечностей для подсказки (specs/player/trial-labels.md): плечо и
+        /// <summary>Имена конечностей для подсказки (specs/player/labels.md): плечо и
         /// предплечье одной руки, бедро и голень одной ноги — одно имя; индексы — порядок
         /// CanonicalFrame.BoneNames.</summary>
         private static readonly (string Name, int[] Bones)[] StartGateLimbs =
@@ -20,7 +20,7 @@ namespace DanceLab.Core.Play
 
         /// <summary>Что не совпадает у кадра игрока с начальной позой (S105): конечности, у которых
         /// хоть одна кость отклоняется больше мёртвой зоны, не больше трёх имён, в порядке словаря.</summary>
-        public static IReadOnlyList<string> MismatchedLimbs(TrialComparison comparison, double deadZone)
+        public static IReadOnlyList<string> MismatchedLimbs(AttemptComparison comparison, double deadZone)
         {
             var names = new List<string>();
             foreach (var (name, bones) in StartGateLimbs)

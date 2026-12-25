@@ -1,4 +1,4 @@
-// T111f4: тесты ядра — шаги экрана ProfileEdit (specs/player/trial-pregame-states.md,
+// T111f4: тесты ядра — шаги экрана ProfileEdit (specs/player/pregame-states.md,
 // «Профили и редактор», таблица шагов ProfileEdit): «Сохранить» строкой с условием
 // (правка — на карточку профиля, создание — TutorialDue в обучение или иначе в меню,
 // создание для места — на вход вдвоём), «Отмена», «Назад» и Press Profile.EditCancel —

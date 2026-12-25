@@ -11,7 +11,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsCatalogData;
@@ -45,14 +45,14 @@ namespace DanceLab.View.Tests
 
         /// <summary>История из трёх попыток (одна страница «Истории», S147): демо-история
         /// длиннее (22 попытки, три страницы), короткая построена тестом по конструктору
-        /// TrialAttempt, как DemoHistory.Add.</summary>
-        internal static IReadOnlyList<TrialAttempt> ShortHistory()
+        /// AttemptRecord, как DemoHistory.Add.</summary>
+        internal static IReadOnlyList<AttemptRecord> ShortHistory()
         {
-            var attempts = new List<TrialAttempt>();
+            var attempts = new List<AttemptRecord>();
             for (var i = 1; i <= 3; i++)
             {
                 var local = DateTime.Now.Date.AddDays(-i).AddHours(20);
-                attempts.Add(new TrialAttempt(local.ToUniversalTime(), "gLO_sBM_cAll_d14_mLO5_ch01",
+                attempts.Add(new AttemptRecord(local.ToUniversalTime(), "gLO_sBM_cAll_d14_mLO5_ch01",
                     "LO", "basic", "5", "Локинг", 0.6 + 0.05 * i, 2, 0.8, 90.0, 1.0, true));
             }
 

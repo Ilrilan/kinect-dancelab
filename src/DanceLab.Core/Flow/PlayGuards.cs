@@ -1,13 +1,13 @@
-// Изменение specs/player/trial-architecture-change.md, этап B, задача B2 (рестарт и
+// Изменение specs/player/architecture-change.md, этап B, задача B2 (рестарт и
 // старт): имена условий строк ступени Play для PlayerFlow.Guards. Единый источник имён
-// условий — принцип 7 родительского контракта (specs/player/trial-architecture.md);
+// условий — принцип 7 родительского контракта (specs/player/architecture.md);
 // по образцу Targets.cs.
 
 namespace DanceLab.Core.Flow
 {
     /// <summary>
     /// Единый источник имён условий строк ступени Play (изменение
-    /// specs/player/trial-architecture-change.md, «Contract (дельта)», этап B, задача B2):
+    /// specs/player/architecture-change.md, «Contract (дельта)», этап B, задача B2):
     /// таблица называет условия этими именами, окно регистрирует проверки по тем же
     /// именам в FlowGuards; условие читает данные и прежний шаг, ничего не меняет.
     /// </summary>

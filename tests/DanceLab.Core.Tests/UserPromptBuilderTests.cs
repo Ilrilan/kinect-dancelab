@@ -17,9 +17,9 @@ namespace DanceLab.Core.Tests
             return new DateTime(2026, 12, day, hour, 0, 0, DateTimeKind.Local);
         }
 
-        private static TrialAttempt A(string seq, string style, string typeNo, string title, DateTime t, double total)
+        private static AttemptRecord A(string seq, string style, string typeNo, string title, DateTime t, double total)
         {
-            return new TrialAttempt(t, seq, style, "basic", typeNo, title, total, 1, 0.8, 120.0, 1.0, true);
+            return new AttemptRecord(t, seq, style, "basic", typeNo, title, total, 1, 0.8, 120.0, 1.0, true);
         }
 
         private static IReadOnlyList<DanceRef> Catalog()
@@ -38,7 +38,7 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void Build_Fixture_LiteralText()
         {
-            var attempts = new List<TrialAttempt>
+            var attempts = new List<AttemptRecord>
             {
                 A("c1", "CH", "1", "Charleston Bounce", Local(23, 9), 0.50),
                 A("b3", "LO", "3", "Metallic Funk", Local(22, 10), 0.50),
@@ -75,7 +75,7 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void Build_TodayAttempts_DedupByName()
         {
-            var attempts = new List<TrialAttempt>
+            var attempts = new List<AttemptRecord>
             {
                 A("b3", "LO", "3", "Metallic Funk", Local(24, 10), 0.50),
                 A("b3", "LO", "3", "Metallic Funk", Local(24, 11), 0.60),

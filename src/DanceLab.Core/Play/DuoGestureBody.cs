@@ -1,5 +1,5 @@
-// T111f8o (T111f8, specs/player/trial-architecture.md): выбор тела для жестов при duo
-// (specs/player/trial-duel.md, S10, T107f) — перенос из окна
+// T111f8o (T111f8, specs/player/architecture.md): выбор тела для жестов при duo
+// (specs/player/duel.md, S10, T107f) — перенос из окна
 // (MainWindow.Input.GestureBodyIdForDuo) слово в слово: правило ядра, окну не принадлежит.
 
 using System.Collections.Generic;

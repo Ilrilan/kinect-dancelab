@@ -6,7 +6,7 @@ namespace DanceLab.Core.Profiles
     /// <summary>
     /// Фазы ритуала и переходы по кадрам: стойка, три счёта «в стороны, вверх, вниз», возврат в
     /// стойку, заморозка удержания, прогресс, счёт и терминальные состояния (вынесено из
-    /// RitualTracker, specs/player/trial-pre-game.md, S59, S63, T67; задача T111f8sb2).
+    /// RitualTracker, specs/player/pre-game.md, S59, S63, T67; задача T111f8sb2).
     /// </summary>
     internal sealed class RitualPhaseEngine
     {

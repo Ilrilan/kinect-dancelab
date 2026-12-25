@@ -15,7 +15,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

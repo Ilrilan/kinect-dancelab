@@ -1,12 +1,12 @@
-// T111f3c1a + этап B изменения автомата (specs/player/trial-architecture-change.md): безоконная
-// проверка того, что входы и действия фичи попытки шаг автомата не пишут (specs/player/trial-play-states.md,
+// T111f3c1a + этап B изменения автомата (specs/player/architecture-change.md): безоконная
+// проверка того, что входы и действия фичи попытки шаг автомата не пишут (specs/player/play-states.md,
 // «Этап T111f3c1»): на ступени Play шаг пишет только автомат, у фичи члена записи шага нет
 // (с задачи C2 изменения автомата: IAttemptFlow.Jump снят); Step пуст вне ступени Play — переходов нет.
 // Сводка фичи — как в AttemptEventTests (заглушки IAttemptView/IAttemptHost, STA-поток), окно не создаётся.
 
 using System;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

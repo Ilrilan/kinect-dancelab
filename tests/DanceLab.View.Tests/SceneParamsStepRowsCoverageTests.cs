@@ -1,5 +1,5 @@
 // T111f4c: проверка окна — шаги экрана SceneParams в таблице переходов
-// (specs/player/trial-pregame-states.md, «Параметры сцены»): читатель шага окна даёт
+// (specs/player/pregame-states.md, «Параметры сцены»): читатель шага окна даёт
 // NoScene (сцены нет), Diagonal (сцена есть), Height (открыта полоса высоты) по данным
 // вида; условие входа SceneParamsNoScene зарегистрировано в реестре условий окна
 // (полоса высоты условия не имеет, его читает шаг); на всех трёх шагах проверка «на шаге
@@ -9,7 +9,7 @@
 
 using System.Reflection;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsCatalogData;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;

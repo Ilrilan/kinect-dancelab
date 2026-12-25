@@ -1,5 +1,5 @@
 // T111f8m: безоконная проверка проводки полос — вид GameChrome повторно поднимает
-// события подвидов TopBand и BottomBand (specs/player/trial-architecture.md, задача
+// события подвидов TopBand и BottomBand (specs/player/architecture.md, задача
 // T111f8 «Размеры файлов»), как сегодня для PauseCameraScreens. Кнопки нажимают
 // RaiseEvent по корням Top/Bottom — окно не создаётся, поток STA (StaRunner).
 
@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

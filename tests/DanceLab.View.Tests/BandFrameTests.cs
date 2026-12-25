@@ -1,5 +1,5 @@
 // T111f8l, второй круг: безоконные проверки композиции рамки BandFrame — подвида
-// PreGameChrome (specs/player/trial-architecture.md, T111f8 «Размеры файлов»): порядок
+// PreGameChrome (specs/player/architecture.md, T111f8 «Размеры файлов»): порядок
 // Attach в корневой сетке, UseBandFrame (выход из рамки с очисткой полосы и рядов и
 // сбросом строки состояния), индикатор листания по наличию страниц, устойчивость метрик
 // при нулевом размере. Полоса и ряды — сущности Band и ContentRows, их проверки —
@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

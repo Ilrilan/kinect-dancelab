@@ -4,12 +4,12 @@ using DanceLab.Core.Settings;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Параметры позы остановки (specs/player/trial-dance-flow.md, Contract). Все пороги «на глаз»:
+    /// Параметры позы остановки (specs/player/dance-flow.md, Contract). Все пороги «на глаз»:
     /// калибруются владельцем на живом прогоне.
     /// </summary>
     public sealed class StopPoseParams
     {
-        public double HoldSec = TuningSettings.DefaultHoldSec; // поза держится столько, прежде чем сработать (умолчание настроек, specs/player/trial-settings.md; трекер читает на каждом шаге)
+        public double HoldSec = TuningSettings.DefaultHoldSec; // поза держится столько, прежде чем сработать (умолчание настроек, specs/player/settings.md; трекер читает на каждом шаге)
         public double GraceSec = 0.3;             // условие может нарушаться не дольше (на глаз)
         public double ArmMinDeg = 30.0;           // правое плечо от вертикали мира: не меньше (на глаз)
         public double ArmMaxDeg = 65.0;           // ...и не больше (на глаз)
@@ -25,7 +25,7 @@ namespace DanceLab.Core.Canonical
     public enum StopPoseState { None, Holding, Fired }
 
     /// <summary>
-    /// Распознаватель позы остановки (specs/player/trial-dance-flow.md, Contract). Условие позы и
+    /// Распознаватель позы остановки (specs/player/dance-flow.md, Contract). Условие позы и
     /// неподвижность на кадре считает StopPoseCondition; удержание идёт по реальному времени wallSec
     /// (не зависит от скорости трека), нарушение условия короче GraceSec не сбрасывает счёт,
     /// выход кости или корня за неподвижность начинает счёт заново. Update возвращает Fired ровно

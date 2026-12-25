@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Где поза остановки встречается в эталоне (specs/player/trial-dance-flow.md, Contract): проход
+    /// Где поза остановки встречается в эталоне (specs/player/dance-flow.md, Contract): проход
     /// по кадрам трека с тем же условием позы и неподвижности, что у StopPoseTracker; неподвижность
     /// считается по времени эталона. Порог удержания масштабируется скоростью: на скорости speed поза
     /// должна держаться не меньше HoldSec · speed секунд трека, чтобы игрок провёл в ней не меньше

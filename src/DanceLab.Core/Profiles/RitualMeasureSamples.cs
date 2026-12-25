@@ -5,7 +5,7 @@ namespace DanceLab.Core.Profiles
     /// <summary>
     /// Образцы мерок и углов ритуала с медианами и терминальными мерками: стойка, счёт «в стороны»,
     /// счёт «вверх», мерки Done и TimedOut (вынесено из RitualTracker,
-    /// specs/player/trial-pre-game.md, S59, S63, T67; задача T111f8sb2).
+    /// specs/player/pre-game.md, S59, S63, T67; задача T111f8sb2).
     /// </summary>
     internal sealed class RitualMeasureSamples
     {

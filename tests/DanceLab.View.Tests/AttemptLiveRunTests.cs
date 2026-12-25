@@ -9,7 +9,7 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Reconstruction;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -29,7 +29,7 @@ namespace DanceLab.View.Tests
         public CanonicalTrack? Track => TrackValue;
         public bool DuoAttemptOn() => DuoAttemptOnValue;
         public void UpdateLiveDuo(double t) => DuoUpdateCount++;
-        public bool CoverageOk(TrialComparison comparison) => true; // правило покрытия: заглушка всегда true
+        public bool CoverageOk(AttemptComparison comparison) => true; // правило покрытия: заглушка всегда true
         public double PoseScore01(double meanDevRad) => 0.5;
         public double ProfileLegM() => 0.86;
     }
@@ -106,7 +106,7 @@ namespace DanceLab.View.Tests
             var (run, host, view, state, body, _, picker, flow) = Create();
             var track = new CanonicalTrack(25.0, 0.8, new[] { EmptyFrame(2.5) });
             host.TrackValue = track;
-            body.Scorer = new TrialScorer(track);
+            body.Scorer = new AttemptScorer(track);
             state.LivePose01 = 0.7;
             state.LivePoseValid = true;
             flow.Step = PlaySteps.Preview; // показ (S106): оценка не ведётся

@@ -1,5 +1,5 @@
 // T111f5d2i: безоконные проверки карточки записи на «Записях» (specs/player/
-// trial-architecture.md, T111f5d2i): карточка объявляет команду Press Record.Open:Seq
+// architecture.md, T111f5d2i): карточка объявляет команду Press Record.Open:Seq
 // первого исполнения и не несёт действия жеста (Gesture.SetAction) и своего обработчика
 // мыши; нажатие карточки тем же событием мыши (MouseLeftButtonDown) доходит до
 // PointerInput через корень и подаёт Press с той же целью и источником Pointer.
@@ -15,7 +15,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

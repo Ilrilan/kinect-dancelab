@@ -7,7 +7,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Правила рекомендаций раздела «Что потренировать дальше» (specs/player/trial-history.md,
+    /// Правила рекомендаций раздела «Что потренировать дальше» (specs/player/history.md,
     /// раздел 4, S8): сбор оконченных попыток, правила 1-5 по порядку приоритета, отсечение
     /// до первых трёх вариантов. Сортировка вариантов внутри правил 1 и 2 (по величине
     /// прогресса и по давности) живёт в самих правилах: компаратор привязан к локальному
@@ -31,12 +31,12 @@ namespace DanceLab.Core.Profiles
         /// танец не предлагается; вариант без следующей ступени не предлагается. Итог —
         /// первые три варианта; вариантов нет — пустой список.
         /// </summary>
-        internal static IReadOnlyList<Recommendation> Build(IReadOnlyList<TrialAttempt> history,
+        internal static IReadOnlyList<Recommendation> Build(IReadOnlyList<AttemptRecord> history,
             IReadOnlyList<DanceRef> catalog, DateTime todayLocal)
         {
             // Оконченные попытки по танцам в порядке времени (Load возвращает по времени),
             // плюс коды стилей, у которых есть оконченные попытки (для правила 5).
-            var finishedBySeq = new Dictionary<string, List<TrialAttempt>>(StringComparer.Ordinal);
+            var finishedBySeq = new Dictionary<string, List<AttemptRecord>>(StringComparer.Ordinal);
             var stylesWithFinished = new HashSet<string>(StringComparer.Ordinal);
             if (history != null)
             {
@@ -49,7 +49,7 @@ namespace DanceLab.Core.Profiles
 
                     if (!finishedBySeq.TryGetValue(attempt.Seq, out var list))
                     {
-                        list = new List<TrialAttempt>();
+                        list = new List<AttemptRecord>();
                         finishedBySeq.Add(attempt.Seq, list);
                     }
 
@@ -90,7 +90,7 @@ namespace DanceLab.Core.Profiles
 
         /// <summary>Правило 1, Progress: две оконченные попытки и больше, последняя ниже цели и выше предыдущей.</summary>
         private static void CollectProgress(List<DanceRef> dances,
-            Dictionary<string, List<TrialAttempt>> finishedBySeq, DateTime today,
+            Dictionary<string, List<AttemptRecord>> finishedBySeq, DateTime today,
             List<Recommendation> result, HashSet<string> addedSeqs)
         {
             // Правило 1, Progress: две оконченные попытки и больше, последняя ниже цели и выше
@@ -125,7 +125,7 @@ namespace DanceLab.Core.Profiles
 
         /// <summary>Правило 2, Stale: лучшая оценка ниже цели, последняя попытка семь дней назад и раньше.</summary>
         private static void CollectStale(List<DanceRef> dances,
-            Dictionary<string, List<TrialAttempt>> finishedBySeq, DateTime today,
+            Dictionary<string, List<AttemptRecord>> finishedBySeq, DateTime today,
             List<Recommendation> result, HashSet<string> addedSeqs)
         {
             // Правило 2, Stale: лучшая оценка ниже цели, последняя попытка семь дней назад и
@@ -170,7 +170,7 @@ namespace DanceLab.Core.Profiles
 
         /// <summary>Правило 3, NextStep: три последние попытки не ниже цели — следующая ступень.</summary>
         private static void CollectNextStep(List<DanceRef> dances,
-            Dictionary<string, List<TrialAttempt>> finishedBySeq, DateTime today,
+            Dictionary<string, List<AttemptRecord>> finishedBySeq, DateTime today,
             List<Recommendation> result, HashSet<string> addedSeqs)
         {
             // Правило 3, NextStep: три последние попытки не ниже цели — следующая ступень
@@ -204,7 +204,7 @@ namespace DanceLab.Core.Profiles
 
         /// <summary>Правило 4, ManyErrors: больше пяти грубых ошибок в последней попытке продвинутой связки.</summary>
         private static void CollectManyErrors(List<DanceRef> dances,
-            Dictionary<string, List<TrialAttempt>> finishedBySeq, DateTime today,
+            Dictionary<string, List<AttemptRecord>> finishedBySeq, DateTime today,
             List<Recommendation> result, HashSet<string> addedSeqs)
         {
             // Правило 4, ManyErrors: в последней попытке продвинутой связки больше пяти грубых
@@ -234,7 +234,7 @@ namespace DanceLab.Core.Profiles
 
         /// <summary>Правило 5, NewStyle: стиль без оконченных попыток — первая базовая связка стиля.</summary>
         private static void CollectNewStyle(List<DanceRef> dances, HashSet<string> stylesWithFinished,
-            Dictionary<string, List<TrialAttempt>> finishedBySeq, DateTime today,
+            Dictionary<string, List<AttemptRecord>> finishedBySeq, DateTime today,
             List<Recommendation> result, HashSet<string> addedSeqs)
         {
             // Правило 5, NewStyle: стиль без оконченных попыток — первая по порядку каталога

@@ -3,7 +3,7 @@ using System.Windows;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -22,7 +22,7 @@ namespace DanceLab.View.Tests
             this.output = output;
         }
 
-        /// <summary>Сцена входа (specs/player/trial-pre-game.md): холст 420 на 520, статичный вид сцены,
+        /// <summary>Сцена входа (specs/player/pre-game.md): холст 420 на 520, статичный вид сцены,
         /// длины костей FromLeg(0.85), эталон new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), часы подставлены.</summary>
         internal static GhostCanvas BuildCanvas(CanonicalFrame reference, bool userAtReferenceRoot, FakeClock clock)
         {

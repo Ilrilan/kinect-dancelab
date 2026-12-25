@@ -1,9 +1,9 @@
 // Разборка T111f8u21: общие помощники исходного AttemptFeatureTests.cs.
-// T111f5b (+ T111f3-lite): безоконная проверка фичи «ход танца» (specs/player/trial-architecture.md,
+// T111f5b (+ T111f3-lite): безоконная проверка фичи «ход танца» (specs/player/architecture.md,
 // раздел «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями — записывающие
 // заглушки IAttemptView и IAttemptHost; после вызова метода фичи заглушки записали ожидаемые
 // вызовы вида и окна; шесть признаков хода с задачи C1c-1 изменения автомата (specs/player/
-// trial-architecture-change.md) выводятся из шага (AttemptFlags), тест ставит шаг двойнику потока.
+// architecture-change.md) выводятся из шага (AttemptFlags), тест ставит шаг двойнику потока.
 // Фича создаётся и вызывается в одном STA-потоке StaRunner (владение WPF),
 // окно не создаётся; команды IAttemptActions — факты 13-18.
 //
@@ -38,7 +38,7 @@ using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

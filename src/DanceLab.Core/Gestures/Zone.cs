@@ -1,7 +1,7 @@
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Прямоугольная зона цели жеста (specs/player/trial-gesture-targets.md, «Ядро: размеры целей»).
+    /// Прямоугольная зона цели жеста (specs/player/gesture-targets.md, «Ядро: размеры целей»).
     /// Собственная запись вместо System.Windows.Rect: ядро не ссылается на WPF.
     /// </summary>
     public readonly struct Zone

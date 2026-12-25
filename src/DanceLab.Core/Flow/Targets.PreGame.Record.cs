@@ -1,5 +1,5 @@
 // T111f5d2a2: семейство Record — имена целей нажатия до игры: запись, ракурсы, показ записи
-// (specs/player/trial-architecture.md, пункт T111f5d2a2; факты — knowledge/status/reports/
+// (specs/player/architecture.md, пункт T111f5d2a2; факты — knowledge/status/reports/
 // facts-t111f5d2-raise.md, разделы 1 и 3). Правило имени: <Область>.<Кнопка>, первый сегмент
 // с приставкой семейства (Record, Camera, View, Preview, Recommend). Цель с аргументом
 // строится функцией: ключ строки для неё заканчивается двоеточием, аргумент непустой и без
@@ -37,7 +37,7 @@ namespace DanceLab.Core.Flow
         /// <summary>«К трекам» экрана «Показ закончен» (PreGameChrome.Card.cs:401).</summary>
         public const string PreviewDoneLibrary = "PreviewDone.Library";
 
-        // --- имена действий строк (T111f4h, specs/player/trial-pregame-states.md,
+        // --- имена действий строк (T111f4h, specs/player/pregame-states.md,
         // «Записи и показ (старт попытки)»): имена действий больше не обязаны равняться
         // целям кнопок. Действие Record.Start строк «Старта» несёт существующая константа
         // RecordStart, действие Record.Dance строк попытки — существующая константа

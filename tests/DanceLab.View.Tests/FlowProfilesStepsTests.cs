@@ -1,5 +1,5 @@
 // T111f4: проверка окна — шаги экрана Profiles в таблице переходов (specs/player/
-// trial-pregame-states.md, «Профили и редактор»): читатель шага даёт Plain, FromLogin,
+// pregame-states.md, «Профили и редактор»): читатель шага даёт Plain, FromLogin,
 // Remeasure и DuoSlot; все 15 условий закрытия списка зарегистрированы в реестре
 // условий окна; общая проверка шага проходит на всех четырёх шагах списка
 // (на Remeasure в таблице есть строка Press «Новый профиль»); действие Profile.Close
@@ -11,7 +11,7 @@
 
 using System.Reflection;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;
 

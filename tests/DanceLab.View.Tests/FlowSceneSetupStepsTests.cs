@@ -1,5 +1,5 @@
 // T111f4d (часть a): тесты окна — настройка сцена идёт строками состояния шага
-// (specs/player/trial-pregame-states.md, «Настройка сцены»): читатель шага зарегистрирован
+// (specs/player/pregame-states.md, «Настройка сцены»): читатель шага зарегистрирован
 // и даёт имя стадии; на каждом из семи шагов PreGameStepRowsCoverage.Check проходит
 // (Respond: Confirm на Diagonal, Ready, Retry, AccuracyLow, Done; Cancel на AccuracyLow);
 // условие AccuracyLowNodAllowed истинно для голоса и после задержки, ложно для жеста
@@ -11,7 +11,7 @@ using System;
 using System.Reflection;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;
 

@@ -1,5 +1,5 @@
 // T111f4d (часть b2): тесты окна — решатель настройки сцены подаёт событие SceneSolved
-// с исходом в TargetId, шаг экрана ведут действия строк (specs/player/trial-pregame-states.md,
+// с исходом в TargetId, шаг экрана ведут действия строк (specs/player/pregame-states.md,
 // «Настройка сцены», пять строк SceneSolved): каждый из пяти исходов ведёт окно на шаг-цель
 // строки (Retry, Place, Done, Points — пауза круга, AccuracyLow), в журнале нет строки
 // «окно осталось»; неизвестный исход шаг не меняет; пять условий истинны только для своего
@@ -13,7 +13,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;
 

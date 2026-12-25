@@ -1,5 +1,5 @@
 // T111f4h: тесты окна — старт попытки строками с условиями
-// (specs/player/trial-pregame-states.md, «Записи и показ (старт попытки)»): условие
+// (specs/player/pregame-states.md, «Записи и показ (старт попытки)»): условие
 // предложения показа PreviewOfferWanted зарегистрировано в реестре условий окна
 // (RegisterRecordFlowGuards); на экранах Record, PreviewOffer и PreviewDone общая
 // проверка шага PreGameStepRowsCoverage.Check проходит (у экранов нет читателей шага,
@@ -7,7 +7,7 @@
 
 using System.Reflection;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

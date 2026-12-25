@@ -1,5 +1,5 @@
 // T111f4c: проверка окна — шаги экрана Camera в таблице переходов (specs/player/
-// trial-pregame-states.md, «Настройки, ряд ракурса»): читатель шага зарегистрирован и даёт
+// pregame-states.md, «Настройки, ряд ракурса»): читатель шага зарегистрирован и даёт
 // Main и Second; на обоих шагах проверка «на шаге есть строки для видимых команд» проходит
 // (PreGameStepRowsCoverage, виды Cancel и Back); действие Camera.RowBack оставляет окно на
 // шаге-цели для обеих целей; Camera.SecondRow открывает ряд второго ракурса. Окно без Show,
@@ -10,7 +10,7 @@
 using System;
 using System.Reflection;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsCatalogData;
 

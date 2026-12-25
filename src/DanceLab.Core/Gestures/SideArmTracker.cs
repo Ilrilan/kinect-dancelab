@@ -7,7 +7,7 @@ using DanceLab.Core.Scene;
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Подтверждение второй рукой в сторону (specs/player/trial-gesture-menu-change.md,
+    /// Подтверждение второй рукой в сторону (specs/player/gesture-menu-change.md,
     /// S152, T110ah1): пока одна рука указывает на экран, вторая (противоположная
     /// указывающей), отведённая от тела вбок и вытянутая, подтверждает — как кивок. Жест
     /// засчитывается один раз, когда рука непрерывно в стороне не меньше SideArmSettleSec;

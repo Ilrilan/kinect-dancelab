@@ -4,14 +4,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Экран «Настройки» без окна (specs/player/trial-settings.md, S2, S7, T110ae3): при
+    /// Экран «Настройки» без окна (specs/player/settings.md, S2, S7, T110ae3): при
     /// умолчании значение «2,5 с»; SetTuning обновляет текст («2,0 с»); «−» и «+» подают
     /// −1 и +1; кнопка «Настройки» существует в главном меню; вопроса «да» на экране нет,
     /// «нет» ведёт в главное меню; после ухода с экрана кнопки-аксессоры дают null.
@@ -95,8 +95,8 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Кнопка шапки возврата на экране «Настройки» подписана «‹ Главное»
-        /// (S2, specs/player/trial-settings.md, T110ae4: экран первого уровня, открыт из
-        /// главного меню) и объявляет команду Back (specs/player/trial-architecture.md,
+        /// (S2, specs/player/settings.md, T110ae4: экран первого уровня, открыт из
+        /// главного меню) и объявляет команду Back (specs/player/architecture.md,
         /// «Виды»: кнопка несёт FlowDecl.Kind, T111f2c2). Куда ведёт нажатие, решает таблица
         /// окна: путь мыши и жеста покрыт проверками подключения окна
         /// (MainWindowFlowWiringTests, «Настройки» — жестовый путь в меню).</summary>

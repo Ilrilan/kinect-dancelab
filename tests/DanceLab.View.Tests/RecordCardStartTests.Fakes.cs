@@ -15,7 +15,7 @@ using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 using DanceLab.View;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {
@@ -27,8 +27,8 @@ namespace DanceLab.View.Tests
         public readonly TextBlock SpeedValueBlock = new TextBlock { Text = "x1.0" };
         public Options OptsValue = new Options();
         public List<RecordEntry> CatalogValue = new List<RecordEntry>();
-        public TrialScorer? ScorerValue;
-        public TrialScore? LastScoreValue;
+        public AttemptScorer? ScorerValue;
+        public AttemptScore? LastScoreValue;
         public bool AttemptOpenValue;
         public double CoverageSumValue;
         public int CoverageCountValue;
@@ -42,11 +42,11 @@ namespace DanceLab.View.Tests
         public string? CurrentVideoFileValue;
         public int ViewCountValue = 1;
         public double ReferenceGroundShiftValue;
-        public IReadOnlyList<TrialAttempt> HistoryValue = Array.Empty<TrialAttempt>();
+        public IReadOnlyList<AttemptRecord> HistoryValue = Array.Empty<AttemptRecord>();
         public CanonicalTrack? TrackValue;
         public Dictionary<string, CamTrack> CamTracksValue = new Dictionary<string, CamTrack>();
         public FrameFollower FollowerValue = new FrameFollower(new Dictionary<string, CamTrack>());
-        public TrialParams TrialParamsValue = new TrialParams();
+        public ScoringParams ScoringParamsValue = new ScoringParams();
         public string? CurrentMusicFileValue;
         public bool MusicEndedValue;
         public int MediaGenerationValue;
@@ -75,8 +75,8 @@ namespace DanceLab.View.Tests
         TextBlock IRecordCardHost.SpeedValue => SpeedValueBlock;
         Options IRecordCardHost.Opts { get => OptsValue; set { OptsValue = value; Log.Add("Opts=" + value.Seq); } }
         List<RecordEntry> IRecordCardHost.Catalog { get => CatalogValue; set => CatalogValue = value; }
-        TrialScorer? IRecordCardHost.Scorer { get => ScorerValue; set => ScorerValue = value; }
-        TrialScore? IRecordCardHost.LastScore { get => LastScoreValue; set => LastScoreValue = value; }
+        AttemptScorer? IRecordCardHost.Scorer { get => ScorerValue; set => ScorerValue = value; }
+        AttemptScore? IRecordCardHost.LastScore { get => LastScoreValue; set => LastScoreValue = value; }
         bool IRecordCardHost.AttemptOpen { get => AttemptOpenValue; set => AttemptOpenValue = value; }
         double IRecordCardHost.CoverageSum { get => CoverageSumValue; set => CoverageSumValue = value; }
         int IRecordCardHost.CoverageCount { get => CoverageCountValue; set => CoverageCountValue = value; }
@@ -90,11 +90,11 @@ namespace DanceLab.View.Tests
         string? IRecordCardHost.CurrentVideoFile { get => CurrentVideoFileValue; set => CurrentVideoFileValue = value; }
         int IRecordCardHost.ViewCount => ViewCountValue;
         double IRecordCardHost.ReferenceGroundShift { get => ReferenceGroundShiftValue; set => ReferenceGroundShiftValue = value; }
-        IReadOnlyList<TrialAttempt> IRecordCardHost.History => HistoryValue;
+        IReadOnlyList<AttemptRecord> IRecordCardHost.History => HistoryValue;
         CanonicalTrack? IRecordCardHost.Track { get => TrackValue; set => TrackValue = value; }
         Dictionary<string, CamTrack> IRecordCardHost.CamTracks { get => CamTracksValue; set => CamTracksValue = value; }
         FrameFollower IRecordCardHost.Follower { get => FollowerValue; set => FollowerValue = value; }
-        TrialParams IRecordCardHost.TrialParams => TrialParamsValue;
+        ScoringParams IRecordCardHost.AttemptParams => ScoringParamsValue;
         string? IRecordCardHost.CurrentMusicFile { get => CurrentMusicFileValue; set => CurrentMusicFileValue = value; }
         bool IRecordCardHost.MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
         int IRecordCardHost.MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }
@@ -197,7 +197,7 @@ namespace DanceLab.View.Tests
         public string? ProfileId;
         string? IRecordCardDuoRun.ProfileId => ProfileId;
         bool IRecordCardDuoRun.AttemptOpen { get; set; }
-        TrialScore? IRecordCardDuoRun.LastScore => null;
+        AttemptScore? IRecordCardDuoRun.LastScore => null;
         double IRecordCardDuoRun.CoverageSum => 0;
         int IRecordCardDuoRun.CoverageCount => 0;
     }

@@ -1,12 +1,12 @@
 using System;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка ответа головой при опущенной руке (T110i3, specs/player/trial-scene.md,
+    /// Безоконная проверка ответа головой при опущенной руке (T110i3, specs/player/scene.md,
     /// S76, S121): GestureController.Step с живой плоскостью экрана и стойкой без указывающей
     /// руки (PointingHand.None) считает кивок и покачивание, как без плоскости: кивок зовёт
     /// FreeNod ровно по переднему фронту, покачивание зовёт Shake (сигнал «нет» экранов-вопросов),

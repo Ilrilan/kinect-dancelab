@@ -1,5 +1,5 @@
 // T111f4f (часть b): тесты ядра — клетки событий строк шагов обучения
-// (specs/player/trial-pregame-states.md, «Обучение», разделы «Условия» и «Действия»):
+// (specs/player/pregame-states.md, «Обучение», разделы «Условия» и «Действия»):
 // на Point клетка Elapsed (5 вариантов: TutorialNextNod -> Nod, TutorialNextSideArm ->
 // SideArm, TutorialNextFoot -> Foot, TutorialNextHold -> Hold, без условия -> Shake),
 // на Nod, SideArm, Foot и Hold клетки TutorialStepDone (варианты до безусловного

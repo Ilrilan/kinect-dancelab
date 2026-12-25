@@ -2,7 +2,7 @@
 // часы наставника, заморозка часов и уход из обучения.
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

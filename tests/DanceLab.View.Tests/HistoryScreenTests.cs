@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -44,15 +44,15 @@ namespace DanceLab.View.Tests
                 rec.RowButtons);
         }
 
-        private static TrialAttempt Attempt(DateTime t, string seq)
+        private static AttemptRecord Attempt(DateTime t, string seq)
         {
-            return new TrialAttempt(t, seq, "Локинг", "базовая связка", "3", "Локинг · базовая связка 3",
+            return new AttemptRecord(t, seq, "Локинг", "базовая связка", "3", "Локинг · базовая связка 3",
                 0.72, 4, 0.86, 95.0, 1.2, done: true);
         }
 
-        private static List<TrialAttempt> SevenAttempts()
+        private static List<AttemptRecord> SevenAttempts()
         {
-            var attempts = new List<TrialAttempt>();
+            var attempts = new List<AttemptRecord>();
             for (var i = 0; i < 7; i++)
             {
                 attempts.Add(Attempt(new DateTime(2026, 12, 1, 10, 0, 0).AddMinutes(i), "s" + i.ToString(CultureInfo.InvariantCulture)));

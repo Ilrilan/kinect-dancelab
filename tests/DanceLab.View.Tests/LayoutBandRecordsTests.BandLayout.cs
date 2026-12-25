@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Windows;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {

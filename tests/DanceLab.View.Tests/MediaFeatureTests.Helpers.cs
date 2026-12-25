@@ -1,4 +1,4 @@
-// T111f5b (+ дополнение): безоконная проверка фичи «носители» (specs/player/trial-architecture.md,
+// T111f5b (+ дополнение): безоконная проверка фичи «носители» (specs/player/architecture.md,
 // раздел «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями — записывающие
 // заглушки IMediaView и IMediaHost; после вызова метода фичи заглушки записали ожидаемые вызовы
 // вида и окна с ожидаемыми аргументами, состояние окна (поля области живут в окне) изменилось
@@ -14,7 +14,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -45,7 +45,7 @@ namespace DanceLab.View.Tests
         public UiMode UiModeValue = UiMode.Debug;
         public ProfileStoreState ProfilesValue = ProfileStoreState.Empty;
         public List<RecordEntry> CatalogValue = new List<RecordEntry>();
-        public IReadOnlyList<TrialAttempt> HistoryValue = Array.Empty<TrialAttempt>();
+        public IReadOnlyList<AttemptRecord> HistoryValue = Array.Empty<AttemptRecord>();
         public string HistoryOwnerValue = string.Empty;
         public bool DemoHistoryValue;
         public bool PreviewModeValue; // флаг читается владельцем-фичей; заглушка команд ведёт его, как AttemptFeature
@@ -94,7 +94,7 @@ namespace DanceLab.View.Tests
         public string RepoRoot() => TempRoot;
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
         public void ShowPreviewDoneScreen() => Calls.Add("ShowPreviewDoneScreen");
-        public void PreviewHistoryUpdated(IReadOnlyList<TrialAttempt> attempts)
+        public void PreviewHistoryUpdated(IReadOnlyList<AttemptRecord> attempts)
         {
             Calls.Add("PreviewHistoryUpdated " + attempts.Count);
             HistoryValue = attempts; // как preGame.SetHistory: строка видна без перечитывания файла
@@ -106,7 +106,7 @@ namespace DanceLab.View.Tests
         public UiMode UiMode => UiModeValue;
         public ProfileStoreState Profiles => ProfilesValue;
         public IReadOnlyList<RecordEntry> Catalog => CatalogValue;
-        public IReadOnlyList<TrialAttempt> History { get => HistoryValue; set => HistoryValue = value; }
+        public IReadOnlyList<AttemptRecord> History { get => HistoryValue; set => HistoryValue = value; }
         public string HistoryOwner => HistoryOwnerValue;
         public bool DemoHistory => DemoHistoryValue;
         public bool PreviewMode => PreviewModeValue; // только чтение: запись — команды IAttemptActions

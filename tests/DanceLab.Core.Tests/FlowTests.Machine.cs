@@ -1,4 +1,4 @@
-// T111f1+T111f2b1+T111f2c1: тесты ядра — автомат состояний (specs/player/trial-architecture.md,
+// T111f1+T111f2b1+T111f2c1: тесты ядра — автомат состояний (specs/player/architecture.md,
 // «Проверки», FlowTests): каждая строка таблицы как фикстура, отсутствие строки, Jump,
 // полнота имён действий и состояний, мосты Legacy (перечень — файл-снимок
 // PlayerFlowTableSnapshot, T111f4b4), ключ Press по цели и не-Press без цели, строки Back

@@ -1,4 +1,4 @@
-// T111f2b2: проверка подключения окна (specs/player/trial-architecture.md, «Проверки»):
+// T111f2b2: проверка подключения окна (specs/player/architecture.md, «Проверки»):
 // окно собирает общий вход команд — после создания окна все действия таблицы для видов
 // Confirm и Cancel зарегистрированы в реестре; условие AccuracyLowNodAllowed строки
 // Confirm шага «Точность низка» настройки сцены различает голос и ранний кивок (S130,
@@ -18,7 +18,7 @@ using System.Text;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Voice;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

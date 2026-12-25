@@ -6,7 +6,7 @@ using DanceLab.Core.Reconstruction;
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Выбор указывающей руки (specs/player/trial-gesture-menu.md, T74): ровно одна рука
+    /// Выбор указывающей руки (specs/player/gesture-menu.md, T74): ровно одна рука
     /// направлена к экрану; рука держится направленной HoldOnSec, прежде чем появится курсор,
     /// опущенная рука держит курсор HoldOffSec. Условие «рука направлена к экрану»: угол
     /// плечо → запястье над горизонтом в пределах PointElevMinRad..PointElevMaxRad, длина

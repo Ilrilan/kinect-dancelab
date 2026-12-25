@@ -5,7 +5,7 @@
 using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

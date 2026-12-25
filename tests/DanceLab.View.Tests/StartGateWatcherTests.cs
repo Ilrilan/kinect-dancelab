@@ -10,7 +10,7 @@
 
 using System;
 using DanceLab.Core.Canonical;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -22,7 +22,7 @@ namespace DanceLab.View.Tests
         /// <summary>Начало отсчёта тиков.</summary>
         private static readonly DateTime T0 = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
 
-        /// <summary>Мёртвая зона по умолчанию TrialParams (0,35 рад).</summary>
+        /// <summary>Мёртвая зона по умолчанию ScoringParams (0,35 рад).</summary>
         private const double DeadZone = 0.35;
 
         /// <summary>Ровный кадр: все кости направлены (0,-1,0).</summary>
@@ -53,7 +53,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Кадра нет (S105): игрок не встал, подсказка «Войдите в кадр целиком» (словарь
-        /// trial-labels.md), с именем игрока — с приставкой имени; место сброшено — следующий
+        /// labels.md), с именем игрока — с приставкой имени; место сброшено — следующий
         /// «встал» начинает удержание с нуля (в остальном — факт MeanAboveZone_NotReady_HoldRestarts).</summary>
         [Fact]
         public void NoFrame_ResetsAndHints_WithNamePrefix()

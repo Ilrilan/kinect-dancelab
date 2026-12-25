@@ -1,9 +1,9 @@
-// T111f3b4+T111f3c1a: безоконная проверка реализации окна AttemptFlow (specs/player/trial-play-states.md,
+// T111f3b4+T111f3c1a: безоконная проверка реализации окна AttemptFlow (specs/player/play-states.md,
 // «Контракт (проект)» → «Поверхность хода фичи попытки»): Emit подаёт команду в UserInput
 // с тем же видом и той же целью и источником Program (виды-события попытки принимает только
 // Program); маршалер зовётся ровно один раз на команду (К9, контракт «Переходники»).
 // Step читает шаг ступени Play у автомата (имя без Play., суффикс .Stop как есть, вне
-// ступени — пустая строка). С задачи C2 изменения автомата (specs/player/trial-architecture-change.md)
+// ступени — пустая строка). С задачи C2 изменения автомата (specs/player/architecture-change.md)
 // сверка шага с линзой и окончание «; флаги разошлись» сняты, член Jump снят: записывающих
 // фактов здесь нет, правило границы — FlowCoordinatorBoundaryTests.
 
@@ -12,7 +12,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

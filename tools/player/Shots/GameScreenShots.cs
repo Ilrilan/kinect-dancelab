@@ -1,0 +1,232 @@
+// Shots/GameScreenShots.cs — прогон снимка --shot и состояния игрового экрана --game-state
+// (T111f8sl35, нарезка Shots/GameShots.cs, specs/player/architecture.md). Код перенесён
+// слово в слово из Shots/GameShots.cs: обращение к членам окна — через window (тип
+// верхнего уровня, не вложенный в окно, T111f8sl35b), состояние игры — через IGameChecks.
+// ApplyGameStateForShot (110 строк кода) разбита на методы-случаи по правилу метода
+// не длиннее 80 строк: тела случаев перенесены слово в слово, поведение не меняется.
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using DanceLab.Core.Flow;
+
+namespace DanceLab.Player
+{
+        /// <summary>Прогон снимка --shot и состояния игрового экрана --game-state (S57, T111f8sl35):
+        /// пауза, отсчёт, карточка результатов, меню ракурса и прочие состояния на снимке.</summary>
+    internal sealed class GameScreenShots
+    {
+        private readonly MainWindow window;
+
+        public GameScreenShots(MainWindow window)
+        {
+            this.window = window;
+        }
+
+
+        /// <summary>Визуальная приёмка: --shot файл.png [--shot-after сек], после снимка окно закрывается.</summary>
+        public async Task ShotIfRequested()
+        {
+            var shot = window.opts.ShotPath;
+            if (shot == null)
+            {
+                return;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(window.opts.ShotAfterSec));
+            var full = Path.IsPathRooted(shot) ? shot : Path.Combine(MainWindow.RepoRoot(), shot);
+            ApplyGameStateForShot();
+            // слой должен успеть разложиться и доиграть анимацию, иначе на снимке его нет (S57)
+            await Task.Delay(TimeSpan.FromMilliseconds(600));
+            window.SavePng(full);
+            window.Close();
+        }
+
+
+        /// <summary>Состояние игрового экрана на снимке (S57, --game-state): пауза, отсчёт, карточка результатов или меню ракурса.</summary>
+        public void ApplyGameStateForShot()
+        {
+            switch (window.opts.GameState)
+            {
+                case "pause":
+                case "pause-menu":
+                    PauseForShot();
+                    break;
+                case "camera-view-pause":
+                case "camera":
+                    CameraViewPauseForShot();
+                    break;
+                case "two-views":
+                case "two-views-no-video":
+                    TwoViewsForShot();
+                    break;
+                case "countdown":
+                    CountdownForShot();
+                    break;
+                case "final":
+                    FinalForShot();
+                    break;
+                case "gesture-pause":
+                    GesturePauseForShot();
+                    break;
+                case "stop-pose":
+                    StopPoseForShot();
+                    break;
+                case "start-gate":
+                    StartGateForShot();
+                    break;
+                case "preview":
+                    PreviewForShot();
+                    break;
+                case "settings-methods":
+                    SettingsMethodsForShot();
+                    break;
+            }
+
+            window.UpdateGameChrome(window.ClockSeconds());
+        }
+
+
+        /// <summary>Пауза с меню паузы на снимке: случаи pause и pause-menu (S103, T109le),
+        /// планшет с четырьмя кнопками.</summary>
+        private void PauseForShot()
+        {
+            // пауза открывает меню паузы (S103, T109le): планшет с четырьмя кнопками
+            if (window.carrierState.MediaOk && !window.paused)
+            {
+                window.Checks.StagePlay(PlaySteps.PauseMenu); // шаг меню паузы: признак «меню открыто» выводится из шага (C1c-1)
+                window.media.Pause();
+            }
+
+            window.UpdatePlayButton();
+            window.SetPauseMenu(true);
+        }
+
+
+        /// <summary>Экран положений на паузе (S148, T109le; прежнее имя camera — экран
+        /// положений вместо кольца): пауза с меню и поверх — экран «Ракурс».</summary>
+        private void CameraViewPauseForShot()
+        {
+            PauseForShot();
+            window.attemptFeature.PauseCameraOpen(); // снимок: экран положений на стоящей паузе (B7c: совместимый вход снят, шаг автомата ставит следующая строка, C1c-1)
+            window.Checks.StagePlay(PlaySteps.PauseCamera); // шаг экрана «Ракурс» над меню: признак меню выводится из шага (C1c-1)
+        }
+
+
+        /// <summary>Два ракурса эталона на снимке (S131-S133, T109zb): панель показывается даже
+        /// без --views 2; no-video отличается записью без файла видео — второй вид
+        /// сам уходит в призрак (ApplySecondViewSource), носитель на паузе для снимка.</summary>
+        private void TwoViewsForShot()
+        {
+            window.SetViewCount(2);
+            if (window.carrierState.MediaOk && !window.paused)
+            {
+                window.Checks.StagePlay(PlaySteps.Paused);
+                window.media.Pause();
+            }
+
+            window.UpdatePlayButton();
+        }
+
+
+        /// <summary>Отсчёт попытки на снимке: носитель играет, остаток отсчёта 3.</summary>
+        private void CountdownForShot()
+        {
+            window.StartAttempt();
+            window.Checks.StagePlay(PlaySteps.Countdown);
+            window.debugPanel.CountdownText.Text = "3";
+            window.game.ShowCountdown(3);
+        }
+
+
+        /// <summary>Карточка результатов на снимке: носитель на паузе, итог показан.</summary>
+        private void FinalForShot()
+        {
+            if (window.carrierState.MediaOk && !window.paused)
+            {
+                window.Checks.StagePlay(PlaySteps.Paused);
+                window.media.Pause();
+            }
+
+            window.ShowFinalOverlay();
+            window.Checks.StagePlay(PlaySteps.Final); // шаг итога ставит проверка после ShowFinalOverlay (B7c, C0)
+        }
+
+
+        /// <summary>Снимок жеста на паузе (S83, редакция 2; T109le): курсор под рукой на
+        /// «К трекам» меню паузы, ореолы целей показаны, часы жестов потом стоят.</summary>
+        private void GesturePauseForShot()
+        {
+            if (window.carrierState.MediaOk && !window.paused)
+            {
+                window.Checks.StagePlay(PlaySteps.PauseMenu); // шаг меню паузы: признак «меню открыто» выводится из шага (C1c-1)
+                window.media.Pause();
+            }
+
+            window.UpdatePlayButton();
+            window.SetPauseMenu(true);
+            window.shell.UpdateLayout();
+            var tracks = MainWindow.FindButtonByText(window.game.PauseMenuRoot!, "К трекам");
+            if (tracks != null)
+            {
+                var aim = window.GestureAimAt(tracks);
+                window.DriveGestures(window.GesturePointAt(aim.X, aim.Y), 9);
+                window.Checks.SetGesturesFrozen(true);
+            }
+        }
+
+
+        /// <summary>Поза остановки на снимке (S101, T109le): трек идёт, синтетический кадр
+        /// StopPoseDemo.Pose() уже подан при старте окна (удержание идёт с открытия
+        /// носителя) — к моменту снимка до паузы остаётся мало; пауза с меню придёт
+        /// через HoldSec после старта удержания.</summary>
+        private void StopPoseForShot()
+        {
+            if (window.carrierState.MediaOk && window.paused)
+            {
+                window.Checks.StagePlay(PlaySteps.Playing);
+                window.media.Play();
+            }
+
+            window.UpdatePlayButton();
+        }
+
+
+        /// <summary>Ожидание начальной позы (S104, T109n; T109lm по снимку): суррогат сессии
+        /// и кадр эталона из середины танца как кадр игрока — тот же приём, что в
+        /// блоке ожидания RunUiRegression и правка T109lk: стойка StopPoseDemo
+        /// проходит правило «встал» по среднему отклонению и закрывала ожидание
+        /// отсчётом. Ожидание открыто, носитель на нуле и стоит, отсчёта нет,
+        /// подсказку называет несовпадающие конечности на каждом тике
+        /// UpdateStartGateTick.</summary>
+        private void StartGateForShot()
+        {
+            window.startGateSessionDemo = true;
+            window.startGateDemoFrame = window.track!.Sample(window.TrackDurationSec() * 0.5);
+            window.RestartFromZero(viaStartGate: true);
+            window.Checks.StagePlay(PlaySteps.WaitStartPose); // шаг ожидания: признак ожидания выводится из шага (C1c-1)
+            window.UpdateStartGateTick();
+            window.UpdatePlayButton();
+        }
+
+
+        /// <summary>Режим показа (S106, T109o2): носитель уже играет с нуля (прямой пуск без
+        /// состояния — запись грузится при старте окна), надпись «Показ» и кнопка
+        /// «Остановить показ»; оценка не считается (сенсора на снимке нет).</summary>
+        private void PreviewForShot()
+        {
+            window.Checks.StagePlay(PlaySteps.Preview);
+            window.game.SetPreview(true);
+        }
+
+
+        /// <summary>Снимок страницы «Способы подтверждения» настроек (S156, S157, T157):
+        /// экран открывается программно, без жеста, затем — вторая страница кнопкой «›» полосы.</summary>
+        private void SettingsMethodsForShot()
+        {
+            window.preGame.Show(PreGameScreen.Settings);
+            window.preGame.SettingsMethodsForwardButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+    }
+}

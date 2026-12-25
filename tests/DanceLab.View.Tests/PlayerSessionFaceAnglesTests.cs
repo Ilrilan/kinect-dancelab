@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using DanceLab.Capture;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка TryReadFaceAngles (T110n, specs/player/trial-replay.md, «Углы лица в игре»):
+    /// Безоконная проверка TryReadFaceAngles (T110n, specs/player/replay.md, «Углы лица в игре»):
     /// истина только при одном человеке в кадре, faceTracked = true (boxing bool) и конечных
     /// faceYawDeg/facePitchDeg (значения как double, float или строка в инвариантной культуре);
     /// два человека, ноль людей, faceTracked = false, отсутствие флага или углов, NaN,

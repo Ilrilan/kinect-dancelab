@@ -1,13 +1,13 @@
 using System.Windows.Media;
 using DanceLab.Core.Canonical;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
     /// Безоконные тесты разметки призрака (T111f8ea1): непрозрачности слоёв эталона и пользователя,
-    /// цвета сторон, краска отклонений по порогам TrialParams (мёртвая зона, насыщение, середина),
+    /// цвета сторон, краска отклонений по порогам ScoringParams (мёртвая зона, насыщение, середина),
     /// кисть Fade с ограничением альфы.
     /// </summary>
     public class GhostSkinTests
@@ -42,7 +42,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void DeviationColorKeepsBaseInDeadZone()
         {
-            var paint = new TrialParams();
+            var paint = new ScoringParams();
             Assert.Equal(GhostSkin.UserBaseColor, GhostSkin.DeviationColor(0, GhostSkin.UserBaseColor));
             Assert.Equal(GhostSkin.UserBaseColor, GhostSkin.DeviationColor(paint.DeadZone, GhostSkin.UserBaseColor));
         }
@@ -50,7 +50,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void DeviationColorReachesErrorColorAtSaturation()
         {
-            var paint = new TrialParams();
+            var paint = new ScoringParams();
             Assert.Equal(Color.FromRgb(0xe5, 0x39, 0x35), GhostSkin.DeviationColor(paint.Saturation, GhostSkin.UserBaseColor));
         }
 

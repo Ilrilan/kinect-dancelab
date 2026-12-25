@@ -5,13 +5,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка журнала сеанса (specs/player/trial-debug-journal.md, контракт «Журнал»,
+    /// Безоконная проверка журнала сеанса (specs/player/debug-journal.md, контракт «Журнал»,
     /// S11, T110ad1): строка читается назад, правило причины, наблюдатели, паузы debug и sensor,
     /// строка на диске до Dispose, хранение 30 сеансов, печать, error, Unexplained.
     /// Время задаётся тестом (контракт: часы вводятся в класс), файлы — во временном каталоге.

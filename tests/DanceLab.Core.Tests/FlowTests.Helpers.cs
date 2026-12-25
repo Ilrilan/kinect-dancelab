@@ -7,7 +7,7 @@ namespace DanceLab.Core.Tests
 {
     public partial class FlowTests
     {
-        /// <summary>Прежний Send (снят в задаче A2, specs/player/trial-architecture-change.md):
+        /// <summary>Прежний Send (снят в задаче A2, specs/player/architecture-change.md):
         /// подбор строки через Find по условию «истина» и Jump — проверяемые факты те же.</summary>
         private static FlowStep? Send(FlowMachine machine, FlowCommand command, Func<FlowEdge, bool>? pass = null)
         {

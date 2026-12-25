@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Play;
 using DanceLab.Core.Reconstruction;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -24,7 +24,7 @@ namespace DanceLab.View.Tests
         public bool PreviewModeValue = false;
         public double ReferenceGroundShiftValue = 0.4;
         public double DuoDemoLagSecValue = 2.0;
-        public TrialParams TrialParamsValue = new TrialParams();
+        public ScoringParams ScoringParamsValue = new ScoringParams();
         public double ClockSecondsValue = 5.0;
         public List<BodySpot> AttemptBodySpotsValue = new List<BodySpot>();
 
@@ -35,10 +35,10 @@ namespace DanceLab.View.Tests
         public bool PreviewMode => PreviewModeValue;
         public double ReferenceGroundShift => ReferenceGroundShiftValue;
         public double DuoDemoLagSec => DuoDemoLagSecValue;
-        public TrialParams TrialParams => TrialParamsValue;
+        public ScoringParams AttemptParams => ScoringParamsValue;
         public double ClockSeconds() { Calls.Add("ClockSeconds"); return ClockSecondsValue; }
         public List<BodySpot> AttemptBodySpots() { Calls.Add("AttemptBodySpots"); return AttemptBodySpotsValue; }
-        public TrialComparison? StepUserBody(UserBody body, double t, ReconstructedPose? pose,
+        public AttemptComparison? StepUserBody(UserBody body, double t, ReconstructedPose? pose,
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score)
         {
@@ -102,7 +102,7 @@ namespace DanceLab.View.Tests
             var (runner, host) = Create();
             host.TrackValue = Track(); // трек есть: скореры строятся
             host.AttemptBodySpotsValue = new List<BodySpot> { new BodySpot(3, -1.0, 2.0), new BodySpot(4, 1.0, 2.0) };
-            var oldScorer = runner.DuoPlayers[0].Scorer = new TrialScorer(host.TrackValue, host.TrialParamsValue);
+            var oldScorer = runner.DuoPlayers[0].Scorer = new AttemptScorer(host.TrackValue, host.ScoringParamsValue);
             runner.DuoPlayers[1].CoverageCount = 5;
             runner.DuoPlayers[1].LostSinceSec = 1.0;
             runner.DuoPlayers[1].AttemptOpen = true;
@@ -113,7 +113,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(3, runner.DuoPlayers[0].BodyId);
             Assert.Equal(PlayerSide.Right, runner.DuoPlayers[1].Side);
             Assert.Equal(4, runner.DuoPlayers[1].BodyId);
-            Assert.NotSame(oldScorer, runner.DuoPlayers[0].Scorer); // новый TrialScorer
+            Assert.NotSame(oldScorer, runner.DuoPlayers[0].Scorer); // новый AttemptScorer
             Assert.NotNull(runner.DuoPlayers[1].Scorer);
             Assert.Null(runner.DuoPlayers[0].LastScore);
             Assert.Equal(double.NaN, runner.DuoPlayers[0].LastScoredT);

@@ -1,5 +1,5 @@
 // T111f5d2i: безоконная проверка источника мыши на некнопочных элементах (specs/player/
-// trial-architecture.md, T111f5d2i): нажатие (MouseLeftButtonDown) некнопочного элемента
+// architecture.md, T111f5d2i): нажатие (MouseLeftButtonDown) некнопочного элемента
 // с объявленной командой подаёт Press с той же целью и источником Pointer; нажатие ребёнка
 // поднимается вверх по родителям до элемента с командой; кнопка с командой по
 // MouseLeftButtonDown ничего не подаёт (её подаёт только Click), элемент внутри кнопки
@@ -15,7 +15,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

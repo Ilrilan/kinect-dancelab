@@ -1,7 +1,7 @@
 // Поверхность DoubleList.Parse (T111f8sg6, вынесен из Options.cs как ParseDoubleList):
 // InvariantCulture, отбрасывание непарсящихся и бесконечных значений, порядок и повторы.
 // Чистая логика, без окна.
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

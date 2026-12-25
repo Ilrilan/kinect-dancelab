@@ -5,7 +5,7 @@ namespace DanceLab.Core.Profiles
 {
     /// <summary>
     /// Образцы запроса к модели, сборка пользовательского текста, проверка ответа и шаблонная
-    /// фраза без модели (specs/player/trial-history.md, раздел 5). Образцы записаны в коде и
+    /// фраза без модели (specs/player/history.md, раздел 5). Образцы записаны в коде и
     /// игроком не меняются (S11). Публичная поверхность прежняя; логика разнесена по
     /// сущностям (T111f8sa5): DanceNames, DanceCatalog, UserPromptBuilder, AnswerValidator,
     /// AnswerTextRules, FallbackTextBuilder, AnswerCheck.
@@ -20,8 +20,8 @@ namespace DanceLab.Core.Profiles
             "Без обещаний и оценок личности. Дружелюбно и коротко.";
 
         /// <summary>
-        /// Полное название танца для экранов истории и советов (specs/player/trial-labels.md,
-        /// раздел 3; specs/player/trial-history.md, раздел 5, Revision 3): стиль первым, та же
+        /// Полное название танца для экранов истории и советов (specs/player/labels.md,
+        /// раздел 3; specs/player/history.md, раздел 5, Revision 3): стиль первым, та же
         /// форма, что заголовок игрового экрана. У связок «{стиль} · {ступень} связка {номер}» —
         /// «Локинг · базовая связка 5», «Локинг · продвинутая связка 3»; у полного танца
         /// с названием «{стиль} · {название}» — «Брейк · AlphaTeam», без названия
@@ -51,7 +51,7 @@ namespace DanceLab.Core.Profiles
         /// машины на момент сборки; стиль без оконченных попыток в сводку не входит (нет ни
         /// среднего, ни последнего итога).
         /// </summary>
-        public static string BuildUserPrompt(HistorySummary summary, IReadOnlyList<TrialAttempt> history,
+        public static string BuildUserPrompt(HistorySummary summary, IReadOnlyList<AttemptRecord> history,
             IReadOnlyList<Recommendation> picks, IReadOnlyList<DanceRef> catalog)
         {
             return UserPromptBuilder.Build(summary, history, picks, catalog, DateTime.Now.Date);

@@ -2,7 +2,7 @@
 // вынесен из PreGameChrome.SceneSetup.cs): «N из M» при положительном shown, пусто при 0
 // и при отрицательном. Без окна, чистая функция.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

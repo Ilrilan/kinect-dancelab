@@ -1,4 +1,4 @@
-// T111f5d2zD: тест обхода дерева (specs/player/trial-architecture.md, T111f5d2z, пункт zD):
+// T111f5d2zD: тест обхода дерева (specs/player/architecture.md, T111f5d2z, пункт zD):
 // на каждом экране до игры (все 24 значения PreGameScreen) и на вариантах полосы и рядов,
 // а также в игровом оформлении, которое строится без сенсора, у каждой цели жеста объявлена
 // команда (FlowDecl.GetKind), кроме явных исключений пункта d: кнопка отладки, сегменты
@@ -19,7 +19,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.GestureTargetsTree;
 using static DanceLab.View.Tests.LayoutFitsScreen;

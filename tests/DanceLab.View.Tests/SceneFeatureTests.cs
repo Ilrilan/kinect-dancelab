@@ -1,4 +1,4 @@
-// T111f5b: безоконная проверка фичи «3D сцена и пол» (specs/player/trial-architecture.md,
+// T111f5b: безоконная проверка фичи «3D сцена и пол» (specs/player/architecture.md,
 // раздел «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями — заглушки
 // ISceneView и ISceneHost; после вызова метода фичи элементы вида получили ожидаемый показ,
 // а общие поля пола окна (живут в заглушке окна) изменились как в сегодняшнем коде.
@@ -16,7 +16,7 @@ using DanceLab.Capture;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 using DanceLab.View;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

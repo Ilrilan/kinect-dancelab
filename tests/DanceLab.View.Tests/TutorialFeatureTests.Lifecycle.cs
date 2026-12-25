@@ -1,4 +1,4 @@
-// T111f5b: безоконная проверка фичи обучения (specs/player/trial-architecture.md, шаблон
+// T111f5b: безоконная проверка фичи обучения (specs/player/architecture.md, шаблон
 // выноса фичи, п. 6): TutorialFeature с записывающими заглушками ITutorialView и ITutorialHost —
 // после метода фичи заглушки содержат ожидаемые вызовы вида и окна с ожидаемыми аргументами,
 // состояние фичи меняется как в прежнем коде окна. Окно не создаётся; без окна не проверяются
@@ -19,7 +19,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -1,5 +1,5 @@
 // T111f4f (часть a), шаг 2b: тесты ядра — строки шагов обучения
-// (specs/player/trial-pregame-states.md, «Обучение»): на каждом из семи шагов клетка
+// (specs/player/pregame-states.md, «Обучение»): на каждом из семи шагов клетка
 // Press Tutorial.Skip с тремя вариантами в порядке таблицы (SceneCheckNoScreen ->
 // SceneCheck.NoScreen; SceneCheckWanted -> SceneCheck.Point1; без условия -> Menu),
 // у всех действие Tutorial.Finish; вариант с TutorialDue снят поправкой контракта

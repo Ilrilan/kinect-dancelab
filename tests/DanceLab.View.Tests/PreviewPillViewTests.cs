@@ -1,12 +1,12 @@
-// T111f8sl24: безоконные проверки подвида надписи «Показ» (specs/player/trial.md, S106,
-// trial-dance-flow.md, T109o2): построение даёт скрытую таблетку с текстом «Показ» без
+// T111f8sl24: безоконные проверки подвида надписи «Показ» (specs/player/player.md, S106,
+// dance-flow.md, T109o2): построение даёт скрытую таблетку с текстом «Показ» без
 // кликов; SetVisible показывает и прячет надпись. Поток STA (StaRunner), окно не
 // создаётся — как в StartGateTests.
 
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

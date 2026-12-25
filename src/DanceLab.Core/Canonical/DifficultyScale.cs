@@ -4,7 +4,7 @@ namespace DanceLab.Core.Canonical
 {
     /// <summary>
     /// Шкала сложности: опорные числа (при показателе, равном опорному, столбик полон) и веса
-    /// столбиков в порядке темп, низкие позы, повороты, руки вверх (specs/player/trial-pre-game.md, S65, T66).
+    /// столбиков в порядке темп, низкие позы, повороты, руки вверх (specs/player/pre-game.md, S65, T66).
     /// Вынесена из TrackStats.cs задачей T111f8sb6.
     /// </summary>
     public sealed class DifficultyScale
@@ -42,7 +42,7 @@ namespace DanceLab.Core.Canonical
         /// <summary>
         /// Оценка 0..1: сумма weights[i] · min(1, показатель[i] / опорное[i]); опорное число
         /// не положительно — доля считается равной 1; результат зажат в 0..1, NaN считается нулём
-        /// (specs/player/trial-pre-game.md, S65, T66).
+        /// (specs/player/pre-game.md, S65, T66).
         /// </summary>
         public double Score(TrackStats stats)
         {
@@ -66,7 +66,7 @@ namespace DanceLab.Core.Canonical
         }
 
         /// <summary>
-        /// Отношение показателя к опорному числу, зажатое сверху единицей (specs/player/trial-labels.md,
+        /// Отношение показателя к опорному числу, зажатое сверху единицей (specs/player/labels.md,
         /// раздел 4): та же дробь, из которой сложены столбики и звёзды. metric 0 — темп, 1 — низкие
         /// позы, 2 — повороты, 3 — руки выше плеч; опорное число не положительно — 1; NaN показателя — 0;
         /// stats null — ArgumentNullException, metric вне 0..3 — ArgumentOutOfRangeException.
@@ -92,7 +92,7 @@ namespace DanceLab.Core.Canonical
         }
 
         /// <summary>
-        /// Уровень показателя для слов карточки (specs/player/trial-labels.md, раздел 4):
+        /// Уровень показателя для слов карточки (specs/player/labels.md, раздел 4):
         /// отношение меньше 0,5 — Low, меньше 0,9 — Mid, иначе High.
         /// </summary>
         public MetricLevel Level(TrackStats stats, int metric)

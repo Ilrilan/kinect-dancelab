@@ -1,7 +1,7 @@
 // tests/DanceLab.View.Tests/TourStepsTests.cs — чистая логика тура ракурсов (T111f8sl35):
 // имя файла видео камеры — код камеры cNN в имени track.Video заменяется на новый,
 // TourSteps.BuildCameraVideoName (Shots/TourSteps.cs).
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

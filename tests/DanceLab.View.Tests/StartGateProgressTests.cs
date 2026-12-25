@@ -1,11 +1,11 @@
 using System.Windows;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка полосы удержания начальной позы (S104, specs/player/trial-dance-flow.md,
+    /// Безоконная проверка полосы удержания начальной позы (S104, specs/player/dance-flow.md,
     /// T110v): GameChrome строится в потоке STA без создания окна, как в StopPoseIndicatorTests.
     /// Элемент, скрытый окном (экран ожидания свёрнут), показывается тестом через ShowStartGate,
     /// размеры измеряются Measure/Arrange. Проверки по брифу T110v:

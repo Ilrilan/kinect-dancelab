@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Честные метрики курсора в градусах (T110h5, specs/player/trial-replay.md, раздел
+    /// Честные метрики курсора в градусах (T110h5, specs/player/replay.md, раздел
     /// «Спокойный курсор по записи владельца „pointing"»): чистый расчёт CursorMetrics
     /// по синтетической последовательности кадров жестов. Окно не запускается.
     /// </summary>

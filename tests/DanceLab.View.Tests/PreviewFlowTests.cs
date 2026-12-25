@@ -7,7 +7,7 @@ using System;
 using System.IO;
 using System.Linq;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -3,7 +3,7 @@
 // StepSceneSetupPoints). Окно не создаётся.
 
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

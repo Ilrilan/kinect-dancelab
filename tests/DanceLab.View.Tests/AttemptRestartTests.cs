@@ -1,9 +1,9 @@
-// T111f8x2: AttemptRestart без окна (T111f8x2, specs/player/trial-architecture.md): сущность
+// T111f8x2: AttemptRestart без окна (T111f8x2, specs/player/architecture.md): сущность
 // строится со StubAttemptView, новым PlayState, записывающим владельцем RecordingRestartOwner
 // (IRestartOwner) и настоящим DispatcherTimer; носители null! — во всех фактах MediaOk = false
 // и охраны тел гарантируют, что носители не тронуты (исключение — факт диагностики: строка
 // «диаг R#» читает media.SpeedRatio, там настоящий MediaElement с Manual). Все факты — в STA.
-// С задачи C1c-1 изменения автомата (specs/player/trial-architecture-change.md) признаки показа и
+// С задачи C1c-1 изменения автомата (specs/player/architecture-change.md) признаки показа и
 // ожидания позы выводятся из шага автомата классом AttemptFlags: тест ставит шаг двойнику потока
 // (StubAttemptFlow).
 
@@ -13,7 +13,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -232,7 +232,7 @@ namespace DanceLab.View.Tests
 
             view.Calls.Clear();
             state.CountdownRemaining = 1;
-            owner.SoloBody.LastScore = new TrialScore(0.5, 0.4, 1, 0.9, 0);
+            owner.SoloBody.LastScore = new AttemptScore(0.5, 0.4, 1, 0.9, 0);
             owner.SoloBody.CoverageSum = 2; owner.SoloBody.CoverageCount = 3;
             restart.CountdownEnd();
             Assert.Contains("SetCountdownOverlay False", view.Calls); Assert.Contains("ShowCountdown null", view.Calls);

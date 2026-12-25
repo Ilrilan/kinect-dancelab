@@ -1,4 +1,4 @@
-// T111f3b3: подключение окна к строкам ступени Play (specs/player/trial-play-states.md,
+// T111f3b3: подключение окна к строкам ступени Play (specs/player/play-states.md,
 // «Таблица переходов ступени Play»): после создания окна зарегистрировано каждое действие
 // строк ступени Play; нажатие «Ракурсы ›» на открытом экране положений подаёт команду
 // Press с целью PauseViewsScreen и источником Pointer — экран ведёт действие таблицы
@@ -16,7 +16,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

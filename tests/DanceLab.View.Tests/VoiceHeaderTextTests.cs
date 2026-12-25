@@ -1,10 +1,10 @@
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>Текст индикатора голоса в шапке и ширина полосы уровня (T111f8sl12,
-    /// specs/player/trial-voice-menu.md, S86, S88, T82): статусы, фраза и «слушаю»,
+    /// specs/player/voice-menu.md, S86, S88, T82): статусы, фраза и «слушаю»,
     /// клампинг уровня 0..1. Без окна: чистые функции текста и ширины.</summary>
     public class VoiceHeaderTextTests
     {

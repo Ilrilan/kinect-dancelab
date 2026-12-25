@@ -1,6 +1,6 @@
 // T111f8h: правило ожидания начальной позы (S105): имена конечностей, у которых хоть одна кость
 // отклоняется больше мёртвой зоны, — не больше трёх, в порядке словаря; плечо и предплечье
-// одной руки, бедро и голень одной ноги — одно имя. Сравнение строится TrialComparer.Compare
+// одной руки, бедро и голень одной ноги — одно имя. Сравнение строится AttemptComparer.Compare
 // на канонических кадрах: ровный кадр — все кости направлены (0,-1,0), отклонённая кость —
 // поворот вокруг X; граница зоны — направление (1,0,0) против (0,-1,0), угол ровно π/2.
 
@@ -12,14 +12,14 @@ using Xunit;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Правило StartGateRule (specs/player/trial-dance-flow.md, S105, T111f8h): отклонение
+    /// Правило StartGateRule (specs/player/dance-flow.md, S105, T111f8h): отклонение
     /// одной кости правой руки — имя «Правая рука», кости одной конечности — одно имя, при
     /// отклонении всех четырёх — три имени в порядке словаря, отклонение ровно равно зоне —
     /// имени нет (больше — есть), без отклонений — пустой список.
     /// </summary>
     public class StartGateRuleTests
     {
-        /// <summary>Мёртвая зона по умолчанию TrialParams (0,35 рад).</summary>
+        /// <summary>Мёртвая зона по умолчанию ScoringParams (0,35 рад).</summary>
         private const double DeadZone = 0.35;
 
         /// <summary>Поворот кости вокруг X больше мёртвой зоны (0,5 рад).</summary>
@@ -64,7 +64,7 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void OneBoneOfRightArm_RightArmName()
         {
-            var comparison = TrialComparer.Compare(Frame(), Frame(1));
+            var comparison = AttemptComparer.Compare(Frame(), Frame(1));
             Assert.Equal(new[] { "Правая рука" }, StartGateRule.MismatchedLimbs(comparison, DeadZone));
         }
 
@@ -72,7 +72,7 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void BothBonesOfOneLimb_SingleName()
         {
-            var comparison = TrialComparer.Compare(Frame(), Frame(1, 3));
+            var comparison = AttemptComparer.Compare(Frame(), Frame(1, 3));
             Assert.Equal(new[] { "Правая рука" }, StartGateRule.MismatchedLimbs(comparison, DeadZone));
         }
 
@@ -80,7 +80,7 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void AllFourLimbs_AtMostThreeNames_InDictionaryOrder()
         {
-            var comparison = TrialComparer.Compare(Frame(), Frame(0, 1, 2, 3, 4, 5, 6, 7));
+            var comparison = AttemptComparer.Compare(Frame(), Frame(0, 1, 2, 3, 4, 5, 6, 7));
             Assert.Equal(new[] { "Правая рука", "Левая рука", "Правая нога" }, StartGateRule.MismatchedLimbs(comparison, DeadZone));
         }
 
@@ -89,7 +89,7 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void DeadZoneBoundary_ExactlyAt_NoName_Above_Name()
         {
-            var comparison = TrialComparer.Compare(Frame(), Bone(1, 1.0, 0.0, 0.0));
+            var comparison = AttemptComparer.Compare(Frame(), Bone(1, 1.0, 0.0, 0.0));
             Assert.Empty(StartGateRule.MismatchedLimbs(comparison, Math.PI / 2));
             Assert.Equal(new[] { "Правая рука" }, StartGateRule.MismatchedLimbs(comparison, 1.5));
         }
@@ -98,7 +98,7 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void NoDeviations_EmptyList()
         {
-            var comparison = TrialComparer.Compare(Frame(), Frame());
+            var comparison = AttemptComparer.Compare(Frame(), Frame());
             Assert.Empty(StartGateRule.MismatchedLimbs(comparison, DeadZone));
         }
     }

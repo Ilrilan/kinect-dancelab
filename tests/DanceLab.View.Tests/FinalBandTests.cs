@@ -1,5 +1,5 @@
 // T111f8sl16: безоконные проверки подвида полосы итогов FinalBand
-// (specs/player/trial-architecture.md, задача T111f8 «Размеры файлов»): построение
+// (specs/player/architecture.md, задача T111f8 «Размеры файлов»): построение
 // даёт скрытую панель с двумя кнопками-целями «Старт» и «К трекам» и строкой подсказки;
 // Layout ставит высоту панели, строки и шрифт подсказки от игровой площади, нулевой
 // размер ничего не меняет. Поток STA (StaRunner), окно не создаётся.
@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

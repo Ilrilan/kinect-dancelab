@@ -1,4 +1,4 @@
-// B8 (изменение автомата, specs/player/trial-architecture-change.md, этап B): тесты ядра —
+// B8 (изменение автомата, specs/player/architecture-change.md, этап B): тесты ядра —
 // строка таблицы FlowEdge по контракту (Contract «дельта»): условие, ровно одна цель, действие;
 // позиционные параметры в порядке Guard, To, Action. Запасные исходы строки сняты.
 

@@ -11,7 +11,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsScreen;
@@ -27,7 +27,7 @@ namespace DanceLab.View.Tests
     public class LayoutFitsPreviewTests
     {
         // ------------------------------------------------------------------
-        // Экраны показа (S106, trial-dance-flow.md, T109o2): предложение показа
+        // Экраны показа (S106, dance-flow.md, T109o2): предложение показа
         // и «Показ закончен» — правило сетки, как у остальных экранов.
         // ------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 // T111f2c1+T111f3a2+T111f3b0: часть таблицы PlayerFlow — помощники строк шагов ступени
-// Play (specs/player/trial-play-states.md, «Таблица переходов ступени Play»). Таблица
+// Play (specs/player/play-states.md, «Таблица переходов ступени Play»). Таблица
 // ступени Play — единственный источник хода танца: строк-мостов на ней нет (мост
 // LegacyShake и корневой ключ сняты T111f3b0 — «нет» покачиванием и кнопкой идут
 // настоящими строками Cancel шагов паузы). Строки шагов задаются описаниями (строка
@@ -7,7 +7,7 @@
 // WaitStartPose, Countdown, Prepare, Playing, Final, Preview — PlayerFlow.PlayStart.cs;
 // Paused, PauseMenu — PlayerFlow.PlayPause.cs; PauseCamera, PauseViews —
 // PlayerFlow.PlayScreens.cs. С этапа B, задачи B2 (изменение
-// specs/player/trial-architecture-change.md) у клетки может быть список вариантов
+// specs/player/architecture-change.md) у клетки может быть список вариантов
 // с условиями: выбор исхода делает условие строки, у каждого варианта ровно одна цель.
 
 namespace DanceLab.Core.Flow

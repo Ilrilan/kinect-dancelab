@@ -28,9 +28,9 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>Оконченная попытка танца: итог переменный, стиль — постоянный LO.</summary>
-        private static TrialAttempt A(string seq, DateTime t, double total)
+        private static AttemptRecord A(string seq, DateTime t, double total)
         {
-            return new TrialAttempt(t, seq, "LO", "basic", "3", "Название", total, 1, 0.8, 120.0, 1.0, true);
+            return new AttemptRecord(t, seq, "LO", "basic", "3", "Название", total, 1, 0.8, 120.0, 1.0, true);
         }
 
         [Fact]
@@ -45,7 +45,7 @@ namespace DanceLab.Core.Tests
         public void Build_RulesInPriorityOrder()
         {
             var catalog = new List<DanceRef> { D("p", "LO"), D("s", "LO"), D("n", "JB") };
-            var history = new List<TrialAttempt>
+            var history = new List<AttemptRecord>
             {
                 A("p", UtcDaysAgo(5), 0.40),
                 A("p", UtcDaysAgo(3), 0.44),
@@ -71,7 +71,7 @@ namespace DanceLab.Core.Tests
                 D("po", "PO")
             };
 
-            var picks = RecommendationRules.Build(new List<TrialAttempt>(), catalog, TodayLocal);
+            var picks = RecommendationRules.Build(new List<AttemptRecord>(), catalog, TodayLocal);
 
             Assert.Equal(3, picks.Count);
             Assert.Equal("lo", picks[0].Seq);

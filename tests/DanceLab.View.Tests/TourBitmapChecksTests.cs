@@ -1,4 +1,4 @@
-// T111f8sl17: тесты вынесенных проверок растров тура (PlayerTrial.TourBitmapChecks).
+// T111f8sl17: тесты вынесенных проверок растров тура (DanceLab.Player.TourBitmapChecks).
 // Без окна: растры и элементы создаются на STA-потоке (StaRunner).
 
 using System;
@@ -6,7 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

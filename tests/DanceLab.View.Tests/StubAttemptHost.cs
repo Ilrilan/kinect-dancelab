@@ -1,4 +1,4 @@
-// T111f8s (T111f8, specs/player/trial-architecture.md): заглушки тестов фичи попытки — вынесены из AttemptFeatureTests.cs слово в слово.
+// T111f8s (T111f8, specs/player/architecture.md): заглушки тестов фичи попытки — вынесены из AttemptFeatureTests.cs слово в слово.
 
 using System;
 using System.Collections.Generic;
@@ -9,7 +9,7 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {
@@ -73,7 +73,7 @@ namespace DanceLab.View.Tests
         // Поверхности чужих фич — заглушки ниже (StubAttemptCard, StubAttemptMedia и другие).
         public bool DuoAttemptOn() => DuoAttemptOnValue;
         public void UpdateLiveDuo(double t) => Calls.Add("UpdateLiveDuo");
-        public bool CoverageOk(TrialComparison comparison) => true;
+        public bool CoverageOk(AttemptComparison comparison) => true;
         public double PoseScore01(double meanDevRad) => 0.5;
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
         public double ClockSeconds() { BodySteps.Add(ReadStep?.Invoke() ?? string.Empty); return ClockSecondsValue; }
@@ -90,7 +90,7 @@ namespace DanceLab.View.Tests
         public IAttemptClock MusicTailClock => MusicTailClockValue;
         public IAttemptClock FallbackClock => FallbackClockValue;
         public int CountdownIndex { get { BodySteps.Add(ReadStep?.Invoke() ?? string.Empty); return CountdownIndexValue; } }
-        public TrialParams TrialParams => new TrialParams();
+        public ScoringParams AttemptParams => new ScoringParams();
         public CanonicalFrame? StopPoseDemoFrame { get => StopPoseDemoFrameValue; set => StopPoseDemoFrameValue = value; }
         public CanonicalFrame? StartGateDemoFrame { get => StartGateDemoFrameValue; set => StartGateDemoFrameValue = value; }
         public bool StartGateSessionDemo { get => StartGateSessionDemoValue; set => StartGateSessionDemoValue = value; }

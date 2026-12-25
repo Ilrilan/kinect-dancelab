@@ -1,5 +1,5 @@
 // T111f8l, второй круг: безоконные проверки полосы кнопок Band — сущности подвида
-// BandFrame (specs/player/trial-architecture.md, T111f8 «Размеры файлов»): число кнопок
+// BandFrame (specs/player/architecture.md, T111f8 «Размеры файлов»): число кнопок
 // равно переданным SetBand, слоты при смене размера (SetBand строит слоты
 // StripMath.Slots от размеров корня заново). Поток STA (StaRunner), окно не создаётся —
 // как в LayoutBandTests.
@@ -7,7 +7,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

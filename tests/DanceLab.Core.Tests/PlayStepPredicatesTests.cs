@@ -1,7 +1,7 @@
-// T111f3c2a: тесты ядра — признаки шага ступени Play (specs/player/trial-play-states.md,
+// T111f3c2a: тесты ядра — признаки шага ступени Play (specs/player/play-states.md,
 // «Этап T111f3c2»): CarrierHalted и IsMenuLayer над именем шага. Отдельный файл: файл
 // PlayStepsTests.cs близок к порогу в 150 строк.
-// С задачи C1a изменения автомата (specs/player/trial-architecture-change.md): четыре предиката
+// С задачи C1a изменения автомата (specs/player/architecture-change.md): четыре предиката
 // одного шага (IsPreview, IsFinal, IsWaitingStartPose, IsPrepare), факт (3).
 
 using System;

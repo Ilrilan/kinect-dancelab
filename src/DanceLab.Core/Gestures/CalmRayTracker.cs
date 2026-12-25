@@ -8,8 +8,8 @@ using DanceLab.Core.Scene;
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Спокойный луч указания (specs/player/trial-gesture-menu.md, T110h; луч указания —
-    /// specs/player/trial-scene-change.md, S127): направление луча (азимут и угол над
+    /// Спокойный луч указания (specs/player/gesture-menu.md, T110h; луч указания —
+    /// specs/player/scene-change.md, S127): направление луча (азимут и угол над
     /// горизонтом), точка глаз (начало луча) и длина луча проходят фильтр One Euro
     /// (RaySmoother), затем заморозку с полосой (CursorFreeze); параллельно считаются
     /// признак остановки и точка остановки (StillPointDetector) и покой курсора (CursorCalm) —
@@ -19,8 +19,8 @@ namespace DanceLab.Core.Gestures
     internal sealed class CalmRayTracker
     {
         /// <summary>
-        /// Высота центра экрана в системе сенсора для углов наведения (specs/player/trial-gesture-menu.md,
-        /// направление d); курсор считается по лучу руки на экран сцены (specs/player/trial-scene.md, S115).
+        /// Высота центра экрана в системе сенсора для углов наведения (specs/player/gesture-menu.md,
+        /// направление d); курсор считается по лучу руки на экран сцены (specs/player/scene.md, S115).
         /// </summary>
         private const double CenterHeightM = 1.20;
 

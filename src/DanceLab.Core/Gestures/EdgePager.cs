@@ -1,6 +1,6 @@
 namespace DanceLab.Core.Gestures
 {
-    /// <summary>Событие листания у края экрана (specs/player/trial-layout-gesture.md, S149).</summary>
+    /// <summary>Событие листания у края экрана (specs/player/layout-gesture.md, S149).</summary>
     public enum EdgePageEvent
     {
         /// <summary>События на кадре нет.</summary>
@@ -14,7 +14,7 @@ namespace DanceLab.Core.Gestures
     }
 
     /// <summary>
-    /// Листание у края экрана (specs/player/trial-layout-gesture.md, S149; контракт — подраздел
+    /// Листание у края экрана (specs/player/layout-gesture.md, S149; контракт — подраздел
     /// «Ядро», задача T110y0). Рука выносится за край окна и держится неподвижно holdSec секунд —
     /// страница переворачивается; пока рука стоит у края, кольцо заполняется по прогрессу.
     /// После переворота нужно увести руку обратно в окно и занести снова (взвод снимается до
@@ -42,7 +42,7 @@ namespace DanceLab.Core.Gestures
         private bool inBackwardZone;
 
         /// <summary>Время удержания у края, секунды; читается на каждом шаге, окно обновляет
-        /// при смене настройки (specs/player/trial-settings.md).</summary>
+        /// при смене настройки (specs/player/settings.md).</summary>
         public double HoldSec { get; set; }
 
         /// <summary>Создаёт листание: holdSec — время удержания у края (умолчание настроек; окно

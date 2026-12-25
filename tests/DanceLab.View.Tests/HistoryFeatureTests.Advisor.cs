@@ -1,5 +1,5 @@
 // T111f5c: безоконная проверка фичи «история попыток, рекомендации и советчик»
-// (specs/player/trial-architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
+// (specs/player/architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
 // подставными поверхностями — записывающие заглушки IHistoryView и IHistoryHost; после метода
 // фичи заглушки записали ожидаемые вызовы вида и окна с ожидаемыми аргументами, состояние
 // фичи изменилось как в сегодняшнем коде, файл истории пишется и читается во временном
@@ -16,7 +16,7 @@ using System.Windows.Threading;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

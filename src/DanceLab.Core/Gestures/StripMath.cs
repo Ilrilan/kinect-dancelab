@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Слоты полосы кнопок и ряда карточек (specs/player/trial-layout-gesture.md, «Считалка»;
-    /// specs/player/trial-gesture-targets.md, S100; задача T110y0). Кнопка заполняет свой слот;
+    /// Слоты полосы кнопок и ряда карточек (specs/player/layout-gesture.md, «Считалка»;
+    /// specs/player/gesture-targets.md, S100; задача T110y0). Кнопка заполняет свой слот;
     /// слоты одной полосы или ряда отличаются только X. Поля и зазоры — доли высоты площади H,
     /// поэтому сантиметры одинаковы на любом телевизоре.
     /// </summary>
@@ -45,7 +45,7 @@ namespace DanceLab.Core.Gestures
         private const double SlotCapFrac = 0.50;
 
         /// <summary>
-        /// Прямоугольники кнопок полосы по счёту (specs/player/trial-layout-gesture.md, «Считалка»):
+        /// Прямоугольники кнопок полосы по счёту (specs/player/layout-gesture.md, «Считалка»):
         /// paged — с листанием, боковые поля 0,113 H под индикатор листания у края; иначе до пяти
         /// кнопок — поля 0,062 H, шесть — 0,046 H и зазор 0,019 H. Слот не уже минимальной зоны
         /// (для шести недостающее берётся из зазоров, но не меньше StripGapFrac · height) и не шире

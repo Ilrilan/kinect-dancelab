@@ -1,5 +1,5 @@
 // ViewsFeatureTests.cs — безоконная проверка фичи «Ракурсы и второй ракурс» (T111f5b,
-// specs/player/trial-architecture.md, раздел «Фичи», шаблон выноса фичи п. 6): фича с
+// specs/player/architecture.md, раздел «Фичи», шаблон выноса фичи п. 6): фича с
 // подставными поверхностями — записывающие заглушки вида (IViewsView, IViewsPreGameView)
 // и окна (IViewsHost); после вызова метода фичи заглушка хранит вызовы вида и окна с
 // аргументами, а состояние фичи меняется как в сегодняшнем коде. Методы, работающие
@@ -12,7 +12,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Windows.Controls;
 using System.Windows.Media;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

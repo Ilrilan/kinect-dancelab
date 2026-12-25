@@ -1,16 +1,16 @@
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Полные названия танцев для экранов истории и советов (specs/player/trial-labels.md,
-    /// раздел 3; specs/player/trial-history.md, раздел 5, Revision 3). Одна форма названия
+    /// Полные названия танцев для экранов истории и советов (specs/player/labels.md,
+    /// раздел 3; specs/player/history.md, раздел 5, Revision 3). Одна форма названия
     /// для всех экранов; окна название из частей сами не составляют. Вынесено из
     /// AdvisorPrompts как отдельная сущность (T111f8sa5).
     /// </summary>
     internal static class DanceNames
     {
         /// <summary>
-        /// Полное название танца для экранов истории и советов (specs/player/trial-labels.md,
-        /// раздел 3; specs/player/trial-history.md, раздел 5, Revision 3): стиль первым, та же
+        /// Полное название танца для экранов истории и советов (specs/player/labels.md,
+        /// раздел 3; specs/player/history.md, раздел 5, Revision 3): стиль первым, та же
         /// форма, что заголовок игрового экрана. У связок «{стиль} · {ступень} связка {номер}» —
         /// «Локинг · базовая связка 5», «Локинг · продвинутая связка 3»; у полного танца
         /// с названием «{стиль} · {название}» — «Брейк · AlphaTeam», без названия

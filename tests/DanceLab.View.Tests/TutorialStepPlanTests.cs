@@ -1,7 +1,7 @@
 // T111f8sl19: план шагов обучения (TutorialStepPlan) — маска способов на время шага
 // и следующий включённый шаг плана после текущего.
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

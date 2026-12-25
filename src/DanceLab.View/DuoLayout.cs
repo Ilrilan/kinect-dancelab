@@ -1,6 +1,6 @@
 namespace DanceLab.View
 {
-    /// <summary>Прямоугольник части игровой области в пикселях (specs/player/trial-duel.md, раздел Contract 2).</summary>
+    /// <summary>Прямоугольник части игровой области в пикселях (specs/player/duel.md, раздел Contract 2).</summary>
     public readonly struct DuoRect
     {
         public DuoRect(double x, double y, double width, double height)
@@ -24,7 +24,7 @@ namespace DanceLab.View
         public readonly double Height;
     }
 
-    /// <summary>Прямоугольники трёх частей игровой области (specs/player/trial-duel.md, раздел Contract 2, S4).</summary>
+    /// <summary>Прямоугольники трёх частей игровой области (specs/player/duel.md, раздел Contract 2, S4).</summary>
     public sealed class DuoRects
     {
         public DuoRects(DuoRect left, DuoRect center, DuoRect right, double leftDividerX, double rightDividerX)
@@ -59,7 +59,7 @@ namespace DanceLab.View
     }
 
     /// <summary>
-    /// Раскладка игровой области на три части (specs/player/trial-duel.md, раздел Contract 2,
+    /// Раскладка игровой области на три части (specs/player/duel.md, раздел Contract 2,
     /// S4, «Раскладка экрана», вариант A): три равные по ширине колонки без зазоров и
     /// наложений; разделители по 2 пикселя входят в боковые части (крайние 2 пикселя левой
     /// части у её правой границы и правой части у её левой границы). Чистая математика

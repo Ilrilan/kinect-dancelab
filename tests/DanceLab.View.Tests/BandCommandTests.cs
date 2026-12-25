@@ -1,5 +1,5 @@
 // T111f5d2b: безоконные проверки кнопки полосы с командой вместо действия
-// (specs/player/trial-architecture.md, T111f5d2b): Band.SetBand объявляет на такой кнопке
+// (specs/player/architecture.md, T111f5d2b): Band.SetBand объявляет на такой кнопке
 // FlowDecl вид и цель и не присоединяет ни обработчика Click, ни Gesture.SetAction — мышь
 // и жест ведёт таблица переходов; кнопка с действием работает как раньше. Поток STA
 // (StaRunner), окно не создаётся — как в BandTests.
@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

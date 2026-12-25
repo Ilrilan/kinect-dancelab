@@ -1,5 +1,5 @@
 // T111f5d2zD: каталог состояний обхода дерева для GestureTargetsHaveCommandsTests
-// (specs/player/trial-architecture.md, T111f5d2z): экраны до игры по одному на каждое
+// (specs/player/architecture.md, T111f5d2z): экраны до игры по одному на каждое
 // значение PreGameScreen (24) и варианты полосы и рядов; варианты взяты из каталога
 // NarrowScreens (LayoutFitsCatalogData) и дополнены состояниями брифа zD.
 
@@ -11,7 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using static DanceLab.View.Tests.LayoutFitsCatalogData;
 using static DanceLab.View.Tests.LayoutFitsPages;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;

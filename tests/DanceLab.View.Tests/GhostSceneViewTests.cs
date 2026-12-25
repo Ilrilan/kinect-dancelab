@@ -1,6 +1,6 @@
 using System.Windows;
 using DanceLab.Core.Canonical;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

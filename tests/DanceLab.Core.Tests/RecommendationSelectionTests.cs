@@ -29,9 +29,9 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>Оконченная попытка танца: итог переменный, стиль — постоянный LO.</summary>
-        private static TrialAttempt A(string seq, DateTime t, double total = 0.5)
+        private static AttemptRecord A(string seq, DateTime t, double total = 0.5)
         {
-            return new TrialAttempt(t, seq, "LO", "basic", "3", "Название", total, 1, 0.8, 120.0, 1.0, true);
+            return new AttemptRecord(t, seq, "LO", "basic", "3", "Название", total, 1, 0.8, 120.0, 1.0, true);
         }
 
         [Fact]
@@ -61,13 +61,13 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void HasFinishedOn_TrueOnlyOnSameLocalDate()
         {
-            var todayAttempt = new Dictionary<string, List<TrialAttempt>>
+            var todayAttempt = new Dictionary<string, List<AttemptRecord>>
             {
-                ["a"] = new List<TrialAttempt> { A("a", UtcDaysAgo(0)), A("a", UtcDaysAgo(2)) }
+                ["a"] = new List<AttemptRecord> { A("a", UtcDaysAgo(0)), A("a", UtcDaysAgo(2)) }
             };
-            var yesterdayOnly = new Dictionary<string, List<TrialAttempt>>
+            var yesterdayOnly = new Dictionary<string, List<AttemptRecord>>
             {
-                ["b"] = new List<TrialAttempt> { A("b", UtcDaysAgo(1)) }
+                ["b"] = new List<AttemptRecord> { A("b", UtcDaysAgo(1)) }
             };
 
             Assert.True(RecommendationSelection.HasFinishedOn(todayAttempt, "a", TodayLocal));
@@ -78,9 +78,9 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void AddVariant_AppendsWithLastTotalAndAttempts()
         {
-            var finished = new Dictionary<string, List<TrialAttempt>>
+            var finished = new Dictionary<string, List<AttemptRecord>>
             {
-                ["a"] = new List<TrialAttempt> { A("a", UtcDaysAgo(2), 0.40), A("a", UtcDaysAgo(1), 0.55) }
+                ["a"] = new List<AttemptRecord> { A("a", UtcDaysAgo(2), 0.40), A("a", UtcDaysAgo(1), 0.55) }
             };
             var result = new List<Recommendation>();
             var added = new HashSet<string>(StringComparer.Ordinal);
@@ -99,9 +99,9 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void AddVariant_SkipsNullDuplicateAndFinishedToday()
         {
-            var finished = new Dictionary<string, List<TrialAttempt>>
+            var finished = new Dictionary<string, List<AttemptRecord>>
             {
-                ["y"] = new List<TrialAttempt> { A("y", UtcDaysAgo(0)) }
+                ["y"] = new List<AttemptRecord> { A("y", UtcDaysAgo(0)) }
             };
             var result = new List<Recommendation>();
             var added = new HashSet<string>(StringComparer.Ordinal);

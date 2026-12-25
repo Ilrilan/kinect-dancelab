@@ -2,13 +2,13 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка помощника журнала регрессии (specs/player/trial-debug-journal.md,
+    /// Безоконная проверка помощника журнала регрессии (specs/player/debug-journal.md,
     /// S12, контракт «Регрессии (S12)», T110ad5): строка на диске сразу после Say, дописывание
     /// вторым экземпляром, 1000 строк из 4 потоков под одним замком, срабатывание и отмена
     /// предела времени, отсутствующий каталог не бросает исключение.

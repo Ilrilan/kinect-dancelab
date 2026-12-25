@@ -12,7 +12,7 @@ using static DanceLab.Core.Tests.PointingRayHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Луч указания (specs/player/trial-scene-change.md, S127 и Contract «Ядро: луч указания»,
+    /// Луч указания (specs/player/scene-change.md, S127 и Contract «Ядро: луч указания»,
     /// «Ядро: состояние наведения»): формула PointingRay.Eye, запас кончика PointingRay.Tip,
     /// PointAt из трёх сдвигов и инвариант записи владельца (фикстура
     /// data/preview/pointing-fixture-20261220.json; файла нет — тест пропускается).

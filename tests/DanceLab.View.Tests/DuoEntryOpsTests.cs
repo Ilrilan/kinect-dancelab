@@ -8,9 +8,9 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
-using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
+using DuoSlotButtons = DanceLab.Player.PreGameChrome.DuoSlotButtons;
 
 namespace DanceLab.View.Tests
 {

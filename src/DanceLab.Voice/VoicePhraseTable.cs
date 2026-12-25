@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace DanceLab.Voice
 {
-    /// <summary>Действие голосовой команды в меню и на паузе (specs/player/trial-voice-menu.md, S87).</summary>
+    /// <summary>Действие голосовой команды в меню и на паузе (specs/player/voice-menu.md, S87).</summary>
     public enum VoiceAction
     {
         /// <summary>Заглушка: команда не задана.</summary>
@@ -21,7 +21,7 @@ namespace DanceLab.Voice
         /// <summary>Фильтр «продвинутые».</summary>
         FilterAdvanced,
 
-        /// <summary>Фильтр «полные» — вкладка полных танцев (specs/player/trial-catalog.md, раздел 12).</summary>
+        /// <summary>Фильтр «полные» — вкладка полных танцев (specs/player/catalog.md, раздел 12).</summary>
         FilterFull,
 
         /// <summary>Открыть карточку записи с номером типа в TypeNumber.</summary>
@@ -45,38 +45,38 @@ namespace DanceLab.Voice
         /// <summary>С паузы к библиотеке.</summary>
         ToTracks,
 
-        /// <summary>Скорость на ступень ниже на карточке записи, до запуска трека (specs/player/trial-voice-menu.md, S92).</summary>
+        /// <summary>Скорость на ступень ниже на карточке записи, до запуска трека (specs/player/voice-menu.md, S92).</summary>
         SpeedDown,
 
-        /// <summary>Скорость на ступень выше на карточке записи, до запуска трека (specs/player/trial-voice-menu.md, S92).</summary>
+        /// <summary>Скорость на ступень выше на карточке записи, до запуска трека (specs/player/voice-menu.md, S92).</summary>
         SpeedUp,
 
-        /// <summary>Обычная скорость 1× на карточке записи, до запуска трека (specs/player/trial-voice-menu.md, S92).</summary>
+        /// <summary>Обычная скорость 1× на карточке записи, до запуска трека (specs/player/voice-menu.md, S92).</summary>
         SpeedNormal,
 
-        /// <summary>Выбрать положение ракурса, номер положения в TypeNumber (specs/player/trial-voice-menu.md, S93).</summary>
+        /// <summary>Выбрать положение ракурса, номер положения в TypeNumber (specs/player/voice-menu.md, S93).</summary>
         ViewAngle,
 
-        /// <summary>Два ракурса эталона (specs/player/trial-reference-views.md, S130, S134, T109zc).</summary>
+        /// <summary>Два ракурса эталона (specs/player/reference-views.md, S130, S134, T109zc).</summary>
         ViewsTwo,
 
-        /// <summary>Один ракурс эталона (specs/player/trial-reference-views.md, S130, S134, T109zc).</summary>
+        /// <summary>Один ракурс эталона (specs/player/reference-views.md, S130, S134, T109zc).</summary>
         ViewsOne,
 
-        /// <summary>«Да» на экране-вопросе: как кивок, главное действие экрана (specs/player/trial-scene.md, S121; trial-voice-menu.md, S87, T110c).</summary>
+        /// <summary>«Да» на экране-вопросе: как кивок, главное действие экрана (specs/player/scene.md, S121; voice-menu.md, S87, T110c).</summary>
         Yes,
 
-        /// <summary>«Нет» на экране-вопросе: как покачивание головой, запасное действие экрана (specs/player/trial-scene.md, S121; trial-voice-menu.md, S87, T110c).</summary>
+        /// <summary>«Нет» на экране-вопросе: как покачивание головой, запасное действие экрана (specs/player/scene.md, S121; voice-menu.md, S87, T110c).</summary>
         No,
 
-        /// <summary>Следующая страница списка (specs/player/trial-voice-menu.md, S87, правило «Листание голосом (T110x2)», T110x2a).</summary>
+        /// <summary>Следующая страница списка (specs/player/voice-menu.md, S87, правило «Листание голосом (T110x2)», T110x2a).</summary>
         PageNext,
 
-        /// <summary>Предыдущая страница списка (specs/player/trial-voice-menu.md, S87, правило «Листание голосом (T110x2)», T110x2a).</summary>
+        /// <summary>Предыдущая страница списка (specs/player/voice-menu.md, S87, правило «Листание голосом (T110x2)», T110x2a).</summary>
         PagePrev,
     }
 
-    /// <summary>Распознанная команда: фраза словаря с действием и метками распознавания (specs/player/trial-voice-menu.md, T80).</summary>
+    /// <summary>Распознанная команда: фраза словаря с действием и метками распознавания (specs/player/voice-menu.md, T80).</summary>
     public sealed class VoiceCommand
     {
         public VoiceCommand(string text, double confidence, double endSec, VoiceAction action, string? genreCode, int? typeNumber)
@@ -109,11 +109,11 @@ namespace DanceLab.Voice
     }
 
     /// <summary>
-    /// Словарь голосовых команд (specs/player/trial-voice-menu.md, S87, S92, S93, T80; единый словарь действий —
-    /// specs/player/trial-labels.md, T87; полные танцы — specs/player/trial-catalog.md, раздел 12;
-    /// ракурс — trial-catalog.md, раздел 13; «два ракурса», «один ракурс» — trial-reference-views.md,
-    /// S134, T109zc; «да», «готово» и «нет» — trial-scene.md, S121, правка 19.12.2026 по живому
-    /// прогону, T110c; «следующая страница», «предыдущая страница» — trial-voice-menu.md, S87,
+    /// Словарь голосовых команд (specs/player/voice-menu.md, S87, S92, S93, T80; единый словарь действий —
+    /// specs/player/labels.md, T87; полные танцы — specs/player/catalog.md, раздел 12;
+    /// ракурс — catalog.md, раздел 13; «два ракурса», «один ракурс» — reference-views.md,
+    /// S134, T109zc; «да», «готово» и «нет» — scene.md, S121, правка 19.12.2026 по живому
+    /// прогону, T110c; «следующая страница», «предыдущая страница» — voice-menu.md, S87,
     /// правило «Листание голосом (T110x2)», T110x2a):
     /// 57 команд, у каждой основной
     /// фразы (её говорят и синтезируют для проверок) и варианты произношения по измерению 16.12.2026 на фразах,
@@ -177,7 +177,7 @@ namespace DanceLab.Voice
                 new Entry("поп музыка", VoiceAction.Style, "PO", null, "поп"),
                 new Entry("хип хоп", VoiceAction.Style, "MH", null),
                 new Entry("хаус", VoiceAction.Style, "HO", null),
-                // стили полных танцев (T98): порядок словаря надписей (specs/player/trial-labels.md,
+                // стили полных танцев (T98): порядок словаря надписей (specs/player/labels.md,
                 // раздел 2); фразы измерены синтезом 16.12.2026
                 new Entry("урбан", VoiceAction.Style, "UR", null),
                 new Entry("корейский поп", VoiceAction.Style, "KP", null, "кей поп", "корейский по"),

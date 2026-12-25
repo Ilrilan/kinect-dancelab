@@ -9,7 +9,7 @@ namespace DanceLab.Core.Scene
     /// </summary>
     internal static class ScreenNewtonSolver
     {
-        /// <summary>Ограничение наклона экрана при подгонке, градусы (specs/player/trial-scene.md, Contract).</summary>
+        /// <summary>Ограничение наклона экрана при подгонке, градусы (specs/player/scene.md, Contract).</summary>
         private const double PitchLimitDeg = 10.0;
 
         private const int MaxIterations = 200;

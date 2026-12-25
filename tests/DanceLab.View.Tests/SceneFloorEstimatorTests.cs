@@ -11,7 +11,7 @@ using System.Globalization;
 using DanceLab.Capture;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

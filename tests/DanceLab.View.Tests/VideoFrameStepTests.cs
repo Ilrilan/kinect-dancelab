@@ -1,4 +1,4 @@
-// T111f8sl15 (T111f8, specs/player/trial-architecture.md): тесты шага кадра видео —
+// T111f8sl15 (T111f8, specs/player/architecture.md): тесты шага кадра видео —
 // вынесенной сущности Features/VideoFrameStep.cs. Без окна: носитель и следящий кадр
 // создаются в STA-потоке StaRunner (владение WPF); путь готового видео (размеры носителя
 // после раскладки) без окна недостижим, поэтому проверяются неготовность и кламп зума
@@ -7,7 +7,7 @@
 using System.Collections.Generic;
 using System.Windows.Controls;
 using DanceLab.View;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -1,4 +1,4 @@
-// Изменение автомата состояний (specs/player/trial-architecture-change.md, сценарий S5):
+// Изменение автомата состояний (specs/player/architecture-change.md, сценарий S5):
 // безоконная проверка отказа по условию строки — на одном ключе два варианта с условиями
 // «A» и «B»: оба ложны — состояние автомата не меняется, действия не исполняются, в журнале
 // одна строка «<откуда> → <откуда>; <вид> [<цель>]; <источник>; отказано: A, B» (Press с
@@ -13,7 +13,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

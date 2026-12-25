@@ -1,4 +1,4 @@
-// T111f4: проверка окна — шаги экрана ProfileEdit (specs/player/trial-pregame-states.md,
+// T111f4: проверка окна — шаги экрана ProfileEdit (specs/player/pregame-states.md,
 // «Профили и редактор»): читатель шага даёт NewFromList (создание из списка), Edit
 // (правка с карточки профиля), New (создание со входа) и DuoNew (карточка места входа
 // вдвоём, OpenDuoSlotNewProfile фичи входа); общая проверка шага проходит на NewFromList
@@ -8,7 +8,7 @@
 using System.Reflection;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;
 

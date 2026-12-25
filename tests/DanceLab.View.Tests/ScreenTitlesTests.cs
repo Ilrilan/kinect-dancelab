@@ -3,7 +3,7 @@
 // стиль и экраны сцены, поддерево профилей, обучение и экраны показа. Без окна и без STA.
 
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

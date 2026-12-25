@@ -4,14 +4,14 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using DanceLab.Core.Settings;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
     /// Кнопки экрана «Настройки» подают команды таблицы (T111f5d2h, specs/player/
-    /// trial-architecture.md:341): «−»/«+» несут Press Settings.HoldStep:±1, страницы
+    /// architecture.md:341): «−»/«+» несут Press Settings.HoldStep:±1, страницы
     /// «›»/«‹» — Press Settings.MethodsPage и Settings.HoldPage, включатели способов —
     /// Press Settings.MethodToggle:. Своего обработчика Click и действия жеста у кнопки
     /// нет (иначе мышь и жест исполнили бы действие дважды), и вид сам страницу

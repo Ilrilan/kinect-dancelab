@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Настройка вида «Ракурсы эталона» (specs/player/trial-reference-views.md, Contract,
+    /// Настройка вида «Ракурсы эталона» (specs/player/reference-views.md, Contract,
     /// S130): только для чтения, значение вне диапазона даёт умолчание.
     /// </summary>
     public sealed class AppearanceSettings
@@ -43,7 +43,7 @@ namespace DanceLab.Core.Profiles
 
     /// <summary>
     /// Хранилище настройки вида appearance.json, &lt;корень&gt;/data/settings/appearance.json
-    /// (specs/player/trial-reference-views.md, Contract), по образцу SceneStore. Load при любой
+    /// (specs/player/reference-views.md, Contract), по образцу SceneStore. Load при любой
     /// неудаче (нет файла, ошибка чтения, повреждённый JSON, другая formatVersion, неверные типы)
     /// даёт умолчания. Save пишет во временный файл и заменяет целевой. Неизвестные поля игнорируются.
     /// </summary>

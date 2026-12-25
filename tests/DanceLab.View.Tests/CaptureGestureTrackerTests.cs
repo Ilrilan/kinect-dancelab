@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Linq;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Reconstruction;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -2,7 +2,7 @@
 // (SceneSetupPointSelection, вынесен из PreGameChrome.SceneSetup.cs): номер точки зажат
 // в 0..count-1 с долями по порядку, доля удержания зажата в 0..1. Без окна, чистые функции.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

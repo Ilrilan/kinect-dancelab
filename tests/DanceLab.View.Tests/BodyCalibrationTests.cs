@@ -10,7 +10,7 @@
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Reconstruction;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

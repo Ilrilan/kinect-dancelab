@@ -8,7 +8,7 @@ using System.Threading;
 using DanceLab.Capture;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -23,7 +23,7 @@ namespace DanceLab.View.Tests
         public StubAttemptBody SoloBodyValue = new StubAttemptBody();
         public CanonicalTrack? TrackValue = null;
         public bool StartGateValue = true;
-        public TrialParams ParamsValue = new TrialParams();
+        public ScoringParams ParamsValue = new ScoringParams();
         public TuningSettings TuningValue = TuningSettings.Default;
         public PlayerSession? SessionValue = null;
         public CanonicalFrame? StartGateDemoFrameValue = null;
@@ -34,7 +34,7 @@ namespace DanceLab.View.Tests
         public IAttemptBody SoloBody => SoloBodyValue;
         public CanonicalTrack? Track => TrackValue;
         public bool StartGate => StartGateValue;
-        public TrialParams TrialParams => ParamsValue;
+        public ScoringParams AttemptParams => ParamsValue;
         public TuningSettings Tuning => TuningValue;
         public PlayerSession? Session => SessionValue;
         public CanonicalFrame? StartGateDemoFrame => StartGateDemoFrameValue;

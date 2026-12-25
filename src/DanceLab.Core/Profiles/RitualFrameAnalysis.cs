@@ -5,7 +5,7 @@ namespace DanceLab.Core.Profiles
 {
     /// <summary>
     /// Классификация одного кадра: мерки из позы, углы сторон, видимость головы и лодыжек,
-    /// признак человека (вынесено из RitualTracker, specs/player/trial-pre-game.md, S59, S63, T67;
+    /// признак человека (вынесено из RitualTracker, specs/player/pre-game.md, S59, S63, T67;
     /// задача T111f8sb2).
     /// </summary>
     internal sealed class RitualFrameAnalysis

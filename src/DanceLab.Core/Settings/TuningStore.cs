@@ -7,7 +7,7 @@ namespace DanceLab.Core.Settings
 {
     /// <summary>
     /// Хранилище настройки игры tuning.json, &lt;корень&gt;/data/settings/tuning.json
-    /// (specs/player/trial-settings.md, Contract), по образцу AppearanceStore. Load при любой
+    /// (specs/player/settings.md, Contract), по образцу AppearanceStore. Load при любой
     /// неудаче (нет файла, ошибка чтения, повреждённый JSON, другая formatVersion, holdSec не
     /// число, NaN/бесконечность или вне границ) даёт умолчание. Save создаёт каталог, пишет
     /// JSON во временный файл и заменяет целевой. Неизвестные поля игнорируются. Включатели

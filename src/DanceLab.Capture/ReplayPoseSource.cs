@@ -8,7 +8,7 @@ using System.Threading;
 namespace DanceLab.Capture
 {
     /// <summary>
-    /// Источник поз «из записи» (specs/player/trial-replay.md, T111a): читает skeleton.jsonl целиком
+    /// Источник поз «из записи» (specs/player/replay.md, T111a): читает skeleton.jsonl целиком
     /// в конструкторе и подаёт кадры в FrameReceived в записанном темпе, как это делал бы живой
     /// сенсор. Кадры идут в исходном порядке, по одному, тот же объект кадра: HostTimeUtcTicks,
     /// Scene и FloorY остаются как записаны. Для тестов есть режим ручных часов (manualClock):

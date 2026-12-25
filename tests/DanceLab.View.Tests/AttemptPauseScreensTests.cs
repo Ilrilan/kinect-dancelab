@@ -1,12 +1,12 @@
 // T111f3b3: безоконная проверка тонких методов экранов паузы фичи попытки
-// (specs/player/trial-play-states.md, «Действия»): каждый метод зовёт ровно свою операцию
+// (specs/player/play-states.md, «Действия»): каждый метод зовёт ровно свою операцию
 // вида через IAttemptView и ничего больше — проверок состояния внутри нет, шаг уже решён
 // таблицей. Фича создаётся и вызывается в одном STA-потоке StaRunner (владение WPF), окно
 // не создаётся; сводка фичи — как в AttemptFeatureTests (заглушки IAttemptView/IAttemptHost).
 
 using System;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

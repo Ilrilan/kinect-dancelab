@@ -9,7 +9,7 @@ using System;
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Reconstruction;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -62,7 +62,7 @@ namespace DanceLab.View.Tests
         };
 
         /// <summary>Шаг без окна: сбор образца пола записывает время кадра и ставит пол 0.3.</summary>
-        private TrialComparison? Step(IAttemptBody body, double t, ReconstructedPose? pose,
+        private AttemptComparison? Step(IAttemptBody body, double t, ReconstructedPose? pose,
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame, long deviceTimeUs,
             bool paused, bool score, Action<CalibrationResult>? solo, out CanonicalFrame? userFrame,
             Func<CanonicalTrack?>? track = null)
@@ -82,7 +82,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ReadyFrame_LastFrameReady_NoCollect_NoScore()
         {
-            var body = new StubAttemptBody { Scorer = new TrialScorer(Track()) };
+            var body = new StubAttemptBody { Scorer = new AttemptScorer(Track()) };
             var ready = Tilted(1, 0.2);
             Step(body, 1, null, null, ready, 1000, paused: false, score: false, solo: null, out var frame);
             Assert.Same(ready, frame);
@@ -111,7 +111,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Scoring_PausedAndSameT_Skip_NewT_Updates()
         {
-            var body = new StubAttemptBody { Scorer = new TrialScorer(Track()) };
+            var body = new StubAttemptBody { Scorer = new AttemptScorer(Track()) };
             Step(body, 1, Pose(), LegLengths(), null, 1000, paused: true, score: true, solo: null, out _);
             Assert.Null(body.LastScore); // на паузе оценка не обновляется
             Assert.Equal(0, body.CoverageCount);
@@ -172,7 +172,7 @@ namespace DanceLab.View.Tests
             var pre = new StubAttemptBody();
             Assert.Null(pre.Calibration.Collect(LegLengths(), 1, DateTime.UtcNow.AddSeconds(-10)));
             Assert.NotNull(pre.Calibration.Collect(LegLengths(), 2, DateTime.UtcNow));
-            TrialComparison? result = null;
+            AttemptComparison? result = null;
             CanonicalFrame? frame;
             var ex = Record.Exception(() => result = UserBodyStep.Step(() => Track(), pre, 1, Pose(), LegLengths(),
                 null, 1000, 0.8, false, false, CollectFloor, () => floorY, null, out frame));
@@ -184,11 +184,11 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Comparison_SampledOnAppliedShift()
         {
-            var body = new StubAttemptBody { LastScore = new TrialScore(0.5, 0.75, 2, 0.8, 0.5) };
+            var body = new StubAttemptBody { LastScore = new AttemptScore(0.5, 0.75, 2, 0.8, 0.5) };
             var result = Step(body, 1, Pose(), LegLengths(), null, 1000, paused: false, score: false, solo: null, out var frame);
-            Assert.Equal(TrialComparer.Compare(Track().Sample(0.5), frame!).MeanDeviationRad, result!.MeanDeviationRad, 10);
-            Assert.Equal(TrialComparer.Compare(Track().Sample(0.5), frame!).Coverage, result.Coverage, 10);
-            Assert.NotEqual(TrialComparer.Compare(Track().Sample(1.0), frame!).MeanDeviationRad, result.MeanDeviationRad, 10);
+            Assert.Equal(AttemptComparer.Compare(Track().Sample(0.5), frame!).MeanDeviationRad, result!.MeanDeviationRad, 10);
+            Assert.Equal(AttemptComparer.Compare(Track().Sample(0.5), frame!).Coverage, result.Coverage, 10);
+            Assert.NotEqual(AttemptComparer.Compare(Track().Sample(1.0), frame!).MeanDeviationRad, result.MeanDeviationRad, 10);
         }
     }
 }

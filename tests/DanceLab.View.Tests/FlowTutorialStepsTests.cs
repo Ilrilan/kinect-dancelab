@@ -1,5 +1,5 @@
 // T111f4f (часть a), шаг 2b: тесты окна — обучение идёт строками состояния шага
-// (specs/player/trial-pregame-states.md, «Обучение»): читатель шага зарегистрирован
+// (specs/player/pregame-states.md, «Обучение»): читатель шага зарегистрирован
 // и даёт имя шага фичи; на каждом из семи шагов PreGameStepRowsCoverage.Check
 // проходит (вид для проверки: Cancel только на шаге Shake); условия сцены
 // SceneCheckNoScreen и SceneCheckWanted дают истину и ложь по данным, у «Пропустить»
@@ -15,7 +15,7 @@ using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -3,7 +3,7 @@
 // строятся конструктором.
 
 using System.Collections.Generic;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

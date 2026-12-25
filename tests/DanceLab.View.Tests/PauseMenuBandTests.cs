@@ -1,5 +1,5 @@
 // T111f8sl16: безоконные проверки подвида меню паузы PauseMenuBand
-// (specs/player/trial-architecture.md, задача T111f8 «Размеры файлов»): построение
+// (specs/player/architecture.md, задача T111f8 «Размеры файлов»): построение
 // даёт скрытый планшет с четырьмя кнопками «Продолжить», «Сначала», «Ракурс»,
 // «К трекам» и их командами; Layout ставит высоту панели, шрифты и слоты кнопок
 // от игровой площади, нулевой размер ничего не меняет. Поток STA (StaRunner),
@@ -10,7 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

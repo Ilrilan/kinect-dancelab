@@ -1,5 +1,5 @@
 // T111f4 (часть e): тесты окна — быстрая проверка идёт строками состояния шага
-// (specs/player/trial-pregame-states.md, «Быстрая проверка (экран SceneCheck)»):
+// (specs/player/pregame-states.md, «Быстрая проверка (экран SceneCheck)»):
 // читатель шага зарегистрирован и даёт NoScreen без экрана сцены и Point1 после запуска
 // проверки; условие SceneCheckPassed зарегистрировано; общая проверка шага
 // PreGameStepRowsCoverage.Check проходит на NoScreen и Point1 (виды Back; цели жеста
@@ -8,7 +8,7 @@
 using System.Reflection;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;
 

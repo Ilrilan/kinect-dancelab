@@ -1,5 +1,5 @@
 // T111f4d (часть b1): тесты окна — часы настройки сцены подают события Elapsed
-// (specs/player/trial-pregame-states.md, «Настройка сцены», строки Elapsed, «Механизм»
+// (specs/player/pregame-states.md, «Настройка сцены», строки Elapsed, «Механизм»
 // п. 3-5): на шагах Place и Points общая проверка шага проходит с видом Elapsed;
 // условие SceneSetupPauseOver ложно без паузы и во время паузы, истинно после конца;
 // каждый из трёх переходов часов ведёт окно на шаг-цель строки (событие подаёт
@@ -15,7 +15,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsProfilesData;
 

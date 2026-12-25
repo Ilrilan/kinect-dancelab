@@ -1,4 +1,4 @@
-// T111f3c1b: безоконная проверка правила границы ступени Play (specs/player/trial-play-states.md,
+// T111f3c1b: безоконная проверка правила границы ступени Play (specs/player/play-states.md,
 // этап T111f3c1, часть 2): автомат или линза вне ступени Play — автомат следует за окном
 // (вход на ступень, выход из неё, экраны до игры); оба на ступени Play — записи нет (сверка
 // шага с полями окна снята с задачей C2 изменения автомата), переход NoteProgram — в PlayerReturnTests.
@@ -10,7 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

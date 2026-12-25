@@ -4,7 +4,7 @@ using DanceLab.Core.Scene;
 
 namespace DanceLab.Core.Gestures
 {
-    /// <summary>Состояние жестов на одном кадре (specs/player/trial-gesture-menu.md, T74).</summary>
+    /// <summary>Состояние жестов на одном кадре (specs/player/gesture-menu.md, T74).</summary>
     public sealed class GestureFrame
     {
         public GestureFrame(PointingState pointing, bool nod, bool shake)
@@ -25,7 +25,7 @@ namespace DanceLab.Core.Gestures
     }
 
     /// <summary>
-    /// Отслеживатель жестов (specs/player/trial-gesture-menu.md, T74): наведение руки на экран
+    /// Отслеживатель жестов (specs/player/gesture-menu.md, T74): наведение руки на экран
     /// (углы плечо → запястье, удержание включения и выключения), кивок и покачивание головы —
     /// по углам из позы, когда они есть, иначе по сдвигу точки относительно скользящей базы
     /// (T110m), пропуски кадров с запасом GraceSec. Кадры подаются по одному через Update.
@@ -55,14 +55,14 @@ namespace DanceLab.Core.Gestures
         public const double HoldOffSec = 0.40;
 
         // T110h, спокойный курсор (правка 19.12.2026 по записи владельца и моделированию на ней,
-        // T110h3; луч указания — specs/player/trial-scene-change.md, S127): направление луча
+        // T110h3; луч указания — specs/player/scene-change.md, S127): направление луча
         // (азимут и угол над горизонтом), точка глаз (начало луча) и длина луча проходят
         // фильтр One Euro (SmoothMinCutoffHz, SmoothBeta; оценка скорости сглаживается с частотой
         // SmoothDerivativeCutoffHz), затем заморозка с полосой StillDeadbandDeg (точка глаз —
         // StillDeadbandM): пока сглаженный луч не вышел из полосы вокруг выданного, выданный луч
         // не меняется; при выходе выданный луч идёт по краю полосы, отставая ровно на полосу,
         // без скачка. Признак остановки (Still) и точка остановки нужны настройке сцены
-        // (specs/player/trial-scene.md, S112): скорость сглаженного направления ниже
+        // (specs/player/scene.md, S112): скорость сглаженного направления ниже
         // StillSpeedDegPerSec дольше StillHoldSec, точка остановки — среднее по кадрам остановки
         // направление с текущими сглаженными началом и длиной луча кадра (T110i4); на выданный
         // луч они не влияют. Числа по записи
@@ -119,10 +119,10 @@ namespace DanceLab.Core.Gestures
 
         // T110x, листание у края экрана (решение владельца 19.12.2026; правило „Листание у края
         // экрана“): курсор выносят за край окна и держат неподвижно — страница переворачивается;
-        // константы читают окно и тесты EdgePager (specs/player/trial-layout-gesture.md, S149).
+        // константы читают окно и тесты EdgePager (specs/player/layout-gesture.md, S149).
 
         /// <summary>Зона листания: курсор за краем окна дальше чем на эту долю ширины; на глаз (T110x).
-        /// Время удержания у края из константы переведено в настройку игры (specs/player/trial-settings.md,
+        /// Время удержания у края из константы переведено в настройку игры (specs/player/settings.md,
         /// T110ae1); окно и тесты подают его в EdgePager из TuningSettings.</summary>
         public const double PageEdgeZone = 0.03;
 
@@ -182,7 +182,7 @@ namespace DanceLab.Core.Gestures
         /// <summary>Человека нет столько: полный сброс, секунды.</summary>
         public const double GraceSec = 0.5;
 
-        // T110ah, подтверждение второй рукой в сторону (specs/player/trial-gesture-menu-change.md,
+        // T110ah, подтверждение второй рукой в сторону (specs/player/gesture-menu-change.md,
         // S152, T110ah1; числа на глаз — калибруются живой пробой): пока одна рука указывает на
         // экран, вторая (противоположная указывающей), отведённая от тела вбок и вытянутая,
         // подтверждает — как кивок. Жест засчитывается один раз, когда рука непрерывно в стороне
@@ -286,7 +286,7 @@ namespace DanceLab.Core.Gestures
                 tSec, shoulderLeft!, wristLeft!, shoulderRight!, wristRight!);
             _calm.DropHand(hand);
 
-            // Сырой луч указания кадра (specs/player/trial-scene-change.md, S127): кончик кисти
+            // Сырой луч указания кадра (specs/player/scene-change.md, S127): кончик кисти
             // по запасу (PointingRay.Tip), начало — точка глаз (PointingRay.Eye); идут наружу в
             // PointingState.RawOrigin/RawTip; указывающей руки нет — нулевые.
             Vec3 rawOrigin = default;

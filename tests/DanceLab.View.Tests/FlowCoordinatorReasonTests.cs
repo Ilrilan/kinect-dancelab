@@ -1,4 +1,4 @@
-// C1b (изменение автомата, specs/player/trial-architecture-change.md): безоконная проверка причины
+// C1b (изменение автомата, specs/player/architecture-change.md): безоконная проверка причины
 // журнала действия. Причина объявляется при регистрации действия; координатор ставит её в журнал до
 // смены шага, поэтому строка смены шага автомата и строка изменения признака в теле действия несут
 // причину действия. Действие без причины и отказ по условию строки причин не ставят: следующая смена
@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

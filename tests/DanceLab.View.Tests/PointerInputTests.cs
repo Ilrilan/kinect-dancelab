@@ -1,4 +1,4 @@
-// T111f2c2: безоконная проверка источника мыши (specs/player/trial-architecture.md,
+// T111f2c2: безоконная проверка источника мыши (specs/player/architecture.md,
 // Contract «Переходники: один вход команд», правило «PointerInput»): нажатие кнопки с
 // объявленной командой (FlowDecl.Kind) подаёт команду с источником Pointer в UserInput —
 // вид Back даёт команду Back, вид Press с целью — Press с этой целью; кнопка без
@@ -12,7 +12,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

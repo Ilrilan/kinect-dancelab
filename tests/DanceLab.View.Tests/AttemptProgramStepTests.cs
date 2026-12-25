@@ -1,4 +1,4 @@
-// B7a: безоконная проверка программных входов попытки (specs/player/trial-architecture-change.md,
+// B7a: безоконная проверка программных входов попытки (specs/player/architecture-change.md,
 // задача B7a): вход в показ и вход в попытку по программе заканчиваются программным переходом
 // (NoteProgram: шаг и причина), ResetForNewRecord и PreviewEnded пишут только данные, шага нет.
 // LeaveToPreGame шага не пишет: следом окно меняет ступень. Сводка фичи — как в AttemptStageTests
@@ -7,7 +7,7 @@
 using System;
 using System.Linq;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

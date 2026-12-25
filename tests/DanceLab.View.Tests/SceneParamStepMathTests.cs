@@ -2,7 +2,7 @@
 // высоты сенсора в границах и совпадение диагонали со ступенью. Вынесено из окна вместе с
 // типом SceneParamStepMath (T111f8sl22).
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

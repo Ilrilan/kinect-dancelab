@@ -1,13 +1,13 @@
 using System;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Приём показа на точку полной настройки сцены без окна (specs/player/trial-scene.md,
-    /// S112, T110s2; правило удержаний — trial-gesture-menu.md, «Удержания в игре»):
+    /// Приём показа на точку полной настройки сцены без окна (specs/player/scene.md,
+    /// S112, T110s2; правило удержаний — gesture-menu.md, «Удержания в игре»):
     /// удержание копится только при остановленном луче (Still), сброс при сдвиге направления
     /// точки остановки больше 3 градусов, приём ровно через 4 секунды часов настройки,
     /// следующий показ ждёт сдвига руки после приёма.
@@ -141,7 +141,7 @@ namespace DanceLab.View.Tests
             Assert.True(accept.Feed(14.0, still: true, Turned(5.0)));
         }
 
-        /// <summary>Порог NeedHoldSec меняется на лету (specs/player/trial-settings.md, «Окно»,
+        /// <summary>Порог NeedHoldSec меняется на лету (specs/player/settings.md, «Окно»,
         /// T110ae2): накопленные секунды сохраняются, приём считается уже от нового порога.</summary>
         [Fact]
         public void NeedHoldSec_ChangedOnTheFly_KeepsAccumulatedSeconds()

@@ -1,4 +1,4 @@
-// T111f5d2a: сборщик строк Press до игры (specs/player/trial-architecture.md, пункт
+// T111f5d2a: сборщик строк Press до игры (specs/player/architecture.md, пункт
 // T111f5d2a). Строки Press объявляются по семействам в PlayerFlow.PreGame.<семейство>.cs;
 // этот файл собирает наборы семейств (PreGameFamilies), сливает их в один словарь
 // (MergePreGameFamilies) и строит клетки строк Press (PressCell). Вливание результата

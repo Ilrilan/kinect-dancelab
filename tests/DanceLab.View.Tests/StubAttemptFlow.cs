@@ -1,15 +1,15 @@
-// T111f3b4+T111f3c1a: записывающий двойник поверхности хода фичи попытки (specs/player/trial-play-states.md,
+// T111f3b4+T111f3c1a: записывающий двойник поверхности хода фичи попытки (specs/player/play-states.md,
 // «Контракт (проект)» → «Поверхность хода фичи попытки»): Emit кладёт команду в список, автомат
 // не трогает — факты фичи проверяют поданные события без окна; Step — свойство с установкой
 // (по умолчанию пустая строка: двойник не на ступени Play), шаг ставит тест, как автомат.
-// Записи шага у двойника нет с задачи C2 изменения автомата (specs/player/trial-architecture-change.md):
+// Записи шага у двойника нет с задачи C2 изменения автомата (specs/player/architecture-change.md):
 // фича шаг не пишет (члена записи в IAttemptFlow нет), проверки «шага нет» сняты.
 // Все фичи попытки в тестах получают его в конструкторе (AttemptFeatureTests,
 // AttemptPauseScreensTests, AttemptEventTests, AttemptStepTests).
 
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {

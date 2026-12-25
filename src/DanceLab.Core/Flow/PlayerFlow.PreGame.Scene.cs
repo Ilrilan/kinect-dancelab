@@ -1,5 +1,5 @@
 // T111f5d2a2 + T111f4d: семейство Scene — строки Press до игры: сцена
-// (specs/player/trial-architecture.md, пункт T111f5d2a2; specs/player/trial-pregame-states.md,
+// (specs/player/architecture.md, пункт T111f5d2a2; specs/player/pregame-states.md,
 // «Настройка сцена»; факты knowledge/status/reports/facts-t111f4-scene.md).
 // T111f4d: команды настройки сцены ведутся строками состояния шага: строки шагов
 // объявлены StepCell/AddStepRow (PreGameSteps.State(SceneSetup, шаг)), клетки кнопок,
@@ -53,7 +53,7 @@ namespace DanceLab.Core.Flow
             AddSceneRow(rows, S(PreGameScreen.SceneCheck),
                 PressCell(Targets.SceneCheckSkipped, S(PreGameScreen.Menu), Targets.SceneCheckSkipped));
 
-            // Строки шагов быстрой проверки (T111f4, часть e, specs/player/trial-pregame-states.md,
+            // Строки шагов быстрой проверки (T111f4, часть e, specs/player/pregame-states.md,
             // «Быстрая проверка (экран SceneCheck)»): приём точки идёт событием
             // SceneCheckPoint (фича подаёт его из тика), шаг ведёт действие строки; на Point3
             // два варианта — условие SceneCheckPassed (средняя ошибка в допуске) ведёт на Done,

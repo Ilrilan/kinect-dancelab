@@ -4,7 +4,7 @@ using DanceLab.Core.Scene;
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Курсор по лучу руки на экран сцены (specs/player/trial-scene.md, «Ядро: луч руки
+    /// Курсор по лучу руки на экран сцены (specs/player/scene.md, «Ядро: луч руки
     /// и курсор по сцене»): ToScreen(AimRay, …) и FromScreen(…, ScreenPlane, …).
     /// </summary>
     public static class GestureMath
@@ -13,7 +13,7 @@ namespace DanceLab.Core.Gestures
         private const double CursorMargin = 0.10;
 
         /// <summary>
-        /// Курсор по лучу руки на экран сцены (specs/player/trial-scene.md, «Ядро: луч руки и курсор
+        /// Курсор по лучу руки на экран сцены (specs/player/scene.md, «Ядро: луч руки и курсор
         /// по сцене»): пересечение луча с плоскостью экрана; координаты окна x = U · width,
         /// y = (1 − V) · height, доли ограничены отрезком от −0,1 до 1,1 по каждой оси.
         /// Пересечения нет (луч от экрана или параллелен ему) — null; какую точку взять вместо
@@ -34,7 +34,7 @@ namespace DanceLab.Core.Gestures
 
         /// <summary>
         /// Луч указания на точку экрана, обратен ToScreen(AimRay, …): из точки origin (точка
-        /// глаз, specs/player/trial-scene-change.md, S127) в точку экрана с долями
+        /// глаз, specs/player/scene-change.md, S127) в точку экрана с долями
         /// u = x / width и v = 1 − y / height; x и y — уже доли окна (0..1 внутри окна),
         /// перевод пикселей в доли делает вызывающий код.
         /// </summary>

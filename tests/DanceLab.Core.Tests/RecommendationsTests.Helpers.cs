@@ -1,5 +1,5 @@
 // <summary>
-// Правила рекомендаций (specs/player/trial-history.md, разделы 4 и 8): каждое правило —
+// Правила рекомендаций (specs/player/history.md, разделы 4 и 8): каждое правило —
 // своей фикстурой с буквальным ожидаемым списком; приоритет правил, запрет танца,
 // танцеванного сегодня, отсутствие следующей ступени, отсечение четвёртого варианта.
 // </summary>
@@ -32,9 +32,9 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>Оконченная попытка танца: итог переменный, число ошибок — параметром, остальное — постоянное.</summary>
-        internal static TrialAttempt A(string seq, DateTime t, double total, int errors = 1, bool done = true)
+        internal static AttemptRecord A(string seq, DateTime t, double total, int errors = 1, bool done = true)
         {
-            return new TrialAttempt(t, seq, "LO", "basic", "3", "Название", total, errors, 0.8, 120.0, 1.0, done);
+            return new AttemptRecord(t, seq, "LO", "basic", "3", "Название", total, errors, 0.8, 120.0, 1.0, done);
         }
 
         /// <summary>Буквальная сверка одного варианта.</summary>
@@ -49,7 +49,7 @@ namespace DanceLab.Core.Tests
     }
 }
 // <summary>
-// Правила рекомендаций (specs/player/trial-history.md, разделы 4 и 8): каждое правило —
+// Правила рекомендаций (specs/player/history.md, разделы 4 и 8): каждое правило —
 // своей фикстурой с буквальным ожидаемым списком; приоритет правил, запрет танца,
 // танцеванного сегодня, отсутствие следующей ступени, отсечение четвёртого варианта.
 // </summary>

@@ -3,14 +3,14 @@ using System.Windows;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконные тесты сброса якоря призрака игрока после перерыва (S123, T110j, specs/player/trial-pre-game.md):
+    /// Безоконные тесты сброса якоря призрака игрока после перерыва (S123, T110j, specs/player/pre-game.md):
     /// якорь равен первому непустому кадру после ResetFrame и после перерыва, когда кадра игрока не было
     /// дольше UserAnchorResetSec (0,5 с); краткие пропадания трекинга (короче 0,5 с) якорь не трогают.
     /// Время подставляется через GhostCanvas.AnchorUtcNow, якорь проверяется акцессором GhostCanvas.UserAnchor,

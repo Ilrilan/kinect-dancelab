@@ -11,7 +11,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsScreen;
@@ -26,7 +26,7 @@ namespace DanceLab.View.Tests
     /// <summary>Обучение (T109ze): четыре шага по правилу сетки.</summary>
     public class LayoutFitsTutorialTests
     {
-        /// <summary>Экран обучения (раскладка trial-layout-gesture.md, «Обучение», T109ze; рамка
+        /// <summary>Экран обучения (раскладка layout-gesture.md, «Обучение», T109ze; рамка
         /// T110y3a): наставник с призраком и колонка текста шага (заголовок, подсказка, точки) —
         /// в поле содержания, целей жеста не дают; целей: шапка («‹ Главное», плашка профиля) и
         /// «Пропустить» полосы, на шаге кивка ещё учебная кнопка «Нажмите жестом» (S82).</summary>

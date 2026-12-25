@@ -1,4 +1,4 @@
-// T111f2b1+T111f3b0: безоконная проверка единственного входа команд (specs/player/trial-architecture.md,
+// T111f2b1+T111f3b0: безоконная проверка единственного входа команд (specs/player/architecture.md,
 // Contract «Переходники: один вход команд»): Confirm, Cancel, Back, Press доходят до раковины
 // по одному разу с верными Kind, TargetId и Source; пустая цель Press — ArgumentException и
 // раковина не звана; виды-события попытки принимаются только с источником Program (T111f3b0);
@@ -8,7 +8,7 @@
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

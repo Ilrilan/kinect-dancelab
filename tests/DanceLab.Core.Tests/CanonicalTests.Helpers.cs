@@ -8,7 +8,7 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Синтетические канонические позы и позы реконструкции для проверки канонизации и пробной оценки (specs/player/trial.md, T2).</summary>
+    /// <summary>Синтетические канонические позы и позы реконструкции для проверки канонизации и пробной оценки (specs/player/player.md, T2).</summary>
     internal static class CanonSynth
     {
         public const double Leg = 0.8;      // бедро 0.4 + голень 0.4

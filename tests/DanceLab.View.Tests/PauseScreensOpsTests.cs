@@ -1,11 +1,11 @@
-// T111f8sl15 (T111f8, specs/player/trial-architecture.md): тесты операций экранов паузы
+// T111f8sl15 (T111f8, specs/player/architecture.md): тесты операций экранов паузы
 // и ракурсов — вынесенной сущности Features/PauseScreensOps.cs. Без окна и без STA: группа
 // не держит контролов, весь показ — записи заглушки вида, данные ракурсов — заглушка
 // IViewsActions, пауза идущего трека — записывающее действие.
 
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

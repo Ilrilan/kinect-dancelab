@@ -1,10 +1,10 @@
-// T111f3b4: безоконная проверка событий попытки (specs/player/trial-play-states.md,
+// T111f3b4: безоконная проверка событий попытки (specs/player/play-states.md,
 // «Поверхность хода фичи попытки»): удержание начальной позы подаёт StartPoseHeld (фича сама
 // отсчёт не запускает), действие CountdownRestart ведёт выход из ожидания и полный отсчёт,
 // срабатывание позы остановки подаёт StopPoseFired с номером игрока (фича сама паузу не ставит).
 // Двойник StubAttemptFlow записывает поданные события; сводка фичи — как в AttemptFeatureTests
 // (заглушки IAttemptView/IAttemptHost, STA-поток), окно не создаётся.
-// С задачи C1c-1 изменения автомата (specs/player/trial-architecture-change.md) признаки хода
+// С задачи C1c-1 изменения автомата (specs/player/architecture-change.md) признаки хода
 // выводятся из шага автомата (AttemptFlags): тест ставит шаг двойнику потока до вызова тела.
 
 using System;
@@ -13,7 +13,7 @@ using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

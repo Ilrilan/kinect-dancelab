@@ -1,5 +1,5 @@
 // T111f5d2p: безоконная проверка кнопок игрового экрана с объявленными командами
-// (specs/player/trial-architecture.md, T111f5d2d пункт p): у каждого переведённого
+// (specs/player/architecture.md, T111f5d2d пункт p): у каждого переведённого
 // элемента объявлена та же команда, что стояла в подписке окна, читается так же, как
 // в PointerInput (FlowDecl.GetKind/GetTarget); у элементов, оставшихся событиями
 // (отладка, скорость, кадр, затемнения), команды нет; переведённые кнопки без своего
@@ -15,7 +15,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -6,14 +6,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
     /// Безоконная проверка итоговой карточки с полосой кнопок снизу (T110y4,
-    /// specs/player/trial-layout-gesture.md, S151, редакция 3, контракт «Окно», пункт про
+    /// specs/player/layout-gesture.md, S151, редакция 3, контракт «Окно», пункт про
     /// паузу и итоги): GameChrome строится в корне 1320 на 780 в потоке STA без окна
     /// (StaRunner), как в тесте меню паузы LayoutBandTests. Проверки:
     /// - на итогах внизу экрана полоса из двух кнопок «Старт» и «К трекам» по

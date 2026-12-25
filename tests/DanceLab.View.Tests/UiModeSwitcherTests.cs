@@ -8,7 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -149,7 +149,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Игровое оформление (specs/player/trial-labels.md, раздел 3): подписи кольца
+        /// <summary>Игровое оформление (specs/player/labels.md, раздел 3): подписи кольца
         /// ракурсов в игровой форме, поля сетки видов игрового экрана, подписи сцены выключены,
         /// нижняя полоса видна (в игре без меню паузы, T110y1b).</summary>
         [Fact]

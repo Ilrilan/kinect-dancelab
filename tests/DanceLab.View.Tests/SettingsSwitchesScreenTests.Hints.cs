@@ -8,7 +8,7 @@ using System.Windows.Media;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Settings;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

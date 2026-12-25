@@ -6,7 +6,7 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Хранилище настройки игры (specs/player/trial-settings.md, Contract, раздел «Ядро»):
+    /// <summary>Хранилище настройки игры (specs/player/settings.md, Contract, раздел «Ядро»):
     /// круг Save → Load, схема файла, инвариантная культура, умолчание при отсутствии, порче файла,
     /// другой formatVersion, не-числе, не конечном числе и значениях вне границ.</summary>
     public class TuningStoreTests : IDisposable

@@ -1,5 +1,5 @@
 // T111f3a2: часть таблицы PlayerFlow — строки экранов ракурсов паузы
-// (specs/player/trial-play-states.md, «Таблица переходов ступени Play»): PauseCamera и
+// (specs/player/play-states.md, «Таблица переходов ступени Play»): PauseCamera и
 // PauseViews — по одному описанию на оба варианта суффикса .Stop; строка листания — одно
 // описание на два вида команды (PageNext, PagePrev). Продолжение с паузы (кнопка и клавиша
 // «плей/пауза», Resume) с задачи B1 — клетка-выбор ResumeCell, как у строк паузы: выбор

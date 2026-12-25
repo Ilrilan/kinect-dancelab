@@ -1,9 +1,9 @@
-// T111f8sl17: тесты чтения поля source из canonical.json (PlayerTrial.CanonicalSourceReader).
+// T111f8sl17: тесты чтения поля source из canonical.json (DanceLab.Player.CanonicalSourceReader).
 // Файлы во временном каталоге, окно не нужно.
 
 using System;
 using System.IO;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

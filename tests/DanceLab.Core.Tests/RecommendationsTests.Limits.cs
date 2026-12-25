@@ -78,8 +78,8 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void NoMaterial_EmptyList()
         {
-            Assert.Empty(Recommendations.Build(new TrialAttempt[0], new DanceRef[0], TodayLocal));
-            Assert.Empty(Recommendations.Build(new List<TrialAttempt>(), new List<DanceRef>(), TodayLocal));
+            Assert.Empty(Recommendations.Build(new AttemptRecord[0], new DanceRef[0], TodayLocal));
+            Assert.Empty(Recommendations.Build(new List<AttemptRecord>(), new List<DanceRef>(), TodayLocal));
         }
 
         /// <summary>Тексты причин по-русски, дословно из раздела 4.</summary>

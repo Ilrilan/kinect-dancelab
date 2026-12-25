@@ -1,4 +1,4 @@
-// T111f8x1: RestartMedia.FromZero без окна (T111f8x1, specs/player/trial-architecture.md):
+// T111f8x1: RestartMedia.FromZero без окна (T111f8x1, specs/player/architecture.md):
 // записывающий владелец RecordingOwner (IRestartOwner) и настоящие MediaElement с
 // LoadedBehavior Manual — зондом проверено, что Stop/Play/Close без окна не бросают.
 // Обязательные факты — при MediaOk = false носители гарантированно не трогаются.
@@ -6,7 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -181,7 +181,7 @@ namespace DanceLab.View.Tests
             public DanceLab.Core.Canonical.CanonicalTrack? Track { get; set; }
             public string Seq { get; } = "seq";
             public string? Regress { get; set; }
-            public DanceLab.Core.Canonical.TrialParams TrialParams { get; } = new DanceLab.Core.Canonical.TrialParams();
+            public DanceLab.Core.Canonical.ScoringParams AttemptParams { get; } = new DanceLab.Core.Canonical.ScoringParams();
             public IAttemptBody SoloBody { get; } = new StubAttemptBody();
             public string AttemptPlayersText() => "игроки";
             public void HideFinalOverlayCore() { }

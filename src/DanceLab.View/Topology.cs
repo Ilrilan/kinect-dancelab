@@ -12,8 +12,8 @@ namespace DanceLab.View
     }
 
     /// <summary>
-    /// Кости и соглашения о координатах каждого трекера. Общий код tools/sensor_view и tools/player_trial:
-    /// сведение двух копий (аудит P2.11, specs/player/trial.md T21).
+    /// Кости и соглашения о координатах каждого трекера. Общий код tools/sensor_view и tools/player:
+    /// сведение двух копий (аудит P2.11, specs/player/player.md T21).
     /// </summary>
     public static class Topology
     {

@@ -7,7 +7,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Правила раздела «Что потренировать дальше» (specs/player/trial-history.md, раздел 4, S8):
+    /// Правила раздела «Что потренировать дальше» (specs/player/history.md, раздел 4, S8):
     /// пять правил по порядку приоритета, из их вариантов — первые три. Публичная поверхность:
     /// константа Mastery01, Build и RecommendationReasonText; реализация вынесена во
     /// внутренние типы RecommendationRules, RecommendationSelection и RecommendationTexts.
@@ -24,7 +24,7 @@ namespace DanceLab.Core.Profiles
         /// танец не предлагается; вариант без следующей ступени не предлагается. Итог —
         /// первые три варианта; вариантов нет — пустой список.
         /// </summary>
-        public static IReadOnlyList<Recommendation> Build(IReadOnlyList<TrialAttempt> history,
+        public static IReadOnlyList<Recommendation> Build(IReadOnlyList<AttemptRecord> history,
             IReadOnlyList<DanceRef> catalog, DateTime todayLocal)
         {
             return RecommendationRules.Build(history, catalog, todayLocal);

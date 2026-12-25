@@ -6,7 +6,7 @@ using DanceLab.Voice;
 namespace VoiceProbe
 {
     /// <summary>
-    /// Инструмент пробы голоса (specs/player/trial-voice-menu.md, S91, T81): устройства
+    /// Инструмент пробы голоса (specs/player/voice-menu.md, S91, T81): устройства
     /// записи, синтез звуковых фикстур русским голосом, распознавание звукового файла,
     /// слушание микрофона. Консоль без окна; отчёт дублируется в data/preview/voice-probe.log.
     /// </summary>

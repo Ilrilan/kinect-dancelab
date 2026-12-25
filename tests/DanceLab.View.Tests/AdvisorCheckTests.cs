@@ -3,7 +3,7 @@
 // поэтому без окна тестируется только чистый форматтер.
 using System.Diagnostics;
 using System.Threading;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

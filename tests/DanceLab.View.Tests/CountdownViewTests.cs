@@ -1,5 +1,5 @@
 // T111f8sl24: безоконные проверки подвида отсчёта и надписи «Приготовиться»
-// (specs/player/trial.md, S54, S102): построение даёт скрытые кольцо и надпись;
+// (specs/player/player.md, S54, S102): построение даёт скрытые кольцо и надпись;
 // ShowCountdown показывает цифру и зовёт правило таблетки «Пауза», значения меньше 1
 // и null скрывают кольцо; ShowPrepare ставит текст и показывает надпись.
 // Поток STA (StaRunner), окно не создаётся — как в StartGateTests.
@@ -8,7 +8,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

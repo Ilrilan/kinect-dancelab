@@ -1,6 +1,6 @@
 // T111f3b0: безоконная проверка сверки фактического состояния окна с допустимыми исходами
-// строки (specs/player/trial-play-states.md, «Таблица переходов ступени Play»; Contract
-// «Переходники: один вход команд» в specs/player/trial-architecture.md): состояние окна
+// строки (specs/player/play-states.md, «Таблица переходов ступени Play»; Contract
+// «Переходники: один вход команд» в specs/player/architecture.md): состояние окна
 // равно To строки — окончания «окно осталось» нет; не равно To — строка кончается
 // «; окно осталось: <имя>»; сверка выполняется всегда (T111f4k2: пометки Bridge и
 // строки-мосты сняты, бывший факт Handle_Bridge_WindowStateDiffersFromTo_NoCheck удалён).
@@ -14,7 +14,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -18,7 +18,7 @@ namespace DanceLab.Core.Profiles
         /// оконченная оценка (нет попыток — NaN) и число оконченных попыток.
         /// </summary>
         internal static void AddVariant(List<Recommendation> result, HashSet<string> addedSeqs,
-            Dictionary<string, List<TrialAttempt>> finishedBySeq, DateTime today, DanceRef? variant,
+            Dictionary<string, List<AttemptRecord>> finishedBySeq, DateTime today, DanceRef? variant,
             RecommendationReason reason)
         {
             if (variant == null || HasFinishedOn(finishedBySeq, variant.Seq, today) || !addedSeqs.Add(variant.Seq))
@@ -32,7 +32,7 @@ namespace DanceLab.Core.Profiles
         }
 
         /// <summary>Есть ли у танца оконченная попытка с заданной местной датой.</summary>
-        internal static bool HasFinishedOn(Dictionary<string, List<TrialAttempt>> finishedBySeq, string seq,
+        internal static bool HasFinishedOn(Dictionary<string, List<AttemptRecord>> finishedBySeq, string seq,
             DateTime localDate)
         {
             if (!finishedBySeq.TryGetValue(seq, out var list))
@@ -58,7 +58,7 @@ namespace DanceLab.Core.Profiles
         /// каталога (сам танец следующим шагом не становится). Ступени нет — null.
         /// </summary>
         internal static DanceRef? NextStepTarget(List<DanceRef> dances, DanceRef source,
-            Dictionary<string, List<TrialAttempt>> finishedBySeq)
+            Dictionary<string, List<AttemptRecord>> finishedBySeq)
         {
             if (!source.Advanced && !source.Full)
             {

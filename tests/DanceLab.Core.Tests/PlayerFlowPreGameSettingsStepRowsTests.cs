@@ -1,4 +1,4 @@
-// T111f4c: тесты ядра — строки шагов экрана настроек (specs/player/trial-pregame-states.md,
+// T111f4c: тесты ядра — строки шагов экрана настроек (specs/player/pregame-states.md,
 // «Настройки, ряд ракурса», строки Settings): таблица построчно; в строке экрана Settings
 // есть Cancel (Menu, ShowMenu) и Back (Menu, HeaderBack) и нет клеток страниц; других
 // шагов у экрана нет. Образец обращения к таблице — PlayerFlowPreGameMiscRowsTests.cs.

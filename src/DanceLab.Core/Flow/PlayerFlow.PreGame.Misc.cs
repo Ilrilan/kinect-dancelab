@@ -1,5 +1,5 @@
 // T111f5d2a2: семейство Misc — строки Press до игры: обучение и настройка
-// (specs/player/trial-architecture.md, пункт T111f5d2a2; факты facts-t111f5d2-raise.md,
+// (specs/player/architecture.md, пункт T111f5d2a2; факты facts-t111f5d2-raise.md,
 // разделы 1 и 3). Клетка на каждом экране, где кнопка показана; экран после действия
 // указан, только если переход один и безусловный, иначе строка-мост: тот же экран,
 // путь решает действие. Имя действия равно ключу цели, у строителя — приставка
@@ -37,7 +37,7 @@ namespace DanceLab.Core.Flow
                 PressCell(Targets.TutorialOpen, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.TutorialOpen),
                 PressCell(Targets.SettingsOpen, PreGameSteps.State(PreGameScreen.Settings, "Hold"), Targets.SettingsOpen));
 
-            // Экран обучения (T111f4f, specs/player/trial-pregame-states.md, таблица
+            // Экран обучения (T111f4f, specs/player/pregame-states.md, таблица
             // «Обучение»): строки шагов. «Пропустить» на каждом из семи шагов ведёт целью
             // «Вход» (псевдоцель «Вход», спека строка 72): варианты в порядке таблицы —
             // сцена без экрана (предложение настройки), сцена с экраном (проверка точками),
@@ -93,7 +93,7 @@ namespace DanceLab.Core.Flow
                     (PreGameGuards.SceneCheckWanted, PreGameSteps.State(PreGameScreen.SceneCheck, "Point1"), Targets.TutorialFinish),
                     (null, S(PreGameScreen.Menu), Targets.TutorialFinish)));
 
-            // Экран настроек (T111f4c, specs/player/trial-pregame-states.md, «Настройки, ряд
+            // Экран настроек (T111f4c, specs/player/pregame-states.md, «Настройки, ряд
             // ракурса»): кнопки страниц и кнопки страниц ведут именованными шагами (строки
             // шагов ниже). Строки Cancel и Back экрана (PlayerFlow.Screens.cs:49-51, ShowMenu
             // и HeaderBack) остаются в строке экрана и на обоих шагах: их копирует в шаг

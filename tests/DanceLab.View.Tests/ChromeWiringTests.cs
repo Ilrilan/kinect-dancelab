@@ -1,4 +1,4 @@
-// T111f8sl38b: безоконные проверки сборки ChromeWiring (specs/player/trial-architecture.md,
+// T111f8sl38b: безоконные проверки сборки ChromeWiring (specs/player/architecture.md,
 // раздел «Виды»): Top, Bottom и Overlay построены; десять детей слоя наложений идут в прежнем
 // порядке (таблетка паузы, «Показ», голосовая фраза, кольцо отсчёта, «Приготовиться»,
 // индикатор позы, карточка итогов, полоса итогов, меню паузы, ожидание позы); корни меню
@@ -9,7 +9,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

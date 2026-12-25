@@ -4,7 +4,7 @@ using System.Threading;
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Помощник безоконных WPF-тестов (T109lt, specs/player/trial-layout-gesture.md, S141):
+    /// Помощник безоконных WPF-тестов (T109lt, specs/player/layout-gesture.md, S141):
     /// действие выполняется в отдельном потоке ApartmentState.STA — WPF-элементы требуют STA.
     /// Окно не создаётся и не показывается. Исключение из действия пробрасывается в тест.
     /// </summary>

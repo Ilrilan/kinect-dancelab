@@ -2,7 +2,7 @@
 // функция GameTrackTitle переехала из RecordCardFeature.cs слово в слово, поведение не меняется.
 // Без окна и без экземпляра: чистая функция от имени записи и строки каталога.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

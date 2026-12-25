@@ -12,7 +12,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Reconstruction;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -23,7 +23,7 @@ namespace DanceLab.View.Tests
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         /// <summary>Снимок оценки: бегущий 0.5, итог 0.75, грубых 2, покрытие 0.8, сдвиг 0.12 с.</summary>
-        private static TrialScore Score() => new TrialScore(0.5, 0.75, 2, 0.8, 0.12);
+        private static AttemptScore Score() => new AttemptScore(0.5, 0.75, 2, 0.8, 0.12);
 
         /// <summary>Калибровка с началом окна заданное число секунд назад (окно Collect не закрывает).</summary>
         private static BodyCalibration Calibration(double secondsAgo)

@@ -12,7 +12,7 @@ using Xunit;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Правила LoginRitualRule (specs/player/trial-scene.md, S111, S63, T111f8k): корень по
+    /// Правила LoginRitualRule (specs/player/scene.md, S111, S63, T111f8k): корень по
     /// SpineBase, пропуск невалидного происхождения, середина бёдер и альтернативные имена,
     /// null без корня; признак «ног не видно» по голове и лодыжкам.
     /// </summary>

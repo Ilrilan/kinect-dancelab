@@ -3,7 +3,7 @@ using System;
 namespace DanceLab.Core.Scene
 {
     /// <summary>
-    /// Трёхмерный вектор в системе координат сенсора, метры (specs/player/trial-scene.md, Contract):
+    /// Трёхмерный вектор в системе координат сенсора, метры (specs/player/scene.md, Contract):
     /// ось Y вверх, ось Z растёт от сенсора к игроку, ось X вправо от сенсора.
     /// </summary>
     public readonly record struct Vec3(double X, double Y, double Z)

@@ -24,7 +24,7 @@ namespace DanceLab.Core.Tests
             [PreGameScreen.Records] = FlowState.PreGame(PreGameScreen.Styles),
             [PreGameScreen.Record] = FlowState.PreGame(PreGameScreen.Records),
             // T111f4: Back «Ракурсов эталона» ведёт на шаг основного ряда (specs/player/
-            // trial-pregame-states.md, «Настройки, ряд ракурса»)
+            // pregame-states.md, «Настройки, ряд ракурса»)
             [PreGameScreen.Views] = PreGameSteps.State(PreGameScreen.Camera, "Main"),
             [PreGameScreen.Profile] = FlowState.PreGame(PreGameScreen.Profiles),
             [PreGameScreen.ProfileColours] = FlowState.PreGame(PreGameScreen.ProfileEdit),

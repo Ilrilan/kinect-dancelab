@@ -1,5 +1,5 @@
 // T111f5d2f: безоконная проверка кнопок профилей и истории с объявленными командами
-// (specs/player/trial-architecture.md, T111f5d2d пункт f): у каждой переведённой кнопки
+// (specs/player/architecture.md, T111f5d2d пункт f): у каждой переведённой кнопки
 // объявлен Press с той же целью, что у прежнего события или Show, и действия жеста нет
 // (Gesture.GetAction); своего обработчика Click нет — клик подаёт ровно одну команду
 // через PointerInput (иначе действие выполнилось бы дважды). Окно не
@@ -12,7 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -157,9 +157,9 @@ namespace DanceLab.View.Tests
                 var chrome = new PreGameChrome();
                 SetTwoProfiles(chrome);
                 var seq = "gLO_sBM_cAll_d14_mLO5_ch01";
-                chrome.SetHistory(new List<TrialAttempt>
+                chrome.SetHistory(new List<AttemptRecord>
                 {
-                    new TrialAttempt(new DateTime(2026, 12, 20, 18, 0, 0, DateTimeKind.Utc),
+                    new AttemptRecord(new DateTime(2026, 12, 20, 18, 0, 0, DateTimeKind.Utc),
                         seq, "LO", "basic", "5", "Локинг", 0.65, 2, 0.8, 90.0, 1.0, true),
                 });
                 chrome.Show(PreGameScreen.History);

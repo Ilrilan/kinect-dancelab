@@ -1,8 +1,8 @@
 // T111f8aj: тексты настройки сцены SceneSetupTexts (вынесены из Features/SceneSetupFeature.cs
-// и MainWindow.cs, specs/player/trial-architecture.md): имена мест, строка круга, заголовки
+// и MainWindow.cs, specs/player/architecture.md): имена мест, строка круга, заголовки
 // шага места, строки возврата в зону, остаток в сантиметрах, дословные константы. Без окна.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

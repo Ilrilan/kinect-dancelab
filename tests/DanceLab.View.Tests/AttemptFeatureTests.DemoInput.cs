@@ -4,7 +4,7 @@
 // проверок живёт в Regression/ (пишут водители регрессий и снимки через окно).
 
 using DanceLab.Core.Canonical;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

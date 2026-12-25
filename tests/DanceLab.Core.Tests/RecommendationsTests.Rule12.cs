@@ -7,7 +7,7 @@ using static DanceLab.Core.Tests.RecommendationsHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Правила 1 и 2 (specs/player/trial-history.md, разделы 4 и 8): две попытки с ростом ниже цели по величине прогресса, давний низкий результат по возрасту давности без свежего танца; танец, подходящий под оба правила, встречается один раз с причиной Progress. Выделено из RecommendationsTests.cs при дроблении, T111f8u5.
+    /// Правила 1 и 2 (specs/player/history.md, разделы 4 и 8): две попытки с ростом ниже цели по величине прогресса, давний низкий результат по возрасту давности без свежего танца; танец, подходящий под оба правила, встречается один раз с причиной Progress. Выделено из RecommendationsTests.cs при дроблении, T111f8u5.
     /// </summary>
     public class RecommendationsRule12Tests
     {

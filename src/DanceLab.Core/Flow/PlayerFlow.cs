@@ -1,6 +1,6 @@
 // T111f1+T111f2c1+T111f3a2: таблица переходов уровня экранов до игры и ступени Play
-// (specs/player/trial-architecture.md, Contract «Ядро: автомат состояний»; строки ступени
-// Play — specs/player/trial-play-states.md) — сегодняшнее поведение «да», «нет» и «назад».
+// (specs/player/architecture.md, Contract «Ядро: автомат состояний»; строки ступени
+// Play — specs/player/play-states.md) — сегодняшнее поведение «да», «нет» и «назад».
 // Таблица собрана из частей, чтобы параллельные задачи добавляли строки в разные файлы:
 // строки экранов до игры — PlayerFlow.Screens.cs, строки ступени Play — PlayerFlow.Play*.cs;
 // этот файл один раз при первом обращении собирает Table, Actions, Guards и States по всем
@@ -21,10 +21,10 @@
 // Tutorial ещё и покачивание (LegacyTutorialShake); ответ головой ведут Confirm и Cancel
 // строк шагов (T111f4k3a).
 // Retry остаётся в CommandKind для шагов настройки сцены (отдельная задача), строк в
-// таблице нет. Изменение trial-architecture-change.md, этап A (задача A1): на каждый ключ
+// таблице нет. Изменение architecture-change.md, этап A (задача A1): на каждый ключ
 // — упорядоченный список вариантов строк, применяемая строка идёт первой; на этапе A
 // каждый ключ держит ровно один вариант с пустым условием. Шаги экранов до игры
-// (T111f4, specs/player/trial-pregame-states.md): строка экрана копируется в каждый
+// (T111f4, specs/player/pregame-states.md): строка экрана копируется в каждый
 // его шаг при сборке; строка шага, объявленная семейством, заменяет клетку экрана
 // с тем же ключом (ExpandStepRows, PlayerFlow.PreGameSteps.cs).
 
@@ -38,7 +38,7 @@ namespace DanceLab.Core.Flow
     /// источник (принцип 7). Таблица собирается из частей один раз при первом обращении:
     /// экраны до игры — PlayerFlow.Screens.cs, ступень Play — PlayerFlow.Play*.cs
     /// (T111f3a2); внешняя поверхность не меняется (T111f2c1). На каждый ключ —
-    /// упорядоченный список вариантов строк (изменение trial-architecture-change.md,
+    /// упорядоченный список вариантов строк (изменение architecture-change.md,
     /// этап A); применяется первый вариант с истинным условием.
     /// </summary>
     public static partial class PlayerFlow
@@ -121,7 +121,7 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Имена условий, которые называет таблица; собраны из неё же — второго
         /// списка нет (Guard строки — имя из этого списка или null, условия нет); на этапе A
-        /// изменения (trial-architecture-change.md) список пуст.</summary>
+        /// изменения (architecture-change.md) список пуст.</summary>
         public static IReadOnlyList<string> Guards { get; }
 
         /// <summary>Все состояния уровня экранов: 24 экрана до игры с пустым шагом, 48 шагов

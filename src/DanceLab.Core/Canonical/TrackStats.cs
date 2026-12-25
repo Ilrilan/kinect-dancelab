@@ -3,10 +3,10 @@ using System;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Объективные показатели эталонного трека (specs/player/trial-pre-game.md, S65, T64):
+    /// Объективные показатели эталонного трека (specs/player/pre-game.md, S65, T64):
     /// длительность, темп по углам костей, доля низких поз, повороты в минуту, доля кадров с руками вверх.
     /// Итоговые величины и звёзды (Difficulty); расчёт по кадрам — TrackStatsCompute,
-    /// шкала сложности — DifficultyScale (specs/player/trial-pre-game.md, S65, T66).
+    /// шкала сложности — DifficultyScale (specs/player/pre-game.md, S65, T66).
     /// </summary>
     public sealed class TrackStats
     {
@@ -43,7 +43,7 @@ namespace DanceLab.Core.Canonical
 
         /// <summary>
         /// Звёзды 1..5: 1 + round(4 · score), округление Math.Round к ближайшему чётному
-        /// на половине (specs/player/trial-pre-game.md, S65, T66).
+        /// на половине (specs/player/pre-game.md, S65, T66).
         /// </summary>
         public int Difficulty(DifficultyScale scale)
         {
@@ -56,7 +56,7 @@ namespace DanceLab.Core.Canonical
             return Math.Max(1, Math.Min(5, stars));
         }
 
-        /// <summary>Считает показатели по кадрам трека (правила в specs/player/trial-pre-game.md, S65).</summary>
+        /// <summary>Считает показатели по кадрам трека (правила в specs/player/pre-game.md, S65).</summary>
         public static TrackStats Compute(CanonicalTrack track)
         {
             if (track == null)

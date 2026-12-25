@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Scene
 {
     /// <summary>
-    /// Состояние хранилища сцены (specs/player/trial-scene.md, Contract, S110): текущие настройки и
+    /// Состояние хранилища сцены (specs/player/scene.md, Contract, S110): текущие настройки и
     /// прежние версии. Неизменяемый: WithCurrent возвращает копию.
     /// </summary>
     public sealed class SceneStoreState

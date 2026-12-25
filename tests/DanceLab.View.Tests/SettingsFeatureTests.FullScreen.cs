@@ -9,7 +9,7 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -17,7 +17,7 @@ namespace DanceLab.View.Tests
     public partial class SettingsFeatureTests
     {
 
-        /// <summary>Полный экран (specs/player/trial-fullscreen.md, S2): истина — окно без стиля,
+        /// <summary>Полный экран (specs/player/fullscreen.md, S2): истина — окно без стиля,
         /// без изменения размера, развёрнутое на максимум; ложь — прежние максимумы и рамка.</summary>
         [Fact]
         public void ApplyFullScreen_TurnsOnAndOff_WindowProperties()

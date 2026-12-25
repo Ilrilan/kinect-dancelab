@@ -3,7 +3,7 @@ using System.Windows;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 using Xunit.Abstractions;
 

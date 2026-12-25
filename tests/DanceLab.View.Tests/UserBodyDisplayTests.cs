@@ -1,4 +1,4 @@
-// T111f8sl15 (T111f8, specs/player/trial-architecture.md): тесты сброса и показа тела
+// T111f8sl15 (T111f8, specs/player/architecture.md): тесты сброса и показа тела
 // человека — вынесенной сущности Features/UserBodyDisplay.cs. Без окна: заглушки вида и
 // тела человека, реальный держатель PlayState; применение калибровки соло к пропорциям
 // призрака, сброс показа без человека и сброс калибровки при смене трекера.
@@ -6,7 +6,7 @@
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Reconstruction;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

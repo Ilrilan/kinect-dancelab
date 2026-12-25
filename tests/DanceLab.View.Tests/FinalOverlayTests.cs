@@ -1,11 +1,11 @@
-// T111f8sl15 (T111f8, specs/player/trial-architecture.md): тесты итоговой вуали —
+// T111f8sl15 (T111f8, specs/player/architecture.md): тесты итоговой вуали —
 // вынесенной сущности Features/FinalOverlay.cs. Без окна и без STA: показ итога по режиму
 // игры (карточка соло, две колонки вдвоём), прятанье оверлея и «К трекам»; все операции —
 // записи заглушки вида, тексты строит FinalCardTexts.
 
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -54,7 +54,7 @@ namespace DanceLab.View.Tests
         public void ShowFinal_SoloDebug_WithScore_ShowsPassedTitle()
         {
             var (overlay, view, body, _) = Build(UiMode.Debug);
-            body.LastScore = new TrialScore(0.9, 0.456, 3, 0.832, 0);
+            body.LastScore = new AttemptScore(0.9, 0.456, 3, 0.832, 0);
 
             overlay.ShowFinalOverlayByMode();
 

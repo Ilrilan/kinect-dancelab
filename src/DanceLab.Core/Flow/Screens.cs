@@ -1,10 +1,10 @@
-// T111f1: ступень игры и экраны до игры — единый список (specs/player/trial-architecture.md,
+// T111f1: ступень игры и экраны до игры — единый список (specs/player/architecture.md,
 // Contract «Ядро: автомат состояний»): перенесены из окна (MainWindow, PreGameChrome) с теми
 // же именами членов; второго списка экранов в коде не остаётся (принцип 7).
 
 namespace DanceLab.Core.Flow
 {
-    /// <summary>Ступень окна (specs/player/trial-pre-game.md, S66, T70): экраны до трека или игровой экран.</summary>
+    /// <summary>Ступень окна (specs/player/pre-game.md, S66, T70): экраны до трека или игровой экран.</summary>
     public enum Stage
     {
         PreGame,
@@ -50,27 +50,27 @@ namespace DanceLab.Core.Flow
         NextUp,
         /// <summary>Мерки (S147, T109ld): таблица мерок выбранного игрока, целей нет, кроме шапки.</summary>
         Measures,
-        /// <summary>Предложение показа (S106, trial-dance-flow.md, T109o2): первый «Старт» записи
+        /// <summary>Предложение показа (S106, dance-flow.md, T109o2): первый «Старт» записи
         /// по профилю — «Посмотреть» и «Сразу танцевать» в ряду 2.</summary>
         PreviewOffer,
-        /// <summary>Показ закончен (S106, trial-dance-flow.md, T109o2): конец показа —
+        /// <summary>Показ закончен (S106, dance-flow.md, T109o2): конец показа —
         /// «Танцевать» и «К трекам» в ряду 2.</summary>
         PreviewDone,
-        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80).</summary>
+        /// <summary>Обучение жестам (specs/player/gesture-menu.md, S80).</summary>
         Tutorial,
-        /// <summary>Быстрая проверка сцены (specs/player/trial-scene.md, S114, T109s):
+        /// <summary>Быстрая проверка сцены (specs/player/scene.md, S114, T109s):
         /// подсвеченная точка, счётчик, результат и «Позже».</summary>
         SceneCheck,
-        /// <summary>Параметры сцены (specs/player/trial-scene.md, S117, T109t1): таблица величин
+        /// <summary>Параметры сцены (specs/player/scene.md, S117, T109t1): таблица величин
         /// сцены в ряду 1 и строке состояния, ступени диагонали и «Сохранить» в ряду 2.</summary>
         SceneParams,
-        /// <summary>Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T109t2):
+        /// <summary>Полная настройка сцены (specs/player/scene.md, S112, S113, T109t2):
         /// диагональ, два края зоны сенсора по четыре угла, решатель и проверка в центре.</summary>
         SceneSetup,
-        /// <summary>3D сцена (specs/player/trial-scene.md, S118, T109t2): аксонометрия комнаты
+        /// <summary>3D сцена (specs/player/scene.md, S118, T109t2): аксонометрия комнаты
         /// на SceneCanvas — телевизор, сенсоры, пол, игрок, живые скелеты; целей нет, кроме шапки.</summary>
         Scene3d,
-        /// <summary>Настройки (specs/player/trial-settings.md, S2, T110ae3): строка «Удержание
+        /// <summary>Настройки (specs/player/settings.md, S2, T110ae3): строка «Удержание
         /// позы и жеста», значение крупно («2,5 с»), полоса из кнопок «−» и «+»; открыт из
         /// главного меню.</summary>
         Settings,

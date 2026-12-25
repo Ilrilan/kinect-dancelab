@@ -22,9 +22,9 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>История фикстуры: локинг с ростом и освоенный полный танец, убывающий джаз, продвинутая сегодня.</summary>
-        internal static IReadOnlyList<TrialAttempt> History()
+        internal static IReadOnlyList<AttemptRecord> History()
         {
-            return new List<TrialAttempt>
+            return new List<AttemptRecord>
             {
                 A("f1", DateTime.Now.AddDays(-16), 0.90),
                 A("f1", DateTime.Now.AddDays(-15), 0.92),
@@ -38,7 +38,7 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>Оконченная попытка фикстуры; стиль и название берутся по seq.</summary>
-        internal static TrialAttempt A(string seq, DateTime t, double total)
+        internal static AttemptRecord A(string seq, DateTime t, double total)
         {
             var style = seq == "c1" ? "CH" : seq == "j1" ? "JB" : "LO";
             var title = seq switch
@@ -50,7 +50,7 @@ namespace DanceLab.Core.Tests
                 "c1" => "Charleston Bounce",
                 _ => "Jazz Roots"
             };
-            return new TrialAttempt(t, seq, style, "basic", "3", title, total, 1, 0.8, 120.0, 1.0, true);
+            return new AttemptRecord(t, seq, style, "basic", "3", title, total, 1, 0.8, 120.0, 1.0, true);
         }
 
         /// <summary>Пользовательский образец и названия вариантов фикстуры (общие для проверок ответа).</summary>
@@ -58,7 +58,7 @@ namespace DanceLab.Core.Tests
         {
             var history = History();
             var catalog = Catalog();
-            var summary = TrialHistory.Summary(history);
+            var summary = AttemptHistory.Summary(history);
             var picks = Recommendations.Build(history, catalog, DateTime.Now.Date);
             return (AdvisorPrompts.BuildUserPrompt(summary, history, picks, catalog), PickNames(picks, catalog));
         }

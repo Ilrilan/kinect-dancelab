@@ -1,12 +1,12 @@
 // T111f8sl34: безоконные проверки подвида плашки голосовой фразы на паузе
-// (specs/player/trial.md, specs/player/trial-voice-menu.md, S88, T82): пластина под
+// (specs/player/player.md, specs/player/voice-menu.md, S88, T82): пластина под
 // таблеткой «Пауза» с приглушённым текстом, по умолчанию скрыта; пустая строка или null —
 // скрыта. Поток STA (StaRunner), окно не создаётся — как в PausePillViewTests.
 
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

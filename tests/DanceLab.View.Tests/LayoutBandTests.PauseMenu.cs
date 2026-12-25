@@ -6,7 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 
@@ -99,7 +99,7 @@ namespace DanceLab.View.Tests
                     // строка подсказки меню паузы получает текст из словаря (S148, T110y1b):
                     // как подсказка полосы, но без «и назад» — на паузе покачивание продолжает танец
                     Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет", GestureHints.GestureHintPause);
-                    // главное меню — та же строка словаря без «и назад» (правка T110y2f, trial-labels.md)
+                    // главное меню — та же строка словаря без «и назад» (правка T110y2f, labels.md)
                     Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет", GestureHints.GestureHintMenu);
                     var chrome = new PreGameChrome();
                     Assert.Equal(GestureHints.GestureHintPause, chrome.MenuHintText);

@@ -11,7 +11,7 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsScreen;
@@ -27,7 +27,7 @@ namespace DanceLab.View.Tests
     public class LayoutFitsSceneSetupTests
     {
         // ------------------------------------------------------------------
-        // Экраны сцены (T109t2, specs/player/trial-scene.md S112-S118):
+        // Экраны сцены (T109t2, specs/player/scene.md S112-S118):
         // «Полная настройка» — кнопки шагов в ряду 2 по правилу сетки, макет
         // и подсказки в ряду 1; «3D сцена» — аксонометрия без целей, кроме шапки.
         // ------------------------------------------------------------------

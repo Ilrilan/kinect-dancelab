@@ -1,7 +1,7 @@
 // T111f8sl29: тесты сущности состояния быстрой проверки сцены (SceneCheckState):
 // константы точек, допуска и срока итога и свежие значения полей. Без окна и сенсора.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

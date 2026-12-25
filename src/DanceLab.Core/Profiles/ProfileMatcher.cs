@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DanceLab.Core.Profiles
 {
-    /// <summary>Результат узнавания: найденный профиль (может быть null) и сходство 0..1 (specs/player/trial-pre-game.md, S60-S62, T67).</summary>
+    /// <summary>Результат узнавания: найденный профиль (может быть null) и сходство 0..1 (specs/player/pre-game.md, S60-S62, T67).</summary>
     public sealed class ProfileMatch
     {
         public ProfileMatch(UserProfile? profile, double similarity)
@@ -18,7 +18,7 @@ namespace DanceLab.Core.Profiles
         public double Similarity { get; }
     }
 
-    /// <summary>Узнавание танцора по меркам: сходство против Reference каждого профиля (specs/player/trial-pre-game.md, S60-S62, T67).</summary>
+    /// <summary>Узнавание танцора по меркам: сходство против Reference каждого профиля (specs/player/pre-game.md, S60-S62, T67).</summary>
     public sealed class ProfileMatcher
     {
         /// <summary>Сходство не ниже: вход выполнен автоматически.</summary>

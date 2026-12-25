@@ -3,7 +3,7 @@
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Русские тексты причин рекомендаций (specs/player/trial-history.md, раздел 4).
+    /// Русские тексты причин рекомендаций (specs/player/history.md, раздел 4).
     /// Внутренняя часть Recommendations.
     /// </summary>
     internal static class RecommendationTexts

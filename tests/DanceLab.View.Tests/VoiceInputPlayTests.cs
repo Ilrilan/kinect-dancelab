@@ -1,4 +1,4 @@
-// T111f3b2: безоконная проверка голосовых команд ступени Play (specs/player/trial-play-states.md,
+// T111f3b2: безоконная проверка голосовых команд ступени Play (specs/player/play-states.md,
 // «Контракт» → «Изменения существующего API», пункт VoiceInput): на ступени Play «продолжить»,
 // «сначала», «старт», «к трекам» и «дальше» подают в раковину одноимённые команды с источником
 // Voice, «ракурс N» — Press с целью Camera:cNN, «два/один ракурс» — Press с целью
@@ -16,7 +16,7 @@ using System.Linq;
 using System.Text;
 using DanceLab.Core.Flow;
 using DanceLab.Voice;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

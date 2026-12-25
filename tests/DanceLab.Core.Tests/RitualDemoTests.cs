@@ -9,10 +9,10 @@ using Xunit.Abstractions;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Призрак-руководитель и демо-человек (specs/player/trial-pre-game.md, S59, T72):
+    /// Призрак-руководитель и демо-человек (specs/player/pre-game.md, S59, T72):
     /// счёты StepAt, ключевые углы и единичность костей руководителя в темпе удержаний
     /// (LeaderHoldSec = HoldSec + 0.5, где HoldSec — умолчание настроек,
-    /// specs/player/trial-settings.md), прохождение ритуала демо-человеком
+    /// specs/player/settings.md), прохождение ритуала демо-человеком
     /// с задержкой LagSec и завершение не позже чем за 2 c до TimeoutSec,
     /// мерки стойки и равенство углов через задержку.
     /// </summary>

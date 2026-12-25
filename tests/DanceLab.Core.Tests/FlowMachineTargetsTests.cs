@@ -1,5 +1,5 @@
 // T111f3a: тесты ядра — подбор строки Press по префиксу составной цели
-// (specs/player/trial-play-states.md, «Контракт» → «Новое публичное API»):
+// (specs/player/play-states.md, «Контракт» → «Новое публичное API»):
 // строка-префикс ловит любую цель с ним, точный ключ сильнее префикса, цели
 // без двоеточия и не-Press виды ищутся только точно, после null состояние прежнее.
 
@@ -184,7 +184,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal("SwitchAngle", inCommon.Action);
         }
 
-        /// <summary>Прежний Send (снят в задаче A2, specs/player/trial-architecture-change.md):
+        /// <summary>Прежний Send (снят в задаче A2, specs/player/architecture-change.md):
         /// подбор строки через Find по условию «истина» и Jump — проверяемые факты те же.</summary>
         private static FlowStep? Send(FlowMachine machine, FlowCommand command)
         {

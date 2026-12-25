@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Класс настройки игры (specs/player/trial-settings.md, Contract, раздел «Ядро»):
+    /// <summary>Класс настройки игры (specs/player/settings.md, Contract, раздел «Ядро»):
     /// умолчание, границы конструктора, шаг кнопок «−»/«+», WithHoldSec и StepHold.</summary>
     public class TuningSettingsTests
     {

@@ -6,14 +6,14 @@ using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
-using PlayerTrial;
+using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка ответа головой (T110b, specs/player/trial-scene.md, S115, S121):
+    /// Безоконная проверка ответа головой (T110b, specs/player/scene.md, S115, S121):
     /// GestureController.Step с пустой плоскостью экрана (null) считает кивок и покачивание,
     /// не показывает курсор, ореолы и выбор, а кивок без выбранного элемента зовёт FreeNod
     /// ровно по переднему фронту; со сценой и наведённой целью кивок нажимает цель, и

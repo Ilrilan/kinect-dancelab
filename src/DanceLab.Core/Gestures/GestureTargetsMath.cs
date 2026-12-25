@@ -5,7 +5,7 @@ using static DanceLab.Core.Gestures.GestureZoneSeparation;
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Размеры и раскладка зон целей жеста (specs/player/trial-gesture-targets.md, «Ядро: размеры целей»).
+    /// Размеры и раскладка зон целей жеста (specs/player/gesture-targets.md, «Ядро: размеры целей»).
     /// Зона центрирована на кнопке, стороны не меньше MinZoneFrac · height; для каждой пары зон с
     /// расстоянием меньше GapFrac · height соприкасающиеся стороны отодвигаются внутрь на половину
     /// недостающего; зона обрезается краями окна. Гистерезис выбора (HystFrac) применяется окном,
@@ -66,13 +66,13 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Зоны кнопок полосы и ряда карточек (specs/player/trial-gesture-targets.md, S100;
-        /// specs/player/trial-layout-gesture.md, «Считалка», T110y0): по горизонтали границы
+        /// Зоны кнопок полосы и ряда карточек (specs/player/gesture-targets.md, S100;
+        /// specs/player/layout-gesture.md, «Считалка», T110y0): по горизонтали границы
         /// кнопки (кнопка не уже 0,25 H — слоты StripMath), по вертикали не меньше
         /// MinZoneFrac · height и не меньше высоты кнопки, зона центрирована на кнопке,
         /// обрезана краями окна. Кнопки полосы и ряда между собой не расталкиваются: зазор
         /// между кнопками 0,011-0,031 H задан раскладкой, курсор при покое не скачет
-        /// (правило подтягивания, trial-gesture-menu.md).
+        /// (правило подтягивания, gesture-menu.md).
         /// </summary>
         public static IReadOnlyList<Zone> BuildStrip(IReadOnlyList<Zone> bounds, double width, double height)
         {

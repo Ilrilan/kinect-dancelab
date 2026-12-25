@@ -1,5 +1,5 @@
 // T111f4c: тесты ядра — шаги экрана Camera в таблице переходов (specs/player/
-// trial-pregame-states.md, «Настройки, ряд ракурса», строки Views и Camera): таблица
+// pregame-states.md, «Настройки, ряд ракурса», строки Views и Camera): таблица
 // построчно; в строке экрана Camera нет Cancel и Back, есть Camera.Pick:<ракурс>;
 // других шагов у экрана нет.
 

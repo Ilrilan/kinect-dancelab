@@ -1,4 +1,4 @@
-// T111f4a: шаги семейства Profiles (specs/player/trial-pregame-states.md, «Шаги экранов»):
+// T111f4a: шаги семейства Profiles (specs/player/pregame-states.md, «Шаги экранов»):
 // происхождение списков профилей, карточки профиля и редактора.
 
 namespace DanceLab.Core.Flow

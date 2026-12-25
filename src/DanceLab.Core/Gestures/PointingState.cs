@@ -4,7 +4,7 @@ using DanceLab.Core.Scene;
 
 namespace DanceLab.Core.Gestures
 {
-    /// <summary>Рука, указывающая на экран (specs/player/trial-gesture-menu.md, T74).</summary>
+    /// <summary>Рука, указывающая на экран (specs/player/gesture-menu.md, T74).</summary>
     public enum PointingHand
     {
         /// <summary>Курсор не показан.</summary>
@@ -17,7 +17,7 @@ namespace DanceLab.Core.Gestures
         Right,
     }
 
-    /// <summary>Состояние наведения на одном кадре (specs/player/trial-gesture-menu.md, T74; луч указания — specs/player/trial-scene-change.md, S127).</summary>
+    /// <summary>Состояние наведения на одном кадре (specs/player/gesture-menu.md, T74; луч указания — specs/player/scene-change.md, S127).</summary>
     public sealed class PointingState
     {
         public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible)
@@ -26,7 +26,7 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Полный конструктор (specs/player/trial-scene-change.md, «Ядро: состояние наведения»):
+        /// Полный конструктор (specs/player/scene-change.md, «Ядро: состояние наведения»):
         /// origin и tip — успокоенные начало (точка глаз) и конец (кончик кисти) луча указания
         /// в системе сенсора, метры; рука не указывает — оба нулевые.
         /// </summary>
@@ -36,7 +36,7 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Полный конструктор с точкой остановки (specs/player/trial-gesture-menu.md, T110h3):
+        /// Полный конструктор с точкой остановки (specs/player/gesture-menu.md, T110h3):
         /// still — луч остановлен (скорость сглаженного направления ниже StillSpeedDegPerSec
         /// дольше StillHoldSec); stillOrigin и stillTip — начало и конец луча точки остановки
         /// (начало и длина — текущие сглаженные значения кадра, направление — среднее по
@@ -49,10 +49,10 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Полный конструктор с сырым лучом (specs/player/trial-scene-change.md, «Ядро: состояние
+        /// Полный конструктор с сырым лучом (specs/player/scene-change.md, «Ядро: состояние
         /// наведения»): rawOrigin и rawTip — точка глаз и кончик кисти кадра по PointingRay из
         /// суставов кадра в системе сенсора, по ним регрессия считает отставание курсора в
-        /// движении (trial-replay.md, раздел о записи «pointing»); указывающей руки нет — оба
+        /// движении (replay.md, раздел о записи «pointing»); указывающей руки нет — оба
         /// нулевые. directed — признак направленной руки кадра (T110h6, свойство Directed).
         /// </summary>
         public PointingState(PointingHand hand, double yawRad, double pitchRad, bool personVisible, Vec3 origin, Vec3 tip, bool still, Vec3 stillOrigin, Vec3 stillTip, Vec3 rawOrigin, Vec3 rawTip, bool directed)
@@ -61,7 +61,7 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Полный конструктор со второй рукой (specs/player/trial-gesture-menu-change.md,
+        /// Полный конструктор со второй рукой (specs/player/gesture-menu-change.md,
         /// T110ah1): sideArmOut — вторая (не указывающая) рука отведена от тела вбок и
         /// вытянута; sideArmConfirmCount — сколько раз засчитано подтверждение второй рукой.
         /// </summary>
@@ -97,7 +97,7 @@ namespace DanceLab.Core.Gestures
 
         /// <summary>
         /// Успокоенное начало луча указания (точка глаз) в системе сенсора, метры; рука не
-        /// указывает — нулевое (specs/player/trial-scene-change.md, S127).
+        /// указывает — нулевое (specs/player/scene-change.md, S127).
         /// </summary>
         public Vec3 Origin { get; }
 

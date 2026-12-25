@@ -1,5 +1,5 @@
 // T111f5c: безоконная проверка фичи «история попыток, рекомендации и советчик»
-// (specs/player/trial-architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
+// (specs/player/architecture.md, раздел «Фичи», «Шаблон выноса фичи», п. 6): фича с
 // подставными поверхностями — записывающие заглушки IHistoryView и IHistoryHost; после метода
 // фичи заглушки записали ожидаемые вызовы вида и окна с ожидаемыми аргументами, состояние
 // фичи изменилось как в сегодняшнем коде, файл истории пишется и читается во временном
@@ -16,18 +16,18 @@ using System.Windows.Threading;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
     public partial class HistoryFeatureTests : IDisposable
     {
-        private static TrialScore Score(double total01 = 0.9) => new TrialScore(0.8, total01, 2, 0.7, 0);
+        private static AttemptScore Score(double total01 = 0.9) => new AttemptScore(0.8, total01, 2, 0.7, 0);
 
         /// <summary>Факт: оконченная попытка пишется в файл истории профиля во временном
         /// каталоге (trial-history, раздел 2): строка с полями каталога, оценка, покрытие,
-        /// длительность; попытка в ходу гасится (specs/player/trial-history.md, T103c).</summary>
+        /// длительность; попытка в ходу гасится (specs/player/history.md, T103c).</summary>
         [Fact]
         public void AppendAttempt_Done_WritesRowToHistoryFileAndClosesAttempt()
         {
@@ -41,7 +41,7 @@ namespace DanceLab.View.Tests
 
             var path = host.HistoryFile(pid);
             Assert.True(File.Exists(path), "файл истории создан");
-            var rows = TrialHistory.Load(path);
+            var rows = AttemptHistory.Load(path);
             Assert.Single(rows);
             Assert.Equal("gLO_sBM_cAll_d14_mLO5_ch02", rows[0].Seq);
             Assert.Equal(0.9, rows[0].Total01, 5);
@@ -84,7 +84,7 @@ namespace DanceLab.View.Tests
 
             host.AttemptOpen = true; // попытка в ходу не гасилась: записи не было
             feature.AppendAttempt(done: false, sec: 20.0); // две трети — пишется
-            var rows = TrialHistory.Load(host.HistoryFile(pid));
+            var rows = AttemptHistory.Load(host.HistoryFile(pid));
             Assert.Single(rows);
             Assert.False(rows[0].Done);
             Assert.Equal(20.0, rows[0].Sec, 5);
@@ -99,7 +99,7 @@ namespace DanceLab.View.Tests
 
             feature.AppendAttempt(done: true, sec: 90.0, run);
 
-            var rows = TrialHistory.Load(host.HistoryFile("duo-player"));
+            var rows = AttemptHistory.Load(host.HistoryFile("duo-player"));
             Assert.Single(rows);
             Assert.Equal(0.7, rows[0].Total01, 5);
             Assert.Equal(0.25, rows[0].Coverage01, 5); // 1.0 / 4
@@ -118,15 +118,15 @@ namespace DanceLab.View.Tests
             host.DuoPlayersValue = new[] { run1, run2 };
 
             feature.AppendAttemptsForAll(done: true, sec: 45.0);
-            Assert.Single(TrialHistory.Load(host.HistoryFile("duo-left")));
-            Assert.Single(TrialHistory.Load(host.HistoryFile("duo-right")));
+            Assert.Single(AttemptHistory.Load(host.HistoryFile("duo-left")));
+            Assert.Single(AttemptHistory.Load(host.HistoryFile("duo-right")));
             Assert.False(File.Exists(host.HistoryFile(pid))); // сольная запись не пишется
 
             host.DuoAttemptOnValue = false;
             host.AttemptOpen = true;
             host.LastScore = Score(0.8);
             feature.AppendAttemptsForAll(done: true, sec: 45.0);
-            Assert.Single(TrialHistory.Load(host.HistoryFile(pid)));
+            Assert.Single(AttemptHistory.Load(host.HistoryFile(pid)));
         }
 
         /// <summary>Факт: демо-история в состоянии снимков не пишется в файл (S12).</summary>

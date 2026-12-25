@@ -1,4 +1,4 @@
-// Изменение автомата состояний (specs/player/trial-architecture-change.md, Contract
+// Изменение автомата состояний (specs/player/architecture-change.md, Contract
 // «дельта»): безоконная проверка реестра условий строк FlowGuards — по образцу
 // FlowActionsTests: пустое имя — ArgumentException, повтор имени — InvalidOperationException,
 // Guard пуст — условие прошло (условий в реестре нет), незарегистрированное имя —
@@ -7,7 +7,7 @@
 
 using System;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

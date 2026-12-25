@@ -5,7 +5,7 @@ using DanceLab.Core.Reconstruction;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Демо-кадр позы остановки (specs/player/trial-dance-flow.md): стойка демо-человека RitualDemo
+    /// Демо-кадр позы остановки (specs/player/dance-flow.md): стойка демо-человека RitualDemo
     /// (руки вдоль тела на 8° от вертикали, ноги чуть врозь, торс вертикален, корень не сдвинут),
     /// в которой правое плечо поднято вбок на 45° от вертикали — внутри окна условия 30..65°.
     /// Кадр строится тем же путём, что кадры живого игрока (Canonicalizer.ToCanonical);

@@ -6,7 +6,7 @@ namespace DanceLab.Core.Gestures
 
     /// <summary>
     /// Одномерный фильтр One Euro (Casiez и др., 2012): при малой скорости сигнала сглаживание
-    /// сильное, при быстрой почти нет (specs/player/trial-gesture-menu.md, T110h3: SmoothMinCutoffHz,
+    /// сильное, при быстрой почти нет (specs/player/gesture-menu.md, T110h3: SmoothMinCutoffHz,
     /// SmoothBeta, SmoothDerivativeCutoffHz). Первый вызов инициализируется значением (без разгона).
     /// </summary>
     public sealed class OneEuroFilter

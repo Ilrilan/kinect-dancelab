@@ -3,7 +3,7 @@
 // «Меркам», редактору и экрану «Удалить» даёт те же объекты. Окно не создаётся, поток
 // STA (StaRunner), как в FlowProfilesButtonsTests.
 
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

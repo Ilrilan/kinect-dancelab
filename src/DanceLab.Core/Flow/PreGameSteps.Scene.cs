@@ -1,4 +1,4 @@
-// T111f4a: шаги семейства Scene (specs/player/trial-pregame-states.md, «Шаги экранов»):
+// T111f4a: шаги семейства Scene (specs/player/pregame-states.md, «Шаги экранов»):
 // стадии полной настройки сцены, точки быстрой проверки, полоса параметров сцены.
 
 namespace DanceLab.Core.Flow

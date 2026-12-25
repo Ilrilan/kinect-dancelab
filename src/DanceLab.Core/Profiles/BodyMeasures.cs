@@ -5,7 +5,7 @@ using DanceLab.Core.Reconstruction;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Мерки тела одного замера (specs/player/trial-pre-game.md, S60-S62, T67).
+    /// Мерки тела одного замера (specs/player/pre-game.md, S60-S62, T67).
     /// Неизменяемый результат измерения позы: расстояния в метрах, угол поднятия рук в градусах.
     /// </summary>
     public sealed class BodyMeasures
@@ -97,7 +97,7 @@ namespace DanceLab.Core.Profiles
         }
 
         /// <summary>
-        /// Угол поднятия каждой руки по той же формуле, что в FromPose (specs/player/trial-pre-game.md, S59, S63, T67).
+        /// Угол поднятия каждой руки по той же формуле, что в FromPose (specs/player/pre-game.md, S59, S63, T67).
         /// Нет плеча или локтя стороны: для этой стороны NaN.
         /// </summary>
         public static (double LeftDeg, double RightDeg) ArmElevationDeg(ReconstructedPose pose)

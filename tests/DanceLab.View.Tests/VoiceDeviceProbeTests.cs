@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using DanceLab.Voice;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

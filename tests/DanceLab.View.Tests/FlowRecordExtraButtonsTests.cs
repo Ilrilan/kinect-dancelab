@@ -1,5 +1,5 @@
 // T111f5d2z1 (цели жеста вне a2): безоконные проверки кнопок-выборов семейства записи,
-// ставших командами таблицы (specs/player/trial-architecture.md, T111f5d2z1): кнопка стиля
+// ставших командами таблицы (specs/player/architecture.md, T111f5d2z1): кнопка стиля
 // объявляет Record.Genre:<код>, вкладки класса — Record.ClassBasic/Advanced/Full,
 // «Второй ›» — Camera.SecondRow, «Один»/«Вдвоём» — Players.Count:1/2; у всех переведённых
 // кнопок нет жест-действия и своего обработчика; «‹»/«›» без соседа — выключенные кнопки
@@ -13,7 +13,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

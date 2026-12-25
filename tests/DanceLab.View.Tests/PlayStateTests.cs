@@ -1,11 +1,11 @@
 // T111f8t: держатель данных попытки PlayState (вынесен из Features/AttemptFeature.cs,
 // задача T111f8): значения по умолчанию всех свойств (false, 0, null), запись и чтение каждого
 // свойства, два экземпляра не влияют друг на друга. Без окна. С задач C1c изменения автомата
-// (specs/player/trial-architecture-change.md) семь признаков хода выводятся из шага автомата
+// (specs/player/architecture-change.md) семь признаков хода выводятся из шага автомата
 // и данных носителя классом AttemptFlags (его проверяет AttemptFlagsTests) и здесь не хранятся.
 
 using System;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

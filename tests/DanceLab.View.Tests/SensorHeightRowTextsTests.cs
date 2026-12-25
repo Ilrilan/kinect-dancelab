@@ -2,7 +2,7 @@
 // вместе с типом SensorHeightRowTexts (T111f8sl28); окно не создаётся.
 
 using System;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -1,4 +1,4 @@
-// T111f2c1: часть таблицы PlayerFlow — строки экранов до игры (specs/player/trial-architecture.md,
+// T111f2c1: часть таблицы PlayerFlow — строки экранов до игры (specs/player/architecture.md,
 // Contract «Ядро: автомат состояний»). Ключ строки — FlowKey: вид команды, для Press — цель.
 // Строки Back приведены к кнопке «‹ Назад» шапки (GoBack(), PreGameChrome.cs:4404-4456):
 // экраны с безусловным выходом — Show(...) одного экрана, действие HeaderBack; условные
@@ -37,7 +37,7 @@ namespace DanceLab.Core.Flow
             [S(PreGameScreen.Views)] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
             {
                 // T111f4 (поправка 25.12.2026): «Отмена» ряд второго ракурса не сбрасывает —
-                // ведёт в тот ряд, который был открыт (specs/player/trial-pregame-states.md,
+                // ведёт в тот ряд, который был открыт (specs/player/pregame-states.md,
                 // «Настройки, ряд ракурса»): ряд открыт — Second, закрыт — Main. Клетка
                 // словарём, как клетки строк шагов: Row кладёт один вариант на ключ.
                 [new FlowKey(CommandKind.Cancel, null)] = new[]

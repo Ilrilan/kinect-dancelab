@@ -1,7 +1,7 @@
-// LoginRitualRule.cs — чистые правила счёта «три счёта» (T111f8k, specs/player/trial-architecture.md,
+// LoginRitualRule.cs — чистые правила счёта «три счёта» (T111f8k, specs/player/architecture.md,
 // задача T111f8, перечень сущностей Features/LoginFeature.cs). Тела перенесены из LoginFeature.cs
 // слово в слово (RitualRootPosition, LegsMissing); показ, журнал и действия окна остаются
-// во фиче (tools/player_trial/Features/LoginFeature.cs).
+// во фиче (tools/player/Features/LoginFeature.cs).
 using DanceLab.Core.Reconstruction;
 
 namespace DanceLab.Core.Play

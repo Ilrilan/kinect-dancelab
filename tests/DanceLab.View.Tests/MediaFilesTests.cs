@@ -5,7 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -104,7 +104,7 @@ namespace DanceLab.View.Tests
             Run((files, host) =>
             {
                 var entry = new RecordEntry("mZZ3_hogehoge", "ZZ", false, "3", "smpl", music: "music.wav");
-                host.CatalogValue = new List<PlayerTrial.RecordEntry> { entry };
+                host.CatalogValue = new List<DanceLab.Player.RecordEntry> { entry };
                 Assert.Equal(Path.Combine(root, "music.wav"), files.MusicFromCatalog("mZZ3_hogehoge"));
                 Assert.Null(files.MusicFromCatalog("mQQ4_hogehoge")); // записи нет в каталоге
             });

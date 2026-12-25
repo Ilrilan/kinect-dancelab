@@ -1,12 +1,12 @@
 // T111f5d2a2: семейство Profiles — строки Press до игры: профили и история
-// (specs/player/trial-architecture.md, пункт T111f5d2a2). Имя действия строки равно
+// (specs/player/architecture.md, пункт T111f5d2a2). Имя действия строки равно
 // ключу цели. Экран после действия указан там, где переход один и безусловный (Show
 // в действии кнопки вида или один Show в методе, который зовёт подписка); там, где
 // путь решает прежний код (создание или правка профиля, выбор профиля: вход вдвоём
 // и обучение), строка-мост — цель равна экрану, на котором стоит кнопка
 // (facts-t111f5d2-raise.md, разделы 1 и 3). T111f4: закрытие списка «откуда открыт»
 // больше не мост — строки Back, Cancel и Press Profile.Close объявлены на шагах
-// списка (specs/player/trial-pregame-states.md, «Профили и редактор»).
+// списка (specs/player/pregame-states.md, «Профили и редактор»).
 
 namespace DanceLab.Core.Flow
 {
@@ -75,7 +75,7 @@ namespace DanceLab.Core.Flow
                 [S(PreGameScreen.Stub)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
             };
 
-            // Строки шагов списка «Кто играет» (T111f4, specs/player/trial-pregame-states.md,
+            // Строки шагов списка «Кто играет» (T111f4, specs/player/pregame-states.md,
             // «Профили и редактор»): закрытие списка — Back, Cancel и Press Profile.Close
             // с шага Plain ведут на экран, откуда список открыт (по одному условию на
             // каждый экран вне поддерева профилей, кроме Login), с FromLogin и DuoSlot —

@@ -8,7 +8,7 @@ using static DanceLab.Core.Tests.EdgePagerTestsHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Листание у края экрана (specs/player/trial-layout-gesture.md, S149 и подраздел «Ядро»;
+    /// Листание у края экрана (specs/player/layout-gesture.md, S149 и подраздел «Ядро»;
     /// задача T110y0). Кадры шагом 1/30 секунды, рука неподвижна, обе страницы доступны, если
     /// в тесте не сказано иное.
     /// </summary>

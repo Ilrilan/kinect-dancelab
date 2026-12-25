@@ -5,7 +5,7 @@
 using System;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -52,7 +52,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: откат у музыки (не видео) закрывает окно защиты часов
-        /// (trial-sound.md, раздел 4): иначе защита вернёт носитель с точки отката.</summary>
+        /// (sound.md, раздел 4): иначе защита вернёт носитель с точки отката.</summary>
         [Fact]
         public void ResumeWithRollback_MusicClosesClockGuard()
         {

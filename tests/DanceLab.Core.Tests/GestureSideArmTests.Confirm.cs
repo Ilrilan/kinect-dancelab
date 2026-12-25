@@ -9,7 +9,7 @@ using static DanceLab.Core.Tests.GestureSideArmHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Подтверждение второй рукой в сторону (specs/player/trial-gesture-menu-change.md, S152,
+    /// Подтверждение второй рукой в сторону (specs/player/gesture-menu-change.md, S152,
     /// T110ah1): указывающая рука — правая в центр окна (GestureDemo.PointAt), вторая —
     /// GestureDemo.WithSideArm или собранная вручную замена суставов левой руки. Тик 1/30 с,
     /// как в GestureTests.cs; счётчик читается из Pointing кадра Update.

@@ -1,5 +1,5 @@
 // T111f5d2m: безоконная проверка кнопок главного меню с объявленными командами
-// (specs/player/trial-architecture.md, T111f5d2d пункт m): «Танцевать», «Обучение»,
+// (specs/player/architecture.md, T111f5d2d пункт m): «Танцевать», «Обучение»,
 // «Настройка сцены», «Параметры сцены», «3D сцена», «Настройки» несут Press тех же целей
 // из Targets.PreGame, что стояли в подписках окна и лямбдах вида, а обработчика Click и
 // действия жеста нет (Band.SetBand ставит их только кнопкам с действием). Мышь и жест
@@ -14,7 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

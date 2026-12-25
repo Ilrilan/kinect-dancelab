@@ -1,4 +1,4 @@
-// T111f8o: тесты ядра — выбор тела для жестов при duo (specs/player/trial-duel.md, S10,
+// T111f8o: тесты ядра — выбор тела для жестов при duo (specs/player/duel.md, S10,
 // T107f): DuoGestureBody.IdFor — перенос GestureBodyIdForDuo из окна (T111f8).
 
 using System.Collections.Generic;

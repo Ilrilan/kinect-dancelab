@@ -9,7 +9,7 @@ using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -17,7 +17,7 @@ namespace DanceLab.View.Tests
     public partial class SettingsFeatureTests
     {
 
-        /// <summary>Применение настройки с другим удержанием (specs/player/trial-settings.md, S3,
+        /// <summary>Применение настройки с другим удержанием (specs/player/settings.md, S3,
         /// T110ae2): трекеры ритуала и вдвоём пересоздаются с новым удержанием, лидер ритуала
         /// пересоздаётся всегда, включатели раздаются, настройка пишется в файл.</summary>
         [Fact]

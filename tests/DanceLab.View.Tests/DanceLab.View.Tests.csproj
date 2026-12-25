@@ -12,7 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\DanceLab.View\DanceLab.View.csproj" />
     <!-- MediaQuirks.IsAtEnd (T23): чистая логика ветки конца ролика из tools/player_trial -->
-    <ProjectReference Include="..\..\tools\player_trial\PlayerTrial.csproj" />
+    <ProjectReference Include="..\..\tools\player\Player.csproj" />
     <!-- T111f8sg1: утилиты без тестов, подключены для проверок в следующих задачах дробления -->
     <ProjectReference Include="..\..\tools\sensor_view\SensorView.csproj" />
     <ProjectReference Include="..\..\tools\voice_probe\VoiceProbe.csproj" />

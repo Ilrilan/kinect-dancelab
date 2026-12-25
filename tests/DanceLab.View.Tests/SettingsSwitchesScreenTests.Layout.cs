@@ -8,7 +8,7 @@ using System.Windows.Media;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Settings;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -60,7 +60,7 @@ namespace DanceLab.View.Tests
         /// в полосе; страница способов — все шесть строк-переключателей в поле содержания
         /// (шесть строк в один экран не помещаются, потому вторая страница), «‹» в полосе;
         /// целей жеста (видимые кнопки без «no-gesture») не больше 13 — поле + шапка с «Нет»
-        /// (specs/player/trial-gesture-targets.md).</summary>
+        /// (specs/player/gesture-targets.md).</summary>
         [Fact]
         public void SettingsScreen_BothPages_FitContentField_AndTargetLimit()
         {

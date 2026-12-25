@@ -1,4 +1,4 @@
-// Изменение specs/player/trial-architecture-change.md, этап A (задача A1) и этап B
+// Изменение specs/player/architecture-change.md, этап A (задача A1) и этап B
 // (задача B2): FlowMachine.Rows и FlowMachine.Find — упорядоченные варианты строки на
 // ключе таблицы и подбор первого варианта с истинным условием; состояние меняет только
 // Jump. Инварианты этапа B по настоящей таблице: варианты и ключи с несколькими
@@ -12,7 +12,7 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Ядро, Flow (изменение trial-architecture-change.md, этап A): Rows, Find, Jump, Send.</summary>
+    /// <summary>Ядро, Flow (изменение architecture-change.md, этап A): Rows, Find, Jump, Send.</summary>
     public class FlowMachineRowsFindTests
     {
         /// <summary>Таблица из одной клетки: state | Press target → to, действие.</summary>
@@ -151,7 +151,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal(bySend.State, byFind.State);
         }
 
-        /// <summary>Прежний Send (снят в задаче A2, specs/player/trial-architecture-change.md):
+        /// <summary>Прежний Send (снят в задаче A2, specs/player/architecture-change.md):
         /// подбор строки через Find по условию «истина» и Jump — проверяемые факты те же.</summary>
         private static FlowStep? Send(FlowMachine machine, FlowCommand command)
         {

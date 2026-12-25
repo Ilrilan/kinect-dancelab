@@ -1,6 +1,6 @@
 namespace DanceLab.Core.Profiles
 {
-    /// <summary>Состояние ритуала на одном кадре (specs/player/trial-pre-game.md, S63, T67).</summary>
+    /// <summary>Состояние ритуала на одном кадре (specs/player/pre-game.md, S63, T67).</summary>
     public sealed class RitualState
     {
         public RitualState(RitualPhase phase, int count, double progress01, BodyMeasures? measures, double? shoulderElevDeg, bool fullyVisible)

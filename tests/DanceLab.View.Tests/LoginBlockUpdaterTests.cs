@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -59,7 +59,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(1) Таймаут без совпадения: в ряду кнопок есть «Выбрать профиль»
-        /// (specs/player/trial-scene.md, S111, T109s; T111f4k2: TimedOut.None ведёт туда).</summary>
+        /// (specs/player/scene.md, S111, T109s; T111f4k2: TimedOut.None ведёт туда).</summary>
         [Fact]
         public void TimedOut_NoMatch_RowHasPickProfile()
         {

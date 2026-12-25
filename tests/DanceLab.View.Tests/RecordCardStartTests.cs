@@ -9,7 +9,7 @@
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Profiles;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -41,9 +41,9 @@ namespace DanceLab.View.Tests
             return result;
         }
 
-        private static TrialAttempt RowWithSeq(string seq)
+        private static AttemptRecord RowWithSeq(string seq)
         {
-            return new TrialAttempt(DateTime.UtcNow, seq, "LO", "basic", "mLO5", "title",
+            return new AttemptRecord(DateTime.UtcNow, seq, "LO", "basic", "mLO5", "title",
                 total01: 0.5, errors: 0, coverage01: 0.5, sec: 10, speed: 1.0, done: true);
         }
 

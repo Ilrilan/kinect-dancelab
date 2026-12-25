@@ -53,7 +53,7 @@ namespace DanceLab.Core.Gestures
             var gapY = dy >= 0.0 ? b.Y - a.Bottom : a.Y - b.Bottom;
 
             // Пара уже разведена: по одной из осей расстояние не меньше зазора — прямоугольники
-            // достаточно далеко друг от друга, отодвигать не нужно (specs/player/trial-gesture-menu.md).
+            // достаточно далеко друг от друга, отодвигать не нужно (specs/player/gesture-menu.md).
             if (gapX >= gap - GestureTargetsMath.Eps || gapY >= gap - GestureTargetsMath.Eps)
             {
                 return false;

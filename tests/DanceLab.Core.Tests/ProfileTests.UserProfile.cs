@@ -54,7 +54,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal(sum / 20, updated.Reference.HeightM, 10);
         }
 
-        /// <summary>TutorialDoneUtc: Create даёт null, Restore читает дату, все With-методы переносят значение, WithTutorialDone ставит дату, не трогая LastUsedUtc, имя и цвет (specs/player/trial-gesture-menu.md, S80, T75).</summary>
+        /// <summary>TutorialDoneUtc: Create даёт null, Restore читает дату, все With-методы переносят значение, WithTutorialDone ставит дату, не трогая LastUsedUtc, имя и цвет (specs/player/gesture-menu.md, S80, T75).</summary>
         [Fact]
         public void TutorialDonePropagatesAndWithTutorialDoneSets()
         {

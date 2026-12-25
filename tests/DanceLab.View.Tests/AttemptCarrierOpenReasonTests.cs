@@ -1,4 +1,4 @@
-// B7e (изменение автомата, specs/player/trial-architecture-change.md; долг доказательства A3):
+// B7e (изменение автомата, specs/player/architecture-change.md; долг доказательства A3):
 // безоконная проверка причин пауз при открытии носителя. Фича попытки, владелец флага паузы,
 // пишет в журнал явную причину, когда значение меняется: «смена ракурса» (носитель открылся после
 // смены ракурса, ResumeOrHold) и «носитель открыт» (носитель открылся в ожидании начальной позы
@@ -9,7 +9,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

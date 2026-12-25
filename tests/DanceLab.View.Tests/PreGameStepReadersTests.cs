@@ -1,5 +1,5 @@
 // T111f4b: безоконная проверка реестра читателей шага экрана до игры (specs/player/
-// trial-pregame-states.md, «Механизм» п.1): экран без шагов и повторная регистрация —
+// pregame-states.md, «Механизм» п.1): экран без шагов и повторная регистрация —
 // ошибки; читателя нет — пустой шаг; читатель вернул шаг не из экрана — ошибка чтения
 // (видна при первой команде, а не тихим переходом на строку экрана); известный шаг
 // читается, Screens перечисляет экраны с читателями.
@@ -7,7 +7,7 @@
 using System;
 using System.Linq;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

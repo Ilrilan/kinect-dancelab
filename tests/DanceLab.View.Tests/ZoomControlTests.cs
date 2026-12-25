@@ -1,5 +1,5 @@
 // T111f8m: безоконные проверки подвида ползунка кадра ZoomControl
-// (specs/player/trial-architecture.md, задача T111f8 «Размеры файлов»): построение
+// (specs/player/architecture.md, задача T111f8 «Размеры файлов»): построение
 // даёт ползунок 1..3 и значение; SetZoom пишет подпись и не поднимает событие
 // (защита от повторной записи); смена ползунка рукой поднимает ZoomSelected.
 // Поток STA (StaRunner), окно не создаётся — как в PauseCameraScreensTests.
@@ -7,7 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

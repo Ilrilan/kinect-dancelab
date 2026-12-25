@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Разворот направления взгляда по треку, кадр за кадром (specs/player/trial.md, S39).</summary>
+    /// <summary>Разворот направления взгляда по треку, кадр за кадром (specs/player/player.md, S39).</summary>
     public class HeadingUnwrapperTests
     {
         [Fact]

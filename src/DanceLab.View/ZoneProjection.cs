@@ -4,7 +4,7 @@ namespace DanceLab.View
 {
     /// <summary>
     /// Общие для трёх частей игровой области масштаб и пол плюс положение игрока и корень
-    /// эталона (specs/player/trial-duel.md, раздел Contract 2, S5): масштаб и линия пола
+    /// эталона (specs/player/duel.md, раздел Contract 2, S5): масштаб и линия пола
     /// считает следящий кадр центра (SceneFollower), положение игрока сглаженное по
     /// горизонтали и текущее по глубине, корень эталона — те же оси, метры.
     /// </summary>
@@ -41,7 +41,7 @@ namespace DanceLab.View
     }
 
     /// <summary>
-    /// Математика зоны игрока (specs/player/trial-duel.md, раздел Contract 2, S5), чистая,
+    /// Математика зоны игрока (specs/player/duel.md, раздел Contract 2, S5), чистая,
     /// без WPF-типов. AxisCenterX даёт экранную ось середины холста зоны (аргумент
     /// centerScreenX у SetStaticView), ZoneScale — масштаб зоны под строку имени.
     /// Знак и перспектива — как у холста сцены: GhostCanvas.Project при азимуте 0 даёт

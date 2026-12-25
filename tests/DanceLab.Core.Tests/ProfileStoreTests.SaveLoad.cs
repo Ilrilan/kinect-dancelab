@@ -6,7 +6,7 @@ using static DanceLab.Core.Tests.ProfileStoreHelpers;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Хранилище профилей (specs/player/trial-pre-game.md, S68, T67): круг Save → Load, повреждённые файлы, пропуск версий и полей, временный файл, ProfileStoreState.</summary>
+    /// <summary>Хранилище профилей (specs/player/pre-game.md, S68, T67): круг Save → Load, повреждённые файлы, пропуск версий и полей, временный файл, ProfileStoreState.</summary>
     public partial class ProfileStoreTests
     {
 

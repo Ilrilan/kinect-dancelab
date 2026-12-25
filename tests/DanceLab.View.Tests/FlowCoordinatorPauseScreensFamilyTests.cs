@@ -1,4 +1,4 @@
-// Изменение specs/player/trial-architecture-change.md, этап B, задачи B5 и B6 (экраны
+// Изменение specs/player/architecture-change.md, этап B, задачи B5 и B6 (экраны
 // ракурсов паузы, выход из попытки): безоконная проверка координатора на настоящей таблице
 // с настоящими FlowGuards, FlowActions и журналом (образец
 // FlowCoordinatorPlayPauseFamilyTests.cs): варианты строк экранов паузы выбираются
@@ -14,7 +14,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using DanceLab.Core.Flow;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

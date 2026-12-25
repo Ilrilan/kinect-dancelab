@@ -7,7 +7,7 @@ using static DanceLab.Core.Tests.PlayerSlotsTestsHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Тесты раскладки тел по двум местам (specs/player/trial-duel.md, Contract 1, S4, S8):
+    /// Тесты раскладки тел по двум местам (specs/player/duel.md, Contract 1, S4, S8):
     /// крепление занятых мест за идентификаторами тел, разбор свободных тел по сторонам,
     /// выбор двух ближайших по Z при двух пустых местах, время потери места, дубли идентификаторов.
     /// Ожидания буквальные.

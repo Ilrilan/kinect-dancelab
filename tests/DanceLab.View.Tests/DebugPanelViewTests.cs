@@ -1,4 +1,4 @@
-// T111f8vw4: безоконные проверки подвида отладочной панели (B7b, specs/player/trial.md,
+// T111f8vw4: безоконные проверки подвида отладочной панели (B7b, specs/player/player.md,
 // S12-S24, S50): построение элементов, наполнение селекторов, стартовые --zoom/--speed,
 // тёмные стили окна и порядок сборки bar/controls/bars. Поток STA (StaRunner), окно
 // не создаётся — как в PausePillViewTests.
@@ -7,7 +7,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

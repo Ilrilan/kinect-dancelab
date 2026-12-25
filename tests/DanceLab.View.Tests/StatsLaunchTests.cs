@@ -4,7 +4,7 @@
 // Без окна.
 using System;
 using System.IO;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

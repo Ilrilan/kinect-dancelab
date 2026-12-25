@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Profiles
 {
     /// <summary>
-    /// Профиль танцора: имя, цвет и история мерок (specs/player/trial-pre-game.md, S60-S62, T67).
+    /// Профиль танцора: имя, цвет и история мерок (specs/player/pre-game.md, S60-S62, T67).
     /// Неизменяемый: правки возвращают копию с заменённым полем.
     /// </summary>
     public sealed class UserProfile
@@ -23,7 +23,7 @@ namespace DanceLab.Core.Profiles
 
         public DateTime LastUsedUtc { get; }
 
-        /// <summary>Обучение жестам пройдено (specs/player/trial-gesture-menu.md, S80, T75); null: не пройдено.</summary>
+        /// <summary>Обучение жестам пройдено (specs/player/gesture-menu.md, S80, T75); null: не пройдено.</summary>
         public DateTime? TutorialDoneUtc { get; }
 
         /// <summary>История мерок, не старше MaxVersions последних.</summary>
@@ -60,7 +60,7 @@ namespace DanceLab.Core.Profiles
 
         /// <summary>
         /// Профиль из файла: прежний id и история (копируется), Reference считается по валидным
-        /// версиям, как в WithVersion (specs/player/trial-pre-game.md, S68, T67).
+        /// версиям, как в WithVersion (specs/player/pre-game.md, S68, T67).
         /// </summary>
         public static UserProfile Restore(string id, string name, string colorHex, DateTime createdUtc, DateTime lastUsedUtc, IReadOnlyList<BodyMeasures> versions, DateTime? tutorialDoneUtc = null)
         {
@@ -127,7 +127,7 @@ namespace DanceLab.Core.Profiles
             return new UserProfile(Id, Name, ColorHex, CreatedUtc, LastUsedUtc, next.ToArray(), ReferenceOf(next), TutorialDoneUtc);
         }
 
-        /// <summary>Копия профиля с TutorialDoneUtc = utc (Unspecified приводится к UTC), остальное без изменений (specs/player/trial-gesture-menu.md, S80, T75).</summary>
+        /// <summary>Копия профиля с TutorialDoneUtc = utc (Unspecified приводится к UTC), остальное без изменений (specs/player/gesture-menu.md, S80, T75).</summary>
         public UserProfile WithTutorialDone(DateTime utc)
         {
             var done = utc.Kind == DateTimeKind.Unspecified

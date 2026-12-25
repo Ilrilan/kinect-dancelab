@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>DanceLab.Player</RootNamespace>
+    <AssemblyName>player</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DanceLab.Capture\DanceLab.Capture.csproj" />
+    <ProjectReference Include="..\..\src\DanceLab.Capture.Kinect\DanceLab.Capture.Kinect.csproj" />
+    <ProjectReference Include="..\..\src\DanceLab.Capture.Nuitrack\DanceLab.Capture.Nuitrack.csproj" />
+    <ProjectReference Include="..\..\src\DanceLab.Core\DanceLab.Core.csproj" />
+    <ProjectReference Include="..\..\src\DanceLab.View\DanceLab.View.csproj" />
+    <ProjectReference Include="..\..\src\DanceLab.Voice\DanceLab.Voice.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Speech" />
+  </ItemGroup>
+</Project>

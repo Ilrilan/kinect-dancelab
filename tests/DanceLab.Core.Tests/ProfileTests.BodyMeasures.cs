@@ -7,7 +7,7 @@ using static DanceLab.Core.Tests.ProfileTestsHelpers;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Мерки тела, узнавание и профиль (specs/player/trial-pre-game.md, S60-S62, T67): формулы мерок, медиана, среднее, история версий, сходство и выбор профиля.</summary>
+    /// <summary>Мерки тела, узнавание и профиль (specs/player/pre-game.md, S60-S62, T67): формулы мерок, медиана, среднее, история версий, сходство и выбор профиля.</summary>
     public partial class ProfileTests
     {
         private static ReconstructedJoint J(string name, double x, double y, double z)

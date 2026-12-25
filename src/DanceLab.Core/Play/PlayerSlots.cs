@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DanceLab.Core.Play
 {
-    /// <summary>Сторона игрового места (specs/player/trial-duel.md, раздел Contract 1): левое или правое.</summary>
+    /// <summary>Сторона игрового места (specs/player/duel.md, раздел Contract 1): левое или правое.</summary>
     public enum PlayerSide
     {
         /// <summary>Левое место: зона слева на экране.</summary>
@@ -13,7 +13,7 @@ namespace DanceLab.Core.Play
         Right,
     }
 
-    /// <summary>Тело кадра (specs/player/trial-duel.md, раздел Contract 1): человек с постоянным идентификатором трекера.</summary>
+    /// <summary>Тело кадра (specs/player/duel.md, раздел Contract 1): человек с постоянным идентификатором трекера.</summary>
     public sealed class BodySpot
     {
         public BodySpot(int id, double x, double z)
@@ -33,7 +33,7 @@ namespace DanceLab.Core.Play
         public double Z { get; }
     }
 
-    /// <summary>Состояние одного места после кадра (specs/player/trial-duel.md, раздел Contract 1).</summary>
+    /// <summary>Состояние одного места после кадра (specs/player/duel.md, раздел Contract 1).</summary>
     public sealed class SlotView
     {
         /// <summary>Пустое место: тела нет, координаты NaN.</summary>
@@ -71,7 +71,7 @@ namespace DanceLab.Core.Play
     }
 
     /// <summary>
-    /// Раскладка тел кадра по двум местам — левому и правому (specs/player/trial-duel.md,
+    /// Раскладка тел кадра по двум местам — левому и правому (specs/player/duel.md,
     /// раздел Contract 1, «Крепление игроков за местами», вариант A). Места закреплены
     /// за идентификаторами тел: занятое место держит тело своего идентификатора, каким бы
     /// ни стало его положение; пустое место берёт свободное тело своей стороны; когда оба

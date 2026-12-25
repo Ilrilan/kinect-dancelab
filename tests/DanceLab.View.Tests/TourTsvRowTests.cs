@@ -1,11 +1,11 @@
-// T111f8sl17: тесты строки числового отчёта тура (PlayerTrial.TourTsvRow).
+// T111f8sl17: тесты строки числового отчёта тура (DanceLab.Player.TourTsvRow).
 // Без окна: WPF-элементы создаются на STA-потоке (StaRunner), носитель и эталон пустые.
 
 using System.Collections.Generic;
 using System.Globalization;
 using System.Windows.Controls;
 using DanceLab.View;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

@@ -4,8 +4,8 @@ using System.IO;
 namespace DanceLab.Core.Scene
 {
     /// <summary>
-    /// Хранилище сцены scene.json (specs/player/trial-scene.md, Contract, S110;
-    /// trial-scene-change.md, Contract, S129), по образцу ProfileStore.
+    /// Хранилище сцены scene.json (specs/player/scene.md, Contract, S110;
+    /// scene-change.md, Contract, S129), по образцу ProfileStore.
     /// Load при любой неудаче (нет файла, ошибка чтения, повреждённый JSON, нет formatVersion,
     /// другая formatVersion, неверные типы) даёт Empty. Файл версии 1 читается без экрана и
     /// ошибки проверки (Screen null, CheckErrorM NaN, CalibratedUtc и CheckedUtc null —

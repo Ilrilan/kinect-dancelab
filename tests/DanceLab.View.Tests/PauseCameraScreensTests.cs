@@ -1,5 +1,5 @@
 // T111f8j: безоконные проверки подвида экранов ракурсов паузы PauseCameraScreens
-// (specs/player/trial-architecture.md, T111f8 «Размеры файлов»): построение и добавление
+// (specs/player/architecture.md, T111f8 «Размеры файлов»): построение и добавление
 // двух экранов в слой (Attach, поверх меню паузы), операции Open, CloseViewsToCamera,
 // OpenViews, Close, связь с хозяином — действия «скрыть меню паузы», «вернуть меню»,
 // «обновить таблетку», листание страниц и угловая кнопка «Ракурсы ›» (S146, S148, S149).
@@ -8,7 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests

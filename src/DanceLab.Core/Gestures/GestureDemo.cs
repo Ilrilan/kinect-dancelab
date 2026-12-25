@@ -6,9 +6,9 @@ using DanceLab.Core.Scene;
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Синтетический человек без сенсора (specs/player/trial-gesture-menu.md, T74): скелет в
+    /// Синтетический человек без сенсора (specs/player/gesture-menu.md, T74): скелет в
     /// пропорциях демо-человека ритуала, все суставы на расстоянии DepthM от сенсора. PointAt
-    /// строит правую руку лучом указания (specs/player/trial-scene-change.md, S127) из точки
+    /// строит правую руку лучом указания (specs/player/scene-change.md, S127) из точки
     /// глаз через кончик кисти в точку экрана демо-сцены. Публичная поверхность прежняя,
     /// реализация разнесена по сущностям (T111f8sb7): стойка — DemoStance, показ рукой —
     /// DemoPointing, кивки и покачивания — DemoHeadMotions.
@@ -26,7 +26,7 @@ namespace DanceLab.Core.Gestures
         private static readonly string[] LeftLegJoints = { "KneeLeft", "AnkleLeft", "FootLeft" };
 
         /// <summary>
-        /// Демо-сцена (specs/player/trial-scene.md, «Ядро: луч руки и курсор по сцене»): экран
+        /// Демо-сцена (specs/player/scene.md, «Ядро: луч руки и курсор по сцене»): экран
         /// 65 дюймов 16:9, центр (0; 1,2; −2,5) — в DepthM метрах перед демо-человеком,
         /// азимут и наклон нулевые.
         /// </summary>
@@ -39,7 +39,7 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Точка глаз демо-человека в стойке (specs/player/trial-scene-change.md, S127):
+        /// Точка глаз демо-человека в стойке (specs/player/scene-change.md, S127):
         /// PointingRay.Eye по голове, правому плечу и кончику кисти опущенной правой руки.
         /// </summary>
         public static Vec3 Eye()
@@ -48,7 +48,7 @@ namespace DanceLab.Core.Gestures
         }
 
         /// <summary>
-        /// Правая рука демо-человека направлена лучом указания (specs/player/trial-scene-change.md,
+        /// Правая рука демо-человека направлена лучом указания (specs/player/scene-change.md,
         /// S127) из точки глаз через кончик кисти в точку экрана демо-сцены, соответствующую
         /// точке (x, y) окна шириной width и высотой height, пиксели. shiftXM сдвигает все
         /// суставы по X на это число метров: игрок стоит не в демо-точке, а луч указания всё

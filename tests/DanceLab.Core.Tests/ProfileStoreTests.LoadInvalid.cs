@@ -8,7 +8,7 @@ namespace DanceLab.Core.Tests
     public partial class ProfileStoreTests
     {
 
-        /// <summary>tutorialDoneUtc: поле отсутствует или null — не пройдено (null), не дата или число — весь файл Empty (specs/player/trial-gesture-menu.md, S80, T75).</summary>
+        /// <summary>tutorialDoneUtc: поле отсутствует или null — не пройдено (null), не дата или число — весь файл Empty (specs/player/gesture-menu.md, S80, T75).</summary>
         [Fact]
         public void Load_TutorialDoneUtc_MissingNullAndBadTypes()
         {

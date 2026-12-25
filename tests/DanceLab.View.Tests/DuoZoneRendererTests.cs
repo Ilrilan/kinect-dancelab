@@ -10,7 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Play;
-using PlayerTrial;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -138,8 +138,8 @@ namespace DanceLab.View.Tests
                 h.ArrangeCanvases();
                 h.LeftPlayer.Name = "Аня";
                 h.LeftPlayer.LastFrame = Frame(1.0);
-                h.LeftPlayer.LastComparison = new TrialComparison(new double[CanonicalFrame.BoneCount], 0.1, 1.0);
-                h.LeftPlayer.LastScore = new TrialScore(0.43, 0.5, 0, 1.0, 0.0);
+                h.LeftPlayer.LastComparison = new AttemptComparison(new double[CanonicalFrame.BoneCount], 0.1, 1.0);
+                h.LeftPlayer.LastScore = new AttemptScore(0.43, 0.5, 0, 1.0, 0.0);
                 h.RightPlayer.Name = "Михаил";
                 h.RightPlayer.LastFrame = Frame(1.0);
 

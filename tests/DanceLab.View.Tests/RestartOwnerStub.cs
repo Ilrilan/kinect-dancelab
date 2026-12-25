@@ -1,11 +1,11 @@
-// T111f8x2 (T111f8, specs/player/trial-architecture.md): записывающая заглушка владельца
+// T111f8x2 (T111f8, specs/player/architecture.md): записывающая заглушка владельца
 // IRestartOwner для безоконных фактов AttemptRestart — по строке на член контракта.
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using DanceLab.Core.Canonical;
-using PlayerTrial;
+using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {
@@ -32,7 +32,7 @@ namespace DanceLab.View.Tests
         public CanonicalTrack? Track { get; set; }
         public string Seq { get; } = "seq";
         public string? Regress { get; set; }
-        public TrialParams TrialParams { get; } = new TrialParams();
+        public ScoringParams AttemptParams { get; } = new ScoringParams();
         public bool StartGateWantedValue { get; set; } // имя с Value: в контракте есть метод StartGateWanted()
         public CountingClock Clock { get; } = new CountingClock();
         public IAttemptBody SoloBody { get; } = new StubAttemptBody();
