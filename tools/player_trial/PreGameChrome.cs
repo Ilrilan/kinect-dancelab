@@ -71,7 +71,7 @@ namespace PlayerTrial
         /// <summary>Подвид рамки с полосой (T111f8l): полоса и её кнопки, ряды содержания и
         /// карточек, индикатор листания, их состояние и операции; создаётся в конструкторе,
         /// в каркас элементы добавляет Attach. Связь с видом — действия конструктора.</summary>
-        private readonly BandFrame band;
+        internal readonly BandFrame band; // internal: читатели полосы (T111f8pg5a)
 
         /// <summary>Полоса кнопок новой рамки (T110y1, «Считалка»: 0,774-0,938 H): кнопки по
         /// StripMath.Slots (подвид `BandFrame`, T111f8l); партиалы вида читают её напрямую.</summary>
@@ -109,16 +109,6 @@ namespace PlayerTrial
         /// контур будущего кольца: переходник к подвиду (T111f8pg1).</summary>
         private Ellipse sceneCheckRingTrack => sceneCheckMockView.RingTrack;
 
-        /// <summary>Ступени диагонали ряда 2 (S117, T109t1). Бриф ведущего проекта называет пять
-        /// ступеней 43/50/55/65/75 в четырёх колонках и «Сохранить» в пятой: шесть целей ряда не
-        /// помещаются (зоны 0,25 H с зазором 0,10 H — Fits ложь), поэтому ступеней четыре, «75»
-        /// отложено до решения ведущего проекта (расхождение — в отчёте T109t1).</summary>
-        private static readonly double[] DiagonalSteps = { 43, 50, 55, 65 };
-
-        /// <summary>Подвид таблицы «Параметры сцены» (T111f8pg3): колонки таблицы строит
-        /// SceneParamsView; таблица остаётся полем класса и приходит подвиду параметром.</summary>
-        private readonly SceneParamsView sceneParamsView = null!;
-
         /// <summary>Подвид экрана полной настройки сцены (T111f8pg3): построение экрана,
         /// макета, колонки текста, рамки, панели места, слоя точек и кольца перенесено
         /// в SceneSetupView; здесь поле подвида и переходники с прежними именами.</summary>
@@ -152,14 +142,6 @@ namespace PlayerTrial
 
         /// <summary>Заполнение кольца удержания (S112, T110s2): переходник к подвиду (T111f8pg3).</summary>
         private Path sceneSetupRing => sceneSetupScreenView.Ring;
-
-        /// <summary>Точки калибровки в долях игровой площади в порядке показа (S112, T110s2):
-        /// центр, левая верхняя, правая верхняя, правая нижняя, левая нижняя — те же числа, что
-        /// у окна (MainWindow.SceneSetupTargets).</summary>
-        private static readonly (double U, double V)[] SceneSetupTargetFractions =
-        {
-            (0.5, 0.5), (0.15, 0.85), (0.85, 0.85), (0.85, 0.15), (0.15, 0.15)
-        };
 
         /// <summary>Панель шага места (S128, T110af3a): переходник к подвиду (T111f8pg3);
         /// в поле содержания её пересаживает RebuildSceneSetup, видимость ведёт
@@ -250,17 +232,6 @@ namespace PlayerTrial
         /// <summary>Кнопка отладки «⚙» шапки: стоит правее плашки профиля, её ширина и отступ
         /// входят в подсчёт отступа плашки от края (T109lb2). Переходник к подвиду (T111f8pg2).</summary>
         private Button headerGearButton => headerView.GearButton;
-
-        /// <summary>Ступени скорости карточки записи (S145, T109lc): ряд 1, подписи с запятой
-        /// по словарю меток (trial-labels.md раздел 1; тексты те же, что у GameChrome.SpeedSteps
-        /// игрового экрана, T109le). Значения те же, что у ступеней игрового экрана.</summary>
-        private static readonly (string Text, double Speed)[] RecordSpeedSteps =
-        {
-            ("0,5×", 0.5),
-            ("1×", 1.0),
-            ("1,5×", 1.5),
-            ("2×", 2.0),
-        };
 
         /// <summary>Текущий экран из последнего Show (S64, T72a): нужен тику окна.</summary>
         public PreGameScreen CurrentScreen { get; private set; } = PreGameScreen.Login;
@@ -362,20 +333,6 @@ namespace PlayerTrial
         /// <summary>Имя профиля перезаписи для заголовка входа (S67); пусто, если профиль не найден.</summary>
         private string remeasureName = string.Empty;
 
-        /// <summary>Палитра цветов профиля (S67, T71).</summary>
-        internal static readonly string[] ProfilePalette = { "#7FD3FF", "#FFC24A", "#9BDA8A", "#F28BB4", "#C6A9F5", "#F2F3F5" }; // internal: ProfileScreens (T111f8pr5)
-
-        /// <summary>Карточка библиотеки — связка (T95, раздел 5): записи одного стиля, класса и номера
-        /// типа; Takes отсортированы CompareTakes — с видео сначала, затем по номеру танцора, затем по имени.</summary>
-        private sealed class RecordCard
-        {
-            public string GenreCode = string.Empty;
-            public bool Full;
-            public bool Advanced;
-            public string TypeNo = string.Empty;
-            public List<RecordEntry> Takes = new List<RecordEntry>();
-        }
-
         /// <summary>«Назад» с карточки записи (S66, T69).</summary>
         public event Action? LibraryRequested;
 
@@ -440,10 +397,6 @@ namespace PlayerTrial
         /// <summary>Подпись оставшихся шагов обучения (S157, T157): переходник к подвиду (T111f8pg1).</summary>
         private TextBlock tutorialStepsLeft => tutorialView.StepsLeft;
 
-        /// <summary>Промежуток панель наставника → колонка текста шага, доля H (T110y3e):
-        /// числа шага кивка из снимка tutorial-nod не меняются (586 − 478 ≈ 108 px при 713).</summary>
-        private const double TutorialColumnGapFrac = 0.15;
-
         /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): переходник к подвиду (T111f8pg1).</summary>
         private TextBlock tutorialHoldText => tutorialView.HoldText;
 
@@ -458,9 +411,6 @@ namespace PlayerTrial
 
         /// <summary>Текст состояния голоса рядом с кнопкой: причина, последняя фраза или «слушаю». Переходник к подвиду (T111f8pg2).</summary>
         private TextBlock voiceText => headerView.VoiceText;
-
-        /// <summary>Полоса уровня звука 60 на 4 под текстом (S88). Переходник к подвиду (T111f8pg2).</summary>
-        private Border voiceLevelTrack => headerView.VoiceLevelTrack;
 
         /// <summary>Заполнение полосы уровня звука: переходник к подвиду (T111f8pg2).</summary>
         private Border voiceLevelFill => headerView.VoiceLevelFill;
@@ -489,13 +439,6 @@ namespace PlayerTrial
 
         /// <summary>Подсказка «Параметров сцены» без сцены в строке состояния (S121, T110b).</summary>
         internal const string SceneParamsEmptyHint = "Кивните: настроить сцену";
-
-        /// <summary>Кнопка полосы по надписи из последнего SetBand; нет — null (T110y3b):
-        /// свойства кнопок экранов сцены для проверок регрессии (подвид `BandFrame`, T111f8l).</summary>
-        private Button? FindBandButton(string title)
-        {
-            return band.FindBandButton(title);
-        }
 
         /// <summary>Текст строки подсказки внизу рамки (T110y3f): то, что видно игроку после
         /// подстановки подсказки жестов; для безоконных проверок шагов полной настройки.</summary>
@@ -550,7 +493,7 @@ namespace PlayerTrial
             // «Параметры сцены» (S117, T109t1): подвид SceneParamsView строит колонки таблицы
             // (T111f8pg3); таблица остаётся полем класса, поля и пересадку в поле содержания
             // ведёт RebuildSceneParams (T110y3b)
-            sceneParamsView = new SceneParamsView(sceneParamsTable);
+            new SceneParamsView(sceneParamsTable); // колонки таблицы строит конструктор подвида; мёртвое поле sceneParamsView снято (T111f8pg5a)
 
             // полная настройка сцены (S112, S113, T110s2): подвид SceneSetupView строит экран,
             // макет, колонку текста, рамку, панель места, слой точек и кольцо (T111f8pg3);
@@ -667,81 +610,6 @@ namespace PlayerTrial
         /// карточки и таблицы; в прежней рамке скрыта.</summary>
         public Panel ContentPanel => contentPanel;
 
-        /// <summary>
-        /// Переключает признак рамки с полосой (T110y1, «Считалка» редакции 3): истина на
-        /// экранах с жестами, ложь на входе (S142). Строки 733/33/8/164/62 строит конструктор —
-        /// прежней сетки «ряд 1 / ряд 2» больше нет (T110y3c); при уходе с рамки содержание
-        /// и полоса чистятся, строка подсказки сбрасывается. (подвид `BandFrame`, T111f8l)
-        /// </summary>
-        private void UseBandFrame(bool on)
-        {
-            band.UseBandFrame(on);
-        }
-
-        /// <summary>Точные размеры новой рамки от игровой площади (T110y1): строки 0,733/0,033/
-        /// 0,008/0,164/0,062 H (пустая полоса — строка 3 свёрнута, поле содержания до строки
-        /// подсказки), шапка 0,154 H, поле содержания 0,579 H под ней, шрифт подсказки 0,023 H,
-        /// геометрия кнопок полосы и индикатора листания. (подвид `BandFrame`, T111f8l)</summary>
-        private void ApplyBandFrameMetrics()
-        {
-            band.ApplyBandFrameMetrics();
-        }
-
-        /// <summary>
-        /// Полоса кнопок (T110y1, контракт «Окно»): слоты по StripMath.Slots(count, W, H, paged),
-        /// кнопки вид вида MakeTargetButton; пустая надпись кнопку не создаёт, целей-кнопок полоса
-        /// помечает Tag «band-target», прочие — «no-gesture». Полоса без кнопок не рисуется.
-        /// (подвид `BandFrame`, T111f8l)
-        /// </summary>
-        internal void SetBand(bool paged, params BandItem[] items) // internal: ProfileScreens (T111f8pr5)
-        {
-            band.SetBand(paged, items);
-        }
-
-        /// <summary>Полоса из готовых кнопок (T110y3a, обучение): «Пропустить» и «Нажмите
-        /// жестом» уже построены в конструкторе и держатся ссылками окна и проверками жестов,
-        /// поэтому их нельзя пересоздавать, как делает SetBand; размещение тех же кнопок по
-        /// слотам StripMath.Slots ведёт этот метод — та же полоса, без пересоздания.
-        /// (подвид `BandFrame`, T111f8l)</summary>
-        private void SetBandButtons(params Button[] buttons)
-        {
-            band.SetBandButtons(buttons);
-        }
-
-        /// <summary>Ряд карточек в поле содержания (T110y3a, «Записи», «История», «Что
-        /// потренировать»): слоты StripMath.Row(5, W, H, paged), верх ряда 0,295 H и высота
-        /// 0,308 H по «Считалке»; paged — страницы по пять с листанием у края (поля 0,113 H
-        /// под индикатор), одной странице хватает полей 0,062 H. Поле содержания стоит в
-        /// строке 0: с полосой его верх 0,154 H, без полосы — 0, поэтому вертикальный отступ
-        /// карточки в поле различается. Геометрию при смене размера ведёт
-        /// UpdateCardsRowGeometry. (подвид `BandFrame`, T111f8l)</summary>
-        internal void PlaceCardsRow(IReadOnlyList<FrameworkElement> cards, bool paged) // internal: ProfileScreens (T111f8pr5)
-        {
-            band.PlaceCardsRow(cards, paged);
-        }
-
-        /// <summary>
-        /// Ряд целей в поле содержания над карточкой записи (S145, T110y2): слоты
-        /// StripMath.Row(5, W, H, false); кнопка ряда высотой 0,164 H (не высота карточки ряда),
-        /// по центру вертикали ряда карточек (0,295-0,603 H); Tag «band-target», пустая надпись
-        /// слот пропускает; подпись-не-цель (View без действия) стоит в своём слоте.
-        /// (подвид `BandFrame`, T111f8l)
-        /// </summary>
-        private void SetContentRow(params BandItem[] items)
-        {
-            band.SetContentRow(items);
-        }
-
-        /// <summary>Раскладка ряда содержания (S145, T110y2; правка T110y2f — ряд над карточкой):
-        /// слоты StripMath.Row(5), ширины и X от слота, высота 0,164 H; верх зоны жеста ряда
-        /// (0,25 H по центру кнопки) — верх ряда карточек по «Считалке» 0,295 H, поэтому верх
-        /// кнопок 0,338 H, низ 0,502 H (0,184 H внутри поля содержания 0,154-0,733 H). Зовут
-        /// SetContentRow и ApplyBandFrameMetrics. (подвид `BandFrame`, T111f8l)</summary>
-        private void PlaceContentRowItems()
-        {
-            band.PlaceContentRowItems();
-        }
-
         /// <summary>Индикатор листания у края (T110y1, S149): «›» показывается, когда есть
         /// следующая страница, «‹» — когда есть предыдущая; кольца заполняются по прогрессу
         /// 0..1. Показ в новой рамке на листаемом экране: с видимой полосой (T110y2) и на
@@ -763,23 +631,13 @@ namespace PlayerTrial
             band.RefreshBandFrame();
         }
 
-        /// <summary>Размер площади для расчётов рамки (T110y3d): родитель корня — игровая
-        /// площадь (shell у окна); после показа свёрнутого корня ActualHeight корня может
-        /// остаться от прежнего размера окна, а событие SizeChanged у свёрнутого корня не
-        /// приходит. Корень вне дерева — размеры самого корня (безоконные проверки).
-        /// (подвид `BandFrame`, T111f8l)</summary>
-        private Size FrameAreaSize()
-        {
-            return band.FrameAreaSize();
-        }
-
         /// <summary>Размеры по окну: плашки шапки не ниже 0,05 H (растут, если содержимое
         /// выше, T109lm), шрифты экранов сцены и входа; в рамке строки, шапка и полоса
         /// ведутся ApplyBandFrameMetrics. Сдвиг плашек от краёв ведёт UpdatePlateOffsets
         /// (T109lb2).</summary>
         private void UpdateGridMetrics()
         {
-            var area = FrameAreaSize(); // от площади: ActualHeight корня может остаться прежним (T110y3d)
+            var area = band.FrameAreaSize(); // от площади: ActualHeight корня может остаться прежним (T110y3d)
             var height = area.Height;
             var width = area.Width;
             if (height <= 0 || width <= 0)
@@ -793,7 +651,7 @@ namespace PlayerTrial
             UpdatePlateOffsets();
             if (bandFrame)
             {
-                ApplyBandFrameMetrics(); // строки рамки, шапка 0,154 H, полоса и индикатор (T110y1)
+                band.ApplyBandFrameMetrics(); // строки рамки, шапка 0,154 H, полоса и индикатор (T110y1)
             }
 
             // подсказка входа стоит под заголовками блока с промежутком не меньше 0,012 высоты
@@ -856,23 +714,6 @@ namespace PlayerTrial
                 sceneCheckHint.FontSize = sceneCheckHintPx;
                 sceneCheckCounter.FontSize = sceneCheckInfoPx;
                 sceneCheckResult.FontSize = sceneCheckInfoPx;
-            }
-        }
-
-        /// <summary>Шрифт всем текстам поддерева (T109t4): обновление таблицы параметров на
-        /// месте при смене размера окна.</summary>
-        private static void ApplyTableFonts(DependencyObject node, double size)
-        {
-            var count = VisualTreeHelper.GetChildrenCount(node);
-            for (var i = 0; i < count; i++)
-            {
-                var child = VisualTreeHelper.GetChild(node, i);
-                if (child is TextBlock block)
-                {
-                    block.FontSize = size;
-                }
-
-                ApplyTableFonts(child, size);
             }
         }
 

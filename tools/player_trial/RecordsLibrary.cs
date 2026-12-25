@@ -2,8 +2,8 @@
 // Вынесено из PreGameChrome.Styles.cs (T111f8pgy1, specs/player/trial-architecture.md): перенос
 // методов, свойств с телами и полей группы «библиотека записей», тела без изменения кода.
 // Операции окна (экран, страница карточек, перестройки) приходят поверхностью IRecordsLibraryHost,
-// которую PreGameChrome реализует явно; BuildCards осталась в классе: карточка RecordCard приватно
-// вложена в PreGameChrome.cs, перевод групп в неё делает обёртка в части Styles.
+// которую PreGameChrome реализует явно; BuildCards осталась в классе: карточка RecordCard —
+// внутренний тип этого файла (T111f8pg5a), перевод групп в неё делает обёртка в части Styles.
 
 using System;
 using System.Collections.Generic;
@@ -42,7 +42,7 @@ namespace PlayerTrial
         private readonly IRecordsLibraryHost host;
 
         /// <summary>Счётчик карточек вкладки класса (T111f8pgy1): обёртка BuildCards осталась
-        /// в PreGameChrome, карточка RecordCard приватно вложена в окно.</summary>
+        /// в PreGameChrome, карточка RecordCard — внутренний тип RecordsLibrary.cs (T111f8pg5a).</summary>
         private readonly Func<string, bool, bool, int> buildCardsCount;
 
         /// <summary>Группировка записей в карточки стиля (T111f8sl9): связки по номеру типа,
@@ -160,5 +160,17 @@ namespace PlayerTrial
         internal RecordCardsBuilder RecordCards => recordCards;
         /// <summary>Оформление карточки записи — читает окно (MakeRecordsCard).</summary>
         internal RecordsCardFactory RecordsCard => recordsCard;
+    }
+
+    /// <summary>Карточка библиотеки — связка (T95, раздел 5): записи одного стиля, класса и номера
+    /// типа; Takes отсортированы CompareTakes — с видео сначала, затем по номеру танцора, затем по имени.
+    /// Перенесена из вложенного типа PreGameChrome (T111f8pg5a) как внутренний тип верхнего уровня.</summary>
+    internal sealed class RecordCard
+    {
+        public string GenreCode = string.Empty;
+        public bool Full;
+        public bool Advanced;
+        public string TypeNo = string.Empty;
+        public List<RecordEntry> Takes = new List<RecordEntry>();
     }
 }

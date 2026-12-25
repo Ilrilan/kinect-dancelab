@@ -139,7 +139,7 @@ namespace PlayerTrial
             var page = StylesGridModel.Items(stylesPage, StylesPerPage, genreCode);
             styleButtonTitles.AddRange(page.Titles);
             selectedStyleButtonTitle = page.SelectedTitle;
-            SetBand(true, page.Items.ToArray());
+            band.SetBand(true, page.Items.ToArray());
             // индикатор (S149): «›» — есть следующая страница, «‹» — есть предыдущая;
             // прогресс колец ведёт окно листанием у края
             SetPageIndicator(stylesPage < pageCount - 1, stylesPage > 0, 0.0, 0.0);
@@ -162,7 +162,7 @@ namespace PlayerTrial
             var basicCards = BuildCards(genreCode, false, false);
             var advancedCards = BuildCards(genreCode, true, false);
             var fullCards = BuildCards(genreCode, false, true);
-            SetBand(false, RecordTabsBuilder.Build(basicCards.Count, advancedCards.Count, fullCards.Count, classAdvanced, classFull).ToArray());
+            band.SetBand(false, RecordTabsBuilder.Build(basicCards.Count, advancedCards.Count, fullCards.Count, classAdvanced, classFull).ToArray());
 
             // карточки выбранного класса (S144): страницами по пять в поле содержания,
             // память: эталоны вне страницы освобождаются
@@ -190,7 +190,7 @@ namespace PlayerTrial
                 }
             }
 
-            PlaceCardsRow(cards, paged: pageCount > 1);
+            band.PlaceCardsRow(cards, paged: pageCount > 1);
             SetPageIndicator(recordsPage < pageCount - 1, recordsPage > 0, 0.0, 0.0);
             foreach (var entry in records)
             {

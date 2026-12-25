@@ -99,7 +99,7 @@ namespace PlayerTrial
                 count => new BandItem(count == 1 ? "Один ракурс" : "Два ракурса",
                     CommandKind.Press, Targets.ViewsCount(count), shownViewCount == count),
                 () => new BandItem("Второй ›", CommandKind.Press, Targets.CameraSecondRow));
-            SetBand(false, items.ToArray());
+            band.SetBand(false, items.ToArray());
         }
         /// <summary>
         /// Полоса экрана положений (S146, T109lc; T109zc2; рамка редакции 3, T110y2): строит
@@ -135,7 +135,7 @@ namespace PlayerTrial
                     selected),
                 () => new BandItem("Ракурсы ›", CommandKind.Press, Targets.CameraViews),
                 () => new BandItem("Основной ›", CommandKind.Press, Targets.CameraMain));
-            SetBand(CountCameraPages() > 1, pageItems.ToArray());
+            band.SetBand(CountCameraPages() > 1, pageItems.ToArray());
             // индикатор (S149, T110y2): «Ракурс» ходит страницами по пять
             SetPageIndicator(cameraPage < CountCameraPages() - 1, cameraPage > 0, 0.0, 0.0);
             foreach (var button in bandButtons)

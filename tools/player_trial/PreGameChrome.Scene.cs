@@ -95,7 +95,7 @@ namespace PlayerTrial
             // строки 0 — экран отступает на шапку 0,154 H, подсказка вращения остаётся в левом
             // верхнем углу поля содержания (T110y3b)
             scene3dScreen.Margin = new Thickness(0, 0.154 * LayoutHeight, 0, 0);
-            SetBand(false);
+            band.SetBand(false);
             scene3dCanvas.SetAxonScene(
                 sceneData.Screen, sceneData.Floor, sceneData.PlayerStart, sceneData.FacingDeg, sceneData.Sensors);
             scene3dCaption.Visibility = sceneData.Screen == null ? Visibility.Visible : Visibility.Collapsed;

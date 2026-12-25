@@ -313,7 +313,7 @@ namespace PlayerTrial
         ProfileStoreState IProfileContentHost.ProfileState => profileState;
         string IProfileContentHost.ProfileStatusText { get => profileStatusText; set => profileStatusText = value; }
         void IProfileContentHost.SetStatusLine(string text) => SetStatusLine(text);
-        void IProfileContentHost.SetBand(bool paged, params BandItem[] items) => SetBand(paged, items);
+        void IProfileContentHost.SetBand(bool paged, params BandItem[] items) => band.SetBand(paged, items);
         double IProfileContentHost.LayoutHeight => LayoutHeight;
         TextBox? IProfileContentHost.EditorNameField => editorNameField;
         Brush IProfileContentHost.ColorBrush(string colorHex) => ColorBrush(colorHex);
@@ -335,7 +335,7 @@ namespace PlayerTrial
         string? IProfileEditorEntryHost.SelectedProfileId => selectedProfileId;
         UserProfile? IProfileEditorEntryHost.ProfileById(string id) => ProfileById(id);
         void IProfileEditorEntryHost.Show(PreGameScreen screen) => Show(screen);
-        string[] IProfileEditorEntryHost.ProfilePalette => ProfilePalette;
+        string[] IProfileEditorEntryHost.ProfilePalette => PreGameTargetTables.ProfilePalette;
         PreGameScreen IProfileEditorEntryHost.EditBack { set => profileEditor.editBack = value; }
         bool IProfileEditorEntryHost.EditBackCloses { get => profileEditor.editBackCloses; set => profileEditor.editBackCloses = value; }
         int IProfileEditorEntryHost.EditorColorIndex { set => profileEditor.editorColorIndex = value; }

@@ -33,7 +33,7 @@ namespace PlayerTrial
     {
         /// <summary>Кнопка «Настройки» главного меню (S2, T110ae3) — для проверок;
         /// меню не показано — null.</summary>
-        public Button? MenuSettingsButton => FindBandButton("Настройки");
+        public Button? MenuSettingsButton => band.FindBandButton("Настройки");
         /// <summary>Текст строки подсказки меню паузы (S148): MainWindow передаёт его в
         /// GameChrome.SetPauseMenuHint при открытии меню. Как подсказка полосы, но без
         /// «и назад»: на паузе покачивание продолжает танец (словарь
@@ -45,7 +45,7 @@ namespace PlayerTrial
         private void RebuildMenu()
         {
             contentPanel.Children.Clear();
-            SetBand(false,
+            band.SetBand(false,
                 new BandItem("Танцевать", CommandKind.Press, Targets.RecordDance), // Styles зовёт действие окна (T111f5d2m)
                 new BandItem("Обучение", CommandKind.Press, Targets.TutorialOpen),
                 new BandItem("Настройка сцены", CommandKind.Press, Targets.SceneSetupRequested), // полная настройка (S112, T109t2)

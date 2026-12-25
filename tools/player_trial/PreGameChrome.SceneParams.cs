@@ -111,7 +111,7 @@ namespace PlayerTrial
                 sceneParamsEmptyText = empty;
                 sceneParamsText = "Сцена не настроена";
                 selectedDiagonal = null;
-                SetBand(false, new BandItem("Настроить сцену", CommandKind.Press, Targets.SceneSetupRequested));
+                band.SetBand(false, new BandItem("Настроить сцену", CommandKind.Press, Targets.SceneSetupRequested));
                 sceneParamsSaveButton = null;
                 // вопроса с запасным действием нет: кивок — Confirm «Настроить сцену», его
                 // ведёт строка шага NoScene, покачивание, как прежде, выходит в меню (S121,
@@ -140,7 +140,7 @@ namespace PlayerTrial
         // BuildSceneParamsBand, SceneParamRows, MainWindow.Flow.Scene.cs и проверки регрессии ---
         private SensorHeightEditor? sensorHeightField;
         private SensorHeightEditor sensorHeight => sensorHeightField ??= new SensorHeightEditor(
-            () => sceneData, () => selectedDiagonal, BuildSceneParamsBand, FindBandButton);
+            () => sceneData, () => selectedDiagonal, BuildSceneParamsBand, band.FindBandButton);
         /// <summary>Выбранная ступень высоты сенсора, м (S133); null — не выбрана или «по сенсору».</summary>
         private double? selectedSensorHeight { set => sensorHeight.selectedSensorHeight = value; }
 
@@ -184,15 +184,15 @@ namespace PlayerTrial
             heightButtonTitles.Clear();
             sceneParamsSaveButton = null;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            var (items, heightTitles) = SceneParamsBandItems.Build(sceneParamsHeightBand, DiagonalSteps);
+            var (items, heightTitles) = SceneParamsBandItems.Build(sceneParamsHeightBand, PreGameTargetTables.DiagonalSteps);
             heightButtonTitles.AddRange(heightTitles);
-            SetBand(false, items.ToArray());
+            band.SetBand(false, items.ToArray());
             if (!sceneParamsHeightBand)
             {
                 // подписи ступеней диагонали в порядке колонок — после постройки полосы (S117, T109t1)
-                foreach (var step in DiagonalSteps)
+                foreach (var step in PreGameTargetTables.DiagonalSteps)
                 {
-                    var button = FindBandButton(step.ToString("0", inv));
+                    var button = band.FindBandButton(step.ToString("0", inv));
                     if (button != null)
                     {
                         diagonalButtons.Add(button);
@@ -201,7 +201,7 @@ namespace PlayerTrial
                 }
             }
 
-            sceneParamsSaveButton = FindBandButton("Сохранить");
+            sceneParamsSaveButton = band.FindBandButton("Сохранить");
             if (sceneParamsHeightBand)
             {
                 ApplyHeightHighlight();
@@ -231,7 +231,7 @@ namespace PlayerTrial
         /// <summary>Ступень диагонали, совпадающая с внесённой (S117, T109t1); не совпала — null.</summary>
         private static double? StepOfDiagonal(double diagonalIn)
         {
-            return SceneParamStepMath.DiagonalStepOf(diagonalIn, DiagonalSteps);
+            return SceneParamStepMath.DiagonalStepOf(diagonalIn, PreGameTargetTables.DiagonalSteps);
         }
         /// <summary>Подсветка ступени диагонали по подписи; чужие гасятся.</summary>
         private void ApplyDiagonalHighlight(string? title)
@@ -302,7 +302,7 @@ namespace PlayerTrial
             }
 
             SceneParamsFontFit.Fit(sceneParamsTable, sceneParamsFontPx, available,
-                0.02 * root.ActualHeight, ApplyTableFonts);
+                0.02 * root.ActualHeight, SceneParamsFontFit.ApplyTableFonts);
         }
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---

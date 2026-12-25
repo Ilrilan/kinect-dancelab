@@ -97,19 +97,19 @@ namespace PlayerTrial
             takeNextButton = null;
             if (currentRecord == null)
             {
-                SetBand(false);
+                band.SetBand(false);
                 UpdateRecordStatusLine();
                 return;
             }
 
             // полоса (S145): «0,5×», «1×», «1,5×», «2×», «Ракурс ›» и «Старт»; текущая ступень
             // подсвечена, «Старт» — главная кнопка: акцент всегда (элементы строит RecordSpeedBand)
-            SetBand(false, RecordSpeedBand.Items(RecordSpeedSteps, shownSpeed, SpeedSelected));
-            cameraCardButton = bandButtons.Count > RecordSpeedSteps.Length ? bandButtons[RecordSpeedSteps.Length] : null;
-            for (var i = 0; i < bandButtons.Count && i < RecordSpeedSteps.Length; i++)
+            band.SetBand(false, RecordSpeedBand.Items(PreGameTargetTables.RecordSpeedSteps, shownSpeed, SpeedSelected));
+            cameraCardButton = bandButtons.Count > PreGameTargetTables.RecordSpeedSteps.Length ? bandButtons[PreGameTargetTables.RecordSpeedSteps.Length] : null;
+            for (var i = 0; i < bandButtons.Count && i < PreGameTargetTables.RecordSpeedSteps.Length; i++)
             {
                 // подсветка ступеней (SetSpeed): ступень запоминается при создании (T111f2c3)
-                recordSpeedButtons.Add((bandButtons[i], RecordSpeedSteps[i].Speed));
+                recordSpeedButtons.Add((bandButtons[i], PreGameTargetTables.RecordSpeedSteps[i].Speed));
             }
 
             // ряд целей над карточкой (S145, T110y2): «Один»/«Вдвоём» — только парный запуск,
@@ -117,7 +117,7 @@ namespace PlayerTrial
             // (элементы ряда и подсветку строит RecordCardRow)
             var (rowItems, prevItemIndex, nextItemIndex) = RecordCardRow.Build(
                 duoCardOn, playersCountShown, takes, takeCurrent, LayoutHeight);
-            SetContentRow(rowItems.ToArray());
+            band.SetContentRow(rowItems.ToArray());
             playersOneButton = duoCardOn && contentRowButtons.Count > 0 ? contentRowButtons[0] : null;
             playersTwoButton = duoCardOn && contentRowButtons.Count > 1 ? contentRowButtons[1] : null;
             // ссылки на «‹»/«›» запоминаются при создании ряда (T111f2c3): PlaceContentRowItems
@@ -137,7 +137,7 @@ namespace PlayerTrial
         private void RebuildPreviewOffer()
         {
             PreviewScreens.BuildOffer(contentPanel, contentRowElements, contentRowButtons, cardsRowElements,
-                label => contentRowLabel = label, SetBand, LayoutHeight);
+                label => contentRowLabel = label, band.SetBand, LayoutHeight);
         }
         /// <summary>Экран «Показ закончен» (S106, trial-dance-flow.md, T109o2; рамка редакции 3,
         /// T110y3a): карточка «Показ закончен» в поле содержания, полоса из двух кнопок —
@@ -146,7 +146,7 @@ namespace PlayerTrial
         private void RebuildPreviewDone()
         {
             PreviewScreens.BuildDone(contentPanel, contentRowElements, contentRowButtons, cardsRowElements,
-                label => contentRowLabel = label, SetBand, LayoutHeight);
+                label => contentRowLabel = label, band.SetBand, LayoutHeight);
         }
         /// <summary>Строка состояния (S145, S146, T109lc): на карточке — название, сложность,
         /// выбранное исполнение и ракурс; на «Ракурсе» — число положений и выбранное. T111f8pgc1: тело в RecordCardState.</summary>

@@ -177,19 +177,19 @@ namespace PlayerTrial
             sceneCheckLaterButton = null;
             if (sceneCheckNoScreen || sceneCheckOverTolerance)
             {
-                SetBand(false,
+                band.SetBand(false,
                     new BandItem("Настроить сцену", CommandKind.Press, Targets.SceneSetupRequested),
                     new BandItem("Позже", CommandKind.Press, Targets.SceneCheckSkipped));
-                sceneCheckSetupButton = FindBandButton("Настроить сцену");
-                sceneCheckLaterButton = FindBandButton("Позже");
+                sceneCheckSetupButton = band.FindBandButton("Настроить сцену");
+                sceneCheckLaterButton = band.FindBandButton("Позже");
                 // вопрос «настроить сцену?»: кивок — Confirm «Настроить сцену», покачивание —
                 // Cancel «Позже», их ведут строки шагов (S114, S121, T110b; при ошибке
                 // выше допуска — T110s3)
             }
             else
             {
-                SetBand(false, new BandItem("Позже", CommandKind.Press, Targets.SceneCheckSkipped));
-                sceneCheckLaterButton = FindBandButton("Позже");
+                band.SetBand(false, new BandItem("Позже", CommandKind.Press, Targets.SceneCheckSkipped));
+                sceneCheckLaterButton = band.FindBandButton("Позже");
             }
         }
 

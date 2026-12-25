@@ -94,9 +94,9 @@ namespace PlayerTrial
         /// другого экрана — null.</summary>
         public Button? SettingsPlusButton => settingsPlusButton;
         /// <summary>Кнопка страницы способов «›» (S156, T156) — для проверок; другой страницы — null.</summary>
-        public Button? SettingsMethodsForwardButton => FindBandButton("›");
+        public Button? SettingsMethodsForwardButton => band.FindBandButton("›");
         /// <summary>Кнопка страницы удержания «‹» (S156, T156) — для проверок; другой страницы — null.</summary>
-        public Button? SettingsHoldBackButton => FindBandButton("‹");
+        public Button? SettingsHoldBackButton => band.FindBandButton("‹");
         /// <summary>Номер открытой страницы экрана настроек, 1 или 2 (S156, T156) — для проверок.</summary>
         public int SettingsPage => settingsPage + 1;
         /// <summary>Кнопка-переключатель метода на странице способов (S156, T156) — для проверок;
@@ -161,19 +161,19 @@ namespace PlayerTrial
                 box.Children.Add(value);
                 settingsHoldValueText = FormatHoldSec(holdSec);
                 contentPanel.Children.Add(box);
-                SetBand(false,
+                band.SetBand(false,
                     new BandItem("−", CommandKind.Press, Targets.SettingsHoldStep(-1)),
                     new BandItem("+", CommandKind.Press, Targets.SettingsHoldStep(+1)),
                     new BandItem("›", CommandKind.Press, Targets.SettingsMethodsPage)); // страницы ведёт таблица (T111f5d2h)
-                settingsMinusButton = FindBandButton("−");
-                settingsPlusButton = FindBandButton("+");
+                settingsMinusButton = band.FindBandButton("−");
+                settingsPlusButton = band.FindBandButton("+");
             }
             else
             {
                 box.Children.Add(GameStyle.MakeText("Способы подтверждения", 18, GameStyle.Solid(GameStyle.DimColor)));
                 box.Children.Add(BuildMethodTable()); // таблица из двух столбцов (правка первого контура T157b)
                 contentPanel.Children.Add(box);
-                SetBand(false, new BandItem("‹", CommandKind.Press, Targets.SettingsHoldPage));
+                band.SetBand(false, new BandItem("‹", CommandKind.Press, Targets.SettingsHoldPage));
                 settingsMinusButton = null;
                 settingsPlusButton = null;
             }

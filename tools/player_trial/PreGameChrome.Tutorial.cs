@@ -70,7 +70,7 @@ namespace PlayerTrial
         /// <summary>Учебный курсор: видимость и положение ведёт TutorialCursorAnimator (T111f8sl14).</summary>
         private TutorialCursorAnimator CursorMotion => cursorMotion ??= new TutorialCursorAnimator(tutorialCursorLayer, tutorialCursorRing, tutorialCursorLine);
         /// <summary>Колонка текста шага и геометрия панели наставника: ведёт TutorialColumnPlacer (T111f8sl14).</summary>
-        private TutorialColumnPlacer Column => columnPlacer ??= new TutorialColumnPlacer(root, tutorialInfoPanel, TutorialColumnGapFrac);
+        private TutorialColumnPlacer Column => columnPlacer ??= new TutorialColumnPlacer(root, tutorialInfoPanel, PreGameTargetTables.TutorialColumnGapFrac);
         private TutorialDotsTrack? dotsTrack;
         private TutorialCursorAnimator? cursorMotion;
         private TutorialColumnPlacer? columnPlacer;
@@ -159,11 +159,11 @@ namespace PlayerTrial
             var step = tutorialStep ?? TutorialStep.Point;
             if (TutorialPlanSteps.IsYesStep(step))
             {
-                SetBandButtons(tutorialSkipButton!, tutorialPracticeButton!);
+                band.SetBandButtons(tutorialSkipButton!, tutorialPracticeButton!);
             }
             else
             {
-                SetBandButtons(tutorialSkipButton!);
+                band.SetBandButtons(tutorialSkipButton!);
             }
         }
         /// <summary>Панель шага обучения (S80, S82; S157, T157 — точки и подпись по плану,

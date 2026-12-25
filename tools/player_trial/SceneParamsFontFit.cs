@@ -5,6 +5,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using DanceLab.Core.Gestures;
 
 namespace PlayerTrial
@@ -54,6 +55,23 @@ namespace PlayerTrial
                     applyFonts(block, font);
                     block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 }
+            }
+        }
+
+        /// <summary>Шрифт всем текстам поддерева (T109t4): обновление таблицы параметров на
+        /// месте при смене размера окна. Перенесено из PreGameChrome.cs (T111f8pg5a).</summary>
+        internal static void ApplyTableFonts(DependencyObject node, double size)
+        {
+            var count = VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                if (child is TextBlock block)
+                {
+                    block.FontSize = size;
+                }
+
+                ApplyTableFonts(child, size);
             }
         }
     }

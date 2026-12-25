@@ -185,7 +185,7 @@ namespace PlayerTrial
                     selectedSetupDiagonal = StepOfDiagonal(sceneData.DiagonalIn) ?? SceneSettings.DefaultDiagonalIn;
                 }
 
-                SetBand(false, SceneSetupDiagonalBand.Items(DiagonalSteps, setupDiagonalSteps, inv));
+                band.SetBand(false, SceneSetupDiagonalBand.Items(PreGameTargetTables.DiagonalSteps, setupDiagonalSteps, inv));
                 // подсветка ступеней полосы: выбранная — по ступени, хранимой за кнопкой,
                 // чужие гасятся (S112); «Дальше ›» после ступеней, ступени не имеет
                 // (T111f2c3: подпись кнопки значением не служит)
@@ -202,19 +202,19 @@ namespace PlayerTrial
 
             if (sceneSetupStep == SceneSetupStep.Ready)
             {
-                SetBand(false, new BandItem("Готов", CommandKind.Press, Targets.SceneSetupReady));
+                band.SetBand(false, new BandItem("Готов", CommandKind.Press, Targets.SceneSetupReady));
                 return;
             }
 
             if (sceneSetupStep == SceneSetupStep.Retry)
             {
-                SetBand(false, new BandItem("Повторить показ", CommandKind.Press, Targets.SceneSetupRetry));
+                band.SetBand(false, new BandItem("Повторить показ", CommandKind.Press, Targets.SceneSetupRetry));
                 return;
             }
 
             if (sceneSetupStep == SceneSetupStep.AccuracyLow)
             {
-                SetBand(false,
+                band.SetBand(false,
                     new BandItem("Повторить настройку", CommandKind.Press, Targets.SceneSetupRestart),
                     new BandItem("Сохранить как есть", CommandKind.Press, Targets.SceneSetupKeep));
                 return;
@@ -222,8 +222,8 @@ namespace PlayerTrial
 
             if (sceneSetupStep == SceneSetupStep.Done)
             {
-                SetBand(false, new BandItem("Готов", CommandKind.Press, Targets.SceneSetupFinish));
-                sceneSetupDoneButton = FindBandButton("Готов"); // для проверок регрессии (S126, T110ac)
+                band.SetBand(false, new BandItem("Готов", CommandKind.Press, Targets.SceneSetupFinish));
+                sceneSetupDoneButton = band.FindBandButton("Готов"); // для проверок регрессии (S126, T110ac)
                 return;
             }
 
@@ -231,7 +231,7 @@ namespace PlayerTrial
             // на показах точка подсвечена на площади, на шаге места подсказка стоит в поле
             // содержания; Confirm и Cancel на этих шагах строк не имеют, кивок и покачивание
             // ничего не делают; поле содержания растягивается до строки подсказки
-            SetBand(false);
+            band.SetBand(false);
         }
         /// <summary>Подсветка выбранной ступени диагонали полной настройки в полосе; чужие
         /// ступени гасятся, «Дальше ›» ступени не имеет (T110y3b). Сравниваются ступени,
@@ -304,7 +304,7 @@ namespace PlayerTrial
         /// <summary>Метки точек шага показов (T111f8pgs2): состояние группы живёт в типе,
         /// элементы класса и игровая площадь подаются при создании.</summary>
         private SceneSetupMarks sceneSetupMarks => sceneSetupMarksField ??= new SceneSetupMarks(
-            sceneSetupDots, sceneSetupRingTrack, sceneSetupRing, sceneSetupPointsLayer, SceneSetupTargetFractions,
+            sceneSetupDots, sceneSetupRingTrack, sceneSetupRing, sceneSetupPointsLayer, PreGameTargetTables.SceneSetupTargetFractions,
             root, sceneSetupView, sceneSetupFrame, sceneSetupTexts, sceneSetupHint, sceneSetupCounter,
             sceneSetupPassLine, sceneSetupPointLine, sceneSetupResult, sceneSetupPlaceTitle, sceneSetupPlaceRemaining,
             sceneSetupLowInstructionLines, sceneSetupTopStrip);
