@@ -122,7 +122,7 @@ HasHeadAnswer, SceneCheckHoldHint, SceneParamsEmptyHint, Root.
 | 953-988 | GuardRestartClock м |
 | 990-1026 | блок T111f8mw (перенесённые поля): opts п, restartClockStartUtc св, preGame п, lastRitualState п, ritualDemo п, ritualFrozen п, ritualDemoStand п, RitualDemoLimitSec св, duo п, duoLoginDemo п, scene п, gesturesFrozen п, sceneLastTickUtc п, profiles св, catalog п, history св, tick п, lastVideoSeconds п |
 
-Читатели вне файла (grep -w): OnTick - MW.cs:1, VT SessionJournalTests.Error:2; ClockSeconds - MW.cs:3, MW.Capture:1, MW.Media:1, MW.Card:1, MW.Play:1 + тесты; opts - MW.Advisor:2 и ещё 10+ файлов MW.* и тестов; preGame - MW.cs:9, MW.Flow.Login:9, MW.Duo:4 и др. MW.*; profiles - MW.Duo:4, MW.Profiles:1 и др.; catalog - MW.Card:1, MW.Media:1, MW.Views:1; LoadCamRoot - MW.Card:1 (другие вхождения同名 в Features - шум, однозначно не подтвердил); history - шум (слово history), св в строке 1022 ведёт historyFeature.history; SceneDt - вне файла не подтвердил.
+Читатели вне файла (grep -w): OnTick - MW.cs:1, VT SessionJournalTests.Error:2; ClockSeconds - MW.cs:3, MW.Capture:1, MW.Media:1, MW.Card:1, MW.Play:1 + тесты; opts - MW.Advisor:2 и ещё 10+ файлов MW.* и тестов; preGame - MW.cs:9, MW.Flow.Login:9, MW.Duo:4 и др. MW.*; profiles - MW.Duo:4, MW.Profiles:1 и др.; catalog - MW.Card:1, MW.Media:1, MW.Views:1; LoadCamRoot - MW.Card:1 (другие вхождения с тем же именем в Features - шум, однозначно не подтвердил); history - шум (слово history), св в строке 1022 ведёт historyFeature.history; SceneDt - вне файла не подтвердил.
 
 ### Предложение разреза
 
