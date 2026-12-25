@@ -5,6 +5,8 @@
 // UpdateSceneSetupMetrics, ApplySceneSetupStepVisuals и общее тело SceneSetupMockRect/
 // SceneSetupTextRect вынесены в SceneSetupPointMarkers, SceneSetupMetrics, SceneSetupStepPanels
 // и SceneSetupRects; поведение прежнее, состояние остаётся в PreGameChrome.
+// T111f8pgs2: состояние меток точек и текстов шагов вынесено в SceneSetupMarks и
+// SceneSetupStepTexts; класс оставил переходники с прежними именами и сигнатурами.
 
 using System.Collections.Generic;
 using System.Windows;
@@ -41,13 +43,13 @@ namespace PlayerTrial
         /// «Дальше ›» без выбора ведёт ступень по умолчанию — её решает окно.</summary>
         public double? SelectedSetupDiagonalStep => selectedSetupDiagonal;
         /// <summary>Текст подсказки шага полной настройки — для проверок регрессии (T109t2).</summary>
-        public string SceneSetupHintText => sceneSetupHintText;
+        public string SceneSetupHintText => sceneSetupStepTexts.SceneSetupHintText;
         /// <summary>Текст счётчика точек («Точка 2 из 5») — для проверок регрессии (T109t2).</summary>
-        public string SceneSetupCounterText => sceneSetupCounterText;
+        public string SceneSetupCounterText => sceneSetupStepTexts.SceneSetupCounterText;
         /// <summary>Текст строки прохода («Круг N из 2 · место») — для проверок регрессии (T110s2).</summary>
-        public string SceneSetupPassLineText => sceneSetupPassLineText;
+        public string SceneSetupPassLineText => sceneSetupStepTexts.SceneSetupPassLineText;
         /// <summary>Текст строки результата («Принято», «Сцена настроена», …) — для проверок регрессии.</summary>
-        public string SceneSetupResultText => sceneSetupResultText;
+        public string SceneSetupResultText => sceneSetupStepTexts.SceneSetupResultText;
         /// <summary>Шаг полной настройки (S112, S113, T110s2): запоминает, переносит тексты и
         /// перестраивает полосу показанного экрана; на шаге показов пара «макет + колонка» не
         /// рисуется, тексты стоят колонкой в верхней полосе ниже шапки, слой точек виден, а
@@ -108,43 +110,11 @@ namespace PlayerTrial
             SceneSetupStepPanels.Apply(sceneSetupPair, sceneSetupPlacePanel, sceneSetupLowInstructions,
                 sceneSetupFrame, sceneSetupStep);
         }
-        /// <summary>Подсказка шага полной настройки в ряду 1 (S112, T109t2).</summary>
-        public void SetSceneSetupHint(string text)
-        {
-            sceneSetupHintText = text ?? string.Empty;
-            sceneSetupHint.Text = sceneSetupHintText;
-        }
-        /// <summary>Счётчик точек полной настройки («Точка 2 из 5», S112, T110s2); shown 0 — пусто.</summary>
-        public void SetSceneSetupCounter(int shown, int total)
-        {
-            sceneSetupCounterText = SceneSetupCounterFormat.Of(shown, total);
-            sceneSetupCounter.Text = sceneSetupCounterText;
-        }
-        /// <summary>Строка прохода полной настройки («Круг N из 2 · место», S113, T110s2); пустая строка прячет.</summary>
-        public void SetSceneSetupPassLine(string text)
-        {
-            sceneSetupPassLineText = text ?? string.Empty;
-            sceneSetupPassLine.Text = sceneSetupPassLineText;
-            sceneSetupPassLine.Visibility = sceneSetupPassLineText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
-        /// <summary>Кольцо заполнения удержания вокруг подсвеченной точки (S112, T110s2):
-        /// progress — накопленное удержание к времени удержания из настроек (T110ae2), 0..1.</summary>
-        public void SetSceneSetupHold(double progress)
-        {
-            sceneSetupRingProgress = SceneSetupPointSelection.ClampProgress(progress);
-            ApplySceneSetupRing();
-        }
-        /// <summary>Подсвеченная точка шага показов (S112, T110s2): index 0..4 по порядку
-        /// SceneSetupTargetFractions; подсветка кружков и позиция кольца пересчитываются.</summary>
-        public void SetSceneSetupPoint(int index)
-        {
-            var point = SceneSetupPointSelection.Select(SceneSetupTargetFractions, index);
-            sceneSetupPointIndex = point.Index;
-            sceneSetupPointU = point.U;
-            sceneSetupPointV = point.V;
-            ApplySceneSetupDots();
-            ApplySceneSetupPoint();
-        }
+        public void SetSceneSetupHint(string text) => sceneSetupStepTexts.SetSceneSetupHint(text);
+        public void SetSceneSetupCounter(int shown, int total) => sceneSetupStepTexts.SetSceneSetupCounter(shown, total);
+        public void SetSceneSetupPassLine(string text) => sceneSetupStepTexts.SetSceneSetupPassLine(text);
+        public void SetSceneSetupHold(double progress) => sceneSetupMarks.SetSceneSetupHold(progress);
+        public void SetSceneSetupPoint(int index) => sceneSetupMarks.SetSceneSetupPoint(index);
         /// <summary>Прямоугольник макета полной настройки в координатах корня (T109t4) — для
         /// проверок раскладки и снимков; макет ещё не размечен — Rect.Empty.</summary>
         public Rect SceneSetupMockRect()
@@ -157,48 +127,15 @@ namespace PlayerTrial
         {
             return SceneSetupRects.Of(sceneSetupTexts, root);
         }
-        /// <summary>Строка результата полной настройки акцентом (S112, S113, T109t2); пустая строка прячет.</summary>
-        public void SetSceneSetupResult(string text)
-        {
-            sceneSetupResultText = text ?? string.Empty;
-            sceneSetupResult.Text = sceneSetupResultText;
-            sceneSetupResult.Visibility = sceneSetupResultText.Length > 0 ? Visibility.Visible : Visibility.Hidden;
-        }
-        /// <summary>Тексты шага места (S128, T110af3a): заголовок («Сместитесь на шаг влево»,
-        /// «Сместитесь на шаг вправо», «Вернитесь в центр») и вторая строка («Осталось N см» /
-        /// «Стойте на месте») в поле содержания; показывает их шаг Place вместо пары
-        /// «макет + колонка», заголовок экрана, шапка и «‹ Главное» — как на других шагах.</summary>
-        public void SetSceneSetupPlaceHint(string title, string remaining)
-        {
-            sceneSetupPlaceTitleText = title ?? string.Empty;
-            sceneSetupPlaceTitle.Text = sceneSetupPlaceTitleText;
-            sceneSetupPlaceRemainingText = remaining ?? string.Empty;
-            sceneSetupPlaceRemaining.Text = sceneSetupPlaceRemainingText;
-        }
+        public void SetSceneSetupResult(string text) => sceneSetupStepTexts.SetSceneSetupResult(text);
+        public void SetSceneSetupPlaceHint(string title, string remaining) => sceneSetupStepTexts.SetSceneSetupPlaceHint(title, remaining);
         /// <summary>Заголовок шага места из последнего SetSceneSetupPlaceHint — для проверок регрессии (S128, T110af3a).</summary>
-        public string SceneSetupPlaceTitleText => sceneSetupPlaceTitleText;
+        public string SceneSetupPlaceTitleText => sceneSetupStepTexts.SceneSetupPlaceTitleText;
         /// <summary>Вторая строка шага места из последнего SetSceneSetupPlaceHint — для проверок регрессии (S128, T110af3a).</summary>
-        public string SceneSetupPlaceRemainingText => sceneSetupPlaceRemainingText;
+        public string SceneSetupPlaceRemainingText => sceneSetupStepTexts.SceneSetupPlaceRemainingText;
         /// <summary>Строка «Точка N из 5» или «Вернитесь…» шага показов — для регрессии (T110af3c).</summary>
-        public string SceneSetupPointLineText => sceneSetupPointLineText;
-        /// <summary>Строка состояния шагов полной настройки (S112, S113, T109t2): подсказки,
-        /// счётчик углов и точек, итог проверки; ведёт окно. На шаге показов «Точка N из 5»
-        /// становится подписью колонки текста верхней полосы — строку подсказки она не занимает
-        /// (S112, T110s2; правка первого контура T110s2, T110y3b).</summary>
-        public void SetSceneSetupStatus(string text)
-        {
-            if (SceneSetupStatusRoute.ToPointLine(CurrentScreen == PreGameScreen.SceneSetup, sceneSetupStep))
-            {
-                sceneSetupPointLineText = text ?? string.Empty;
-                sceneSetupPointLine.Text = sceneSetupPointLineText;
-                sceneSetupPointLine.Visibility = sceneSetupPointLineText.Length > 0
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
-                return;
-            }
-
-            SetStatusLine(text);
-        }
+        public string SceneSetupPointLineText => sceneSetupStepTexts.SceneSetupPointLineText;
+        public void SetSceneSetupStatus(string text) => sceneSetupStepTexts.SetSceneSetupStatus(text);
         /// <summary>Сброс выбора ступени диагонали полной настройки (S112, T109t2): новый вход
         /// предлагает ступень текущей сцены, а не выбор прошлых входов; зовёт окно при открытии.</summary>
         public void ResetSetupDiagonal()
@@ -317,55 +254,10 @@ namespace PlayerTrial
             selectedSetupDiagonal = step;
             ApplySetupDiagonalHighlight(step);
         }
-        /// <summary>Размеры полной настройки от игровой площади (S112, T109t4, T110s2): макет
-        /// телевизора высотой 0,20 площади (16:9), колонка текста шириной не меньше 0,34
-        /// ширины, зазор между макетом и колонкой не меньше 0,02 ширины; подсказка шага 0,03
-        /// высоты полужирным, счётчик и строка прохода 0,023, строка результата 0,026; верхняя
-        /// полоса шага показов занимает верхние 0,12 высоты; кружки точек, кольцо и позиция
-        /// подсвеченной точки пересчитываются. Пара «макет + колонка» стоит по центру площади
-        /// (экран занимает строки 0-5, панель по центру).</summary>
-        private void UpdateSceneSetupMetrics()
-        {
-            var height = root.ActualHeight;
-            var width = root.ActualWidth;
-            if (height <= 0 || width <= 0)
-            {
-                return;
-            }
-
-            sceneSetupAreaWidth = width; // те же width и height, что окно подаёт курсору жеста (S112, T110s2)
-            sceneSetupAreaHeight = height;
-            SceneSetupMetrics.Apply(width, height, sceneSetupView, sceneSetupFrame, sceneSetupTexts, sceneSetupHint,
-                sceneSetupCounter, sceneSetupPassLine, sceneSetupPointLine, sceneSetupResult, sceneSetupPlaceTitle,
-                sceneSetupPlaceRemaining, sceneSetupLowInstructionLines, sceneSetupTopStrip);
-            ApplySceneSetupDots();
-            ApplySceneSetupPoint();
-            ApplySceneSetupRing();
-        }
-        /// <summary>Кружки пяти точек калибровки (S112, T110s2): пиксель точки —
-        /// (U · W; (1 − V) · H) игровой площади; текущая подсвечена акцентом.</summary>
-        private void ApplySceneSetupDots()
-        {
-            SceneSetupPointMarkers.ApplyDots(sceneSetupDots, SceneSetupTargetFractions,
-                sceneSetupAreaWidth, sceneSetupAreaHeight, sceneSetupPointIndex);
-        }
-        /// <summary>Подсвеченная точка и кольцо по сохранённым долям (S112, T110s2):
-        /// наружный диаметр кольца вдвое больше кружка — 48 пикселей.</summary>
-        private void ApplySceneSetupPoint()
-        {
-            SceneSetupPointMarkers.ApplyPoint(sceneSetupRingTrack, sceneSetupPointU, sceneSetupPointV,
-                sceneSetupAreaWidth, sceneSetupAreaHeight);
-            ApplySceneSetupRing();
-        }
-        /// <summary>Заполнение кольца удержания (S112, T110s2): дуга с центром в точке,
-        /// от верха по часовой; доля 0 — дуги нет, 1 — замкнутая окружность.</summary>
-        private void ApplySceneSetupRing()
-        {
-            SceneSetupPointMarkers.ApplyRing(sceneSetupRing, sceneSetupRingTrack,
-                sceneSetupPointsLayer.Visibility == Visibility.Visible,
-                sceneSetupPointU, sceneSetupPointV, sceneSetupAreaWidth, sceneSetupAreaHeight,
-                sceneSetupRingProgress);
-        }
+        private void UpdateSceneSetupMetrics() => sceneSetupMarks.UpdateSceneSetupMetrics();
+        private void ApplySceneSetupDots() => sceneSetupMarks.ApplySceneSetupDots();
+        private void ApplySceneSetupPoint() => sceneSetupMarks.ApplySceneSetupPoint();
+        private void ApplySceneSetupRing() => sceneSetupMarks.ApplySceneSetupRing();
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
         /// <summary>Кнопка «Готов» шага итога (S126, T110ac); другой шаг или экран — null.</summary>
@@ -374,12 +266,6 @@ namespace PlayerTrial
         /// полосой стоит по центру поля содержания — пересаживает RebuildSceneSetup (T110y3b);
         /// на шаге показов скрыта (макет не рисуется, тексты в верхней полосе, S112).</summary>
         private StackPanel sceneSetupPair = new StackPanel();
-        /// <summary>Номер подсвеченной точки шага показов из последнего SetSceneSetupPoint, 0..4 (S112, T110s2).</summary>
-        private int sceneSetupPointIndex;
-        /// <summary>Подсвеченная точка шага показов в долях игровой площади (S112, T110s2):
-        /// запоминается для пересчёта при смене размера.</summary>
-        private double sceneSetupPointU = 0.5;
-        private double sceneSetupPointV = 0.5;
         /// <summary>Подсказка шага полной настройки (S112, T109t2); размер 0,03 высоты площади
         /// полужирным ведёт UpdateSceneSetupMetrics (T109t4); текст ведёт окно.</summary>
         private readonly TextBlock sceneSetupHint = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.TextColor));
@@ -397,7 +283,6 @@ namespace PlayerTrial
         /// верхней полосы под подсказкой, шрифт 0,023 высоты площади; текст ведёт окно через
         /// SetSceneSetupStatus — на шаге показов она не занимает строку подсказки (T110y3b).</summary>
         private readonly TextBlock sceneSetupPointLine = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
-        private string sceneSetupPointLineText = string.Empty;
         /// <summary>Верхняя полоса шага показов (S112, T110s2; правка первого контура T110s2,
         /// T110y3b): подсказка, подписи «Точка N из 5» и «Круг N из 2 · место» и результат стоят
         /// колонкой в верхних 0,12 высоты площади — ниже шапки, на плашки, заголовок и кружки
@@ -407,12 +292,6 @@ namespace PlayerTrial
             IsHitTestVisible = false,
             Visibility = Visibility.Hidden,
         };
-        /// <summary>Доля заполнения кольца удержания из последнего SetSceneSetupHold, 0..1 (S112, T110s2).</summary>
-        private double sceneSetupRingProgress;
-        /// <summary>Доля ширины и высоты игровой площади: кружки точек и полоса текстов
-        /// стоят от неё, как курсор жеста (S112, T110s2); ведёт UpdateSceneSetupMetrics.</summary>
-        private double sceneSetupAreaWidth;
-        private double sceneSetupAreaHeight;
         /// <summary>Шаг полной настройки из последнего SetSceneSetupStep; ряд 2 строит RebuildSceneSetup.</summary>
         private SceneSetupStep sceneSetupStep = SceneSetupStep.Diagonal;
         /// <summary>Выбранная ступень диагонали полной настройки в дюймах; до выбора — ступень
@@ -422,13 +301,24 @@ namespace PlayerTrial
         /// запоминаются при создании в RebuildSceneSetup, подсветка сравнивает значения;
         /// «Дальше ›» стоит после ступеней и своей ступени не имеет.</summary>
         private readonly List<double> setupDiagonalSteps = new List<double>();
-        /// <summary>Текст подсказки, счётчика, строки прохода и результата полной настройки — для проверок регрессии.</summary>
-        private string sceneSetupHintText = string.Empty;
-        private string sceneSetupCounterText = string.Empty;
-        private string sceneSetupPassLineText = string.Empty;
-        private string sceneSetupResultText = string.Empty;
-        /// <summary>Тексты заголовка и второй строки шага места — для проверок регрессии (S128, T110af3a).</summary>
-        private string sceneSetupPlaceTitleText = string.Empty;
-        private string sceneSetupPlaceRemainingText = string.Empty;
+        private SceneSetupMarks? sceneSetupMarksField;
+        /// <summary>Метки точек шага показов (T111f8pgs2): состояние группы живёт в типе,
+        /// элементы класса и игровая площадь подаются при создании.</summary>
+        private SceneSetupMarks sceneSetupMarks => sceneSetupMarksField ??= new SceneSetupMarks(
+            sceneSetupDots, sceneSetupRingTrack, sceneSetupRing, sceneSetupPointsLayer, SceneSetupTargetFractions,
+            root, sceneSetupView, sceneSetupFrame, sceneSetupTexts, sceneSetupHint, sceneSetupCounter,
+            sceneSetupPassLine, sceneSetupPointLine, sceneSetupResult, sceneSetupPlaceTitle, sceneSetupPlaceRemaining,
+            sceneSetupLowInstructionLines, sceneSetupTopStrip);
+        private SceneSetupStepTexts? sceneSetupStepTextsField;
+        /// <summary>Тексты шагов полной настройки (T111f8pgs2): текстовые поля группы и запись
+        /// в TextBlock'и живёт в типе; элементы класса, экран и шаг подаются при создании,
+        /// строка состояния окна идёт делегатом.</summary>
+        private SceneSetupStepTexts sceneSetupStepTexts => sceneSetupStepTextsField ??= new SceneSetupStepTexts(
+            sceneSetupHint, sceneSetupCounter, sceneSetupPassLine, sceneSetupPointLine, sceneSetupResult,
+            sceneSetupPlaceTitle, sceneSetupPlaceRemaining, () => CurrentScreen, () => sceneSetupStep, SetStatusLine);
+        /// <summary>Строка прохода шага показов — текст живёт в SceneSetupStepTexts (T111f8pgs2).</summary>
+        private string sceneSetupPassLineText => sceneSetupStepTexts.SceneSetupPassLineText;
+        /// <summary>Подпись шага показов — текст живёт в SceneSetupStepTexts (T111f8pgs2).</summary>
+        private string sceneSetupPointLineText => sceneSetupStepTexts.SceneSetupPointLineText;
     }
 }
