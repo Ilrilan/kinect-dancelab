@@ -35,7 +35,7 @@ namespace PlayerTrial
     internal sealed partial class MainWindow : Window
     {
 
-        private async Task RunCatalogRegression()
+        internal async Task RunCatalogRegression() // internal: WindowStartup (T111f8st4)
         {
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-catalog.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));

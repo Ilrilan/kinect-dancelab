@@ -50,7 +50,7 @@ namespace PlayerTrial
         /// клавиши идут по реальному пути обработки окна (RaiseEvent PreviewKeyDown), слайдер —
         /// программно. Выход: окно закрывается, вердикт — в логе и статусе.
         /// </summary>
-        private async Task RunMusicRegression()
+        internal async Task RunMusicRegression() // internal: WindowStartup (T111f8st4)
         {
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-music.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));

@@ -43,7 +43,7 @@ namespace PlayerTrial
         /// Хранилище профилей сценария — во временном каталоге. Каждый шаг пишет в лог
         /// data/preview/trial-regress-duo.log; вердикт — в последней строке RESULT и статусе.
         /// </summary>
-        private async Task RunDuoRegression()
+        internal async Task RunDuoRegression() // internal: WindowStartup (T111f8st4)
         {
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-duo.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));

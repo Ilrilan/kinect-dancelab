@@ -47,7 +47,7 @@ namespace PlayerTrial
         /// дают PASS/FAIL в лог и статус. Клавиши идут по реальному пути обработки окна
         /// (RaiseEvent PreviewKeyDown), слайдер — программно. Выход: exit 0, вердикт — в логе и статусе.
         /// </summary>
-        private async Task RunMediaRegression()
+        internal async Task RunMediaRegression() // internal: WindowStartup (T111f8st4)
         {
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-media.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));

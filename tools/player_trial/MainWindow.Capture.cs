@@ -202,7 +202,7 @@ namespace PlayerTrial
 
 
         /// <summary>Старт сенсора: тело в SensorSessionController (T111f8cv1); зовут прямой старт игры и регрессии.</summary>
-        private async Task StartAsync() => await sensorSession.StartAsync(this);
+        internal async Task StartAsync() => await sensorSession.StartAsync(this); // internal: WindowStartup (T111f8st4)
 
 
         private void StopNow()
@@ -254,7 +254,7 @@ namespace PlayerTrial
 
         /// <summary>Сенсор должен идти: состояние в SensorSessionController, переходник с прежним
         /// именем для прямого старта игры (T111f8cv1).</summary>
-        private bool wantRunning
+        internal bool wantRunning // internal: WindowStartup (T111f8st4)
         {
             get => sensorSession.WantRunning;
             set => sensorSession.WantRunning = value;

@@ -46,7 +46,7 @@ namespace PlayerTrial
         private void SetPlayersCount(int count) => login.SetPlayersCount(count);
         internal void StartDuoDemo() => login.StartDuoDemo(); // internal: StartupRecordShots (T111f8st2)
         internal void SetDuoDemoRightBody(int? bodyId) => login.SetDuoDemoRightBody(bodyId); // internal: Regression/DuoPlayerLossRegression (T111f8sr)
-        private static ProfileStoreState DuoDemoProfiles() => LoginFeature.DuoDemoProfiles();
+        internal static ProfileStoreState DuoDemoProfiles() => LoginFeature.DuoDemoProfiles(); // internal: WindowStartup (T111f8st4)
         private void EnterAs(UserProfile profile, BodyMeasures? measures) => login.EnterAs(profile, measures);
 
         // --- Попытка вдвоём (T111f8du1): тела ушли в Features/DuoAttemptRunner.cs слово в слово,

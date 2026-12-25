@@ -65,7 +65,7 @@ namespace PlayerTrial
         /// путь настройки, что у регрессии pregame. Лог перезаписывается целиком по ходу прогона:
         /// падение окна не теряет протокол.
         /// </summary>
-        private async Task RunCaptureRegression()
+        internal async Task RunCaptureRegression() // internal: WindowStartup (T111f8st4)
         {
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-capture.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));

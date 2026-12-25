@@ -38,7 +38,7 @@ namespace PlayerTrial
         /// <summary>Регрессия ступеней и запуска из карточки (specs/player/trial-pre-game.md, S66, S69, T70):
         /// старт на PreGame без записи, «Старт» карточки открывает Play с записью, «К трекам» возвращает
         /// с видео на паузе и без перезапуска сенсора, отладка открывается с той же записью.</summary>
-        private async Task RunPreGameRegression()
+        internal async Task RunPreGameRegression() // internal: WindowStartup (T111f8st4)
         {
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-pregame.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));

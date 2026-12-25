@@ -420,7 +420,7 @@ namespace PlayerTrial
         // T110x), локальных копий у окна больше нет; HoldSec листалки обновляет ApplyTuning.
 
         /// <summary>Файл сцены этого запуска (S110, T109s): туда же окно пишет сцену после ритуала и проверки.</summary>
-        private string scenePath = string.Empty;
+        internal string scenePath = string.Empty; // internal: WindowStartup (T111f8st4)
 
         /// <summary>Азимут корпуса игрока в стойке (S111, T109s): heading канонического корня, радианы;
         /// NaN — стойки ещё не было.</summary>
@@ -682,7 +682,7 @@ namespace PlayerTrial
         // соло — разворот из soloBody, у игрока пары свой (T107d)
         private HeadingUnwrapper userHeading => soloBody.Heading;
 
-        private AppMode mode = AppMode.Probe;
+        internal AppMode mode = AppMode.Probe; // internal: WindowStartup (T111f8st4)
         internal bool mediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; } // internal: Regression/UiStartRegression (T111f8sr)
         internal bool MediaOkForChecks => mediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
         internal bool videoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; } // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, DuoNoVideoRegression (T111f8sr)
@@ -720,7 +720,7 @@ namespace PlayerTrial
         internal CanonicalFrame? startGateDemoFrame; // internal: Regression/UiStartGateRegression.cs (T111f8sr) // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
         internal bool startGateSessionDemo; // internal: Regression/UiStartGateRegression.cs (T111f8sr)          // суррогат сенсорной сессии без человека в кадре: ожидание
         /// <summary>Режимы одного окна (S16): проба с видео и оценкой либо сцена сенсора без видео.</summary>
-        private enum AppMode
+        internal enum AppMode // internal: WindowStartup (T111f8st4)
         {
             Probe,
             Scene,
