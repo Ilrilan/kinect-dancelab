@@ -182,15 +182,14 @@
 | Profiles.Plain | Press Profile.New | | ProfileEdit.NewFromList | Profiles.New |
 | Profiles.Plain | Press Profile.Card:<id> | | Profile.Plain | Profiles.Open |
 | Profiles.FromLogin | Back, Cancel, Press Profile.Close | | Login | Profiles.Close |
-| Profiles.FromLogin | Press Profile.New | | ProfileEdit.New | Profiles.New |
+| Profiles.FromLogin | Press Profile.New | | ProfileEdit.NewFromList | Profiles.New |
 | Profiles.FromLogin | Press Profile.Card:<id> | | Profile.Plain | Profiles.Open |
 | Profiles.DuoSlot | Back, Cancel, Press Profile.Close | | Login | Profiles.Close |
-| Profiles.DuoSlot | Press Profile.New | | ProfileEdit.DuoNew | Profiles.NewForPlace |
+| Profiles.DuoSlot | Press Profile.New | | ProfileEdit.NewFromList | Profiles.New |
 | Profiles.DuoSlot | Press Profile.Card:<id> | | Profile.DuoSlot | Profiles.Open |
 | Profiles.Remeasure | Back, Cancel, Press Profile.Close | | Profile.Plain | Profiles.Close |
-| Profiles.Remeasure | Press Profile.Card:<id> | TutorialDue, иначе | Tutorial, Menu | Profiles.Select |
+| Profiles.Remeasure | Press Profile.Card:<id> | | Profile.Plain | Profiles.Open |
 | Profile.Plain | Press Profile.Select:<id> | | Вход | Profiles.Select |
-| Profile.Plain | Press Ritual.RemeasureMeasures | | Login.Remeasure | Login.Remeasure |
 | Profile.DuoSlot | Press Profile.Select:<id> | | Login.Duo | Profiles.SelectForPlace |
 | Profile (оба шага) | Cancel | | Profiles (тот же шаг списка, откуда открыты) | ProfileBack |
 | Profile (оба шага) | Back | | Profiles (тот же шаг списка, откуда открыты) | HeaderBack |
@@ -199,7 +198,7 @@
 | ProfileEdit.DuoNew | Press Profile.Save | | Login.Duo | Profile.CreateForPlace |
 | ProfileEdit.DuoNew | Press Profile.EditCancel, Cancel, Back | | Login.Duo | Profiles.Close |
 | ProfileEdit.NewFromList | Press Profile.Save | TutorialDue, иначе | Tutorial, Menu | Profile.Create |
-| ProfileEdit.NewFromList | Press Profile.EditCancel, Cancel, Back | | Profiles.Plain | ProfileEdit.Cancel |
+| ProfileEdit.NewFromList | Press Profile.EditCancel, Cancel, Back | | Profiles (шаг по данным читателя) | ProfileEdit.Cancel |
 | ProfileEdit.Edit | Press Profile.Save | | Profile.Plain | ProfileEdit.ApplyEdit |
 | ProfileEdit.Edit | Press Profile.EditCancel, Cancel, Back | | Profile.Plain | ProfileEdit.Cancel |
 | ProfileEdit (все шаги) | Press Profile.Colours | | ProfileColours | Profile.Colours |
@@ -209,6 +208,8 @@
 | ProfileEdit (все шаги) | Press Ritual.RemeasureMeasures | | Login.Remeasure | Login.Remeasure |
 
 Создание профиля быструю проверку сцены не открывает (как сегодня: `CreateProfile` зовёт `ApplyProfiles` без `OpenSceneCheckAfterLogin`). Условие `ProfilesReturn<Экран>` читает адрес возврата списка (`ProfileReturnScreen`); адрес остаётся данным вида, автомат стека возврата не ведёт.
+
+Поправка таблицы 25.12.2026 по сверке с кодом до задачи (решение ведущего по умолчанию, показано владельцу; факты: `knowledge/status/reports/facts-t111f4-profiles-rows.md`): «Новый профиль» списка с любого шага списка открывает редактор с возвратом в список (шаг NewFromList); создание профиля для места вдвоём открывается строкой экрана входа (задача j), в списке такой клетки нет; карточка списка открывает профиль, в том числе при перезаписи мерок (шаг профиля по данным читателя); кнопка перезаписи мерок стоит на редакторе, а не на карточке профиля; отмена редактора, открытого из списка, возвращает в список на шаг по данным читателя. Клетка перезаписи мерок на ProfileEdit сегодня объявлена в файле строк семейства входа: задача семейства профилей переносит её объявление в файл строк профилей, действие остаётся за входом.
 
 ### Записи и показ (старт попытки)
 
@@ -356,14 +357,14 @@
 - [x] T111f4a Ядро: шаги экранов (`PreGameSteps`), копирование клеток экрана в шаги, виды-события, тесты ядра. Строк не меняет. Сделано 25.12.2026 (99f93a7): 48 шагов у 10 экранов (в брифе ведущего ошибочно было 49 у 11), состояний и ключей таблицы 86, вариантов 841; Core 996, View 1365, Capture 93, Voice 23; второй контур подтверждён (партия 76).
 - [x] T111f4b Окно: линза с шагом, реестр читателей шага (`PreGameStepReaders`, проверка `PreGameSteps.Has` при чтении), поверхность `IPreGameFlow` (файл `tools/player_trial/Flow/PreGameFlow.cs`), крюки условий семей `Register<семейство>FlowGuards` в файлах `MainWindow.Flow.<семейство>.cs`, проверки проводки и детектор отставания шага (строка журнала «шаг догнан»). Поведение не меняется. Сделано 25.12.2026 (6e3d36f): View 1373; проверка 139 основной ветки: сборка 0 и 0, экраны до игры 730, игровое оформление 197, отказов 0, строк «шаг догнан» нет; второй контур подтверждён (партия 76).
 - [x] T111f4b2 Подготовка к задачам семейств: помощники клеток строк шагов (`StepCell`, `AddStepRow`), имена условий до игры (`PreGameGuards`), заглушка узла и каталог состояний тестов по частям семей, общая проверка «на шаге есть строки для видимых команд» (`PreGameStepRowsCoverage`). Поведение не меняется. Сделано 25.12.2026 (ebb45da, два файла довнесены 0522f34; поправка после первого контура 7351caf: общая проверка читает вид до игры напрямую, без отражения): Core 998, View 1376, Capture 93, Voice 23; проверка 141 основной ветки зелёная.
-- [ ] T111f4b3 Читатели ответов экрана: кнопка «Нет» шапки по любому состоянию экрана (`PlayerFlow.ScreenHasCancel`), перечень шагов экрана-вопроса для голоса (`VoiceQuestionStep`). Поведение не меняется.
-- [ ] T111f4b4 Общие тесты таблицы держат только правила, не зависящие от содержания: рукописные итоги (число вариантов, ключей, мостов, помеченных строк), перечни мостов и строк `Legacy…`, множества имён условий и набор экранов семейств заменяются правилами, вычисленными из таблицы, общим файлом-снимком с одной строкой на экран и признаком ядра `PreGameSteps.HasDeclaredStepRows`. Поведение игры не меняется. Основание: заключение архитектурного критика от 25.12.2026 (`knowledge/status/reports/arch-critic-family-touchpoints.md`, шаг 1 раздела 5): знание таблицы продублировано в общих тестах вручную, из-за чего каждая задача семейства правит около восьми общих файлов.
-- [ ] T111f4c Настройки, ряд ракурса, полоса параметров сцены: шаги и строки.
-- [ ] T111f4d Настройка сцены: семь шагов, событие решателя и часов.
+- [x] T111f4b3 Читатели ответов экрана: кнопка «Нет» шапки по любому состоянию экрана (`PlayerFlow.ScreenHasCancel`), перечень шагов экрана-вопроса для голоса (`VoiceQuestionStep`). Поведение не меняется. Сделано 25.12.2026 (d48c24d, доводка тестов 6efa442): второй контур подтверждён (партия 77a, 19 пунктов из 20); по найденному пробелу возвращён факт голосового «да» на входе через строку-мост `LegacyHeadYes` (98334fd), он проходит партию 78.
+- [ ] T111f4b4 Общие тесты таблицы держат только правила, не зависящие от содержания: рукописные итоги (число вариантов, ключей, мостов, помеченных строк), перечни мостов и строк `Legacy…`, множества имён условий и набор экранов семейств заменяются правилами, вычисленными из таблицы, общим файлом-снимком с одной строкой на экран и признаком ядра `PreGameSteps.HasDeclaredStepRows`. Поведение игры не меняется. Основание: заключение архитектурного критика от 25.12.2026 (`knowledge/status/reports/arch-critic-family-touchpoints.md`, шаг 1 раздела 5): знание таблицы продублировано в общих тестах вручную, из-за чего каждая задача семейства правит около восьми общих файлов. В работе 25.12.2026: обе части слиты (4cc9bd6: файл-снимок `PlayerFlowTableSnapshot`, имена условий отражением через `GuardNames.All()`, признак `PreGameSteps.HasDeclaredStepRows`; 4e85049: тест регистраций окна разбит по семьям, числа убраны из имён фактов); проверка 149 без оконных наборов зелёная (Core 1031, View 1423, Capture 93, Voice 23); второй контур назначен (партия 78).
+- [ ] T111f4c Настройки, ряд ракурса, полоса параметров сцены: шаги и строки. В работе 25.12.2026: настройки (670e695, шаги Hold и Methods) и ряд ракурса (35c15d2, шаги Main и Second) слиты, второй контур подтверждён (партия 77a); полоса параметров сцены остаётся.
+- [ ] T111f4d Настройка сцены: семь шагов, событие решателя и часов. В работе 25.12.2026: часть a (01cf19d, команды строками; партия 77a), часть b1 (f3d215d, часы подают `Elapsed`; партия 77b), часть b2 (3232f01, решатель подаёт `SceneSolved` с исходом в `TargetId`, пять вариантов клетки события шага Points; второй контур назначен, партия 78).
 - [ ] T111f4e Быстрая проверка: шесть шагов.
-- [ ] T111f4f Обучение: семь шагов, план в условиях.
+- [ ] T111f4f Обучение: семь шагов, план в условиях. В работе 25.12.2026: часть a слита (864cf60 и b4e3bc0: читатель шага, семь строк шагов, «Пропустить» и покачивание на Shake строками; Core плюс 6 фактов, View плюс 4 факта; партия 77b); часть b (переходы по таймеру точки, жесту на кнопке и позе остановки идут событиями) запущена.
 - [ ] T111f4g Профили и редактор: шаги происхождения, возврат списка условиями.
-- [ ] T111f4h Записи и показ: старт попытки строками с условиями.
+- [x] T111f4h Записи и показ: старт попытки строками с условиями. Сделано 25.12.2026 (f99836c: «Старт» карточки записи тремя вариантами, «Сразу танцевать» и «Танцевать» после показа по два, четыре моста записей сняты, строка меню «Танцевать» получила имя действия `Record.OpenStyles`; Core плюс 3 факта, View плюс 2 факта); второй контур подтверждён (партия 77b). Обход таблицы голосовым «старт» и обёрткой карточки (`StartFromCard`) остаётся до задачи k.
 - [ ] T111f4i Вход соло и перезапись мерок.
 - [ ] T111f4j Вход вдвоём: часть 1, читатель шага Duo и строки кнопок места; часть 2, голос и ответы мест через правило ядра.
 - [ ] T111f4k Итог: пары ответов вида и обёртки `CancelRow`, `ResumeRow` сняты (шесть регистраций ступени `Play`, проходивших через обёртки, переписаны прямыми без смены поведения, прогоняются семейства координатора), мостов в таблице нет (тест), `BridgeCell` и свойство `Bridge` сняты, полный прогон.
