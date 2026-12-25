@@ -32,7 +32,7 @@ namespace PlayerTrial
     /// ILoginHost, чужие фичи — через узкие поверхности из конструктора: ISceneCheckActions
     /// и ленивая IProfilesActions — окно передаёт Func, потому что фича профилей зовёт вход
     /// в ответ (правило 9, T111f5b3).</summary>
-    internal sealed class LoginFeature : ILoginActions, ILoginRitualCount
+    internal sealed class LoginFeature : ILoginActions, ILoginRitualCount, IDuoAnswersActions
     {
         private readonly ILoginHost host;
         private readonly Func<IProfilesActions> profilesFactory; // лениво: профили зовут вход в ответ (T111f5b3)
@@ -52,6 +52,7 @@ namespace PlayerTrial
         private readonly DuoLogin duoLogin = new DuoLogin(); // вход вдвоём: места, счёт, ответы мест (T111f8k)
         private readonly LoginSoloStep solo; // шаг счёта соло: тик и исходы события LoginOutcome (T111f8lf1)
         private readonly LoginDuoStep duoStep; // шаг счёта и панель вдвоём: тик и пересчёт панели (T111f8lf2)
+        private readonly LoginDuoAnswers answers; // ответы мест и вход сторон: тела в типе LoginDuoAnswers (T111f8lf3)
 
         public LoginFeature(ILoginHost host, ILoginView preGame, SessionJournal? journal,
             Func<IProfilesActions> profiles, ISceneCheckActions sceneCheck, IPreGameFlow flow)
@@ -64,6 +65,7 @@ namespace PlayerTrial
             this.flow = flow;
             solo = new LoginSoloStep(host, preGame, flow, journal, sceneCheck, this); // фича сама — ILoginRitualCount (T111f8lf1)
             duoStep = new LoginDuoStep(host, preGame, flow, journal, duoLogin); // счёт мест — общее данное фичи (T111f8lf2)
+            answers = new LoginDuoAnswers(host, preGame, flow, journal, duoLogin, this); // ответы мест зовут фичу через явную поверхность (T111f8lf3)
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
@@ -75,6 +77,20 @@ namespace PlayerTrial
         double ILoginActions.ProfileLegM() => ProfileLegM();
 
         void ILoginActions.ShowPreGame(bool on) => ShowPreGame(on);
+
+        // --- Поверхность для ответов мест: явная реализация IDuoAnswersActions (T111f8lf3);
+        // методы остаются у фичи или ведут к соседям и окну-фичам. ---
+        void IDuoAnswersActions.UpdateDuoLoginPanel() => UpdateDuoLoginPanel();
+
+        void IDuoAnswersActions.ResetDuoLogin() => ResetDuoLogin();
+
+        void IDuoAnswersActions.EnterAs(UserProfile profile, BodyMeasures? measures) => EnterAs(profile, measures);
+
+        void IDuoAnswersActions.ShowPreGame(bool on) => ShowPreGame(on);
+
+        void IDuoAnswersActions.SwitchLoginMode(bool toDuo) => SwitchLoginMode(toDuo);
+
+        void IDuoAnswersActions.OpenProfiles() => OpenProfiles();
 
         // --- Счётчик ритуала для шага счёта соло: явная реализация поверхности (T111f8lf1) ---
         LoginRitual ILoginRitualCount.RitualCount { get => ritualCount; set => ritualCount = value; }
@@ -348,92 +364,32 @@ namespace PlayerTrial
         /// LoginDuoStep (T111f8lf2).</summary>
         internal void UpdateDuoLoginPanel() => duoStep.UpdateDuoLoginPanel();
 
+        // --- Ответы мест и вход сторон: тела — в типе LoginDuoAnswers (T111f8lf3); здесь
+        // переходники с прежними именами, сигнатурами и доступностью; зовущие — LoginDuoStep,
+        // узел потока входа (MainWindow.Flow.Login.cs), MainWindow.Duo.cs, MainWindow.Input.cs,
+        // регрессии и тесты. ---
+
         /// <summary>Ответ «да»/«нет» места входа вдвоём или без места — голос (T110aa, S18-S23):
         /// решение принимает DuoLogin (DuoLoginAnswers.Decide), исход исполняет строка таблицы:
-        /// команда Press с источником Program на цель кнопки места (T111f4, вход вдвоём,
-        /// «Механизм» п.8, поправка 25.12.2026 11:20); журнал и показ — здесь (T111f8k).
-        /// None при показанном вопросе снимает вопрос (S21), команды нет.</summary>
-        internal void ApplyDuoAnswer(int? place, bool yes)
-        {
-            journal?.Input(yes ? "nod" : "shake", place == 0 ? "место: слева"
-                : place == 1 ? "место: справа" : "место: не указано"); // ответ места головой (T110ad2, контракт «Ввод»)
-            var places = new[]
-            {
-                new DuoPlaceState(DuoLoginText.DuoPlaceKindFor(duoRitualFinished[0], duoSlotProfiles[0], duoRitualMatch[0]), duoSoloAsked[0]),
-                new DuoPlaceState(DuoLoginText.DuoPlaceKindFor(duoRitualFinished[1], duoSlotProfiles[1], duoRitualMatch[1]), duoSoloAsked[1]),
-            };
-            var action = duoLogin.Answer(place, yes, places);
-            switch (action.Kind)
-            {
-                case DuoLoginActionKind.PlayDuo:
-                    flow.Emit(CommandKind.Press, Targets.DuoPlay);
-                    break;
-                case DuoLoginActionKind.EnterSolo:
-                    flow.Emit(CommandKind.Press, Targets.DuoSolo(action.Place!.Value.ToString()));
-                    break;
-                case DuoLoginActionKind.AskSolo:
-                    flow.Emit(CommandKind.Press, Targets.DuoAskSolo(action.Place!.Value.ToString()));
-                    break;
-                case DuoLoginActionKind.AcceptSuggested:
-                    flow.Emit(CommandKind.Press, Targets.DuoSlotAccept(action.Place!.Value.ToString()));
-                    break;
-                case DuoLoginActionKind.ChooseProfile:
-                    flow.Emit(CommandKind.Press, Targets.DuoSlotProfile(action.Place!.Value.ToString()));
-                    break;
-                case DuoLoginActionKind.NewProfile:
-                    flow.Emit(CommandKind.Press, Targets.DuoSlotNewProfile(action.Place!.Value.ToString()));
-                    break;
-                default:
-                    // «нет» при вопросе снимает вопрос (S21): None несёт место в действии
-                    if (action.Place is PlayerSide askedSide && duoSoloAsked[askedSide == PlayerSide.Left ? 0 : 1])
-                    {
-                        duoSoloAsked[askedSide == PlayerSide.Left ? 0 : 1] = false;
-                        UpdateDuoLoginPanel();
-                    }
-
-                    break;
-            }
-        }
+        /// команда Press с источником Program на цель кнопки места — ведёт LoginDuoAnswers
+        /// (T111f8lf3).</summary>
+        internal void ApplyDuoAnswer(int? place, bool yes) => answers.ApplyDuoAnswer(place, yes);
 
         /// <summary>Действие Duo.AskSolo строки Press Duo.AskSolo:&lt;место&gt; (T111f4, вход
-        /// вдвоём): флаг вопроса места и обновление панели — тело прежней ветки AskSolo.</summary>
-        internal void AskSolo(PlayerSide side)
-        {
-            duoSoloAsked[side == PlayerSide.Left ? 0 : 1] = true;
-            UpdateDuoLoginPanel(); // строка места получает текст «войти одному? …» (S21)
-        }
+        /// вдвоём) — ведёт LoginDuoAnswers (T111f8lf3).</summary>
+        internal void AskSolo(PlayerSide side) => answers.AskSolo(side);
 
         /// <summary>Действие Login.DuoLost строки события LoginOutcome с условием
-        /// RitualBodiesLost (T111f4, вход вдвоём): тела мест пропали — вход вдвоём
-        /// выключается, тело прежней ветки SwitchedSolo.</summary>
-        internal void DuoLost()
-        {
-            SwitchLoginMode(toDuo: false);
-        }
+        /// RitualBodiesLost (T111f4, вход вдвоём) — ведёт LoginDuoAnswers (T111f8lf3).</summary>
+        internal void DuoLost() => answers.DuoLost();
 
         /// <summary>Условия DuoSoloTutorialDue, DuoSoloSceneCheckNoScreen и DuoSoloSceneCheckWanted строки Press Duo.Solo:&lt;место&gt; (T111f4, вход
-        /// вдвоём, поправка 25.12.2026 11:20): за местом закреплён профиль; читает данные,
-        /// ничего не меняет.</summary>
-        internal bool DuoSlotProfilePinned(PlayerSide side)
-        {
-            return duoSlotProfiles[side == PlayerSide.Left ? 0 : 1] != null;
-        }
+        /// вдвоём, поправка 25.12.2026 11:20): за местом закреплён профиль — читает LoginDuoAnswers (T111f8lf3).</summary>
+        internal bool DuoSlotProfilePinned(PlayerSide side) => answers.DuoSlotProfilePinned(side);
 
         /// <summary>Один тик смотрителя головы места (T110aa): сработавший кивок — «да» места,
-        /// покачивание — «нет». Смотритель — DuoLogin, исполнение ответа — здесь (T111f8k).</summary>
-        internal void StepDuoHead(int side, double dtSec, ReconstructedPose? pose)
-        {
-            var (nod, shake) = duoLogin.StepDuoHead(side, dtSec, pose);
-            if (nod)
-            {
-                ApplyDuoAnswer(side, yes: true);
-            }
-
-            if (shake)
-            {
-                ApplyDuoAnswer(side, yes: false);
-            }
-        }
+        /// покачивание — «нет» — ведёт LoginDuoAnswers (T111f8lf3).</summary>
+        internal void StepDuoHead(int side, double dtSec, ReconstructedPose? pose) => answers.StepDuoHead(side, dtSec, pose);
 
         /// <summary>Тела кадра для мест и попытки: зовут окно и попытка (MainWindow.Duo.cs,
         /// AttemptBodySpots); вычисление — DuoLoginText (T111f8k).</summary>
@@ -443,66 +399,20 @@ namespace PlayerTrial
         }
 
         /// <summary>«Войти одному» под именем места (trial-duel, раздел 4, T107c, T107c2): вход
-        /// одного, как сегодня — закреплённый профиль места входит со своими мерками, без
-        /// профиля окно открывает главное меню (S140).</summary>
-        internal void EnterSolo(PlayerSide side)
-        {
-            var i = side == PlayerSide.Left ? 0 : 1;
-            // закрепление и мерки читаются до ResetDuoLogin: сброс входа их обнуляет
-            var profile = duoSlotProfiles[i];
-            var measures = duoLogin.DuoRitualMeasures[i];
-            duo = false;
-            playersCount = 1;
-            ResetDuoLogin();
-            preGame.SetDuoHeader(false, string.Empty);
-            preGame.SetPlayersSwitch(false, playersCount);
-            if (profile != null)
-            {
-                EnterAs(profile, measures);
-            }
-            else
-            {
-                remeasureProfileId = null;
-                preGame.Show(PreGameScreen.Menu); // после входа открывается главное меню (S140)
-                ShowPreGame(true);
-            }
-        }
+        /// одного — ведёт LoginDuoAnswers (T111f8lf3).</summary>
+        internal void EnterSolo(PlayerSide side) => answers.EnterSolo(side);
 
-        /// <summary>«Это я» под строкой места (trial-duel, раздел 4, T107c2): предложенный
-        /// профиль закрепляется за местом, кнопки сменяются на «Войти одному». Профиль предлагает
-        /// DuoLogin, записи и панель — здесь (T111f8k).</summary>
-        internal void AcceptDuoSlot(PlayerSide side)
-        {
-            var profile = duoLogin.AcceptDuoSlot(side, duoRitualMatch);
-            if (profile == null)
-            {
-                return;
-            }
+        /// <summary>«Это я» под строкой места (trial-duel, раздел 4, T107c2) —
+        /// ведёт LoginDuoAnswers (T111f8lf3).</summary>
+        internal void AcceptDuoSlot(PlayerSide side) => answers.AcceptDuoSlot(side);
 
-            var i = side == PlayerSide.Left ? 0 : 1;
-            duoSlotProfiles[i] = profile;
-            duoSoloAsked[i] = false; // место сменило состояние — вопрос «войти одному?» снят (T110aa, S21)
-            UpdateDuoLoginPanel();
-        }
+        /// <summary>«Выбрать профиль» под строкой места (trial-duel, раздел 4, T107c2) —
+        /// ведёт LoginDuoAnswers (T111f8lf3).</summary>
+        internal void OpenDuoSlotProfiles(PlayerSide side) => answers.OpenDuoSlotProfiles(side);
 
-        /// <summary>«Выбрать профиль» под строкой места (trial-duel, раздел 4, T107c2): экран
-        /// профилей, как одноимённая кнопка одиночного входа; выбранный профиль закрепляется
-        /// за этим местом (SelectProfile), «Назад» возвращает на вход вдвоём без изменений.</summary>
-        internal void OpenDuoSlotProfiles(PlayerSide side)
-        {
-            duoSlotChoosing = side == PlayerSide.Left ? 0 : 1;
-            OpenProfiles();
-        }
-
-        /// <summary>«Новый профиль» под строкой места (trial-duel, раздел 4, T107c2): карточка
-        /// нового профиля, как в одиночном входе; сохранённый профиль закрепляется за местом
-        /// (CreateProfile), «Отмена» карточки и возврат — на вход вдвоём (T107c3).</summary>
-        internal void OpenDuoSlotNewProfile(PlayerSide side)
-        {
-            duoSlotCreating = side == PlayerSide.Left ? 0 : 1;
-            preGame.SetLoginDuoCreateMode(true);
-            preGame.OpenNewProfileScreen();
-        }
+        /// <summary>«Новый профиль» под строкой места (trial-duel, раздел 4, T107c2) —
+        /// ведёт LoginDuoAnswers (T111f8lf3).</summary>
+        internal void OpenDuoSlotNewProfile(PlayerSide side) => answers.OpenDuoSlotNewProfile(side);
 
         /// <summary>Выбор числа игроков на карточке записи (trial-duel, раздел 4, T107c): действует
         /// на запуск попытки — 2 попытка вдвоём (экран — T107d), 1 одиночная попытка, как сегодня.</summary>
