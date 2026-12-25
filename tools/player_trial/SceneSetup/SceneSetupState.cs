@@ -94,5 +94,14 @@ namespace PlayerTrial
         /// <summary>Правило приёма показа (S112, T110s2): удержание при остановке, дрейф, сдвиг
         /// руки; порог из настройки задаёт конструктор (T110ae2).</summary>
         public SceneSetupShowAccept SceneSetupAccept { get; } = new SceneSetupShowAccept(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg);
+
+        /// <summary>Принятые показы всех мест по порядку (S113): показы копятся, решатель идёт по всем сразу.</summary>
+        public List<ScreenAim> Aims { get; } = new();
+
+        /// <summary>Принятые показы текущего места (S113): сбрасываются, когда решатель не сошёлся.</summary>
+        public List<ScreenAim> PassAims { get; } = new();
+
+        /// <summary>Экран, действовавший в текущем месте: начальное приближение решателя (S112).</summary>
+        public ScreenPlane? Acting { get; set; }
     }
 }

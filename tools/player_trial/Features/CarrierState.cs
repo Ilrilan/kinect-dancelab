@@ -54,17 +54,17 @@ namespace PlayerTrial
         /// <summary>Скорость воспроизведения (ряд «Скорость» карточки записи); 1.0 — обычная.</summary>
         public double SpeedFactor { get; set; } = 1.0;
 
-        public string? SpeedSoundFailedFile { get; set; }  // цель, чьё открытие не удалось: MediaFailed или таймаут (S10)
-        public double SpeedSoundFailedStep { get; set; }   // повторное применение той же цели не предпринимается
-        public string? SpeedSoundFailMessage { get; set; } // причина последней неудачи открытия (диагностика регрессий)
-        public int SpeedMediaOpenedCount { get; set; }     // счётчик MediaOpened speedMedia (диагностика регрессий)
-        public int SpeedMediaFailedCount { get; set; }     // счётчик MediaFailed speedMedia (диагностика регрессий)
-        public int SpeedSoundRetries { get; set; }         // переоткрытия текущей цели без события открытия
+        public string? SpeedSoundFailedFile { get; set; }                    // цель, чьё открытие не удалось: MediaFailed или таймаут (S10)
+        public double SpeedSoundFailedStep { get; set; }                     // повторное применение той же цели не предпринимается
+        public string? SpeedSoundFailMessage { get; set; }                   // причина последней неудачи открытия (диагностика регрессий)
+        public int SpeedMediaOpenedCount { get; set; }                       // счётчик MediaOpened speedMedia (диагностика регрессий)
+        public int SpeedMediaFailedCount { get; set; }                       // счётчик MediaFailed speedMedia (диагностика регрессий)
+        public int SpeedSoundRetries { get; set; }                           // переоткрытия текущей цели без события открытия
         public string? CurrentVideoFile { get; set; }
-        public string? CurrentVideoFile2 { get; set; }       // открытый файл второй камеры; null — режим призрака (S133)
-        public double MusicEndSeconds { get; set; }     // позиция носителя в момент конца файла музыки
-        public StopwatchLike MusicTailClock { get; } = new StopwatchLike(); // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость)
-        public int MediaEndedCount { get; set; }        // счётчик событий конца носителя: регрессия музыки ждёт конец файла (T98c)
+        public string? CurrentVideoFile2 { get; set; }                       // открытый файл второй камеры; null — режим призрака (S133)
+        public double MusicEndSeconds { get; set; }                          // позиция носителя в момент конца файла музыки
+        public StopwatchLike MusicTailClock { get; } = new StopwatchLike();  // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость)
+        public int MediaEndedCount { get; set; }                             // счётчик событий конца носителя: регрессия музыки ждёт конец файла (T98c)
         public TimeSpan? PendingRestore { get; set; }
         public bool PendingResume { get; set; }
         public bool SwitchingCamera { get; set; }

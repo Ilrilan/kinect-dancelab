@@ -48,13 +48,13 @@ namespace PlayerTrial
             // (1) показы центра первого круга (S112, S128, T110af3c): пять точек приняты,
             // следующий шаг — место лево
             SetupDrivePass(0.0, 0.0);
-            checks.Assert(window.sceneSetupAims.Count == 5
+            checks.Assert(window.sceneSetupState.Aims.Count == 5
                     && window.sceneSetupState.Stage == SceneSetupStage.Place
                     && window.sceneSetupState.Place == SceneSetupPlace.Left
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Place
                     && window.preGame.SceneSetupPlaceTitleText == SceneSetupTexts.SceneSetupPlaceTitleLeft,
                 "после пяти показов центра открыт шаг места «Сместитесь на шаг влево»",
-                "показов=" + window.sceneSetupAims.Count.ToString(inv)
+                "показов=" + window.sceneSetupState.Aims.Count.ToString(inv)
                 + ", stage=" + window.sceneSetupState.Stage + ", место=" + window.sceneSetupState.Place
                 + ", заголовок=«" + window.preGame.SceneSetupPlaceTitleText + "»");
             checks.Assert(!window.gestures.CursorVisible,
@@ -71,9 +71,9 @@ namespace PlayerTrial
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
-            checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.Place && window.sceneSetupAims.Count == 5,
+            checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.Place && window.sceneSetupState.Aims.Count == 5,
                 "вне зоны (0,25 м) шаг места держится: показы не начинаются",
-                "stage=" + window.sceneSetupState.Stage + ", показов=" + window.sceneSetupAims.Count.ToString(inv)
+                "stage=" + window.sceneSetupState.Stage + ", показов=" + window.sceneSetupState.Aims.Count.ToString(inv)
                 + ", осталось=«" + window.preGame.SceneSetupPlaceRemainingText + "»");
 
             // (3) вход в зону (S128, T110af3c): 0,60 м в сторону левого плеча — на 0,9 с
@@ -104,7 +104,7 @@ namespace PlayerTrial
             // (4) показ вне зоны не принимается (S128, T110af3c): 0,25 м от центра — 3 секунды
             // тиков, строка состояния зовёт вернуться, показ не принят; вернулся на 0,60 —
             // показ принят, строка состояния снова «Точка N из 5»
-            var zoneAimsBefore = window.sceneSetupAims.Count;
+            var zoneAimsBefore = window.sceneSetupState.Aims.Count;
             window.gestureDemoPose = GestureDemo.PointAt(
                 window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0,
                 window.shell.ActualWidth, window.shell.ActualHeight, 0.25);
@@ -113,10 +113,10 @@ namespace PlayerTrial
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
-            checks.Assert(window.sceneSetupAims.Count == zoneAimsBefore && window.sceneSetupState.SceneSetupZoneAsked
+            checks.Assert(window.sceneSetupState.Aims.Count == zoneAimsBefore && window.sceneSetupState.SceneSetupZoneAsked
                     && window.preGame.SceneSetupPointLineText == SceneSetupTexts.SceneSetupZoneReturnLeft,
                 "показ вне зоны не принят: строка состояния «Вернитесь на шаг влево»",
-                "показов=" + window.sceneSetupAims.Count.ToString(inv)
+                "показов=" + window.sceneSetupState.Aims.Count.ToString(inv)
                 + ", зовёт вернуться=" + window.sceneSetupState.SceneSetupZoneAsked
                 + ", строка=«" + window.preGame.SceneSetupPointLineText + "»");
             window.gestureDemoPose = GestureDemo.PointAt(
@@ -131,27 +131,27 @@ namespace PlayerTrial
                 "вернулся в зону — строка состояния снова «Точка 1 из 5»",
                 "зовёт вернуться=" + window.sceneSetupState.SceneSetupZoneAsked
                 + ", строка=«" + window.preGame.SceneSetupPointLineText + "»");
-            for (var ticks = 0; ticks < setupPassTicks && window.sceneSetupAims.Count == zoneAimsBefore; ticks++)
+            for (var ticks = 0; ticks < setupPassTicks && window.sceneSetupState.Aims.Count == zoneAimsBefore; ticks++)
             {
                 window.UpdateGestures();
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
-            checks.Assert(window.sceneSetupAims.Count == zoneAimsBefore + 1
+            checks.Assert(window.sceneSetupState.Aims.Count == zoneAimsBefore + 1
                     && window.preGame.SceneSetupPointLineText == "Точка 2 из 5",
                 "вернулся в зону — показ принят, строка состояния «Точка 2 из 5»",
-                "показов=" + window.sceneSetupAims.Count.ToString(inv)
+                "показов=" + window.sceneSetupState.Aims.Count.ToString(inv)
                 + ", строка=«" + window.preGame.SceneSetupPointLineText + "»");
 
             // (5) остальные точки левого места (S113, T110af3c): пять показов места приняты,
             // следующий шаг — место право
             SetupDrivePass(0.0, 0.60);
-            checks.Assert(window.sceneSetupAims.Count == 10
+            checks.Assert(window.sceneSetupState.Aims.Count == 10
                     && window.sceneSetupState.Stage == SceneSetupStage.Place
                     && window.sceneSetupState.Place == SceneSetupPlace.Right
                     && window.preGame.SceneSetupPlaceTitleText == SceneSetupTexts.SceneSetupPlaceTitleRight,
                 "после пяти показов левого места открыт шаг места «Сместитесь на шаг вправо»",
-                "показов=" + window.sceneSetupAims.Count.ToString(inv)
+                "показов=" + window.sceneSetupState.Aims.Count.ToString(inv)
                 + ", место=" + window.sceneSetupState.Place
                 + ", заголовок=«" + window.preGame.SceneSetupPlaceTitleText + "»");
 
@@ -169,14 +169,14 @@ namespace PlayerTrial
                 "правое место: секунда в зоне открыла показы",
                 "stage=" + window.sceneSetupState.Stage + ", место=" + window.sceneSetupState.Place);
             SetupDrivePass(0.0, -0.60);
-            checks.Assert(window.sceneSetupAims.Count == 15
+            checks.Assert(window.sceneSetupState.Aims.Count == 15
                     && window.sceneSetupState.Stage == SceneSetupStage.Done
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
                     && window.preGame.SceneSetupDoneButton != null
                     && window.preGame.SceneSetupHintText == "Сцена настроена"
                     && window.preGame.SceneSetupResultText.StartsWith("Среднее смещение", StringComparison.Ordinal),
                 "точные показы трёх мест завершают настройку: шаг Done, «Сцена настроена» (S126, T110ac)",
-                "показов=" + window.sceneSetupAims.Count.ToString(inv)
+                "показов=" + window.sceneSetupState.Aims.Count.ToString(inv)
                 + ", stage=" + window.sceneSetupState.Stage + ", hint=«" + window.preGame.SceneSetupHintText + "»"
                 + ", result=«" + window.preGame.SceneSetupResultText + "»");
             window.preGame.SceneSetupDoneButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

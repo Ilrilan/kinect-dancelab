@@ -84,13 +84,13 @@ namespace PlayerTrial
             {
                 var pointBefore = window.sceneSetupState.SceneSetupPoint;
                 var (targetU, targetV) = SceneSetupState.Targets[pointBefore];
-                var aimsBefore = window.sceneSetupAims.Count;
+                var aimsBefore = window.sceneSetupState.Aims.Count;
                 var pointOffsetPx = pointBefore % 2 == 0 ? offsetXpx : -offsetXpx; // точки 1, 3, 5 — со сдвигом, 2, 4 — в другую сторону
                 window.gestureDemoPose = GestureDemo.PointAt(
                     (targetU * window.shell.ActualWidth) + pointOffsetPx,
                     (1.0 - targetV) * window.shell.ActualHeight,
                     window.shell.ActualWidth, window.shell.ActualHeight, shiftXM);
-                for (var ticks = 0; ticks < setupPassTicks && window.sceneSetupAims.Count == aimsBefore; ticks++)
+                for (var ticks = 0; ticks < setupPassTicks && window.sceneSetupState.Aims.Count == aimsBefore; ticks++)
                 {
                     window.UpdateGestures();
                     window.StepSceneSetup(1.0 / 30.0);
@@ -98,12 +98,12 @@ namespace PlayerTrial
 
                 window.gestureDemoPose = null;
                 window.StepSceneSetup(1.0 / 30.0); // рука убрана: Still падает, следующий показ ждёт сдвига
-                checks.Assert(window.sceneSetupAims.Count == aimsBefore + 1,
+                checks.Assert(window.sceneSetupState.Aims.Count == aimsBefore + 1,
                     "точка " + (pointBefore + 1).ToString(inv) + " из 5, круг "
                         + window.sceneSetupState.SceneSetupRound.ToString(inv) + ", место «"
                         + window.SceneSetupPlaceName(window.sceneSetupState.Place) + "» принята по точке остановки",
-                    "показов места=" + window.sceneSetupPassAims.Count.ToString(inv)
-                    + ", всего=" + window.sceneSetupAims.Count.ToString(inv));
+                    "показов места=" + window.sceneSetupState.PassAims.Count.ToString(inv)
+                    + ", всего=" + window.sceneSetupState.Aims.Count.ToString(inv));
             }
         }
 

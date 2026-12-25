@@ -38,18 +38,13 @@ namespace DanceLab.View.Tests
 
         /// <summary>Шаг настройки выставляется окном и видом вместе, как ставит фича:
         /// поля stage, active и часы шага, виду — SetSceneSetupStep.</summary>
-        private static void SetupAt(MainWindow window, PreGameChrome preGame, string step, string? stageField = null)
+        private static void SetupAt(MainWindow window, PreGameChrome preGame, string step)
         {
             DemoProfilesInto(preGame);
             preGame.Show(PreGameScreen.SceneSetup);
             preGame.SetSceneSetupStep((PreGameChrome.SceneSetupStep)Enum.Parse(typeof(PreGameChrome.SceneSetupStep), step));
-            window.sceneSetupState.Stage = (SceneSetupStage)Enum.Parse(TypeOfStage(window), stageField == null ? step : stageField);
+            window.sceneSetupState.Stage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
             window.sceneSetupState.SceneSetupActive = true;
-        }
-
-        private static Type TypeOfStage(MainWindow window)
-        {
-            return typeof(SceneSetupStage);
         }
 
         private static string StageOf(MainWindow window)

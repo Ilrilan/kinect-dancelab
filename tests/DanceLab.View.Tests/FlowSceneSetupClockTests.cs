@@ -75,16 +75,6 @@ namespace DanceLab.View.Tests
             return window.sceneSetupState.Stage!.ToString()!;
         }
 
-        private static object? FieldOf(MainWindow window, string name)
-        {
-            return typeof(MainWindow).GetField(name, Private)!.GetValue(window);
-        }
-
-        private static void SetField(MainWindow window, string name, object value)
-        {
-            typeof(MainWindow).GetField(name, Private)!.SetValue(window, value);
-        }
-
         /// <summary>Фича настройки окна: поле ленивое, обращение к свойству тем же путём,
         /// каким фичу достают методы окна.</summary>
         private static SceneSetupFeature FeatureOf(MainWindow window)

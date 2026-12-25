@@ -38,12 +38,12 @@ namespace PlayerTrial
         bool ISceneSetupHost.SceneSetupActive { get => sceneSetupState.SceneSetupActive; set => sceneSetupState.SceneSetupActive = value; }
         SceneSetupStage ISceneSetupHost.SceneSetupStage { get => sceneSetupState.Stage; set => sceneSetupState.Stage = value; }
         double? ISceneSetupHost.SceneSetupDiagonal { get => sceneSetupState.SceneSetupDiagonal; set => sceneSetupState.SceneSetupDiagonal = value; }
-        List<ScreenAim> ISceneSetupHost.SceneSetupAims => sceneSetupAims;
-        List<ScreenAim> ISceneSetupHost.SceneSetupPassAims => sceneSetupPassAims;
+        List<ScreenAim> ISceneSetupHost.SceneSetupAims => sceneSetupState.Aims;
+        List<ScreenAim> ISceneSetupHost.SceneSetupPassAims => sceneSetupState.PassAims;
         int ISceneSetupHost.SceneSetupRound { get => sceneSetupState.SceneSetupRound; set => sceneSetupState.SceneSetupRound = value; }
         SceneSetupPlace ISceneSetupHost.SceneSetupPlace { get => sceneSetupState.Place; set => sceneSetupState.Place = value; }
         int ISceneSetupHost.SceneSetupPoint { get => sceneSetupState.SceneSetupPoint; set => sceneSetupState.SceneSetupPoint = value; }
-        ScreenPlane? ISceneSetupHost.SceneSetupActing { get => sceneSetupActing; set => sceneSetupActing = value; }
+        ScreenPlane? ISceneSetupHost.SceneSetupActing { get => sceneSetupState.Acting; set => sceneSetupState.Acting = value; }
         ScreenPlane? ISceneSetupHost.SceneSetupSolved { get => sceneSetupState.SceneSetupSolved; set => sceneSetupState.SceneSetupSolved = value; }
         double ISceneSetupHost.SceneSetupLastMeanM { get => sceneSetupState.SceneSetupLastMeanM; set => sceneSetupState.SceneSetupLastMeanM = value; }
         double ISceneSetupHost.SceneSetupLastDeviationM => sceneSetupLastDeviationM; // пишет решатель, фича читает (T111f4d, часть b2)

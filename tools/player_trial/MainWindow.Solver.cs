@@ -62,12 +62,6 @@ namespace PlayerTrial
         private void EmitSceneSolved(string outcome) => preGameFlow.Emit(CommandKind.SceneSolved, outcome);
 
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
-        /// <summary>Принятые показы всех мест по порядку (S113): показы копятся, решатель идёт по всем сразу.</summary>
-        internal readonly List<ScreenAim> sceneSetupAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
-        /// <summary>Принятые показы текущего места (S113): сбрасываются, когда решатель не сошёлся.</summary>
-        internal readonly List<ScreenAim> sceneSetupPassAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
-        /// <summary>Экран, действовавший в текущем месте: начальное приближение решателя (S112).</summary>
-        private ScreenPlane? sceneSetupActing;
         internal readonly PreGameFlow preGameFlow; // раковина событий до игры (T111f4): фича подаёт события через эту поверхность, переходников ввода не знает
 
         /// <summary>Строки «<сек> nod|shake|cursor …» из потока кадров: переехали в трекер
@@ -76,10 +70,10 @@ namespace PlayerTrial
 
         // --- T111f8sv1: поверхность окна для решателя (Features/SceneSetupSolver.cs) ---
         double? ISceneSetupSolverHost.SceneSetupDiagonal => sceneSetupState.SceneSetupDiagonal;
-        List<ScreenAim> ISceneSetupSolverHost.SceneSetupAims => sceneSetupAims;
-        List<ScreenAim> ISceneSetupSolverHost.SceneSetupPassAims => sceneSetupPassAims;
+        List<ScreenAim> ISceneSetupSolverHost.SceneSetupAims => sceneSetupState.Aims;
+        List<ScreenAim> ISceneSetupSolverHost.SceneSetupPassAims => sceneSetupState.PassAims;
         SceneSetupPlace ISceneSetupSolverHost.SceneSetupPlace => sceneSetupState.Place;
-        ScreenPlane? ISceneSetupSolverHost.SceneSetupActing { get => sceneSetupActing; set => sceneSetupActing = value; }
+        ScreenPlane? ISceneSetupSolverHost.SceneSetupActing { get => sceneSetupState.Acting; set => sceneSetupState.Acting = value; }
         int ISceneSetupSolverHost.SceneSetupRound => sceneSetupState.SceneSetupRound;
         List<(double X, double Z)> ISceneSetupSolverHost.SceneSetupCenterSamples => sceneSetupState.SceneSetupCenterSamples;
         ScreenPlane? ISceneSetupSolverHost.SceneSetupSolved { set => sceneSetupState.SceneSetupSolved = value; }

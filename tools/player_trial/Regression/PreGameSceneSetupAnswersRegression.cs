@@ -177,22 +177,22 @@ namespace PlayerTrial
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
-            checks.Assert(window.sceneSetupAims.Count == 0,
+            checks.Assert(window.sceneSetupState.Aims.Count == 0,
                 "показ не принят, пока рука двигалась",
-                "показов=" + window.sceneSetupAims.Count.ToString(inv));
+                "показов=" + window.sceneSetupState.Aims.Count.ToString(inv));
             window.gestureDemoPose = GestureDemo.PointAt(moveX, moveY, window.shell.ActualWidth, window.shell.ActualHeight);
-            var moveAims = window.sceneSetupAims.Count;
+            var moveAims = window.sceneSetupState.Aims.Count;
             var ticksToAccept = 0;
-            for (var ticks = 0; ticks < 200 && window.sceneSetupAims.Count == moveAims; ticks++)
+            for (var ticks = 0; ticks < 200 && window.sceneSetupState.Aims.Count == moveAims; ticks++)
             {
                 ticksToAccept = ticks;
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
             window.gestureDemoPose = null;
-            checks.Assert(window.sceneSetupAims.Count == moveAims + 1 && ticksToAccept >= (int)(window.settingsState.Tuning.HoldSec * 30),
+            checks.Assert(window.sceneSetupState.Aims.Count == moveAims + 1 && ticksToAccept >= (int)(window.settingsState.Tuning.HoldSec * 30),
                 "после остановки показ принят не раньше времени удержания из настроек",
-                "показов=" + window.sceneSetupAims.Count.ToString(inv)
+                "показов=" + window.sceneSetupState.Aims.Count.ToString(inv)
                 + ", тиков до приёма=" + ticksToAccept.ToString(inv));
             window.preGame.GoBack();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.sceneSetupState.SceneSetupActive,

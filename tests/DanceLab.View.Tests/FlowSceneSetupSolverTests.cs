@@ -73,16 +73,6 @@ namespace DanceLab.View.Tests
             return window.sceneSetupState.Stage!.ToString()!;
         }
 
-        private static object? FieldOf(MainWindow window, string name)
-        {
-            return typeof(MainWindow).GetField(name, Private)!.GetValue(window);
-        }
-
-        private static void SetField(MainWindow window, string name, object value)
-        {
-            typeof(MainWindow).GetField(name, Private)!.SetValue(window, value);
-        }
-
         /// <summary>Журнал в координаторе: окно в тестовом процессе журнал не создаёт
         /// (имя процесса testhost), тест подставляет свой временный журнал.</summary>
         private SessionJournal AttachJournal(MainWindow window)

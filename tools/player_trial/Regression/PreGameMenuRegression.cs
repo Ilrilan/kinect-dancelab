@@ -110,23 +110,23 @@ namespace PlayerTrial
             checks.Assert(tuneSetReady != null, "«Готов» полной настройки найдена для проверки удержания из настроек",
                 "screen=" + window.preGame.CurrentScreen);
             tuneSetReady!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            var tuneAimsBefore = window.sceneSetupAims.Count;
+            var tuneAimsBefore = window.sceneSetupState.Aims.Count;
             var (tuneU, tuneV) = SceneSetupState.Targets[0];
             var tuneX = tuneU * window.shell.ActualWidth;
             var tuneY = (1.0 - tuneV) * window.shell.ActualHeight;
             window.gestureDemoPose = GestureDemo.PointAt(tuneX, tuneY, window.shell.ActualWidth, window.shell.ActualHeight);
             var tuneTicksToAccept = 0;
-            for (var ticks = 0; ticks < 200 && window.sceneSetupAims.Count == tuneAimsBefore; ticks++)
+            for (var ticks = 0; ticks < 200 && window.sceneSetupState.Aims.Count == tuneAimsBefore; ticks++)
             {
                 tuneTicksToAccept = ticks;
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
             window.gestureDemoPose = null;
-            checks.Assert(window.sceneSetupAims.Count == tuneAimsBefore + 1
+            checks.Assert(window.sceneSetupState.Aims.Count == tuneAimsBefore + 1
                     && tuneTicksToAccept >= (int)(window.settingsState.Tuning.HoldSec * 30),
                 "удержание точки настройки срабатывает по времени из настроек: принят не раньше 2,0 секунд часов настройки и принят",
-                "показов=" + window.sceneSetupAims.Count.ToString(inv)
+                "показов=" + window.sceneSetupState.Aims.Count.ToString(inv)
                 + ", тиков до приёма=" + tuneTicksToAccept.ToString(inv));
             window.preGame.GoBack(); // выход из настройки кнопкой шапки — без сохранения
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu,

@@ -56,8 +56,8 @@ namespace PlayerTrial
             }
 
             window.gestureDemoPose = null;
-            checks.Assert(window.sceneSetupAims.Count == 0, "показ без удержания (рука движется время больше удержания из настроек) не принят",
-                "показов=" + window.sceneSetupAims.Count.ToString(inv));
+            checks.Assert(window.sceneSetupState.Aims.Count == 0, "показ без удержания (рука движется время больше удержания из настроек) не принят",
+                "показов=" + window.sceneSetupState.Aims.Count.ToString(inv));
             window.preGame.GoBack();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "«‹ Назад» полной настройки ведёт в главное меню", "screen=" + window.preGame.CurrentScreen);

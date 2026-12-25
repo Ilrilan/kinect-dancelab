@@ -135,13 +135,6 @@ namespace PlayerTrial
             IsHitTestVisible = false,
         };
 
-        // --- Режим «Два игрока» (specs/player/trial-duel.md, раздел 4, T107c) ---
-
-
-
-
-
-
         // --- Игровой экран вдвоём (trial-duel, раздел 4, S4-S6, T107e) ---
 
         /// <summary>Центральная область игрового экрана (была локальная переменная конструктора):
@@ -162,27 +155,10 @@ namespace PlayerTrial
         /// игроков (DemoFrameOnFloor) — демонстрационный игрок стоит на том же полу.</summary>
         internal double referenceGroundShift; // internal: Regression/DuoPlayerLossRegression (T111f8sr)
 
-
-
-        // Листание у края экрана (specs/player/trial-gesture-menu.md, «Листание у края экрана»,
-        // T110x; правило T110y3a): рука за краем окна держится время удержания из настроек —
-        // страница переворачивается, зона начинается за краем дальше GestureTracker.PageEdgeZone
-        // доли ширины. Константа зоны живёт в ядре (specs/player/trial-gesture-menu.md, блок
-        // T110x), локальных копий у окна больше нет; HoldSec листалки обновляет ApplyTuning.
-
-
-
-
-        /// <summary>До каких часов проверки итог простоя стоит на экране, затем меню само
-        /// (S126, T110ac); итога нет — −1.</summary>
-
         /// <summary>Приём показа быстрой проверки (S114, T110s3): тот же счётчик удержаний, что
         /// в полной настройке (SceneSetupShowAccept, T110s2) — время удержания из настроек,
         /// сброс при дрейфе больше 3 градусов. Порог задаёт конструктор из настройки (T110ae2).</summary>
         internal readonly SceneSetupShowAccept sceneCheckAccept = new(TuningSettings.DefaultHoldSec, SceneSetupState.SceneSetupHoldDriftDeg); // internal: WindowSettingsLoader (T111f8mw3)
-
-        // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2): диагональ,
-        // итеративная калибровка по пяти точкам на экране: круги показов из трёх мест, поправки, предел кругов (T110af3b). ---
 
         /// <summary>Выключатель «плоскости нет вовсе» для отладки и регрессии (T109u, T110d): временно прячет и демо-подмену сцены.</summary>
         internal bool gestureSceneSuppressed; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
@@ -201,7 +177,6 @@ namespace PlayerTrial
 
         /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
         internal string cardSeq = string.Empty; // internal: Regression/PreGamePlaybackRegression, PreGameDemoHistoryRegression (T111f8sr)
-
 
         /// <summary>Игровое оформление (S52) — подвид (T111f8vw2): корень игрового экрана,
         /// обёртка игровой площади и сборка ступеней окна; построение у подвида.</summary>
@@ -245,8 +220,6 @@ namespace PlayerTrial
         private double measuredFloorHeightM = double.NaN;
 
         // управление воспроизведением (S12-S14, S17, S19)
-        // музыка короче движения (S4, T98c, specs/player/trial-sound.md, разделы 2-3): конец файла музыки
-        // попытку не завершает — часы трека идут от точки конца файла резервными часами с текущей скоростью
         // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
         // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
         internal readonly StopPoseTracker[] stopPoseTrackers; // internal: Regression/CaptureRunRegression (T111f8sr) // создаётся в конструкторе с общими параметрами (T110ae2)
@@ -362,28 +335,10 @@ namespace PlayerTrial
             Loaded += async (s, e) => await ApplyStartup();
         }
 
-        // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2). ---
-
         // --- Диагностика «Сначала» (T106h): только в режиме регрессии (--regress ...), в обычной
         // игре окно ничего не печатает. Строки копятся в буфер, регрессия сливает их в свой лог. ---
         private bool RestartDiagActive => opts.Regress != null && restartState.DiagClock.IsRunning
             && restartState.DiagClock.Elapsed.TotalSeconds <= 2.0;
-
-        // --- Поза остановки (specs/player/trial-dance-flow.md, S101-S103) ---
-
-        // --- Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105, T109n) ---
-
-        // --- Показ перед первым прохождением (specs/player/trial-dance-flow.md, S106, T109o2) ---
-
-        // --- Подготовленный звук игровых ступеней скорости (specs/player/trial-sound.md, раздел 4,
-        // S7-S12, T106b): на ступени не 1 звучит заранее подготовленный файл вариантов с тем же
-        // тоном, носитель беззвучен, второй элемент воспроизведения ведётся за временем трека ---
-
-        // --regress capture (specs/player/trial-replay.md, S126, T111c): отдельный трекер жестов
-        // протокола — на игру не влияет; питается позой первого человека кадра по времени записи.
-        // Кадры приходят из фонового потока ReplayPoseSource, поэтому строка протокола и буфер
-        // курсора копятся под captureSync, а журнал и пиксели окна отдаёт тик окна (снимок
-        // плоскости — SnapshotCapturePlane, выемку событий — PumpCaptureProtocol в регрессии)
     }
 }
 
