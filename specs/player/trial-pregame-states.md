@@ -259,10 +259,10 @@
 |---|---|---|---|---|
 | Question | Confirm, Press Duo.Confirm | | Login.Duo | Duo.Confirm |
 | Question | Cancel, Press Duo.Decline | | Login.Counting | Duo.Decline |
-| Counting | LoginOutcome | RitualRestart | Login.Counting | Login.RitualRestart |
-| Counting | LoginOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
-| Counting | LoginOutcome | RitualTimedOutKnown, RitualTimedOutSuggest, RitualTimedOutNone | Login.TimedOut.Known, TimedOut.Suggest, TimedOut.None | Login.RitualResult |
-| Counting | LoginOutcome | RitualGreet | Вход | Login.Enter |
+| Counting, TimedOut.Known, TimedOut.Suggest, TimedOut.None | LoginOutcome | RitualRestart | Login.Counting | Login.RitualRestart |
+| Counting, NoSensor | LoginOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
+| Counting, NoSensor | LoginOutcome | RitualTimedOutKnown, RitualTimedOutSuggest, RitualTimedOutNone | Login.TimedOut.Known, TimedOut.Suggest, TimedOut.None | Login.RitualResult |
+| Counting, Done.Known | LoginOutcome | RitualGreet | Вход | Login.Enter |
 | Question | LoginOutcome | RitualRestart | Login.Question | Login.RitualRestart |
 | Question | LoginOutcome | RitualGreet | Вход | Login.Enter |
 | Question | LoginOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
@@ -283,6 +283,8 @@
 | Remeasure | Press Login.PickProfile | | Profiles.Remeasure | Login.PickProfile |
 | Remeasure | Press Profile.Close | | Profile.Plain | Profile.Close |
 | Remeasure | LoginOutcome | RitualRemeasured | Profile.Plain | Login.RemeasureDone |
+| Remeasure | LoginOutcome | RitualRestart | Login.Remeasure | Login.RitualRestart |
+| Remeasure | LoginOutcome | RitualTimedOutNone | Login.Remeasure | Login.RitualResult |
 | Login.Duo | Press Duo.SlotAccept:<место> | | Login.Duo | Duo.AcceptSuggested |
 | Login.Duo | Press Duo.SlotProfile:<место> | | Profiles.DuoSlot | Duo.ChooseProfile |
 | Login.Duo | Press Duo.SlotNewProfile:<место> | | ProfileEdit.DuoNew | Duo.NewProfile |
@@ -296,6 +298,8 @@
 `Duo.VoiceYes` и `Duo.VoiceNo` применяют правило ответов к ответу без места и подают команду результата с источником `Program`; вторая команда ждёт конца перехода в очереди координатора. Правило вернуло «нет действия»: вопрос места снимается, команда не подаётся. Вход одним (`Duo.EnterSolo`) и вход вдвоём (`Duo.Enter`) читают данные мест, как сегодня `EnterSolo` и `EnterDuo`.
 
 Поправка таблицы 25.12.2026 (08:45, перед задачей входа без вдвоём; факты: `knowledge/status/reports/facts-t111f4-login-solo.md`): имена действий строк Press, Confirm и Cancel приведены к правилу имени цели (Confirm на шагах с кнопкой «Это я» зовёт `Login.ThisIsMe`, Cancel и покачивание с «Выбрать профиль» зовут `Login.PickProfile`, Confirm на шаге Done.None зовёт `Login.NewProfile`, вопросы и вход вдвоём зовут имена кнопок `Duo.Confirm`, `Duo.Decline`, `Duo.Join`). Четыре имени действий событий заведены в коде: `Login.RitualRestart`, `Login.RitualResult`, `Login.Enter`, `Login.RemeasureDone`; исход счёта фича кладёт в `TargetId` события (`RitualRestart`, `RitualDone`, `RitualTimedOut`, `RitualGreet`, `RitualRemeasured`), совпадение профиля условия читают из данных. Пары ответов головы вида на входе и строка экрана входа с мостами `LegacyHeadYes` и `LegacyHeadNo` снимаются задачей входа вдвоём и итоговой задачей: до тех пор строка экрана держит мосты для шагов без строк (шаг Question и вход вдвоём).
+
+Поправка таблицы 25.12.2026 (10:10, первый контур задачи входа без вдвоём): строки события `LoginOutcome` разложены по шагу, на котором экран находится в момент события (читатель шага читает вид, «Механизм», пункт 1). Перезапуск счёта встаёт на срок 1,5 секунды, поэтому событие `RitualRestart` приходит с шагов «время вышло» (цель `Login.Counting`), с вопроса (цель `Login.Question`) и с перезаписи мерок (цель `Login.Remeasure`, перезапись продолжается). Приветствие готово у узнанного профиля, поэтому событие `RitualGreet` приходит и с шага `Done.Known`. Счёт может окончиться по времени после потери сенсора, поэтому результаты счёта приняты и на шаге `NoSensor`. В перезаписи мерок времени не хватило: результат принят на шаге `Remeasure`, цель тот же шаг. Клеток Confirm и Cancel в строке `Remeasure` нет: кивок и покачивание в перезаписи мерок сегодня ничего не делают, кнопка «Отмена» поднимает событие вида.
 
 ## Условия
 
