@@ -127,7 +127,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Math.PI / 4.0, f2.TorsoLeanRad, 9);
         }
 
-        /// <summary>Инвариант trial S6: поворот в комнате и перемещение не меняют направления костей; поворот меняет heading.</summary>
+        /// <summary>Инвариант player S6: поворот в комнате и перемещение не меняют направления костей; поворот меняет heading.</summary>
         [Fact]
         public void ToCanonicalIsInvariantUnderWorldRotationAndTranslation()
         {

@@ -64,7 +64,7 @@ namespace DanceLab.Player
         /// (T111f8sl24): построение и текст секунд у подвида; видимость и флаги ведёт вид.</summary>
         private readonly StopPoseHoldView stopPose = null!;
 
-        /// <summary>Строки «имя NN%» над зонами и подсказки «игрока не видно» (trial-duel,
+        /// <summary>Строки «имя NN%» над зонами и подсказки «игрока не видно» (duel,
         /// S5-S8, T107e, T107f) — подвид DuelZoneViews (T111f8sl34): построение, заполнение
         /// и показ у подвида; размещение элементов в панелях зон ведёт окно.</summary>
         private readonly DuelZoneViews zoneViews = null!;

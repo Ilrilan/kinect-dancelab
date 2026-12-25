@@ -31,7 +31,7 @@ namespace DanceLab.View.Tests
                 var takes = feature.TakesOf(full);
                 return (takes.Count, takes.All(t => t.Full), takes[0].Seq);
             });
-            Assert.Equal(1, count); // полный танец — единственное исполнение сам (trial-catalog, раздел 12)
+            Assert.Equal(1, count); // полный танец — единственное исполнение сам (catalog, раздел 12)
             Assert.True(allFull);
             Assert.Equal("gLO_fd052", firstSeq);
         }

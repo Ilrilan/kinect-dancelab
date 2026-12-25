@@ -141,7 +141,7 @@ namespace DanceLab.Player
             SaveScene();
         }
 
-        /// <summary>Известная сцена для снимка «Параметров сцены» (trial-scene S119, T109t1):
+        /// <summary>Известная сцена для снимка «Параметров сцены» (scene S119, T109t1):
         /// демо-экран 65 дюймов из GestureDemo.Scene, пол 1,2 метра, ритуал дал направление 0 и
         /// точку (0; 0,95; 0), проверка 0,05 метра. Расчёт — SceneParamsCalc.Demo (T111f8sl20).</summary>
         internal static SceneSettings DemoSceneParams() => SceneParamsCalc.Demo();

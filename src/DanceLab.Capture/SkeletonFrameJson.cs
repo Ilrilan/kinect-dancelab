@@ -61,7 +61,7 @@ namespace DanceLab.Capture
                     json.WriteEndArray();
                 }
 
-                // FloorY (trial T17) едет внутри scene.other: схема capture-record не допускает
+                // FloorY (player T17) едет внутри scene.other: схема capture-record не допускает
                 // новых полей кадра верхнего уровня (additionalProperties: false), other открыт.
                 IReadOnlyDictionary<string, object>? other = f.Scene?.Other;
                 if (f.FloorY != null)

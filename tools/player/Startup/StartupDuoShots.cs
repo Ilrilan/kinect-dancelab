@@ -5,14 +5,14 @@ using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
-    /// <summary>Состояния снимков входа вдвоём (trial-duel, trial-duel-change): лестница ApplyStartup.</summary>
+    /// <summary>Состояния снимков входа вдвоём (duel, trial-duel-change): лестница ApplyStartup.</summary>
     internal static class StartupDuoShots
     {
         internal static bool Apply(MainWindow window, string preGameState)
         {
             if (preGameState == "login-duo")
             {
-                // снимок входа вдвоём (trial-duel, S12, T107c): два демо-человека, прогон шагом
+                // снимок входа вдвоём (duel, S12, T107c): два демо-человека, прогон шагом
                 // 1/30 с без задержек до середины счёта 1, потом часы стоят
                 window.ritualState.RitualDemo = true;
                 window.duoLoginDemo = true;
@@ -46,7 +46,7 @@ namespace DanceLab.Player
             }
             else if (preGameState == "login-duo-result")
             {
-                // снимок результата входа вдвоём (trial-duel, раздел 5, T107c2): демо-прогон
+                // снимок результата входа вдвоём (duel, раздел 5, T107c2): демо-прогон
                 // до конца счёта в варианте «правый без совпадения» — слева «Аня», справа
                 // «выберите профиль» с кнопками, потом часы стоят
                 window.ritualState.RitualDemo = true;

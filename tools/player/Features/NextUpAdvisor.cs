@@ -13,7 +13,7 @@ using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
-    /// <summary>Раздел «Что потренировать дальше» фичи истории (trial-history, разделы 4-5):
+    /// <summary>Раздел «Что потренировать дальше» фичи истории (history, разделы 4-5):
     /// состояние вариантов и генераций, запуск модели и применение ответа (T111f8sd7).</summary>
     internal sealed class NextUpAdvisor
     {
@@ -23,14 +23,14 @@ namespace DanceLab.Player
 
         private readonly HistoryFeature feature;
 
-        /// <summary>Текущие варианты «Что потренировать дальше» (trial-history, раздел 4): пересчитываются
+        /// <summary>Текущие варианты «Что потренировать дальше» (history, раздел 4): пересчитываются
         /// при каждой смене истории; recommendGen растёт вместе с ними.</summary>
         private IReadOnlyList<Recommendation> recommendations = Array.Empty<Recommendation>();
 
         private int recommendGen;
 
         /// <summary>Генерация вариантов, для которой запрос к модели уже ушёл: ответ применяется
-        /// только если варианты с тех пор не изменились (trial-history, раздел 5).</summary>
+        /// только если варианты с тех пор не изменились (history, раздел 5).</summary>
         private int advisorAskGen = -1;
 
         /// <summary>Шаблонная фраза текущих вариантов: ею раздел отвечает на неудачу модели (S9).</summary>
@@ -43,7 +43,7 @@ namespace DanceLab.Player
             this.feature = feature;
         }
 
-        /// <summary>Пересчёт вариантов «Что потренировать дальше» (trial-history, разделы 4-5,
+        /// <summary>Пересчёт вариантов «Что потренировать дальше» (history, разделы 4-5,
         /// T103d2b): правила ядра по истории окна и сегодняшней местной дате; раздел получает
         /// варианты и пояснение сразу — шаблонную фразу, строку про модель под ней; текст модели
         /// придёт позже и заменит шаблонную фразу (S9). Историю и список танцев каталога
@@ -67,7 +67,7 @@ namespace DanceLab.Player
             view.SetAdvice(advisorFallback, note);
         }
 
-        /// <summary>Отладка клиента модели (trial-history, раздел 5, T103d2b): AdvisorClient зовёт
+        /// <summary>Отладка клиента модели (history, раздел 5, T103d2b): AdvisorClient зовёт
         /// её и из фоновых потоков (запуск, ожидание готовности), поэтому в поток интерфейса.</summary>
         internal void AdvisorDebug(string line)
         {
@@ -82,7 +82,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>Маршрут советчика при смене экрана до трека (часть HistoryFeature.OnPreGameScreenShown,
-        /// trial-history, раздел 5, T103d2b; T111f8sd7): при показе экрана «Что потренировать» модель
+        /// history, раздел 5, T103d2b; T111f8sd7): при показе экрана «Что потренировать» модель
         /// запускается, при уходе с него — отложенная выгрузка через пять минут.</summary>
         internal void OnPreGameScreen(PreGameScreen screen)
         {
@@ -95,7 +95,7 @@ namespace DanceLab.Player
             host.Advisor?.Close();
         }
 
-        /// <summary>Раздел «Что потренировать дальше» показан с вариантами (trial-history, раздел 5,
+        /// <summary>Раздел «Что потренировать дальше» показан с вариантами (history, раздел 5,
         /// T103d2b): модель запускается и спрашивается — но только в обычной игре, не в снимках
         /// и не по демонстрационной истории.</summary>
         internal void AdvisorOnSectionShown()
@@ -108,7 +108,7 @@ namespace DanceLab.Player
             AdvisorOpenAndAsk();
         }
 
-        /// <summary>Запуск модели и один запрос на текущие варианты (trial-history, раздел 5,
+        /// <summary>Запуск модели и один запрос на текущие варианты (history, раздел 5,
         /// T103d2b): повторные показы раздела не дублируют запрос — пояснение одной генерации
         /// вариантов уже посчитано или ждётся; в состояниях снимков и по демонстрационной истории
         /// модель не спрашивают (S12).</summary>
@@ -147,7 +147,7 @@ namespace DanceLab.Player
             _ = AdvisorAskAsync(gen, userPrompt, names, sw);
         }
 
-        /// <summary>Применение ответа модели (trial-history, разделы 5-6, T103d2b): годный ответ
+        /// <summary>Применение ответа модели (history, разделы 5-6, T103d2b): годный ответ
         /// заменяет шаблонную фразу; неуспех — шаблонная фраза остаётся без дополнительной строки,
         /// причина отладочной печатью (S9). Результат применяется в потоке интерфейса (await
         /// захватывает контекст окна) и только если раздел ещё показан и варианты не сменились.

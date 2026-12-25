@@ -82,7 +82,7 @@ namespace DanceLab.Player
                 "таймаут перезапускает ритуал сам за 1,5 секунды",
                 "phase=" + window.ritualState.LastRitualState.Phase + ", restarted=" + restarted);
 
-            // 1d-жесты: на входе жесты не читаются (trial-gesture-menu S72, T76): Step не вызывается
+            // 1d-жесты: на входе жесты не читаются (gesture-menu S72, T76): Step не вызывается
             var gestureSteps = window.gestures.StepCount;
             window.DriveGestures(window.GesturePointAt(window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0), 5);
             checks.Assert(window.gestures.StepCount == gestureSteps && !window.gestures.CursorVisible, "на входе жесты не читаются",

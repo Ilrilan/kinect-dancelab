@@ -19,7 +19,7 @@ namespace DanceLab.Player
     internal static class LoginScreenProbe
     {
         /// <summary>
-        /// Видимая кнопка места входа вдвоём с таким текстом (trial-duel, раздел 4, T107c2):
+        /// Видимая кнопка места входа вдвоём с таким текстом (duel, раздел 4, T107c2):
         /// в ряду строки или под ним; side 0 — левое место, 1 — правое; кнопки нет — null.
         /// </summary>
         internal static Button? DuoSideButton(PreGameChrome chrome, int side, string text)
@@ -46,7 +46,7 @@ namespace DanceLab.Player
             return FindDuoButton(chrome.loginButtons, text);
         }
         /// <summary>Рамка сцены входа вдвоём в координатах корня экранов до трека — для проверки
-        /// «рамка внутри колонки» (trial-duel, раздел 4, T107c2); рамки нет — пустой прямоугольник.</summary>
+        /// «рамка внутри колонки» (duel, раздел 4, T107c2); рамки нет — пустой прямоугольник.</summary>
         internal static Rect DuoSceneFrameBounds(PreGameChrome chrome)
         {
             if (!chrome.duoLoginView.LoginOn)
@@ -66,7 +66,7 @@ namespace DanceLab.Player
             }
         }
         /// <summary>Ширина колонки сцены входа (экран входа делится пополам) — для проверки
-        /// «рамка внутри колонки» (trial-duel, раздел 4, T107c2).</summary>
+        /// «рамка внутри колонки» (duel, раздел 4, T107c2).</summary>
         internal static double SceneColumnWidth(PreGameChrome chrome) => chrome.loginScreen.ActualWidth / 2.0;
         /// <summary>Границы экрана входа в координатах корня экранов до трека (T110g2) — для
         /// проверок «панели целиком в площади» и «строки и кнопки внутри площади»; экрана нет

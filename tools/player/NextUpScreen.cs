@@ -125,7 +125,7 @@ namespace DanceLab.Player
             return Rebuild(recommendations, catalogRef, next, rowsPerPage);
         }
 
-        /// <summary>Строка состояния «Что потренировать» (trial-history, разделы 5-6, T103d2b):
+        /// <summary>Строка состояния «Что потренировать» (history, разделы 5-6, T103d2b):
         /// совет модели или шаблонная фраза, под ним строка-примечание; вариантов нет —
         /// «Пока нечего посоветовать: станцуйте любой танец». Проверку экрана ведёт
         /// PreGameChrome (T111f8sl25).</summary>

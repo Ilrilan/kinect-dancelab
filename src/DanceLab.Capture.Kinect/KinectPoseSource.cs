@@ -211,7 +211,7 @@ namespace DanceLab.Capture.Kinect
 
                 var plane = frame.FloorClipPlane;
                 var floor = KinectFrameMapping.FloorPlane(plane.X, plane.Y, plane.Z, plane.W);
-                var floorY = SceneInfo.FloorYFromPlane(floor); // trial T17: высота пола сенсора, сменилась — пересчиталась
+                var floorY = SceneInfo.FloorYFromPlane(floor); // player T17: высота пола сенсора, сменилась — пересчиталась
                 Dictionary<string, object>? other = null;
                 if (!intrinsicsSent)
                 {

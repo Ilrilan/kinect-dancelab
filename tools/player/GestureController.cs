@@ -131,7 +131,7 @@ namespace DanceLab.Player
         public event Action? FreeNod;
 
         /// <summary>Подтверждение второй рукой без выбранного элемента (S152, T110ah2):
-        /// команду Confirm(Gesture) из него подаёт источник жестов (trial-architecture,
+        /// команду Confirm(Gesture) из него подаёт источник жестов (architecture,
         /// GestureInput); строку ввода side-arm пишет контроллер — владелец журнала курсора.</summary>
         public event Action? SideArm;
 

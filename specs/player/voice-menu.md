@@ -83,7 +83,7 @@ namespace DanceLab.Voice
     {
         None, Style, FilterAll, FilterBasic, FilterAdvanced, OpenType, Profile,
         Start, Back, Resume, Restart, ToTracks,
-        SpeedDown, SpeedUp, SpeedNormal,       // скорость до запуска трека (S92, T92); Done убрано 16.12.2026 (trial-labels, T87)
+        SpeedDown, SpeedUp, SpeedNormal,       // скорость до запуска трека (S92, T92); Done убрано 16.12.2026 (labels, T87)
     }
 
     public sealed class VoiceCommand

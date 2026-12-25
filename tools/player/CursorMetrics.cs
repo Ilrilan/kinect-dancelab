@@ -31,7 +31,7 @@ namespace DanceLab.Player
         /// <summary>Полширины окна среднего направления (±0,5 секунды).</summary>
         public const double MeanWindowHalfSec = 0.5;
 
-        /// <summary>Соседние кадры честной пары не дальше этого разрыва по времени (спека trial-replay, «pointing»).</summary>
+        /// <summary>Соседние кадры честной пары не дальше этого разрыва по времени (спека replay, «pointing»).</summary>
         public const double PairMaxGapSec = 0.1;
 
         /// <summary>Шаг больше этого числа градусов — прыжок (0,36° = 10 пикселей на телевизоре владельца).</summary>
@@ -40,7 +40,7 @@ namespace DanceLab.Player
         /// <summary>Полширины окна размаха: окно 1 секунда целиком.</summary>
         public const double SpreadWindowHalfSec = 0.5;
 
-        /// <summary>Кадр отставания: скорость сырого луча больше 20 град/с (спека trial-replay, «pointing»).</summary>
+        /// <summary>Кадр отставания: скорость сырого луча больше 20 град/с (спека replay, «pointing»).</summary>
         public const double RawLagSpeedDegPerSec = 20.0;
 
         /// <summary>Считает метрики по кадрам протокола (T110h5). Пустой список — нули.</summary>

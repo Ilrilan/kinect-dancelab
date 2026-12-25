@@ -16,12 +16,12 @@ using DuoSlotButtons = DanceLab.Player.PreGameChrome.DuoSlotButtons;
 
 namespace DanceLab.Player
 {
-    /// <summary>Чистые вычисления входа вдвоём (trial-duel, раздел 4, T107c2, T110aa): без вида
+    /// <summary>Чистые вычисления входа вдвоём (duel, раздел 4, T107c2, T110aa): без вида
     /// и окна — состояние места считается от переданных данных (счёт окончен, закреплённый
     /// профиль, совпадение, последний вид места).</summary>
     internal static class DuoLoginText
     {
-        /// <summary>Кнопки места по результату счёта (trial-duel, раздел 4, T107c2): до конца счёта
+        /// <summary>Кнопки места по результату счёта (duel, раздел 4, T107c2): до конца счёта
         /// кнопок нет; с закреплённым или узнанным профилем — «Войти одному»; предложение —
         /// «Это я» и «Выбрать профиль»; без узнавания — «Выбрать профиль» и «Новый профиль».</summary>
         internal static DuoSlotButtons DuoSlotButtonsFor(bool finished, UserProfile? pinned, ProfileMatch match)
@@ -66,7 +66,7 @@ namespace DanceLab.Player
             return match.Similarity >= ProfileMatcher.KnownAt ? DuoPlaceKind.Profile : DuoPlaceKind.Suggest;
         }
 
-        /// <summary>Строка места входа вдвоём (trial-duel, раздел 4, T107c, T107c2): «Слева:/Справа:»,
+        /// <summary>Строка места входа вдвоём (duel, раздел 4, T107c, T107c2): «Слева:/Справа:»,
         /// далее состояние счёта и результат узнавания — имя профиля (закреплённого или узнанного),
         /// «похоже, вы Имя» или просьба выбрать. slot и poses — последние виды и позы мест (DuoLogin).</summary>
         internal static string DuoLineText(int side, RitualState state, bool finished, bool soloAsked,

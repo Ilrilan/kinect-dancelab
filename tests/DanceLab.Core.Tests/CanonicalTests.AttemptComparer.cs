@@ -10,7 +10,7 @@ namespace DanceLab.Core.Tests
 {
     public partial class CanonicalTests
     {
-        /// <summary>Инвариант trial S8: сравнение позы с самой собой даёт нулевое отклонение.</summary>
+        /// <summary>Инвариант player S8: сравнение позы с самой собой даёт нулевое отклонение.</summary>
         [Fact]
         public void SelfComparisonGivesZeroDeviation()
         {
@@ -21,7 +21,7 @@ namespace DanceLab.Core.Tests
             Assert.All(c.BoneDeviationRad, d => Assert.Equal(0.0, d, 12));
         }
 
-        /// <summary>Невалидный сустав (origin Invalid) даёт Coverage меньше 1 и исключает свою кость из сравнения (trial S9).</summary>
+        /// <summary>Невалидный сустав (origin Invalid) даёт Coverage меньше 1 и исключает свою кость из сравнения (player S9).</summary>
         [Fact]
         public void InvalidWristReducesCoverage()
         {

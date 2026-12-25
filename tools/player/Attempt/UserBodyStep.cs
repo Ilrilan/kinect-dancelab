@@ -67,7 +67,7 @@ namespace DanceLab.Player
             {
                 body.LastScore = body.Scorer.Update(t, userFrame);
                 body.LastScoredT = t;
-                body.AttemptOpen = true;                     // попытка в ходу (trial-history, раздел 2): первый оценённый кадр
+                body.AttemptOpen = true;                     // попытка в ходу (history, раздел 2): первый оценённый кадр
                 body.CoverageSum += body.LastScore.Coverage; // среднее покрытие за трек для финала (T20):
                 body.CoverageCount++;                        // AttemptScore.Coverage — покрытие последнего кадра
             }

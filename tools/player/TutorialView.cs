@@ -23,7 +23,7 @@ namespace DanceLab.Player
     /// </summary>
     internal sealed class TutorialView
     {
-        /// <summary>Панель наставника экрана обучения (S80-S82, T78; раскладка trial-layout-gesture,
+        /// <summary>Панель наставника экрана обучения (S80-S82, T78; раскладка layout-gesture,
         /// «Обучение», T109ze): стоит в корневой сетке слева (колонки 1-2, от ряда 1 до ряда 2),
         /// цели жеста не даёт; сцену 420x520 масштабирует в панель целиком.</summary>
         private readonly Border _mentorPanel = new Border { Visibility = Visibility.Collapsed };

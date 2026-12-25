@@ -2,7 +2,7 @@ using System;
 
 namespace DanceLab.Core.Canonical
 {
-    /// <summary>Результат сравнения двух канонических поз (player/trial Contract).</summary>
+    /// <summary>Результат сравнения двух канонических поз (player Contract).</summary>
     public sealed class AttemptComparison
     {
         public AttemptComparison(double[] boneDeviationRad, double meanDeviationRad, double coverage)
@@ -18,11 +18,11 @@ namespace DanceLab.Core.Canonical
         /// <summary>Средний угол по костям, участвовавшим в сравнении, без мёртвой зоны; 0, если сравнивать нечего.</summary>
         public double MeanDeviationRad { get; }
 
-        /// <summary>Доля костей, участвовавших в сравнении: валидных и у эталона, и у пользователя (trial S9).</summary>
+        /// <summary>Доля костей, участвовавших в сравнении: валидных и у эталона, и у пользователя (player S9).</summary>
         public double Coverage { get; }
     }
 
-    /// <summary>Помоментное сравнение двух канонических поз: углы между одноимёнными костями (trial S4, S6).</summary>
+    /// <summary>Помоментное сравнение двух канонических поз: углы между одноимёнными костями (player S4, S6).</summary>
     public static class AttemptComparer
     {
         public static AttemptComparison Compare(CanonicalFrame reference, CanonicalFrame user)

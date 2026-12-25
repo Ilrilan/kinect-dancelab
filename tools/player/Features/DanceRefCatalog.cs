@@ -8,7 +8,7 @@ using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
-    /// <summary>Список танцев каталога для правил рекомендаций (DanceRef, trial-history,
+    /// <summary>Список танцев каталога для правил рекомендаций (DanceRef, history,
     /// раздел 4, T103d2b): строится один раз на каталог окна; source — какой каталог строил.</summary>
     internal sealed class DanceRefCatalog
     {
@@ -16,7 +16,7 @@ namespace DanceLab.Player
 
         private List<RecordEntry>? source;
 
-        /// <summary>Список танцев каталога для правил рекомендаций (trial-history, раздел 4, T103d2b):
+        /// <summary>Список танцев каталога для правил рекомендаций (history, раздел 4, T103d2b):
         /// строится по записям каталога игры, порядок списка — порядок каталога, по нему правила
         /// перебирают танцы. Длительность — какая известна окну (показатели записи), название —
         /// какое показывает карточка записи.</summary>

@@ -350,7 +350,7 @@ namespace DanceLab.Player
         internal void ShowFinalOverlay() => parts.FinalOverlay.ShowFinalOverlayByMode();
 
         /// <summary>Ядро показа итога по режиму игры (T111f3c1a): вдвоём — две колонки
-        /// (trial-duel, T107d), иначе — одиночная карточка; перехода не пишет — зовут вход
+        /// (duel, T107d), иначе — одиночная карточка; перехода не пишет — зовут вход
         /// и чужая группа (конец носителя).</summary>
         private void ShowFinalOverlayByMode() => parts.FinalOverlay.ShowFinalOverlayByMode();
 

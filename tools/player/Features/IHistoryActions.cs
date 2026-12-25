@@ -9,17 +9,17 @@ namespace DanceLab.Player
     /// HistoryFeature; профили зовут ProfilesFeature (T111f5b3).</summary>
     internal interface IHistoryActions
     {
-        /// <summary>История читается при первом показе экрана профиля (trial-history, раздел 6, T103d2a).</summary>
+        /// <summary>История читается при первом показе экрана профиля (history, раздел 6, T103d2a).</summary>
         void EnsureHistory();
 
-        /// <summary>История принадлежит профилю и удаляется вместе с ним (trial-history, S4).</summary>
+        /// <summary>История принадлежит профилю и удаляется вместе с ним (history, S4).</summary>
         void DeleteHistoryFile(string profileId);
 
         /// <summary>Строка попытки каждому игроку пары или в историю текущего профиля
-        /// (trial-history, раздел 2; T111f5b3-2).</summary>
+        /// (history, раздел 2; T111f5b3-2).</summary>
         void AppendAttemptsForAll(bool done, double sec);
 
-        /// <summary>Путь файла истории профиля (trial-history, раздел 1; T111f5b3-2).</summary>
+        /// <summary>Путь файла истории профиля (history, раздел 1; T111f5b3-2).</summary>
         string HistoryPath(string profileId);
 
         /// <summary>Стиль, класс, номер и название записи для строки истории (T103c; T111f5b3-2).</summary>

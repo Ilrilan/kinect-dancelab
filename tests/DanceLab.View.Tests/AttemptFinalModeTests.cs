@@ -1,5 +1,5 @@
 // T111f3c1a, регрессия дуэта: факт «FinishPlayback показывает итог по режиму игры»
-// (trial-duel, T107d): вдвоём — итог двумя колонками (ShowFinalDuo/SetFinalDuoCard с двумя
+// (duel, T107d): вдвоём — итог двумя колонками (ShowFinalDuo/SetFinalDuoCard с двумя
 // колонками, layout вдвоём), соло — одиночная карточка (ShowFinal/SetFinalCard, layout соло).
 // Образец записи вызовов вида — факты итогов в AttemptFeatureTests (заглушка StubAttemptView,
 // STA-поток); окно не создаётся. Отдельный файл: AttemptStepTests стоит на пределе размера.

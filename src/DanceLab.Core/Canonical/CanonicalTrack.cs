@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Эталонная последовательность канонических поз (player/trial Contract). Кадры идут по неубывающему
+    /// Эталонная последовательность канонических поз (player Contract). Кадры идут по неубывающему
     /// времени, Sample выдаёт линейную интерполяцию на любой момент. Загрузка из canonical.json formatVersion 2.
     /// Разбор JSON вынесен в CanonicalTrackJson, интерполяция кадров — в CanonicalFrameSampler (T111f8sb4).
     /// </summary>

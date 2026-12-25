@@ -86,7 +86,7 @@ namespace DanceLab.Player
         internal bool attemptOpen { get => soloBody.AttemptOpen; set => soloBody.AttemptOpen = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression (T111f8sr)
         /// <summary>Модель советов запускается сама только в обычной игре: в состояниях снимков
         /// (--game-state) и в регрессиях раздел показывает шаблонную фразу без запуска модели
-        /// (trial-history, S12, T103d2b); в регрессии pregame модель включает явный шаг
+        /// (history, S12, T103d2b); в регрессии pregame модель включает явный шаг
         /// --live-advisor (AdvisorOpenAndAsk напрямую).</summary>
         private bool AdvisorAutoEnabled => opts.GameState == null && opts.Regress == null;
     }

@@ -82,7 +82,7 @@ namespace DanceLab.Player
         /// (T111f8sl24): построение и текст секунд у подвида; видимость и флаги ведёт вид.</summary>
         private StopPoseHoldView stopPose => wiring.StopPose;
 
-        /// <summary>Строки «имя NN%» над зонами и подсказки «игрока не видно» (trial-duel,
+        /// <summary>Строки «имя NN%» над зонами и подсказки «игрока не видно» (duel,
         /// S5-S8, T107e, T107f) — подвид DuelZoneViews (T111f8sl34): построение, заполнение
         /// и показ у подвида; размещение элементов в панелях зон ведёт окно.</summary>
         private DuelZoneViews zoneViews => wiring.ZoneViews;
@@ -197,7 +197,7 @@ namespace DanceLab.Player
         public void SetScore(bool hasScore, double running01, double total01, int errors)
             => topBand.SetScore(hasScore, running01, total01, errors);
 
-        /// <summary>Строка «имя NN%» над зоной игрового экрана вдвоём (trial-duel, S5-S6, T107e):
+        /// <summary>Строка «имя NN%» над зоной игрового экрана вдвоём (duel, S5-S6, T107e):
         /// имя цветом текста, бегущий процент цветом и начертанием процента шапки, одной строкой;
         /// без оценки — прочерк. Деталей («итог», «ошибки») у строки зоны нет
         /// (подвид DuelZoneViews, T111f8sl34).</summary>
@@ -210,7 +210,7 @@ namespace DanceLab.Player
         /// <summary>Элемент строки зоны для размещения над холстом зоны (T107e).</summary>
         public FrameworkElement ZoneScoreElement(int index) => zoneViews.ZoneScoreElement(index);
 
-        /// <summary>Игра вдвоём на экране (trial-duel, S6, T107f): плашка «Совпадение» шапки
+        /// <summary>Игра вдвоём на экране (duel, S6, T107f): плашка «Совпадение» шапки
         /// скрыта — проценты только над зонами; в одиночной игре и на экранах до трека видна.
         /// Зовёт раскладка duo (UpdateDuoLayout) вместе с переключением сетки.</summary>
         public void SetDuoScreen(bool duoOn) => topBand.SetDuoScreen(duoOn);
@@ -228,7 +228,7 @@ namespace DanceLab.Player
         /// <summary>Плашка «Совпадение» шапки — для проверок регрессии (T107f).</summary>
         public FrameworkElement ScorePlateElement => topBand.ScorePlateElement;
 
-        /// <summary>Подсказка зоны «игрока не видно» (trial-duel, S8, T107f): показывается,
+        /// <summary>Подсказка зоны «игрока не видно» (duel, S8, T107f): показывается,
         /// когда тела места нет дольше секунды, убирается при возврате тела
         /// (подвид DuelZoneViews, T111f8sl34).</summary>
         public void SetZoneLost(int index, bool lost) => zoneViews.SetZoneLost(index, lost);
@@ -295,7 +295,7 @@ namespace DanceLab.Player
         /// <summary>Кнопка «Остановить показ» нижней полосы — для проверок регрессии (T109o2).</summary>
         public FrameworkElement PreviewStopButtonElement => bottomBand.PreviewStopButtonElement;
 
-        /// <summary>Колонка итога одного игрока в игре вдвоём (trial-duel, раздел 4 «Итог», T107d).</summary>
+        /// <summary>Колонка итога одного игрока в игре вдвоём (duel, раздел 4 «Итог», T107d).</summary>
         public sealed class DuoFinalColumn
         {
             public string Name = string.Empty;
@@ -313,7 +313,7 @@ namespace DanceLab.Player
         /// <summary>Итог игрока в колонке («NN%») — для проверок регрессии (T107d).</summary>
         public string DuoColumnBig(int index) => finalOverlay.ColumnBig(index);
 
-        /// <summary>Карточка результатов игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки —
+        /// <summary>Карточка результатов игры вдвоём (duel, раздел 4 «Итог», T107d): две колонки —
         /// имя игрока, «Трек пройден»/«Трек закончен», итог и статистика каждого, длительность общая;
         /// шрифты и отступы — те же, что у карточки одиночной игры. С итогами показывается полоса
         /// внизу (S151, T110y4). Пересылка подвиду FinalResultsView (T111f8sl34).</summary>

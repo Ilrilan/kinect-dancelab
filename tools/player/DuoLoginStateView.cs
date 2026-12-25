@@ -15,7 +15,7 @@ using DanceLab.Core.Play;
 namespace DanceLab.Player
 {
     /// <summary>
-    /// Состояние входа вдвоём и его показ (trial-duel, раздел 4, T107c, T107c2): включён,
+    /// Состояние входа вдвоём и его показ (duel, раздел 4, T107c, T107c2): включён,
     /// заголовок, пояснение, строки мест, прогресс мест, кнопки мест, «Играть вдвоём»,
     /// «Войти вдвоём»; сцена входа вдвоём, блок состояния на две строки, кнопки результата
     /// мест, полоса прогресса места. Держатель PreGameChrome зовёт через переходники.
@@ -48,7 +48,7 @@ namespace DanceLab.Player
         public bool LoginOn => duoLoginOn;
         /// <summary>«Войти вдвоём» на одиночном входе предложена: читает ряд кнопок входа.</summary>
         public bool JoinOffer => duoJoinOffer;
-        /// <summary>Вход вдвоём включён или выключен (trial-duel, раздел 4, T107c): сцена и блок
+        /// <summary>Вход вдвоём включён или выключен (duel, раздел 4, T107c): сцена и блок
         /// состояния переключаются; при выключении строки мест очищаются. Повторный вызов с тем же
         /// значением ничего не меняет.</summary>
         public void SetLoginDuo(bool on)
@@ -84,7 +84,7 @@ namespace DanceLab.Player
                 chrome.UpdateLoginState();
             }
         }
-        /// <summary>Сцена входа вдвоём (trial-duel, раздел 4, T107c): призрак-руководитель в центре,
+        /// <summary>Сцена входа вдвоём (duel, раздел 4, T107c): призрак-руководитель в центре,
         /// силуэты мест слева и справа; счёт руководителя общий с одиночным входом.</summary>
         public void SetRitualSceneDuo(CanonicalFrame leader, CanonicalFrame? left, CanonicalFrame? right, int count, string caption)
         {
@@ -98,7 +98,7 @@ namespace DanceLab.Player
                 chrome.UpdateLogin();
             }
         }
-        /// <summary>Состояние входа вдвоём (trial-duel, раздел 4, T107c): заголовок, пояснение,
+        /// <summary>Состояние входа вдвоём (duel, раздел 4, T107c): заголовок, пояснение,
         /// строки мест, прогресс мест; кнопки каждого места по результату счёта и «Играть
         /// вдвоём» — только когда за обоими местами закреплены профили (T107c2).</summary>
         public void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01,
@@ -119,7 +119,7 @@ namespace DanceLab.Player
                 UpdateLoginDuo();
             }
         }
-        /// <summary>«Войти вдвоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
+        /// <summary>«Войти вдвоём» на одиночном входе (duel, раздел 4, T107c2): счёт
         /// окончен и в кадре два человека и больше — кнопка рядом с кнопками результата.</summary>
         public void SetDuoJoinOffer(bool on)
         {
@@ -151,7 +151,7 @@ namespace DanceLab.Player
             var scale = widthM > 0.3 ? Math.Min(hScale, (canvas.Width * 0.88) / widthM) : hScale;
             canvas.SetStaticView(scale, 520 * 0.92, canvas.Width / 2);
         }
-        /// <summary>Блок состояния входа вдвоём (trial-duel, раздел 4, T107c): заголовок и пояснение
+        /// <summary>Блок состояния входа вдвоём (duel, раздел 4, T107c): заголовок и пояснение
         /// от окна, цифра счёта руководителя общая, две строки мест: у закончившего счёт — «Войти
         /// одному» в ряду строки и кнопки результата под строкой (T107c2).</summary>
         internal void UpdateLoginDuo()
@@ -194,7 +194,7 @@ namespace DanceLab.Player
             // VoiceQuestionStep (поправка 25.12.2026 11:20)
         }
         /// <summary>Ряд строки места входа вдвоём: строка с переносом по словам и «Войти одному»
-        /// в одном ряду (trial-duel, раздел 4, T107c, T107c2); кнопка прячется до конца счёта.</summary>
+        /// в одном ряду (duel, раздел 4, T107c, T107c2); кнопка прячется до конца счёта.</summary>
         internal static void BuildDuoSideRow(StackPanel row, TextBlock line, Button solo)
         {
             line.VerticalAlignment = VerticalAlignment.Center;
@@ -205,7 +205,7 @@ namespace DanceLab.Player
             solo.VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(solo);
         }
-        /// <summary>Кнопки результата места под строкой (trial-duel, раздел 4, T107c2): «Это я»
+        /// <summary>Кнопки результата места под строкой (duel, раздел 4, T107c2): «Это я»
         /// и «Выбрать профиль» при предложении, «Выбрать профиль» и «Новый профиль» без узнавания;
         /// до конца счёта и с закреплённым профилем ряд пуст. Кнопки объявляют команды таблицы
         /// (T111f5d2e): Duo.SlotAccept:, Duo.SlotProfile:, Duo.SlotNewProfile: со стороной места.</summary>

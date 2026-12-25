@@ -111,7 +111,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт 4: строка показа пишется по игроку вдвоём (trial-duel, T107d): HistoryPath
+        /// <summary>Факт 4: строка показа пишется по игроку вдвоём (duel, T107d): HistoryPath
         /// получает оба профиля, строка в памяти окна дополняется.</summary>
         [Fact]
         public void WritePreviewRows_Duo_WritesRowPerProfile()

@@ -33,7 +33,7 @@ namespace DanceLab.Player
         /// возврате тела.</summary>
         public double? LostSinceSec;
 
-        // Результат последнего тика для зоны игрока (trial-duel, S5, T107e): сравнение из
+        // Результат последнего тика для зоны игрока (duel, S5, T107e): сравнение из
         // StepUserBody; места нет — сравнение сбрасывается, призрак в зоне не рисуется.
         // Канонический кадр того же тика — унаследованный UserBody.LastFrame.
         public AttemptComparison? LastComparison;

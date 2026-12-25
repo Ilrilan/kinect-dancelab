@@ -69,7 +69,7 @@ namespace DanceLab.Player
                 {
                     if (window.opts.Regress == "duo")
                     {
-                        // регрессия duo (trial-duel, раздел 4, T107c): демо-вход вдвоём, сценарий ведёт шаги сам
+                        // регрессия duo (duel, раздел 4, T107c): демо-вход вдвоём, сценарий ведёт шаги сам
                         window.ritualState.RitualDemo = true;
                         window.duoLoginDemo = true;
                         window.ShowLogin();

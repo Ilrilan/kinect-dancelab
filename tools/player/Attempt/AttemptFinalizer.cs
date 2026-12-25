@@ -67,7 +67,7 @@ namespace DanceLab.Player
 
             carrier.Halted = true;
             state.FinalDurationSec = owner.ClockSeconds(); // длительность трека на конец (T20)
-            owner.AppendAttemptsForAll(done: true, sec: state.FinalDurationSec); // оконченная попытка в историю (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
+            owner.AppendAttemptsForAll(done: true, sec: state.FinalDurationSec); // оконченная попытка в историю (history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             owner.ClosePauseCameraScreensCore(); // конец трека закрывает экраны ракурсов: итог не остаётся под ними (S103, T109le3)
             owner.ShowFinalOverlayByMode(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28); вдвоём — две колонки (T107d)
         }

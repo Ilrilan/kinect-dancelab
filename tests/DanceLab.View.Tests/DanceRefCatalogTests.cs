@@ -19,7 +19,7 @@ namespace DanceLab.View.Tests
         };
 
         /// <summary>Факт: список строится по записям каталога в порядке каталога
-        /// (trial-history, раздел 4, T103d2b).</summary>
+        /// (history, раздел 4, T103d2b).</summary>
         [Fact]
         public void Ensure_BuildsInCatalogOrder()
         {

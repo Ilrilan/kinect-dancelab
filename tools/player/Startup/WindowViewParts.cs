@@ -65,7 +65,7 @@ namespace DanceLab.Player
             return new SensorPanelView(WindowBrushes.Text, window.views, window.mainArea);
         }
 
-        // игровой экран вдвоём (trial-duel, S4, T107e) — подвид DuoScreenView (T111f8vw2);
+        // игровой экран вдвоём (duel, S4, T107e) — подвид DuoScreenView (T111f8vw2);
         // поле окна readonly, присваивание в конструкторе
         internal static DuoScreenView MakeDuoScreen(MainWindow window)
         {

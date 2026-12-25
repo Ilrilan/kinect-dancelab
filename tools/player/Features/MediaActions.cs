@@ -31,10 +31,10 @@ namespace DanceLab.Player
         /// <summary>Видео записи в каталоге AIST++ (раздел 13).</summary>
         string? FindVideo(string? fileName);
 
-        /// <summary>Музыка записи по токену mXXN (trial-sound, раздел 1).</summary>
+        /// <summary>Музыка записи по токену mXXN (sound, раздел 1).</summary>
         string? FindMusic(string seq);
 
-        /// <summary>Музыка из строки каталога игры (trial-catalog, раздел 1).</summary>
+        /// <summary>Музыка из строки каталога игры (catalog, раздел 1).</summary>
         string? MusicFromCatalog(string seq);
     }
 }

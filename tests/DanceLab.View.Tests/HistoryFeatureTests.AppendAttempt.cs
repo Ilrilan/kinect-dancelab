@@ -26,7 +26,7 @@ namespace DanceLab.View.Tests
         private static AttemptScore Score(double total01 = 0.9) => new AttemptScore(0.8, total01, 2, 0.7, 0);
 
         /// <summary>Факт: оконченная попытка пишется в файл истории профиля во временном
-        /// каталоге (trial-history, раздел 2): строка с полями каталога, оценка, покрытие,
+        /// каталоге (history, раздел 2): строка с полями каталога, оценка, покрытие,
         /// длительность; попытка в ходу гасится (specs/player/history.md, T103c).</summary>
         [Fact]
         public void AppendAttempt_Done_WritesRowToHistoryFileAndClosesAttempt()
@@ -91,7 +91,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: попытка игрока пары пишется в его файл по его профилю и его оценке,
-        /// его признак «попытка в ходу» гасится (trial-duel, раздел 4, T107d).</summary>
+        /// его признак «попытка в ходу» гасится (duel, раздел 4, T107d).</summary>
         [Fact]
         public void AppendAttempt_Duo_WritesPerPlayerRun()
         {

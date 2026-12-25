@@ -89,7 +89,7 @@ namespace DanceLab.Player
             UpdateScene3d(); // живые люди на 3D сцене (S118, T109t2)
             StepTutorial(TutorialDt()); // тик обучения (S80, S81, T78)
             UpdateVoice(); // голос слушает только там, где разрешено (S84, T82)
-            UpdateDuoLayout(); // игровой экран вдвоём: сетка трёх колонок вместо views (trial-duel, T107e)
+            UpdateDuoLayout(); // игровой экран вдвоём: сетка трёх колонок вместо views (duel, T107e)
             if (track == null)
             {
                 UpdateVideoFrame(ClockSeconds()); // следящий кадр не зависит от эталонного трека
@@ -127,7 +127,7 @@ namespace DanceLab.Player
             UpdateStartGateTick(); // ожидание начальной позы (S104): каждый тик, кадр игрока — из UpdateLive
             if (!previewMode)
             {
-                UpdateZones(t); // зоны игрового экрана вдвоём (trial-duel, S5, T107e); в показе призраков зон нет (S106, T109o2)
+                UpdateZones(t); // зоны игрового экрана вдвоём (duel, S5, T107e); в показе призраков зон нет (S106, T109o2)
             }
             if (tick % 6 == 0)
             {
@@ -192,7 +192,7 @@ namespace DanceLab.Player
         /// Done, таймаут) выходят раньше границы.</summary>
         internal double RitualDemoLimitSec => ritualState.RitualLeader.DurationSec + RitualDemo.LagSec // internal: Regression/PreGameLoginRegression (К16-d)
             + settingsState.Tuning.HoldSec + RitualTracker.SettleSec + 2.0;
-        /// <summary>Игра вдвоём (trial-duel, S1-S3, T107c): поднимается «Играть вдвоём», правый
+        /// <summary>Игра вдвоём (duel, S1-S3, T107c): поднимается «Играть вдвоём», правый
         /// игрок живёт только здесь — хранилище профилей не меняется.</summary>
         internal bool duo; // internal: Regression/DuoLoginEntranceRegression (T111f8sr)
         /// <summary>Демо-вход вдвоём (состояния снимков login-duo и регрессия duo): два демо-человека по сторонам.</summary>
@@ -204,7 +204,7 @@ namespace DanceLab.Player
         internal ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d), Regression/PreGameRitualProfilesRegression пишет (К16-i)
         /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
         internal List<RecordEntry> catalog = new List<RecordEntry>(); // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
-        /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
+        /// <summary>История попыток текущего профиля в памяти окна (history, раздел 6,
         /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
         /// окна), держится до смены профиля и пополняется после каждой записанной попытки.</summary>
         internal IReadOnlyList<AttemptRecord> history { get => historyFeature.history; set => historyFeature.history = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)

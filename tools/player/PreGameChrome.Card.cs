@@ -212,7 +212,7 @@ namespace DanceLab.Player
         }
         // Переключатель числа игроков на карточке записи (specs/player/duel.md, раздел 4, T107c;
         // S145, T109lc): цели «Один» и «Вдвоём» ряда 2; видны только при duo (содержание
-        // trial-duel остаётся в силе), выбор действуют на запуск попытки.
+        // duel остаётся в силе), выбор действуют на запуск попытки.
         private bool duoCardOn;
         private int playersCountShown = 2;
         private Button? playersOneButton;

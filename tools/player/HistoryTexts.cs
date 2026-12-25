@@ -8,12 +8,12 @@ using DanceLab.Core.Profiles;
 namespace DanceLab.Player
 {
     /// <summary>
-    /// Тексты строк «Истории» и «Что потренировать» (trial-history, раздел 6, T103d2b, T103d2e).
+    /// Тексты строк «Истории» и «Что потренировать» (history, раздел 6, T103d2b, T103d2e).
     /// Вынесено из PreGameChrome.Profiles.cs без изменения кода (T111f8sl21).
     /// </summary>
     internal static class HistoryTexts
     {
-        /// <summary>Текст строки-карточки попытки (trial-history, раздел 6, T103d2e): время, название
+        /// <summary>Текст строки-карточки попытки (history, раздел 6, T103d2e): время, название
         /// со стилем первым, итог и грубые ошибки; неоконченная — «не окончена».</summary>
         internal static string HistoryRowText(AttemptRecord attempt)
         {
@@ -23,7 +23,7 @@ namespace DanceLab.Player
                 + " · " + result
                 + " · грубых ошибок " + attempt.Errors.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         }
-        /// <summary>Полное название танца по попытке (trial-history, раздел 6, T103d2e): форму
+        /// <summary>Полное название танца по попытке (history, раздел 6, T103d2e): форму
         /// («Локинг · базовая связка 5», «Брейк · AlphaTeam») даёт одна функция ядра
         /// AdvisorPrompts.RecommendationName — окно название из частей само не составляет.</summary>
         internal static string DanceLabel(AttemptRecord attempt)
@@ -40,7 +40,7 @@ namespace DanceLab.Player
         {
             return (total01 * 100.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
         }
-        /// <summary>Строка варианта (trial-history, раздел 6, T103d2b, T103d2e): «Локинг · базовая
+        /// <summary>Строка варианта (history, раздел 6, T103d2b, T103d2e): «Локинг · базовая
         /// связка 3: есть прогресс, стоит закрепить. Последняя оценка 64 %, попыток 5»; у варианта
         /// без попыток вместо второго предложения «ещё не танцевали». dance — танец каталога
         /// рекомендаций с seq варианта; нет — null, названием становится seq.</summary>
@@ -54,7 +54,7 @@ namespace DanceLab.Player
                 : "ещё не танцевали";
             return title + ": " + reason + ". " + numbers;
         }
-        /// <summary>Полное название танца каталога (trial-history, раздел 6, T103d2e): форму со
+        /// <summary>Полное название танца каталога (history, раздел 6, T103d2e): форму со
         /// стилем первым («Локинг · базовая связка 3», «Брейк · AlphaTeam») даёт одна функция
         /// ядра AdvisorPrompts.RecommendationName, как в списке истории и образце модели.</summary>
         internal static string DanceRefTitle(DanceRef dance)

@@ -10,7 +10,7 @@ using DanceLab.Core.Flow;
 
 namespace DanceLab.Player
 {
-    /// <summary>Состояния снимков карточки записи и ракурсов (S145, S146, S106, trial-duel): лестница ApplyStartup.</summary>
+    /// <summary>Состояния снимков карточки записи и ракурсов (S145, S146, S106, duel): лестница ApplyStartup.</summary>
     internal static class StartupRecordShots
     {
         internal static async Task<bool> Apply(MainWindow window, string preGameState, RecordEntry? entry)
@@ -78,7 +78,7 @@ namespace DanceLab.Player
             }
             else if (preGameState == "record-duo" && entry != null)
             {
-                // снимок карточки записи вдвоём (trial-duel, S12, T107c): duo включён, игроки
+                // снимок карточки записи вдвоём (duel, S12, T107c): duo включён, игроки
                 // «Аня» и «Гость», на карточке виден переключатель игроков
                 window.StartDuoDemo();
                 window.OpenRecord(entry.Seq);
@@ -86,7 +86,7 @@ namespace DanceLab.Player
             }
             else if ((preGameState == "game-duo" || preGameState == "game-duo-lost" || preGameState == "two-views-duo") && entry != null)
             {
-                // снимок игрового экрана вдвоём (trial-duel, S12, T107e): duo включён, игроки
+                // снимок игрового экрана вдвоём (duel, S12, T107e): duo включён, игроки
                 // «Аня» и «Гость»; попытка стартует теми же шагами, что шаг 11 регрессии duo —
                 // карточка записи, LoadRecord, ShowPreGame(false), клавиша R; снимок делает
                 // ShotIfRequested через --shot-after. two-views-duo (S131, T109zb): то же с
@@ -105,7 +105,7 @@ namespace DanceLab.Player
                 window.SendKey(Key.R);
                 if (preGameState == "game-duo-lost")
                 {
-                    // вариант с подсказкой (trial-duel, S8, раздел 5, T107f): через секунду игры
+                    // вариант с подсказкой (duel, S8, раздел 5, T107f): через секунду игры
                     // правое демонстрационное тело убирается; снимок через --shot-after 4 —
                     // к нему место правого пустует дольше трёх секунд, подсказка «игрока не
                     // видно» видна, процент правого замирает

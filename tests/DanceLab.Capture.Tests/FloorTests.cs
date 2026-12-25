@@ -9,7 +9,7 @@ using Xunit;
 
 namespace DanceLab.Capture.Tests
 {
-    /// <summary>Пол живой сцены (trial T17): FloorY из плоскости Kinect, выбор источника, сериализация в записи.</summary>
+    /// <summary>Пол живой сцены (player T17): FloorY из плоскости Kinect, выбор источника, сериализация в записи.</summary>
     public class FloorTests
     {
         private static RunHeader Header() => new RunHeader(

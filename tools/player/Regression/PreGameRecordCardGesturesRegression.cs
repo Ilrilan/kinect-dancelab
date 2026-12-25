@@ -38,7 +38,7 @@ namespace DanceLab.Player
         /// и жесты на экране стиля.</param>
         public async Task Run(List<FrameworkElement> gestureActivations)
         {
-            // 2b: покачивание головой на карточке записи: к записям стиля (S145, trial-gesture-menu S76)
+            // 2b: покачивание головой на карточке записи: к записям стиля (S145, gesture-menu S76)
             window.DriveGestures(GestureDemo.Stance(), 3);
             window.DriveGestures(GestureDemo.Shake(0.10), 5);
             window.DriveGestures(GestureDemo.Shake(-0.10), 15);

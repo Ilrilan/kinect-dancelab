@@ -11,7 +11,7 @@ namespace DanceLab.Player
     /// только два статических метода.</summary>
     internal static class HistoryCatalogInfo
     {
-        /// <summary>Стиль, класс, номер и название записи для строки истории (trial-history,
+        /// <summary>Стиль, класс, номер и название записи для строки истории (history,
         /// раздел 2, T103c): из каталога, название — как показывает карточка записи; записи нет
         /// ни в одном каталоге — разбор имени seq, как в GameTrackTitle. Общий путь попыток
         /// (AppendAttemptCore) и показов (WritePreviewRow, S106, T109o2).</summary>
@@ -46,7 +46,7 @@ namespace DanceLab.Player
             }
         }
 
-        /// <summary>Название танца, каким его показывает карточка записи (trial-history, раздел 4):
+        /// <summary>Название танца, каким его показывает карточка записи (history, раздел 4):
         /// у связки — название стиля, у полного танца — песня или «Танец N».</summary>
         internal static string CardTitle(RecordEntry entry)
         {

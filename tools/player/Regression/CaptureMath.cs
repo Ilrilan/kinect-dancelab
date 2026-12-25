@@ -41,7 +41,7 @@ namespace DanceLab.Player
         /// <summary>Выбор ожиданий по файлу записи (T111c2): маркер лежит в имени каталога записи
         /// (файл всегда skeleton.jsonl), поэтому ищем по всему пути, регистронезависимо:
         /// kinect_movements — Movements, kinect_pointing — Pointing, иначе None
-        /// (спека trial-replay, «--regress capture»).</summary>
+        /// (спека replay, «--regress capture»).</summary>
         public static Expectations ExpectationsOf(string? replayPath)
         {
             var path = replayPath ?? string.Empty;

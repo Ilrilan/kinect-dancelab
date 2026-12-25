@@ -111,7 +111,7 @@ namespace DanceLab.Player
 
             // проверка «переходы без расхождений» (T111f2b3): с журналом — в нём нет строки
             // flow, в подробностях которой есть «окно осталось» (детектор ошибки таблицы,
-            // правило «Временная линза» спеки trial-architecture); без журнала нечего проверять
+            // правило «Временная линза» спеки architecture); без журнала нечего проверять
             if (opts.Journal)
             {
                 var flowLines = ReadJournalLines(journal == null ? string.Empty : journal.Path);

@@ -53,7 +53,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(1) Включение входа вдвоём на экране входа ставит режим вдвоём
-        /// и открывает панель мест (trial-duel, раздел 4, T107c).</summary>
+        /// и открывает панель мест (duel, раздел 4, T107c).</summary>
         [Fact]
         public void SetLoginDuo_On_SetsDuoModeAndShowsPanel()
         {
@@ -83,7 +83,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(3) SetRitualDuo пишет строки мест в тексты строк «Слева» и «Справа»
-        /// блока состояния входа вдвоём (trial-duel, раздел 4, T107c).</summary>
+        /// блока состояния входа вдвоём (duel, раздел 4, T107c).</summary>
         [Fact]
         public void SetRitualDuo_WritesSideLines()
         {
@@ -102,7 +102,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(4) Выключение входа вдвоём очищает строки мест, снимает режим
-        /// и прячет панель мест (trial-duel, раздел 4, T107c).</summary>
+        /// и прячет панель мест (duel, раздел 4, T107c).</summary>
         [Fact]
         public void SetLoginDuo_Off_ClearsLinesAndMode()
         {

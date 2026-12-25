@@ -50,13 +50,13 @@ namespace DanceLab.Player
         /// <summary>Обновляет плашку профиля и видимый экран профилей (S67, T68, T71; S147, T109ld) —
         /// тело в ProfilesLibrary (T111f8pr2).</summary>
         public void SetProfiles(ProfileStoreState state) => profilesLibrary.SetProfiles(state);
-        /// <summary>Принимает историю попыток профиля от окна (trial-history, раздел 6, T103d2a) —
+        /// <summary>Принимает историю попыток профиля от окна (history, раздел 6, T103d2a) —
         /// тело в ProfilesLibrary (T111f8pr2).</summary>
         public void SetHistory(IReadOnlyList<AttemptRecord> attempts) => profilesLibrary.SetHistory(attempts);
-        /// <summary>Принимает варианты «Что потренировать дальше» от окна (trial-history, раздел 6,
+        /// <summary>Принимает варианты «Что потренировать дальше» от окна (history, раздел 6,
         /// T103d2b) — тело в ProfilesLibrary (T111f8pr2).</summary>
         public void SetRecommendations(IReadOnlyList<Recommendation> picks, IReadOnlyList<DanceRef> catalogRef) => profilesLibrary.SetRecommendations(picks, catalogRef);
-        /// <summary>Пояснение под вариантами (trial-history, разделы 5-6, T103d2b) —
+        /// <summary>Пояснение под вариантами (history, разделы 5-6, T103d2b) —
         /// тело в ProfilesLibrary (T111f8pr2).</summary>
         public void SetAdvice(string main, string? note) => profilesLibrary.SetAdvice(main, note);
         /// <summary>Показан ли сейчас экран «Что потренировать» с вариантами (S147, T109ld) —
@@ -81,10 +81,10 @@ namespace DanceLab.Player
         /// <summary>Кнопка-карточка игрока с таким именем на «Кто играет» (S147) —
         /// тело в ProfilesLibrary (T111f8pr2).</summary>
         public Button? ProfileCardButton(string name) => profilesLibrary.ProfileCardButton(name);
-        /// <summary>Кнопка «Отмена» экрана «Изменить» — для проверок регрессии (trial-duel, раздел 4, T107c3).</summary>
+        /// <summary>Кнопка «Отмена» экрана «Изменить» — для проверок регрессии (duel, раздел 4, T107c3).</summary>
         public FrameworkElement? ProfileCancelButtonElement => profileCancelButton;
         /// <summary>«Новый профиль» на входе и под строкой места входа вдвоём (S63, T72a;
-        /// trial-duel, раздел 4, T107c2) — тело в ProfileEditorEntry (T111f8pr4).</summary>
+        /// duel, раздел 4, T107c2) — тело в ProfileEditorEntry (T111f8pr4).</summary>
         public void OpenNewProfileScreen() => profileEditorEntry.OpenNewProfileScreen();
         /// <summary>Профильные экраны поддерева (S147, T109ld): «Кто играет», «Профиль», «Изменить»,
         /// «Цвет», «Удалить», «История», «Что потренировать», «Мерки» — тело в ProfilesLibrary (T111f8pr2).</summary>
@@ -195,7 +195,7 @@ namespace DanceLab.Player
         /// <summary>«Отмена» и «‹ Назад» экрана «Изменить» (S147, T109ld): тело в
         /// ProfileEditorView (T111f8pr1).</summary>
         internal void CancelEditor() => profileEditor.CancelEditor();
-        /// <summary>Полное название танца каталога (trial-history, раздел 6, T103d2e): форму со
+        /// <summary>Полное название танца каталога (history, раздел 6, T103d2e): форму со
         /// стилем первым («Локинг · базовая связка 3», «Брейк · AlphaTeam») даёт одна функция
         /// ядра AdvisorPrompts.RecommendationName, как в списке истории и образце модели.</summary>
         internal static string DanceRefTitle(DanceRef dance)

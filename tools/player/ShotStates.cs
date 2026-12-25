@@ -47,7 +47,7 @@ namespace DanceLab.Player
         // (specs/player/layout-gesture.md, контракт, T109lb), record-card|camera-view
         // (specs/player/layout-gesture.md, S145-S146, T109lc: карточка записи и «Ракурс»),
         // camera-view-second — ряд второго ракурса «Ракурса», views — экран «Ракурсы эталона»
-        // (trial-reference-views S146, T109zc2),
+        // (reference-views S146, T109zc2),
         // profiles|profile|profile-edit|profile-colours|profile-delete|history|next-up
         // (specs/player/layout-gesture.md, S147, T109ld: экраны профилей), measures —
         // «Мерки» демо-профиля (T110y3g),
@@ -63,20 +63,20 @@ namespace DanceLab.Player
         // (прежняя «Библиотека» разделена на «Стиль» и «Записи», S143-S144) или record (S64, S65/T68/T69),
         // library-advanced -- записи с открытой вкладкой «Продвинутые»,
         // library-full|library-full-last -- записи с открытой вкладкой «Полные»,
-        // у last открыта последняя страница листания (trial-catalog S12, T98),
+        // у last открыта последняя страница листания (catalog S12, T98),
         // login (S58, T72a), login-count|login-known|login-new (S71, T72b),
-        // login-timeout|login-timeout-new (S63, S71), ritual-timeout (trial-scene S111, T109s:
+        // login-timeout|login-timeout-new (S63, S71), ritual-timeout (scene S111, T109s:
         // таймаут с подсказкой и автоперезапуском, кнопки «Повторить» нет), scene-check
-        // (trial-scene S119, T109s: быстрая проверка, точка на экране), login-remeasure (S67),
-        // login-duo|record-duo (trial-duel S12, T107c), login-duo-result (trial-duel раздел 5, T107c2),
-        // game-duo — игровой экран вдвоём (trial-duel S12, T107e), game-duo-lost — то же с убранным
-        // правым демонстрационным телом, подсказка «игрока не видно» (trial-duel S8, T107f),
+        // (scene S119, T109s: быстрая проверка, точка на экране), login-remeasure (S67),
+        // login-duo|record-duo (duel S12, T107c), login-duo-result (duel раздел 5, T107c2),
+        // game-duo — игровой экран вдвоём (duel S12, T107e), game-duo-lost — то же с убранным
+        // правым демонстрационным телом, подсказка «игрока не видно» (duel S8, T107f),
         // two-views — игра с двумя ракурсами эталона и пауза, two-views-duo — то же вдвоём,
-        // two-views-no-video — два ракурса у записи без видео (trial-reference-views S131-S133, T109zb),
-        // start-gate — ожидание начальной позы с подсказкой (trial-dance-flow S104-S105, T109n),
+        // two-views-no-video — два ракурса у записи без видео (reference-views S131-S133, T109zb),
+        // start-gate — ожидание начальной позы с подсказкой (dance-flow S104-S105, T109n),
         // preview-offer|preview|preview-done — предложение показа, режим показа и «Показ
-        // закончен» (trial-dance-flow S106, T109o2),
-        // gesture-point|gesture-pause (trial-gesture-menu S83, T76, T77): состояние
+        // закончен» (dance-flow S106, T109o2),
+        // gesture-point|gesture-pause (gesture-menu S83, T76, T77): состояние
         // игрового экрана или экранов до трека на снимке --shot; перечень значений —
         // единый, Options.PreGameShotStates и Options.InGameShotStates (T110y3g);
         // неизвестное значение — ошибка ParseError: раньше молча игнорировалось и окно

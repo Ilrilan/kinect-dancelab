@@ -79,7 +79,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: отладка клиента модели из фонового потока уходит в поток интерфейса
-        /// (trial-history, раздел 5, T103d2b): заглушка отдаёт Dispatcher текущего потока.</summary>
+        /// (history, раздел 5, T103d2b): заглушка отдаёт Dispatcher текущего потока.</summary>
         [Fact]
         public void AdvisorDebug_GoesThroughDispatcherToSayDebug()
         {

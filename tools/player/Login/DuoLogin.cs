@@ -50,7 +50,7 @@ namespace DanceLab.Player
         public readonly IReadOnlyList<SlotView> Views; // виды мест этого тика → duoLogin.Remember после ответов мест
     }
 
-    /// <summary>Сущность «вход вдвоём» (trial-duel, раздел 4, T107c): раскладка тел по местам
+    /// <summary>Сущность «вход вдвоём» (duel, раздел 4, T107c): раскладка тел по местам
     /// (PlayerSlots окна), счёт каждого места в своём RitualTracker, часы руководителя, пока
     /// на местах нет тел, смотрители голов мест и демо-мерки мест. Не показывает и не решает
     /// ход входа — результат тика возвращает значением.</summary>
@@ -84,7 +84,7 @@ namespace DanceLab.Player
         /// <summary>Последние позы тел мест: строка места (DuoLoginText.DuoLineText) читает вне тика.</summary>
         internal IReadOnlyDictionary<int, ReconstructedPose> LastPoses => lastDuoPoses;
 
-        /// <summary>Сброс входа вдвоём (trial-duel, раздел 4, T107c): мерки мест, смотрители голов
+        /// <summary>Сброс входа вдвоём (duel, раздел 4, T107c): мерки мест, смотрители голов
         /// мест и часы отсутствия — с чистого листа.</summary>
         internal void Reset()
         {
@@ -214,7 +214,7 @@ namespace DanceLab.Player
             return duoHead[side].Step(dtSec, pose);
         }
 
-        /// <summary>«Это я» под строкой места (trial-duel, раздел 4, T107c2): предложенный
+        /// <summary>«Это я» под строкой места (duel, раздел 4, T107c2): предложенный
         /// профиль места — вернуть для закрепления; без совпадения профиля нет (фича тогда
         /// панель не пересчитывает).</summary>
         internal UserProfile? AcceptDuoSlot(PlayerSide side, ProfileMatch[] match)

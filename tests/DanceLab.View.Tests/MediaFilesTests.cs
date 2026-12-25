@@ -80,7 +80,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт 4: музыка записи (trial-sound, раздел 1) — файл от корня по токену mXXN;
+        /// <summary>Факт 4: музыка записи (sound, раздел 1) — файл от корня по токену mXXN;
         /// токена или файла нет — null.</summary>
         [Fact]
         public void FindMusic_ResolvesFromRepoRoot()
@@ -95,7 +95,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Факт 5: музыка из строки каталога (trial-catalog, раздел 1, токен music=):
+        /// <summary>Факт 5: музыка из строки каталога (catalog, раздел 1, токен music=):
         /// путь существующего файла; записи нет в каталоге — null.</summary>
         [Fact]
         public void MusicFromCatalog_ResolvesCatalogEntry()

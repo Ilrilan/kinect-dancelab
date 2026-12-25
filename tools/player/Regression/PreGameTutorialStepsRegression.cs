@@ -40,7 +40,7 @@ namespace DanceLab.Player
         /// <param name="profilesPath">путь к хранилищу профилей прогона: его читают и поздние группы корня.</param>
         public void Run(string profilesPath)
         {
-            // 1g-обучение: шаги подряд жестами демо-человека (trial-gesture-menu S80, S82,
+            // 1g-обучение: шаги подряд жестами демо-человека (gesture-menu S80, S82,
             // редакция 3, S137-S138; S157, T157 — план по включателям): Point, Nod, SideArm,
             // Foot, Hold, Shake, Stop; на каждом шаге учебный курсор (на Point и шагах «да»)
             // и текст своего шага; после обучения профиль помнит, что оно пройдено, отметка

@@ -59,15 +59,15 @@ namespace DanceLab.Player
 
         /// <summary>
         /// Текущий масштаб сцены, пикселей на метр (зоны игрового экрана вдвоём,
-        /// trial-duel S5, T107e): тот же кадр сцены, что ведёт рендер; кадра нет —
+        /// duel S5, T107e): тот же кадр сцены, что ведёт рендер; кадра нет —
         /// запасной широкий вид, как в OnRender.
         /// </summary>
         public double ScalePxPerM => scene.EffectiveScale(ActualHeight / 3.2);
 
-        /// <summary>Текущая линия пола сцены, пикселей от верха холста (зоны, trial-duel S5, T107e).</summary>
+        /// <summary>Текущая линия пола сцены, пикселей от верха холста (зоны, duel S5, T107e).</summary>
         public double FloorScreenY => sceneFrame.FloorScreenY;
 
-        /// <summary>Непрозрачность призрака эталона (зоны рисуют бледный эталон, trial-duel S5, T107e): 1 — как в одиночной игре.</summary>
+        /// <summary>Непрозрачность призрака эталона (зоны рисуют бледный эталон, duel S5, T107e): 1 — как в одиночной игре.</summary>
         public double ReferenceOpacity { get; set; } = 1.0;
 
         /// <summary>
@@ -347,7 +347,7 @@ namespace DanceLab.Player
         private void UpdateCameraTarget() => scene.UpdateCameraTarget();
 
         /// <summary>Горизонтальный корень позы в мире: heading-фрейм на RootForward/RootSide (высота добавляется отдельно в Solve).
-        /// internal: окно зовёт для зон игрового экрана вдвоём (trial-duel, T107f) — прежняя копия GhostRootOf удалена.</summary>
+        /// internal: окно зовёт для зон игрового экрана вдвоём (duel, T107f) — прежняя копия GhostRootOf удалена.</summary>
         internal static GhostVec RootOf(CanonicalFrame f, GhostLengths len) => GhostPoseSolver.RootOf(f, len);
 
         /// <summary>

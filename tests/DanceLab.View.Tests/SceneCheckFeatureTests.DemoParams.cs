@@ -15,7 +15,7 @@ namespace DanceLab.View.Tests
     public partial class SceneCheckFeatureTests
     {
         /// <summary>Факт 15: известная сцена «Параметров сцены» — демо-экран 65 дюймов, пол 1,2 м,
-        /// направление 0 и точка (0; 0,95; 0), проверка 0,05 м (trial-scene S119, T109t1).</summary>
+        /// направление 0 и точка (0; 0,95; 0), проверка 0,05 м (scene S119, T109t1).</summary>
         [Fact]
         public void DemoSceneParams_HasDemoFixture()
         {

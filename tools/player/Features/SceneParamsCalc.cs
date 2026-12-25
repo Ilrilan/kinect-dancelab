@@ -13,7 +13,7 @@ namespace DanceLab.Player
     /// и применение выбранного к сцене; ничего не выбрано — сцена не меняется.</summary>
     internal static class SceneParamsCalc
     {
-        /// <summary>Известная сцена для снимка «Параметров сцены» (trial-scene S119, T109t1):
+        /// <summary>Известная сцена для снимка «Параметров сцены» (scene S119, T109t1):
         /// демо-экран 65 дюймов из GestureDemo.Scene, пол 1,2 метра, ритуал дал направление 0 и
         /// точку (0; 0,95; 0), проверка 0,05 метра.</summary>
         internal static SceneSettings Demo()

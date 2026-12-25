@@ -76,7 +76,7 @@ namespace DanceLab.Player
         /// <summary>Итоговый экран (T20): титул, итог, статистика, размер итога.</summary>
         void ShowFinal(string? title, string? bigText, string? stats, double bigFontSize = 88);
 
-        /// <summary>Итог игры вдвоём: две колонки и длительность (trial-duel, T107d).</summary>
+        /// <summary>Итог игры вдвоём: две колонки и длительность (duel, T107d).</summary>
         void ShowFinalDuo(IReadOnlyList<GameChrome.DuoFinalColumn> columns, string duration);
 
         /// <summary>Индикатор позы остановки: видимость и число секунд до паузы (S107, T110p).</summary>
@@ -116,7 +116,7 @@ namespace DanceLab.Player
         /// <summary>Отладочная карточка итога (T20): титул, итог, статистика, размер итога.</summary>
         void SetFinalCard(string title, string total, string stats, double totalFontSize);
 
-        /// <summary>Отладочная карточка итога вдвоём (trial-duel, T107d): те же две колонки и длительность.</summary>
+        /// <summary>Отладочная карточка итога вдвоём (duel, T107d): те же две колонки и длительность.</summary>
         void SetFinalDuoCard(IReadOnlyList<GameChrome.DuoFinalColumn> columns, string duration);
 
         /// <summary>Раскладка отладочного итога: вариант вдвоём или соло (T107d).</summary>

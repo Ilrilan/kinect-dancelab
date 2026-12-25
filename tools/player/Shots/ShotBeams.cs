@@ -33,7 +33,7 @@ namespace DanceLab.Player
 
             if (preGameState == "scene-check")
             {
-                // снимок быстрой проверки сцены (trial-scene S119, T109s): демо-луч на подсвеченной
+                // снимок быстрой проверки сцены (scene S119, T109s): демо-луч на подсвеченной
                 // точке макета (макет на колонках 1-4, T109t4), потом часы жестов и проверки стоят
                 window.shell.UpdateLayout();
                 var checkMock = window.preGame.SceneCheckViewRect();
@@ -48,7 +48,7 @@ namespace DanceLab.Player
 
             if (preGameState == "scene-setup")
             {
-                // снимок полной настройки (trial-scene S119, T110s2): рука демо-человека
+                // снимок полной настройки (scene S119, T110s2): рука демо-человека
                 // направлена на подсвеченную первую точку (центр игрового поля — та же
                 // система координат, что у курсора жеста), потом часы жестов стоят
                 window.shell.UpdateLayout();

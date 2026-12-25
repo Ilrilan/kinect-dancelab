@@ -19,7 +19,7 @@ namespace DanceLab.View.Tests
                 advanced: advanced, typeNo: typeNo, source: "smpl");
 
         /// <summary>Факт: полный танец с песней — название песни, класс full, номер пустой
-        /// (trial-history, раздел 2, T103c).</summary>
+        /// (history, раздел 2, T103c).</summary>
         [Fact]
         public void Fields_FullDanceWithSong()
         {
@@ -90,7 +90,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: название танца карточкой записи: у связки — название стиля,
-        /// у полного танца — песня или «Танец N» (trial-history, раздел 4).</summary>
+        /// у полного танца — песня или «Танец N» (history, раздел 4).</summary>
         [Fact]
         public void CardTitle_FormatsByEntryKind()
         {

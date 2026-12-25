@@ -26,7 +26,7 @@ namespace DanceLab.Player
     {
         private LiveRecorder? recorder;
 
-        /// <summary>Запись сессии по кнопке (контракт trial, Integration): data/captures/&lt;время&gt;_&lt;трекер&gt;_trial_&lt;секвенция&gt;.</summary>
+        /// <summary>Запись сессии по кнопке (контракт player, Integration): data/captures/&lt;время&gt;_&lt;трекер&gt;_trial_&lt;секвенция&gt;.</summary>
         internal void ToggleRecord(ISessionRecorderHost host)
         {
             if (recorder == null)

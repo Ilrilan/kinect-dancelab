@@ -220,7 +220,7 @@ namespace DanceLab.Player
                 AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
             }
 
-            // «Войти вдвоём» (trial-duel, раздел 4, T107c2): счёт одного окончен, в кадре два
+            // «Войти вдвоём» (duel, раздел 4, T107c2): счёт одного окончен, в кадре два
             // человека и больше — режим входа не меняется, кнопка ведёт на вход вдвоём с начала;
             // команда Duo.Join ведёт таблица (T111f5d2e)
             if (chrome.duoLoginView.JoinOffer && !chrome.remeasureMode)

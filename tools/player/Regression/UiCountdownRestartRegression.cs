@@ -62,7 +62,7 @@ namespace DanceLab.Player
             var uiHistoryPath = Path.Combine(uiHistoryDir, "history", window.profiles.CurrentId + ".jsonl");
             window.debugPanel.CountdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1
             // попытка с трети танка плюс 0,1 (T109li): прерванная пишется только с трети танца
-            // (trial-history, раздел 2), а с половины при 1.5 у удержания из настройки нет
+            // (history, раздел 2), а с половины при 1.5 у удержания из настройки нет
             // запаса до конца видео; на ступени 1.0 от трети поза срабатывает к 6,4 с —
             // до конца записи 7 с
             await StopPoseRunwayAsync("R в отсчёте", window.TrackDurationSec() / 3.0 + 0.1);

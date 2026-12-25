@@ -15,7 +15,7 @@ using DanceLab.View;
 
 namespace DanceLab.Player
 {
-    /// <summary>Отрисовка зон игрового экрана вдвоём (trial-duel, S5, T107e): тик зон
+    /// <summary>Отрисовка зон игрового экрана вдвоём (duel, S5, T107e): тик зон
     /// Update (тело UpdateZones) и тик одной зоны UpdateZoneSide (T111f8du2).</summary>
     internal sealed class DuoZoneRenderer
     {
@@ -84,7 +84,7 @@ namespace DanceLab.Player
         /// <summary>Тик одной зоны (T107e): статичный вид от корня эталона и строка «имя NN%»
         /// над зоной; кадра игрока нет — призрак игрока не рисуется, вид зоны тот же (T110k:
         /// ось середины зоны всегда равна корню эталона, множитель перспективы 1). Ось и масштаб
-        /// зоны — только через ZoneProjection слоя вида (trial-duel, Contract 2, T107f);
+        /// зоны — только через ZoneProjection слоя вида (duel, Contract 2, T107f);
         /// масштаб — ZoneScale по высотам холстов зоны и центра, линия пола — центра со сдвигом.
         /// Тела игрока нет дольше секунды — подсказка «игрока не видно» по LostSinceSec игрока
         /// (S8, T107f2).</summary>

@@ -162,7 +162,7 @@ namespace DanceLab.View.Tests
             Assert.True((leaderBounds.Left + leaderBounds.Right) / 2.0 < chromeWidth / 2.0
                 && (userBounds.Left + userBounds.Right) / 2.0 > chromeWidth / 2.0,
                 "панели не в разных половинах экрана: эталон " + leaderBounds.ToString() + ", «Вы» " + userBounds.ToString());
-            // подписи панелей (trial-labels, «Подписи панелей входа»): шрифт заголовков блока входа — 24
+            // подписи панелей (labels, «Подписи панелей входа»): шрифт заголовков блока входа — 24
             Assert.True(leaderFont > 0, "подпись «Эталон» не найдена");
             Assert.True(userFont > 0, "подпись «Вы» не найдена");
             Assert.Equal(24.0, leaderFont, 0);

@@ -5,7 +5,7 @@ namespace DanceLab.Core.Tests
 {
     /// <summary>
     /// Итоговая оценка кадра AttemptFrameScore (вынесено из AttemptScorer, T111f8sg2): мёртвая зона,
-    /// насыщение, вес доли движения (player/trial S5, player/trial-scoring-motion).
+    /// насыщение, вес доли движения (player S5, player/scoring-motion).
     /// </summary>
     public class AttemptFrameScoreTests
     {

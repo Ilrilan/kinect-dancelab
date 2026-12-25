@@ -25,7 +25,7 @@ namespace DanceLab.Player
             {
                 // снимки ритуала (S71): демо-человек, прогон шагом 1/30 с без задержек, потом часы стоят;
                 // в состояниях таймаута демо-человек стоит неподвижно (S63); ritual-timeout — тот же
-                // таймаут по новой логике входа (trial-scene S111, T109s): подсказка и без «Повторить»
+                // таймаут по новой логике входа (scene S111, T109s): подсказка и без «Повторить»
                 window.ritualState.RitualDemo = true; // до ShowLogin: плашки «Сенсор не подключён» нет
                 window.ritualState.RitualDemoStand = preGameState == "login-timeout" || preGameState == "login-timeout-new"
                     || preGameState == "ritual-timeout";
@@ -64,7 +64,7 @@ namespace DanceLab.Player
             }
             else if (preGameState == "scene-check")
             {
-                // снимок быстрой проверки сцены (trial-scene S119, T109s): проверка открыта,
+                // снимок быстрой проверки сцены (scene S119, T109s): проверка открыта,
                 // подсвечена первая точка; демо-луч наводится ниже, после ShowPreGame
                 window.StartSceneCheck();
                 return true;

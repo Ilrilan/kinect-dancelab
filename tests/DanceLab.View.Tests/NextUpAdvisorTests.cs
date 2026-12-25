@@ -71,7 +71,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: без истории и без каталога варианты пустые — раздел получает пустой
-        /// список и шаблонную фразу без примечания (trial-history, раздел 4).</summary>
+        /// список и шаблонную фразу без примечания (history, раздел 4).</summary>
         [Fact]
         public void RefreshRecommendations_EmptyInputs_ShowsEmptyPicks()
         {
@@ -85,7 +85,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: пересчёт по истории и каталогу — раздел получает варианты и пояснение
-        /// сразу; авто-советчик выключен — примечания нет (trial-history, разделы 4-5, T103d2b).</summary>
+        /// сразу; авто-советчик выключен — примечания нет (history, разделы 4-5, T103d2b).</summary>
         [Fact]
         public void RefreshRecommendations_ByHistoryAndCatalog_ShowsPicks()
         {
@@ -101,7 +101,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: авто-советчик включён, модели нет — под вариантами строка про правила
-        /// (RefreshRecommendations, trial-history, раздел 5).</summary>
+        /// (RefreshRecommendations, history, раздел 5).</summary>
         [Fact]
         public void RefreshRecommendations_AutoEnabledWithoutModel_NotesRules()
         {
@@ -147,7 +147,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: отладка клиента модели идёт в SayDebug окна (заглушка отдаёт
-        /// Dispatcher текущего потока; trial-history, раздел 5, T103d2b).</summary>
+        /// Dispatcher текущего потока; history, раздел 5, T103d2b).</summary>
         [Fact]
         public void AdvisorDebug_GoesToHostSayDebug()
         {

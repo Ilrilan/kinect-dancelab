@@ -91,7 +91,7 @@ namespace DanceLab.Capture
         public IReadOnlyDictionary<string, object>? Other { get; }
 
         /// <summary>
-        /// Высота пола в системе координат сенсора (м) из плоскости в hessian-форме (trial T17):
+        /// Высота пола в системе координат сенсора (м) из плоскости в hessian-форме (player T17):
         /// точка пола на оси Y при x=z=0, то есть y = -d/b. Kinect FloorClipPlane (x,y,z) — нормаль,
         /// w — расстояние до плоскости (Microsoft.Kinect.xml). Нулевая плоскость (пол не измерен),
         /// b≈0 (вертикальная плоскость — проекции на Y нет) или кривая длина — null.
@@ -116,7 +116,7 @@ namespace DanceLab.Capture
         }
     }
 
-    /// <summary>Источник оценки пола живой сцены (trial T17).</summary>
+    /// <summary>Источник оценки пола живой сцены (player T17).</summary>
     public enum FloorSource
     {
         /// <summary>Данных нет — «оцениваю».</summary>
@@ -125,7 +125,7 @@ namespace DanceLab.Capture
         /// <summary>Пол от трекера: SkeletonFrame.FloorY из FloorClipPlane (Kinect).</summary>
         Tracker,
 
-        /// <summary>Оценка по лодыжкам, 2-й перцентиль (trial S15, fallback).</summary>
+        /// <summary>Оценка по лодыжкам, 2-й перцентиль (player S15, fallback).</summary>
         Ankles,
     }
 
@@ -146,7 +146,7 @@ namespace DanceLab.Capture
         public SceneInfo? Scene { get; }
 
         /// <summary>
-        /// Высота пола в системе координат сенсора, м (trial T17): KinectPoseSource считает её из
+        /// Высота пола в системе координат сенсора, м (player T17): KinectPoseSource считает её из
         /// FloorClipPlane каждого BodyFrame (SceneInfo.FloorYFromPlane), Nuitrack пола не даёт — null.
         /// В записи живёт внутри scene.other: схема capture-record не допускает новых полей кадра
         /// верхнего уровня; старые записи без поля читаются как null.
@@ -154,7 +154,7 @@ namespace DanceLab.Capture
         public double? FloorY { get; }
 
         /// <summary>
-        /// Выбор пола живой сцены (trial T17/S15): валидный FloorY последнего кадра приоритетнее
+        /// Выбор пола живой сцены (player T17/S15): валидный FloorY последнего кадра приоритетнее
         /// оценки по лодыжкам. Валидность — конечное число в разумном диапазоне (|y| меньше 3 м;
         /// NaN и бесконечность отсекаются сравнением). FloorY нет (Nuitrack, старые записи) —
         /// готовая оценка по лодыжкам, иначе «оцениваю».

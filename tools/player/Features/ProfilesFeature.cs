@@ -94,7 +94,7 @@ namespace DanceLab.Player
 
         // === Методы области профилей: перенесены из MainWindow.Profiles.cs слово в слово (T111f5b). ===
         /// <summary>Профили открываются с того экрана, где их позвали (S67); история читается
-        /// при первом показе экрана профиля (trial-history, раздел 6, T103d2a); открыт экран
+        /// при первом показе экрана профиля (history, раздел 6, T103d2a); открыт экран
         /// «Кто играет» (S147, T109ld).</summary>
         internal void OpenProfiles()
         {
@@ -195,7 +195,7 @@ namespace DanceLab.Player
 
         internal void DeleteProfile(string id)
         {
-            DeleteHistoryFile(id); // история принадлежит профилю и удаляется вместе с ним (trial-history, S4)
+            DeleteHistoryFile(id); // история принадлежит профилю и удаляется вместе с ним (history, S4)
             var list = profiles.Profiles.Where(p => p.Id != id).ToList();
             profiles = new ProfileStoreState(list, profiles.CurrentId);
             ApplyProfiles(openLibrary: false);

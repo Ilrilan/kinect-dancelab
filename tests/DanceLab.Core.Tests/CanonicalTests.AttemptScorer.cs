@@ -10,7 +10,7 @@ namespace DanceLab.Core.Tests
 {
     public partial class CanonicalTests
     {
-        /// <summary>Инвариант trial S8: эталон против самого себя — максимум оценки и ноль ошибок.</summary>
+        /// <summary>Инвариант player S8: эталон против самого себя — максимум оценки и ноль ошибок.</summary>
         [Fact]
         public void SelfScoringGivesMaxScoreAndNoErrors()
         {
@@ -29,7 +29,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal(1.0, last.Coverage, 12);
         }
 
-        /// <summary>Инвариант trial S7: постоянный лаг внутри окна не занижает оценку, сдвиг его находит.</summary>
+        /// <summary>Инвариант player S7: постоянный лаг внутри окна не занижает оценку, сдвиг его находит.</summary>
         [Theory]
         [InlineData(0.2)]
         [InlineData(-0.2)]

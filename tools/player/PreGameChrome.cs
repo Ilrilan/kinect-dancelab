@@ -166,7 +166,7 @@ namespace DanceLab.Player
         /// <summary>Подпись счёта рядом с цифрой (S63, T72a).</summary>
         internal TextBlock loginDigitCaption => loginStateBlockView.DigitCaption; // internal: читается тестом LoginRitualStateTests (T111f8pg5b)
 
-        /// <summary>Карточка создания профиля открыта для места входа вдвоём (trial-duel, раздел 4,
+        /// <summary>Карточка создания профиля открыта для места входа вдвоём (duel, раздел 4,
         /// T107c3): «Отмена» карточки ведёт на вход вдвоём, экран возврата решает окно.</summary>
         internal bool loginDuoCreateMode; // internal: ProfileScreens (T111f8pr5)
 
@@ -209,11 +209,11 @@ namespace DanceLab.Player
         public event Action? DebugRequested;
 
         /// <summary>Раздел «Что потренировать дальше» построен с вариантами: окно в этот момент
-        /// запускает модель и спрашивает совет (trial-history, раздел 5, T103d2b).</summary>
+        /// запускает модель и спрашивает совет (history, раздел 5, T103d2b).</summary>
         public event Action? RecommendSectionShown;
 
         /// <summary>Показан экран до трека: окно ведёт модель — запуск при показе профиля,
-        /// отложенная выгрузка при уходе с него (trial-history, раздел 5, T103d2b).</summary>
+        /// отложенная выгрузка при уходе с него (history, раздел 5, T103d2b).</summary>
         public event Action<PreGameScreen>? ScreenShown;
 
         // События «Играть вдвоём», «Войти одному», «Это я» места, «Выбрать профиль» места,

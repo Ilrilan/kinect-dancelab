@@ -5,7 +5,7 @@
 // делать дальше (S28; specs/player/labels.md, раздел 5), конец трека не должен
 // выглядеть как пауза. «Старт» = попытка (отсчёт, рестарт с нуля), «К трекам» уводит
 // в библиотеку. Соло — прежний стек (FinalSoloStack), вдвоём — две колонки FinalDuoGrid
-// (T107d, trial-duel, раздел 4 «Итог»): имя, титул, процент и статистика каждого
+// (T107d, duel, раздел 4 «Итог»): имя, титул, процент и статистика каждого
 // игрока, длительность общая; шрифты и отступы те же. Подвид также собирает сетку
 // views (видео слева, сцена призраков справа) — бывший хвост секции построения окна.
 // Видимость карточки и тексты ведут окно и GameChrome через открытые элементы;
@@ -73,7 +73,7 @@ namespace DanceLab.Player
             _retryButton = new Button { Content = "Старт", Width = 130, Height = 32, Margin = new Thickness(0, 0, 12, 0), Background = ringIdle, Foreground = text };
             _closeButton = new Button { Content = "К трекам", Width = 130, Height = 32, Background = ringIdle, Foreground = text };
 
-            // Отладочная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d):
+            // Отладочная карточка итога игры вдвоём (duel, раздел 4 «Итог», T107d):
             // две колонки — имя, титул, процент и статистика каждого игрока, длительность
             // общая; соло показывает прежний стек (FinalSoloStack)
             _soloStack = new StackPanel();
@@ -110,10 +110,10 @@ namespace DanceLab.Player
         public TextBlock FinalStats => _stats;
         public Button FinalRetryButton => _retryButton;
         public Button FinalCloseButton => _closeButton;
-        /// <summary>Дуальная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d):
+        /// <summary>Дуальная карточка итога игры вдвоём (duel, раздел 4 «Итог», T107d):
         /// соло показывает этот стек, вдвоём — FinalDuoGrid.</summary>
         public StackPanel FinalSoloStack => _soloStack;
-        /// <summary>Дуальная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d):
+        /// <summary>Дуальная карточка итога игры вдвоём (duel, раздел 4 «Итог», T107d):
         /// вдвоём — эти две колонки, соло — FinalSoloStack.</summary>
         public Grid FinalDuoGrid => _duoGrid;
         public TextBlock[] FinalDuoNames => _duoNames;

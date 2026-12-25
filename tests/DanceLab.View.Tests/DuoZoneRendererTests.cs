@@ -127,7 +127,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Игрок с кадром и оценкой (trial-duel, S5, T107e): виду подана строка
+        /// <summary>Игрок с кадром и оценкой (duel, S5, T107e): виду подана строка
         /// «имя NN%» с именем и бегущим процентом; подсказок потерь нет.</summary>
         [Fact]
         public void PlayerWithFrameAndScore_SubmitsNameAndPercent()

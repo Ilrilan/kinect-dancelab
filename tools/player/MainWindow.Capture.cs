@@ -207,13 +207,13 @@ namespace DanceLab.Player
 
         private void StopNow()
         {
-            AppendAttemptsForAll(done: false, sec: ClockSeconds()); // прерванная попытка до остановки сенсора (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
+            AppendAttemptsForAll(done: false, sec: ClockSeconds()); // прерванная попытка до остановки сенсора (history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             timer.Stop();
             countdownTimer.Stop();
             RemoveSpeedSound(); // закрытие окна: второй элемент останавливается и закрывается (T106b)
             media2.Close(); // закрытие окна: носитель второго вида тоже закрывается (T109zb)
             StopRecorder();
-            advisor?.StopNow(); // модель останавливается с окном (trial-history, раздел 5, T103d2b)
+            advisor?.StopNow(); // модель останавливается с окном (history, раздел 5, T103d2b)
             advisor?.Dispose();
             var old = session;
             if (old != null)

@@ -62,7 +62,7 @@ motions/<seq>.pkl в --src-smpl, иначе coco. Явные smpl и coco раб
 
 Кадры, где нужные точки NaN, пропускаются с подсчётом в stdout.
 
-Рядом с canonical.json пишется <seq>.cams.json (следящий кадр, trial S21/T12):
+Рядом с canonical.json пишется <seq>.cams.json (следящий кадр, player S21/T12):
 по каждой из камер c01..c09 (ось 0 keypoints2d, docs/aist-format-findings.md,
 ключ (9, N, 17, 3)) кадры {"t", "root":[u,v], "bbox":[uMin,vMin,uMax,vMax]}:
 root -- центр бёдер (COCO 11/12), bbox -- по валидным точкам кадра
@@ -220,7 +220,7 @@ def jump_stats(frames):
 
 
 def export_cams(seq, kp2d_path, out_dir):
-    """<seq>.cams.json для следящего кадра (trial S21/T12): по камерам c01..c09 кадры
+    """<seq>.cams.json для следящего кадра (player S21/T12): по камерам c01..c09 кадры
     {"t": сек, "root": [u,v] (центр бёдер COCO 11/12), "bbox": [uMin,vMin,uMax,vMax] --
     по валидным (score >= CAM_SCORE_MIN, конечные) ключевым точкам COCO-17 кадра},
     t в секундах из timestamps (микросекунды). Кадры с невалидными бёдрами (нет root)

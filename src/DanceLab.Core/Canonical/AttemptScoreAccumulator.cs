@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Накопление показателей оценки по кадрам (player/trial S5, T14/P0.3, T14/P0.4): бегущее окно баллов
+    /// Накопление показателей оценки по кадрам (player S5, T14/P0.3, T14/P0.4): бегущее окно баллов
     /// за последние RunningWindow секунд, накопленный итог с начала трека, доля покрытых кадров, в которых
     /// эталон двигался, и счётчик грубых ошибок с дебаунсом. Вынесено из AttemptScorer (задача T111f8sg2),
     /// код перенесён слово в слово; тип новый, объявлен internal.
@@ -73,10 +73,10 @@ namespace DanceLab.Core.Canonical
         /// <summary>Накопленный итог с начала трека, от 0 до 1; без кадров — 0.</summary>
         public double TotalMean() => totalN > 0 ? totalSum / totalN : 0.0;
 
-        /// <summary>Доля покрытых кадров попытки, в которых эталон двигался (player/trial-scoring-motion); без кадров — 0.</summary>
+        /// <summary>Доля покрытых кадров попытки, в которых эталон двигался (player/scoring-motion); без кадров — 0.</summary>
         public double MotionRatio() => totalN > 0 ? motionFrames / (double)totalN : 0.0;
 
-        /// <summary>Счётчик грубых ошибок-эпизодов (trial S5; T14/P0.3).</summary>
+        /// <summary>Счётчик грубых ошибок-эпизодов (player S5; T14/P0.3).</summary>
         public int Errors => errors;
     }
 }

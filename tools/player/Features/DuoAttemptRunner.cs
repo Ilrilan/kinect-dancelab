@@ -34,7 +34,7 @@ namespace DanceLab.Player
         ScoringParams AttemptParams { get; }
         /// <summary>Часы трека.</summary>
         double ClockSeconds();
-        /// <summary>Тела мест попытки; без сенсора — демонстрационные (trial-duel, раздел 4).</summary>
+        /// <summary>Тела мест попытки; без сенсора — демонстрационные (duel, раздел 4).</summary>
         List<BodySpot> AttemptBodySpots();
         /// <summary>Тик кода игрока (StepUserBody): поза занятого места идёт игроку этого места.</summary>
         AttemptComparison? StepUserBody(UserBody body, double t, ReconstructedPose? pose,
@@ -42,7 +42,7 @@ namespace DanceLab.Player
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score);
     }
 
-    /// <summary>Ход попытки вдвоём (trial-duel, раздел 4, T107d): поиск игрока по стороне и по
+    /// <summary>Ход попытки вдвоём (duel, раздел 4, T107d): поиск игрока по стороне и по
     /// телу, второй игрок пары, старт попытки (закрепление игроков по местам, каждому новый
     /// скорер и пустой счёт), живой тик двух игроков, демо-кадр на полу. Владелец данных пары:
     /// массив игроков DuoPlayers и места попытки AttemptSlots (T111f8du1).</summary>
@@ -50,10 +50,10 @@ namespace DanceLab.Player
     {
         private readonly IDuoAttemptHost host;
 
-        /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (trial-duel, раздел 4, T107c).</summary>
+        /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (duel, раздел 4, T107c).</summary>
         internal readonly PlayerRun[] DuoPlayers = { new PlayerRun(), new PlayerRun() };
 
-        /// <summary>Места игроков на попытке (trial-duel, раздел 4 «Ход попытки», T107d): экземпляр
+        /// <summary>Места игроков на попытке (duel, раздел 4 «Ход попытки», T107d): экземпляр
         /// попытки, отдельный от мест входа; стороны и тела закреплены на старте попытки.</summary>
         internal readonly PlayerSlots AttemptSlots = new PlayerSlots();
 
@@ -63,7 +63,7 @@ namespace DanceLab.Player
             this.host = host;
         }
 
-        /// <summary>Игрок по стороне места (trial-duel, раздел 4): тот, чья сторона совпала; до
+        /// <summary>Игрок по стороне места (duel, раздел 4): тот, чья сторона совпала; до
         /// первого закрепления — по индексу (0 — левый, 1 — правый). Стороны игроков закрепляются
         /// на старте попытки (T107d), так что после неё игрок со стороной Left и есть левый.</summary>
         internal PlayerRun PlayerBySide(PlayerSide side)
@@ -79,7 +79,7 @@ namespace DanceLab.Player
             return DuoPlayers[side == PlayerSide.Left ? 0 : 1];
         }
 
-        /// <summary>Кадр демонстрационного игрока на полу (trial-duel, раздел 4 «Демонстрация без
+        /// <summary>Кадр демонстрационного игрока на полу (duel, раздел 4 «Демонстрация без
         /// сенсора», T107f2): копия кадра эталона, у корня высота минус поправка пола — призрак
         /// эталона в зоне опущен той же поправкой (SetGroundShift, S32); без неё демонстрационный
         /// игрок висел над полом на 0,156 длины ноги (замер регрессии duo на связке mLO5).
@@ -94,7 +94,7 @@ namespace DanceLab.Player
                 frame.TorsoRollRad, frame.TorsoBasis);
         }
 
-        /// <summary>Игрок, чьё тело стоит в данном месте (trial-duel, раздел 4 «Ход попытки», T107d):
+        /// <summary>Игрок, чьё тело стоит в данном месте (duel, раздел 4 «Ход попытки», T107d):
         /// совпадение по BodyId из входа; не найден — null.</summary>
         internal PlayerRun? FindPlayerByBody(int? bodyId)
         {
@@ -114,11 +114,11 @@ namespace DanceLab.Player
             return null;
         }
 
-        /// <summary>Второй игрок пары (trial-duel, T107d).</summary>
+        /// <summary>Второй игрок пары (duel, T107d).</summary>
         internal PlayerRun OtherPlayer(PlayerRun run) => ReferenceEquals(run, DuoPlayers[0]) ? DuoPlayers[1] : DuoPlayers[0];
 
         /// <summary>
-        /// Старт попытки вдвоём с нуля (trial-duel, раздел 4 «Ход попытки», T107d). Игроки
+        /// Старт попытки вдвоём с нуля (duel, раздел 4 «Ход попытки», T107d). Игроки
         /// закрепляются по местам: чьё тело (BodyId из входа) в этот момент в левом месте, тот
         /// на эту попытку левый; тела игроков в кадре не найдены и тел два — левым становится
         /// тело с меньшим X (левое место его уже выбрало); найдено одно тело — сторона по знаку
@@ -169,7 +169,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>
-        /// Тик попытки вдвоём (trial-duel, раздел 4 «Ход попытки» и «Счёт», T107d): тела кадра
+        /// Тик попытки вдвоём (duel, раздел 4 «Ход попытки» и «Счёт», T107d): тела кадра
         /// (CollectBodySpots, без сенсора — демонстрационные) проходят через места попытки
         /// attemptSlots; поза занятого места (session.TryGetUser) идёт коду игрока этого места
         /// (StepUserBody), оценка обновляется на новый момент времени трека и не на паузе — как
@@ -228,7 +228,7 @@ namespace DanceLab.Player
                         host.ReferenceGroundShift);
                     var comparison = host.StepUserBody(run, t, null, null, ready, 0, run.LegM, out var userFrame,
                         score: !host.PreviewMode); // в показе (S106, T109o2) оценка не ведётся
-                    run.LastFrame = userFrame;         // результат тика — зоне игрока (trial-duel, S5, T107e)
+                    run.LastFrame = userFrame;         // результат тика — зоне игрока (duel, S5, T107e)
                     run.LastComparison = comparison;
                 }
                 else if (s!.TryGetUser(view.Id!.Value, out var pose, out var lengths))

@@ -24,7 +24,7 @@ namespace DanceLab.View.Tests
     public partial class HistoryFeatureTests : IDisposable
     {
         /// <summary>Факт: пересчёт вариантов по истории и каталогу — раздел получает варианты
-        /// и пояснение сразу (trial-history, разделы 4-5, T103d2b); танцы каталога строятся
+        /// и пояснение сразу (history, разделы 4-5, T103d2b); танцы каталога строятся
         /// по записям, название — как показывает карточка записи.</summary>
         [Fact]
         public void RefreshRecommendations_BuildsRefsAndShowsPicks()
@@ -46,7 +46,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: название танца карточкой записи — у связки название стиля, у полного
-        /// танца песня или «Танец N» (trial-history, раздел 4).</summary>
+        /// танца песня или «Танец N» (history, раздел 4).</summary>
         [Fact]
         public void DanceRefCardTitle_FormatsByEntryKind()
         {
@@ -59,7 +59,7 @@ namespace DanceLab.View.Tests
             Assert.Equal("ZZ", HistoryFeature.DanceRefCardTitle(basic)); // неизвестный код — сам код
         }
 
-        /// <summary>Факт: поля строки истории из каталога (trial-history, раздел 2, T103c):
+        /// <summary>Факт: поля строки истории из каталога (history, раздел 2, T103c):
         /// стиль, класс, номер и название — как показывает карточка записи.</summary>
         [Fact]
         public void CatalogHistoryFields_FromCatalogEntry()

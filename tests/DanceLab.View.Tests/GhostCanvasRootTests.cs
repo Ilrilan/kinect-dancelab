@@ -15,7 +15,7 @@ namespace DanceLab.View.Tests
     /// нарисованной фигуры при включённом, якорь от первого кадра игрока и сброс ResetFrame.
     /// Мера рендера — геометрический помощник GhostCanvas.UserBounds (S123, T110f): та же проекция,
     /// что ReferenceBounds; пиксельный разбор не используется — капсулы фигур рисуются цветами сторон
-    /// (trial-ghost-sides S1), точные 0xB39DDB/0xE0E0E0 покрывают только торс и центр. Всё в StaRunner:
+    /// (ghost-sides S1), точные 0xB39DDB/0xE0E0E0 покрывают только торс и центр. Всё в StaRunner:
     /// WPF-элементы требуют STA, окно не создаётся и не показывается.
     /// </summary>
     public class GhostCanvasRootTests

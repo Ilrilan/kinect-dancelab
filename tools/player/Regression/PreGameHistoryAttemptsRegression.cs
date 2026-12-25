@@ -20,7 +20,7 @@ namespace DanceLab.Player
 {
     /// <summary>Сегмент «строки истории попыток»: оконченная попытка одной строкой, рестарт,
     /// выходы до и после трети танца, карточка записи после попыток, экран «История» с «Мерками»
-    /// (trial-history, раздел 2, T103c; S145, S147).</summary>
+    /// (history, раздел 2, T103c; S145, S147).</summary>
     internal sealed class PreGameHistoryAttemptsRegression
     {
         private readonly MainWindow window;
@@ -188,7 +188,7 @@ checks.Assert(measuresTargets.Count == 3
                     checks.Assert(CountText(window.preGame.GestureRoot!, "Локинг · базовая связка 5 ·") == 2,
                         "в списке истории строк столько же, сколько попыток",
                         "строк=" + CountText(window.preGame.GestureRoot!, "Локинг · базовая связка 5 ·") + " из 2");
-                    // стиль первым в названии строки (trial-labels, раздел 3, T103d2e):
+                    // стиль первым в названии строки (labels, раздел 3, T103d2e):
                     // между временем и ступенью стоит название стиля (« · Локинг · базовая связка 5 · »)
                     checks.Assert(CountText(window.preGame.GestureRoot!, " · Локинг · базовая связка 5 · ") == 2,
                         "в строке списка стиль стоит первым в названии",

@@ -24,7 +24,7 @@ namespace DanceLab.View.Tests
     public partial class HistoryFeatureTests : IDisposable
     {
         /// <summary>Факт: история читается при первом показе и показывается виду; повторный
-        /// вызов с тем же владельцем не перечитывает (trial-history, раздел 6, T103d2a).</summary>
+        /// вызов с тем же владельцем не перечитывает (history, раздел 6, T103d2a).</summary>
         [Fact]
         public void EnsureHistory_LoadsFileOnceAndShows()
         {
@@ -64,7 +64,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Факт: в состояниях снимков история строится DemoHistory.Build(), файл не
-        /// читается (trial-history, раздел 7, S12).</summary>
+        /// читается (history, раздел 7, S12).</summary>
         [Fact]
         public void EnsureHistory_DemoHistory_BuildsDemoListWithoutFile()
         {
@@ -95,7 +95,7 @@ namespace DanceLab.View.Tests
             Assert.DoesNotContain(host.Calls, line => line.StartsWith("SayDebug"));
         }
 
-        /// <summary>Факт: ошибка удаления игру не прерывает — отладочная печать (trial-labels,
+        /// <summary>Факт: ошибка удаления игру не прерывает — отладочная печать (labels,
         /// раздел 5, T103d2a).</summary>
         [Fact]
         public void DeleteHistoryFile_Error_ReportsDebug()

@@ -144,7 +144,7 @@ namespace DanceLab.Player
             window.SubscribeSceneSetupFlow();
             window.SubscribeProfilesEditFlow();
 
-            // локальная модель советов и раздел «Что потренировать дальше» (trial-history,
+            // локальная модель советов и раздел «Что потренировать дальше» (history,
             // разделы 5-6, T103d2b); отладка клиента идёт и из фоновых потоков — в поток интерфейса
             window.advisor = new AdvisorClient(MainWindow.RepoRoot(), window.AdvisorDebug);
             window.SubscribeProfilesHistoryFlow();

@@ -130,22 +130,22 @@ namespace DanceLab.Player
         /// <summary>Экран входа (S58, S59): ритуал начинается заново — тело в LoginEntryStep (T111f8lf4).</summary>
         internal void ShowLogin() => entry.ShowLogin();
 
-        /// <summary>Сброс входа вдвоём (trial-duel, раздел 4, T107c) — тело в LoginEntryStep (T111f8lf4).</summary>
+        /// <summary>Сброс входа вдвоём (duel, раздел 4, T107c) — тело в LoginEntryStep (T111f8lf4).</summary>
         internal void ResetDuoLogin() => entry.ResetDuoLogin();
 
         /// <summary>Тик ритуала: шаг по реальному времени, только на экране входа в игре — тело в LoginEntryStep (T111f8lf4).</summary>
         internal void UpdateRitual() => entry.UpdateRitual();
 
-        /// <summary>Вход вдвоём активен (trial-duel, раздел 4, T107c, T107c2) — тело в LoginEntryStep (T111f8lf4).</summary>
+        /// <summary>Вход вдвоём активен (duel, раздел 4, T107c, T107c2) — тело в LoginEntryStep (T111f8lf4).</summary>
         internal bool DuoLoginEngaged() => entry.DuoLoginEngaged();
 
-        /// <summary>Смена режима входа по числу людей (trial-duel, раздел 4, T107c2) — тело в LoginEntryStep (T111f8lf4).</summary>
+        /// <summary>Смена режима входа по числу людей (duel, раздел 4, T107c2) — тело в LoginEntryStep (T111f8lf4).</summary>
         internal void UpdateLoginMode(double dt) => entry.UpdateLoginMode(dt);
 
         /// <summary>Число людей на входе ведёт вопрос и «Войти вдвоём» (trial-duel-change, T110z1) — тело в LoginEntryStep (T111f8lf4).</summary>
         internal void ApplyLoginPeople(int people) => entry.ApplyLoginPeople(people);
 
-        /// <summary>Смена режима входа (trial-duel, раздел 4, T107c2) — тело в LoginEntryStep (T111f8lf4).</summary>
+        /// <summary>Смена режима входа (duel, раздел 4, T107c2) — тело в LoginEntryStep (T111f8lf4).</summary>
         internal void SwitchLoginMode(bool toDuo) => entry.SwitchLoginMode(toDuo);
 
         // --- Счёт соло: тик и исходы события LoginOutcome — в типе LoginSoloStep (T111f8lf1);
@@ -184,7 +184,7 @@ namespace DanceLab.Player
         /// </summary>
         internal void StepRitualDuo(double dt) => duoStep.StepRitualDuo(dt, ApplyDuoAnswer);
 
-        /// <summary>Блок состояния входа вдвоём (trial-duel, раздел 4, T107c): заголовок, пояснение,
+        /// <summary>Блок состояния входа вдвоём (duel, раздел 4, T107c): заголовок, пояснение,
         /// строки мест, кнопки мест по результату счёта и «Играть вдвоём» — пересчёт ведёт
         /// LoginDuoStep (T111f8lf2).</summary>
         internal void UpdateDuoLoginPanel() => duoStep.UpdateDuoLoginPanel();
@@ -223,23 +223,23 @@ namespace DanceLab.Player
             return DuoLoginText.CollectBodySpots(frame, trackerId);
         }
 
-        /// <summary>«Войти одному» под именем места (trial-duel, раздел 4, T107c, T107c2): вход
+        /// <summary>«Войти одному» под именем места (duel, раздел 4, T107c, T107c2): вход
         /// одного — ведёт LoginDuoAnswers (T111f8lf3).</summary>
         internal void EnterSolo(PlayerSide side) => answers.EnterSolo(side);
 
-        /// <summary>«Это я» под строкой места (trial-duel, раздел 4, T107c2) —
+        /// <summary>«Это я» под строкой места (duel, раздел 4, T107c2) —
         /// ведёт LoginDuoAnswers (T111f8lf3).</summary>
         internal void AcceptDuoSlot(PlayerSide side) => answers.AcceptDuoSlot(side);
 
-        /// <summary>«Выбрать профиль» под строкой места (trial-duel, раздел 4, T107c2) —
+        /// <summary>«Выбрать профиль» под строкой места (duel, раздел 4, T107c2) —
         /// ведёт LoginDuoAnswers (T111f8lf3).</summary>
         internal void OpenDuoSlotProfiles(PlayerSide side) => answers.OpenDuoSlotProfiles(side);
 
-        /// <summary>«Новый профиль» под строкой места (trial-duel, раздел 4, T107c2) —
+        /// <summary>«Новый профиль» под строкой места (duel, раздел 4, T107c2) —
         /// ведёт LoginDuoAnswers (T111f8lf3).</summary>
         internal void OpenDuoSlotNewProfile(PlayerSide side) => answers.OpenDuoSlotNewProfile(side);
 
-        /// <summary>Выбор числа игроков на карточке записи (trial-duel, раздел 4, T107c): действует
+        /// <summary>Выбор числа игроков на карточке записи (duel, раздел 4, T107c): действует
         /// на запуск попытки — 2 попытка вдвоём (экран — T107d), 1 одиночная попытка, как сегодня.</summary>
         internal void SetPlayersCount(int count)
         {
@@ -247,7 +247,7 @@ namespace DanceLab.Player
             preGame.SetPlayersSwitch(duo, playersCount);
         }
 
-        /// <summary>Демонстрация вдвоём без сенсора (--players 2, trial-duel, S12, T107c): duo
+        /// <summary>Демонстрация вдвоём без сенсора (--players 2, duel, S12, T107c): duo
         /// включён, игроки — «Аня» (слева) и «Гость» (справа) из DemoProfiles, без входа.</summary>
         internal void StartDuoDemo()
         {
@@ -260,7 +260,7 @@ namespace DanceLab.Player
             preGame.Show(PreGameScreen.Menu); // демо вдвоём стартует в главном меню (S140)
         }
 
-        /// <summary>Тела кадра для попытки (trial-duel, раздел 4, T107d): сенсор — CollectBodySpots;
+        /// <summary>Тела кадра для попытки (duel, раздел 4, T107d): сенсор — CollectBodySpots;
         /// без сенсора — демонстрационные тела: левое всегда (идентификатор DuoDemoLeftId, X минус
         /// 0,6 м, Z 2,5 м), правое (X плюс 0,6 м) — когда не убрано, с идентификатором
         /// duoDemoRightBodyId (S12, T107d; управляемость — T107f).</summary>
@@ -282,7 +282,7 @@ namespace DanceLab.Player
             return spots;
         }
 
-        /// <summary>Управление правым демонстрационным телом (trial-duel, S8/S12, T107f): null —
+        /// <summary>Управление правым демонстрационным телом (duel, S8/S12, T107f): null —
         /// тело убрано (место правого пустеет, подсказка «игрока не видно» через секунду), число —
         /// тело вернулось с этим идентификатором (прежним или новым). Для регрессии потери и
         /// состояния снимка game-duo-lost.</summary>

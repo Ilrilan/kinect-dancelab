@@ -61,7 +61,7 @@ namespace DanceLab.Player
             }
         }
 
-        // места входа вдвоём (trial-duel, раздел 4): счёт «Три счёта» — экземпляр на место;
+        // места входа вдвоём (duel, раздел 4): счёт «Три счёта» — экземпляр на место;
         // поле окна readonly, присваивание в конструкторе (T110ae2)
         internal static RitualTracker[] MakeDuoRitual(MainWindow window)
         {

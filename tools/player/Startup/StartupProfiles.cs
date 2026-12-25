@@ -11,7 +11,7 @@ namespace DanceLab.Player
         // состояния снимков и демо берут демо-хранилище в памяти (S68): рабочий файл не читается и не пишется;
         // для login, login-count, login-new и login-timeout-new профиля «Демо» нет, для login-known, login-timeout и login-remeasure есть, но не текущий (S68, T72b);
         // без состояния — рабочий файл, как раньше; --players 2 и регрессия duo — демо-хранилище
-        // (trial-duel, S12, T107c): в нём есть «Аня» и «Гость», игроки демонстрации вдвоём
+        // (duel, S12, T107c): в нём есть «Аня» и «Гость», игроки демонстрации вдвоём
         internal static ProfileStoreState Load(string? preGameState, Options opts, string profilesPath,
             Func<ProfileStoreState> duoDemoProfiles) => preGameState == null
             ? opts.Regress == "duo" || opts.Players == 2

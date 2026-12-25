@@ -27,10 +27,10 @@ namespace DanceLab.Player
         private TextBlock _scoreDetail = null!;
 
         /// <summary>Плашка «Совпадение» шапки (S6): в игре вдвоём скрыта — проценты только
-        /// над зонами (trial-duel, S6, T107f); в одиночной игре и на экранах до трека видна.</summary>
+        /// над зонами (duel, S6, T107f); в одиночной игре и на экранах до трека видна.</summary>
         private Border _scorePlate = null!;
 
-        /// <summary>Игровой экран вдвоём (trial-duel, S6, T107f): плашка «Совпадение» скрыта.</summary>
+        /// <summary>Игровой экран вдвоём (duel, S6, T107f): плашка «Совпадение» скрыта.</summary>
         private bool _duoScreen;
 
         /// <summary>Идёт режим показа (S106, T109o2): ведёт плашку «Совпадение».</summary>
@@ -166,7 +166,7 @@ namespace DanceLab.Player
             }
         }
 
-        /// <summary>Игра вдвоём на экране (trial-duel, S6, T107f): плашка «Совпадение» шапки
+        /// <summary>Игра вдвоём на экране (duel, S6, T107f): плашка «Совпадение» шапки
         /// скрыта — проценты только над зонами; в одиночной игре и на экранах до трека видна.
         /// Прежде метод вида SetDuoScreen — тело перенесено в подвид (T111f8m).</summary>
         public void SetDuoScreen(bool duoOn)

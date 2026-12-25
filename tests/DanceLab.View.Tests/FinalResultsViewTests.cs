@@ -73,7 +73,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(г) Итог вдвоём: колонки заполнены, полоса видна (trial-duel, раздел 4, T107d).</summary>
+        /// <summary>(г) Итог вдвоём: колонки заполнены, полоса видна (duel, раздел 4, T107d).</summary>
         [Fact]
         public void ShowDuo_ShowsColumnsAndBand()
         {

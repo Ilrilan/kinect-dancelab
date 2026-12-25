@@ -5,7 +5,7 @@ using DanceLab.Core.Reconstruction;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Перевод достроенной позы трекера в канонический вид (canonical-pose S1, S3, S7, S9, S10; player/trial Contract).
+    /// Перевод достроенной позы трекера в канонический вид (canonical-pose S1, S3, S7, S9, S10; player Contract).
     /// Конвенции совпадают с tools/aist_import/canonical_export.py (эталонный путь пробы) знак в знак:
     /// вверх = normalize(шея − корень), где «шея» — середина плеч (T13: конвенция эталона; при потере
     /// любого плеча — сустав Neck трекера, затем грудь), бок = линия бёдер в сторону левого бедра,

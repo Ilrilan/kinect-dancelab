@@ -27,7 +27,7 @@ namespace DanceLab.Player
         CanonicalTrack? Track { get; }
         /// <summary>Игра вдвоём: тик уходит в UpdateLiveDuo.</summary>
         bool DuoAttemptOn();
-        /// <summary>Ход попытки вдвоём (trial-duel, T107d).</summary>
+        /// <summary>Ход попытки вдвоём (duel, T107d).</summary>
         void UpdateLiveDuo(double t);
         /// <summary>Гейт подсветки (T14/P0.4, хвост E12): валидных костей достаточно.</summary>
         bool CoverageOk(AttemptComparison comparison);
@@ -92,7 +92,7 @@ namespace DanceLab.Player
         {
             if (DuoAttemptOn())
             {
-                UpdateLiveDuo(t); // ход попытки вдвоём (trial-duel, T107d)
+                UpdateLiveDuo(t); // ход попытки вдвоём (duel, T107d)
                 return;
             }
 

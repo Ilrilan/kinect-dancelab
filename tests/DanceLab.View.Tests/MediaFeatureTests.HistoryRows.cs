@@ -21,7 +21,7 @@ namespace DanceLab.View.Tests
 {
     public partial class MediaFeatureTests : IDisposable
     {
-        /// <summary>Факт 12: строка показа пишется по игроку вдвоём (trial-duel, T107d): HistoryPath
+        /// <summary>Факт 12: строка показа пишется по игроку вдвоём (duel, T107d): HistoryPath
         /// окна получает оба профиля, строка в памяти окна дополняется — preGame.SetHistory через окно.</summary>
         [Fact]
         public void WritePreviewRows_Duo_WritesRowPerProfile()

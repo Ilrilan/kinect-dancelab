@@ -56,7 +56,7 @@ namespace DanceLab.Player
         internal const double CapBrimForwardFrac = 1.6;
 
         /// <summary>Горизонтальный корень позы в мире: heading-фрейм на RootForward/RootSide (высота добавляется отдельно в Solve).
-        /// internal: окно зовёт для зон игрового экрана вдвоём (trial-duel, T107f) — прежняя копия GhostRootOf удалена.</summary>
+        /// internal: окно зовёт для зон игрового экрана вдвоём (duel, T107f) — прежняя копия GhostRootOf удалена.</summary>
         internal static GhostVec RootOf(CanonicalFrame f, GhostLengths len)
         {
             var leg = Math.Max(len.LegLength, 0.1);

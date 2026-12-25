@@ -3,7 +3,7 @@ using System;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Итоговая оценка одного кадра (player/trial S5, player/trial-scoring-motion): мёртвая зона и
+    /// Итоговая оценка одного кадра (player S5, player/scoring-motion): мёртвая зона и
     /// насыщение переводят среднее отклонение в балл формы от 0 до 1, затем балл умножается на
     /// 1 − MotionWeight + MotionWeight · m. Вынесено из AttemptScorer (задача T111f8sg2), код перенесён
     /// слово в слово; тип новый, объявлен internal.
@@ -19,7 +19,7 @@ namespace DanceLab.Core.Canonical
             return score;
         }
 
-        /// <summary>Балл кадра: балл формы, умноженный на 1 − MotionWeight + MotionWeight · m (player/trial-scoring-motion).</summary>
+        /// <summary>Балл кадра: балл формы, умноженный на 1 − MotionWeight + MotionWeight · m (player/scoring-motion).</summary>
         public static double ApplyMotion(ScoringParams p, double score, double motion)
         {
             return score * (1.0 - p.MotionWeight + (p.MotionWeight * motion));

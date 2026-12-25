@@ -135,20 +135,20 @@ namespace DanceLab.Player
             IsHitTestVisible = false,
         };
 
-        // --- Игровой экран вдвоём (trial-duel, раздел 4, S4-S6, T107e) ---
+        // --- Игровой экран вдвоём (duel, раздел 4, S4-S6, T107e) ---
 
         /// <summary>Центральная область игрового экрана (была локальная переменная конструктора):
         /// сетка views, сетка трёх колонок duoViews, сцена сенсора и оверлей игры.</summary>
         internal readonly Grid mainArea = new Grid(); // internal: WindowViewParts (T111f8mw2)
 
-        /// <summary>Игровой экран вдвоём (trial-duel, S4, T107e) — подвид (T111f8vw2): сетка
+        /// <summary>Игровой экран вдвоём (duel, S4, T107e) — подвид (T111f8vw2): сетка
         /// duoViews, зоны игроков, призраки зон и разделители; построение у подвида.</summary>
         internal readonly DuoScreenView duoScreen = null!; // internal: читатели напрямую (T111f8mw7)
 
         // Призраки для безоконных тестов (S123, T110g): переключатель UserAtReferenceRoot включён
         // у призрака игрового экрана и у зон игры вдвоём (T110k): ось середины зоны — корень
         // эталона, призрак игрока стоит у корня эталона и сдвинут только своим перемещением
-        // (S123, trial-duel T107f); у призрака второго вида выключен.
+        // (S123, duel T107f); у призрака второго вида выключен.
 
         /// <summary>Поправка пола эталона (S32, T107f2): считается в LoadRecord, опускает призрак
         /// эталона на пол (SetGroundShift) и вычитается из высоты корня демонстрационных кадров
@@ -206,7 +206,7 @@ namespace DanceLab.Player
         internal readonly UserBody soloBody = new UserBody(); // internal: читатели напрямую (T111f8mw7)
 
 
-        /// <summary>Клиент локальной модели для советов (trial-history, раздел 5, T103d2b): живёт
+        /// <summary>Клиент локальной модели для советов (history, раздел 5, T103d2b): живёт
         /// с окном, запуск при показе экрана «Что потренировать», отложенная выгрузка при уходе
         /// с него, остановка при закрытии окна.</summary>
         internal AdvisorClient? advisor; // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
@@ -296,7 +296,7 @@ namespace DanceLab.Player
             WindowViewParts.BuildVideo(this);
             final = WindowViewParts.MakeFinal(this); // финальный экран (T20): карточка итогов в центре сцены призраков и сборка views — подвид FinalScreenView (T111f8vw1)
             sensorPanel = WindowViewParts.MakeSensorPanel(this); // панель сцены сенсора (S16) и подложка mainArea — подвид SensorPanelView (T111f8vw1)
-            duoScreen = WindowViewParts.MakeDuoScreen(this); // игровой экран вдвоём (trial-duel, S4, T107e) — подвид DuoScreenView (T111f8vw2)
+            duoScreen = WindowViewParts.MakeDuoScreen(this); // игровой экран вдвоём (duel, S4, T107e) — подвид DuoScreenView (T111f8vw2)
             WindowViewParts.BuildMainArea(this);
             hudShell = WindowViewParts.MakeHudShell(this); // игровое оформление (S52) и ступени окна — подвид HudShellView (T111f8vw2)
             WindowViewParts.FinishBuild(this);

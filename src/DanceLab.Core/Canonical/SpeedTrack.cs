@@ -5,7 +5,7 @@ namespace DanceLab.Core.Canonical
 {
     // Вынесено из AttemptScorer.cs (задача T111f8sg2): код перенесён слово в слово, тип стал internal.
     /// <summary>
-    /// Окно последних SmoothFrames кадров одного источника — игрока или эталона (player/trial-scoring-motion):
+    /// Окно последних SmoothFrames кадров одного источника — игрока или эталона (player/scoring-motion):
     /// направления костей сглаживаются скользящим средним с нормировкой после усреднения, скорость — угол
     /// между сглаженными направлениями текущего и предыдущего кадров, делённый на реальный интервал между
     /// ними; при кадрах реже MinSmoothFps в секунду или разрыве больше MaxSmoothGapSec скорость считается
@@ -14,7 +14,7 @@ namespace DanceLab.Core.Canonical
     /// </summary>
     internal sealed class SpeedTrack
     {
-        /// <summary>Число кадров скользящего среднего направлений костей игрока и эталона (player/trial-scoring-motion).</summary>
+        /// <summary>Число кадров скользящего среднего направлений костей игрока и эталона (player/scoring-motion).</summary>
         private const int SmoothFrames = 5;
 
         /// <summary>Кадры реже этой частоты: сглаживание не применяется, скорость по последним двум кадрам.</summary>

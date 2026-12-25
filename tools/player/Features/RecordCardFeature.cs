@@ -145,7 +145,7 @@ namespace DanceLab.Player
         /// того же стиля, класса и номера; выбор запоминается на время запуска окна.</summary>
         internal void OpenRecord(string seq)
         {
-            EnsureHistory(); // история читается при первом показе карточки записи (trial-history, раздел 6)
+            EnsureHistory(); // история читается при первом показе карточки записи (history, раздел 6)
             var entry = catalog.FirstOrDefault(e => e.Seq == seq);
             if (entry == null)
             {
@@ -180,10 +180,10 @@ namespace DanceLab.Player
         internal bool PreviewOfferWanted(string seq) => start.PreviewOfferWanted(seq);
         /// <summary>«К трекам» (S66, S140): носитель на паузу и назад в главное меню (T109lb);
         /// сенсор не трогается. Уход прерывает попытку: неоконченная пишется в историю, если
-        /// протанцована треть танца (trial-history, раздел 2).</summary>
+        /// протанцована треть танца (history, раздел 2).</summary>
         internal void BackToLibrary()
         {
-            AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (trial-duel, T107d)
+            AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (duel, T107d)
             Attempt.LeaveToPreGame(); // ход танца: ожидание позы, показ, меню паузы и отсчёт закрыты (T111f3-lite)
             if (mediaOk && !carrierHalted) { media.Pause(); Attempt.Hold(); }
             if (viewCount == 2 && media2Ok) { media2.Pause(); } // уход во время игры: оба вида стоят (S131)

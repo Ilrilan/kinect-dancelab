@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DanceLab.Core.Canonical
 {
-    /// <summary>Пробные пороги оценки (player/trial S5, S7; значения из брифа до натанцовки, меняются реестром оценок).</summary>
+    /// <summary>Пробные пороги оценки (player S5, S7; значения из брифа до натанцовки, меняются реестром оценок).</summary>
     public sealed class ScoringParams
     {
         /// <summary>Мёртвая зона среднего отклонения, радиан: меньше — оценка максимальная.</summary>
@@ -27,13 +27,13 @@ namespace DanceLab.Core.Canonical
         /// <summary>Минимальное число костей в сравнении для оценки и счётчика ошибок (T14/P0.4): ниже кадр непокрыт, как при Coverage 0.</summary>
         public int MinCoverageBones { get; set; } = 4;
 
-        /// <summary>Эталон движется: средняя по костям угловая скорость больше (player/trial-scoring-motion; на глаз).</summary>
+        /// <summary>Эталон движется: средняя по костям угловая скорость больше (player/scoring-motion; на глаз).</summary>
         public double MotionMinRadPerSec { get; set; } = 0.15;
 
         /// <summary>Игрок двигался вместе с эталоном, если его скорость не меньше эталонной, делённой на это (на глаз).</summary>
         public double MotionHalfDivisor { get; set; } = 2.0;
 
-        /// <summary>Вес доли движения в балле кадра (player/trial-scoring-motion): 1 — доля движения
+        /// <summary>Вес доли движения в балле кадра (player/scoring-motion): 1 — доля движения
         /// применяется; 0 — балл кадра равен баллу формы без доли (измерение --scan-still и отладка, T109x2).</summary>
         public double MotionWeight { get; set; } = 1.0;
 

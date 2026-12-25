@@ -52,7 +52,7 @@ namespace DanceLab.Player
             => gestureTargetScanner.CollectPauseGestureTargets();
 
 
-        /// <summary>Поза для жестов (trial-duel, S10, T107f): переходник к GesturePosePicker (T111f8in2).</summary>
+        /// <summary>Поза для жестов (duel, S10, T107f): переходник к GesturePosePicker (T111f8in2).</summary>
         internal ReconstructedPose? NearestPoseForGestures(bool hold = true) // internal: WindowGestureTick (T111f8in3)
             => gesturePosePicker.NearestPoseForGestures(hold);
 

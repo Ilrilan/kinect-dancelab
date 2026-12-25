@@ -46,7 +46,7 @@ namespace DanceLab.Player
                 ShotStates.Apply(o, gameState);
             }
 
-            // --players 1|2 (trial-duel S12, T107c): 2 включает игру вдвоём с демонстрационными
+            // --players 1|2 (duel S12, T107c): 2 включает игру вдвоём с демонстрационными
             // профилями без сенсора и без входа; 1 или без аргумента — как сегодня
             if (int.TryParse(Opt("--players"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var players)
                 && players >= 1 && players <= 2)
@@ -145,8 +145,8 @@ namespace DanceLab.Player
                 o.ShotAfterSec = after;
             }
 
-            // --regress media|ui|pregame|music|catalog|duo|capture (T23, S57; S66/T70; trial-sound T91; T96;
-            // trial-duel T107c; trial-replay S126/T111c): сценарий за один запуск окна (лог + скриншот в
+            // --regress media|ui|pregame|music|catalog|duo|capture (T23, S57; S66/T70; sound T91; T96;
+            // duel T107c; replay S126/T111c): сценарий за один запуск окна (лог + скриншот в
             // data/preview); media — медиа-quirks MediaElement, ui — переключение оформлений по F4, pregame —
             // ступени PreGame/Play и запуск из карточки, music — музыка записи без видео, catalog — библиотека,
             // карточка связки и ряд исполнений, duo — вход вдвоём, переключатель игроков, solo-вход,

@@ -30,7 +30,7 @@ namespace DanceLab.Player
     /// </summary>
     internal sealed partial class PreGameChrome : ILoginView
     {
-        /// <summary>Кнопки места (trial-duel, раздел 4, T107c2): None — счёт идёт, Solo — «Войти одному»,
+        /// <summary>Кнопки места (duel, раздел 4, T107c2): None — счёт идёт, Solo — «Войти одному»,
         /// Confirm — «Это я» и «Выбрать профиль», Choose — «Выбрать профиль» и «Новый профиль».</summary>
         public enum DuoSlotButtons
         {
@@ -70,18 +70,18 @@ namespace DanceLab.Player
             : string.Empty;
         /// <summary>Кнопка «Войти одному» левого места; входа вдвоём нет — null (T107c).</summary>
         public Button? LoginDuoLeftSoloButton => duoLoginView.LoginOn ? loginDuoPanelView.DuoLeftSoloButton : null;
-        /// <summary>Режим входа вдвоём: сцена и блок состояния на две строки (trial-duel, раздел 4, T107c2).</summary>
+        /// <summary>Режим входа вдвоём: сцена и блок состояния на две строки (duel, раздел 4, T107c2).</summary>
         public bool LoginDuoMode => duoLoginView.LoginOn;
         /// <summary>Показан вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1):
         /// в режиме вдвоём и в перезаписи мерок вопрос не рисуется.</summary>
         public bool LoginDuoConfirmOffer => loginDuoConfirmOffer && !duoLoginView.LoginOn && !remeasureMode;
-        /// <summary>Карточка создания открыта для места входа вдвоём (trial-duel, раздел 4, T107c3).</summary>
+        /// <summary>Карточка создания открыта для места входа вдвоём (duel, раздел 4, T107c3).</summary>
         public bool LoginDuoCreateMode => loginDuoCreateMode;
         /// <summary>Идентификатор редактируемого профиля для действия Ritual.RemeasureMeasures
         /// (T111f5d2e): действие окна зовёт это свойство, потому что id знает вид
         /// (editingProfileId).</summary>
         internal string? EditingProfileId => editingProfileId;
-        /// <summary>Ставит флаг «карточка создания для места входа вдвоём» (trial-duel, раздел 4,
+        /// <summary>Ставит флаг «карточка создания для места входа вдвоём» (duel, раздел 4,
         /// T107c3); окно снимает его вместе с duoSlotCreating.</summary>
         public void SetLoginDuoCreateMode(bool on)
         {
@@ -91,7 +91,7 @@ namespace DanceLab.Player
         public Button? PlayersOneButton => playersOneButton;
         /// <summary>Кнопка «Вдвоём» ряда 2 карточки записи (S145, T109lc); при duo видна, вне duo скрыта.</summary>
         public Button? PlayersTwoButton => playersTwoButton;
-        /// <summary>Число игроков для запуска попытки (trial-duel, раздел 4, T107c): ряд
+        /// <summary>Число игроков для запуска попытки (duel, раздел 4, T107c): ряд
         /// «Игроки: 1 · 2» на карточке записи виден только при duo; карточка перестраивается.</summary>
         public void SetPlayersSwitch(bool duo, int playersCount)
         {
@@ -152,15 +152,15 @@ namespace DanceLab.Player
         /// <summary>Состояние ритуала и совпадение с профилями: обновляет блок состояния входа (S63, T72a).</summary>
         public void SetRitual(RitualState state, ProfileMatch match, string hint)
             => loginRitualState.SetRitual(state, match, hint);
-        /// <summary>Вход вдвоём включён или выключен (trial-duel, раздел 4, T107c): сцена и блок
+        /// <summary>Вход вдвоём включён или выключен (duel, раздел 4, T107c): сцена и блок
         /// состояния переключаются; при выключении строки мест очищаются. Повторный вызов с тем же
         /// значением ничего не меняет.</summary>
         public void SetLoginDuo(bool on) => duoLoginView.SetLoginDuo(on);
-        /// <summary>Сцена входа вдвоём (trial-duel, раздел 4, T107c): призрак-руководитель в центре,
+        /// <summary>Сцена входа вдвоём (duel, раздел 4, T107c): призрак-руководитель в центре,
         /// силуэты мест слева и справа; счёт руководителя общий с одиночным входом.</summary>
         public void SetRitualSceneDuo(CanonicalFrame leader, CanonicalFrame? left, CanonicalFrame? right, int count, string caption)
             => duoLoginView.SetRitualSceneDuo(leader, left, right, count, caption);
-        /// <summary>Состояние входа вдвоём (trial-duel, раздел 4, T107c): заголовок, пояснение,
+        /// <summary>Состояние входа вдвоём (duel, раздел 4, T107c): заголовок, пояснение,
         /// строки мест, прогресс мест; кнопки каждого места по результату счёта и «Играть
         /// вдвоём» — только когда за обоими местами закреплены профили (T107c2).</summary>
         public void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01,
@@ -168,7 +168,7 @@ namespace DanceLab.Player
             DuoSlotButtons rightButtons, bool playVisible)
             => duoLoginView.SetRitualDuo(heading, note, leftLine, leftProgress01,
                 leftButtons, rightLine, rightProgress01, rightButtons, playVisible);
-        /// <summary>«Войти вдвоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
+        /// <summary>«Войти вдвоём» на одиночном входе (duel, раздел 4, T107c2): счёт
         /// окончен и в кадре два человека и больше — кнопка рядом с кнопками результата.</summary>
         public void SetDuoJoinOffer(bool on) => duoLoginView.SetDuoJoinOffer(on);
         /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1, S1):
@@ -199,12 +199,12 @@ namespace DanceLab.Player
                 UpdateLoginState();
             }
         }
-        /// <summary>Блок состояния входа вдвоём (trial-duel, раздел 4, T107c): заголовок и пояснение
+        /// <summary>Блок состояния входа вдвоём (duel, раздел 4, T107c): заголовок и пояснение
         /// от окна, цифра счёта руководителя общая, две строки мест: у закончившего счёт — «Войти
         /// одному» в ряду строки и кнопки результата под строкой (T107c2).</summary>
         private void UpdateLoginDuo() => duoLoginView.UpdateLoginDuo();
         /// <summary>Ряд строки места входа вдвоём: строка с переносом по словам и «Войти одному»
-        /// в одном ряду (trial-duel, раздел 4, T107c, T107c2); кнопка прячется до конца счёта.</summary>
+        /// в одном ряду (duel, раздел 4, T107c, T107c2); кнопка прячется до конца счёта.</summary>
         private void BuildDuoSideRow(StackPanel row, TextBlock line, Button solo) => DuoLoginStateView.BuildDuoSideRow(row, line, solo);
         /// <summary>Кнопка с командой таблицы и промежутком 12, как в ряду кнопок входа
         /// (T107c2; T111f5d2e): ряд мест вдвоём и ряд входа; мышь и жест ведёт таблица,

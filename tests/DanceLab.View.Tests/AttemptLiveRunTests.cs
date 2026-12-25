@@ -126,7 +126,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>При игре вдвоём тик целиком уходит в UpdateLiveDuo хоста: соло-показ
-        /// не трогается (trial-duel, T107d).</summary>
+        /// не трогается (duel, T107d).</summary>
         [Fact]
         public void Tick_DuoAttempt_TicksToHost()
         {

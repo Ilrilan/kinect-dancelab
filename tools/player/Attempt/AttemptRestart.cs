@@ -230,7 +230,7 @@ namespace DanceLab.Player
                     + " mediaRatio=" + media.SpeedRatio.ToString("0.00", dinv));
             }
 
-            owner.AppendAttemptsForAll(done: false, sec: owner.ClockSeconds()); // прерванная попытка до сброса оценки (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
+            owner.AppendAttemptsForAll(done: false, sec: owner.ClockSeconds()); // прерванная попытка до сброса оценки (history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             owner.HideFinalOverlayCore(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт (ядро: своя группа, T111f3c1a)
             owner.SetPauseMenuCore(false); // рестарт закрывает меню паузы (S103): паузы больше нет
             owner.ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
@@ -261,7 +261,7 @@ namespace DanceLab.Player
 
             if (owner.DuoAttemptOn())
             {
-                // закрепление игроков по местам на попытке и их счётчики (trial-duel,
+                // закрепление игроков по местам на попытке и их счётчики (duel,
                 // раздел 4 «Ход попытки», T107d); счётчики пары созданы выше по track
                 owner.StartDuoAttempt();
             }

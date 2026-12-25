@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace DanceLab.Core.Play
 {
-    /// <summary>Выбор тела для жестов при duo (trial-duel, S10, T107f): тело левого места, если
+    /// <summary>Выбор тела для жестов при duo (duel, S10, T107f): тело левого места, если
     /// оно занято, иначе тело правого; оба места пусты — null. Отдельная функция — её зовёт
     /// регрессия напрямую (проверка выбора позы, часть 4).</summary>
     public static class DuoGestureBody

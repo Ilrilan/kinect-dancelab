@@ -117,7 +117,7 @@ namespace DanceLab.Player
                 var stylesRecords = new PreGameStylesRecordsRegression(this, checks, ui, inv);
                 await stylesRecords.Run();
 
-                // 1g: жесты на экране стиля (trial-gesture-menu, редакция 2, S73-S75, S95): ореолы всех
+                // 1g: жесты на экране стиля (gesture-menu, редакция 2, S73-S75, S95): ореолы всех
                 // целей показаны, курсор идёт строго за рукой, цель выбирается по ореолу; 2 секунды
                 // курсора на цели не нажимают её, кивок нажимает по переднему фронту сигнала, отдельный
                 // кивок через секунду нажимает ту же цель снова (листание); опущенная рука прячет курсор.
@@ -217,7 +217,7 @@ namespace DanceLab.Player
 
             // проверка «переходы без расхождений» (T111f2b3): с журналом — в нём нет строки
             // flow, в подробностях которой есть «окно осталось» (детектор ошибки таблицы,
-            // правило «Временная линза» спеки trial-architecture); без журнала нечего проверять
+            // правило «Временная линза» спеки architecture); без журнала нечего проверять
             if (opts.Journal)
             {
                 var flowLines = ReadJournalLines(journal == null ? string.Empty : journal.Path);

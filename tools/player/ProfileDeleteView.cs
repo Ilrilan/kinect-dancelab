@@ -17,7 +17,7 @@ namespace DanceLab.Player
 {
     /// <summary>
     /// Экран «Удалить» (S147, T109ld; рамка редакции 3, T110y2): текст подтверждения
-    /// в поле содержания, полоса из двух «Удалить», «Отмена» (trial-history, S4).
+    /// в поле содержания, полоса из двух «Удалить», «Отмена» (history, S4).
     /// </summary>
     internal sealed class ProfileDeleteView
     {
@@ -61,7 +61,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>Экран «Удалить» (S147, T109ld; рамка редакции 3, T110y2): текст подтверждения
-        /// в поле содержания, полоса из двух «Удалить», «Отмена» (trial-history, S4). Тело из
+        /// в поле содержания, полоса из двух «Удалить», «Отмена» (history, S4). Тело из
         /// PreGameChrome.Profiles.cs без изменений (T111f8pr1).</summary>
         public void RebuildProfileDelete()
         {
@@ -103,7 +103,7 @@ namespace DanceLab.Player
         {
             if (deleteProfileId != null)
             {
-                profileDeleted(deleteProfileId); // окно удаляет профиль и его историю (trial-history, S4)
+                profileDeleted(deleteProfileId); // окно удаляет профиль и его историю (history, S4)
             }
 
             deleteProfileId = null;

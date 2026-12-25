@@ -148,7 +148,7 @@ namespace DanceLab.Player
                     Say("ожидания: " + expectationsName + " по пути " + (opts.Replay ?? string.Empty));
                     if (expectations == CaptureMath.Expectations.Movements)
                     {
-                        // ожидания по записи владельца «movements» (спека trial-replay, T110m, T110n)
+                        // ожидания по записи владельца «movements» (спека replay, T110m, T110n)
                         Assert(CaptureMath.CountEvents(nodSecs, 26.3, 47.0) >= 5,
                             "кивков в 26,3–47,0 с не меньше 5",
                             "найдено=" + CaptureMath.CountEvents(nodSecs, 26.3, 47.0).ToString(inv));
@@ -162,7 +162,7 @@ namespace DanceLab.Player
                             "покачиваний в 0–47,0 с нет",
                             "найдено=" + CaptureMath.CountEvents(shakeSecs, 0.0, 47.0).ToString(inv));
                         // пятая проверка (T111c3): кивков в 47,0–100 с ни одного —
-                        // повороты головы не кивок (спека trial-replay, T110m2)
+                        // повороты головы не кивок (спека replay, T110m2)
                         var nodsTailSecs = nodSecs.Where(t => t >= 47.0 && t <= 100.0).ToList();
                         Assert(nodsTailSecs.Count == 0,
                             "кивков в 47,0–100 с ни одного (повороты не кивок)",
@@ -175,7 +175,7 @@ namespace DanceLab.Player
                     }
                     else if (expectations == CaptureMath.Expectations.Pointing)
                     {
-                        // спокойный курсор по записи владельца «pointing» (спека trial-replay, T111c;
+                        // спокойный курсор по записи владельца «pointing» (спека replay, T111c;
                         // честные метрики в градусах — T110h5): шаг и размах по выданному направлению,
                         // только по честным парам (непрерывное наведение без сброса фильтров,
                         // обе точки курсора внутри экрана); отставание — от сырого луча в движении

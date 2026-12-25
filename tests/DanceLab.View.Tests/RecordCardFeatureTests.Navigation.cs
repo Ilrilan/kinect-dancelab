@@ -29,7 +29,7 @@ namespace DanceLab.View.Tests
                 feature.BackToLibrary();
                 return (view.Log.ToArray(), host.Log.ToArray(), game.Log.ToArray(), host.Fallback.Log.ToArray(), attempt.Log.ToArray(), history.Log.ToArray(), login.Log.ToArray());
             });
-            // неоконченная попытка пишется в историю (trial-history, раздел 2) с часами носителя —
+            // неоконченная попытка пишется в историю (history, раздел 2) с часами носителя —
             // запись истории предшествует команде хода (T111f3-lite): общий журнал заглушек
             Assert.Contains("AppendAttemptsForAll False 7.5", historyLog); // история — поверхность истории (T111f5b3-2)
             Assert.True(Array.IndexOf(hostLog, "history:AppendAttemptsForAll False 7.5") < Array.IndexOf(hostLog, "attempt:LeaveToPreGame"));

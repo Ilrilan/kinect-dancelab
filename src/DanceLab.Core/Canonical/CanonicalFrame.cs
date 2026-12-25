@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Каноническая поза на момент времени (canonical-pose S1, S7, S9; player/trial Contract).
+    /// Каноническая поза на момент времени (canonical-pose S1, S7, S9; player Contract).
     /// Восемь направлений костей единичной длины в системе координат торса; наклоны, heading и
     /// положение корня в долях длины ноги несут информацию для призрака и в метрику пробы не входят.
     /// </summary>

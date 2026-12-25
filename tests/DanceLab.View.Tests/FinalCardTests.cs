@@ -61,7 +61,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(в) SetDuo заполняет две колонки и общую длительность; одиночный
-        /// вариант скрыт (trial-duel, раздел 4 «Итог», T107d).</summary>
+        /// вариант скрыт (duel, раздел 4 «Итог», T107d).</summary>
         [Fact]
         public void SetDuo_FillsColumns_AndDuration()
         {

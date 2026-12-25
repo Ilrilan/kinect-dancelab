@@ -1,5 +1,5 @@
 // Regression/DuoPlayStartRegression.cs — сегмент «попытка вдвоём в игре: вход в игру, старт
-// с нуля, счёт, сетка трёх колонок, панель второго вида, метки зон» прогона duo (trial-duel,
+// с нуля, счёт, сетка трёх колонок, панель второго вида, метки зон» прогона duo (duel,
 // раздел 4, T107d, T107e, S131-S132, нарезка DuoRegression.cs, T111f8sr15,
 // specs/player/architecture.md): «Играть вдвоём» — библиотека, карточка записи, игра
 // без отсчёта; попытка с нуля клавишей R, стороны по местам, через 6 секунд оценки
@@ -36,7 +36,7 @@ namespace DanceLab.Player
 
         public async Task Run()
         {
-            // 11: попытка вдвоём в игре без сенсора (trial-duel, раздел 4, T107d, часть 2):
+            // 11: попытка вдвоём в игре без сенсора (duel, раздел 4, T107d, часть 2):
             // «Играть вдвоём» — библиотека, карточка записи, «Старт» — игра; попытка с нуля
             // клавишей R, по образцу регрессий music и ui
             window.preGame.LoginDuoPlayButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -108,7 +108,7 @@ namespace DanceLab.Player
                 "left=" + (leftScore != null ? (leftScore.Total01 * 100).ToString("0.0", inv) : "нет")
                 + "%, right=" + (rightScore != null ? (rightScore.Total01 * 100).ToString("0.0", inv) : "нет") + "%");
 
-            // часть 3, игровой экран на три части, попытка ещё идёт (trial-duel, S4-S6, T107e):
+            // часть 3, игровой экран на три части, попытка ещё идёт (duel, S4-S6, T107e):
             // duoViews вместо views, ширины колонок DuoLayout, метки зон с именами и процентами
             window.shell.UpdateLayout();
             var leftWidth = window.duoScreen.LeftZone.ActualWidth;

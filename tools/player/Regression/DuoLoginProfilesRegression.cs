@@ -63,7 +63,7 @@ namespace DanceLab.Player
                 "кнопка=" + (window.preGame.RecordCameraButton != null ? window.preGame.RecordCameraButton.Visibility.ToString() : "нет"));
 
             // 5: «Войти одному» — одиночный вход, целей «Один»/«Вдвоём» на карточке нет (S11;
-            // содержание trial-duel остаётся: переключатель виден только при duo, S145, T109lc)
+            // содержание duel остаётся: переключатель виден только при duo, S145, T109lc)
             window.ShowLogin();
             for (var spent = 0.0; spent < 1.0; spent += step)
             {

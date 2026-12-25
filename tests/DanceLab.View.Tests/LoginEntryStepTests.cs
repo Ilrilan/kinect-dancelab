@@ -109,7 +109,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(5) Смена режима на одиночный прячет предложение «Войти вдвоём» и
-        /// вопрос «Играем вдвоём?» (trial-duel, раздел 4, T107c2, T110z1).</summary>
+        /// вопрос «Играем вдвоём?» (duel, раздел 4, T107c2, T110z1).</summary>
         [Fact]
         public void SwitchLoginMode_ToSolo_HidesJoinOfferAndQuestion()
         {

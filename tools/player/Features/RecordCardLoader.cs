@@ -127,7 +127,7 @@ namespace DanceLab.Player
             follower = new FrameFollower(camTracks);
             lastScore = null;
             lastScoredT = double.NaN;
-            attemptOpen = false; // новая запись — прежняя попытка не в ходу (trial-history, раздел 2)
+            attemptOpen = false; // новая запись — прежняя попытка не в ходу (history, раздел 2)
             coverageSum = 0;
             coverageCount = 0;
             fallbackClock.Restart();

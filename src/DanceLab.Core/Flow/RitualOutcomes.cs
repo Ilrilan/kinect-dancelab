@@ -28,7 +28,7 @@ namespace DanceLab.Core.Flow
         public const string Remeasured = "RitualRemeasured";
 
         /// <summary>Тела входа вдвоём пропали из кадра дольше допустимого (T111f4, вход
-        /// вдвоём: ветка SwitchedSolo счёта мест, S-серия trial-duel).</summary>
+        /// вдвоём: ветка SwitchedSolo счёта мест, S-серия duel).</summary>
         public const string BodiesLost = "RitualBodiesLost";
     }
 }

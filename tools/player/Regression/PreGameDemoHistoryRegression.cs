@@ -142,7 +142,7 @@ namespace DanceLab.Player
                         + ", " + PagerState());
                     window.shell.UpdateLayout();
 
-                    // 9k: экран «Что потренировать» по демонстрационной истории (trial-history,
+                    // 9k: экран «Что потренировать» по демонстрационной истории (history,
                     // разделы 4 и 6, T103d2b; S147, T109ld): строк столько, сколько дали правила
                     // (не больше трёх), в строках названия вариантов, причины и числа; строка-карточка
                     // первого варианта открывает карточку записи; в состоянии снимка клиент модели
@@ -179,7 +179,7 @@ namespace DanceLab.Player
                         var rowOk = rowText != null
                             && rowText.IndexOf(pickReason, StringComparison.Ordinal) >= 0
                             && rowText.IndexOf(pickNumbers, StringComparison.Ordinal) >= 0;
-                        // стиль первым в названии (trial-labels, раздел 3, T103d2e):
+                        // стиль первым в названии (labels, раздел 3, T103d2e):
                         // строка начинается с названия стиля и « · »
                         recommendStyleFirst &= pickDance == null || (rowText != null
                             && rowText.StartsWith(pickDance.GenreName + " · ", StringComparison.Ordinal));
@@ -195,7 +195,7 @@ namespace DanceLab.Player
                         "в состоянии снимка клиент модели не запускался",
                         "статус=" + window.advisor?.Status.ToString() + ", запусков=" + window.advisorEverOpened);
 
-                    // примечание по причине отказа модели (trial-history, раздел 5, T103d2c):
+                    // примечание по причине отказа модели (history, раздел 5, T103d2c):
                     // «Модель не установлена.» оставляет строку «Модель не установлена: совет
                     // составлен по правилам.», любая другая причина снимает примечание
                     checks.Assert(HistoryFeature.AdvisorFailNote("Модель не установлена.") == "Модель не установлена: совет составлен по правилам."

@@ -7,7 +7,7 @@ using Xunit.Abstractions;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Оценка за движения (player/trial-scoring-motion, T109w): балл кадра умножается на долю движения.</summary>
+    /// <summary>Оценка за движения (player/scoring-motion, T109w): балл кадра умножается на долю движения.</summary>
     public class AttemptScorerMotionTests
     {
         private readonly ITestOutputHelper _output;

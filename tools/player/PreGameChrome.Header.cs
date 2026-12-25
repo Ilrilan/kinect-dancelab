@@ -92,7 +92,7 @@ namespace DanceLab.Player
             headerView.ProfileButton.Content = plate.Content;
             profilePlateText = plate.Text;
         }
-        /// <summary>Шапка называет обоих игроков (trial-duel, S2, T107c): плашка профиля показывает
+        /// <summary>Шапка называет обоих игроков (duel, S2, T107c): плашка профиля показывает
         /// «Аня и Михаил»; выключение возвращает имя текущего профиля.</summary>
         public void SetDuoHeader(bool on, string text)
         {

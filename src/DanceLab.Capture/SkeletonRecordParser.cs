@@ -127,7 +127,7 @@ namespace DanceLab.Capture
                 scene = new SceneInfo(floor, other);
             }
 
-            // FloorY (trial T17) читается из scene.other; в старых записях поля нет — null.
+            // FloorY (player T17) читается из scene.other; в старых записях поля нет — null.
             double? floorY = null;
             if (scene?.Other != null && scene.Other.TryGetValue("floorY", out var floorValue) && floorValue is double d)
             {

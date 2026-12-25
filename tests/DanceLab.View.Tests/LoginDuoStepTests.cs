@@ -86,7 +86,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(4) После сброса мест панель показывает строки без данных мест и без
-        /// «Играть вдвоём» (trial-duel, раздел 4, T107c).</summary>
+        /// «Играть вдвоём» (duel, раздел 4, T107c).</summary>
         [Fact]
         public void UpdateDuoLoginPanel_AfterPlacesReset_ShowsLinesWithoutData()
         {

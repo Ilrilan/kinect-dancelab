@@ -53,7 +53,7 @@ namespace DanceLab.View.Tests
             chrome.SetTakes(takes, current);
             if (duo)
             {
-                chrome.SetDuoHeader(true, "Аня и Михаил"); // как окно в парной записи (trial-duel)
+                chrome.SetDuoHeader(true, "Аня и Михаил"); // как окно в парной записи (duel)
                 chrome.SetPlayersSwitch(true, 2);
             }
             else

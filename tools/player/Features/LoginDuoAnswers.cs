@@ -23,7 +23,7 @@ namespace DanceLab.Player
         /// <summary>Пересчёт блока состояния входа вдвоём (панель — LoginDuoStep, T111f8lf2).</summary>
         void UpdateDuoLoginPanel();
 
-        /// <summary>Сброс входа вдвоём (trial-duel, раздел 4, T107c).</summary>
+        /// <summary>Сброс входа вдвоём (duel, раздел 4, T107c).</summary>
         void ResetDuoLogin();
 
         /// <summary>Вход выполнен: профиль становится текущим, библиотека и проверка сцены (S60, S61).</summary>
@@ -32,7 +32,7 @@ namespace DanceLab.Player
         /// <summary>Экраны до трека вместо игрового экрана (specs/player/pre-game.md, S69, T68).</summary>
         void ShowPreGame(bool on);
 
-        /// <summary>Смена режима входа (trial-duel, раздел 4, T107c2).</summary>
+        /// <summary>Смена режима входа (duel, раздел 4, T107c2).</summary>
         void SwitchLoginMode(bool toDuo);
 
         /// <summary>Открытие экрана профилей.</summary>
@@ -162,7 +162,7 @@ namespace DanceLab.Player
             }
         }
 
-        /// <summary>«Войти одному» под именем места (trial-duel, раздел 4, T107c, T107c2): вход
+        /// <summary>«Войти одному» под именем места (duel, раздел 4, T107c, T107c2): вход
         /// одного, как сегодня — закреплённый профиль места входит со своими мерками, без
         /// профиля окно открывает главное меню (S140).</summary>
         internal void EnterSolo(PlayerSide side)
@@ -188,7 +188,7 @@ namespace DanceLab.Player
             }
         }
 
-        /// <summary>«Это я» под строкой места (trial-duel, раздел 4, T107c2): предложенный
+        /// <summary>«Это я» под строкой места (duel, раздел 4, T107c2): предложенный
         /// профиль закрепляется за местом, кнопки сменяются на «Войти одному». Профиль предлагает
         /// DuoLogin, записи и панель — здесь (T111f8k).</summary>
         internal void AcceptDuoSlot(PlayerSide side)
@@ -205,7 +205,7 @@ namespace DanceLab.Player
             feature.UpdateDuoLoginPanel();
         }
 
-        /// <summary>«Выбрать профиль» под строкой места (trial-duel, раздел 4, T107c2): экран
+        /// <summary>«Выбрать профиль» под строкой места (duel, раздел 4, T107c2): экран
         /// профилей, как одноимённая кнопка одиночного входа; выбранный профиль закрепляется
         /// за этим местом (SelectProfile), «Назад» возвращает на вход вдвоём без изменений.</summary>
         internal void OpenDuoSlotProfiles(PlayerSide side)
@@ -214,7 +214,7 @@ namespace DanceLab.Player
             feature.OpenProfiles();
         }
 
-        /// <summary>«Новый профиль» под строкой места (trial-duel, раздел 4, T107c2): карточка
+        /// <summary>«Новый профиль» под строкой места (duel, раздел 4, T107c2): карточка
         /// нового профиля, как в одиночном входе; сохранённый профиль закрепляется за местом
         /// (CreateProfile), «Отмена» карточки и возврат — на вход вдвоём (T107c3).</summary>
         internal void OpenDuoSlotNewProfile(PlayerSide side)

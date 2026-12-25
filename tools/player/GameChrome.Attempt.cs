@@ -127,7 +127,7 @@ namespace DanceLab.Player
             attemptFinalStats.Text = stats;
         }
 
-        /// <summary>Отладочная карточка итога вдвоём (trial-duel, T107d): те же две колонки и длительность.</summary>
+        /// <summary>Отладочная карточка итога вдвоём (duel, T107d): те же две колонки и длительность.</summary>
         public void SetFinalDuoCard(IReadOnlyList<DuoFinalColumn> columns, string duration)
         {
             for (var i = 0; i < columns.Count && i < attemptFinalDuoNames.Length; i++)

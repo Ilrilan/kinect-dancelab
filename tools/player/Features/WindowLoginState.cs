@@ -37,10 +37,10 @@ namespace DanceLab.Player
         /// появится снова (S14).</summary>
         public bool DuoConfirmDeclined { get; set; }
 
-        /// <summary>Места входа вдвоём: тела кадра раскладывает PlayerSlots (trial-duel, раздел 4).</summary>
+        /// <summary>Места входа вдвоём: тела кадра раскладывает PlayerSlots (duel, раздел 4).</summary>
         public PlayerSlots LoginSlots { get; set; } = new PlayerSlots();
 
-        /// <summary>Счёт «Три счёта» входа вдвоём: экземпляр на место (trial-duel, раздел 4);
+        /// <summary>Счёт «Три счёта» входа вдвоём: экземпляр на место (duel, раздел 4);
         /// создаётся в конструкторе в темпе настройки (T110ae2).</summary>
         public RitualTracker[] DuoRitual { get; set; } = null!;
 
@@ -60,12 +60,12 @@ namespace DanceLab.Player
 
         public DuoDemoMatchKind DuoDemoMatchKind { get; set; } = DuoDemoMatchKind.Normal;
 
-        /// <summary>Отставание правого демонстрационного игрока, секунд (trial-duel, S12, T107e):
+        /// <summary>Отставание правого демонстрационного игрока, секунд (duel, S12, T107e):
         /// контракт уточнён по T107d — при 0,3 с скорер почти догонял (разница 1-2 %).</summary>
         public const double DuoDemoLagSec = 2.0;
 
         /// <summary>Сколько секунд место должно пустовать, прежде чем в зоне покажется подсказка
-        /// «игрока не видно» (trial-duel, S8, T107f): чтобы не мигать на одиночных пропущенных кадрах.</summary>
+        /// «игрока не видно» (duel, S8, T107f): чтобы не мигать на одиночных пропущенных кадрах.</summary>
         public const double DuoLostHintSec = 1.0;
 
         /// <summary>Тело правого демонстрационного игрока (S12, T107f): null — тело убрано (регрессия
@@ -73,7 +73,7 @@ namespace DanceLab.Player
         /// Меняет метод SetDuoDemoRightBody; читает AttemptBodySpots.</summary>
         public int? DuoDemoRightBodyId { get; set; } = DuoDemoRightId;
 
-        /// <summary>Места для жестов на экранах до трека (trial-duel, S10, T107f): тела кадра идут
+        /// <summary>Места для жестов на экранах до трека (duel, S10, T107f): тела кадра идут
         /// через тот же PlayerSlots.Update на тиках меню; попытка ещё не идёт, attemptSlots не тикает.</summary>
         public PlayerSlots GestureMenuSlots { get; } = new PlayerSlots();
 

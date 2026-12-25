@@ -3,7 +3,7 @@ using System;
 namespace DanceLab.Core.Canonical
 {
     /// <summary>
-    /// Помоментная оценка пользователя против эталонной дорожки (player/trial S4-S9). Состояние на одного
+    /// Помоментная оценка пользователя против эталонной дорожки (player S4-S9). Состояние на одного
     /// человека, Update вызывается по порядку времени по часам видео. Лучший сдвиг ищется на каждом шаге
     /// по сетке в окне ±ShiftWindow; применённый сдвиг следует за лучшим не быстрее ShiftRate. Мёртвая зона
     /// и насыщение переводят среднее отклонение в оценку от 0 до 1; грубые ошибки считаются по среднему
@@ -11,7 +11,7 @@ namespace DanceLab.Core.Canonical
     /// считаются непокрытыми: ошибок не дают и в оценку не попадают. Ошибки дебаунсятся (T14/P0.3):
     /// +1 только при переходе в эпизод выше порога, эпизод закрывается падением среднего ниже ErrorThreshold
     /// или провалом покрытия.
-    /// Доля движения (player/trial-scoring-motion): балл кадра умножается на 1 − MotionWeight +
+    /// Доля движения (player/scoring-motion): балл кадра умножается на 1 − MotionWeight +
     /// MotionWeight · m (по умолчанию MotionWeight 1 — умножается на долю m). Скорость кадра —
     /// средняя по костям угловая скорость в радианах в секунду, у игрока и эталона одинаково: направления
     /// костей сглаживаются скользящим средним пяти кадров (нормировка после усреднения), скорость — угол
@@ -36,7 +36,7 @@ namespace DanceLab.Core.Canonical
         private readonly ScoringParams p;
         private readonly AttemptScoreAccumulator accumulator;
 
-        /// <summary>Скорость игрока: окно последних кадров и сглаженные направления (player/trial-scoring-motion).</summary>
+        /// <summary>Скорость игрока: окно последних кадров и сглаженные направления (player/scoring-motion).</summary>
         private readonly SpeedTrack userSpeeds = new SpeedTrack();
 
         /// <summary>Скорость эталона: то же окно и то же сглаживание, что у игрока, кадры с применённым сдвигом.</summary>
@@ -63,7 +63,7 @@ namespace DanceLab.Core.Canonical
             var dt = double.IsNaN(lastT) || tSec <= lastT || (tSec - lastT) > 0.5 ? 0 : tSec - lastT;
             lastT = tSec;
 
-            // поиск лучшего сдвига в окне (trial S7): минимум среднего отклонения по сетке;
+            // поиск лучшего сдвига в окне (player S7): минимум среднего отклонения по сетке;
             // при равенстве остаётся текущий сдвиг, чтобы не дрейфовал на статичной позе
             var best = shift;
             var bestMean = AttemptComparer.Compare(reference.Sample(tSec - shift), user).MeanDeviationRad;
@@ -94,7 +94,7 @@ namespace DanceLab.Core.Canonical
 
             shift = best;
 
-            // скорость игрока и эталона по одному окну и одному сглаживанию (player/trial-scoring-motion,
+            // скорость игрока и эталона по одному окну и одному сглаживанию (player/scoring-motion,
             // правка 18.12.2026 T109w): кадры эталона сэмплируются в моменты времени последних пяти кадров
             // игрока с применённым сдвигом, поэтому оценки скоростей синхронны по времени
             var userSpeed = userSpeeds.Update(tSec, user.Bones, user.BoneValid);
@@ -103,7 +103,7 @@ namespace DanceLab.Core.Canonical
             var comparison = AttemptComparer.Compare(refFrame, user);
             var score = AttemptFrameScore.FromDeviation(p, comparison.MeanDeviationRad);
 
-            // доля движения кадра (player/trial-scoring-motion): за эталонным движением — по отношению
+            // доля движения кадра (player/scoring-motion): за эталонным движением — по отношению
             // скоростей, за неподвижный эталон — только кредит удержания после совпадающего движения
             var referenceMoves = refSpeed > p.MotionMinRadPerSec;
             double motion;
@@ -121,7 +121,7 @@ namespace DanceLab.Core.Canonical
             }
 
             // балл кадра: балл формы, умноженный на 1 − MotionWeight + MotionWeight · m
-            // (player/trial-scoring-motion): при MotionWeight 1 это доля движения, при 0 —
+            // (player/scoring-motion): при MotionWeight 1 это доля движения, при 0 —
             // балл формы без доли (так --scan-still печатает оба числа одним скорером)
             var frameScore = AttemptFrameScore.ApplyMotion(p, score, motion);
 

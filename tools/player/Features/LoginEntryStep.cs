@@ -109,14 +109,14 @@ namespace DanceLab.Player
             lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
             ritualLastTickUtc = DateTime.MinValue;
             ritualCount.Reset(); // часы отсутствия и часы завершения — с чистого листа (T111f8k)
-            ResetDuoLogin(); // вход вдвоём начинается с чистого листа (trial-duel, раздел 4, T107c)
+            ResetDuoLogin(); // вход вдвоём начинается с чистого листа (duel, раздел 4, T107c)
             preGame.SetRitualScene(ritualLeader.PoseAt(0), null, 0, string.Empty);
             preGame.SetRitual(lastRitualState, ritualMatch, string.Empty);
             preGame.Show(PreGameScreen.Login, remeasureProfileId);
             preGame.SetSensor(ritualDemo || session != null); // демо и живая сессия: плашки «Сенсор не подключён» нет (T72c)
         }
 
-        /// <summary>Сброс входа вдвоём (trial-duel, раздел 4, T107c): места, счёты, узнавание
+        /// <summary>Сброс входа вдвоём (duel, раздел 4, T107c): места, счёты, узнавание
         /// мест и закреплённые профили — с чистого листа; экран возвращается в одиночный вид
         /// до первого шага вдвоём.</summary>
         internal void ResetDuoLogin()
@@ -145,7 +145,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>Тик ритуала: шаг по реальному времени (не больше 0.1 с), только на экране входа
-        /// в игре; на входе вдвоём счёт ведут два экземпляра RitualTracker по местам (trial-duel).</summary>
+        /// в игре; на входе вдвоём счёт ведут два экземпляра RitualTracker по местам (duel).</summary>
         internal void UpdateRitual()
         {
             if (ritualFrozen || uiMode != UiMode.Game || stage != Stage.PreGame || preGame.CurrentScreen != PreGameScreen.Login)
@@ -163,12 +163,12 @@ namespace DanceLab.Player
             }
             else
             {
-                UpdateLoginMode(dt); // смена режима входа по числу людей (trial-duel, раздел 4, T107c2)
+                UpdateLoginMode(dt); // смена режима входа по числу людей (duel, раздел 4, T107c2)
                 solo.StepRitual(dt);
             }
         }
 
-        /// <summary>Вход вдвоём активен (trial-duel, раздел 4, T107c, T107c2): живой вход — когда
+        /// <summary>Вход вдвоём активен (duel, раздел 4, T107c, T107c2): живой вход — когда
         /// режим включён (ведут UpdateLoginMode и StepRitualDuo, аргументы запуска ни при чём);
         /// перезапись мерок всегда одиночная, демо-вход вдвоём включают состояния снимков и
         /// регрессия.</summary>
@@ -187,7 +187,7 @@ namespace DanceLab.Player
             return preGame.LoginDuoMode;
         }
 
-        /// <summary>Смена режима входа по числу людей (trial-duel, раздел 4, T107c2; дельта
+        /// <summary>Смена режима входа по числу людей (duel, раздел 4, T107c2; дельта
         /// trial-duel-change, T110z1): самопереключения больше нет — при двух и больше в кадре
         /// показывается вопрос «Играем вдвоём?», вход вдвоём начинается только явным «да».
         /// Число людей: в живой игре — число людей кадра сессии; в демо — зацепка
@@ -236,7 +236,7 @@ namespace DanceLab.Player
             preGame.SetDuoConfirmOffer(offer.Value.ConfirmOffer);
         }
 
-        /// <summary>Смена режима входа (trial-duel, раздел 4, T107c2): оба счёта — одиночный и
+        /// <summary>Смена режима входа (duel, раздел 4, T107c2): оба счёта — одиночный и
         /// два парных — начинаются с начала, сцена и блок состояния переключаются целиком
         /// (одиночная сцена и одиночный блок против парных).</summary>
         internal void SwitchLoginMode(bool toDuo)

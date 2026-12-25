@@ -41,7 +41,7 @@ namespace DanceLab.Player
                 || (opts.Regress != null && opts.Regress != "pregame" && opts.Regress != "catalog" && opts.Regress != "duo"
                     && opts.Regress != "capture") // регрессия capture (T111c) идёт полным путём игры: ритуал, узнавание, настройка сцены
                 || (opts.GameState != null && preGameState == null);
-            // демонстрационная история снимков (trial-history, раздел 7, T103d2a): вместо файла
+            // демонстрационная история снимков (history, раздел 7, T103d2a): вместо файла
             // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
             var demoHistoryWanted = preGameState == "history" || preGameState == "history-page2" || preGameState == "next-up"
                 || preGameState == "game-duo" || preGameState == "game-duo-lost"

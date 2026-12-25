@@ -81,7 +81,7 @@ namespace DanceLab.Player
 
                 if (chrome.LoginDuoMode)
                 {
-                    return "Duo"; // вход вдвоём (trial-duel, раздел 4, T107c2)
+                    return "Duo"; // вход вдвоём (duel, раздел 4, T107c2)
                 }
 
                 var (_, known, suggest) = LoginFeature.LoginMatch(ritualState, ritualMatch, chrome.remeasureMode);

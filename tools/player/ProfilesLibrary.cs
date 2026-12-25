@@ -15,7 +15,7 @@ using DanceLab.Core.Profiles;
 namespace DanceLab.Player
 {
     /// <summary>
-    /// Библиотека профилей (S67, T71; S147, T109ld; trial-history, разделы 5-6): хранилище
+    /// Библиотека профилей (S67, T71; S147, T109ld; history, разделы 5-6): хранилище
     /// профилей, выбранный игрок, история попыток, варианты «Что потренировать», страницы
     /// списков и отметка карточки. Вынесено из PreGameChrome.Profiles.cs (T111f8pr2):
     /// поведение прежнее; перестройки экранов, показ экрана и строка состояния остаются
@@ -89,14 +89,14 @@ namespace DanceLab.Player
         /// <summary>Кнопки-строки «Что потренировать» показанной страницы в порядке показа (S147);
         /// для регрессии.</summary>
         internal readonly List<Button> nextUpRowButtons = new List<Button>();
-        /// <summary>История попыток профиля из последнего SetHistory (trial-history, раздел 6, T103d2a):
+        /// <summary>История попыток профиля из последнего SetHistory (history, раздел 6, T103d2a):
         /// экран «История» и строка карточки записи; порядок времени — как прислало окно.</summary>
         internal IReadOnlyList<AttemptRecord> history = Array.Empty<AttemptRecord>();
-        /// <summary>Варианты «Что потренировать дальше» из последнего SetRecommendations (trial-history,
+        /// <summary>Варианты «Что потренировать дальше» из последнего SetRecommendations (history,
         /// раздел 6, T103d2b) и каталог танцев для названий строк.</summary>
         internal IReadOnlyList<Recommendation> recommendations = Array.Empty<Recommendation>();
         internal readonly List<DanceRef> recommendCatalog = new List<DanceRef>();
-        /// <summary>Пояснение под вариантами (trial-history, разделы 5-6, T103d2b): шаблонная фраза или
+        /// <summary>Пояснение под вариантами (history, разделы 5-6, T103d2b): шаблонная фраза или
         /// текст модели и строка-примечание («Модель загружается…»); держится между сборками экрана,
         /// чтобы ответ модели пережил перестройку; читает строка состояния «Что потренировать».</summary>
         private string adviceMain = string.Empty;
@@ -167,7 +167,7 @@ namespace DanceLab.Player
 
             setBreadcrumbs();
         }
-        /// <summary>Принимает историю попыток профиля от окна (trial-history, раздел 6, T103d2a):
+        /// <summary>Принимает историю попыток профиля от окна (history, раздел 6, T103d2a):
         /// экран «История» и карточка записи перестраиваются по новому списку. Окно присылает
         /// список при первом показе экрана профиля или карточки, после каждой записанной
         /// попытки и при смене профиля.</summary>
@@ -184,7 +184,7 @@ namespace DanceLab.Player
                 rebuildRecord();
             }
         }
-        /// <summary>Принимает варианты «Что потренировать дальше» от окна (trial-history, раздел 6,
+        /// <summary>Принимает варианты «Что потренировать дальше» от окна (history, раздел 6,
         /// T103d2b): правила ядра посчитаны по истории окна; раздел перестраивается по новому списку.
         /// catalogRef — те же танцы каталога, по которым считались правила, для названий строк.</summary>
         public void SetRecommendations(IReadOnlyList<Recommendation> picks, IReadOnlyList<DanceRef> catalogRef)
@@ -207,7 +207,7 @@ namespace DanceLab.Player
                 rebuildNextUp();
             }
         }
-        /// <summary>Пояснение под вариантами (trial-history, разделы 5-6, T103d2b): main — шаблонная
+        /// <summary>Пояснение под вариантами (history, разделы 5-6, T103d2b): main — шаблонная
         /// фраза или текст модели, note — строка под ним («Модель загружается…», «Модель не
         /// установлена…») или null. Текст обновляется на месте: ответ модели приходит позже сборки
         /// раздела и заменяет шаблонную фразу без перестройки панели.</summary>
@@ -291,7 +291,7 @@ namespace DanceLab.Player
         {
             nextUpPage = nextUpList().Turn(recommendations, recommendCatalog, nextUpPage, step, ListRowsPerPage);
         }
-        /// <summary>Строка состояния «Что потренировать» (trial-history, разделы 5-6, T103d2b):
+        /// <summary>Строка состояния «Что потренировать» (history, разделы 5-6, T103d2b):
         /// совет модели или шаблонная фраза, под ним строка-примечание; вариантов нет —
         /// «Пока нечего посоветовать: станцуйте любой танец». Проверка экрана здесь, текст
         /// строки строит NextUpScreen (T111f8sl25).</summary>

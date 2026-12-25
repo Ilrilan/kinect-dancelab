@@ -67,7 +67,7 @@ namespace DanceLab.View.Tests
                 Assert.Equal(0, host.SoloBodyValue.CoverageCount);
                 Assert.Contains("SetFinalCardVisible False", view.Calls); // HideFinalOverlay: карточка скрыта
                 Assert.Contains("ShowFinal null null null", view.Calls);
-                Assert.Contains("AppendAttemptsForAll False", history.Calls); // прерванная попытка в историю (trial-history, поверхность истории T111f5b3-2)
+                Assert.Contains("AppendAttemptsForAll False", history.Calls); // прерванная попытка в историю (history, поверхность истории T111f5b3-2)
                 Assert.Contains("SetPlaying True", view.Calls);
                 Assert.Contains("SetPaused False", view.Calls);
                 Assert.Contains("SetPlayButton False", view.Calls); // трек идёт: кнопка «⏸ Пауза»

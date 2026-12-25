@@ -53,20 +53,20 @@ namespace DanceLab.Player
         private DuoAttemptRunner? duoAttemptField;
         private DuoAttemptRunner duoAttempt => duoAttemptField ??= new DuoAttemptRunner(this);
 
-        /// <summary>Игрок по стороне места (trial-duel, раздел 4): переходник к DuoAttemptRunner (T111f8du1).</summary>
+        /// <summary>Игрок по стороне места (duel, раздел 4): переходник к DuoAttemptRunner (T111f8du1).</summary>
         private PlayerRun PlayerBySide(PlayerSide side) => duoAttempt.PlayerBySide(side);
 
-        /// <summary>Попытка вдвоём в ходу (trial-duel, раздел 4, T107d): игра вдвоём и выбраны два игрока.</summary>
+        /// <summary>Попытка вдвоём в ходу (duel, раздел 4, T107d): игра вдвоём и выбраны два игрока.</summary>
         private bool DuoAttemptOn() => duo && playersCount == 2;
 
-        /// <summary>Кадр демонстрационного игрока на полу (trial-duel, T107f2): переходник к DuoAttemptRunner (T111f8du1).</summary>
+        /// <summary>Кадр демонстрационного игрока на полу (duel, T107f2): переходник к DuoAttemptRunner (T111f8du1).</summary>
         internal static CanonicalFrame DemoFrameOnFloor(CanonicalFrame frame, double groundShift) => DuoAttemptRunner.DemoFrameOnFloor(frame, groundShift); // internal: Regression/DuoGestureFloorRegression (T111f8sr)
 
-        /// <summary>Старт попытки вдвоём с нуля (trial-duel, раздел 4 «Ход попытки», T107d):
+        /// <summary>Старт попытки вдвоём с нуля (duel, раздел 4 «Ход попытки», T107d):
         /// переходник к DuoAttemptRunner (T111f8du1).</summary>
         private void StartDuoAttempt() => duoAttempt.StartDuoAttempt();
 
-        /// <summary>Тик попытки вдвоём (trial-duel, раздел 4 «Ход попытки» и «Счёт», T107d):
+        /// <summary>Тик попытки вдвоём (duel, раздел 4 «Ход попытки» и «Счёт», T107d):
         /// переходник к DuoAttemptRunner (T111f8du1).</summary>
         private void UpdateLiveDuo(double t) => duoAttempt.UpdateLiveDuo(t);
 
@@ -83,7 +83,7 @@ namespace DanceLab.Player
             clearZoneGhostLeft: () => duoScreen.ZoneGhostLeft.SetUser(null, null),
             clearZoneGhostRight: () => duoScreen.ZoneGhostRight.SetUser(null, null));
 
-        /// <summary>Раскладка игрового экрана вдвоём (trial-duel, S4, T107e): переходник
+        /// <summary>Раскладка игрового экрана вдвоём (duel, S4, T107e): переходник
         /// к DuoLayoutView (T111f8du2), зовёт тик окна.</summary>
         private void UpdateDuoLayout() => duoLayout.Update();
 
@@ -96,7 +96,7 @@ namespace DanceLab.Player
             setZoneScore: (index, name, hasScore, running01) => game.SetZoneScore(index, name, hasScore, running01),
             duoLostHintSec: WindowLoginState.DuoLostHintSec);
 
-        /// <summary>Зоны игрового экрана вдвоём (trial-duel, S5, T107e): переходник
+        /// <summary>Зоны игрового экрана вдвоём (duel, S5, T107e): переходник
         /// к DuoZoneRenderer (T111f8du2), зовёт тик окна.</summary>
         private void UpdateZones(double t) => duoZone.Update(t);
 
@@ -110,10 +110,10 @@ namespace DanceLab.Player
         /// <summary>Узнавание демо-входа вдвоём (T107c, T107c2): переходник к DuoEntryOps (T111f8du3).</summary>
         private ProfileMatch DemoDuoMatch(int side) => duoEntryOps.DemoDuoMatch(side);
 
-        /// <summary>«Играть вдвоём» (trial-duel, раздел 4, T107c, T107c2): переходник к DuoEntryOps (T111f8du3).</summary>
+        /// <summary>«Играть вдвоём» (duel, раздел 4, T107c, T107c2): переходник к DuoEntryOps (T111f8du3).</summary>
         private void EnterDuo() => duoEntryOps.EnterDuo();
 
-        /// <summary>Текст плашки шапки для игры вдвоём (trial-duel, S2, T107c): переходник к DuoEntryOps (T111f8du3).</summary>
+        /// <summary>Текст плашки шапки для игры вдвоём (duel, S2, T107c): переходник к DuoEntryOps (T111f8du3).</summary>
         private string DuoHeaderText() => duoEntryOps.DuoHeaderText();
 
         /// <summary>Заполнение демо-игрока пары из профиля (T107c): переходник к DuoEntryOps (T111f8du3).</summary>
@@ -136,15 +136,15 @@ namespace DanceLab.Player
             IsHitTestVisible = false,
             Visibility = Visibility.Collapsed,
         };
-        /// <summary>Число игроков для запуска попытки (trial-duel, раздел 4): 1 или 2; по умолчанию 2 при duo.</summary>
+        /// <summary>Число игроков для запуска попытки (duel, раздел 4): 1 или 2; по умолчанию 2 при duo.</summary>
         internal int playersCount = 1; // internal: Regression/DuoLoginEntranceRegression (T111f8sr)
-        /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (trial-duel, раздел 4, T107c);
+        /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (duel, раздел 4, T107c);
         /// только чтение: тот же массив из DuoAttemptRunner (T111f8du1), элементы не переназначаются.</summary>
         internal PlayerRun[] duoPlayers => duoAttempt.DuoPlayers; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
-        /// <summary>Места игроков на попытке (trial-duel, раздел 4 «Ход попытки», T107d): экземпляр
+        /// <summary>Места игроков на попытке (duel, раздел 4 «Ход попытки», T107d): экземпляр
         /// попытки, отдельный от мест входа; только чтение: тот же экземпляр из DuoAttemptRunner (T111f8du1).</summary>
         internal PlayerSlots attemptSlots => duoAttempt.AttemptSlots; // internal: Regression/DuoPlayStartRegression, DuoPlayerLossRegression (T111f8sr)
-        /// <summary>Профили, закреплённые за местами (trial-duel, раздел 4, T107c2): узнанный
+        /// <summary>Профили, закреплённые за местами (duel, раздел 4, T107c2): узнанный
         /// сам при конце счёта, «Это я», выбранный или созданный; «Играть вдвоём» — только
         /// когда закреплены оба. null — место ещё без профиля.</summary>
         internal UserProfile?[] duoSlotProfiles => Profiles.duoSlotProfiles; // internal: Regression/DuoLoginHeadAnswersRegression (T111f8sr)

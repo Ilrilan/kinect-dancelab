@@ -69,7 +69,7 @@ namespace DanceLab.Player
         // MainWindow.cs) и проверки (danceRefs/advisorEverOpened/advisorLast,
         // MainWindow.Advisor.cs); имена и доступность прежние (T111f5c, T111f8sd7). ---
 
-        /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
+        /// <summary>История попыток текущего профиля в памяти окна (history, раздел 6,
         /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
         /// окна), держится до смены профиля и пополняется после каждой записанной попытки.</summary>
         internal IReadOnlyList<AttemptRecord> history = Array.Empty<AttemptRecord>();
@@ -78,12 +78,12 @@ namespace DanceLab.Player
         /// режима; смена профиля сбрасывает список при следующем EnsureHistory.</summary>
         internal string historyOwner = string.Empty;
 
-        /// <summary>Признак демонстрационной истории (trial-history, раздел 7, S12): в состояниях
+        /// <summary>Признак демонстрационной истории (history, раздел 7, S12): в состояниях
         /// снимков history и next-up список берётся из DemoHistory.Build(), рабочий файл истории
         /// не читается и не меняется.</summary>
         internal bool demoHistory;
 
-        /// <summary>Танцы каталога для правил рекомендаций (DanceRef, trial-history, раздел 4,
+        /// <summary>Танцы каталога для правил рекомендаций (DanceRef, history, раздел 4,
         /// T103d2b): строится один раз на каталог окна; строит DanceRefCatalog (T111f8sd7).</summary>
         internal List<DanceRef>? danceRefs;
 
@@ -116,7 +116,7 @@ namespace DanceLab.Player
         internal string HistoryPath(string profileId) =>
             Path.Combine(Path.GetDirectoryName(host.ProfilesPath) ?? string.Empty, "history", profileId + ".jsonl");
 
-        /// <summary>История для показа (trial-history, раздел 6, T103d2a): читается при первом
+        /// <summary>История для показа (history, раздел 6, T103d2a): читается при первом
         /// показе экрана профиля или карточки записи (не при старте окна), из файла текущего
         /// профиля; в состояниях снимков с демонстрационной историей — DemoHistory.Build(),
         /// файл не читается. Смена профиля сбрасывает список: у нового владельца он читается
@@ -157,7 +157,7 @@ namespace DanceLab.Player
             }
             catch (Exception ex)
             {
-                // служебный текст исключения — только в отладке (trial-labels, раздел 5, T103d2a)
+                // служебный текст исключения — только в отладке (labels, раздел 5, T103d2a)
                 host.SayDebug(host.UiMode == UiMode.Game
                     ? "История профиля не удалена."
                     : "История профиля не удалена. " + ex.Message);
@@ -173,7 +173,7 @@ namespace DanceLab.Player
             AppendAttemptCore(done, sec, host.Profiles.CurrentId, host.LastScore, host.CoverageSum, host.CoverageCount, open);
         }
 
-        /// <summary>Запись попытки игрока пары (trial-duel, раздел 4 «История», T107d): его профиль,
+        /// <summary>Запись попытки игрока пары (duel, раздел 4 «История», T107d): его профиль,
         /// его оценка (Total01, Errors) и среднее покрытие по его накопителям, его признак
         /// «попытка в ходу» и то же правило трети танца; игрок без оценки не пишется. Файл —
         /// тот же HistoryPath по идентификатору профиля игрока, названия и стиль записи те же.</summary>
@@ -184,7 +184,7 @@ namespace DanceLab.Player
             AppendAttemptCore(done, sec, run.ProfileId, run.LastScore, run.CoverageSum, run.CoverageCount, open);
         }
 
-        /// <summary>Запись попыток в историю при конце попытки (trial-duel, T107d): вдвоём — по
+        /// <summary>Запись попыток в историю при конце попытки (duel, T107d): вдвоём — по
         /// записи на каждого игрока, одиночная игра — одна запись, как раньше.</summary>
         internal void AppendAttemptsForAll(bool done, double sec)
         {
@@ -198,7 +198,7 @@ namespace DanceLab.Player
             AppendAttempt(done, sec);
         }
 
-        /// <summary>Стиль, класс, номер и название записи для строки истории (trial-history,
+        /// <summary>Стиль, класс, номер и название записи для строки истории (history,
         /// раздел 2, T103c): из каталога, название — как показывает карточка записи; записи нет
         /// ни в одном каталоге — разбор имени seq, как в GameTrackTitle. Тело — в
         /// HistoryCatalogInfo.Fields (T111f8sd7).</summary>
@@ -248,7 +248,7 @@ namespace DanceLab.Player
                     DateTime.UtcNow, host.Opts.Seq, style, level, typeNo, title,
                     score.Total01, score.Errors, coverage, sec, host.SpeedFactor, done);
                 AttemptHistory.Append(historyFile, attempt);
-                // попытка дописывается и в список в памяти окна (trial-history, раздел 6):
+                // попытка дописывается и в список в памяти окна (history, раздел 6):
                 // карточка записи и раздел «История» видят её без перечитывания файла; список
                 // чужого профиля не трогается — он будет перечитан при следующем показе
                 if (historyOwner == profileId)
@@ -261,14 +261,14 @@ namespace DanceLab.Player
             }
             catch (Exception ex)
             {
-                // служебный текст исключения — только в отладке (trial-labels, раздел 5, T103d2a)
+                // служебный текст исключения — только в отладке (labels, раздел 5, T103d2a)
                 host.SayDebug(host.UiMode == UiMode.Game
                     ? "История попытки не сохранилась."
                     : "История попытки не сохранилась. " + ex.Message);
             }
         }
 
-        /// <summary>Пересчёт вариантов «Что потренировать дальше» (trial-history, разделы 4-5,
+        /// <summary>Пересчёт вариантов «Что потренировать дальше» (history, разделы 4-5,
         /// T103d2b): правила ядра по истории окна и сегодняшней местной дате; раздел получает
         /// варианты и пояснение сразу. Тело — в NextUpAdvisor (T111f8sd7).</summary>
         internal void RefreshRecommendations()
@@ -277,7 +277,7 @@ namespace DanceLab.Player
             advisorFlow.RefreshRecommendations(history, danceRefs!);
         }
 
-        /// <summary>Список танцев каталога для правил рекомендаций (trial-history, раздел 4, T103d2b):
+        /// <summary>Список танцев каталога для правил рекомендаций (history, раздел 4, T103d2b):
         /// строится один раз на каталог окна; тело — в DanceRefCatalog.Ensure (T111f8sd7),
         /// поле danceRefs остаётся: его читает окно (пересылка для проверок).</summary>
         internal void EnsureDanceRefs()
@@ -285,7 +285,7 @@ namespace DanceLab.Player
             danceRefs = danceRefCatalog.Ensure(host.Catalog);
         }
 
-        /// <summary>Название танца, каким его показывает карточка записи (trial-history, раздел 4):
+        /// <summary>Название танца, каким его показывает карточка записи (history, раздел 4):
         /// у связки — название стиля, у полного танца — песня или «Танец N». Тело — в
         /// HistoryCatalogInfo.CardTitle (T111f8sd7).</summary>
         internal static string DanceRefCardTitle(RecordEntry entry)
@@ -296,7 +296,7 @@ namespace DanceLab.Player
         internal DanceRef? FindDanceRef(string seq)
             => danceRefCatalog.Find(seq);
 
-        /// <summary>Переход между экранами до трека (trial-history, раздел 5, T103d2b): уход
+        /// <summary>Переход между экранами до трека (history, раздел 5, T103d2b): уход
         /// с настройки сцены и с быстрой проверки — их фичам через переданные поверхности;
         /// маршрут советчика — в NextUpAdvisor.OnPreGameScreen (T111f8sd7).</summary>
         internal void OnPreGameScreenShown(PreGameScreen screen)
@@ -320,22 +320,22 @@ namespace DanceLab.Player
             advisorFlow.OnPreGameScreen(screen);
         }
 
-        /// <summary>Отладка клиента модели (trial-history, раздел 5, T103d2b): тело — в
+        /// <summary>Отладка клиента модели (history, раздел 5, T103d2b): тело — в
         /// NextUpAdvisor.AdvisorDebug (T111f8sd7).</summary>
         internal void AdvisorDebug(string line)
             => advisorFlow.AdvisorDebug(line);
 
-        /// <summary>Раздел «Что потренировать дальше» показан с вариантами (trial-history, раздел 5,
+        /// <summary>Раздел «Что потренировать дальше» показан с вариантами (history, раздел 5,
         /// T103d2b): тело — в NextUpAdvisor.AdvisorOnSectionShown (T111f8sd7).</summary>
         internal void AdvisorOnSectionShown()
             => advisorFlow.AdvisorOnSectionShown();
 
-        /// <summary>Запуск модели и один запрос на текущие варианты (trial-history, раздел 5,
+        /// <summary>Запуск модели и один запрос на текущие варианты (history, раздел 5,
         /// T103d2b): тело — в NextUpAdvisor.AdvisorOpenAndAsk (T111f8sd7).</summary>
         internal void AdvisorOpenAndAsk()
             => advisorFlow.AdvisorOpenAndAsk();
 
-        /// <summary>Применение ответа модели (trial-history, разделы 5-6, T103d2b): тело — в
+        /// <summary>Применение ответа модели (history, разделы 5-6, T103d2b): тело — в
         /// NextUpAdvisor.AdvisorAskAsync (T111f8sd7).</summary>
         internal Task AdvisorAskAsync(int gen, string userPrompt, List<string> names, System.Diagnostics.Stopwatch sw)
             => advisorFlow.AdvisorAskAsync(gen, userPrompt, names, sw);

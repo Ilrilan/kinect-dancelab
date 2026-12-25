@@ -1,4 +1,4 @@
-// T111f8vw2: игровой экран вдвоём (trial-duel, S4, T107e) — подвид окна: сетка трёх
+// T111f8vw2: игровой экран вдвоём (duel, S4, T107e) — подвид окна: сетка трёх
 // колонок duoViews с зонами игроков слева и справа, в центре панели видео/сцены,
 // поверх — разделители. Построение перенесено из конструктора MainWindow слово в
 // слово; окно держит переходники с прежними именами членов.
@@ -12,17 +12,17 @@ using DanceLab.View;
 namespace DanceLab.Player
 {
     /// <summary>
-    /// Игровой экран вдвоём (trial-duel, S4, T107e) — подвид окна (T111f8vw2):
+    /// Игровой экран вдвоём (duel, S4, T107e) — подвид окна (T111f8vw2):
     /// построение сетки duoViews, зон игроков и разделителей у подвида.
     /// </summary>
     internal sealed class DuoScreenView
     {
-        /// <summary>Сетка трёх колонок игрового экрана вдвоём (trial-duel, S4, T107e): зоны
+        /// <summary>Сетка трёх колонок игрового экрана вдвоём (duel, S4, T107e): зоны
         /// игроков по DuoLayout.Layout с разделителями, в центре — панели видео/сцены;
         /// вместо views при DuoAttemptOn, размеры пересчитываются на каждом тике.</summary>
         private readonly Grid _duoViews = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Зоны игроков (trial-duel, S5, T107e): строка «имя NN%» и холст с бледным
+        /// <summary>Зоны игроков (duel, S5, T107e): строка «имя NN%» и холст с бледным
         /// эталоном и призраком игрока; панель заполняет свою колонку целиком (ширины колонок
         /// равны точно), поле 2 пикселя у разделителя несёт холст.</summary>
         private readonly Grid _leftZone = new Grid();
@@ -30,7 +30,7 @@ namespace DanceLab.Player
         private readonly GhostCanvas _ghostLeft = new GhostCanvas();
         private readonly GhostCanvas _ghostRight = new GhostCanvas();
 
-        /// <summary>Разделители трёх частей (trial-duel, S4, T107e): линии по 2 пикселя
+        /// <summary>Разделители трёх частей (duel, S4, T107e): линии по 2 пикселя
         /// цветом линий игрового оформления, позиции — LeftDividerX и RightDividerX DuoLayout.</summary>
         private readonly Canvas _dividerLayer = new Canvas { IsHitTestVisible = false };
         private readonly Rectangle _leftDivider = new Rectangle
@@ -46,7 +46,7 @@ namespace DanceLab.Player
 
         public DuoScreenView(Grid views, Grid mainArea, Grid duoCenter, GameChrome game)
         {
-            // игровой экран вдвоём (trial-duel, S4, T107e): три колонки DuoLayout вместо views,
+            // игровой экран вдвоём (duel, S4, T107e): три колонки DuoLayout вместо views,
             // зоны игроков слева и справа, в центре панели видео/сцены, поверх — разделители
             _duoViews.Margin = views.Margin;
             mainArea.Children.Add(_duoViews);
@@ -60,7 +60,7 @@ namespace DanceLab.Player
             _ghostLeft.ShowLabels = false;
             _ghostLeft.ShowFloor = false; // сетка пола, подписи и стрелка направления в зонах не рисуются
             _ghostLeft.ShowDirectionArrow = false;
-            _ghostLeft.ReferenceOpacity = 0.35; // бледный призрак эталона (trial-duel, S5)
+            _ghostLeft.ReferenceOpacity = 0.35; // бледный призрак эталона (duel, S5)
             _ghostLeft.UserAtReferenceRoot = true; // призрак игрока у корня эталона: ось середины зоны — корень эталона (T110k, S123)
             Grid.SetRow(_ghostLeft, 1);
             _ghostLeft.Margin = new Thickness(0, 0, DuoLayout.DividerPx, 0); // контент не рисуется в полосе разделителя

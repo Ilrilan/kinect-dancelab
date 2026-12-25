@@ -91,7 +91,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>«Удалить» зовёт событие удаления профиля с идентификатором, сбрасывает
-        /// выбор и ведёт на список «Кто играет» (trial-history, S4).</summary>
+        /// выбор и ведёт на список «Кто играет» (history, S4).</summary>
         [Fact]
         public void ConfirmDelete_InvokesDeletedWithId()
         {

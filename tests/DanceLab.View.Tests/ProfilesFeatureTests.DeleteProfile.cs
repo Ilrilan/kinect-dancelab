@@ -20,7 +20,7 @@ namespace DanceLab.View.Tests
     public partial class ProfilesFeatureTests : IDisposable
     {
         /// <summary>«Удалить»: история удаляется вместе с профилем, профиль исчезает, состав и шапка
-        /// обновляются без перехода (S67, trial-history S4).</summary>
+        /// обновляются без перехода (S67, history S4).</summary>
         [Fact]
         public void DeleteProfile_RemovesProfileAndDeletesHistory()
         {

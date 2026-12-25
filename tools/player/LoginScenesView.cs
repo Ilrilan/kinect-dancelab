@@ -100,7 +100,7 @@ namespace DanceLab.Player
             }
         }
 
-        /// <summary>Сцена входа вдвоём (trial-duel, раздел 4, T107c): три холста в локальной
+        /// <summary>Сцена входа вдвоём (duel, раздел 4, T107c): три холста в локальной
         /// сетке, рамка в колонке сцены; скрыта до входа вдвоём.</summary>
         private void BuildDuoScene(Grid loginScreen)
         {
@@ -198,7 +198,7 @@ namespace DanceLab.Player
         /// <summary>Подпись панели «Вы» (S122, T110g2).</summary>
         public TextBlock UserLabel => _userLabel;
 
-        /// <summary>Холст силуэта человека слева (trial-duel, раздел 4, T107c).</summary>
+        /// <summary>Холст силуэта человека слева (duel, раздел 4, T107c).</summary>
         public GhostCanvas DuoLeft => _duoLeft;
 
         /// <summary>Холст призрака-руководителя в центре (T107c).</summary>

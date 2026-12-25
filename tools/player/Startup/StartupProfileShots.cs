@@ -35,7 +35,7 @@ namespace DanceLab.Player
                 window.preGame.Show(preGameState == "profile" ? PreGameScreen.Profile
                     : preGameState == "history" || preGameState == "history-page2" ? PreGameScreen.History
                     : PreGameScreen.NextUp); // экраны профилей по S147 (T109ld)
-                window.EnsureHistory(); // история читается при первом показе экрана профиля (trial-history, раздел 6)
+                window.EnsureHistory(); // история читается при первом показе экрана профиля (history, раздел 6)
                 if (preGameState == "history-page2")
                 {
                     window.preGame.TurnPage(1); // вторая страница «Истории» (S147; T110y3a): демо-история 22 попыток
@@ -117,13 +117,13 @@ namespace DanceLab.Player
             return true;
         }
 
-        /// <summary>Состояния сцены (trial-scene S119): параметры, настройка, 3D.</summary>
+        /// <summary>Состояния сцены (scene S119): параметры, настройка, 3D.</summary>
         private static bool ApplySceneStates(MainWindow window, string preGameState)
         {
             switch (preGameState)
             {
                 case "scene-params":
-                    // снимок параметров сцены (trial-scene S119, T109t1): у файла демо-сцены
+                    // снимок параметров сцены (scene S119, T109t1): у файла демо-сцены
                     // экрана может не быть — для снимка подставляется известная сцена
                     if (window.scene.Screen == null)
                     {
@@ -134,14 +134,14 @@ namespace DanceLab.Player
                     window.preGame.Show(PreGameScreen.SceneParams);
                     break;
                 case "scene-params-empty":
-                    // снимок параметров сцены без сцены (trial-scene S119, T109t1):
+                    // снимок параметров сцены без сцены (scene S119, T109t1):
                     // пустое состояние хранилища, «Сцена не настроена»
                     window.scene = SceneSettings.Empty;
                     window.preGame.SetScene(window.scene);
                     window.preGame.Show(PreGameScreen.SceneParams);
                     break;
                 case "scene-setup":
-                    // снимок полной настройки (trial-scene S119, T110s2): шаг показов,
+                    // снимок полной настройки (scene S119, T110s2): шаг показов,
                     // подсвечена первая точка; демо-луч наводится ниже, после ShowPreGame
                     window.StartSceneSetup();
                     window.GoSceneSetupNext();
@@ -193,7 +193,7 @@ namespace DanceLab.Player
                     window.ShowSceneSetupDone("Сцена настроена", "Среднее смещение 2.4 см");
                     break;
                 case "scene-3d":
-                    // снимок 3D сцены (trial-scene S119, T109t2): телевизор, сенсоры, пол
+                    // снимок 3D сцены (scene S119, T109t2): телевизор, сенсоры, пол
                     // и игрок; у файла демо-сцены экрана может не быть — подставляется
                     // известная сцена, как у «Параметров сцены»
                     if (window.scene.Screen == null)
