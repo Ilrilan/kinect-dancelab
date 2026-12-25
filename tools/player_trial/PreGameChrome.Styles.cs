@@ -1,6 +1,10 @@
 // PreGameChrome.Styles.cs — стили и записи: стиль, библиотека, страницы записей.
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Styles» в partial-класс, без изменения кода.
+// T111f8sl9 (правило размеров файлов): изолированные части вынесены в свои типы —
+// RecordCardsBuilder (группировка записей), RecordsCardFactory (карточка записи),
+// RecordTabsBuilder (вкладки класса), StylesGridModel (страница «Стиль»); здесь прежняя
+// поверхность, состояние экрана и обёртки к вынесенным типам.
 
 using System;
 using System.Collections.Generic;
@@ -23,10 +27,19 @@ namespace PlayerTrial
 {
     /// <summary>
     /// Часть класса PreGameChrome: стили и записи: стиль, библиотека, страницы записей (specs/player/trial-pre-game.md,
-    /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
+    /// specs/player/trial-layout-gesture.md). Построение страницы стилей, группировка записей, карточка и вкладки
+    /// вынесены в свои типы (T111f8sl9); имена и сигнатуры членов прежние.
     /// </summary>
     internal sealed partial class PreGameChrome
     {
+        /// <summary>Группировка записей в карточки стиля (T111f8sl9): связки по номеру типа,
+        /// полные по танцам; сравнение — CompareTakes.</summary>
+        private readonly RecordCardsBuilder recordCards = new RecordCardsBuilder(CompareTakes);
+
+        /// <summary>Карточка записи на «Записях» (T111f8sl9): длительность и звёзды —
+        /// FormatDuration и MakeStars.</summary>
+        private readonly RecordsCardFactory recordsCard = new RecordsCardFactory(FormatDuration, stars => MakeStars(stars));
+
         /// <summary>Код выбранного стиля библиотеки (S64, T76).</summary>
         public string CurrentGenre => genreCode;
         /// <summary>Названия кнопок стилей показанной страницы в порядке — для проверок регрессии
@@ -113,7 +126,7 @@ namespace PlayerTrial
         /// <summary>Число страниц стилей (S143): девятнадцать стилей страницами по пять.</summary>
         private int CountStylesPages()
         {
-            return (RecordCatalog.GenreOrder.Length + StylesPerPage - 1) / StylesPerPage;
+            return StylesGridModel.PageCount(StylesPerPage);
         }
         /// <summary>Листание страницы карточек записей (S144; T98, раздел 12): шаг −1 или +1,
         /// за границей — ничего.</summary>
@@ -145,16 +158,8 @@ namespace PlayerTrial
         /// S87, T82): связки с таким номером на вкладке нет — null.</summary>
         public RecordEntry? RecordOfType(int typeNumber)
         {
-            foreach (var card in BuildCards(genreCode, classAdvanced, classFull))
-            {
-                if (int.TryParse(card.TypeNo, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number)
-                    && number == typeNumber)
-                {
-                    return card.Takes[0];
-                }
-            }
-
-            return null;
+            var group = recordCards.FindOfType(records, genreCode, classAdvanced, classFull, typeNumber);
+            return group == null ? null : group.Takes[0];
         }
         /// <summary>Показанная страница стилей с нуля (T110y1, S143).</summary>
         public int StylesPage => stylesPage;
@@ -162,7 +167,8 @@ namespace PlayerTrial
         public int StylesPageCount => CountStylesPages();
         /// <summary>Экран «Стиль» (S143, рамка редакции 3, T110y1): все стили в порядке GenreOrder
         /// страницами по пять в полосе с листанием, четыре страницы (5, 5, 5, 4); кнопок страниц
-        /// нет — листание у края (S149); текущий стиль подсвечен.</summary>
+        /// нет — листание у края (S149); текущий стиль подсвечен. Страницу собирает
+        /// StylesGridModel (T111f8sl9).</summary>
         private void RebuildStyles()
         {
             contentPanel.Children.Clear();
@@ -176,26 +182,10 @@ namespace PlayerTrial
                 stylesPage = Math.Max(0, pageCount - 1);
             }
 
-            var start = stylesPage * StylesPerPage;
-            var codes = RecordCatalog.GenreOrder;
-            var items = new List<BandItem>();
-            for (var i = 0; i < StylesPerPage && start + i < codes.Length; i++)
-            {
-                var code = codes[start + i];
-                var name = RecordCatalog.GenreName(code);
-                var selected = code == genreCode;
-                styleButtonTitles.Add(name);
-                if (selected)
-                {
-                    selectedStyleButtonTitle = name;
-                }
-
-                // выбор стиля открывает «Записи» (S143): команда таблицы (T111f5d2z1),
-                // действие окна зарегистрировано (Record.Genre, MainWindow.Flow.Record.cs)
-                items.Add(new BandItem(name, CommandKind.Press, Targets.RecordGenre(code), selected));
-            }
-
-            SetBand(true, items.ToArray());
+            var page = StylesGridModel.Items(stylesPage, StylesPerPage, genreCode);
+            styleButtonTitles.AddRange(page.Titles);
+            selectedStyleButtonTitle = page.SelectedTitle;
+            SetBand(true, page.Items.ToArray());
             // индикатор (S149): «›» — есть следующая страница, «‹» — есть предыдущая;
             // прогресс колец ведёт окно листанием у края
             SetPageIndicator(stylesPage < pageCount - 1, stylesPage > 0, 0.0, 0.0);
@@ -213,29 +203,12 @@ namespace PlayerTrial
             contentRowButtons.Clear();
             contentRowLabel = null;
 
-            // вкладки класса в полосе (S144; T95, разделы 4, 6): «Базовые N», «Продвинутые N» и
-            // «Полные N», вкладка видна при N больше нуля, выбранная подсвечена; порядок всюду
-            // базовые, продвинутые, полные
+            // вкладки класса в полосе (S144; T95, разделы 4, 6): порядок всюду базовые,
+            // продвинутые, полные; элементы собирает RecordTabsBuilder (T111f8sl9)
             var basicCards = BuildCards(genreCode, false, false);
             var advancedCards = BuildCards(genreCode, true, false);
             var fullCards = BuildCards(genreCode, false, true);
-            var tabs = new List<BandItem>();
-            if (basicCards.Count > 0)
-            {
-                tabs.Add(new BandItem("Базовые " + basicCards.Count, CommandKind.Press, Targets.RecordClassBasic, !classAdvanced && !classFull));
-            }
-
-            if (advancedCards.Count > 0)
-            {
-                tabs.Add(new BandItem("Продвинутые " + advancedCards.Count, CommandKind.Press, Targets.RecordClassAdvanced, classAdvanced && !classFull));
-            }
-
-            if (fullCards.Count > 0)
-            {
-                tabs.Add(new BandItem("Полные " + fullCards.Count, CommandKind.Press, Targets.RecordClassFull, classFull));
-            }
-
-            SetBand(false, tabs.ToArray());
+            SetBand(false, RecordTabsBuilder.Build(basicCards.Count, advancedCards.Count, fullCards.Count, classAdvanced, classFull).ToArray());
 
             // карточки выбранного класса (S144): страницами по пять в поле содержания,
             // память: эталоны вне страницы освобождаются
@@ -273,115 +246,31 @@ namespace PlayerTrial
                 }
             }
         }
-        /// <summary>Карточка записи на «Записях» (S144; T110y3a): название в две строки,
-        /// длительность и шкала сложности; мышь и жест открывают карточку командой
-        /// Record.Open:Seq (T111f5d2i). Геометрию слота ряда ставит PlaceCardsRow.</summary>
+        /// <summary>Карточка записи на «Записях» (S144; T110y3a): оформление строит
+        /// RecordsCardFactory (T111f8sl9); здесь первая запись связки приватной карточки.</summary>
         private FrameworkElement MakeRecordsCard(RecordCard card, string title)
         {
-            var first = card.Takes[0];
-            var body = new StackPanel
-            {
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(10),
-            };
-            var titleLabel = GameStyle.MakeText(title, 22, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            titleLabel.TextWrapping = TextWrapping.Wrap; // название в две строки (S144)
-            titleLabel.TextAlignment = TextAlignment.Center;
-            titleLabel.MaxHeight = 70; // две строки шрифта 22: длинные названия обрезаются, целиком в подсказке
-            titleLabel.TextTrimming = TextTrimming.CharacterEllipsis;
-            titleLabel.ToolTip = title;
-            body.Children.Add(titleLabel);
-            var duration = GameStyle.MakeText(
-                    first.Stats == null ? "—" : FormatDuration(first.Stats.DurationSec),
-                    15,
-                    GameStyle.Solid(GameStyle.DimColor));
-            duration.HorizontalAlignment = HorizontalAlignment.Center;
-            duration.Margin = new Thickness(0, 6, 0, 0);
-            body.Children.Add(duration);
-            var stars = MakeStars(first.Stats?.Difficulty(DifficultyScale.Default));
-            stars.HorizontalAlignment = HorizontalAlignment.Center;
-            stars.Margin = new Thickness(0, 6, 0, 0);
-            body.Children.Add(stars);
-
-            var cardBorder = new Border
-            {
-                Background = GameStyle.Solid(GameStyle.PanelColor),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(GameStyle.Radius),
-                Cursor = Cursors.Hand,
-                Child = body,
-            };
-
-            // при наведении рамка акцента: триггер свойства можно задать только стилем (S70, T68)
-            var style = new Style(typeof(Border));
-            style.Setters.Add(new Setter(Border.BorderBrushProperty, GameStyle.Solid(GameStyle.PanelBorder)));
-            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-            hover.Setters.Add(new Setter(Border.BorderBrushProperty, GameStyle.Solid(GameStyle.AccentColor)));
-            style.Triggers.Add(hover);
-            cardBorder.Style = style;
-
-            FlowDecl.SetKind(cardBorder, CommandKind.Press); // команда карточки (T111f5d2i): мышь и жест ведёт таблица, как у кнопок
-            FlowDecl.SetTarget(cardBorder, Targets.RecordOpen(first.Seq));
-            return cardBorder;
+            return recordsCard.Create(card.Takes[0], title);
         }
         /// <summary>
-        /// Карточки стиля на вкладке класса (T95, разделы 5-6; T98, раздел 12): связки — записи стиля
-        /// без Full и класса advanced, сгруппированные по номеру типа в порядке каталога; полные —
-        /// по одной карточке на танец (одно исполнение), в порядке каталога. Takes каждой связки
-        /// сортируются CompareTakes.
+        /// Карточки стиля на вкладке класса (T95, разделы 5-6; T98, раздел 12): группы собирает
+        /// RecordCardsBuilder (T111f8sl9); здесь перевод групп в приватную карточку библиотеки.
         /// </summary>
         private List<RecordCard> BuildCards(string genreCode, bool advanced, bool full)
         {
-            var cards = new List<RecordCard>();
-            if (full)
+            var groups = recordCards.Build(records, genreCode, advanced, full);
+            var cards = new List<RecordCard>(groups.Count);
+            foreach (var group in groups)
             {
-                foreach (var entry in records)
+                var card = new RecordCard
                 {
-                    if (entry.GenreCode != genreCode || !entry.Full)
-                    {
-                        continue;
-                    }
-
-                    var card = new RecordCard
-                    {
-                        GenreCode = entry.GenreCode,
-                        Full = true,
-                        Advanced = entry.Advanced,
-                        TypeNo = entry.TypeNo,
-                    };
-                    card.Takes.Add(entry);
-                    cards.Add(card);
-                }
-
-                return cards;
-            }
-
-            foreach (var entry in records)
-            {
-                if (entry.GenreCode != genreCode || entry.Full || entry.Advanced != advanced)
-                {
-                    continue;
-                }
-
-                var card = cards.Find(c => c.TypeNo == entry.TypeNo);
-                if (card == null)
-                {
-                    card = new RecordCard
-                    {
-                        GenreCode = entry.GenreCode,
-                        Full = entry.Full,
-                        Advanced = entry.Advanced,
-                        TypeNo = entry.TypeNo,
-                    };
-                    cards.Add(card);
-                }
-
-                card.Takes.Add(entry);
-            }
-
-            foreach (var card in cards)
-            {
-                card.Takes.Sort(CompareTakes);
+                    GenreCode = group.GenreCode,
+                    Full = group.Full,
+                    Advanced = group.Advanced,
+                    TypeNo = group.TypeNo,
+                };
+                card.Takes.AddRange(group.Takes);
+                cards.Add(card);
             }
 
             return cards;
