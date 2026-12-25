@@ -169,9 +169,6 @@ namespace PlayerTrial
         /// <summary>Запись карточки для чтения вне загрузки (T111f4h): условие строки
         /// «Старта» вычисляется до действия, когда запись ещё не загружена.</summary>
         internal string CardSeq => cardSeq;
-        /// <summary>«Старт» на карточке записи (S66) — сущность RecordCardStart (T111f8sl3):
-        /// имя и сигнатура прежние, тело в старте попытки.</summary>
-        internal void StartFromCard() => start.StartFromCard();
         /// <summary>Действие Record.OfferPreview строки «Старт» под условием предложения
         /// показа (S106, T109o2, T111f4h) — сущность RecordCardStart (T111f8sl3).</summary>
         internal void OfferPreview() => start.OfferPreview();

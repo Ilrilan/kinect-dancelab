@@ -33,7 +33,6 @@ namespace PlayerTrial
         internal void OpenRecord(string seq) => recordCard.OpenRecord(seq); // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
         internal List<RecordEntry> TakesOf(RecordEntry entry) => recordCard.TakesOf(entry); // internal: StartupRecordShots (T111f8st2)
         private string ResolveTake(string seq) => recordCard.ResolveTake(seq);
-        private void StartFromCard() => recordCard.StartFromCard();
         internal void BackToLibrary() => recordCard.BackToLibrary(); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         internal void LoadRecord(string seq) => recordCard.LoadRecord(seq); // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, (T111f8sr)
         private RecordEntry? TitleEntry(string seq) => recordCard.TitleEntry(seq);

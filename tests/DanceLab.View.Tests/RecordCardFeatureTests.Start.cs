@@ -20,8 +20,10 @@ namespace DanceLab.View.Tests
 {
     public partial class RecordCardFeatureTests
     {
+        /// <summary>Строка «Старт» под условием предложения (T111f4k3b): когда предложение
+        /// показа нужно, строка зовёт OfferPreview — экран предложения, попытка не стартует.</summary>
         [Fact]
-        public void StartFromCard_FirstStart_ShowsPreviewOffer_AndRecordsIt()
+        public void OfferPreview_FirstStart_ShowsPreviewOffer_AndRecordsIt()
         {
             var (viewLog, gameLog, optsSeq, attemptLog, mediaLog, viewsLog, loginLog) = InSta((feature, view, game, host, attempt, media, history, views, login) =>
             {
@@ -35,7 +37,7 @@ namespace DanceLab.View.Tests
                 media.Log.Clear();
                 views.Log.Clear();
                 login.Log.Clear();
-                feature.StartFromCard();
+                feature.OfferPreview();
                 return (view.Log.ToArray(), game.Log.ToArray(), host.OptsValue.Seq, attempt.Log.ToArray(), media.Log.ToArray(), views.Log.ToArray(), login.Log.ToArray());
             });
             // предложение показа (S106, T109o2): история пуста — запись ещё не протанцована
@@ -56,18 +58,21 @@ namespace DanceLab.View.Tests
             Assert.DoesNotContain("Hold", attemptLog);
         }
 
+        /// <summary>Два действия строк «Старта» (T111f4k3b): первый «Старт» — строка под
+        /// условием зовёт OfferPreview (предложение показа), второй — строка без условия
+        /// зовёт StartRecord (предложения больше нет).</summary>
         [Fact]
-        public void StartFromCard_SecondStart_GoesToAttempt_NotPreviewAgain()
+        public void StartRecord_SecondStart_GoesToAttempt_NotPreviewAgain()
         {
             var (viewLog, attemptLog, loginLog) = InSta((feature, view, game, host, attempt, media, history, views, login) =>
             {
                 host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
                 feature.OpenRecord("gLO_sBM_cAll_d04_mLO5_ch02");
-                feature.StartFromCard(); // первый «Старт» — предложение показа
+                feature.OfferPreview(); // первый «Старт» — предложение показа
                 attempt.Log.Clear();
                 login.Log.Clear();
                 view.Log.Clear();
-                feature.StartFromCard(); // второй — предложения больше нет
+                feature.StartRecord(); // второй — предложения больше нет
                 return (view.Log.ToArray(), attempt.Log.ToArray(), login.Log.ToArray());
             });
             Assert.DoesNotContain("Show PreviewOffer", viewLog); // один раз на запись за запуск окна (S106)

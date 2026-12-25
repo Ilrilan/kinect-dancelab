@@ -2,9 +2,11 @@
 // Contract «Переходники: один вход команд», правило про VoiceInput; specs/player/
 // trial-gesture-menu-confirmation.md, S155): голосовое «да» (Yes) подаёт в раковину Confirm
 // с источником Voice, голосовое «нет» (No) — Cancel с источником Voice (S155, T155),
-// маршрут-записыватель при них не зовётся; «назад» и «старт» — прежнему маршруту окна
-// (записыватель получает ту же команду), раковина пуста; в отладочном оформлении ни
-// раковины, ни маршрута, строка ввода есть. Строку ввода «voice» с текстом фразы
+// маршрут-записыватель при них не зовётся; «назад» и «старт» вне карточки записи —
+// прежнему маршруту окна (записыватель получает ту же команду), раковина пуста;
+// «старт» на карточке записи — Press цели Record:Start с источником Voice в раковину
+// (T111f4k3b); в отладочном оформлении ни раковины, ни маршрута, строка ввода есть.
+// Строку ввода «voice» с текстом фразы
 // и действием пишет источник (принцип 3), тот же текст, что писало окно. Контроллер голоса
 // не нужен: команды подаются прямым вызовом Command (конструктор принимает VoiceController? —
 // подписка ставится только на реальный контроллер). Журнал — SessionJournal.Start во
@@ -70,6 +72,14 @@ namespace DanceLab.View.Tests
         private (VoiceInput Source, List<FlowCommand> Commands, List<VoiceCommand> Routed, SessionJournal Journal) Setup(
             UiMode mode)
         {
+            return Setup(mode, () => false); // вне карточки записи: «старт» идёт прежнему маршруту окна (T111f4k3b)
+        }
+
+        /// <summary>Тот же стенд с проверкой окна «карточка записи» (T111f4k3b): факт решает
+        /// делегатом, на карточке ли источник.</summary>
+        private (VoiceInput Source, List<FlowCommand> Commands, List<VoiceCommand> Routed, SessionJournal Journal) Setup(
+            UiMode mode, Func<bool> onRecordCard)
+        {
             var commands = new List<FlowCommand>();
             var routed = new List<VoiceCommand>();
             var journal = SessionJournal.Start(root, string.Empty)!;
@@ -77,7 +87,7 @@ namespace DanceLab.View.Tests
                 commands.Add,
                 action => action(), // маршалер «исполнить сразу»: источник и раковина в одном потоке
                 new InputOptions { Mode = mode });
-            var source = new VoiceInput(null, input, journal, routed.Add, () => false); // вне ступени Play (T111f3b2): прежний маршрут
+            var source = new VoiceInput(null, input, journal, routed.Add, () => false, onRecordCard); // вне ступени Play (T111f3b2): прежний маршрут; карточку записи решает делегат (T111f4k3b)
             return (source, commands, routed, journal);
         }
 
@@ -136,6 +146,53 @@ namespace DanceLab.View.Tests
             Assert.Empty(commands); // в отладочном оформлении источники команд не подают (К3)
             Assert.Empty(routed);
             Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "input" && l.What == "voice"));
+            journal.Dispose();
+        }
+
+        /// <summary>(г) T111f4k3b: «старт» на карточке записи — команда Press цели
+        /// Record:Start с источником Voice в единый вход (решает таблица), маршрут
+        /// не зван, в журнале строка ввода voice с текстом фразы.</summary>
+        [Fact]
+        public void Start_OnRecordCard_PressRecordStartVoiceToSink_RouterNotCalled()
+        {
+            var (source, commands, routed, journal) = Setup(UiMode.Game, () => true);
+
+            source.Command(new VoiceCommand("старт", 0.9, 0.0, VoiceAction.Start, null, null));
+
+            var pressed = Assert.Single(commands);
+            Assert.Equal(CommandKind.Press, pressed.Kind);
+            Assert.Equal(Targets.RecordStart, pressed.TargetId);
+            Assert.Equal(FlowSource.Voice, pressed.Source);
+            Assert.Empty(routed); // фразу решает таблица: прежний маршрут окна не зовётся
+            Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "input" && l.What == "voice"));
+            journal.Dispose();
+        }
+
+        /// <summary>(д) T111f4k3b: «старт» вне карточки записи (другой экран до игры) —
+        /// прежний маршрут окна, раковина пуста.</summary>
+        [Fact]
+        public void Start_OnOtherPreGameScreen_RoutedToWindow_SinkEmpty()
+        {
+            var (source, commands, routed, journal) = Setup(UiMode.Game, () => false);
+
+            source.Command(new VoiceCommand("старт", 0.9, 0.0, VoiceAction.Start, null, null));
+
+            Assert.Empty(commands);
+            Assert.Equal(new[] { VoiceAction.Start }, routed.Select(c => c.Action).ToArray());
+            journal.Dispose();
+        }
+
+        /// <summary>(е) T111f4k3b: не «старт» на карточке записи («назад») — прежний
+        /// маршрут окна: карточка записи переводит только «старт».</summary>
+        [Fact]
+        public void Back_OnRecordCard_RoutedToWindow_SinkEmpty()
+        {
+            var (source, commands, routed, journal) = Setup(UiMode.Game, () => true);
+
+            source.Command(new VoiceCommand("назад", 0.9, 0.0, VoiceAction.Back, null, null));
+
+            Assert.Empty(commands);
+            Assert.Equal(new[] { VoiceAction.Back }, routed.Select(c => c.Action).ToArray());
             journal.Dispose();
         }
     }

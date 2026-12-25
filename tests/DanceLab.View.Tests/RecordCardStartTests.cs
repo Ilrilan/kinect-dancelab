@@ -1,9 +1,10 @@
 // RecordCardStartTests.cs — поверхность сущности «старт попытки и предложение показа»
-// (T111f8sl3): StartFromCard, OfferPreview, StartRecord, PreviewOfferWanted переехали из
-// RecordCardFeature.cs слово в слово, поведение не меняется. Фича с подставными поверхностями:
-// запись грузится колбэком (журнал Loaded), окно и чужие фичи — заглушки SplitHost/
-// SplitAttempt/SplitHistory/SplitLogin/SplitView (RecordCardStartTests.Fakes.cs); STA,
-// как в RecordCardFeatureTests.
+// (T111f8sl3): действия строк «Старта» OfferPreview и StartRecord и условие строки
+// PreviewOfferWanted переехали из RecordCardFeature.cs слово в слово, поведение не меняется;
+// путь вне таблицы StartFromCard снят (T111f4k3b): строки зовут два действия, условие
+// строки проверяется отдельно. Фича с подставными поверхностями: запись грузится колбэком
+// (журнал Loaded), окно и чужие фичи — заглушки SplitHost/SplitAttempt/SplitHistory/
+// SplitLogin/SplitView (RecordCardStartTests.Fakes.cs); STA, как в RecordCardFeatureTests.
 
 using System;
 using System.Collections.Generic;
@@ -46,26 +47,33 @@ namespace DanceLab.View.Tests
                 total01: 0.5, errors: 0, coverage01: 0.5, sec: 10, speed: 1.0, done: true);
         }
 
+        /// <summary>Действия строк «Старта» на пустой карточке (T111f4h): запись не грузится,
+        /// ничего не открывается — «окно осталось».</summary>
         [Fact]
-        public void StartFromCard_EmptyCardSeq_DoesNothing()
+        public void RowActions_EmptyCardSeq_DoNothing()
         {
             var state = InSta(rig =>
             {
-                rig.Start.StartFromCard();
-                return (rig.View.Log.ToArray(), rig.Attempt.Log.ToArray(), rig.Loaded.ToArray());
+                rig.Start.OfferPreview(); // действие строки «Старт» под условием предложения
+                rig.Start.StartRecord(); // действие строк «Старта» без условия
+                return (rig.View.Log.ToArray(), rig.Attempt.Log.ToArray(), rig.Loaded.ToArray(),
+                    rig.Login.Log.ToArray());
             });
             Assert.Empty(state.Item1);
             Assert.Empty(state.Item2);
             Assert.Empty(state.Item3);
+            Assert.Empty(state.Item4);
         }
 
+        /// <summary>Строка «Старт» под условием предложения (T111f4k3b): когда предложение
+        /// показа нужно, строка зовёт OfferPreview — экран предложения и запись карточки.</summary>
         [Fact]
-        public void StartFromCard_FirstRun_OpensPreviewOffer_AndLoadsRecord()
+        public void OfferPreview_FirstRun_OpensPreviewOffer_AndLoadsRecord()
         {
             var state = InSta(rig =>
             {
                 rig.Host.CardSeqValue = "mLO5";
-                rig.Start.StartFromCard();
+                rig.Start.OfferPreview();
                 return (rig.View.Log.ToArray(), rig.Attempt.Log.ToArray(), rig.Loaded.ToArray(),
                     rig.Host.PreviewOfferShownSeqValue, rig.Host.OptsValue.Seq);
             });
@@ -77,14 +85,16 @@ namespace DanceLab.View.Tests
             Assert.Equal("mLO5", state.Item5);
         }
 
+        /// <summary>Строка «Старт» без условия (T111f4k3b): когда предложения больше нет,
+        /// строка зовёт StartRecord — попытка из окна.</summary>
         [Fact]
-        public void StartFromCard_OfferAlreadyShown_StartsRecord()
+        public void StartRecord_AfterOfferShown_StartsAttempt()
         {
             var state = InSta(rig =>
             {
                 rig.Host.CardSeqValue = "mLO5";
                 rig.Host.PreviewOfferShownSeqValue = "mLO5";
-                rig.Start.StartFromCard();
+                rig.Start.StartRecord();
                 return (rig.View.Log.ToArray(), rig.Attempt.Log.ToArray(), rig.Login.Log.ToArray());
             });
             Assert.DoesNotContain("Show PreviewOffer", state.Item1);
@@ -92,20 +102,21 @@ namespace DanceLab.View.Tests
             Assert.Contains("ShowPreGame False", state.Item3);
         }
 
+        /// <summary>Условие строки «Старта» (T111f4k3b, отдельно от действий): строка
+        /// попытки с этой записью в истории — предложение не нужно.</summary>
         [Fact]
-        public void StartFromCard_HistoryHasRowWithSeq_StartsRecord()
+        public void PreviewOfferWanted_HistoryHasRowWithSeq_False()
         {
-            var state = InSta(rig =>
+            var wanted = InSta(rig =>
             {
                 rig.Host.CardSeqValue = "mLO5";
                 rig.Host.HistoryValue = new[] { RowWithSeq("mLO5") };
-                rig.Start.StartFromCard();
-                return (rig.View.Log.ToArray(), rig.Attempt.Log.ToArray());
+                return rig.Start.PreviewOfferWanted("mLO5");
             });
-            Assert.DoesNotContain("Show PreviewOffer", state.Item1);
-            Assert.Contains("StartAttempt", state.Item2);
+            Assert.False(wanted);
         }
 
+        /// <summary>OfferPreview ставит носитель на паузу и держит попытку (S106, T109o2).</summary>
         [Fact]
         public void OfferPreview_PausesRunningCarrier_AndHoldsAttempt()
         {
@@ -113,7 +124,7 @@ namespace DanceLab.View.Tests
             {
                 rig.Host.CardSeqValue = "mLO5";
                 rig.Host.MediaOkValue = true;
-                rig.Start.StartFromCard();
+                rig.Start.OfferPreview();
                 return (rig.Attempt.Log.ToArray(), rig.Attempt.PausedState, rig.View.Log.ToArray());
             });
             Assert.Contains("Hold", state.Item1);

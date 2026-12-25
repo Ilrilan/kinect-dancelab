@@ -14,8 +14,10 @@ using DanceLab.Core.Profiles;
 namespace PlayerTrial
 {
     /// <summary>Старт попытки с карточки записи (specs/player/trial-pregame-states.md,
-    /// «Записи и показ (старт попытки)»): «Старт» карточки ветвится предложением показа
-    /// (S106, T109o2), запись грузится до тела действия, попытка выходит из окна.</summary>
+    /// «Записи и показ (старт попытки)»): «Старт» карточки идёт строками таблицы
+    /// (T111f4h): действие Record.OfferPreview под условием предложения показа
+    /// (S106, T109o2) и Record.Start без условия; запись грузится до тела действия,
+    /// попытка выходит из окна.</summary>
     internal sealed class RecordCardStart
     {
         private readonly IRecordCardHost host;
@@ -63,27 +65,6 @@ namespace PlayerTrial
         private bool DuoAttemptOn() => host.DuoAttemptOn();
         private string HistoryPath(string profileId) => History.HistoryPath(profileId);
 
-        /// <summary>Запись карточки для чтения вне загрузки (T111f4h) — тот же член, что
-        /// RecordCardFeature.CardSeq: условие строки «Старта» вычисляется до действия.</summary>
-        internal string CardSeq => cardSeq;
-
-        /// <summary>«Старт» на карточке записи (S66): грузится запись карточки; при первом
-        /// прохождении (S106, T109o2) открывается предложение показа, иначе игровой экран
-        /// с отсчётом попытки. T111f4h: ветвь снята строками таблицы с условиями
-        /// (specs/player/trial-pregame-states.md, «Записи и показ (старт попытки)»), строки
-        /// зовут OfferPreview и StartRecord; метод остался для пути вне таблицы — голосовой
-        /// «старт» карточки (MainWindow.Input.cs, VoiceAction.Start) — и прежних тестов
-        /// фичи: то же решение предикатом предложения.</summary>
-        internal void StartFromCard()
-        {
-            if (PreviewOfferWanted(CardSeq))
-            {
-                OfferPreview();
-                return;
-            }
-
-            StartRecord();
-        }
         /// <summary>Общая часть старта с карточки (T111f4h): запись карточки грузится до
         /// тела действия; пустая карточка — «окно осталось»
         /// (specs/player/trial-pregame-states.md, «Отличия от поведения до таблицы»).

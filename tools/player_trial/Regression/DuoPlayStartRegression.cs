@@ -49,8 +49,9 @@ namespace PlayerTrial
             window.OpenRecord(window.opts.Seq);
             var cardShown = await MainWindow.WaitFor(() => window.preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
             checks.Assert(cardShown, "карточка записи открыта перед попыткой", "screen=" + window.preGame.CurrentScreen);
-            // в игру — теми же шагами, что делает «Старт» карточки (StartFromCard: LoadRecord +
-            // ShowPreGame(false)), но без отсчёта: в демо носитель к «Старту» ещё не открыт,
+            // в игру — теми же шагами, что делает действие Record.Start строки «Старта»
+            // карточки (StartRecord: LoadRecord + ShowPreGame(false)), но без отсчёта: в демо
+            // носитель к «Старту» ещё не открыт,
             // счёт шёл бы во время отсчёта, и «Сначала» в его конце записала бы прерванную
             // попытку; попытка стартует клавишей R, по образцу регрессий music и ui
             window.LoadRecord(window.opts.Seq);

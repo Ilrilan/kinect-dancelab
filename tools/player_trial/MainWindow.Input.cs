@@ -382,7 +382,9 @@ namespace PlayerTrial
         /// («продолжить», «сначала», «старт», «к трекам», «ракурс N», «два/один ракурс»,
         /// «дальше» и «назад» на экране положений) переводит VoiceInput по таблице
         /// PlayCommandOf (T111f3b2). «Нет» ушёл в таблицу как Cancel(Voice) (S155, T155).
-        /// Строку ввода «voice» и проверку режима оформления делает источник (VoiceInput).
+        /// «Старт» на карточке записи ушёл в таблицу как Press цели Record:Start — решает
+        /// VoiceInput (T111f4k3b). Строку ввода «voice» и проверку режима оформления
+        /// делает источник (VoiceInput).
         /// Дальше — прежний OnVoiceCommand без первой строки, без проверки оформления и без
         /// случаев Yes, No и команд ступени Play: всё в том же порядке.</summary>
         internal void LegacyVoiceCommand(VoiceCommand command) // internal: WindowCommandInput (T111f8mw2)
@@ -421,9 +423,8 @@ namespace PlayerTrial
                 case VoiceAction.Profile when records:
                     OpenProfiles();
                     break;
-                case VoiceAction.Start when record:
-                    StartFromCard();
-                    break;
+                // случай VoiceAction.Start на карточке убран (T111f4k3b): «старт» голосом
+                // идёт строкой Press цели Record:Start — переводит VoiceInput, решает таблица
                 case VoiceAction.Back when record:
                     preGame.Show(PreGameScreen.Records); // «назад» голосом ведёт к записям стиля (S145)
                     break;
@@ -453,6 +454,7 @@ namespace PlayerTrial
                 // ветки команд ступени Play убраны (T111f3b2): «продолжить», «сначала», «старт»,
                 // «к трекам», «ракурс N», «два/один ракурс» и листание экрана положений переводит
                 // VoiceInput таблицей PlayCommandOf — путь решает таблица переходов
+                // (голосовой «старт» карточки — так же строкой таблицы, T111f4k3b)
                 case VoiceAction.PageNext when pagedPreGame:
                     preGame.TurnPage(1); // следующая страница листаемого экрана (T110x2, T110y3a)
                     break;

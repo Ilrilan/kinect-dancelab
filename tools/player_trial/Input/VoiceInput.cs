@@ -5,8 +5,10 @@
 // покачивание и кнопка «Нет» шапки. На ступени Play команды паузы и итогов («продолжить»,
 // «сначала», «старт», «к трекам», «ракурс N», «два/один ракурс», «дальше» и «назад» на экране
 // положений) решает таблица PlayCommandOf: переходник подаёт команду в общий вход с источником
-// Voice, куда идти — таблица. Голосовое «назад» и все команды экранов до игры остаются прежним
-// маршрутом окна (legacyRouter) — до решения владельца (заметка под T111f2b2) и до T111f4.
+// Voice, куда идти — таблица. Голосовой «старт» на карточке записи тоже идёт таблицей:
+// команда Press цели Record:Start с источником Voice в единый вход (T111f4k3b). Голосовое
+// «назад» и остальные команды экранов до игры остаются прежним маршрутом окна (legacyRouter)
+// — до решения владельца (заметка под T111f2b2) и до T111f4.
 // Строку ввода «voice» с текстом фразы и действием пишет источник (принцип 3) — тот же текст,
 // что писало окно. В отладочном оформлении команд нет (К3), строка ввода есть. Проверки зовут
 // тот же путь, что событие голоса, открытым методом Command.
@@ -20,8 +22,9 @@ namespace PlayerTrial
 
     /// <summary>Перевод голосовых фраз в команды: Yes → Confirm(Voice), No → Cancel(Voice)
     /// (S155, T155); на ступени Play — команды паузы и итогов по таблице PlayCommandOf
-    /// (T111f3b2), вне её и для неперенесённых команд («назад», экраны до игры) — прежнему
-    /// маршрутизатору окна.</summary>
+    /// (T111f3b2); на карточке записи «старт» — командой Press цели Record:Start
+    /// (T111f4k3b); для неперенесённых команд («назад», остальные экраны до игры) —
+    /// прежнему маршрутизатору окна.</summary>
     internal sealed class VoiceInput : IDisposable
     {
         private readonly VoiceController? voice;
@@ -29,18 +32,23 @@ namespace PlayerTrial
         private readonly SessionJournal? journal;
         private readonly Action<VoiceCommand> legacyRouter;
         private readonly Func<bool> onPlayStage;
+        private readonly Func<bool> onRecordCard;
         private bool disposed;
 
         /// <summary>Контроллер голоса допускает null: безоконные проверки подают команды
         /// прямым вызовом Command; подписка ставится только на реальный контроллер.
         /// onPlayStage — проверка окна «автомат на ступени Play» (T111f3b2): окно передаёт
-        /// () =&gt; stage == Stage.Play.</summary>
-        public VoiceInput(VoiceController? voice, UserInput input, SessionJournal? journal, Action<VoiceCommand> legacyRouter, Func<bool> onPlayStage)
+        /// () =&gt; stage == Stage.Play. onRecordCard — проверка окна «карточка записи»
+        /// (T111f4k3b): окно передаёт () =&gt; stage == Stage.PreGame &amp;&amp;
+        /// preGame.CurrentScreen == PreGameScreen.Record; null — карточки нет (проверки
+        /// источника без окна).</summary>
+        public VoiceInput(VoiceController? voice, UserInput input, SessionJournal? journal, Action<VoiceCommand> legacyRouter, Func<bool> onPlayStage, Func<bool>? onRecordCard = null)
         {
             this.input = input ?? throw new ArgumentNullException(nameof(input));
             this.journal = journal;
             this.legacyRouter = legacyRouter ?? throw new ArgumentNullException(nameof(legacyRouter));
             this.onPlayStage = onPlayStage ?? throw new ArgumentNullException(nameof(onPlayStage));
+            this.onRecordCard = onRecordCard ?? (() => false);
             if (voice != null)
             {
                 this.voice = voice;
@@ -51,7 +59,8 @@ namespace PlayerTrial
         /// <summary>Голосовая команда (событие контроллера и путь проверок): строка ввода,
         /// проверка режима оформления, «да» — Confirm(Voice) и «нет» — Cancel(Voice) в
         /// единый вход (S155), на ступени Play — команда паузы и итогов по таблице
-        /// PlayCommandOf (T111f3b2), остальное — прежний маршрут окна.</summary>
+        /// PlayCommandOf (T111f3b2), на карточке записи «старт» — Press цели Record:Start
+        /// (T111f4k3b), остальное — прежний маршрут окна.</summary>
         public void Command(VoiceCommand command)
         {
             journal?.Input("voice", "«" + command.Text + "»: " + command.Action); // фраза и действие команды (T110ad2, контракт «Ввод»)
@@ -78,7 +87,13 @@ namespace PlayerTrial
                 return;
             }
 
-            legacyRouter(command); // «назад» и команды экранов до игры — прежний маршрут окна до T111f4
+            if (onRecordCard() && command.Action == VoiceAction.Start)
+            {
+                input.Submit(new FlowCommand(CommandKind.Press, Targets.RecordStart, FlowSource.Voice)); // «старт» на карточке — строка Press цели Record:Start, решает таблица (T111f4k3b)
+                return;
+            }
+
+            legacyRouter(command); // «назад» и остальные команды экранов до игры — прежний маршрут окна до T111f4
         }
 
         /// <summary>Таблица голосовых команд ступени Play (T111f3b2, specs/player/trial-play-states.md,
