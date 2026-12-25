@@ -47,6 +47,9 @@ namespace PlayerTrial
             // (RegisterMiscFlowActions) остались, тела действий живут в методах ниже;
             // SettingsHoldStepRequested и SettingsMethodToggled сняты раньше (T111f5d2h):
             // единственные подъёмы были на кнопках «−»/«+» и включателях, те подают команды таблицы
+            // читатель шага экрана (T111f4c): линза берёт страницу настроек из вида —
+            // SettingsPage даёт 1 на странице удержания и 2 на странице способов
+            stepReaders.Register(PreGameScreen.Settings, () => preGame.SettingsPage == 2 ? "Methods" : "Hold");
         }
 
         /// <summary>Тело подписки SettingsRequested (T111f5d2a3).</summary>

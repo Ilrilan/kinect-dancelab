@@ -62,13 +62,9 @@ namespace DanceLab.View.Tests
                 chrome.SetTuning(new TuningSettings(2.0));
                 Assert.Equal("2,0 с", chrome.SettingsHoldValueText);
 
-                // вопроса «да» нет; «нет» ведёт в главное меню (S2)
-                Assert.Null(chrome.HeadAnswer.Yes);
-                var backToMenu = false;
-                chrome.ScreenShown += s => { if (s == PreGameScreen.Menu) { backToMenu = true; } };
-                chrome.HeadAnswer.No!.Invoke();
-                Assert.True(backToMenu, "No — то же, что «‹ Главное»");
-                Assert.Equal(PreGameScreen.Menu, chrome.CurrentScreen);
+                // ответа головой на экране нет (T111f4c): покачивание и «нет» голосом идут
+                // командой Cancel, которую ведёт строка экрана (ShowMenu, меню)
+                Assert.False(chrome.HasHeadAnswer);
             });
         }
 

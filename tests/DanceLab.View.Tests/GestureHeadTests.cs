@@ -221,14 +221,10 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.SceneParams);
                 Assert.False(chrome.HasHeadAnswer);
 
-                // «Настройки» (specs/player/trial-settings.md, S2, T110ae3): вопроса «да» нет,
-                // «нет» ведёт в главное меню
-                var settingsBack = false;
-                chrome.ScreenShown += s => { if (s == PreGameScreen.Menu) { settingsBack = true; } };
+                // «Настройки» (T111f4c): ответа головой нет; покачивание и «нет» голосом
+                // идут командой Cancel, которую ведёт строка экрана (ShowMenu, меню)
                 chrome.Show(PreGameScreen.Settings);
-                Assert.Null(chrome.HeadAnswer.Yes);
-                chrome.HeadAnswer.No!.Invoke();
-                Assert.True(settingsBack, "No — то же, что «‹ Главное»");
+                Assert.False(chrome.HasHeadAnswer);
 
                 // полная настройка по шагам (S121)
                 var next = false;

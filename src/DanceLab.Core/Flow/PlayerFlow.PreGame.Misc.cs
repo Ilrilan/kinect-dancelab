@@ -43,15 +43,17 @@ namespace DanceLab.Core.Flow
             AddRow(S(PreGameScreen.Tutorial),
                 BridgeCell(Targets.TutorialSkip, PreGameScreen.Tutorial, Targets.TutorialSkip));
 
-            // Экран настроек: «‹» и «›» перестраивают страницу внутри вида без Show
-            // (PreGameChrome.Settings.cs:148-158, BandItem 179 и 188); «−»/«+» шага удержания
-            // и включатель способа показа не делают (ApplyTuning, ApplyMethodToggle) —
-            // все четыре строки мосты (тот же экран).
-            AddRow(S(PreGameScreen.Settings),
-                PressCell(Targets.SettingsHoldPage, S(PreGameScreen.Settings), Targets.SettingsHoldPage),
-                PressCell(Targets.SettingsMethodsPage, S(PreGameScreen.Settings), Targets.SettingsMethodsPage),
-                PressCell(Targets.SettingsHoldStepPrefix, S(PreGameScreen.Settings), Targets.SettingsHoldStepPrefix),
-                PressCell(Targets.SettingsMethodTogglePrefix, S(PreGameScreen.Settings), Targets.SettingsMethodTogglePrefix));
+            // Экран настроек (T111f4c, specs/player/trial-pregame-states.md, «Настройки, ряд
+            // ракурса»): кнопки страниц и кнопки страниц ведут именованными шагами (строки
+            // шагов ниже). Строки Cancel и Back экрана (PlayerFlow.Screens.cs:49-51, ShowMenu
+            // и HeaderBack) остаются в строке экрана и на обоих шагах: их копирует в шаг
+            // сборщик (ExpandStepRows, PlayerFlow.PreGameSteps.cs).
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Settings, "Hold"),
+                PressCell(Targets.SettingsMethodsPage, PreGameSteps.State(PreGameScreen.Settings, "Methods"), Targets.SettingsMethodsPage),
+                PressCell(Targets.SettingsHoldStepPrefix, PreGameSteps.State(PreGameScreen.Settings, "Hold"), Targets.SettingsHoldStepPrefix));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Settings, "Methods"),
+                PressCell(Targets.SettingsHoldPage, PreGameSteps.State(PreGameScreen.Settings, "Hold"), Targets.SettingsHoldPage),
+                PressCell(Targets.SettingsMethodTogglePrefix, PreGameSteps.State(PreGameScreen.Settings, "Methods"), Targets.SettingsMethodTogglePrefix));
 
             return rows;
         }

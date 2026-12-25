@@ -34,8 +34,9 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(1) На настоящей таблице каждый шаг каждого экрана: все ключи строки
-        /// экрана есть в строке шага; сегодня семейства шаги не объявляют, поэтому строка
-        /// шага — точная копия (те же число и действия клеток).</summary>
+        /// экрана есть в строке шага; строка шага может нести и свои клетки: семейства
+        /// объявляют шаги (первой — Settings, T111f4c), объявленная клетка заменяет клетку
+        /// экрана только на этом шаге (замена — тест 2).</summary>
         [Fact]
         public void RealTable_EveryStepRow_ContainsScreenRowKeys()
         {
@@ -46,11 +47,9 @@ namespace DanceLab.Core.Tests
                 foreach (var step in pair.Value)
                 {
                     var stepRow = PlayerFlow.Table[PreGameSteps.State(pair.Key, step)];
-                    Assert.Equal(screenRow.Count, stepRow.Count);
                     foreach (var key in screenRow.Keys)
                     {
                         Assert.True(stepRow.ContainsKey(key), screen.Name + "." + step + ": нет ключа " + key);
-                        Assert.Equal(screenRow[key], stepRow[key]);
                     }
                 }
             }

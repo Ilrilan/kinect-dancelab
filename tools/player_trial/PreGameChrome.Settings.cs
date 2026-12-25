@@ -6,7 +6,6 @@
 // таблицы (T111f5d2h: шаги удержания, страницы, включатели), ошибка «нельзя выключить всё» вместо
 // сообщения о сохранении (ShowSettingsError), сбрасывается при следующем нажатии.
 
-using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -139,17 +138,11 @@ namespace PlayerTrial
 
         /// <summary>Страница экрана настроек: 0 — удержание с «−»/«+» и «›», 1 — способы с «‹».
         /// Перестройка при нажатиях сбрасывает ошибку предыдущего нажатия (S156: ошибка — до
-        /// следующего нажатия).</summary>
+        /// следующего нажатия). Ответа головой на экране нет (T111f4c): покачивание и «нет»
+        /// голосом идут командой Cancel, которую ведёт строка Cancel экрана (ShowMenu,
+        /// меню; Show ставит (null, null)).</summary>
         private void RebuildSettingsPage()
         {
-            // кивка без выбранного элемента на этом экране нет; «нет» головой (покачивание)
-            // ведёт в главное меню (specs/player/trial-settings.md, S2, T110ae3)
-            void GoToMenu()
-            {
-                Show(PreGameScreen.Menu);
-            }
-
-            HeadAnswer = (null, (Action)GoToMenu);
             contentPanel.Children.Clear();
             settingsMethodButtons.Clear();
             settingsErrorText = string.Empty; // ошибка живёт до следующего нажатия (S156)

@@ -53,11 +53,15 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Targets.TutorialSkip, edge.Action);
         }
 
-        /// <summary>(3) Экран настроек: «‹», «›», шаг удержания и включатель способа — мосты
-        /// (тот же экран); у строителей ключ строки и имя действия — приставка с двоеточием.</summary>
+        /// <summary>(3) Экран настроек: клеток страниц Press на строке экрана больше нет —
+        /// они ушли на шаги Hold и Methods (T111f4c, строки шагов проверяет
+        /// PlayerFlowPreGameSettingsStepRowsTests).</summary>
         [Fact]
-        public void SettingsButtons_AreBridgesOnSettingsScreen()
+        public void SettingsPageCells_MovedToStepRows()
         {
+            Assert.True(
+                PlayerFlow.Table.TryGetValue(Screen(PreGameScreen.Settings), out var row),
+                "На экране нет строки таблицы: " + Screen(PreGameScreen.Settings).Name);
             foreach (var target in new[]
                      {
                          Targets.SettingsHoldPage,
@@ -66,9 +70,7 @@ namespace DanceLab.Core.Tests
                          Targets.SettingsMethodTogglePrefix,
                      })
             {
-                var edge = SingleEdge(Screen(PreGameScreen.Settings), target);
-                Assert.Equal(Screen(PreGameScreen.Settings), edge.To);
-                Assert.Equal(target, edge.Action);
+                Assert.False(row.ContainsKey(new FlowKey(CommandKind.Press, target)), "Клетка на экране: " + target);
             }
         }
 
