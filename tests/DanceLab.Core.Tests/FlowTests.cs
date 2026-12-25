@@ -47,17 +47,18 @@ namespace DanceLab.Core.Tests
 
         /// <summary>Пошаговые столбцы вместо столбца экрана (T111f4d, часть a): на шагах
         /// настройки сцены Confirm и Cancel объявлены строками шагов, на остальных шагах
-        /// экрана действует столбец экрана. Ключ — (экран, шаг).</summary>
+        /// экрана действует столбец экрана. Часть b1: часы подают Elapsed, строки часов
+        /// объявлены на Place, Points и Done. Ключ — (экран, шаг).</summary>
         private static readonly IReadOnlyDictionary<(PreGameScreen, string), CommandKind[]> AllowedStepColumns =
             new Dictionary<(PreGameScreen, string), CommandKind[]>
         {
             [(PreGameScreen.SceneSetup, "Diagonal")] = new[] { CommandKind.Confirm, CommandKind.Back },
             [(PreGameScreen.SceneSetup, "Ready")] = new[] { CommandKind.Confirm, CommandKind.Back },
-            [(PreGameScreen.SceneSetup, "Place")] = new[] { CommandKind.Back },
-            [(PreGameScreen.SceneSetup, "Points")] = new[] { CommandKind.Back },
+            [(PreGameScreen.SceneSetup, "Place")] = new[] { CommandKind.Back, CommandKind.Elapsed },
+            [(PreGameScreen.SceneSetup, "Points")] = new[] { CommandKind.Back, CommandKind.Elapsed },
             [(PreGameScreen.SceneSetup, "Retry")] = new[] { CommandKind.Confirm, CommandKind.Back },
             [(PreGameScreen.SceneSetup, "AccuracyLow")] = new[] { CommandKind.Confirm, CommandKind.Cancel, CommandKind.Back },
-            [(PreGameScreen.SceneSetup, "Done")] = new[] { CommandKind.Confirm, CommandKind.Back },
+            [(PreGameScreen.SceneSetup, "Done")] = new[] { CommandKind.Confirm, CommandKind.Back, CommandKind.Elapsed },
         };
 
         /// <summary>Мосты по брифам T111f2b1 и T111f2c1: имя действия начинается с Legacy,

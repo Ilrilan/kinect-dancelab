@@ -5,6 +5,7 @@
 // AccuracyLowNodAllowed; строка экрана SceneSetup без Confirm, Cancel и кнопок шагов;
 // клетки SceneSetup.Requested целятся в шаг Diagonal. Проверка по собранной таблице
 // PlayerFlow.Table: на шагах лежит копия строки экрана (Back), поверх — клетки шагов.
+// Строки Elapsed (часть b1, часы настройки) — в PlayerFlowPreGameSceneSetupEventRowsTests.cs.
 
 using System;
 using DanceLab.Core.Flow;
@@ -116,17 +117,19 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(6) На шагах Place и Points в этой части строк своей нет: на обоих
-        /// лежит только копия строки экрана (Back и общий Profile.Open).</summary>
+        /// <summary>(6) На шагах Place и Points копия строки экрана на месте (Back и
+        /// общий Profile.Open) рядом со строками шагов; строка Elapsed шагов — в
+        /// PlayerFlowPreGameSceneSetupEventRowsTests (часть b1).</summary>
         [Fact]
-        public void PlaceAndPoints_OnlyScreenRowCopy()
+        public void PlaceAndPoints_KeepScreenRowCopy()
         {
             foreach (var step in new[] { "Place", "Points" })
             {
                 var row = PlayerFlow.Table[Step(step)];
-                Assert.Equal(2, row.Count);
+                Assert.Equal(3, row.Count);
                 Assert.True(row.ContainsKey(new FlowKey(CommandKind.Back, null)));
                 Assert.True(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.ProfileOpen)));
+                Assert.True(row.ContainsKey(new FlowKey(CommandKind.Elapsed, null)));
             }
         }
 

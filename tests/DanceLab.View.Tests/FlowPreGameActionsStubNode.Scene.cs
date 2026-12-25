@@ -32,5 +32,13 @@ namespace DanceLab.View.Tests
             Note("SceneSetupAccuracyLowNodAllowed");
             return true;
         }
+
+        public void BeginSceneSetupPoints() => Note("BeginSceneSetupPoints"); // T111f4d (часть b1): действие строки Elapsed шага Place
+        public void StartSecondRound() => Note("StartSecondRound"); // T111f4d (часть b1): действие строки Elapsed шага Points
+        public bool SceneSetupPauseOver() // T111f4d (часть b1): условие строки Elapsed шага Points
+        {
+            Note("SceneSetupPauseOver");
+            return false;
+        }
     }
 }

@@ -12,5 +12,9 @@ namespace DanceLab.Core.Flow
         /// <summary>Confirm на шаге AccuracyLow настройки сцены: источник не жест (голосовое
         /// «да» задержки не имеет), либо задержка кивка истекла (AccuracyLowNodDelaySec).</summary>
         public const string AccuracyLowNodAllowed = "AccuracyLowNodAllowed";
+
+        /// <summary>Elapsed на шаге Points настройки сцены (T111f4d): пауза круга назначена
+        /// и часы настройки дошли до её конца.</summary>
+        public const string SceneSetupPauseOver = "SceneSetupPauseOver";
     }
 }

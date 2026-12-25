@@ -5,8 +5,9 @@
 // объявлены StepCell/AddStepRow (PreGameSteps.State(SceneSetup, шаг)), клетки кнопок,
 // видимых на одном шаге, ушли из строки экрана SceneSetup на свои шаги; клетки
 // SceneSetup.Requested целятся в шаг Diagonal (настройка открывается с него).
-// На Diagonal, Ready, Retry и Done команды Cancel строки не имеют; на Place и Points
-// строк в этой части нет: таймеры и решатель меняют шаг внутри фичи, как сегодня.
+// На Diagonal, Ready, Retry и Done команды Cancel строки не имеют. Часть b1: часы
+// настройки подают Elapsed (выдержка места, конец паузы круга, автоуход итога), шаг
+// экрана меняет действие строки; решатель меняет шаг внутри фичи, как сегодня (b2).
 
 namespace DanceLab.Core.Flow
 {
@@ -14,8 +15,8 @@ namespace DanceLab.Core.Flow
 
     /// <summary>Часть таблицы: строки Press семейства Scene (сцена) в виде
     /// «экран или шаг → (ключ строки → варианты строк)»: Menu 3 клетки, SceneCheck 2,
-    /// SceneParams 8, строки шагов SceneSetup 13 вариантов на пяти шагах; целей
-    /// по именам 17 (SceneSetup.Requested на трёх экранах, остальные без повторов).</summary>
+    /// SceneParams 8, строки шагов SceneSetup 16 вариантов на семи шагах; целей
+    /// по именам 18 (SceneSetup.Requested на трёх экранах, остальные без повторов).</summary>
     public static partial class PlayerFlow
     {
         /// <summary>Строки Press семейства Scene: кнопки проверки сцены, параметров,
@@ -43,6 +44,8 @@ namespace DanceLab.Core.Flow
             // Строки шагов настройки сцены (T111f4d, «Настройка сцены»): Confirm заменяет
             // клетку экрана на своём шаге, Press-клетки кнопок полосы объявлены на своих
             // шагах; у Confirm на AccuracyLow один вариант с условием AccuracyLowNodAllowed.
+            // Часть b1: клетки Elapsed часов — выдержка места, конец паузы круга и автоуход
+            // итога ведутся строками, часы пишут данные и подают событие.
             AddStepRow(rows, SceneSetupStep("Diagonal"),
                 StepCell(CommandKind.Confirm, null, (null, SceneSetupStep("Ready"), Targets.SceneSetupNext)),
                 StepCell(CommandKind.Press, Targets.SceneSetupNext, (null, SceneSetupStep("Ready"), Targets.SceneSetupNext)),
@@ -50,6 +53,10 @@ namespace DanceLab.Core.Flow
             AddStepRow(rows, SceneSetupStep("Ready"),
                 StepCell(CommandKind.Confirm, null, (null, SceneSetupStep("Points"), Targets.SceneSetupPoints)),
                 StepCell(CommandKind.Press, Targets.SceneSetupReady, (null, SceneSetupStep("Points"), Targets.SceneSetupPoints)));
+            AddStepRow(rows, SceneSetupStep("Place"),
+                StepCell(CommandKind.Elapsed, null, (null, SceneSetupStep("Points"), Targets.SceneSetupPoints)));
+            AddStepRow(rows, SceneSetupStep("Points"),
+                StepCell(CommandKind.Elapsed, null, (PreGameGuards.SceneSetupPauseOver, SceneSetupStep("Place"), Targets.SceneSetupSecondRound)));
             AddStepRow(rows, SceneSetupStep("Retry"),
                 StepCell(CommandKind.Confirm, null, (null, SceneSetupStep("Points"), Targets.SceneSetupPoints)),
                 StepCell(CommandKind.Press, Targets.SceneSetupRetry, (null, SceneSetupStep("Points"), Targets.SceneSetupPoints)));
@@ -60,7 +67,8 @@ namespace DanceLab.Core.Flow
                 StepCell(CommandKind.Press, Targets.SceneSetupKeep, (null, SceneSetupStep("Done"), Targets.SceneSetupKeep)));
             AddStepRow(rows, SceneSetupStep("Done"),
                 StepCell(CommandKind.Confirm, null, (null, S(PreGameScreen.Menu), Targets.SceneSetupFinish)),
-                StepCell(CommandKind.Press, Targets.SceneSetupFinish, (null, S(PreGameScreen.Menu), Targets.SceneSetupFinish)));
+                StepCell(CommandKind.Press, Targets.SceneSetupFinish, (null, S(PreGameScreen.Menu), Targets.SceneSetupFinish)),
+                StepCell(CommandKind.Elapsed, null, (null, S(PreGameScreen.Menu), Targets.SceneSetupFinish)));
             return rows;
         }
 

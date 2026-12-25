@@ -33,6 +33,7 @@ namespace PlayerTrial
         private readonly SessionJournal? journal;
         private readonly SceneSetupShowAccept sceneSetupAccept; // поле окна: инициализатор зовёт константы окна (T110ae2)
         private readonly ISceneCheckActions sceneCheck;         // фича быстрой проверки: запись сцены (T111f5b-SceneCheck)
+        private readonly IPreGameFlow flow;                     // раковина событий до игры: часы подают Elapsed (T111f4d, часть b1)
         // === Поля области, переехавшие из MainWindow.cs: их читают и пишут только методы этой области. ===
 
         /// <summary>Часы быстрой проверки (S114, T110s3): ведут кадры трекера руки и удержания
@@ -58,13 +59,14 @@ namespace PlayerTrial
         private double sceneSetupAcceptedUntil = -1.0;
 
         internal SceneSetupFeature(ISceneSetupHost host, ISceneSetupView preGame, SessionJournal? journal,
-            SceneSetupShowAccept sceneSetupAccept, ISceneCheckActions sceneCheck)
+            SceneSetupShowAccept sceneSetupAccept, ISceneCheckActions sceneCheck, IPreGameFlow flow)
         {
             this.host = host;
             this.preGame = preGame;
             this.journal = journal;
             this.sceneSetupAccept = sceneSetupAccept;
             this.sceneCheck = sceneCheck;
+            this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): метод
@@ -297,7 +299,7 @@ namespace PlayerTrial
                     + ", " + SceneSetupPlaceName(sceneSetupPlace)
                     + ", игрок в зоне, смещение "
                     + offset!.Value.ToString("0.00", CultureInfo.InvariantCulture) + " м"); // зона выдержана (T110af3b, контракт «Явные причины»)
-                BeginSceneSetupPoints();
+                flow.Emit(CommandKind.Elapsed, null); // выдержка места истекла: шаг ведёт действие строки (T111f4d, часть b1)
             }
         }
 
@@ -512,7 +514,7 @@ namespace PlayerTrial
             if (sceneSetupStage == SceneSetupStage.Done && sceneSetupClock >= sceneSetupDoneUntil)
             {
                 journal?.Reason("часы: итог настройки"); // автоуход итога не от ввода (T110ad4)
-                FinishSceneSetup(); // итог простоял SceneSetupDoneSec — меню открывается само (S126, T110ac)
+                flow.Emit(CommandKind.Elapsed, null); // итог простоял SceneSetupDoneSec: шаг ведёт действие строки (T111f4d, часть b1)
                 return;
             }
 
@@ -530,18 +532,41 @@ namespace PlayerTrial
             if (sceneSetupPauseUntil > 0.0)
             {
                 // «Поправка внесена…» держится SceneSetupPauseSec на часах настройки, затем
-                // второй круг с шага места центра (S113, T110af3b)
-                if (sceneSetupClock >= sceneSetupPauseUntil)
+                // второй круг с шага места центра (S113, T110af3b); пока пауза идёт, тик
+                // ничего не подаёт, конец паузы подаёт Elapsed — шаг ведёт действие строки
+                // (T111f4d, часть b1)
+                if (SceneSetupPauseOver())
                 {
-                    sceneSetupPauseUntil = -1.0;
-                    sceneSetupRound++;
-                    BeginSceneSetupPlace(SceneSetupPlace.Center);
+                    flow.Emit(CommandKind.Elapsed, null);
                 }
 
                 return;
             }
 
             StepSceneSetupPoints();
+        }
+
+        /// <summary>Пауза круга назначена и часы настройки дошли до её конца (T111f4d,
+        /// часть b1): условие строки Elapsed шага Points и предикат действия
+        /// SceneSetup.SecondRound читают одни данные.</summary>
+        internal bool SceneSetupPauseOver()
+        {
+            return sceneSetupPauseUntil > 0.0 && sceneSetupClock >= sceneSetupPauseUntil;
+        }
+
+        /// <summary>Действие строки Elapsed шага Points, цель Place второго круга (T111f4d,
+        /// часть b1): событие подаётся каждым тиком, пока действие не отработало, поэтому
+        /// проверка конца паузы повторяется.</summary>
+        internal void StartSecondRound()
+        {
+            if (!SceneSetupPauseOver())
+            {
+                return;
+            }
+
+            sceneSetupPauseUntil = -1.0;
+            sceneSetupRound++;
+            BeginSceneSetupPlace(SceneSetupPlace.Center);
         }
 
         /// <summary>

@@ -37,6 +37,7 @@ namespace DanceLab.View.Tests
         private readonly RecordingHost host = new RecordingHost();
         private readonly CheckActionsStub sceneCheck = new CheckActionsStub();
         private readonly SceneSetupFeature feature;
+        private readonly RecordingPreGameFlow preGameFlow = new RecordingPreGameFlow();
 
         public SceneSetupFeatureTests()
         {
@@ -45,7 +46,8 @@ namespace DanceLab.View.Tests
             feature = new SceneSetupFeature(
                 host, view, null,
                 new SceneSetupShowAccept(TuningSettings.DefaultHoldSec, 3.0),
-                sceneCheck);
+                sceneCheck,
+                preGameFlow);
         }
 
         private static ScreenAim Aim(double u = 0.5, double v = 0.5)
@@ -371,7 +373,9 @@ namespace DanceLab.View.Tests
             Assert.Equal(0.0, host.SceneSetupClock);
         }
 
-        /// <summary>Пауза «Поправка внесена…» кончилась: второй круг начинается шагом места центра (S113, T110af3b).</summary>
+        /// <summary>Пауза «Поправка внесена…» кончилась: тик подаёт Elapsed и оставляет шаг
+        /// прежним; действие строки (StartSecondRound) ведёт на место центра второго круга
+        /// (S113, T110af3b).</summary>
         [Fact]
         public void StepSceneSetup_PauseEndsIntoSecondRoundPlaceCenter()
         {
@@ -383,6 +387,15 @@ namespace DanceLab.View.Tests
 
             feature.StepSceneSetup(1.5);
 
+            Assert.Single(preGameFlow.Events);
+            Assert.Equal(CommandKind.Elapsed, preGameFlow.Events[0].Kind);
+            Assert.Null(preGameFlow.Events[0].TargetId);
+            Assert.Equal(1.0, host.SceneSetupPauseUntil); // шаг прежний: движение делает действие строки
+            Assert.Equal(1, host.SceneSetupRound);
+            Assert.Equal(SceneSetupStage.Points, host.SceneSetupStage);
+
+            feature.StartSecondRound(); // действие строки Elapsed шага Points, как зовёт его таблица
+
             Assert.Equal(-1.0, host.SceneSetupPauseUntil);
             Assert.Equal(2, host.SceneSetupRound);
             Assert.Equal(SceneSetupStage.Place, host.SceneSetupStage);
@@ -392,7 +405,8 @@ namespace DanceLab.View.Tests
             Assert.Equal(new[] { ("Вернитесь в центр", "Осталось 35 см") }, view.SceneSetupPlaceHintCalls);
         }
 
-        /// <summary>Итог простоял свой срок: настройка закрывается, главное меню открывается само (S126, T110ac).</summary>
+        /// <summary>Итог простоял свой срок: тик подаёт Elapsed и не закрывает настройку;
+        /// действие строки (FinishSceneSetup) закрывает её и открывает меню (S126, T110ac).</summary>
         [Fact]
         public void StepSceneSetup_DoneStandsSceneSetupDoneSecThenMenuSelf()
         {
@@ -405,6 +419,12 @@ namespace DanceLab.View.Tests
             view.ShowCalls.Clear();
 
             feature.StepSceneSetup(0.1);
+
+            Assert.Single(preGameFlow.Events);
+            Assert.Equal(CommandKind.Elapsed, preGameFlow.Events[0].Kind);
+            Assert.True(host.SceneSetupActive); // шаг прежний: закрывает действие строки
+
+            feature.FinishSceneSetup(); // действие строки Elapsed шага Done, как зовёт его таблица
 
             Assert.False(host.SceneSetupActive);
             Assert.Equal(new[] { PreGameScreen.Menu }, view.ShowCalls);

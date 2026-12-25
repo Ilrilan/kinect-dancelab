@@ -70,6 +70,10 @@ namespace DanceLab.Core.Flow
         /// <summary>«Готов» шага итога настройки.</summary>
         public const string SceneSetupFinish = "SceneSetup.Finish";
 
+        /// <summary>Действие строки Elapsed шага Points: конец паузы круга, место второго
+        /// круга (T111f4d).</summary>
+        public const string SceneSetupSecondRound = "SceneSetup.SecondRound";
+
         /// <summary>Ключ строки таблицы для ступени диагонали настройки:
         /// SceneSetup.DiagonalStep:&lt;ступень&gt;.</summary>
         public const string SceneSetupDiagonalStepPrefix = "SceneSetup.DiagonalStep:";

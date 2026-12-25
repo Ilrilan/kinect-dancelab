@@ -57,6 +57,18 @@ namespace PlayerTrial
         /// <summary>Условие AccuracyLowNodAllowed строки Confirm шага AccuracyLow (T111f4d):
         /// задержка кивка истекла; зовёт метод фичи с тем же именем.</summary>
         bool SceneSetupAccuracyLowNodAllowed();
+
+        /// <summary>Условие SceneSetupPauseOver строки Elapsed шага Points (T111f4d, часть b1):
+        /// пауза круга назначена и часы настройки дошли до её конца.</summary>
+        bool SceneSetupPauseOver();
+
+        /// <summary>Действие SceneSetup.SecondRound строки Elapsed шага Points (T111f4d,
+        /// часть b1): конец паузы круга, место второго круга.</summary>
+        void StartSecondRound();
+
+        /// <summary>Действие SceneSetup.Points строки Elapsed шага Place (T111f4d, часть b1):
+        /// выдержка места истекла, показы этого места начинаются.</summary>
+        void BeginSceneSetupPoints();
     }
 
     internal sealed partial class MainWindow : ISceneFlowNode
@@ -103,14 +115,16 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Условия строк семейства Scene до игры (T111f4d, часть a): условие
+        /// <summary>Условия строк семейства Scene до игры (T111f4d, часть a и часть b1):
         /// AccuracyLowNodAllowed строки Confirm шага AccuracyLow: источник не жест
         /// (голосовое «да» задержки не имеет, как сегодня), либо задержка кивка истекла
-        /// (SceneSetupFeature.SceneSetupAccuracyLowNodAllowed).</summary>
+        /// (SceneSetupFeature.SceneSetupAccuracyLowNodAllowed); SceneSetupPauseOver строки
+        /// Elapsed шага Points: конец паузы круга.</summary>
         internal static void RegisterSceneFlowGuards(FlowGuards guards, ISceneFlowNode node)
         {
             guards.Register(PreGameGuards.AccuracyLowNodAllowed, step =>
                 step.Command.Source != FlowSource.Gesture || node.SceneSetupAccuracyLowNodAllowed());
+            guards.Register(PreGameGuards.SceneSetupPauseOver, step => node.SceneSetupPauseOver()); // часть b1
         }
 
         /// <summary>Регистрации действий строк Press целей до игры семейства Scene
@@ -133,15 +147,18 @@ namespace PlayerTrial
 
             // Действия строк шагов настройки (T111f4d, часть a): цель показа берётся из
             // step.To.Step, прежний шаг из step.From.Step; состояние автомата тела не читают.
-            // В этой части таймеры и решатель меняют шаг внутри фичи, как сегодня, поэтому
-            // тела зовут существующие методы фичи, их внутренние проверки шага совпадают
-            // с условием строки.
+            // Часть b1: часы настройки подают Elapsed, шаг экрана ведёт действие строки;
+            // решатель меняет шаг внутри фичи, как сегодня (его строки — часть b2).
             actions.Register(Targets.SceneSetupNext, step => node.GoSceneSetupNext()); // шаг Diagonal: кивок и «Дальше ›» ведут на Ready
             actions.Register(Targets.SceneSetupPoints, step =>
             {
                 if (step.From.Step == "Ready")
                 {
                     node.GoSceneSetupReady(); // прежний шаг Ready: «Готов» начинает показы
+                }
+                else if (step.From.Step == "Place")
+                {
+                    node.BeginSceneSetupPoints(); // прежний шаг Place: выдержка места истекла, показы начинаются (T111f4d, часть b1)
                 }
                 else
                 {
@@ -151,6 +168,7 @@ namespace PlayerTrial
             actions.Register(Targets.SceneSetupRestart, step => node.RestartSceneSetup()); // шаг AccuracyLow: «Повторить настройку» ведёт на Ready
             actions.Register(Targets.SceneSetupKeep, step => node.KeepSceneSetupAsIs()); // шаг AccuracyLow: «Сохранить как есть» ведёт на Done
             actions.Register(Targets.SceneSetupFinish, step => node.FinishSceneSetupAtDone()); // шаг Done: «Готов» ведёт в меню, Show(Menu) под условием (SceneSetupFeature.cs:646-649)
+            actions.Register(Targets.SceneSetupSecondRound, step => node.StartSecondRound()); // шаг Points: конец паузы круга, место второго круга (T111f4d, часть b1)
             actions.Register(Targets.SceneSetupDiagonalStepPrefix, step => node.SelectSceneSetupDiagonal(Targets.AfterColon(step)));
         }
 
@@ -198,5 +216,8 @@ namespace PlayerTrial
         }
 
         bool ISceneFlowNode.SceneSetupAccuracyLowNodAllowed() => SceneSetupAccuracyLowNodAllowed(); // метод фичи с тем же именем (T111f4d)
+        bool ISceneFlowNode.SceneSetupPauseOver() => sceneSetupFeature.SceneSetupPauseOver(); // конец паузы круга (T111f4d, часть b1)
+        void ISceneFlowNode.StartSecondRound() => sceneSetupFeature.StartSecondRound(); // второй круг с места центра (T111f4d, часть b1)
+        void ISceneFlowNode.BeginSceneSetupPoints() => sceneSetupFeature.BeginSceneSetupPoints(); // показы места начинаются (T111f4d, часть b1)
     }
 }

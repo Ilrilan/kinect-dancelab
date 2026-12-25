@@ -101,7 +101,8 @@ namespace DanceLab.Core.Tests
 
         /// <summary>(3) Клетки по экранам и шагам: Menu 3, SceneCheck 2, SceneParams 8,
         /// строки экрана SceneSetup у семейства нет (T111f4d: кнопки шагов объявлены на
-        /// шагах), строки шагов: Diagonal 3, Ready 2, Retry 2, AccuracyLow 4, Done 2;
+        /// шагах), строки шагов: Diagonal 3, Place 1, Points 1 (строки часов Elapsed,
+        /// T111f4d, часть b1), Ready 2, Retry 2, AccuracyLow 4, Done 3;
         /// всего Press-клеток 20.</summary>
         [Fact]
         public void SceneRows_CellCounts_PerScreen()
@@ -113,10 +114,12 @@ namespace DanceLab.Core.Tests
             Assert.Equal(8, rows[SceneParams].Count);
             Assert.False(rows.ContainsKey(SceneSetup));
             Assert.Equal(3, rows[SetupStep("Diagonal")].Count);
+            Assert.Single(rows[SetupStep("Place")]); // строка часов Elapsed (T111f4d, часть b1)
+            Assert.Single(rows[SetupStep("Points")]);
             Assert.Equal(2, rows[SetupStep("Ready")].Count);
             Assert.Equal(2, rows[SetupStep("Retry")].Count);
             Assert.Equal(4, rows[SetupStep("AccuracyLow")].Count);
-            Assert.Equal(2, rows[SetupStep("Done")].Count);
+            Assert.Equal(3, rows[SetupStep("Done")].Count);
             Assert.Equal(20, ExpectedCells().Length);
         }
 
