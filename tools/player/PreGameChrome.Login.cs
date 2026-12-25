@@ -206,11 +206,9 @@ namespace DanceLab.Player
         /// <summary>Ряд строки места входа вдвоём: строка с переносом по словам и «Войти одному»
         /// в одном ряду (duel, раздел 4, T107c, T107c2); кнопка прячется до конца счёта.</summary>
         private void BuildDuoSideRow(StackPanel row, TextBlock line, Button solo) => DuoLoginStateView.BuildDuoSideRow(row, line, solo);
-        /// <summary>Кнопка с командой таблицы и промежутком 12, как в ряду кнопок входа
-        /// (T107c2; T111f5d2e): ряд мест вдвоём и ряд входа; мышь и жест ведёт таблица,
-        /// своего обработчика нет.</summary>
-        internal Button MakeCommandButton(string text, double width, bool primary, string target) // internal: DuoLoginStateView (T111f8lg1)
-            => loginBlockUpdater.MakeCommandButton(text, width, primary, target);
+        // T111f7c (находка 6, по одному определению фабрик кнопок): пересылка MakeCommandButton
+        // снята; определение одно в LoginBlockUpdater.MakeCommandButton, читатель DuoLoginStateView
+        // зовёт его через chrome.loginBlockUpdater.
         /// <summary>Полоса прогресса места входа вдвоём — как полоса одиночного входа (T107c).</summary>
         private Border MakeDuoBar() => DuoLoginStateView.MakeDuoBar();
         /// <summary>Обновляет блок состояния входа (S63, T72a): заголовок, пояснение, цифру счёта,

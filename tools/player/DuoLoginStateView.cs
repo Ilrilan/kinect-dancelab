@@ -217,13 +217,13 @@ namespace DanceLab.Player
                 : new Thickness(0, 8, 0, 0);
             if (buttons == PreGameChrome.DuoSlotButtons.Confirm)
             {
-                row.Children.Add(chrome.MakeCommandButton("Это я", 180, true, Targets.DuoSlotAccept(side.ToString())));
-                row.Children.Add(chrome.MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
+                row.Children.Add(chrome.loginBlockUpdater.MakeCommandButton("Это я", 180, true, Targets.DuoSlotAccept(side.ToString())));
+                row.Children.Add(chrome.loginBlockUpdater.MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
             }
             else if (buttons == PreGameChrome.DuoSlotButtons.Choose)
             {
-                row.Children.Add(chrome.MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
-                row.Children.Add(chrome.MakeCommandButton("Новый профиль", 200, false, Targets.DuoSlotNewProfile(side.ToString())));
+                row.Children.Add(chrome.loginBlockUpdater.MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
+                row.Children.Add(chrome.loginBlockUpdater.MakeCommandButton("Новый профиль", 200, false, Targets.DuoSlotNewProfile(side.ToString())));
             }
         }
         /// <summary>Полоса прогресса места входа вдвоём — как полоса одиночного входа (T107c).</summary>
