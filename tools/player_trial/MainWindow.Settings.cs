@@ -30,7 +30,7 @@ namespace PlayerTrial
 
         private void ApplyPlayArea() => settingsFeature.ApplyPlayArea();
 
-        private void ApplyFullScreen(bool on) => settingsFeature.ApplyFullScreen(on);
+        internal void ApplyFullScreen(bool on) => settingsFeature.ApplyFullScreen(on); // internal: WindowKeys (T111f8mw1)
 
         /// <summary>Пересылка стиля кнопки: тело переехало в SettingsFeature (T111f5b); метод
         /// стал экземплярным — кисти окна фича читает через ISettingsHost.</summary>

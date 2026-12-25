@@ -745,12 +745,8 @@ namespace PlayerTrial
         internal readonly FlowCoordinator coordinator;
         internal readonly PointerInput pointerInput;
         internal readonly VoiceInput voiceInput;
-        private readonly KeyboardInput keyboardInput; // Space и R на ступени Play идут через общий вход (T111f3b1)
+        internal readonly KeyboardInput keyboardInput; // Space и R на ступени Play идут через общий вход (T111f3b1); internal: WindowKeys (T111f8mw1)
         private int sessionSkeletonFrames;
-        // класс-обработчик кликов RegisterClassHandler копится на классе ButtonBase: в тестах окон
-        // много и обработчики накапливались бы вместе с замыканием старого окна — регистрация
-        // один раз на процесс (T110ad2, правка приёмки), текущее окно берётся из кнопки
-        private static bool clickHandlerRegistered;
 
         /// <summary>Окно другой записи тура --tour-set (T42): копия Options с заменённым Seq.</summary>
         public MainWindow(Options opts, string seq) : this(opts.WithSeq(seq))
@@ -760,61 +756,9 @@ namespace PlayerTrial
         public MainWindow(Options options)
         {
             opts = options;
-            // отладочная запись сеанса (T110ad2, контракт «Окно»): обычный запуск пишет всегда,
-            // проверочный (регрессия, снимок --shot, --game-state) — только по --journal (S9);
-            // --no-journal выключает. Корень data/sessions, в проверочном запуске data/preview/sessions,
-            // чтобы проверка не вытесняла сеансы владельца. Start вернул null — записи нет (S8).
-            // Правило тестового хоста (правка приёмки, буква контракта): безоконные тесты создают
-            // окно и не должны оставлять сеансы — журнал не включается, когда имя процесса
-            // начинается с testhost или когда Application.Current нет
-            var previewRun = opts.Regress != null || opts.ShotPath != null || opts.GameState != null;
-            var testHost = Application.Current == null
-                || System.Diagnostics.Process.GetCurrentProcess().ProcessName
-                    .StartsWith("testhost", StringComparison.OrdinalIgnoreCase);
-            if (!opts.NoJournal && (opts.Journal || !previewRun) && !testHost)
-            {
-                var sessionsRoot = previewRun
-                    ? Path.Combine(RepoRoot(), "data", "preview", "sessions")
-                    : Path.Combine(RepoRoot(), "data", "sessions");
-                journal = SessionJournal.Start(sessionsRoot, Environment.CommandLine);
-                if (journal != null)
-                {
-                    Console.WriteLine("отладочная запись: " + journal.SessionDir);
-                    // непойманные ошибки в журнал (S6); Handled не меняется — поведение при ошибке
-                    // прежнее. Application.Current нет в безоконных тестах STA — подписка только там,
-                    // где приложение существует
-                    var app = Application.Current;
-                    if (app != null)
-                    {
-                        app.DispatcherUnhandledException += (s, e) => journal?.Error("dispatcher", e.Exception);
-                    }
+            WindowJournal.Start(this);
 
-                    AppDomain.CurrentDomain.UnhandledException += (s, e) => journal?.Error("appdomain",
-                        e.ExceptionObject as Exception
-                            ?? new Exception(Convert.ToString(e.ExceptionObject) ?? "неизвестная ошибка"));
-                    TaskScheduler.UnobservedTaskException += (s, e) => journal?.Error("task", e.Exception);
-                    gestures.AttachJournal(journal); // строки курсора, головы и наведения — владельцу курсора (T111f2a)
-                    RegisterJournalWatchers();
-                }
-            }
-
-            // общий обработчик кликов (S4, контракт «Ввод»): смена состояний кнопкой — ввод;
-            // имя кнопки — Name, иначе текст Content (строка или TextBlock), иначе тип.
-            // RegisterClassHandler один раз на процесс (правка приёмки): окно журнала берётся
-            // из кнопки через Window.GetWindow — иначе клики всех окон писали бы в журнал первого
-            if (!clickHandlerRegistered)
-            {
-                clickHandlerRegistered = true;
-                EventManager.RegisterClassHandler(typeof(System.Windows.Controls.Primitives.ButtonBase),
-                    System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler((s, e) =>
-                    {
-                        if (s is System.Windows.Controls.Primitives.ButtonBase button
-                            && Window.GetWindow(button) is MainWindow owner)
-                        {
-                            owner.journal?.Input("click", ElementLabels.Label(button));
-                        }
-                    }));
-            }
+            WindowJournal.RegisterClickHandler();
             // настройка игры (specs/player/trial-settings.md, S4, T110ae2): tuning.json читается
             // при старте, путь как у вида; в регрессиях и снимках файл демонстрационный (S6) —
             // рабочий data/settings/tuning.json не читается и не пишется. Сначала настройка,
@@ -1065,71 +1009,7 @@ namespace PlayerTrial
             }
 
             SetStatus("Загрузка...");
-            PreviewKeyDown += (s, e) =>
-            {
-                if (e.IsRepeat)
-                {
-                    return; // зажатая клавиша даёт одну команду: повторы отбрасываются на входе (S7)
-                }
-
-                // клавиатурный фокус-гард (specs/player/trial-pre-game.md, S100, T109a): при фокусе
-                // в текстовом поле клавиша уходит полю, горячие клавиши окна молчат; Esc как раньше
-                if (e.Key != Key.Escape
-                    && (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase
-                        || Keyboard.FocusedElement is System.Windows.Controls.PasswordBox))
-                {
-                    return;
-                }
-
-                // клавиша в журнал (T110ad2, контракт «Ввод»): только те, на которые окно реагирует ниже;
-                // строку «key» командных клавиш Space и R пишет KeyboardInput (принцип 3: строку
-                // ввода пишет источник, T111f3b1)
-                if (e.Key == Key.F4 || e.Key == Key.F11
-                    || (uiMode == UiMode.Game && (e.Key == Key.G || e.Key == Key.V)))
-                {
-                    journal?.Input("key", e.Key.ToString());
-                }
-
-                if (e.Key == Key.Space)
-                {
-                    e.Handled = true;
-                    keyboardInput.PlayPause(stage == Stage.Play); // команда через общий вход (T111f3b1); строку «key» пишет переходник
-                    if (stage != Stage.Play)
-                    {
-                        PlayOrResume(); // вне ступени Play клавиша дублирует кнопки окна (S12), до T111f4
-                    }
-                }
-                else if (e.Key == Key.R)
-                {
-                    e.Handled = true;
-                    keyboardInput.Restart(stage == Stage.Play); // команда через общий вход (T111f3b1)
-                    if (stage != Stage.Play)
-                    {
-                        RestartFromZero(viaStartGate: true); // «Сначала» через ожидание позы (S104); вне ступени Play — как сегодня (S12, до T111f4)
-                    }
-                }
-                else if (e.Key == Key.F4)
-                {
-                    e.Handled = true; // оформление окна (S50): отладка и игра по кругу
-                    SetUiMode(uiMode == UiMode.Game ? UiMode.Debug : UiMode.Game);
-                }
-                else if (e.Key == Key.F11)
-                {
-                    e.Handled = true; // полный экран по F11 в обе стороны, в любом оформлении и на любой ступени (specs/player/trial-fullscreen.md, S2)
-                    ApplyFullScreen(!(WindowStyle == WindowStyle.None));
-                }
-                else if (e.Key == Key.G && uiMode == UiMode.Game)
-                {
-                    e.Handled = true; // жесты включены и выключены клавишей G (S79)
-                    gestures.Enabled = !gestures.Enabled;
-                    inputOptions.Gestures = gestures.Enabled; // включатель источника — в общий вход (T111f2b2)
-                }
-                else if (e.Key == Key.V && uiMode == UiMode.Game)
-                {
-                    e.Handled = true; // голос включается и выключается клавишей V (S90, T82)
-                    ToggleVoice();
-                }
-            };
+            PreviewKeyDown += (s, e) => WindowKeys.OnPreviewKeyDown(this, e);
             timer.Tick += (s, e) => OnTick();
             timer.Start();
             Closing += (s, e) => StopNow();

@@ -37,7 +37,7 @@ namespace PlayerTrial
 
         /// <summary>Наблюдаемые состояния журнала (T110ad2, таблица контракта): регистрируются
         /// один раз после создания журнала; причины без ввода — по таблице контракта.</summary>
-        private void RegisterJournalWatchers()
+        internal void RegisterJournalWatchers() // internal: WindowJournal (T111f8mw1)
         {
             var inv = CultureInfo.InvariantCulture;
             journal?.Watch("stage", () => stage.ToString());

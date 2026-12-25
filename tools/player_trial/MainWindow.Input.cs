@@ -535,7 +535,7 @@ namespace PlayerTrial
 
         /// <summary>Клавиша V и кнопка микрофона: голос включается и выключается (S90).
         /// Голос, выключенный в настройках игры (S156, T156), не переключается.</summary>
-        private void ToggleVoice()
+        internal void ToggleVoice() // internal: WindowKeys (T111f8mw1)
         {
             if (!voice.VoiceAllowed)
             {

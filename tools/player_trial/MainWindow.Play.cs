@@ -180,7 +180,7 @@ namespace PlayerTrial
 
         private void ClosePauseCameraScreens() => attemptFeature.ClosePauseCameraScreens();
 
-        private void PlayOrResume() => attemptFeature.PlayOrResume();
+        internal void PlayOrResume() => attemptFeature.PlayOrResume(); // internal: WindowKeys (T111f8mw1)
 
         internal void SetPauseMenu(bool open) => attemptFeature.SetPauseMenu(open);
 
