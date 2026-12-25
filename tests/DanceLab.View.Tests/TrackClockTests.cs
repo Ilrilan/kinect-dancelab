@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>
+    /// Безоконная проверка часов трека (T111f8st3) на заглушке ITrackClockHost: часы берут
+    /// позицию носителя, пока он открыт, иначе резервные часы, ноль в ожидании начальной позы,
+    /// последнее видео при смене ракурса и конец музыки с резервным ходом; защита часов после
+    /// «Сначала» возвращает скачок на линию и молчит после простоя; диагностика рестарта
+    /// пишет строку с номером, именем и добавкой; шаг сцены нулевой до первого тика и
+    /// ограничен сверху десятой секунды.
+    /// </summary>
+    public class TrackClockTests
+    {
+        /// <summary>Заглушка поверхности окна: поля вместо носителей и состояния рестарта.</summary>
+        private sealed class StubHost : ITrackClockHost
+        {
+            public bool StartGate { get; set; }
+            public bool MediaOk { get; set; }
+            public bool VideoOk { get; set; }
+            public StopwatchLike FallbackClock { get; } = new StopwatchLike();
+            public bool SwitchingCamera { get; set; }
+            public bool MusicEnded { get; set; }
+            public double MusicEndSeconds { get; set; }
+            public StopwatchLike MusicTailClock { get; } = new StopwatchLike();
+            public TimeSpan MediaPosition { get; set; }
+            public double LastVideoSeconds { get; set; }
+            public DateTime RestartClockGuardUtc { get; set; }
+            public DateTime RestartClockStartUtc { get; set; } = DateTime.MinValue;
+            public double SpeedFactor { get; set; } = 1.0;
+            public int RestartClockFixes { get; set; }
+            public bool RestartDiagActive { get; set; }
+            public List<string> RestartDiagLines { get; } = new List<string>();
+            public int RestartDiagRun { get; set; }
+            public System.Diagnostics.Stopwatch RestartDiagClock { get; } = new System.Diagnostics.Stopwatch();
+        }
+
+        [Fact]
+        public void ClockSecondsUsesCarrierPositionWhileOpen()
+        {
+            var host = new StubHost { MediaOk = true, MediaPosition = TimeSpan.FromSeconds(7.3) };
+            var clock = new TrackClock(host);
+            Assert.Equal(7.3, clock.ClockSeconds());
+            Assert.Equal(7.3, host.LastVideoSeconds); // позиция запоминается для смены ракурса (S19)
+        }
+
+        [Fact]
+        public void ClockSecondsFallsBackToReserveClockWhenCarrierClosed()
+        {
+            var host = new StubHost { MediaOk = false, MediaPosition = TimeSpan.FromSeconds(9.0) };
+            host.FallbackClock.SetRate(0); // резервные часы заморожены
+            var reserve = host.FallbackClock.TotalSeconds;
+            var clock = new TrackClock(host);
+            Assert.Equal(reserve, clock.ClockSeconds()); // значение резервных часов
+            Assert.Equal(0.0, host.LastVideoSeconds); // позицию носителя часы не трогают
+        }
+
+        [Fact]
+        public void ClockSecondsStandsAtZeroOnStartGateHoldsOnCameraSwitchAndAfterMusicEnd()
+        {
+            var host = new StubHost { MediaOk = true, MediaPosition = TimeSpan.FromSeconds(4.0), StartGate = true };
+            var clock = new TrackClock(host);
+            Assert.Equal(0.0, clock.ClockSeconds()); // ожидание начальной позы (S104): часы на нуле
+
+            host.StartGate = false;
+            host.SwitchingCamera = true; // перезагрузка носителя (S19): позиция держится
+            host.LastVideoSeconds = 5.0;
+            Assert.Equal(5.0, clock.ClockSeconds());
+
+            host.SwitchingCamera = false;
+            host.MusicEnded = true; // конец файла музыки (S4): конец плюс резервный ход
+            host.MusicEndSeconds = 30.0;
+            host.MusicTailClock.SetRate(0);
+            var tail = host.MusicTailClock.TotalSeconds;
+            Assert.Equal(30.0 + tail, clock.ClockSeconds());
+        }
+
+        [Fact]
+        public void GuardRestartClockPullsJumpedClockBackToLine()
+        {
+            var host = new StubHost { MediaOk = true, RestartDiagActive = true };
+            host.RestartClockGuardUtc = DateTime.UtcNow.AddSeconds(-0.2); // «Сначала» только что
+            var clock = new TrackClock(host);
+
+            host.MediaPosition = TimeSpan.FromSeconds(0.5);
+            clock.GuardRestartClock(); // первый ход часов: момент запоминается, молчание
+            Assert.NotEqual(DateTime.MinValue, host.RestartClockStartUtc);
+
+            host.RestartClockStartUtc = DateTime.UtcNow.AddSeconds(-1.0); // часы пошли секунду назад
+            host.MediaPosition = TimeSpan.FromSeconds(3.0); // скачок переоткрытия (T106h)
+            clock.GuardRestartClock();
+            Assert.Equal(1.0, host.MediaPosition.TotalSeconds, 2); // на линию «время × ступень»
+            Assert.Equal(1, host.RestartClockFixes);
+            var line = Assert.Single(host.RestartDiagLines);
+            Assert.StartsWith("диаг R#", line);
+            Assert.Contains("защита-часов", line);
+        }
+
+        [Fact]
+        public void GuardRestartClockIgnoresClockAfterIdleBeyondTwoSeconds()
+        {
+            var host = new StubHost { MediaOk = true };
+            host.RestartClockGuardUtc = DateTime.UtcNow.AddSeconds(-5.0); // простой больше окна 2 с
+            host.RestartClockStartUtc = DateTime.UtcNow.AddSeconds(-1.0);
+            host.MediaPosition = TimeSpan.FromSeconds(3.0);
+            var clock = new TrackClock(host);
+            clock.GuardRestartClock();
+            Assert.Equal(3.0, host.MediaPosition.TotalSeconds); // позицию не трогает
+            Assert.Equal(0, host.RestartClockFixes);
+            Assert.Empty(host.RestartDiagLines);
+        }
+
+        [Fact]
+        public void RestartDiagWritesLineWithNameAndExtra()
+        {
+            var host = new StubHost();
+            var clock = new TrackClock(host);
+            clock.RestartDiag("тест", "доп"); // диагностика неактивна: строк нет
+            Assert.Empty(host.RestartDiagLines);
+
+            host.RestartDiagActive = true;
+            host.RestartDiagRun = 3;
+            host.RestartDiagClock.Start();
+            clock.RestartDiag("музыка-открыта", "clock=0.500");
+            var line = Assert.Single(host.RestartDiagLines);
+            Assert.StartsWith("диаг R#3", line); // номер рестарта с нуля
+            Assert.Contains("музыка-открыта", line);
+            Assert.Contains("clock=0.500", line);
+        }
+
+        [Fact]
+        public void SceneDtZeroBeforeFirstTickAndCappedAtTenth()
+        {
+            var clock = new TrackClock(new StubHost());
+            Assert.Equal(0.0, clock.SceneDt()); // до первого тика часов нет (T109t3)
+            var dt = clock.SceneDt(); // сразу второй тик: маленький неотрицательный шаг
+            Assert.InRange(dt, 0.0, 0.1);
+            Thread.Sleep(150); // простой больше предела: шаг сверху ограничен 0.1 с
+            Assert.Equal(0.1, clock.SceneDt());
+        }
+    }
+}

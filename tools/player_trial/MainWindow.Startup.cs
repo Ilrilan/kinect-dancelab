@@ -1,4 +1,6 @@
-// MainWindow.Startup.cs — запуск: аргументы и ApplyStartup, тики окна (OnTick, TickCore), сторож и диагностика рестарта.
+// MainWindow.Startup.cs — запуск: аргументы и ApplyStartup, тики окна (OnTick, TickCore), сторож.
+// Часы трека, сброс часов и диагностика рестарта вынесены в TrackClock (T111f8st3): окно
+// реализует его поверхность ITrackClockHost явно, вызовы идут через переходники window.
 // Механический перенос из MainWindow.cs (T111f5a1, specs/player/trial-architecture.md,
 // принципы 6 и 11): класс стал partial, члены переехали слово в слово, порядок сохранён.
 using System;
@@ -32,7 +34,7 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window
+    internal sealed partial class MainWindow : Window, ITrackClockHost
     {
 
         /// <summary>Пуск: эталон, видео, сенсор (--no-sensor пропускает), затем снимок --shot.</summary>
@@ -331,118 +333,20 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Реальное время между тиками сцены — быстрой проверки (S114) и полной настройки
-        /// (S112, S113), не больше 0.1 секунды на тик (T109t3): удержания считаются в секундах
-        /// настенных, а не в тиках таймера. По образцу TutorialDt; зовётся один раз за тик OnTick,
-        /// часы «от прошлого вызова» дважды за тик звать нельзя.</summary>
-        private double SceneDt()
-        {
-            var now = DateTime.UtcNow;
-            var dt = sceneLastTickUtc == DateTime.MinValue ? 0.0 : (now - sceneLastTickUtc).TotalSeconds;
-            sceneLastTickUtc = now;
-            return Math.Max(0.0, Math.Min(0.1, dt));
-        }
+        /// <summary>Реальное время между тиками сцены: тело в TrackClock (T111f8st3).</summary>
+        private double SceneDt() => trackClock.SceneDt();
 
 
-        /// <summary>Строка таймлайна после «Сначала»: время от нажатия и событие-источник.
-        /// Значения передаёт вызывающий код — метод сам не читает media.Position и
-        /// speedMedia.Position: лишнее чтение в паузе переоткрытия меняет гонку (T106h).</summary>
-        private void RestartDiag(string who, string extra)
-        {
-            if (!RestartDiagActive)
-            {
-                return;
-            }
-
-            restartDiagLines.Add("диаг R#" + restartDiagRun.ToString(CultureInfo.InvariantCulture)
-                + " dt=" + restartDiagClock.Elapsed.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture)
-                + " " + who
-                + (extra.Length > 0 ? " " + extra : string.Empty));
-        }
+        /// <summary>Строка таймлайна после «Сначала»: тело в TrackClock (T111f8st3).</summary>
+        private void RestartDiag(string who, string extra) => trackClock.RestartDiag(who, extra);
 
 
-        /// <summary>
-        /// Мастер-часы (S1): позиция носителя — видео или музыки (specs/player/trial-sound.md, раздел 2);
-        /// при переключении ракурса (S19) позиция держится на последнем значении, чтобы призраки не
-        /// прыгали на ноль, пока MediaElement перезагружает файл. После конца файла музыки (S4, T98c,
-        /// раздел 3) — время конца файла плюс резервные часы, пущенные в этот момент с текущей
-        /// скоростью; пауза их останавливает, продолжение пускает, смена скорости действует.
-        /// </summary>
-        internal double ClockSeconds() // internal: Regression/MusicPlaybackRegression.cs, MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs, MusicShortWavRegression.cs (T111f8sr)
-        {
-            if (startGate)
-            {
-                // Ожидание начальной позы (S104, T109zg): часы трека стоят на нуле при любом
-                // носителе — видео и музыка стоят на нуле сами, резервные часы маскируются,
-                // чтобы призрак не танцевал, пока игрок встаёт в позу первого движения
-                return 0;
-            }
-
-            if (!mediaOk)
-            {
-                return fallbackClock.TotalSeconds;
-            }
-
-            if (switchingCamera)
-            {
-                return lastVideoSeconds;
-            }
-
-            if (musicEnded)
-            {
-                return musicEndSeconds + musicTailClock.TotalSeconds;
-            }
-
-            lastVideoSeconds = media.Position.TotalSeconds;
-            return lastVideoSeconds;
-        }
+        /// <summary>Мастер-часы (S1): позиция носителя — видео или музыки; тело в TrackClock (T111f8st3).</summary>
+        internal double ClockSeconds() => trackClock.ClockSeconds(); // internal: Regression/MusicPlaybackRegression.cs, MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs, MusicShortWavRegression.cs (T111f8sr)
 
 
-        /// <summary>Защита часов трека после «Сначала» у записи с музыкой (T106h): после
-        /// переоткрытия на ступени не 1 носитель в первые доли секунды уводит позицию вперёд
-        /// (скорость звукового тракта — обратная ступени, пока не применится SpeedRatio),
-        /// часы прыгают к 0.5-0.8 с и все потребители времени трека — второй элемент, призрак,
-        /// HUD — прыгают вместе с ними. В окне 2 с после «Сначала» позиция, опережающая линию
-        /// «время с нуля часов × ступень» больше допуска 0.12 с, возвращается на линию.
-        /// Отставание (мёртвое время до хода часов, ступень 2) не трогается: часы сами
-        /// догоняют линию, когда носитель начинает играть. У видео путь Stop+Play стабилен —
-        /// защита не нужна и не включается.</summary>
-        private void GuardRestartClock()
-        {
-            if (!mediaOk || videoOk || switchingCamera || musicEnded)
-            {
-                return;
-            }
-
-            var sinceRestart = (DateTime.UtcNow - restartClockGuardUtc).TotalSeconds;
-            if (sinceRestart < 0 || sinceRestart > 2.0)
-            {
-                return;
-            }
-
-            var pos = media.Position.TotalSeconds;
-            if (restartClockStartUtc == DateTime.MinValue)
-            {
-                // часы ещё не пошли с нуля: запомнить момент первого хода (молчание до этого — норма)
-                if (pos > 0.001)
-                {
-                    restartClockStartUtc = DateTime.UtcNow;
-                }
-
-                return;
-            }
-
-            var bound = (DateTime.UtcNow - restartClockStartUtc).TotalSeconds * Math.Abs(speedFactor) + 0.12;
-            if (pos > bound)
-            {
-                var wasPos = pos;
-                media.Position = TimeSpan.FromSeconds(bound - 0.12); // на линию: скачок переоткрытия
-                restartClockFixes++;
-                RestartDiag("защита-часов", "clock_было=" + wasPos.ToString("0.000", CultureInfo.InvariantCulture)
-                    + " clock_стало=" + (bound - 0.12).ToString("0.000", CultureInfo.InvariantCulture)
-                    + " от_нуля=" + (DateTime.UtcNow - restartClockStartUtc).TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture));
-            }
-        }
+        /// <summary>Защита часов трека после «Сначала» (T106h): тело в TrackClock (T111f8st3).</summary>
+        private void GuardRestartClock() => trackClock.GuardRestartClock();
 
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         internal Options opts; // internal: Regression/CaptureRunRegression (T111f8sr) // не readonly: «Старт» из карточки меняет запись (specs/player/trial-pre-game.md, S66, T70)
@@ -468,7 +372,6 @@ namespace PlayerTrial
         /// <summary>Сцена комнаты (specs/player/trial-scene.md, S110): загружена при старте окна; экран сцены ведёт курсор жеста (S115). В регрессиях и на снимках читается data/preview/scene-demo.json, иначе data/scene/scene.json.</summary>
         internal SceneSettings scene = SceneSettings.Empty; // internal: StartupLoginShots, StartupProfileShots (T111f8st2)
         internal bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний); internal: ShotBeams (T111f8st1)
-        private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
         /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
         internal ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d), Regression/PreGameRitualProfilesRegression пишет (К16-i)
         /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
@@ -482,5 +385,29 @@ namespace PlayerTrial
         // водители снимков и тура (T111f8sl35b): создаются лениво, хранятся вместе
         private ShotDrivers? _shotDrivers;
         internal ShotDrivers shotDrivers => _shotDrivers ??= new ShotDrivers(this); // internal: ShotBeams (T111f8st1)
+        private TrackClock? _trackClock; // часы трека и сброс часов (T111f8st3)
+        /// <summary>Часы трека, сброс часов, диагностика рестарта и шаг сцены (T111f8st3):
+        /// ленивый экземпляр; состояние рестарта и носителей остаётся в окне.</summary>
+        private TrackClock trackClock => _trackClock ??= new TrackClock(this);
+
+        // --- Поверхность ITrackClockHost (T111f8st3): окно реализует её явно, по строке на член ---
+        bool ITrackClockHost.StartGate => startGate;
+        bool ITrackClockHost.MediaOk => mediaOk;
+        bool ITrackClockHost.VideoOk => videoOk;
+        StopwatchLike ITrackClockHost.FallbackClock => fallbackClock;
+        bool ITrackClockHost.SwitchingCamera => switchingCamera;
+        bool ITrackClockHost.MusicEnded => musicEnded;
+        double ITrackClockHost.MusicEndSeconds => musicEndSeconds;
+        StopwatchLike ITrackClockHost.MusicTailClock => musicTailClock;
+        TimeSpan ITrackClockHost.MediaPosition { get => media.Position; set => media.Position = value; }
+        double ITrackClockHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
+        DateTime ITrackClockHost.RestartClockGuardUtc => restartClockGuardUtc;
+        DateTime ITrackClockHost.RestartClockStartUtc { get => restartClockStartUtc; set => restartClockStartUtc = value; }
+        double ITrackClockHost.SpeedFactor => speedFactor;
+        int ITrackClockHost.RestartClockFixes { get => restartClockFixes; set => restartClockFixes = value; }
+        bool ITrackClockHost.RestartDiagActive => RestartDiagActive;
+        List<string> ITrackClockHost.RestartDiagLines => restartDiagLines;
+        int ITrackClockHost.RestartDiagRun => restartDiagRun;
+        System.Diagnostics.Stopwatch ITrackClockHost.RestartDiagClock => restartDiagClock;
     }
 }
