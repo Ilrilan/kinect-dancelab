@@ -1,12 +1,12 @@
 // T111f4b4 (часть 1): единственное место с буквальными числами и перечнями таблицы
 // переходов (specs/player/trial-pregame-states.md): правка семейства касается только
-// его строк; общие тесты правил чисел не переписывают. Три списка, по одной строке
+// его строк; общие тесты правил чисел не переписывают. Два списка, по одной строке
 // на элемент:
 // - Variants: экран до игры (сумма вариантов строки экрана и строк шагов экрана) или
 //   состояние прочих ступеней: группа, число вариантов, число ключей с несколькими
 //   вариантами;
-// - PathBridges: клетки-мосты пути: экран и цель кнопки;
 // - LegacyBridges: старые мосты: экран и перечень «команда:действие» строк Legacy….
+// Список мостов пути снят (T111f4k1: клетки пути входа вдвоём ведут строками с условиями).
 // Сверку снимка с настоящей таблицей ведёт PlayerFlowTableSnapshotTests.
 
 namespace DanceLab.Core.Tests
@@ -21,15 +21,12 @@ namespace DanceLab.Core.Tests
         /// состояние ступени Play.</summary>
         internal readonly record struct GroupVariants(string Group, int Variants, int MultiVariantKeys);
 
-        /// <summary>Клетка-мост пути: экран и цель кнопки.</summary>
-        internal readonly record struct PathBridge(PreGameScreen Screen, string Target);
-
         /// <summary>Старые мосты экрана: перечень «команда:действие» через точку с запятой.</summary>
         internal readonly record struct LegacyBridgesRow(PreGameScreen Screen, string Rows);
 
         internal static readonly GroupVariants[] Variants =
         {
-            new("Login", 227, 15),
+            new("Login", 293, 37),
             new("Menu", 8, 1),
             new("Styles", 4, 0),
             new("Records", 7, 0),
@@ -67,15 +64,6 @@ namespace DanceLab.Core.Tests
             new("PauseViews.Stop", 21, 5),
             new("Final", 11, 4),
             new("Preview", 8, 2),
-        };
-
-        internal static readonly PathBridge[] PathBridges =
-        {
-            // T111f4: мосты Login.ThisIsMe и Profile.Close на экране Login сняты (клетки
-            // переехали на строки шагов входа, действие Login.ThisIsMe теперь зовёт
-            // псевдоцель «Вход»); остаются мосты вдвоём.
-            new(PreGameScreen.Login, Targets.DuoPlay),
-            new(PreGameScreen.Login, Targets.DuoSoloPrefix),
         };
 
         internal static readonly LegacyBridgesRow[] LegacyBridges =

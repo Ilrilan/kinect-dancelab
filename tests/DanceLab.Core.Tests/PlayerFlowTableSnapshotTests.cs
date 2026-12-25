@@ -1,7 +1,8 @@
 // T111f4b4 (часть 1): сверка файла-снимка с настоящей таблицей. Ошибки, которые ловит:
 // чужая семья добавила или убрала строку таблицы, не поправив свою строку снимка;
 // сборщик копий потерял клетки шагов (сумма вариантов группы экрана просела);
-// мост пути или старый мост объявлен в таблице без строки снимка или наоборот.
+// старый мост объявлен в таблице без строки снимка или наоборот. Список мостов пути
+// снят (T111f4k1): клетки пути входа вдвоём ведут строками с условиями.
 
 namespace DanceLab.Core.Tests
 {
@@ -78,25 +79,17 @@ namespace DanceLab.Core.Tests
                 + string.Join("; ", diff) + "; сумма вариантов: снимок " + snapshotSum + ", таблица " + actualSum);
         }
 
-        /// <summary>(2) Помеченные Bridge клетки строк экранов совпадают со списками снимка
-        /// в обе стороны: клетки-мосты пути с перечнем PathBridges, строки Legacy… со
-        /// списком старых мостов.</summary>
+        /// <summary>(2) Строки Legacy… строк экранов совпадают со списком старых мостов
+        /// снимка в обе стороны (T111f4k1: помеченных Bridge клеток пути больше нет).</summary>
         [Fact]
-        public void BridgeCells_MatchSnapshotLists_BothWays()
+        public void LegacyRows_MatchSnapshotList_BothWays()
         {
-            var listedBridges = new HashSet<(PreGameScreen, string)>();
-            foreach (var bridge in PlayerFlowTableSnapshot.PathBridges)
-            {
-                listedBridges.Add((bridge.Screen, bridge.Target));
-            }
-
             var listedLegacy = new HashSet<string>(StringComparer.Ordinal);
             foreach (var row in PlayerFlowTableSnapshot.LegacyRows())
             {
                 listedLegacy.Add(row.Screen + ":" + row.Kind + ":" + row.Action);
             }
 
-            var seenBridges = new HashSet<(PreGameScreen, string)>();
             var seenLegacy = new HashSet<string>(StringComparer.Ordinal);
             foreach (var stateRow in PlayerFlow.Table)
             {
@@ -109,46 +102,20 @@ namespace DanceLab.Core.Tests
                 {
                     foreach (var edge in cell.Value)
                     {
-                        if (!edge.Bridge)
+                        if (!edge.Bridge || !edge.Action.StartsWith("Legacy", StringComparison.Ordinal))
                         {
                             continue;
                         }
 
-                        if (cell.Key.Kind == CommandKind.Press && edge.To == stateRow.Key
-                            && !edge.Action.StartsWith("Legacy", StringComparison.Ordinal))
-                        {
-                            seenBridges.Add((stateRow.Key.Screen, cell.Key.TargetId!));
-                        }
-                        else
-                        {
-                            seenLegacy.Add(stateRow.Key.Screen + ":" + cell.Key.Kind + ":" + edge.Action);
-                        }
+                        seenLegacy.Add(stateRow.Key.Screen + ":" + cell.Key.Kind + ":" + edge.Action);
                     }
                 }
             }
 
             Assert.True(
-                listedBridges.SetEquals(seenBridges),
-                "мосты пути разошлись с таблицей: в таблице нет в снимке "
-                + Join(seenBridges, listedBridges) + ", в снимке нет в таблице " + Join(listedBridges, seenBridges));
-            Assert.True(
                 listedLegacy.SetEquals(seenLegacy),
                 "старые мосты разошлись с таблицей: в таблице нет в снимке "
                 + Join(seenLegacy, listedLegacy) + ", в снимке нет в таблице " + Join(listedLegacy, seenLegacy));
-        }
-
-        private static string Join(HashSet<(PreGameScreen, string)> left, HashSet<(PreGameScreen, string)> right)
-        {
-            var names = new List<string>();
-            foreach (var pair in left)
-            {
-                if (!right.Contains(pair))
-                {
-                    names.Add(pair.Item1 + "." + pair.Item2);
-                }
-            }
-
-            return "[" + string.Join("; ", names) + "]";
         }
 
         private static string Join(HashSet<string> left, HashSet<string> right)

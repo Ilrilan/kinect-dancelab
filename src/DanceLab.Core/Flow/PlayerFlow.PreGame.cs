@@ -138,17 +138,5 @@ namespace DanceLab.Core.Flow
             var variants = new[] { new FlowEdge(guard, to, action) };
             return new KeyValuePair<FlowKey, IReadOnlyList<FlowEdge>>(new FlowKey(CommandKind.Press, target), variants);
         }
-
-        /// <summary>Клетка-мост пути (T111f5d2a4): та же клетка, что у PressCell (ключ Press
-        /// с целью, один безусловный вариант), строка ведёт на тот же экран и несёт
-        /// Bridge = true: экран после действия решает действие, сверки исхода нет.</summary>
-        internal static KeyValuePair<FlowKey, IReadOnlyList<FlowEdge>> BridgeCell(
-            string target,
-            PreGameScreen screen,
-            string action)
-        {
-            var variants = new[] { new FlowEdge(null, S(screen), action) { Bridge = true } };
-            return new KeyValuePair<FlowKey, IReadOnlyList<FlowEdge>>(new FlowKey(CommandKind.Press, target), variants);
-        }
     }
 }

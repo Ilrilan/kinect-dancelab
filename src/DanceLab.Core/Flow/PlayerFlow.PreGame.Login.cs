@@ -49,14 +49,27 @@ namespace DanceLab.Core.Flow
                 (PreGameGuards.RitualRestart, PreGameSteps.State(PreGameScreen.Login, "Question"), Targets.LoginRitualRestart),
             };
 
+            // Клетки вдвоём строки экрана и шага Duo ведут одними списками вариантов
+            // (T111f4k1): «Играть вдвоём» — четыре варианта псевдоцели «Вход», «Войти
+            // одному» — свои условия с закреплённым профилем места (поправка 12:10).
+            var duoPlayEnter = AfterLogin(Targets.DuoPlay);
+            var duoSoloEnter = new (string? Guard, FlowState To, string Action)[]
+            {
+                (PreGameGuards.DuoSoloTutorialDue, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.DuoSoloPrefix),
+                (PreGameGuards.DuoSoloSceneCheckNoScreen, PreGameSteps.State(PreGameScreen.SceneCheck, "NoScreen"), Targets.DuoSoloPrefix),
+                (PreGameGuards.DuoSoloSceneCheckWanted, PreGameSteps.State(PreGameScreen.SceneCheck, "Point1"), Targets.DuoSoloPrefix),
+                (null, S(PreGameScreen.Menu), Targets.DuoSoloPrefix),
+            };
+
             var rows = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                // Строка экрана входа: клетки вдвоём (их переводит задача входа вдвоём); клетки
-                // входа без вдвоём («Это я», «Новый профиль», «Выбрать профиль») переехали на
-                // строки шагов ниже, мост Profile.Close — на шаг Remeasure (T111f4).
+                // Строка экрана входа: клетки вдвоём ведут строками с условиями, теми же,
+                // что на шаге Duo (T111f4k1); клетки входа без вдвоём («Это я», «Новый
+                // профиль», «Выбрать профиль») переехали на строки шагов ниже, мост
+                // Profile.Close — на шаг Remeasure (T111f4).
                 [S(PreGameScreen.Login)] = LoginRow(
-                    BridgeCell(Targets.DuoPlay, PreGameScreen.Login, Targets.DuoPlay),
-                    BridgeCell(Targets.DuoSoloPrefix, PreGameScreen.Login, Targets.DuoSoloPrefix),
+                    StepCell(CommandKind.Press, Targets.DuoPlay, duoPlayEnter),
+                    StepCell(CommandKind.Press, Targets.DuoSoloPrefix, duoSoloEnter),
                     PressCell(Targets.DuoSlotAcceptPrefix, S(PreGameScreen.Login), Targets.DuoSlotAcceptPrefix),
                     PressCell(Targets.DuoSlotProfilePrefix, S(PreGameScreen.Profiles), Targets.DuoSlotProfilePrefix),
                     PressCell(Targets.DuoSlotNewProfilePrefix, S(PreGameScreen.ProfileEdit), Targets.DuoSlotNewProfilePrefix),
@@ -157,15 +170,9 @@ namespace DanceLab.Core.Flow
                 // «Войти одному» места (EnterSolo): с закреплённым профилем — путь после входа
                 // решают условия вариантов (поправка 12:10: у варианта своё условие), без
                 // профиля и во всех прочих случаях — главное меню (S140)
-                StepCell(CommandKind.Press, Targets.DuoSoloPrefix, new (string? Guard, FlowState To, string Action)[]
-                {
-                    (PreGameGuards.DuoSoloTutorialDue, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.DuoSoloPrefix),
-                    (PreGameGuards.DuoSoloSceneCheckNoScreen, PreGameSteps.State(PreGameScreen.SceneCheck, "NoScreen"), Targets.DuoSoloPrefix),
-                    (PreGameGuards.DuoSoloSceneCheckWanted, PreGameSteps.State(PreGameScreen.SceneCheck, "Point1"), Targets.DuoSoloPrefix),
-                    (null, S(PreGameScreen.Menu), Targets.DuoSoloPrefix),
-                }),
+                StepCell(CommandKind.Press, Targets.DuoSoloPrefix, duoSoloEnter),
                 // «Играть вдвоём» (EnterDuo): оба места закрепили профили — вход вдвоём, четыре варианта «Вход»
-                StepCell(CommandKind.Press, Targets.DuoPlay, AfterLogin(Targets.DuoPlay)),
+                StepCell(CommandKind.Press, Targets.DuoPlay, duoPlayEnter),
                 // Вопрос места «войти одному?» (AskSolo): команду подаёт только фича; у клетки
                 // строки способа ограничить источник нет — строка без ограничения (кнопки
                 // с такой целью нет, T111f4)

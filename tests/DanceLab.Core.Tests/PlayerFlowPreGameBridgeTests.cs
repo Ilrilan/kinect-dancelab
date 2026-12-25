@@ -1,9 +1,9 @@
-// T111f5d2a4: мосты пути помечены в таблице (specs/player/trial-architecture.md,
-// пункт T111f5d2a4). Bridge у FlowEdge: у клеток-мостов пути (BridgeCell) флаг стоит,
-// у остальных клеток с тем же экраном его нет; Camera.Pick: ведёт на карточку записи
-// и не мост; старые строки Legacy… несут тот же флаг через помощник Row. Перечень
-// мостов пути и старых мостов несёт файл-снимок PlayerFlowTableSnapshot (T111f4b4,
-// часть 1); общие факты сверяют с ним таблицу в обе стороны и структурные правила.
+// T111f5d2a4, T111f4k1: Bridge у FlowEdge остаётся только у старых строк Legacy…
+// (помощник Row, PlayerFlow.Screens.cs); клетки пути входа вдвоём строки экрана Login
+// ведут строками с условиями, теми же, что на шаге Duo (клетка BridgeCell и список
+// мостов пути в снимке сняты). Camera.Pick: ведёт на карточку записи и не мост.
+// Перечень старых мостов несёт файл-снимок PlayerFlowTableSnapshot (T111f4b4, часть 1);
+// общие факты сверяют с ним таблицу и структурные правила.
 
 using System;
 using System.Collections.Generic;
@@ -12,77 +12,78 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Ядро, таблица Press до игры (T111f5d2a4): флаг Bridge у мостов пути.</summary>
+    /// <summary>Ядро, таблица Press до игры (T111f5d2a4, T111f4k1): флаг Bridge только
+    /// у строк Legacy….</summary>
     public class PlayerFlowPreGameBridgeTests
     {
-        /// <summary>Мосты пути из файла-снимка: клетки BridgeCell на строках экранов.</summary>
-        private static readonly (PreGameScreen Screen, string Target)[] PathBridges =
-            Array.ConvertAll(PlayerFlowTableSnapshot.PathBridges, b => (b.Screen, b.Target));
-
         /// <summary>Старые мосты из файла-снимка: развёрнутый список (экран, команда, действие).</summary>
         private static readonly IReadOnlyList<(PreGameScreen Screen, CommandKind Kind, string Action)> LegacyBridges =
             PlayerFlowTableSnapshot.LegacyRows();
 
-        private static bool IsListedBridge(PreGameScreen screen, string target)
+        /// <summary>(а) Строка экрана Login, «Играть вдвоём» (T111f4k1): четыре варианта
+        /// с условиями в порядке таблицы (TutorialDue, SceneCheckNoScreen, SceneCheckWanted,
+        /// без условия — меню), действие DuoPlay, пометки Bridge нет.</summary>
+        [Fact]
+        public void LoginRow_DuoPlay_FourGuardedVariants()
         {
-            foreach (var (listedScreen, listedTarget) in PathBridges)
-            {
-                if (listedScreen == screen && listedTarget == target)
-                {
-                    return true;
-                }
-            }
+            var edges = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Login)][
+                new FlowKey(CommandKind.Press, Targets.DuoPlay)];
 
-            return false;
+            Assert.Equal(4, edges.Count);
+            Assert.Equal(PreGameGuards.TutorialDue, edges[0].Guard);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Tutorial, "Point"), edges[0].To);
+            Assert.Equal(PreGameGuards.SceneCheckNoScreen, edges[1].Guard);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.SceneCheck, "NoScreen"), edges[1].To);
+            Assert.Equal(PreGameGuards.SceneCheckWanted, edges[2].Guard);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.SceneCheck, "Point1"), edges[2].To);
+            Assert.Null(edges[3].Guard);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Menu), edges[3].To);
+            Assert.All(edges, e =>
+            {
+                Assert.False(e.Bridge);
+                Assert.Equal(Targets.DuoPlay, e.Action);
+            });
         }
 
-        /// <summary>(1) Каждая клетка-мост пути из снимка: Bridge стоит, вариант один и
-        /// безусловный, цель — тот же экран.</summary>
+        /// <summary>(б) Та же строка, «Войти одному» (T111f4k1): четыре варианта в порядке
+        /// таблицы с условиями места (DuoSoloTutorialDue, DuoSoloSceneCheckNoScreen,
+        /// DuoSoloSceneCheckWanted, без условия — меню), действие DuoSoloPrefix.</summary>
         [Fact]
-        public void PathBridges_MarkedOneUnconditionalVariantToSameScreen()
+        public void LoginRow_DuoSoloPrefix_FourGuardedVariants()
         {
-            foreach (var (screen, target) in PathBridges)
-            {
-                var edges = PlayerFlow.Table[FlowState.PreGame(screen)][new FlowKey(CommandKind.Press, target)];
-                var edge = Assert.Single(edges);
+            var edges = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Login)][
+                new FlowKey(CommandKind.Press, Targets.DuoSoloPrefix)];
 
-                Assert.True(edge.Bridge, "нет Bridge: " + screen + ", " + target);
-                Assert.Null(edge.Guard);
-                Assert.Equal(FlowState.PreGame(screen), edge.To);
-            }
+            Assert.Equal(4, edges.Count);
+            Assert.Equal(PreGameGuards.DuoSoloTutorialDue, edges[0].Guard);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Tutorial, "Point"), edges[0].To);
+            Assert.Equal(PreGameGuards.DuoSoloSceneCheckNoScreen, edges[1].Guard);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.SceneCheck, "NoScreen"), edges[1].To);
+            Assert.Equal(PreGameGuards.DuoSoloSceneCheckWanted, edges[2].Guard);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.SceneCheck, "Point1"), edges[2].To);
+            Assert.Null(edges[3].Guard);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Menu), edges[3].To);
+            Assert.All(edges, e =>
+            {
+                Assert.False(e.Bridge);
+                Assert.Equal(Targets.DuoSoloPrefix, e.Action);
+            });
         }
 
-        /// <summary>(2) Остальные клетки Press с тем же экраном без Bridge: сверка
-        /// координатора их проверяет.</summary>
+        /// <summary>(в) Клетки строки экрана и клетки шага Duo на тех же целях равны
+        /// вариант в вариант (T111f4k1: одна пара списков вариантов на обе строки).</summary>
         [Fact]
-        public void OtherSameScreenCells_NotMarked()
+        public void LoginRow_MatchesDuoStepCells_VariantByVariant()
         {
-            foreach (var stateRow in PlayerFlow.Table)
-            {
-                if (stateRow.Key.Stage != Stage.PreGame)
-                {
-                    continue;
-                }
+            var screenRow = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Login)];
+            var duoRow = PlayerFlow.Table[PreGameSteps.State(PreGameScreen.Login, "Duo")];
 
-                foreach (var cell in stateRow.Value)
-                {
-                    if (cell.Key.Kind != CommandKind.Press)
-                    {
-                        continue;
-                    }
-
-                    foreach (var edge in cell.Value)
-                    {
-                        if (edge.To != stateRow.Key)
-                        {
-                            continue;
-                        }
-
-                        var expected = IsListedBridge(stateRow.Key.Screen, cell.Key.TargetId!);
-                        Assert.Equal(expected, edge.Bridge);
-                    }
-                }
-            }
+            Assert.Equal(
+                duoRow[new FlowKey(CommandKind.Press, Targets.DuoPlay)],
+                screenRow[new FlowKey(CommandKind.Press, Targets.DuoPlay)]);
+            Assert.Equal(
+                duoRow[new FlowKey(CommandKind.Press, Targets.DuoSoloPrefix)],
+                screenRow[new FlowKey(CommandKind.Press, Targets.DuoSoloPrefix)]);
         }
 
         /// <summary>(3) Camera.Pick: — явный экран Record (PickCardViewAndClose безусловно
@@ -166,15 +167,14 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(6) Помеченных строк на состояниях с пустым шагом ровно столько,
-        /// сколько мостов пути и старых мостов в файле-снимке (T111f4b4): семья,
-        /// добавившая или убравшая помеченную строку, правит свою строку снимка; на шагах
-        /// копии строк экрана и строки шагов семейств (T111f4a, T111f4c), помеченных строк
-        /// шагов нет.</summary>
+        /// <summary>(г) Помеченные Bridge строки на состояниях с пустым шагом — только
+        /// Confirm и Cancel экрана Login (T111f4k1: помеченных клеток пути больше нет;
+        /// старые строки Legacy… несут флаг через помощник Row). На шагах лежат копии
+        /// строк экрана (T111f4a) и строки шагов семейств (T111f4c).</summary>
         [Fact]
-        public void WholeTable_MarkedRows_AreBridgesPlusLegacy()
+        public void MarkedRows_OnlyLoginLegacyHeadYesAndNo()
         {
-            var marked = 0;
+            var marked = new List<string>();
             foreach (var stateRow in PlayerFlow.Table)
             {
                 if (!string.IsNullOrEmpty(stateRow.Key.Step))
@@ -182,19 +182,21 @@ namespace DanceLab.Core.Tests
                     continue; // шаги — копии строк экрана (T111f4a)
                 }
 
-                foreach (var list in stateRow.Value.Values)
+                foreach (var cell in stateRow.Value)
                 {
-                    foreach (var edge in list)
+                    foreach (var edge in cell.Value)
                     {
                         if (edge.Bridge)
                         {
-                            marked++;
+                            marked.Add(stateRow.Key.Screen + ":" + cell.Key.Kind + ":" + edge.Action);
                         }
                     }
                 }
             }
 
-            Assert.Equal(PathBridges.Length + LegacyBridges.Count, marked);
+            Assert.Equal(2, marked.Count);
+            Assert.Contains("Login:Confirm:LegacyHeadYes", marked);
+            Assert.Contains("Login:Cancel:LegacyHeadNo", marked);
         }
     }
 }
