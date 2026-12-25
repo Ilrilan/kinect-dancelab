@@ -25,3 +25,31 @@
 - Ничего из объёма брифа; существующие NoButtonTests, тесты голоса и шапки не менялись и прошли без падений.
 
 
+Доводка начата 07:20: перевожу два теста правила кнопки Нет на PlayerFlow.ScreenHasCancel.
+07:23 прочёл срез таблицы экранов и шагов
+
+## Доводка: два теста под новое правило (2026-12-25)
+
+- tests/DanceLab.View.Tests/NoButtonTests.cs, факт NoButtonShown_MatchesCancelRow_ForEveryState
+  (имя сохранено): вместо перебора PlayerFlow.States с равенством «у состояния есть строка
+  Cancel» и видимости теперь перебор всех 24 экранов PreGameScreen; для каждого экрана
+  PreGameChrome.NoButtonShown == PlayerFlow.ScreenHasCancel (клетка в строке экрана или в
+  строках его шагов); для экранов без клетки Cancel на шагах дополнительно старое правило
+  (видимость == клетка в строке экрана). Добавлен помощник StepRowsHaveCancel
+  (PreGameSteps.Of + FlowState.PreGame(screen, step)). Комментарий факта и шапка файла
+  обновлены под новое правило.
+- tests/DanceLab.Core.Tests/PlayerFlowScreenHasCancelTests.cs: переходный факт
+  ScreenHasCancel_MatchesScreenRowRule_ForEveryScreen заменён на
+  ScreenHasCancel_ExplicitFalse_AndScreenRowEquivalence_ForEveryScreen: (а) явные истины
+  остаются как есть в ScreenHasCancel_True_ForScreensWithCancelCell (23 экрана); (б) явная
+  ложь с записанным перечнем по таблице: только Menu, плюс проверка полноты перечня
+  (24 экрана = 23 истины + ложь); (в) для экранов, у которых ни одна строка шага не несёт
+  клетку Cancel, новое правило равно старому (наличие клетки в строке экрана). Добавлен
+  помощник StepRowsHaveCancel. Шапка файла обновлена: предположение «новое правило равно
+  старому для всех экранов» отменено.
+- Перечень экранов с ложью ScreenHasCancel: Menu (единственный).
+- Прогоны copy_test.sh (фикс fixnb), полная проверка не запускалась:
+  core ScreenHasCancel: Passed! - Failed: 0, Passed: 2, Skipped: 0, Total: 2
+  view NoButton: Passed! - Failed: 0, Passed: 8, Skipped: 0, Total: 8
+  Сборка без ошибок и предупреждений (grep warning: 0 в обоих журналах), коды выхода 0.
+07:26 отчёт дописан, оба прогона зелёные

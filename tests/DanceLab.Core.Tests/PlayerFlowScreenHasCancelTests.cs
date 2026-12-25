@@ -1,7 +1,7 @@
 // T111f4b3: ScreenHasCancel — читатель клетки «нет» экрана (specs/player/trial-pregame-states.md,
 // «Механизм», пункт 7): клетка (Cancel, null) ищется в строке экрана и в строках его шагов.
-// Сегодня все клетки ответов лежат в строках экранов (копия в каждом шаге): проверка
-// фиксирует, что поведение не изменилось.
+// Переходное предположение «новое правило равно старому для всех экранов» отменено:
+// задачи семейств переносят клетку на шаги.
 
 using System;
 using DanceLab.Core.Flow;
@@ -19,13 +19,50 @@ namespace DanceLab.Core.Tests
                 && row.ContainsKey(new FlowKey(CommandKind.Cancel, null));
         }
 
-        /// <summary>(1) Для каждого экрана до игры ScreenHasCancel равен старому правилу
-        /// «строка экрана содержит (Cancel, null)» (T111f4b3).</summary>
-        [Fact]
-        public void ScreenHasCancel_MatchesScreenRowRule_ForEveryScreen()
+        /// <summary>Есть ли клетка (Cancel, null) в строке хотя бы одного шага экрана.</summary>
+        private static bool StepRowsHaveCancel(PreGameScreen screen)
         {
+            foreach (var step in PreGameSteps.Of(screen))
+            {
+                if (PlayerFlow.Table.TryGetValue(FlowState.PreGame(screen, step), out var stepRow)
+                    && stepRow.ContainsKey(new FlowKey(CommandKind.Cancel, null)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>(1) Переходное предположение «новое правило равно старому для всех
+        /// экранов» отменено: семейства переносят клетку «нет» на шаги (T111f4b3).
+        /// Заменено тремя проверками: (а) явные истины остаются как есть —
+        /// ScreenHasCancel_True_ForScreensWithCancelCell; (б) явная ложь — у экрана
+        /// клетки нет ни в строке экрана, ни в строках шагов; (в) для экранов, у которых
+        /// ни одна строка шага не несёт клетку Cancel, новое правило равно старому
+        /// (наличие клетки в строке экрана).</summary>
+        [Fact]
+        public void ScreenHasCancel_ExplicitFalse_AndScreenRowEquivalence_ForEveryScreen()
+        {
+            // (б) перечень по таблице: клетку «нет» не несёт ни строка экрана, ни строки
+            // шагов только у Menu; остальные 23 экрана перечисления — явные истины факта (2)
+            var noCancelScreens = new[] { PreGameScreen.Menu };
+            foreach (var screen in noCancelScreens)
+            {
+                Assert.False(PlayerFlow.ScreenHasCancel(screen), screen.ToString());
+            }
+
+            // перечень полон: 24 экрана перечисления = 23 истины факта (2) + явная ложь (б)
+            Assert.Equal(Enum.GetValues(typeof(PreGameScreen)).Length, 23 + noCancelScreens.Length);
+
+            // (в) у экрана нет клетки Cancel на шагах: новое правило равно старому
             foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
             {
+                if (StepRowsHaveCancel(screen))
+                {
+                    continue;
+                }
+
                 Assert.Equal(ScreenRowHasCancel(screen), PlayerFlow.ScreenHasCancel(screen));
             }
         }
