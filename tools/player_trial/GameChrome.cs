@@ -1,18 +1,16 @@
 // T58a+T58b: игровое оформление окна пробного плеера — GameStyle и GameChrome.
 // Верхняя и нижняя полосы HUD и слой Overlay: пауза, отсчёт, карточка результатов,
-// меню ракурса. Кодом, без XAML.
+// меню ракурса. Кодом, без XAML. Составные части вынесены подвидами (T111f8):
+// полосы и подвиды нижней полосы (T111f8m), экраны ракурсов паузы (T111f8j),
+// карточка и полоса итогов, меню паузы, ожидание позы (T111f8sl16), таблетки
+// и отсчёт (T111f8sl24), строки зон, плашка голосовой фразы и показ итогов
+// (T111f8sl34).
 // Спека: specs/player/trial.md, раздел «Игровой экран (S50-S57)».
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Shapes;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 
@@ -57,15 +55,16 @@ namespace PlayerTrial
         // Кольцо отсчёта — подвид CountdownView (T111f8sl24); поле оставлено виду: его читает
         // частица GameChrome.NoButton.cs (правило кнопки «Нет»).
         private Grid _countdown = null!;
-        private Border _finalCard = null!;
 
-        /// <summary>Карточка результатов (S55) — подвид FinalCard (T111f8sl16): построение
-        /// и заполнение вариантов одиночной игры и вдвоём у подвида; показ ведёт вид.</summary>
-        private readonly FinalCard finalCard = null!;
+        /// <summary>Карточка результатов — элемент оверлея (подвид FinalResultsView, T111f8sl34):
+        /// видимость ведёт подвид показа; читают правило таблетки и частица GameChrome.NoButton.cs
+        /// (правило кнопки «Нет»).</summary>
+        private Border _finalCard => finalOverlay.Card;
 
-        /// <summary>Полоса итогов (S151, T110y4) — подвид FinalBand (T111f8sl16):
-        /// построение и раскладка от игровой площади у подвида; видимость ведёт вид.</summary>
-        private readonly FinalBand finalBand = null!;
+        /// <summary>Показ итоговой карточки и полосы итогов (S55, S151, T110y4) — подвид
+        /// FinalResultsView (T111f8sl34): построение FinalCard и FinalBand, показ и скрытие,
+        /// флаг итогов у подвида.</summary>
+        private readonly FinalResultsView finalOverlay = null!;
 
         /// <summary>Меню паузы (S103, S148) — подвид PauseMenuBand (T111f8sl16): построение
         /// и раскладка у подвида; открытие ведёт вид.</summary>
@@ -87,27 +86,22 @@ namespace PlayerTrial
         /// <summary>Надпись «Показ» (S106, T109o2) — подвид PreviewPillView (T111f8sl24).</summary>
         private readonly PreviewPillView previewPill = null!;
 
+        /// <summary>Плашка голосовой фразы (S88, T82) — подвид VoicePhrasePill (T111f8sl34):
+        /// построение и показ у подвида; место в оверлее ведёт вид.</summary>
+        private readonly VoicePhrasePill voicePill = null!;
+
         /// <summary>Индикатор позы остановки (S107, T110p) — подвид StopPoseHoldView
         /// (T111f8sl24): построение и текст секунд у подвида; видимость и флаги ведёт вид.</summary>
         private readonly StopPoseHoldView stopPose = null!;
 
-        /// <summary>Итоговая карточка показана (S151, T110y4): нижняя полоса HUD скрыта
-        /// правилом UpdateBottomVisibility, полоса итогов видна.</summary>
-        private bool _finalShown;
-
-        /// <summary>Строки «имя NN%» над зонами игрового экрана вдвоём (trial-duel, S5-S6,
-        /// T107e): имя цветом текста, процент цветом и начертанием процента шапки;
-        /// той же строкой, деталей («итог», «ошибки») нет; без оценки — прочерк.</summary>
-        private readonly TextBlock[] _zoneScores = new TextBlock[2];
-
-        /// <summary>Подсказки «игрока не видно» в зонах (trial-duel, S8, T107f).</summary>
-        private readonly Border[] _zoneHints = new Border[2];
+        /// <summary>Строки «имя NN%» над зонами и подсказки «игрока не видно» (trial-duel,
+        /// S5-S8, T107e, T107f) — подвид DuelZoneViews (T111f8sl34): построение, заполнение
+        /// и показ у подвида; размещение элементов в панелях зон ведёт окно.</summary>
+        private readonly DuelZoneViews zoneViews = null!;
 
         // Состояние паузы: читают правило таблетки (подвид через функцию) и частица
         // GameChrome.NoButton.cs.
         private bool _pausePaused;
-        private Border _voicePill = null!;
-        private TextBlock _voicePillText = null!;
 
         /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): окно передаёт по своему
         /// SizeChanged, как PreGameChrome.UpdateGridMetrics, — оверлей лежит между полосами HUD
@@ -172,11 +166,13 @@ namespace PlayerTrial
         public Panel PauseMenuRoot { get; private set; } = null!;
 
         /// <summary>Корень полосы итоговой карточки (S151, T110y4): строка подсказки и полоса
-        /// «Старт»/«К трекам» внизу — цели жестов на итогах, как у меню паузы.</summary>
-        public Panel FinalBandRoot { get; private set; } = null!;
+        /// «Старт»/«К трекам» внизу — цели жестов на итогах, как у меню паузы (подвид
+        /// FinalResultsView, T111f8sl34).</summary>
+        public Panel FinalBandRoot => finalOverlay.BandRoot;
 
-        /// <summary>Итоговая карточка показана (S151, T110y4) — для проверок регрессии.</summary>
-        public bool FinalShown => _finalShown;
+        /// <summary>Итоговая карточка показана (S151, T110y4) — для проверок регрессии
+        /// (подвид FinalResultsView, T111f8sl34).</summary>
+        public bool FinalShown => finalOverlay.Shown;
 
         /// <summary>Кнопка ракурса «◉» нижней полосы — для проверок регрессии (T96).</summary>
         public FrameworkElement CameraButtonElement => bottomBand.CameraButtonElement;
@@ -213,23 +209,20 @@ namespace PlayerTrial
 
         public GameChrome()
         {
-            // Блоки оверлея — подвиды (T111f8sl16): построение и раскладка у подвида.
-            finalCard = new FinalCard();
-            finalBand = new FinalBand();
+            // Карточка результатов и полоса итогов — подвид FinalResultsView (T111f8sl34):
+            // построение, показ и флаг итогов у подвида; связь — три действия вида: скрыть
+            // индикатор позы остановки (итог поверх индикатора, S107, T110p), обновить
+            // таблетку «Пауза», правило нижней полосы HUD (T110y1b).
+            finalOverlay = new FinalResultsView(
+                hideStopPose: () => SetStopPoseHold(false, 0),
+                updatePausePill: UpdatePausePill,
+                updateBottomVisibility: () => UpdateBottomVisibility(bottomBand.GameUiShown));
             pauseMenu = new PauseMenuBand();
             startGate = new StartGate();
 
-            for (var i = 0; i < _zoneScores.Length; i++)
-            {
-                _zoneScores[i] = new TextBlock
-                {
-                    FontSize = 20,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-                SetZoneScore(i, string.Empty, false, 0);
-                _zoneHints[i] = MakeZoneHint();
-            }
+            // Строки зон и подсказки «игрока не видно» — подвид DuelZoneViews (T111f8sl34):
+            // построение и заполнение у подвида; размещение в панелях зон ведёт окно.
+            zoneViews = new DuelZoneViews();
 
             // Экраны ракурсов паузы — подвид PauseCameraScreens (T111f8j): связь — три
             // действия (скрыть планшет меню паузы, вернуть меню по запрошенному состоянию,
@@ -256,12 +249,13 @@ namespace PlayerTrial
             zoomControl = new ZoomControl();
             zoomControl.ZoomSelected += (sender, e) => ZoomSelected?.Invoke(this, e);
             bottomBand = new BottomBand(progressTrack, zoomControl,
-                () => _pauseMenuRequested, () => _finalShown);
+                () => _pauseMenuRequested, () => finalOverlay.Shown);
             bottomBand.SpeedSelected += (sender, e) => SpeedSelected?.Invoke(this, e);
             Bottom = bottomBand.Build();
 
-            // Плашка паузы, отсчёт и «Приготовиться», плашка показа, индикатор позы
-            // остановки — подвиды (T111f8sl24): построение и правило видимости у подвида.
+            // Плашка паузы, отсчёт и «Приготовиться», плашка показа, плашка голосовой фразы,
+            // индикатор позы остановки — подвиды (T111f8sl24, T111f8sl34): построение и
+            // правило видимости у подвида.
             pausePill = new PausePillView(
                 () => _pausePaused,
                 () => _countdown.Visibility,
@@ -273,23 +267,9 @@ namespace PlayerTrial
             countdown = new CountdownView(CountdownFillColor, UpdatePausePill);
             _countdown = countdown.Root;
             previewPill = new PreviewPillView();
+            voicePill = new VoicePhrasePill();
             stopPose = new StopPoseHoldView(CountdownFillColor);
             Overlay = BuildOverlay();
-        }
-
-        /// <summary>Подсказка «игрока не видно» в зоне (trial-duel, S8, T107f): таблетка того же
-        /// стиля, что «Пауза» в оверлее; размещается в панели зоны окном, по умолчанию скрыта.</summary>
-        private static Border MakeZoneHint()
-        {
-            var hint = GameStyle.MakePlate();
-            hint.Padding = new Thickness(14, 6, 14, 6);
-            hint.HorizontalAlignment = HorizontalAlignment.Center;
-            hint.VerticalAlignment = VerticalAlignment.Bottom;
-            hint.Margin = new Thickness(0, 0, 0, 12);
-            hint.IsHitTestVisible = false;
-            hint.Child = GameStyle.MakeText("игрока не видно", 15, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            hint.Visibility = Visibility.Collapsed;
-            return hint;
         }
 
         /// <summary>Слой Overlay: таблетка паузы, отсчёт, карточка результатов, меню ракурса (S54-S55).</summary>
@@ -306,17 +286,9 @@ namespace PlayerTrial
             // показа (SetPreview).
             overlay.Children.Add(previewPill.Root);
 
-            // последняя голосовая фраза на паузе (specs/player/trial-voice-menu.md, S88, T82): пластина под таблеткой «Пауза»
-            _voicePillText = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
-            _voicePill = GameStyle.MakePlate();
-            _voicePill.Padding = new Thickness(12, 4, 12, 4);
-            _voicePill.HorizontalAlignment = HorizontalAlignment.Center;
-            _voicePill.VerticalAlignment = VerticalAlignment.Top;
-            _voicePill.Margin = new Thickness(0, 60, 0, 0);
-            _voicePill.IsHitTestVisible = false;
-            _voicePill.Child = _voicePillText;
-            _voicePill.Visibility = Visibility.Collapsed;
-            overlay.Children.Add(_voicePill);
+            // последняя голосовая фраза на паузе (specs/player/trial-voice-menu.md, S88, T82) —
+            // подвид VoicePhrasePill (T111f8sl34): пластина под таблеткой «Пауза».
+            overlay.Children.Add(voicePill.Root);
 
             // Отсчёт и надпись «Приготовиться» — подвид CountdownView (T111f8sl24):
             // кольцо 260 с цифрой и надпись под кольцом построены у подвида.
@@ -330,14 +302,13 @@ namespace PlayerTrial
             StopPoseHoldRoot = stopPose.Root;
             overlay.Children.Add(stopPose.Root);
 
-            // Карточка результатов — подвид FinalCard (T111f8sl16): построение у подвида.
-            _finalCard = finalCard.Build();
-            overlay.Children.Add(_finalCard);
+            // Карточка результатов — подвид FinalResultsView (T111f8sl34): построение
+            // карточки FinalCard у подвида.
+            overlay.Children.Add(finalOverlay.Card);
 
-            // Полоса итоговой карточки — подвид FinalBand (T111f8sl16): построение у подвида.
-            // Панель добавлена до меню паузы: экран положений поверх.
-            FinalBandRoot = finalBand.Build();
-            overlay.Children.Add(FinalBandRoot);
+            // Полоса итоговой карточки — подвид FinalResultsView (T111f8sl34): построение
+            // полосы FinalBand у подвида. Панель добавлена до меню паузы: экран положений поверх.
+            overlay.Children.Add(finalOverlay.BandRoot);
 
             // Меню паузы — подвид PauseMenuBand (T111f8sl16): построение у подвида.
             // Панель добавлена до меню ракурса: экран положений поверх.
@@ -375,31 +346,16 @@ namespace PlayerTrial
 
         /// <summary>Строка «имя NN%» над зоной игрового экрана вдвоём (trial-duel, S5-S6, T107e):
         /// имя цветом текста, бегущий процент цветом и начертанием процента шапки, одной строкой;
-        /// без оценки — прочерк. Деталей («итог», «ошибки») у строки зоны нет.</summary>
+        /// без оценки — прочерк. Деталей («итог», «ошибки») у строки зоны нет
+        /// (подвид DuelZoneViews, T111f8sl34).</summary>
         public void SetZoneScore(int index, string name, bool hasScore, double running01)
-        {
-            var percent = hasScore
-                ? Math.Round(running01 * 100).ToString(CultureInfo.InvariantCulture) + "%"
-                : "—";
-            var block = _zoneScores[index];
-            block.Inlines.Clear();
-            block.Inlines.Add(new Run(name)
-            {
-                Foreground = GameStyle.Solid(GameStyle.TextColor),
-                FontWeight = FontWeights.SemiBold,
-            });
-            block.Inlines.Add(new Run(" " + percent)
-            {
-                Foreground = GameStyle.Solid(GameStyle.ScoreColor),
-                FontWeight = FontWeights.Bold,
-            });
-        }
+            => zoneViews.SetZoneScore(index, name, hasScore, running01);
 
         /// <summary>Текст строки зоны «имя NN%» — для проверок регрессии (T107e).</summary>
-        public string ZoneScoreLine(int index) => _zoneScores[index].Text;
+        public string ZoneScoreLine(int index) => zoneViews.ZoneScoreLine(index);
 
         /// <summary>Элемент строки зоны для размещения над холстом зоны (T107e).</summary>
-        public FrameworkElement ZoneScoreElement(int index) => _zoneScores[index];
+        public FrameworkElement ZoneScoreElement(int index) => zoneViews.ZoneScoreElement(index);
 
         /// <summary>Игра вдвоём на экране (trial-duel, S6, T107f): плашка «Совпадение» шапки
         /// скрыта — проценты только над зонами; в одиночной игре и на экранах до трека видна.
@@ -421,14 +377,13 @@ namespace PlayerTrial
         public FrameworkElement ScorePlateElement => topBand.ScorePlateElement;
 
         /// <summary>Подсказка зоны «игрока не видно» (trial-duel, S8, T107f): показывается,
-        /// когда тела места нет дольше секунды, убирается при возврате тела.</summary>
+        /// когда тела места нет дольше секунды, убирается при возврате тела
+        /// (подвид DuelZoneViews, T111f8sl34).</summary>
         public void SetZoneLost(int index, bool lost)
-        {
-            _zoneHints[index].Visibility = lost ? Visibility.Visible : Visibility.Collapsed;
-        }
+            => zoneViews.SetZoneLost(index, lost);
 
         /// <summary>Элемент подсказки зоны для размещения в панели зоны (T107f).</summary>
-        public FrameworkElement ZoneHintElement(int index) => _zoneHints[index];
+        public FrameworkElement ZoneHintElement(int index) => zoneViews.ZoneHintElement(index);
 
         /// <summary>Глиф play-кнопки: «⏸» при воспроизведении, иначе «▶»; подсказка меняется вместе с глифом.</summary>
         public void SetPlaying(bool playing)
@@ -555,17 +510,15 @@ namespace PlayerTrial
             _windowWidth = width;
             _windowHeight = height;
             pauseMenu.Layout(width, height); // размеры и раскладку ведёт подвид (T111f8sl16)
-            finalBand.Layout(width, height);
+            finalOverlay.Layout(width, height); // размеры и раскладку полосы итогов ведёт подвид (T111f8sl16)
             screens.Layout(width, height); // размеры и раскладку ведёт подвид (T111f8j)
             startGate.Layout(width, height);
         }
 
-        /// <summary>Последняя голосовая фраза на паузе (S88, T82): пусто или null: пластина скрыта.</summary>
+        /// <summary>Последняя голосовая фраза на паузе (S88, T82): пусто или null: пластина скрыта.
+        /// Пересылка подвиду VoicePhrasePill (T111f8sl34).</summary>
         public void ShowVoicePhrase(string? phrase)
-        {
-            _voicePillText.Text = phrase ?? string.Empty;
-            _voicePill.Visibility = phrase != null && phrase.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
+            => voicePill.ShowPhrase(phrase);
 
         /// <summary>Секунды до паузы на индикаторе позы остановки (S107, trial-dance-flow.md,
         /// T110p): holdSec − heldSec с округлением вверх, минимум 1. Нечисловой аргумент или
@@ -596,32 +549,10 @@ namespace PlayerTrial
         /// <summary>Карточка результатов (S55): title null — скрыта; иначе заголовок, число и статистика;
         /// bigFontSize — размер крупного текста (по умолчанию 88, длинное пояснение — меньше).
         /// С итогами показывается и прячется полоса внизу (S151, T110y4); видимость нижней
-        /// полосы HUD ведёт UpdateBottomVisibility.</summary>
+        /// полосы HUD ведёт UpdateBottomVisibility. Пересылка подвиду FinalResultsView
+        /// (T111f8sl34).</summary>
         public void ShowFinal(string? title, string? bigText, string? stats, double bigFontSize = 88)
-        {
-            SetStopPoseHold(false, 0); // итоговая карточка поверх индикатора позы (S107, T110p)
-            if (title is null)
-            {
-                _finalCard.Visibility = Visibility.Collapsed;
-                SetFinalBandVisible(false);
-                UpdatePausePill();
-                return;
-            }
-
-            finalCard.SetSingle(title, bigText, stats, bigFontSize);
-            _finalCard.Visibility = Visibility.Visible;
-            SetFinalBandVisible(true);
-            UpdatePausePill();
-        }
-
-        /// <summary>Полоса итогов показана или скрыта (S151, T110y4): флаг помнит состояние
-        /// для правила видимости нижней полосы HUD (UpdateBottomVisibility, T110y1b).</summary>
-        private void SetFinalBandVisible(bool visible)
-        {
-            _finalShown = visible;
-            FinalBandRoot.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-            UpdateBottomVisibility(bottomBand.GameUiShown);
-        }
+            => finalOverlay.Show(title, bigText, stats, bigFontSize);
 
         /// <summary>Колонка итога одного игрока в игре вдвоём (trial-duel, раздел 4 «Итог», T107d).</summary>
         public sealed class DuoFinalColumn
@@ -636,23 +567,17 @@ namespace PlayerTrial
         }
 
         /// <summary>Имя игрока в колонке итога вдвоём — для проверок регрессии (T107d).</summary>
-        public string DuoColumnName(int index) => finalCard.ColumnName(index);
+        public string DuoColumnName(int index) => finalOverlay.ColumnName(index);
 
         /// <summary>Итог игрока в колонке («NN%») — для проверок регрессии (T107d).</summary>
-        public string DuoColumnBig(int index) => finalCard.ColumnBig(index);
+        public string DuoColumnBig(int index) => finalOverlay.ColumnBig(index);
 
         /// <summary>Карточка результатов игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки —
         /// имя игрока, «Трек пройден»/«Трек закончен», итог и статистика каждого, длительность общая;
         /// шрифты и отступы — те же, что у карточки одиночной игры. С итогами показывается полоса
-        /// внизу (S151, T110y4).</summary>
+        /// внизу (S151, T110y4). Пересылка подвиду FinalResultsView (T111f8sl34).</summary>
         public void ShowFinalDuo(IReadOnlyList<DuoFinalColumn> columns, string duration)
-        {
-            SetStopPoseHold(false, 0); // итоговая карточка поверх индикатора позы (S107, T110p)
-            finalCard.SetDuo(columns, duration);
-            _finalCard.Visibility = Visibility.Visible;
-            SetFinalBandVisible(true);
-            UpdatePausePill();
-        }
+            => finalOverlay.ShowDuo(columns, duration);
 
         /// <summary>
         /// Состояние экранов ракурсов паузы (S146, S148, T109le): окно отдаёт доступные
