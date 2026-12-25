@@ -19,6 +19,17 @@ namespace DanceLab.Core.Flow
     {
         internal static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PreGameProfilesRows()
         {
+            var rows = ProfileScreenRows();
+            ProfileListStepRows(rows);
+            ProfileCardStepRows(rows);
+            ProfileEditorStepRows(rows);
+            return rows;
+        }
+
+        /// <summary>Строки экранов поддерева профилей и остальных экранов до игры:
+        /// плашка профиля шапки ведёт на «Кто играет» с каждого экрана.</summary>
+        private static Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> ProfileScreenRows()
+        {
             var rows = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
                 // Profile.Open: плашка профиля шапки показана на всех экранах до игры
@@ -75,6 +86,13 @@ namespace DanceLab.Core.Flow
                 [S(PreGameScreen.Stub)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
             };
 
+            return rows;
+        }
+
+        /// <summary>Строки шагов списка «Кто играет» (T111f4): закрытие по месту открытия,
+        /// «Новый профиль» и карточка игрока на каждом шаге списка.</summary>
+        private static void ProfileListStepRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> rows)
+        {
             // Строки шагов списка «Кто играет» (T111f4, specs/player/pregame-states.md,
             // «Профили и редактор»): закрытие списка — Back, Cancel и Press Profile.Close
             // с шага Plain ведут на экран, откуда список открыт (по одному условию на
@@ -110,19 +128,29 @@ namespace DanceLab.Core.Flow
                 StepCell(CommandKind.Press, Targets.ProfileClose, (null, profilePlain, Targets.ProfileClose)),
                 PressCell(Targets.ProfileNew, profileEditNewFromList, Targets.ProfileNew), // поправка 08:51: «Новый профиль» видима на любом шаге списка
                 PressCell(Targets.ProfileCardPrefix, profilePlain, Targets.ProfileCardPrefix));
+        }
 
+        /// <summary>Строки шагов карточки профиля (T111f4): выбор профиля строкой
+        /// с условием вместо моста.</summary>
+        private static void ProfileCardStepRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> rows)
+        {
             // Шаги карточки профиля (T111f4, таблица шагов Profile): выбор профиля строкой
             // с условием вместо моста: выбор для места входа вдвоём возвращает на вход
             // вдвоём, обычный выбор ведёт в обучение (первый шаг Point) или меню
             // (ProfilesFeature.SelectProfile, ApplyProfiles).
-            AddStepRow(rows, profilePlain,
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Profile, "Plain"),
                 StepCell(CommandKind.Press, Targets.ProfileSelectPrefix,
                     (PreGameGuards.TutorialDue, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.ProfileSelectPrefix),
                     (null, S(PreGameScreen.Menu), Targets.ProfileSelectPrefix)));
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Profile, "DuoSlot"),
                 StepCell(CommandKind.Press, Targets.ProfileSelectPrefix,
                     (null, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.ProfileSelectPrefix)));
+        }
 
+        /// <summary>Строки шагов редактора профиля (T111f4): «Сохранить» с условием,
+        /// «Отмена» и «Назад» строками вместо мостов.</summary>
+        private static void ProfileEditorStepRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> rows)
+        {
             // Шаги редактора профиля (T111f4, таблица шагов ProfileEdit): «Сохранить»
             // строкой с условием: правка ведёт на карточку профиля (ProfileEdited, экран
             // Profile), создание — в обучение (TutorialDue, первый шаг Point) или меню
@@ -155,11 +183,10 @@ namespace DanceLab.Core.Flow
                 StepCell(CommandKind.Press, Targets.ProfileEditCancel, (null, S(PreGameScreen.Profiles), Targets.ProfileEditCancel)));
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.ProfileEdit, "Edit"),
                 StepCell(CommandKind.Press, Targets.ProfileSave,
-                    (null, profilePlain, Targets.ProfileSave)),
-                StepCell(CommandKind.Cancel, null, (null, profilePlain, Targets.ProfileEditCancel)),
-                StepCell(CommandKind.Back, null, (null, profilePlain, Targets.ProfileEditCancel)),
-                StepCell(CommandKind.Press, Targets.ProfileEditCancel, (null, profilePlain, Targets.ProfileEditCancel)));
-            return rows;
+                    (null, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.ProfileSave)),
+                StepCell(CommandKind.Cancel, null, (null, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Back, null, (null, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Press, Targets.ProfileEditCancel, (null, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.ProfileEditCancel)));
         }
 
         /// <summary>Варианты закрытия списка с шага Plain (T111f4): по одному условному
