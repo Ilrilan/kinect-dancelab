@@ -1,11 +1,13 @@
 // T111f5d2a4: мосты пути помечены в таблице (specs/player/trial-architecture.md,
-// пункт T111f5d2a4). Bridge у FlowEdge: у 13 клеток-мостов пути (BridgeCell) флаг стоит,
+// пункт T111f5d2a4). Bridge у FlowEdge: у 9 клеток-мостов пути (BridgeCell) флаг стоит,
 // у остальных клеток с тем же экраном его нет; Camera.Pick: ведёт на карточку записи
 // и не мост; 9 старых строк Legacy… несут тот же флаг через помощник Row (T111f4c:
 // две строки LegacyCameraRowBack экрана Camera сняты, Back и Cancel объявлены на шагах;
 // T111f4d, часть a: мост SceneSetupFinish и строки LegacyHeadYes/LegacyHeadNo настройки
 // сняты; T111f4f: клетка Tutorial.Skip строки экрана обучения и строка
-// LegacyTutorialShake сняты).
+// LegacyTutorialShake сняты; T111f4h: сняты четыре моста записей, «Старт», «Посмотреть»,
+// «Сразу танцевать» и «Танцевать» ведут строками с условиями, сверку ведёт
+// PlayerFlowPreGameRecordStartRowsTests).
 
 using System;
 using System.Collections.Generic;
@@ -17,15 +19,13 @@ namespace DanceLab.Core.Tests
     /// <summary>Ядро, таблица Press до игры (T111f5d2a4): флаг Bridge у мостов пути.</summary>
     public class PlayerFlowPreGameBridgeTests
     {
-        /// <summary>13 мостов пути (BridgeCell) по семействам: экран и цель клетки
+        /// <summary>9 мостов пути (BridgeCell) по семействам: экран и цель клетки
         /// (T111f4d: мост SceneSetupFinish снят — шаг Done настройки ведёт строками шагов;
-        /// T111f4f: снят мост Tutorial.Skip — клетка ушла со строки экрана на строки шагов).</summary>
+        /// T111f4f: снят мост Tutorial.Skip — клетка ушла со строки экрана на строки шагов;
+        /// T111f4h: мосты записей сняты, строки старта попытки проверяет
+        /// PlayerFlowPreGameRecordStartRowsTests).</summary>
         private static readonly (PreGameScreen Screen, string Target)[] PathBridges =
         {
-            (PreGameScreen.Record, Targets.RecordStart),
-            (PreGameScreen.PreviewOffer, Targets.PreviewDance),
-            (PreGameScreen.PreviewOffer, Targets.PreviewWatch), // T111f5d2a5: показ уводит окно на игровой экран
-            (PreGameScreen.PreviewDone, Targets.PreviewDoneDance),
             (PreGameScreen.Login, Targets.LoginThisIsMe),
             (PreGameScreen.Login, Targets.DuoPlay),
             (PreGameScreen.Login, Targets.DuoSoloPrefix),
@@ -50,7 +50,7 @@ namespace DanceLab.Core.Tests
             return false;
         }
 
-        /// <summary>(1) Каждая из 13 клеток-мостов пути: Bridge стоит, вариант один и
+        /// <summary>(1) Каждая из 9 клеток-мостов пути: Bridge стоит, вариант один и
         /// безусловный, цель — тот же экран.</summary>
         [Fact]
         public void PathBridges_MarkedOneUnconditionalVariantToSameScreen()
@@ -181,14 +181,14 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(6) Помеченных строк ровно 22 на состояниях с пустым шагом: 13 мостов
+        /// <summary>(6) Помеченных строк ровно 18 на состояниях с пустым шагом: 9 мостов
         /// пути и 9 старых мостов Legacy… (T111f4c: у экрана Camera сняты две строки
         /// LegacyCameraRowBack; T111f4d, часть a: сняты мост SceneSetupFinish и две строки
         /// настройки; T111f4f: сняты клетка Tutorial.Skip строки экрана обучения и строка
-        /// LegacyTutorialShake); на шагах копии строк экрана и строки шагов семейств
-        /// (T111f4a, T111f4c), помеченных строк шагов нет.</summary>
+        /// LegacyTutorialShake; T111f4h: сняты четыре моста записей); на шагах копии строк
+        /// экрана и строки шагов семейств (T111f4a, T111f4c), помеченных строк шагов нет.</summary>
         [Fact]
-        public void WholeTable_MarkedRows_Are22()
+        public void WholeTable_MarkedRows_Are18()
         {
             var marked = 0;
             foreach (var stateRow in PlayerFlow.Table)

@@ -361,38 +361,67 @@ namespace PlayerTrial
 
             return seq;
         }
+        /// <summary>Запись карточки для чтения вне загрузки (T111f4h): условие строки
+        /// «Старта» вычисляется до действия, когда запись ещё не загружена.</summary>
+        internal string CardSeq => cardSeq;
         /// <summary>«Старт» на карточке записи (S66): грузится запись карточки; при первом
         /// прохождении (S106, T109o2) открывается предложение показа, иначе игровой экран
-        /// с отсчётом попытки.</summary>
+        /// с отсчётом попытки. T111f4h: ветвь снята строками таблицы с условиями
+        /// (specs/player/trial-pregame-states.md, «Записи и показ (старт попытки)»), строки
+        /// зовут OfferPreview и StartRecord; метод остался для пути вне таблицы — голосовой
+        /// «старт» карточки (MainWindow.Input.cs, VoiceAction.Start) — и прежних тестов
+        /// фичи: то же решение предикатом предложения.</summary>
         internal void StartFromCard()
         {
-            if (cardSeq.Length == 0) { return; }
-            opts = opts.WithSeq(cardSeq);
-            LoadRecord(opts.Seq);
-            if (PreviewOfferWanted())
+            if (PreviewOfferWanted(CardSeq))
             {
-                // Предложение показа (S106, T109o2): экран предложения вместо попытки; носитель,
-                // открывшийся за экраном, ставится на нуль и стоит (ветка MediaOpened держит и
-                // более позднее открытие). Предложение один раз на запись за запуск окна.
-                previewOfferShownSeq = opts.Seq;
-                if (mediaOk && !carrierHalted) { media.Pause(); Attempt.Hold(); } // пауза — команда хода (T111f3-lite)
-                if (viewCount == 2 && media2Ok) { media2.Pause(); }
-                if (speedSoundFile != null) { speedMedia.Pause(); }
-                UpdatePlayButton();
-                preGame.Show(PreGameScreen.PreviewOffer);
+                OfferPreview();
                 return;
             }
 
+            StartRecord();
+        }
+        /// <summary>Общая часть старта с карточки (T111f4h): запись карточки грузится до
+        /// тела действия; пустая карточка — «окно осталось»
+        /// (specs/player/trial-pregame-states.md, «Отличия от поведения до таблицы»).</summary>
+        private bool LoadCardRecord()
+        {
+            if (cardSeq.Length == 0) { return false; }
+            opts = opts.WithSeq(cardSeq);
+            LoadRecord(opts.Seq);
+            return true;
+        }
+        /// <summary>Действие Record.OfferPreview строки «Старт» под условием предложения
+        /// показа (S106, T109o2, T111f4h): экран предложения вместо попытки; носитель,
+        /// открывшийся за экраном, ставится на нуль и стоит (ветка MediaOpened держит и
+        /// более позднее открытие). Предложение один раз на запись за запуск окна.</summary>
+        internal void OfferPreview()
+        {
+            if (!LoadCardRecord()) { return; }
+            previewOfferShownSeq = opts.Seq;
+            if (mediaOk && !carrierHalted) { media.Pause(); Attempt.Hold(); } // пауза — команда хода (T111f3-lite)
+            if (viewCount == 2 && media2Ok) { media2.Pause(); }
+            if (speedSoundFile != null) { speedMedia.Pause(); }
+            UpdatePlayButton();
+            preGame.Show(PreGameScreen.PreviewOffer);
+        }
+        /// <summary>Действие Record.Start строк «Старта», «Сразу танцевать» и «Танцевать»
+        /// после показа без условия (T111f4h): попытка из окна; шаг до тела (ожидание
+        /// начальной позы или отсчёт) пишет StartAttempt, тот же, что цель строки.</summary>
+        internal void StartRecord()
+        {
+            if (!LoadCardRecord()) { return; }
             ShowPreGame(false);
             StartAttempt();
         }
         /// <summary>Предложение показа (S106, trial-dance-flow.md, T109o2): в истории профиля нет
         /// ни строки попытки, ни показа с этой записью; предложение за запуск окна для записи
         /// показывают один раз (уход с экрана или «Сразу танцевать» его больше не открывают).
-        /// Вдвоём — у обоих игроков.</summary>
-        private bool PreviewOfferWanted()
+        /// Вдвоём — у обоих игроков. T111f4h: запись передаётся аргументом — условие строки
+        /// вычисляется до действия, когда запись ещё не загружена (opts.Seq ещё прежний).</summary>
+        internal bool PreviewOfferWanted(string seq)
         {
-            if (previewOfferShownSeq == opts.Seq)
+            if (previewOfferShownSeq == seq)
             {
                 return false;
             }
@@ -403,7 +432,7 @@ namespace PlayerTrial
                 {
                     var profileId = run.ProfileId;
                     if (string.IsNullOrEmpty(profileId)
-                        || TrialHistory.HasRowWithSeq(TrialHistory.Load(HistoryPath(profileId!)), opts.Seq))
+                        || TrialHistory.HasRowWithSeq(TrialHistory.Load(HistoryPath(profileId!)), seq))
                     {
                         return false; // пусто или строка с этим seq есть: предложение не нужно
                     }
@@ -412,7 +441,7 @@ namespace PlayerTrial
                 return true;
             }
 
-            return !TrialHistory.HasRowWithSeq(history, opts.Seq);
+            return !TrialHistory.HasRowWithSeq(history, seq);
         }
         /// <summary>«К трекам» (S66, S140): носитель на паузу и назад в главное меню (T109lb);
         /// сенсор не трогается. Уход прерывает попытку: неоконченная пишется в историю, если

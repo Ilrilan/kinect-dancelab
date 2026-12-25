@@ -15,11 +15,12 @@ namespace DanceLab.Core.Tests
     public class PlayerFlowPreGameRecordRowsTests
     {
         /// <summary>Ожидаемые клетки: экран, ключ цели (у строителя — приставка с двоеточием),
-        /// состояние после действия (у моста — тот же экран; T111f4c: у клеток шагов «Ракурса»
-        /// состояние с шагом).</summary>
+        /// состояние после действия (T111f4c: у клеток шагов «Ракурса» состояние с шагом;
+        /// T111f4h: клетки с вариантами старта попытки — «Старт», «Посмотреть», «Сразу
+        /// танцевать» и «Танцевать» после показа — и «Танцевать» меню сверяет с таблицей
+        /// контракта PlayerFlowPreGameRecordStartRowsTests, мостов пути нет).</summary>
         private static readonly (PreGameScreen Screen, string Target, FlowState To)[] ExpectedCells =
         {
-            (PreGameScreen.Menu, "Record.Dance", FlowState.PreGame(PreGameScreen.Styles)),
             (PreGameScreen.Styles, "Record.Genre:", FlowState.PreGame(PreGameScreen.Records)), // T111f5d2z1
             (PreGameScreen.Records, "Record.Open:", FlowState.PreGame(PreGameScreen.Record)),
             (PreGameScreen.Records, "Record.ClassBasic", FlowState.PreGame(PreGameScreen.Records)), // T111f5d2z1
@@ -27,11 +28,7 @@ namespace DanceLab.Core.Tests
             (PreGameScreen.Records, "Record.ClassFull", FlowState.PreGame(PreGameScreen.Records)),
             (PreGameScreen.History, "Record.Open:", FlowState.PreGame(PreGameScreen.Record)),
             (PreGameScreen.Record, "Record.Take:", FlowState.PreGame(PreGameScreen.Record)),
-            (PreGameScreen.Record, "Record.Start", FlowState.PreGame(PreGameScreen.Record)),
             (PreGameScreen.Record, "Record.Camera", FlowState.PreGame(PreGameScreen.Camera)),
-            (PreGameScreen.PreviewOffer, "Preview.Watch", FlowState.PreGame(PreGameScreen.PreviewOffer)),
-            (PreGameScreen.PreviewOffer, "Preview.Dance", FlowState.PreGame(PreGameScreen.PreviewOffer)),
-            (PreGameScreen.PreviewDone, "PreviewDone.Dance", FlowState.PreGame(PreGameScreen.PreviewDone)),
             (PreGameScreen.PreviewDone, "PreviewDone.Library", FlowState.PreGame(PreGameScreen.Menu)),
             (PreGameScreen.Camera, "Camera.Pick:", FlowState.PreGame(PreGameScreen.Record)), // T111f5d2a4: PickCardViewAndClose безусловно зовёт Show(Record)
             (PreGameScreen.Camera, "Camera.Second:", PreGameSteps.State(PreGameScreen.Camera, "Second")), // T111f4c: ряд второго остаётся открытым
@@ -180,11 +177,18 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(6) У каждой Press-клетки семейства имя действия равно ключу цели,
-        /// условие пусто; клетки строк шагов (T111f4c: Back и Cancel шагов Camera) проверяет
-        /// PlayerFlowPreGameCameraStepRowsTests.</summary>
+        /// условие пусто; у строк старта попытки и «Танцевать» меню имя действия не равно
+        /// цели кнопки (T111f4h), их сверяет с таблицей контракта
+        /// PlayerFlowPreGameRecordStartRowsTests; клетки строк шагов (T111f4c: Back и
+        /// Cancel шагов Camera) проверяет PlayerFlowPreGameCameraStepRowsTests.</summary>
         [Fact]
         public void EveryCell_ActionEqualsTargetKey_GuardEmpty()
         {
+            var contractChecked = new HashSet<string>
+            {
+                "Record.Dance", "Record.Start", "Preview.Watch", "Preview.Dance", "PreviewDone.Dance",
+            };
+
             foreach (var pair in PlayerFlow.PreGameRecordRows())
             {
                 if (!string.IsNullOrEmpty(pair.Key.Step))
@@ -194,6 +198,11 @@ namespace DanceLab.Core.Tests
 
                 foreach (var cell in pair.Value)
                 {
+                    if (contractChecked.Contains(cell.Key.TargetId!))
+                    {
+                        continue; // строки старта попытки и «Танцевать» меню (T111f4h)
+                    }
+
                     foreach (var edge in cell.Value)
                     {
                         Assert.Equal(cell.Key.TargetId, edge.Action);

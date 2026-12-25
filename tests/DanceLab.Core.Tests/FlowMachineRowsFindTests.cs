@@ -166,15 +166,16 @@ namespace DanceLab.Core.Tests
             return new FlowStep(from, command, edge.To, edge.Action, edge.Guard);
         }
 
-        /// <summary>(7, B2+B1+B5+B4+B7c) Инварианты этапа B по настоящей таблице: 788
+        /// <summary>(7, B2+B1+B5+B4+B7c) Инварианты этапа B по настоящей таблице: 792
         /// строка-вариант: 841 минус 8 (настройки: четыре клетки страниц ушли со строки
         /// экрана на два шага), минус 2 (ряд ракурса: сняты две строки-моста Cancel и Back,
         /// на шагах объявлены свои), T111f4c, минус 59 (настройка сцены, T111f4d, часть a),
-        /// плюс 3 (строки часов Elapsed, T111f4d, часть b1) и плюс 13 (шаги обучения,
-        /// T111f4f); 65 ключей с несколькими вариантами, всякое непустое Guard равно
-        /// одному из двенадцати имён PlayGuards или имени условия до игры:
-        /// AccuracyLowNodAllowed, SceneSetupPauseOver (T111f4d) и условия шагов обучения
-        /// TutorialDue, SceneCheckNoScreen, SceneCheckWanted (T111f4f).</summary>
+        /// плюс 3 (строки часов Elapsed, T111f4d, часть b1), плюс 13 (шаги обучения,
+        /// T111f4f) и плюс 4 (старт попытки строками с условиями, T111f4h); 68 ключей с
+        /// несколькими вариантами, всякое непустое Guard равно одному из двенадцати имён
+        /// PlayGuards или имени условия до игры: AccuracyLowNodAllowed,
+        /// SceneSetupPauseOver (T111f4d), PreviewOfferWanted (T111f4h) и условия шагов
+        /// обучения TutorialDue, SceneCheckNoScreen, SceneCheckWanted (T111f4f).</summary>
         [Fact]
         public void StageB_RealTable_VariantAndGuardCounts()
         {
@@ -197,6 +198,7 @@ namespace DanceLab.Core.Tests
                 PreGameGuards.SceneCheckNoScreen,
                 PreGameGuards.SceneCheckWanted,
                 PreGameGuards.SceneSetupPauseOver,
+                PreGameGuards.PreviewOfferWanted,
             };
 
             var variants = 0;
@@ -223,8 +225,8 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(788, variants); // 841 − 8 (настройки, T111f4c) − 2 (ряд ракурса, T111f4c) − 59 (настройка сцены, T111f4d, часть a) + 3 (строки часов Elapsed, T111f4d, часть b1) + 13 (T111f4f: шаги обучения); история: 288 → +89 Press (T111f5d2a2) → +8 zA (T111f5d2a5, T111f5d2z1) → +5 ze (T111f5d2ze) → 841 (T111f4a: +451 копия в шагах) → 772 (T111f4d, часть a) → 775 (T111f4d, часть b1) → 785 (T111f4f) → 788
-            Assert.Equal(65, multiVariantKeys); // на шагах копии тех же списков вариантов и строки шагов по ключу; T111f4f: клетка Tutorial.Skip на семи шагах обучения стала четырёхвариантной; строки часов Elapsed одновариантны
+            Assert.Equal(792, variants); // 841 − 8 (настройки, T111f4c) − 2 (ряд ракурса, T111f4c) − 59 (настройка сцены, T111f4d, часть a) + 3 (строки часов Elapsed, T111f4d, часть b1) + 13 (T111f4f: шаги обучения) + 4 (T111f4h: старт попытки строками); история: 288 → +89 Press (T111f5d2a2) → +8 zA (T111f5d2a5, T111f5d2z1) → +5 ze (T111f5d2ze) → 841 (T111f4a: +451 копия в шагах) → 772 (T111f4d, часть a) → 775 (T111f4d, часть b1) → 788 (T111f4f, объединение) → 792 (T111f4h)
+            Assert.Equal(68, multiVariantKeys); // на шагах копии тех же списков вариантов и строки шагов по ключу; T111f4f: клетка Tutorial.Skip на семи шагах обучения стала четырёхвариантной; строки часов Elapsed одновариантны; T111f4h: три клетки старта попытки стали многовариантными
         }
 
         /// <summary>(7а, B2) Find на настоящей таблице выбирает первый вариант с истинным

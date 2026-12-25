@@ -13,7 +13,9 @@ namespace DanceLab.View.Tests
     {
         public void OpenRecordFromLibrary(string seq) => Note("OpenRecordFromLibrary:" + seq);
         public void OpenRecordFromCard(string seq) => Note("OpenRecordFromCard:" + seq);
-        public void StartFromCard() => Note("StartFromCard");
+        public bool PreviewOfferWanted() { Note("PreviewOfferWanted"); return false; } // T111f4h: условие строки заглушки даёт ложь
+        public void OfferPreview() => Note("OfferPreview"); // T111f4h
+        public void StartRecord() => Note("StartRecord"); // T111f4h
         public void StartPreview() => Note("StartPreview");
         public void DancePreview() => Note("DancePreview");
         public void BackToLibrary() => Note("BackToLibrary");

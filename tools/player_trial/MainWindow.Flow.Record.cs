@@ -31,7 +31,17 @@ namespace PlayerTrial
 
         void OpenRecordFromLibrary(string seq);
         void OpenRecordFromCard(string seq);
-        void StartFromCard();
+        /// <summary>Условие PreviewOfferWanted строки «Старта» карточки (T111f4h):
+        /// предложение показа записи карточки ещё не показано и попытки нет в истории;
+        /// читает запись карточки, а не загруженную запись (условие вычисляется до
+        /// действия).</summary>
+        bool PreviewOfferWanted();
+        /// <summary>Действие Record.OfferPreview (T111f4h): прежняя ветка предложения
+        /// показа «Старта» карточки.</summary>
+        void OfferPreview();
+        /// <summary>Действие Record.Start строк попытки (T111f4h): прежняя ветка старта
+        /// «Старта» карточки.</summary>
+        void StartRecord();
         void StartPreview();
         void DancePreview();
         void BackToLibrary();
@@ -61,7 +71,8 @@ namespace PlayerTrial
             // исполнение связки (T95, раздел 5)
             preGame.LibraryRequested += () => preGame.Show(PreGameScreen.Records); // «Назад» карточки и шапки ведут к записям стиля (S145)
             // подписка StartRequested снята (T111f5d2d): «Старт» — команда Record.Start, тело
-            // зовёт регистрация RecordStart (node.StartFromCard); объявление события снято
+            // зовут регистрации Record.OfferPreview и Record.Start (node.OfferPreview,
+            // node.StartRecord, T111f4h); объявление события снято
         }
 
         private void SubscribeRecordPreviewFlow()
@@ -96,29 +107,35 @@ namespace PlayerTrial
             StartAttempt();
         }
 
-        /// <summary>Условия строк семейства Record до игры (T111f4c-j) регистрируются здесь.</summary>
+        /// <summary>Условия строк семейства Record до игры (T111f4c-j) регистрируются здесь.
+        /// T111f4h: условие предложения показа; GateWanted строки не регистрируют — имя
+        /// называет условие ступени Play, зарегистрированное той же проверкой
+        /// (MainWindow.Input.cs, RegisterFlowGuards).</summary>
         internal static void RegisterRecordFlowGuards(FlowGuards guards, IRecordFlowNode node)
         {
+            guards.Register(PreGameGuards.PreviewOfferWanted, step => node.PreviewOfferWanted());
         }
 
         /// <summary>Регистрации действий строк Press целей до игры семейства Record
-        /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — ключи целей таблицы,
-        /// тела — те же методы узла, что зовут подписки; ввидовые Show идут через ShowScreen.
-        /// Регистрации зовут переведённые кнопки видов; поведение игры не меняется.</summary>
+        /// (T111f5d2a3, specs/player/trial-architecture.md:341): имена — действия строк
+        /// таблицы, тела — те же методы узла, что зовут подписки; ввидовые Show идут через
+        /// ShowScreen. У строк старта попытки имя действия не равно цели кнопки (T111f4h):
+        /// Record.OfferPreview, Record.Start, Record.Watch, Record.Dance. Регистрации зовут
+        /// переведённые кнопки видов; поведение игры не меняется.</summary>
         internal static void RegisterRecordFlowActions(FlowActions actions, IRecordFlowNode node)
         {
-            actions.Register(Targets.RecordDance, step => node.ShowScreen(PreGameScreen.Styles)); // «Танцевать» библиотеки: вид звал Show(Styles) (PreGameChrome.Menu.cs:45)
+            actions.Register(Targets.RecordOpenStyles, step => node.ShowScreen(PreGameScreen.Styles)); // «Танцевать» библиотеки: вид звал Show(Styles) (PreGameChrome.Menu.cs:45); T111f4h: имя действия Record.OpenStyles, «Record.Dance» отдано строкам попытки
             actions.Register(Targets.RecordGenrePrefix, step => node.SetGenre(Targets.AfterColon(step))); // полоса стилей на «Стилях»: ведёт на «Записи» (T111f5d2z1)
             actions.Register(Targets.RecordClassBasic, step => node.SetClass(false, false)); // вкладки класса на «Записях»: экран тот же (T111f5d2z1)
             actions.Register(Targets.RecordClassAdvanced, step => node.SetClass(true, false));
             actions.Register(Targets.RecordClassFull, step => node.SetClass(false, true));
             actions.Register(Targets.RecordOpenPrefix, step => node.OpenRecordFromLibrary(Targets.AfterColon(step)));
             actions.Register(Targets.RecordTakePrefix, step => node.OpenRecordFromCard(Targets.AfterColon(step)));
-            actions.Register(Targets.RecordStart, step => node.StartFromCard()); // мост: Show(PreviewOffer) под условием (RecordCardFeature.cs:367)
+            actions.Register(Targets.RecordOfferPreview, step => node.OfferPreview()); // строка «Старта» под условием предложения показа (T111f4h)
+            actions.Register(Targets.RecordStart, step => node.StartRecord()); // строки «Старта», «Сразу танцевать» и «Танцевать» без условия: попытка из окна (T111f4h)
             actions.Register(Targets.RecordCamera, step => node.ShowScreen(PreGameScreen.Camera)); // «Ракурс ›» карточки: Show в виде (PreGameChrome.Card.cs:257)
-            actions.Register(Targets.PreviewWatch, step => node.StartPreview()); // мост: показ уводит окно на игровой экран показа (T111f5d2a5)
-            actions.Register(Targets.PreviewDance, step => node.DancePreview());
-            actions.Register(Targets.PreviewDoneDance, step => node.DancePreview());
+            actions.Register(Targets.RecordWatch, step => node.StartPreview()); // строка «Посмотреть»: показ уводит окно на игровой экран показа (T111f5d2a5)
+            actions.Register(Targets.RecordDance, step => node.DancePreview()); // строки «Сразу танцевать» и «Танцевать» после показа: попытка из окна (T111f4h)
             actions.Register(Targets.PreviewDoneLibrary, step => node.BackToLibrary());
             actions.Register(Targets.CameraPickPrefix, step => node.PickCardViewAndClose(Targets.Number(step))); // выбор и закрытие экрана — PickCardViewAndClose вида (T111f5d2d)
             actions.Register(Targets.CameraSecondPrefix, step => node.PickSecondView(Targets.Number(step)));
@@ -138,7 +155,9 @@ namespace PlayerTrial
         void IRecordFlowNode.ShowScreen(PreGameScreen screen) => preGame.Show(screen);
         void IRecordFlowNode.OpenRecordFromLibrary(string seq) => OpenRecordFromLibrary(seq);
         void IRecordFlowNode.OpenRecordFromCard(string seq) => OpenRecord(seq);
-        void IRecordFlowNode.StartFromCard() => StartFromCard();
+        bool IRecordFlowNode.PreviewOfferWanted() => recordCard.PreviewOfferWanted(recordCard.CardSeq); // условие строки «Старта»: запись карточки, не opts.Seq (T111f4h)
+        void IRecordFlowNode.OfferPreview() => recordCard.OfferPreview();
+        void IRecordFlowNode.StartRecord() => recordCard.StartRecord();
         void IRecordFlowNode.StartPreview() => StartPreview();
         void IRecordFlowNode.DancePreview() => DancePreview();
         void IRecordFlowNode.BackToLibrary() => BackToLibrary();

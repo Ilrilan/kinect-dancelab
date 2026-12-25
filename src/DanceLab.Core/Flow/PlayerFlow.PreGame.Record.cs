@@ -11,6 +11,11 @@
 // «Второй ›» экрана Views ведёт на шаг Camera.Second; строки Back и Cancel шагов
 // Camera.Main и Camera.Second объявлены ниже (StepCell + AddStepRow), клетки Cancel и Back
 // строки экрана Camera сняты (PlayerFlow.Screens.cs).
+// T111f4h: «Старт» карточки, «Посмотреть», «Сразу танцевать» и «Танцевать» после показа
+// ведут строками с условиями (specs/player/trial-pregame-states.md, «Записи и показ
+// (старт попытки)»); клетки-мосты сняты. Имена действий строк не равны целям кнопок:
+// у «Танцевать» меню действие Record.OpenStyles («Record.Dance» отдано строкам попытки),
+// у «Посмотреть» — Record.Watch, у предложения показа «Старта» — Record.OfferPreview.
 
 namespace DanceLab.Core.Flow
 {
@@ -25,9 +30,10 @@ namespace DanceLab.Core.Flow
         {
             var rows = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
-                // Menu: «Танцевать» — безусловный Show(Styles) (PreGameChrome.Menu.cs:45).
+                // Menu: «Танцевать» — безусловный Show(Styles) (PreGameChrome.Menu.cs:45);
+                // T111f4h: имя действия Record.OpenStyles, не цель кнопки.
                 [S(PreGameScreen.Menu)] = RecordPressRow(
-                    PressCell(Targets.RecordDance, S(PreGameScreen.Styles), Targets.RecordDance)),
+                    PressCell(Targets.RecordDance, S(PreGameScreen.Styles), Targets.RecordOpenStyles)),
 
                 // Styles: полоса стилей — ведёт на «Записи» (T111f5d2z1).
                 [S(PreGameScreen.Styles)] = RecordPressRow(
@@ -45,27 +51,37 @@ namespace DanceLab.Core.Flow
                 [S(PreGameScreen.History)] = RecordPressRow(
                     PressCell(Targets.RecordOpenPrefix, S(PreGameScreen.Record), Targets.RecordOpenPrefix)),
 
-                // Record: выбор исполнения — тот же OpenRecord (Show(Record)); «Старт» — мост
-                // пути (BridgeCell): StartFromCard ведёт под условием на показ или в попытку
-                // (RecordCardFeature.cs:367-388); «Ракурс ›» — безусловный Show(Camera)
-                // (PreGameChrome.Card.cs:247-257).
+                // Record: выбор исполнения — тот же OpenRecord (Show(Record)); «Старт» —
+                // строки с условиями (T111f4h): предложение показа, ожидание начальной позы
+                // (GateWanted ступени Play) и отсчёт; попытку из окна начинает StartAttempt,
+                // он же пишет шаг до тела, тот же, что цель строки; «Ракурс ›» —
+                // безусловный Show(Camera) (PreGameChrome.Card.cs:247-257).
                 [S(PreGameScreen.Record)] = RecordPressRow(
                     PressCell(Targets.RecordTakePrefix, S(PreGameScreen.Record), Targets.RecordTakePrefix),
-                    BridgeCell(Targets.RecordStart, PreGameScreen.Record, Targets.RecordStart),
+                    StepCell(CommandKind.Press, Targets.RecordStart,
+                        (PreGameGuards.PreviewOfferWanted, S(PreGameScreen.PreviewOffer), Targets.RecordOfferPreview),
+                        (PlayGuards.GateWanted, PlaySteps.State(PlaySteps.WaitStartPose), Targets.RecordStart),
+                        (null, PlaySteps.State(PlaySteps.Countdown), Targets.RecordStart)),
                     PressCell(Targets.RecordCamera, S(PreGameScreen.Camera), Targets.RecordCamera)),
 
                 // PreviewOffer: «Посмотреть» начинает показ и скрывает экраны до игры, окно
                 // уходит на игровой экран показа (Attempt.BeginPreview, ShowPreGame(false)):
-                // мост пути (T111f5d2a5); «Сразу танцевать» — попытка из окна
-                // (ShowPreGame(false) и StartAttempt), мост пути.
+                // строка без условия ведёт на Play.Preview (T111f4h); «Сразу танцевать» —
+                // попытка из окна (ShowPreGame(false) и StartAttempt) строками с условиями:
+                // ожидание начальной позы (GateWanted) или отсчёт.
                 [S(PreGameScreen.PreviewOffer)] = RecordPressRow(
-                    BridgeCell(Targets.PreviewWatch, PreGameScreen.PreviewOffer, Targets.PreviewWatch),
-                    BridgeCell(Targets.PreviewDance, PreGameScreen.PreviewOffer, Targets.PreviewDance)),
+                    PressCell(Targets.PreviewWatch, PlaySteps.State(PlaySteps.Preview), Targets.RecordWatch),
+                    StepCell(CommandKind.Press, Targets.PreviewDance,
+                        (PlayGuards.GateWanted, PlaySteps.State(PlaySteps.WaitStartPose), Targets.RecordDance),
+                        (null, PlaySteps.State(PlaySteps.Countdown), Targets.RecordDance))),
 
-                // PreviewDone: «Танцевать» — попытка из окна, мост пути; «К трекам» —
+                // PreviewDone: «Танцевать» — попытка из окна строками с условиями
+                // (T111f4h): ожидание начальной позы (GateWanted) или отсчёт; «К трекам» —
                 // безусловный Show(Menu) (RecordCardFeature.cs:431).
                 [S(PreGameScreen.PreviewDone)] = RecordPressRow(
-                    BridgeCell(Targets.PreviewDoneDance, PreGameScreen.PreviewDone, Targets.PreviewDoneDance),
+                    StepCell(CommandKind.Press, Targets.PreviewDoneDance,
+                        (PlayGuards.GateWanted, PlaySteps.State(PlaySteps.WaitStartPose), Targets.RecordDance),
+                        (null, PlaySteps.State(PlaySteps.Countdown), Targets.RecordDance)),
                     PressCell(Targets.PreviewDoneLibrary, S(PreGameScreen.Menu), Targets.PreviewDoneLibrary)),
 
                 // Camera: выбор положения — PickCardViewAndClose безусловно зовёт Show(Record)

@@ -37,6 +37,26 @@ namespace DanceLab.Core.Flow
         /// <summary>«К трекам» экрана «Показ закончен» (PreGameChrome.Card.cs:401).</summary>
         public const string PreviewDoneLibrary = "PreviewDone.Library";
 
+        // --- имена действий строк (T111f4h, specs/player/trial-pregame-states.md,
+        // «Записи и показ (старт попытки)»): имена действий больше не обязаны равняться
+        // целям кнопок. Действие Record.Start строк «Старта» несёт существующая константа
+        // RecordStart, действие Record.Dance строк попытки — существующая константа
+        // RecordDance; строка меню «Танцевать» имя действия меняет (см. RecordOpenStyles).
+
+        /// <summary>Действие строки «Старт» под условием предложения показа (T111f4h):
+        /// открыть предложение показа вместо попытки.</summary>
+        public const string RecordOfferPreview = "Record.OfferPreview";
+
+        /// <summary>Действие «Посмотреть» предложения показа (T111f4h): войти в показ
+        /// записи (Play.Preview).</summary>
+        public const string RecordWatch = "Record.Watch";
+
+        /// <summary>Действие строки меню «Танцевать»: вид звал Show(Styles)
+        /// (PreGameChrome.Menu.cs:45). T111f4h: имя действия больше не равно цели кнопки
+        /// RecordDance — имя «Record.Dance» отдано строкам попытки предложения показа
+        /// и «Показ закончен».</summary>
+        public const string RecordOpenStyles = "Record.OpenStyles";
+
         /// <summary>«Ракурсы ›» экрана «Ракурс» (PreGameChrome.Camera.cs:129).</summary>
         public const string CameraViews = "Camera.Views";
 
