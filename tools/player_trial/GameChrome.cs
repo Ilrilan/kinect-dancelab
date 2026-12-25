@@ -59,32 +59,26 @@ namespace PlayerTrial
         private TextBlock _countdownText = null!;
         private int? _countdownShown;
         private Border _finalCard = null!;
-        private TextBlock _finalTitle = null!;
-        private TextBlock _finalBig = null!;
-        private TextBlock _finalStats = null!;
-        private StackPanel _finalSingleStack = null!;
-        private Grid _finalDuoRoot = null!;
-        private readonly TextBlock[] _duoNames = new TextBlock[2];
-        private readonly TextBlock[] _duoTitles = new TextBlock[2];
-        private readonly TextBlock[] _duoBigs = new TextBlock[2];
-        private readonly TextBlock[] _duoStats = new TextBlock[2];
-        private TextBlock _duoDuration = null!;
+
+        /// <summary>Карточка результатов (S55) — подвид FinalCard (T111f8sl16): построение
+        /// и заполнение вариантов одиночной игры и вдвоём у подвида; показ ведёт вид.</summary>
+        private readonly FinalCard finalCard = null!;
+
+        /// <summary>Полоса итогов (S151, T110y4) — подвид FinalBand (T111f8sl16):
+        /// построение и раскладка от игровой площади у подвида; видимость ведёт вид.</summary>
+        private readonly FinalBand finalBand = null!;
+
+        /// <summary>Меню паузы (S103, S148) — подвид PauseMenuBand (T111f8sl16): построение
+        /// и раскладка у подвида; открытие ведёт вид.</summary>
+        private readonly PauseMenuBand pauseMenu = null!;
+
+        /// <summary>Ожидание начальной позы (S104) — подвид StartGate (T111f8sl16):
+        /// построение, раскладка и доля удержания у подвида; открытие ведёт вид.</summary>
+        private readonly StartGate startGate = null!;
 
         /// <summary>Итоговая карточка показана (S151, T110y4): нижняя полоса HUD скрыта
         /// правилом UpdateBottomVisibility, полоса итогов видна.</summary>
         private bool _finalShown;
-
-        /// <summary>Строка подсказки полосы итогов (S151, T110y4): текст словаря жестов на
-        /// итогах — без слов про покачивание, на итогах оно ничего не делает; шрифт ведёт
-        /// UpdateFinalBandLayout.</summary>
-        private TextBlock _finalHint = null!;
-
-        /// <summary>Полоса кнопок итогов (S151, T110y4): слоты ведёт UpdateFinalBandLayout
-        /// по StripMath.Slots(2, W, H, false).</summary>
-        private Grid _finalBand = null!;
-
-        /// <summary>Кнопки полосы итогов в порядке «Старт», «К трекам» (S151, T110y4).</summary>
-        private readonly Button[] _finalBandButtons = new Button[2];
 
         /// <summary>Строки «имя NN%» над зонами игрового экрана вдвоём (trial-duel, S5-S6,
         /// T107e): имя цветом текста, процент цветом и начертанием процента шапки;
@@ -98,27 +92,11 @@ namespace PlayerTrial
         private Border _voicePill = null!;
         private TextBlock _voicePillText = null!;
 
-        /// <summary>Меню паузы (S103, trial-dance-flow.md; раскладка S148 trial-layout-gesture.md):
-        /// планшет с заголовком «Пауза» и четырьмя главными кнопками в ряд по центру.</summary>
-        private Grid _pauseMenu = null!;
-
         /// <summary>Размер окна для расчёта меню паузы (S148, T109m5): окно передаёт по своему
         /// SizeChanged, как PreGameChrome.UpdateGridMetrics, — оверлей лежит между полосами HUD
         /// и по высоте окну не равен (592 из 780 при высоте окна 780).</summary>
         private double _windowWidth;
         private double _windowHeight;
-
-        /// <summary>Кнопки меню паузы в порядке «Продолжить», «Сначала», «Ракурс», «К трекам»;
-        /// размеры ведёт UpdatePauseMenuLayout по слотам StripMath (S148, редакция 3, T110y1).</summary>
-        private readonly Button[] _pauseMenuButtons = new Button[4];
-
-        /// <summary>Строка подсказки меню паузы (S148, редакция 3, T110y1): текст ставит окно
-        /// при открытии меню — тот же, что в строке подсказки главного меню.</summary>
-        private TextBlock _pauseMenuHint = null!;
-
-        /// <summary>Полоса кнопок меню паузы (S148, редакция 3, T110y1): слоты ведёт
-        /// UpdatePauseMenuLayout.</summary>
-        private Grid _pauseMenuBand = null!;
 
         /// <summary>Экраны ракурсов на паузе (S148, T109le) — подвид PauseCameraScreens
         /// (T111f8j): элементы, состояние и операции экранов «Ракурс» и «Ракурсы эталона»
@@ -129,30 +107,6 @@ namespace PlayerTrial
         /// <summary>Меню паузы открыто (SetPauseMenu): экран положений прячет его планшет,
         /// закрытие экрана возвращает.</summary>
         private bool _pauseMenuRequested;
-
-        /// <summary>Ожидание начальной позы (S104, trial-dance-flow.md): планшет по центру с
-        /// надписью «Встаньте, как призрак» и подсказкой по костям; кнопок нет — выход только
-        /// «К трекам» (кнопка шапки, голос), целей жеста не создаёт.</summary>
-        private Grid _startGate = null!;
-        private TextBlock _startGateHint = null!;
-
-        /// <summary>Заголовок «Встаньте, как призрак» (S104): шрифт ведёт
-        /// UpdateStartGateLayout — 0,04 высоты площади (T109t5).</summary>
-        private TextBlock _startGateTitle = null!;
-
-        /// <summary>Планшет ожидания начальной позы: минимальная ширина — половина ширины
-        /// площади (S104, T109t5), ведёт UpdateStartGateLayout.</summary>
-        private FrameworkElement _startGatePlate = null!;
-
-        /// <summary>Полоса удержания начальной позы (S104, T110v): тусклый фон с заполнением
-        /// цвета акцента под надписью и подсказкой; ширину с текстовый блок даёт растяжение
-        /// в столбце планшета, высоту ведёт UpdateStartGateLayout (0,012 высоты площади),
-        /// долю заполнения — SetStartGateProgress. Живёт внутри _startGate: ShowStartGate(false)
-        /// прячет её вместе с экраном ожидания.</summary>
-        private Grid _startGateProgress = null!;
-        private ColumnDefinition _startGateFillColumn = null!;
-        private ColumnDefinition _startGateTrackColumn = null!;
-        private Border _startGateFill = null!;
 
         /// <summary>Режим показа (S106, trial-dance-flow.md, T109o2): надпись «Показ» вверху
         /// по центру — носитель идёт без оценки, подсчёта, призрака игрока и курсора жеста;
@@ -258,6 +212,12 @@ namespace PlayerTrial
 
         public GameChrome()
         {
+            // Блоки оверлея — подвиды (T111f8sl16): построение и раскладка у подвида.
+            finalCard = new FinalCard();
+            finalBand = new FinalBand();
+            pauseMenu = new PauseMenuBand();
+            startGate = new StartGate();
+
             for (var i = 0; i < _zoneScores.Length; i++)
             {
                 _zoneScores[i] = new TextBlock
@@ -275,8 +235,8 @@ namespace PlayerTrial
             // обновить таблетку «Пауза») и два события затемнений, которые вид поднимает
             // окну; кнопки экранов объявляют команды сами (T111f5d2p).
             screens = new PauseCameraScreens(
-                hidePauseMenu: () => _pauseMenu.Visibility = Visibility.Collapsed,
-                restorePauseMenu: () => _pauseMenu.Visibility = _pauseMenuRequested ? Visibility.Visible : Visibility.Collapsed,
+                hidePauseMenu: () => pauseMenu.Root.Visibility = Visibility.Collapsed,
+                restorePauseMenu: () => pauseMenu.Root.Visibility = _pauseMenuRequested ? Visibility.Visible : Visibility.Collapsed,
                 updatePill: UpdatePausePill);
             screens.PauseScreensCloseClick += (sender, e) => PauseScreensCloseClick?.Invoke(this, EventArgs.Empty);
             screens.PauseViewsCloseClick += (sender, e) => PauseViewsCloseClick?.Invoke(this, EventArgs.Empty);
@@ -472,275 +432,24 @@ namespace PlayerTrial
             StopPoseHoldRoot = _stopPoseHold;
             overlay.Children.Add(_stopPoseHold);
 
-            // Карточка результатов по центру: заголовок, число, статистика. Кнопок на карточке
-            // больше нет: «Старт» и «К трекам» стоят полосой внизу экрана (S151, редакция 3,
-            // T110y4) — прежние кнопки 180 на 44 убраны.
-            _finalTitle = GameStyle.MakeText(string.Empty, 32, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            _finalTitle.HorizontalAlignment = HorizontalAlignment.Center;
-            _finalBig = GameStyle.MakeText(string.Empty, 88, GameStyle.Solid(GameStyle.ScoreColor));
-            _finalBig.FontWeight = FontWeights.Bold;
-            _finalBig.HorizontalAlignment = HorizontalAlignment.Center;
-            _finalStats = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
-            _finalStats.HorizontalAlignment = HorizontalAlignment.Center;
-
-            _finalSingleStack = new StackPanel();
-            _finalSingleStack.Children.Add(_finalTitle);
-            _finalSingleStack.Children.Add(_finalBig);
-            _finalSingleStack.Children.Add(_finalStats);
-
-            // Итог игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки — имя игрока,
-            // «Трек пройден»/«Трек закончен», процент и статистика каждого; длительность общая.
-            // Колонки равной ширины (звёзды) — не налезают друг на друга; шрифты и отступы —
-            // те же, что у карточки итога одиночной игры.
-            var duoColumns = new Grid();
-            duoColumns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            duoColumns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            for (var i = 0; i < 2; i++)
-            {
-                var name = GameStyle.MakeText(string.Empty, 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-                name.HorizontalAlignment = HorizontalAlignment.Center;
-                name.Margin = new Thickness(0, 0, 0, 8);
-                var title = GameStyle.MakeText(string.Empty, 32, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-                title.HorizontalAlignment = HorizontalAlignment.Center;
-                title.Margin = new Thickness(0, 0, 0, 8);
-                var big = GameStyle.MakeText(string.Empty, 72, GameStyle.Solid(GameStyle.ScoreColor));
-                big.FontWeight = FontWeights.Bold;
-                big.HorizontalAlignment = HorizontalAlignment.Center;
-                big.Margin = new Thickness(0, 0, 0, 12);
-                var stats = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
-                stats.HorizontalAlignment = HorizontalAlignment.Center;
-
-                var column = new StackPanel { Margin = new Thickness(28, 0, 28, 0) };
-                column.Children.Add(name);
-                column.Children.Add(title);
-                column.Children.Add(big);
-                column.Children.Add(stats);
-                Grid.SetColumn(column, i);
-                duoColumns.Children.Add(column);
-
-                _duoNames[i] = name;
-                _duoTitles[i] = title;
-                _duoBigs[i] = big;
-                _duoStats[i] = stats;
-            }
-
-            _duoDuration = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
-            _duoDuration.HorizontalAlignment = HorizontalAlignment.Center;
-            _duoDuration.Margin = new Thickness(0, 18, 0, 0);
-
-            _finalDuoRoot = new Grid();
-            _finalDuoRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            _finalDuoRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(duoColumns, 0);
-            Grid.SetRow(_duoDuration, 1);
-            Grid.SetColumnSpan(_duoDuration, 2);
-            _finalDuoRoot.Children.Add(duoColumns);
-            _finalDuoRoot.Children.Add(_duoDuration);
-
-            var finalContent = new Grid();
-            finalContent.Children.Add(_finalSingleStack);
-            finalContent.Children.Add(_finalDuoRoot); // по умолчанию свёрнут, показывает ShowFinalDuo
-
-            _finalCard = GameStyle.MakePlate();
-            _finalCard.Padding = new Thickness(40);
-            _finalCard.HorizontalAlignment = HorizontalAlignment.Center;
-            _finalCard.VerticalAlignment = VerticalAlignment.Center;
-            _finalCard.Child = finalContent;
-            _finalCard.Visibility = Visibility.Collapsed;
+            // Карточка результатов — подвид FinalCard (T111f8sl16): построение у подвида.
+            _finalCard = finalCard.Build();
             overlay.Children.Add(_finalCard);
 
-            // Полоса итоговой карточки (S151, редакция 3, T110y4): та же рамка снизу, что у
-            // меню паузы — строка подсказки жестов над полосой из двух кнопок «Старт»
-            // (повторить попытку) и «К трекам» по StripMath.Slots(2, W, H, false): кнопки
-            // не шире 0,50 H, ряд по центру; под ними тёмная подложка. Прежние кнопки
-            // «Старт»/«К трекам» 180 на 44 с карточки убраны. Кнопки полосы — цели жеста
-            // (ореолы рисует слой жестов, S95), доступны мышью и клавиатурой, как прежние;
-            // голос «старт» и «к трекам» ведут прежние события. Размеры от игровой площади
-            // ведёт UpdateFinalBandLayout (окно передаёт их через SetWindowSize, T109m5).
+            // Полоса итоговой карточки — подвид FinalBand (T111f8sl16): построение у подвида.
             // Панель добавлена до меню паузы: экран положений поверх.
-            var finalBandGrid = new Grid
-            {
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Visibility = Visibility.Collapsed,
-            };
-            FinalBandRoot = finalBandGrid;
-            for (var i = 0; i < 4; i++)
-            {
-                finalBandGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            }
+            FinalBandRoot = finalBand.Build();
+            overlay.Children.Add(FinalBandRoot);
 
-            // тёмная подложка под строкой подсказки и полосой (S151): кадр игры над ней виден
-            var finalBackdrop = new Border
-            {
-                Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x0A, 0x0E, 0x14)),
-                Tag = "no-gesture", // подложка не цель жеста
-            };
-            Grid.SetRowSpan(finalBackdrop, 4);
-            finalBandGrid.Children.Add(finalBackdrop);
+            // Меню паузы — подвид PauseMenuBand (T111f8sl16): построение у подвида.
+            // Панель добавлена до меню ракурса: экран положений поверх.
+            pauseMenu.Build();
+            PauseMenuRoot = pauseMenu.Root;
+            overlay.Children.Add(PauseMenuRoot);
 
-            _finalHint = GameStyle.MakeText(GestureHints.GestureHintFinal, 18, GameStyle.Solid(GameStyle.DimColor));
-            _finalHint.VerticalAlignment = VerticalAlignment.Center;
-            _finalHint.Tag = "no-gesture"; // строка подсказки целей не даёт («Считалка»)
-            // тёмная подложка строки подсказки (правка первого контура T110y3f): серый текст
-            // поверх светлого кадра читается плохо — плашка цветом панели (PanelColor, alpha
-            // 0xE6 ≈ 0,9) со скруглением плашек, шириной по строке текста с полями 12 px;
-            // текст и его положение не меняются (строка 0, слева, отступ 16)
-            var finalHintPlate = GameStyle.MakePlate();
-            finalHintPlate.Padding = new Thickness(12, 0, 12, 0);
-            finalHintPlate.HorizontalAlignment = HorizontalAlignment.Left;
-            finalHintPlate.VerticalAlignment = VerticalAlignment.Center;
-            finalHintPlate.Margin = new Thickness(16, 0, 0, 0);
-            finalHintPlate.Tag = "no-gesture"; // подложка целей не даёт
-            finalHintPlate.Child = _finalHint;
-            Grid.SetRow(finalHintPlate, 0);
-            finalBandGrid.Children.Add(finalHintPlate);
-
-            _finalBand = new Grid();
-            Grid.SetRow(_finalBand, 2);
-            finalBandGrid.Children.Add(_finalBand);
-
-            var finalBandHandlers = new[]
-            {
-                (Text: "Старт", Kind: CommandKind.Retry),
-                (Text: "К трекам", Kind: CommandKind.ToTracks),
-            };
-            for (var i = 0; i < finalBandHandlers.Length; i++)
-            {
-                // кнопка полосы: тот же вид, что у кнопок экранов до трека (T110y1); размер ведёт
-                // UpdateFinalBandLayout по слотам StripMath.Slots(2, W, H, false). Команду объявляет
-                // кнопка (T111f5d2p): вид без цели (T111f5d2b), мышь и жест ведёт таблица переходов
-                var button = TargetButtons.MakeBandButton(
-                    finalBandHandlers[i].Text, 390.0, StripMath.BandHeightFrac * 780.0);
-                button.Tag = "band-target"; // цель жеста с ореолом (S151, T110y4)
-                FlowDecl.SetKind(button, finalBandHandlers[i].Kind); // без цели, как GameChrome.NoButton.cs
-                _finalBandButtons[i] = button;
-                _finalBand.Children.Add(button);
-            }
-
-            overlay.Children.Add(finalBandGrid);
-
-            // Меню паузы (S103, trial-dance-flow.md; раскладка S148 trial-layout-gesture.md,
-            // редакция 3, T110y1): та же рамка снизу, что у экранов до трека — строка подсказки
-            // над полосой из четырёх кнопок «Продолжить», «Сначала», «Ракурс», «К трекам» по
-            // StripMath.Slots(4, W, H, false), под ними тёмная подложка; размеры от игровой
-            // площади ведёт UpdatePauseMenuLayout (окно передаёт их через SetWindowSize, T109m5).
-            // Цели жестов на паузе — эти кнопки (ореолы рисует слой жестов, S95), полосы HUD
-            // вне жестов. Кнопки доступны мышью; голос ведут прежние команды. Панель добавлена
-            // до меню ракурса: экран положений поверх.
-            var pauseMenuGrid = new Grid
-            {
-                VerticalAlignment = VerticalAlignment.Bottom,
-            };
-            PauseMenuRoot = pauseMenuGrid;
-            for (var i = 0; i < 4; i++)
-            {
-                pauseMenuGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            }
-
-            // тёмная подложка под строкой подсказки и полосой (S148): кадр игры над ней виден
-            var pauseBackdrop = new Border
-            {
-                Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x0A, 0x0E, 0x14)),
-                Tag = "no-gesture", // подложка не цель жеста
-            };
-            Grid.SetRowSpan(pauseBackdrop, 4);
-            pauseMenuGrid.Children.Add(pauseBackdrop);
-
-            _pauseMenuHint = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
-            _pauseMenuHint.VerticalAlignment = VerticalAlignment.Center;
-            _pauseMenuHint.Tag = "no-gesture"; // строка подсказки целей не даёт («Считалка»)
-            // тёмная подложка строки подсказки (правка первого контура T110y3f): плашка цветом
-            // панели (alpha 0xE6 ≈ 0,9) со скруглением плашек, шириной по строке текста с
-            // полями 12 px; текст и его положение не меняются (строка 0, слева, отступ 16)
-            var pauseHintPlate = GameStyle.MakePlate();
-            pauseHintPlate.Padding = new Thickness(12, 0, 12, 0);
-            pauseHintPlate.HorizontalAlignment = HorizontalAlignment.Left;
-            pauseHintPlate.VerticalAlignment = VerticalAlignment.Center;
-            pauseHintPlate.Margin = new Thickness(16, 0, 0, 0);
-            pauseHintPlate.Tag = "no-gesture"; // подложка целей не даёт
-            pauseHintPlate.Child = _pauseMenuHint;
-            Grid.SetRow(pauseHintPlate, 0);
-            pauseMenuGrid.Children.Add(pauseHintPlate);
-
-            _pauseMenuBand = new Grid();
-            Grid.SetRow(_pauseMenuBand, 2);
-            pauseMenuGrid.Children.Add(_pauseMenuBand);
-
-            var pauseHandlers = new[]
-            {
-                (Text: "Продолжить", Kind: CommandKind.Resume, Target: (string?)null),
-                (Text: "Сначала", Kind: CommandKind.Restart, Target: (string?)null),
-                (Text: "Ракурс", Kind: CommandKind.Press, Target: Targets.PauseCameraScreen),
-                (Text: "К трекам", Kind: CommandKind.ToTracks, Target: (string?)null),
-            };
-            for (var i = 0; i < pauseHandlers.Length; i++)
-            {
-                // кнопка полосы: тот же вид, что у кнопок экранов до трека (T110y1); размер ведёт
-                // UpdatePauseMenuLayout по слотам StripMath.Slots(4, W, H, false). Команду объявляет
-                // кнопка (T111f5d2p): Press несёт цель, Submit — только вид (T111f5d2p); мышь и
-                // жест ведёт таблица переходов, своего обработчика нет
-                var button = TargetButtons.MakeBandButton(
-                    pauseHandlers[i].Text, 287.7, StripMath.BandHeightFrac * 780.0);
-                FlowDecl.SetKind(button, pauseHandlers[i].Kind);
-                if (pauseHandlers[i].Target != null)
-                {
-                    FlowDecl.SetTarget(button, pauseHandlers[i].Target!);
-                }
-
-                _pauseMenuButtons[i] = button;
-                _pauseMenuBand.Children.Add(button);
-            }
-
-            _pauseMenu = pauseMenuGrid;
-            _pauseMenu.Visibility = Visibility.Collapsed;
-            overlay.Children.Add(_pauseMenu);
-
-            // Ожидание начальной позы (S104, trial-dance-flow.md): планшет по центру — надпись
-            // «Встаньте, как призрак» и подсказка «что не совпадает» костью за костью (S105),
-            // текст подсказки ставит окно на каждом тике. Ширину планшета (не меньше половины
-            // ширины площади) и шрифты (заголовок 0,04 H, подсказка 0,028 H — «Размеры
-            // шрифтов» trial-layout-gesture.md, 19.12.2026: на снимке плашка была уже трети
-            // ширины с текстом 18 и 16 пикселей) ведёт UpdateStartGateLayout от размера,
-            // который окно передаёт через SetWindowSize. Без кнопок: выход из ожидания —
-            // «К трекам» (кнопка шапки, голос). Добавлено до меню ракурса: экран
-            // положений поверх.
-            var gateStack = new StackPanel();
-            _startGateTitle = GameStyle.MakeText("Встаньте, как призрак", 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            _startGateTitle.HorizontalAlignment = HorizontalAlignment.Center;
-            gateStack.Children.Add(_startGateTitle);
-            _startGateHint = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
-            _startGateHint.HorizontalAlignment = HorizontalAlignment.Center;
-            _startGateHint.Margin = new Thickness(0, 12, 0, 0);
-            gateStack.Children.Add(_startGateHint);
-
-            // Полоса удержания (S104, T110v): под надписью и подсказкой, шириной с текстовый
-            // блок (растяжение в StackPanel даёт ширину самого широкого текста планшета);
-            // заполнение идёт слева, долю столбцов ставит SetStartGateProgress.
-            _startGateFill = new Border { Background = GameStyle.Solid(GameStyle.AccentColor) };
-            var progressTrack = new Border { Background = GameStyle.Solid(GameStyle.DimColor) };
-            _startGateProgress = new Grid();
-            _startGateFillColumn = new ColumnDefinition { Width = new GridLength(0.0, GridUnitType.Star) };
-            _startGateTrackColumn = new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) };
-            _startGateProgress.ColumnDefinitions.Add(_startGateFillColumn);
-            _startGateProgress.ColumnDefinitions.Add(_startGateTrackColumn);
-            Grid.SetColumn(_startGateFill, 0);
-            Grid.SetColumn(progressTrack, 1);
-            _startGateProgress.Children.Add(_startGateFill);
-            _startGateProgress.Children.Add(progressTrack);
-            _startGateProgress.Margin = new Thickness(0, 12, 0, 0);
-            gateStack.Children.Add(_startGateProgress);
-
-            var gatePlate = GameStyle.MakePlate();
-            gatePlate.Padding = new Thickness(24);
-            gatePlate.HorizontalAlignment = HorizontalAlignment.Center;
-            gatePlate.VerticalAlignment = VerticalAlignment.Center;
-            gatePlate.Child = gateStack;
-            _startGatePlate = gatePlate;
-
-            _startGate = new Grid();
-            _startGate.Children.Add(gatePlate);
-            _startGate.Visibility = Visibility.Collapsed;
-            overlay.Children.Add(_startGate);
+            // Ожидание начальной позы — подвид StartGate (T111f8sl16): построение у подвида.
+            // Добавлено до меню ракурса: экран положений поверх.
+            overlay.Children.Add(startGate.Build());
 
             // Экраны ракурсов на паузе (S146, S148, T109le) — подвид PauseCameraScreens
             // (T111f8j): построение в классе подвида, сюда — только добавление в слой.
@@ -851,10 +560,10 @@ namespace PlayerTrial
             _pausePill.Visibility = _pausePaused
                 && _countdown.Visibility != Visibility.Visible
                 && _finalCard.Visibility != Visibility.Visible
-                && _pauseMenu.Visibility != Visibility.Visible
+                && pauseMenu.Root.Visibility != Visibility.Visible
                 && !screens.CameraOpen
                 && !screens.ViewsOpen
-                && _startGate.Visibility != Visibility.Visible
+                && startGate.Root.Visibility != Visibility.Visible
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             UpdateNoButton(); // «Нет» на паузе и итогах (S155, T155b) — видимость ведёт частица GameChrome.NoButton.cs
@@ -871,7 +580,7 @@ namespace PlayerTrial
         {
             var changed = _pauseMenuRequested != open;
             _pauseMenuRequested = open;
-            _pauseMenu.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            pauseMenu.Root.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             if (changed)
             {
                 // нижняя полоса HUD меняется только при смене состояния меню (правка первого
@@ -892,37 +601,11 @@ namespace PlayerTrial
         public void UpdateBottomVisibility(bool gameUiShown)
             => bottomBand.UpdateBottomVisibility(gameUiShown);
 
-        /// <summary>Размеры полосы итоговой карточки от игровой площади (S151, редакция 3,
-        /// T110y4): та же рамка снизу, что у меню паузы — строки в тысячных H 33/8/164/62
-        /// (строка подсказки 0,023 H, зазор, полоса, нижнее поле), панель по нижнему краю;
-        /// кнопки полосы по StripMath.Slots(2, W, H, false), высота кнопки BandHeightFrac · H,
-        /// шрифт 0,028 H.</summary>
-        private void UpdateFinalBandLayout()
-        {
-            var width = _windowWidth;
-            var height = _windowHeight;
-            if (width <= 0 || height <= 0)
-            {
-                return; // окно ещё не передало размер
-            }
-
-            var root = (Grid)FinalBandRoot;
-            root.Height = 0.267 * height; // строка подсказки, зазор, полоса и нижнее поле
-            var rows = new[] { 0.033, 0.008, 0.164, 0.062 };
-            for (var i = 0; i < rows.Length && i < root.RowDefinitions.Count; i++)
-            {
-                root.RowDefinitions[i].Height = new GridLength(rows[i] * height);
-            }
-
-            _finalHint.FontSize = 0.023 * height;
-            PauseBandLayout.SizePauseBand(_finalBand, new List<Button>(_finalBandButtons), false, width, height);
-        }
-
         /// <summary>Текст строки подсказки меню паузы (S148, редакция 3, T110y1): окно ставит
         /// его при открытии меню — тот же, что в строке подсказки главного меню.</summary>
         public void SetPauseMenuHint(string text)
         {
-            _pauseMenuHint.Text = text ?? string.Empty;
+            pauseMenu.Hint.Text = text ?? string.Empty;
         }
 
         /// <summary>Надпись «Приготовиться» под кольцом отсчёта (S102): пусто или null — скрыта.</summary>
@@ -936,7 +619,7 @@ namespace PlayerTrial
         /// «Пауза» — у ожидания своя надпись по центру.</summary>
         public void ShowStartGate(bool open)
         {
-            _startGate.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            startGate.Root.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             UpdatePausePill();
         }
 
@@ -944,7 +627,7 @@ namespace PlayerTrial
         /// пусто — строка скрыта, остаётся надпись «Встаньте, как призрак».</summary>
         public void SetStartGateHint(string hint)
         {
-            _startGateHint.Text = hint ?? string.Empty;
+            startGate.Hint.Text = hint ?? string.Empty;
         }
 
         /// <summary>Полоса удержания начальной позы (S104, T110v): fraction01 — время удержания
@@ -953,25 +636,23 @@ namespace PlayerTrial
         /// на паузе и в игре ожидание закрыто — полосы нет.</summary>
         public void SetStartGateProgress(double fraction01)
         {
-            var fraction = double.IsNaN(fraction01) ? 0.0 : Math.Max(0.0, Math.Min(1.0, fraction01));
-            _startGateFillColumn.Width = new GridLength(fraction, GridUnitType.Star);
-            _startGateTrackColumn.Width = new GridLength(1.0 - fraction, GridUnitType.Star);
+            startGate.SetProgress(fraction01);
         }
 
         /// <summary>Корень ожидания начальной позы — для проверок регрессии и снимков (T109n).</summary>
-        public FrameworkElement StartGateRoot => _startGate;
+        public FrameworkElement StartGateRoot => startGate.Root;
 
         /// <summary>Текст подсказки ожидания — для проверок регрессии (T109n).</summary>
-        public string StartGateHintText => _startGateHint.Text;
+        public string StartGateHintText => startGate.Hint.Text;
 
         /// <summary>Полоса удержания и её заполнение — для проверок регрессии и безоконных
         /// тестов (T110v): размеры и видимость измеряют по этим элементам.</summary>
-        public FrameworkElement StartGateProgressRoot => _startGateProgress;
-        public FrameworkElement StartGateProgressFill => _startGateFill;
+        public FrameworkElement StartGateProgressRoot => startGate.ProgressRoot;
+        public FrameworkElement StartGateProgressFill => startGate.ProgressFill;
 
         /// <summary>Доля заполнения полосы удержания (0..1, доли столбцов сетки) — для
         /// проверок (T110v).</summary>
-        public double StartGateProgressFraction => _startGateFillColumn.Width.Value;
+        public double StartGateProgressFraction => startGate.FillColumn.Width.Value;
 
         /// <summary>Надпись «Показ» — для проверок регрессии и снимков (T109o2).</summary>
         public FrameworkElement PreviewRoot => _previewPill;
@@ -987,70 +668,10 @@ namespace PlayerTrial
         {
             _windowWidth = width;
             _windowHeight = height;
-            UpdatePauseMenuLayout();
-            UpdateFinalBandLayout();
+            pauseMenu.Layout(width, height); // размеры и раскладку ведёт подвид (T111f8sl16)
+            finalBand.Layout(width, height);
             screens.Layout(width, height); // размеры и раскладку ведёт подвид (T111f8j)
-            UpdateStartGateLayout();
-        }
-
-        /// <summary>Плашка ожидания начальной позы от игровой площади (S104, «Размеры
-        /// шрифтов» trial-layout-gesture.md, T109t5): шириной не меньше половины ширины
-        /// площади, по центру игрового экрана (выравнивание планшета задано при
-        /// построении), заголовок «Встаньте, как призрак» 0,04 высоты площади, подсказка
-        /// конечностей 0,028 высоты.</summary>
-        private void UpdateStartGateLayout()
-        {
-            var width = _windowWidth;
-            var height = _windowHeight;
-            if (width <= 0 || height <= 0)
-            {
-                return; // окно ещё не передало размер
-            }
-
-            _startGatePlate.MinWidth = 0.5 * width;
-            _startGateTitle.FontSize = 0.04 * height;
-            _startGateHint.FontSize = 0.028 * height;
-            _startGateProgress.Height = 0.012 * height; // полоса удержания (S104, T110v)
-        }
-
-        /// <summary>Размеры меню паузы от игровой площади (S148 trial-layout-gesture.md,
-        /// редакция 3, T110y1): та же рамка снизу, что у экранов до трека — строки в тысячных
-        /// H 33/8/164/62 (строка подсказки 0,023 H, зазор, полоса, нижнее поле), панель по
-        /// нижнему краю; кнопки полосы по StripMath.Slots(4, W, H, false), высота кнопки
-        /// BandHeightFrac · H, шрифт 0,028 H.</summary>
-        private void UpdatePauseMenuLayout()
-        {
-            var width = _windowWidth;
-            var height = _windowHeight;
-            if (width <= 0 || height <= 0)
-            {
-                return; // окно ещё не передало размер
-            }
-
-            var root = (Grid)PauseMenuRoot;
-            root.Height = 0.267 * height; // строка подсказки, зазор, полоса и нижнее поле
-            var rows = new[] { 0.033, 0.008, 0.164, 0.062 };
-            for (var i = 0; i < rows.Length && i < root.RowDefinitions.Count; i++)
-            {
-                root.RowDefinitions[i].Height = new GridLength(rows[i] * height);
-            }
-
-            _pauseMenuHint.FontSize = 0.023 * height;
-            var slots = StripMath.Slots(4, width, height, false);
-            var font = 0.028 * height;
-            for (var i = 0; i < _pauseMenuButtons.Length && i < slots.Count; i++)
-            {
-                var button = _pauseMenuButtons[i];
-                button.Width = slots[i].Width;
-                button.Height = StripMath.BandHeightFrac * height;
-                button.HorizontalAlignment = HorizontalAlignment.Left;
-                button.VerticalAlignment = VerticalAlignment.Top;
-                button.Margin = new Thickness(slots[i].X, 0, 0, 0);
-                if (button.Content is TextBlock label)
-                {
-                    label.FontSize = font;
-                }
-            }
+            startGate.Layout(width, height);
         }
 
         /// <summary>Последняя голосовая фраза на паузе (S88, T82): пусто или null: пластина скрыта.</summary>
@@ -1130,12 +751,7 @@ namespace PlayerTrial
                 return;
             }
 
-            _finalSingleStack.Visibility = Visibility.Visible; // вариант вдвоём убирается (T107d)
-            _finalDuoRoot.Visibility = Visibility.Collapsed;
-            _finalTitle.Text = title;
-            _finalBig.Text = bigText ?? string.Empty;
-            _finalBig.FontSize = bigFontSize;
-            _finalStats.Text = stats ?? string.Empty;
+            finalCard.SetSingle(title, bigText, stats, bigFontSize);
             _finalCard.Visibility = Visibility.Visible;
             SetFinalBandVisible(true);
             UpdatePausePill();
@@ -1163,10 +779,10 @@ namespace PlayerTrial
         }
 
         /// <summary>Имя игрока в колонке итога вдвоём — для проверок регрессии (T107d).</summary>
-        public string DuoColumnName(int index) => _duoNames[index].Text;
+        public string DuoColumnName(int index) => finalCard.ColumnName(index);
 
         /// <summary>Итог игрока в колонке («NN%») — для проверок регрессии (T107d).</summary>
-        public string DuoColumnBig(int index) => _duoBigs[index].Text;
+        public string DuoColumnBig(int index) => finalCard.ColumnBig(index);
 
         /// <summary>Карточка результатов игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки —
         /// имя игрока, «Трек пройден»/«Трек закончен», итог и статистика каждого, длительность общая;
@@ -1175,18 +791,7 @@ namespace PlayerTrial
         public void ShowFinalDuo(IReadOnlyList<DuoFinalColumn> columns, string duration)
         {
             SetStopPoseHold(false, 0); // итоговая карточка поверх индикатора позы (S107, T110p)
-            _finalSingleStack.Visibility = Visibility.Collapsed;
-            _finalDuoRoot.Visibility = Visibility.Visible;
-            for (var i = 0; i < _duoNames.Length; i++)
-            {
-                var column = i < columns.Count ? columns[i] : null;
-                _duoNames[i].Text = column?.Name ?? string.Empty;
-                _duoTitles[i].Text = column?.Title ?? string.Empty;
-                _duoBigs[i].Text = column?.Big ?? string.Empty;
-                _duoStats[i].Text = column?.Stats ?? string.Empty;
-            }
-
-            _duoDuration.Text = duration ?? string.Empty;
+            finalCard.SetDuo(columns, duration);
             _finalCard.Visibility = Visibility.Visible;
             SetFinalBandVisible(true);
             UpdatePausePill();

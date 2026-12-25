@@ -1,0 +1,105 @@
+// T111f8sl16: безоконные проверки подвида полосы итогов FinalBand
+// (specs/player/trial-architecture.md, задача T111f8 «Размеры файлов»): построение
+// даёт скрытую панель с двумя кнопками-целями «Старт» и «К трекам» и строкой подсказки;
+// Layout ставит высоту панели, строки и шрифт подсказки от игровой площади, нулевой
+// размер ничего не меняет. Поток STA (StaRunner), окно не создаётся.
+
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Подвид полосы итогов (T111f8sl16): построение, кнопки-цели, Layout.</summary>
+    public class FinalBandTests
+    {
+        /// <summary>Подвид строится в одном STA-потоке (владение WPF), окно не создаётся.</summary>
+        private static void Run(Action<FinalBand> body)
+        {
+            StaRunner.Run(() =>
+            {
+                var band = new FinalBand();
+                band.Build();
+                body(band);
+            });
+        }
+
+        /// <summary>(а) Построение даёт скрытую панель (S151) с двумя кнопками в порядке
+        /// «Старт», «К трекам»; кнопки — цели жеста с ореолом (T110y4).</summary>
+        [Fact]
+        public void Build_GivesCollapsedRoot_WithTwoBandTargets()
+        {
+            Run((band) =>
+            {
+                Assert.Equal(Visibility.Collapsed, band.Root.Visibility);
+                Assert.Equal(2, band.Buttons.Count);
+                Assert.Equal("Старт", ((TextBlock)band.Buttons[0].Content).Text);
+                Assert.Equal("К трекам", ((TextBlock)band.Buttons[1].Content).Text);
+                Assert.Equal("band-target", band.Buttons[0].Tag);
+            });
+        }
+
+        /// <summary>(б) Кнопки объявляют команды сами (T111f5d2p): «Старт» — Retry,
+        /// «К трекам» — ToTracks, целей Press ни у одной нет.</summary>
+        [Fact]
+        public void Buttons_DeclareKinds_WithoutTarget()
+        {
+            Run((band) =>
+            {
+                Assert.Equal(CommandKind.Retry, FlowDecl.GetKind(band.Buttons[0]));
+                Assert.Equal(CommandKind.ToTracks, FlowDecl.GetKind(band.Buttons[1]));
+                Assert.Null(FlowDecl.GetTarget(band.Buttons[0]));
+            });
+        }
+
+        /// <summary>(в) Строка подсказки — текст словаря жестов (S151), цели не даёт.</summary>
+        [Fact]
+        public void Hint_ShowsGestureHintFinal_AndSkipsGestures()
+        {
+            Run((band) =>
+            {
+                Assert.Equal(GestureHints.GestureHintFinal, band.HintText.Text);
+                Assert.Equal("no-gesture", band.HintText.Tag);
+            });
+        }
+
+        /// <summary>(г) Нулевой размер окно ещё не передавало — раскладки нет.</summary>
+        [Fact]
+        public void Layout_WithZeroSize_DoesNothing()
+        {
+            Run((band) =>
+            {
+                band.Layout(0, 780);
+                band.Layout(1000, 0);
+                Assert.True(double.IsNaN(band.Root.Height));
+            });
+        }
+
+        /// <summary>(д) Layout от игровой площади (S151): высота панели 0,267 H, строка
+        /// подсказки 0,033 H, шрифт подсказки 0,023 H; кнопки по слотам StripMath,
+        /// высота BandHeightFrac · H.</summary>
+        [Fact]
+        public void Layout_SizesRootRows_HintAndButtons()
+        {
+            Run((band) =>
+            {
+                band.Layout(1000, 780);
+
+                Assert.Equal(0.267 * 780, band.Root.Height, 5);
+                Assert.Equal(0.033 * 780, band.Root.RowDefinitions[0].Height.Value, 5);
+                Assert.Equal(0.023 * 780, band.HintText.FontSize, 5);
+
+                var slots = StripMath.Slots(2, 1000, 780, false);
+                for (var i = 0; i < 2; i++)
+                {
+                    Assert.Equal(slots[i].Width, band.Buttons[i].Width, 5);
+                    Assert.Equal(StripMath.BandHeightFrac * 780.0, band.Buttons[i].Height, 5);
+                }
+            });
+        }
+    }
+}
