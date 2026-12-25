@@ -1,6 +1,11 @@
 // MainWindow.Capture.cs — сенсор: трекер, запись, воспроизведение, сторож сессии.
 // Механический перенос из MainWindow.cs (T111f5a1, specs/player/trial-architecture.md,
 // принципы 6 и 11): класс стал partial, члены переехали слово в слово, порядок сохранён.
+// Дробление по правилу размеров владельца (T111f8cv1): часы воспроизведения (ReplayClock),
+// запись кнопкой «Запись» (SessionRecorder) и жизненный цикл сеанса сенсора
+// (SensorSessionController с TrialSessionWatchdog) вынесены в Features; окно держит поля
+// этих типов и переходники с прежними именами, типами и доступностью, а поверхности
+// ISensorSessionHost и ISessionRecorderHost реализует явно, по одной строке на член.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -32,25 +37,11 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window
+    internal sealed partial class MainWindow : Window, ISensorSessionHost, ISessionRecorderHost
     {
 
-        /// <summary>Переключение режима мгновенное (S16): сессия сенсора не трогается, видео продолжает играть.</summary>
-        private void OnModeChanged()
-        {
-            var scene = modeBox.SelectedIndex == 1;
-            if (scene == (mode == AppMode.Scene))
-            {
-                return;
-            }
-
-            mode = scene ? AppMode.Scene : AppMode.Probe;
-            views.Visibility = scene ? Visibility.Collapsed : Visibility.Visible;
-            sceneView.Visibility = scene ? Visibility.Visible : Visibility.Collapsed;
-            SetStatus(scene
-                ? "Режим сцены сенсора: скелеты всех людей, вид спереди и сверху."
-                : "Режим пробы: " + opts.Seq + ".");
-        }
+        /// <summary>Переключение режима мгновенное (S16): тело в SensorSessionController (T111f8cv1).</summary>
+        private void OnModeChanged() => sensorSession.OnModeChanged(this);
 
 
         private static int NearestUserId(SkeletonFrame frame, string trackerId) => CapturePeople.NearestUserId(frame, trackerId); // логика вынесена в CapturePeople (T111f8sl5)
@@ -154,182 +145,28 @@ namespace PlayerTrial
         private static int IndexOfTracker(string name) => TrackerKeys.IndexOf(name); // логика вынесена в TrackerKeys (T111f8sl5)
 
 
-        private async Task OnTrackerChanged()
-        {
-            if (busy || !wantRunning)
-            {
-                return;
-            }
-
-            trialRestarts = 0; // смена трекера — новый отсчёт сторожа триала (T19)
-            trialRestartLimitHit = false;
-            trialDeadSince = null;
-            await StopAsync();
-            ResetBodyCalibration(); // калибровка ноги и пол сбрасываются только при смене трекера (T19)
-            await StartAsync();
-        }
+        private async Task OnTrackerChanged() => await sensorSession.OnTrackerChanged(this);
 
 
-        private async Task OnSensorButton()
-        {
-            if (busy)
-            {
-                return;
-            }
-
-            // ручной Стоп/Старт сбрасывает сторож триала (T19): счётчик перезапусков, лимит, окно смерти
-            trialRestarts = 0;
-            trialRestartLimitHit = false;
-            trialDeadSince = null;
-            if (wantRunning)
-            {
-                wantRunning = false;
-                await StopAsync();
-            }
-            else
-            {
-                wantRunning = true;
-                await StartAsync();
-            }
-        }
+        private async Task OnSensorButton() => await sensorSession.OnSensorButton(this);
 
 
-        /// <summary>Запись сессии по кнопке (контракт trial, Integration): data/captures/&lt;время&gt;_&lt;трекер&gt;_trial_&lt;секвенция&gt;.</summary>
-        private void ToggleRecord()
-        {
-            if (recorder == null)
-            {
-                var s = session;
-                if (s == null)
-                {
-                    SetStatus("Запись невозможна: сенсор не запущен.");
-                    return;
-                }
-
-                var dir = Path.Combine(RepoRoot(), "data", "captures", DateTime.Now.ToString("yyyyMMdd-HHmmss") + "_" + s.Key + "_trial_" + opts.Seq);
-                recorder = LiveRecorder.Start(s.Source, dir, "trial_" + opts.Seq, s.Version, s.Key == "nuitrack-ai" ? "CNN_HPE" : null);
-                recordButton.Content = "Стоп записи";
-                SetStatus("Запись: " + recorder.Path);
-                return;
-            }
-
-            var frames = StopRecorder();
-            SetStatus("Запись остановлена: " + frames + " кадров.");
-        }
+        /// <summary>Запись сессии по кнопке: тело в SessionRecorder (T111f8cv1).</summary>
+        private void ToggleRecord() => sessionRecord.ToggleRecord(this);
 
 
-        private int StopRecorder()
-        {
-            var r = recorder;
-            recorder = null;
-            recordButton.Content = "Запись";
-            try
-            {
-                return r?.Stop() ?? 0;
-            }
-            catch (Exception)
-            {
-                return 0;
-            }
-        }
+        /// <summary>Остановка записи: тело в SessionRecorder (T111f8cv1); зовут StopNow и контроллер через ISensorSessionHost.</summary>
+        private int StopRecorder() => sessionRecord.StopRecorder(this);
 
 
-        /// <summary>
-        /// Сторож сессии Nuitrack-триала (T19): триальная лицензия убивает сессию каждые 3 минуты —
-        /// скелетный поток замирает, призрак пользователя стоит. Только для nuitrack-трекеров
-        /// (SelectedKey содержит «nuitrack»): сессия запущена (wantRunning && session != null) и
-        /// SkeletonFps &lt; 0.5 дольше 5 с при Elapsed &gt; 20 с (грейс: нейросеть nuitrack-ai грузится
-        /// несколько секунд без кадров — старт смертью не считать). Kinect не трогается. Рестарт —
-        /// однократный цикл Stop-&gt;Start с паузой 1 с, не более 10 подряд (T19); калибровка ноги и пол
-        /// не сбрасываются, видео/оценка/эталон-призрак продолжают жить.
-        /// </summary>
-        private void WatchTrialSession()
-        {
-            if (trialRestarting || trialRestartLimitHit || busy || !wantRunning || session == null ||
-                    opts.Replay != null || // конец записи (--replay, T111b) — не смерть сенсора, без рестарта
-                    SelectedKey.IndexOf("nuitrack", StringComparison.Ordinal) < 0)
-            {
-                trialDeadSince = null;
-                return;
-            }
-
-            var s = session;
-            if (s.SkeletonFps >= TrialDeadFps || s.Elapsed.TotalSeconds <= TrialStartupGraceSec)
-            {
-                trialDeadSince = null; // поток жив либо ещё идёт стартовый грейс
-                return;
-            }
-
-            trialDeadSince ??= DateTime.UtcNow;
-            if ((DateTime.UtcNow - trialDeadSince.Value).TotalSeconds < TrialDeadSeconds)
-            {
-                return;
-            }
-
-            trialDeadSince = null;
-            trialRestarting = true;
-            trialRestarts++;
-            _ = RestartTrialSessionAsync(trialRestarts);
-        }
+        /// <summary>Сторож сессии Nuitrack-триала (T19): тело в TrialSessionWatchdog (T111f8cv1).</summary>
+        private void WatchTrialSession() => sensorSession.WatchTrialSession(this);
 
 
-        /// <summary>Авто-рестарт умершей сессии триала (T19): пауза 1 с, Stop-&gt;Start. Счётчик за запуск
-        /// окна; после лимита — сенсор остановлен и статус с приглашением включить вручную (ручной
-        /// Стоп/Старт сбрасывает счётчик и лимит). Калибровку ноги и пол цикл не трогает.</summary>
-        private async Task RestartTrialSessionAsync(int attempt)
-        {
-            try
-            {
-                if (busy || !wantRunning)
-                {
-                    return;
-                }
-
-                if (attempt > TrialRestartLimit)
-                {
-                    trialRestartLimitHit = true;
-                    wantRunning = false;
-                    await StopAsync();
-                    SetStatus("Nuitrack-триал: лимит перезапусков, включите сенсор вручную.");
-                    return;
-                }
-
-                SetStatus("Nuitrack-триал: перезапуск сессии (" + attempt.ToString(CultureInfo.InvariantCulture) + ")");
-                await Task.Delay(TimeSpan.FromSeconds(1));
-                if (busy || !wantRunning)
-                {
-                    return; // за паузу вмешался ручной Стоп/Старт или смена трекера — не мешаем
-                }
-                await StopAsync();
-                await StartAsync();
-                if (session != null)
-                {
-                    SetStatus("Nuitrack-триал: перезапуск сессии (" + attempt.ToString(CultureInfo.InvariantCulture) + ") выполнен.");
-                }
-            }
-            catch (Exception ex)
-            {
-                SetStatus("Nuitrack-триал: ошибка перезапуска: " + ex.Message);
-            }
-            finally
-            {
-                trialRestarting = false;
-            }
-        }
-
-
+        /// <summary>Кадр записи: часы в ReplayClock (T111f8cv1), гейт регрессии остаётся в окне.</summary>
         private void TrackReplayFrame(SkeletonFrame frame)
         {
-            lock (replayClockSync)
-            {
-                if (double.IsNaN(replayFirstUs) || frame.DeviceTimeUs < replayFirstUs)
-                {
-                    replayFirstUs = frame.DeviceTimeUs;
-                }
-
-                replayLastUs = frame.DeviceTimeUs;
-            }
-
+            replayClock.TrackFrame(frame.DeviceTimeUs);
             if (opts.Regress == "capture")
             {
                 TrackCaptureGestures(); // протокол --regress capture (T111c): кадр записи в отдельный трекер жестов
@@ -337,17 +174,9 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Секунда записи по последнему пришедшему кадру (T111b, T111c):
-        /// (replayLastUs − replayFirstUs) / 1e6; кадра ещё не было — 0.</summary>
-        internal double ReplaySec() // internal: Regression/CaptureRunRegression (T111f8sr)
-        {
-            lock (replayClockSync)
-            {
-                return double.IsNaN(replayFirstUs) || double.IsNaN(replayLastUs)
-                    ? 0.0
-                    : (replayLastUs - replayFirstUs) / 1e6;
-            }
-        }
+        /// <summary>Секунда записи по последнему пришедшему кадру (T111b, T111c): часы в ReplayClock;
+        /// кадра ещё не было — 0.</summary>
+        internal double ReplaySec() => replayClock.Sec; // internal: Regression/CaptureRunRegression (T111f8sr)
 
 
         /// <summary>Строка отладки игры по записи (T111b): «запись: &lt;имя файла&gt; · &lt;секунда&gt; с
@@ -372,121 +201,8 @@ namespace PlayerTrial
         }
 
 
-        private async Task StartAsync()
-        {
-            busy = true;
-            trackerBox.IsEnabled = false;
-            sensorButton.IsEnabled = false;
-            var key = SelectedKey;
-            SetStatus(key == "nuitrack-ai" ? "Запускаю Nuitrack AI (загрузка нейросети, несколько секунд)..." : key == "nuitrack-native" ? "Запускаю Nuitrack нативный..." : "Запускаю Kinect SDK...");
-            PlayerSession? created = null;
-            string? error = null;
-            await Task.Run(() =>
-            {
-                try
-                {
-                    // --replay (specs/player/trial-replay.md, раздел «Игра», T111b): источник кадров —
-                    // запись, не сенсор; ошибка чтения записи показывается здесь же, как ошибка сенсора
-                    created = opts.Replay != null
-                        ? PlayerSession.CreateReplay(opts.Replay, opts.ReplaySpeed, opts.ReplayLoop)
-                        : PlayerSession.Create(key);
-                    created.Start();
-                }
-                catch (Exception ex)
-                {
-                    error = ex.Message;
-                    try
-                    {
-                        created?.Dispose();
-                    }
-                    catch (Exception)
-                    {
-                        // освобождение после неудачного старта, ошибка уже сохранена
-                    }
-
-                    created = null;
-                }
-            });
-            if (error != null || created == null)
-            {
-                wantRunning = false;
-                session = null;
-                preGame.SetSensor(false); // «Перезаписать мерки» недоступна (S67, T71)
-                SetStatus("Сенсор не запустился: " + (error ?? "неизвестная ошибка") + " (видео и эталон-призрак продолжают идти)");
-                sensorButton.Content = "Старт сенсора";
-            }
-            else
-            {
-                session = created;
-                created.Source.FrameReceived += TrackFloorY; // T17: FloorY с сырых кадров сенсора
-                created.Source.FrameReceived += TrackReplayFrame; // строка отладки --replay (T111b)
-                created.Source.FrameReceived += t => lastSensorFrameUtc = DateTime.UtcNow; // время кадра для строки gap (S5, T110ad2)
-                if (journal != null && opts.Replay == null && !opts.NoSensor)
-                {
-                    // запись скелета сеанса (S2, T110ad2): тот же писатель, что кнопка «Запись»
-                    // (ToggleRecord), каталог — папка сеанса, сценарий «session»; рестарт сенсора
-                    // (T19) продолжает запись новой сессией в ту же папку
-                    StopSessionRecorder();
-                    sessionRecorder = LiveRecorder.Start(created.Source, journal.SessionDir, "session",
-                        created.Version, created.Key == "nuitrack-ai" ? "CNN_HPE" : null);
-                }
-                lock (replayClockSync)
-                {
-                    replayFirstUs = double.NaN; // новый запуск записи — секунда с первого кадра
-                    replayLastUs = double.NaN;
-                }
-                preGame.SetSensor(true); // «Перезаписать мерки» доступна (S67, T71)
-                sensorButton.Content = "Стоп сенсора";
-                // S29: статус описывает текущий режим окна, а не всегда «пробу»
-                SetStatus(mode == AppMode.Scene
-                    ? "Сцена сенсора: трекер " + key + ". Скелеты всех людей, виды спереди и сверху."
-                    : "Идёт проба: " + opts.Seq + ", трекер " + key + ".");
-            }
-
-            busy = false;
-            trackerBox.IsEnabled = true;
-            sensorButton.IsEnabled = true;
-        }
-
-
-        private async Task StopAsync()
-        {
-            busy = true;
-            trackerBox.IsEnabled = false;
-            sensorButton.IsEnabled = false;
-            SetStatus("Останавливаю сенсор...");
-            StopRecorder();
-            var old = session;
-            session = null;
-            preGame.SetSensor(false); // «Перезаписать мерки» недоступна (S67, T71)
-            if (old != null)
-            {
-                old.Source.FrameReceived -= TrackFloorY;
-            }
-
-            sceneFeature.ClearRawFloor(); // сенсор остановлен — пол снова от лодыжек или «оцениваю»
-            await Task.Run(() =>
-            {
-                try
-                {
-                    old?.Dispose();
-                }
-                catch (Exception)
-                {
-                    // сенсор уже освобождён или недоступен
-                }
-            });
-            ghost.SetUser(null, null);
-            sensorButton.Content = "Старт сенсора";
-            if (!wantRunning)
-            {
-                SetStatus("Сенсор остановлен.");
-            }
-
-            busy = false;
-            trackerBox.IsEnabled = true;
-            sensorButton.IsEnabled = true;
-        }
+        /// <summary>Старт сенсора: тело в SensorSessionController (T111f8cv1); зовут прямой старт игры и регрессии.</summary>
+        private async Task StartAsync() => await sensorSession.StartAsync(this);
 
 
         private void StopNow()
@@ -526,27 +242,51 @@ namespace PlayerTrial
 
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         private readonly Button sensorButton = new Button { Content = "Старт сенсора", Width = 110, Margin = new Thickness(0, 8, 8, 8) };
-        private LiveRecorder? recorder;
-        internal PlayerSession? session; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
-        private bool busy;
-        private bool wantRunning;
-        // сторож сессии Nuitrack-триала (T19, аудит P1.8): триальная лицензия убивает сессию
-        // каждые 3 минуты — скелетный поток замирает, призрак пользователя стоит
-        private const double TrialDeadFps = 0.5;          // поток мёртв: SkeletonFps ниже порога
-        private const double TrialDeadSeconds = 5.0;      // сколько секунд поток мёртв до рестарта
-        private const double TrialStartupGraceSec = 20.0; // грейс на загрузку нейросети nuitrack-ai (Elapsed)
-        private const int TrialRestartLimit = 10;         // перезапусков подряд, дальше — вручную
-        private DateTime? trialDeadSince;                 // с какого момента скелетный поток мёртв
-        private int trialRestarts;                        // перезапуски за запуск окна, сброс ручным Стоп/Старт
-        private bool trialRestarting;                     // цикл Stop->Start идёт, сторож молчит
-        private bool trialRestartLimitHit;                // лимит достигнут, ждём ручного включения
+        internal PlayerSession? session; // internal: Regression/PreGamePlaybackRegression (T111f8sr); осталось полем окна: прежний читатель отражением (FlowTutorialStepsTests, T111f8cv1)
         private string SelectedKey => trackerBox.SelectedIndex == 2 ? "nuitrack-ai" : trackerBox.SelectedIndex == 1 ? "nuitrack-native" : "kinect";
-        // --replay (specs/player/trial-replay.md, раздел «Игра», T111b): секунда записи по кадрам
-        // источника (первый кадр записи — минимум DeviceTimeUs; ManualTime у ReplayPoseSource на
-        // настоящих часах не идёт) и троттлинг строки отладки не чаще 4 раз в секунду
-        private readonly object replayClockSync = new object();
-        private double replayFirstUs = double.NaN;
-        private double replayLastUs = double.NaN;
+        // --- T111f8cv1: вынесенные части окна; окно подаёт себя хостом параметром метода ---
+        private readonly ReplayClock replayClock = new ReplayClock(); // часы воспроизведения записи (B2)
+        private readonly SessionRecorder sessionRecord = new SessionRecorder(); // запись кнопкой «Запись»
+        private readonly SensorSessionController sensorSession = new SensorSessionController(); // сеанс сенсора и сторож триала (B3)
+        // --replay (specs/player/trial-replay.md, раздел «Игра», T111b): троттлинг строки отладки
+        // не чаще 4 раз в секунду; часы записи (первый и последний кадр) — в ReplayClock
         private long lastReplayDebugTicks; // DateTime.UtcNow.Ticks: 250 мс = 2 500 000 тиков
+
+        /// <summary>Сенсор должен идти: состояние в SensorSessionController, переходник с прежним
+        /// именем для прямого старта игры (T111f8cv1).</summary>
+        private bool wantRunning
+        {
+            get => sensorSession.WantRunning;
+            set => sensorSession.WantRunning = value;
+        }
+
+        // --- T111f8cv1: явные реализации поверхностей вынесенных типов, по одной строке на член ---
+        ComboBox ISensorSessionHost.modeBox => modeBox;
+        ComboBox ISensorSessionHost.trackerBox => trackerBox;
+        Button ISensorSessionHost.sensorButton => sensorButton;
+        Grid ISensorSessionHost.views => views;
+        Grid ISensorSessionHost.sceneView => sceneView;
+        bool ISensorSessionHost.sceneMode { get => mode == AppMode.Scene; set => mode = value ? AppMode.Scene : AppMode.Probe; }
+        PlayerSession? ISensorSessionHost.session { get => session; set => session = value; }
+        string ISensorSessionHost.SelectedKey => SelectedKey;
+        Options ISensorSessionHost.opts => opts;
+        SessionJournal? ISensorSessionHost.journal => journal;
+        LiveRecorder? ISensorSessionHost.sessionRecorder { set => sessionRecorder = value; }
+        DateTime ISensorSessionHost.lastSensorFrameUtc { set => lastSensorFrameUtc = value; }
+        void ISensorSessionHost.SetStatus(string text) => SetStatus(text);
+        void ISensorSessionHost.ResetBodyCalibration() => ResetBodyCalibration();
+        void ISensorSessionHost.ResetReplayClock() => replayClock.Reset();
+        void ISensorSessionHost.TrackFloorY(SkeletonFrame frame) => TrackFloorY(frame);
+        void ISensorSessionHost.TrackReplayFrame(SkeletonFrame frame) => TrackReplayFrame(frame);
+        void ISensorSessionHost.StopSessionRecorder() => StopSessionRecorder();
+        int ISensorSessionHost.StopRecorder() => StopRecorder();
+        PreGameChrome ISensorSessionHost.preGame => preGame;
+        GhostCanvas ISensorSessionHost.ghost => ghost;
+        SceneFeature ISensorSessionHost.sceneFeature => sceneFeature;
+        PlayerSession? ISessionRecorderHost.session => session;
+        string ISessionRecorderHost.Seq => opts.Seq;
+        void ISessionRecorderHost.SetStatus(string text) => SetStatus(text);
+        string ISessionRecorderHost.RepoRoot() => RepoRoot();
+        string ISessionRecorderHost.recordButtonText { set => recordButton.Content = value; }
     }
 }
