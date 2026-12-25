@@ -184,16 +184,13 @@ namespace PlayerTrial
         internal DateTime restartClockStartUtc { get => restartState.ClockStartUtc; set => restartState.ClockStartUtc = value; } // internal: Regression/MusicSpeedGuardRegression.cs (T111f8sr)
         /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
         internal readonly PreGameChrome preGame = new PreGameChrome(); // internal: Regression/PreGameUiChecks (К16-b)
-        internal RitualState lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false); // internal: Regression/CaptureRunRegression (T111f8sr)
-        internal bool ritualDemo;                                  // демо-человек вместо сенсора; internal: StartupLoginShots, StartupDuoShots (T111f8st2)
         internal bool ritualFrozen;                                // часы стоят (снимки состояний); internal: StartupLoginShots, StartupDuoShots (T111f8st2)
-        internal bool ritualDemoStand;                               // демо-человек стоит неподвижно (таймаут); internal: StartupLoginShots (T111f8st2)
         /// <summary>Верхняя граница прогона демо-ритуала в регрессиях и снимках (секунды
         /// ритуала, T110v): конец расписания руководителя, задержка демо-человека, удержание
         /// счёта, устаканивание и запас. Считается от настройки при обращении (T110ae2):
         /// смена удержания поднимает её сама; циклы с прерыванием (середина счёта,
         /// Done, таймаут) выходят раньше границы.</summary>
-        internal double RitualDemoLimitSec => ritualLeader.DurationSec + RitualDemo.LagSec // internal: Regression/PreGameLoginRegression (К16-d)
+        internal double RitualDemoLimitSec => ritualState.RitualLeader.DurationSec + RitualDemo.LagSec // internal: Regression/PreGameLoginRegression (К16-d)
             + settingsState.Tuning.HoldSec + RitualTracker.SettleSec + 2.0;
         /// <summary>Игра вдвоём (trial-duel, S1-S3, T107c): поднимается «Играть вдвоём», правый
         /// игрок живёт только здесь — хранилище профилей не меняется.</summary>

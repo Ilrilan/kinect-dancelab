@@ -71,9 +71,9 @@ namespace PlayerTrial
         bool IGesturePoseHost.LoginDuoMode => window.preGame.LoginDuoMode;
         int? IGesturePoseHost.DuoSlotChoosing => window.duoSlotChoosing;
         int? IGesturePoseHost.DuoSlotCreating => window.duoSlotCreating;
-        PlayerSlots IGesturePoseHost.LoginSlots => window.loginSlots;
+        PlayerSlots IGesturePoseHost.LoginSlots => window.windowLoginState.LoginSlots;
         PlayerSlots IGesturePoseHost.AttemptSlots => window.attemptSlots;
-        PlayerSlots IGesturePoseHost.GestureMenuSlots => window.gestureMenuSlots;
+        PlayerSlots IGesturePoseHost.GestureMenuSlots => window.windowLoginState.GestureMenuSlots;
         bool IGesturePoseHost.Duo => window.duo;
         int? IGesturePoseHost.GesturePersonId => window.gesturePersonId;
         Stage IGesturePoseHost.Stage => window.stage;

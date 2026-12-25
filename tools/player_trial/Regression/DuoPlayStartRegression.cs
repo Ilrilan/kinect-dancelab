@@ -79,8 +79,8 @@ namespace PlayerTrial
                 + ", coverage=" + window.duoPlayers[0].CoverageCount.ToString(inv) + "/" + window.duoPlayers[1].CoverageCount.ToString(inv)
                 + ", open=" + window.duoPlayers[0].AttemptOpen + "/" + window.duoPlayers[1].AttemptOpen);
             checks.Assert(window.duoPlayers[0].Side == PlayerSide.Left && window.duoPlayers[1].Side == PlayerSide.Right
-                        && window.duoPlayers[0].BodyId == MainWindow.DuoDemoLeftId && window.duoPlayers[1].BodyId == MainWindow.DuoDemoRightId
-                        && window.attemptSlots.Slots[0].Id == MainWindow.DuoDemoLeftId && window.attemptSlots.Slots[1].Id == MainWindow.DuoDemoRightId,
+                        && window.duoPlayers[0].BodyId == WindowLoginState.DuoDemoLeftId && window.duoPlayers[1].BodyId == WindowLoginState.DuoDemoRightId
+                        && window.attemptSlots.Slots[0].Id == WindowLoginState.DuoDemoLeftId && window.attemptSlots.Slots[1].Id == WindowLoginState.DuoDemoRightId,
                 "стороны закреплены: Аня слева, Гость справа",
                 "left=" + window.duoPlayers[0].Side + "/тело " + window.duoPlayers[0].BodyId
                 + ", right=" + window.duoPlayers[1].Side + "/тело " + window.duoPlayers[1].BodyId

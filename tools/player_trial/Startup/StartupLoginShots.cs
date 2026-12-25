@@ -26,8 +26,8 @@ namespace PlayerTrial
                 // снимки ритуала (S71): демо-человек, прогон шагом 1/30 с без задержек, потом часы стоят;
                 // в состояниях таймаута демо-человек стоит неподвижно (S63); ritual-timeout — тот же
                 // таймаут по новой логике входа (trial-scene S111, T109s): подсказка и без «Повторить»
-                window.ritualDemo = true; // до ShowLogin: плашки «Сенсор не подключён» нет
-                window.ritualDemoStand = preGameState == "login-timeout" || preGameState == "login-timeout-new"
+                window.ritualState.RitualDemo = true; // до ShowLogin: плашки «Сенсор не подключён» нет
+                window.ritualState.RitualDemoStand = preGameState == "login-timeout" || preGameState == "login-timeout-new"
                     || preGameState == "ritual-timeout";
                 if (preGameState == "login-remeasure")
                 {
@@ -41,19 +41,19 @@ namespace PlayerTrial
                 // остальные — до конца расписания с задержкой и устаканиванием (приветствие
                 // и авто-вход позже границы); середину счёта ловит прерывание по Progress01,
                 // таймаут — прерывание по фазе
-                var limit = window.ritualDemoStand
-                    ? MainWindow.RitualTimeoutLimitSec
-                    : window.ritualLeader.DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec;
+                var limit = window.ritualState.RitualDemoStand
+                    ? WindowRitualState.RitualTimeoutLimitSec
+                    : window.ritualState.RitualLeader.DurationSec + RitualDemo.LagSec + RitualTracker.SettleSec;
                 for (var spent = 0.0; spent < limit; spent += step)
                 {
                     window.StepRitual(step);
                     if ((preGameState == "login-count" || preGameState == "login-remeasure")
-                        && window.lastRitualState.Phase == RitualPhase.ArmsOut && window.lastRitualState.Progress01 >= 0.5)
+                        && window.ritualState.LastRitualState.Phase == RitualPhase.ArmsOut && window.ritualState.LastRitualState.Progress01 >= 0.5)
                     {
                         break; // снимок на середине счёта 1 (S71)
                     }
 
-                    if (window.ritualDemoStand && window.lastRitualState.Phase == RitualPhase.TimedOut)
+                    if (window.ritualState.RitualDemoStand && window.ritualState.LastRitualState.Phase == RitualPhase.TimedOut)
                     {
                         break; // снимок после таймаута (S63)
                     }
@@ -84,12 +84,12 @@ namespace PlayerTrial
                 // вход после ритуала с вопросом «Это вы, Имя?» (S121, T110b): демо-ритуал до
                 // Done, совпадение уровня предложения — сходство между SuggestAt и KnownAt,
                 // как у демо-входа вдвоём (T107c); заморозка до приветственного входа
-                window.ritualDemo = true;
+                window.ritualState.RitualDemo = true;
                 window.ShowLogin();
                 for (var spent = 0.0; spent < window.RitualDemoLimitSec; spent += 1.0 / 30.0)
                 {
                     window.StepRitual(1.0 / 30.0);
-                    if (window.lastRitualState.Phase == RitualPhase.Done)
+                    if (window.ritualState.LastRitualState.Phase == RitualPhase.Done)
                     {
                         break; // вопрос показывается сразу после ритуала, до двух секунд приветствия
                     }
@@ -99,8 +99,8 @@ namespace PlayerTrial
                 var suggested = window.profiles.Profiles.FirstOrDefault(p => p.Name == "Демо");
                 if (suggested != null)
                 {
-                    window.ritualMatch = new ProfileMatch(suggested, (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0);
-                    window.preGame.SetRitual(window.lastRitualState, window.ritualMatch, string.Empty);
+                    window.ritualState.RitualMatch = new ProfileMatch(suggested, (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0);
+                    window.preGame.SetRitual(window.ritualState.LastRitualState, window.ritualState.RitualMatch, string.Empty);
                 }
                 return true;
             }

@@ -36,7 +36,7 @@ namespace PlayerTrial
             if ((window.opts.Ui == "game" || window.opts.Regress == "capture") && !playDirectly)
             {
                 window.SetUiMode(UiMode.Game);
-                window.ritualDemo = window.opts.RitualDemo; // демо-ритуал без сенсора (--ritual-demo, S71, T72b)
+                window.ritualState.RitualDemo = window.opts.RitualDemo; // демо-ритуал без сенсора (--ritual-demo, S71, T72b)
                 if (window.opts.Regress == "pregame")
                 {
                     // регрессия pregame идёт по набору регрессии, как раньше (specs/player/trial-catalog.md, раздел 4)
@@ -70,7 +70,7 @@ namespace PlayerTrial
                     if (window.opts.Regress == "duo")
                     {
                         // регрессия duo (trial-duel, раздел 4, T107c): демо-вход вдвоём, сценарий ведёт шаги сам
-                        window.ritualDemo = true;
+                        window.ritualState.RitualDemo = true;
                         window.duoLoginDemo = true;
                         window.ShowLogin();
                     }

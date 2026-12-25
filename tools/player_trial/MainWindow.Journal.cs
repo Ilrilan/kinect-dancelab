@@ -46,8 +46,8 @@ namespace PlayerTrial
             journal?.Watch("gestures", () => gestures.Enabled ? "вкл" : "выкл");
             journal?.Watch("duo", () => DuoLoginEngaged() ? "вдвоём" : "один");
             journal?.Watch("ritual", () => DuoLoginEngaged()
-                ? "слева " + duoRitualState[0].Phase + ", справа " + duoRitualState[1].Phase
-                : lastRitualState.Phase.ToString(), "счёт ритуала телом игрока");
+                ? "слева " + windowLoginState.DuoRitualState[0].Phase + ", справа " + windowLoginState.DuoRitualState[1].Phase
+                : ritualState.LastRitualState.Phase.ToString(), "счёт ритуала телом игрока");
             journal?.Watch("scene-setup", () => sceneSetupActive
                 ? sceneSetupStage + ", круг " + sceneSetupRound.ToString(inv)
                     + (sceneSetupStage == SceneSetupStage.Diagonal || sceneSetupStage == SceneSetupStage.Ready
@@ -193,7 +193,7 @@ namespace PlayerTrial
         /// и в журнал регрессии (образец — «сходство N» через saySink).</summary>
         private void SayDebug(string line)
         {
-            saySink?.Invoke(line);
+            windowLoginState.SaySink?.Invoke(line);
             SetStatus(line);
             journal?.Note("debug", line); // отладочная строка окна в журнал (T110ad2, контракт «SayDebug»)
         }

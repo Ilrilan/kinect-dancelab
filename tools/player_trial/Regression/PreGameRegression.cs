@@ -50,7 +50,7 @@ namespace PlayerTrial
             void Assert(bool ok, string name, string detail) => checks.Assert(ok, name, detail);
 
             ApplyTuning(TuningSettings.Default); // страховка от грязного демо-файла настроек: прогон начинается с умолчания (T110ae4)
-            saySink = line => Say(line); // строки ритуала («сходство N») идут в лог регрессии (specs/player/trial-labels.md, S3)
+            windowLoginState.SaySink = line => Say(line); // строки ритуала («сходство N») идут в лог регрессии (specs/player/trial-labels.md, S3)
             var previewSessionsBefore = PreviewSessionDirCount(); // число папок проверочных сеансов до прогона (T110ad2)
 
             // файл сцены запуска — известное исходное состояние (T109li): прежние прогоны T109t1
@@ -247,7 +247,7 @@ namespace PlayerTrial
             SetStatus(failures.Count == 0
                 ? "Регресс pregame: PASS."
                 : "Регресс pregame: FAIL — " + failures[0]);
-            saySink = null;
+            windowLoginState.SaySink = null;
             Close();
         }
     }

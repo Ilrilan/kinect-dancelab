@@ -27,7 +27,7 @@ namespace DanceLab.View.Tests
         public PlayerSlots LoginSlotsValue = new PlayerSlots();
         public CanonicalTrack? TrackValue = null;
         public ProfileStoreState ProfilesValue = ProfileStoreState.Empty;
-        public MainWindow.DuoDemoMatchKind DemoMatchKindValue = MainWindow.DuoDemoMatchKind.Normal;
+        public DuoDemoMatchKind DemoMatchKindValue = DuoDemoMatchKind.Normal;
         public string? RemeasureProfileIdValue = "x";
 
         public UserProfile?[] DuoSlotProfiles => DuoSlotProfilesValue;
@@ -38,7 +38,7 @@ namespace DanceLab.View.Tests
         public PlayerSlots LoginSlots => LoginSlotsValue;
         public CanonicalTrack? Track => TrackValue;
         public ProfileStoreState Profiles { get => ProfilesValue; set => ProfilesValue = value; }
-        public MainWindow.DuoDemoMatchKind DuoDemoMatchKind => DemoMatchKindValue;
+        public DuoDemoMatchKind DuoDemoMatchKind => DemoMatchKindValue;
         public string? RemeasureProfileId { set { RemeasureProfileIdValue = value; Calls.Add("RemeasureProfileId=null"); } }
         public void SaveProfiles() => Calls.Add("SaveProfiles");
         public void SetProfiles(ProfileStoreState profiles) => Calls.Add("SetProfiles");
@@ -111,14 +111,14 @@ namespace DanceLab.View.Tests
             var (ops, host, _) = Make();
             host.ProfilesValue = Store(Profile("Гость"));
 
-            host.DemoMatchKindValue = MainWindow.DuoDemoMatchKind.RightNoMatch;
+            host.DemoMatchKindValue = DuoDemoMatchKind.RightNoMatch;
             Assert.Null(ops.DemoDuoMatch(1).Profile);
 
-            host.DemoMatchKindValue = MainWindow.DuoDemoMatchKind.RightSuggest;
+            host.DemoMatchKindValue = DuoDemoMatchKind.RightSuggest;
             Assert.Equal((ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0, ops.DemoDuoMatch(1).Similarity, 6);
             Assert.Equal("Гость", ops.DemoDuoMatch(1).Profile!.Name);
 
-            host.DemoMatchKindValue = MainWindow.DuoDemoMatchKind.Normal;
+            host.DemoMatchKindValue = DuoDemoMatchKind.Normal;
             Assert.Equal(0.99, ops.DemoDuoMatch(1).Similarity, 6);
         }
 

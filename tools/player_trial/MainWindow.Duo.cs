@@ -96,7 +96,7 @@ namespace PlayerTrial
             playerBySide: side => PlayerBySide(side), coverageOk: comparison => CoverageOk(comparison),
             setZoneLost: (index, lost) => game.SetZoneLost(index, lost),
             setZoneScore: (index, name, hasScore, running01) => game.SetZoneScore(index, name, hasScore, running01),
-            duoLostHintSec: DuoLostHintSec);
+            duoLostHintSec: WindowLoginState.DuoLostHintSec);
 
         /// <summary>Зоны игрового экрана вдвоём (trial-duel, S5, T107e): переходник
         /// к DuoZoneRenderer (T111f8du2), зовёт тик окна.</summary>
@@ -164,7 +164,7 @@ namespace PlayerTrial
         CanonicalTrack? IDuoAttemptHost.Track => track;
         bool IDuoAttemptHost.PreviewMode => previewMode;
         double IDuoAttemptHost.ReferenceGroundShift => referenceGroundShift;
-        double IDuoAttemptHost.DuoDemoLagSec => DuoDemoLagSec;
+        double IDuoAttemptHost.DuoDemoLagSec => WindowLoginState.DuoDemoLagSec;
         TrialParams IDuoAttemptHost.TrialParams => settingsState.TrialParams;
         double IDuoAttemptHost.ClockSeconds() => ClockSeconds();
         List<BodySpot> IDuoAttemptHost.AttemptBodySpots() => login.AttemptBodySpots();
@@ -179,10 +179,10 @@ namespace PlayerTrial
         bool IDuoEntryHost.Duo { set => duo = value; }
         int IDuoEntryHost.PlayersCount { get => playersCount; set => playersCount = value; }
         PlayerRun[] IDuoEntryHost.DuoPlayers => duoPlayers;
-        PlayerSlots IDuoEntryHost.LoginSlots => loginSlots;
+        PlayerSlots IDuoEntryHost.LoginSlots => windowLoginState.LoginSlots;
         CanonicalTrack? IDuoEntryHost.Track => track;
         ProfileStoreState IDuoEntryHost.Profiles { get => profiles; set => profiles = value; }
-        MainWindow.DuoDemoMatchKind IDuoEntryHost.DuoDemoMatchKind => duoDemoMatchKind;
+        DuoDemoMatchKind IDuoEntryHost.DuoDemoMatchKind => windowLoginState.DuoDemoMatchKind;
         string? IDuoEntryHost.RemeasureProfileId { set => Profiles.remeasureProfileId = value; }
         void IDuoEntryHost.SaveProfiles() => SaveProfiles();
         void IDuoEntryHost.SetProfiles(ProfileStoreState profiles) => preGame.SetProfiles(profiles);

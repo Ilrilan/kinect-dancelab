@@ -14,7 +14,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
-using DuoDemoMatchKind = PlayerTrial.MainWindow.DuoDemoMatchKind;
 
 namespace PlayerTrial
 {
@@ -89,7 +88,7 @@ namespace PlayerTrial
             // duo ложно, вход ведёт одиночный путь (S11, T107c2)
             window.duoLoginDemo = false;
             window.SwitchLoginMode(toDuo: false);
-            window.ritualLastTickUtc = DateTime.UtcNow.AddMilliseconds(-40.0);
+            window.ritualState.RitualLastTickUtc = DateTime.UtcNow.AddMilliseconds(-40.0);
             window.UpdateRitual(); // как тик окна: демо без вдвоём — вход ведёт одиночный путь
             checks.Say("шаг=демо-вход-один left=" + window.preGame.LoginDuoLeftLine + " duo=" + window.duo
                 + " duoMode=" + window.preGame.LoginDuoMode);
@@ -101,13 +100,13 @@ namespace PlayerTrial
 
             // 7: правый без совпадения (T107c2): строка «выберите профиль», у правого кнопки
             // «Выбрать профиль» и «Новый профиль», у левого «Войти одному», «Играть вдвоём» нет
-            window.duoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
+            window.windowLoginState.DuoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
             window.ShowLogin();
             var bothFinished = false;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec && !bothFinished; spent += step)
             {
                 window.StepRitualDuo(step);
-                bothFinished = window.duoRitualFinished[0] && window.duoRitualFinished[1];
+                bothFinished = window.windowLoginState.DuoRitualFinished[0] && window.windowLoginState.DuoRitualFinished[1];
             }
 
             window.shell.UpdateLayout();
@@ -169,13 +168,13 @@ namespace PlayerTrial
 
             // 9: правый с предложением (T107c2): строка «похоже, вы …», есть «Это я»,
             // после нажатия «Играть вдвоём» появилась
-            window.duoDemoMatchKind = DuoDemoMatchKind.RightSuggest;
+            window.windowLoginState.DuoDemoMatchKind = DuoDemoMatchKind.RightSuggest;
             window.ShowLogin();
             bothFinished = false;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec && !bothFinished; spent += step)
             {
                 window.StepRitualDuo(step);
-                bothFinished = window.duoRitualFinished[0] && window.duoRitualFinished[1];
+                bothFinished = window.windowLoginState.DuoRitualFinished[0] && window.windowLoginState.DuoRitualFinished[1];
             }
 
             window.shell.UpdateLayout();
@@ -195,13 +194,13 @@ namespace PlayerTrial
 
             // 10: «Выбрать профиль» правого (T107c2): «Назад» с экрана профилей возвращает
             // на вход вдвоём с сохранёнными строками; выбор «Гость» закрепляет его за правым местом
-            window.duoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
+            window.windowLoginState.DuoDemoMatchKind = DuoDemoMatchKind.RightNoMatch;
             window.ShowLogin();
             bothFinished = false;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec && !bothFinished; spent += step)
             {
                 window.StepRitualDuo(step);
-                bothFinished = window.duoRitualFinished[0] && window.duoRitualFinished[1];
+                bothFinished = window.windowLoginState.DuoRitualFinished[0] && window.windowLoginState.DuoRitualFinished[1];
             }
 
             window.shell.UpdateLayout();

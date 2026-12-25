@@ -58,8 +58,7 @@ namespace DanceLab.View.Tests
                 preGame.SetRitual(new RitualState(RitualPhase.Done, 3, 1.0, null, null, true),
                     new ProfileMatch(profile, 0.99), string.Empty);
                 // совпадение знает и окно: иначе вход ушёл бы в меню без профиля (S60, S61)
-                typeof(MainWindow).GetField("ritualMatch", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(window, new ProfileMatch(profile, 0.99));
+                window.ritualState.RitualMatch = new ProfileMatch(profile, 0.99);
                 var journal = AttachJournal(coordinator);
 
                 coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Voice));

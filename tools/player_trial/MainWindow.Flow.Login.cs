@@ -136,9 +136,9 @@ namespace PlayerTrial
         /// тело подписки LoginAccepted): есть ритуальный профиль — вход, иначе главное меню.</summary>
         private void EnterAsCurrentProfile()
         {
-            if (ritualMatch.Profile != null)
+            if (ritualState.RitualMatch.Profile != null)
             {
-                EnterAs(ritualMatch.Profile, ritualMeasures);
+                EnterAs(ritualState.RitualMatch.Profile, ritualState.RitualMeasures);
             }
             else
             {
@@ -167,7 +167,7 @@ namespace PlayerTrial
         /// подписки DuoDeclineRequested): отказ запоминается, вопрос скрыт.</summary>
         private void DeclineDuoConfirm()
         {
-            duoConfirmDeclined = true;
+            windowLoginState.DuoConfirmDeclined = true;
             preGame.SetDuoConfirmOffer(false);
         }
 

@@ -67,10 +67,10 @@ namespace PlayerTrial
                 "screen=" + window.preGame.CurrentScreen + ", значение=" + window.preGame.SettingsHoldValueText);
             window.preGame.SettingsMinusButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             checks.Assert(window.preGame.SettingsHoldValueText == "2,0 с" && Math.Abs(window.settingsState.Tuning.HoldSec - 2.0) < 1e-9
-                    && Math.Abs(TuningStore.Load(window.TuningPathForChecks).HoldSec - 2.0) < 1e-9,
+                    && Math.Abs(TuningStore.Load(window.settingsState.TuningPath).HoldSec - 2.0) < 1e-9,
                 "кнопка «−» уменьшает время удержания до 2,0 с и пишет демо-файл настроек",
                 "значение=" + window.preGame.SettingsHoldValueText + ", holdSec=" + window.settingsState.Tuning.HoldSec.ToString("0.0", inv)
-                + ", файл=" + TuningStore.Load(window.TuningPathForChecks).HoldSec.ToString("0.0", inv));
+                + ", файл=" + TuningStore.Load(window.settingsState.TuningPath).HoldSec.ToString("0.0", inv));
             window.preGame.SettingsPlusButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             checks.Assert(window.preGame.SettingsHoldValueText == "2,5 с"
                     && Math.Abs(window.settingsState.Tuning.HoldSec - TuningSettings.DefaultHoldSec) < 1e-9,

@@ -91,7 +91,7 @@ namespace PlayerTrial
                 }
 
                 // пол мерок — тот же, что в ритуале (StepRitual): демо считается от нуля
-                var floor = ritualDemo ? 0.0 : sceneFeature.FloorYm;
+                var floor = ritualState.RitualDemo ? 0.0 : sceneFeature.FloorYm;
                 time = s.Elapsed.TotalSeconds;
                 people = CollectPeople(frame, s.TrackerId, PoseOf, floor);
             }

@@ -42,7 +42,7 @@ namespace PlayerTrial
             // тики входа идут как в живом окне (UpdateLoginMode + StepRitual, шаг 0,04 с).
             window.duoLoginDemo = false;
             window.SwitchLoginMode(toDuo: false); // старт новых шагов из одиночного входа: отказ и вопрос сброшены
-            window.LoginDemoPeople = 2;
+            window.windowLoginState.LoginDemoPeople = 2;
 
             // 1 (T110z1): двое в кадре без ответа — вход остаётся одиночным, вопрос показан,
             // строк места нет (S14: без ответа ничего не переключается)
@@ -107,7 +107,7 @@ namespace PlayerTrial
                 + ", подсказка=" + HasText(window.preGame.Root, "В кадре двое, пусть останется один"));
 
             // 5 (T110z1): второй вышел из кадра — вопрос закрылся сам (S14)
-            window.LoginDemoPeople = 1;
+            window.windowLoginState.LoginDemoPeople = 1;
             DuoTick(2);
             checks.Say("шаг=второй-вышел offer=" + window.preGame.LoginDuoConfirmOffer);
             checks.Assert(!window.preGame.LoginDuoConfirmOffer && !window.preGame.LoginDuoMode,
@@ -115,7 +115,7 @@ namespace PlayerTrial
                 "offer=" + window.preGame.LoginDuoConfirmOffer + ", duoMode=" + window.preGame.LoginDuoMode);
 
             // 6 (T110z1): снова двое — вопрос показан снова (S14)
-            window.LoginDemoPeople = 2;
+            window.windowLoginState.LoginDemoPeople = 2;
             DuoTick(2);
             checks.Say("шаг=снова-двое offer=" + window.preGame.LoginDuoConfirmOffer);
             checks.Assert(window.preGame.LoginDuoConfirmOffer && !window.preGame.LoginDuoMode,
@@ -133,7 +133,7 @@ namespace PlayerTrial
                 "duoMode=" + window.preGame.LoginDuoMode + ", offer=" + window.preGame.LoginDuoConfirmOffer);
 
             // возврат прежних шагов: демо-вход вдвоём включается как прежде (T107c2)
-            window.LoginDemoPeople = -1;
+            window.windowLoginState.LoginDemoPeople = -1;
             window.duoLoginDemo = true;
             window.SwitchLoginMode(toDuo: false);
         }
@@ -142,7 +142,7 @@ namespace PlayerTrial
         {
             for (var i = 0; i < ticks; i++)
             {
-                window.ritualLastTickUtc = DateTime.UtcNow.AddMilliseconds(-40.0);
+                window.ritualState.RitualLastTickUtc = DateTime.UtcNow.AddMilliseconds(-40.0);
                 window.UpdateRitual();
             }
         }

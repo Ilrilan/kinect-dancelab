@@ -45,7 +45,7 @@ namespace PlayerTrial
             window.ShowLogin();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Login, "перезапись мерок открывает экран входа",
                 "screen=" + window.preGame.CurrentScreen);
-            window.ritualDemo = true;
+            window.ritualState.RitualDemo = true;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec && window.preGame.CurrentScreen == PreGameScreen.Login; spent += 1.0 / 30.0)
             {
                 window.StepRitual(1.0 / 30.0);
@@ -70,7 +70,7 @@ namespace PlayerTrial
             window.CloseProfiles(); // «Назад»
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "после перезаписи «Назад» возвращает туда, откуда открыты профили", "screen=" + window.preGame.CurrentScreen);
-            window.ritualDemo = false;
+            window.ritualState.RitualDemo = false;
 
             // 1f-фокус: клавиатурный фокус-гард на экране «Изменить» (specs/player/trial-layout-gesture.md,
             // S147, T109ld; specs/player/trial-pre-game.md, S100): при фокусе в поле имени буквы

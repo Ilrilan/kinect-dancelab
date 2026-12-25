@@ -33,8 +33,8 @@ namespace PlayerTrial
             window.preGame.SetTuning(window.settingsState.Tuning); // экран настроек при старте показывает значения из файла, включатели тоже (S4, S156)
             window.sceneSetupAccept.NeedHoldSec = window.settingsState.Tuning.HoldSec;
             window.sceneCheckAccept.NeedHoldSec = window.settingsState.Tuning.HoldSec;
-            window.ritual = new RitualTracker(window.settingsState.Tuning.HoldSec);
-            window.ritualLeader = new RitualLeader(window.settingsState.Tuning.HoldSec);
+            window.ritualState.Ritual = new RitualTracker(window.settingsState.Tuning.HoldSec);
+            window.ritualState.RitualLeader = new RitualLeader(window.settingsState.Tuning.HoldSec);
             window.preGame.SetTutorialHoldText("Держите " + TuningSettings.HoldWords(window.settingsState.Tuning.HoldSec)); // счёт обучения из настройки (S1, T110ae4)
         }
 

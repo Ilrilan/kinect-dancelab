@@ -37,7 +37,7 @@ namespace PlayerTrial
         /// <summary>Хранилище профилей: чтение и запись (мерки правого места дописываются в его профиль).</summary>
         ProfileStoreState Profiles { get; set; }
         /// <summary>Вариант узнавания демо-входа справа.</summary>
-        MainWindow.DuoDemoMatchKind DuoDemoMatchKind { get; }
+        DuoDemoMatchKind DuoDemoMatchKind { get; }
         /// <summary>Запись идентификатора перезаписи мерок (null — сброс).</summary>
         string? RemeasureProfileId { set; }
         /// <summary>Сохранение хранилища профилей.</summary>
@@ -91,9 +91,9 @@ namespace PlayerTrial
 
             switch (host.DuoDemoMatchKind)
             {
-                case MainWindow.DuoDemoMatchKind.RightNoMatch:
+                case DuoDemoMatchKind.RightNoMatch:
                     return new ProfileMatch(null, 0.0);
-                case MainWindow.DuoDemoMatchKind.RightSuggest:
+                case DuoDemoMatchKind.RightSuggest:
                     return profile != null
                         ? new ProfileMatch(profile, (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0)
                         : new ProfileMatch(null, 0.0);

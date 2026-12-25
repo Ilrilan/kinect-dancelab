@@ -20,7 +20,6 @@ using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Voice;
-using DuoDemoMatchKind = PlayerTrial.MainWindow.DuoDemoMatchKind;
 
 namespace PlayerTrial
 {
@@ -164,7 +163,7 @@ namespace PlayerTrial
             DuoCount(DuoDemoMatchKind.RightSuggest, step);
             DuoNod(1); // «Гость» закреплён за правым местом
             DuoShake(1); // вопрос «войти одному?» у правого
-            window.duoRitualFinished[0] = false;
+            window.windowLoginState.DuoRitualFinished[0] = false;
             window.duoSlotProfiles[0] = null;
             window.UpdateDuoLoginPanel();
             window.shell.UpdateLayout();
@@ -179,7 +178,7 @@ namespace PlayerTrial
             // зацепкой напрямую — в демо левое место всегда узнано
             DuoCount(DuoDemoMatchKind.RightSuggest, step);
             window.duoSlotProfiles[0] = null;
-            window.duoRitualMatch[0] = new ProfileMatch(
+            window.windowLoginState.DuoRitualMatch[0] = new ProfileMatch(
                 window.profiles.Profiles.First(p => p.Name == "Аня"),
                 (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0);
             window.UpdateDuoLoginPanel();
@@ -212,13 +211,13 @@ namespace PlayerTrial
 
         private void DuoCount(DuoDemoMatchKind kind, double step) // счёт мест до конца обоих (образец — шаги 7-10)
         {
-            window.duoDemoMatchKind = kind;
+            window.windowLoginState.DuoDemoMatchKind = kind;
             window.ShowLogin();
             var bothFinished = false;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec && !bothFinished; spent += step)
             {
                 window.StepRitualDuo(step);
-                bothFinished = window.duoRitualFinished[0] && window.duoRitualFinished[1];
+                bothFinished = window.windowLoginState.DuoRitualFinished[0] && window.windowLoginState.DuoRitualFinished[1];
             }
 
             window.shell.UpdateLayout();

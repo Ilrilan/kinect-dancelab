@@ -97,7 +97,7 @@ namespace PlayerTrial
                 "накопитель покрытия левого растёт",
                 "покрытие-л=" + window.duoPlayers[0].CoverageCount.ToString(inv)
                 + " (до потери: " + leftCovBeforeLoss.ToString(inv) + ")");
-            window.SetDuoDemoRightBody(MainWindow.DuoDemoReturnId); // возврат с новым идентификатором (S8, T107f)
+            window.SetDuoDemoRightBody(WindowLoginState.DuoDemoReturnId); // возврат с новым идентификатором (S8, T107f)
             var leftCovAtReturn = window.duoPlayers[0].CoverageCount;
             var clockAtReturn = window.ClockSeconds();
             await Task.Delay(1000);
@@ -108,7 +108,7 @@ namespace PlayerTrial
                 + " тело-п=" + window.attemptSlots.Slots[1].Id?.ToString(inv)
                 + " покрытие=" + window.duoPlayers[0].CoverageCount.ToString(inv) + "/" + window.duoPlayers[1].CoverageCount.ToString(inv));
             checks.Assert(window.game.ZoneHintElement(1).Visibility == Visibility.Collapsed
-                        && window.attemptSlots.Slots[1].Id == MainWindow.DuoDemoReturnId,
+                        && window.attemptSlots.Slots[1].Id == WindowLoginState.DuoDemoReturnId,
                 "после возврата тела с новым идентификатором подсказка скрыта, место держит новое тело",
                 "подсказка=" + window.game.ZoneHintElement(1).Visibility
                 + ", тело=" + window.attemptSlots.Slots[1].Id?.ToString(inv));
@@ -150,7 +150,7 @@ namespace PlayerTrial
                 "через полторы секунды после «Сначала» подсказка правого видна",
                 "подсказка=" + window.game.ZoneHintElement(1).Visibility
                 + ", потеря-п=" + (window.duoPlayers[1].LostSinceSec?.ToString("0.00", inv) ?? "null"));
-            window.SetDuoDemoRightBody(MainWindow.DuoDemoRightId); // демонстрация возвращается к исходным телам
+            window.SetDuoDemoRightBody(WindowLoginState.DuoDemoRightId); // демонстрация возвращается к исходным телам
         }
     }
 }

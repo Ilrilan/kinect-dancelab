@@ -45,7 +45,7 @@ namespace PlayerTrial
         private void Pump()
         {
             var sec = window.ReplaySec();
-            var phase = window.lastRitualState.Phase;
+            var phase = window.ritualState.LastRitualState.Phase;
             if (phase != lastPhase)
             {
                 lastPhase = phase;
@@ -58,9 +58,9 @@ namespace PlayerTrial
 
             if ((phase == RitualPhase.Done || phase == RitualPhase.TimedOut) && matchKey.Length == 0)
             {
-                matchKey = phase + "|" + window.ritualMatch.Similarity.ToString("0.000", inv);
-                checks.Say(S(sec) + " match " + (window.ritualMatch.Profile != null ? window.ritualMatch.Profile.Name : "нет")
-                    + " " + window.ritualMatch.Similarity.ToString("0.000", inv));
+                matchKey = phase + "|" + window.ritualState.RitualMatch.Similarity.ToString("0.000", inv);
+                checks.Say(S(sec) + " match " + (window.ritualState.RitualMatch.Profile != null ? window.ritualState.RitualMatch.Profile.Name : "нет")
+                    + " " + window.ritualState.RitualMatch.Similarity.ToString("0.000", inv));
             }
 
             if (window.preGame.CurrentScreen != lastScreen)
@@ -116,7 +116,7 @@ namespace PlayerTrial
         {
             // события окна между тиками: фазы ритуала, узнавание, экраны, стадия, настройка
             // сцены, поза остановки; события трекера протокола вынимаются из captureEvents
-            lastPhase = window.lastRitualState.Phase;
+            lastPhase = window.ritualState.LastRitualState.Phase;
             matchKey = string.Empty;
             lastScreen = window.preGame.CurrentScreen;
             lastStage = window.stage;

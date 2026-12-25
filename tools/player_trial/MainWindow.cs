@@ -121,6 +121,8 @@ namespace PlayerTrial
         // --- Состояние настроек окна (T111f8mw6): хранит WindowSettingsState, прежде это были поля окна.
         // Читатели обращаются к держателю напрямую. ---
         internal readonly WindowSettingsState settingsState = new WindowSettingsState(); // internal: читатели держателя (T111f8mw6)
+        internal readonly WindowRitualState ritualState = new WindowRitualState(); // internal: читатели держателя (T111f8mw8)
+        internal readonly WindowLoginState windowLoginState = new WindowLoginState(); // internal: читатели держателя (T111f8mw8)
         // обработчики событий носителей (T111f8ce1): тела уехали в Features/CarrierEvents.cs,
         // поверхность ICarrierEventsHost окна ведёт переходник Features/CarrierWindowHost.cs (T111f8mw4)
         internal readonly CarrierEvents carrierEvents = null!; // internal: WindowChromeSetup (T111f8mw3)
@@ -133,11 +135,6 @@ namespace PlayerTrial
         // окно поменьше в правом нижнем углу панели сцены — видео второй камеры (media2) или призрак
         // эталона под углом второй камеры (secondGhost); ведение за основным носителем —
         // UpdateSecondView на тике, часы трека остаются media.Position ---
-        internal string TuningPathForChecks => settingsState.TuningPath; // internal: Regression/PreGameMenuRegression (К16-f), только чтение: путь задаётся при старте
-
-        /// <summary>Наставник ритуала в темпе настройки (S3): один экземпляр на ритуал,
-        /// пересоздаётся в ApplyTuning.</summary>
-        internal RitualLeader ritualLeader = new RitualLeader(TuningSettings.DefaultHoldSec); // internal: StartupLoginShots, StartupDuoShots (T111f8st2)
         internal int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131) // internal: Regression/DuoPlayStartRegression (T111f8sr)
 
         /// <summary>Носитель второго вида: без звука всегда (IsMuted и Volume 0), Manual, Uniform —
@@ -170,70 +167,8 @@ namespace PlayerTrial
             IsHitTestVisible = false,
         };
 
-        internal RitualTracker ritual = null!; // создаёт WindowSettingsLoader.ApplyTuning в темпе настройки (T110ae2, T111f8mw3); internal: WindowSettingsLoader (T111f8mw3)
-        internal double ritualT;                                   // часы ритуала, секунды // internal: читатели напрямую (T111f8mw7)
-        internal double leaderT;                                   // часы призрака-руководителя, секунды // internal: читатели напрямую (T111f8mw7)
-        internal ProfileMatch ritualMatch = new ProfileMatch(null, 0.0); // internal: Regression/CaptureRunRegression (T111f8sr)
-        private BodyMeasures? ritualMeasures;
-        internal bool ritualFinished;                              // Done обработан // internal: читатели напрямую (T111f8mw7)
-        internal DateTime ritualLastTickUtc = DateTime.MinValue; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
-        /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
-        /// TimeoutSec с запасом на перестановку часов призрака; цикл выходит по TimedOut.</summary>
-        internal const double RitualTimeoutLimitSec = RitualTracker.TimeoutSec + RitualTracker.GraceSec + 2.0; // internal: Regression/PreGameRitualProfilesRegression (К16-i)
-
         // --- Режим «Два игрока» (specs/player/trial-duel.md, раздел 4, T107c) ---
 
-        /// <summary>Идентификаторы демо-людей входа вдвоём (синтетика снимков и регрессии, не сенсор).</summary>
-        internal const int DuoDemoLeftId = 9001; // internal: Regression/DuoPlayStartRegression (T111f8sr)
-
-        internal const int DuoDemoRightId = 9002; // internal: Regression/DuoPlayStartRegression, DuoPlayerLossRegression (T111f8sr)
-
-        /// <summary>Отказ на вопросе «Играем вдвоём?» (trial-duel-change, T110z1, S13): «нет»
-        /// запоминается, пока в кадре двое и больше; людей меньше двух — сбрасывается, вопрос
-        /// появится снова (S14).</summary>
-        private bool duoConfirmDeclined;
-
-        /// <summary>Места входа вдвоём: тела кадра раскладывает PlayerSlots (trial-duel, раздел 4).</summary>
-        internal PlayerSlots loginSlots = new PlayerSlots(); // internal: InputWindowHost (T111f8in4)
-
-        /// <summary>Счёт «Три счёта» входа вдвоём: экземпляр на место (trial-duel, раздел 4);
-        /// создаётся в конструкторе в темпе настройки (T110ae2).</summary>
-        private readonly RitualTracker[] duoRitual;
-
-        internal readonly RitualState[] duoRitualState = // internal: StartupDuoShots (T111f8st2)
-        {
-            new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
-            new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
-        };
-
-        internal readonly ProfileMatch[] duoRitualMatch =
-        {
-            new ProfileMatch(null, 0.0),
-            new ProfileMatch(null, 0.0),
-        }; // internal: Regression/DuoLoginHeadAnswersRegression (T111f8sr)
-
-
-        internal readonly bool[] duoRitualFinished = { false, false }; // internal: Regression/DuoLoginProfilesRegression (T111f8sr)
-
-
-        /// <summary>Вопрос «войти одному?» в строке места (T110aa, S21): покачивание места
-        /// с профилем показывает вопрос, кивок этого места входит одним, повторное покачивание
-        /// снимает. Снимается при закреплении профиля места и при сбросе входа (смена режима).</summary>
-        private bool[] duoSoloAsked => Profiles.duoSoloAsked;
-
-        /// <summary>Вариант узнавания демо-входа вдвоём (снимки и регрессия, T107c2): обычный —
-        /// «Аня» слева и «Гость» справа; правый без совпадения — «выберите профиль»; правый
-        /// с предложением — «похоже, вы Гость». В живом входе не действует.</summary>
-        internal enum DuoDemoMatchKind // internal: Regression/DuoLoginHeadAnswersRegression, Regression/DuoLoginProfilesRegression (T111f8sr)
-        {
-            Normal,
-
-            RightNoMatch,
-
-            RightSuggest,
-        }
-
-        internal DuoDemoMatchKind duoDemoMatchKind = DuoDemoMatchKind.Normal; // internal: Regression/DuoLoginProfilesRegression (T111f8sr)
 
 
 
@@ -254,38 +189,11 @@ namespace PlayerTrial
         // эталона, призрак игрока стоит у корня эталона и сдвинут только своим перемещением
         // (S123, trial-duel T107f); у призрака второго вида выключен.
 
-        /// <summary>Отставание правого демонстрационного игрока, секунд (trial-duel, S12, T107e):
-        /// контракт уточнён по T107d — при 0,3 с скорер почти догонял (разница 1-2 %).</summary>
-        private const double DuoDemoLagSec = 2.0;
-
-        /// <summary>Сколько секунд место должно пустовать, прежде чем в зоне покажется подсказка
-        /// «игрока не видно» (trial-duel, S8, T107f): чтобы не мигать на одиночных пропущенных кадрах.</summary>
-        private const double DuoLostHintSec = 1.0;
-
-        /// <summary>Тело правого демонстрационного игрока (S12, T107f): null — тело убрано (регрессия
-        /// потери и состояние снимка game-duo-lost), число — идентификатор, каким оно вернулось.
-        /// Меняет метод SetDuoDemoRightBody; читает AttemptBodySpots.</summary>
-        private int? duoDemoRightBodyId = DuoDemoRightId;
-
-        /// <summary>Идентификатор, с которым правое демонстрационное тело возвращается в регрессии
-        /// потери (S8, T107f): сенсор мог выдать вернувшемуся человеку новый идентификатор.</summary>
-        internal const int DuoDemoReturnId = 9003; // internal: Regression/DuoPlayerLossRegression (T111f8sr)
-
         /// <summary>Поправка пола эталона (S32, T107f2): считается в LoadRecord, опускает призрак
         /// эталона на пол (SetGroundShift) и вычитается из высоты корня демонстрационных кадров
         /// игроков (DemoFrameOnFloor) — демонстрационный игрок стоит на том же полу.</summary>
         internal double referenceGroundShift; // internal: Regression/DuoPlayerLossRegression (T111f8sr)
 
-        /// <summary>Места для жестов на экранах до трека (trial-duel, S10, T107f): тела кадра идут
-        /// через тот же PlayerSlots.Update на тиках меню; попытка ещё не идёт, attemptSlots не тикает.</summary>
-        internal readonly PlayerSlots gestureMenuSlots = new PlayerSlots(); // internal: InputWindowHost (T111f8in4)
-
-        /// <summary>
-        /// Журнал окна (specs/player/trial-labels.md, S3, раздел 5): куда уходят строки Say из кода
-        /// окна; в обычном прогоне журнала нет (null — строка не пишется), регрессия pregame
-        /// подставляет свой Say, и строки попадают в её лог.
-        /// </summary>
-        private Action<string>? saySink;
 
 
         // Листание у края экрана (specs/player/trial-gesture-menu.md, «Листание у края экрана»,
@@ -294,12 +202,6 @@ namespace PlayerTrial
         // доли ширины. Константа зоны живёт в ядре (specs/player/trial-gesture-menu.md, блок
         // T110x), локальных копий у окна больше нет; HoldSec листалки обновляет ApplyTuning.
 
-        /// <summary>Азимут корпуса игрока в стойке (S111, T109s): heading канонического корня, радианы;
-        /// NaN — стойки ещё не было.</summary>
-        private double ritualFacingRad = double.NaN;
-
-        /// <summary>Корень игрока в стойке (S111, T109s), м; null — стойки ещё не было.</summary>
-        private DanceLab.Core.Scene.Vec3? ritualRootPos;
 
 
 
@@ -446,15 +348,6 @@ namespace PlayerTrial
         /// <summary>Личное состояние одиночной игры (T107d): окно даёт к нему прежние имена полей.</summary>
         internal readonly UserBody soloBody = new UserBody(); // internal: читатели напрямую (T111f8mw7)
 
-        /// <summary>Чей список в history: id профиля, в состояниях снимков — с префиксом демо-
-        /// режима; смена профиля сбрасывает список при следующем EnsureHistory.</summary>
-        internal string historyOwner { get => historyFeature.historyOwner; set => historyFeature.historyOwner = value; } // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
-
-        /// <summary>Признак демонстрационной истории (trial-history, раздел 7, S12): в состояниях
-        /// снимков history и next-up список берётся из DemoHistory.Build(), рабочий файл истории
-        /// не читается и не меняется.</summary>
-        internal bool demoHistory { get => historyFeature.demoHistory; set => historyFeature.demoHistory = value; } // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
-
 
         /// <summary>Клиент локальной модели для советов (trial-history, раздел 5, T103d2b): живёт
         /// с окном, запуск при показе экрана «Что потренировать», отложенная выгрузка при уходе
@@ -525,7 +418,7 @@ namespace PlayerTrial
             // WindowSettingsLoader.ApplyTuning; поля readonly (duoRitual, tutorialStopTracker,
             // stopPoseTrackers, edgePager) присваивает конструктор, значения строит Make*
             WindowSettingsLoader.ApplyTuning(this);
-            duoRitual = WindowSettingsLoader.MakeDuoRitual(this);
+            windowLoginState.DuoRitual = WindowSettingsLoader.MakeDuoRitual(this);
             tutorialStopTracker = WindowSettingsLoader.MakeTutorialStopTracker(this);
             stopPoseTrackers = WindowSettingsLoader.MakeStopPoseTrackers(this);
             edgePager = WindowSettingsLoader.MakeEdgePager(this);
@@ -593,11 +486,6 @@ namespace PlayerTrial
             Closing += (s, e) => StopNow();
             Loaded += async (s, e) => await ApplyStartup();
         }
-
-        /// <summary>Зацепка проверок без сенсора (trial-duel-change, T110z1, S16): число людей на
-        /// экране входа в демо — его ведут UpdateLoginMode и StepRitual; −1 (по умолчанию) — число
-        /// людей не подменяется, демо-вход ведут состояния снимков и регрессия, как прежде.</summary>
-        public int LoginDemoPeople { get; set; } = -1;
 
         // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2). ---
 

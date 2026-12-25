@@ -53,11 +53,11 @@ namespace PlayerTrial
 
         UiMode ISettingsHost.UiMode => settingsState.UiMode;
 
-        RitualTracker ISettingsHost.Ritual { get => ritual; set => ritual = value; }
+        RitualTracker ISettingsHost.Ritual { get => ritualState.Ritual; set => ritualState.Ritual = value; }
 
-        RitualTracker[] ISettingsHost.DuoRitual => duoRitual;
+        RitualTracker[] ISettingsHost.DuoRitual => windowLoginState.DuoRitual;
 
-        RitualLeader ISettingsHost.RitualLeader { get => ritualLeader; set => ritualLeader = value; }
+        RitualLeader ISettingsHost.RitualLeader { get => ritualState.RitualLeader; set => ritualState.RitualLeader = value; }
 
         double ISettingsHost.NormalMaxWidth => settingsState.NormalMaxWidth;
 

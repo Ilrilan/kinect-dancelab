@@ -96,7 +96,7 @@ namespace PlayerTrial
             profiles = DemoProfiles.Build(withDemo: true, demoCurrent: false);
             Profiles.appliedProfileId = profiles.CurrentId;
             preGame.SetProfiles(profiles);
-            saySink = line => Say(line); // строки SayDebug («сходство N», «угол N принят…») идут в протокол (T111c)
+            windowLoginState.SaySink = line => Say(line); // строки SayDebug («сходство N», «угол N принят…») идут в протокол (T111c)
 
             var s = session;
             var duration = s?.Source is ReplayPoseSource replay ? replay.DurationSec : 0.0;
@@ -211,7 +211,7 @@ namespace PlayerTrial
             SetStatus(failures.Count == 0
                 ? "Регресс capture: PASS."
                 : "Регресс capture: FAIL — " + failures[0]);
-            saySink = null;
+            windowLoginState.SaySink = null;
             Close();
         }
     }
