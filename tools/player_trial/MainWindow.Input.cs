@@ -32,7 +32,7 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window, IGameChecks
+    internal sealed partial class MainWindow : Window, IGameChecks, IEdgePagerHost, IGestureScanHost, IGesturePlaneHost // T111f8in1: поверхности EdgePagerDriver, GestureTargetScanner и GesturePlaneResolver; реализации явные ниже
     {
 
         /// <summary>
@@ -163,149 +163,17 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>
-        /// Листание у края листаемых экранов (specs/player/trial-layout-gesture.md, S149, T110y2;
-        /// T110y3a): каждый тик обновления жестов подаёт EdgePager курсор в долях ширины игровой
-        /// площади (курсор ограничен пределами −0,1..1,1 ширины — для зоны от 1,03 этого хватает),
-        /// покой руки (Pointing.Still последнего кадра основного контроллера жестов) и
-        /// доступность страниц; событие переворота зовёт preGame.TurnPage. На «Стиле», «Ракурсе»,
-        /// «Кто играет» индикатор — в PreGameChrome на высоте полосы; на «Записях», «Истории» и
-        /// «Что потренировать» — на высоте ряда карточек (T110y3a); на паузе, когда открыт экран
-        /// положений (не «Ракурсы эталона»), — GameChrome.SetPausePageIndicator, событие зовёт
-        /// gestureInput.TurnPage (команда через общий вход, T111f3b3). На прочих экранах
-        /// индикатор скрыт.
-        /// </summary>
-        private void UpdateEdgePager(PreGameScreen? screen)
-        {
-            if (stage == Stage.Play)
-            {
-                UpdatePauseEdgePager(); // экран положений на паузе листается у края (S148, T110y2)
-                return;
-            }
-
-            if (screen != PreGameScreen.Styles && screen != PreGameScreen.Camera
-                && screen != PreGameScreen.Profiles
-                && screen != PreGameScreen.Records
-                && screen != PreGameScreen.History
-                && screen != PreGameScreen.NextUp)
-            {
-                preGame.SetPageIndicator(false, false, 0.0, 0.0); // вне листаемых экранов индикатор скрыт (S149)
-                return;
-            }
-
-            if (!gestures.CursorVisible)
-            {
-                return; // указывающей руки нет: листание стоит, индикатор держит последний показ
-            }
-
-            var pointing = gestures.LastPointing;
-            var still = pointing != null && pointing.Hand != PointingHand.None && pointing.Still;
-            var pageEvent = edgePager.Feed(
-                gestures.StepCount / 30.0,
-                gestures.CursorX / Math.Max(1.0, shell.ActualWidth),
-                still,
-                preGame.CanTurnForward,
-                preGame.CanTurnBackward);
-            if (pageEvent == EdgePageEvent.Forward)
-            {
-                preGame.TurnPage(1);
-            }
-            else if (pageEvent == EdgePageEvent.Backward)
-            {
-                preGame.TurnPage(-1);
-            }
-
-            preGame.SetPageIndicator(preGame.CanTurnForward, preGame.CanTurnBackward,
-                edgePager.ForwardProgress, edgePager.BackwardProgress);
-        }
+        /// <summary>Листание у края листаемых экранов (S149, T110y2): переходник к EdgePagerDriver (T111f8in1).</summary>
+        private void UpdateEdgePager(PreGameScreen? screen) => edgePagerDriver.UpdateEdgePager(screen);
 
 
-        /// <summary>Листание у края на паузе (S148, S149, T110y2): экран положений открыт —
-        /// EdgePager кормит gestureInput.TurnPage (команды PageNext/PagePrev через общий
-        /// вход, T111f3b3) и индикатор GameChrome; «Ракурсы эталона» и прочие экраны паузы
-        /// не листаются. Чтение страницы и индикатора после листания — сразу в потоке
-        /// интерфейса: команда исполняется синхронно.</summary>
-        private void UpdatePauseEdgePager()
-        {
-            var pauseCameraList = game.PauseCameraOpen && !game.PauseViewsOpen;
-            if (pauseCameraList != _pauseCameraList)
-            {
-                _pauseCameraList = pauseCameraList;
-                edgePager.Reset(); // вход и выход с экрана: недодержанный прогресс у края не переносится (T110y2f)
-            }
-
-            if (!pauseCameraList)
-            {
-                game.SetPausePageIndicator(false, false, 0.0, 0.0); // вне листаемого экрана индикатор скрыт
-                return;
-            }
-
-            if (!gestures.CursorVisible)
-            {
-                return; // указывающей руки нет: листание стоит, индикатор держит последний показ
-            }
-
-            var pointing = gestures.LastPointing;
-            var still = pointing != null && pointing.Hand != PointingHand.None && pointing.Still;
-            var canForward = game.PauseCameraPage < game.PauseCameraPagesCount() - 1;
-            var canBackward = game.PauseCameraPage > 0;
-            var pageEvent = edgePager.Feed(
-                gestures.StepCount / 30.0,
-                gestures.CursorX / Math.Max(1.0, shell.ActualWidth),
-                still,
-                canForward,
-                canBackward);
-            if (pageEvent == EdgePageEvent.Forward)
-            {
-                gestureInput.TurnPage(1); // команда PageNext через общий вход (T111f3b3)
-            }
-            else if (pageEvent == EdgePageEvent.Backward)
-            {
-                gestureInput.TurnPage(-1); // команда PagePrev через общий вход (T111f3b3)
-            }
-
-            game.SetPausePageIndicator(
-                game.PauseCameraPage < game.PauseCameraPagesCount() - 1,
-                game.PauseCameraPage > 0,
-                edgePager.ForwardProgress, edgePager.BackwardProgress);
-        }
+        /// <summary>Листание у края на паузе (S148, S149, T110y2): переходник к EdgePagerDriver (T111f8in1).</summary>
+        private void UpdatePauseEdgePager() => edgePagerDriver.UpdatePauseEdgePager();
 
 
-        /// <summary>Цели жестов на паузе и итогах (S103, S148, S151 trial-layout-gesture.md,
-        /// T109le, T110y4): на итоговой карточке — только две кнопки полосы итогов («Старт» и
-        /// «К трекам», жесты работают как на паузе); открытый экран «Ракурсы эталона» — только
-        /// его кнопки, открытый экран положений — только его кнопки; иначе открытое меню паузы —
-        /// четыре главные кнопки по центру. Исключение из «полосы HUD вне жестов» (решение
-        /// ведущего, S155: кнопка «работает с любым способом подтверждения»): кнопка «Нет»
-        /// шапки — первая цель, когда видима (все ветки паузы: меню, экран положений,
-        /// «Ракурсы эталона»); на итогах и в танце она скрыта и среди целей её нет. Полосы HUD
-        /// прочие целей не имеют (Tag «no-gesture» целиком).</summary>
+        /// <summary>Цели жестов на паузе и итогах (S103, S148, S151): переходник к GestureTargetScanner (T111f8in1).</summary>
         internal List<GestureTarget> CollectPauseGestureTargets() // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
-        {
-            var targets = game.FinalShown
-                ? CollectGestureTargets(game.FinalBandRoot) // итоги: две кнопки полосы (S151)
-                : game.PauseViewsOpen
-                    ? CollectGestureTargets(game.PauseViewsRoot)
-                    : game.PauseCameraOpen
-                        ? CollectGestureTargets(game.PauseCameraRoot)
-                        : pauseMenuOpen
-                            ? CollectGestureTargets(game.PauseMenuRoot)
-                            : new List<GestureTarget>(); // без меню паузы целей жеста нет (S148)
-            if (game.NoButton.Visibility == Visibility.Visible)
-            {
-                try
-                {
-                    targets.Insert(0, new GestureTarget(game.NoButton,
-                        game.NoButton.TransformToAncestor(shell).TransformBounds(new Rect(game.NoButton.RenderSize))));
-                }
-                catch (InvalidOperationException)
-                {
-                    // ещё не в визуальном дереве корня: цели нет
-                }
-            }
-
-            return targets;
-        }
+            => gestureTargetScanner.CollectPauseGestureTargets();
 
 
         /// <summary>
@@ -391,45 +259,10 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Цели жестов видимого экрана: кнопки и элементы с прикреплённым действием, в границах окна (S74).</summary>
+        /// <summary>Цели жестов видимого экрана: кнопки и элементы с прикреплённым действием, в границах окна (S74):
+        /// переходник к GestureTargetScanner (T111f8in1); закрытый обход дерева уехал со сканером без переходника.</summary>
         internal List<GestureTarget> CollectGestureTargets(DependencyObject root) // internal: Regression/PreGameUiChecks (К16-b)
-        {
-            var list = new List<GestureTarget>();
-            CollectGestureTargets(root, list);
-            return list;
-        }
-
-        private void CollectGestureTargets(DependencyObject node, List<GestureTarget> list)
-        {
-            var count = VisualTreeHelper.GetChildrenCount(node);
-            for (var i = 0; i < count; i++)
-            {
-                var child = VisualTreeHelper.GetChild(node, i);
-                if (child is FrameworkElement element && element.IsVisible
-                    && (element.Tag as string) != "no-gesture"
-                    && ((element is Button button && button.IsEnabled) || Gesture.GetAction(element) != null
-                        || FlowDecl.GetKind(element) != null)) // некнопочный с командой — тоже цель (T111f5d2i)
-                {
-                    try
-                    {
-                        var bounds = element.TransformToAncestor(shell).TransformBounds(new Rect(element.RenderSize));
-                        if (bounds.Width > 0 && bounds.Height > 0)
-                        {
-                            list.Add(new GestureTarget(element, bounds));
-                        }
-                    }
-                    catch (InvalidOperationException)
-                    {
-                        // элемент ещё не в визуальном дереве корня: цели нет
-                    }
-                }
-
-                if (child is Visual || child is Visual3D)
-                {
-                    CollectGestureTargets(child, list);
-                }
-            }
-        }
+            => gestureTargetScanner.CollectGestureTargets(root);
 
 
         /// <summary>Ответ головой «да»/«нет» на экране-вопросе (specs/player/trial-scene.md, S121,
@@ -842,52 +675,9 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>
-        /// Экран сцены для курсора жеста (S115, S120): экран из загруженной сцены; живой запуск
-        /// без настроенного экрана — экран по предположению (S120, T110d); в отладке без сенсора
-        /// и в регрессиях, если у сцены нет экрана, — демо-сцена; null — плоскости нет, курсор
-        /// жеста не показывается. gestureSceneSuppressed — выключатель «плоскости нет вовсе»
-        /// для отладки и регрессии (T109u): прячет и демо-подмену. gesturePlaneFromScene —
-        /// выключатель регрессии (S120, T110d): плоскость только из сцены (сохранённый экран,
-        /// иначе экран по предположению), демо-подмены нет даже без сенсора.
-        /// </summary>
+        /// <summary>Экран сцены для курсора жеста (S115, S120): переходник к GesturePlaneResolver (T111f8in1).</summary>
         internal ScreenPlane? GestureScreenPlane() // internal: Regression/PreGameSceneCheckRegression (К16-e)
-        {
-            if (gestureSceneSuppressed)
-            {
-                return null;
-            }
-
-            if (!gesturePlaneFromScene && opts.NoSensor && (opts.Regress != null || opts.GameState != null))
-            {
-                // детерминированность (решение по T109li): в регрессиях и снимках состояний без
-                // сенсора курсор жеста всегда по демо-сцене, не по файлу сцены — файл
-                // data/preview/scene-demo.json пишут шаги T109s и T109t1, и его экран не должен
-                // менять наведение демо-лучей в остальных шагах
-                return GestureDemo.Scene;
-            }
-
-            if (scene.Screen != null)
-            {
-                return scene.Screen;
-            }
-
-            // Экран по предположению (S120, T110d): живой запуск после ритуала; включённый
-            // gesturePlaneFromScene берёт плоскость из сцены и в регрессии без сенсора
-            var assumed = scene.AssumedScreen();
-            if (assumed != null && (gesturePlaneFromScene || (!opts.NoSensor && opts.Regress == null)))
-            {
-                return assumed;
-            }
-
-            // Плоскость только из сцены (S120, T110d): демо-подмены нет, курсора нет
-            if (gesturePlaneFromScene)
-            {
-                return null;
-            }
-
-            return opts.NoSensor || opts.Regress != null ? GestureDemo.Scene : null;
-        }
+            => gesturePlaneResolver.GestureScreenPlane();
 
 
         /// <summary>
@@ -974,6 +764,57 @@ namespace PlayerTrial
         // IGameChecks. ---
         void IGameChecks.SetGesturesFrozen(bool value) => gesturesFrozen = value;
 
+        // --- T111f8in1: тела ушли в Features/EdgePagerDriver.cs, Features/GestureTargetScanner.cs и
+        // Features/GesturePlaneResolver.cs слово в слово; состояние окна сущности читают через узкие
+        // поверхности (явные реализации ниже), прежние имена — переходники к ним ---
+        private EdgePagerDriver? _edgePagerDriverField;
+        private EdgePagerDriver edgePagerDriver => _edgePagerDriverField ??= new EdgePagerDriver(this, edgePager);
+        private GestureTargetScanner? _gestureTargetScannerField;
+        private GestureTargetScanner gestureTargetScanner => _gestureTargetScannerField ??= new GestureTargetScanner(this);
+        private GesturePlaneResolver? _gesturePlaneResolverField;
+        private GesturePlaneResolver gesturePlaneResolver => _gesturePlaneResolverField ??= new GesturePlaneResolver(this);
+
+        // --- Явная реализация IEdgePagerHost (T111f8in1): поверхность EdgePagerDriver, по одной строке на член ---
+        Stage IEdgePagerHost.Stage => stage;
+        bool IEdgePagerHost.CursorVisible => gestures.CursorVisible;
+        PointingState? IEdgePagerHost.LastPointing => gestures.LastPointing;
+        int IEdgePagerHost.StepCount => gestures.StepCount;
+        double IEdgePagerHost.CursorX => gestures.CursorX;
+        double IEdgePagerHost.ShellWidth => shell.ActualWidth;
+        bool IEdgePagerHost.CanTurnForward => preGame.CanTurnForward;
+        bool IEdgePagerHost.CanTurnBackward => preGame.CanTurnBackward;
+        void IEdgePagerHost.TurnPage(int delta) => preGame.TurnPage(delta);
+        void IEdgePagerHost.SetPageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
+            => preGame.SetPageIndicator(showForward, showBackward, forwardProgress, backwardProgress);
+        bool IEdgePagerHost.PauseCameraOpen => game.PauseCameraOpen;
+        bool IEdgePagerHost.PauseViewsOpen => game.PauseViewsOpen;
+        int IEdgePagerHost.PauseCameraPage => game.PauseCameraPage;
+        int IEdgePagerHost.PauseCameraPagesCount() => game.PauseCameraPagesCount();
+        void IEdgePagerHost.SetPausePageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
+            => game.SetPausePageIndicator(showForward, showBackward, forwardProgress, backwardProgress);
+        void IEdgePagerHost.TurnPausePage(int delta) => gestureInput.TurnPage(delta);
+
+        // --- Явная реализация IGestureScanHost (T111f8in1): поверхность GestureTargetScanner ---
+        bool IGestureScanHost.FinalShown => game.FinalShown;
+        Panel IGestureScanHost.FinalBandRoot => game.FinalBandRoot;
+        bool IGestureScanHost.PauseViewsOpen => game.PauseViewsOpen;
+        Panel IGestureScanHost.PauseViewsRoot => game.PauseViewsRoot;
+        bool IGestureScanHost.PauseCameraOpen => game.PauseCameraOpen;
+        Panel IGestureScanHost.PauseCameraRoot => game.PauseCameraRoot;
+        Panel IGestureScanHost.PauseMenuRoot => game.PauseMenuRoot;
+        Button IGestureScanHost.NoButton => game.NoButton;
+        bool IGestureScanHost.PauseMenuOpen => pauseMenuOpen;
+        Grid IGestureScanHost.Shell => shell;
+
+        // --- Явная реализация IGesturePlaneHost (T111f8in1): поверхность GesturePlaneResolver ---
+        bool IGesturePlaneHost.GestureSceneSuppressed => gestureSceneSuppressed;
+        bool IGesturePlaneHost.GesturePlaneFromScene => gesturePlaneFromScene;
+        bool IGesturePlaneHost.NoSensor => opts.NoSensor;
+        string? IGesturePlaneHost.Regress => opts.Regress;
+        string? IGesturePlaneHost.GameState => opts.GameState;
+        ScreenPlane? IGesturePlaneHost.SceneScreen => scene.Screen;
+        ScreenPlane? IGesturePlaneHost.AssumedScreen() => scene.AssumedScreen();
+
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         internal readonly TextBlock status = new TextBlock { Foreground = Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), MaxWidth = 640, TextTrimming = TextTrimming.CharacterEllipsis }; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
         /// <summary>Игровое оформление (S50-S56): полосы HUD и слой над сценой; в отладке скрыты.</summary>
@@ -991,9 +832,6 @@ namespace PlayerTrial
         /// список — один EdgePager; Reset при входе на экран. Покой руки — LastPointing
         /// основного контроллера жестов (второго трекера нет, пункт 10 брифа).</summary>
         internal readonly EdgePager edgePager; // создаётся в конструкторе с удержанием из настройки (T110ae2); internal: Regression/PreGameUiChecks (К16-b)
-        /// <summary>Экран положений паузы был листаемым на прошлом тике (правка T110y2f):
-        /// смена входа-выхода сбрасывает EdgePager, прогресс у края не переносится.</summary>
-        private bool _pauseCameraList;
         /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
         internal readonly GestureOverlay gestureOverlay = new GestureOverlay(); // internal: Regression/PreGameStyleGesturesRegression (К16-j)
         /// <summary>Отладочная строка, когда сцены нет и курсор жеста не показывается (S115).</summary>
