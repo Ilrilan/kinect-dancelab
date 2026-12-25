@@ -333,7 +333,7 @@ namespace PlayerTrial
         /// <summary>Вариант узнавания демо-входа вдвоём (снимки и регрессия, T107c2): обычный —
         /// «Аня» слева и «Гость» справа; правый без совпадения — «выберите профиль»; правый
         /// с предложением — «похоже, вы Гость». В живом входе не действует.</summary>
-        private enum DuoDemoMatchKind
+        internal enum DuoDemoMatchKind // internal: Regression/DuoLoginHeadAnswersRegression, Regression/DuoLoginProfilesRegression (T111f8sr)
         {
             Normal,
 

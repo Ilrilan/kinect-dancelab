@@ -19,6 +19,7 @@ using System.Windows.Media;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Voice;
+using DuoDemoMatchKind = PlayerTrial.MainWindow.DuoDemoMatchKind;
 
 namespace PlayerTrial
 {
