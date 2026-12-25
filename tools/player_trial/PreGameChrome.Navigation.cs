@@ -28,7 +28,7 @@ namespace PlayerTrial
     /// Часть класса PreGameChrome: навигация: Show, GoBack, страницы, хлебные крошки (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : IScreenPagingHost
     {
         /// <summary>Перенос элемента в новую панель (S112, T110s2): логика в ElementMover.Move
         /// (T111f8sl27); обвязка осталась — MoveTo зовут части класса (SceneSetup).</summary>
@@ -123,35 +123,7 @@ namespace PlayerTrial
 
             remeasureMode = remeasureProfileId != null;
             remeasureName = remeasureMode ? ProfileById(remeasureProfileId!)?.Name ?? string.Empty : string.Empty;
-            if (screen == PreGameScreen.Styles)
-            {
-                stylesPage = 0; // вход на экран — первая страница (S142, контракт «Листание»)
-            }
-
-            if (screen == PreGameScreen.Records)
-            {
-                recordsPage = 0; // вход на экран — первая страница (S142, контракт «Листание»)
-            }
-
-            if (screen == PreGameScreen.Profiles)
-            {
-                profilesPage = 0; // вход на экран — первая страница (S147, контракт «Листание»)
-            }
-
-            if (screen == PreGameScreen.Camera)
-            {
-                cameraPage = 0; // вход на экран — первая страница (S146, контракт «Листание», T110y2)
-            }
-
-            if (screen == PreGameScreen.History)
-            {
-                historyPage = 0;
-            }
-
-            if (screen == PreGameScreen.NextUp)
-            {
-                nextUpPage = 0;
-            }
+            paging.ResetOnShow(screen); // вход на экран — первая страница (S142, контракт «Листание»)
 
             PanelsVisibility.Show(screen, sceneSetupStep); // показ и скрытие панелей экранов (S140, T111f8sl27)
             if (screen == PreGameScreen.Profile
@@ -205,103 +177,44 @@ namespace PlayerTrial
             BackRoutes.Run(CurrentScreen, screen => Show(screen), () => LibraryRequested?.Invoke(),
                 CameraRowBack, () => secondRowOpen = false, () => ProfileClosed?.Invoke(), CancelEditor);
         }
+        /// <summary>Листание страниц экранов (T111f8pgn1): состояние и операции окна
+        /// приходят поверхностью IScreenPagingHost, реализованной явно ниже.</summary>
+        private ScreenPaging? pagingField;
+        /// <summary>Листание страниц экранов: ленивый экземпляр (образец DuoLayoutView).</summary>
+        private ScreenPaging paging => pagingField ??= new ScreenPaging(this);
         /// <summary>Есть ли листаемый список на текущем экране (T110y2, S149; T110y3a): «Стиль»,
-        /// «Ракурс», «Кто играет», «Записи», «История», «Что потренировать»; листаемому нужны
-        /// поля 0,113 H и индикатор (у «Записей», «Истории» и «Что потренировать» — на высоте
-        /// ряда карточек).</summary>
-        public bool HasPages
-        {
-            get
-            {
-                switch (CurrentScreen)
-                {
-                    case PreGameScreen.Styles:
-                    case PreGameScreen.Camera:
-                    case PreGameScreen.Profiles:
-                    case PreGameScreen.Records:
-                    case PreGameScreen.History:
-                    case PreGameScreen.NextUp:
-                        return true;
-                    default:
-                        return false;
-                }
-            }
-        }
+        /// «Ракурс», «Кто играет», «Записи», «История», «Что потренировать»; переходник
+        /// к ScreenPaging.HasPages (T111f8pgn1).</summary>
+        public bool HasPages => paging.HasPages;
         /// <summary>Есть ли следующая страница у листаемого списка текущего экрана (T110y2, S149; T110y3a).</summary>
-        public bool CanTurnForward
-        {
-            get
-            {
-                switch (CurrentScreen)
-                {
-                    case PreGameScreen.Styles:
-                        return stylesPage < CountStylesPages() - 1;
-                    case PreGameScreen.Camera:
-                        return cameraPage < CountCameraPages() - 1;
-                    case PreGameScreen.Profiles:
-                        return profilesPage < CountProfilesPages() - 1;
-                    case PreGameScreen.Records:
-                        return recordsPage < PageCount() - 1;
-                    case PreGameScreen.History:
-                        return historyPage < (history.Count + ListRowsPerPage - 1) / ListRowsPerPage - 1;
-                    case PreGameScreen.NextUp:
-                        return nextUpPage < (recommendations.Count + ListRowsPerPage - 1) / ListRowsPerPage - 1;
-                    default:
-                        return false;
-                }
-            }
-        }
+        public bool CanTurnForward => paging.CanTurnForward;
         /// <summary>Есть ли предыдущая страница у листаемого списка текущего экрана (T110y2, S149; T110y3a).</summary>
-        public bool CanTurnBackward
-        {
-            get
-            {
-                switch (CurrentScreen)
-                {
-                    case PreGameScreen.Styles:
-                        return stylesPage > 0;
-                    case PreGameScreen.Camera:
-                        return cameraPage > 0;
-                    case PreGameScreen.Profiles:
-                        return profilesPage > 0;
-                    case PreGameScreen.Records:
-                        return recordsPage > 0;
-                    case PreGameScreen.History:
-                        return historyPage > 0;
-                    case PreGameScreen.NextUp:
-                        return nextUpPage > 0;
-                    default:
-                        return false;
-                }
-            }
-        }
-        /// <summary>Листание листаемого списка текущего экрана (T110y2, S149; T110y3a): «Стиль»,
-        /// «Ракурс», «Кто играет», «Записи», «История», «Что потренировать»; шаг −1 или +1.
-        /// Событие переворота от листания у края и листание голосом (T110x2).</summary>
-        public void TurnPage(int delta)
-        {
-            switch (CurrentScreen)
-            {
-                case PreGameScreen.Styles:
-                    TurnStylesPage(delta);
-                    break;
-                case PreGameScreen.Camera:
-                    TurnCameraPage(delta);
-                    break;
-                case PreGameScreen.Profiles:
-                    TurnProfilesPage(delta);
-                    break;
-                case PreGameScreen.Records:
-                    TurnRecordsPage(delta);
-                    break;
-                case PreGameScreen.History:
-                    TurnHistoryPage(delta);
-                    break;
-                case PreGameScreen.NextUp:
-                    TurnNextUpPage(delta);
-                    break;
-            }
-        }
+        public bool CanTurnBackward => paging.CanTurnBackward;
+        /// <summary>Листание листаемого списка текущего экрана (T110y2, S149; T110y3a): переходник
+        /// к ScreenPaging.TurnPage (T111f8pgn1).</summary>
+        public void TurnPage(int delta) => paging.TurnPage(delta);
+        // --- явная реализация IScreenPagingHost (T111f8pgn1): счётчики страниц, числа
+        // --- страниц и перевороты остаются в классе, тип зовёт их через поверхность
+        PreGameScreen IScreenPagingHost.CurrentScreen => CurrentScreen;
+        int IScreenPagingHost.StylesPage { get => stylesPage; set => stylesPage = value; }
+        int IScreenPagingHost.RecordsPage { get => recordsPage; set => recordsPage = value; }
+        int IScreenPagingHost.ProfilesPage { get => profilesPage; set => profilesPage = value; }
+        int IScreenPagingHost.CameraPage { get => cameraPage; set => cameraPage = value; }
+        int IScreenPagingHost.HistoryPage { get => historyPage; set => historyPage = value; }
+        int IScreenPagingHost.NextUpPage { get => nextUpPage; set => nextUpPage = value; }
+        int IScreenPagingHost.CountStylesPages() => CountStylesPages();
+        int IScreenPagingHost.CountCameraPages() => CountCameraPages();
+        int IScreenPagingHost.CountProfilesPages() => CountProfilesPages();
+        int IScreenPagingHost.PageCount() => PageCount();
+        int IScreenPagingHost.HistoryCount => history.Count;
+        int IScreenPagingHost.RecommendationsCount => recommendations.Count;
+        int IScreenPagingHost.ListRowsPerPage => ListRowsPerPage;
+        void IScreenPagingHost.TurnStylesPage(int delta) => TurnStylesPage(delta);
+        void IScreenPagingHost.TurnRecordsPage(int delta) => TurnRecordsPage(delta);
+        void IScreenPagingHost.TurnProfilesPage(int delta) => TurnProfilesPage(delta);
+        void IScreenPagingHost.TurnCameraPage(int delta) => TurnCameraPage(delta);
+        void IScreenPagingHost.TurnHistoryPage(int delta) => TurnHistoryPage(delta);
+        void IScreenPagingHost.TurnNextUpPage(int delta) => TurnNextUpPage(delta);
         /// <summary>Шапка по текущему экрану (S142): слева «Нет» (S155, T155) и «‹ Назад»
         /// с текстом уровня, по центру заголовок экрана, справа индикатор голоса; на входе
         /// и в главном меню «Назад» нет.</summary>
