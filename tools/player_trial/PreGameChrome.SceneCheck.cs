@@ -46,18 +46,7 @@ namespace PlayerTrial
         public Button? SceneCheckSetupButton => sceneCheckSetupButton;
         /// <summary>Прямоугольник макета проверки в координатах корня (T109t4): доли точек
         /// проверки и цели окна меряются от него; макет ещё не размечен — Rect.Empty.</summary>
-        public Rect SceneCheckViewRect()
-        {
-            try
-            {
-                return sceneCheckView.TransformToAncestor(root).TransformBounds(
-                    new Rect(0, 0, sceneCheckView.ActualWidth, sceneCheckView.ActualHeight));
-            }
-            catch (InvalidOperationException)
-            {
-                return Rect.Empty; // макет ещё не в дереве или не размечен
-            }
-        }
+        public Rect SceneCheckViewRect() => SceneCheckViewRects.Of(sceneCheckView, root);
         /// <summary>Ход быстрой проверки (specs/player/trial-scene.md, S114, T109s): показанная точка
         /// с единицы (итог — 0, счётчик пуст), всего точек и строка результата.</summary>
         public void SetSceneCheck(int shown, int total, string result)
@@ -92,7 +81,7 @@ namespace PlayerTrial
         public void SetSceneCheckHold(double progress)
         {
             sceneCheckRingProgress = Math.Max(0.0, Math.Min(1.0, progress));
-            ApplySceneCheckRing();
+            MockLayout.ApplyRing(sceneCheckPointU, sceneCheckPointV, sceneCheckRingProgress);
         }
         /// <summary>Экран проверки в состоянии «ошибка выше допуска» (specs/player/trial-scene.md,
         /// S114, T110s3): те же кнопки «Настроить сцену»/«Позже» и ответ головой (S121), что на
@@ -114,87 +103,14 @@ namespace PlayerTrial
         {
             sceneCheckPointU = u;
             sceneCheckPointV = v;
-            ApplySceneCheckPoint();
-        }
-        /// <summary>Точка проверки на макете по сохранённым долям (T109t4): с отступом от
-        /// краёв на радиус круга; макет ещё не sized — позиция от нуля, пересчитает размер.
-        /// Кольцо заполнения стоит вокруг точки (S114, T110s3), как на шаге показов (T110s2).</summary>
-        private void ApplySceneCheckPoint()
-        {
-            var width = sceneCheckView.ActualWidth > 0 ? sceneCheckView.ActualWidth : sceneCheckView.Width;
-            var height = sceneCheckView.ActualHeight > 0 ? sceneCheckView.ActualHeight : sceneCheckView.Height;
-            if (width <= 0 || height <= 0 || double.IsNaN(width) || double.IsNaN(height))
-            {
-                return;
-            }
-
-            var x = Math.Max(12.0, Math.Min(width - 12.0, sceneCheckPointU * width));
-            var y = Math.Max(12.0, Math.Min(height - 12.0, (1.0 - sceneCheckPointV) * height));
-            Canvas.SetLeft(sceneCheckPoint, x - 12.0);
-            Canvas.SetTop(sceneCheckPoint, y - 12.0);
-            Canvas.SetLeft(sceneCheckRingTrack, x - (sceneCheckRingTrack.Width / 2.0));
-            Canvas.SetTop(sceneCheckRingTrack, y - (sceneCheckRingTrack.Height / 2.0));
-            ApplySceneCheckRing();
-        }
-        /// <summary>Заполнение кольца удержания проверки (S114, T110s3): дуга с центром в точке,
-        /// от верха по часовой; доля 0 — дуги нет, 1 — замкнутая окружность; геометрия та же,
-        /// что у кольца шага показов полной настройки (T110s2).</summary>
-        private void ApplySceneCheckRing()
-        {
-            var width = sceneCheckView.ActualWidth > 0 ? sceneCheckView.ActualWidth : sceneCheckView.Width;
-            var height = sceneCheckView.ActualHeight > 0 ? sceneCheckView.ActualHeight : sceneCheckView.Height;
-            if (width <= 0 || height <= 0 || double.IsNaN(width) || double.IsNaN(height))
-            {
-                return;
-            }
-
-            var radius = sceneCheckRingTrack.Width / 2.0;
-            var x = Math.Max(12.0, Math.Min(width - 12.0, sceneCheckPointU * width));
-            var y = Math.Max(12.0, Math.Min(height - 12.0, (1.0 - sceneCheckPointV) * height));
-            if (sceneCheckRingProgress <= 0.0)
-            {
-                sceneCheckRing.Visibility = Visibility.Hidden;
-                return;
-            }
-
-            sceneCheckRing.Visibility = Visibility.Visible;
-            var progress = Math.Min(sceneCheckRingProgress, 1.0);
-            var sweep = 2.0 * Math.PI * progress;
-            var endX = x + (radius * Math.Sin(sweep));
-            var endY = y - (radius * Math.Cos(sweep));
-            var figure = new PathFigure
-            {
-                StartPoint = new Point(x, y - radius),
-                IsClosed = progress >= 1.0,
-            };
-            figure.Segments.Add(new ArcSegment
-            {
-                Point = new Point(endX, endY),
-                Size = new Size(radius, radius),
-                IsLargeArc = progress > 0.5,
-                SweepDirection = SweepDirection.Clockwise,
-            });
-            sceneCheckRing.StrokeStartLineCap = PenLineCap.Round;
-            sceneCheckRing.StrokeEndLineCap = PenLineCap.Round;
-            sceneCheckRing.Data = new PathGeometry(new[] { figure });
+            MockLayout.ApplyPoint(u, v, sceneCheckRingProgress);
         }
         /// <summary>Размер макета проверки (T109t4): наибольший прямоугольник 16:9 области
-        /// колонок 1-4 от ряда 1 до ряда 2; рамка акцентная 2 пикселя, точка пересчитывается.</summary>
-        private void UpdateSceneCheckMockSize()
-        {
-            var regionWidth = sceneCheckViewHost.ActualWidth;
-            var regionHeight = sceneCheckViewHost.ActualHeight;
-            if (regionWidth <= 0 || regionHeight <= 0)
-            {
-                return; // область ещё не размечена
-            }
-
-            var mockHeight = Math.Min(regionHeight, regionWidth * 9.0 / 16.0);
-            var mockWidth = mockHeight * 16.0 / 9.0;
-            sceneCheckFrame.Width = mockWidth;
-            sceneCheckFrame.Height = mockHeight;
-            ApplySceneCheckPoint();
-        }
+        /// колонок 1-4 от ряда 1 до ряда 2; рамка акцентная 2 пикселя, точка пересчитывается.
+        /// Разметка вынесена в SceneCheckMockLayout (T111f8sl31); зовут PreGameChrome.cs
+        /// (SizeChanged хоста, стр. 1128, и построение экрана, стр. 1311).</summary>
+        private void UpdateSceneCheckMockSize() => MockLayout.ApplyMockSize(
+            sceneCheckPointU, sceneCheckPointV, sceneCheckRingProgress);
         /// <summary>Экран быстрой проверки в сетке жестов (S114, T109t4): колонка 5 ряда 1 —
         /// «Покажите рукой на точки и держите, пока не заполнится кольцо» (0,03 высоты площади,
         /// полужирный; T110s3), счётчик (0,023) и результат; колонка 5 ряда 2 — «Позже» размером
@@ -329,5 +245,13 @@ namespace PlayerTrial
         /// <summary>Подсказка предложения без экрана в строке состояния (specs/player/trial-labels.md,
         /// «Ответ головой…», S121, T110b).</summary>
         internal const string SceneCheckNoScreenHint = "Кивните: настроить. Покачайте головой: позже";
+
+        // --- T111f8sl31: разметка макета вынесена в SceneCheckMockLayout, элементы и состояние передаются параметрами ---
+        /// <summary>Разметка макета проверки: рамка 16:9, точка, кольцо удержания; создаётся
+        /// при первом обращении — инициализатор поля не может ссылаться на поля экземпляра.</summary>
+        private SceneCheckMockLayout MockLayout => mockLayout ??= new SceneCheckMockLayout(
+            sceneCheckView, sceneCheckViewHost, sceneCheckFrame, sceneCheckPoint, sceneCheckRingTrack, sceneCheckRing);
+        /// <summary>Отложенный экземпляр разметки макета проверки (T111f8sl31).</summary>
+        private SceneCheckMockLayout? mockLayout;
     }
 }
