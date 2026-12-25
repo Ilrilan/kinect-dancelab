@@ -123,7 +123,7 @@ namespace PlayerTrial
         private DateTime? lastUserSeen { get => state.LastUserSeen; set => state.LastUserSeen = value; }
         private double livePose01 { get => state.LivePose01; set => state.LivePose01 = value; }   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
         private bool livePoseValid { get => state.LivePoseValid; set => state.LivePoseValid = value; }  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
-        internal GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
+        internal GhostLengths ghostLen { get => userDisplay.GhostLen; set => userDisplay.GhostLen = value; } // пропорции призрака; поле переехало в UserBodyDisplay (T111f8sl15): зовут Duo и Card через пересылку
 
         // --- владельцы флагов хода танца (T111f3-lite): семь признаков с C1c только читаются — они выводятся
         // из шага автомата и данных носителя (AttemptFlags); данные носителя пишут команды IAttemptActions ---
@@ -147,6 +147,10 @@ namespace PlayerTrial
         // и выход из ожидания начальной позы — в Attempt/AttemptRestart.cs; фича — владелец
         // связей (входы с прежними именами, узкая поверхность IRestartOwner) ---
         private readonly AttemptRestart restart;
+        private readonly VideoFrameStep videoFrame; // шаг кадра видео (T111f8sl15)
+        private readonly UserBodyDisplay userDisplay; // сброс и показ тела человека (T111f8sl15)
+        private readonly PauseScreensOps pauseScreens; // экраны паузы и ракурсов (T111f8sl15)
+        private readonly FinalOverlay finalOverlay; // итоговая вуаль (T111f8sl15)
 
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2); контролы
         /// вида не передаются (T111f5e): показ — через IAttemptView.</summary>
@@ -203,6 +207,10 @@ namespace PlayerTrial
             flags = new AttemptFlags(flow, carrierState); // читальщик признаков хода над поверхностью хода и данным носителя (C1c-1, C1c-2)
             playback = new AttemptPlayback(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, this); // управление воспроизведением (T111f8w)
             restart = new AttemptRestart(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, this); // отсчёт и рестарт (T111f8x2)
+            videoFrame = new VideoFrameStep(game, media, follower, carrierState, () => Views.CurrentCamera); // шаг кадра видео (T111f8sl15)
+            userDisplay = new UserBodyDisplay(game, soloBody, state, () => host.Track, () => sceneFactory()); // сброс и показ тела человека (T111f8sl15)
+            pauseScreens = new PauseScreensOps(game, viewsFactory, () => host.UiMode, () => host.Stage, carrierState, () => playback.Pause()); // экраны паузы и ракурсов (T111f8sl15)
+            finalOverlay = new FinalOverlay(game, soloBody, duoPlayers, state, () => host.UiMode, () => host.DuoAttemptOn(), () => Card.BackToLibrary()); // итоговая вуаль (T111f8sl15)
         }
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
@@ -214,50 +222,10 @@ namespace PlayerTrial
         private IViewsActions Views => viewsFactory();
         private ISceneActions Scene => sceneFactory();
 
-        /// <summary>
-        /// Один тик следящего кадра с результатом (S21, T12 → T22 → S34): авто-зум и панорама видео
-        /// по bbox танцора из cams.json текущей камеры. Математика (формулы zAuto/Tx/Ty, клампы,
-        /// сглаживание 0.2, окно ±0.7 с, fallback 1.6) — в DanceLab.View.FrameFollower; окно только
-        /// проверяет готовность видео, кормит числами и применяет итог к трансформам. Возвращает
-        /// итоговый зум, панораму и рамку танцора (тур S34 пишет их в tour.tsv); видео не готово —
-        /// зум слайдера, нули и невалидная рамка.
-        /// </summary>
-        internal (double Zoom, double PanX, double PanY, ScreenBox Box) StepVideoFrame(double t)
-        {
-            var sliderZoom = Math.Max(1.0, Math.Min(3.0, Math.Round(game.ZoomValue, 1)));
-            var winH = game.VideoPanelHeight;
-            if (!videoOk || !mediaOk || media.NaturalVideoWidth <= 0 ||
-                    media.ActualWidth < 10 || media.ActualHeight < 10 || winH < 10)
-            {
-                follower.Reset(sliderZoom);
-                game.SetVideoPan(0, 0);
-                game.SetGhostFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, sliderZoom);
-                return (sliderZoom, 0, 0, default(ScreenBox));
-            }
-
-            var frame = follower.Update(t, currentCamera,
-                media.ActualWidth, winH,
-                media.NaturalVideoWidth, media.NaturalVideoHeight, sliderZoom);
-            game.SetVideoZoom(frame.Zoom);
-            game.SetVideoPan(frame.PanX, frame.PanY);
-
-            // кадр сцены (S26, S44, S45): рамка танцора (верх, низ, бока), линия обуви (S32), экранная
-            // X корня танцора текущего кадра (S45; ближайшего кадра нет — центр рамки) и рамка текущего
-            // кадра (cur*, S47) пересчитываются из пикселей панели видео в систему панели сцены,
-            // дальше сцену ведёт SceneFollower целиком
-            var vw = media.ActualWidth;
-            var vh = winH;
-            var gw = game.GhostWidth;
-            var gh = game.GhostHeight;
-            var kx = vw > 0 ? gw / vw : 1.0;
-            var ky = vh > 0 ? gh / vh : 1.0;
-            var rootX = double.IsNaN(frame.Box.RootX) ? frame.Box.CenterX * kx : frame.Box.RootX * kx;
-            game.SetGhostFrame(frame.Box.IsValid, frame.Box.Top * ky, frame.Box.Bottom * ky,
-                    frame.Box.Left * kx, frame.Box.Right * kx, frame.Box.FeetY * ky, rootX,
-                    frame.Box.CurTop * ky, frame.Box.CurBottom * ky, frame.Box.CurFeetY * ky,
-                    frame.Box.CurLeft * kx, frame.Box.CurRight * kx, sliderZoom);
-            return frame;
-        }
+        /// <summary>Шаг кадра видео (S21, T12 → T22 → S34): тело — в VideoFrameStep (T111f8sl15);
+        /// возвращает итоговый зум, панораму и рамку танцора; видео не готово — зум слайдера,
+        /// нули и невалидная рамка.</summary>
+        internal (double Zoom, double PanX, double PanY, ScreenBox Box) StepVideoFrame(double t) => videoFrame.Step(t);
 
 
         /// <summary>Обёртка тика (поведение не изменилось): шаг следящего кадра без использования результата.</summary>
@@ -352,46 +320,21 @@ namespace PlayerTrial
                 CollectFloorSample, () => Scene.FloorYm, ReferenceEquals(body, soloBody) ? FollowSoloCalibration : null, out userFrame);
         }
 
-        /// <summary>Применение закрытой калибровки соло (T111f8u): три прежние строки блока
-        /// StepUserBody слово в слово. Проверка ReferenceEquals(body, soloBody) вычисляется при
-        /// вызове пересылки, а не после Collect: обе чистые, порядок наблюдаемых действий не меняется.</summary>
-        private void FollowSoloCalibration(CalibrationResult done)
-        {
-            // соло: длины призрака следуют за калибровкой человека, как раньше; в игре вдвоём
-            // центральный призрак эталона от калибровки игроков не зависит (зоны — T107e)
-            ghostLen = GhostLengths.FromLeg(done.LegM);
-            ghostLen.UpperArm = done.UpperArm > 0 ? done.UpperArm : ghostLen.UpperArm;
-            ghostLen.LowerArm = done.LowerArm > 0 ? done.LowerArm : ghostLen.LowerArm;
-            game.SetGhostLengths(ghostLen);
-        }
+        /// <summary>Применение закрытой калибровки соло (T111f8u): тело — в UserBodyDisplay
+        /// (T111f8sl15); проверка ReferenceEquals(body, soloBody) вычисляется при вызове
+        /// пересылки, а не после Collect: обе чистые.</summary>
+        private void FollowSoloCalibration(CalibrationResult done) => userDisplay.FollowSoloCalibration(done);
 
 
         /// <summary>Пользователя нет: без призрака и без процента позы в HUD паузы; разворот
-        /// направления взгляда сбрасывается — при новом появлении направление начинается заново;
-        /// кадр игрока сбрасывается, чтобы поза остановки не держалась на застывшем кадре.</summary>
-        internal void ResetUserDisplay()
-        {
-            game.SetGhostUser(null, null);
-            soloBody.LastFrame = null;
-            livePose01 = 0;
-            livePoseValid = false;
-            userHeading.Reset();
-        }
+        /// направления взгляда сбрасывается, кадр игрока сбрасывается. Тело — в UserBodyDisplay
+        /// (T111f8sl15).</summary>
+        internal void ResetUserDisplay() => userDisplay.ResetUserDisplay();
 
 
-        /// <summary>Смена трекера сбрасывает калибровку ноги и оценку пола (T19): длины костей и лодыжки
-        /// переживают перезапуск сессии, но конвенции суставов и координат у трекеров разные. Авто-рестарт
-        /// сессии триала этот сброс НЕ вызывает.</summary>
-        internal void ResetBodyCalibration()
-        {
-            soloBody.Calibration.Reset();
-            Scene.ResetFloor();
-            if (track != null)
-            {
-                ghostLen = GhostLengths.FromLeg(track.LegLengthM);
-                game.SetGhostLengths(ghostLen);
-            }
-        }
+        /// <summary>Смена трекера сбрасывает калибровку ноги и оценку пола (T19): авто-рестарт
+        /// сессии триала этот сброс не вызывает. Тело — в UserBodyDisplay (T111f8sl15).</summary>
+        internal void ResetBodyCalibration() => userDisplay.ResetBodyCalibration();
 
 
         internal void UpdateHud(double t)
@@ -437,13 +380,7 @@ namespace PlayerTrial
 
         /// <summary>Обновить состояние экранов ракурсов паузы (T109le): подсветка, «Второй ›»,
         /// ряды после смены второго ракурса или числа ракурсов при открытом экране.</summary>
-        internal void RefreshPauseCameraScreens()
-        {
-            if (game.PauseCameraOpen || game.PauseViewsOpen)
-            {
-                game.SetPauseCameraScreens(CardViewCameras(), CameraNumber(currentCamera), viewCount, CameraNumber(secondViewCamera));
-            }
-        }
+        internal void RefreshPauseCameraScreens() => pauseScreens.RefreshPauseCameraScreens();
 
 
         /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): возврат в меню паузы,
@@ -451,53 +388,33 @@ namespace PlayerTrial
         /// носителя и смена оформления. Шаг не пишет (B7c): на ступени Play его пишет автомат
         /// по строке (Cancel, Press PauseScreensClose, выбор ракурса) либо по событию
         /// PauseScreensClosed, когда экраны закрывает само окно; вне ступени Play записи шага нет.</summary>
-        internal void ClosePauseCameraScreens()
-        {
-            ClosePauseCameraScreensCore();
-        }
+        internal void ClosePauseCameraScreens() => pauseScreens.ClosePauseCameraScreens();
 
         /// <summary>Ядро закрытия экранов ракурсов паузы (T111f3c1a): прежнее тело без
         /// перехода; зовут вход и чужие группы (постановка и снятие паузы, рестарт,
         /// старт попытки, конец носителя, уход из записи).</summary>
-        private void ClosePauseCameraScreensCore()
-        {
-            game.ClosePauseCameraScreens();
-        }
+        private void ClosePauseCameraScreensCore() => pauseScreens.ClosePauseCameraScreensCore();
 
         /// <summary>Ядро открытия экрана положений (B5): прежние строки входа слово в слово;
         /// зовут совместимый вход и действия по эффекту. Шаг не пишет: его пишет автомат.</summary>
-        private void OpenPauseCameraCore()
-        {
-            game.SetPauseCameraScreens(CardViewCameras(), CameraNumber(currentCamera), viewCount, CameraNumber(secondViewCamera));
-            game.OpenPauseCamera();
-        }
+        private void OpenPauseCameraCore() => pauseScreens.OpenPauseCameraCore();
 
         /// <summary>Действие строки «PauseCameraOpen» на паузе (B5): экран положений открывается
         /// на уже стоящей паузе. Шаг не пишет: его пишет автомат по строке.</summary>
-        internal void PauseCameraOpen()
-        {
-            OpenPauseCameraCore();
-        }
+        internal void PauseCameraOpen() => pauseScreens.PauseCameraOpen();
 
         /// <summary>Действие строки «экран положений» на идущем треке (B5): пауза с меню и экран
         /// положений, тем же порядком, что «◉» (S103, T109le3). Шаг не пишет: его пишет автомат.</summary>
-        internal void PauseAndOpenPauseCamera()
-        {
-            playback.Pause();
-            OpenPauseCameraCore();
-        }
+        internal void PauseAndOpenPauseCamera() => pauseScreens.PauseAndOpenPauseCamera();
 
         /// <summary>Действие строки «PauseCameraClose» (B5): закрыть экраны ракурсов паузы,
         /// возврат в меню паузы. Шаг не пишет: его пишет автомат по строке.</summary>
-        internal void PauseCameraClose()
-        {
-            ClosePauseCameraScreensCore();
-        }
+        internal void PauseCameraClose() => pauseScreens.PauseCameraClose();
 
         /// <summary>Условия строк «экран положений» (B5): только читают.</summary>
-        internal bool GameUi() => uiMode == UiMode.Game;
+        internal bool GameUi() => pauseScreens.GameUi();
 
-        internal bool CameraScreensOnPlay() => uiMode == UiMode.Game && stage == Stage.Play && mediaOk;
+        internal bool CameraScreensOnPlay() => pauseScreens.CameraScreensOnPlay();
 
 
         // --- Тонкие методы экранов паузы (T111f3b3, спека trial-play-states.md, «Действия»):
@@ -506,30 +423,24 @@ namespace PlayerTrial
         /// <summary>Действие PauseViewsOpen (S146, S148): экран «Ракурсы эталона» поверх экрана
         /// положений — операция вида OpenPauseViews. С задачи B5 шаг пишет автомат по строке,
         /// метод шага не пишет.</summary>
-        internal void OpenPauseViewsScreen()
-        {
-            game.OpenPauseViews();
-        }
+        internal void OpenPauseViewsScreen() => pauseScreens.OpenPauseViewsScreen();
 
         /// <summary>Действия PauseViewsClose и Cancel шага PauseViews (S146, T111f3b3):
         /// возврат с «Ракурсов эталона» на экран положений — операция вида. С задачи B5
         /// шаг пишет автомат по строке, метод шага не пишет.</summary>
-        internal void ClosePauseViewsToCamera()
-        {
-            game.ClosePauseViewsToCamera();
-        }
+        internal void ClosePauseViewsToCamera() => pauseScreens.ClosePauseViewsToCamera();
 
         /// <summary>Действие PauseSecondRowOpen (S146, T111f3b3): ряд второго ракурса —
         /// операция вида OpenPauseSecondRow.</summary>
-        internal void OpenPauseSecondRow() => game.OpenPauseSecondRow();
+        internal void OpenPauseSecondRow() => pauseScreens.OpenPauseSecondRow();
 
         /// <summary>Действие PauseMainRow (S146, T111f3b3): возврат в основной ряд —
         /// операция вида OpenPauseMainRow.</summary>
-        internal void OpenPauseMainRow() => game.OpenPauseMainRow();
+        internal void OpenPauseMainRow() => pauseScreens.OpenPauseMainRow();
 
         /// <summary>Действие PauseCameraPage (S146, T110y2, T111f3b3): листание экрана
         /// положений, шаг +1 (PageNext) или −1 (PagePrev) — операция вида.</summary>
-        internal void TurnPauseCameraPage(int step) => game.TurnPauseCameraPage(step);
+        internal void TurnPauseCameraPage(int step) => pauseScreens.TurnPauseCameraPage(step);
 
         /// <summary>Состояние хода, которое ставят проверки и снимки (T111f3c1b, спека
         /// trial-play-states.md, «Этап T111f3c1»): пишет ровно то, что писали водители снятыми
@@ -718,89 +629,33 @@ namespace PlayerTrial
         /// ведёт по концу носителя (AttemptFinish); драйверы проверок и снимки зовут метод напрямую
         /// и ставят шаг через IGameChecks.StagePlay(Final).
         /// </summary>
-        internal void ShowFinalOverlay()
-        {
-            ShowFinalOverlayByMode();
-        }
+        internal void ShowFinalOverlay() => finalOverlay.ShowFinalOverlayByMode();
 
         /// <summary>Ядро показа итога по режиму игры (T111f3c1a): вдвоём — две колонки
         /// (trial-duel, T107d), иначе — одиночная карточка; перехода не пишет — зовут вход
         /// и чужая группа (конец носителя).</summary>
-        private void ShowFinalOverlayByMode()
-        {
-            if (DuoAttemptOn()) { ShowFinalOverlayDuoCore(); } else { ShowFinalOverlayCore(); }
-        }
-
-        /// <summary>Ядро итога одиночной игры (T111f3c1a): прежнее тело без перехода; тексты
-        /// карточки строит FinalCardTexts.Solo (T111f8r); зовут вход и чужая группа
-        /// (конец носителя).</summary>
-        private void ShowFinalOverlayCore()
-        {
-            game.SetFinalLayout(false); // вариант вдвоём не показывать (T107d)
-            var score = lastScore;
-            var isGame = uiMode == UiMode.Game;
-            var (title, total, stats, totalFontSize) = FinalCardTexts.Solo(isGame, score, coverageSum, coverageCount, finalDurationSec);
-
-            game.SetFinalCard(title, total, stats, totalFontSize);
-            game.SetFinalCardVisible(!isGame); // в игре карточку рисует игровой слой
-            if (isGame && score == null)
-            {
-                game.ShowFinal(title, total, stats, totalFontSize);
-            }
-            else
-            {
-                game.ShowFinal(title, total, stats);
-            }
-
-        }
+        private void ShowFinalOverlayByMode() => finalOverlay.ShowFinalOverlayByMode();
 
 
-        /// <summary>
-        /// Ядро итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки — в каждой имя
-        /// игрока, «Трек пройден» (или «Трек закончен»), итог в процентах, грубые ошибки и
-        /// покрытие (среднее по накопителям игрока); у игрока без оценки «Игрока не видели»;
-        /// длительность общая. Отладочная карточка показывает те же две колонки. Шрифты и
-        /// отступы — те же, что у карточки итога одиночной игры. Перехода нет (T111f3c1a).
-        /// Тексты колонок строит FinalCardTexts.Duo (T111f8r).
-        /// </summary>
-        private void ShowFinalOverlayDuoCore()
-        {
-            var isGame = uiMode == UiMode.Game;
-            var (columns, duration) = FinalCardTexts.Duo(duoPlayers, finalDurationSec);
-            game.SetFinalDuoCard(columns, duration); // отладочная карточка — те же две колонки
-            game.SetFinalLayout(true);
-            game.SetFinalCardVisible(!isGame); // в игре карточку рисует игровой слой
-            game.ShowFinalDuo(columns, duration);
-        }
+
 
 
 
         /// <summary>«К трекам» итоговой карточки (S151, T110y4): тот же путь в библиотеку, что
         /// у «К трекам» финала (S66, T70); голосом «к трекам» зовёт его же. Своего перехода
         /// не пишет (T111f3c1a): ядро прятанья — чужая группа, шаг решит следующий вход.</summary>
-        internal void FinalToTracks()
-        {
-            HideFinalOverlayCore(); // своя группа записей — ядро без перехода (T111f3c1a)
-            BackToLibrary();
-        }
+        internal void FinalToTracks() => finalOverlay.FinalToTracks();
 
 
         /// <summary>Прятать финальный экран: повтор («Старт», R, Space на конце) и «К трекам»;
         /// смена ракурса оверлей сознательно не прячет (T20, решение ПМ). Шаг не пишет (B7c):
         /// на ступени Play в нужный шаг ведёт автомат по строке (Restart, Start, Retry, ToTracks);
         /// драйверы проверок ставят шаг после вызова через IGameChecks.StagePlay.</summary>
-        internal void HideFinalOverlay()
-        {
-            HideFinalOverlayCore();
-        }
+        internal void HideFinalOverlay() => finalOverlay.HideFinalOverlayCore();
 
         /// <summary>Ядро прятанья финального экрана (T111f3c1a): прежнее тело без перехода;
         /// зовут вход и чужие группы (рестарт, старт попытки, «К трекам», показ).</summary>
-        private void HideFinalOverlayCore()
-        {
-            game.SetFinalCardVisible(false); // итог спрятан: отладочная карточка скрыта
-            game.ShowFinal(null, null, null);
-        }
+        private void HideFinalOverlayCore() => finalOverlay.HideFinalOverlayCore();
 
 
         /// <summary>«Сначала» (значок ⟳, клавиша R, кнопка меню паузы, голос «сначала»). Через

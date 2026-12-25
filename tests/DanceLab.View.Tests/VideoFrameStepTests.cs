@@ -1,0 +1,105 @@
+// T111f8sl15 (T111f8, specs/player/trial-architecture.md): тесты шага кадра видео —
+// вынесенной сущности Features/VideoFrameStep.cs. Без окна: носитель и следящий кадр
+// создаются в STA-потоке StaRunner (владение WPF); путь готового видео (размеры носителя
+// после раскладки) без окна недостижим, поэтому проверяются неготовность и кламп зума
+// слайдера: сброс следящего кадра, нулевая панорама, невалидная рамка, зум слайдера.
+
+using System.Collections.Generic;
+using System.Windows.Controls;
+using DanceLab.View;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Шаг кадра видео без окна (T111f8sl15): неготовый носитель ведёт видом
+    /// (сброс следящего кадра, нулевая панорама, невалидная рамка) и возвращает зум слайдера,
+    /// зажатый в 1..3.</summary>
+    public class VideoFrameStepTests
+    {
+        private static VideoFrameStep Build(StubAttemptView view, CarrierState carrier,
+            out MediaElement media, out FrameFollower follower)
+        {
+            media = new MediaElement();
+            follower = new FrameFollower(new Dictionary<string, CamTrack>());
+            return new VideoFrameStep(view, media, follower, carrier, () => "c01");
+        }
+
+        [Fact]
+        public void NotReady_VideoOff_ReturnsSliderZoomAndClearsView()
+        {
+            StaRunner.Run(() =>
+            {
+                var view = new StubAttemptView();
+                var step = Build(view, new CarrierState(), out _, out _); // VideoOk = false
+
+                var result = step.Step(0.0);
+
+                Assert.Equal(1.0, result.Zoom);
+                Assert.Equal(0.0, result.PanX);
+                Assert.Equal(0.0, result.PanY);
+                Assert.False(result.Box.IsValid);
+                Assert.Contains("SetVideoPan 0.0 0.0", view.Calls);
+                Assert.Contains("SetGhostFrame False", view.Calls);
+            });
+        }
+
+        [Fact]
+        public void NotReady_MediaOff_SameEvenWhenVideoOk()
+        {
+            StaRunner.Run(() =>
+            {
+                var view = new StubAttemptView();
+                var carrier = new CarrierState { VideoOk = true, MediaOk = false };
+
+                var result = Build(view, carrier, out _, out _).Step(0.0);
+
+                Assert.Equal(1.0, result.Zoom);
+                Assert.False(result.Box.IsValid);
+                Assert.Contains("SetVideoPan 0.0 0.0", view.Calls);
+            });
+        }
+
+        [Fact]
+        public void NotReady_MediaWithoutFrame_SameEvenWhenCarrierOk()
+        {
+            StaRunner.Run(() =>
+            {
+                var view = new StubAttemptView();
+                var carrier = new CarrierState { VideoOk = true, MediaOk = true }; // NaturalVideoWidth свежего носителя 0
+
+                var result = Build(view, carrier, out _, out _).Step(0.0);
+
+                Assert.False(result.Box.IsValid);
+                Assert.Contains("SetVideoPan 0.0 0.0", view.Calls);
+                Assert.Contains("SetGhostFrame False", view.Calls);
+            });
+        }
+
+        [Fact]
+        public void SliderZoom_ClampedToThree()
+        {
+            StaRunner.Run(() =>
+            {
+                var view = new StubAttemptView { ZoomValueValue = 5.0 };
+
+                var result = Build(view, new CarrierState(), out _, out _).Step(0.0);
+
+                Assert.Equal(3.0, result.Zoom);
+            });
+        }
+
+        [Fact]
+        public void SliderZoom_ClampedToOne()
+        {
+            StaRunner.Run(() =>
+            {
+                var view = new StubAttemptView { ZoomValueValue = 0.5 };
+
+                var result = Build(view, new CarrierState(), out _, out _).Step(0.0);
+
+                Assert.Equal(1.0, result.Zoom);
+            });
+        }
+    }
+}
