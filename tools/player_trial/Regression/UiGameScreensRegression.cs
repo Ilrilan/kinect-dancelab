@@ -161,8 +161,8 @@ namespace PlayerTrial
                 + ", панель=" + window.secondViewPanel.Visibility);
             if (window.viewCount == 2)
             {
-                var openedFlip2 = await MainWindow.WaitFor(() => window.media2Ok, TimeSpan.FromSeconds(15));
-                checks.Assert(openedFlip2, "второй носитель открылся после «Два ракурса»", "media2Ok=" + window.media2Ok);
+                var openedFlip2 = await MainWindow.WaitFor(() => window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
+                checks.Assert(openedFlip2, "второй носитель открылся после «Два ракурса»", "media2Ok=" + window.carrierState.Media2Ok);
             }
 
             var restoreViewsButton = MainWindow.FindButtonByText(window.game.PauseViewsRoot!, viewsBefore == 2 ? "Два ракурса" : "Один ракурс");
@@ -172,8 +172,8 @@ namespace PlayerTrial
                 "viewCount=" + window.viewCount.ToString(inv) + ", было=" + viewsBefore.ToString(inv));
             if (viewsBefore == 2)
             {
-                var openedRestore2 = await MainWindow.WaitFor(() => window.media2Ok, TimeSpan.FromSeconds(15));
-                checks.Assert(openedRestore2, "второй носитель открылся после возврата числа видов", "media2Ok=" + window.media2Ok);
+                var openedRestore2 = await MainWindow.WaitFor(() => window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
+                checks.Assert(openedRestore2, "второй носитель открылся после возврата числа видов", "media2Ok=" + window.carrierState.Media2Ok);
             }
 
             // «нет» головой: с «Ракурсов эталона» — на «Ракурс» (S146), с экрана положений —

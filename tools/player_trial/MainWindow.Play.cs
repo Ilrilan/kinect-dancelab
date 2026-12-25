@@ -102,11 +102,11 @@ namespace PlayerTrial
 
         /// <summary>Часы от конца файла музыки: один адаптер на поле окна.</summary>
         private IAttemptClock? _attemptMusicTailClock;
-        private IAttemptClock attemptMusicTailClock => _attemptMusicTailClock ??= new AttemptClockForward(musicTailClock);
+        private IAttemptClock attemptMusicTailClock => _attemptMusicTailClock ??= new AttemptClockForward(carrierState.MusicTailClock);
 
         /// <summary>Часы резерва без видео: один адаптер на поле окна.</summary>
         private IAttemptClock? _attemptFallbackClock;
-        private IAttemptClock attemptFallbackClock => _attemptFallbackClock ??= new AttemptClockForward(fallbackClock);
+        private IAttemptClock attemptFallbackClock => _attemptFallbackClock ??= new AttemptClockForward(restartState.FallbackClock);
 
         /// <summary>Пересылка к личному состоянию человека (UserBody): ровно члены, которые
         /// перенесённый код читает и пишет (замер T111f5b2).</summary>

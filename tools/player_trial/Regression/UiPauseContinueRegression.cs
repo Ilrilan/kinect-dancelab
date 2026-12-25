@@ -46,7 +46,7 @@ namespace PlayerTrial
             checks.Assert(Math.Abs(window.media.Position.TotalSeconds - window.stopPoseStartClock) <= 0.1,
                 "«Продолжить» ставит носитель на время начала позы",
                 "pos=" + window.Pos() + "s, отметка=" + window.stopPoseStartClock.ToString("0.000", inv));
-            if (window.viewCount == 2 && window.media2Ok)
+            if (window.viewCount == 2 && window.carrierState.Media2Ok)
             {
                 // откат носителя действует на оба вида (S131, T109zb): media2 тоже на момент позы
                 checks.Assert(Math.Abs(window.media2.Position.TotalSeconds - window.stopPoseStartClock) <= 0.1,

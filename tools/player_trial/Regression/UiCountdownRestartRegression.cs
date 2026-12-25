@@ -94,7 +94,7 @@ namespace PlayerTrial
             checks.Assert(window.paused && window.media.Position.TotalSeconds <= 0.5,
                 "трек стоит на нуле во время перезапущенного отсчёта",
                 "paused=" + window.paused + ", pos=" + window.Pos() + "s");
-            if (window.viewCount == 2 && window.media2Ok)
+            if (window.viewCount == 2 && window.carrierState.Media2Ok)
             {
                 // «Сначала» во время отсчёта ведёт оба носителя (T109zb): второй тоже на нуле и стоит
                 checks.Assert(window.paused && window.media2.Position.TotalSeconds <= 0.5,
@@ -105,7 +105,7 @@ namespace PlayerTrial
             var uiRestarted = await MainWindow.WaitFor(() => !window.paused, TimeSpan.FromSeconds(8));
             checks.Assert(uiRestarted, "после перезапущенного отсчёта попытка стартовала", "paused=" + window.paused);
             checks.Assert(window.media.Position.TotalSeconds < 1.0, "попытка стартовала с нуля", "pos=" + window.Pos() + "s");
-            if (window.viewCount == 2 && window.media2Ok)
+            if (window.viewCount == 2 && window.carrierState.Media2Ok)
             {
                 checks.Assert(window.media2.Position.TotalSeconds < 1.0,
                     "после отсчёта оба вида стартовали с нуля",

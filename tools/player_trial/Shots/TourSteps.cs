@@ -157,7 +157,7 @@ namespace PlayerTrial
                 cells.Add((cam, videoShot, sceneShot));
             }
 
-            return TourTsvRow.BuildTourRow(cam, t, z, source, last, inv, sceneOpaquePx, window.follower, window.media, window.videoPanel, window.videoOk, window.mediaOk, window.camTracks, window.ghost, window.ghostPanel, window.opts.Seq);
+            return TourTsvRow.BuildTourRow(cam, t, z, source, last, inv, sceneOpaquePx, window.follower, window.media, window.videoPanel, window.carrierState.VideoOk, window.carrierState.MediaOk, window.camTracks, window.ghost, window.ghostPanel, window.opts.Seq);
         }
 
 

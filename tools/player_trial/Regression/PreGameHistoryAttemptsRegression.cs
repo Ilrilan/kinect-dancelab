@@ -45,7 +45,7 @@ namespace PlayerTrial
                     window.lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0);
                     window.coverageSum = 24.0;
                     window.coverageCount = 30;
-                    if (window.mediaOk && !window.paused)
+                    if (window.carrierState.MediaOk && !window.paused)
                     {
                         window.media.Pause();
                         window.Checks.StagePlay(PlaySteps.Paused);
@@ -83,7 +83,7 @@ namespace PlayerTrial
                         "строк=" + TrialHistory.Load(historyPath).Count);
 
                     // 9c: уход в библиотеку до трети танца строки не даёт
-                    if (window.mediaOk && !window.paused)
+                    if (window.carrierState.MediaOk && !window.paused)
                     {
                         window.media.Pause();
                         window.Checks.StagePlay(PlaySteps.Paused);

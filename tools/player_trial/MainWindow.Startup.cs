@@ -100,7 +100,7 @@ namespace PlayerTrial
             // конец записи без видео (specs/player/trial-sound.md, раздел 3, T91): время трека
             // достигло последнего кадра эталона — музыка на паузу и итог тем же путём, что конец
             // видео (FinishPlayback); у записи с видео конец остаётся концом видео
-            if (mediaOk && !videoOk && !paused && !finalShown && track.Frames.Count > 0
+            if (carrierState.MediaOk && !carrierState.VideoOk && !paused && !finalShown && track.Frames.Count > 0
                     && t >= track.Frames[track.Frames.Count - 1].TSec)
             {
                 FinishPlayback();
@@ -223,22 +223,22 @@ namespace PlayerTrial
 
         // --- Поверхность ITrackClockHost (T111f8st3): окно реализует её явно, по строке на член ---
         bool ITrackClockHost.StartGate => startGate;
-        bool ITrackClockHost.MediaOk => mediaOk;
-        bool ITrackClockHost.VideoOk => videoOk;
-        StopwatchLike ITrackClockHost.FallbackClock => fallbackClock;
-        bool ITrackClockHost.SwitchingCamera => switchingCamera;
-        bool ITrackClockHost.MusicEnded => musicEnded;
-        double ITrackClockHost.MusicEndSeconds => musicEndSeconds;
-        StopwatchLike ITrackClockHost.MusicTailClock => musicTailClock;
+        bool ITrackClockHost.MediaOk => carrierState.MediaOk;
+        bool ITrackClockHost.VideoOk => carrierState.VideoOk;
+        StopwatchLike ITrackClockHost.FallbackClock => restartState.FallbackClock;
+        bool ITrackClockHost.SwitchingCamera => carrierState.SwitchingCamera;
+        bool ITrackClockHost.MusicEnded => carrierState.MusicEnded;
+        double ITrackClockHost.MusicEndSeconds => carrierState.MusicEndSeconds;
+        StopwatchLike ITrackClockHost.MusicTailClock => carrierState.MusicTailClock;
         TimeSpan ITrackClockHost.MediaPosition { get => media.Position; set => media.Position = value; }
         double ITrackClockHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
-        DateTime ITrackClockHost.RestartClockGuardUtc => restartClockGuardUtc;
+        DateTime ITrackClockHost.RestartClockGuardUtc => restartState.ClockGuardUtc;
         DateTime ITrackClockHost.RestartClockStartUtc { get => restartClockStartUtc; set => restartClockStartUtc = value; }
         double ITrackClockHost.SpeedFactor => speedFactor;
-        int ITrackClockHost.RestartClockFixes { get => restartClockFixes; set => restartClockFixes = value; }
+        int ITrackClockHost.RestartClockFixes { get => restartState.ClockFixes; set => restartState.ClockFixes = value; }
         bool ITrackClockHost.RestartDiagActive => RestartDiagActive;
-        List<string> ITrackClockHost.RestartDiagLines => restartDiagLines;
-        int ITrackClockHost.RestartDiagRun => restartDiagRun;
-        System.Diagnostics.Stopwatch ITrackClockHost.RestartDiagClock => restartDiagClock;
+        List<string> ITrackClockHost.RestartDiagLines => restartState.DiagLines;
+        int ITrackClockHost.RestartDiagRun => restartState.DiagRun;
+        System.Diagnostics.Stopwatch ITrackClockHost.RestartDiagClock => restartState.DiagClock;
     }
 }

@@ -76,18 +76,18 @@ namespace PlayerTrial
         MediaElement IViewsHost.Media2 => media2;
         GhostCanvas IViewsHost.Ghost => ghost;
         GhostCanvas IViewsHost.SecondGhost => secondGhost;
-        bool IViewsHost.VideoOk => videoOk;
-        bool IViewsHost.MediaOk => mediaOk;
+        bool IViewsHost.VideoOk => carrierState.VideoOk;
+        bool IViewsHost.MediaOk => carrierState.MediaOk;
         bool IViewsHost.Paused => paused;
-        bool IViewsHost.MusicEnded => musicEnded;
-        bool IViewsHost.SwitchingCamera { get => switchingCamera; set => switchingCamera = value; }
-        bool IViewsHost.PendingResume { get => pendingResume; set => pendingResume = value; }
-        TimeSpan? IViewsHost.PendingRestore { get => pendingRestore; set => pendingRestore = value; }
-        DateTime IViewsHost.RestartClockGuardUtc { get => restartClockGuardUtc; set => restartClockGuardUtc = value; }
+        bool IViewsHost.MusicEnded => carrierState.MusicEnded;
+        bool IViewsHost.SwitchingCamera { get => carrierState.SwitchingCamera; set => carrierState.SwitchingCamera = value; }
+        bool IViewsHost.PendingResume { get => carrierState.PendingResume; set => carrierState.PendingResume = value; }
+        TimeSpan? IViewsHost.PendingRestore { get => carrierState.PendingRestore; set => carrierState.PendingRestore = value; }
+        DateTime IViewsHost.RestartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
         string? IViewsHost.ViewCamera { get => viewCamera; set => viewCamera = value; }
-        string? IViewsHost.CurrentVideoFile { get => currentVideoFile; set => currentVideoFile = value; }
-        string? IViewsHost.CurrentVideoFile2 { get => currentVideoFile2; set => currentVideoFile2 = value; }
-        bool IViewsHost.Media2Ok { get => media2Ok; set => media2Ok = value; }
+        string? IViewsHost.CurrentVideoFile { get => carrierState.CurrentVideoFile; set => carrierState.CurrentVideoFile = value; }
+        string? IViewsHost.CurrentVideoFile2 { get => carrierState.CurrentVideoFile2; set => carrierState.CurrentVideoFile2 = value; }
+        bool IViewsHost.Media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
         int IViewsHost.SecondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
         string IViewsHost.CardSeq => cardSeq;
         string IViewsHost.AppearancePath => appearancePath;

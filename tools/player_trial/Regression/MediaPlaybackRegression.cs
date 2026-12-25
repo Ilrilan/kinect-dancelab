@@ -40,7 +40,7 @@ namespace PlayerTrial
             window.SendKey(Key.Space);
             await Task.Delay(200);
             var pausedBySpace = window.paused;
-            var pos2AtPause = window.viewCount == 2 && window.media2Ok ? window.media2.Position.TotalSeconds : double.NaN;
+            var pos2AtPause = window.viewCount == 2 && window.carrierState.Media2Ok ? window.media2.Position.TotalSeconds : double.NaN;
             await Task.Delay(1500);
             checks.Say("шаг=пауза(Space) pos=" + window.Pos() + "s paused=" + window.paused
                 + (double.IsNaN(pos2AtPause) ? string.Empty : " pos2=" + window.media2.Position.TotalSeconds.ToString("0.000", inv)));
@@ -90,9 +90,9 @@ namespace PlayerTrial
             window.SendKey(Key.R);
             await Task.Delay(300);
             checks.Say("шаг=рестарт(R) pos=" + window.Pos() + "s paused=" + window.paused
-                + (window.viewCount == 2 && window.media2Ok ? " pos2=" + window.media2.Position.TotalSeconds.ToString("0.000", inv) : string.Empty));
+                + (window.viewCount == 2 && window.carrierState.Media2Ok ? " pos2=" + window.media2.Position.TotalSeconds.ToString("0.000", inv) : string.Empty));
             checks.Assert(window.media.Position.TotalSeconds < 1.0, "после R-рестарта позиция<1с", "pos=" + window.Pos() + "s");
-            if (window.viewCount == 2 && window.media2Ok)
+            if (window.viewCount == 2 && window.carrierState.Media2Ok)
             {
                 checks.Assert(!window.paused && window.media2.Position.TotalSeconds < 1.0,
                     "«Сначала» ставит оба вида на ноль (S131)",

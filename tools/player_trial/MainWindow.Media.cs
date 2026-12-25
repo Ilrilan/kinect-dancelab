@@ -49,7 +49,7 @@ namespace PlayerTrial
         void IMediaHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
         void IMediaHost.ShowPreviewDoneScreen() => preGame.Show(PreGameScreen.PreviewDone);
         void IMediaHost.PreviewHistoryUpdated(IReadOnlyList<TrialAttempt> attempts) => preGame.SetHistory(attempts);
-        void IMediaHost.SetTailClockRate(double rate) => musicTailClock.SetRate(rate);
+        void IMediaHost.SetTailClockRate(double rate) => carrierState.MusicTailClock.SetRate(rate);
         IEnumerable<string?> IMediaHost.DuoProfileIds() => duoPlayers.Select(run => run.ProfileId);
 
         // --- Поля области, оставшиеся в окне (дополнение к T111f5b): доступ фичи через
@@ -62,33 +62,33 @@ namespace PlayerTrial
         string IMediaHost.HistoryOwner => historyOwner;
         bool IMediaHost.DemoHistory => demoHistory;
         bool IMediaHost.PreviewMode => previewMode; // только чтение: флаг у AttemptFeature, запись — команды (T111f3-lite)
-        bool IMediaHost.MediaOk => mediaOk;
-        bool IMediaHost.VideoOk => videoOk;
-        bool IMediaHost.MusicEnded => musicEnded;
-        bool IMediaHost.Media2Ok => media2Ok;
+        bool IMediaHost.MediaOk => carrierState.MediaOk;
+        bool IMediaHost.VideoOk => carrierState.VideoOk;
+        bool IMediaHost.MusicEnded => carrierState.MusicEnded;
+        bool IMediaHost.Media2Ok => carrierState.Media2Ok;
         int IMediaHost.ViewCount => viewCount;
-        string? IMediaHost.CurrentMusicFile => currentMusicFile;
-        int IMediaHost.MediaGeneration => mediaGeneration;
+        string? IMediaHost.CurrentMusicFile => carrierState.CurrentMusicFile;
+        int IMediaHost.MediaGeneration => carrierState.MediaGeneration;
         double IMediaHost.SpeedFactor => speedFactor;
         MediaElement IMediaHost.Media2 => media2;
         MediaElement IMediaHost.SpeedMedia => speedMedia;
         Grid IMediaHost.VideoPanel => videoPanel;
         Grid IMediaHost.GhostPanel => ghostPanel;
         Grid IMediaHost.SecondViewPanel => secondViewPanel;
-        string? IMediaHost.SpeedSoundFile { get => speedSoundFile; set => speedSoundFile = value; }
-        double IMediaHost.SpeedSoundStep { get => speedSoundStep; set => speedSoundStep = value; }
-        bool IMediaHost.SpeedSoundOpened { get => speedSoundOpened; set => speedSoundOpened = value; }
-        string? IMediaHost.SpeedSoundFailedFile { get => speedSoundFailedFile; set => speedSoundFailedFile = value; }
-        double IMediaHost.SpeedSoundFailedStep { get => speedSoundFailedStep; set => speedSoundFailedStep = value; }
-        string? IMediaHost.SpeedSoundFailMessage { set => speedSoundFailMessage = value; }
-        DateTime IMediaHost.SpeedSoundAppliedUtc { get => speedSoundAppliedUtc; set => speedSoundAppliedUtc = value; }
-        string? IMediaHost.SpeedSoundPendingSource { get => speedSoundPendingSource; set => speedSoundPendingSource = value; }
-        int IMediaHost.SpeedSoundRetries { get => speedSoundRetries; set => speedSoundRetries = value; }
+        string? IMediaHost.SpeedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; }
+        double IMediaHost.SpeedSoundStep { get => carrierState.SpeedSoundStep; set => carrierState.SpeedSoundStep = value; }
+        bool IMediaHost.SpeedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; }
+        string? IMediaHost.SpeedSoundFailedFile { get => carrierState.SpeedSoundFailedFile; set => carrierState.SpeedSoundFailedFile = value; }
+        double IMediaHost.SpeedSoundFailedStep { get => carrierState.SpeedSoundFailedStep; set => carrierState.SpeedSoundFailedStep = value; }
+        string? IMediaHost.SpeedSoundFailMessage { set => carrierState.SpeedSoundFailMessage = value; }
+        DateTime IMediaHost.SpeedSoundAppliedUtc { get => carrierState.SpeedSoundAppliedUtc; set => carrierState.SpeedSoundAppliedUtc = value; }
+        string? IMediaHost.SpeedSoundPendingSource { get => carrierState.SpeedSoundPendingSource; set => carrierState.SpeedSoundPendingSource = value; }
+        int IMediaHost.SpeedSoundRetries { get => carrierState.SpeedSoundRetries; set => carrierState.SpeedSoundRetries = value; }
 
         // --- Поверхность проверок IGameChecks (T111f5a2): записи флагов носителей от водителей
         // проверок и снимков. Когда флаги переедут к владельцу (MediaFeature, T111f3-lite),
         // поменяются только эти строки — водители зовут IGameChecks. ---
-        void IGameChecks.SetMediaOk(bool value) => mediaOk = value;
-        void IGameChecks.SetMusicEnded(bool value) => musicEnded = value;
+        void IGameChecks.SetMediaOk(bool value) => carrierState.MediaOk = value;
+        void IGameChecks.SetMusicEnded(bool value) => carrierState.MusicEnded = value;
     }
 }

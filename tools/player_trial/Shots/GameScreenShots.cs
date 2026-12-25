@@ -93,7 +93,7 @@ namespace PlayerTrial
         private void PauseForShot()
         {
             // пауза открывает меню паузы (S103, T109le): планшет с четырьмя кнопками
-            if (window.mediaOk && !window.paused)
+            if (window.carrierState.MediaOk && !window.paused)
             {
                 window.Checks.StagePlay(PlaySteps.PauseMenu); // шаг меню паузы: признак «меню открыто» выводится из шага (C1c-1)
                 window.media.Pause();
@@ -120,7 +120,7 @@ namespace PlayerTrial
         private void TwoViewsForShot()
         {
             window.SetViewCount(2);
-            if (window.mediaOk && !window.paused)
+            if (window.carrierState.MediaOk && !window.paused)
             {
                 window.Checks.StagePlay(PlaySteps.Paused);
                 window.media.Pause();
@@ -143,7 +143,7 @@ namespace PlayerTrial
         /// <summary>Карточка результатов на снимке: носитель на паузе, итог показан.</summary>
         private void FinalForShot()
         {
-            if (window.mediaOk && !window.paused)
+            if (window.carrierState.MediaOk && !window.paused)
             {
                 window.Checks.StagePlay(PlaySteps.Paused);
                 window.media.Pause();
@@ -158,7 +158,7 @@ namespace PlayerTrial
         /// «К трекам» меню паузы, ореолы целей показаны, часы жестов потом стоят.</summary>
         private void GesturePauseForShot()
         {
-            if (window.mediaOk && !window.paused)
+            if (window.carrierState.MediaOk && !window.paused)
             {
                 window.Checks.StagePlay(PlaySteps.PauseMenu); // шаг меню паузы: признак «меню открыто» выводится из шага (C1c-1)
                 window.media.Pause();
@@ -183,7 +183,7 @@ namespace PlayerTrial
         /// через HoldSec после старта удержания.</summary>
         private void StopPoseForShot()
         {
-            if (window.mediaOk && window.paused)
+            if (window.carrierState.MediaOk && window.paused)
             {
                 window.Checks.StagePlay(PlaySteps.Playing);
                 window.media.Play();

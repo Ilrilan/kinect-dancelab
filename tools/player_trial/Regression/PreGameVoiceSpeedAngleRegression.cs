@@ -205,14 +205,14 @@ namespace PlayerTrial
                     checks.Assert(viewOpened && window.StageForChecks == Stage.Play, "«Старт» с карточки открывает игру после выбора ракурса",
                         "opened=" + viewOpened + ", stage=" + window.StageForChecks);
                     checks.Say("шаг=старт-ракурс camera=" + window.currentCamera
-                        + " файл=" + Path.GetFileName(window.currentVideoFile ?? string.Empty)
+                        + " файл=" + Path.GetFileName(window.carrierState.CurrentVideoFile ?? string.Empty)
                         + " подпись=" + ((TextBlock)window.game.CameraTextElement).Text);
                     checks.Assert(window.currentCamera == "c01", "открыта камера положения 1", "camera=" + (window.currentCamera ?? "нет"));
                     checks.Assert(((TextBlock)window.game.CameraTextElement).Text == "Ракурс 1",
                         "подпись ракурса на игровом экране — положение 1",
                         "текст=" + ((TextBlock)window.game.CameraTextElement).Text);
-                    checks.Assert(window.currentVideoFile != null && window.currentVideoFile.Contains("c01"),
-                        "открыт файл видео камеры 1", "файл=" + Path.GetFileName(window.currentVideoFile ?? "нет"));
+                    checks.Assert(window.carrierState.CurrentVideoFile != null && window.carrierState.CurrentVideoFile.Contains("c01"),
+                        "открыт файл видео камеры 1", "файл=" + Path.GetFileName(window.carrierState.CurrentVideoFile ?? "нет"));
 
                     window.BackToLibrary();
                     window.OpenRecord(window.OptsForChecks.Seq);

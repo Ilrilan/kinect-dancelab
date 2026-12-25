@@ -38,15 +38,15 @@ namespace PlayerTrial
             window.SendKey(Key.R);
             await Task.Delay(300);
             window.speedSlider.Value = 0.5;
-            var applied05 = await MainWindow.WaitFor(() => window.speedSoundFile == v05Path && window.speedSoundOpened, TimeSpan.FromSeconds(5));
-            checks.Say("шаг=ступень0.5 файл=" + (window.speedSoundFile ?? "нет") + " muted=" + window.media.IsMuted
+            var applied05 = await MainWindow.WaitFor(() => window.carrierState.SpeedSoundFile == v05Path && window.carrierState.SpeedSoundOpened, TimeSpan.FromSeconds(5));
+            checks.Say("шаг=ступень0.5 файл=" + (window.carrierState.SpeedSoundFile ?? "нет") + " muted=" + window.media.IsMuted
                 + " speedRatio=" + window.media.SpeedRatio.ToString("0.00", inv)
                 + " speedMediaRatio=" + window.speedMedia.SpeedRatio.ToString("0.00", inv)
-                + " отказ=" + (window.speedSoundFailMessage ?? "нет"));
-            checks.Assert(applied05 && window.speedSoundFile == v05Path, "ступень 0.5: открыт файл 0.5/mLO1.wav",
-                applied05 ? "speedSound=" + window.speedSoundFile : "таймаут 5 с, speedSound=" + (window.speedSoundFile ?? "нет")
-                    + ", отказ=" + (window.speedSoundFailMessage ?? "нет")
-                    + ", openEvents=" + window.speedMediaOpenedCount.ToString(inv) + ", failEvents=" + window.speedMediaFailedCount.ToString(inv));
+                + " отказ=" + (window.carrierState.SpeedSoundFailMessage ?? "нет"));
+            checks.Assert(applied05 && window.carrierState.SpeedSoundFile == v05Path, "ступень 0.5: открыт файл 0.5/mLO1.wav",
+                applied05 ? "speedSound=" + window.carrierState.SpeedSoundFile : "таймаут 5 с, speedSound=" + (window.carrierState.SpeedSoundFile ?? "нет")
+                    + ", отказ=" + (window.carrierState.SpeedSoundFailMessage ?? "нет")
+                    + ", openEvents=" + window.carrierState.SpeedMediaOpenedCount.ToString(inv) + ", failEvents=" + window.carrierState.SpeedMediaFailedCount.ToString(inv));
             checks.Assert(Math.Abs(window.media.SpeedRatio - 0.5) <= 0.001, "ступень 0.5: скорость носителя 0.5",
                 "SpeedRatio=" + window.media.SpeedRatio.ToString("0.000", inv));
             checks.Assert(window.media.IsMuted, "ступень 0.5: носитель беззвучен", "IsMuted=" + window.media.IsMuted);
@@ -100,12 +100,12 @@ namespace PlayerTrial
             // «Сначала»: второй с нуля и играет
             void DrainDiag() // таймлайн «Сначала» (T106h): строки окна — в лог регрессии
             {
-                foreach (var line in window.restartDiagLines)
+                foreach (var line in window.restartState.DiagLines)
                 {
                     checks.Say(line);
                 }
 
-                window.restartDiagLines.Clear();
+                window.restartState.DiagLines.Clear();
             }
 
             window.SendKey(Key.R);
@@ -115,11 +115,11 @@ namespace PlayerTrial
                 + " mediaPos=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
                 + " mediaOk=" + window.MediaOkForChecks
                 + " mediaRatio=" + window.media.SpeedRatio.ToString("0.00", inv)
-                + " speedOpened=" + window.speedSoundOpened
-                + " speedStep=" + window.speedSoundStep.ToString("0.0", inv)
+                + " speedOpened=" + window.carrierState.SpeedSoundOpened
+                + " speedStep=" + window.carrierState.SpeedSoundStep.ToString("0.0", inv)
                 + " speedRatio=" + window.speedMedia.SpeedRatio.ToString("0.00", inv)
-                + " защита=" + window.restartClockFixes.ToString(inv)
-                + " dt=" + (window.OptsForChecks.Regress != null ? window.restartDiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-"));
+                + " защита=" + window.restartState.ClockFixes.ToString(inv)
+                + " dt=" + (window.OptsForChecks.Regress != null ? window.restartState.DiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-"));
             checks.Assert(!window.paused && window.speedMedia.Position.TotalSeconds < 0.3, "ступень 0.5: «Сначала» возвращает второй на ноль",
                 "v=" + window.speedMedia.Position.TotalSeconds.ToString("0.000", inv) + "s, paused=" + window.paused);
             DrainDiag();
@@ -127,12 +127,12 @@ namespace PlayerTrial
             // ступень 2: то же с файлом 2/mLO1.wav (файл и следование за временем трека);
             // смена ступени на лету, без рестарта — носитель продолжает с того же места
             window.speedSlider.Value = 2.0;
-            var applied2 = await MainWindow.WaitFor(() => window.speedSoundFile == v2Path && window.speedSoundOpened, TimeSpan.FromSeconds(5));
-            checks.Say("шаг=ступень2 файл=" + (window.speedSoundFile ?? "нет") + " отказ=" + (window.speedSoundFailMessage ?? "нет"));
-            checks.Assert(applied2 && window.speedSoundFile == v2Path, "ступень 2: открыт файл 2/mLO1.wav",
-                applied2 ? "speedSound=" + window.speedSoundFile : "таймаут 5 с, speedSound=" + (window.speedSoundFile ?? "нет")
-                    + ", отказ=" + (window.speedSoundFailMessage ?? "нет")
-                    + ", openEvents=" + window.speedMediaOpenedCount.ToString(inv) + ", failEvents=" + window.speedMediaFailedCount.ToString(inv));
+            var applied2 = await MainWindow.WaitFor(() => window.carrierState.SpeedSoundFile == v2Path && window.carrierState.SpeedSoundOpened, TimeSpan.FromSeconds(5));
+            checks.Say("шаг=ступень2 файл=" + (window.carrierState.SpeedSoundFile ?? "нет") + " отказ=" + (window.carrierState.SpeedSoundFailMessage ?? "нет"));
+            checks.Assert(applied2 && window.carrierState.SpeedSoundFile == v2Path, "ступень 2: открыт файл 2/mLO1.wav",
+                applied2 ? "speedSound=" + window.carrierState.SpeedSoundFile : "таймаут 5 с, speedSound=" + (window.carrierState.SpeedSoundFile ?? "нет")
+                    + ", отказ=" + (window.carrierState.SpeedSoundFailMessage ?? "нет")
+                    + ", openEvents=" + window.carrierState.SpeedMediaOpenedCount.ToString(inv) + ", failEvents=" + window.carrierState.SpeedMediaFailedCount.ToString(inv));
             await Task.Delay(700);
             var row2 = new List<string>();
             var drift2 = double.NaN;

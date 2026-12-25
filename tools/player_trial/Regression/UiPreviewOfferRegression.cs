@@ -82,7 +82,7 @@ namespace PlayerTrial
                     "screen=" + window.preGame.CurrentScreen);
                 // носитель открыт до «Старта» карточки (долг доказательства A3, B7e): паузу за экраном
                 // показа ставит обработчик нажатия, и журнал шага не зависит от времени открытия носителя
-                var offerOpened = await MainWindow.WaitFor(() => window.mediaOk, TimeSpan.FromSeconds(15));
+                var offerOpened = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(15));
                 checks.Assert(offerOpened, "носитель открыт до первого «Старта» карточки",
                     offerOpened ? "mediaOk=True" : "таймаут 15 с, mediaOk=False");
                 var offerStartButton = MainWindow.FindButtonByText(window.preGame.GestureRoot!, "Старт");
@@ -111,7 +111,7 @@ namespace PlayerTrial
                     "покачивание на предложении ведёт на карточку записи",
                     "screen=" + window.preGame.CurrentScreen + ", stage=" + window.stage);
                 window.previewOfferShownSeq = null;
-                var offerOpenedAgain = await MainWindow.WaitFor(() => window.mediaOk, TimeSpan.FromSeconds(15)); // первый «Старт» перезагрузил носитель (B7e)
+                var offerOpenedAgain = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(15)); // первый «Старт» перезагрузил носитель (B7e)
                 checks.Assert(offerOpenedAgain, "носитель открыт до повторного «Старта» после покачивания",
                     offerOpenedAgain ? "mediaOk=True" : "таймаут 15 с, mediaOk=False");
                 var offerStartButtonAgain = MainWindow.FindButtonByText(window.preGame.GestureRoot!, "Старт");
@@ -183,7 +183,7 @@ namespace PlayerTrial
 
                 // повторный «Старт» предложения не открывает (строка с preview в истории)
                 window.OpenRecord(window.opts.Seq);
-                var repeatOpened = await MainWindow.WaitFor(() => window.mediaOk, TimeSpan.FromSeconds(15)); // B7e
+                var repeatOpened = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(15)); // B7e
                 checks.Assert(repeatOpened, "носитель открыт до повторного «Старта» без предложения",
                     repeatOpened ? "mediaOk=True" : "таймаут 15 с, mediaOk=False");
                 var repeatStartButton = MainWindow.FindButtonByText(window.preGame.GestureRoot!, "Старт");
@@ -206,7 +206,7 @@ namespace PlayerTrial
                 window.preGame.SetProfiles(window.profiles);
                 window.historyOwner = string.Empty;
                 window.countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
-                if (window.mediaOk && window.paused)
+                if (window.carrierState.MediaOk && window.paused)
                 {
                     window.TogglePlay(); // блок ушёл с паузой («К трекам» и концы показа): вернуть игру для шага F4
                 }

@@ -101,7 +101,7 @@ namespace PlayerTrial
                 window.OpenRecord(entry.Seq);
                 window.LoadRecord(entry.Seq);
                 window.ShowPreGame(false);
-                var mediaReady = await MainWindow.WaitFor(() => window.mediaOk, TimeSpan.FromSeconds(15));
+                var mediaReady = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(15));
                 window.SendKey(Key.R);
                 if (preGameState == "game-duo-lost")
                 {

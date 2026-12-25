@@ -55,12 +55,12 @@ namespace PlayerTrial
             await Task.Delay(2000);
             window.shell.UpdateLayout();
             var noVideoBounds = window.ghost.ReferenceBounds();
-            checks.Say("шаг=без-видео videoOk=" + window.videoOk + " duoViews=" + window.duoViews.Visibility
+            checks.Say("шаг=без-видео videoOk=" + window.carrierState.VideoOk + " duoViews=" + window.duoViews.Visibility
                 + " videoPanel=" + window.videoPanel.Visibility + " ghostPanel=" + window.ghostPanel.Visibility
                 + " эталон=" + (!noVideoBounds.IsEmpty).ToString(inv)
                 + " метки=" + window.game.ZoneScoreLine(0) + " / " + window.game.ZoneScoreLine(1));
-            checks.Assert(noVideoReady && !window.videoOk,
-                "запись без видео загружена", "videoOk=" + window.videoOk + ", stage=" + window.stage);
+            checks.Assert(noVideoReady && !window.carrierState.VideoOk,
+                "запись без видео загружена", "videoOk=" + window.carrierState.VideoOk + ", stage=" + window.stage);
             checks.Assert(!noVideoBounds.IsEmpty,
                 "в центре призрак эталона", "bounds=" + noVideoBounds.ToString(inv));
             checks.Assert(window.duoViews.Visibility == Visibility.Visible
@@ -79,10 +79,10 @@ namespace PlayerTrial
                 checks.Assert(window.secondViewPanel.Visibility == Visibility.Visible
                             && window.media2.Visibility == Visibility.Collapsed
                             && window.secondGhost.Visibility == Visibility.Visible
-                            && !window.media2Ok && window.currentVideoFile2 == null,
+                            && !window.carrierState.Media2Ok && window.carrierState.CurrentVideoFile2 == null,
                     "у записи без видео второй вид — призрак второй камеры",
                     "панель=" + window.secondViewPanel.Visibility + ", media2=" + window.media2.Visibility
-                    + ", призрак=" + window.secondGhost.Visibility + ", media2Ok=" + window.media2Ok);
+                    + ", призрак=" + window.secondGhost.Visibility + ", media2Ok=" + window.carrierState.Media2Ok);
                 checks.Assert(Math.Abs(window.secondGhost.CameraYawRad - MainWindow.YawRad(window.secondViewCamera)) < 1e-9,
                     "второй призрак повёрнут на камеру второго вида",
                     "yaw=" + window.secondGhost.CameraYawRad.ToString("0.000", inv)
@@ -130,8 +130,8 @@ namespace PlayerTrial
             // T109le: поза остановки игрока в игре вдвоём (S101, S103): синтетический кадр
             // StopPoseDemo.Pose() в трекеры игроков — срабатывание любого ставит паузу
             // с меню паузы; продолжение тем же путём, что и одному
-            checks.Assert(window.mediaOk, "у записи без видео открыт носитель (музыка) для паузы позой",
-                "mediaOk=" + window.mediaOk + ", media=" + (window.media.Source != null ? "есть" : "нет"));
+            checks.Assert(window.carrierState.MediaOk, "у записи без видео открыт носитель (музыка) для паузы позой",
+                "mediaOk=" + window.carrierState.MediaOk + ", media=" + (window.media.Source != null ? "есть" : "нет"));
             checks.Say("шаг=дуо-поза интервалов=" + window.stopPoseIntervals.Count.ToString(inv));
             window.speedSlider.Value = 1.0;
             window.media.Position = TimeSpan.Zero;

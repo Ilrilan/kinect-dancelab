@@ -151,32 +151,14 @@ namespace PlayerTrial
         // --- Состояние носителей (правило 10, T111f8y): хранит CarrierState, прежде это были поля окна.
         // Держатель создаётся вместе с окном: флаги пишут обработчики носителей и читает тик, в том числе
         // когда фича попытки ещё не создана. Имена прежние, чтобы код окна, регрессий и снимков не менялся. ---
-        private readonly CarrierState carrierState = new CarrierState();
+        internal readonly CarrierState carrierState = new CarrierState(); // internal: читатели держателя (T111f8mw5)
         // обработчики событий носителей (T111f8ce1): тела уехали в Features/CarrierEvents.cs,
         // поверхность ICarrierEventsHost окна ведёт переходник Features/CarrierWindowHost.cs (T111f8mw4)
         internal readonly CarrierEvents carrierEvents = null!; // internal: WindowChromeSetup (T111f8mw3)
-        internal string? speedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
-        internal double speedSoundStep { get => carrierState.SpeedSoundStep; set => carrierState.SpeedSoundStep = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
-        internal bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
-        internal string? speedSoundFailedFile;  // цель, чьё открытие не удалось: MediaFailed или таймаут (S10); // internal: CarrierWindowHost (T111f8mw4)
-        internal double speedSoundFailedStep;   // повторное применение той же цели не предпринимается // internal: CarrierWindowHost (T111f8mw4)
-        internal string? speedSoundFailMessage; // причина последней неудачи открытия (диагностика регрессий) // internal: Regression/MusicStageHalfRegression.cs (T111f8sr)
-        private DateTime speedSoundAppliedUtc { get => carrierState.SpeedSoundAppliedUtc; set => carrierState.SpeedSoundAppliedUtc = value; }
-        private string? speedSoundPendingSource { get => carrierState.SpeedSoundPendingSource; set => carrierState.SpeedSoundPendingSource = value; }
-        internal int speedMediaOpenedCount;     // счётчик MediaOpened speedMedia (диагностика регрессий) // internal: Regression/MusicStageHalfRegression.cs (T111f8sr)
-        internal int speedMediaFailedCount;     // счётчик MediaFailed speedMedia (диагностика регрессий) // internal: Regression/MusicStageHalfRegression.cs (T111f8sr)
-        internal int speedSoundRetries;         // переоткрытия текущей цели без события открытия // internal: CarrierWindowHost (T111f8mw4)
-        private const double SpeedSoundOpenTimeoutSec = 3.0; // как шаг сторожа музыки
-        private const int SpeedSoundOpenRetries = 5;         // как лимит сторожа музыки
         // --- Состояние рестарта (правило 10, T111f8ab): хранит RestartState, прежде это были поля окна.
         // Держатель создаётся вместе с окном: защита часов читается в начале каждого тика, в том числе
         // когда фича попытки ещё не создана. Имена прежние, чтобы код окна и регрессий не менялся. ---
-        private readonly RestartState restartState = new RestartState();
-        internal System.Diagnostics.Stopwatch restartDiagClock => restartState.DiagClock; // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
-        internal List<string> restartDiagLines => restartState.DiagLines; // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
-        private int restartDiagRun { get => restartState.DiagRun; set => restartState.DiagRun = value; }
-        private DateTime restartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
-        internal int restartClockFixes { get => restartState.ClockFixes; set => restartState.ClockFixes = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
+        internal readonly RestartState restartState = new RestartState(); // internal: читатели держателя (T111f8mw5)
         // T111f8ab: ходовое состояние попытки хранит PlayState фичи; имя прежнее, регрессии читают в ходе попытки
         internal double stopPoseStartClock => attemptFeature.StopPoseStartClock; // internal: Regression/UiStopPosePauseRegression, UiPauseContinueRegression (T111f8sr)
 
@@ -213,9 +195,7 @@ namespace PlayerTrial
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
         internal string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает // internal: Regression/UiPauseVoiceViewsRegression.cs, Regression/DuoNoVideoRegression (T111f8sr)
         internal string SecondViewCameraForChecks => secondViewCamera; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
-        internal bool media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; } // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
         internal int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131) // internal: Regression/DuoPlayStartRegression (T111f8sr)
-        internal string? currentVideoFile2;       // internal: Regression/UiStartRegression (T111f8sr); открытый файл второй камеры; null — режим призрака (S133)
 
         /// <summary>Носитель второго вида: без звука всегда (IsMuted и Volume 0), Manual, Uniform —
         /// как основной, но никогда не источник времени и не звука.</summary>
@@ -593,7 +573,6 @@ namespace PlayerTrial
             IsHitTestVisible = false,
         };
         internal readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-        internal readonly StopwatchLike fallbackClock = new StopwatchLike(); // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
 
         internal CanonicalTrack? TrackForChecks => track; // internal: Regression/PreGameUiChecks (К16-b), только чтение
         internal string CardSeqForChecks => cardSeq; // internal: Regression/PreGameLoginRegression (К16-d), Regression/CatalogBrowseRegression (К16-cat1), только чтение
@@ -647,10 +626,8 @@ namespace PlayerTrial
         internal AdvisorClient? advisor; // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
         internal AppMode mode = AppMode.Probe; // internal: WindowStartup (T111f8st4)
-        internal bool mediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; } // internal: Regression/UiStartRegression (T111f8sr)
-        internal bool MediaOkForChecks => mediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
-        internal bool videoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; } // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, DuoNoVideoRegression (T111f8sr)
-        internal bool VideoOkForChecks => videoOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии записи
+        internal bool MediaOkForChecks => carrierState.MediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
+        internal bool VideoOkForChecks => carrierState.VideoOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии записи
         // пол сцены (S15 + T17): валидный FloorY Kinect-кадра приоритетен, fallback — лодыжки
         // (2-й перцентиль высот, скользящее окно)
         private const int FloorRecalcTicks = 30; // пересчёт по лодыжкам не чаще раза в секунду (тики по 33 мс)
@@ -660,19 +637,9 @@ namespace PlayerTrial
         private double measuredFloorHeightM = double.NaN;
 
         // управление воспроизведением (S12-S14, S17, S19)
-        internal string? currentVideoFile; // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
-        private string? currentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
-        internal string? CurrentMusicFileForChecks => currentMusicFile; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
+        internal string? CurrentMusicFileForChecks => carrierState.CurrentMusicFile; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         // музыка короче движения (S4, T98c, specs/player/trial-sound.md, разделы 2-3): конец файла музыки
         // попытку не завершает — часы трека идут от точки конца файла резервными часами с текущей скоростью
-        internal bool musicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; } // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
-        internal double musicEndSeconds;     // позиция носителя в момент конца файла музыки // internal: CarrierWindowHost (T111f8mw4)
-        internal readonly StopwatchLike musicTailClock = new StopwatchLike(); // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость) // internal: CarrierWindowHost (T111f8mw4)
-        internal int mediaEndedCount;        // счётчик событий конца носителя: регрессия музыки ждёт конец файла (T98c) // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
-        private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
-        internal TimeSpan? pendingRestore; // internal: CarrierWindowHost (T111f8mw4)
-        internal bool pendingResume; // internal: CarrierWindowHost (T111f8mw4)
-        internal bool switchingCamera; // internal: CarrierWindowHost (T111f8mw4)
         // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
         // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
         internal readonly StopPoseTracker[] stopPoseTrackers; // internal: Regression/CaptureRunRegression (T111f8sr) // создаётся в конструкторе с общими параметрами (T110ae2)
@@ -823,8 +790,8 @@ namespace PlayerTrial
 
         // --- Диагностика «Сначала» (T106h): только в режиме регрессии (--regress ...), в обычной
         // игре окно ничего не печатает. Строки копятся в буфер, регрессия сливает их в свой лог. ---
-        private bool RestartDiagActive => opts.Regress != null && restartDiagClock.IsRunning
-            && restartDiagClock.Elapsed.TotalSeconds <= 2.0;
+        private bool RestartDiagActive => opts.Regress != null && restartState.DiagClock.IsRunning
+            && restartState.DiagClock.Elapsed.TotalSeconds <= 2.0;
 
         // --- Поза остановки (specs/player/trial-dance-flow.md, S101-S103) ---
 

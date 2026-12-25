@@ -44,7 +44,7 @@ namespace PlayerTrial
             window.BackToLibrary();
             window.OpenRecord(window.opts.Seq);
             window.shell.UpdateLayout();
-            var offerOpened2 = await MainWindow.WaitFor(() => window.mediaOk, TimeSpan.FromSeconds(15)); // B7e
+            var offerOpened2 = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(15)); // B7e
             checks.Assert(offerOpened2, "носитель открыт до «Старта» перед вторым показом",
                 offerOpened2 ? "mediaOk=True" : "таймаут 15 с, mediaOk=False");
             var offerStartButton2 = MainWindow.FindButtonByText(window.preGame.GestureRoot!, "Старт");

@@ -54,7 +54,7 @@ namespace PlayerTrial
                 // 5: на паузе удержание руки на «К трекам» ведёт назад к библиотеке (S72, S74-S75, T77), сенсор не перезапускается
                 // отсчёт попытки закончился: на паузе жесты читаются (S72)
                 await MainWindow.WaitFor(() => window.countdownRemaining <= 0, TimeSpan.FromSeconds(8));
-                if (window.mediaOk && !window.paused)
+                if (window.carrierState.MediaOk && !window.paused)
                 {
                     window.journal?.Reason("регрессия"); // паузу ставит проверка напрямую: причина по контракту «Регрессии» (B7e)
                     window.media.Pause();
@@ -85,7 +85,7 @@ namespace PlayerTrial
                 window.DriveGestures(GestureDemo.Shake(-0.10), 15);
                 checks.Assert(!window.paused, "покачивание на паузе продолжает танец",
                     "paused=" + window.paused + ", countdown=" + window.countdownRemaining);
-                if (window.mediaOk && !window.paused)
+                if (window.carrierState.MediaOk && !window.paused)
                 {
                     window.journal?.Reason("регрессия"); // паузу ставит проверка напрямую: причина по контракту «Регрессии» (B7e)
                     window.media.Pause();
@@ -97,7 +97,7 @@ namespace PlayerTrial
                 // трека (S72, редакция 2; S103, S148 trial-layout-gesture.md): пауза клавишей
                 // открывает меню паузы, его кнопки — цели жеста, полосы HUD целей не имеют
                 window.shell.UpdateLayout();
-                if (window.mediaOk && window.paused)
+                if (window.carrierState.MediaOk && window.paused)
                 {
                     window.SendKey(Key.Space); // снять прямую паузу шага 5a: продолжение с места ведёт автомат строкой Paused | Press PlayPause (C0)
                 }

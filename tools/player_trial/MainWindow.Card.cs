@@ -55,8 +55,8 @@ namespace PlayerTrial
         double IRecordCardHost.SpeedFactor { get => speedFactor; set => speedFactor = value; }
         string? IRecordCardHost.PreviewOfferShownSeq { get => previewOfferShownSeq; set => previewOfferShownSeq = value; }
         int IRecordCardHost.SecondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
-        string? IRecordCardHost.CurrentVideoFile2 { get => currentVideoFile2; set => currentVideoFile2 = value; }
-        string? IRecordCardHost.CurrentVideoFile { get => currentVideoFile; set => currentVideoFile = value; }
+        string? IRecordCardHost.CurrentVideoFile2 { get => carrierState.CurrentVideoFile2; set => carrierState.CurrentVideoFile2 = value; }
+        string? IRecordCardHost.CurrentVideoFile { get => carrierState.CurrentVideoFile; set => carrierState.CurrentVideoFile = value; }
         int IRecordCardHost.ViewCount => viewCount;
         double IRecordCardHost.ReferenceGroundShift { get => referenceGroundShift; set => referenceGroundShift = value; }
         IReadOnlyList<TrialAttempt> IRecordCardHost.History => history;
@@ -64,9 +64,9 @@ namespace PlayerTrial
         Dictionary<string, CamTrack> IRecordCardHost.CamTracks { get => camTracks; set => camTracks = value; }
         FrameFollower IRecordCardHost.Follower { get => follower; set => follower = value; }
         TrialParams IRecordCardHost.TrialParams => trialParams;
-        string? IRecordCardHost.CurrentMusicFile { get => currentMusicFile; set => currentMusicFile = value; }
-        bool IRecordCardHost.MusicEnded { get => musicEnded; set => musicEnded = value; }
-        int IRecordCardHost.MediaGeneration { get => mediaGeneration; set => mediaGeneration = value; }
+        string? IRecordCardHost.CurrentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
+        bool IRecordCardHost.MusicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
+        int IRecordCardHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         double IRecordCardHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
         Slider IRecordCardHost.SpeedSlider => speedSlider;
         MediaElement IRecordCardHost.Media => media;
@@ -76,14 +76,14 @@ namespace PlayerTrial
         GhostCanvas IRecordCardHost.SecondGhost => secondGhost;
         GhostCanvas IRecordCardHost.ZoneGhostLeft => zoneGhostLeft;
         GhostCanvas IRecordCardHost.ZoneGhostRight => zoneGhostRight;
-        bool IRecordCardHost.MediaOk { get => mediaOk; set => mediaOk = value; }
-        bool IRecordCardHost.VideoOk { get => videoOk; set => videoOk = value; }
-        bool IRecordCardHost.Media2Ok { get => media2Ok; set => media2Ok = value; }
-        string? IRecordCardHost.SpeedSoundFile => speedSoundFile;
+        bool IRecordCardHost.MediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
+        bool IRecordCardHost.VideoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
+        bool IRecordCardHost.Media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
+        string? IRecordCardHost.SpeedSoundFile => carrierState.SpeedSoundFile;
         string? IRecordCardHost.CurrentCamera { get => currentCamera; set => currentCamera = value; }
         string? IRecordCardHost.ViewCamera => viewCamera;
         UiMode IRecordCardHost.UiMode => uiMode;
-        DateTime IRecordCardHost.RestartClockGuardUtc { get => restartClockGuardUtc; set => restartClockGuardUtc = value; }
+        DateTime IRecordCardHost.RestartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
         IRecordCardClock IRecordCardHost.FallbackClock => fallbackClockForward;
         IRecordCardClock IRecordCardHost.MusicTailClock => musicTailClockForward;
         IRecordCardDuoRun[] IRecordCardHost.DuoPlayers => duoPlayersForward;
@@ -124,12 +124,12 @@ namespace PlayerTrial
 
             public void Restart()
             {
-                if (fallback) { window.fallbackClock.Restart(); } else { window.musicTailClock.Restart(); }
+                if (fallback) { window.restartState.FallbackClock.Restart(); } else { window.carrierState.MusicTailClock.Restart(); }
             }
 
             public void SetRate(double rate)
             {
-                if (fallback) { window.fallbackClock.SetRate(rate); } else { window.musicTailClock.SetRate(rate); }
+                if (fallback) { window.restartState.FallbackClock.SetRate(rate); } else { window.carrierState.MusicTailClock.SetRate(rate); }
             }
         }
 

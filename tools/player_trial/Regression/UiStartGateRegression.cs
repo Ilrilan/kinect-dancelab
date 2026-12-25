@@ -47,8 +47,8 @@ namespace PlayerTrial
             // дальше по сценарию запись opts.Seq открывается заново (блок показа)
             window.LoadRecord("gLO_sFM_cAll_d14_mLO1_ch09");
             await Task.Delay(300);
-            checks.Assert(!window.videoOk, "запись блока ожидания без видео",
-                "videoOk=" + window.videoOk + ", mediaOk=" + window.mediaOk);
+            checks.Assert(!window.carrierState.VideoOk, "запись блока ожидания без видео",
+                "videoOk=" + window.carrierState.VideoOk + ", mediaOk=" + window.carrierState.MediaOk);
             window.countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после выхода из ожидания
             var gateStartButton = MainWindow.FindButtonByText(window.game.Bottom, "Старт");
             checks.Assert(gateStartButton != null, "кнопка «Старт» найдена перед ожиданием позы",

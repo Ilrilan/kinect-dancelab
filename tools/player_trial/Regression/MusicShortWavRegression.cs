@@ -61,7 +61,7 @@ namespace PlayerTrial
                 }
             }
 
-            var endedBefore9 = window.mediaEndedCount;
+            var endedBefore9 = window.carrierState.MediaEndedCount;
             var shortPath9 = MainWindow.RepoPath("data/preview/music-short.wav");
             var made9 = window.CurrentMusicFileForChecks != null && MainWindow.TryWriteShortWav(window.CurrentMusicFileForChecks, shortPath9, 3.0);
             Check9(made9, "файл",
@@ -74,18 +74,18 @@ namespace PlayerTrial
                 window.HideFinalOverlay();
                 window.Checks.SetMusicEnded(false);
                 window.Checks.SetMediaOk(false); // часы трека на резерв, пока носитель не открылся
-                window.fallbackClock.Restart();
+                window.restartState.FallbackClock.Restart();
                 window.Checks.StagePlay(PlaySteps.Playing);
                 window.media.Source = new Uri(shortPath9);
                 window.media.Play();
                 var opened9 = await MainWindow.WaitFor(() => window.MediaOkForChecks, TimeSpan.FromSeconds(5));
                 Check9(opened9, "носитель открылся",
                     opened9 ? "mediaOk=True, duration=" + window.Dur() : "таймаут 5 с, mediaOk=False, source=" + window.media.Source);
-                var ended9 = opened9 && await MainWindow.WaitFor(() => window.mediaEndedCount > endedBefore9, TimeSpan.FromSeconds(5));
+                var ended9 = opened9 && await MainWindow.WaitFor(() => window.carrierState.MediaEndedCount > endedBefore9, TimeSpan.FromSeconds(5));
                 Check9(ended9, "конец файла пришёл",
-                    "mediaEnded=" + window.mediaEndedCount.ToString(inv) + ", было=" + endedBefore9.ToString(inv));
-                Check9(ended9 && !window.finalShown && window.musicEnded, "итога после конца файла нет",
-                    "finalShown=" + window.finalShown + ", musicEnded=" + window.musicEnded);
+                    "mediaEnded=" + window.carrierState.MediaEndedCount.ToString(inv) + ", было=" + endedBefore9.ToString(inv));
+                Check9(ended9 && !window.finalShown && window.carrierState.MusicEnded, "итога после конца файла нет",
+                    "finalShown=" + window.finalShown + ", musicEnded=" + window.carrierState.MusicEnded);
                 // часы трека должны перерости длину файла до измерений: конец файла мог прийти
                 // раньше, чем часы дошли до 3 с (квирк чтения длительности, находка 18.12.2026:
                 // MediaEnded при часах 0,611 с), — ждём условие до 12 с и только потом

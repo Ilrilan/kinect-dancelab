@@ -148,7 +148,7 @@ namespace PlayerTrial
             window.Checks.StagePlay(PlaySteps.Paused);
             window.media.Pause();
             window.UpdatePlayButton();
-            if (window.speedSoundFile != null)
+            if (window.carrierState.SpeedSoundFile != null)
             {
                 window.speedMedia.Pause(); // тур ставит носитель на паузу — и второй (T106b); тиков нет
             }
@@ -167,7 +167,7 @@ namespace PlayerTrial
                 window.Checks.SetMediaOk(false);
                 window.media.Source = new Uri(videoPath);
                 window.media.Play();
-                var opened = await MainWindow.WaitFor(() => window.mediaOk, TimeSpan.FromSeconds(15));
+                var opened = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(15));
                 if (!opened)
                 {
                     Say("FAIL камера " + cam + ": видео не открылось за 15 с");

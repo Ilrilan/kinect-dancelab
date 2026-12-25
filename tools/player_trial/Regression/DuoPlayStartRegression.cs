@@ -56,13 +56,13 @@ namespace PlayerTrial
             // попытку; попытка стартует клавишей R, по образцу регрессий music и ui
             window.LoadRecord(window.opts.Seq);
             window.ShowPreGame(false);
-            var mediaReady = await MainWindow.WaitFor(() => window.mediaOk, TimeSpan.FromSeconds(15));
+            var mediaReady = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(15));
             checks.Say("шаг=игра stage=" + window.stage + " track=" + (window.track != null ? "загружен" : "нет")
-                + " mediaOk=" + window.mediaOk + " videoOk=" + window.videoOk);
+                + " mediaOk=" + window.carrierState.MediaOk + " videoOk=" + window.carrierState.VideoOk);
             checks.Assert(window.stage == Stage.Play && window.track != null && mediaReady,
                 "запись загружена, игра открыта",
                 "stage=" + window.stage + ", track=" + (window.track != null ? "загружен" : "нет")
-                + ", mediaOk=" + window.mediaOk + ", videoOk=" + window.videoOk);
+                + ", mediaOk=" + window.carrierState.MediaOk + ", videoOk=" + window.carrierState.VideoOk);
 
             // попытка с нуля: R рестартует носитель и заново закрепляет игроков, счётчики пустые;
             // проверки идут сразу после клавиши — демо-счёт начинается с первого же тика
@@ -165,7 +165,7 @@ namespace PlayerTrial
                 checks.Say("шаг=второй-вид-вдуо панель=" + window.secondViewPanel.Visibility
                     + " ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
                     + " центр=" + window.duoCenter.ActualWidth.ToString("0.0", inv)
-                    + " media2Ok=" + window.media2Ok + " второй=" + window.secondViewCorrections.ToString(inv));
+                    + " media2Ok=" + window.carrierState.Media2Ok + " второй=" + window.secondViewCorrections.ToString(inv));
             }
             var leftPct = Math.Round((window.duoPlayers[0].LastScore?.Running01 ?? 0) * 100);
             var rightPct = Math.Round((window.duoPlayers[1].LastScore?.Running01 ?? 0) * 100);

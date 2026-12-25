@@ -71,7 +71,7 @@ namespace PlayerTrial
             try
             {
                 // старт: открыть видео и рестарт с нуля — известное исходное состояние (позиция 0, идёт)
-                var opened = await WaitFor(() => mediaOk, TimeSpan.FromSeconds(15));
+                var opened = await WaitFor(() => carrierState.MediaOk, TimeSpan.FromSeconds(15));
                 Assert(opened, "видео открылось", opened ? "mediaOk=True, duration=" + Dur() : "таймаут 15 с, mediaOk=False");
                 Assert(media.HasAudio, "у видео есть звуковая дорожка",
                     "HasAudio=" + media.HasAudio + ", HasVideo=" + media.HasVideo);
@@ -84,11 +84,11 @@ namespace PlayerTrial
                         "панель второго вида показана при --views 2", "панель=" + secondViewPanel.Visibility);
                     Assert(media2.Visibility == Visibility.Visible,
                         "носитель второго вида видим у записи с видео", "media2=" + media2.Visibility);
-                    var opened2 = await WaitFor(() => media2Ok, TimeSpan.FromSeconds(15));
-                    Say("шаг=второй-вид media2=" + (currentVideoFile2 ?? "нет") + " media2Ok=" + media2Ok
+                    var opened2 = await WaitFor(() => carrierState.Media2Ok, TimeSpan.FromSeconds(15));
+                    Say("шаг=второй-вид media2=" + (carrierState.CurrentVideoFile2 ?? "нет") + " media2Ok=" + carrierState.Media2Ok
                         + " второй=" + secondViewCorrections.ToString(inv));
                     Assert(opened2, "второй носитель открылся", opened2
-                        ? "media2Ok=True, файл=" + Path.GetFileName(currentVideoFile2 ?? string.Empty)
+                        ? "media2Ok=True, файл=" + Path.GetFileName(carrierState.CurrentVideoFile2 ?? string.Empty)
                         : "таймаут 15 с, media2Ok=False, source=" + media2.Source);
                     await Task.Delay(2000);
                     var driftViews = Math.Abs((media2.Position - media.Position).TotalSeconds);
@@ -129,12 +129,12 @@ namespace PlayerTrial
                     SendKey(Key.R);
                     await Task.Delay(300);
                     speedSlider.Value = 0.5;
-                    var appliedM = await WaitFor(() => speedSoundFile == v05Media && speedSoundOpened, TimeSpan.FromSeconds(5));
-                    Say("шаг=ступень0.5 файл=" + (speedSoundFile ?? "нет") + " muted=" + media.IsMuted
-                        + " отказ=" + (speedSoundFailMessage ?? "нет"));
-                    Assert(appliedM && speedSoundFile == v05Media, "ступень 0.5: открыт файл 0.5/mLO5.wav",
-                        appliedM ? "speedSound=" + speedSoundFile : "таймаут 5 с, speedSound=" + (speedSoundFile ?? "нет")
-                            + ", отказ=" + (speedSoundFailMessage ?? "нет"));
+                    var appliedM = await WaitFor(() => carrierState.SpeedSoundFile == v05Media && carrierState.SpeedSoundOpened, TimeSpan.FromSeconds(5));
+                    Say("шаг=ступень0.5 файл=" + (carrierState.SpeedSoundFile ?? "нет") + " muted=" + media.IsMuted
+                        + " отказ=" + (carrierState.SpeedSoundFailMessage ?? "нет"));
+                    Assert(appliedM && carrierState.SpeedSoundFile == v05Media, "ступень 0.5: открыт файл 0.5/mLO5.wav",
+                        appliedM ? "speedSound=" + carrierState.SpeedSoundFile : "таймаут 5 с, speedSound=" + (carrierState.SpeedSoundFile ?? "нет")
+                            + ", отказ=" + (carrierState.SpeedSoundFailMessage ?? "нет"));
                     Assert(media.IsMuted, "ступень 0.5: видео беззвучно", "IsMuted=" + media.IsMuted);
 
                     await Task.Delay(700);
@@ -156,9 +156,9 @@ namespace PlayerTrial
 
                     speedSlider.Value = 1.0;
                     await Task.Delay(300);
-                    Say("шаг=ступень1 speedSound=" + (speedSoundFile ?? "нет") + " muted=" + media.IsMuted);
-                    Assert(speedSoundFile == null && speedMedia.Source == null, "ступень 1: второй закрыт",
-                        "speedSound=" + (speedSoundFile ?? "нет") + ", source="
+                    Say("шаг=ступень1 speedSound=" + (carrierState.SpeedSoundFile ?? "нет") + " muted=" + media.IsMuted);
+                    Assert(carrierState.SpeedSoundFile == null && speedMedia.Source == null, "ступень 1: второй закрыт",
+                        "speedSound=" + (carrierState.SpeedSoundFile ?? "нет") + ", source="
                         + (speedMedia.Source == null ? "нет" : speedMedia.Source.ToString()));
                     Assert(!media.IsMuted, "ступень 1: звук видео вернулся", "IsMuted=" + media.IsMuted);
                 }
@@ -169,15 +169,15 @@ namespace PlayerTrial
                 {
                     SetViewCount(1);
                     await Task.Delay(300);
-                    Say("шаг=один-ракурс панель=" + secondViewPanel.Visibility + " media2Ok=" + media2Ok
+                    Say("шаг=один-ракурс панель=" + secondViewPanel.Visibility + " media2Ok=" + carrierState.Media2Ok
                         + " source=" + (media2.Source == null ? "нет" : "есть") + " pos=" + Pos() + "s paused=" + paused);
                     Assert(secondViewPanel.Visibility == Visibility.Collapsed,
                         "1 ракурс: панель второго вида скрыта", "панель=" + secondViewPanel.Visibility);
-                    Assert(!media2Ok && media2.Source == null,
+                    Assert(!carrierState.Media2Ok && media2.Source == null,
                         "1 ракурс: второй носитель закрыт (S136)",
-                        "media2Ok=" + media2Ok + ", source=" + (media2.Source == null ? "нет" : media2.Source.ToString()));
-                    Assert(mediaOk && !paused, "1 ракурс: основной вид продолжает играть (S135)",
-                        "mediaOk=" + mediaOk + ", paused=" + paused);
+                        "media2Ok=" + carrierState.Media2Ok + ", source=" + (media2.Source == null ? "нет" : media2.Source.ToString()));
+                    Assert(carrierState.MediaOk && !paused, "1 ракурс: основной вид продолжает играть (S135)",
+                        "mediaOk=" + carrierState.MediaOk + ", paused=" + paused);
                 }
             }
             catch (Exception ex)

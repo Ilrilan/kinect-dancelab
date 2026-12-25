@@ -52,7 +52,7 @@ namespace PlayerTrial
             var voiceOneSaved = AppearanceStore.Load(window.appearancePath);
             checks.Assert(window.viewCount == 1 && voiceOneSaved.ViewCount == 1
                 && window.secondViewPanel.Visibility == Visibility.Collapsed
-                && window.currentVideoFile2 == null && window.media2.Source == null,
+                && window.carrierState.CurrentVideoFile2 == null && window.media2.Source == null,
                 "голос «один ракурс» на паузе прячет второй вид (S136) и сохраняет настройку",
                 "viewCount=" + window.viewCount.ToString(inv) + ", файл=" + voiceOneSaved.ViewCount.ToString(inv)
                 + ", панель=" + window.secondViewPanel.Visibility
@@ -60,12 +60,12 @@ namespace PlayerTrial
             window.OnVoiceCommand(new VoiceCommand("два ракурса", 1.0, 0.0, VoiceAction.ViewsTwo, null, null));
             await Task.Delay(300);
             var voiceTwoSaved = AppearanceStore.Load(window.appearancePath);
-            var voiceTwoOpened = await MainWindow.WaitFor(() => window.viewCount == 2 && window.media2Ok, TimeSpan.FromSeconds(15));
+            var voiceTwoOpened = await MainWindow.WaitFor(() => window.viewCount == 2 && window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
             checks.Assert(window.viewCount == 2 && voiceTwoSaved.ViewCount == 2
                 && window.secondViewPanel.Visibility == Visibility.Visible && voiceTwoOpened,
                 "голос «два ракурса» на паузе показывает второй вид с носителем (S131) и сохраняет настройку",
                 "viewCount=" + window.viewCount.ToString(inv) + ", файл=" + voiceTwoSaved.ViewCount.ToString(inv)
-                + ", панель=" + window.secondViewPanel.Visibility + ", media2Ok=" + window.media2Ok);
+                + ", панель=" + window.secondViewPanel.Visibility + ", media2Ok=" + window.carrierState.Media2Ok);
             if (viewsCountBeforeUi == 1)
             {
                 window.SetViewsCount(1); // шаги ниже рассчитаны на исходное число видов

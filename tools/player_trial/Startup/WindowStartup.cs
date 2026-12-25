@@ -153,7 +153,7 @@ namespace PlayerTrial
                 window.wantRunning = true;
                 await window.StartAsync();
             }
-            else if (window.videoOk)
+            else if (window.carrierState.VideoOk)
             {
                 window.SetStatus(window.mode == MainWindow.AppMode.Scene
                         ? "Сцена сенсора: сенсор не запущен, «Старт сенсора» его запускает."

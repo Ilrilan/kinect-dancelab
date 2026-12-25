@@ -34,12 +34,12 @@ namespace PlayerTrial
         {
             void DrainDiag() // таймлайн «Сначала» (T106h): строки окна — в лог регрессии
             {
-                foreach (var line in window.restartDiagLines)
+                foreach (var line in window.restartState.DiagLines)
                 {
                     checks.Say(line);
                 }
 
-                window.restartDiagLines.Clear();
+                window.restartState.DiagLines.Clear();
             }
 
             // «Сначала» на ступени 2: после переоткрытия носитель может скачком уйти
@@ -53,11 +53,11 @@ namespace PlayerTrial
                 await Task.Delay(100);
                 var clockR2 = window.ClockSeconds();
                 clockLast = clockR2;
-                rowR2.Add("dt=" + (window.OptsForChecks.Regress != null ? window.restartDiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-")
+                rowR2.Add("dt=" + (window.OptsForChecks.Regress != null ? window.restartState.DiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-")
                     + " clock=" + clockR2.ToString("0.000", inv)
                     + " mediaPos=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
                     + " v=" + window.speedMedia.Position.TotalSeconds.ToString("0.000", inv)
-                    + " защита=" + window.restartClockFixes.ToString(inv));
+                    + " защита=" + window.restartState.ClockFixes.ToString(inv));
             }
 
             var startUtcR2 = window.restartClockStartUtc;
@@ -71,16 +71,16 @@ namespace PlayerTrial
                 + " mediaPos=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
                 + " mediaOk=" + window.MediaOkForChecks
                 + " mediaRatio=" + window.media.SpeedRatio.ToString("0.00", inv)
-                + " speedOpened=" + window.speedSoundOpened
-                + " speedStep=" + window.speedSoundStep.ToString("0.0", inv)
+                + " speedOpened=" + window.carrierState.SpeedSoundOpened
+                + " speedStep=" + window.carrierState.SpeedSoundStep.ToString("0.0", inv)
                 + " speedRatio=" + window.speedMedia.SpeedRatio.ToString("0.00", inv)
-                + " защита=" + window.restartClockFixes.ToString(inv)
-                + " dt=" + (window.OptsForChecks.Regress != null ? window.restartDiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-"));
+                + " защита=" + window.restartState.ClockFixes.ToString(inv)
+                + " dt=" + (window.OptsForChecks.Regress != null ? window.restartState.DiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-"));
             checks.Assert(clockLast <= lineR2 + marginR2, "ступень 2: после «Сначала» защита часов держит время трека на линии",
                 "clock=" + clockLast.ToString("0.000", inv) + " line=" + lineR2.ToString("0.000", inv)
                 + " опережение clock-line=" + (clockLast - lineR2).ToString("0.000", inv)
                 + "s (допуск " + marginR2.ToString("0.000", inv) + "), защита="
-                + window.restartClockFixes.ToString(inv));
+                + window.restartState.ClockFixes.ToString(inv));
             // «на ноль» на ступени 2 — линия часов трека после рестарта (v = t/2, S9):
             // порог clock < 2.0 ловит игнорирование «Сначала» (до R часы >5 с, после
             // рестарта ~0.9 с — запас больше чем вдвое), расхождение с линией — нерестарт второго
@@ -95,18 +95,18 @@ namespace PlayerTrial
             // отладочный ползунок 0.7 (не ступень): второй закрыт, носитель звучит (S10)
             window.speedSlider.Value = 0.7;
             await Task.Delay(300);
-            checks.Say("шаг=ползунок0.7 speedSound=" + (window.speedSoundFile ?? "нет") + " muted=" + window.media.IsMuted);
-            checks.Assert(window.speedSoundFile == null && window.speedMedia.Source == null, "ползунок 0.7: второй закрыт",
-                "speedSound=" + (window.speedSoundFile ?? "нет") + ", source="
+            checks.Say("шаг=ползунок0.7 speedSound=" + (window.carrierState.SpeedSoundFile ?? "нет") + " muted=" + window.media.IsMuted);
+            checks.Assert(window.carrierState.SpeedSoundFile == null && window.speedMedia.Source == null, "ползунок 0.7: второй закрыт",
+                "speedSound=" + (window.carrierState.SpeedSoundFile ?? "нет") + ", source="
                 + (window.speedMedia.Source == null ? "нет" : window.speedMedia.Source.ToString()));
             checks.Assert(!window.media.IsMuted, "ползунок 0.7: носитель звучит", "IsMuted=" + window.media.IsMuted);
 
             // ступень 1: второй закрыт, носитель звучит (S12)
             window.speedSlider.Value = 1.0;
             await Task.Delay(300);
-            checks.Say("шаг=ступень1 speedSound=" + (window.speedSoundFile ?? "нет") + " muted=" + window.media.IsMuted);
-            checks.Assert(window.speedSoundFile == null && window.speedMedia.Source == null, "ступень 1: второй закрыт",
-                "speedSound=" + (window.speedSoundFile ?? "нет") + ", source="
+            checks.Say("шаг=ступень1 speedSound=" + (window.carrierState.SpeedSoundFile ?? "нет") + " muted=" + window.media.IsMuted);
+            checks.Assert(window.carrierState.SpeedSoundFile == null && window.speedMedia.Source == null, "ступень 1: второй закрыт",
+                "speedSound=" + (window.carrierState.SpeedSoundFile ?? "нет") + ", source="
                 + (window.speedMedia.Source == null ? "нет" : window.speedMedia.Source.ToString()));
             checks.Assert(!window.media.IsMuted, "ступень 1: носитель звучит", "IsMuted=" + window.media.IsMuted);
             DrainDiag(); // хвост двухсекундного окна «Сначала» (T106h)
@@ -124,7 +124,7 @@ namespace PlayerTrial
             var t2h2 = window.ClockSeconds();
             checks.Say("шаг=ступень1-R-скорость0.5 t1=" + t1h2.ToString("0.000", inv)
                 + " t2=" + t2h2.ToString("0.000", inv)
-                + " защита=" + window.restartClockFixes.ToString(inv));
+                + " защита=" + window.restartState.ClockFixes.ToString(inv));
             checks.Assert(t2h2 >= t1h2 - 0.05, "часы трека не прыгают назад после смены скорости вслед за «Сначала»",
                 "t1=" + t1h2.ToString("0.000", inv) + "s, t2=" + t2h2.ToString("0.000", inv) + "s (допуск назад 0.05)");
             checks.Assert(t2h2 <= t1h2 + 0.5 * 0.6 + 0.3, "часы трека идут вперёд с новой скоростью",
