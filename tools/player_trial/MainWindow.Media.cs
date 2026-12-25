@@ -25,14 +25,14 @@ namespace PlayerTrial
         /// <summary>Фича «носители» (видео, музыка, скорость) и показ (T111f5b): создаётся
         /// лениво, при первом обращении из пересылок. Поверхность хода танца передаётся отложенно
         /// (правило 9, T111f3-lite): resolving в момент вызова, ленивые свойства окна не зацикливаются.</summary>
-        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, media, soundValue, () => attemptFeature,
+        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, media, debugPanel.SoundValue, () => attemptFeature,
             () => recordCard, () => historyFeature, () => login);
 
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
         private void ApplyVideoLayout() => mediaFeature.ApplyVideoLayout();
         private void StartPreview() => mediaFeature.StartPreview();
         internal void StopPreviewByButton() => mediaFeature.StopPreviewByButton(); // internal: WindowFlowActions (T111f8in3)
-        private void ApplySpeedSound() => mediaFeature.ApplySpeedSound();
+        internal void ApplySpeedSound() => mediaFeature.ApplySpeedSound(); // internal: CarrierWindowHost (T111f8mw4)
         private void RemoveSpeedSound() => mediaFeature.RemoveSpeedSound();
         private void TrackSpeedSound() => mediaFeature.TrackSpeedSound();
         internal string? FindVideo(string? fileName) => mediaFeature.FindVideo(fileName);

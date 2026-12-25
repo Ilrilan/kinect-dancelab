@@ -40,7 +40,7 @@ namespace PlayerTrial
     /// видео/оценка/эталон-призрак не останавливаются; калибровка ноги и пол сбрасываются только при
     /// смене трекера. Код-построенный UI по образцу tools/sensor_view.
     /// </summary>
-    internal sealed partial class MainWindow : Window, ICarrierEventsHost
+    internal sealed partial class MainWindow : Window
     {
         /// <summary>Код возврата процесса тура (S34): 0 — PASS, 1 — FAIL; читает Program.Main.</summary>
         public static int TourExitCode { get; internal set; }
@@ -85,10 +85,6 @@ namespace PlayerTrial
         // панель «Сцена сенсора» (S16) — подвид SensorPanelView (T111f8vw1)
         private readonly SensorPanelView sensorPanel = null!;
         internal Grid sceneView => sensorPanel.SceneView; // internal: WindowViewParts (T111f8mw2)
-        private SceneCanvas sceneFront => sensorPanel.SceneFront;
-        private SceneCanvas sceneTop => sensorPanel.SceneTop;
-        private TextBlock sceneStats => sensorPanel.SceneStats;
-        private TextBlock sceneNoSensor => sensorPanel.SceneNoSensor;
 
         // вторая строка тулбара: управление воспроизведением (S12), отсчёт попытки (S14), ракурс (S13), скорость (S17)
         internal Button playButton => debugPanel.PlayButton; // internal: WindowViewParts (T111f8mw2)
@@ -110,8 +106,7 @@ namespace PlayerTrial
 
         /// <summary>Стрелка танцора в центре кольца (T108e): не кнопка и не цель жеста — для
         /// проверок регрессии.</summary>
-        public FrameworkElement RingArrowElement => ringArrow;
-        private System.Windows.Shapes.Path ringArrow => cameraRing.Arrow; // переходник: стрелка построена подвидом CameraRingView (T111f8vw3)
+        public FrameworkElement RingArrowElement => cameraRing.Arrow;
         private readonly CameraRingView cameraRing = null!;
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
         internal string? currentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; } // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
@@ -121,17 +116,10 @@ namespace PlayerTrial
         /// учитывается при загрузке записи: wanted = viewCamera ?? opts.Camera.</summary>
         internal string? viewCamera; // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
         internal Slider speedSlider => debugPanel.SpeedSlider; // internal: Regression/MusicPlaybackRegression.cs, MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs, Regression/UiStartRegression (T111f8sr)
-        private TextBlock speedValue => debugPanel.SpeedValue;
-
-        // Подпись звука в отладочной полосе рядом со значением скорости (specs/player/trial-sound.md, раздел 5,
-        // T106b, S10): «Звук: подготовленный файл, 0,5×» или «Звук носителя, тон изменён»; на ступени 1
-        // пустая. Отдельная от строки SetStatus (её перезаписывают сообщения); полоса bars в игре скрыта
-        private TextBlock soundValue => debugPanel.SoundValue;
 
         // регулятор кадра (S21, T11): множитель поверх авто-зума видео (T12: авто-кадр по bbox танцора)
         // и зума сцены призраков; умолчание 1.0 (чистый авто-кадр); один слайдер меняет оба сразу (S19)
         internal Slider zoomSlider => debugPanel.ZoomSlider; // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
-        private TextBlock zoomValue => debugPanel.ZoomValue;
         internal TextBlock countdownText => debugPanel.CountdownText;
         internal readonly DispatcherTimer countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; // internal: WindowChromeSetup (T111f8mw3)
 
@@ -139,20 +127,8 @@ namespace PlayerTrial
         // карточка по центру сцены призраков; «Старт» = попытка, «К трекам» уводит в библиотеку
         private readonly FinalScreenView final = null!;
         internal Border finalCard => final.FinalCard; // internal: Regression/DuoPlayFinalRegression (T111f8sr)
-        private TextBlock finalTitle => final.FinalTitle;
-        private TextBlock finalTotal => final.FinalTotal;
-        private TextBlock finalStats => final.FinalStats;
         internal Button finalRetryButton => final.FinalRetryButton; // internal: WindowViewParts (T111f8mw2)
         internal Button finalCloseButton => final.FinalCloseButton; // internal: WindowViewParts (T111f8mw2)
-
-        // дуальная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d) — подвид FinalScreenView
-        private StackPanel finalSoloStack => final.FinalSoloStack;
-        private Grid finalDuoGrid => final.FinalDuoGrid;
-        private TextBlock[] finalDuoNames => final.FinalDuoNames;
-        private TextBlock[] finalDuoTitles => final.FinalDuoTitles;
-        private TextBlock[] finalDuoBigs => final.FinalDuoBigs;
-        private TextBlock[] finalDuoStats => final.FinalDuoStats;
-        private TextBlock finalDuoDuration => final.FinalDuoDuration;
 
         // Сумма и счётчик покрытий оценённых кадров одного игрока (T20): TrialScore.Coverage —
         // покрытие последнего сравнения, не среднее, поэтому копятся по кадрам. Одиночная игра
@@ -177,19 +153,19 @@ namespace PlayerTrial
         // когда фича попытки ещё не создана. Имена прежние, чтобы код окна, регрессий и снимков не менялся. ---
         private readonly CarrierState carrierState = new CarrierState();
         // обработчики событий носителей (T111f8ce1): тела уехали в Features/CarrierEvents.cs,
-        // окно реализует ICarrierEventsHost явно (реализации после конструктора)
+        // поверхность ICarrierEventsHost окна ведёт переходник Features/CarrierWindowHost.cs (T111f8mw4)
         internal readonly CarrierEvents carrierEvents = null!; // internal: WindowChromeSetup (T111f8mw3)
         internal string? speedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         internal double speedSoundStep { get => carrierState.SpeedSoundStep; set => carrierState.SpeedSoundStep = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         internal bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
-        private string? speedSoundFailedFile;  // цель, чьё открытие не удалось: MediaFailed или таймаут (S10);
-        private double speedSoundFailedStep;   // повторное применение той же цели не предпринимается
+        internal string? speedSoundFailedFile;  // цель, чьё открытие не удалось: MediaFailed или таймаут (S10); // internal: CarrierWindowHost (T111f8mw4)
+        internal double speedSoundFailedStep;   // повторное применение той же цели не предпринимается // internal: CarrierWindowHost (T111f8mw4)
         internal string? speedSoundFailMessage; // причина последней неудачи открытия (диагностика регрессий) // internal: Regression/MusicStageHalfRegression.cs (T111f8sr)
         private DateTime speedSoundAppliedUtc { get => carrierState.SpeedSoundAppliedUtc; set => carrierState.SpeedSoundAppliedUtc = value; }
         private string? speedSoundPendingSource { get => carrierState.SpeedSoundPendingSource; set => carrierState.SpeedSoundPendingSource = value; }
         internal int speedMediaOpenedCount;     // счётчик MediaOpened speedMedia (диагностика регрессий) // internal: Regression/MusicStageHalfRegression.cs (T111f8sr)
         internal int speedMediaFailedCount;     // счётчик MediaFailed speedMedia (диагностика регрессий) // internal: Regression/MusicStageHalfRegression.cs (T111f8sr)
-        private int speedSoundRetries;         // переоткрытия текущей цели без события открытия
+        internal int speedSoundRetries;         // переоткрытия текущей цели без события открытия // internal: CarrierWindowHost (T111f8mw4)
         private const double SpeedSoundOpenTimeoutSec = 3.0; // как шаг сторожа музыки
         private const int SpeedSoundOpenRetries = 5;         // как лимит сторожа музыки
         // --- Состояние рестарта (правило 10, T111f8ab): хранит RestartState, прежде это были поля окна.
@@ -360,12 +336,6 @@ namespace PlayerTrial
         internal GhostCanvas zoneGhostLeft => duoScreen.ZoneGhostLeft; // internal: Regression/DuoPlayFinalRegression, DuoNoVideoRegression (T111f8sr)
 
         internal GhostCanvas zoneGhostRight => duoScreen.ZoneGhostRight; // internal: Regression/DuoPlayFinalRegression, DuoNoVideoRegression (T111f8sr)
-
-        private Canvas duoDividerLayer => duoScreen.DividerLayer;
-
-        private System.Windows.Shapes.Rectangle duoLeftDivider => duoScreen.LeftDivider;
-
-        private System.Windows.Shapes.Rectangle duoRightDivider => duoScreen.RightDivider;
 
         // Призраки для безоконных тестов (S123, T110g): переключатель UserAtReferenceRoot включён
         // у призрака игрового экрана и у зон игры вдвоём (T110k): ось середины зоны — корень
@@ -582,7 +552,6 @@ namespace PlayerTrial
         /// <summary>Игровое оформление (S52) — подвид (T111f8vw2): корень игрового экрана,
         /// обёртка игровой площади и сборка ступеней окна; построение у подвида.</summary>
         internal readonly HudShellView hudShell = null!; // internal: WindowViewParts (T111f8mw2)
-        private Grid playArea => hudShell.PlayArea;
 
         internal Grid playAreaHost => hudShell.PlayAreaHost; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
 
@@ -677,11 +646,6 @@ namespace PlayerTrial
         /// с него, остановка при закрытии окна.</summary>
         internal AdvisorClient? advisor; // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
-        // разворот направления взгляда живой позы (S39): состояние через кадры; Reset при
-        // рестарте с нуля и при пропаже пользователя (новое появление — направление заново);
-        // соло — разворот из soloBody, у игрока пары свой (T107d)
-        private HeadingUnwrapper userHeading => soloBody.Heading;
-
         internal AppMode mode = AppMode.Probe; // internal: WindowStartup (T111f8st4)
         internal bool mediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; } // internal: Regression/UiStartRegression (T111f8sr)
         internal bool MediaOkForChecks => mediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
@@ -702,13 +666,13 @@ namespace PlayerTrial
         // музыка короче движения (S4, T98c, specs/player/trial-sound.md, разделы 2-3): конец файла музыки
         // попытку не завершает — часы трека идут от точки конца файла резервными часами с текущей скоростью
         internal bool musicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; } // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
-        private double musicEndSeconds;     // позиция носителя в момент конца файла музыки
-        private readonly StopwatchLike musicTailClock = new StopwatchLike(); // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость)
+        internal double musicEndSeconds;     // позиция носителя в момент конца файла музыки // internal: CarrierWindowHost (T111f8mw4)
+        internal readonly StopwatchLike musicTailClock = new StopwatchLike(); // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость) // internal: CarrierWindowHost (T111f8mw4)
         internal int mediaEndedCount;        // счётчик событий конца носителя: регрессия музыки ждёт конец файла (T98c) // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
         private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
-        private TimeSpan? pendingRestore;
-        private bool pendingResume;
-        private bool switchingCamera;
+        internal TimeSpan? pendingRestore; // internal: CarrierWindowHost (T111f8mw4)
+        internal bool pendingResume; // internal: CarrierWindowHost (T111f8mw4)
+        internal bool switchingCamera; // internal: CarrierWindowHost (T111f8mw4)
         // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
         // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
         internal readonly StopPoseTracker[] stopPoseTrackers; // internal: Regression/CaptureRunRegression (T111f8sr) // создаётся в конструкторе с общими параметрами (T110ae2)
@@ -831,55 +795,6 @@ namespace PlayerTrial
             Closing += (s, e) => StopNow();
             Loaded += async (s, e) => await ApplyStartup();
         }
-
-        // --- ICarrierEventsHost: явная реализация окна (T111f8ce1): обработчики событий носителей
-        // уехали в Features/CarrierEvents.cs, одноимённые члены окна остаются на месте ---
-
-        MediaElement ICarrierEventsHost.media => media;
-        MediaElement ICarrierEventsHost.media2 => media2;
-        MediaElement ICarrierEventsHost.speedMedia => speedMedia;
-        GhostCanvas ICarrierEventsHost.secondGhost => secondGhost;
-        bool ICarrierEventsHost.mediaOk { set => mediaOk = value; }
-        bool ICarrierEventsHost.media2Ok { get => media2Ok; set => media2Ok = value; }
-        bool ICarrierEventsHost.videoOk => videoOk;
-        double ICarrierEventsHost.speedFactor => speedFactor;
-        UiMode ICarrierEventsHost.uiMode => uiMode;
-        string? ICarrierEventsHost.currentVideoFile => currentVideoFile;
-        string? ICarrierEventsHost.currentVideoFile2 => currentVideoFile2;
-        TimeSpan? ICarrierEventsHost.pendingRestore { get => pendingRestore; set => pendingRestore = value; }
-        bool ICarrierEventsHost.pendingResume { get => pendingResume; set => pendingResume = value; }
-        bool ICarrierEventsHost.switchingCamera { set => switchingCamera = value; }
-        Stage ICarrierEventsHost.stage => stage;
-        PreGameScreen ICarrierEventsHost.CurrentScreen => preGame.CurrentScreen;
-        bool ICarrierEventsHost.paused => paused;
-        int ICarrierEventsHost.viewCount => viewCount;
-        SessionJournal? ICarrierEventsHost.journal => journal;
-        bool ICarrierEventsHost.PauseCameraOpen => game.PauseCameraOpen;
-        bool ICarrierEventsHost.PauseViewsOpen => game.PauseViewsOpen;
-        int ICarrierEventsHost.mediaEndedCount { get => mediaEndedCount; set => mediaEndedCount = value; }
-        double ICarrierEventsHost.musicEndSeconds { set => musicEndSeconds = value; }
-        StopwatchLike ICarrierEventsHost.musicTailClock => musicTailClock;
-        bool ICarrierEventsHost.musicEnded { set => musicEnded = value; }
-        bool ICarrierEventsHost.speedSoundOpened { set => speedSoundOpened = value; }
-        int ICarrierEventsHost.speedSoundRetries { set => speedSoundRetries = value; }
-        int ICarrierEventsHost.speedMediaOpenedCount { get => speedMediaOpenedCount; set => speedMediaOpenedCount = value; }
-        int ICarrierEventsHost.speedMediaFailedCount { get => speedMediaFailedCount; set => speedMediaFailedCount = value; }
-        string? ICarrierEventsHost.speedSoundFailMessage { set => speedSoundFailMessage = value; }
-        string? ICarrierEventsHost.speedSoundFailedFile { get => speedSoundFailedFile; set => speedSoundFailedFile = value; }
-        double ICarrierEventsHost.speedSoundFailedStep { set => speedSoundFailedStep = value; }
-        string? ICarrierEventsHost.speedSoundFile => speedSoundFile;
-        double ICarrierEventsHost.speedSoundStep => speedSoundStep;
-        void ICarrierEventsHost.SetStatus(string text) => SetStatus(text);
-        void ICarrierEventsHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
-        void ICarrierEventsHost.UpdatePlayButton() => UpdatePlayButton();
-        double ICarrierEventsHost.ClockSeconds() => ClockSeconds();
-        void ICarrierEventsHost.ClosePauseCameraScreens() => ClosePauseCameraScreens();
-        void ICarrierEventsHost.PauseScreensClosedByWindow() => PauseScreensClosedByWindow();
-        void ICarrierEventsHost.FinishPlayback() => FinishPlayback();
-        void ICarrierEventsHost.ApplySpeedSound() => ApplySpeedSound();
-        bool ICarrierEventsHost.ApplyStepToCarrier() => attempt.ApplyStepToCarrier();
-        void ICarrierEventsHost.ResumeOrHold(bool resume) => attempt.ResumeOrHold(resume);
-        bool ICarrierEventsHost.HoldAtZero(bool previewScreenOpen) => attempt.HoldAtZero(previewScreenOpen);
 
         /// <summary>Зацепка проверок без сенсора (trial-duel-change, T110z1, S16): число людей на
         /// экране входа в демо — его ведут UpdateLoginMode и StepRitual; −1 (по умолчанию) — число

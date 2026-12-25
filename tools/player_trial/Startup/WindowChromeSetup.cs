@@ -80,11 +80,11 @@ namespace PlayerTrial
         }
 
         // обработчики событий носителей (T111f8ce1): тела семи обработчиков уехали в
-        // Features/CarrierEvents.cs, окно подставляет себя как ICarrierEventsHost.
+        // Features/CarrierEvents.cs, окно подставляет переходник CarrierWindowHost (T111f8mw4).
         // Поле окна readonly, присваивание в конструкторе
         internal static CarrierEvents MakeCarrierEvents(MainWindow window)
         {
-            return new CarrierEvents(window);
+            return new CarrierEvents(new CarrierWindowHost(window));
         }
 
         internal static void SubscribeCarriers(MainWindow window)

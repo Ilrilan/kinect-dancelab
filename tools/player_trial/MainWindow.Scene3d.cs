@@ -1,6 +1,7 @@
 // MainWindow.Scene3d.cs — 3D сцена и пол: пересылки области в SceneFeature (шаблон выноса
 // фичи, шаг 5) и явные реализации поверхностей ISceneView/ISceneHost: элементы живой сцены
-// (sceneFront, sceneTop, sceneStats, sceneNoSensor) и общие поля пола остаются полями окна.
+// (sceneFront, sceneTop, sceneStats, sceneNoSensor) живут у подвида sensorPanel (T111f8mw4),
+// общие поля пола остаются полями окна.
 using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
@@ -28,10 +29,10 @@ namespace PlayerTrial
 
         // --- Поверхности: показ живой сцены (ISceneView) и члены окна вне области (ISceneHost),
         // которые перенесённый код зовёт по именам; закрытые члены окна остаются закрытыми. ---
-        SceneCanvas ISceneView.SceneFront => sceneFront;
-        SceneCanvas ISceneView.SceneTop => sceneTop;
-        TextBlock ISceneView.SceneStats => sceneStats;
-        TextBlock ISceneView.SceneNoSensor => sceneNoSensor;
+        SceneCanvas ISceneView.SceneFront => sensorPanel.SceneFront;
+        SceneCanvas ISceneView.SceneTop => sensorPanel.SceneTop;
+        TextBlock ISceneView.SceneStats => sensorPanel.SceneStats;
+        TextBlock ISceneView.SceneNoSensor => sensorPanel.SceneNoSensor;
 
         double ISceneHost.MeasuredFloorHeightM { get => measuredFloorHeightM; set => measuredFloorHeightM = value; }
         SceneSettings ISceneHost.Scene => scene;

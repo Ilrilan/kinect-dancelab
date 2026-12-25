@@ -69,7 +69,7 @@ namespace PlayerTrial
 
         Grid ISettingsHost.PlayAreaHost => playAreaHost;
 
-        Grid ISettingsHost.PlayArea => playArea;
+        Grid ISettingsHost.PlayArea => hudShell.PlayArea;
 
         double ISettingsHost.MaxWidth { set => MaxWidth = value; }
 

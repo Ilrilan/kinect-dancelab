@@ -41,7 +41,7 @@ namespace PlayerTrial
 
         // --- IRecordCardHost: члены окна вне области, которые зовёт перенесённый код фичи ---
         TextBlock IRecordCardHost.Status => status;
-        TextBlock IRecordCardHost.SpeedValue => speedValue;
+        TextBlock IRecordCardHost.SpeedValue => debugPanel.SpeedValue;
         Options IRecordCardHost.Opts { get => opts; set => opts = value; }
         List<RecordEntry> IRecordCardHost.Catalog { get => catalog; set => catalog = value; }
         TrialScorer? IRecordCardHost.Scorer { get => scorer; set => scorer = value; }

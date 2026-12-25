@@ -78,7 +78,7 @@ namespace PlayerTrial
         private DuoLayoutView? duoLayoutField;
         private DuoLayoutView duoLayout => duoLayoutField ??= new DuoLayoutView(
             videoPanel, ghostPanel, secondViewPanel, duoCenter, views, duoViews, hudPlate,
-            duoDividerLayer, duoLeftDivider, duoRightDivider,
+            duoScreen.DividerLayer, duoScreen.LeftDivider, duoScreen.RightDivider,
             duoAttemptOn: DuoAttemptOn, uiMode: () => uiMode, videoOk: () => videoOk,
             setDuoScreen: on => game.SetDuoScreen(on), applyVideoLayout: ApplyVideoLayout,
             setZoneScore: (index, name, hasScore, running01) => game.SetZoneScore(index, name, hasScore, running01),

@@ -67,15 +67,15 @@ namespace PlayerTrial
 
         /// <summary>Команды хода танца (T111f3-lite): обработчик MediaOpened и чужие фичи зовут их
         /// вместо записей флагов; реализация фичей явная, поэтому присваивание интерфейсу.</summary>
-        private IAttemptActions attempt => attemptFeature;
+        internal IAttemptActions attempt => attemptFeature; // internal: CarrierWindowHost (T111f8mw4)
 
         /// <summary>Создание фичи хода танца (T111f5e): вид получает элементы отладочного слоя,
         /// призрак и видео-трансформы до первого показа; фича — устройства и поверхности.</summary>
         private AttemptFeature CreateAttemptFeature()
         {
-            game.UseAttemptElements(hud, countdownText, playButton, finalCard, finalTitle, finalTotal,
-                finalStats, finalSoloStack, finalDuoGrid, finalDuoNames, finalDuoTitles, finalDuoBigs,
-                finalDuoStats, finalDuoDuration, ghost, zoomSlider, videoPanel, videoZoom, videoPan);
+            game.UseAttemptElements(hud, countdownText, playButton, finalCard, final.FinalTitle, final.FinalTotal,
+                final.FinalStats, final.FinalSoloStack, final.FinalDuoGrid, final.FinalDuoNames, final.FinalDuoTitles, final.FinalDuoBigs,
+                final.FinalDuoStats, final.FinalDuoDuration, ghost, zoomSlider, videoPanel, videoZoom, videoPan);
             return new AttemptFeature(this, game, journal, restartState, carrierState, media, media2, speedMedia, follower,
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, stopPoseParams,
                 countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,
@@ -178,7 +178,7 @@ namespace PlayerTrial
 
         internal void RefreshPauseCameraScreens() => attemptFeature.RefreshPauseCameraScreens(); // internal: WindowFlowActions (T111f8in3)
 
-        private void ClosePauseCameraScreens() => attemptFeature.ClosePauseCameraScreens();
+        internal void ClosePauseCameraScreens() => attemptFeature.ClosePauseCameraScreens(); // internal: CarrierWindowHost (T111f8mw4)
 
         internal void PlayOrResume() => attemptFeature.PlayOrResume(); // internal: WindowKeys (T111f8mw1)
 
@@ -192,12 +192,12 @@ namespace PlayerTrial
         /// <summary>Конец носителя (T111f3b4): таймер и обработчики конца носителя подают
         /// событие PlaybackEnded в автомат — тело ведёт действие AttemptFinish строки таблицы.
         /// Прямой метод фичи зовут регистрация AttemptFinish и драйверы внутренних путей.</summary>
-        private void FinishPlayback() => attemptFlow.Emit(CommandKind.PlaybackEnded, null);
+        internal void FinishPlayback() => attemptFlow.Emit(CommandKind.PlaybackEnded, null); // internal: CarrierWindowHost (T111f8mw4)
 
         /// <summary>Окно закрыло экраны ракурсов паузы само (B7c): отказ носителя и смена
         /// оформления подают событие PauseScreensClosed в автомат — тело ведёт действие
         /// PauseCameraClose строки таблицы шагов экранов.</summary>
-        private void PauseScreensClosedByWindow() => attemptFlow.Emit(CommandKind.PauseScreensClosed, null);
+        internal void PauseScreensClosedByWindow() => attemptFlow.Emit(CommandKind.PauseScreensClosed, null); // internal: CarrierWindowHost (T111f8mw4)
 
         internal void StartAttempt() => attemptFeature.StartAttempt(); // internal: Regression/UiStartGateRegression.cs (T111f8sr)
 

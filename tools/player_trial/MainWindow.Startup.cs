@@ -169,7 +169,7 @@ namespace PlayerTrial
 
 
         /// <summary>Строка таймлайна после «Сначала»: тело в TrackClock (T111f8st3).</summary>
-        private void RestartDiag(string who, string extra) => trackClock.RestartDiag(who, extra);
+        internal void RestartDiag(string who, string extra) => trackClock.RestartDiag(who, extra); // internal: CarrierWindowHost (T111f8mw4)
 
 
         /// <summary>Мастер-часы (S1): позиция носителя — видео или музыки; тело в TrackClock (T111f8st3).</summary>

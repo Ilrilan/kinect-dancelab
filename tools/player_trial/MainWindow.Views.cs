@@ -68,7 +68,7 @@ namespace PlayerTrial
         Grid IViewsHost.DuoCenter => duoCenter;
         Grid IViewsHost.SecondViewPanel => secondViewPanel;
         TextBlock IViewsHost.SecondViewLabel => secondViewLabel;
-        TextBlock IViewsHost.ZoomValue => zoomValue;
+        TextBlock IViewsHost.ZoomValue => debugPanel.ZoomValue;
         Slider IViewsHost.ZoomSlider => zoomSlider;
         Canvas IViewsHost.AngleRing => angleRing;
         List<Button> IViewsHost.RingButtons => ringButtons;
