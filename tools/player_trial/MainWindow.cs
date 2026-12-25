@@ -93,7 +93,7 @@ namespace PlayerTrial
         private readonly Button attemptButton = new Button { Content = "Попытка", Width = 100, FontSize = 20, Margin = new Thickness(0, 8, 8, 8) };
         private readonly TextBlock countdownLabel = new TextBlock { Foreground = Text, Text = "Отсчёт:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
         // S24: поле отсчёта — высота обычного поля, а не ряда тулбара
-        private readonly ComboBox countdownBox = new ComboBox { Width = 70, Height = 40, FontSize = 18, VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
+        internal readonly ComboBox countdownBox = new ComboBox { Width = 70, Height = 40, FontSize = 18, VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) }; // internal: Regression/UiCountdownRestartRegression.cs (T111f8sr)
 
         // кольцо камер (S13; ориентация T108e): кнопки ракурсов по окружности вокруг «танцора» —
         // вид сверху, камера 1 вверху (лицо), камера 5 внизу (спина), шаг 40°;
@@ -221,7 +221,7 @@ namespace PlayerTrial
 
         /// <summary>Путь файла настройки вида (T109zc): обычный запуск — AppearanceStore.DefaultPath,
         /// регрессия и снимки состояний — data/preview/appearance-demo.json (рабочий файл не пишется).</summary>
-        private string appearancePath;
+        internal string appearancePath; // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
         internal string AppearancePathForChecks => appearancePath; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
         /// <summary>Настройка игры (specs/player/trial-settings.md, T110ae2): время удержания позы
@@ -242,7 +242,7 @@ namespace PlayerTrial
         /// пересоздаётся в ApplyTuning.</summary>
         private RitualLeader ritualLeader = new RitualLeader(TuningSettings.DefaultHoldSec);
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
-        private string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает
+        internal string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
         internal string SecondViewCameraForChecks => secondViewCamera; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         internal bool media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; } // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
         private int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131)
@@ -254,7 +254,7 @@ namespace PlayerTrial
 
         /// <summary>Призрак второго вида (S133): только эталон под углом второй камеры — без пола,
         /// подписей, стрелки направления и человека.</summary>
-        private readonly GhostCanvas secondGhost = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false };
+        internal readonly GhostCanvas secondGhost = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false }; // internal: Regression/UiStartGateRegression.cs (T111f8sr)
 
         /// <summary>Рамка окна второго вида: 2 пикселя PanelBorder, фон как у панели видео.</summary>
         private readonly Border secondViewBorder = new Border
@@ -582,7 +582,7 @@ namespace PlayerTrial
         private bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния)
 
         /// <summary>Файл хранилища профилей из --profiles; относительный путь от корня репозитория (S68, T71).</summary>
-        internal string profilesPath { get => Profiles.profilesPath; private set => Profiles.profilesPath = value; } // internal: Regression/PreGameLoginRegression читает (К16-d)
+        public string profilesPath { get => Profiles.profilesPath; internal set => Profiles.profilesPath = value; } // internal: Regression/PreGameLoginRegression читает (К16-d) // internal: Regression/UiCountdownRestartRegression.cs (T111f8sr)
 
         /// <summary>Текущий профиль из последнего применения хранилища: смена сбрасывает калибровку (S67, T71).</summary>
         internal string? appliedProfileId { get => Profiles.appliedProfileId; set => Profiles.appliedProfileId = value; } // internal: Regression/PreGameHistoryTailRegression (T111f8sr)
@@ -707,7 +707,7 @@ namespace PlayerTrial
         private AppMode mode = AppMode.Probe;
         internal bool mediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; } // internal: Regression/UiStartRegression (T111f8sr)
         internal bool MediaOkForChecks => mediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
-        private bool videoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
+        internal bool videoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; } // internal: Regression/UiStartGateRegression.cs (T111f8sr)
         internal bool VideoOkForChecks => videoOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии записи
         // пол сцены (S15 + T17): валидный FloorY Kinect-кадра приоритетен, fallback — лодыжки
         // (2-й перцентиль высот, скользящее окно)
@@ -739,8 +739,8 @@ namespace PlayerTrial
         // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
         // «Сначала» трек стоит на нуле, отсчёт начинается, когда поза игрока совпала с track.Sample(0)
         // и держалась время удержания из настроек (T110v, T110ae2) у каждого игрока
-        private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
-        private bool startGateSessionDemo;          // суррогат сенсорной сессии без человека в кадре: ожидание
+        internal CanonicalFrame? startGateDemoFrame; // internal: Regression/UiStartGateRegression.cs (T111f8sr) // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
+        internal bool startGateSessionDemo; // internal: Regression/UiStartGateRegression.cs (T111f8sr)          // суррогат сенсорной сессии без человека в кадре: ожидание
         /// <summary>Режимы одного окна (S16): проба с видео и оценкой либо сцена сенсора без видео.</summary>
         private enum AppMode
         {

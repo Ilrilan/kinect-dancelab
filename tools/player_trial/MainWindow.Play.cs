@@ -61,7 +61,7 @@ namespace PlayerTrial
         internal int countdownRemaining => attemptFeature.CountdownRemaining; // internal: Regression/PreGamePlaybackRegression, Regression/UiStopPosePauseRegression, (T111f8sr)
         internal bool finalShown => attemptFeature.FinalShown; // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs (T111f8sr)
         internal bool pauseMenuOpen => attemptFeature.PauseMenuOpen; // internal: Regression/UiGameScreensRegression (T111f8sr)
-        private bool startGate => attemptFeature.StartGate;
+        internal bool startGate => attemptFeature.StartGate; // internal: Regression/UiStartGateRegression.cs (T111f8sr)
         internal bool resumeCountdown => attemptFeature.ResumeCountdown;   // читают водители проверок (UiRegression, DuoRegression) // internal: Regression/UiStopPosePauseRegression, UiPauseContinueRegression (T111f8sr)
         internal bool stopPoseRollback => attemptFeature.StopPoseRollback; // читают водители проверок (UiRegression, DuoRegression) // internal: Regression/UiStopPosePauseRegression, UiPauseContinueRegression (T111f8sr)
 
@@ -199,7 +199,7 @@ namespace PlayerTrial
         /// PauseCameraClose строки таблицы шагов экранов.</summary>
         private void PauseScreensClosedByWindow() => attemptFlow.Emit(CommandKind.PauseScreensClosed, null);
 
-        private void StartAttempt() => attemptFeature.StartAttempt();
+        internal void StartAttempt() => attemptFeature.StartAttempt(); // internal: Regression/UiStartGateRegression.cs (T111f8sr)
 
         /// <summary>Тик отсчёта (T111f3b4): таймер отсчёта подаёт событие CountdownTick
         /// в автомат; тело ведёт действие CountdownTick строки таблицы.</summary>

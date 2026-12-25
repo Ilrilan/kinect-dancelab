@@ -49,9 +49,9 @@ namespace PlayerTrial
             set => attemptFeature.SetStopPoseIntervals(value);
         }
 
-        private void ResetStopPoseTrackers() => attemptFeature.ResetStopPoseTrackers();
+        internal void ResetStopPoseTrackers() => attemptFeature.ResetStopPoseTrackers(); // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
 
-        private void RecomputeStopPoseIntervals() => attemptFeature.RecomputeStopPoseIntervals();
+        internal void RecomputeStopPoseIntervals() => attemptFeature.RecomputeStopPoseIntervals(); // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
 
         private bool StartGateWanted() => attemptFeature.StartGateWanted();
 
