@@ -16,5 +16,9 @@ namespace DanceLab.View.Tests
         public void ShowSettingsHoldPage() => Note("ShowSettingsHoldPage");
         public void ApplyHoldStep(int steps) => Note("ApplyHoldStep:" + steps);
         public void ToggleSettingsMethod(string methodState) => Note("ToggleSettingsMethod:" + methodState);
+        public bool TutorialDue() { Note("TutorialDue"); return true; }
+        public bool SceneCheckNoScreen() { Note("SceneCheckNoScreen"); return true; }
+        public bool SceneCheckWanted() { Note("SceneCheckWanted"); return true; }
+        public void StartTutorialStep(string step) => Note("StartTutorialStep:" + step);
     }
 }

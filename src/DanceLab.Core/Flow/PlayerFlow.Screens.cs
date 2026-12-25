@@ -82,7 +82,8 @@ namespace DanceLab.Core.Flow
                 (CommandKind.Cancel, S(PreGameScreen.Record), "CardBack"),
                 (CommandKind.Back, S(PreGameScreen.Record), "HeaderBack")),
             [S(PreGameScreen.Tutorial)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Tutorial), "LegacyTutorialShake"),
+                // T111f4f: клетка Cancel (мост LegacyTutorialShake) снята — покачивание ведёт
+                // строка шага Shake (PlayerFlow.PreGame.Misc.cs); Back остаётся на всех шагах
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
             [S(PreGameScreen.SceneSetup)] = Row(
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),

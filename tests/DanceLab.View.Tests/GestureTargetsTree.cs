@@ -159,8 +159,9 @@ namespace DanceLab.View.Tests
         /// FlowDecl.GetKind (DependencyObject.GetValue) требует поток элемента. Обход цели
         /// ведётся дублем правила окна (LayoutFitsTargets.CollectTargets) по chrome.GestureRoot
         /// с видимой площадью-обёрткой, как в MeasureTargets; проверка границ к окну из правила
-        /// окна не повторяется. Исключения (ступени скорости карточки) разрешены без команды,
-        /// но команда на исключении — отказ.</summary>
+/// окна не повторяется. Исключения (ступени скорости карточки, учебная кнопка «Нажмите
+/// жестом» шагов «да» обучения, T111f4f) разрешены без команды, но команда на исключении —
+/// отказ.</summary>
         internal static List<string> CheckState(State state)
         {
             var failures = new List<string>();
@@ -196,6 +197,14 @@ namespace DanceLab.View.Tests
                 }
 
                 var allowed = RecordSpeedExceptions(chrome);
+                if (chrome.CurrentScreen == PreGameScreen.Tutorial
+                    && chrome.TutorialPracticeButton.Visibility == Visibility.Visible)
+                {
+                    // учебная кнопка «Нажмите жестом» шагов «да» обучения (T111f4f, S82):
+                    // команды таблицы у неё нет — шаг ведёт жест, кнопка только цель сверки
+                    allowed.Add(chrome.TutorialPracticeButton);
+                }
+
                 foreach (var element in targets)
                 {
                     if (FlowDecl.GetKind(element) == null && !allowed.Contains(element))

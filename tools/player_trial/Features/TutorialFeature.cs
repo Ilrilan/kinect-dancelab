@@ -200,7 +200,7 @@ namespace PlayerTrial
 
         /// <summary>Начало шага обучения (S80, S81): часы с нуля, жесты сброшены, показ наставника, пояснение голосом.
         /// На время шага маска способов сужается до показываемого (S157, T157), наведение руки — не способ и остаётся.</summary>
-        private void StartTutorialStep(TutorialStep step)
+        internal void StartTutorialStep(TutorialStep step)
         {
             tutorialStep = step;
             tutorialT = 0.0;

@@ -102,12 +102,12 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void RegisterMisc_RegistersAllSevenTargets()
+        public void RegisterMisc_RegistersAllEightTargets()
         {
             var (_, actions) = RegisterAll();
-            AssertRegistered(actions, Targets.TutorialOpen, Targets.TutorialSkip, Targets.SettingsOpen,
-                Targets.SettingsMethodsPage, Targets.SettingsHoldPage, Targets.SettingsHoldStepPrefix,
-                Targets.SettingsMethodTogglePrefix);
+            AssertRegistered(actions, Targets.TutorialOpen, Targets.TutorialStep, Targets.TutorialFinish,
+                Targets.SettingsOpen, Targets.SettingsMethodsPage, Targets.SettingsHoldPage,
+                Targets.SettingsHoldStepPrefix, Targets.SettingsMethodTogglePrefix); // T111f4f: действия Tutorial.Step и Tutorial.Finish вместо цели Tutorial.Skip
         }
 
         [Fact]

@@ -62,8 +62,8 @@ namespace DanceLab.Core.Tests
 
         /// <summary>Мосты по брифам T111f2b1 и T111f2c1: имя действия начинается с Legacy,
         /// цель — то же состояние. Confirm/Cancel экранов-вопросов — прежние ветки «да»/«нет»
-        /// (Login, SceneCheck, SceneParams; строки настройки сцены сняты T111f4d, часть a);
-        /// покачивание Tutorial. Условные выходы шапки (T111f2c1): Cancel и Back списков
+        /// (Login, SceneCheck, SceneParams; строки настройки сцены сняты T111f4d, часть a,
+        /// покачивание Tutorial — T111f4f). Условные выходы шапки (T111f2c1): Cancel и Back списков
         /// профилей — закрытие туда, откуда открыт (ProfileReturnScreen); Cancel и Back
         /// редактора профиля — путь решают editBack и editBackCloses. Мосты LegacyCameraRowBack
         /// сняты T111f4c: Back и Cancel «Ракурса» объявлены на шагах без Legacy. Мост корня
@@ -72,7 +72,6 @@ namespace DanceLab.Core.Tests
         {
             (FlowState.PreGame(PreGameScreen.Login), CommandKind.Confirm, "LegacyHeadYes"),
             (FlowState.PreGame(PreGameScreen.Login), CommandKind.Cancel, "LegacyHeadNo"),
-            (FlowState.PreGame(PreGameScreen.Tutorial), CommandKind.Cancel, "LegacyTutorialShake"),
             (FlowState.PreGame(PreGameScreen.SceneCheck), CommandKind.Confirm, "LegacyHeadYes"),
             (FlowState.PreGame(PreGameScreen.SceneCheck), CommandKind.Cancel, "LegacyHeadNo"),
             (FlowState.PreGame(PreGameScreen.SceneParams), CommandKind.Confirm, "LegacyHeadYes"),

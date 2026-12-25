@@ -27,21 +27,39 @@ namespace DanceLab.Core.Flow
                 rows.Add(screen, row);
             }
 
-            // Главное меню: «Обучение» — после действия экран обучения (один безусловный
-            // Show(PreGameScreen.Tutorial): TutorialFeature.OpenTutorial -> StartTutorialStep,
-            // TutorialFeature.cs:215; ранний выход OpenTutorial — инвариант режима и ступени,
-            // у видимой кнопки они всегда выполнены); «Настройки» — подписка прямо зовёт
+            // Главное меню: «Обучение» — после действия состояние шага Tutorial.Point
+            // (T111f4f: OpenTutorial -> StartTutorialStep(Point), TutorialFeature.cs:191;
+            // ранний выход OpenTutorial — инвариант режима и ступени, у видимой кнопки они
+            // всегда выполнены); «Настройки» — подписка прямо зовёт
             // Show(PreGameScreen.Settings) (MainWindow.Flow.Misc.cs:21).
             AddRow(S(PreGameScreen.Menu),
-                PressCell(Targets.TutorialOpen, S(PreGameScreen.Tutorial), Targets.TutorialOpen),
+                PressCell(Targets.TutorialOpen, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.TutorialOpen),
                 PressCell(Targets.SettingsOpen, S(PreGameScreen.Settings), Targets.SettingsOpen));
 
-            // Экран обучения: «Пропустить» — мост пути (тот же экран): в FinishTutorial после
-            // безусловного Show(PreGameScreen.Menu) (TutorialFeature.cs:423) тот же метод
-            // зовёт OpenSceneCheckAfterLogin, и тот при сессии и экране Menu открывает
-            // SceneCheck (SceneCheckFeature.cs:362-378): переход не один, путь решает действие.
-            AddRow(S(PreGameScreen.Tutorial),
-                BridgeCell(Targets.TutorialSkip, PreGameScreen.Tutorial, Targets.TutorialSkip));
+            // Экран обучения (T111f4f, specs/player/trial-pregame-states.md, таблица
+            // «Обучение»): строки шагов. «Пропустить» на каждом из семи шагов ведёт целью
+            // «Вход» (псевдоцель «Вход», спека строка 72): варианты в порядке таблицы —
+            // обучение назначено (открывается заново с шага наведения), сцена без экрана
+            // (предложение настройки), сцена с экраном (проверка точками), без условия главное
+            // меню; путь после FinishTutorial решает прежний код (TutorialFeature.cs:403-425).
+            // Покачивание («нет») ведёт в шаг Stop только на шаге Shake, действием
+            // Tutorial.Step. Клетка Back (Menu, HeaderBack) остаётся в строке экрана
+            // (PlayerFlow.Screens.cs) и действует на всех шагах: её копирует в шаги
+            // сборщик (ExpandStepRows).
+            var tutorialSkip = StepCell(CommandKind.Press, Targets.TutorialSkip,
+                (PreGameGuards.TutorialDue, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.TutorialFinish),
+                (PreGameGuards.SceneCheckNoScreen, PreGameSteps.State(PreGameScreen.SceneCheck, "NoScreen"), Targets.TutorialFinish),
+                (PreGameGuards.SceneCheckWanted, PreGameSteps.State(PreGameScreen.SceneCheck, "Point1"), Targets.TutorialFinish),
+                (null, S(PreGameScreen.Menu), Targets.TutorialFinish));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), tutorialSkip);
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Nod"), tutorialSkip);
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "SideArm"), tutorialSkip);
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Foot"), tutorialSkip);
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Hold"), tutorialSkip);
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Shake"), tutorialSkip,
+                StepCell(CommandKind.Cancel, null,
+                    (null, PreGameSteps.State(PreGameScreen.Tutorial, "Stop"), Targets.TutorialStep)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Stop"), tutorialSkip);
 
             // Экран настроек (T111f4c, specs/player/trial-pregame-states.md, «Настройки, ряд
             // ракурса»): кнопки страниц и кнопки страниц ведут именованными шагами (строки

@@ -35,9 +35,9 @@ namespace DanceLab.Core.Tests
 
         /// <summary>(1) На настоящей таблице каждый шаг каждого экрана: все ключи строки
         /// экрана есть в строке шага; у экранов без строк шагов семейств строка шага —
-        /// точная копия (те же число и действия клеток); у Settings, Camera и SceneSetup
-        /// семейства объявили строки шагов (T111f4c, T111f4d): клетки экрана заменены или
-        /// дополнены клетками шагов, их сверяют тесты семейств.</summary>
+        /// точная копия (те же число и действия клеток); у Settings, Camera, SceneSetup
+        /// и Tutorial семейства объявили строки шагов (T111f4c, T111f4d, T111f4f): клетки
+        /// экрана заменены или дополнены клетками шагов, их сверяют тесты семейств.</summary>
         [Fact]
         public void RealTable_EveryStepRow_ContainsScreenRowKeys()
         {
@@ -47,7 +47,8 @@ namespace DanceLab.Core.Tests
                 var screenRow = PlayerFlow.Table[screen];
                 var familySteps = pair.Key == PreGameScreen.Settings
                     || pair.Key == PreGameScreen.Camera
-                    || pair.Key == PreGameScreen.SceneSetup; // T111f4c, T111f4d: строки шагов объявлены семействами
+                    || pair.Key == PreGameScreen.SceneSetup // T111f4c, T111f4d: строки шагов объявлены семействами
+                    || pair.Key == PreGameScreen.Tutorial; // T111f4f: строки шагов объявлены семейством Misc
                 foreach (var step in pair.Value)
                 {
                     var stepRow = PlayerFlow.Table[PreGameSteps.State(pair.Key, step)];

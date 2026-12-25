@@ -19,6 +19,14 @@ namespace DanceLab.Core.Flow
         /// <summary>Кнопка «Пропустить» экрана обучения (MainWindow.cs:1731 по факту).</summary>
         public const string TutorialSkip = "Tutorial.Skip";
 
+        /// <summary>Действие строки шага обучения (T111f4f): переход к шагу-цели строки;
+        /// имя действия, не цель команды — команды строки шага: Cancel и Tutorial.Skip.</summary>
+        public const string TutorialStep = "Tutorial.Step";
+
+        /// <summary>Действие строк «Пропустить» экрана обучения (T111f4f): завершение
+        /// обучения; цель варианта строки решает прежний код.</summary>
+        public const string TutorialFinish = "Tutorial.Finish";
+
         /// <summary>Кнопка «Настройки» главного меню (PreGameChrome.Menu.cs:50).</summary>
         public const string SettingsOpen = "Settings.Open";
 

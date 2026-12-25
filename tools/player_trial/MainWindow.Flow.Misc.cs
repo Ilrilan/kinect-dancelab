@@ -13,6 +13,7 @@
 // она объявляет команду Tutorial.Skip; действие то же (FinishTutorial).
 using System;
 using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
 
 namespace PlayerTrial
 {
@@ -27,6 +28,10 @@ namespace PlayerTrial
         void ShowSettingsHoldPage();
         void ApplyHoldStep(int steps);
         void ToggleSettingsMethod(string methodState);
+        bool TutorialDue();
+        bool SceneCheckNoScreen();
+        bool SceneCheckWanted();
+        void StartTutorialStep(string step);
     }
 
     internal sealed partial class MainWindow : IMiscFlowNode
@@ -38,6 +43,9 @@ namespace PlayerTrial
             // подписка TutorialSkipRequested снята (T111f5d2e): единственный подъём был на
             // кнопке «Пропустить», она подаёт команду Tutorial.Skip (реестр ниже)
             preGame.TutorialSpeakerToggled += ToggleTutorialSpeaker; // кнопка звука (S81, T78)
+            // читатель шага экрана обучения (T111f4f): линза берёт шаг из фичи — семь значений
+            // TutorialStep по имени равны семи шагам экрана (PreGameSteps.TutorialSteps)
+            stepReaders.Register(PreGameScreen.Tutorial, () => tutorialStep.ToString());
         }
 
         private void SubscribeMiscSettingsFlow()
@@ -89,9 +97,14 @@ namespace PlayerTrial
             throw new ArgumentException("неизвестный способ или значение: " + methodState, nameof(methodState));
         }
 
-        /// <summary>Условия строк семейства Misc до игры (T111f4c-j) регистрируются здесь.</summary>
+        /// <summary>Условия строк шагов семейства Misc до игры (T111f4f) регистрируются здесь:
+        /// условия цели «Вход» общие для нескольких семейств, имена — PreGameGuards.Misc.cs;
+        /// регистрирует их только это семейство, один раз.</summary>
         internal static void RegisterMiscFlowGuards(FlowGuards guards, IMiscFlowNode node)
         {
+            guards.Register(PreGameGuards.TutorialDue, step => node.TutorialDue());
+            guards.Register(PreGameGuards.SceneCheckNoScreen, step => node.SceneCheckNoScreen());
+            guards.Register(PreGameGuards.SceneCheckWanted, step => node.SceneCheckWanted());
         }
 
         /// <summary>Регистрации действий строк Press целей до игры семейства Misc
@@ -100,7 +113,9 @@ namespace PlayerTrial
         internal static void RegisterMiscFlowActions(FlowActions actions, IMiscFlowNode node)
         {
             actions.Register(Targets.TutorialOpen, step => node.OpenTutorialFromHeader());
-            actions.Register(Targets.TutorialSkip, step => node.FinishTutorial()); // мост: Show(Menu), путь решает действие (TutorialFeature.cs:423)
+            // T111f4f: «Пропустить» и покачивание шага Shake ведут строками шагов обучения
+            actions.Register(Targets.TutorialStep, step => node.StartTutorialStep(step.To.Step)); // Shake -> Stop: тот же переход, что NextTutorialStep с шага Shake
+            actions.Register(Targets.TutorialFinish, step => node.FinishTutorial()); // «Пропустить»: Show(Menu), путь решает действие (TutorialFeature.cs:423)
             actions.Register(Targets.SettingsOpen, step => node.ShowSettingsScreen());
             actions.Register(Targets.SettingsMethodsPage, step => node.ShowSettingsMethodsPage());
             actions.Register(Targets.SettingsHoldPage, step => node.ShowSettingsHoldPage());
@@ -112,6 +127,10 @@ namespace PlayerTrial
         void IMiscFlowNode.OpenTutorialFromHeader() => OpenTutorialFromHeader();
         void IMiscFlowNode.ShowSettingsScreen() => ShowSettingsScreen();
         void IMiscFlowNode.FinishTutorial() => FinishTutorial();
+        bool IMiscFlowNode.TutorialDue() => TutorialDue();
+        bool IMiscFlowNode.SceneCheckNoScreen() => session != null && preGame.CurrentScreen == PreGameScreen.Menu && scene.Screen == null;
+        bool IMiscFlowNode.SceneCheckWanted() => session != null && preGame.CurrentScreen == PreGameScreen.Menu && scene.Screen != null;
+        void IMiscFlowNode.StartTutorialStep(string step) => tutorial.StartTutorialStep((TutorialStep)Enum.Parse(typeof(TutorialStep), step));
         void IMiscFlowNode.ShowSettingsMethodsPage() => preGame.ShowMethodsPage(); // страница способов внутри экрана, без Show (T111f5d2h)
         void IMiscFlowNode.ShowSettingsHoldPage() => preGame.ShowHoldPage(); // страница удержания внутри экрана, без Show (T111f5d2h)
         void IMiscFlowNode.ApplyHoldStep(int steps) => ApplyHoldStep(steps);

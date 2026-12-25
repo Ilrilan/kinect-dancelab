@@ -29,13 +29,13 @@ namespace DanceLab.Core.Tests
             return Assert.Single(row[new FlowKey(CommandKind.Press, target)]);
         }
 
-        /// <summary>(1) Кнопки главного меню: «Обучение» ведёт на экран обучения, «Настройки»
-        /// на экран настроек; имя действия равно ключу цели.</summary>
+        /// <summary>(1) Кнопки главного меню: «Обучение» ведёт в шаг наведения экрана
+        /// обучения (T111f4f), «Настройки» на экран настроек; имя действия равно ключу цели.</summary>
         [Fact]
         public void MenuButtons_OpenTutorialAndSettings()
         {
             var tutorial = SingleEdge(Screen(PreGameScreen.Menu), Targets.TutorialOpen);
-            Assert.Equal(Screen(PreGameScreen.Tutorial), tutorial.To);
+            Assert.Equal(PreGameSteps.State(PreGameScreen.Tutorial, "Point"), tutorial.To);
             Assert.Equal(Targets.TutorialOpen, tutorial.Action);
 
             var settings = SingleEdge(Screen(PreGameScreen.Menu), Targets.SettingsOpen);
@@ -43,14 +43,18 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Targets.SettingsOpen, settings.Action);
         }
 
-        /// <summary>(2) «Пропустить» экрана обучения — мост: тот же экран, путь решает
-        /// действие (за Show(Menu) следует условная быстрая проверка сцены).</summary>
+        /// <summary>(2) Клетка «Пропустить» ушла со строки экрана обучения на строки шагов
+        /// (T111f4f; путь решает действие, за Show(Menu) следует условная быстрая проверка
+        /// сцены): на строке экрана клетки Press Tutorial.Skip нет.</summary>
         [Fact]
-        public void TutorialSkip_IsBridgeOnTutorialScreen()
+        public void TutorialSkip_MovedToStepRows()
         {
-            var edge = SingleEdge(Screen(PreGameScreen.Tutorial), Targets.TutorialSkip);
-            Assert.Equal(Screen(PreGameScreen.Tutorial), edge.To);
-            Assert.Equal(Targets.TutorialSkip, edge.Action);
+            Assert.True(
+                PlayerFlow.Table.TryGetValue(Screen(PreGameScreen.Tutorial), out var row),
+                "На экране нет строки таблицы: " + Screen(PreGameScreen.Tutorial).Name);
+            Assert.False(
+                row.ContainsKey(new FlowKey(CommandKind.Press, Targets.TutorialSkip)),
+                "Клетка на экране: " + Targets.TutorialSkip);
         }
 
         /// <summary>(3) Экран настроек: клеток страниц Press на строке экрана больше нет —
