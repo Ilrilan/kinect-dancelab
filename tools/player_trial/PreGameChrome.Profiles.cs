@@ -1,6 +1,10 @@
 // PreGameChrome.Profiles.cs — профили: список, карточки, редактор, цвета, удаление, история, следующие, замеры.
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Profiles» в partial-класс, без изменения кода.
+// Экраны «Кто играет», «История», «Что потренировать» и «Мерки» вынесены в типы ProfilesListScreen,
+// HistoryScreen, NextUpScreen, MeasuresScreen (T111f8sl25, правило размеров файлов): элементы и
+// состояние рамки передаются параметрами конструктора и методов, публичная и внутренняя
+// поверхность класса прежние.
 
 using System;
 using System.Collections.Generic;
@@ -168,10 +172,10 @@ namespace PlayerTrial
             }
         }
         /// <summary>Число страниц «Кто играет» (S147, T110y2): карточки игроков и «Новый
-        /// профиль» последней — страницами по пять.</summary>
+        /// профиль» последняя — страницами по пять. Тело в ProfilesListScreen (T111f8sl25).</summary>
         private int CountProfilesPages()
         {
-            return (profileState.Profiles.Count + 1 + ProfilesPerPage - 1) / ProfilesPerPage;
+            return ProfilesList.CountPages(profileState, ProfilesPerPage);
         }
         /// <summary>Открывает экран «Изменить» для профиля id; null — режим создания нового профиля
         /// (S67, T71). back — куда ведёт «‹ Назад» и «Отмена» (S147, T109ld): «Профиль» у правки,
@@ -244,84 +248,16 @@ namespace PlayerTrial
         /// <summary>Экран «Кто играет» (S147, T109ld; рамка редакции 3, T110y2): полоса
         /// страницами по пять — карточки игроков (имя и цвет, текущий отмечен) и последней
         /// кнопкой «Новый профиль»; кнопок страниц нет — листание у края (S149); выбор карточки
-        /// открывает «Профиль».</summary>
+        /// открывает «Профиль». Тело в ProfilesListScreen (T111f8sl25).</summary>
         private void RebuildProfiles()
         {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            profileCardNames.Clear();
-            profileCardButtons.Clear();
-            markedProfileCard = null;
-            var all = profileState.Profiles;
-            var totalItems = all.Count + 1; // карточки игроков и «Новый профиль» последней (S147)
-            var pageCount = (totalItems + ProfilesPerPage - 1) / ProfilesPerPage;
-            if (profilesPage >= pageCount)
-            {
-                profilesPage = Math.Max(0, pageCount - 1);
-            }
-
-            var start = profilesPage * ProfilesPerPage;
-            var end = Math.Min(totalItems, start + ProfilesPerPage);
-            var items = new List<BandItem>();
-            for (var i = start; i < Math.Min(end, all.Count); i++)
-            {
-                var profile = all[i];
-                var selected = profile.Id == profileState.CurrentId;
-                items.Add(PlayerCardItem(profile, selected));
-                profileCardNames.Add(profile.Name);
-                if (selected)
-                {
-                    markedProfileCard = profile.Name;
-                }
-            }
-
-            if (end == totalItems)
-            {
-                items.Add(new BandItem("Новый профиль", CommandKind.Press, Targets.ProfileNew));
-            }
-
-            SetBand(pageCount > 1, items.ToArray());
-            // индикатор (S149): «›» — есть следующая страница, «‹» — есть предыдущая;
-            // прогресс колец ведёт окно листанием у края
-            SetPageIndicator(profilesPage < pageCount - 1, profilesPage > 0, 0.0, 0.0);
-            for (var i = 0; i < bandTitles.Count && i < bandButtons.Count; i++)
-            {
-                foreach (var name in profileCardNames)
-                {
-                    if (name == bandTitles[i])
-                    {
-                        profileCardButtons[name] = bandButtons[i];
-                        break;
-                    }
-                }
-            }
-
-            SetStatusLine("Игроков " + all.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + (profileState.Current != null ? " · текущий: " + profileState.Current.Name : string.Empty));
+            profilesPage = ProfilesList.Rebuild(profileState, profilesPage, ProfilesPerPage);
         }
-        /// <summary>Листание страницы «Кто играет» (S147, T109ld): шаг −1 или +1, за границей — ничего.</summary>
+        /// <summary>Листание страницы «Кто играет» (S147, T109ld): шаг −1 или +1, за границей — ничего.
+        /// Тело в ProfilesListScreen (T111f8sl25).</summary>
         public void TurnProfilesPage(int step)
         {
-            var totalItems = profileState.Profiles.Count + 1;
-            var pageCount = (totalItems + ProfilesPerPage - 1) / ProfilesPerPage;
-            var page = profilesPage + step;
-            if (page < 0 || page >= pageCount)
-            {
-                return;
-            }
-
-            profilesPage = page;
-            RebuildProfiles();
-        }
-        /// <summary>Карточка игрока в полосе «Кто играет» (S147, T109ld; T110y2): BandItem с
-        /// содержимым карточки; команду Profile.Card ведёт таблица переходов, своего
-        /// обработчика нет; текущий игрок отмечен.</summary>
-        private BandItem PlayerCardItem(UserProfile profile, bool isCurrent)
-        {
-            return new BandItem(profile.Name, CommandKind.Press, Targets.ProfileCard(profile.Id),
-                PlayerCardFactory.PlayerCardContent(profile, isCurrent), isCurrent);
+            profilesPage = ProfilesList.Turn(profileState, profilesPage, step, ProfilesPerPage);
         }
         /// <summary>Экран «Профиль» (S147, T109ld; рамка редакции 3, T110y2): полоса из шести
         /// «Танцевать», «Изменить», «Удалить», «История», «Что потренировать», «Мерки»; сводка
@@ -401,113 +337,38 @@ namespace PlayerTrial
         /// <summary>Экран «История» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
         /// в поле содержания ряд карточек попыток страницами по пять по StripMath.Row(5, W, H,
         /// paged), листание у края (S149) с индикатором на высоте ряда; новые попытки сверху;
-        /// строка-карточка — цель жеста и клик мышью, открывает карточку записи попытки.</summary>
+        /// строка-карточка — цель жеста и клик мышью, открывает карточку записи попытки.
+        /// Тело в HistoryScreen (T111f8sl25).</summary>
         private void RebuildHistory()
         {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            SetBand(false); // полосы нет: поле содержания растянуто (T110y3a)
-            historyRowTexts.Clear();
-            historyRowButtons.Clear();
-            var rows = new List<TrialAttempt>(history);
-            rows.Sort((left, right) => right.T.CompareTo(left.T)); // новые сверху (S5, T103d2b)
-            var pageCount = (rows.Count + ListRowsPerPage - 1) / ListRowsPerPage;
-            if (historyPage >= pageCount)
-            {
-                historyPage = Math.Max(0, pageCount - 1);
-            }
-
-            var start = historyPage * ListRowsPerPage;
-            var end = Math.Min(rows.Count, start + ListRowsPerPage);
-            var cards = new List<FrameworkElement>();
-            for (var i = start; i < end; i++)
-            {
-                var attempt = rows[i];
-                var text = HistoryTexts.HistoryRowText(attempt);
-                var card = MakeRowCard(text, "Открыть карточку записи попытки", Targets.RecordOpen(attempt.Seq)); // команда вместо события (T111f5d2f)
-                cards.Add(card);
-                historyRowTexts.Add(text);
-                historyRowButtons.Add(card);
-            }
-
-            PlaceCardsRow(cards, paged: pageCount > 1);
-            SetPageIndicator(historyPage < pageCount - 1, historyPage > 0, 0.0, 0.0);
-            SetStatusLine("Попыток " + history.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + (pageCount > 1 ? " · страница " + (historyPage + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " из " + pageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty));
+            historyPage = HistoryList.Rebuild(history, historyPage, ListRowsPerPage);
         }
-        /// <summary>Листание страницы «Истории» (S147, T109ld): шаг −1 или +1, за границей — ничего.</summary>
+        /// <summary>Листание страницы «Истории» (S147, T109ld): шаг −1 или +1, за границей — ничего.
+        /// Тело в HistoryScreen (T111f8sl25).</summary>
         private void TurnHistoryPage(int step)
         {
-            var page = historyPage + step;
-            if (page < 0 || page >= (history.Count + ListRowsPerPage - 1) / ListRowsPerPage)
-            {
-                return;
-            }
-
-            historyPage = page;
-            RebuildHistory();
+            historyPage = HistoryList.Turn(history, historyPage, step, ListRowsPerPage);
         }
         /// <summary>Экран «Что потренировать» (S147, T109ld; рамка редакции 3, T110y3a):
         /// полосы нет, в поле содержания ряд карточек вариантов страницами по пять по
         /// StripMath.Row(5, W, H, paged), листание у края (S149) с индикатором на высоте
         /// ряда; строка-карточка — цель жеста и клик мышью, открывает карточку записи
         /// варианта. Вариантов нет — целей нет, совет модели или «Пока нечего посоветовать»
-        /// читает строка состояния.</summary>
+        /// читает строка состояния. Тело в NextUpScreen (T111f8sl25).</summary>
         private void RebuildNextUp()
         {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            SetBand(false); // полосы нет: поле содержания растянуто (T110y3a)
-            nextUpRowButtons.Clear();
-            recommendRowTexts.Clear();
-            var pageCount = (recommendations.Count + ListRowsPerPage - 1) / ListRowsPerPage;
-            if (nextUpPage >= pageCount)
-            {
-                nextUpPage = Math.Max(0, pageCount - 1);
-            }
-
-            var start = nextUpPage * ListRowsPerPage;
-            var end = Math.Min(recommendations.Count, start + ListRowsPerPage);
-            var cards = new List<FrameworkElement>();
-            for (var i = start; i < end; i++)
-            {
-                var pick = recommendations[i];
-                var rowText = HistoryTexts.RecommendRowText(pick, FindDanceRef(pick.Seq));
-                var card = MakeRowCard(rowText, "Открыть карточку записи танца", Targets.RecommendOpen(pick.Seq));
-                cards.Add(card);
-                recommendRowTexts.Add(rowText);
-                nextUpRowButtons.Add(card);
-            }
-
-            PlaceCardsRow(cards, paged: pageCount > 1);
-            SetPageIndicator(nextUpPage < pageCount - 1, nextUpPage > 0, 0.0, 0.0);
-            if (recommendations.Count > 0)
-            {
-                RecommendSectionShown?.Invoke(); // окно ведёт модель: запуск и ответ на советы (раздел 5, T103d2b)
-            }
-
-            UpdateNextUpStatusLine();
+            nextUpPage = NextUpList.Rebuild(recommendations, recommendCatalog, nextUpPage, ListRowsPerPage);
         }
-        /// <summary>Листание страницы «Что потренировать» (S147, T109ld): шаг −1 или +1, за границей — ничего.</summary>
+        /// <summary>Листание страницы «Что потренировать» (S147, T109ld): шаг −1 или +1, за границей — ничего.
+        /// Тело в NextUpScreen (T111f8sl25).</summary>
         private void TurnNextUpPage(int step)
         {
-            var page = nextUpPage + step;
-            if (page < 0 || page >= (recommendations.Count + ListRowsPerPage - 1) / ListRowsPerPage)
-            {
-                return;
-            }
-
-            nextUpPage = page;
-            RebuildNextUp();
+            nextUpPage = NextUpList.Turn(recommendations, recommendCatalog, nextUpPage, step, ListRowsPerPage);
         }
         /// <summary>Строка состояния «Что потренировать» (trial-history, разделы 5-6, T103d2b):
         /// совет модели или шаблонная фраза, под ним строка-примечание; вариантов нет —
-        /// «Пока нечего посоветовать: станцуйте любой танец».</summary>
+        /// «Пока нечего посоветовать: станцуйте любой танец». Проверка экрана здесь, текст
+        /// строки строит NextUpScreen (T111f8sl25).</summary>
         private void UpdateNextUpStatusLine()
         {
             if (CurrentScreen != PreGameScreen.NextUp)
@@ -515,13 +376,7 @@ namespace PlayerTrial
                 return;
             }
 
-            if (recommendations.Count == 0)
-            {
-                SetStatusLine("Пока нечего посоветовать: станцуйте любой танец");
-                return;
-            }
-
-            SetStatusLine(adviceMain + (string.IsNullOrEmpty(adviceNote) ? string.Empty : " · " + adviceNote));
+            NextUpList.UpdateStatusLine(recommendations, adviceMain, adviceNote);
         }
         /// <summary>Строка-карточка списка (S147, T109ld; T110y3a): текст меньшим шрифтом
         /// с переносом. Геометрию слота ряда ставит PlaceCardsRow.</summary>
@@ -550,53 +405,10 @@ namespace PlayerTrial
         }
         /// <summary>Экран «Мерки» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
         /// таблица мерок выбранного игрока в поле содержания, целей нет, кроме шапки;
-        /// мерок нет — как они измеряются.</summary>
+        /// мерок нет — как они измеряются. Тело в MeasuresScreen (T111f8sl25).</summary>
         private void RebuildMeasures()
         {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            cardsRowElements.Clear();
-            SetBand(false); // полосы нет: поле содержания растянуто (T110y3a)
-            // таблица стоит в поле содержания: экран мерок переносят из корня прежней рамки
-            // (правило перевоза: отвязать от прежнего хозяина перед добавлением)
-            TargetButtons.DetachFromParent(measuresScreen);
-            contentPanel.Children.Add(measuresScreen);
-            measuresScreen.Children.Clear();
-            var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);
-            if (selected == null)
-            {
-                measuresScreen.Children.Add(MeasureRows.CenteredText("Выберите профиль или создайте новый", GameStyle.DimColor));
-                return;
-            }
-
-            var table = new StackPanel
-            {
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Width = 420,
-            };
-            if (selected.Reference.IsValid)
-            {
-                var reference = selected.Reference;
-                MeasureRows.AddMeasureRow(table, "Рост", ProfileTexts.Cm(reference.HeightM));
-                MeasureRows.AddMeasureRow(table, "Плечи", ProfileTexts.Cm(reference.ShoulderM));
-                MeasureRows.AddMeasureRow(table, "Таз", ProfileTexts.Cm(reference.HipM));
-                MeasureRows.AddMeasureRow(table, "Руки", ProfileTexts.Cm(reference.ArmM));
-                MeasureRows.AddMeasureRow(table, "Ноги", ProfileTexts.Cm(reference.LegM));
-                MeasureRows.AddMeasureRow(table, "Торс", ProfileTexts.Cm(reference.TorsoM));
-            }
-            else
-            {
-                var empty = MeasureRows.CenteredText(
-                    "Мерки измеряются при входе: встаньте перед сенсором и повторите три движения за призраком",
-                    GameStyle.DimColor);
-                empty.HorizontalAlignment = HorizontalAlignment.Center;
-                table.Children.Add(empty);
-            }
-
-            measuresScreen.Children.Add(table);
+            MeasuresTable.Rebuild(selectedProfileId);
         }
         /// <summary>Экран «Изменить» (S147, T109ld; рамка редакции 3, T110y2): поле имени
         /// (мышь и клавиатура, S100) в поле содержания, полоса из четырёх «Цвет ›»,
@@ -825,19 +637,6 @@ namespace PlayerTrial
         {
             return HistoryTexts.DanceRefTitle(dance); // текст собирает HistoryTexts (T111f8sl21)
         }
-        /// <summary>Танец каталога рекомендаций с заданным seq; нет — null.</summary>
-        private DanceRef? FindDanceRef(string seq)
-        {
-            foreach (var dance in recommendCatalog)
-            {
-                if (dance.Seq == seq)
-                {
-                    return dance;
-                }
-            }
-
-            return null;
-        }
         /// <summary>«Сохранить» экрана «Изменить» (S67, T71; S147, T109ld): наружу уходят имя с
         /// обрезанными краями и выбранный цвет. У правки окно возвращает на «Профиль»; новый
         /// профиль окно ведёт само — после входа главное меню или обучение, карточка места
@@ -876,6 +675,71 @@ namespace PlayerTrial
         {
             return PlayerCardFactory.ColorBrush(colorHex); // тело в PlayerCardFactory (T111f8sl21)
         }
+
+        // --- T111f8sl25: экраны профилей вынесены в типы ProfilesListScreen, HistoryScreen,
+        // NextUpScreen, MeasuresScreen (правило размеров файлов); элементы и состояние рамки
+        // остаются здесь и передаются параметрами конструктора; типы строятся лениво, потому
+        // что члены класса доступны только после конструктора ---
+        private ProfilesListScreen? profilesListScreen;
+        private HistoryScreen? historyScreen;
+        private NextUpScreen? nextUpScreen;
+        private MeasuresScreen? measuresScreenBuilder;
+
+        /// <summary>Экран «Кто играет» (T111f8sl25): строится лениво.</summary>
+        private ProfilesListScreen ProfilesList => profilesListScreen ??= new ProfilesListScreen(
+            contentPanel,
+            contentRowElements,
+            contentRowButtons,
+            value => contentRowLabel = value,
+            SetBand,
+            SetPageIndicator,
+            SetStatusLine,
+            () => bandTitles,
+            () => bandButtons,
+            profileCardNames,
+            profileCardButtons,
+            value => markedProfileCard = value);
+
+        /// <summary>Экран «История» (T111f8sl25): строится лениво.</summary>
+        private HistoryScreen HistoryList => historyScreen ??= new HistoryScreen(
+            contentPanel,
+            contentRowElements,
+            contentRowButtons,
+            value => contentRowLabel = value,
+            SetBand,
+            PlaceCardsRow,
+            SetPageIndicator,
+            SetStatusLine,
+            MakeRowCard,
+            historyRowTexts,
+            historyRowButtons);
+
+        /// <summary>Экран «Что потренировать» (T111f8sl25): строится лениво.</summary>
+        private NextUpScreen NextUpList => nextUpScreen ??= new NextUpScreen(
+            contentPanel,
+            contentRowElements,
+            contentRowButtons,
+            value => contentRowLabel = value,
+            SetBand,
+            PlaceCardsRow,
+            SetPageIndicator,
+            SetStatusLine,
+            MakeRowCard,
+            nextUpRowButtons,
+            recommendRowTexts,
+            () => RecommendSectionShown?.Invoke(),
+            UpdateNextUpStatusLine);
+
+        /// <summary>Экран «Мерки» (T111f8sl25): строится лениво.</summary>
+        private MeasuresScreen MeasuresTable => measuresScreenBuilder ??= new MeasuresScreen(
+            contentPanel,
+            contentRowElements,
+            contentRowButtons,
+            value => contentRowLabel = value,
+            SetBand,
+            cardsRowElements,
+            measuresScreen,
+            ProfileById);
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
         /// <summary>Кнопки полосы в порядке SetBand (T110y1) (подвид `BandFrame`, T111f8l).</summary>
