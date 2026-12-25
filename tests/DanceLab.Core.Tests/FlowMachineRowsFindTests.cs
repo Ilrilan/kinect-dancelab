@@ -166,74 +166,30 @@ namespace DanceLab.Core.Tests
             return new FlowStep(from, command, edge.To, edge.Action, edge.Guard);
         }
 
-        /// <summary>(7, B2+B1+B5+B4+B7c) Инварианты этапа B по настоящей таблице: 797
-        /// строка-вариант: 841 минус 8 (настройки: четыре клетки страниц ушли со строки
-        /// экрана на два шага), минус 2 (ряд ракурса: сняты две строки-моста Cancel и Back,
-        /// на шагах объявлены свои), T111f4c, минус 59 (настройка сцены, T111f4d, часть a),
-        /// плюс 3 (строки часов Elapsed, T111f4d, часть b1), плюс 13 (шаги обучения,
-        /// T111f4f), плюс 4 (старт попытки строками с условиями, T111f4h) и плюс 5 (исходы
-        /// решателя SceneSolved, T111f4d, часть b2); 69 ключей с несколькими вариантами,
-        /// всякое непустое Guard равно одному из двенадцати имён
-        /// PlayGuards или имени условия до игры: AccuracyLowNodAllowed,
-        /// SceneSetupPauseOver и пять условий SceneSolved (T111f4d), PreviewOfferWanted
-        /// (T111f4h) и условия шагов обучения TutorialDue, SceneCheckNoScreen,
-        /// SceneCheckWanted (T111f4f).</summary>
+        /// <summary>(7) Инварианты правил по настоящей таблице: всякая клетка непуста;
+        /// всякое непустое условие — имя из открытых констант классов условий (GuardNames.All():
+        /// отражение по PlayGuards и PreGameGuards, рукописного набора нет). Итоги по числу
+        /// вариантов и ключей с несколькими вариантами несёт файл-снимок
+        /// PlayerFlowTableSnapshot (сверка по группам и сумме: PlayerFlowTableSnapshotTests).</summary>
         [Fact]
         public void StageB_RealTable_VariantAndGuardCounts()
         {
-            var guardNames = new HashSet<string>
-            {
-                PlayGuards.GateWanted,
-                PlayGuards.CountdownRunning,
-                PlayGuards.CountdownNotLastTick,
-                PlayGuards.CarrierOpen,
-                PlayGuards.CarrierClosed,
-                PlayGuards.CarrierAtEnd,
-                PlayGuards.MusicEnded,
-                PlayGuards.CarrierMoving,
-                PlayGuards.Rollback,
-                PlayGuards.GameUi,
-                PlayGuards.CameraScreensOnPlay,
-                PlayGuards.AngleAvailable,
-                PreGameGuards.AccuracyLowNodAllowed,
-                PreGameGuards.TutorialDue,
-                PreGameGuards.SceneCheckNoScreen,
-                PreGameGuards.SceneCheckWanted,
-                PreGameGuards.SceneSetupPauseOver,
-                PreGameGuards.SceneSolvedRetry,
-                PreGameGuards.SceneSolvedPlace,
-                PreGameGuards.SceneSolvedSaved,
-                PreGameGuards.SceneSolvedSecondRound,
-                PreGameGuards.SceneSolvedAccuracyLow,
-                PreGameGuards.PreviewOfferWanted,
-            };
+            var guardNames = GuardNames.All();
 
-            var variants = 0;
-            var multiVariantKeys = 0;
             foreach (var row in PlayerFlow.Table.Values)
             {
                 foreach (var edges in row.Values)
                 {
                     Assert.NotEmpty(edges);
-                    if (edges.Count > 1)
-                    {
-                        multiVariantKeys++;
-                    }
-
                     foreach (var edge in edges)
                     {
                         if (edge.Guard != null)
                         {
                             Assert.Contains(edge.Guard, guardNames);
                         }
-
-                        variants++;
                     }
                 }
             }
-
-            Assert.Equal(797, variants); // 841 − 8 (настройки, T111f4c) − 2 (ряд ракурса, T111f4c) − 59 (настройка сцены, T111f4d, часть a) + 3 (строки часов Elapsed, T111f4d, часть b1) + 13 (T111f4f: шаги обучения) + 4 (T111f4h: старт попытки строками) + 5 (T111f4d, часть b2: исходы SceneSolved); история: 288 → +89 Press (T111f5d2a2) → +8 zA (T111f5d2a5, T111f5d2z1) → +5 ze (T111f5d2ze) → 841 (T111f4a: +451 копия в шагах) → 772 (T111f4d, часть a) → 775 (T111f4d, часть b1) → 788 (T111f4f, объединение) → 792 (T111f4h) → 797 (T111f4d, часть b2)
-            Assert.Equal(69, multiVariantKeys); // на шагах копии тех же списков вариантов и строки шагов по ключу; T111f4f: клетка Tutorial.Skip на семи шагах обучения стала четырёхвариантной; строки часов Elapsed одновариантны; T111f4h: три клетки старта попытки стали многовариантными; T111f4d, часть b2: клетка SceneSolved шага Points стала пятивариантной
         }
 
         /// <summary>(7а, B2) Find на настоящей таблице выбирает первый вариант с истинным

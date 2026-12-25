@@ -1,13 +1,9 @@
 // T111f5d2a4: мосты пути помечены в таблице (specs/player/trial-architecture.md,
-// пункт T111f5d2a4). Bridge у FlowEdge: у 9 клеток-мостов пути (BridgeCell) флаг стоит,
+// пункт T111f5d2a4). Bridge у FlowEdge: у клеток-мостов пути (BridgeCell) флаг стоит,
 // у остальных клеток с тем же экраном его нет; Camera.Pick: ведёт на карточку записи
-// и не мост; 9 старых строк Legacy… несут тот же флаг через помощник Row (T111f4c:
-// две строки LegacyCameraRowBack экрана Camera сняты, Back и Cancel объявлены на шагах;
-// T111f4d, часть a: мост SceneSetupFinish и строки LegacyHeadYes/LegacyHeadNo настройки
-// сняты; T111f4f: клетка Tutorial.Skip строки экрана обучения и строка
-// LegacyTutorialShake сняты; T111f4h: сняты четыре моста записей, «Старт», «Посмотреть»,
-// «Сразу танцевать» и «Танцевать» ведут строками с условиями, сверку ведёт
-// PlayerFlowPreGameRecordStartRowsTests).
+// и не мост; старые строки Legacy… несут тот же флаг через помощник Row. Перечень
+// мостов пути и старых мостов несёт файл-снимок PlayerFlowTableSnapshot (T111f4b4,
+// часть 1); общие факты сверяют с ним таблицу в обе стороны и структурные правила.
 
 using System;
 using System.Collections.Generic;
@@ -19,23 +15,13 @@ namespace DanceLab.Core.Tests
     /// <summary>Ядро, таблица Press до игры (T111f5d2a4): флаг Bridge у мостов пути.</summary>
     public class PlayerFlowPreGameBridgeTests
     {
-        /// <summary>9 мостов пути (BridgeCell) по семействам: экран и цель клетки
-        /// (T111f4d: мост SceneSetupFinish снят — шаг Done настройки ведёт строками шагов;
-        /// T111f4f: снят мост Tutorial.Skip — клетка ушла со строки экрана на строки шагов;
-        /// T111f4h: мосты записей сняты, строки старта попытки проверяет
-        /// PlayerFlowPreGameRecordStartRowsTests).</summary>
+        /// <summary>Мосты пути из файла-снимка: клетки BridgeCell на строках экранов.</summary>
         private static readonly (PreGameScreen Screen, string Target)[] PathBridges =
-        {
-            (PreGameScreen.Login, Targets.LoginThisIsMe),
-            (PreGameScreen.Login, Targets.DuoPlay),
-            (PreGameScreen.Login, Targets.DuoSoloPrefix),
-            (PreGameScreen.Login, Targets.ProfileClose),
-            (PreGameScreen.Profiles, Targets.ProfileClose),
-            (PreGameScreen.ProfileEdit, Targets.ProfileSave),
-            (PreGameScreen.ProfileEdit, Targets.ProfileEditCancel), // T111f5d2z1: «Отмена» редактора
-            (PreGameScreen.Profile, Targets.ProfileSelectPrefix),
-            (PreGameScreen.SceneCheck, Targets.SceneCheckSkipped),
-        };
+            Array.ConvertAll(PlayerFlowTableSnapshot.PathBridges, b => (b.Screen, b.Target));
+
+        /// <summary>Старые мосты из файла-снимка: развёрнутый список (экран, команда, действие).</summary>
+        private static readonly IReadOnlyList<(PreGameScreen Screen, CommandKind Kind, string Action)> LegacyBridges =
+            PlayerFlowTableSnapshot.LegacyRows();
 
         private static bool IsListedBridge(PreGameScreen screen, string target)
         {
@@ -50,7 +36,7 @@ namespace DanceLab.Core.Tests
             return false;
         }
 
-        /// <summary>(1) Каждая из 9 клеток-мостов пути: Bridge стоит, вариант один и
+        /// <summary>(1) Каждая клетка-мост пути из снимка: Bridge стоит, вариант один и
         /// безусловный, цель — тот же экран.</summary>
         [Fact]
         public void PathBridges_MarkedOneUnconditionalVariantToSameScreen()
@@ -113,11 +99,10 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Targets.CameraPickPrefix, edge.Action);
         }
 
-        /// <summary>(4) Старые мосты: на состояниях с пустым шагом все 9 строк с именем
-        /// действия Legacy… несут Bridge, других таких строк нет; на шагах лежат копии
-        /// строк экрана (T111f4a), кроме шагов Camera (T111f4c: объявлены семейством без
-        /// Legacy); строки настройки сцены сняты (T111f4d, часть a), строка
-        /// LegacyTutorialShake снята (T111f4f).</summary>
+        /// <summary>(4) Старые мосты: на состояниях с пустым шагом все строки с именем
+        /// действия Legacy… несут Bridge, других таких строк нет; число сверяется с
+        /// файлом-снимком старых мостов (T111f4b4); на шагах лежат копии строк экрана
+        /// (T111f4a) и строки шагов семейств.</summary>
         [Fact]
         public void LegacyRows_CarryBridge()
         {
@@ -144,7 +129,7 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(9, legacyRows);
+            Assert.Equal(LegacyBridges.Count, legacyRows);
         }
 
         /// <summary>(5) У прочих строк экранов до игры Bridge нет (Confirm/Cancel/Back
@@ -181,14 +166,13 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(6) Помеченных строк ровно 18 на состояниях с пустым шагом: 9 мостов
-        /// пути и 9 старых мостов Legacy… (T111f4c: у экрана Camera сняты две строки
-        /// LegacyCameraRowBack; T111f4d, часть a: сняты мост SceneSetupFinish и две строки
-        /// настройки; T111f4f: сняты клетка Tutorial.Skip строки экрана обучения и строка
-        /// LegacyTutorialShake; T111f4h: сняты четыре моста записей); на шагах копии строк
-        /// экрана и строки шагов семейств (T111f4a, T111f4c), помеченных строк шагов нет.</summary>
+        /// <summary>(6) Помеченных строк на состояниях с пустым шагом ровно столько,
+        /// сколько мостов пути и старых мостов в файле-снимке (T111f4b4): семья,
+        /// добавившая или убравшая помеченную строку, правит свою строку снимка; на шагах
+        /// копии строк экрана и строки шагов семейств (T111f4a, T111f4c), помеченных строк
+        /// шагов нет.</summary>
         [Fact]
-        public void WholeTable_MarkedRows_Are18()
+        public void WholeTable_MarkedRows_AreBridgesPlusLegacy()
         {
             var marked = 0;
             foreach (var stateRow in PlayerFlow.Table)
@@ -210,7 +194,7 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(PathBridges.Length + 9, marked);
+            Assert.Equal(PathBridges.Length + LegacyBridges.Count, marked);
         }
     }
 }

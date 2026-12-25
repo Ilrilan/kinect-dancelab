@@ -106,6 +106,7 @@ namespace DanceLab.Core.Flow
             }
 
             rows.Add(state, row);
+            PreGameSteps.DeclareStepRows(state.Screen); // T111f4b4: признак объявленной строки шагов
         }
 
         /// <summary>Есть ли у экрана клетка ответа «нет» (T111f4b3): так вид решает, показывать
@@ -130,6 +131,37 @@ namespace DanceLab.Core.Flow
             }
 
             return false;
+        }
+    }
+
+    /// <summary>Часть PreGameSteps: признак объявленных строк шагов (T111f4b4, часть 1).
+    /// Каждый вызов AddStepRow запоминает экран объявленной строки шагов; строки-копии,
+    /// которые строит ExpandStepRows, признак не ставят. Тесты общего правила (есть ли у
+    /// экрана строки шагов от семейств) спрашивают HasDeclaredStepRows вместо рукописного
+    /// набора экранов: новый экран с строками шагов входит в правило сам.</summary>
+    public static partial class PreGameSteps
+    {
+        private static readonly object DeclaredLock = new object();
+        private static readonly HashSet<PreGameScreen> DeclaredScreens = new HashSet<PreGameScreen>();
+
+        /// <summary>Запомнить экран объявленной строки шагов (зовёт AddStepRow при сборке).</summary>
+        internal static void DeclareStepRows(PreGameScreen screen)
+        {
+            lock (DeclaredLock)
+            {
+                DeclaredScreens.Add(screen);
+            }
+        }
+
+        /// <summary>Объявлены ли для экрана строки шагов семейством (T111f4b4, часть 1):
+        /// истинно, если AddStepRow строил строку хотя бы одного шага экрана; копии строк
+        /// экрана в шагах (ExpandStepRows) признак не ставят.</summary>
+        public static bool HasDeclaredStepRows(PreGameScreen screen)
+        {
+            lock (DeclaredLock)
+            {
+                return DeclaredScreens.Contains(screen);
+            }
         }
     }
 }

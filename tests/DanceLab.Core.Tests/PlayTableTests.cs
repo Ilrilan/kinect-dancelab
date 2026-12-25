@@ -52,15 +52,14 @@ namespace DanceLab.Core.Tests
                 + "; лишние: " + string.Join("; ", actualSorted.Except(expectedSorted)));
         }
 
-        /// <summary>(б) Числа: 86 состояний — 24 экрана до игры, 48 шагов экранов до игры
-        /// (T111f4a) и 14 шагов ступени Play (корень снят T111f3b0); 86 ключей таблицы:
-        /// было 38 — +48 состояний шагов экранов до игры (T111f4a); каждый из 14 шагов —
-        /// ключ таблицы и входит в States.</summary>
+        /// <summary>(б) Правила раскладки без итоговых чисел (T111f4b4): состояния — ключи
+        /// таблицы (States.Count равен Table.Count, лишних состояний нет); каждый шаг
+        /// PlaySteps — ключ таблицы и входит в States; итоговые числа вариантов по группам
+        /// несёт файл-снимок PlayerFlowTableSnapshot.</summary>
         [Fact]
-        public void Counts_86States_86TableKeys_14StepsPresent()
+        public void Counts_StatesMatchTableKeys_PlayStepsPresent()
         {
-            Assert.Equal(86, PlayerFlow.States.Count); // было 38: +48 шагов экранов до игры (T111f4a)
-            Assert.Equal(86, PlayerFlow.Table.Count); // было 38: +48 состояний шагов экранов до игры (T111f4a)
+            Assert.Equal(PlayerFlow.Table.Count, PlayerFlow.States.Count);
             foreach (var step in PlaySteps.All)
             {
                 var state = PlaySteps.State(step);
@@ -374,43 +373,15 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(п, B1+B5) PlayerFlow.Guards как множество — двенадцать имён
-        /// PlayGuards: три семейства рестарта и старта (B2), шесть плей/паузы (B1, B3)
-        /// AccuracyLowNodAllowed, T111f4d (часть b1 добавила SceneSetupPauseOver),
-        /// T111f4h (PreviewOfferWanted), T111f4f — условия шагов обучения TutorialDue,
-        /// SceneCheckNoScreen, SceneCheckWanted; T111f4d (часть b2): SceneSolvedRetry,
-        /// SceneSolvedPlace, SceneSolvedSaved, SceneSolvedSecondRound,
-        /// SceneSolvedAccuracyLow.</summary>
+        /// <summary>(п) PlayerFlow.Guards как множество равно всем открытым константам
+        /// классов условий (GuardNames.All(), T111f4b4: отражение по PlayGuards и
+        /// PreGameGuards, рукописного набора нет): таблица называет условия только
+        /// константами, и каждая константа условия используется таблицей.</summary>
         [Fact]
         public void Guards_NamedByStageB()
         {
             Assert.Equal(
-                new HashSet<string>
-                {
-                    PlayGuards.GateWanted,
-                    PlayGuards.CountdownRunning,
-                    PlayGuards.CountdownNotLastTick,
-                    PlayGuards.CarrierOpen,
-                    PlayGuards.CarrierClosed,
-                    PlayGuards.CarrierAtEnd,
-                    PlayGuards.MusicEnded,
-                    PlayGuards.CarrierMoving,
-                    PlayGuards.Rollback,
-                    PlayGuards.GameUi,
-                    PlayGuards.CameraScreensOnPlay,
-                    PlayGuards.AngleAvailable,
-                    PreGameGuards.AccuracyLowNodAllowed,
-                    PreGameGuards.TutorialDue,
-                    PreGameGuards.SceneCheckNoScreen,
-                    PreGameGuards.SceneCheckWanted,
-                    PreGameGuards.SceneSetupPauseOver,
-                    PreGameGuards.PreviewOfferWanted,
-                    PreGameGuards.SceneSolvedRetry,
-                    PreGameGuards.SceneSolvedPlace,
-                    PreGameGuards.SceneSolvedSaved,
-                    PreGameGuards.SceneSolvedSecondRound,
-                    PreGameGuards.SceneSolvedAccuracyLow,
-                },
+                GuardNames.All(),
                 new HashSet<string>(PlayerFlow.Guards));
         }
 

@@ -34,10 +34,11 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(1) На настоящей таблице каждый шаг каждого экрана: все ключи строки
-        /// экрана есть в строке шага; у экранов без строк шагов семейств строка шага —
-        /// точная копия (те же число и действия клеток); у Settings, Camera, SceneSetup
-        /// и Tutorial семейства объявили строки шагов (T111f4c, T111f4d, T111f4f): клетки
-        /// экрана заменены или дополнены клетками шагов, их сверяют тесты семейств.</summary>
+        /// экрана есть в строке шага; на экране без объявленных строк шагов семейством
+        /// (PreGameSteps.HasDeclaredStepRows, T111f4b4: признак ставит AddStepRow) строка
+        /// шага — точная копия (те же число и действия клеток); на экране с объявленными
+        /// строками шагов клетки экрана заменены или дополнены клетками шагов, их сверяют
+        /// тесты семейств.</summary>
         [Fact]
         public void RealTable_EveryStepRow_ContainsScreenRowKeys()
         {
@@ -45,10 +46,7 @@ namespace DanceLab.Core.Tests
             {
                 var screen = FlowState.PreGame(pair.Key);
                 var screenRow = PlayerFlow.Table[screen];
-                var familySteps = pair.Key == PreGameScreen.Settings
-                    || pair.Key == PreGameScreen.Camera
-                    || pair.Key == PreGameScreen.SceneSetup // T111f4c, T111f4d: строки шагов объявлены семействами
-                    || pair.Key == PreGameScreen.Tutorial; // T111f4f: строки шагов объявлены семейством Misc
+                var familySteps = PreGameSteps.HasDeclaredStepRows(pair.Key);
                 foreach (var step in pair.Value)
                 {
                     var stepRow = PlayerFlow.Table[PreGameSteps.State(pair.Key, step)];
@@ -156,10 +154,11 @@ namespace DanceLab.Core.Tests
             Assert.Contains("PreGame.Camera", error.Message, StringComparison.Ordinal);
         }
 
-        /// <summary>(5) На настоящей таблице: у экранов без шагов новых состояний нет,
-        /// на ступени Play по-прежнему 14 состояний.</summary>
+        /// <summary>(5) На настоящей таблице: у экранов без шагов новых состояний нет;
+        /// на ступени Play состояний ровно по числу шагов PlaySteps (числа раскладки ядра,
+        /// 14, в имени факта не пишутся, T111f4b4).</summary>
         [Fact]
-        public void RealTable_SteplessScreensHaveNoStepStates_PlayStill14()
+        public void RealTable_SteplessScreensHaveNoStepStates_PlayMatchesPlaySteps()
         {
             var stepless = 0;
             foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
@@ -178,7 +177,7 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(14, stepless);
+            Assert.Equal(14, stepless); // раскладка экранов: 24 экрана, 10 с шагами
 
             var playStates = 0;
             foreach (var state in PlayerFlow.Table.Keys)
@@ -189,7 +188,7 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(14, playStates);
+            Assert.Equal(PlaySteps.All.Count, playStates);
         }
 
         /// <summary>(6) StepCell (T111f4b2): ключ (вид, цель) и варианты строк в порядке
