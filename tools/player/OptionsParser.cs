@@ -2,6 +2,9 @@
 // Вынесено из tools/player/Options.cs слово в слово (T111f8sg6, шаг дробления
 // Options.cs); точка входа Options.Parse с прежней сигнатурой вызывает OptionsParser.Parse.
 // Валидация --game-state живёт в ShotStates.Apply, списки чисел тура в DoubleList.Parse.
+// Группы ключей со своей логикой вынесены в отдельные классы (T111f7f-a): OptionsReplay,
+// OptionsRegress, OptionsJournal, OptionsTour, OptionsHeadless; Parse держит простые
+// ключи и порядок шагов — очерёдность ошибок ParseError не менялась.
 using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -14,33 +17,27 @@ namespace DanceLab.Player
         public static Options Parse(string[] args)
         {
             var o = new Options();
-            string? Opt(string name)
-            {
-                var i = Array.IndexOf(args, name);
-                return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
-            }
-
-            o.Seq = Opt("--seq") ?? Options.DefaultSeq;
-            var tracker = Opt("--tracker");
+            o.Seq = Opt(args, "--seq") ?? Options.DefaultSeq;
+            var tracker = Opt(args, "--tracker");
             if (tracker == "nuitrack" || tracker == "nuitrack-native" || tracker == "nuitrack-ai")
             {
                 o.Tracker = tracker;
             }
 
-            var mode = Opt("--mode");
+            var mode = Opt(args, "--mode");
             if (mode == "probe" || mode == "scene")
             {
                 o.Mode = mode;
             }
 
             // --ui game|debug (S50): оформление окна; другое значение — игнор
-            var ui = Opt("--ui");
+            var ui = Opt(args, "--ui");
             if (ui == "game" || ui == "debug")
             {
                 o.Ui = ui;
             }
 
-            var gameState = Opt("--game-state");
+            var gameState = Opt(args, "--game-state");
             if (gameState != null)
             {
                 ShotStates.Apply(o, gameState);
@@ -48,23 +45,18 @@ namespace DanceLab.Player
 
             // --players 1|2 (duel S12, T107c): 2 включает игру вдвоём с демонстрационными
             // профилями без сенсора и без входа; 1 или без аргумента — как сегодня
-            if (int.TryParse(Opt("--players"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var players)
+            if (int.TryParse(Opt(args, "--players"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var players)
                 && players >= 1 && players <= 2)
             {
                 o.Players = players;
             }
 
             // --camera cXX (или просто номер): стартовый ракурс видео и 3D-сцены
-            var camera = Opt("--camera");
-            var cm = string.IsNullOrEmpty(camera) ? null : Regex.Match(camera, "c?(\\d{1,2})");
-            if (cm != null && cm.Success && int.TryParse(cm.Groups[1].Value, out var camN) && camN >= 1 && camN <= 9)
-            {
-                o.Camera = "c" + camN.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
-            }
+            o.Camera = ParseCamera(args, "--camera") ?? o.Camera;
 
             // --views 1|2 (specs/player/reference-views.md, S130, T109zb): число ракурсов эталона
             // поверх appearance.json, для регрессий и снимков; другое значение — игнор
-            if (int.TryParse(Opt("--views"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var views)
+            if (int.TryParse(Opt(args, "--views"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var views)
                 && views >= 1 && views <= 2)
             {
                 o.Views = views;
@@ -72,61 +64,18 @@ namespace DanceLab.Player
 
             // --camera2 cXX (или просто номер): камера второго вида эталона поверх appearance.json
             // (S132, T109zb), для регрессий и снимков; вне диапазона — игнор
-            var camera2 = Opt("--camera2");
-            var c2m = string.IsNullOrEmpty(camera2) ? null : Regex.Match(camera2, "c?(\\d{1,2})");
-            if (c2m != null && c2m.Success && int.TryParse(c2m.Groups[1].Value, out var cam2N) && cam2N >= 1 && cam2N <= 9)
-            {
-                o.Camera2 = "c" + cam2N.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
-            }
+            o.Camera2 = ParseCamera(args, "--camera2") ?? o.Camera2;
 
             o.NoSensor = Array.IndexOf(args, "--no-sensor") >= 0;
             o.RitualDemo = Array.IndexOf(args, "--ritual-demo") >= 0; // демо-ритуал без сенсора (S71, T72b)
 
-            // --replay <путь к skeleton.jsonl> (specs/player/replay.md, раздел «Игра», T111b):
-            // играть по записи вместо живого сенсора; --replay-speed и --replay-loop сопровождают его.
-            // --replay без значения, скорость не число или не больше 0, --no-sensor вместе с --replay —
-            // ошибка ParseError: консоль и код возврата 2 до открытия окна
-            var replayAt = Array.IndexOf(args, "--replay");
-            if (replayAt >= 0)
-            {
-                var replayPath = replayAt + 1 < args.Length ? args[replayAt + 1] : null;
-                if (string.IsNullOrEmpty(replayPath))
-                {
-                    o.ParseError = "--replay: не указан путь к записи skeleton.jsonl";
-                    return o;
-                }
-
-                var replaySpeed = 1.0;
-                var replaySpeedAt = Array.IndexOf(args, "--replay-speed");
-                if (replaySpeedAt >= 0)
-                {
-                    var speedText = replaySpeedAt + 1 < args.Length ? args[replaySpeedAt + 1] : null;
-                    if (speedText == null
-                        || !double.TryParse(speedText, NumberStyles.Float, CultureInfo.InvariantCulture, out replaySpeed)
-                        || double.IsNaN(replaySpeed)
-                        || replaySpeed <= 0)
-                    {
-                        o.ParseError = "--replay-speed: ожидается число больше 0, получено «" + (speedText ?? string.Empty) + "»";
-                        return o;
-                    }
-                }
-
-                if (o.NoSensor)
-                {
-                    o.ParseError = "--replay не работает вместе с --no-sensor";
-                    return o;
-                }
-
-                o.Replay = replayPath;
-                o.ReplaySpeed = replaySpeed;
-                o.ReplayLoop = Array.IndexOf(args, "--replay-loop") >= 0;
-            }
+            if (!OptionsReplay.Apply(args, o)) return o;
 
             // --fullscreen (specs/player/fullscreen.md, S3): полный экран при любом запуске со снимком; без значения
             o.FullScreen = Array.IndexOf(args, "--fullscreen") >= 0;
 
             // --zoom число (1.0..3.0): стартовый зум кадра (S21) без слайдера; вне диапазона — игнор
-            if (double.TryParse(Opt("--zoom"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom) && zoom >= 1.0 && zoom <= 3.0)
+            if (double.TryParse(Opt(args, "--zoom"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom) && zoom >= 1.0 && zoom <= 3.0)
             {
                 o.Zoom = zoom;
             }
@@ -134,150 +83,57 @@ namespace DanceLab.Player
             // --speed число (раздел 2 specs/player/sound.md, T106e): стартовая скорость
             // до открытия записи, как выбор ступени в ряду «Скорость» карточки записи; нечисловое и
             // неположительное значение — игнор (диапазон зажмёт слайдер, как у ручного выбора)
-            if (double.TryParse(Opt("--speed"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var speed) && speed > 0)
+            if (double.TryParse(Opt(args, "--speed"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var speed) && speed > 0)
             {
                 o.Speed = speed;
             }
 
-            o.ShotPath = Opt("--shot");
-            if (double.TryParse(Opt("--shot-after"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var after) && after > 0)
+            o.ShotPath = Opt(args, "--shot");
+            if (double.TryParse(Opt(args, "--shot-after"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var after) && after > 0)
             {
                 o.ShotAfterSec = after;
             }
 
-            // --regress media|ui|pregame|music|catalog|duo|capture (T23, S57; S66/T70; sound T91; T96;
-            // duel T107c; replay S126/T111c): сценарий за один запуск окна (лог + скриншот в
-            // data/preview); media — медиа-quirks MediaElement, ui — переключение оформлений по F4, pregame —
-            // ступени PreGame/Play и запуск из карточки, music — музыка записи без видео, catalog — библиотека,
-            // карточка связки и ряд исполнений, duo — вход вдвоём, переключатель игроков, solo-вход,
-            // capture — протокол игры по записи сенсора; для capture источник поз сама запись (--replay),
-            // сенсор не выключается (NoSensor остаётся как в ключах: --replay с --no-sensor уже запрещён парой)
-            var regress = Opt("--regress");
-            if (regress == "media" || regress == "ui" || regress == "pregame" || regress == "music"
-                || regress == "catalog" || regress == "duo" || regress == "capture")
-            {
-                o.Regress = regress;
-                if (regress == "capture" && o.Replay == null)
-                {
-                    // T111c: без --replay ключ capture даёт ошибку в консоль и код выхода 2,
-                    // как неправильные ключи --replay (T111b)
-                    o.ParseError = "--regress capture работает только вместе с --replay <skeleton.jsonl>";
-                    return o;
-                }
-            }
-
-            // --tour <каталог> (S34): тур вместо --shot, каталог листов и отчётов; путь сохраняется
-            // как есть (относительный считается от корня репозитория), сенсор в туре не стартует
-            o.Tour = Opt("--tour");
-
-            // --tour-set <файл> (T42): тур по списку записей; без --tour каталог тура по умолчанию
-            o.TourSet = Opt("--tour-set");
-            if (o.TourSet != null && o.Tour == null)
-            {
-                o.Tour = "data/preview/tour";
-            }
-
-            if (o.Tour != null)
-            {
-                o.NoSensor = true;
-            }
-
-            // --scan <каталог> (S49): прогон по всей длине без окна вместо GUI
-            o.Scan = Opt("--scan");
-
-            // --stats <файл> (S65/T64): таблица показателей по набору без окна вместо GUI
-            o.Stats = Opt("--stats");
-
-            // --advisor-check (T103d1, S9-S10): проверка локальной модели для советов без окна
-            o.AdvisorCheck = Array.IndexOf(args, "--advisor-check") >= 0;
-
-            // --scan-stop-pose (T109l): измерение позы остановки в эталонах без окна
-            o.ScanStopPose = Array.IndexOf(args, "--scan-stop-pose") >= 0;
-
-            // --scan-still (specs/player/scoring-motion.md, T109x): измерение неподвижного
-            // игрока по всему игровому каталогу без окна
-            o.ScanStill = Array.IndexOf(args, "--scan-still") >= 0;
-
-            // --scene-check [путь] (specs/player/scene.md, контракт, T109s): печать параметров
-            // сцены из файла в консоль без окна; путь относительный считается от корня репозитория,
-            // без значения — data/scene/scene.json
-            var sceneCheckAt = Array.IndexOf(args, "--scene-check");
-            if (sceneCheckAt >= 0)
-            {
-                o.SceneCheck = true;
-                if (sceneCheckAt + 1 < args.Length && !args[sceneCheckAt + 1].StartsWith("--", StringComparison.Ordinal))
-                {
-                    o.SceneCheckPath = args[sceneCheckAt + 1];
-                }
-            }
+            if (!OptionsRegress.Apply(args, o)) return o;
+            OptionsTour.ApplyFlags(args, o);
+            OptionsHeadless.Apply(args, o);
 
             // --live-advisor (T103d2b): живая проверка модели советом в регрессии pregame
             o.LiveAdvisor = Array.IndexOf(args, "--live-advisor") >= 0;
 
-            // --journal / --no-journal (specs/player/debug-journal.md, S9, T110ad1): включить
-            // или выключить отладочную запись; оба вместе — ошибка запуска, как у прочих несовместимых пар
-            o.Journal = Array.IndexOf(args, "--journal") >= 0;
-            o.NoJournal = Array.IndexOf(args, "--no-journal") >= 0;
-            if (o.Journal && o.NoJournal)
-            {
-                o.ParseError = "--journal не работает вместе с --no-journal";
-                return o;
-            }
-
-            // --journal-print <путь> (specs/player/debug-journal.md, S10, T110ad1): печать
-            // журнала в консоль без окна; путь обязателен (как у --replay), относительный считается
-            // от корня репозитория
-            var journalPrintAt = Array.IndexOf(args, "--journal-print");
-            if (journalPrintAt >= 0)
-            {
-                if (journalPrintAt + 1 >= args.Length || args[journalPrintAt + 1].StartsWith("--", StringComparison.Ordinal))
-                {
-                    o.ParseError = "--journal-print: не указан путь к журналу journal.jsonl";
-                    return o;
-                }
-
-                o.JournalPrint = args[journalPrintAt + 1];
-            }
+            if (!OptionsJournal.Apply(args, o)) return o;
 
             // --profiles <файл> (S68/T71): хранилище профилей запуска; путь сохраняется как есть
             // (относительный считается от корня репозитория), без аргумента — ProfileStore.DefaultPath
-            o.Profiles = Opt("--profiles");
+            o.Profiles = Opt(args, "--profiles");
 
-            // --scan-window <ширина>x<высота> (S49): окно скана в пикселях; по умолчанию панель окна отладки
-            var scanWindow = Opt("--scan-window");
-            var swm = string.IsNullOrEmpty(scanWindow)
-                    ? null
-                    : Regex.Match(scanWindow, @"^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$", RegexOptions.CultureInvariant);
-            if (swm != null && swm.Success
-                    && double.TryParse(swm.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scanW)
-                    && double.TryParse(swm.Groups[2].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scanH)
-                    && scanW > 0 && scanH > 0)
-            {
-                o.ScanWindowW = scanW;
-                o.ScanWindowH = scanH;
-            }
-
-            // --tour-times <с,с,...> (S34): моменты в секундах, только положительные конечные
-            var tourTimes = DoubleList.Parse(Opt("--tour-times"));
-            tourTimes.RemoveAll(v => v <= 0);
-            if (tourTimes.Count > 0)
-            {
-                o.TourTimes = tourTimes;
-            }
-
-            // --tour-zooms <мн,мн,...> (S34): множители «Кадр», зажаты в отрезок 1..3
-            var tourZooms = DoubleList.Parse(Opt("--tour-zooms"));
-            for (var i = 0; i < tourZooms.Count; i++)
-            {
-                tourZooms[i] = Math.Min(3.0, Math.Max(1.0, tourZooms[i]));
-            }
-
-            if (tourZooms.Count > 0)
-            {
-                o.TourZooms = tourZooms;
-            }
+            OptionsHeadless.ApplyScanWindow(args, o);
+            OptionsTour.ApplyLists(args, o);
 
             return o;
+        }
+
+        /// <summary>Значение ключа <paramref name="name"/>: следующий элемент args или null,
+        /// если ключа нет или он стоит последним без значения.</summary>
+        internal static string? Opt(string[] args, string name)
+        {
+            var i = Array.IndexOf(args, name);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+        }
+
+        /// <summary>Общая часть ключей --camera и --camera2 (T111f7f-a): значение вида cXX
+        /// или просто номер в диапазоне 1..9; возвращает готовое имя «cNN» или null —
+        /// ключа нет или значение вне диапазона (тогда поле не меняется).</summary>
+        private static string? ParseCamera(string[] args, string key)
+        {
+            var camera = Opt(args, key);
+            var cm = string.IsNullOrEmpty(camera) ? null : Regex.Match(camera, "c?(\\d{1,2})");
+            if (cm != null && cm.Success && int.TryParse(cm.Groups[1].Value, out var camN) && camN >= 1 && camN <= 9)
+            {
+                return "c" + camN.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            return null;
         }
     }
 }
