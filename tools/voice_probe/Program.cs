@@ -113,7 +113,7 @@ namespace VoiceProbe
         /// <summary>Справка по аргументам (T81).</summary>
         private static void PrintHelp()
         {
-            Line("voice_probe — проба голосовых команд (specs/player/trial-voice-menu.md, S91, T81)");
+            Line("voice_probe — проба голосовых команд (specs/player/voice-menu.md, S91, T81)");
             Line("  --list             список устройств записи");
             Line("  --tts <каталог>    синтезировать фразы словаря русским голосом (WAV 16 кГц моно 16 бит и manifest.json)");
             Line("  --tts-new <каталог>  синтезировать только фразы без WAV и дополнить manifest.json (существующее не трогается)");

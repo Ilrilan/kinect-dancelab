@@ -40,7 +40,7 @@ namespace DanceLab.Player
                 if (window.opts.Regress == "pregame")
                 {
                     // регрессия pregame идёт по набору регрессии, как раньше (specs/player/catalog.md, раздел 4)
-                    window.catalog = RecordCatalog.Load(Path.Combine(MainWindow.RepoRoot(), "specs", "player", "trial-set.txt"));
+                    window.catalog = RecordCatalog.Load(Path.Combine(MainWindow.RepoRoot(), "specs", "player", "set.txt"));
                     RecordCatalog.EnsureStats(window.catalog);
                 }
                 else

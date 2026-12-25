@@ -15,7 +15,7 @@ namespace DanceLab.Player
     {
         internal static int Run(string root, Options opts)
         {
-            var setFile = opts.TourSet ?? "specs/player/trial-set.txt";
+            var setFile = opts.TourSet ?? "specs/player/set.txt";
             var setPath = Path.IsPathRooted(setFile) ? setFile : Path.Combine(root, setFile);
             var outFile = opts.Stats!;
             var outPath = Path.IsPathRooted(outFile) ? outFile : Path.Combine(root, outFile);

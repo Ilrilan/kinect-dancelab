@@ -1,4 +1,4 @@
-"""Экспорт канонической позы AIST++ в <seq>.canonical.json (контракт specs/player/trial.md).
+"""Экспорт канонической позы AIST++ в <seq>.canonical.json (контракт specs/player/player.md).
 
 --source smpl (умолчание для --seq, canonical-pose S12, основной путь): прямая
 кинематика SMPL по smpl_poses из data/aist/extracted/motions/<seq>.pkl. Модель
@@ -21,7 +21,7 @@ data/aist/extracted/keypoints3d/<seq>.pkl, ключ keypoints3d_optim (N, 17, 3)
 motions/<seq>.pkl в --src-smpl, иначе coco. Явные smpl и coco работают как
 раньше (в том числе прежнее сообщение об отсутствии файла движений).
 
-Построение из COCO-17 (по Contract в trial.md):
+Построение из COCO-17 (по Contract в player.md):
   root  = середина бёдер (lhip, rhip)
   neck  = середина плеч (lsho, rsho)  -- приближение пробы
   chest = середина root-neck (в JSON не входит, нужны были для контракта C#)
@@ -32,7 +32,7 @@ motions/<seq>.pkl в --src-smpl, иначе coco. Явные smpl и coco раб
   left = линия бёдер (lhip - rhip), ортогонализованная по up, единичная
   forward = cross(left, up)          (left x up = forward, как x cross y = z)
 
-Формат эталона -- версия 2 (trial.md Contract «Формат эталона, версия 2 (S39)»):
+Формат эталона -- версия 2 (player.md Contract «Формат эталона, версия 2 (S39)»):
   formatVersion: 2;
   bones: единичные направления восьми костей в системе таза (left, up, forward),
     той же, в которой призрак собирает конечности;
@@ -97,7 +97,7 @@ pkl (микросекунды), в JSON переводится в секунды
     костям. В stdout строка на запись и итог. Код возврата: 0 -- все записи
     выведены, 1 -- хоть одна не удалась (список в stdout).
   python canonical_export.py --catalog <файл>
-    каталог для игры (specs/player/trial-catalog.md, S1-S2): все исполнения
+    каталог для игры (specs/player/catalog.md, S1-S2): все исполнения
     связок AIST++, по строке `имя жанр уровень номер источник` на исполнение;
     файлы эталонов не пишутся. Заголовок файла -- комментарии (#). Код
     возврата: 0 -- нет пропущенных исполнений, иначе 1.
@@ -153,10 +153,10 @@ CAM_SCORE_MIN = 0.3         # следящий кадр (S21/T12): бёдра с
 FLOOR_P2_GLOBAL = 71.6      # глобальная медиана ank_p2, см (findings)
 SOLE_OFFSET_CM = 6.4        # лодыжка-подошва, середина 6.2-6.6 (findings)
 WORLD_UP = np.array([0.0, 1.0, 0.0])
-# пороги скачков сводки (trial.md, Contract «Прогон по жанрам»)
+# пороги скачков сводки (player.md, Contract «Прогон по жанрам»)
 HEADING_JUMP_DEG = 45.0     # |Δheading| между соседними кадрами, выше -- скачок
 BONE_JUMP_DEG = 60.0        # поворот кости между соседними кадрами, выше -- скачок
-# порядок жанров в каталоге для игры (specs/player/trial-catalog.md, Contract 1)
+# порядок жанров в каталоге для игры (specs/player/catalog.md, Contract 1)
 CATALOG_GENRES = ("JB", "BR", "WA", "JS", "KR", "LH", "LO", "PO", "MH", "HO")
 # имя последовательности AIST++ с меткой ракурса: gBR_sBM_cAll_d04_mBR0_ch01
 CATALOG_NAME_RE = re.compile(r"^(g[A-Z]{2})_(s[BF]M)_cAll_(d\d+)_(m[A-Z]{2}\d)_ch(\d+)$")
@@ -707,7 +707,7 @@ def run_batch(args, repo):
 
 
 def run_catalog(args, repo):
-    """Режим --catalog: файл каталога для игры (specs/player/trial-catalog.md, S1-S2).
+    """Режим --catalog: файл каталога для игры (specs/player/catalog.md, S1-S2).
 
     Обходит имена без .pkl в каталоге keypoints3d (--src), разбирает их
     регулярным выражением CATALOG_NAME_RE и группирует по исполнениям
@@ -798,7 +798,7 @@ def run_catalog(args, repo):
     n_advanced = sum(1 for k in selected if k[1] == "sFM")
     header = [
         "# Каталог записей для игры: все исполнения связок AIST++ "
-        "(specs/player/trial-catalog.md, S1-S2).",
+        "(specs/player/catalog.md, S1-S2).",
         f"# Сборка: {date.today().isoformat()}, tools/aist_import/canonical_export.py --catalog.",
         "# Правило выбора исполнения связки: с файлом движений -- smpl (наименьший номер ch, "
         "при равенстве имя по алфавиту), иначе coco -- минимум (headingJumpFrames + "
@@ -828,7 +828,7 @@ def main():
     group.add_argument("--seq", help="имя последовательности с cAll (одиночный режим)")
     group.add_argument("--batch", help="файл со списком последовательностей: первый токен строки -- "
                         "имя с cAll, пустые строки и строки с # пропускаются")
-    group.add_argument("--catalog", help="файл каталога для игры (specs/player/trial-catalog.md): "
+    group.add_argument("--catalog", help="файл каталога для игры (specs/player/catalog.md): "
                         "перечисляет все исполнения связок AIST++, строка `имя жанр уровень номер "
                         "источник`; файлы эталонов не пишутся")
     ap.add_argument("--source", choices=("smpl", "coco", "auto"), default=None,

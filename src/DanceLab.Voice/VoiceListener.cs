@@ -43,7 +43,7 @@ namespace DanceLab.Voice
             _table = table ?? throw new ArgumentNullException(nameof(table));
             if (!ModelPresent(modelDir))
                 throw new InvalidOperationException(
-                    "Модель Vosk не найдена в каталоге \"" + modelDir + "\": нужны файлы am/final.mdl и ivector/final.ie (specs/player/trial-voice-menu.md, S85).");
+                    "Модель Vosk не найдена в каталоге \"" + modelDir + "\": нужны файлы am/final.mdl и ivector/final.ie (specs/player/voice-menu.md, S85).");
             _model = new Model(modelDir);
             _resampler = new CaptureResampler(Feed, level => Level?.Invoke(level));
         }

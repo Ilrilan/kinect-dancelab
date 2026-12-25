@@ -1,5 +1,5 @@
 """Подготовка вариантов звука записей на игровых ступенях скорости с
-сохранением высоты тона (specs/player/trial-sound.md, раздел 9;
+сохранением высоты тона (specs/player/sound.md, раздел 9;
 сценарии S7, S13).
 
 На игровых ступенях 0,5; 1,5; 2 окно пробы играет заранее подготовленный
@@ -11,7 +11,7 @@
 процесс (--jobs) идёт с приоритетом ниже обычного, чтобы партия не
 мешала остальной работе.
 
-Исходник звука записи (specs/player/trial-sound.md, раздел 1): путь из
+Исходник звука записи (specs/player/sound.md, раздел 1): путь из
 токена music=<путь> строки каталога, а для записи AIST++ (пятый токен
 строки smpl или coco) без токена -- пьеса data/aist/audio/wav/mXXN.wav
 по части mXXN имени записи. Записи без исходника пропускаются и
@@ -156,7 +156,7 @@ def read_catalog_rows(path):
 
 
 def source_for(row):
-    """Исходник звука записи (trial-sound.md, раздел 1): токен music=,
+    """Исходник звука записи (sound.md, раздел 1): токен music=,
     иначе для записи AIST++ пьеса data/aist/audio/wav/mXXN.wav по части
     mXXN имени; None -- исходника нет."""
     if row['music']:
@@ -558,7 +558,7 @@ def cmd_check(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description='Варианты звука записей на игровых ступенях скорости '
-                    '(specs/player/trial-sound.md, раздел 9)')
+                    '(specs/player/sound.md, раздел 9)')
     sub = ap.add_subparsers(dest='command', required=True)
 
     p = sub.add_parser('render', help='готовит недостающие варианты звука')

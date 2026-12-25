@@ -131,7 +131,7 @@ namespace DanceLab.Player
                 && MainWindow.FindButtonByText(window.game.PauseMenuRoot!, "Ракурс") != null
                 && MainWindow.FindButtonByText(window.game.PauseMenuRoot!, "К трекам") != null,
                 "кнопки меню паузы: Продолжить, Сначала, Ракурс, К трекам",
-                "тексты сверены по словарю (trial-labels.md)");
+                "тексты сверены по словарю (labels.md)");
             checks.Assert(Math.Abs(window.attemptFeature.StopPoseStartClock - stopClock0) <= 0.5,
                 "отметка отката — часы трека на начало позы",
                 "начало=" + window.attemptFeature.StopPoseStartClock.ToString("0.000", inv) + ", старт=" + stopClock0.ToString("0.000", inv));
