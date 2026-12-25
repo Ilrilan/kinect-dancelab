@@ -1,4 +1,4 @@
-# Каталог записей окна пробы
+# Каталог записей игры
 
 > Status: realisation
 > Parent: [player.md](player.md)

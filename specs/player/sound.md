@@ -1,4 +1,4 @@
-# Звук трека в окне пробы
+# Звук трека в игре
 
 > Status: realisation
 > Parent: [player.md](player.md)

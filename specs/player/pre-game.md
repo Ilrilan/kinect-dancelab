@@ -1,4 +1,4 @@
-# Player: проба интерфейса до начала трека (pre-game)
+# Player: интерфейс до начала трека (pre-game)
 
 > Status: realisation
 > Parent: [player.md](player.md)

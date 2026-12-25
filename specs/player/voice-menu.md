@@ -1,4 +1,4 @@
-# Player: проба голосовых команд в меню и на паузе (voice menu)
+# Player: голосовые команды в меню и на паузе (voice menu)
 
 > Status: realisation
 > Parent: [player.md](player.md)

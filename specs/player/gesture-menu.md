@@ -1,4 +1,4 @@
-# Player: проба жестового управления и обучения жестам (gesture menu)
+# Player: жестовое управление и обучение жестам (gesture menu)
 
 > Status: realisation
 > Parent: [player.md](player.md)

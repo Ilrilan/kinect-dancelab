@@ -1,4 +1,4 @@
-# Словарь названий и действий окна пробы
+# Словарь названий и действий игры
 
 > Status: realisation
 > Parent: [player.md](player.md)
