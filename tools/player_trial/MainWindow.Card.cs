@@ -29,7 +29,7 @@ namespace PlayerTrial
             () => mediaFeature, () => historyFeature, () => viewsFeature, () => login);
 
         // --- пересылки (шаблон выноса, шаг 5): зовут другие области окна и проверки ---
-        private void SetStatus(string text) => recordCard.SetStatus(text);
+        internal void SetStatus(string text) => recordCard.SetStatus(text);
         internal void OpenRecord(string seq) => recordCard.OpenRecord(seq); // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
         private List<RecordEntry> TakesOf(RecordEntry entry) => recordCard.TakesOf(entry);
         private string ResolveTake(string seq) => recordCard.ResolveTake(seq);
@@ -155,7 +155,7 @@ namespace PlayerTrial
 
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         /// <summary>Данные cams.json записи (камера → CamTrack), как у follower; тур (S34) берёт рамки cur* отсюда.</summary>
-        private Dictionary<string, CamTrack> camTracks = new Dictionary<string, CamTrack>();
+        internal Dictionary<string, CamTrack> camTracks = new Dictionary<string, CamTrack>();
         // Счётчик оценки и последняя оценка одного игрока (T107d): состояние живёт в soloBody,
         // у окна прежние имена полей; игрок пары держит те же поля в своём PlayerRun.
         private TrialScorer? scorer { get => soloBody.Scorer; set => soloBody.Scorer = value; }

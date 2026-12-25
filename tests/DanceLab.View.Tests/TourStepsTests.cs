@@ -1,6 +1,6 @@
 // tests/DanceLab.View.Tests/TourStepsTests.cs — чистая логика тура ракурсов (T111f8sl35):
 // имя файла видео камеры — код камеры cNN в имени track.Video заменяется на новый,
-// MainWindow.TourSteps.BuildCameraVideoName (Shots/TourSteps.cs).
+// TourSteps.BuildCameraVideoName (Shots/TourSteps.cs).
 using PlayerTrial;
 using Xunit;
 
@@ -15,7 +15,7 @@ namespace DanceLab.View.Tests
         {
             Assert.Equal(
                 "gPO_sFM_c09_d04_Mikoshi.mp4",
-                MainWindow.TourSteps.BuildCameraVideoName("gPO_sFM_c01_d04_Mikoshi.mp4", "c09"));
+                TourSteps.BuildCameraVideoName("gPO_sFM_c01_d04_Mikoshi.mp4", "c09"));
         }
 
         [Fact]
@@ -23,7 +23,7 @@ namespace DanceLab.View.Tests
         {
             Assert.Equal(
                 "c07_video.mp4",
-                MainWindow.TourSteps.BuildCameraVideoName("c01_video.mp4", "c07"));
+                TourSteps.BuildCameraVideoName("c01_video.mp4", "c07"));
         }
 
         [Fact]
@@ -31,7 +31,7 @@ namespace DanceLab.View.Tests
         {
             Assert.Equal(
                 "c02_a_c01.mp4",
-                MainWindow.TourSteps.BuildCameraVideoName("c01_a_c01.mp4", "c02"));
+                TourSteps.BuildCameraVideoName("c01_a_c01.mp4", "c02"));
         }
 
         [Fact]
@@ -39,7 +39,7 @@ namespace DanceLab.View.Tests
         {
             Assert.Equal(
                 "data/record/gKR_sFM_c06_d12_Sato.mp4",
-                MainWindow.TourSteps.BuildCameraVideoName("data/record/gKR_sFM_c01_d12_Sato.mp4", "c06"));
+                TourSteps.BuildCameraVideoName("data/record/gKR_sFM_c01_d12_Sato.mp4", "c06"));
         }
     }
 }

@@ -35,7 +35,7 @@ namespace PlayerTrial
         private void ApplySpeedSound() => mediaFeature.ApplySpeedSound();
         private void RemoveSpeedSound() => mediaFeature.RemoveSpeedSound();
         private void TrackSpeedSound() => mediaFeature.TrackSpeedSound();
-        private string? FindVideo(string? fileName) => mediaFeature.FindVideo(fileName);
+        internal string? FindVideo(string? fileName) => mediaFeature.FindVideo(fileName);
         internal string Pos() => mediaFeature.Pos(); // internal: Regression/UiStartRegression (T111f8sr)
         internal string Dur() => mediaFeature.Dur(); // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs, Regression/UiStartRegression (T111f8sr)
 

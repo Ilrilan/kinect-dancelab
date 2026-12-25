@@ -56,6 +56,6 @@ namespace PlayerTrial
         private bool StartGateWanted() => attemptFeature.StartGateWanted();
 
 
-        private void UpdateStartGateTick() => attemptFeature.UpdateStartGateTick();
+        internal void UpdateStartGateTick() => attemptFeature.UpdateStartGateTick();
     }
 }

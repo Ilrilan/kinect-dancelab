@@ -19,7 +19,7 @@ namespace PlayerTrial
         /// <summary>Фича обучения создаётся при первом обращении; конструктор окна не правился
         /// (шаблон выноса, п. 4). Чужие фичи — узкие поверхности (правило 9, T111f5b3): профили —
         /// лениво через Func, фичи профилей и обучения зовут друг друга в ответ.</summary>
-        private TutorialFeature tutorial => _tutorial ??= new TutorialFeature(
+        internal TutorialFeature tutorial => _tutorial ??= new TutorialFeature(
             this, preGame, journal, gestures, tutorialStopTracker,
             () => Profiles, settingsFeature, sceneCheckFeature, preGameFlow);
 

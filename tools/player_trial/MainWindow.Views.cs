@@ -46,7 +46,7 @@ namespace PlayerTrial
         // --- Пересылки: методы области зовут другие области окна и проверки; вызывающий
         // код в чужих файлах не менялся (шаблон выноса фичи, п. 5) ---
         private void UpdateSecondView() => viewsFeature.UpdateSecondView();
-        private void SetViewCount(int count) => viewsFeature.SetViewCount(count);
+        internal void SetViewCount(int count) => viewsFeature.SetViewCount(count);
         internal void SetViewsCount(int count) => viewsFeature.SetViewsCount(count); // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
         private void PickSecondView(int number) => viewsFeature.PickSecondView(number);
         internal void SwitchAngle(string cam) => viewsFeature.SwitchAngle(cam); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)

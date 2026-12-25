@@ -158,7 +158,7 @@ namespace PlayerTrial
 
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
 
-        private (double Zoom, double PanX, double PanY, ScreenBox Box) StepVideoFrame(double t) => attemptFeature.StepVideoFrame(t);
+        internal (double Zoom, double PanX, double PanY, ScreenBox Box) StepVideoFrame(double t) => attemptFeature.StepVideoFrame(t);
 
         private void UpdateVideoFrame(double t) => attemptFeature.UpdateVideoFrame(t);
 
@@ -172,9 +172,9 @@ namespace PlayerTrial
 
         private void ResetBodyCalibration() => attemptFeature.ResetBodyCalibration();
 
-        private void UpdateHud(double t) => attemptFeature.UpdateHud(t);
+        internal void UpdateHud(double t) => attemptFeature.UpdateHud(t);
 
-        private void UpdateGameChrome(double t) => attemptFeature.UpdateGameChrome(t);
+        internal void UpdateGameChrome(double t) => attemptFeature.UpdateGameChrome(t);
 
         private void RefreshPauseCameraScreens() => attemptFeature.RefreshPauseCameraScreens();
 
@@ -182,7 +182,7 @@ namespace PlayerTrial
 
         private void PlayOrResume() => attemptFeature.PlayOrResume();
 
-        private void SetPauseMenu(bool open) => attemptFeature.SetPauseMenu(open);
+        internal void SetPauseMenu(bool open) => attemptFeature.SetPauseMenu(open);
 
 
         internal void TogglePlay(bool fromStopPose = false) => attemptFeature.TogglePlay(fromStopPose); // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
@@ -205,7 +205,7 @@ namespace PlayerTrial
         /// в автомат; тело ведёт действие CountdownTick строки таблицы.</summary>
         private void CountdownTick() => attemptFlow.Emit(CommandKind.CountdownTick, null);
 
-        private void ShowFinalOverlay() => attemptFeature.ShowFinalOverlay();
+        internal void ShowFinalOverlay() => attemptFeature.ShowFinalOverlay();
 
 
         private void FinalToTracks() => attemptFeature.FinalToTracks();

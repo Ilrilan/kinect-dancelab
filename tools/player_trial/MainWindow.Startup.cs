@@ -574,7 +574,7 @@ namespace PlayerTrial
                 if (preGameState == "gesture-point")
                 {
                     // снимок жеста (S83, редакция 2): демо-человек ведёт руку на кнопку, потом часы жестов стоят
-                    ApplyGestureShot("Локинг");
+                    shotDrivers.PreGame.ApplyGestureShot("Локинг");
                 }
 
                 if (preGameState == "styles-edge")
@@ -651,7 +651,7 @@ namespace PlayerTrial
                 {
                     // снимки обучения (S83, T78; T109ze; S157, T157 — шаги новых способов):
                     // экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
-                    ApplyTutorialShot(preGameState);
+                    shotDrivers.PreGame.ApplyTutorialShot(preGameState);
                 }
 
                 if (opts.Regress == "pregame")
@@ -694,7 +694,7 @@ namespace PlayerTrial
                     ApplyFullScreen(true);
                 }
 
-                await ShotIfRequested();
+                await shotDrivers.Screen.ShotIfRequested();
                 return;
             }
 
@@ -739,7 +739,7 @@ namespace PlayerTrial
             // тур ракурсов (S34): вместо --shot, окно закрывается в конце тура
             if (opts.Tour != null)
             {
-                await RunTourAsync();
+                await shotDrivers.Tour.RunTourAsync();
                 return;
             }
 
@@ -748,7 +748,7 @@ namespace PlayerTrial
                 ApplyFullScreen(true); // --fullscreen (specs/player/trial-fullscreen.md, S3): полный экран и со снимком
             }
 
-            await ShotIfRequested();
+            await shotDrivers.Screen.ShotIfRequested();
         }
 
 
@@ -1022,5 +1022,8 @@ namespace PlayerTrial
         internal IReadOnlyList<TrialAttempt> history { get => historyFeature.history; set => historyFeature.history = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
         private int tick;
         private double lastVideoSeconds;
+        // водители снимков и тура (T111f8sl35b): создаются лениво, хранятся вместе
+        private ShotDrivers? _shotDrivers;
+        private ShotDrivers shotDrivers => _shotDrivers ??= new ShotDrivers(this);
     }
 }

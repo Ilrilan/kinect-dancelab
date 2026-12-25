@@ -43,10 +43,10 @@ namespace PlayerTrial
     internal sealed partial class MainWindow : Window, ICarrierEventsHost
     {
         /// <summary>Код возврата процесса тура (S34): 0 — PASS, 1 — FAIL; читает Program.Main.</summary>
-        public static int TourExitCode { get; private set; }
+        public static int TourExitCode { get; internal set; }
 
         /// <summary>Столбцы tour.tsv (S34) ровно в порядке контракта.</summary>
-        private static readonly string[] TourTsvColumns =
+        internal static readonly string[] TourTsvColumns =
         {
             "seq", "source", "cam", "t", "zoom", "z", "zAutoTarget", "panX", "panY",
             "panAtLimitX", "panAtLimitY", "winW", "winH", "videoW", "videoH",
@@ -132,7 +132,7 @@ namespace PlayerTrial
         // и зума сцены призраков; умолчание 1.0 (чистый авто-кадр); один слайдер меняет оба сразу (S19)
         internal Slider zoomSlider => debugPanel.ZoomSlider; // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
         private TextBlock zoomValue => debugPanel.ZoomValue;
-        private TextBlock countdownText => debugPanel.CountdownText;
+        internal TextBlock countdownText => debugPanel.CountdownText;
         private readonly DispatcherTimer countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
 
         // финальный экран итогов трека (T20, аудит P1.9) — подвид FinalScreenView (T111f8vw1):
@@ -554,7 +554,7 @@ namespace PlayerTrial
         /// и ореолов нет, кивок и покачивание считаются.</summary>
         private static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0];
 
-        private bool tutorialFrozen { get => tutorial.tutorialFrozen; set => tutorial.tutorialFrozen = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставят снимки
+        internal bool tutorialFrozen { get => tutorial.tutorialFrozen; set => tutorial.tutorialFrozen = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставят снимки
         /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока; выдержка
         /// по умолчанию StopPoseParams.HoldSec (четыре секунды) — та же, что в танце, по правилу
         /// владельца о задержках на неподвижное положение 3-5 секунд (T109zg); сработал — шаг
@@ -623,7 +623,7 @@ namespace PlayerTrial
             VerticalAlignment = VerticalAlignment.Top,
             IsHitTestVisible = false,
         };
-        private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        internal readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         internal readonly StopwatchLike fallbackClock = new StopwatchLike(); // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
 
         internal CanonicalTrack? TrackForChecks => track; // internal: Regression/PreGameUiChecks (К16-b), только чтение
@@ -653,7 +653,7 @@ namespace PlayerTrial
         // следящий кадр (S21, T12 → T22, аудит P2.12): логика авто-кадра/панорамы и данные
         // <seq>.cams.json (камера → CamTrack: root/bbox по t) вынесены в DanceLab.View.FrameFollower;
         // окно на тике кормит его числами окна/видео/слайдера и применяет итог к трансформам
-        private FrameFollower follower = new FrameFollower(new Dictionary<string, CamTrack>());
+        internal FrameFollower follower = new FrameFollower(new Dictionary<string, CamTrack>());
 
         // пробные пороги оценки (DeadZone 0.35, Saturation 1.0, MinCoverageBones 4): один экземпляр
         // и для скорера, и для гейта подсветки/процента позы — значения не расходятся
