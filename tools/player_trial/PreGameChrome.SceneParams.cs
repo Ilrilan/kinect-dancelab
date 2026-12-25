@@ -2,7 +2,10 @@
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «SceneParams» в partial-класс, без изменения кода.
 // Чистые расчёты вынесены в SceneParamStepMath, SceneParamRowTexts, SceneParamsFontFit и
-// SceneParamsBandItems (T111f8sl22, правило о размерах файлов); обвязка состояния окна осталась здесь.
+// SceneParamsBandItems (T111f8sl22), колонки поля сцены — в SceneFieldColumns, тексты строки
+// высоты сенсора и признак «по сенсору» — в SensorHeightRowTexts, признак данных сцены — в
+// SceneParamsKnown, постройка текста и блоков таблицы — в SceneParamsTableContent
+// (T111f8sl28, правило о размерах файлов); обвязка состояния окна осталась здесь.
 
 using System;
 using System.Collections.Generic;
@@ -56,33 +59,11 @@ namespace PlayerTrial
         /// ряда содержания StripMath.Row(5, W, H, false) с их зазорами, зазор до правого блока,
         /// правый блок — слоты 4-5; поля от левого края первого слота до правого края пятого.
         /// Проверка сцены: слоты 1-3 под макет, 4-5 под тексты; параметры сцены: блоки по два
-        /// слота. Зовут RebuildSceneCheck, RebuildSceneParams и UpdateGridMetrics.</summary>
+        /// слота. Зовут RebuildSceneCheck, RebuildSceneParams и UpdateGridMetrics; расчёт
+        /// даёт SceneFieldColumns (T111f8sl28).</summary>
         private void ApplySceneFieldColumns(Grid grid, int firstLeft)
         {
-            var width = root.ActualWidth;
-            var height = LayoutHeight;
-            if (width <= 0 || height <= 0)
-            {
-                return; // площадь ещё не размечена
-            }
-
-            var slots = StripMath.Row(5, width, height, false);
-            grid.RowDefinitions.Clear(); // прежние ряды сетки не должны дробить поле
-            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Clear();
-            grid.ColumnDefinitions.Add(new ColumnDefinition
-            {
-                Width = new GridLength(slots[firstLeft - 1].Right - slots[0].X), // левые слоты с зазорами
-            });
-            grid.ColumnDefinitions.Add(new ColumnDefinition
-            {
-                Width = new GridLength(slots[3].X - slots[firstLeft - 1].Right), // зазор между блоками
-            });
-            grid.ColumnDefinitions.Add(new ColumnDefinition
-            {
-                Width = new GridLength(slots[4].Right - slots[3].X), // правый блок: два слота и зазор
-            });
-            grid.Margin = new Thickness(slots[0].X, 0, width - slots[4].Right, 0);
+            SceneFieldColumns.Apply(grid, root.ActualWidth, LayoutHeight, firstLeft);
         }
         /// <summary>Экран «Параметры сцены» (S117, T109t1; рамка редакции 3, T110y3b): таблица
         /// величин сцены двумя блоками по семь строк в поле содержания — левый блок от левого
@@ -146,23 +127,12 @@ namespace PlayerTrial
             }
 
             var rows = SceneParamRows();
-            var textParts = new List<string>();
-            foreach (var row in rows)
-            {
-                textParts.Add(row.Name + " " + row.Value + " " + row.Mark);
-            }
-
-            sceneParamsText = string.Join(" | ", textParts);
-            var left = new (string Name, string Value, string Mark)[7];
-            rows.CopyTo(0, left, 0, left.Length);
-            var leftBlock = BuildSceneParamsBlock(left);
-            Grid.SetColumn(leftBlock, 0); // левый край первого слота (T110y3b)
-            sceneParamsTable.Children.Add(leftBlock);
-            var right = new (string Name, string Value, string Mark)[rows.Count - 7];
-            rows.CopyTo(7, right, 0, right.Length);
-            var rightBlock = BuildSceneParamsBlock(right);
-            Grid.SetColumn(rightBlock, 2); // левый край четвёртого слота (T110y3b)
-            sceneParamsTable.Children.Add(rightBlock);
+            var content = SceneParamsTableContent.Build(rows, sceneParamsFontPx, SensorHeightRowName);
+            sceneParamsText = content.Text;
+            sceneParamsTable.Children.Add(content.Left);
+            sceneParamsTable.Children.Add(content.Right);
+            sensorHeightValueText = content.SensorValue;
+            sensorHeightMarkText = content.SensorMark;
             FitSceneParamsFonts(); // колонки по самому длинному тексту блока, шрифт по ширине (T109t5b)
 
             BuildSceneParamsBand();
@@ -265,19 +235,21 @@ namespace PlayerTrial
             measuredSensorHeightM = measuredM;
         }
         /// <summary>Подсветка ступени «по сенсору» (S133): горит, когда выбрана она или когда
-        /// внесённой высоты нет и ничего не выбрано; кнопки «± 1 см» состояния не показывают.</summary>
+        /// внесённой высоты нет и ничего не выбрано; кнопки «± 1 см» состояния не показывают.
+        /// Условие даёт SensorHeightRowTexts (T111f8sl28).</summary>
         private void ApplyHeightHighlight()
         {
             var bySensor = FindBandButton("по сенсору");
             if (bySensor != null)
             {
-                TargetButtons.MarkTargetSelected(bySensor, selectedHeightBySensor
-                    || (selectedSensorHeight == null && sceneData.SensorHeightManualM == null));
+                TargetButtons.MarkTargetSelected(bySensor, SensorHeightRowTexts.BySensorHighlighted(
+                    selectedHeightBySensor, selectedSensorHeight, sceneData.SensorHeightManualM));
             }
         }
         /// <summary>Строка высоты сенсора переписывается выбором ступеней до сохранения (S133):
         /// выбранное значение с измеренным «рядом» и пометкой «внесено руками»; «по сенсору» —
-        /// измеренная величина и пометка «измерено».</summary>
+        /// измеренная величина и пометка «измерено». Тексты даёт SensorHeightRowTexts
+        /// (T111f8sl28).</summary>
         private void RenderSensorHeightRow()
         {
             if (sensorHeightValueText == null || sensorHeightMarkText == null)
@@ -285,38 +257,22 @@ namespace PlayerTrial
                 return;
             }
 
-            var inv = System.Globalization.CultureInfo.InvariantCulture;
-            var measuredNote = double.IsNaN(measuredSensorHeightM)
-                ? string.Empty
-                : " (сенсор " + measuredSensorHeightM.ToString("0.00", inv) + " м)";
-            if (selectedSensorHeight is { } selected)
+            var (value, mark) = SensorHeightRowTexts.RowTexts(selectedSensorHeight, selectedHeightBySensor,
+                measuredSensorHeightM, sceneData.Floor?.SensorHeightM);
+            if (value != null)
             {
-                sensorHeightValueText.Text = selected.ToString("0.00", inv) + " м" + measuredNote;
-                sensorHeightMarkText.Text = "внесено руками";
-                return;
+                sensorHeightValueText.Text = value;
             }
 
-            if (selectedHeightBySensor)
+            if (mark != null)
             {
-                sensorHeightValueText.Text = !double.IsNaN(measuredSensorHeightM)
-                    ? measuredSensorHeightM.ToString("0.00", inv) + " м"
-                    : sceneData.Floor is { } floor
-                        ? floor.SensorHeightM.ToString("0.00", inv) + " м"
-                        : "—";
-                sensorHeightMarkText.Text = "измерено";
+                sensorHeightMarkText.Text = mark;
             }
         }
         /// <summary>Есть ли у сцены хоть одно измеренное или внесённое значение (S117, T109t1):
-        /// пустое состояние хранилища таблицы не имеет.</summary>
-        private bool SceneKnown =>
-            sceneData.Screen != null
-            || sceneData.Floor != null
-            || sceneData.SensorHeightManualM != null
-            || sceneData.PlayerStart != null
-            || !double.IsNaN(sceneData.FacingDeg)
-            || !double.IsNaN(sceneData.CheckErrorM)
-            || sceneData.CalibratedUtc != null
-            || sceneData.CheckedUtc != null;
+        /// пустое состояние хранилища таблицы не имеет; признак даёт SceneParamsKnown
+        /// (T111f8sl28).</summary>
+        private bool SceneKnown => SceneParamsKnown.HasData(sceneData);
         /// <summary>Ступень диагонали, совпадающая с внесённой (S117, T109t1); не совпала — null.</summary>
         private static double? StepOfDiagonal(double diagonalIn)
         {
@@ -391,57 +347,6 @@ namespace PlayerTrial
         private static string PointM(DanceLab.Core.Scene.Vec3 point)
         {
             return SceneParamRowTexts.PointM(point);
-        }
-        /// <summary>Блок таблицы величин (S117, T109t4; колонки S140, T109t5b): по строке на
-        /// величину; имя по левому краю, значение по правому краю колонки значений блока,
-        /// пометка «измерено»/«внесено» тусклым правее значения; целей жеста в таблице нет.
-        /// Колонки имён и значений по самому длинному тексту блока (Auto), пометка занимает
-        /// остаток; шрифт подбирает FitSceneParamsFonts.</summary>
-        private Grid BuildSceneParamsBlock((string Name, string Value, string Mark)[] rows)
-        {
-            var table = new Grid
-            {
-                Margin = new Thickness(0, 8, 0, 4),
-                VerticalAlignment = VerticalAlignment.Top,
-                IsHitTestVisible = false, // таблица текстовая: целей жеста и нажатий в ней нет
-            };
-            // имя и значение по самому длинному тексту блока, пометка занимает остаток
-            // (S140, T109t5b: доли 1,5 : 0,75 : 0,55 резали значения слева)
-            table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            for (var i = 0; i < rows.Length; i++)
-            {
-                table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var name = GameStyle.MakeText(rows[i].Name, sceneParamsFontPx, GameStyle.Solid(GameStyle.DimColor));
-                name.Margin = new Thickness(0, 1, 8, 1);
-                name.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetRow(name, i);
-                Grid.SetColumn(name, 0);
-                table.Children.Add(name);
-                var value = GameStyle.MakeText(rows[i].Value, sceneParamsFontPx, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-                value.Margin = new Thickness(0, 1, 8, 1);
-                value.HorizontalAlignment = HorizontalAlignment.Right; // правый край колонки значений блока
-                value.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetRow(value, i);
-                Grid.SetColumn(value, 1);
-                table.Children.Add(value);
-                var mark = GameStyle.MakeText(rows[i].Mark, sceneParamsFontPx, GameStyle.Solid(GameStyle.DimColor));
-                mark.Margin = new Thickness(0, 1, 0, 1);
-                mark.HorizontalAlignment = HorizontalAlignment.Left; // правее значения
-                mark.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetRow(mark, i);
-                Grid.SetColumn(mark, 2);
-                table.Children.Add(mark);
-                if (rows[i].Name == SensorHeightRowName)
-                {
-                    // выбор ступеней высоты (S133) переписывает тексты этой строки до сохранения
-                    sensorHeightValueText = value;
-                    sensorHeightMarkText = mark;
-                }
-            }
-
-            return table;
         }
         /// <summary>Ширина блока таблицы параметров (T109t5b; рамка T110y3b): два слота ряда
         /// содержания StripMath.Row(5, W, H, false) и зазор между ними; площадь не разметлена —
