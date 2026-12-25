@@ -30,13 +30,14 @@ namespace DanceLab.Player
 /// S154, T154a): состояние HoldTarget, HoldElapsedSec, HoldProgress, HoldArmed — время
 /// HoldSec ставит окно из настроек; строку ввода hold пишет контроллер.
 /// Включатели способов (specs/player/trial-gesture-menu-confirmation.md, S156, T156):
-/// Methods — маска ConfirmMethods, окно — единственный писатель — собирает её из настроек;
+/// Methods — маска ConfirmMethods, окно собирает её из настроек; временно сужают её
+/// фичи обучения (через ITutorialGestures) и настроек (напрямую);
 /// выключенный способ не даёт ни нажатия, ни события, ни строки ввода.
 /// Дробление файла (T111f8, задача T111f8sk3): курсор по лучу — RayCursor, удержание —
 /// GestureHoldState, строки журнала — GestureJournalState, выбор и ореолы — GestureSelection
 /// и HaloLayout, нажатия — GesturePresses.
     /// </summary>
-    internal sealed class GestureController : GesturePressSink
+    internal sealed class GestureController : GesturePressSink, ITutorialGestures
     {
         public const double CursorSmooth = 0.3;
 

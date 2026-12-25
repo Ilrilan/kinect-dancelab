@@ -81,6 +81,28 @@ namespace DanceLab.Player
         ReconstructedPose? NearestPoseForGestures();
     }
 
+    /// <summary>Что нужно фичам обучения от контроллера жестов (T111f7g, узкая поверхность
+    /// по образцу GesturePressSink): сброс на шаге, маска способов на шаг и её возврат,
+    /// источник последнего нажатия, видимость курсора, событие нажатия цели.</summary>
+    internal interface ITutorialGestures
+    {
+        /// <summary>Нажата цель жестом: шаг «да» нового способа засчитывает фича обучения (S157).</summary>
+        event Action<FrameworkElement>? Activated;
+
+        /// <summary>Сброс контроллера: курсор и выбор начинаются заново на шаге обучения.</summary>
+        void Reset();
+
+        /// <summary>Маска включённых способов подтверждения (S156): фича сужает её на шаг
+        /// обучения и возвращает прежнюю после шага.</summary>
+        ConfirmMethods Methods { get; set; }
+
+        /// <summary>Источник последнего нажатия цели: «nod», «side-arm», «foot» (T110ah2).</summary>
+        string LastConfirmSource { get; }
+
+        /// <summary>Виден ли жестовый курсор: шаг наведения требует его непрерывного показа.</summary>
+        bool CursorVisible { get; }
+    }
+
     /// <summary>Узкая поверхность фичи обучения для чужих фич (правило 9 шаблона выноса):
     /// пора ли обучение и его открытие. Реализует TutorialFeature; профили зовут
     /// ProfilesFeature (T111f5b3).</summary>
@@ -104,7 +126,7 @@ namespace DanceLab.Player
         private readonly ITutorialHost host;
         private readonly ITutorialView preGame; // поверхность показа; имя прежнее — тела методов не менялись
         private readonly SessionJournal? journal; // устройство: назначается в конструкторе окна до создания фичи
-        private readonly GestureController gestures; // устройство: владелец курсора, ссылка постоянная
+        private readonly ITutorialGestures gestures; // устройство: владелец курсора, ссылка постоянная
         private readonly StopPoseTracker tutorialStopTracker; // передан из окна: создаётся в его конструкторе с общими параметрами (T110ae2)
         private readonly Func<IProfilesActions> profilesFactory; // лениво: профили зовут обучение в ответ (T111f5b3)
         private readonly ISettingsActions settings;              // маска способов — владелец SettingsFeature
@@ -144,7 +166,7 @@ namespace DanceLab.Player
         /// Раковина событий до игры обязательна (T111f4f, часть b): переходы между шагами
         /// идут событиями, фича шаг сама не меняет.</summary>
         public TutorialFeature(ITutorialHost host, ITutorialView preGame, SessionJournal? journal,
-            GestureController gestures, StopPoseTracker tutorialStopTracker,
+            ITutorialGestures gestures, StopPoseTracker tutorialStopTracker,
             Func<IProfilesActions> profiles, ISettingsActions settings, ISceneCheckActions sceneCheck,
             IPreGameFlow flow)
         {

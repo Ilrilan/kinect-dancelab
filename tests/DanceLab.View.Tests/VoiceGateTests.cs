@@ -44,7 +44,7 @@ namespace DanceLab.View.Tests
             void IVoiceGateHost.SetVoice(VoiceStatus status, double level01, string lastPhrase) => LastSetVoice = status;
             void IVoiceGateHost.ShowVoicePhrase(string? phrase) => LastPhraseShown = phrase;
             VoiceController IVoiceGateHost.Voice => VoiceInstance;
-            VoiceInput IVoiceGateHost.VoiceInput => InputInstance;
+            public void SendVoiceCommand(VoiceCommand command) => InputInstance.Command(command);
 
             public VoiceController VoiceInstance = null!;
             public VoiceInput InputInstance = null!;
@@ -209,7 +209,7 @@ namespace DanceLab.View.Tests
             void IVoiceGateHost.SetVoice(VoiceStatus status, double level01, string lastPhrase) => inner.LastSetVoice = status;
             void IVoiceGateHost.ShowVoicePhrase(string? phrase) => inner.LastPhraseShown = phrase;
             VoiceController IVoiceGateHost.Voice => inner.VoiceInstance;
-            VoiceInput IVoiceGateHost.VoiceInput => inner.InputInstance;
+            public void SendVoiceCommand(VoiceCommand command) => inner.SendVoiceCommand(command);
         }
     }
 }

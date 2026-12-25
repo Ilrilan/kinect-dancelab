@@ -17,7 +17,7 @@ namespace DanceLab.Player
     {
         private readonly ITutorialHost host;
         private readonly ITutorialView preGame;
-        private readonly GestureController gestures;
+        private readonly ITutorialGestures gestures;
         private readonly SessionJournal? journal;
         private readonly StopPoseTracker tutorialStopTracker; // передан из окна: создаётся в его конструкторе с общими параметрами (T110ae2)
         private readonly TutorialSpeaker tutorialSpeaker;
@@ -33,7 +33,7 @@ namespace DanceLab.Player
 
         /// <summary>Ход шага запоминает партнёров фичи и её процедуры показа и возврата маски,
         /// сам ничего не считает (шаблон выноса, п. 2).</summary>
-        internal TutorialStepTicker(ITutorialHost host, ITutorialView preGame, GestureController gestures,
+        internal TutorialStepTicker(ITutorialHost host, ITutorialView preGame, ITutorialGestures gestures,
             SessionJournal? journal, StopPoseTracker tutorialStopTracker, TutorialSpeaker tutorialSpeaker,
             IPreGameFlow flow, Func<CanonicalFrame?> userFrame, Action showStep, Action restoreMask)
         {

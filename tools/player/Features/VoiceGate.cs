@@ -37,8 +37,8 @@ namespace DanceLab.Player
         void ShowVoicePhrase(string? phrase);
         /// <summary>Контроллер голоса: слушатель и его состояние.</summary>
         VoiceController Voice { get; }
-        /// <summary>Единый вход: голосовая команда идёт тем же путём, что кнопка (S87).</summary>
-        VoiceInput VoiceInput { get; }
+        /// <summary>Голосовая команда в общий вход (S87): команда идёт тем же путём, что кнопка.</summary>
+        void SendVoiceCommand(VoiceCommand command);
     }
 
     /// <summary>Голосовой канал (specs/player/voice-menu.md, S84-S90): разрешение слушания
@@ -111,7 +111,7 @@ namespace DanceLab.Player
         /// Проверки зовут тот же путь, что событие голоса (T111f2b3).</summary>
         internal void OnVoiceCommand(VoiceCommand command)
         {
-            host.VoiceInput.Command(command);
+            host.SendVoiceCommand(command);
         }
     }
 }

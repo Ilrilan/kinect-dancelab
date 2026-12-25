@@ -12,6 +12,7 @@ using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Play;
 using DanceLab.Core.Scene;
+using DanceLab.Voice;
 
 namespace DanceLab.Player
 {
@@ -93,7 +94,7 @@ namespace DanceLab.Player
         void IVoiceGateHost.SetVoice(VoiceStatus status, double level01, string lastPhrase) => window.preGame.SetVoice(status, level01, lastPhrase);
         void IVoiceGateHost.ShowVoicePhrase(string? phrase) => window.game.ShowVoicePhrase(phrase);
         VoiceController IVoiceGateHost.Voice => window.voice;
-        VoiceInput IVoiceGateHost.VoiceInput => window.voiceInput;
+        void IVoiceGateHost.SendVoiceCommand(VoiceCommand command) => window.voiceInput.Command(command);
 
         // --- Явная реализация IUiModeSwitchHost (T111f8in2): поверхность UiModeSwitcher ---
         UiMode IUiModeSwitchHost.UiMode { get => window.settingsState.UiMode; set => window.settingsState.UiMode = value; }
