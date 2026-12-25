@@ -27,7 +27,7 @@ namespace PlayerTrial
     /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
     /// вложенных типов окна), остальные члены окна — через IAttemptHost. Контролы вида фиче
     /// не передаются (T111f5e, правило 9 шаблона): весь показ — через IAttemptView.</summary>
-    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner, IAttemptStopPoseHost, IAttemptStartGateHost, IAttemptLiveHost, IAttemptHudHost
+    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner, IAttemptStopPoseHost, IAttemptStartGateHost, IAttemptLiveHost, IAttemptHudHost, IAttemptCommandsHost
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -46,6 +46,7 @@ namespace PlayerTrial
         private readonly AttemptStartGateOps startGateOps; // логика ожидания начальной позы (T111f8af2): владелец наблюдателя StartGateWatcher (T111f8h)
         private readonly AttemptLiveRun liveRun; // живой тик и тело игрока (T111f8af3): владелец показа тела UserBodyDisplay (T111f8sl15)
         private readonly AttemptHudOps hudOps; // надписи экрана (T111f8af3): табло отладки и паузы, игровой экран, строка ног
+        private readonly AttemptFlowCommands commands; // команды автомата (T111f8af4): явные реализации IAttemptActions — сущность
         private readonly DispatcherTimer countdownTimer;
         private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
         private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ход танца в ответ (правило 9, T111f5b3-2)
@@ -183,6 +184,7 @@ namespace PlayerTrial
             finalOverlay = new FinalOverlay(game, soloBody, duoPlayers, state, () => host.UiMode, () => host.DuoAttemptOn(), () => Card.BackToLibrary()); // итоговая вуаль (T111f8sl15)
             liveRun = new AttemptLiveRun(this, game, state, flags, soloBody, userDisplay, playerPicker, sceneFactory); // живой тик и тело игрока (T111f8af3) — сущность
             hudOps = new AttemptHudOps(this, game, state, flags, soloBody, media, sceneFactory); // надписи экрана (T111f8af3) — сущность
+            commands = new AttemptFlowCommands(this, game); // команды автомата (T111f8af4) — сущность
         }
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
@@ -632,77 +634,26 @@ namespace PlayerTrial
         /// Тело — в AttemptRestart (T111f8x2).</summary>
         internal void CountdownRestart() => restart.CountdownRestart();
 
-        // --- IAttemptActions: команды хода танца чужим фичам и окну (T111f3-lite). Тела — прежние
-        // строки мест записи слово в слово, в прежнем порядке; носители (media.Pause() и другие)
-        // остаются у зовущих на своих местах. С C1c-2 команды пишут данные носителя «стоит или идёт»
-        // (CarrierState.Halted): признак паузы хода из шага автомата и этих данных выводит AttemptFlags ---
+        // --- IAttemptActions: команды хода танца чужим фичам и окну (T111f3-lite). С T111f8af4
+        // тела команд — в сущности AttemptFlowCommands, явные реализации — однострочные переходники;
+        // носители (media.Pause() и другие) остаются у зовущих на своих местах. С C1c-2 команды
+        // пишут данные носителя «стоит или идёт» (CarrierState.Halted): признак паузы хода из шага
+        // автомата и этих данных выводит AttemptFlags ---
         bool IAttemptActions.CarrierHalted => carrierState.Halted;
         void IAttemptActions.Hold() => carrierState.Halted = true;
-        void IAttemptActions.ResetForNewRecord()
-        {
-            carrierState.Halted = false;
-            SetPauseMenuCore(false); // новая запись: меню паузы закрыто (S103); отметка отката и отсчёт «Приготовиться» — признаки шага, вне ступени Play они ложны (C1c-1); ядро — перехода не пишет (T111f3c1a)
-            countdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
-            ResetStopPoseTrackers();
-        }
+        void IAttemptActions.ResetForNewRecord() => commands.ResetForNewRecord();
 
-        void IAttemptActions.LeaveToPreGame()
-        {
-            ResetStartGateHold();
-            game.SetPreview(false);
-            SetPauseMenuCore(false); // уход в библиотеку закрывает меню паузы (S103); ядро — перехода не пишет (T111f3c1a)
-            ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            countdownTimer.Stop();
-        }
+        void IAttemptActions.LeaveToPreGame() => commands.LeaveToPreGame();
 
-        void IAttemptActions.BeginPreview()
-        {
-            flow.NoteProgram(PlaySteps.Preview, "показ"); // программный переход в шаг входа в показ (B7a): автомат и строка flow; шаг пишется до тела (C1c-1), шесть признаков хода выводятся из шага
-            HideFinalOverlayCore(); // ядра — перехода не пишут (T111f3c1a): вне ступени это данные о носителе
-            SetPauseMenuCore(false);
-            countdownTimer.Stop();
-            countdownRemaining = 0;
-            game.SetCountdownOverlay(false); // скрытие подписи отсчёта: тот же элемент, что был у MediaFeature
-            game.ShowCountdown(null);
-            game.ShowPrepare(null);
-            ResetStopPoseTrackers();
-            RestartFromZeroCore(); // носитель с нуля и играет; счётчик и оценка сброшены, «Сначала» в показе не работает
-            game.SetPreview(true);
-        }
+        void IAttemptActions.BeginPreview() => commands.BeginPreview();
 
-        void IAttemptActions.PreviewEnded()
-        {
-            game.SetPreview(false); // признак показа снял автомат, ведя на экран после показа (C1c-1): здесь только вид
-        }
+        void IAttemptActions.PreviewEnded() => commands.PreviewEnded();
 
-        void IAttemptActions.ResumeOrHold(bool resume)
-        {
-            var target = !resume;
-            if (target != carrierState.Halted)
-            {
-                journal?.Reason("смена ракурса"); // носитель открыт после смены ракурса: стоит или идёт не от ввода (B7e, контракт «Явные причины»)
-            }
+        void IAttemptActions.ResumeOrHold(bool resume) => commands.ResumeOrHold(resume);
 
-            carrierState.Halted = target;
-        }
+        bool IAttemptActions.HoldAtZero(bool previewScreenOpen) => commands.HoldAtZero(previewScreenOpen);
 
-        bool IAttemptActions.HoldAtZero(bool previewScreenOpen)
-        {
-            var hold = flags.StartGate || previewScreenOpen;
-            if (hold != carrierState.Halted)
-            {
-                journal?.Reason("носитель открыт"); // носитель стоит или идёт при открытии не от ввода (B7e, контракт «Явные причины»)
-            }
-            carrierState.Halted = hold;
-            return hold;
-        }
-
-        bool IAttemptActions.ApplyStepToCarrier()
-        {
-            var halted = flags.Paused; // на ступени Play вне показа — правило шага (CarrierHalted); в показе — данные носителя
-            carrierState.Halted = halted;
-            return halted;
-        }
+        bool IAttemptActions.ApplyStepToCarrier() => commands.ApplyStepToCarrier();
 
         // --- Дополнение поверхности (T111f5b3-2): методы, которые чужие фичи зовут у хода
         // танца через проходные члены своих хостов. ---
@@ -784,6 +735,22 @@ namespace PlayerTrial
         CanonicalTrack? IAttemptHudHost.Track => track;
         bool IAttemptHudHost.MediaOk => mediaOk;
         double IAttemptHudHost.SpeedFactor => speedFactor;
+
+        // --- IAttemptCommandsHost: узкая поверхность фичи и окна для AttemptFlowCommands (T111f8af4,
+        // правило 9 шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
+        void IAttemptCommandsHost.NoteProgram(string step, string reason) => flow.NoteProgram(step, reason);
+        bool IAttemptCommandsHost.CarrierHalted { get => carrierState.Halted; set => carrierState.Halted = value; }
+        bool IAttemptCommandsHost.StartGate => flags.StartGate;
+        bool IAttemptCommandsHost.Paused => flags.Paused;
+        int IAttemptCommandsHost.CountdownRemaining { set => state.CountdownRemaining = value; }
+        SessionJournal? IAttemptCommandsHost.Journal => journal;
+        DispatcherTimer IAttemptCommandsHost.CountdownTimer => countdownTimer;
+        void IAttemptCommandsHost.RestartFromZeroCore() => RestartFromZeroCore();
+        void IAttemptCommandsHost.SetPauseMenuCore(bool open) => SetPauseMenuCore(open);
+        void IAttemptCommandsHost.HideFinalOverlayCore() => HideFinalOverlayCore();
+        void IAttemptCommandsHost.ResetStopPoseTrackers() => ResetStopPoseTrackers();
+        void IAttemptCommandsHost.ResetStartGateHold() => ResetStartGateHold();
+        void IAttemptCommandsHost.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
 
         // --- IPlaybackOwner: узкая поверхность владельца для AttemptPlayback (T111f8w, правило 9
         // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
