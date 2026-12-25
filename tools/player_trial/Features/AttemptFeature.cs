@@ -27,7 +27,7 @@ namespace PlayerTrial
     /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
     /// вложенных типов окна), остальные члены окна — через IAttemptHost. Контролы вида фиче
     /// не передаются (T111f5e, правило 9 шаблона): весь показ — через IAttemptView.</summary>
-    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner, IAttemptStopPoseHost
+    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner, IAttemptStopPoseHost, IAttemptStartGateHost
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -43,7 +43,7 @@ namespace PlayerTrial
         private readonly IAttemptBody soloBody;
         private readonly IAttemptDuoRun[] duoPlayers;
         private readonly AttemptStopPoseOps stopPoseOps; // логика позы остановки (T111f8af1): владелец наблюдателя StopPoseWatcher (T111f8c)
-        private readonly StartGateWatcher startGateWatcher; // сущность «ожидание начальной позы» (T111f8h): удержание, подсказки, время удержания
+        private readonly AttemptStartGateOps startGateOps; // логика ожидания начальной позы (T111f8af2): владелец наблюдателя StartGateWatcher (T111f8h)
         private readonly DispatcherTimer countdownTimer;
         private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
         private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ход танца в ответ (правило 9, T111f5b3-2)
@@ -58,7 +58,6 @@ namespace PlayerTrial
         private Stage stage => host.Stage;
         private PlayerSession? session => host.Session;
         private Options opts => host.Opts;
-        private TuningSettings tuning => host.Tuning;
         private CanonicalTrack? track => host.Track;
         private bool mediaOk => carrierState.MediaOk;
         private bool media2Ok => carrierState.Media2Ok;
@@ -178,7 +177,7 @@ namespace PlayerTrial
             this.soloBody = soloBody;
             this.duoPlayers = duoPlayers;
             stopPoseOps = new AttemptStopPoseOps(stopPoseTrackers, stopPoseParams, this, game); // логика позы остановки (T111f8af1): владелец StopPoseWatcher (T111f8c) — сущность
-            startGateWatcher = new StartGateWatcher(CoverageOk); // T111f8h: правило покрытия — от фичи (CoverageOk); буферы тика — в собственности наблюдателей (T111f8ad)
+            startGateOps = new AttemptStartGateOps(CoverageOk, this, game); // логика ожидания начальной позы (T111f8af2): владелец StartGateWatcher (T111f8h) — сущность
             this.countdownTimer = countdownTimer;
             this.cardFactory = card;
             this.mediaFactory = mediaActions;
@@ -699,8 +698,9 @@ namespace PlayerTrial
         /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
         /// кадр StartGateDemoFrame — суррогат сенсора для регрессии и снимков (как
         /// StopPoseDemoFrame), StartGateSessionDemo — суррогат сессии без человека в кадре
-        /// (регрессия ui: ожидание открыто, подсказка «Войдите в кадр целиком», T109zg).</summary>
-        internal bool StartGateWanted() => session != null || demoInput.StartGateSessionDemo || demoInput.StartGateDemoFrame != null;
+        /// (регрессия ui: ожидание открыто, подсказка «Войдите в кадр целиком», T109zg).
+        /// Тело — в AttemptStartGateOps (T111f8af2).</summary>
+        internal bool StartGateWanted() => startGateOps.StartGateWanted();
 
         /// <summary>Условие строки «CountdownRunning» спеки изменения (этап B, задача B2):
         /// таймер отсчёта попытки идёт; только читает.</summary>
@@ -726,11 +726,9 @@ namespace PlayerTrial
         internal bool CarrierMoving() => !flags.Paused;
 
 
-        /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>
-        internal void ResetStartGateHold()
-        {
-            startGateWatcher.Reset(); // состояние удержания — у наблюдателя StartGateWatcher (T111f8h)
-        }
+        /// <summary>Удержание «встал» начинается заново у каждого игрока.
+        /// Тело — в AttemptStartGateOps (T111f8af2).</summary>
+        internal void ResetStartGateHold() => startGateOps.ResetStartGateHold();
 
 
         /// <summary>
@@ -744,51 +742,9 @@ namespace PlayerTrial
         /// удержано у каждого игрока, ожидание закрывается и идёт обычный отсчёт попытки
         /// (по его конце RestartFromZero пускает трек с нуля). Экран ожидания рисует
         /// GameChrome (надпись, подсказка, полоса), целей жеста он не создаёт.
+        /// Тело — в AttemptStartGateOps (T111f8af2).
         /// </summary>
-        internal void UpdateStartGateTick()
-        {
-            if (!flags.StartGate || track == null)
-            {
-                return;
-            }
-
-            var start = track.Sample(0);
-            var demo = demoInput.StartGateDemoFrame;
-            var players = 1;
-            if (DuoAttemptOn())
-            {
-                players = duoPlayers.Length;
-                for (var i = 0; i < players; i++)
-                {
-                    startGateWatcher.TickFrames[i] = demo ?? duoPlayers[i].LastFrame;
-                    startGateWatcher.TickNames[i] = duoPlayers[i].Name;
-                }
-            }
-            else
-            {
-                startGateWatcher.TickFrames[0] = demo ?? soloBody.LastFrame;
-                startGateWatcher.TickNames[0] = null;
-            }
-
-            var tick = startGateWatcher.Update(DateTime.UtcNow, start, trialParams.DeadZone, players,
-                startGateWatcher.TickFrames, startGateWatcher.TickNames);
-            game.SetStartGateHint(string.Join(Environment.NewLine, tick.Hints));
-            game.ShowStartGate(true); // надпись и подсказка живут, пока идёт ожидание
-            if (!tick.AllReady)
-            {
-                game.SetStartGateProgress(0); // условие пропало: заполнения нет (T110v)
-                return;
-            }
-
-            game.SetStartGateProgress(tick.HeldSec / tuning.HoldSec); // доля удержания, предел 0..1 ставит GameChrome (T110v)
-            if (tick.HeldSec >= tuning.HoldSec)
-            {
-                // Событие попытки (T111f3b4): условие удержано — команда в автомат, строка
-                // WaitStartPose | StartPoseHeld; выход из ожидания и отсчёт ведёт действие
-                // CountdownRestart (ниже), когда автомат прочитал шаг WaitStartPose
-                flow.Emit(CommandKind.StartPoseHeld, null);
-            }
-        }
+        internal void UpdateStartGateTick() => startGateOps.UpdateStartGateTick();
 
 
         /// <summary>Выход из ожидания начальной позы и полный отсчёт попытки — действие
@@ -916,6 +872,21 @@ namespace PlayerTrial
         void IAttemptStopPoseHost.PauseFromStopPose() => playback.PauseFromStopPose();
         double IAttemptStopPoseHost.StopPoseStartClock { get => state.StopPoseStartClock; set => state.StopPoseStartClock = value; }
         void IAttemptStopPoseHost.EmitStopPoseFired(int playerIndex) => flow.Emit(CommandKind.StopPoseFired, playerIndex.ToString(CultureInfo.InvariantCulture));
+
+        // --- IAttemptStartGateHost: узкая поверхность фичи и окна для AttemptStartGateOps
+        // (T111f8af2, правило 9 шаблона выноса): каждый член — одна строка через существующие
+        // пересылки фичи ---
+        bool IAttemptStartGateHost.DuoAttemptOn() => DuoAttemptOn();
+        IAttemptDuoRun[] IAttemptStartGateHost.DuoPlayers => duoPlayers;
+        IAttemptBody IAttemptStartGateHost.SoloBody => soloBody;
+        CanonicalTrack? IAttemptStartGateHost.Track => track;
+        bool IAttemptStartGateHost.StartGate => flags.StartGate;
+        TrialParams IAttemptStartGateHost.TrialParams => trialParams;
+        TuningSettings IAttemptStartGateHost.Tuning => host.Tuning;
+        PlayerSession? IAttemptStartGateHost.Session => session;
+        CanonicalFrame? IAttemptStartGateHost.StartGateDemoFrame => demoInput.StartGateDemoFrame;
+        bool IAttemptStartGateHost.StartGateSessionDemo => demoInput.StartGateSessionDemo;
+        void IAttemptStartGateHost.EmitStartPoseHeld() => flow.Emit(CommandKind.StartPoseHeld, null);
 
         // --- IPlaybackOwner: узкая поверхность владельца для AttemptPlayback (T111f8w, правило 9
         // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
