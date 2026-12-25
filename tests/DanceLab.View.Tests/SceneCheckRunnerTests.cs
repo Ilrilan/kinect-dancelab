@@ -76,6 +76,25 @@ namespace DanceLab.View.Tests
             public void Dispose() { }
         }
 
+        /// <summary>Раковина событий, которая в момент подачи читает шаг линзы (T111f4n):
+        /// как RecordingPreGameFlow, но с ссылкой на runner, ставится после его создания.</summary>
+        private sealed class StepReadingFlow : IPreGameFlow
+        {
+            internal SceneCheckRunner? Runner; // ставится после создания runner
+
+            /// <summary>Записанные события в порядке подачи: пары (вид, цель).</summary>
+            internal List<(CommandKind Kind, string? TargetId)> Events { get; } = new();
+
+            /// <summary>Шаг линзы, прочитанный в момент каждой подачи.</summary>
+            internal List<string> StepsAtEmit { get; } = new();
+
+            public void Emit(CommandKind kind, string? targetId)
+            {
+                Events.Add((kind, targetId));
+                StepsAtEmit.Add(Runner?.Step() ?? string.Empty);
+            }
+        }
+
         /// <summary>Факт: старт сбрасывает состояние (номер точки, ошибки, признак «выше
         /// допуска») и показывает первую точку с счётчиком «1 из 3» (S114, T109s).</summary>
         [Fact]
@@ -156,6 +175,44 @@ namespace DanceLab.View.Tests
                 state.sceneCheckActive = true;
                 state.sceneCheckIndex = 1;
                 Assert.Equal("Point2", runner.Step());
+            });
+        }
+
+        /// <summary>Факт: итог выше допуска читается раньше «экрана сцены нет» (T111f4n):
+        /// при Failed и отсутствии экрана сцены линза даёт Failed, а не NoScreen.</summary>
+        [Fact]
+        public void Step_Failed_WithoutSceneScreen_ReturnsFailed()
+        {
+            StaRunner.Run(() =>
+            {
+                var (runner, state, _, host, _) = MakeRunner();
+                host.SceneValue = SceneSettings.Empty; // экрана сцены нет
+                state.sceneCheckFailed = true;
+                Assert.Equal("Failed", runner.Step());
+            });
+        }
+
+        /// <summary>Факт: автоуход итога подаёт событие первым, сброс срока вторым (T111f4n):
+        /// в момент подачи Elapsed линза ещё читает шаг Done, после тика срок сброшен.</summary>
+        [Fact]
+        public void StepSceneCheck_DoneDeadline_EmitsElapsedBeforeReset()
+        {
+            StaRunner.Run(() =>
+            {
+                var host = new StubSceneCheckHost();
+                var view = new StubSceneCheckView();
+                var state = new SceneCheckState();
+                var flow = new StepReadingFlow();
+                var runner = new SceneCheckRunner(host, view, state, new SceneSetupShowAccept(1.0, 3.0), flow, null);
+                flow.Runner = runner; // ссылка на runner ставится после его создания
+                state.sceneCheckDoneUntil = 0.5;
+                view.CurrentScreenValue = PreGameScreen.SceneCheck;
+                host.SceneValue = SceneSettings.Empty; // экрана сцены нет: сброшенный срок линза читала бы как NoScreen
+                runner.StepSceneCheck(0.6);
+                var elapsed = Assert.Single(flow.Events);
+                Assert.Equal(CommandKind.Elapsed, elapsed.Kind);
+                Assert.Equal(new[] { "Done" }, flow.StepsAtEmit);
+                Assert.Equal(-1.0, state.sceneCheckDoneUntil, 9);
             });
         }
 

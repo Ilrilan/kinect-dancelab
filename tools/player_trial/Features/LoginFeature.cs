@@ -379,6 +379,8 @@ namespace PlayerTrial
                 {
                     ritualFrameScene = frameScene; // кадр для калибровки в действии строки (T111f4)
                     flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.Remeasured); // перезапись мерок окончена: путь решает строка шага Remeasure (T111f4)
+                    // T111f4m: строка события лежит на том шаге, где экран стоит в момент события, поэтому автомат должен прочитать прежний шаг до показа, а после действия строки линза читает новый шаг
+                    preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
                     return;
                 }
 
@@ -392,17 +394,20 @@ namespace PlayerTrial
                 saySink?.Invoke(DuoLoginText.SimilarityLine(string.Empty, ritualMatch));
                 journal?.Note("event", DuoLoginText.RecognitionLine("соло", ritualMatch)); // решение узнавания (T110ad2, контракт «Явные причины»)
                 flow.Emit(CommandKind.LoginOutcome, step.State.Phase == RitualPhase.Done ? RitualOutcomes.Done : RitualOutcomes.TimedOut); // исход счёта: путь решает строка шага (T111f4)
+                preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
                 return;
             }
             else if (step.Outcome == LoginRitualOutcome.GreetReady)
             {
                 journal?.Reason("часы: приветствие"); // вход выполняется сам по истечении GreetHoldSec (T110ad4); причина пишется до события (T111f4)
                 flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.Greet); // приветствие готово: строка шага зовёт Login.Enter (T111f4)
+                preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
                 return;
             }
             else if (step.Outcome == LoginRitualOutcome.RestartDue)
             {
                 flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.Restart); // перезапуск счёта: строка шага зовёт Login.RitualRestart (T111f4)
+                preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
                 return;
             }
 

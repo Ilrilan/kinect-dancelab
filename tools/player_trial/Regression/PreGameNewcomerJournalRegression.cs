@@ -77,7 +77,7 @@ namespace PlayerTrial
             {
                 var programFlow = MainWindow.ReadJournalLines(window.journal == null ? string.Empty : window.journal.Path)
                     .Select(JournalLine.Parse)
-                    .Any(l => l.Kind == "flow" && l.Details.Contains("→ PreGame.Login; Program;"));
+                    .Any(l => l.Kind == "flow" && l.Details.Contains("→ PreGame.Login") && l.Details.Contains("; Program;"));
                 checks.Assert(programFlow, "возврат записан строкой flow с источником Program",
                     "есть=" + programFlow.ToString(inv));
             }

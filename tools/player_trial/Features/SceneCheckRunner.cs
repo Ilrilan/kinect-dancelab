@@ -119,9 +119,10 @@ namespace PlayerTrial
                 state.sceneCheckClock += dt;
                 if (state.sceneCheckClock >= state.sceneCheckDoneUntil)
                 {
-                    journal?.Reason("часы: итог проверки"); // автоуход итога не от ввода (T110ad4)
-                    state.sceneCheckDoneUntil = -1.0;
-                    flow.Emit(CommandKind.Elapsed, null); // строка шага Done: Menu, SceneCheck.Skipped
+                journal?.Reason("часы: итог проверки"); // автоуход итога не от ввода (T110ad4)
+                // сначала событие: автомат читает шаг Done, пока срок стоит (T111f4n)
+                flow.Emit(CommandKind.Elapsed, null); // строка шага Done: Menu, SceneCheck.Skipped
+                state.sceneCheckDoneUntil = -1.0; // после подачи срок сбрасывается, чтобы тик не подавал событие повторно
                 }
 
                 return;
@@ -169,8 +170,8 @@ namespace PlayerTrial
 
         /// <summary>Шаг быстрой проверки для линзы таблицы (T111f4, часть e,
         /// specs/player/trial-pregame-states.md, «Быстрая проверка (экран SceneCheck)»):
-        /// срок итога задан — Done; проверка не идёт и экрана сцены нет — NoScreen;
-        /// проверка не идёт и итог выше допуска — Failed; иначе по номеру точки —
+        /// срок итога задан — Done; проверка не идёт и итог выше допуска — Failed;
+        /// проверка не идёт и экрана сцены нет — NoScreen; иначе по номеру точки —
         /// Point1, Point2, Point3.</summary>
         internal string Step()
         {
@@ -179,14 +180,14 @@ namespace PlayerTrial
                 return "Done"; // итог стоит с результатом до автоухода (S126, T110ac)
             }
 
-            if (!state.sceneCheckActive && scene.Screen == null)
-            {
-                return "NoScreen"; // «Настроить сцену»/«Позже» (S114, T110b)
-            }
-
             if (!state.sceneCheckActive && state.sceneCheckFailed)
             {
                 return "Failed"; // точность ниже допуска (S114, T110s3)
+            }
+
+            if (!state.sceneCheckActive && scene.Screen == null)
+            {
+                return "NoScreen"; // «Настроить сцену»/«Позже» (S114, T110b)
             }
 
             return state.sceneCheckIndex switch
