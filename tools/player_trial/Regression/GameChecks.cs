@@ -35,6 +35,6 @@ namespace PlayerTrial
     {
         /// <summary>Поверхность проверок: части класса окна (водители Regression/ и Shots/) пишут
         /// состояние игры через неё, не полями напрямую (T111f5a2).</summary>
-        private IGameChecks Checks => this;
+        internal IGameChecks Checks => this; // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
     }
 }

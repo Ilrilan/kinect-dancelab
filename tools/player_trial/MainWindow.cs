@@ -135,7 +135,7 @@ namespace PlayerTrial
         /// учитывается при загрузке записи: wanted = viewCamera ?? opts.Camera.</summary>
         internal string? viewCamera; // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
         private readonly TextBlock speedLabel = new TextBlock { Foreground = Text, Text = "Скорость", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
-        private readonly Slider speedSlider = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
+        internal readonly Slider speedSlider = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) }; // internal: Regression/MusicPlaybackRegression.cs, MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         private readonly TextBlock speedValue = new TextBlock { Foreground = Text, Text = "x1.0", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
 
         // Подпись звука в отладочной полосе рядом со значением скорости (specs/player/trial-sound.md, раздел 5,
@@ -244,21 +244,21 @@ namespace PlayerTrial
         // вовсе); в shell не добавляется, ничего не рисует и не меняет раскладку. Применяет и снимает
         // его один метод ApplySpeedSound (чтобы состояния не разошлись), за временем трека ведёт
         // тик окна — TrackSpeedSound
-        private readonly MediaElement speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, Visibility = Visibility.Collapsed };
+        internal readonly MediaElement speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, Visibility = Visibility.Collapsed }; // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         // --- Состояние носителей (правило 10, T111f8y): хранит CarrierState, прежде это были поля окна.
         // Держатель создаётся вместе с окном: флаги пишут обработчики носителей и читает тик, в том числе
         // когда фича попытки ещё не создана. Имена прежние, чтобы код окна, регрессий и снимков не менялся. ---
         private readonly CarrierState carrierState = new CarrierState();
-        private string? speedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; }
-        private double speedSoundStep { get => carrierState.SpeedSoundStep; set => carrierState.SpeedSoundStep = value; }
-        private bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; }
+        internal string? speedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
+        internal double speedSoundStep { get => carrierState.SpeedSoundStep; set => carrierState.SpeedSoundStep = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
+        internal bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         private string? speedSoundFailedFile;  // цель, чьё открытие не удалось: MediaFailed или таймаут (S10);
         private double speedSoundFailedStep;   // повторное применение той же цели не предпринимается
-        private string? speedSoundFailMessage; // причина последней неудачи открытия (диагностика регрессий)
+        internal string? speedSoundFailMessage; // причина последней неудачи открытия (диагностика регрессий) // internal: Regression/MusicStageHalfRegression.cs (T111f8sr)
         private DateTime speedSoundAppliedUtc { get => carrierState.SpeedSoundAppliedUtc; set => carrierState.SpeedSoundAppliedUtc = value; }
         private string? speedSoundPendingSource { get => carrierState.SpeedSoundPendingSource; set => carrierState.SpeedSoundPendingSource = value; }
-        private int speedMediaOpenedCount;     // счётчик MediaOpened speedMedia (диагностика регрессий)
-        private int speedMediaFailedCount;     // счётчик MediaFailed speedMedia (диагностика регрессий)
+        internal int speedMediaOpenedCount;     // счётчик MediaOpened speedMedia (диагностика регрессий) // internal: Regression/MusicStageHalfRegression.cs (T111f8sr)
+        internal int speedMediaFailedCount;     // счётчик MediaFailed speedMedia (диагностика регрессий) // internal: Regression/MusicStageHalfRegression.cs (T111f8sr)
         private int speedSoundRetries;         // переоткрытия текущей цели без события открытия
         private const double SpeedSoundOpenTimeoutSec = 3.0; // как шаг сторожа музыки
         private const int SpeedSoundOpenRetries = 5;         // как лимит сторожа музыки
@@ -266,11 +266,11 @@ namespace PlayerTrial
         // Держатель создаётся вместе с окном: защита часов читается в начале каждого тика, в том числе
         // когда фича попытки ещё не создана. Имена прежние, чтобы код окна и регрессий не менялся. ---
         private readonly RestartState restartState = new RestartState();
-        private System.Diagnostics.Stopwatch restartDiagClock => restartState.DiagClock;
-        private List<string> restartDiagLines => restartState.DiagLines;
+        internal System.Diagnostics.Stopwatch restartDiagClock => restartState.DiagClock; // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
+        internal List<string> restartDiagLines => restartState.DiagLines; // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         private int restartDiagRun { get => restartState.DiagRun; set => restartState.DiagRun = value; }
         private DateTime restartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
-        private int restartClockFixes { get => restartState.ClockFixes; set => restartState.ClockFixes = value; }
+        internal int restartClockFixes { get => restartState.ClockFixes; set => restartState.ClockFixes = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         // T111f8ab: ходовое состояние попытки хранит PlayState фичи; имя прежнее, регрессии читают в ходе попытки
         private double stopPoseStartClock => attemptFeature.StopPoseStartClock;
 
@@ -711,7 +711,7 @@ namespace PlayerTrial
             IsHitTestVisible = false,
         };
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-        private readonly StopwatchLike fallbackClock = new StopwatchLike();
+        internal readonly StopwatchLike fallbackClock = new StopwatchLike(); // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
 
         internal CanonicalTrack? TrackForChecks => track; // internal: Regression/PreGameUiChecks (К16-b), только чтение
         internal string CardSeqForChecks => cardSeq; // internal: Regression/PreGameLoginRegression (К16-d), Regression/CatalogBrowseRegression (К16-cat1), только чтение
@@ -788,10 +788,10 @@ namespace PlayerTrial
         internal string? CurrentMusicFileForChecks => currentMusicFile; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         // музыка короче движения (S4, T98c, specs/player/trial-sound.md, разделы 2-3): конец файла музыки
         // попытку не завершает — часы трека идут от точки конца файла резервными часами с текущей скоростью
-        private bool musicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
+        internal bool musicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; } // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
         private double musicEndSeconds;     // позиция носителя в момент конца файла музыки
         private readonly StopwatchLike musicTailClock = new StopwatchLike(); // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость)
-        private int mediaEndedCount;        // счётчик событий конца носителя: регрессия музыки ждёт конец файла (T98c)
+        internal int mediaEndedCount;        // счётчик событий конца носителя: регрессия музыки ждёт конец файла (T98c) // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
         private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         private TimeSpan? pendingRestore;
         private bool pendingResume;

@@ -37,7 +37,7 @@ namespace PlayerTrial
         private void TrackSpeedSound() => mediaFeature.TrackSpeedSound();
         private string? FindVideo(string? fileName) => mediaFeature.FindVideo(fileName);
         private string Pos() => mediaFeature.Pos();
-        private string Dur() => mediaFeature.Dur();
+        internal string Dur() => mediaFeature.Dur(); // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs (T111f8sr)
 
         // --- Поведение окна вне области, которое зовёт переносимый код фичи. Явные
         // реализации: одноимённые методы окна private в файлах других областей (Card,

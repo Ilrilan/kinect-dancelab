@@ -59,7 +59,7 @@ namespace PlayerTrial
         internal bool paused => attemptFeature.Paused; // internal: Regression/PreGameProfileEditorRegression (К16-i), только чтение
         private bool previewMode => attemptFeature.PreviewMode;
         private int countdownRemaining => attemptFeature.CountdownRemaining;
-        private bool finalShown => attemptFeature.FinalShown;
+        internal bool finalShown => attemptFeature.FinalShown; // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs (T111f8sr)
         private bool pauseMenuOpen => attemptFeature.PauseMenuOpen;
         private bool startGate => attemptFeature.StartGate;
         private bool resumeCountdown => attemptFeature.ResumeCountdown;   // читают водители проверок (UiRegression, DuoRegression)
@@ -210,7 +210,7 @@ namespace PlayerTrial
 
         private void FinalToTracks() => attemptFeature.FinalToTracks();
 
-        private void HideFinalOverlay() => attemptFeature.HideFinalOverlay();
+        internal void HideFinalOverlay() => attemptFeature.HideFinalOverlay(); // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
 
         private void RestartFromZero(bool viaStartGate = false) => attemptFeature.RestartFromZero(viaStartGate);
 
