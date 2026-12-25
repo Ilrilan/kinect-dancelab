@@ -25,7 +25,7 @@ namespace DanceLab.View.Tests
         {
             var view = new StubView();
             var host = new StubHost { RitualDemo = true }; // без сенсора: счёт ведёт демо-руководитель
-            return (new LoginSoloStep(host, view, host.Flow, null, () => host.ProfilesActions, host.SceneCheckActions, new RitualCountBox()), view, host, host.Flow);
+            return (new LoginSoloStep(host, view, host.Flow, null, host.SceneCheckActions, new RitualCountBox()), view, host, host.Flow);
         }
 
         private static void RunToEnd(LoginSoloStep step, FlowRecorder flow) { for (var i = 0; i < 300 && flow.Events.Count == 0; i++) { step.StepRitual(0.1); } }
@@ -54,7 +54,7 @@ namespace DanceLab.View.Tests
         public void MatchKind_FollowsMatchData()
         {
             var host = new StubHost { LastRitualState = Done(), RitualMatch = Match(Profile("Аня"), 1.0) };
-            var step = new LoginSoloStep(host, new StubView(), host.Flow, null, () => host.ProfilesActions, host.SceneCheckActions, new RitualCountBox());
+            var step = new LoginSoloStep(host, new StubView(), host.Flow, null, host.SceneCheckActions, new RitualCountBox());
             Assert.Equal("Known", step.MatchKind());
             host.RitualMatch = Match(Profile("Боря"), (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2);
             Assert.Equal("Suggest", step.MatchKind());

@@ -23,33 +23,27 @@ namespace PlayerTrial
 
     /// <summary>Шаг счёта соло входа (T111f8lf1): тик счёта «три счёта», исходы события
     /// LoginOutcome без вдвоём и совпадение профиля после счёта. Показ — через ILoginView,
-    /// общее состояние окна — через ILoginHost, чужие фичи — узкие поверхности из
-    /// конструктора: ISceneCheckActions и ленивая фабрика Func&lt;IProfilesActions&gt;.</summary>
+    /// общее состояние окна — через ILoginHost, чужая фича — узкая поверхность из
+    /// конструктора: ISceneCheckActions (T111f8lf2: фабрика профилей шагу не нужна).</summary>
     internal sealed class LoginSoloStep
     {
         private readonly ILoginHost host;
         private readonly ILoginView preGame;
         private readonly IPreGameFlow flow; // раковина событий до игры: исходы счёта подают события (T111f4)
         private readonly SessionJournal? journal;
-        private readonly Func<IProfilesActions> profilesFactory; // лениво: профили зовут вход в ответ (T111f5b3)
         private readonly ISceneCheckActions sceneCheck; // открытие проверки и калибровка — владелец SceneCheckFeature
         private readonly ILoginRitualCount state; // счётчик ритуала — общее данное фичи (T111f8lf1)
-
-        /// <summary>Фича профилей: resolving в момент вызова, не в конструкторе (T111f5b3).</summary>
-        private IProfilesActions Profiles => profilesFactory();
 
         private SceneInfo? ritualFrameScene; // кадр сцены шага-исхода: калибровку в перезаписи делает действие строки (T111f4)
         private string ritualHint = string.Empty; // подсказка текущего тика счёта, её показывает действие строки результата (T111f4m)
 
         public LoginSoloStep(ILoginHost host, ILoginView preGame, IPreGameFlow flow,
-            SessionJournal? journal, Func<IProfilesActions> profiles, ISceneCheckActions sceneCheck,
-            ILoginRitualCount state)
+            SessionJournal? journal, ISceneCheckActions sceneCheck, ILoginRitualCount state)
         {
             this.host = host;
             this.preGame = preGame;
             this.flow = flow;
             this.journal = journal;
-            this.profilesFactory = profiles;
             this.sceneCheck = sceneCheck;
             this.state = state;
         }
