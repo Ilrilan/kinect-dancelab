@@ -1,6 +1,8 @@
 // PreGameChrome.Card.cs — карточка записи: скорость, ряд ракурса, показ (предложение показа и его итог).
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Card» в partial-класс, без изменения кода.
+// T111f8sl6: помощники вынесены в типы ViewCameraLabels, TakesOrder, RecordCardTexts и
+// RecordCardStars; сигнатуры членов класса прежние (снаружи класса — обёртки).
 
 using System;
 using System.Collections.Generic;
@@ -28,12 +30,7 @@ namespace PlayerTrial
     internal sealed partial class PreGameChrome : IRecordCardView
     {
         /// <summary>Номер положения из кода «c0N»; чужой код — 1 «актёр лицом в камеру» (S146, T109lc).</summary>
-        private static int ViewCameraNumber(string camera)
-        {
-            return camera != null && camera.Length >= 2
-                && int.TryParse(camera.Substring(1), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number)
-                && number >= 1 && number <= 9 ? number : 1;
-        }
+        private static int ViewCameraNumber(string camera) => ViewCameraLabels.ViewCameraNumber(camera);
         /// <summary>Корень экрана предложения показа (S106, trial-dance-flow.md, T109o2) — для
         /// проверок регрессии; экран предложения не показан — null.</summary>
         public FrameworkElement? PreviewOfferRoot => CurrentScreen == PreGameScreen.PreviewOffer ? root : null;
@@ -179,32 +176,9 @@ namespace PlayerTrial
                 UpdateRecordStatusLine();
             }
         }
-        /// <summary>Подпись положения (specs/player/trial-labels.md, раздел 1): «Ракурс 5» в игре
-        /// (число без ведущего нуля, как GameChrome.SetCamera), «Ракурс c05» в отладке.</summary>
-        private static string ViewLabelText(string camera, bool gameForm)
-        {
-            return "Ракурс " + (gameForm && int.TryParse(camera.TrimStart('c'), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number)
-                ? number.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : camera);
-        }
         /// <summary>Порядок исполнений связки (T95, раздел 5): с видео сначала, затем по номеру
         /// танцора как число, затем по имени.</summary>
-        internal static int CompareTakes(RecordEntry a, RecordEntry b)
-        {
-            if (a.HasVideo != b.HasVideo)
-            {
-                return a.HasVideo ? -1 : 1;
-            }
-
-            var da = int.TryParse(a.Dancer, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var va);
-            var db = int.TryParse(b.Dancer, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var vb);
-            if (da && db && va != vb)
-            {
-                return va.CompareTo(vb);
-            }
-
-            return string.CompareOrdinal(a.Seq, b.Seq);
-        }
+        internal static int CompareTakes(RecordEntry a, RecordEntry b) => TakesOrder.Compare(a, b);
         /// <summary>Строит карточку записи в рамке редакции 3 (S145, T110y2): полоса из шести
         /// «0,5×», «1×», «1,5×», «2×», «Ракурс ›», «Старт» (последняя); над карточкой ряд целей
         /// по StripMath.Row(5) — «Один»/«Вдвоём» (только парный запуск), «‹» и «›» вокруг
@@ -280,7 +254,7 @@ namespace PlayerTrial
                 // сборки ряда (ряд перестраивается при каждой смене исполнения, SetTakes и
                 // SetRecord); соседа нет — кнопка выключается (ApplyTakeSteps) без команды
                 // и без действия (T111f5d2z1)
-                var index = TakeIndex();
+                var index = TakesOrder.IndexOf(takes, takeCurrent);
                 var prevSeq = index > 0 ? takes[index - 1].Seq : null;
                 var nextSeq = index >= 0 && index < takes.Count - 1 ? takes[index + 1].Seq : null;
                 prevItemIndex = rowItems.Count;
@@ -306,11 +280,11 @@ namespace PlayerTrial
         /// жеста; одно исполнение — подпись без счёта («Танцор 2»).</summary>
         private TextBlock TakeLabel()
         {
-            var index = TakeIndex();
+            var index = TakesOrder.IndexOf(takes, takeCurrent);
             var text = takes.Count > 1
                 ? "Исполнение " + Math.Max(0, index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + " из " + takes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : TakeTitle(takeCurrent!, Math.Max(0, index));
+                : RecordCardTexts.TakeTitle(takeCurrent!, Math.Max(0, index));
             return GameStyle.MakeText(text, 0.028 * LayoutHeight, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
         }
         /// <summary>Кнопки исполнений «‹»/«›» (S145, T109lc): на первом исполнении «‹» выключена,
@@ -318,7 +292,7 @@ namespace PlayerTrial
         /// как у прежних кнопок ряда исполнений (T95, раздел 7).</summary>
         private void ApplyTakeSteps()
         {
-            var index = TakeIndex();
+            var index = TakesOrder.IndexOf(takes, takeCurrent);
             if (takePrevButton != null)
             {
                 takePrevButton.IsEnabled = index > 0;
@@ -330,24 +304,6 @@ namespace PlayerTrial
                 takeNextButton.IsEnabled = index >= 0 && index < takes.Count - 1;
                 takeNextButton.Opacity = takeNextButton.IsEnabled ? 1.0 : 0.4;
             }
-        }
-        /// <summary>Номер текущего исполнения в списке; нет — −1.</summary>
-        private int TakeIndex()
-        {
-            if (takeCurrent == null)
-            {
-                return -1;
-            }
-
-            for (var i = 0; i < takes.Count; i++)
-            {
-                if (ReferenceEquals(takes[i], takeCurrent) || takes[i].Seq == takeCurrent.Seq)
-                {
-                    return i;
-                }
-            }
-
-            return -1;
         }
         /// <summary>Экран предложения показа (S106, trial-dance-flow.md, T109o2; рамка редакции 3,
         /// T110y3a): шапка экранов показа («‹ Назад» ведёт на карточку, T109lm), вопрос «Этот
@@ -420,9 +376,9 @@ namespace PlayerTrial
                 // «Положений: 9 · основной: Ракурс 1 · второй: Ракурс 7» (S146, редакция
                 // 19.12.2026; T109lm): без повтора слова «Ракурс» в начале, основной и второй
                 recordStatusText = "Положений: " + cameraPositions.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " · основной: " + ViewLabelText(shownViewCamera, shownViewGameForm)
+                    + " · основной: " + ViewCameraLabels.ViewLabelText(shownViewCamera, shownViewGameForm)
                     + (shownViewCount == 2
-                        ? " · второй: " + ViewLabelText(shownSecondCamera, shownViewGameForm)
+                        ? " · второй: " + ViewCameraLabels.ViewLabelText(shownSecondCamera, shownViewGameForm)
                         : string.Empty);
                 statusHint.Text = recordStatusText;
                 return;
@@ -436,18 +392,18 @@ namespace PlayerTrial
             }
 
             var entry = currentRecord;
-            var title = RecordTitle(entry);
+            var title = RecordCardTexts.RecordTitle(entry);
             var difficulty = entry.Stats == null
                 ? "Сложность —"
                 : "Сложность " + entry.Stats.Difficulty(DifficultyScale.Default).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/5";
-            var cameraText = ViewLabelText(shownViewCamera, shownViewGameForm);
-            var takeIndex = TakeIndex();
+            var cameraText = ViewCameraLabels.ViewLabelText(shownViewCamera, shownViewGameForm);
+            var takeIndex = TakesOrder.IndexOf(takes, takeCurrent);
             var takeText = takeCurrent == null
                 ? string.Empty
                 : (takes.Count > 1
-                    ? TakeTitle(takeCurrent, Math.Max(0, takeIndex)) + " (" + (takeIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    ? RecordCardTexts.TakeTitle(takeCurrent, Math.Max(0, takeIndex)) + " (" + (takeIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + " из " + takes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")"
-                    : TakeTitle(takeCurrent, Math.Max(0, takeIndex)));
+                    : RecordCardTexts.TakeTitle(takeCurrent, Math.Max(0, takeIndex)));
 
             recordStatusText = entry.GenreName + " · " + title + " · " + difficulty
                 + (takeText.Length > 0 ? " · исполнение " + takeText : string.Empty) + " · " + cameraText;
@@ -530,59 +486,12 @@ namespace PlayerTrial
         }
         /// <summary>Название записи (S145): у связки «Связка N» по номеру типа, у полного танца
         /// песня или «Танец N» (DanceTitle).</summary>
-        private static string RecordTitle(RecordEntry entry)
-        {
-            return entry.Full ? DanceTitle(entry) : "Связка " + entry.TypeNo;
-        }
+        private static string RecordTitle(RecordEntry entry) => RecordCardTexts.RecordTitle(entry);
         /// <summary>Название танца (T98, раздел 12): песня; в каталоге прочерк — «Танец N» по номеру типа.</summary>
-        private static string DanceTitle(RecordEntry entry)
-        {
-            return entry.Title.Length > 0 ? entry.Title : "Танец " + entry.TypeNo;
-        }
-        /// <summary>Подпись исполнения (T95, раздел 7): «Танцор N» — номер танцора без ведущих
-        /// нулей, у исполнения без видео через точку «без видео»; без номера танцора — «Исполнение k»
-        /// по порядку.</summary>
-        private static string TakeTitle(RecordEntry take, int index)
-        {
-            if (int.TryParse(take.Dancer, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var dancer))
-            {
-                return "Танцор " + dancer.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + (take.HasVideo ? string.Empty : " · без видео");
-            }
-
-            return "Исполнение " + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
+        private static string DanceTitle(RecordEntry entry) => RecordCardTexts.DanceTitle(entry);
         /// <summary>Пять звёзд сложности: заполненные цветом оценки, пустые цветом нажатой кнопки; без показателей «—» (S65, T68, T69).</summary>
-        private static FrameworkElement MakeStars(int? stars, double size = 22)
-        {
-            if (stars == null)
-            {
-                return GameStyle.MakeText("—", size, GameStyle.Solid(GameStyle.DimColor));
-            }
-
-            var text = new TextBlock { FontSize = size };
-            var filled = Math.Min(5, Math.Max(0, stars.Value));
-            for (var i = 0; i < filled; i++)
-            {
-                text.Inlines.Add(new Run("★") { Foreground = GameStyle.Solid(GameStyle.ScoreColor) });
-            }
-
-            for (var i = filled; i < 5; i++)
-            {
-                text.Inlines.Add(new Run("☆") { Foreground = GameStyle.Solid(GameStyle.ButtonPressed) });
-            }
-
-            return text;
-        }
+        private static FrameworkElement MakeStars(int? stars, double size = 22) => RecordCardStars.MakeStars(stars, size);
         /// <summary>Длительность записи «м:сс» из DurationSec (S65, T68).</summary>
-        private static string FormatDuration(double seconds)
-        {
-            var total = (int)Math.Round(seconds);
-            return string.Format(
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    "{0}:{1:00}",
-                    total / 60,
-                    total % 60);
-        }
+        private static string FormatDuration(double seconds) => RecordCardStars.FormatDuration(seconds);
     }
 }
