@@ -6,7 +6,6 @@
 // SceneSetupTextRect вынесены в SceneSetupPointMarkers, SceneSetupMetrics, SceneSetupStepPanels
 // и SceneSetupRects; поведение прежнее, состояние остаётся в PreGameChrome.
 
-using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -118,10 +117,7 @@ namespace PlayerTrial
         /// <summary>Счётчик точек полной настройки («Точка 2 из 5», S112, T110s2); shown 0 — пусто.</summary>
         public void SetSceneSetupCounter(int shown, int total)
         {
-            sceneSetupCounterText = shown > 0
-                ? shown.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " из " + total.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : string.Empty;
+            sceneSetupCounterText = SceneSetupCounterFormat.Of(shown, total);
             sceneSetupCounter.Text = sceneSetupCounterText;
         }
         /// <summary>Строка прохода полной настройки («Круг N из 2 · место», S113, T110s2); пустая строка прячет.</summary>
@@ -135,16 +131,17 @@ namespace PlayerTrial
         /// progress — накопленное удержание к времени удержания из настроек (T110ae2), 0..1.</summary>
         public void SetSceneSetupHold(double progress)
         {
-            sceneSetupRingProgress = Math.Max(0.0, Math.Min(1.0, progress));
+            sceneSetupRingProgress = SceneSetupPointSelection.ClampProgress(progress);
             ApplySceneSetupRing();
         }
         /// <summary>Подсвеченная точка шага показов (S112, T110s2): index 0..4 по порядку
         /// SceneSetupTargetFractions; подсветка кружков и позиция кольца пересчитываются.</summary>
         public void SetSceneSetupPoint(int index)
         {
-            sceneSetupPointIndex = Math.Max(0, Math.Min(SceneSetupTargetFractions.Length - 1, index));
-            sceneSetupPointU = SceneSetupTargetFractions[sceneSetupPointIndex].U;
-            sceneSetupPointV = SceneSetupTargetFractions[sceneSetupPointIndex].V;
+            var point = SceneSetupPointSelection.Select(SceneSetupTargetFractions, index);
+            sceneSetupPointIndex = point.Index;
+            sceneSetupPointU = point.U;
+            sceneSetupPointV = point.V;
             ApplySceneSetupDots();
             ApplySceneSetupPoint();
         }
@@ -190,7 +187,7 @@ namespace PlayerTrial
         /// (S112, T110s2; правка первого контура T110s2, T110y3b).</summary>
         public void SetSceneSetupStatus(string text)
         {
-            if (CurrentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Points)
+            if (SceneSetupStatusRoute.ToPointLine(CurrentScreen == PreGameScreen.SceneSetup, sceneSetupStep))
             {
                 sceneSetupPointLineText = text ?? string.Empty;
                 sceneSetupPointLine.Text = sceneSetupPointLineText;
@@ -252,24 +249,14 @@ namespace PlayerTrial
                     selectedSetupDiagonal = StepOfDiagonal(sceneData.DiagonalIn) ?? SceneSettings.DefaultDiagonalIn;
                 }
 
-                var items = new List<BandItem>();
-                setupDiagonalSteps.Clear(); // ступени запоминаются при создании кнопок (T111f2c3)
-                foreach (var step in DiagonalSteps)
-                {
-                    var title = step.ToString("0", inv);
-                    setupDiagonalSteps.Add(step);
-                    items.Add(new BandItem(title, CommandKind.Press, Targets.SceneSetupDiagonalStep(title)));
-                }
-
-                items.Add(new BandItem("Дальше ›", CommandKind.Press, Targets.SceneSetupNext));
-                SetBand(false, items.ToArray());
+                SetBand(false, SceneSetupDiagonalBand.Items(DiagonalSteps, setupDiagonalSteps, inv));
                 // подсветка ступеней полосы: выбранная — по ступени, хранимой за кнопкой,
                 // чужие гасятся (S112); «Дальше ›» после ступеней, ступени не имеет
                 // (T111f2c3: подпись кнопки значением не служит)
                 for (var i = 0; i < bandButtons.Count; i++)
                 {
-                    TargetButtons.MarkTargetSelected(bandButtons[i], i < setupDiagonalSteps.Count
-                        && setupDiagonalSteps[i] == selectedSetupDiagonal.Value);
+                    TargetButtons.MarkTargetSelected(bandButtons[i], SceneSetupDiagonalBand.IsSelected(
+                        setupDiagonalSteps, i, selectedSetupDiagonal.Value));
                 }
 
                 // кивок и покачивание идут командами Confirm и Cancel (T111f4d, часть a):
@@ -317,8 +304,8 @@ namespace PlayerTrial
         {
             for (var i = 0; i < bandButtons.Count; i++)
             {
-                TargetButtons.MarkTargetSelected(bandButtons[i], i < setupDiagonalSteps.Count
-                    && setupDiagonalSteps[i] == step);
+                TargetButtons.MarkTargetSelected(bandButtons[i],
+                    SceneSetupDiagonalBand.IsSelected(setupDiagonalSteps, i, step));
             }
         }
         /// <summary>Выбор ступени диагонали полной настройки (S112, T109t2): прежнее действие
