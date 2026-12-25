@@ -8,6 +8,10 @@
 // HistoryScreen, NextUpScreen, MeasuresScreen (T111f8sl25, правило размеров файлов): элементы и
 // состояние рамки передаются параметрами конструктора и методов, публичная и внутренняя
 // поверхность класса прежние.
+// Библиотека профилей (состояние списков, страницы, входы SetProfiles/SetHistory/
+// SetRecommendations/SetAdvice, листание и проверки регрессии) вынесена в ProfilesLibrary
+// (T111f8pr2): класс держит ленивый экземпляр, переходники с прежними именами, сигнатурами
+// и доступностью, а к полям группы, которые ещё читает или пишет класс и листание, — свойства.
 
 using System;
 using System.Collections.Generic;
@@ -35,116 +39,40 @@ namespace PlayerTrial
     /// </summary>
     internal sealed partial class PreGameChrome : IProfilesView, IHistoryView
     {
-        /// <summary>Обновляет плашку профиля и видимый экран профилей (S67, T68, T71; S147, T109ld).</summary>
-        public void SetProfiles(ProfileStoreState state)
-        {
-            profileState = state;
-            if (selectedProfileId == null || ProfileById(selectedProfileId) == null)
-            {
-                // выбор сохраняется, пока такой профиль есть; иначе — текущий профиль (S67, T71)
-                selectedProfileId = state.CurrentId;
-            }
-
-            RebuildProfilePlate();
-            switch (CurrentScreen)
-            {
-                case PreGameScreen.Profiles:
-                    RebuildProfiles();
-                    break;
-                case PreGameScreen.Profile:
-                    RebuildProfile();
-                    break;
-                case PreGameScreen.ProfileEdit:
-                    RebuildProfileEdit();
-                    break;
-                case PreGameScreen.ProfileColours:
-                    RebuildProfileColours();
-                    break;
-                case PreGameScreen.ProfileDelete:
-                    RebuildProfileDelete();
-                    break;
-            }
-
-            SetBreadcrumbs();
-        }
-        /// <summary>Принимает историю попыток профиля от окна (trial-history, раздел 6, T103d2a):
-        /// экран «История» и карточка записи перестраиваются по новому списку. Окно присылает
-        /// список при первом показе экрана профиля или карточки, после каждой записанной
-        /// попытки и при смене профиля.</summary>
-        public void SetHistory(IReadOnlyList<TrialAttempt> attempts)
-        {
-            history = attempts;
-            if (CurrentScreen == PreGameScreen.History)
-            {
-                RebuildHistory();
-            }
-
-            if (CurrentScreen == PreGameScreen.Record)
-            {
-                RebuildRecord();
-            }
-        }
+        /// <summary>Обновляет плашку профиля и видимый экран профилей (S67, T68, T71; S147, T109ld) —
+        /// тело в ProfilesLibrary (T111f8pr2).</summary>
+        public void SetProfiles(ProfileStoreState state) => profilesLibrary.SetProfiles(state);
+        /// <summary>Принимает историю попыток профиля от окна (trial-history, раздел 6, T103d2a) —
+        /// тело в ProfilesLibrary (T111f8pr2).</summary>
+        public void SetHistory(IReadOnlyList<TrialAttempt> attempts) => profilesLibrary.SetHistory(attempts);
         /// <summary>Принимает варианты «Что потренировать дальше» от окна (trial-history, раздел 6,
-        /// T103d2b): правила ядра посчитаны по истории окна; раздел перестраивается по новому списку.
-        /// catalogRef — те же танцы каталога, по которым считались правила, для названий строк.</summary>
-        public void SetRecommendations(IReadOnlyList<Recommendation> picks, IReadOnlyList<DanceRef> catalogRef)
-        {
-            recommendations = picks ?? Array.Empty<Recommendation>();
-            recommendCatalog.Clear();
-            if (catalogRef != null)
-            {
-                foreach (var dance in catalogRef)
-                {
-                    if (dance != null)
-                    {
-                        recommendCatalog.Add(dance);
-                    }
-                }
-            }
-
-            if (CurrentScreen == PreGameScreen.NextUp)
-            {
-                RebuildNextUp();
-            }
-        }
-        /// <summary>Пояснение под вариантами (trial-history, разделы 5-6, T103d2b): main — шаблонная
-        /// фраза или текст модели, note — строка под ним («Модель загружается…», «Модель не
-        /// установлена…») или null. Текст обновляется на месте: ответ модели приходит позже сборки
-        /// раздела и заменяет шаблонную фразу без перестройки панели.</summary>
-        public void SetAdvice(string main, string? note)
-        {
-            adviceMain = main ?? string.Empty;
-            adviceNote = note;
-            if (CurrentScreen == PreGameScreen.NextUp)
-            {
-                UpdateNextUpStatusLine();
-            }
-        }
-        /// <summary>Показан ли сейчас экран «Что потренировать» с вариантами (S147, T109ld):
-        /// по нему окно применяет ответ модели и решает, запускать ли её (T103d2b).</summary>
-        public bool RecommendVisible => CurrentScreen == PreGameScreen.NextUp
-            && recommendations.Count > 0;
-        /// <summary>Тексты строк-карточек «Что потренировать» последней сборки; проверка регрессии (T103d2b).</summary>
-        public IReadOnlyList<string> RecommendRowTexts => recommendRowTexts;
-        /// <summary>Кнопки-строки «Что потренировать» показанной страницы в порядке показа (S147); для регрессии.</summary>
-        public IReadOnlyList<Button> NextUpRowButtons => nextUpRowButtons;
-        /// <summary>Тексты строк-карточек «Истории» показанной страницы в порядке показа, новые сверху (S147); для регрессии.</summary>
-        public IReadOnlyList<string> HistoryRowTexts => historyRowTexts;
-        /// <summary>Показанная страница «Истории» с нуля (S147; T110y3a): для журнала регрессии.</summary>
-        public int HistoryPage => historyPage;
-        /// <summary>Кнопки-строки «Истории» показанной страницы в порядке показа (S147); для регрессии.</summary>
-        public IReadOnlyList<Button> HistoryRowButtons => historyRowButtons;
-        /// <summary>Имена карточек игроков показанной страницы «Кто играет» в порядке показа (S147); для регрессии.</summary>
-        public IReadOnlyList<string> ProfileCardNames => profileCardNames;
-        /// <summary>Имя отмеченной карточки текущего игрока из последнего RebuildProfiles (S147); нет — null.</summary>
-        public string? MarkedProfileCard => markedProfileCard;
-        /// <summary>Сводка игрока в строке состояния «Профиля» из последнего RebuildProfile (S147); для регрессии.</summary>
-        public string ProfileStatusText => profileStatusText;
-        /// <summary>Кнопка-карточка игрока с таким именем на «Кто играет» (S147); нет — null.</summary>
-        public Button? ProfileCardButton(string name)
-        {
-            return profileCardButtons.TryGetValue(name, out var button) ? button : null;
-        }
+        /// T103d2b) — тело в ProfilesLibrary (T111f8pr2).</summary>
+        public void SetRecommendations(IReadOnlyList<Recommendation> picks, IReadOnlyList<DanceRef> catalogRef) => profilesLibrary.SetRecommendations(picks, catalogRef);
+        /// <summary>Пояснение под вариантами (trial-history, разделы 5-6, T103d2b) —
+        /// тело в ProfilesLibrary (T111f8pr2).</summary>
+        public void SetAdvice(string main, string? note) => profilesLibrary.SetAdvice(main, note);
+        /// <summary>Показан ли сейчас экран «Что потренировать» с вариантами (S147, T109ld) —
+        /// тело в ProfilesLibrary (T111f8pr2).</summary>
+        public bool RecommendVisible => profilesLibrary.RecommendVisible;
+        /// <summary>Тексты строк-карточек «Что потренировать» последней сборки — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        public IReadOnlyList<string> RecommendRowTexts => profilesLibrary.RecommendRowTexts;
+        /// <summary>Кнопки-строки «Что потренировать» показанной страницы (S147) — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        public IReadOnlyList<Button> NextUpRowButtons => profilesLibrary.NextUpRowButtons;
+        /// <summary>Тексты строк-карточек «Истории» показанной страницы (S147) — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        public IReadOnlyList<string> HistoryRowTexts => profilesLibrary.HistoryRowTexts;
+        /// <summary>Показанная страница «Истории» с нуля (S147; T110y3a) — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        public int HistoryPage => profilesLibrary.HistoryPage;
+        /// <summary>Кнопки-строки «Истории» показанной страницы (S147) — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        public IReadOnlyList<Button> HistoryRowButtons => profilesLibrary.HistoryRowButtons;
+        /// <summary>Имена карточек игроков показанной страницы «Кто играет» (S147) — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        public IReadOnlyList<string> ProfileCardNames => profilesLibrary.ProfileCardNames;
+        /// <summary>Имя отмеченной карточки текущего игрока (S147) — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        public string? MarkedProfileCard => profilesLibrary.MarkedProfileCard;
+        /// <summary>Сводка игрока в строке состояния «Профиля» (S147) — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        public string ProfileStatusText => profilesLibrary.ProfileStatusText;
+        /// <summary>Кнопка-карточка игрока с таким именем на «Кто играет» (S147) —
+        /// тело в ProfilesLibrary (T111f8pr2).</summary>
+        public Button? ProfileCardButton(string name) => profilesLibrary.ProfileCardButton(name);
         /// <summary>Кнопка «Отмена» экрана «Изменить» — для проверок регрессии (trial-duel, раздел 4, T107c3).</summary>
         public FrameworkElement? ProfileCancelButtonElement => profileCancelButton;
         /// <summary>«Новый профиль» на входе и под строкой места входа вдвоём (S63, T72a;
@@ -156,30 +84,11 @@ namespace PlayerTrial
             Show(PreGameScreen.ProfileEdit);
         }
         /// <summary>Профильные экраны поддерева (S147, T109ld): «Кто играет», «Профиль», «Изменить»,
-        /// «Цвет», «Удалить», «История», «Что потренировать», «Мерки».</summary>
-        public static bool IsProfileScreen(PreGameScreen screen)
-        {
-            switch (screen)
-            {
-                case PreGameScreen.Profiles:
-                case PreGameScreen.Profile:
-                case PreGameScreen.ProfileEdit:
-                case PreGameScreen.ProfileColours:
-                case PreGameScreen.ProfileDelete:
-                case PreGameScreen.History:
-                case PreGameScreen.NextUp:
-                case PreGameScreen.Measures:
-                    return true;
-                default:
-                    return false;
-            }
-        }
+        /// «Цвет», «Удалить», «История», «Что потренировать», «Мерки» — тело в ProfilesLibrary (T111f8pr2).</summary>
+        public static bool IsProfileScreen(PreGameScreen screen) => ProfilesLibrary.IsProfileScreen(screen);
         /// <summary>Число страниц «Кто играет» (S147, T110y2): карточки игроков и «Новый
-        /// профиль» последняя — страницами по пять. Тело в ProfilesListScreen (T111f8sl25).</summary>
-        private int CountProfilesPages()
-        {
-            return ProfilesList.CountPages(profileState, ProfilesPerPage);
-        }
+        /// профиль» последняя — страницами по пять — тело в ProfilesLibrary (T111f8pr2).</summary>
+        private int CountProfilesPages() => profilesLibrary.CountProfilesPages();
         /// <summary>Открывает экран «Изменить» для профиля id; null — режим создания нового профиля
         /// (S67, T71). back — куда ведёт «‹ Назад» и «Отмена» (S147, T109ld): «Профиль» у правки,
         /// «Кто играет» у создания со списка; closes — закрытие экранов профилей (создание со входа).</summary>
@@ -242,12 +151,9 @@ namespace PlayerTrial
 
             Show(PreGameScreen.ProfileDelete);
         }
-        /// <summary>Клик по карточке игрока на «Кто играет» (S147, T109ld): выбор открывает «Профиль».</summary>
-        internal void SelectProfileRow(string id)
-        {
-            selectedProfileId = id;
-            Show(PreGameScreen.Profile);
-        }
+        /// <summary>Клик по карточке игрока на «Кто играет» (S147, T109ld): выбор открывает «Профиль» —
+        /// тело в ProfilesLibrary (T111f8pr2).</summary>
+        internal void SelectProfileRow(string id) => profilesLibrary.SelectProfileRow(id);
         /// <summary>Экран «Кто играет» (S147, T109ld; рамка редакции 3, T110y2): полоса
         /// страницами по пять — карточки игроков (имя и цвет, текущий отмечен) и последней
         /// кнопкой «Новый профиль»; кнопок страниц нет — листание у края (S149); выбор карточки
@@ -256,12 +162,9 @@ namespace PlayerTrial
         {
             profilesPage = ProfilesList.Rebuild(profileState, profilesPage, ProfilesPerPage);
         }
-        /// <summary>Листание страницы «Кто играет» (S147, T109ld): шаг −1 или +1, за границей — ничего.
-        /// Тело в ProfilesListScreen (T111f8sl25).</summary>
-        public void TurnProfilesPage(int step)
-        {
-            profilesPage = ProfilesList.Turn(profileState, profilesPage, step, ProfilesPerPage);
-        }
+        /// <summary>Листание страницы «Кто играет» (S147, T109ld): шаг −1 или +1, за границей — ничего —
+        /// тело в ProfilesLibrary (T111f8pr2).</summary>
+        public void TurnProfilesPage(int step) => profilesLibrary.TurnProfilesPage(step);
         /// <summary>Экран «Профиль» (S147, T109ld; рамка редакции 3, T110y2): полоса из шести
         /// «Танцевать», «Изменить», «Удалить», «История», «Что потренировать», «Мерки»; сводка
         /// игрока — карточкой в поле содержания. Игрок не выбран — целей нет, строка подсказки
@@ -346,12 +249,9 @@ namespace PlayerTrial
         {
             historyPage = HistoryList.Rebuild(history, historyPage, ListRowsPerPage);
         }
-        /// <summary>Листание страницы «Истории» (S147, T109ld): шаг −1 или +1, за границей — ничего.
-        /// Тело в HistoryScreen (T111f8sl25).</summary>
-        private void TurnHistoryPage(int step)
-        {
-            historyPage = HistoryList.Turn(history, historyPage, step, ListRowsPerPage);
-        }
+        /// <summary>Листание страницы «Истории» (S147, T109ld): шаг −1 или +1, за границей — ничего —
+        /// тело в ProfilesLibrary (T111f8pr2).</summary>
+        private void TurnHistoryPage(int step) => profilesLibrary.TurnHistoryPage(step);
         /// <summary>Экран «Что потренировать» (S147, T109ld; рамка редакции 3, T110y3a):
         /// полосы нет, в поле содержания ряд карточек вариантов страницами по пять по
         /// StripMath.Row(5, W, H, paged), листание у края (S149) с индикатором на высоте
@@ -362,25 +262,9 @@ namespace PlayerTrial
         {
             nextUpPage = NextUpList.Rebuild(recommendations, recommendCatalog, nextUpPage, ListRowsPerPage);
         }
-        /// <summary>Листание страницы «Что потренировать» (S147, T109ld): шаг −1 или +1, за границей — ничего.
-        /// Тело в NextUpScreen (T111f8sl25).</summary>
-        private void TurnNextUpPage(int step)
-        {
-            nextUpPage = NextUpList.Turn(recommendations, recommendCatalog, nextUpPage, step, ListRowsPerPage);
-        }
-        /// <summary>Строка состояния «Что потренировать» (trial-history, разделы 5-6, T103d2b):
-        /// совет модели или шаблонная фраза, под ним строка-примечание; вариантов нет —
-        /// «Пока нечего посоветовать: станцуйте любой танец». Проверка экрана здесь, текст
-        /// строки строит NextUpScreen (T111f8sl25).</summary>
-        private void UpdateNextUpStatusLine()
-        {
-            if (CurrentScreen != PreGameScreen.NextUp)
-            {
-                return;
-            }
-
-            NextUpList.UpdateStatusLine(recommendations, adviceMain, adviceNote);
-        }
+        /// <summary>Листание страницы «Что потренировать» (S147, T109ld): шаг −1 или +1, за границей — ничего —
+        /// тело в ProfilesLibrary (T111f8pr2).</summary>
+        private void TurnNextUpPage(int step) => profilesLibrary.TurnNextUpPage(step);
         /// <summary>Строка-карточка списка (S147, T109ld; T110y3a): текст меньшим шрифтом
         /// с переносом. Геометрию слота ряда ставит PlaceCardsRow.</summary>
         private Button MakeRowCard(string text, string tooltip)
@@ -518,7 +402,8 @@ namespace PlayerTrial
         private NextUpScreen? nextUpScreen;
         private MeasuresScreen? measuresScreenBuilder;
 
-        /// <summary>Экран «Кто играет» (T111f8sl25): строится лениво.</summary>
+        /// <summary>Экран «Кто играет» (T111f8sl25): строится лениво; списки карточек и отметка
+        /// живут в ProfilesLibrary (T111f8pr2).</summary>
         private ProfilesListScreen ProfilesList => profilesListScreen ??= new ProfilesListScreen(
             contentPanel,
             contentRowElements,
@@ -529,11 +414,12 @@ namespace PlayerTrial
             SetStatusLine,
             () => bandTitles,
             () => bandButtons,
-            profileCardNames,
-            profileCardButtons,
-            value => markedProfileCard = value);
+            profilesLibrary.profileCardNames,
+            profilesLibrary.profileCardButtons,
+            value => profilesLibrary.markedProfileCard = value);
 
-        /// <summary>Экран «История» (T111f8sl25): строится лениво.</summary>
+        /// <summary>Экран «История» (T111f8sl25): строится лениво; списки строк живут в
+        /// ProfilesLibrary (T111f8pr2).</summary>
         private HistoryScreen HistoryList => historyScreen ??= new HistoryScreen(
             contentPanel,
             contentRowElements,
@@ -544,10 +430,11 @@ namespace PlayerTrial
             SetPageIndicator,
             SetStatusLine,
             MakeRowCard,
-            historyRowTexts,
-            historyRowButtons);
+            profilesLibrary.historyRowTexts,
+            profilesLibrary.historyRowButtons);
 
-        /// <summary>Экран «Что потренировать» (T111f8sl25): строится лениво.</summary>
+        /// <summary>Экран «Что потренировать» (T111f8sl25): строится лениво; списки строк и
+        /// обновление строки состояния живут в ProfilesLibrary (T111f8pr2).</summary>
         private NextUpScreen NextUpList => nextUpScreen ??= new NextUpScreen(
             contentPanel,
             contentRowElements,
@@ -558,10 +445,10 @@ namespace PlayerTrial
             SetPageIndicator,
             SetStatusLine,
             MakeRowCard,
-            nextUpRowButtons,
-            recommendRowTexts,
+            profilesLibrary.nextUpRowButtons,
+            profilesLibrary.recommendRowTexts,
             () => RecommendSectionShown?.Invoke(),
-            UpdateNextUpStatusLine);
+            profilesLibrary.UpdateNextUpStatusLine);
 
         /// <summary>Экран «Мерки» (T111f8sl25): строится лениво.</summary>
         private MeasuresScreen MeasuresTable => measuresScreenBuilder ??= new MeasuresScreen(
@@ -630,10 +517,6 @@ namespace PlayerTrial
         /// <summary>Экран «Мерки» (S147, T109ld): таблица мерок выбранного игрока, целей нет,
         /// кроме шапки; содержимое перестраивает RebuildMeasures.</summary>
         private readonly Grid measuresScreen = new Grid { Visibility = Visibility.Collapsed };
-        /// <summary>Хранилище профилей из последнего SetProfiles (S67, T71).</summary>
-        private ProfileStoreState profileState = ProfileStoreState.Empty;
-        /// <summary>Выбранный игрок экранов профилей; хранится, пока такой профиль есть (S67, T71).</summary>
-        private string? selectedProfileId;
         /// <summary>Профиль в режиме правки; null — создаётся новый профиль (S67, T71).</summary>
         private string? editingProfileId;
         /// <summary>Куда ведёт «‹ Назад» с экрана «Изменить» (S147, T109ld): хранит
@@ -642,58 +525,64 @@ namespace PlayerTrial
         /// <summary>Правка открыта со входа или карточки места входа вдвоём (T107c3): хранит
         /// ProfileEditorView, читает EditorStep (T111f8pr1).</summary>
         private bool editBackCloses => profileEditor.editBackCloses;
-        /// <summary>Кнопок на странице полосы «Кто играет» (S147, редакция 3, T110y2):
-        /// карточки игроков и последней кнопкой «Новый профиль», страницы по пять.</summary>
-        private const int ProfilesPerPage = 5;
-        /// <summary>Показанная страница «Кто играет» с нуля (S147): входу на экран открывает первую.</summary>
-        private int profilesPage;
-        /// <summary>Показанная страница «Истории» с нуля (S147): входу на экран открывает первую.</summary>
-        private int historyPage;
-        /// <summary>Показанная страница «Что потренировать» с нуля (S147): входу на экран открывает первую.</summary>
-        private int nextUpPage;
-        /// <summary>Строк-карточек на странице «Истории» и «Что потренировать» (S147; рамка
-        /// редакции 3, T110y3a): пять в ряду поля содержания, листание у края (S149).</summary>
-        private const int ListRowsPerPage = 5;
-        /// <summary>Имена карточек игроков показанной страницы в порядке показа (S147); перестраивает RebuildProfiles.</summary>
-        private readonly List<string> profileCardNames = new List<string>();
-        /// <summary>Кнопки-карточки игроков показанной страницы по имени профиля (S147); для регрессии.</summary>
-        private readonly Dictionary<string, Button> profileCardButtons = new Dictionary<string, Button>();
-        /// <summary>Имя карточки текущего игрока из последнего RebuildProfiles (S147): текущий отмечен; нет — null.</summary>
-        private string? markedProfileCard;
-        /// <summary>Сводка игрока в строке состояния «Профиля» из последнего RebuildProfile (S147).</summary>
-        private string profileStatusText = string.Empty;
-        /// <summary>Тексты строк-карточек «Истории» показанной страницы в порядке показа (S147);
-        /// перестраивает RebuildHistory.</summary>
-        private readonly List<string> historyRowTexts = new List<string>();
-        /// <summary>Кнопки-строки «Истории» показанной страницы в порядке показа (S147); для регрессии.</summary>
-        private readonly List<Button> historyRowButtons = new List<Button>();
-        /// <summary>Кнопки-строки «Что потренировать» показанной страницы в порядке показа (S147); для регрессии.</summary>
-        private readonly List<Button> nextUpRowButtons = new List<Button>();
-        /// <summary>История попыток профиля из последнего SetHistory (trial-history, раздел 6, T103d2a):
-        /// экран «История» и строка карточки записи; порядок времени — как прислало окно.</summary>
-        private IReadOnlyList<TrialAttempt> history = Array.Empty<TrialAttempt>();
-        /// <summary>Варианты «Что потренировать дальше» из последнего SetRecommendations (trial-history,
-        /// раздел 6, T103d2b) и каталог танцев для названий строк.</summary>
-        private IReadOnlyList<Recommendation> recommendations = Array.Empty<Recommendation>();
-        private readonly List<DanceRef> recommendCatalog = new List<DanceRef>();
-        /// <summary>Пояснение под вариантами (trial-history, разделы 5-6, T103d2b): шаблонная фраза или
-        /// текст модели и строка-примечание («Модель загружается…»); держится между сборками экрана,
-        /// чтобы ответ модели пережил перестройку; читает строка состояния «Что потренировать».</summary>
-        private string adviceMain = string.Empty;
-        private string? adviceNote;
-        /// <summary>Тексты строк-карточек «Что потренировать» последней сборки; проверка регрессии (T103d2b).</summary>
-        private readonly List<string> recommendRowTexts = new List<string>();
-        private Button? profileCancelButton;
-        /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
-        private TextBox? editorNameField;
         /// <summary>Ряд целей над карточкой записи (S145, T110y2): кнопки «Один», «Вдвоём»,
         /// «‹»/«›» исполнений (подвид `BandFrame`, T111f8l); партиалы вида читают напрямую.</summary>
         private List<Button> contentRowButtons => band.ContentRowButtons;
         /// <summary>Элементы ряда содержания в порядке слотов (кнопки, подпись-не-цель,
         /// пустые слоты — null) (подвид `BandFrame`, T111f8l).</summary>
         private List<FrameworkElement?> contentRowElements => band.ContentRowElements;
+        private Button? profileCancelButton;
+        /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
+        private TextBox? editorNameField;
         /// <summary>Карточка игрока «Профиля» в поле содержания (S147, T110y2): строит
         /// BuildProfileCard.</summary>
         private Border? profileCard;
+
+        // --- T111f8pr2: состояние и входы библиотеки профилей вынесены в ProfilesLibrary
+        // (правило размеров файлов); состояние группы живёт в типе, операции класса
+        // (перестройки экранов, показ экрана, строка состояния) приходят делегатами; тип
+        // строится лениво, потому что члены класса доступны только после конструктора ---
+        private ProfilesLibrary? profilesLibraryField;
+
+        /// <summary>Библиотека профилей (T111f8pr2): строится лениво.</summary>
+        private ProfilesLibrary profilesLibrary => profilesLibraryField ??= new ProfilesLibrary(
+            () => CurrentScreen,
+            screen => Show(screen),
+            RebuildProfilePlate,
+            RebuildProfiles,
+            RebuildProfile,
+            RebuildProfileEdit,
+            RebuildProfileColours,
+            RebuildProfileDelete,
+            RebuildHistory,
+            RebuildRecord,
+            RebuildNextUp,
+            SetBreadcrumbs,
+            ProfileById,
+            () => ProfilesList,
+            () => HistoryList,
+            () => NextUpList);
+        /// <summary>Хранилище профилей из последнего SetProfiles — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        private ProfileStoreState profileState => profilesLibrary.profileState;
+        /// <summary>Выбранный игрок экранов профилей — живёт в ProfilesLibrary (T111f8pr2); пишет Show.</summary>
+        private string? selectedProfileId { get => profilesLibrary.selectedProfileId; set => profilesLibrary.selectedProfileId = value; }
+        /// <summary>Показанная страница «Кто играет» — живёт в ProfilesLibrary (T111f8pr2); пишут Show и RebuildProfiles.</summary>
+        private int profilesPage { get => profilesLibrary.profilesPage; set => profilesLibrary.profilesPage = value; }
+        /// <summary>Показанная страница «Истории» — живёт в ProfilesLibrary (T111f8pr2); пишут Show и RebuildHistory.</summary>
+        private int historyPage { get => profilesLibrary.historyPage; set => profilesLibrary.historyPage = value; }
+        /// <summary>Показанная страница «Что потренировать» — живёт в ProfilesLibrary (T111f8pr2); пишут Show и RebuildNextUp.</summary>
+        private int nextUpPage { get => profilesLibrary.nextUpPage; set => profilesLibrary.nextUpPage = value; }
+        /// <summary>История попыток из последнего SetHistory — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        private IReadOnlyList<TrialAttempt> history => profilesLibrary.history;
+        /// <summary>Варианты «Что потренировать» из последнего SetRecommendations — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        private IReadOnlyList<Recommendation> recommendations => profilesLibrary.recommendations;
+        /// <summary>Каталог танцев для названий строк — живёт в ProfilesLibrary (T111f8pr2).</summary>
+        private List<DanceRef> recommendCatalog => profilesLibrary.recommendCatalog;
+        /// <summary>Сводка игрока в строке состояния «Профиля» — живёт в ProfilesLibrary (T111f8pr2); пишет RebuildProfile.</summary>
+        private string profileStatusText { get => profilesLibrary.profileStatusText; set => profilesLibrary.profileStatusText = value; }
+        /// <summary>Кнопок на странице полосы «Кто играет» — констант живёт в ProfilesLibrary (T111f8pr2).</summary>
+        private static int ProfilesPerPage => ProfilesLibrary.ProfilesPerPage;
+        /// <summary>Строк-карточек на странице «Истории» и «Что потренировать» — констант живёт в ProfilesLibrary (T111f8pr2).</summary>
+        private static int ListRowsPerPage => ProfilesLibrary.ListRowsPerPage;
     }
 }
