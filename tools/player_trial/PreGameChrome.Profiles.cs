@@ -1,4 +1,7 @@
 // PreGameChrome.Profiles.cs — профили: список, карточки, редактор, цвета, удаление, история, следующие, замеры.
+// Редактор («Изменить», «Цвета») и экран «Удалить» вынесены в ProfileEditorView и ProfileDeleteView
+// (T111f8pr1, правило размеров файлов): здесь переходники, BuildEditorContent и ленивые
+// свойства profileEditor/profileDelete.
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Profiles» в partial-класс, без изменения кода.
 // Экраны «Кто играет», «История», «Что потренировать» и «Мерки» вынесены в типы ProfilesListScreen,
@@ -183,12 +186,12 @@ namespace PlayerTrial
         private void OpenProfileEditor(string? id, PreGameScreen back, bool closes)
         {
             editingProfileId = id;
-            editBack = back;
-            editBackCloses = closes;
+            profileEditor.editBack = back;
+            profileEditor.editBackCloses = closes;
             var profile = id == null ? null : ProfileById(id);
             editorName = profile == null ? string.Empty : profile.Name;
             // цвет профиля, если он есть в палитре, иначе первый (S67, T71)
-            editorColorIndex = profile != null && Array.IndexOf(ProfilePalette, profile.ColorHex) >= 0
+            profileEditor.editorColorIndex = profile != null && Array.IndexOf(ProfilePalette, profile.ColorHex) >= 0
                 ? Array.IndexOf(ProfilePalette, profile.ColorHex)
                 : 0;
         }
@@ -234,7 +237,7 @@ namespace PlayerTrial
         {
             if (selectedProfileId != null)
             {
-                deleteProfileId = selectedProfileId;
+                profileDelete.deleteProfileId = selectedProfileId;
             }
 
             Show(PreGameScreen.ProfileDelete);
@@ -410,47 +413,9 @@ namespace PlayerTrial
         {
             MeasuresTable.Rebuild(selectedProfileId);
         }
-        /// <summary>Экран «Изменить» (S147, T109ld; рамка редакции 3, T110y2): поле имени
-        /// (мышь и клавиатура, S100) в поле содержания, полоса из четырёх «Цвет ›»,
-        /// «Перезаписать мерки», «Сохранить», «Отмена». «Сохранить» доступна, пока имя
-        /// не пустое (S67, T71).</summary>
-        private void RebuildProfileEdit()
-        {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
-
-            // Полоса «Изменить» с командами (T111f5d2f, T111f5d2z1): мышь и жест ведёт таблица
-            // переходов, своих обработчиков нет; «Сохранить» одна на ProfileCreated и
-            // ProfileEdited — путь решает действие окна; «Перезаписать мерки» зовёт
-            // Ritual.RemeasureMeasures, «Отмена» — мост Profile.EditCancel: закрывает
-            // профиль или ведёт назад, путь решает действие окна.
-            SetBand(false,
-                new BandItem("Цвет ›", CommandKind.Press, Targets.ProfileColours),
-                new BandItem("Перезаписать мерки", CommandKind.Press, Targets.RemeasureMeasures),
-                new BandItem("Сохранить", CommandKind.Press, Targets.ProfileSave),
-                new BandItem("Отмена", CommandKind.Press, Targets.ProfileEditCancel));
-            editorSaveButton = bandButtons.Count > 2 ? bandButtons[2] : null; // доступность ведёт имя (S67)
-            profileCancelButton = bandButtons.Count > 3 ? bandButtons[3] : null; // проверка регрессии «отмена карточки места» (T107c3)
-            if (bandButtons.Count > 1)
-            {
-                // «Перезаписать мерки» доступна при работающем сенсоре (S67, T71)
-                bandButtons[1].IsEnabled = profile != null && sensorRunning;
-                bandButtons[1].Opacity = bandButtons[1].IsEnabled ? 1.0 : 0.4;
-            }
-
-            BuildEditorContent(profile); // поле имени и строка мерок в поле содержания (S147)
-
-            // поле имени: текст из правки переживает перестройки
-            if (editorNameField != null)
-            {
-                editorNameField.Text = editorName;
-            }
-
-            UpdateSaveAvailability();
-        }
+        /// <summary>Экран «Изменить» (S147, T109ld; рамка редакции 3, T110y2): тело в
+        /// ProfileEditorView (T111f8pr1).</summary>
+        private void RebuildProfileEdit() => profileEditor.RebuildProfileEdit();
         /// <summary>Содержание «Изменить» (S147, T110y2): поле имени (мышь и клавиатура) и
         /// строка мерок профиля — в поле содержания, вне целей жеста.</summary>
         private void BuildEditorContent(UserProfile? profile)
@@ -507,129 +472,27 @@ namespace PlayerTrial
             column.Children.Add(measures);
             contentPanel.Children.Add(column);
         }
-        /// <summary>Экран «Цвет» (S147, T109ld; рамка редакции 3, T110y2): полоса из шести
-        /// пятен палитры (заливка цветом, выбранное с рамкой акцента); выбор возвращает
-        /// на «Изменить» (S147).</summary>
-        private void RebuildProfileColours()
-        {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            var items = new List<BandItem>();
-            for (var i = 0; i < ProfilePalette.Length; i++)
-            {
-                var index = i;
-                // пятна полосы: содержимое-View у каждого (пустое), у выбранного надпись
-                // «Выбран» — путь регрессии и голоса; рамку акцента ставит разметка ниже
-                items.Add(new BandItem(string.Empty, CommandKind.Press, Targets.ProfileColour(index),
-                    index == editorColorIndex ? SelectedSpotLabel() : new Grid(), index == editorColorIndex));
-            }
-
-            SetBand(false, items.ToArray());
-            for (var i = 0; i < bandButtons.Count && i < ProfilePalette.Length; i++)
-            {
-                bandButtons[i].Background = ColorBrush(ProfilePalette[i]); // заливка цветом (T110y2)
-                if (i == editorColorIndex)
-                {
-                    bandButtons[i].BorderBrush = GameStyle.Solid(GameStyle.AccentColor); // рамка акцента
-                    bandButtons[i].BorderThickness = new Thickness(3);
-                }
-            }
-
-            var profile = editingProfileId == null ? null : ProfileById(editingProfileId);
-            SetStatusLine(profile == null ? "Цвет профиля" : "Цвет профиля " + profile.Name);
-        }
-        /// <summary>Надпись «Выбран» на выбранном пятне «Цвета» (S147, T110y2): по центру кнопки.</summary>
-        private static TextBlock SelectedSpotLabel()
-        {
-            var label = GameStyle.MakeText("Выбран", 18, GameStyle.Solid(GameStyle.AccentTextColor), semiBold: true);
-            label.TextAlignment = TextAlignment.Center;
-            label.VerticalAlignment = VerticalAlignment.Center;
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            return label;
-        }
-        /// <summary>Экран «Удалить» (S147, T109ld; рамка редакции 3, T110y2): текст подтверждения
-        /// в поле содержания, полоса из двух «Удалить», «Отмена» (trial-history, S4).</summary>
-        private void RebuildProfileDelete()
-        {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            var profile = deleteProfileId == null ? null : ProfileById(deleteProfileId);
-
-            // «Удалить» и «Отмена» с командами (T111f5d2f): мышь и жест ведёт таблица
-            // переходов, своих обработчиков нет; прежние действия кнопок —
-            // ConfirmProfileDelete и CancelProfileDelete, зовёт действие окна.
-            SetBand(false,
-                new BandItem("Удалить", CommandKind.Press, Targets.ProfileDelete),
-                new BandItem("Отмена", CommandKind.Press, Targets.ProfileDeleteCancel));
-            if (bandButtons.Count > 0 && bandButtons[0].Content is TextBlock deleteLabel)
-            {
-                deleteLabel.Foreground = GameStyle.Solid(Color.FromRgb(0xE5, 0x39, 0x35)); // красная кнопка, как прежде (S67, T71)
-            }
-
-            // текст подтверждения в поле содержания (S147, T110y2)
-            var height = LayoutHeight;
-            var text = GameStyle.MakeText(
-                "Удалить профиль " + (profile == null ? string.Empty : profile.Name)
-                + "? История попыток профиля будет удалена.",
-                0.028 * height, GameStyle.Solid(GameStyle.TextColor));
-            text.TextAlignment = TextAlignment.Center;
-            text.TextWrapping = TextWrapping.Wrap;
-            text.VerticalAlignment = VerticalAlignment.Center;
-            text.HorizontalAlignment = HorizontalAlignment.Center;
-            text.Margin = new Thickness(0.12 * height, 0, 0.12 * height, 0);
-            contentPanel.Children.Add(text);
-        }
-        /// <summary>«Удалить» подтверждения как действие таблицы (T111f5d2f): прежнее действие
-        /// кнопки — наружу идентификатор удаляемого профиля (окно удаляет профиль и историю),
-        /// затем список «Кто играет».</summary>
-        internal void ConfirmProfileDelete()
-        {
-            if (deleteProfileId != null)
-            {
-                ProfileDeleted?.Invoke(deleteProfileId); // окно удаляет профиль и его историю (trial-history, S4)
-            }
-
-            deleteProfileId = null;
-            Show(PreGameScreen.Profiles); // список перестроен SetProfiles: профиль удалён
-        }
-        /// <summary>«Отмена» подтверждения как действие таблицы (T111f5d2f): прежнее действие
-        /// кнопки — сброс выбранного на удаление и возврат на «Профиль».</summary>
-        internal void CancelProfileDelete()
-        {
-            deleteProfileId = null;
-            Show(PreGameScreen.Profile);
-        }
-        /// <summary>«Сохранить» редактора как действие таблицы (T111f5d2f): прежнее действие
-        /// кнопки — SaveEditor с профилем правки; профиль вычисляется здесь, у шага его нет.</summary>
-        internal void SaveEditorFromBand()
-        {
-            SaveEditor(editingProfileId == null ? null : ProfileById(editingProfileId));
-        }
-        /// <summary>Пятно палитры экрана «Цвет» как действие таблицы (T111f5d2z1): прежнее
-        /// тело кнопки — запомнить цвет и вернуться на «Изменить».</summary>
-        internal void PickEditorColour(int index)
-        {
-            editorColorIndex = index;
-            Show(PreGameScreen.ProfileEdit); // выбор возвращает на «Изменить» (S147)
-        }
-        /// <summary>«Отмена» и «‹ Назад» экрана «Изменить» (S147, T109ld): правка и создание со
-        /// списка возвращают на свой уровень, создание со входа закрывает экраны профилей,
-        /// карточка места входа вдвоём ведёт на вход вдвоём (trial-duel, раздел 4, T107c3).</summary>
-        internal void CancelEditor()
-        {
-            if (editBackCloses || loginDuoCreateMode)
-            {
-                ProfileClosed?.Invoke(); // окно ведёт на вход или вход вдвоём (S67, T107c3)
-                return;
-            }
-
-            editingProfileId = null;
-            Show(editBack);
-        }
+        /// <summary>Экран «Цвет» (S147, T109ld; рамка редакции 3, T110y2): тело в
+        /// ProfileEditorView (T111f8pr1).</summary>
+        private void RebuildProfileColours() => profileEditor.RebuildProfileColours();
+        /// <summary>Экран «Удалить» (S147, T109ld; рамка редакции 3, T110y2): тело в
+        /// ProfileDeleteView (T111f8pr1).</summary>
+        private void RebuildProfileDelete() => profileDelete.RebuildProfileDelete();
+        /// <summary>«Удалить» подтверждения как действие таблицы (T111f5d2f): тело в
+        /// ProfileDeleteView (T111f8pr1).</summary>
+        internal void ConfirmProfileDelete() => profileDelete.ConfirmProfileDelete();
+        /// <summary>«Отмена» подтверждения как действие таблицы (T111f5d2f): тело в
+        /// ProfileDeleteView (T111f8pr1).</summary>
+        internal void CancelProfileDelete() => profileDelete.CancelProfileDelete();
+        /// <summary>«Сохранить» редактора как действие таблицы (T111f5d2f): тело в
+        /// ProfileEditorView (T111f8pr1).</summary>
+        internal void SaveEditorFromBand() => profileEditor.SaveEditorFromBand();
+        /// <summary>Пятно палитры экрана «Цвет» как действие таблицы (T111f5d2z1): тело в
+        /// ProfileEditorView (T111f8pr1).</summary>
+        internal void PickEditorColour(int index) => profileEditor.PickEditorColour(index);
+        /// <summary>«Отмена» и «‹ Назад» экрана «Изменить» (S147, T109ld): тело в
+        /// ProfileEditorView (T111f8pr1).</summary>
+        internal void CancelEditor() => profileEditor.CancelEditor();
         /// <summary>Полное название танца каталога (trial-history, раздел 6, T103d2e): форму со
         /// стилем первым («Локинг · базовая связка 3», «Брейк · AlphaTeam») даёт одна функция
         /// ядра AdvisorPrompts.RecommendationName, как в списке истории и образце модели.</summary>
@@ -637,39 +500,9 @@ namespace PlayerTrial
         {
             return HistoryTexts.DanceRefTitle(dance); // текст собирает HistoryTexts (T111f8sl21)
         }
-        /// <summary>«Сохранить» экрана «Изменить» (S67, T71; S147, T109ld): наружу уходят имя с
-        /// обрезанными краями и выбранный цвет. У правки окно возвращает на «Профиль»; новый
-        /// профиль окно ведёт само — после входа главное меню или обучение, карточка места
-        /// входа вдвоём возвращает на вход вдвоём (T107c3).</summary>
-        private void SaveEditor(UserProfile? profile)
-        {
-            var name = editorNameField == null ? string.Empty : editorNameField.Text.Trim();
-            if (name.Length == 0)
-            {
-                return;
-            }
-
-            var colorHex = ProfilePalette[editorColorIndex];
-            editingProfileId = null;
-            if (profile != null)
-            {
-                ProfileEdited?.Invoke(profile.Id, name, colorHex);
-                Show(PreGameScreen.Profile); // правка сохранена, сводка обновлена (S147, T109ld)
-            }
-            else
-            {
-                ProfileCreated?.Invoke(name, colorHex); // экран ведёт окно: меню, обучение или вход вдвоём
-            }
-        }
-        /// <summary>«Сохранить» доступна, пока имя не пустое и не из одних пробелов (S67, T71).</summary>
-        private void UpdateSaveAvailability()
-        {
-            if (editorSaveButton != null)
-            {
-                var name = editorNameField == null ? string.Empty : editorNameField.Text;
-                editorSaveButton.IsEnabled = name.Trim().Length > 0;
-            }
-        }
+        /// <summary>«Сохранить» доступна, пока имя не пустое и не из одних пробелов (S67, T71):
+        /// тело в ProfileEditorView (T111f8pr1).</summary>
+        private void UpdateSaveAvailability() => profileEditor.UpdateSaveAvailability();
         /// <summary>Кисть цвета профиля из строки «#7FD3FF» (S67, T68).</summary>
         private static Brush ColorBrush(string colorHex)
         {
@@ -741,6 +574,53 @@ namespace PlayerTrial
             measuresScreen,
             ProfileById);
 
+        // --- T111f8pr1: редактор профиля («Изменить», «Цвета») и экран «Удалить» вынесены в
+        // ProfileEditorView и ProfileDeleteView (правило размеров файлов); элементы и состояние
+        // рамки остаются здесь и передаются параметрами конструктора; содержание «Изменить»
+        // строит BuildEditorContent, оставшийся в классе; типы строятся лениво, потому что
+        // члены класса доступны только после конструктора ---
+        private ProfileEditorView? profileEditorView;
+        private ProfileDeleteView? profileDeleteView;
+
+        /// <summary>Шаги «Изменить» и «Цвета» и их действия (T111f8pr1): строятся лениво.</summary>
+        private ProfileEditorView profileEditor => profileEditorView ??= new ProfileEditorView(
+            contentPanel,
+            contentRowElements,
+            contentRowButtons,
+            value => contentRowLabel = value,
+            SetBand,
+            SetStatusLine,
+            () => bandButtons,
+            () => LayoutHeight,
+            () => sensorRunning,
+            ProfileById,
+            ProfilePalette,
+            ColorBrush,
+            () => editorNameField,
+            () => editorName,
+            BuildEditorContent,
+            value => profileCancelButton = value,
+            () => editingProfileId,
+            value => editingProfileId = value,
+            () => loginDuoCreateMode,
+            screen => Show(screen),
+            (name, colorHex) => ProfileCreated?.Invoke(name, colorHex),
+            (id, name, colorHex) => ProfileEdited?.Invoke(id, name, colorHex),
+            () => ProfileClosed?.Invoke());
+
+        /// <summary>Экран «Удалить» и его действия (T111f8pr1): строятся лениво.</summary>
+        private ProfileDeleteView profileDelete => profileDeleteView ??= new ProfileDeleteView(
+            contentPanel,
+            contentRowElements,
+            contentRowButtons,
+            value => contentRowLabel = value,
+            SetBand,
+            () => bandButtons,
+            () => LayoutHeight,
+            ProfileById,
+            screen => Show(screen),
+            id => ProfileDeleted?.Invoke(id));
+
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
         /// <summary>Кнопки полосы в порядке SetBand (T110y1) (подвид `BandFrame`, T111f8l).</summary>
         private List<Button> bandButtons => band.BandButtons;
@@ -756,16 +636,12 @@ namespace PlayerTrial
         private string? selectedProfileId;
         /// <summary>Профиль в режиме правки; null — создаётся новый профиль (S67, T71).</summary>
         private string? editingProfileId;
-        /// <summary>Профиль, для которого открыто подтверждение удаления (S67, T71).</summary>
-        private string? deleteProfileId;
-        /// <summary>Цвет в правке: индекс палитры ProfilePalette (S67, T71).</summary>
-        private int editorColorIndex;
-        /// <summary>Куда ведёт «‹ Назад» с экрана «Изменить» (S147, T109ld): «Профиль» у правки
-        /// существующего, «Кто играет» у создания со списка, у создания со входа закрытие экрана.</summary>
-        private PreGameScreen editBack = PreGameScreen.Profile;
-        /// <summary>Правка открыта со входа или карточки места входа вдвоём (T107c3): «Отмена» и
-        /// «‹ Назад» закрывают экраны профилей, куда ведёт окно (ProfileClosed).</summary>
-        private bool editBackCloses;
+        /// <summary>Куда ведёт «‹ Назад» с экрана «Изменить» (S147, T109ld): хранит
+        /// ProfileEditorView, читают BackButtonLabels и EditorStep (T111f8pr1).</summary>
+        private PreGameScreen editBack => profileEditor.editBack;
+        /// <summary>Правка открыта со входа или карточки места входа вдвоём (T107c3): хранит
+        /// ProfileEditorView, читает EditorStep (T111f8pr1).</summary>
+        private bool editBackCloses => profileEditor.editBackCloses;
         /// <summary>Кнопок на странице полосы «Кто играет» (S147, редакция 3, T110y2):
         /// карточки игроков и последней кнопкой «Новый профиль», страницы по пять.</summary>
         private const int ProfilesPerPage = 5;
@@ -810,8 +686,6 @@ namespace PlayerTrial
         private Button? profileCancelButton;
         /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
         private TextBox? editorNameField;
-        /// <summary>Кнопка «Сохранить» в панели правки (S67, T71).</summary>
-        private Button? editorSaveButton;
         /// <summary>Ряд целей над карточкой записи (S145, T110y2): кнопки «Один», «Вдвоём»,
         /// «‹»/«›» исполнений (подвид `BandFrame`, T111f8l); партиалы вида читают напрямую.</summary>
         private List<Button> contentRowButtons => band.ContentRowButtons;
