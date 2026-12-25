@@ -49,7 +49,7 @@ namespace PlayerTrial
         /// <summary>Строка «Справа: …» входа вдвоём — для проверок регрессии (T107c).</summary>
         public string LoginDuoRightLine => duoRightLine.Text;
         /// <summary>Кнопка «Играть вдвоём» входа вдвоём; не показана — null (T107c).</summary>
-        public Button? LoginDuoPlayButton => duoLoginOn && duoPlayButton.Visibility == Visibility.Visible ? duoPlayButton : null;
+        public Button? LoginDuoPlayButton => duoLoginView.LoginOn && duoPlayButton.Visibility == Visibility.Visible ? duoPlayButton : null;
         /// <summary>Кнопка «Да, вдвоём» вопроса входа; вопрос не показан — null (trial-duel-change,
         /// T110z1; условие вопроса — свойство LoginDuoConfirmOffer, T110g3).</summary>
         public Button? LoginDuoConfirmButton => LoginDuoConfirmOffer
@@ -69,12 +69,12 @@ namespace PlayerTrial
             ? loginNote.Text
             : string.Empty;
         /// <summary>Кнопка «Войти одному» левого места; входа вдвоём нет — null (T107c).</summary>
-        public Button? LoginDuoLeftSoloButton => duoLoginOn ? duoLeftSoloButton : null;
+        public Button? LoginDuoLeftSoloButton => duoLoginView.LoginOn ? duoLeftSoloButton : null;
         /// <summary>Режим входа вдвоём: сцена и блок состояния на две строки (trial-duel, раздел 4, T107c2).</summary>
-        public bool LoginDuoMode => duoLoginOn;
+        public bool LoginDuoMode => duoLoginView.LoginOn;
         /// <summary>Показан вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1):
         /// в режиме вдвоём и в перезаписи мерок вопрос не рисуется.</summary>
-        public bool LoginDuoConfirmOffer => loginDuoConfirmOffer && !duoLoginOn && !remeasureMode;
+        public bool LoginDuoConfirmOffer => loginDuoConfirmOffer && !duoLoginView.LoginOn && !remeasureMode;
         /// <summary>Карточка создания открыта для места входа вдвоём (trial-duel, раздел 4, T107c3).</summary>
         public bool LoginDuoCreateMode => loginDuoCreateMode;
         /// <summary>Идентификатор редактируемого профиля для действия Ritual.RemeasureMeasures
@@ -120,7 +120,7 @@ namespace PlayerTrial
         {
             get
             {
-                if (!duoLoginOn)
+                if (!duoLoginView.LoginOn)
                 {
                     return Rect.Empty;
                 }
@@ -362,89 +362,22 @@ namespace PlayerTrial
         /// <summary>Вход вдвоём включён или выключен (trial-duel, раздел 4, T107c): сцена и блок
         /// состояния переключаются; при выключении строки мест очищаются. Повторный вызов с тем же
         /// значением ничего не меняет.</summary>
-        public void SetLoginDuo(bool on)
-        {
-            if (duoLoginOn == on)
-            {
-                return;
-            }
-
-            duoLoginOn = on;
-            loginDuoSceneFrame.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            loginLeaderPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-            loginUserPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-            if (on)
-            {
-                if (CurrentScreen == PreGameScreen.Login)
-                {
-                    UpdateLoginDuo();
-                }
-
-                return;
-            }
-
-            duoLeftLine.Text = string.Empty;
-            duoRightLine.Text = string.Empty;
-            duoPlayVisible = false;
-            duoLeftButtons = DuoSlotButtons.None;
-            duoRightButtons = DuoSlotButtons.None;
-            duoHeading = string.Empty;
-            duoNote = string.Empty;
-            if (CurrentScreen == PreGameScreen.Login)
-            {
-                UpdateLoginState();
-            }
-        }
+        public void SetLoginDuo(bool on) => duoLoginView.SetLoginDuo(on);
         /// <summary>Сцена входа вдвоём (trial-duel, раздел 4, T107c): призрак-руководитель в центре,
         /// силуэты мест слева и справа; счёт руководителя общий с одиночным входом.</summary>
         public void SetRitualSceneDuo(CanonicalFrame leader, CanonicalFrame? left, CanonicalFrame? right, int count, string caption)
-        {
-            SetDuoSilhouette(loginDuoCenter, leader);
-            SetDuoSilhouette(loginDuoLeft, left);
-            SetDuoSilhouette(loginDuoRight, right);
-            leaderCount = count;
-            leaderCaption = caption;
-            if (CurrentScreen == PreGameScreen.Login)
-            {
-                UpdateLogin();
-            }
-        }
+            => duoLoginView.SetRitualSceneDuo(leader, left, right, count, caption);
         /// <summary>Состояние входа вдвоём (trial-duel, раздел 4, T107c): заголовок, пояснение,
         /// строки мест, прогресс мест; кнопки каждого места по результату счёта и «Играть
         /// вдвоём» — только когда за обоими местами закреплены профили (T107c2).</summary>
         public void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01,
             DuoSlotButtons leftButtons, string rightLine, double rightProgress01,
             DuoSlotButtons rightButtons, bool playVisible)
-        {
-            duoHeading = heading;
-            duoNote = note;
-            duoLeftLineText = leftLine;
-            duoRightLineText = rightLine;
-            duoLeftProgress01 = leftProgress01;
-            duoRightProgress01 = rightProgress01;
-            duoLeftButtons = leftButtons;
-            duoRightButtons = rightButtons;
-            duoPlayVisible = playVisible;
-            if (CurrentScreen == PreGameScreen.Login)
-            {
-                UpdateLoginDuo();
-            }
-        }
+            => duoLoginView.SetRitualDuo(heading, note, leftLine, leftProgress01,
+                leftButtons, rightLine, rightProgress01, rightButtons, playVisible);
         /// <summary>«Войти вдвоём» на одиночном входе (trial-duel, раздел 4, T107c2): счёт
         /// окончен и в кадре два человека и больше — кнопка рядом с кнопками результата.</summary>
-        public void SetDuoJoinOffer(bool on)
-        {
-            if (duoJoinOffer == on)
-            {
-                return;
-            }
-
-            duoJoinOffer = on;
-            if (CurrentScreen == PreGameScreen.Login && !duoLoginOn)
-            {
-                UpdateLoginState();
-            }
-        }
+        public void SetDuoJoinOffer(bool on) => duoLoginView.SetDuoJoinOffer(on);
         /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1, S1):
         /// в кадре двое и больше, счёт одного не окончен, явного ответа ещё не было. Повторный
         /// вызов с тем же значением ничего не меняет.</summary>
@@ -456,32 +389,15 @@ namespace PlayerTrial
             }
 
             loginDuoConfirmOffer = on;
-            if (CurrentScreen == PreGameScreen.Login && !duoLoginOn)
+            if (CurrentScreen == PreGameScreen.Login && !duoLoginView.LoginOn)
             {
                 UpdateLoginState();
             }
         }
-        /// <summary>Силуэт места на сцене входа вдвоём (T107c): копия призрака руководителя,
-        /// масштаб вписывает позу в колонку силуэта; человека на месте нет — силуэт прячется.</summary>
-        private void SetDuoSilhouette(GhostCanvas canvas, CanonicalFrame? frame)
-        {
-            if (frame == null)
-            {
-                canvas.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            canvas.Visibility = Visibility.Visible;
-            canvas.SetReference(frame);
-            var hScale = (520 * 0.84) / 1.9;
-            var widthM = canvas.ReferencePoseWidthM();
-            var scale = widthM > 0.3 ? Math.Min(hScale, (canvas.Width * 0.88) / widthM) : hScale;
-            canvas.SetStaticView(scale, 520 * 0.92, canvas.Width / 2);
-        }
         /// <summary>Вид блока состояния входа по режиму (T107c): duo — две строки, иначе одиночный.</summary>
-        private void UpdateLogin()
+        internal void UpdateLogin() // internal: DuoLoginStateView (T111f8lg1)
         {
-            if (duoLoginOn)
+            if (duoLoginView.LoginOn)
             {
                 UpdateLoginDuo();
             }
@@ -493,82 +409,14 @@ namespace PlayerTrial
         /// <summary>Блок состояния входа вдвоём (trial-duel, раздел 4, T107c): заголовок и пояснение
         /// от окна, цифра счёта руководителя общая, две строки мест: у закончившего счёт — «Войти
         /// одному» в ряду строки и кнопки результата под строкой (T107c2).</summary>
-        private void UpdateLoginDuo()
-        {
-            loginHeading.Text = duoHeading;
-            loginNote.Text = duoNote;
-            var showDigit = leaderCount > 0 && !duoPlayVisible;
-            loginDigit.Text = showDigit
-                ? leaderCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : string.Empty;
-            loginDigitCaption.Text = showDigit ? leaderCaption : string.Empty;
-            loginProgress.Visibility = Visibility.Collapsed;
-            loginButtons.Visibility = Visibility.Collapsed;
-            loginDuoPanel.Visibility = Visibility.Visible;
-            duoLeftLine.Text = duoLeftLineText;
-            duoRightLine.Text = duoRightLineText;
-            if (duoLeftBar.Child is Border leftFill)
-            {
-                leftFill.Width = Math.Max(0.0, Math.Min(1.0, duoLeftProgress01)) * 320;
-            }
-
-            if (duoRightBar.Child is Border rightFill)
-            {
-                rightFill.Width = Math.Max(0.0, Math.Min(1.0, duoRightProgress01)) * 320;
-            }
-
-            duoLeftSoloButton.Visibility = duoLeftButtons == DuoSlotButtons.Solo
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-            duoRightSoloButton.Visibility = duoRightButtons == DuoSlotButtons.Solo
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-            RebuildDuoExtraRow(duoLeftExtra, duoLeftButtons, PlayerSide.Left);
-            RebuildDuoExtraRow(duoRightExtra, duoRightButtons, PlayerSide.Right);
-            duoPlayButton.Visibility = duoPlayVisible ? Visibility.Visible : Visibility.Collapsed;
-
-            // пары ответов вида на входе вдвоём нет (T111f4, «Механизм» п.7): кивок и
-            // покачивание головы идут командами Confirm и Cancel в строки голоса шага Duo,
-            // голосовые «да» и «нет» — те же команды; перечень шагов-вопросов ведёт
-            // VoiceQuestionStep (поправка 25.12.2026 11:20)
-        }
+        private void UpdateLoginDuo() => duoLoginView.UpdateLoginDuo();
         /// <summary>Ряд строки места входа вдвоём: строка с переносом по словам и «Войти одному»
         /// в одном ряду (trial-duel, раздел 4, T107c, T107c2); кнопка прячется до конца счёта.</summary>
-        private static void BuildDuoSideRow(StackPanel row, TextBlock line, Button solo)
-        {
-            line.VerticalAlignment = VerticalAlignment.Center;
-            line.Width = 360;
-            line.TextWrapping = TextWrapping.Wrap;
-            row.Children.Add(line);
-            solo.Margin = new Thickness(12, 0, 0, 0);
-            solo.VerticalAlignment = VerticalAlignment.Center;
-            row.Children.Add(solo);
-        }
-        /// <summary>Кнопки результата места под строкой (trial-duel, раздел 4, T107c2): «Это я»
-        /// и «Выбрать профиль» при предложении, «Выбрать профиль» и «Новый профиль» без узнавания;
-        /// до конца счёта и с закреплённым профилем ряд пуст. Кнопки объявляют команды таблицы
-        /// (T111f5d2e): Duo.SlotAccept:, Duo.SlotProfile:, Duo.SlotNewProfile: со стороной места.</summary>
-        private void RebuildDuoExtraRow(StackPanel row, DuoSlotButtons buttons, PlayerSide side)
-        {
-            row.Children.Clear();
-            row.Margin = buttons == DuoSlotButtons.None || buttons == DuoSlotButtons.Solo
-                ? new Thickness(0)
-                : new Thickness(0, 8, 0, 0);
-            if (buttons == DuoSlotButtons.Confirm)
-            {
-                row.Children.Add(MakeCommandButton("Это я", 180, true, Targets.DuoSlotAccept(side.ToString())));
-                row.Children.Add(MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
-            }
-            else if (buttons == DuoSlotButtons.Choose)
-            {
-                row.Children.Add(MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
-                row.Children.Add(MakeCommandButton("Новый профиль", 200, false, Targets.DuoSlotNewProfile(side.ToString())));
-            }
-        }
+        private void BuildDuoSideRow(StackPanel row, TextBlock line, Button solo) => DuoLoginStateView.BuildDuoSideRow(row, line, solo);
         /// <summary>Кнопка с командой таблицы и промежутком 12, как в ряду кнопок входа
         /// (T107c2; T111f5d2e): ряд мест вдвоём и ряд входа; мышь и жест ведёт таблица,
         /// своего обработчика нет.</summary>
-        private Button MakeCommandButton(string text, double width, bool primary, string target)
+        internal Button MakeCommandButton(string text, double width, bool primary, string target) // internal: DuoLoginStateView (T111f8lg1)
         {
             var button = primary ? GameStyle.MakePrimaryButton(text, width) : GameStyle.MakeSecondaryButton(text, width);
             button.Margin = new Thickness(0, 0, 12, 0);
@@ -587,30 +435,10 @@ namespace PlayerTrial
             loginButtons.Children.Add(button);
         }
         /// <summary>Полоса прогресса места входа вдвоём — как полоса одиночного входа (T107c).</summary>
-        private static Border MakeDuoBar()
-        {
-            var fillBrush = new LinearGradientBrush(GameStyle.AccentColor, GameStyle.ScoreColor, 0.0);
-            fillBrush.Freeze();
-            return new Border
-            {
-                Width = 320,
-                Height = 8,
-                Margin = new Thickness(0, 8, 0, 0),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center,
-                CornerRadius = new CornerRadius(4),
-                Background = GameStyle.Solid(GameStyle.TrackColor),
-                Child = new Border
-                {
-                    CornerRadius = new CornerRadius(4),
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                    Background = fillBrush,
-                },
-            };
-        }
+        private Border MakeDuoBar() => DuoLoginStateView.MakeDuoBar();
         /// <summary>Обновляет блок состояния входа (S63, T72a): заголовок, пояснение, цифру счёта,
         /// полосу прогресса и кнопки по состоянию ритуала, совпадению и режиму перезаписи.</summary>
-        private void UpdateLoginState()
+        internal void UpdateLoginState() // internal: DuoLoginStateView (T111f8lg1)
         {
             // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): показан вместо блока
             // состояния — цифра счёта, полоса прогресса и подсказка окна не рисуются; в режиме
@@ -735,7 +563,7 @@ namespace PlayerTrial
         {
             // ключ состояния ряда (T110z4): тот же — выходим, не трогая ряд, иначе
             // SetRitual каждым тиком заменял бы кнопку под мышью новой и клик не завершался
-            var key = $"{ritualState.Phase}|{known}|{suggest}|{sensorRunning}|{duoJoinOffer}|{LoginDuoConfirmOffer}|{remeasureMode}";
+            var key = $"{ritualState.Phase}|{known}|{suggest}|{sensorRunning}|{duoLoginView.JoinOffer}|{LoginDuoConfirmOffer}|{remeasureMode}";
             if (key == loginButtonsKey)
             {
                 return;
@@ -798,7 +626,7 @@ namespace PlayerTrial
             // «Войти вдвоём» (trial-duel, раздел 4, T107c2): счёт одного окончен, в кадре два
             // человека и больше — режим входа не меняется, кнопка ведёт на вход вдвоём с начала;
             // команда Duo.Join ведёт таблица (T111f5d2e)
-            if (duoJoinOffer && !remeasureMode)
+            if (duoLoginView.JoinOffer && !remeasureMode)
             {
                 loginButtons.Children.Add(MakeCommandButton("Войти вдвоём", 200, primary: false, Targets.DuoJoin));
             }
@@ -853,14 +681,14 @@ namespace PlayerTrial
         private GhostCanvas loginLeaderScene => loginScenesView.LeaderScene;
         private readonly GhostCanvas loginUserScene;
         /// <summary>Заголовок блока состояния входа (S63, T72a).</summary>
-        private TextBlock loginHeading => loginStateBlockView.Heading;
+        internal TextBlock loginHeading => loginStateBlockView.Heading; // internal: DuoLoginStateView (T111f8lg1)
         /// <summary>Строка пояснения под заголовком входа (S63, T72a).</summary>
-        private TextBlock loginNote => loginStateBlockView.Note;
+        internal TextBlock loginNote => loginStateBlockView.Note; // internal: DuoLoginStateView (T111f8lg1)
         /// <summary>Полоса прогресса человека: заполнение меняет UpdateLoginState (S63, T72a).</summary>
-        private Border loginProgress => loginStateBlockView.Progress;
+        internal Border loginProgress => loginStateBlockView.Progress; // internal: DuoLoginStateView (T111f8lg1)
         /// <summary>Ряд кнопок входа с переносом по ширине блока состояния (T110g3):
         /// перестраивает UpdateLoginState (S63, T72a).</summary>
-        private WrapPanel loginButtons => loginStateBlockView.Buttons;
+        internal WrapPanel loginButtons => loginStateBlockView.Buttons; // internal: DuoLoginStateView (T111f8lg1)
         /// <summary>Ключ состояния ряда кнопок входа (T110z4): ряд перестраивается только при смене
         /// состояния, иначе кнопка под мышью заменяется новой между нажатием и отпусканием и клик
         /// не завершается. Show сбрасывает ключ при показе экрана входа.</summary>
@@ -871,22 +699,16 @@ namespace PlayerTrial
         /// <summary>Руководитель последнего SetRitualScene (S122, T110g): после смены ширины панелей
         /// статичный вид переигрывается, если руководитель уже подан.</summary>
         private CanonicalFrame? ritualLeader;
-        private TextBlock duoLeftLine => loginDuoPanelView.DuoLeftLine;
-        private TextBlock duoRightLine => loginDuoPanelView.DuoRightLine;
-        /// <summary>Вход вдвоём показан: сцена и блок состояния на две строки.</summary>
-        private bool duoLoginOn;
-        private string duoHeading = string.Empty;
-        private string duoNote = string.Empty;
-        private string duoLeftLineText = string.Empty;
-        private string duoRightLineText = string.Empty;
-        private double duoLeftProgress01;
-        private double duoRightProgress01;
-        private DuoSlotButtons duoLeftButtons = DuoSlotButtons.None;
-        private DuoSlotButtons duoRightButtons = DuoSlotButtons.None;
-        /// <summary>«Играть вдвоём» показана: за обоими местами закреплены профили (T107c2).</summary>
-        private bool duoPlayVisible;
-        /// <summary>«Войти вдвоём» на одиночном входе: счёт окончен, в кадре два человека и больше (T107c2).</summary>
-        private bool duoJoinOffer;
+        internal TextBlock duoLeftLine => loginDuoPanelView.DuoLeftLine; // internal: DuoLoginStateView (T111f8lg1)
+        internal TextBlock duoRightLine => loginDuoPanelView.DuoRightLine; // internal: DuoLoginStateView (T111f8lg1)
+        /// <summary>Состояние входа вдвоём и его показ (T111f8lg1): ленивый вид, состояние группы
+        /// живёт в типе, элементы класса и операции приходят ему через chrome. (образец
+        /// DuoLayoutView в MainWindow.Duo.cs).</summary>
+        private DuoLoginStateView? duoLoginViewField;
+        /// <summary>Состояние входа вдвоём и его показ: пишут и читают его же методы, читают
+        /// диспетчер входа, вопрос на одиночном входе и свойства проверок; свойство внутреннее —
+        /// его будут читать типы следующих шагов этой части.</summary>
+        internal DuoLoginStateView duoLoginView => duoLoginViewField ??= new DuoLoginStateView(this);
         /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1): в кадре
         /// двое и больше, счёт одного не окончен; вход вдвоём только после явного «да». В режиме
         /// перезаписи мерок и в режиме вдвоём вопрос не рисуется.</summary>
@@ -898,9 +720,9 @@ namespace PlayerTrial
         /// <summary>Подсказка окна из последнего SetRitual: показывается вместо приглашения (S63, T72a).</summary>
         private string ritualHint = string.Empty;
         /// <summary>Счёт руководителя из последнего SetRitualScene (S63, T72a).</summary>
-        private int leaderCount;
+        internal int leaderCount; // internal: DuoLoginStateView (T111f8lg1)
         /// <summary>Подпись счёта руководителя из последнего SetRitualScene (S63, T72a).</summary>
-        private string leaderCaption = string.Empty;
+        internal string leaderCaption = string.Empty; // internal: DuoLoginStateView (T111f8lg1)
         /// <summary>Режим перезаписи мерок: вход открыт с экрана профиля (S67, T72a).</summary>
         private bool remeasureMode;
     }

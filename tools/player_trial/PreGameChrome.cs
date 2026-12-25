@@ -269,15 +269,15 @@ namespace PlayerTrial
         internal string editorName = string.Empty; // internal: ProfileScreens (T111f8pr5)
 
         /// <summary>Цифра счёта руководителя (S63, T72a).</summary>
-        private TextBlock loginDigit => loginStateBlockView.Digit;
+        internal TextBlock loginDigit => loginStateBlockView.Digit; // internal: DuoLoginStateView (T111f8lg1)
 
         /// <summary>Подпись счёта рядом с цифрой (S63, T72a).</summary>
-        private TextBlock loginDigitCaption => loginStateBlockView.DigitCaption;
+        internal TextBlock loginDigitCaption => loginStateBlockView.DigitCaption; // internal: DuoLoginStateView (T111f8lg1)
 
         // Вход вдвоём (specs/player/trial-duel.md, раздел 4, T107c): вторая сцена — человек слева,
         // призрак-руководитель в центре, человек справа; блок состояния на две строки «Слева/Справа»,
         // полосы прогресса мест и кнопки «Играть вдвоём»/«Войти одному».
-        private Border loginDuoSceneFrame => loginScenesView.DuoSceneFrame;
+        internal Border loginDuoSceneFrame => loginScenesView.DuoSceneFrame; // internal: DuoLoginStateView (T111f8lg1)
 
         /// <summary>Рамки панелей входа (S122, T110g): PanelBorder, радиус 14, отступ 12 — как у прежней сцены.</summary>
         private Border loginLeaderFrame => loginScenesView.LeaderFrame;
@@ -285,9 +285,9 @@ namespace PlayerTrial
         private Border loginUserFrame => loginScenesView.UserFrame;
 
         /// <summary>Хосты панелей входа (S122, T110g): подпись над рамкой; прячутся во входе вдвоём.</summary>
-        private StackPanel loginLeaderPanel => loginScenesView.LeaderPanel;
+        internal StackPanel loginLeaderPanel => loginScenesView.LeaderPanel; // internal: DuoLoginStateView (T111f8lg1)
 
-        private StackPanel loginUserPanel => loginScenesView.UserPanel;
+        internal StackPanel loginUserPanel => loginScenesView.UserPanel; // internal: DuoLoginStateView (T111f8lg1)
 
         /// <summary>Подписи панелей входа «Эталон»/«Вы» (S122, T110g2): высоту подписи снимает
         /// UpdateLoginPanelSizes для расчёта высоты холстов; прячутся вместе с панелью во входе вдвоём.</summary>
@@ -299,23 +299,23 @@ namespace PlayerTrial
         /// вдвоём; в средней колонке, правее сцены входа вдвоём.</summary>
         private StackPanel loginState => loginStateBlockView.State;
 
-        private GhostCanvas loginDuoLeft => loginScenesView.DuoLeft;
+        internal GhostCanvas loginDuoLeft => loginScenesView.DuoLeft; // internal: DuoLoginStateView (T111f8lg1)
 
-        private GhostCanvas loginDuoCenter => loginScenesView.DuoCenter;
+        internal GhostCanvas loginDuoCenter => loginScenesView.DuoCenter; // internal: DuoLoginStateView (T111f8lg1)
 
-        private GhostCanvas loginDuoRight => loginScenesView.DuoRight;
+        internal GhostCanvas loginDuoRight => loginScenesView.DuoRight; // internal: DuoLoginStateView (T111f8lg1)
 
-        private StackPanel loginDuoPanel => loginDuoPanelView.Panel;
+        internal StackPanel loginDuoPanel => loginDuoPanelView.Panel; // internal: DuoLoginStateView (T111f8lg1)
 
-        private Border duoLeftBar => loginDuoPanelView.DuoLeftBar;
+        internal Border duoLeftBar => loginDuoPanelView.DuoLeftBar; // internal: DuoLoginStateView (T111f8lg1)
 
-        private Border duoRightBar => loginDuoPanelView.DuoRightBar;
+        internal Border duoRightBar => loginDuoPanelView.DuoRightBar; // internal: DuoLoginStateView (T111f8lg1)
 
-        private Button duoPlayButton => loginDuoPanelView.DuoPlayButton;
+        internal Button duoPlayButton => loginDuoPanelView.DuoPlayButton; // internal: DuoLoginStateView (T111f8lg1)
 
-        private Button duoLeftSoloButton => loginDuoPanelView.DuoLeftSoloButton;
+        internal Button duoLeftSoloButton => loginDuoPanelView.DuoLeftSoloButton; // internal: DuoLoginStateView (T111f8lg1)
 
-        private Button duoRightSoloButton => loginDuoPanelView.DuoRightSoloButton;
+        internal Button duoRightSoloButton => loginDuoPanelView.DuoRightSoloButton; // internal: DuoLoginStateView (T111f8lg1)
 
         /// <summary>Ряд строки места: строка «Слева/Справа» и «Войти одному» (T107c2); перестраивает UpdateLoginDuo.</summary>
         private StackPanel duoLeftRow => loginDuoPanelView.DuoLeftRow;
@@ -323,9 +323,9 @@ namespace PlayerTrial
         private StackPanel duoRightRow => loginDuoPanelView.DuoRightRow;
 
         /// <summary>Ряд кнопок результата места под строкой: «Это я», «Выбрать профиль», «Новый профиль» (T107c2).</summary>
-        private StackPanel duoLeftExtra => loginDuoPanelView.DuoLeftExtra;
+        internal StackPanel duoLeftExtra => loginDuoPanelView.DuoLeftExtra; // internal: DuoLoginStateView (T111f8lg1)
 
-        private StackPanel duoRightExtra => loginDuoPanelView.DuoRightExtra;
+        internal StackPanel duoRightExtra => loginDuoPanelView.DuoRightExtra; // internal: DuoLoginStateView (T111f8lg1)
 
         /// <summary>«Да, вдвоём» вопроса — постоянная кнопка: ряд входа перестраивается каждым
         /// тиком ритуала, клик ведёт событие один раз (trial-duel-change, T110z1).</summary>
