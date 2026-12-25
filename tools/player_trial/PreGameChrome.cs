@@ -224,6 +224,15 @@ namespace PlayerTrial
         /// <summary>Экран карточки записи (S145, T109lc): цели стоят рядами содержания,
         /// сведения читает строка состояния; отдельной панели больше нет.</summary>
 
+        /// <summary>Подвиды экрана входа (T111f8pg4): сетку и панели сцен строит LoginScenesView,
+        /// блок состояния — LoginStateBlockView, панель входа вдвоём — LoginDuoPanelView;
+        /// здесь поля подвидов и переходники с прежними именами.</summary>
+        private readonly LoginScenesView loginScenesView = null!;
+
+        private readonly LoginStateBlockView loginStateBlockView = null!;
+
+        private readonly LoginDuoPanelView loginDuoPanelView = null!;
+
         /// <summary>Экран входа (S58, S63, T72a): слева сцена с призраком-руководителем, справа блок состояния;
         /// занимает всё окно, шапки на входе нет.</summary>
         private readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed };
@@ -260,70 +269,70 @@ namespace PlayerTrial
         private string editorName = string.Empty;
 
         /// <summary>Цифра счёта руководителя (S63, T72a).</summary>
-        private readonly TextBlock loginDigit;
+        private TextBlock loginDigit => loginStateBlockView.Digit;
 
         /// <summary>Подпись счёта рядом с цифрой (S63, T72a).</summary>
-        private readonly TextBlock loginDigitCaption;
+        private TextBlock loginDigitCaption => loginStateBlockView.DigitCaption;
 
         // Вход вдвоём (specs/player/trial-duel.md, раздел 4, T107c): вторая сцена — человек слева,
         // призрак-руководитель в центре, человек справа; блок состояния на две строки «Слева/Справа»,
         // полосы прогресса мест и кнопки «Играть вдвоём»/«Войти одному».
-        private readonly Border loginDuoSceneFrame;
+        private Border loginDuoSceneFrame => loginScenesView.DuoSceneFrame;
 
         /// <summary>Рамки панелей входа (S122, T110g): PanelBorder, радиус 14, отступ 12 — как у прежней сцены.</summary>
-        private readonly Border loginLeaderFrame;
+        private Border loginLeaderFrame => loginScenesView.LeaderFrame;
 
-        private readonly Border loginUserFrame;
+        private Border loginUserFrame => loginScenesView.UserFrame;
 
         /// <summary>Хосты панелей входа (S122, T110g): подпись над рамкой; прячутся во входе вдвоём.</summary>
-        private readonly StackPanel loginLeaderPanel;
+        private StackPanel loginLeaderPanel => loginScenesView.LeaderPanel;
 
-        private readonly StackPanel loginUserPanel;
+        private StackPanel loginUserPanel => loginScenesView.UserPanel;
 
         /// <summary>Подписи панелей входа «Эталон»/«Вы» (S122, T110g2): высоту подписи снимает
         /// UpdateLoginPanelSizes для расчёта высоты холстов; прячутся вместе с панелью во входе вдвоём.</summary>
-        private readonly TextBlock loginLeaderLabel;
+        private TextBlock loginLeaderLabel => loginScenesView.LeaderLabel;
 
-        private readonly TextBlock loginUserLabel;
+        private TextBlock loginUserLabel => loginScenesView.UserLabel;
 
         /// <summary>Блок состояния входа (S122, T110g2): заголовок, счёт, кнопки и панель входа
         /// вдвоём; в средней колонке, правее сцены входа вдвоём.</summary>
-        private readonly StackPanel loginState;
+        private StackPanel loginState => loginStateBlockView.State;
 
-        private readonly GhostCanvas loginDuoLeft;
+        private GhostCanvas loginDuoLeft => loginScenesView.DuoLeft;
 
-        private readonly GhostCanvas loginDuoCenter;
+        private GhostCanvas loginDuoCenter => loginScenesView.DuoCenter;
 
-        private readonly GhostCanvas loginDuoRight;
+        private GhostCanvas loginDuoRight => loginScenesView.DuoRight;
 
-        private readonly StackPanel loginDuoPanel = new StackPanel { Visibility = Visibility.Collapsed };
+        private StackPanel loginDuoPanel => loginDuoPanelView.Panel;
 
-        private readonly Border duoLeftBar;
+        private Border duoLeftBar => loginDuoPanelView.DuoLeftBar;
 
-        private readonly Border duoRightBar;
+        private Border duoRightBar => loginDuoPanelView.DuoRightBar;
 
-        private readonly Button duoPlayButton;
+        private Button duoPlayButton => loginDuoPanelView.DuoPlayButton;
 
-        private readonly Button duoLeftSoloButton;
+        private Button duoLeftSoloButton => loginDuoPanelView.DuoLeftSoloButton;
 
-        private readonly Button duoRightSoloButton;
+        private Button duoRightSoloButton => loginDuoPanelView.DuoRightSoloButton;
 
         /// <summary>Ряд строки места: строка «Слева/Справа» и «Войти одному» (T107c2); перестраивает UpdateLoginDuo.</summary>
-        private readonly StackPanel duoLeftRow = new StackPanel { Orientation = Orientation.Horizontal };
+        private StackPanel duoLeftRow => loginDuoPanelView.DuoLeftRow;
 
-        private readonly StackPanel duoRightRow = new StackPanel { Orientation = Orientation.Horizontal };
+        private StackPanel duoRightRow => loginDuoPanelView.DuoRightRow;
 
         /// <summary>Ряд кнопок результата места под строкой: «Это я», «Выбрать профиль», «Новый профиль» (T107c2).</summary>
-        private readonly StackPanel duoLeftExtra = new StackPanel { Orientation = Orientation.Horizontal };
+        private StackPanel duoLeftExtra => loginDuoPanelView.DuoLeftExtra;
 
-        private readonly StackPanel duoRightExtra = new StackPanel { Orientation = Orientation.Horizontal };
+        private StackPanel duoRightExtra => loginDuoPanelView.DuoRightExtra;
 
         /// <summary>«Да, вдвоём» вопроса — постоянная кнопка: ряд входа перестраивается каждым
         /// тиком ритуала, клик ведёт событие один раз (trial-duel-change, T110z1).</summary>
-        private readonly Button duoConfirmButton;
+        private Button duoConfirmButton => loginDuoPanelView.DuoConfirmButton;
 
         /// <summary>«Нет, один» вопроса — постоянная кнопка, как duoConfirmButton (trial-duel-change, T110z1).</summary>
-        private readonly Button duoDeclineButton;
+        private Button duoDeclineButton => loginDuoPanelView.DuoDeclineButton;
 
         /// <summary>Карточка создания профиля открыта для места входа вдвоём (trial-duel, раздел 4,
         /// T107c3): «Отмена» карточки ведёт на вход вдвоём, экран возврата решает окно.</summary>
@@ -602,225 +611,17 @@ namespace PlayerTrial
             };
             editorNameField = nameField;
 
-            // экран входа (specs/player/trial-pre-game.md, S58, S59, S63, S122, T110g): три колонки —
-            // панель «Эталон» (ширина по холсту), блок состояния, панель «Вы» (ширина по холсту):
-            // эталон и силуэт человека в разных частях экрана и не накладываются (владелец, 19.12.2026).
-            // Строки как у корневой сетки («Считалка», T109lm): панели и блок входа ниже шапки —
-            // заголовок «Вход» и плашки шапки больше не наезжают на блок входа
-            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(17, GridUnitType.Star) });
-            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
-            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
-            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
-            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
-            loginScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(13, GridUnitType.Star) });
-            loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            loginScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            // панели входа (S122, T110g): два GhostCanvas без пола, сетки, подписей и стрелки
-            // направления, оба с настройками прежней сцены 420 на 520 (S63, T72a); вид задаёт
-            // SetRitualScene. У обоих UserAtReferenceRoot (S123): фигура человека рисуется у корня
-            // эталона; в панели «Вы» эталон невидим (ReferenceOpacity 0) и задаёт только камеру.
-            // Ширину панелей ведёт UpdateLoginPanelSizes: на 1320 они меньше 420, чтобы блок
-            // состояния остался не уже 440 (S122)
-            loginLeaderScene = MakeLoginSceneCanvas();
+            // экран входа (specs/player/trial-pre-game.md, S58, S59, S63, S122, T110g): построение
+            // уехало в подвиды (T111f8pg4): сетку и панели сцен строит LoginScenesView, блок
+            // состояния — LoginStateBlockView, панель входа вдвоём — LoginDuoPanelView. Холст
+            // панели «Вы» — поле класса: его читает делегат BuildLoginUserSceneHost прямо при
+            // построении подвида (T111f8pg1); подписка размера остаётся в классе
             loginUserScene = MakeLoginSceneCanvas();
-            loginUserScene.ReferenceOpacity = 0;
-            loginLeaderFrame = new Border
-            {
-                // рамка по размеру сцены, а не на всю высоту колонки (T72b)
-                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(14),
-                Margin = new Thickness(12),
-                Child = loginLeaderScene,
-            };
-            loginUserFrame = new Border
-            {
-                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(14),
-                Margin = new Thickness(12),
-                Child = BuildLoginUserSceneHost(),
-            };
-            loginLeaderPanel = MakeLoginScenePanel("Эталон", loginLeaderFrame, out loginLeaderLabel);
-            loginUserPanel = MakeLoginScenePanel("Вы", loginUserFrame, out loginUserLabel);
-            foreach (var panel in new[] { loginLeaderPanel, loginUserPanel })
-            {
-                Grid.SetColumn(panel, panel == loginLeaderPanel ? 0 : 2);
-                Grid.SetRow(panel, 1); // ниже шапки (T109lm): строки 2-6 входа
-                Grid.SetRowSpan(panel, 5);
-                loginScreen.Children.Add(panel);
-            }
-
-            // ширина панелей от ширины входа (S122, T110g): панели равны друг другу и не теснят
-            // блок состояния уже 440
+            loginScenesView = new LoginScenesView(loginScreen, loginUserScene, MakeLoginSceneCanvas,
+                BuildLoginUserSceneHost, MakeLoginScenePanelTuple);
             loginScreen.SizeChanged += (s, e) => UpdateLoginPanelSizes();
-
-            // сцена входа вдвоём (specs/player/trial-duel.md, раздел 4, T107c): силуэт человека слева,
-            // призрак-руководитель в центре, силуэт человека справа; вид задаёт SetRitualSceneDuo.
-            // Ширины 180/240/180 (итог 600 с полями 12 — внутри колонки сцены при окне 1265,
-            // T107c2): рамка и все три фигуры целиком в левой колонке
-            loginDuoLeft = new GhostCanvas
-            {
-                Width = 180,
-                Height = 520,
-                ShowLabels = false,
-                ShowFloor = false,
-                ShowDirectionArrow = false,
-                CameraYawRad = 0,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            loginDuoCenter = new GhostCanvas
-            {
-                Width = 240,
-                Height = 520,
-                ShowLabels = false,
-                ShowFloor = false,
-                ShowDirectionArrow = false,
-                CameraYawRad = 0,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            loginDuoRight = new GhostCanvas
-            {
-                Width = 180,
-                Height = 520,
-                ShowLabels = false,
-                ShowFloor = false,
-                ShowDirectionArrow = false,
-                CameraYawRad = 0,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            loginDuoLeft.SetLengths(GhostLengths.FromLeg(0.85));
-            loginDuoLeft.SetGroundShift(0);
-            loginDuoCenter.SetLengths(GhostLengths.FromLeg(0.85));
-            loginDuoCenter.SetGroundShift(0);
-            loginDuoRight.SetLengths(GhostLengths.FromLeg(0.85));
-            loginDuoRight.SetGroundShift(0);
-            var duoSceneRow = new Grid { Width = 600, Height = 520 };
-            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
-            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
-            duoSceneRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
-            Grid.SetColumn(loginDuoLeft, 0);
-            duoSceneRow.Children.Add(loginDuoLeft);
-            Grid.SetColumn(loginDuoCenter, 1);
-            duoSceneRow.Children.Add(loginDuoCenter);
-            Grid.SetColumn(loginDuoRight, 2);
-            duoSceneRow.Children.Add(loginDuoRight);
-            loginDuoSceneFrame = new Border
-            {
-                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(14),
-                Margin = new Thickness(12),
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Child = duoSceneRow,
-                Visibility = Visibility.Collapsed,
-            };
-            Grid.SetColumn(loginDuoSceneFrame, 0); // рамка только в колонке сцены (T110g2, S122):
-            // Auto-колонка 0 получает ширину сцены вдвоём, и блок состояния в средней колонке
-            // встаёт правее рамки, не наезжая на сцену; при одиночном входе рамка скрыта и
-            // колонки ведут себя как прежде — ширины задаёт UpdateLoginPanelSizes
-            Grid.SetRow(loginDuoSceneFrame, 1); // ниже шапки (T109lm), как одиночная сцена
-            Grid.SetRowSpan(loginDuoSceneFrame, 5);
-            loginScreen.Children.Add(loginDuoSceneFrame);
-
-            loginState = new StackPanel { Margin = new Thickness(24, 12, 24, 12) };
-            loginHeading = GameStyle.MakeText(string.Empty, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            loginHeading.TextWrapping = TextWrapping.Wrap;
-            loginState.Children.Add(loginHeading);
-            loginNote = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
-            loginNote.TextWrapping = TextWrapping.Wrap;
-            // промежуток под заголовками блока входа не меньше 0,012 высоты площади
-            // («Экраны сцены в сетке», 19.12.2026; T109lm): точную долю ставит UpdateGridMetrics
-            loginNote.Margin = new Thickness(0, 12, 0, 0);
-            loginState.Children.Add(loginNote);
-
-            // место цифры счёта высотой 140 (S63, T72a): цифра 96 с подписью рядом, вне счёта пусто
-            var digitPlace = new StackPanel { Orientation = Orientation.Horizontal, Height = 140 };
-            loginDigit = GameStyle.MakeText(string.Empty, 96, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
-            loginDigit.VerticalAlignment = VerticalAlignment.Center;
-            digitPlace.Children.Add(loginDigit);
-            loginDigitCaption = GameStyle.MakeText(string.Empty, 22, GameStyle.Solid(GameStyle.DimColor));
-            loginDigitCaption.VerticalAlignment = VerticalAlignment.Center;
-            loginDigitCaption.Margin = new Thickness(16, 0, 0, 0);
-            digitPlace.Children.Add(loginDigitCaption);
-            loginState.Children.Add(digitPlace);
-
-            // полоса прогресса (S63, T72a): дорожка 320 на 8, заполнение слева градиентом акцент → оценка
-            var progressFill = new LinearGradientBrush(GameStyle.AccentColor, GameStyle.ScoreColor, 0.0);
-            progressFill.Freeze();
-            loginProgress = new Border
-            {
-                Width = 320,
-                Height = 8,
-                Margin = new Thickness(0, 24, 0, 24),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center,
-                CornerRadius = new CornerRadius(4),
-                Background = GameStyle.Solid(GameStyle.TrackColor),
-                Child = new Border
-                {
-                    CornerRadius = new CornerRadius(4),
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                    Background = progressFill,
-                },
-            };
-            loginState.Children.Add(loginProgress);
-
-            // ряд кнопок входа с переносом (T110g3, «Это вы?»): в средней колонке небольшого
-            // окна три кнопки (604 px) не помещаются — не поместившиеся по ширине блока
-            // состояния переходят на следующую строку с тем же промежутком, порядок кнопок
-            // слева направо сохраняется; в широком окне вид прежний, одна строка
-            loginButtons = new WrapPanel();
-            loginState.Children.Add(loginButtons);
-
-            // блок входа вдвоём (trial-duel, раздел 4, T107c): строки «Слева/Справа» с полосами
-            // прогресса мест; у места, закончившего счёт, — «Войти одному» в ряду строки, под
-            // строкой кнопки результата («Это я», «Выбрать профиль», «Новый профиль», T107c2);
-            // ниже «Играть вдвоём» — только когда за обоими местами закреплены профили;
-            // панель показывается в UpdateLoginDuo
-            // кнопки мест и «Играть вдвоём» объявляют команды таблицы (T111f5d2e): Duo.Solo:,
-            // Duo.Play; вопрос «Играем вдвоём?» — Duo.Confirm и Duo.Decline; у всех своя цель,
-            // мышь и жест ведёт таблица, своих обработчиков нет; кивки и покачивания ведут
-            // события вида (HeadAnswer в RebuildLoginButtons), как раньше
-            duoLeftSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
-            FlowDecl.SetKind(duoLeftSoloButton, CommandKind.Press);
-            FlowDecl.SetTarget(duoLeftSoloButton, Targets.DuoSolo(PlayerSide.Left.ToString()));
-            duoRightSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
-            FlowDecl.SetKind(duoRightSoloButton, CommandKind.Press);
-            FlowDecl.SetTarget(duoRightSoloButton, Targets.DuoSolo(PlayerSide.Right.ToString()));
-            duoPlayButton = GameStyle.MakePrimaryButton("Играть вдвоём", 240);
-            duoPlayButton.Margin = new Thickness(0, 16, 0, 0);
-            FlowDecl.SetKind(duoPlayButton, CommandKind.Press);
-            FlowDecl.SetTarget(duoPlayButton, Targets.DuoPlay);
-
-            // кнопки вопроса «Играем вдвоём?» (trial-duel-change, T110z1): постоянные, как кнопки
-            // мест; ряд входа перестраивается каждым тиком ритуала, команды у кнопок постоянные
-            duoConfirmButton = GameStyle.MakePrimaryButton("Да, вдвоём", 200);
-            duoConfirmButton.Margin = new Thickness(0, 0, 12, 0);
-            FlowDecl.SetKind(duoConfirmButton, CommandKind.Press);
-            FlowDecl.SetTarget(duoConfirmButton, Targets.DuoConfirm);
-            duoDeclineButton = GameStyle.MakeSecondaryButton("Нет, один", 200);
-            duoDeclineButton.Margin = new Thickness(0, 0, 12, 0);
-            FlowDecl.SetKind(duoDeclineButton, CommandKind.Press);
-            FlowDecl.SetTarget(duoDeclineButton, Targets.DuoDecline);
-            duoLeftBar = MakeDuoBar();
-            duoRightBar = MakeDuoBar();
-            BuildDuoSideRow(duoLeftRow, duoLeftLine, duoLeftSoloButton);
-            BuildDuoSideRow(duoRightRow, duoRightLine, duoRightSoloButton);
-            loginDuoPanel.Children.Add(duoLeftRow);
-            loginDuoPanel.Children.Add(duoLeftBar);
-            loginDuoPanel.Children.Add(duoLeftExtra);
-            loginDuoPanel.Children.Add(duoRightRow);
-            loginDuoPanel.Children.Add(duoRightBar);
-            loginDuoPanel.Children.Add(duoRightExtra);
-            loginDuoPanel.Children.Add(duoPlayButton);
-            loginState.Children.Add(loginDuoPanel);
+            loginStateBlockView = new LoginStateBlockView();
+            loginDuoPanelView = new LoginDuoPanelView(loginState, BuildDuoSideRow, MakeDuoBar);
             Grid.SetColumn(loginState, 1);
             Grid.SetRow(loginState, 2); // блок входа ниже шапки (T109lm): строки 3-6 входа
             Grid.SetRowSpan(loginState, 4);
@@ -842,6 +643,15 @@ namespace PlayerTrial
             Grid.SetRow(loginScreen, 0);
             Grid.SetRowSpan(loginScreen, 5);
             root.Children.Add(loginScreen);
+        }
+
+        /// <summary>Обёртка помощника панелей входа для подвида (T111f8pg4): MakeLoginScenePanel
+        /// отдаёт подпись выходным параметром, подвиду она нужна значением — панель и подпись
+        /// идут кортежем.</summary>
+        private static (StackPanel Panel, TextBlock Label) MakeLoginScenePanelTuple(string caption, Border frame)
+        {
+            var panel = MakeLoginScenePanel(caption, frame, out var label);
+            return (panel, label);
         }
 
         /// <summary>Корень экранов до трека: окно показывает его вместо игрового экрана (S69, T68).</summary>

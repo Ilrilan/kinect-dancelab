@@ -854,17 +854,17 @@ namespace PlayerTrial
         private bool sensorRunning;
         /// <summary>Сцены входа (S122, T110g): холст панели «Эталон» и холст панели «Вы», оба одним
         /// статичным видом; в панели «Вы» эталон невидим (ReferenceOpacity 0) и задаёт камеру.</summary>
-        private readonly GhostCanvas loginLeaderScene;
+        private GhostCanvas loginLeaderScene => loginScenesView.LeaderScene;
         private readonly GhostCanvas loginUserScene;
         /// <summary>Заголовок блока состояния входа (S63, T72a).</summary>
-        private readonly TextBlock loginHeading;
+        private TextBlock loginHeading => loginStateBlockView.Heading;
         /// <summary>Строка пояснения под заголовком входа (S63, T72a).</summary>
-        private readonly TextBlock loginNote;
+        private TextBlock loginNote => loginStateBlockView.Note;
         /// <summary>Полоса прогресса человека: заполнение меняет UpdateLoginState (S63, T72a).</summary>
-        private readonly Border loginProgress;
+        private Border loginProgress => loginStateBlockView.Progress;
         /// <summary>Ряд кнопок входа с переносом по ширине блока состояния (T110g3):
         /// перестраивает UpdateLoginState (S63, T72a).</summary>
-        private readonly WrapPanel loginButtons;
+        private WrapPanel loginButtons => loginStateBlockView.Buttons;
         /// <summary>Ключ состояния ряда кнопок входа (T110z4): ряд перестраивается только при смене
         /// состояния, иначе кнопка под мышью заменяется новой между нажатием и отпусканием и клик
         /// не завершается. Show сбрасывает ключ при показе экрана входа.</summary>
@@ -875,8 +875,8 @@ namespace PlayerTrial
         /// <summary>Руководитель последнего SetRitualScene (S122, T110g): после смены ширины панелей
         /// статичный вид переигрывается, если руководитель уже подан.</summary>
         private CanonicalFrame? ritualLeader;
-        private readonly TextBlock duoLeftLine = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
-        private readonly TextBlock duoRightLine = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+        private TextBlock duoLeftLine => loginDuoPanelView.DuoLeftLine;
+        private TextBlock duoRightLine => loginDuoPanelView.DuoRightLine;
         /// <summary>Вход вдвоём показан: сцена и блок состояния на две строки.</summary>
         private bool duoLoginOn;
         private string duoHeading = string.Empty;
