@@ -27,7 +27,7 @@ namespace PlayerTrial
     /// через узкие поверхности IAttemptBody/IAttemptDuoRun (T111f5b2: адаптеры окна вместо
     /// вложенных типов окна), остальные члены окна — через IAttemptHost. Контролы вида фиче
     /// не передаются (T111f5e, правило 9 шаблона): весь показ — через IAttemptView.</summary>
-    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner, IAttemptStopPoseHost, IAttemptStartGateHost
+    internal sealed class AttemptFeature : IAttemptActions, IPlaybackOwner, IRestartOwner, IAttemptStopPoseHost, IAttemptStartGateHost, IAttemptLiveHost, IAttemptHudHost
     {
         private readonly IAttemptHost host;
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -44,6 +44,8 @@ namespace PlayerTrial
         private readonly IAttemptDuoRun[] duoPlayers;
         private readonly AttemptStopPoseOps stopPoseOps; // логика позы остановки (T111f8af1): владелец наблюдателя StopPoseWatcher (T111f8c)
         private readonly AttemptStartGateOps startGateOps; // логика ожидания начальной позы (T111f8af2): владелец наблюдателя StartGateWatcher (T111f8h)
+        private readonly AttemptLiveRun liveRun; // живой тик и тело игрока (T111f8af3): владелец показа тела UserBodyDisplay (T111f8sl15)
+        private readonly AttemptHudOps hudOps; // надписи экрана (T111f8af3): табло отладки и паузы, игровой экран, строка ног
         private readonly DispatcherTimer countdownTimer;
         private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
         private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ход танца в ответ (правило 9, T111f5b3-2)
@@ -81,12 +83,7 @@ namespace PlayerTrial
         private TrialParams trialParams => host.TrialParams;
         private IAttemptDemoInput demoInput => host.DemoInput; // суррогаты регрессий и снимков: чтение через узкий контракт (T111f8sl37); пишут регрессии и снимки через окно
         private bool DuoAttemptOn() => host.DuoAttemptOn();
-        private void UpdateLiveDuo(double t) => host.UpdateLiveDuo(t);
-        private void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => Scene.CollectFloorSample(pose, deviceTimeUs);
-        private string FloorHudLine(CultureInfo inv) => Scene.FloorHudLine(inv);
         private bool CoverageOk(TrialComparison comparison) => host.CoverageOk(comparison);
-        private double PoseScore01(double meanDevRad) => host.PoseScore01(meanDevRad);
-        private double ProfileLegM() => Login.ProfileLegM();
         private void RestartDiag(string who, string extra) => host.RestartDiag(who, extra);
         private string Pos() => Media.Pos();
         private double ClockSeconds() => host.ClockSeconds();
@@ -97,18 +94,10 @@ namespace PlayerTrial
         private void SetStatus(string text) => Card.SetStatus(text);
         private void StartDuoAttempt() => host.StartDuoAttempt();
 
-        // --- личное состояние одиночной игры (soloBody передан окном): прежние имена полей окна ---
-        private TrialScorer? scorer { get => soloBody.Scorer; set => soloBody.Scorer = value; }
-        private TrialScore? lastScore { get => soloBody.LastScore; set => soloBody.LastScore = value; }
-        private HeadingUnwrapper userHeading => soloBody.Heading;
-
         // --- состояние области (перенесено из MainWindow.cs: строки полей одной области удалены
         // из главного файла окна; поле переезжает, если его пользователи — только файлы этой
         // области и инициализатор не зависит от членов окна) ---
         private readonly PlayState state = new PlayState(); // данные попытки (T111f8t): семь признаков хода с C1c выводятся из шага автомата и данных носителя (AttemptFlags)
-        private DateTime? lastUserSeen { get => state.LastUserSeen; set => state.LastUserSeen = value; }
-        private double livePose01 { get => state.LivePose01; set => state.LivePose01 = value; }   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
-        private bool livePoseValid { get => state.LivePoseValid; set => state.LivePoseValid = value; }  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
         internal GhostLengths ghostLen { get => userDisplay.GhostLen; set => userDisplay.GhostLen = value; } // пропорции призрака; поле переехало в UserBodyDisplay (T111f8sl15): зовут Duo и Card через пересылку
 
         // --- владельцы флагов хода танца (T111f3-lite): семь признаков с C1c только читаются — они выводятся
@@ -192,6 +181,8 @@ namespace PlayerTrial
             userDisplay = new UserBodyDisplay(game, soloBody, state, () => host.Track, () => sceneFactory()); // сброс и показ тела человека (T111f8sl15)
             pauseScreens = new PauseScreensOps(game, viewsFactory, () => host.UiMode, () => host.Stage, carrierState, () => playback.Pause()); // экраны паузы и ракурсов (T111f8sl15)
             finalOverlay = new FinalOverlay(game, soloBody, duoPlayers, state, () => host.UiMode, () => host.DuoAttemptOn(), () => Card.BackToLibrary()); // итоговая вуаль (T111f8sl15)
+            liveRun = new AttemptLiveRun(this, game, state, flags, soloBody, userDisplay, playerPicker, sceneFactory); // живой тик и тело игрока (T111f8af3) — сущность
+            hudOps = new AttemptHudOps(this, game, state, flags, soloBody, media, sceneFactory); // надписи экрана (T111f8af3) — сущность
         }
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
@@ -201,7 +192,6 @@ namespace PlayerTrial
         private IHistoryActions History => historyFactory();
         private ILoginActions Login => loginFactory();
         private IViewsActions Views => viewsFactory();
-        private ISceneActions Scene => sceneFactory();
 
         /// <summary>Шаг кадра видео (S21, T12 → T22 → S34): тело — в VideoFrameStep (T111f8sl15);
         /// возвращает итоговый зум, панораму и рамку танцора; видео не готово — зум слайдера,
@@ -213,150 +203,37 @@ namespace PlayerTrial
         internal void UpdateVideoFrame(double t) => _ = StepVideoFrame(t);
 
 
-        /// <summary>Живой пользователь: ближайший к сенсору (минимум |z| корня), калибровка, канонизация, скоринг,
-        /// краска костей с гейтом покрытия, мгновенный процент позы для паузы (S22). Сам код одного
-        /// игрока — StepUserBody (T107d), общий с попыткой вдвоём; при игре вдвоём тик уходит в
-        /// UpdateLiveDuo.</summary>
-        internal void UpdateLive(double t)
-        {
-            if (DuoAttemptOn())
-            {
-                UpdateLiveDuo(t); // ход попытки вдвоём (trial-duel, T107d)
-                return;
-            }
+        /// <summary>Живой пользователь: ближайший к сенсору, калибровка, канонизация, скоринг,
+        /// краска костей с гейтом покрытия, мгновенный процент позы для паузы (S22); при игре
+        /// вдвоём тик уходит в UpdateLiveDuo. Тело — в AttemptLiveRun (T111f8af3).</summary>
+        internal void UpdateLive(double t) => liveRun.UpdateLive(t);
 
-            var s = session;
-            if (opts.NoSensor || s == null)
-            {
-                ResetUserDisplay();
-                return;
-            }
-
-            if (track == null || scorer == null) { ResetUserDisplay(); return; } // ступень PreGame: записи нет (S66, T70)
-
-            var frame = s.Latest;
-            if (frame == null || frame.Users.Count == 0)
-            {
-                ResetUserDisplay();
-                return;
-            }
-
-            var userId = playerPicker.PlayerId; // игрок — выход пикера (S131, T131b1), не «ближайший к сенсору»
-            if (userId == null || !s.TryGetUser(userId.Value, out var pose, out var lengths))
-            {
-                ResetUserDisplay();
-                return;
-            }
-
-            // поза человека: калибровка, пол, канонизация, оценка, покрытие, сравнение — код одного
-            // игрока (T107d); соло подаёт личное состояние окна soloBody и ногу профиля; в показе
-            // (S106, T109o2) оценка не ведётся — кадр нужен только позе остановки
-            var comparison = StepUserBody(soloBody, t, pose, lengths, null, frame.DeviceTimeUs, ProfileLegM(),
-                out var userFrame, score: !flags.PreviewMode);
-            if (flags.PreviewMode)
-            {
-                game.SetGhostUser(null, null); // призрак игрока в показе отключён (S106)
-                return;
-            }
-
-            if (comparison == null || userFrame == null)
-            {
-                ResetUserDisplay();
-                return;
-            }
-
-            // гейт подсветки (T14/P0.4, хвост E12): валидных костей меньше MinCoverageBones — кадр
-            // без краски, призрак пользователя остаётся нейтральным
-            var covered = CoverageOk(comparison);
-            game.SetGhostUser(userFrame, covered ? comparison.BoneDeviationRad : null);
-
-            // мгновенный процент позы (S22): та же кривая мёртвой зоны/насыщения, что у скорера,
-            // но по текущему кадру без окна истории; живёт только для отображения в HUD паузы
-            livePose01 = PoseScore01(comparison.MeanDeviationRad);
-            livePoseValid = covered;
-
-            if (comparison.Coverage > 0)
-            {
-                lastUserSeen = DateTime.UtcNow;
-            }
-        }
-
-
-        /// <summary>
-        /// Код одного игрока (specs/player/trial-duel.md, раздел 4 «Ход попытки», T107d): калибровка
-        /// длин костей, пол, канонизация, оценка, накопление покрытия и сравнение для краски. Личное
-        /// для человека — в body (калибровка, буферы, разворот взгляда, счётчик, последняя оценка,
-        /// накопители, «попытка в ходу»), общее на кадр — на окне (пол floorYm и его калибровка).
-        /// На вход: поза человека и его длины костей, а для демонстрации без сенсора — готовый
-        /// канонический кадр readyFrame вместо них; длина ноги из профиля игрока и время трека.
-        /// Оценка обновляется на новый момент времени трека и не на паузе, как у одиночной игры.
-        /// Возвращает сравнение последнего кадра для краски и канонический кадр для призрака;
-        /// null — кадра не было. Тело шага — в UserBodyStep.Step (T111f8u).
-        /// </summary>
+        /// <summary>Код одного игрока (specs/player/trial-duel.md, раздел 4 «Ход попытки», T107d):
+        /// калибровка, пол, канонизация, оценка, накопление покрытия и сравнение для краски.
+        /// Тело — в AttemptLiveRun (T111f8af3).</summary>
         internal TrialComparison? StepUserBody(IAttemptBody body, double t, ReconstructedPose? pose,
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score = true)
-        {
-            return UserBodyStep.Step(() => track, body, t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, flags.Paused, score,
-                CollectFloorSample, () => Scene.FloorYm, ReferenceEquals(body, soloBody) ? FollowSoloCalibration : null, out userFrame);
-        }
+            => liveRun.StepUserBody(body, t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, out userFrame, score);
 
-        /// <summary>Применение закрытой калибровки соло (T111f8u): тело — в UserBodyDisplay
-        /// (T111f8sl15); проверка ReferenceEquals(body, soloBody) вычисляется при вызове
-        /// пересылки, а не после Collect: обе чистые.</summary>
-        private void FollowSoloCalibration(CalibrationResult done) => userDisplay.FollowSoloCalibration(done);
-
-
-        /// <summary>Пользователя нет: без призрака и без процента позы в HUD паузы; разворот
-        /// направления взгляда сбрасывается, кадр игрока сбрасывается. Тело — в UserBodyDisplay
-        /// (T111f8sl15).</summary>
-        internal void ResetUserDisplay() => userDisplay.ResetUserDisplay();
-
+        /// <summary>Пользователя нет: без призрака и без процента позы в HUD паузы.
+        /// Тело — в AttemptLiveRun (T111f8af3).</summary>
+        internal void ResetUserDisplay() => liveRun.ResetUserDisplay();
 
         /// <summary>Смена трекера сбрасывает калибровку ноги и оценку пола (T19): авто-рестарт
-        /// сессии триала этот сброс не вызывает. Тело — в UserBodyDisplay (T111f8sl15).</summary>
-        internal void ResetBodyCalibration() => userDisplay.ResetBodyCalibration();
+        /// сессии триала этот сброс не вызывает. Тело — в AttemptLiveRun (T111f8af3).</summary>
+        internal void ResetBodyCalibration() => liveRun.ResetBodyCalibration();
 
+        /// <summary>Табло отладки и паузы (S15, T18, S22). Тело — в AttemptHudOps (T111f8af3).</summary>
+        internal void UpdateHud(double t) => hudOps.UpdateHud(t);
 
-        internal void UpdateHud(double t)
-        {
-            var inv = CultureInfo.InvariantCulture;
-            var seen = lastUserSeen.HasValue && (DateTime.UtcNow - lastUserSeen.Value).TotalSeconds <= 1.0;
-            HudTexts.ShowHud(game, t, opts.NoSensor || session == null, seen, FloorHudLine(inv), LegHudLine(inv, seen),
-                lastScore, flags.Paused, livePoseValid, livePose01);
-        }
+        /// <summary>Игровой экран (S53, S54): время трека и оценка теми же числами, что HUD
+        /// отладки; только в игровом оформлении. Тело — в AttemptHudOps (T111f8af3).</summary>
+        internal void UpdateGameChrome(double t) => hudOps.UpdateGameChrome(t);
 
-
-        /// <summary>
-        /// Игровой экран (S53, S54): время трека и оценка теми же числами, что HUD отладки; только в игровом оформлении.
-        /// Длительность: NaturalDuration видео, без него последний кадр эталона. Оценка показывается, когда сенсор
-        /// работает и скорер дал результат (без «не вижу», чтобы число не мигало).
-        /// </summary>
-        internal void UpdateGameChrome(double t)
-        {
-            if (uiMode != UiMode.Game)
-            {
-                return;
-            }
-
-            double duration = 0;
-            if (mediaOk && media.NaturalDuration.HasTimeSpan)
-            {
-                duration = media.NaturalDuration.TimeSpan.TotalSeconds;
-            }
-            else if (track != null && track.Frames.Count > 0)
-            {
-                duration = track.Frames[track.Frames.Count - 1].TSec;
-            }
-
-            var score = lastScore;
-            HudTexts.ShowChrome(game, t, duration, score, !opts.NoSensor && session != null && score != null,
-                flags.Paused, speedFactor);
-        }
-
-
-        internal string? LegHudLine(CultureInfo inv, bool seen) =>
-            HudTexts.LegLine(inv, opts.NoSensor || session == null, seen, soloBody.Calibration);
+        /// <summary>Статус калибровки длин ног в HUD (T18, аудит P1.7). Тело — в AttemptHudOps
+        /// (T111f8af3).</summary>
+        internal string? LegHudLine(CultureInfo inv, bool seen) => hudOps.LegHudLine(inv, seen);
 
 
         /// <summary>Обновить состояние экранов ракурсов паузы (T109le): подсветка, «Второй ›»,
@@ -887,6 +764,26 @@ namespace PlayerTrial
         CanonicalFrame? IAttemptStartGateHost.StartGateDemoFrame => demoInput.StartGateDemoFrame;
         bool IAttemptStartGateHost.StartGateSessionDemo => demoInput.StartGateSessionDemo;
         void IAttemptStartGateHost.EmitStartPoseHeld() => flow.Emit(CommandKind.StartPoseHeld, null);
+
+        // --- IAttemptLiveHost: узкая поверхность фичи и окна для AttemptLiveRun (T111f8af3,
+        // правило 9 шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
+        PlayerSession? IAttemptLiveHost.Session => session;
+        Options IAttemptLiveHost.Opts => opts;
+        CanonicalTrack? IAttemptLiveHost.Track => track;
+        bool IAttemptLiveHost.DuoAttemptOn() => DuoAttemptOn();
+        void IAttemptLiveHost.UpdateLiveDuo(double t) => host.UpdateLiveDuo(t);
+        bool IAttemptLiveHost.CoverageOk(TrialComparison comparison) => CoverageOk(comparison);
+        double IAttemptLiveHost.PoseScore01(double meanDevRad) => host.PoseScore01(meanDevRad);
+        double IAttemptLiveHost.ProfileLegM() => Login.ProfileLegM();
+
+        // --- IAttemptHudHost: узкая поверхность фичи и окна для AttemptHudOps (T111f8af3,
+        // правило 9 шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
+        UiMode IAttemptHudHost.UiMode => uiMode;
+        PlayerSession? IAttemptHudHost.Session => session;
+        Options IAttemptHudHost.Opts => opts;
+        CanonicalTrack? IAttemptHudHost.Track => track;
+        bool IAttemptHudHost.MediaOk => mediaOk;
+        double IAttemptHudHost.SpeedFactor => speedFactor;
 
         // --- IPlaybackOwner: узкая поверхность владельца для AttemptPlayback (T111f8w, правило 9
         // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
