@@ -129,15 +129,18 @@
 
 | Шаг | Команда | Условие | Цель | Действие |
 |---|---|---|---|---|
-| NoScene | Confirm | | SceneSetup.Diagonal | SceneSetup.Open |
-| NoScene | Press SceneSetup.Requested | | SceneSetup.Diagonal | SceneSetup.Open |
-| Diagonal | Press SceneParams.Height | | Height | SceneParams.HeightBand |
-| Height | Press SceneParams.DiagonalMode | | Diagonal | SceneParams.DiagonalBand |
+| NoScene | Confirm | | SceneSetup.Diagonal | SceneSetup.Requested |
+| NoScene | Press SceneSetup.Requested | | SceneSetup.Diagonal | SceneSetup.Requested |
+| Diagonal | Press SceneParams.Height | | Height | SceneParams.Height |
+| Height | Press SceneParams.DiagonalMode | | Diagonal | SceneParams.DiagonalMode |
 | Height | Press SceneParams.HeightDown, HeightUp, HeightBySensor | | Height | одноимённые действия (T111f5d2zE) |
 | Diagonal | Press SceneParams.DiagonalStep:<ступень> | | Diagonal | одноимённое действие |
 | Diagonal, Height | Press SceneParams.Save | | тот же шаг | SceneParams.Save |
 | любой | Cancel | | Menu | ShowMenu |
 | любой | Back | | Menu | HeaderBack |
+| Menu | Press SceneParams.Open | SceneParamsNoScene, иначе | SceneParams.NoScene, SceneParams.Diagonal | SceneParams.Open |
+
+Поправка 25.12.2026 (07:45, перед задачей полосы параметров): действия строк Press названы по ключу цели, как в коде (`SceneSetup.Requested`, `SceneParams.Height`, `SceneParams.DiagonalMode`); добавлена клетка входа на экран с двумя вариантами (при показе экрана полоса сбрасывается на диагональ). Мост Confirm с действием `LegacyHeadYes` на строке экрана снимается: кивок ведёт строкой шага NoScene.
 
 ### Обучение (экран Tutorial)
 
@@ -296,6 +299,7 @@
 | `SceneCheckPassed` | средняя ошибка не выше допуска |
 | `TutorialNext<Шаг>` | следующий шаг плана обучения |
 | `CameraSecondRowOpen` | ряд второго ракурса открыт (тот же признак вида, что читает читатель шага экрана Camera) |
+| `SceneParamsNoScene`, `SceneParamsHeightBand` | сцены нет; полоса параметров сцены показывает ступени высоты (данные вида, тот же источник, что у читателя шага экрана SceneParams) |
 | `RitualRestart`, `RitualDone<Совпадение>`, `RitualTimedOut<Совпадение>`, `RitualGreet`, `RitualRemeasured`, `RitualBodiesLost` | исход счёта из `TargetId` события и совпадение профиля по порогам узнавания |
 | `ProfilesReturnLogin`, `ProfilesReturn<Экран>` | адрес возврата списка профилей |
 
