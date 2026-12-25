@@ -5,6 +5,8 @@
 // RecordCardStars; сигнатуры членов класса прежние (снаружи класса — обёртки).
 // T111f8sl26: полоса скорости, ряд исполнений, экраны показа и карточка сведений вынесены
 // в типы RecordSpeedBand, RecordCardRow, PreviewScreens и RecordInfoCard; сигнатуры прежние.
+// T111f8pgc1: состояние карточки и входы окна (SetRecord…SetViewsState) вынесены в тип
+// RecordCardState (RecordCardState.cs); сигнатуры членов класса прежние (переходники).
 
 using System;
 using System.Collections.Generic;
@@ -29,7 +31,7 @@ namespace PlayerTrial
     /// Часть класса PreGameChrome: карточка записи: скорость, ряд ракурса, показ (предложение показа и его итог) (specs/player/trial-pre-game.md,
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// </summary>
-    internal sealed partial class PreGameChrome : IRecordCardView
+    internal sealed partial class PreGameChrome : IRecordCardView, IPreGameCardHost
     {
         /// <summary>Номер положения из кода «c0N»; чужой код — 1 «актёр лицом в камеру» (S146, T109lc).</summary>
         private static int ViewCameraNumber(string camera) => ViewCameraLabels.ViewCameraNumber(camera);
@@ -56,117 +58,23 @@ namespace PlayerTrial
         /// не только страницы — «Положений: N» и регрессия считают весь список.</summary>
         public int CameraButtonCount => cameraPositions.Count;
         /// <summary>Готовит карточку записи (S145, T109lc): два ряда целей строит RebuildRecord
-        /// при показе, сведения читает строка состояния.</summary>
-        public void SetRecord(RecordEntry entry)
-        {
-            currentRecord = entry;
-            if (CurrentScreen == PreGameScreen.Record)
-            {
-                RebuildRecord(); // карточка уже показана (смена исполнения): ряды перестраиваются
-            }
-
-            SetBreadcrumbs();
-        }
+        /// при показе, сведения читает строка состояния. T111f8pgc1: тело в RecordCardState.</summary>
+        public void SetRecord(RecordEntry entry) => recordCardState.SetRecord(entry);
         /// <summary>Исполнения карточки записи (T95, раздел 7; S145, T109lc): запоминает исполнения
-        /// связки и текущее; больше одного — кнопки «‹»/«›» ряда 2. Зовётся после SetRecord.</summary>
-        public void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current)
-        {
-            this.takes = takes;
-            takeCurrent = current;
-            if (CurrentScreen == PreGameScreen.Record)
-            {
-                RebuildRecord();
-            }
-        }
+        /// связки и текущее; больше одного — кнопки «‹»/«›» ряда 2. T111f8pgc1: тело в RecordCardState.</summary>
+        public void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current) => recordCardState.SetTakes(takes, current);
         /// <summary>Подсветка ступеней скорости карточки (S92, T93; S145, T109lc): окно зовёт при
-        /// построении карточки и при любой смене скорости — кнопка ряда, голос, ползунок отладки.
-        /// Карточки нет — только запоминает скорость для следующей сборки.</summary>
-        public void SetSpeed(double speed)
-        {
-            shownSpeed = speed;
-            if (CurrentScreen == PreGameScreen.Record)
-            {
-                RecordSpeedBand.Highlight(recordSpeedButtons, shownSpeed);
-            }
-        }
+        /// построении карточки и при любой смене скорости. T111f8pgc1: тело в RecordCardState.</summary>
+        public void SetSpeed(double speed) => recordCardState.SetSpeed(speed);
         /// <summary>Доступные положения ракурса карточки (S146, T109lc): окно зовёт при открытии
-        /// карточки и смене исполнения; с видео только положения с файлом. Экран «Ракурс»
-        /// перестраивается, если показан.</summary>
-        public void SetCameraPositions(IReadOnlyList<int> positions)
-        {
-            if (positions.Count > 0)
-            {
-                cameraPositions = positions;
-            }
-            else
-            {
-                var all = new List<int>();
-                for (var i = 1; i <= 9; i++)
-                {
-                    all.Add(i);
-                }
-
-                cameraPositions = all; // список пуст: все девять положений доступны
-            }
-
-            if (CurrentScreen == PreGameScreen.Camera)
-            {
-                RebuildCamera();
-            }
-        }
+        /// карточки и смене исполнения. T111f8pgc1: тело в RecordCardState.</summary>
+        public void SetCameraPositions(IReadOnlyList<int> positions) => recordCardState.SetCameraPositions(positions);
         /// <summary>Ракурс карточки записи (раздел 13, T108c; S145, S146, T109lc): окно зовёт при
-        /// открытии карточки, смене исполнения, выборе на экране «Ракурс», голосе и смене
-        /// оформления; карточки нет — только запоминает значения для следующей сборки, как SetSpeed.</summary>
-        public void SetViewCamera(string camera, int availableCount, bool gameForm)
-        {
-            shownViewCamera = camera;
-            shownViewAvailable = availableCount;
-            shownViewGameForm = gameForm;
-            ApplyViewCamera();
-        }
+        /// открытии карточки и любой смене ракурса. T111f8pgc1: тело в RecordCardState.</summary>
+        public void SetViewCamera(string camera, int availableCount, bool gameForm) => recordCardState.SetViewCamera(camera, availableCount, gameForm);
         /// <summary>Число ракурсов эталона и второй ракурс (S130, S134, T109zc2): окно зовёт при
-        /// старте, выборе на экране «Ракурсы эталона», положении второго вида, голосе; помнит
-        /// значения, один ракурс закрывает ряд второго вида, показанные экраны «Ракурс»
-        /// и «Ракурсы эталона» перестраиваются.</summary>
-        public void SetViewsState(int viewCount, string secondCamera)
-        {
-            var count = viewCount == 2 ? 2 : 1;
-            if (count == 1)
-            {
-                secondRowOpen = false; // один ракурс: ряда второго вида нет
-            }
-
-            shownViewCount = count;
-            shownSecondCamera = secondCamera;
-            if (CurrentScreen == PreGameScreen.Camera)
-            {
-                BuildCameraPositionRows();
-                UpdateRecordStatusLine();
-            }
-            else if (CurrentScreen == PreGameScreen.Views)
-            {
-                RebuildViews(); // подсветка выбранного числа и «Второй ›» при двух ракурсах (S146)
-            }
-        }
-        /// <summary>Подсветка экрана «Ракурс» и строка состояния карточки из запомненного (S146).
-        /// В ряду второго ракурса подсвечивается положение второго вида (T109zc).</summary>
-        private void ApplyViewCamera()
-        {
-            if (CurrentScreen == PreGameScreen.Camera)
-            {
-                var number = ViewCameraNumber(
-                    shownViewCount == 2 && secondRowOpen ? shownSecondCamera : shownViewCamera);
-                foreach (var pair in cameraButtons)
-                {
-                    TargetButtons.MarkTargetSelected(pair.Value, pair.Key == number);
-                }
-            }
-
-            if (CurrentScreen == PreGameScreen.Record || CurrentScreen == PreGameScreen.Camera)
-            {
-                UpdateRecordStatusLine();
-            }
-        }
+        /// старте, выборе на экране «Ракурсы эталона», положении второго вида, голосе. T111f8pgc1: тело в RecordCardState.</summary>
+        public void SetViewsState(int viewCount, string secondCamera) => recordCardState.SetViewsState(viewCount, secondCamera);
         /// <summary>Порядок исполнений связки (T95, раздел 5): с видео сначала, затем по номеру
         /// танцора как число, затем по имени.</summary>
         internal static int CompareTakes(RecordEntry a, RecordEntry b) => TakesOrder.Compare(a, b);
@@ -240,53 +148,9 @@ namespace PlayerTrial
             PreviewScreens.BuildDone(contentPanel, contentRowElements, contentRowButtons, cardsRowElements,
                 label => contentRowLabel = label, SetBand, LayoutHeight);
         }
-        /// <summary>Строка состояния (S145, S146, T109lc): на карточке — название, сложность по
-        /// показателям, выбранное исполнение (акцентом) и ракурс; на «Ракурсе» — число положений
-        /// и выбранное; на прочих экранах пусто.</summary>
-        private void UpdateRecordStatusLine()
-        {
-            if (CurrentScreen == PreGameScreen.Camera)
-            {
-                // «Положений: 9 · основной: Ракурс 1 · второй: Ракурс 7» (S146, редакция
-                // 19.12.2026; T109lm): без повтора слова «Ракурс» в начале, основной и второй
-                recordStatusText = "Положений: " + cameraPositions.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " · основной: " + ViewCameraLabels.ViewLabelText(shownViewCamera, shownViewGameForm)
-                    + (shownViewCount == 2
-                        ? " · второй: " + ViewCameraLabels.ViewLabelText(shownSecondCamera, shownViewGameForm)
-                        : string.Empty);
-                statusHint.Text = recordStatusText;
-                return;
-            }
-
-            if (CurrentScreen != PreGameScreen.Record || currentRecord == null)
-            {
-                recordStatusText = string.Empty;
-                SetStatusLine(string.Empty); // пустая строка на экране рамки — подсказка жестов (T110y1b)
-                return;
-            }
-
-            var entry = currentRecord;
-            var title = RecordCardTexts.RecordTitle(entry);
-            var difficulty = entry.Stats == null
-                ? "Сложность —"
-                : "Сложность " + entry.Stats.Difficulty(DifficultyScale.Default).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/5";
-            var cameraText = ViewCameraLabels.ViewLabelText(shownViewCamera, shownViewGameForm);
-            var takeIndex = TakesOrder.IndexOf(takes, takeCurrent);
-            var takeText = takeCurrent == null
-                ? string.Empty
-                : (takes.Count > 1
-                    ? RecordCardTexts.TakeTitle(takeCurrent, Math.Max(0, takeIndex)) + " (" + (takeIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                        + " из " + takes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")"
-                    : RecordCardTexts.TakeTitle(takeCurrent, Math.Max(0, takeIndex)));
-
-            recordStatusText = entry.GenreName + " · " + title + " · " + difficulty
-                + (takeText.Length > 0 ? " · исполнение " + takeText : string.Empty) + " · " + cameraText;
-            // строка состояния остаётся для подсказки жестов (S145, T110y2): сведения записи
-            // уходят в карточку поля содержания
-            statusHint.Inlines.Clear();
-            SetStatusLine(string.Empty); // пустая строка на экране рамки — подсказка жестов (T110y1b)
-            BuildRecordCard(entry, title, difficulty, cameraText, takeText);
-        }
+        /// <summary>Строка состояния (S145, S146, T109lc): на карточке — название, сложность,
+        /// выбранное исполнение и ракурс; на «Ракурсе» — число положений и выбранное. T111f8pgc1: тело в RecordCardState.</summary>
+        private void UpdateRecordStatusLine() => recordCardState.UpdateRecordStatusLine();
         /// <summary>Карточка записи в поле содержания (S145, T110y2): название, сложность по
         /// показателям, число камер, выбранное исполнение (акцентом) и ракурс — те же сведения,
         /// что прежде читала строка состояния. Не цель жеста; стоит под рядом целей.
@@ -325,15 +189,31 @@ namespace PlayerTrial
         /// <summary>Длительность записи «м:сс» из DurationSec (S65, T68).</summary>
         private static string FormatDuration(double seconds) => RecordCardStars.FormatDuration(seconds);
 
-        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
-        /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
-        private RecordEntry? currentRecord;
-        /// <summary>Исполнения связки из последнего SetTakes (T95, раздел 7); пусто — ряда нет.</summary>
-        private IReadOnlyList<RecordEntry> takes = new List<RecordEntry>();
-        /// <summary>Текущее исполнение из последнего SetTakes: подсветка ряда (T95, раздел 7).</summary>
-        private RecordEntry? takeCurrent;
-        /// <summary>Скорость из последнего SetSpeed; вне ступеней — null, ни одна кнопка не подсвечена (S92, T93).</summary>
-        private double? shownSpeed;
+        // --- T111f8pgc1: состояние карточки и входы окна вынесены в RecordCardState (RecordCardState.cs);
+        // здесь переходники с прежними именами, сигнатурами и доступностью, ленивый экземпляр типа ---
+        /// <summary>Состояние карточки записи: ленивый экземпляр на месте прежних полей (образец DuoLayoutView, T111f8du2).</summary>
+        private RecordCardState recordCardState => recordCardStateField ??= new RecordCardState(this);
+        private RecordCardState? recordCardStateField;
+        /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69): читают навигация и «Стиль».</summary>
+        private RecordEntry? currentRecord => recordCardState.CurrentRecord;
+        /// <summary>Исполнения связки из последнего SetTakes (T95, раздел 7): читает RebuildRecord.</summary>
+        private IReadOnlyList<RecordEntry> takes => recordCardState.Takes;
+        /// <summary>Текущее исполнение из последнего SetTakes (T95, раздел 7): читает RebuildRecord.</summary>
+        private RecordEntry? takeCurrent => recordCardState.TakeCurrent;
+        /// <summary>Скорость из последнего SetSpeed (S92, T93): читает RebuildRecord.</summary>
+        private double? shownSpeed => recordCardState.ShownSpeed;
+        /// <summary>Второй ракурс из последнего SetViewsState (S132, T109zc): читает часть «Ракурс».</summary>
+        private string shownSecondCamera => recordCardState.ShownSecondCamera;
+        /// <summary>Ракурс из последнего SetViewCamera (раздел 13, T108c): читает часть «Ракурс».</summary>
+        private string shownViewCamera => recordCardState.ShownViewCamera;
+        /// <summary>Доступные положения ракурса из последнего SetCameraPositions (S146, T109lc): читают часть «Ракурс» и проверки.</summary>
+        private IReadOnlyList<int> cameraPositions => recordCardState.CameraPositions;
+        /// <summary>Текст строки состояния (S145, S146, T109lc): читают проверки, пишет навигация (пустая на прочих экранах).</summary>
+        private string recordStatusText
+        {
+            get => recordCardState.RecordStatusText;
+            set => recordCardState.RecordStatusText = value;
+        }
         // Переключатель числа игроков на карточке записи (specs/player/trial-duel.md, раздел 4, T107c;
         // S145, T109lc): цели «Один» и «Вдвоём» ряда 2; видны только при duo (содержание
         // trial-duel остаётся в силе), выбор действуют на запуск попытки.
@@ -344,31 +224,29 @@ namespace PlayerTrial
         private Button? cameraCardButton;
         private Button? takePrevButton;
         private Button? takeNextButton;
-        /// <summary>Второй ракурс из последнего SetViewsState (S132, T109zc): код камеры «c01»..«c09».</summary>
-        private string shownSecondCamera = "c03";
         /// <summary>Карточка записи в поле содержания (S145, T110y2): название, сложность,
         /// число камер, исполнение и ракурс; строит BuildRecordCard.</summary>
         private Border? recordCard;
-        /// <summary>Доступные положения ракурса из последнего SetCameraPositions (S146, T109lc):
-        /// с видео только положения с файлом; без списка — все девять.</summary>
-        private IReadOnlyList<int> cameraPositions = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
-        /// <summary>Текст строки состояния карточки записи или экрана «Ракурс» (S145, S146, T109lc):
-        /// название, сложность по показателям, исполнение и ракурс; для проверок регрессии.</summary>
-        private string recordStatusText = string.Empty;
-        /// <summary>Положение ракурса из последнего SetViewCamera (раздел 13, T108c); применяет
-        /// RebuildRecord, как shownSpeed у ряда «Скорость».</summary>
-        private string shownViewCamera = "c01"; // умолчание «актёр лицом в камеру» (раздел 13, T109b)
-        /// <summary>Число доступных положений из последнего SetViewCamera (T108c): меньше двух —
-        /// обе кнопки выключены.</summary>
-        private int shownViewAvailable = 9;
-        /// <summary>Оформление из последнего SetViewCamera (T108c): игра — «Ракурс 5», отладка —
-        /// «Ракурс c05».</summary>
-        private bool shownViewGameForm;
         /// <summary>Кнопка ступени ряда «Скорость» на карточке записи (S92, T93): значение ступени.</summary>
         public event Action<double>? SpeedSelected;
         /// <summary>Высота площади для строителей содержания (T110y2): до первой разметки окна
         /// ActualHeight равен нулю — берётся высота окна по умолчанию 780 («Считалка»); шрифты
         /// карточек пересчитывает перестройка экрана.</summary>
         private double LayoutHeight => root.ActualHeight > 0 ? root.ActualHeight : 780.0;
+
+        // --- IPreGameCardHost: чужие члены окна, которые зовёт RecordCardState (T111f8pgc1) ---
+        PreGameScreen IPreGameCardHost.CurrentScreen => CurrentScreen;
+        int IPreGameCardHost.ShownViewCount { get => shownViewCount; set => shownViewCount = value; }
+        bool IPreGameCardHost.SecondRowOpen { get => secondRowOpen; set => secondRowOpen = value; }
+        Dictionary<int, Button> IPreGameCardHost.CameraButtons => cameraButtons;
+        List<(Button Button, double Step)> IPreGameCardHost.RecordSpeedButtons => recordSpeedButtons;
+        TextBlock IPreGameCardHost.StatusHint => statusHint;
+        void IPreGameCardHost.RebuildRecord() => RebuildRecord();
+        void IPreGameCardHost.RebuildCamera() => RebuildCamera();
+        void IPreGameCardHost.RebuildViews() => RebuildViews();
+        void IPreGameCardHost.BuildCameraPositionRows() => BuildCameraPositionRows();
+        void IPreGameCardHost.BuildRecordCard(RecordEntry entry, string title, string difficulty, string cameraText, string takeText) => BuildRecordCard(entry, title, difficulty, cameraText, takeText);
+        void IPreGameCardHost.SetBreadcrumbs() => SetBreadcrumbs();
+        void IPreGameCardHost.SetStatusLine(string text) => SetStatusLine(text);
     }
 }
