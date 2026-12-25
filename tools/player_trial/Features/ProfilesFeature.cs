@@ -4,7 +4,8 @@
 // в слово (подписи методов — только private→internal); зависимости — две узкие поверхности
 // IProfilesView и IProfilesHost, журнал фича получает напрямую, чужие фичи — поверхности
 // IHistoryActions, ILoginActions, ITutorialActions из конструктора (правило 9, T111f5b3).
-// Вид реализует IProfilesView в PreGameChrome.Profiles.cs.
+// Вид реализует IProfilesView в PreGameChrome.Profiles.cs. Интерфейсы IProfilesView,
+// IProfilesHost и IProfilesActions вынесены в свои файлы рядом (T111f8sl33).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -14,49 +15,6 @@ using DanceLab.Core.Profiles;
 
 namespace PlayerTrial
 {
-    /// <summary>Поверхность показа фичи профилей: что фича показывает видом; реализует PreGameChrome
-    /// (PreGameChrome.Profiles.cs). Ровно те члены, которые перенесённый код зовёт сегодня.</summary>
-    internal interface IProfilesView
-    {
-        /// <summary>Обновляет плашку профиля и видимый экран профилей (S67, T68, T71).</summary>
-        void SetProfiles(ProfileStoreState profiles);
-
-        /// <summary>Показ экрана до игры (S66); второй параметр — перезапись мерок на экране профиля (S67).</summary>
-        void Show(PreGameScreen screen, string? remeasureProfileId = null);
-
-        /// <summary>Режим карточки создания профиля для места входа вдвоём (T107c2).</summary>
-        void SetLoginDuoCreateMode(bool on);
-
-        /// <summary>Экран, с которого открыты профили: куда ведёт «Назад» (S67).</summary>
-        PreGameScreen ProfileReturnScreen { get; }
-    }
-
-    /// <summary>Поверхность окна на время переноса: члены окна вне области, которые зовёт
-    /// перенесённый код (калибровка тела, сложения игроков, строка статуса). Сужается с
-    /// каждым шагом, к T111f7 — пустая. Сброс калибровки — проходной член к фиче попытки:
-    /// снимет задача владельцев флагов (T111f3-lite), поверхность IAttemptActions объявила
-    /// бы файл AttemptFeature.cs.</summary>
-    internal interface IProfilesHost
-    {
-        /// <summary>Сложения игроков — пикеру выбора игрока (S131, T131b1).</summary>
-        void ApplyKnownBuilds();
-    }
-
-    /// <summary>Узкая поверхность фичи профилей для чужих фич (правило 9 шаблона выноса):
-    /// сохранение хранилища и открытие/применение профилей. Реализует ProfilesFeature;
-    /// обучение зовёт TutorialFeature, вход — LoginFeature (T111f5b3).</summary>
-    internal interface IProfilesActions
-    {
-        /// <summary>Запись хранилища профилей в файл (S67): зовёт обучение после зачёта (S80).</summary>
-        void SaveProfiles();
-
-        /// <summary>Открывает экран профилей с текущего экрана (S67).</summary>
-        void OpenProfiles();
-
-        /// <summary>Применяет профили и места входа; openLibrary — открыть библиотеку (S67).</summary>
-        void ApplyProfiles(bool openLibrary);
-    }
-
     /// <summary>Фича профилей: владеет хранилищем профилей запуска и методами области
     /// (создание, выбор, правка, удаление, сохранение, закрытие, места входа вдвоём);
     /// показывает результат через IProfilesView, члены окна вне области зовёт через
