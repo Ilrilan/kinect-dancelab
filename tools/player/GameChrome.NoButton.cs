@@ -47,7 +47,7 @@ namespace DanceLab.Player
                 Grid.SetColumn(child, Grid.GetColumn(child) + 1);
             }
 
-            _noButton = GameStyle.MakeSecondaryButton("Нет", 96);
+            _noButton = GameButtons.MakeSecondaryButton("Нет", 96);
             _noButton.VerticalAlignment = VerticalAlignment.Center;
             _noButton.Margin = new Thickness(0, 0, 12, 0);
             _noButton.ToolTip = "Нет (пауза и итоги): как покачивание головой";

@@ -44,10 +44,10 @@ namespace DanceLab.Player
         private readonly Button _gearButton;
 
         /// <summary>Кнопка звука обучения (specs/player/gesture-menu.md, S81, T78).</summary>
-        private readonly Button _tutorialSoundButton = GameStyle.MakeRoundButton("🔊", 40);
+        private readonly Button _tutorialSoundButton = GameButtons.MakeRoundButton("🔊", 40);
 
         /// <summary>Кнопка микрофона в шапке (specs/player/voice-menu.md, S86, S90, T82).</summary>
-        private readonly Button _voiceButton = GameStyle.MakeRoundButton("🎤", 40);
+        private readonly Button _voiceButton = GameButtons.MakeRoundButton("🎤", 40);
 
         /// <summary>Текст состояния голоса рядом с кнопкой: причина, последняя фраза или «слушаю».</summary>
         private readonly TextBlock _voiceText = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
@@ -125,7 +125,7 @@ namespace DanceLab.Player
             // выполнилось бы дважды (T111f4k2: события ProfileOpened больше нет).
             FlowDecl.SetKind(_profileButton, CommandKind.Press);
             FlowDecl.SetTarget(_profileButton, Targets.ProfileOpen);
-            _gearButton = GameStyle.MakeRoundButton("⚙", 40);
+            _gearButton = GameButtons.MakeRoundButton("⚙", 40);
             _gearButton.Tag = "no-gesture"; // отладка жестом не открывается (S78)
             _gearButton.Margin = new Thickness(12, 0, 0, 0);
             right.Children.Add(_gearButton);

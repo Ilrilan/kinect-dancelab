@@ -12,8 +12,8 @@ using Xunit;
 namespace DanceLab.View.Tests
 {
     /// <summary>Фабрики кнопок GameButtons (T111f8sd5): размеры и глиф круглой кнопки,
-    /// метки и высота главной и вторичной, размер сегментной, выделение сегмента,
-    /// триггеры шаблона и делегирование одноимённых членов GameStyle.</summary>
+    /// метки и высота главной и вторичной, размер сегментной, выделение сегмента
+    /// и триггеры шаблона.</summary>
     public class GameButtonsTests
     {
         /// <summary>(а) Круглая кнопка: размер 48 по умолчанию, глиф TextBlock лежит и в Content,
@@ -99,10 +99,9 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(е) Выделение сегмента: SetSegmentSelected(true) красит фон акцентом и текст
-        /// тёмным акцентным, (false) возвращает фон трека и обычный текст; одноимённые члены
-        /// GameStyle ведут к тем же фабрикам.</summary>
+        /// тёмным акцентным, (false) возвращает фон трека и обычный текст.</summary>
         [Fact]
-        public void SetSegmentSelected_TogglesColors_GameStyleDelegates()
+        public void SetSegmentSelected_TogglesColors()
         {
             StaRunner.Run(() =>
             {
@@ -113,12 +112,6 @@ namespace DanceLab.View.Tests
                 GameButtons.SetSegmentSelected(button, false);
                 Assert.Equal(GameStyle.TrackColor, ((SolidColorBrush)button.Background).Color);
                 Assert.Equal(GameStyle.TextColor, ((SolidColorBrush)((TextBlock)button.Content).Foreground).Color);
-
-                var viaFacade = GameStyle.MakeSegmentButton("2x");
-                Assert.Equal(44.0, viaFacade.Width);
-                Assert.Equal(48.0, GameStyle.MakeRoundButton("+").Width);
-                Assert.Equal(44.0, GameStyle.MakePrimaryButton("Старт", 100.0).Height);
-                Assert.Equal(44.0, GameStyle.MakeSecondaryButton("К трекам", 100.0).Height);
             });
         }
     }

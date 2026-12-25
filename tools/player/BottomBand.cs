@@ -95,24 +95,24 @@ namespace DanceLab.Player
             // Слева: плей/пауза, рестарт, старт попытки. Команду объявляет кнопка (T111f5d2p):
             // мышь и жест ведёт таблица переходов (PointerInput, GestureInput), своего
             // обработчика нет — иначе команда подалась бы дважды.
-            _playButton = GameStyle.MakeRoundButton("⏸");
+            _playButton = GameButtons.MakeRoundButton("⏸");
             _playButton.ToolTip = "Пауза (Space)";
             FlowDecl.SetKind(_playButton, CommandKind.Press);
             FlowDecl.SetTarget(_playButton, Targets.PlayPause); // пауза позой откатывает (S102)
 
-            var restartButton = GameStyle.MakeRoundButton("⟳");
+            var restartButton = GameButtons.MakeRoundButton("⟳");
             restartButton.ToolTip = "Сначала (R)";
             restartButton.Margin = new Thickness(8, 0, 0, 0);
             FlowDecl.SetKind(restartButton, CommandKind.Restart); // без цели, как GameChrome.NoButton.cs
 
-            var attemptButton = GameStyle.MakePrimaryButton("Старт", 110);
+            var attemptButton = GameButtons.MakePrimaryButton("Старт", 110);
             attemptButton.Margin = new Thickness(16, 0, 0, 0);
             FlowDecl.SetKind(attemptButton, CommandKind.Start); // без цели
 
             // «Остановить показ» (S106, dance-flow.md, T109o2): кнопка нижней полосы —
             // мышь и клавиатура, без цели жеста (полосы HUD вне жестов, S148 layout-gesture.md);
             // видна только в режиме показа (SetPreview)
-            _previewStopButton = GameStyle.MakeSecondaryButton("Остановить показ", 170);
+            _previewStopButton = GameButtons.MakeSecondaryButton("Остановить показ", 170);
             _previewStopButton.Margin = new Thickness(16, 0, 0, 0);
             _previewStopButton.Visibility = Visibility.Collapsed;
             FlowDecl.SetKind(_previewStopButton, CommandKind.Press);
@@ -138,9 +138,9 @@ namespace DanceLab.Player
             var segmentStack = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var (text, speed) in GameChrome.SpeedSteps)
             {
-                var segment = GameStyle.MakeSegmentButton(text);
+                var segment = GameButtons.MakeSegmentButton(text);
                 segment.Margin = new Thickness(2);
-                GameStyle.SetSegmentSelected(segment, selected: false);
+                GameButtons.SetSegmentSelected(segment, selected: false);
                 double segmentSpeed = speed;
                 segment.Click += (sender, e) => SpeedSelected?.Invoke(this, segmentSpeed);
                 _speedSegments.Add((segment, segmentSpeed));
@@ -151,7 +151,7 @@ namespace DanceLab.Player
 
             var zoomPlate = zoomControl.Build();
 
-            var cameraButton = _cameraButton = GameStyle.MakeRoundButton("◉");
+            var cameraButton = _cameraButton = GameButtons.MakeRoundButton("◉");
             cameraButton.ToolTip = "Ракурс";
             cameraButton.Margin = new Thickness(8, 0, 0, 0);
             cameraButton.VerticalAlignment = VerticalAlignment.Center;
@@ -186,7 +186,7 @@ namespace DanceLab.Player
         {
             foreach (var (button, segmentSpeed) in _speedSegments)
             {
-                GameStyle.SetSegmentSelected(button, Math.Abs(segmentSpeed - speed) <= 0.01);
+                GameButtons.SetSegmentSelected(button, Math.Abs(segmentSpeed - speed) <= 0.01);
             }
         }
 

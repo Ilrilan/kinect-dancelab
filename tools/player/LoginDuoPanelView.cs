@@ -50,24 +50,24 @@ namespace DanceLab.Player
             // Duo.Play; вопрос «Играем вдвоём?» — Duo.Confirm и Duo.Decline; у всех своя цель,
             // мышь и жест ведёт таблица, своих обработчиков нет; кивки и покачивания, как и
             // мышь, ведут строки таблицы (T111f4k2, T111f4k3a: Confirm и Cancel шагов входа)
-            _duoLeftSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
+            _duoLeftSoloButton = GameButtons.MakeSecondaryButton("Войти одному", 150);
             FlowDecl.SetKind(_duoLeftSoloButton, CommandKind.Press);
             FlowDecl.SetTarget(_duoLeftSoloButton, Targets.DuoSolo(PlayerSide.Left.ToString()));
-            _duoRightSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
+            _duoRightSoloButton = GameButtons.MakeSecondaryButton("Войти одному", 150);
             FlowDecl.SetKind(_duoRightSoloButton, CommandKind.Press);
             FlowDecl.SetTarget(_duoRightSoloButton, Targets.DuoSolo(PlayerSide.Right.ToString()));
-            _duoPlayButton = GameStyle.MakePrimaryButton("Играть вдвоём", 240);
+            _duoPlayButton = GameButtons.MakePrimaryButton("Играть вдвоём", 240);
             _duoPlayButton.Margin = new Thickness(0, 16, 0, 0);
             FlowDecl.SetKind(_duoPlayButton, CommandKind.Press);
             FlowDecl.SetTarget(_duoPlayButton, Targets.DuoPlay);
 
             // кнопки вопроса «Играем вдвоём?» (trial-duel-change, T110z1): постоянные, как кнопки
             // мест; ряд входа перестраивается каждым тиком ритуала, команды у кнопок постоянные
-            _duoConfirmButton = GameStyle.MakePrimaryButton("Да, вдвоём", 200);
+            _duoConfirmButton = GameButtons.MakePrimaryButton("Да, вдвоём", 200);
             _duoConfirmButton.Margin = new Thickness(0, 0, 12, 0);
             FlowDecl.SetKind(_duoConfirmButton, CommandKind.Press);
             FlowDecl.SetTarget(_duoConfirmButton, Targets.DuoConfirm);
-            _duoDeclineButton = GameStyle.MakeSecondaryButton("Нет, один", 200);
+            _duoDeclineButton = GameButtons.MakeSecondaryButton("Нет, один", 200);
             _duoDeclineButton.Margin = new Thickness(0, 0, 12, 0);
             FlowDecl.SetKind(_duoDeclineButton, CommandKind.Press);
             FlowDecl.SetTarget(_duoDeclineButton, Targets.DuoDecline);

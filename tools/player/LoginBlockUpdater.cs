@@ -190,7 +190,7 @@ namespace DanceLab.Player
                 else if (suggest)
                 {
                     chrome.loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
-                    AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
+                    AddCommandLoginButton(GameButtons.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
                     chrome.loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: false, Targets.LoginNewProfile));
                 }
                 else
@@ -198,7 +198,7 @@ namespace DanceLab.Player
                     // без совпадения кивок и покачивание ведут строки шага Done.None
                     // (T111f4k2): Confirm «Новый профиль», Cancel «Выбрать профиль»
                     chrome.loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: true, Targets.LoginNewProfile));
-                    AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
+                    AddCommandLoginButton(GameButtons.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
                 }
             }
             else if (phase == RitualPhase.TimedOut)
@@ -213,11 +213,11 @@ namespace DanceLab.Player
                     chrome.loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
                 }
 
-                AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
+                AddCommandLoginButton(GameButtons.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
             }
             else if (!chrome.sensorRunning)
             {
-                AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
+                AddCommandLoginButton(GameButtons.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
             }
 
             // «Войти вдвоём» (duel, раздел 4, T107c2): счёт одного окончен, в кадре два
@@ -232,7 +232,7 @@ namespace DanceLab.Player
             {
                 // команда таблицы (T111f5d2z1): клетка Press Profile.Close шага Remeasure
                 // (PlayerFlow.PreGame.Login.cs), действие то же CloseProfiles
-                AddCommandLoginButton(GameStyle.MakeSecondaryButton("Отмена", 180), Targets.ProfileClose);
+                AddCommandLoginButton(GameButtons.MakeSecondaryButton("Отмена", 180), Targets.ProfileClose);
             }
         }
         /// <summary>Кнопка с командой таблицы и промежутком 12, как в ряду кнопок входа
@@ -240,7 +240,7 @@ namespace DanceLab.Player
         /// своего обработчика нет.</summary>
         internal Button MakeCommandButton(string text, double width, bool primary, string target)
         {
-            var button = primary ? GameStyle.MakePrimaryButton(text, width) : GameStyle.MakeSecondaryButton(text, width);
+            var button = primary ? GameButtons.MakePrimaryButton(text, width) : GameButtons.MakeSecondaryButton(text, width);
             button.Margin = new Thickness(0, 0, 12, 0);
             FlowDecl.SetKind(button, CommandKind.Press);
             FlowDecl.SetTarget(button, target);

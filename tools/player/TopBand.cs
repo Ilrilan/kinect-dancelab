@@ -112,7 +112,7 @@ namespace DanceLab.Player
             scorePlate.Child = scoreGrid;
             _scorePlate = scorePlate;
 
-            var debugButton = GameStyle.MakeRoundButton("⚙", 40);
+            var debugButton = GameButtons.MakeRoundButton("⚙", 40);
             debugButton.ToolTip = "Отладка (F4)";
             debugButton.Margin = new Thickness(8, 0, 0, 0);
             debugButton.VerticalAlignment = VerticalAlignment.Center;
@@ -121,7 +121,7 @@ namespace DanceLab.Player
 
             // «К трекам» (specs/player/pre-game.md, S66, T70): назад к библиотеке,
             // слева от шестерёнки. Команда без цели (T111f5d2p): мышь ведёт таблица.
-            var backButton = GameStyle.MakeSecondaryButton("К трекам", 130);
+            var backButton = GameButtons.MakeSecondaryButton("К трекам", 130);
             backButton.VerticalAlignment = VerticalAlignment.Center;
             backButton.Margin = new Thickness(0, 0, 8, 0);
             FlowDecl.SetKind(backButton, CommandKind.ToTracks); // без цели, как GameChrome.NoButton.cs
