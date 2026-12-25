@@ -35,12 +35,12 @@ namespace DanceLab.Player
     {
 
         /// <summary>Наблюдаемые состояния журнала (T110ad2, таблица контракта): регистрируются
-        /// один раз после создания журнала; причины без ввода — по таблице контракта.</summary>
+        /// один раз после создания журнала; причины без ввода — по таблице контракта. Наблюдатели
+        /// stage и screen сняты 26.12.2026 (T111f6b, specs/player/debug-journal.md, редакция 6):
+        /// смены экрана и ступени пишет строкой flow в момент смены координатор.</summary>
         internal void RegisterJournalWatchers() // internal: WindowJournal (T111f8mw1)
         {
             var inv = CultureInfo.InvariantCulture;
-            journal?.Watch("stage", () => stage.ToString());
-            journal?.Watch("screen", () => stage == Stage.PreGame ? preGame.CurrentScreen.ToString() : string.Empty);
             journal?.Watch("ui", () => settingsState.UiMode.ToString());
             journal?.Watch("gestures", () => gestures.Enabled ? "вкл" : "выкл");
             journal?.Watch("duo", () => DuoLoginEngaged() ? "вдвоём" : "один");

@@ -104,7 +104,7 @@ namespace DanceLab.Player
 
                 var truncated = 0;
                 var kinds = new HashSet<string>();
-                var hasScreen = false;
+                var hasProgramFlow = false; // строка перехода по программе вне возврата в начало (T111f6b)
                 var hoverLines = 0; // строк state hover (T110ai1)
                 var activateStart = false; // строка activate с курсором и «цель Старт» (T110ai1)
                 foreach (var raw in journalLines)
@@ -116,7 +116,8 @@ namespace DanceLab.Player
                     }
 
                     kinds.Add(parsed.Kind);
-                    hasScreen |= parsed.Kind == "state" && parsed.What == "screen";
+                    hasProgramFlow |= parsed.Kind == "flow" && parsed.Details.Contains("; Program;")
+                        && !parsed.Details.Contains("возврат в начало");
                     if (parsed.Kind == "state" && parsed.What == "hover")
                     {
                         hoverLines++; // наведение — строка state с именем hover (правка первого контура)
@@ -134,7 +135,8 @@ namespace DanceLab.Player
                         && kinds.Contains("event"), "есть строки start, input, state, event",
                     "start=" + kinds.Contains("start") + ", input=" + kinds.Contains("input")
                         + ", state=" + kinds.Contains("state") + ", event=" + kinds.Contains("event"));
-                checks.Assert(hasScreen, "среди состояний журнала есть screen", "screen=" + hasScreen.ToString(inv));
+                checks.Assert(hasProgramFlow, "среди строк журнала есть переход по программе вне возврата в начало",
+                    "есть=" + hasProgramFlow.ToString(inv));
                 checks.Assert(activateStart, "в журнале есть строка activate с курсором и «цель Старт»",
                     "activate=" + activateStart.ToString(inv));
                 checks.Assert((window.journal?.Unexplained ?? 0) == 0, "в журнале сеанса нет необъяснённых смен",
