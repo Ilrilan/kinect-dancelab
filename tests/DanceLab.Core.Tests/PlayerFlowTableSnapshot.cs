@@ -38,7 +38,7 @@ namespace DanceLab.Core.Tests
             new("Views", 6, 1),
             new("Profiles", 67, 3),
             new("Profile", 27, 1),
-            new("ProfileEdit", 35, 0),
+            new("ProfileEdit", 33, 2),
             new("ProfileColours", 4, 0),
             new("ProfileDelete", 5, 0),
             new("History", 4, 0),
@@ -75,14 +75,11 @@ namespace DanceLab.Core.Tests
             new(PreGameScreen.Login, Targets.DuoPlay),
             new(PreGameScreen.Login, Targets.DuoSoloPrefix),
             new(PreGameScreen.Login, Targets.ProfileClose),
-            new(PreGameScreen.ProfileEdit, Targets.ProfileSave),
-            new(PreGameScreen.ProfileEdit, Targets.ProfileEditCancel),
         };
 
         internal static readonly LegacyBridgesRow[] LegacyBridges =
         {
             new(PreGameScreen.Login, "Confirm:LegacyHeadYes; Cancel:LegacyHeadNo"),
-            new(PreGameScreen.ProfileEdit, "Cancel:LegacyCancelEditor; Back:LegacyCancelEditor"),
         };
 
         /// <summary>Старые мосты развёрнутым списком (экран, команда, действие): разбор

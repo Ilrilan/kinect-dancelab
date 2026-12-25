@@ -57,6 +57,8 @@ namespace PlayerTrial
 
         private void SubscribeProfilesEditFlow()
         {
+            // читатель шага редактора (T111f4): режим из флагов вида (PreGameChrome.EditorStep)
+            stepReaders.Register(PreGameScreen.ProfileEdit, () => preGame.EditorStep());
             preGame.ProfileCreated += (name, color) => CreateProfile(name, color);
             preGame.ProfileEdited += (id, name, color) => EditProfile(id, name, color);
             preGame.ProfileDeleted += id => DeleteProfile(id); // подъём остался в ConfirmProfileDelete (T111f5d2f)

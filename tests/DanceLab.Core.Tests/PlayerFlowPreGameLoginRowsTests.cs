@@ -28,17 +28,19 @@ namespace DanceLab.Core.Tests
             (PreGameScreen.Login, "Players.Count:", "Players.Count:", PreGameScreen.Login),
             (PreGameScreen.Login, "Login.NewProfile", "Login.NewProfile", PreGameScreen.ProfileEdit),
             (PreGameScreen.Login, "Login.PickProfile", "Login.PickProfile", PreGameScreen.Profiles),
-            (PreGameScreen.ProfileEdit, "Ritual.RemeasureMeasures", "Ritual.RemeasureMeasures", PreGameScreen.Login),
+            // T111f4: клетка Ritual.RemeasureMeasures переехала в строки профилей (на строку
+            // экрана ProfileEdit, цель Login.Remeasure), её проверяет
+            // PlayerFlowPreGameProfileEditorStepRowsTests.cs
             (PreGameScreen.Record, "Players.Count:", "Players.Count:", PreGameScreen.Record),
         };
 
-        /// <summary>Ожидаемые имена целей семейства: 13 целей, Players.Count один на двух экранах.</summary>
+        /// <summary>Ожидаемые имена целей семейства: 12 целей, Players.Count один на двух
+        /// экранах; Ritual.RemeasureMeasures уехал в семейство профилей (T111f4).</summary>
         private static readonly string[] ExpectedTargetNames =
         {
             "Login.ThisIsMe",
             "Login.NewProfile",
             "Login.PickProfile",
-            "Ritual.RemeasureMeasures",
             "Duo.Play",
             "Duo.Join",
             "Duo.Confirm",
@@ -72,7 +74,7 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(2) Число ключей Press семейства (счёт по именам) равно числу целей:
-        /// 13 целей, Players.Count показан на двух экранах под одним именем.</summary>
+        /// 12 целей, Players.Count показан на двух экранах под одним именем.</summary>
         [Fact]
         public void LoginFamily_PressKeyNames_MatchTargetList()
         {

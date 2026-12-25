@@ -34,6 +34,16 @@ namespace DanceLab.View.Tests
                 PreGameScreen.Profile,
                 c => { DemoProfilesInto(c); c.Show(PreGameScreen.Profile); },
                 null);
+            yield return new State(
+                "Изменить: создание из списка (шаг NewFromList)",
+                PreGameScreen.ProfileEdit,
+                c => { DemoProfilesInto(c); c.OpenNewProfileFromList(); },
+                null);
+            yield return new State(
+                "Изменить: правка профиля (шаг Edit)",
+                PreGameScreen.ProfileEdit,
+                c => { DemoProfilesInto(c); c.Show(PreGameScreen.Profile); c.SetSensor(true); c.OpenProfileEdit(); },
+                null);
         }
     }
 }

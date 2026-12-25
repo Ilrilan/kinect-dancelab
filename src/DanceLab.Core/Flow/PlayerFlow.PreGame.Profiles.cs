@@ -44,8 +44,13 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.ProfileMeasures, S(PreGameScreen.Measures), Targets.ProfileMeasures)),
                 [S(PreGameScreen.ProfileEdit)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    BridgeCell(Targets.ProfileEditCancel, PreGameScreen.ProfileEdit, Targets.ProfileEditCancel), // мост пути: закрывает профиль или ведёт назад, путь решает вид (T111f5d2z1)
-                    BridgeCell(Targets.ProfileSave, PreGameScreen.ProfileEdit, Targets.ProfileSave), // мост пути: создание, правка, вход вдвоём, обучение
+                    // T111f4: мосты Profile.Save и Profile.EditCancel переехали на шаги
+                    // редактора (ниже); «Отмена» и «Назад» ведут строками вместо мостов
+                    // (CancelEditor: создание со входа и карточка места закрывают профили,
+                    // правка и создание из списка ведут на editBack, PreGameChrome.Profiles.cs)
+                    // T111f4: перезапись мерок переехала из строк входа (PlayerFlow.PreGame.Login.cs),
+                    // цель — шаг Remeasure входа: путь решает флаг перезаписи вида
+                    PressCell(Targets.RemeasureMeasures, PreGameSteps.State(PreGameScreen.Login, "Remeasure"), Targets.RemeasureMeasures),
                     PressCell(Targets.ProfileColours, S(PreGameScreen.ProfileColours), Targets.ProfileColours)),
                 // пятно палитры экрана цветов ведёт на ProfileEdit (выбор цвета возвращает на «Изменить»)
                 [S(PreGameScreen.ProfileColours)] = PressRow(
@@ -116,6 +121,43 @@ namespace DanceLab.Core.Flow
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Profile, "DuoSlot"),
                 StepCell(CommandKind.Press, Targets.ProfileSelectPrefix,
                     (null, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.ProfileSelectPrefix)));
+
+            // Шаги редактора профиля (T111f4, таблица шагов ProfileEdit): «Сохранить»
+            // строкой с условием: правка ведёт на карточку профиля (ProfileEdited, экран
+            // Profile), создание — в обучение (TutorialDue, первый шаг Point) или меню
+            // (ProfileCreated, дальше фича: карточка места — на вход, иначе ApplyProfiles);
+            // для места входа вдвоём — на вход вдвоём (LoginFeature.CreateProfile).
+            // «Отмена» и «Назад» ведут строками вместо мостов: создание со входа и карточка
+            // места закрывают профили (ProfileClosed), правка и создание из списка — на
+            // editBack; у списка и карточки окно шага по данным читателя не называет
+            // (правило 3 контракта). «Сохранить» при пустом имени недоступна, строки
+            // для отказа по имени нет.
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.ProfileEdit, "New"),
+                StepCell(CommandKind.Press, Targets.ProfileSave,
+                    (PreGameGuards.TutorialDue, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.ProfileSave),
+                    (null, S(PreGameScreen.Menu), Targets.ProfileSave)),
+                StepCell(CommandKind.Cancel, null, (null, S(PreGameScreen.Login), Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Back, null, (null, S(PreGameScreen.Login), Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Press, Targets.ProfileEditCancel, (null, S(PreGameScreen.Login), Targets.ProfileEditCancel)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.ProfileEdit, "DuoNew"),
+                StepCell(CommandKind.Press, Targets.ProfileSave,
+                    (null, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.ProfileSave)),
+                StepCell(CommandKind.Cancel, null, (null, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Back, null, (null, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Press, Targets.ProfileEditCancel, (null, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.ProfileEditCancel)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.ProfileEdit, "NewFromList"),
+                StepCell(CommandKind.Press, Targets.ProfileSave,
+                    (PreGameGuards.TutorialDue, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.ProfileSave),
+                    (null, S(PreGameScreen.Menu), Targets.ProfileSave)),
+                StepCell(CommandKind.Cancel, null, (null, S(PreGameScreen.Profiles), Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Back, null, (null, S(PreGameScreen.Profiles), Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Press, Targets.ProfileEditCancel, (null, S(PreGameScreen.Profiles), Targets.ProfileEditCancel)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.ProfileEdit, "Edit"),
+                StepCell(CommandKind.Press, Targets.ProfileSave,
+                    (null, profilePlain, Targets.ProfileSave)),
+                StepCell(CommandKind.Cancel, null, (null, profilePlain, Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Back, null, (null, profilePlain, Targets.ProfileEditCancel)),
+                StepCell(CommandKind.Press, Targets.ProfileEditCancel, (null, profilePlain, Targets.ProfileEditCancel)));
             return rows;
         }
 

@@ -31,8 +31,6 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.PlayersCountPrefix, S(PreGameScreen.Login), Targets.PlayersCountPrefix),
                     PressCell(Targets.LoginNewProfile, S(PreGameScreen.ProfileEdit), Targets.LoginNewProfile),
                     PressCell(Targets.LoginPickProfile, S(PreGameScreen.Profiles), Targets.LoginPickProfile)),
-                [S(PreGameScreen.ProfileEdit)] = LoginRow(
-                    PressCell(Targets.RemeasureMeasures, S(PreGameScreen.Login), Targets.RemeasureMeasures)),
                 [S(PreGameScreen.Record)] = LoginRow(
                     PressCell(Targets.PlayersCountPrefix, S(PreGameScreen.Record), Targets.PlayersCountPrefix)),
             };

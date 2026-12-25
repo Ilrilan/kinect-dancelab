@@ -71,9 +71,8 @@ namespace DanceLab.Core.Flow
             [S(PreGameScreen.Profile)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Profiles), "ProfileBack"),
                 (CommandKind.Back, S(PreGameScreen.Profiles), "HeaderBack")),
-            [S(PreGameScreen.ProfileEdit)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.ProfileEdit), "LegacyCancelEditor"),
-                (CommandKind.Back, S(PreGameScreen.ProfileEdit), "LegacyCancelEditor")),
+            // ProfileEdit строку экрана не имеет (T111f4): Cancel и Back «Изменить»
+            // объявлены на его шагах (PlayerFlow.PreGame.Profiles.cs)
             [S(PreGameScreen.ProfileColours)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.ProfileEdit), "ShowProfileEdit"),
                 (CommandKind.Back, S(PreGameScreen.ProfileEdit), "HeaderBack")),

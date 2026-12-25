@@ -188,6 +188,24 @@ namespace PlayerTrial
                 ? Array.IndexOf(ProfilePalette, profile.ColorHex)
                 : 0;
         }
+        /// <summary>Шаг редактора для читателя шага таблицы (T111f4, specs/player/
+        /// trial-pregame-states.md, «Профили и редактор»): карточка места входа вдвоём —
+        /// DuoNew, правка существующего — Edit, создание со входа — New (editBackCloses),
+        /// иначе создание из списка — NewFromList.</summary>
+        internal string EditorStep()
+        {
+            if (loginDuoCreateMode)
+            {
+                return "DuoNew";
+            }
+
+            if (editingProfileId != null)
+            {
+                return "Edit";
+            }
+
+            return editBackCloses ? "New" : "NewFromList";
+        }
         /// <summary>«Изменить» на «Профиле» (S147, T109ld): правка выбранного игрока, «‹ Назад» на «Профиль».
         /// Для состояний снимков (S57, T109ld).</summary>
         public void OpenProfileEdit()

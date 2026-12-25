@@ -30,7 +30,8 @@ namespace DanceLab.Core.Tests
             (Targets.ProfileClose, PreGameScreen.Login, PreGameScreen.Login),
             // T111f4: клетки Profile.Close, Profile.New и Profile.Card: списка переехали
             // на шаги Profiles, их проверяет PlayerFlowPreGameProfilesStepRowsTests.cs
-            (Targets.ProfileSave, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit),
+            // T111f4: клетки мостов редактора Profile.Save и Profile.EditCancel переехали
+            // на шаги ProfileEdit, их проверяет PlayerFlowPreGameProfileEditorStepRowsTests.cs
             // T111f4: клетка Profile.Select переехала на шаги карточки профиля, её
             // проверяет PlayerFlowPreGameProfileCardStepRowsTests.cs
             (Targets.ProfileDelete, PreGameScreen.ProfileDelete, PreGameScreen.Profiles),
@@ -42,7 +43,6 @@ namespace DanceLab.Core.Tests
             (Targets.ProfileMeasures, PreGameScreen.Profile, PreGameScreen.Measures),
             (Targets.ProfileColours, PreGameScreen.ProfileEdit, PreGameScreen.ProfileColours),
             (Targets.ProfileColourPrefix, PreGameScreen.ProfileColours, PreGameScreen.ProfileEdit), // T111f5d2z1
-            (Targets.ProfileEditCancel, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit),
         };
 
         /// <summary>(1) Таблица строится: у каждой цели есть клетка на ожидаемом экране,
@@ -84,6 +84,8 @@ namespace DanceLab.Core.Tests
             Targets.ProfileNew,
             Targets.ProfileCardPrefix,
             Targets.ProfileSelectPrefix, // шаги карточки: проверяет PlayerFlowPreGameProfileCardStepRowsTests.cs
+            Targets.ProfileSave, // шаги ProfileEdit: проверяет PlayerFlowPreGameProfileEditorStepRowsTests.cs
+            Targets.ProfileEditCancel, // шаги ProfileEdit: проверяет PlayerFlowPreGameProfileEditorStepRowsTests.cs
         };
 
         /// <summary>(3) Новых ключей Press семейства в таблице, по именам, — по числу
