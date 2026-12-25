@@ -148,7 +148,7 @@ namespace PlayerTrial
         // финальный экран итогов трека (T20, аудит P1.9) — подвид FinalScreenView (T111f8vw1):
         // карточка по центру сцены призраков; «Старт» = попытка, «К трекам» уводит в библиотеку
         private readonly FinalScreenView final = null!;
-        private Border finalCard => final.FinalCard;
+        internal Border finalCard => final.FinalCard; // internal: Regression/DuoPlayFinalRegression (T111f8sr)
         private TextBlock finalTitle => final.FinalTitle;
         private TextBlock finalTotal => final.FinalTotal;
         private TextBlock finalStats => final.FinalStats;
@@ -242,10 +242,10 @@ namespace PlayerTrial
         /// пересоздаётся в ApplyTuning.</summary>
         private RitualLeader ritualLeader = new RitualLeader(TuningSettings.DefaultHoldSec);
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
-        internal string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
+        internal string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает // internal: Regression/UiPauseVoiceViewsRegression.cs, Regression/DuoNoVideoRegression (T111f8sr)
         internal string SecondViewCameraForChecks => secondViewCamera; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         internal bool media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; } // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
-        private int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131)
+        internal int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131) // internal: Regression/DuoPlayStartRegression (T111f8sr)
         internal string? currentVideoFile2;       // internal: Regression/UiStartRegression (T111f8sr); открытый файл второй камеры; null — режим призрака (S133)
 
         /// <summary>Носитель второго вида: без звука всегда (IsMuted и Volume 0), Manual, Uniform —
@@ -254,7 +254,7 @@ namespace PlayerTrial
 
         /// <summary>Призрак второго вида (S133): только эталон под углом второй камеры — без пола,
         /// подписей, стрелки направления и человека.</summary>
-        internal readonly GhostCanvas secondGhost = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false }; // internal: Regression/UiStartGateRegression.cs (T111f8sr)
+        internal readonly GhostCanvas secondGhost = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false }; // internal: Regression/UiStartGateRegression.cs, Regression/DuoNoVideoRegression (T111f8sr)
 
         /// <summary>Рамка окна второго вида: 2 пикселя PanelBorder, фон как у панели видео.</summary>
         private readonly Border secondViewBorder = new Border
@@ -293,9 +293,9 @@ namespace PlayerTrial
         // --- Режим «Два игрока» (specs/player/trial-duel.md, раздел 4, T107c) ---
 
         /// <summary>Идентификаторы демо-людей входа вдвоём (синтетика снимков и регрессии, не сенсор).</summary>
-        private const int DuoDemoLeftId = 9001;
+        internal const int DuoDemoLeftId = 9001; // internal: Regression/DuoPlayStartRegression (T111f8sr)
 
-        private const int DuoDemoRightId = 9002;
+        internal const int DuoDemoRightId = 9002; // internal: Regression/DuoPlayStartRegression, DuoPlayerLossRegression (T111f8sr)
 
         /// <summary>Отказ на вопросе «Играем вдвоём?» (trial-duel-change, T110z1, S13): «нет»
         /// запоминается, пока в кадре двое и больше; людей меньше двух — сбрасывается, вопрос
@@ -358,15 +358,15 @@ namespace PlayerTrial
         /// duoViews, зоны игроков, призраки зон и разделители; построение у подвида.</summary>
         private readonly DuoScreenView duoScreen = null!;
 
-        private Grid duoViews => duoScreen.DuoViews;
+        internal Grid duoViews => duoScreen.DuoViews; // internal: Regression/DuoPlayStartRegression, DuoPlaySoloRegression, DuoNoVideoRegression (T111f8sr)
 
-        private Grid duoLeftZone => duoScreen.LeftZone;
+        internal Grid duoLeftZone => duoScreen.LeftZone; // internal: Regression/DuoPlayStartRegression, DuoNoVideoRegression (T111f8sr)
 
-        private Grid duoRightZone => duoScreen.RightZone;
+        internal Grid duoRightZone => duoScreen.RightZone; // internal: Regression/DuoPlayStartRegression, DuoNoVideoRegression (T111f8sr)
 
-        private GhostCanvas zoneGhostLeft => duoScreen.ZoneGhostLeft;
+        internal GhostCanvas zoneGhostLeft => duoScreen.ZoneGhostLeft; // internal: Regression/DuoPlayFinalRegression, DuoNoVideoRegression (T111f8sr)
 
-        private GhostCanvas zoneGhostRight => duoScreen.ZoneGhostRight;
+        internal GhostCanvas zoneGhostRight => duoScreen.ZoneGhostRight; // internal: Regression/DuoPlayFinalRegression, DuoNoVideoRegression (T111f8sr)
 
         private Canvas duoDividerLayer => duoScreen.DividerLayer;
 
@@ -401,12 +401,12 @@ namespace PlayerTrial
 
         /// <summary>Идентификатор, с которым правое демонстрационное тело возвращается в регрессии
         /// потери (S8, T107f): сенсор мог выдать вернувшемуся человеку новый идентификатор.</summary>
-        private const int DuoDemoReturnId = 9003;
+        internal const int DuoDemoReturnId = 9003; // internal: Regression/DuoPlayerLossRegression (T111f8sr)
 
         /// <summary>Поправка пола эталона (S32, T107f2): считается в LoadRecord, опускает призрак
         /// эталона на пол (SetGroundShift) и вычитается из высоты корня демонстрационных кадров
         /// игроков (DemoFrameOnFloor) — демонстрационный игрок стоит на том же полу.</summary>
-        private double referenceGroundShift;
+        internal double referenceGroundShift; // internal: Regression/DuoPlayerLossRegression (T111f8sr)
 
         /// <summary>Места для жестов на экранах до трека (trial-duel, S10, T107f): тела кадра идут
         /// через тот же PlayerSlots.Update на тиках меню; попытка ещё не идёт, attemptSlots не тикает.</summary>
@@ -698,7 +698,7 @@ namespace PlayerTrial
         private AppMode mode = AppMode.Probe;
         internal bool mediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; } // internal: Regression/UiStartRegression (T111f8sr)
         internal bool MediaOkForChecks => mediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
-        internal bool videoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; } // internal: Regression/UiStartGateRegression.cs (T111f8sr)
+        internal bool videoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; } // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, DuoNoVideoRegression (T111f8sr)
         internal bool VideoOkForChecks => videoOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии записи
         // пол сцены (S15 + T17): валидный FloorY Kinect-кадра приоритетен, fallback — лодыжки
         // (2-й перцентиль высот, скользящее окно)

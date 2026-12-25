@@ -91,7 +91,7 @@ namespace PlayerTrial
         int? ILoginHost.PlayerId => playerPicker.PlayerId;
 
         // --- Пересылки (шаблон выноса, пункт 5): методы зовутся из других областей окна и из проверок ---
-        internal void ShowPreGame(bool on) => login.ShowPreGame(on); // internal: Regression/UiStartGateRegression.cs (T111f8sr)
+        internal void ShowPreGame(bool on) => login.ShowPreGame(on); // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, (T111f8sr)
         private void ApplyStage() => login.ApplyStage();
         internal void ShowLogin() => login.ShowLogin(); // internal: Regression/PreGameLoginRegression (К16-d)
         private void ResetDuoLogin() => login.ResetDuoLogin();

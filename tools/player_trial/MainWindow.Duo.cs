@@ -48,7 +48,7 @@ namespace PlayerTrial
         private void OpenDuoSlotNewProfile(PlayerSide side) => login.OpenDuoSlotNewProfile(side);
         private void SetPlayersCount(int count) => login.SetPlayersCount(count);
         private void StartDuoDemo() => login.StartDuoDemo();
-        private void SetDuoDemoRightBody(int? bodyId) => login.SetDuoDemoRightBody(bodyId);
+        internal void SetDuoDemoRightBody(int? bodyId) => login.SetDuoDemoRightBody(bodyId); // internal: Regression/DuoPlayerLossRegression (T111f8sr)
         private static ProfileStoreState DuoDemoProfiles() => LoginFeature.DuoDemoProfiles();
         private void EnterAs(UserProfile profile, BodyMeasures? measures) => login.EnterAs(profile, measures);
         private List<BodySpot> AttemptBodySpots() => login.AttemptBodySpots();
@@ -79,7 +79,7 @@ namespace PlayerTrial
         /// Конструктор CanonicalFrame клонирует
         /// массивы — исходный кадр не меняется; высота корня в метрику не входит, оценка от
         /// поправки не меняется.</summary>
-        private static CanonicalFrame DemoFrameOnFloor(CanonicalFrame frame, double groundShift)
+        internal static CanonicalFrame DemoFrameOnFloor(CanonicalFrame frame, double groundShift) // internal: Regression/DuoGestureFloorRegression (T111f8sr)
         {
             return new CanonicalFrame(frame.TSec, frame.Bones, frame.BoneValid,
                 frame.TorsoLeanRad, frame.TorsoTurnRad, frame.HeadTiltRad,
@@ -584,15 +584,15 @@ namespace PlayerTrial
         internal readonly PlayerRun[] duoPlayers = { new PlayerRun(), new PlayerRun() }; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         /// <summary>Места игроков на попытке (trial-duel, раздел 4 «Ход попытки», T107d): экземпляр
         /// попытки, отдельный от мест входа; стороны и тела закреплены на старте попытки.</summary>
-        private readonly PlayerSlots attemptSlots = new PlayerSlots();
+        internal readonly PlayerSlots attemptSlots = new PlayerSlots(); // internal: Regression/DuoPlayStartRegression, DuoPlayerLossRegression (T111f8sr)
         /// <summary>Профили, закреплённые за местами (trial-duel, раздел 4, T107c2): узнанный
         /// сам при конце счёта, «Это я», выбранный или созданный; «Играть вдвоём» — только
         /// когда закреплены оба. null — место ещё без профиля.</summary>
         internal UserProfile?[] duoSlotProfiles => Profiles.duoSlotProfiles; // internal: Regression/DuoLoginHeadAnswersRegression (T111f8sr)
         /// <summary>Центральная колонка duoViews: то же, что колонка видео одиночной игры —
         /// панель сцены с призраком эталона, поверх неё панель видео, когда запись с видео.</summary>
-        private readonly Grid duoCenter = new Grid();
-        private readonly Grid views = new Grid();
+        internal readonly Grid duoCenter = new Grid(); // internal: Regression/DuoPlayStartRegression (T111f8sr)
+        internal readonly Grid views = new Grid(); // internal: Regression/DuoPlayStartRegression, DuoPlaySoloRegression (T111f8sr)
         internal CanonicalTrack? track; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
         private GhostLengths ghostLen { get => attemptFeature.ghostLen; set => attemptFeature.ghostLen = value; } // пересылка: поле переехало в AttemptFeature (T111f5b); зовут Duo и Card
     }
