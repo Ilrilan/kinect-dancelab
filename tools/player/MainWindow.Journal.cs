@@ -58,8 +58,6 @@ namespace DanceLab.Player
             journal?.Watch("scene-check", () => sceneCheckFeature.sceneCheckActive
                 ? "точка " + (sceneCheckFeature.sceneCheckIndex + 1).ToString(inv)
                 : "нет", "часы: быстрая проверка");
-            journal?.Watch("paused", () => paused ? "да" : "нет", "поза остановки танца");
-            journal?.Watch("final", () => finalShown ? "да" : "нет", "конец трека");
             journal?.Watch("people", PeopleWatch, "сенсор");
         }
 
