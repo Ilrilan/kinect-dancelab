@@ -56,6 +56,12 @@ namespace DanceLab.Core.Flow
         /// <summary>Адрес возврата списка — заглушка (T111f4, specs/player/trial-pregame-states.md).</summary>
         public const string ProfilesReturnStub = "ProfilesReturnStub";
 
+        /// <summary>Обучение ещё не пройдено и пора его показать (T111f4): тот же
+        /// предикат, что решает путь после применения профилей; условие строки выбора
+        /// профиля на карточке (specs/player/trial-pregame-states.md, таблица шагов
+        /// Profile, строки 52-53).</summary>
+        public const string TutorialDue = "TutorialDue";
+
         /// <summary>Константа условия экрана возврата списка (T111f4): экран из пятнадцати
         /// вне поддерева профилей даёт свою константу, остальные — null: восемь экранов
         /// поддерева профилей (Profiles, Profile, ProfileEdit, ProfileColours, ProfileDelete,

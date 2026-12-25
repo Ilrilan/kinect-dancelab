@@ -48,6 +48,11 @@ namespace PlayerTrial
             // читатель шага списка «Кто играет» (T111f4): шаг из флагов фичи профилей
             // и адреса возврата вида (ProfilesFeature.ListStep), в порядке CloseProfiles
             stepReaders.Register(PreGameScreen.Profiles, () => Profiles.ListStep(preGame.ProfileReturnScreen));
+            // читатель шага карточки профиля (T111f4): DuoSlot при выбираемом месте, иначе Plain
+            stepReaders.Register(PreGameScreen.Profile, () => Profiles.CardStep());
+            // условие строки выбора профиля (T111f4): тот же предикат, что решает путь
+            // после применения профилей (лямбда на данные фичи, как условия списка)
+            guards.Register(PreGameGuards.TutorialDue, step => Profiles.TutorialDue());
         }
 
         private void SubscribeProfilesEditFlow()

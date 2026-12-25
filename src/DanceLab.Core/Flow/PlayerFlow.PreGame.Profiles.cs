@@ -36,7 +36,7 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)), // T111f4: мост Profile.Close и клетки New/Card переехали на шаги списка
                 [S(PreGameScreen.Profile)] = PressRow(
                     PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    BridgeCell(Targets.ProfileSelectPrefix, PreGameScreen.Profile, Targets.ProfileSelectPrefix), // мост пути: вход вдвоём, обучение, меню
+                    // T111f4: мост Profile.Select переехал на шаги карточки профиля (ниже)
                     PressCell(Targets.ProfileDeleteScreen, S(PreGameScreen.ProfileDelete), Targets.ProfileDeleteScreen),
                     PressCell(Targets.ProfileEdit, S(PreGameScreen.ProfileEdit), Targets.ProfileEdit),
                     PressCell(Targets.ProfileHistory, S(PreGameScreen.History), Targets.ProfileHistory),
@@ -74,8 +74,9 @@ namespace DanceLab.Core.Flow
             // с шага Plain ведут на экран, откуда список открыт (по одному условию на
             // каждый экран вне поддерева профилей, кроме Login), с FromLogin и DuoSlot —
             // на вход, с Remeasure — на карточку профиля; «Новый профиль» ведёт в редактор
-            // создания из списка, карточка игрока — на карточку профиля; на шаге Remeasure
-            // кнопки «Новый профиль» нет.
+            // создания из списка на любом шаге списка (поправка 08:51: на шаге Remeasure
+            // кнопка «Новый профиль» есть и ведёт в редактор создания из списка),
+            // карточка игрока — на карточку профиля.
             var closeVariants = PlainCloseVariants();
             var profileEditNewFromList = PreGameSteps.State(PreGameScreen.ProfileEdit, "NewFromList");
             var profilePlain = PreGameSteps.State(PreGameScreen.Profile, "Plain");
@@ -101,7 +102,20 @@ namespace DanceLab.Core.Flow
                 StepCell(CommandKind.Cancel, null, (null, profilePlain, Targets.ProfileClose)),
                 StepCell(CommandKind.Back, null, (null, profilePlain, Targets.ProfileClose)),
                 StepCell(CommandKind.Press, Targets.ProfileClose, (null, profilePlain, Targets.ProfileClose)),
+                PressCell(Targets.ProfileNew, profileEditNewFromList, Targets.ProfileNew), // поправка 08:51: «Новый профиль» видима на любом шаге списка
                 PressCell(Targets.ProfileCardPrefix, profilePlain, Targets.ProfileCardPrefix));
+
+            // Шаги карточки профиля (T111f4, таблица шагов Profile): выбор профиля строкой
+            // с условием вместо моста: выбор для места входа вдвоём возвращает на вход
+            // вдвоём, обычный выбор ведёт в обучение (первый шаг Point) или меню
+            // (ProfilesFeature.SelectProfile, ApplyProfiles).
+            AddStepRow(rows, profilePlain,
+                StepCell(CommandKind.Press, Targets.ProfileSelectPrefix,
+                    (PreGameGuards.TutorialDue, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.ProfileSelectPrefix),
+                    (null, S(PreGameScreen.Menu), Targets.ProfileSelectPrefix)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Profile, "DuoSlot"),
+                StepCell(CommandKind.Press, Targets.ProfileSelectPrefix,
+                    (null, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.ProfileSelectPrefix)));
             return rows;
         }
 

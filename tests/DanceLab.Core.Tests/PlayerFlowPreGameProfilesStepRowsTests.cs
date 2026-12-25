@@ -4,7 +4,8 @@
 // на шаге Plain закрытие (Back, Cancel, Press Profile.Close) ведёт по одному условному
 // варианту на каждый экран возврата, «Новый профиль» и карточка игрока ведут в редактор
 // и на карточку; FromLogin и DuoSlot закрываются на вход, Remeasure — на карточку
-// профиля и без клетки New; у строки экрана Profiles без шага осталась только плашка.
+// профиля, «Новый профиль» ведёт в редактор создания из списка (поправка 08:51);
+// у строки экрана Profiles без шага осталась только плашка.
 
 using System;
 using System.Collections.Generic;
@@ -131,9 +132,9 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(4) Шаг Remeasure: закрытие и Card ведут на карточку профиля
-        /// (Profile.Plain), клетки New нет.</summary>
+        /// (Profile.Plain), New ведёт в редактор создания из списка (поправка 08:51).</summary>
         [Fact]
-        public void RemeasureStep_CloseAndCardLeadToProfilePlain_NoNewCell()
+        public void RemeasureStep_CloseCardAndNewLeadToTheirTargets()
         {
             var state = PreGameSteps.State(PreGameScreen.Profiles, "Remeasure");
             foreach (var kind in new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.Press })
@@ -145,9 +146,8 @@ namespace DanceLab.Core.Tests
 
             Assert.Equal(PreGameSteps.State(PreGameScreen.Profile, "Plain"),
                 Assert.Single(Cell(state, CommandKind.Press, Targets.ProfileCardPrefix)).To);
-            Assert.False(
-                PlayerFlow.Table[state].ContainsKey(new FlowKey(CommandKind.Press, Targets.ProfileNew)),
-                "на шаге Remeasure клетки Profile.New нет");
+            Assert.Equal(PreGameSteps.State(PreGameScreen.ProfileEdit, "NewFromList"),
+                Assert.Single(Cell(state, CommandKind.Press, Targets.ProfileNew)).To);
         }
 
         /// <summary>(5) У состояния Profiles без шага из перенесённых клеток осталась

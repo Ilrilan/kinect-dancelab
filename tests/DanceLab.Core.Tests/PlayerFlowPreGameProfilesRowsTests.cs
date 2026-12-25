@@ -31,7 +31,8 @@ namespace DanceLab.Core.Tests
             // T111f4: клетки Profile.Close, Profile.New и Profile.Card: списка переехали
             // на шаги Profiles, их проверяет PlayerFlowPreGameProfilesStepRowsTests.cs
             (Targets.ProfileSave, PreGameScreen.ProfileEdit, PreGameScreen.ProfileEdit),
-            (Targets.ProfileSelectPrefix, PreGameScreen.Profile, PreGameScreen.Profile),
+            // T111f4: клетка Profile.Select переехала на шаги карточки профиля, её
+            // проверяет PlayerFlowPreGameProfileCardStepRowsTests.cs
             (Targets.ProfileDelete, PreGameScreen.ProfileDelete, PreGameScreen.Profiles),
             (Targets.ProfileDeleteScreen, PreGameScreen.Profile, PreGameScreen.ProfileDelete),
             (Targets.ProfileDeleteCancel, PreGameScreen.ProfileDelete, PreGameScreen.Profile),
@@ -82,6 +83,7 @@ namespace DanceLab.Core.Tests
             Targets.ProfileClose, // шаг Plain: пятнадцать условных вариантов
             Targets.ProfileNew,
             Targets.ProfileCardPrefix,
+            Targets.ProfileSelectPrefix, // шаги карточки: проверяет PlayerFlowPreGameProfileCardStepRowsTests.cs
         };
 
         /// <summary>(3) Новых ключей Press семейства в таблице, по именам, — по числу

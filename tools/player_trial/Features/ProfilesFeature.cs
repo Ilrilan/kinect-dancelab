@@ -128,7 +128,7 @@ namespace PlayerTrial
 
         private void ResetBodyCalibration() => Attempt.ResetBodyCalibration();
 
-        private bool TutorialDue() => tutorial.TutorialDue();
+        internal bool TutorialDue() => tutorial.TutorialDue(); // T111f4: читают условие строки выбора профиля и действие
 
         private void OpenTutorial() => tutorial.OpenTutorial();
 
@@ -305,6 +305,14 @@ namespace PlayerTrial
             }
 
             return returnScreen == PreGameScreen.Login ? "FromLogin" : "Plain";
+        }
+
+        /// <summary>Шаг карточки профиля (T111f4, таблица шагов Profile): выбираемое
+        /// место (duoSlotChoosing) задано даёт DuoSlot, иначе Plain — тот же признак,
+        /// по которому SelectProfile различает выбор для места.</summary>
+        internal string CardStep()
+        {
+            return duoSlotChoosing != null ? "DuoSlot" : "Plain";
         }
 
         /// <summary>«Назад» на экране профиля и «Отмена» перезаписи мерок (S67): отмена возвращает на экран профиля

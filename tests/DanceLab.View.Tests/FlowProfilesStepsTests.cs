@@ -1,9 +1,9 @@
 // T111f4: проверка окна — шаги экрана Profiles в таблице переходов (specs/player/
 // trial-pregame-states.md, «Профили и редактор»): читатель шага даёт Plain, FromLogin,
 // Remeasure и DuoSlot; все 15 условий закрытия списка зарегистрированы в реестре
-// условий окна; общая проверка шага проходит на Plain, FromLogin и DuoSlot (на
-// Remeasure у видимой кнопки «Новый профиль» строки в таблице нет, шаг проверяется
-// строками напрямую); действие Profile.Close оставляет окно на цели строки: с
+// условий окна; общая проверка шага проходит на всех четырёх шагах списка
+// (на Remeasure в таблице есть строка Press «Новый профиль»); действие Profile.Close
+// оставляет окно на цели строки: с
 // FromLogin на вход, с Plain на экран, откуда список открыт. Окно без Show, по
 // образцу FlowCameraStepsTests.cs; список кормится демо-профилями; адрес возврата
 // списка пишет вид при входе в поддерево профилей (PreGameChrome.Navigation.cs),
@@ -100,12 +100,11 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(3) Общая проверка шага проходит на Plain, FromLogin и DuoSlot (список
-        /// с демо-профилями); на Remeasure у видимой кнопки «Новый профиль» строки в
-        /// таблице нет (спека: на шаге Remeasure кнопки нет), поэтому шаг проверяется
-        /// строками напрямую: закрытие и карточка есть, строки New нет.</summary>
+        /// <summary>(3) Общая проверка шага проходит на всех четырёх шагах (список с
+        /// демо-профилями): на Remeasure строка Press «Новый профиль» есть в таблице
+        /// (спека: строка Profiles.Remeasure | Press Profile.New).</summary>
         [Fact]
-        public void Coverage_Check_PassesOnPlainFromLoginDuoSlot_RemeasureCheckedByRows()
+        public void Coverage_Check_PassesOnAllFourSteps()
         {
             StaRunner.Run(() =>
             {
@@ -125,15 +124,8 @@ namespace DanceLab.View.Tests
                 SetDuoSlotChoosing(window, null);
 
                 window.RemeasureProfileIdForChecks = "p1";
-                window.machine.Jump(FlowState.PreGame(PreGameScreen.Profiles, "Remeasure"));
-                Assert.NotEmpty(window.machine.Rows(
-                    new FlowCommand(CommandKind.Cancel, null, FlowSource.Program)));
-                Assert.NotEmpty(window.machine.Rows(
-                    new FlowCommand(CommandKind.Back, null, FlowSource.Program)));
-                Assert.NotEmpty(window.machine.Rows(
-                    new FlowCommand(CommandKind.Press, Targets.ProfileCardPrefix + "p1", FlowSource.Program)));
-                Assert.Empty(window.machine.Rows(
-                    new FlowCommand(CommandKind.Press, Targets.ProfileNew, FlowSource.Program)));
+                PreGameStepRowsCoverage.Check(
+                    window, PreGameScreen.Profiles, "Remeasure", CommandKind.Cancel, CommandKind.Back);
                 window.RemeasureProfileIdForChecks = null;
             });
         }
