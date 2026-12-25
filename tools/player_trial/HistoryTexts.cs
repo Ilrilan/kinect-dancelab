@@ -1,0 +1,65 @@
+// HistoryTexts.cs — тексты «Истории» и «Что потренировать»: строка-карточка попытки, название
+// танца, проценты, строка варианта. Вынесено из PreGameChrome.Profiles.cs (T111f8sl21, правило
+// размеров файлов): код перенесён слово в слово, поведение не меняется; каталог рекомендаций,
+// из которого берётся название варианта, передаётся параметром.
+
+using DanceLab.Core.Profiles;
+
+namespace PlayerTrial
+{
+    /// <summary>
+    /// Тексты строк «Истории» и «Что потренировать» (trial-history, раздел 6, T103d2b, T103d2e).
+    /// Вынесено из PreGameChrome.Profiles.cs без изменения кода (T111f8sl21).
+    /// </summary>
+    internal static class HistoryTexts
+    {
+        /// <summary>Текст строки-карточки попытки (trial-history, раздел 6, T103d2e): время, название
+        /// со стилем первым, итог и грубые ошибки; неоконченная — «не окончена».</summary>
+        internal static string HistoryRowText(TrialAttempt attempt)
+        {
+            var result = attempt.Done ? Pct(attempt.Total01) : "не окончена";
+            return attempt.T.ToLocalTime().ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+                + " · " + DanceLabel(attempt)
+                + " · " + result
+                + " · грубых ошибок " + attempt.Errors.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+        /// <summary>Полное название танца по попытке (trial-history, раздел 6, T103d2e): форму
+        /// («Локинг · базовая связка 5», «Брейк · AlphaTeam») даёт одна функция ядра
+        /// AdvisorPrompts.RecommendationName — окно название из частей само не составляет.</summary>
+        internal static string DanceLabel(TrialAttempt attempt)
+        {
+            return AdvisorPrompts.RecommendationName(
+                RecordCatalog.GenreName(attempt.Style),
+                attempt.Level == "advanced",
+                attempt.Level == "full",
+                attempt.TypeNo,
+                attempt.Title);
+        }
+        /// <summary>Доля итога в целых процентах, как в карточке результата («72 %»).</summary>
+        internal static string Pct(double total01)
+        {
+            return (total01 * 100.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
+        }
+        /// <summary>Строка варианта (trial-history, раздел 6, T103d2b, T103d2e): «Локинг · базовая
+        /// связка 3: есть прогресс, стоит закрепить. Последняя оценка 64 %, попыток 5»; у варианта
+        /// без попыток вместо второго предложения «ещё не танцевали». dance — танец каталога
+        /// рекомендаций с seq варианта; нет — null, названием становится seq.</summary>
+        internal static string RecommendRowText(Recommendation pick, DanceRef? dance)
+        {
+            var title = dance != null ? DanceRefTitle(dance) : pick.Seq;
+            var reason = Recommendations.RecommendationReasonText(pick.Reason);
+            var numbers = pick.Attempts > 0 && !double.IsNaN(pick.LastTotal01)
+                ? "Последняя оценка " + Pct(pick.LastTotal01) + ", попыток "
+                    + pick.Attempts.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                : "ещё не танцевали";
+            return title + ": " + reason + ". " + numbers;
+        }
+        /// <summary>Полное название танца каталога (trial-history, раздел 6, T103d2e): форму со
+        /// стилем первым («Локинг · базовая связка 3», «Брейк · AlphaTeam») даёт одна функция
+        /// ядра AdvisorPrompts.RecommendationName, как в списке истории и образце модели.</summary>
+        internal static string DanceRefTitle(DanceRef dance)
+        {
+            return AdvisorPrompts.RecommendationName(dance);
+        }
+    }
+}

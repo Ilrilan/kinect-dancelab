@@ -321,72 +321,7 @@ namespace PlayerTrial
         private BandItem PlayerCardItem(UserProfile profile, bool isCurrent)
         {
             return new BandItem(profile.Name, CommandKind.Press, Targets.ProfileCard(profile.Id),
-                PlayerCardContent(profile, isCurrent), isCurrent);
-        }
-        /// <summary>Содержимое карточки игрока (S147, T109ld): круг аватара, имя и «заходил …»
-        /// по времени Москвы; имя текущего игрока акцентом. С отступом внутри карточки (T109lm);
-        /// при нехватке ширины текст усекается многоточием, а не вылезает.</summary>
-        private FrameworkElement PlayerCardContent(UserProfile profile, bool isCurrent)
-        {
-            var row = new Grid
-            {
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-            };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var avatar = MakeAvatar(profile, 44);
-            Grid.SetColumn(avatar, 0);
-            row.Children.Add(avatar);
-            var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
-            var name = GameStyle.MakeText(profile.Name, 18, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            name.TextAlignment = TextAlignment.Left;
-            name.TextTrimming = TextTrimming.CharacterEllipsis; // нехватка ширины: усечение, не вылезание (T109lm)
-            column.Children.Add(name);
-            if (isCurrent)
-            {
-                name.Foreground = GameStyle.Solid(GameStyle.AccentTextColor); // имя читается на акценте
-            }
-
-            var used = GameStyle.MakeText("заходил " + FormatLastUsed(profile.LastUsedUtc), 13, GameStyle.Solid(GameStyle.DimColor));
-            used.Margin = new Thickness(0, 2, 0, 0);
-            used.TextTrimming = TextTrimming.CharacterEllipsis;
-            column.Children.Add(used);
-            Grid.SetColumn(column, 1);
-            row.Children.Add(column);
-            return row;
-        }
-        /// <summary>Круг аватара профиля с первой буквой имени (S67, T71).</summary>
-        private static FrameworkElement MakeAvatar(UserProfile profile, double size)
-        {
-            var circle = new Border
-            {
-                Width = size,
-                Height = size,
-                CornerRadius = new CornerRadius(size / 2),
-                Background = ColorBrush(profile.ColorHex),
-            };
-            var letter = GameStyle.MakeText(
-                profile.Name.Length > 0 ? profile.Name.Substring(0, 1) : "?",
-                16,
-                GameStyle.Solid(GameStyle.AccentTextColor));
-            letter.HorizontalAlignment = HorizontalAlignment.Center;
-            letter.VerticalAlignment = VerticalAlignment.Center;
-            circle.Child = letter;
-            return circle;
-        }
-        /// <summary>«15.12 13:40» по времени Москвы; любой сбой — время UTC с пометкой (S67, T71).</summary>
-        private static string FormatLastUsed(DateTime utc)
-        {
-            try
-            {
-                var moscow = TimeZoneInfo.FindSystemTimeZoneById("Russian Standard Time");
-                return TimeZoneInfo.ConvertTimeFromUtc(utc, moscow).ToString("dd.MM HH:mm");
-            }
-            catch (Exception)
-            {
-                return utc.ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
-            }
+                PlayerCardFactory.PlayerCardContent(profile, isCurrent), isCurrent);
         }
         /// <summary>Экран «Профиль» (S147, T109ld; рамка редакции 3, T110y2): полоса из шести
         /// «Танцевать», «Изменить», «Удалить», «История», «Что потренировать», «Мерки»; сводка
@@ -419,7 +354,7 @@ namespace PlayerTrial
                 new BandItem("История", CommandKind.Press, Targets.ProfileHistory),
                 new BandItem("Что потренировать", CommandKind.Press, Targets.ProfileNextUp),
                 new BandItem("Мерки", CommandKind.Press, Targets.ProfileMeasures));
-            profileStatusText = profile.Name + " · " + MeasuresText(profile); // сводка игрока (S147)
+            profileStatusText = profile.Name + " · " + ProfileTexts.MeasuresText(profile); // сводка игрока (S147)
             SetStatusLine(string.Empty); // строка подсказки остаётся для подсказки жестов
             BuildProfileCard(profile); // сводка — карточкой в поле содержания (S147, T110y2)
         }
@@ -438,7 +373,7 @@ namespace PlayerTrial
             var name = GameStyle.MakeText(profile.Name, 0.032 * height, ColorBrush(profile.ColorHex), semiBold: true);
             name.TextAlignment = TextAlignment.Center;
             column.Children.Add(name);
-            var summary = GameStyle.MakeText(MeasuresText(profile), 0.023 * height, GameStyle.Solid(GameStyle.DimColor));
+            var summary = GameStyle.MakeText(ProfileTexts.MeasuresText(profile), 0.023 * height, GameStyle.Solid(GameStyle.DimColor));
             summary.Margin = new Thickness(0, 0.012 * height, 0, 0);
             summary.TextAlignment = TextAlignment.Center;
             summary.TextWrapping = TextWrapping.Wrap;
@@ -462,29 +397,6 @@ namespace PlayerTrial
             }
 
             return null;
-        }
-        /// <summary>Строка мерок профиля (S67, T71; specs/player/trial-labels.md, раздел 5): метры в
-        /// сантиметры с округлением до целого, без числа образцов (оно в файле профиля); мерок нет —
-        /// как они измеряются.</summary>
-        private static string MeasuresText(UserProfile profile)
-        {
-            if (!profile.Reference.IsValid)
-            {
-                return "Мерки измеряются при входе: встаньте перед сенсором и повторите три движения за призраком";
-            }
-
-            var reference = profile.Reference;
-            return "Рост " + Cm(reference.HeightM)
-                + " см · плечи " + Cm(reference.ShoulderM)
-                + " см · таз " + Cm(reference.HipM)
-                + " см · руки " + Cm(reference.ArmM)
-                + " см · ноги " + Cm(reference.LegM)
-                + " см · торс " + Cm(reference.TorsoM) + " см";
-        }
-        /// <summary>Метры в сантиметрах с округлением до целого (S67, T71).</summary>
-        private static string Cm(double meters)
-        {
-            return Math.Round(meters * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         }
         /// <summary>Экран «История» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
         /// в поле содержания ряд карточек попыток страницами по пять по StripMath.Row(5, W, H,
@@ -513,7 +425,7 @@ namespace PlayerTrial
             for (var i = start; i < end; i++)
             {
                 var attempt = rows[i];
-                var text = HistoryRowText(attempt);
+                var text = HistoryTexts.HistoryRowText(attempt);
                 var card = MakeRowCard(text, "Открыть карточку записи попытки", Targets.RecordOpen(attempt.Seq)); // команда вместо события (T111f5d2f)
                 cards.Add(card);
                 historyRowTexts.Add(text);
@@ -525,16 +437,6 @@ namespace PlayerTrial
             SetStatusLine("Попыток " + history.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 + (pageCount > 1 ? " · страница " + (historyPage + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + " из " + pageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty));
-        }
-        /// <summary>Текст строки-карточки попытки (trial-history, раздел 6, T103d2e): время, название
-        /// со стилем первым, итог и грубые ошибки; неоконченная — «не окончена».</summary>
-        private static string HistoryRowText(TrialAttempt attempt)
-        {
-            var result = attempt.Done ? Pct(attempt.Total01) : "не окончена";
-            return attempt.T.ToLocalTime().ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture)
-                + " · " + DanceLabel(attempt)
-                + " · " + result
-                + " · грубых ошибок " + attempt.Errors.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         }
         /// <summary>Листание страницы «Истории» (S147, T109ld): шаг −1 или +1, за границей — ничего.</summary>
         private void TurnHistoryPage(int step)
@@ -575,7 +477,7 @@ namespace PlayerTrial
             for (var i = start; i < end; i++)
             {
                 var pick = recommendations[i];
-                var rowText = RecommendRowText(pick);
+                var rowText = HistoryTexts.RecommendRowText(pick, FindDanceRef(pick.Seq));
                 var card = MakeRowCard(rowText, "Открыть карточку записи танца", Targets.RecommendOpen(pick.Seq));
                 cards.Add(card);
                 recommendRowTexts.Add(rowText);
@@ -646,23 +548,6 @@ namespace PlayerTrial
             FlowDecl.SetTarget(button, target);
             return button;
         }
-        /// <summary>Полное название танца по попытке (trial-history, раздел 6, T103d2e): форму
-        /// («Локинг · базовая связка 5», «Брейк · AlphaTeam») даёт одна функция ядра
-        /// AdvisorPrompts.RecommendationName — окно название из частей само не составляет.</summary>
-        private static string DanceLabel(TrialAttempt attempt)
-        {
-            return AdvisorPrompts.RecommendationName(
-                RecordCatalog.GenreName(attempt.Style),
-                attempt.Level == "advanced",
-                attempt.Level == "full",
-                attempt.TypeNo,
-                attempt.Title);
-        }
-        /// <summary>Доля итога в целых процентах, как в карточке результата («72 %»).</summary>
-        private static string Pct(double total01)
-        {
-            return (total01 * 100.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
-        }
         /// <summary>Экран «Мерки» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
         /// таблица мерок выбранного игрока в поле содержания, целей нет, кроме шапки;
         /// мерок нет — как они измеряются.</summary>
@@ -682,7 +567,7 @@ namespace PlayerTrial
             var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);
             if (selected == null)
             {
-                measuresScreen.Children.Add(CenteredText("Выберите профиль или создайте новый", GameStyle.DimColor));
+                measuresScreen.Children.Add(MeasureRows.CenteredText("Выберите профиль или создайте новый", GameStyle.DimColor));
                 return;
             }
 
@@ -695,16 +580,16 @@ namespace PlayerTrial
             if (selected.Reference.IsValid)
             {
                 var reference = selected.Reference;
-                AddMeasureRow(table, "Рост", Cm(reference.HeightM));
-                AddMeasureRow(table, "Плечи", Cm(reference.ShoulderM));
-                AddMeasureRow(table, "Таз", Cm(reference.HipM));
-                AddMeasureRow(table, "Руки", Cm(reference.ArmM));
-                AddMeasureRow(table, "Ноги", Cm(reference.LegM));
-                AddMeasureRow(table, "Торс", Cm(reference.TorsoM));
+                MeasureRows.AddMeasureRow(table, "Рост", ProfileTexts.Cm(reference.HeightM));
+                MeasureRows.AddMeasureRow(table, "Плечи", ProfileTexts.Cm(reference.ShoulderM));
+                MeasureRows.AddMeasureRow(table, "Таз", ProfileTexts.Cm(reference.HipM));
+                MeasureRows.AddMeasureRow(table, "Руки", ProfileTexts.Cm(reference.ArmM));
+                MeasureRows.AddMeasureRow(table, "Ноги", ProfileTexts.Cm(reference.LegM));
+                MeasureRows.AddMeasureRow(table, "Торс", ProfileTexts.Cm(reference.TorsoM));
             }
             else
             {
-                var empty = CenteredText(
+                var empty = MeasureRows.CenteredText(
                     "Мерки измеряются при входе: встаньте перед сенсором и повторите три движения за призраком",
                     GameStyle.DimColor);
                 empty.HorizontalAlignment = HorizontalAlignment.Center;
@@ -712,29 +597,6 @@ namespace PlayerTrial
             }
 
             measuresScreen.Children.Add(table);
-        }
-        /// <summary>Строка таблицы мерок (S147, T109ld): название и значение в сантиметрах.</summary>
-        private static void AddMeasureRow(StackPanel table, string label, string cmValue)
-        {
-            var row = new Grid { Margin = new Thickness(0, 6, 0, 0) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var name = GameStyle.MakeText(label, 17, GameStyle.Solid(GameStyle.TextColor));
-            Grid.SetColumn(name, 0);
-            row.Children.Add(name);
-            var value = GameStyle.MakeText(cmValue + " см", 17, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            Grid.SetColumn(value, 1);
-            row.Children.Add(value);
-            table.Children.Add(row);
-        }
-        /// <summary>Текст по центру строки (S147, T109ld).</summary>
-        private static TextBlock CenteredText(string text, Color color)
-        {
-            var label = GameStyle.MakeText(text, 15, GameStyle.Solid(color));
-            label.TextWrapping = TextWrapping.Wrap;
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            label.VerticalAlignment = VerticalAlignment.Center;
-            return label;
         }
         /// <summary>Экран «Изменить» (S147, T109ld; рамка редакции 3, T110y2): поле имени
         /// (мышь и клавиатура, S100) в поле содержания, полоса из четырёх «Цвет ›»,
@@ -826,7 +688,7 @@ namespace PlayerTrial
                 Child = editorNameField, // переезжает из строки состояния в поле содержания (T110y2)
             };
             column.Children.Add(field);
-            var measuresText = profile == null ? "Мерок появятся после входа" : MeasuresText(profile);
+            var measuresText = profile == null ? "Мерок появятся после входа" : ProfileTexts.MeasuresText(profile);
             var measures = GameStyle.MakeText(measuresText, 0.023 * height, GameStyle.Solid(GameStyle.DimColor));
             measures.Margin = new Thickness(0, 0.012 * height, 0, 0);
             measures.TextWrapping = TextWrapping.Wrap;
@@ -956,26 +818,12 @@ namespace PlayerTrial
             editingProfileId = null;
             Show(editBack);
         }
-        /// <summary>Строка варианта (trial-history, раздел 6, T103d2b, T103d2e): «Локинг · базовая
-        /// связка 3: есть прогресс, стоит закрепить. Последняя оценка 64 %, попыток 5»; у варианта
-        /// без попыток вместо второго предложения «ещё не танцевали».</summary>
-        private string RecommendRowText(Recommendation pick)
-        {
-            var dance = FindDanceRef(pick.Seq);
-            var title = dance != null ? DanceRefTitle(dance) : pick.Seq;
-            var reason = Recommendations.RecommendationReasonText(pick.Reason);
-            var numbers = pick.Attempts > 0 && !double.IsNaN(pick.LastTotal01)
-                ? "Последняя оценка " + Pct(pick.LastTotal01) + ", попыток "
-                    + pick.Attempts.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
-                : "ещё не танцевали";
-            return title + ": " + reason + ". " + numbers;
-        }
         /// <summary>Полное название танца каталога (trial-history, раздел 6, T103d2e): форму со
         /// стилем первым («Локинг · базовая связка 3», «Брейк · AlphaTeam») даёт одна функция
         /// ядра AdvisorPrompts.RecommendationName, как в списке истории и образце модели.</summary>
         internal static string DanceRefTitle(DanceRef dance)
         {
-            return AdvisorPrompts.RecommendationName(dance);
+            return HistoryTexts.DanceRefTitle(dance); // текст собирает HistoryTexts (T111f8sl21)
         }
         /// <summary>Танец каталога рекомендаций с заданным seq; нет — null.</summary>
         private DanceRef? FindDanceRef(string seq)
@@ -1026,7 +874,7 @@ namespace PlayerTrial
         /// <summary>Кисть цвета профиля из строки «#7FD3FF» (S67, T68).</summary>
         private static Brush ColorBrush(string colorHex)
         {
-            return GameStyle.Solid((Color)ColorConverter.ConvertFromString(colorHex));
+            return PlayerCardFactory.ColorBrush(colorHex); // тело в PlayerCardFactory (T111f8sl21)
         }
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
