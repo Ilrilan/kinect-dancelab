@@ -53,6 +53,7 @@ spec/              остаток старой спеки
 .agents/skills/    скиллы агента: sdd, subagent-delegation
 .zcode/agents/     определения ролей-сабагентов
 knowledge/         база знаний (Zettelkasten): zettel/, reference/, status/
+tools/player/       WPF-игра: живой режим и реплей (окно, фичи, автоматические проверки)
 ```
 
 Код слоя захвата уже есть (спек specs/capture/index.md): решение DanceLab.sln,
@@ -60,11 +61,11 @@ src/DanceLab.Capture (общая библиотека), src/DanceLab.Capture.Kin
 src/DanceLab.Capture.Nuitrack (реализации под трекерами), tools/sensor_probe
 (консоль и сценарий записей), tools/capture_report (сводка по записям, Node TS), tools/code_size (счётчик строк кода без комментариев и пустых строк: node tools/code_size/code_size.ts [limit]), tools/sensor_view (WPF, живой просмотр и воспроизведение записей),
 tests/DanceLab.Capture.Tests. Сборка: dotnet build DanceLab.sln, тесты: dotnet test
-tests/DanceLab.Capture.Tests и tests/DanceLab.Core.Tests (достройка суставов, src/DanceLab.Core). Скрипты на Node TS: npm run check (типы, линтер, prettier, тесты).
+tests/DanceLab.Capture.Tests, tests/DanceLab.Core.Tests (достройка суставов, src/DanceLab.Core), tests/DanceLab.View.Tests (окно игры) и tests/DanceLab.Voice.Tests. Скрипты на Node TS: npm run check (типы, линтер, prettier, тесты).
 src/DanceLab.Core реализует достройку суставов: PoseReconstructor, Conversion.
 Инструменты датасета: tools/aist_download (Node TS), tools/aist_import (Python,
 SMPL и канонические позы), tools/finedance, tools/pose_eval (измерения порогов
-дрожания и длины кости). Studio и Player ещё не начаты; когда появятся,
+дрожания и длины кости). Игра (Player) лежит в `tools/player` (спека `specs/player/architecture.md`), Studio ещё не начат; когда появится,
 раскладка следует Д4 (Studio и Player — разные приложения) и Д5 (одно
 WPF-приложение на C#, без вебвью):
 
