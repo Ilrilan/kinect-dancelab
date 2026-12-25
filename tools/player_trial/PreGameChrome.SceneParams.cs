@@ -44,12 +44,12 @@ namespace PlayerTrial
         /// «Сохранить» тогда ничего не пишет.</summary>
         public double? SelectedDiagonalStep => selectedDiagonal;
         /// <summary>Выбранная ступень высоты сенсора, м (S133); не выбрана — null.</summary>
-        public double? SelectedSensorHeightStep => selectedSensorHeight;
+        public double? SelectedSensorHeightStep => sensorHeight.SelectedSensorHeightStep;
         /// <summary>Выбрана ступень «по сенсору» (S133): внесённая высота снимается.</summary>
-        public bool SelectedSensorHeightBySensor => selectedHeightBySensor;
+        public bool SelectedSensorHeightBySensor => sensorHeight.SelectedSensorHeightBySensor;
         /// <summary>Подписи кнопок режима высоты сенсора в полосе (S133); в режиме диагонали —
         /// пусто. Для проверок регрессии.</summary>
-        public IReadOnlyList<string> HeightButtonTitles => heightButtonTitles;
+        public IReadOnlyList<string> HeightButtonTitles => sensorHeight.HeightButtonTitles;
         /// <summary>Кнопка «Сохранить» ряда 2 параметров сцены (S117, T109t1); экрана нет — null.</summary>
         public Button? SceneParamsSaveButton => sceneParamsSaveButton;
         /// <summary>Таблица «Параметров сцены» (S140, T109t5b): тексты блоков снимает тест
@@ -141,14 +141,20 @@ namespace PlayerTrial
         /// SceneParamStepMath (T111f8sl22).</summary>
         private const string SensorHeightRowName = "Высота сенсора от пола";
 
+        // --- Высота сенсора ушла в SensorHeightEditor (T111f8pgs1, tools/player_trial/SensorHeightEditor.cs):
+        // ленивый экземпляр и переходники с прежними именами — их зовут RebuildSceneParams,
+        // BuildSceneParamsBand, SceneParamRows, MainWindow.Flow.Scene.cs и проверки регрессии ---
+        private SensorHeightEditor? sensorHeightField;
+        private SensorHeightEditor sensorHeight => sensorHeightField ??= new SensorHeightEditor(
+            () => sceneData, () => selectedDiagonal, BuildSceneParamsBand, FindBandButton);
         /// <summary>Выбранная ступень высоты сенсора, м (S133); null — не выбрана или «по сенсору».</summary>
-        private double? selectedSensorHeight;
+        private double? selectedSensorHeight { set => sensorHeight.selectedSensorHeight = value; }
 
         /// <summary>Выбрана ступень «по сенсору» (S133): внесённая высота снимается.</summary>
-        private bool selectedHeightBySensor;
+        private bool selectedHeightBySensor { set => sensorHeight.selectedHeightBySensor = value; }
 
         /// <summary>Полоса показывает ступени высоты сенсора, а не диагонали (S133).</summary>
-        private bool sceneParamsHeightBand;
+        private bool sceneParamsHeightBand { get => sensorHeight.sceneParamsHeightBand; set => sensorHeight.sceneParamsHeightBand = value; }
 
         /// <summary>Есть ли сцена (T111f4c): данные читателя шага «Параметров сцены»
         /// (NoScene против Diagonal/Height) и условия PreGameGuards.SceneParamsNoScene
@@ -157,20 +163,20 @@ namespace PlayerTrial
 
         /// <summary>Полоса показывает ступени высоты сенсора (T111f4c): данные читателя
         /// шага «Параметров сцены» (Height против Diagonal).</summary>
-        internal bool HeightBandOpen => sceneParamsHeightBand;
+        internal bool HeightBandOpen => sensorHeight.HeightBandOpen;
 
         /// <summary>Измеренная сенсором высота пола под камерой, м (S133); NaN — неизвестна.
         /// Пишет окно при калибровке ритуалом и при сохранении параметров.</summary>
-        private double measuredSensorHeightM = double.NaN;
+        private double measuredSensorHeightM => sensorHeight.measuredSensorHeightM;
 
         /// <summary>Подписи кнопок режима высоты сенсора (S133) — для проверок регрессии.</summary>
-        private readonly List<string> heightButtonTitles = new List<string>();
+        private List<string> heightButtonTitles => sensorHeight.heightButtonTitles;
 
         /// <summary>Ячейка значения и пометки строки высоты сенсора (S133): выбор ступеней
         /// переписывает их текст до сохранения.</summary>
-        private TextBlock? sensorHeightValueText;
+        private TextBlock? sensorHeightValueText { set => sensorHeight.sensorHeightValueText = value; }
 
-        private TextBlock? sensorHeightMarkText;
+        private TextBlock? sensorHeightMarkText { set => sensorHeight.sensorHeightMarkText = value; }
 
         /// <summary>Полоса «Параметров сцены» (S117, T109t1; S133): режим диагонали — ступени
         /// «43», «50», «55», «65», «Высота сенсора ›» и «Сохранить»; режим высоты — «− 1 см»,
@@ -216,59 +222,14 @@ namespace PlayerTrial
                     : highlightStep.Value.ToString("0", inv));
             }
         }
-        /// <summary>Ступень высоты сенсора по сантиметру (S133): от выбранного, иначе от внесённой,
-        /// иначе от измеренной по ближайшему сантиметру, иначе 1,00 м; границы 0,80-2,00 м. Выбор
-        /// пишется только кнопкой «Сохранить».</summary>
-        private void StepSensorHeight(int centimetres)
-        {
-            selectedHeightBySensor = false;
-            selectedSensorHeight = SceneParamStepMath.NextSensorHeight(
-                selectedSensorHeight, sceneData.SensorHeightManualM, sceneData.Floor?.SensorHeightM,
-                centimetres);
-            RenderSensorHeightRow();
-        }
         /// <summary>Измеренная сенсором высота пола под камерой, м (S133): пишет окно
         /// (MainWindow.SceneCheck.cs) при калибровке ритуалом и при сохранении параметров;
-        /// неизвестна — NaN.</summary>
-        public void SetMeasuredSensorHeight(double measuredM)
-        {
-            measuredSensorHeightM = measuredM;
-        }
+        /// неизвестна — NaN. Переходник к SensorHeightEditor (T111f8pgs1).</summary>
+        public void SetMeasuredSensorHeight(double measuredM) => sensorHeight.SetMeasuredSensorHeight(measuredM);
         /// <summary>Подсветка ступени «по сенсору» (S133): горит, когда выбрана она или когда
-        /// внесённой высоты нет и ничего не выбрано; кнопки «± 1 см» состояния не показывают.
-        /// Условие даёт SensorHeightRowTexts (T111f8sl28).</summary>
-        private void ApplyHeightHighlight()
-        {
-            var bySensor = FindBandButton("по сенсору");
-            if (bySensor != null)
-            {
-                TargetButtons.MarkTargetSelected(bySensor, SensorHeightRowTexts.BySensorHighlighted(
-                    selectedHeightBySensor, selectedSensorHeight, sceneData.SensorHeightManualM));
-            }
-        }
-        /// <summary>Строка высоты сенсора переписывается выбором ступеней до сохранения (S133):
-        /// выбранное значение с измеренным «рядом» и пометкой «внесено руками»; «по сенсору» —
-        /// измеренная величина и пометка «измерено». Тексты даёт SensorHeightRowTexts
-        /// (T111f8sl28).</summary>
-        private void RenderSensorHeightRow()
-        {
-            if (sensorHeightValueText == null || sensorHeightMarkText == null)
-            {
-                return;
-            }
-
-            var (value, mark) = SensorHeightRowTexts.RowTexts(selectedSensorHeight, selectedHeightBySensor,
-                measuredSensorHeightM, sceneData.Floor?.SensorHeightM);
-            if (value != null)
-            {
-                sensorHeightValueText.Text = value;
-            }
-
-            if (mark != null)
-            {
-                sensorHeightMarkText.Text = mark;
-            }
-        }
+        /// внесённой высоты нет и ничего не выбрано. Переходник к SensorHeightEditor
+        /// (T111f8pgs1), зовёт BuildSceneParamsBand.</summary>
+        private void ApplyHeightHighlight() => sensorHeight.ApplyHeightHighlight();
         /// <summary>Есть ли у сцены хоть одно измеренное или внесённое значение (S117, T109t1):
         /// пустое состояние хранилища таблицы не имеет; признак даёт SceneParamsKnown
         /// (T111f8sl28).</summary>
@@ -298,55 +259,33 @@ namespace PlayerTrial
         }
         /// <summary>Открытие полосы высоты сенсора (S133): тело бывшей локальной функции
         /// кнопки «Высота сенсора ›»; зовётся действием таблицы по цели SceneParams.Height
-        /// (T111f5d2g).</summary>
-        internal void OpenHeightBand()
-        {
-            sceneParamsHeightBand = true;
-            BuildSceneParamsBand();
-        }
+        /// (T111f5d2g). Переходник к SensorHeightEditor (T111f8pgs1).</summary>
+        internal void OpenHeightBand() => sensorHeight.OpenHeightBand();
         /// <summary>Кнопка «− 1 см» полосы высоты (S133): тело бывшей локальной функции
-        /// Decrease; зовётся действием таблицы по цели SceneParams.HeightDown (T111f5d2ze).</summary>
-        internal void StepSensorHeightDown()
-        {
-            StepSensorHeight(-1);
-        }
+        /// Decrease; зовётся действием таблицы по цели SceneParams.HeightDown (T111f5d2ze).
+        /// Переходник к SensorHeightEditor (T111f8pgs1).</summary>
+        internal void StepSensorHeightDown() => sensorHeight.StepSensorHeightDown();
         /// <summary>Кнопка «+ 1 см» полосы высоты (S133): тело бывшей локальной функции
-        /// Increase; зовётся действием таблицы по цели SceneParams.HeightUp (T111f5d2ze).</summary>
-        internal void StepSensorHeightUp()
-        {
-            StepSensorHeight(1);
-        }
+        /// Increase; зовётся действием таблицы по цели SceneParams.HeightUp (T111f5d2ze).
+        /// Переходник к SensorHeightEditor (T111f8pgs1).</summary>
+        internal void StepSensorHeightUp() => sensorHeight.StepSensorHeightUp();
         /// <summary>Кнопка «по сенсору» полосы высоты (S133): тело бывшей локальной функции
-        /// BySensor; зовётся действием таблицы по цели SceneParams.HeightBySensor (T111f5d2ze).</summary>
-        internal void SelectHeightBySensor()
-        {
-            selectedSensorHeight = null;
-            selectedHeightBySensor = true;
-            RenderSensorHeightRow();
-            ApplyHeightHighlight();
-        }
+        /// BySensor; зовётся действием таблицы по цели SceneParams.HeightBySensor (T111f5d2ze).
+        /// Переходник к SensorHeightEditor (T111f8pgs1).</summary>
+        internal void SelectHeightBySensor() => sensorHeight.SelectHeightBySensor();
         /// <summary>Кнопка «‹ Диагональ» полосы высоты (S133): тело бывшей локальной функции
-        /// BackToDiagonal; зовётся действием таблицы по цели SceneParams.DiagonalMode (T111f5d2ze).</summary>
-        internal void ShowDiagonalBand()
-        {
-            sceneParamsHeightBand = false;
-            BuildSceneParamsBand();
-        }
+        /// BackToDiagonal; зовётся действием таблицы по цели SceneParams.DiagonalMode (T111f5d2ze).
+        /// Переходник к SensorHeightEditor (T111f8pgs1).</summary>
+        internal void ShowDiagonalBand() => sensorHeight.ShowDiagonalBand();
         /// <summary>Выбрана ли ступень (диагональ или высота, S117, S133): прежнее условие
         /// кнопки «Сохранить», теперь его читает узел окна перед действием таблицы:
-        /// без выбора сохранять нечего (T111f5d2g).</summary>
-        internal bool HasSceneParamsChoice => selectedDiagonal != null
-            || selectedSensorHeight != null || selectedHeightBySensor;
+        /// без выбора сохранять нечего (T111f5d2g). Переходник к SensorHeightEditor (T111f8pgs1).</summary>
+        internal bool HasSceneParamsChoice => sensorHeight.HasSceneParamsChoice;
         /// <summary>Строки таблицы параметров (S117): диагональ внесена, остальные величины
         /// измерены игрой; чего нет — прочерк.</summary>
         private List<(string Name, string Value, string Mark)> SceneParamRows()
         {
             return SceneParamRowTexts.Build(sceneData, measuredSensorHeightM, SensorHeightRowName);
-        }
-        /// <summary>Точка в метрах для таблицы параметров: «(0.00; 0.95; 0.00) м».</summary>
-        private static string PointM(DanceLab.Core.Scene.Vec3 point)
-        {
-            return SceneParamRowTexts.PointM(point);
         }
         /// <summary>Ширина блока таблицы параметров (T109t5b; рамка T110y3b): два слота ряда
         /// содержания StripMath.Row(5, W, H, false) и зазор между ними; площадь не разметлена —
