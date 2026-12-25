@@ -577,8 +577,8 @@ namespace PlayerTrial
             FlowDecl.SetTarget(button, target);
             return button;
         }
-        /// <summary>Готовая кнопка ряда входа с командой таблицы (T111f5d2ze): промежуток 12,
-        /// как AddLoginButton, и объявление команды средствами FlowDecl, как MakeCommandButton;
+        /// <summary>Готовая кнопка ряда входа с командой таблицы (T111f5d2ze): промежуток 12
+        /// (S63, T72a) и объявление команды средствами FlowDecl, как MakeCommandButton;
         /// своего обработчика Click и действия жеста у кнопки нет — мышь и жест ведёт таблица.</summary>
         private void AddCommandLoginButton(Button button, string target)
         {
@@ -836,7 +836,9 @@ namespace PlayerTrial
 
             if (remeasureMode)
             {
-                AddLoginButton(GameStyle.MakeSecondaryButton("Отмена", 180), () => ProfileClosed?.Invoke());
+                // команда таблицы (T111f5d2z1): клетка Press Profile.Close шага Remeasure
+                // (PlayerFlow.PreGame.Login.cs), действие то же CloseProfiles
+                AddCommandLoginButton(GameStyle.MakeSecondaryButton("Отмена", 180), Targets.ProfileClose);
             }
         }
         /// <summary>Шаг экрана входа для читателя шага окна (T111f4, specs/player/trial-pregame-states.md,
@@ -874,14 +876,6 @@ namespace PlayerTrial
 
             return !sensorRunning ? "NoSensor" : "Counting";
         }
-        /// <summary>Кнопка в ряд кнопок входа с промежутком 12 (S63, T72a).</summary>
-        private void AddLoginButton(Button button, Action onClick)
-        {
-            button.Margin = new Thickness(0, 0, 12, 0);
-            button.Click += (s, e) => onClick();
-            loginButtons.Children.Add(button);
-        }
-
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
         /// <summary>Сенсор запущен из последнего SetSensor: доступна кнопка «Перезаписать мерки» (S67, T71).</summary>
         private bool sensorRunning;

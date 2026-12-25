@@ -3,9 +3,10 @@
 // объявлен Press с той же целью, что у прежнего события или вызова вида, действия жеста
 // нет (Gesture.GetAction); своего обработчика Click нет — клик подаёт ровно одну команду
 // через PointerInput (иначе действие выполнилось бы дважды). Кнопки, оставшиеся
-// событиями («Отмена» перезаписи, «Один»/«Вдвоём» карточки), команд не объявляют;
-// «Выбрать профиль» ряда входа объявляет Login.PickProfile (T111f5d2ze). Окно
-// не создаётся, поток STA (StaRunner), как в FlowProfilesButtonsTests.
+// событиями («Один»/«Вдвоём» карточки), команд не объявляют; «Выбрать профиль» ряда
+// входа объявляет Login.PickProfile (T111f5d2ze), «Отмена» перезаписи мерок —
+// Profile.Close (T111f5d2z1). Окно не создаётся, поток STA (StaRunner), как в
+// FlowProfilesButtonsTests.
 
 using System;
 using System.Collections.Generic;
@@ -193,6 +194,19 @@ namespace DanceLab.View.Tests
                     (commands[1].Kind, commands[1].TargetId, commands[1].Source));
                 pointer.Dispose();
                 gesture.Dispose();
+            });
+        }
+
+        /// <summary>(и) «Отмена» шага перезаписи мерок объявляет Press Profile.Close —
+        /// тот же путь CloseProfiles, что вёло прежнее событие (T111f5d2z1).</summary>
+        [Fact]
+        public void RemeasureCancel_DeclaresProfileClose()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = new PreGameChrome();
+                chrome.Show(PreGameScreen.Login, "p1"); // вход в режиме перезаписи мерок (S67)
+                AssertCommand(chrome.LoginButtonByText("Отмена")!, Targets.ProfileClose);
             });
         }
 
