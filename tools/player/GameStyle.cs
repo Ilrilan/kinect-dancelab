@@ -83,6 +83,5 @@ namespace DanceLab.Player
 
             return block;
         }
-
     }
 }

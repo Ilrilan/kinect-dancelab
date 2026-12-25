@@ -22,7 +22,6 @@ using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
 using DanceLab.View;
-using DuoSlotButtons = DanceLab.Player.DuoSlotButtons;
 
 namespace DanceLab.Player
 {

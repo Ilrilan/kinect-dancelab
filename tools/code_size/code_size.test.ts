@@ -3,28 +3,29 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { countCodeLines, formatSummary, listSourceFiles, parseLimit, summarize } from './code_size.ts';
+import { bandStart, countCodeLines, formatSummary, listSourceFiles, parseLimit, summarize } from './code_size.ts';
+
+function writeInto(root: string, rel: string, text: string): void {
+  const p = path.join(root, rel);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, text);
+}
 
 function makeTree(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'code-size-'));
-  const write = (rel: string, text: string): void => {
-    const p = path.join(root, rel);
-    fs.mkdirSync(path.dirname(p), { recursive: true });
-    fs.writeFileSync(p, text);
-  };
-  write('tools/a.ts', 'x;\n');
-  write('src/b.cs', 'y;\n');
-  write('tests/c.js', 'z;\n');
-  write('tools/deep/d.cjs', 'p;\n');
-  write('src/sub/e.mjs', 'q;\n');
-  write('tools/bin/skip.ts', 's;\n');
-  write('src/obj/skip.cs', 's;\n');
-  write('tests/node_modules/skip.js', 's;\n');
-  write('tools/.pm/skip.cjs', 's;\n');
-  write('tests/data/skip.mjs', 's;\n');
-  write('src/types.d.ts', 's;\n');
-  write('tools/readme.md', 'md\n');
-  write('tests/tool.py', 'py\n');
+  writeInto(root, 'tools/a.ts', 'x;\n');
+  writeInto(root, 'src/b.cs', 'y;\n');
+  writeInto(root, 'tests/c.js', 'z;\n');
+  writeInto(root, 'tools/deep/d.cjs', 'p;\n');
+  writeInto(root, 'src/sub/e.mjs', 'q;\n');
+  writeInto(root, 'tools/bin/skip.ts', 's;\n');
+  writeInto(root, 'src/obj/skip.cs', 's;\n');
+  writeInto(root, 'tests/node_modules/skip.js', 's;\n');
+  writeInto(root, 'tools/.pm/skip.cjs', 's;\n');
+  writeInto(root, 'tests/data/skip.mjs', 's;\n');
+  writeInto(root, 'src/types.d.ts', 's;\n');
+  writeInto(root, 'tools/readme.md', 'md\n');
+  writeInto(root, 'tests/tool.py', 'py\n');
   return root;
 }
 
@@ -92,16 +93,11 @@ test('обход берёт файлы пяти расширений в трёх
 
 test('сводка, формат первой строки и порядок строк длиннее предела', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'code-size-'));
-  const write = (rel: string, text: string): void => {
-    const p = path.join(root, rel);
-    fs.mkdirSync(path.dirname(p), { recursive: true });
-    fs.writeFileSync(p, text);
-  };
-  write('tools/big.ts', lines(300));
-  write('tools/big2.ts', lines(250));
-  write('tools/mid.ts', lines(180));
-  write('src/small.cs', lines(100));
-  write('src/commented.cs', 'a;\n// c\n/* d */\nb;\n');
+  writeInto(root, 'tools/big.ts', lines(300));
+  writeInto(root, 'tools/big2.ts', lines(250));
+  writeInto(root, 'tools/mid.ts', lines(180));
+  writeInto(root, 'src/small.cs', lines(100));
+  writeInto(root, 'src/commented.cs', 'a;\n// c\n/* d */\nb;\n');
   try {
     const s = summarize(root, 200);
     assert.equal(s.files, 5);
@@ -116,6 +112,21 @@ test('сводка, формат первой строки и порядок с�
     assert.equal(out[1], '   300  tools/big.ts  (total 300)');
     assert.equal(out[2], '   250  tools/big2.ts  (total 250)');
     assert.equal(out.length, 3);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('полоса предупреждения считается от предела: 113 при пределе 150', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'code-size-'));
+  writeInto(root, 'tools/band.ts', lines(120));
+  writeInto(root, 'tools/under.ts', lines(100));
+  try {
+    assert.equal(bandStart(150), 113);
+    const s = summarize(root, 150);
+    assert.equal(s.mid, 1);
+    const out = formatSummary(s).split('\n');
+    assert.equal(out[0], 'files: 2; over 150 code lines: 0; 113-150: 1; total code lines: 220');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

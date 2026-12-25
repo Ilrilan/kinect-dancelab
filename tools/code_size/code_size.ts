@@ -99,6 +99,10 @@ function walk(dir: string, root: string, out: string[]): void {
   }
 }
 
+export function bandStart(limit: number): number {
+  return Math.floor((limit * 3) / 4) + 1;
+}
+
 export function summarize(root: string, limit: number): Summary {
   const s: Summary = { limit, files: 0, over: [], mid: 0, total: 0 };
   for (const rel of listSourceFiles(root)) {
@@ -107,14 +111,14 @@ export function summarize(root: string, limit: number): Summary {
     s.files++;
     s.total += code;
     if (code > limit) s.over.push({ path: rel, code, total: totalLines(text) });
-    else if (code >= 151) s.mid++;
+    else if (code >= bandStart(limit)) s.mid++;
   }
   s.over.sort((a, b) => b.code - a.code);
   return s;
 }
 
 export function formatSummary(s: Summary): string {
-  const lines = [`files: ${s.files}; over ${s.limit} code lines: ${s.over.length}; 151-${s.limit}: ${s.mid}; total code lines: ${s.total}`];
+  const lines = [`files: ${s.files}; over ${s.limit} code lines: ${s.over.length}; ${bandStart(s.limit)}-${s.limit}: ${s.mid}; total code lines: ${s.total}`];
   for (const f of s.over) {
     lines.push(`${String(f.code).padStart(6)}  ${f.path}  (total ${f.total})`);
   }

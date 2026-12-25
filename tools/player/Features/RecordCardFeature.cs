@@ -38,7 +38,6 @@ using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
 using DanceLab.View;
 using DanceLab.Voice;
-using DuoSlotButtons = DanceLab.Player.DuoSlotButtons;
 
 namespace DanceLab.Player
 {

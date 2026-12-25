@@ -1,8 +1,6 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using DanceLab.Core.Profiles;
-using DanceLab.Core.Settings;
 using DanceLab.Player;
 using DanceLab.Core.Flow;
 
