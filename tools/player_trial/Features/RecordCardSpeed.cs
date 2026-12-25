@@ -1,0 +1,121 @@
+// RecordCardSpeed.cs — смена скорости карточки записи (T111f8sl23, правило размеров файлов):
+// метод OnSpeedChanged переехал из RecordCardFeature.cs слово в слово, поведение не меняется.
+// RecordCardFeature.OnSpeedChanged остаётся обёрткой с прежним именем и сигнатурой — её зовёт
+// окно и таблица переходов. Члены окна фича читает через поверхность IRecordCardHost,
+// ход танца и носители — через Func (resolving в момент вызова, как в конструкторе фичи).
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
+using System.Windows.Threading;
+using DanceLab.Capture;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
+using DanceLab.Core.Play;
+using DanceLab.Core.Profiles;
+using DanceLab.Core.Reconstruction;
+using DanceLab.Core.Scene;
+using DanceLab.Core.Settings;
+using DanceLab.View;
+using DanceLab.Voice;
+
+namespace PlayerTrial
+{
+
+    /// <summary>Смена скорости карточки записи (S17): SpeedRatio видео и коэффициент резервных
+    /// часов, действует и во время воспроизведения (вынесено из RecordCardFeature, T111f8sl23).</summary>
+    internal sealed class RecordCardSpeed
+    {
+        private readonly IRecordCardHost host;
+        private readonly IRecordCardView preGame;
+        private readonly IRecordCardGameView game;
+        private readonly Func<IAttemptActions> attemptFactory; // лениво: носитель «стоит или идёт» — владелец AttemptFeature
+        private readonly Func<IMediaActions> mediaFactory;     // лениво: звук скорости — владелец MediaFeature
+
+        private IAttemptActions Attempt => attemptFactory();
+        private IMediaActions Media => mediaFactory();
+
+        /// <summary>Конструктор только запоминает переданное (шаблон выноса фичи).</summary>
+        public RecordCardSpeed(IRecordCardHost host, IRecordCardView preGame, IRecordCardGameView game,
+            Func<IAttemptActions> attempt, Func<IMediaActions> media)
+        {
+            this.host = host;
+            this.preGame = preGame;
+            this.game = game;
+            this.attemptFactory = attempt;
+            this.mediaFactory = media;
+        }
+
+        // --- члены окна, чьи имена зовёт перенесённый код (через host) ---
+        private TextBlock speedValue => host.SpeedValue;
+        private double speedFactor { get => host.SpeedFactor; set => host.SpeedFactor = value; }
+        private int viewCount => host.ViewCount;
+        private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
+        private Slider speedSlider => host.SpeedSlider;
+        private MediaElement media => host.Media;
+        private MediaElement media2 => host.Media2;
+        private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение
+        private bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
+        private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
+        private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
+        private void RecomputeStopPoseIntervals() => Attempt.RecomputeStopPoseIntervals();
+        private void ApplySpeedSound() => Media.ApplySpeedSound();
+
+        /// <summary>Скорость (S17): SpeedRatio видео и коэффициент резервных часов, действует и во время воспроизведения.</summary>
+        internal void OnSpeedChanged()
+        {
+            var v = Math.Round(speedSlider.Value, 1);
+            if (v < 0.2)
+            {
+                v = 0.2;
+            }
+
+            if (v > 2.0)
+            {
+                v = 2.0;
+            }
+
+            speedFactor = v;
+            speedValue.Text = "x" + v.ToString("0.0", CultureInfo.InvariantCulture);
+            game.SetSpeed(v);
+            preGame.SetSpeed(v); // подсветка ряда «Скорость» на карточке записи следует за любой сменой (S92, T93)
+            if (mediaOk)
+            {
+                media.SpeedRatio = v;
+                if (viewCount == 2 && media2Ok)
+                {
+                    media2.SpeedRatio = v; // скорость действует на оба вида сразу (S131, T109zb)
+                }
+            }
+
+            host.FallbackClock.SetRate(v);
+            if (musicEnded)
+            {
+                // часы после конца файла: скорость действует и на них (S4, T98c); на паузе часы стоят
+                host.MusicTailClock.SetRate(carrierHalted ? 0 : v);
+            }
+
+            restartClockGuardUtc = DateTime.MinValue; // T106h2: линия защиты часов считается с новой скоростью
+                               // за всё время от нуля и ложно вернула бы позицию назад при уменьшении
+                               // скорости; скачок переоткрытия живёт в первых долях секунды, поэтому
+                               // окно после смены скорости не нужно
+            RecomputeStopPoseIntervals(); // порог интервалов позы масштабируется скоростью (контракт «Замер по каталогу»)
+            ApplySpeedSound(); // смена скорости: применить или снять подготовленный звук (T106b);
+                               // при смене ступени файл вариантов открывается заново, его позиция
+                               // ставится на время трека с новой ступенью в MediaOpened и тиком
+        }
+    }
+}
