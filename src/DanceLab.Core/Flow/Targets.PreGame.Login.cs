@@ -41,6 +41,18 @@ namespace DanceLab.Core.Flow
         /// перезаписи мерок.</summary>
         public const string LoginRemeasureDone = "Login.RemeasureDone";
 
+        /// <summary>Действие строки события LoginOutcome шага Login.Duo (T111f4, вход
+        /// вдвоём): тела мест пропали из кадра, вход вдвоём выключается.</summary>
+        public const string LoginDuoLost = "Login.DuoLost";
+
+        /// <summary>Действие строки Confirm шага Login.Duo (T111f4, вход вдвоём, поправка
+        /// 25.12.2026 11:20): голосовое «да» без места идёт в правило ответов мест.</summary>
+        public const string DuoVoiceYes = "Duo.VoiceYes";
+
+        /// <summary>Действие строки Cancel шага Login.Duo (T111f4, вход вдвоём, поправка
+        /// 25.12.2026 11:20): голосовое «нет» без места идёт в правило ответов мест.</summary>
+        public const string DuoVoiceNo = "Duo.VoiceNo";
+
         /// <summary>«Перезаписать мерки» экрана профиля (событие RitualRequested).</summary>
         public const string RemeasureMeasures = "Ritual.RemeasureMeasures";
 
@@ -68,6 +80,10 @@ namespace DanceLab.Core.Flow
         /// <summary>Ключ строки таблицы для «Новый профиль» места: Duo.SlotNewProfile:&lt;сторона&gt;.</summary>
         public const string DuoSlotNewProfilePrefix = "Duo.SlotNewProfile:";
 
+        /// <summary>Ключ строки таблицы для вопроса «войти одному?» места: Duo.AskSolo:&lt;сторона&gt;
+        /// (T111f4, вход вдвоём; единственный источник строки — Program, кнопки с такой целью нет).</summary>
+        public const string DuoAskSoloPrefix = "Duo.AskSolo:";
+
         /// <summary>Ключ строки таблицы для числа игроков: Players.Count:&lt;n&gt;.</summary>
         public const string PlayersCountPrefix = "Players.Count:";
 
@@ -93,6 +109,13 @@ namespace DanceLab.Core.Flow
         public static string DuoSlotNewProfile(string side)
         {
             return Checked(DuoSlotNewProfilePrefix, side);
+        }
+
+        /// <summary>Полная цель вопроса «войти одному?» места: Duo.AskSolo:Left или
+        /// Duo.AskSolo:Right (T111f4, вход вдвоём).</summary>
+        public static string DuoAskSolo(string side)
+        {
+            return Checked(DuoAskSoloPrefix, side);
         }
 
         /// <summary>Полная цель числа игроков: Players.Count:n, число инвариантной культурой.</summary>

@@ -26,5 +26,9 @@ namespace DanceLab.View.Tests
         public void RitualResult() => Note("RitualResult"); // T111f4: данные исхода уже записаны
         public void RitualEnter() => Note("RitualEnter"); // T111f4: вход узнанного профиля
         public void RitualRemeasured() => Note("RitualRemeasured"); // T111f4: конец перезаписи мерок
+        public void AskSolo(PlayerSide side) => Note("AskSolo:" + side); // T111f4, вход вдвоём: вопрос «войти одному?»
+        public void VoiceYes() => Note("VoiceYes"); // T111f4, вход вдвоём: голос «да» без места
+        public void VoiceNo() => Note("VoiceNo"); // T111f4, вход вдвоём: голос «нет» без места
+        public void DuoLost() => Note("DuoLost"); // T111f4, вход вдвоём: тела мест пропали
     }
 }

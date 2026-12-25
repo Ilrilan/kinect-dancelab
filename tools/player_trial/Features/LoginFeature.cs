@@ -511,7 +511,9 @@ namespace PlayerTrial
             leaderT = tick.LeaderT;
             if (tick.SwitchedSolo)
             {
-                SwitchLoginMode(toDuo: false); // тел нет дольше GraceSec: вход вдвоём выключается (T107c2)
+                // тел нет дольше GraceSec (T107c2): исход ведёт строка события LoginOutcome
+                // шага Duo с условием RitualBodiesLost (T111f4, вход вдвоём), действие DuoLost
+                flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.BodiesLost);
                 return;
             }
 
@@ -590,9 +592,10 @@ namespace PlayerTrial
         }
 
         /// <summary>Ответ «да»/«нет» места входа вдвоём или без места — голос (T110aa, S18-S23):
-        /// решение принимает DuoLogin (DuoLoginAnswers.Decide), действие исполняют те же методы,
-        /// что и кнопки места; журнал и показ — здесь (T111f8k). None при показанном вопросе
-        /// снимает вопрос (S21).</summary>
+        /// решение принимает DuoLogin (DuoLoginAnswers.Decide), исход исполняет строка таблицы:
+        /// команда Press с источником Program на цель кнопки места (T111f4, вход вдвоём,
+        /// «Механизм» п.8, поправка 25.12.2026 11:20); журнал и показ — здесь (T111f8k).
+        /// None при показанном вопросе снимает вопрос (S21), команды нет.</summary>
         internal void ApplyDuoAnswer(int? place, bool yes)
         {
             journal?.Input(yes ? "nod" : "shake", place == 0 ? "место: слева"
@@ -606,23 +609,22 @@ namespace PlayerTrial
             switch (action.Kind)
             {
                 case DuoLoginActionKind.PlayDuo:
-                    EnterDuo();
+                    flow.Emit(CommandKind.Press, Targets.DuoPlay);
                     break;
                 case DuoLoginActionKind.EnterSolo:
-                    EnterSolo(action.Place!.Value);
+                    flow.Emit(CommandKind.Press, Targets.DuoSolo(action.Place!.Value.ToString()));
                     break;
                 case DuoLoginActionKind.AskSolo:
-                    duoSoloAsked[action.Place!.Value == PlayerSide.Left ? 0 : 1] = true;
-                    UpdateDuoLoginPanel(); // строка места получает текст «войти одному? …» (S21)
+                    flow.Emit(CommandKind.Press, Targets.DuoAskSolo(action.Place!.Value.ToString()));
                     break;
                 case DuoLoginActionKind.AcceptSuggested:
-                    AcceptDuoSlot(action.Place!.Value);
+                    flow.Emit(CommandKind.Press, Targets.DuoSlotAccept(action.Place!.Value.ToString()));
                     break;
                 case DuoLoginActionKind.ChooseProfile:
-                    OpenDuoSlotProfiles(action.Place!.Value);
+                    flow.Emit(CommandKind.Press, Targets.DuoSlotProfile(action.Place!.Value.ToString()));
                     break;
                 case DuoLoginActionKind.NewProfile:
-                    OpenDuoSlotNewProfile(action.Place!.Value);
+                    flow.Emit(CommandKind.Press, Targets.DuoSlotNewProfile(action.Place!.Value.ToString()));
                     break;
                 default:
                     // «нет» при вопросе снимает вопрос (S21): None несёт место в действии
@@ -634,6 +636,30 @@ namespace PlayerTrial
 
                     break;
             }
+        }
+
+        /// <summary>Действие Duo.AskSolo строки Press Duo.AskSolo:&lt;место&gt; (T111f4, вход
+        /// вдвоём): флаг вопроса места и обновление панели — тело прежней ветки AskSolo.</summary>
+        internal void AskSolo(PlayerSide side)
+        {
+            duoSoloAsked[side == PlayerSide.Left ? 0 : 1] = true;
+            UpdateDuoLoginPanel(); // строка места получает текст «войти одному? …» (S21)
+        }
+
+        /// <summary>Действие Login.DuoLost строки события LoginOutcome с условием
+        /// RitualBodiesLost (T111f4, вход вдвоём): тела мест пропали — вход вдвоём
+        /// выключается, тело прежней ветки SwitchedSolo.</summary>
+        internal void DuoLost()
+        {
+            SwitchLoginMode(toDuo: false);
+        }
+
+        /// <summary>Условия DuoSoloTutorialDue, DuoSoloSceneCheckNoScreen и DuoSoloSceneCheckWanted строки Press Duo.Solo:&lt;место&gt; (T111f4, вход
+        /// вдвоём, поправка 25.12.2026 11:20): за местом закреплён профиль; читает данные,
+        /// ничего не меняет.</summary>
+        internal bool DuoSlotProfilePinned(PlayerSide side)
+        {
+            return duoSlotProfiles[side == PlayerSide.Left ? 0 : 1] != null;
         }
 
         /// <summary>Один тик смотрителя головы места (T110aa): сработавший кивок — «да» места,

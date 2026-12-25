@@ -26,5 +26,9 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Перезапись мерок окончена (ветка RemeasureFinished, S67).</summary>
         public const string Remeasured = "RitualRemeasured";
+
+        /// <summary>Тела входа вдвоём пропали из кадра дольше допустимого (T111f4, вход
+        /// вдвоём: ветка SwitchedSolo счёта мест, S-серия trial-duel).</summary>
+        public const string BodiesLost = "RitualBodiesLost";
     }
 }

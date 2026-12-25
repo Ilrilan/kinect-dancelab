@@ -528,19 +528,10 @@ namespace PlayerTrial
             RebuildDuoExtraRow(duoRightExtra, duoRightButtons, PlayerSide.Right);
             duoPlayButton.Visibility = duoPlayVisible ? Visibility.Visible : Visibility.Collapsed;
 
-            // ответ голосом без места (T110aa, S23): «да» и «нет» идут в окно, адресата и
-            // однозначность решает правило ответов (DuoLoginAnswers.Decide)
-            void VoiceYes()
-            {
-                DuoAnswerRequested?.Invoke(true);
-            }
-
-            void VoiceNo()
-            {
-                DuoAnswerRequested?.Invoke(false);
-            }
-
-            HeadAnswer = (VoiceYes, VoiceNo);
+            // пары ответов вида на входе вдвоём нет (T111f4, «Механизм» п.7): кивок и
+            // покачивание головы идут командами Confirm и Cancel в строки голоса шага Duo,
+            // голосовые «да» и «нет» — те же команды; перечень шагов-вопросов ведёт
+            // VoiceQuestionStep (поправка 25.12.2026 11:20)
         }
         /// <summary>Ряд строки места входа вдвоём: строка с переносом по словам и «Войти одному»
         /// в одном ряду (trial-duel, раздел 4, T107c, T107c2); кнопка прячется до конца счёта.</summary>
@@ -949,9 +940,5 @@ namespace PlayerTrial
         private string leaderCaption = string.Empty;
         /// <summary>Режим перезаписи мерок: вход открыт с экрана профиля (S67, T72a).</summary>
         private bool remeasureMode;
-        /// <summary>Ответ голосом без места на входе вдвоём (T110aa, S23): истина — «да»,
-        /// ложь — «нет»; голос не знает, кто сказал, адресата и однозначность решает окно
-        /// (DuoLoginAnswers.Decide).</summary>
-        public event Action<bool>? DuoAnswerRequested;
     }
 }

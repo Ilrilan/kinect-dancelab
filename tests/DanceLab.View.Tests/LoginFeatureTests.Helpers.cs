@@ -34,7 +34,7 @@ namespace DanceLab.View.Tests
         {
             var view = new StubView { LoginDuoMode = loginDuoMode };
             var host = new StubHost { RitualDemo = ritualDemo, LastRitualState = last ?? Waiting() };
-            var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions, new FlowRecorder());
+            var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions, host.Flow);
             return (feature, view, host);
         }
 
@@ -125,6 +125,9 @@ namespace DanceLab.View.Tests
         private sealed class StubHost : ILoginHost
         {
             public List<string> Calls { get; } = new List<string>();
+
+            /// <summary>Раковина событий до игры: подаваемые команды проверяют тесты ответов.</summary>
+            internal readonly FlowRecorder Flow = new FlowRecorder();
 
             public Stage Stage { get; set; } = Stage.Play;
             public RitualState LastRitualState { get; set; } = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);

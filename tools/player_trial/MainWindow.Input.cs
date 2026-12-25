@@ -61,9 +61,12 @@ namespace PlayerTrial
             if (!gestures.Enabled || uiMode != UiMode.Game || (preGameRoot == null && !onPause))
             {
                 // Вход после ритуала (S121, T110b): на экране-вопросе кивок и покачивание считаются
-                // без курсора и целей; целей нет и в остальных случаях — жесты стоят
+                // без курсора и целей; перечень шагов-вопросов входа ведёт VoiceQuestionStep
+                // (T111f4, поправка 25.12.2026 11:20: пара ответов вида на входе снята);
+                // целей нет и в остальных случаях — жесты стоят
                 if (gestures.Enabled && uiMode == UiMode.Game && stage == Stage.PreGame
-                    && preGame.CurrentScreen == PreGameScreen.Login && preGame.HasHeadAnswer)
+                    && preGame.CurrentScreen == PreGameScreen.Login
+                    && VoiceQuestionStep(PreGameScreen.Login, stepReaders.Read(PreGameScreen.Login)))
                 {
                     var loginPose = gestureDemoPose ?? NearestPoseForGestures();
                     gestures.Step(1.0 / 30.0, loginPose,
@@ -685,7 +688,7 @@ namespace PlayerTrial
                     ? preGame.CurrentScreen == PreGameScreen.Records || preGame.CurrentScreen == PreGameScreen.Styles
                         || preGame.CurrentScreen == PreGameScreen.Record
                         || PreGameChrome.IsProfileScreen(preGame.CurrentScreen)
-                        || preGame.HasHeadAnswer // экран входа: пару ответов пока ставит вид, до задач входа (T111f4b3)
+                        || VoiceQuestionStep(PreGameScreen.Login, stepReaders.Read(PreGameScreen.Login)) // экран входа: шаги-вопросы голоса (T111f4, поправка 25.12.2026 11:20)
                         || VoiceQuestionStep(preGame.CurrentScreen, stepReaders.Read(preGame.CurrentScreen)) // шаги-вопросы сцены и настроек: перечень VoiceQuestionStep (T111f4b3)
                     : paused && countdownRemaining <= 0); // пауза и итоговая карточка (S151, T110y4)
             voice.SetAllowed(allowed);

@@ -32,5 +32,20 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Счёт не окончен по времени без совпадения: исход RitualTimedOut и совпадение None.</summary>
         public const string RitualTimedOutNone = "RitualTimedOutNone";
+
+        // Условия вариантов строки Duo.Solo (T111f4, вход вдвоём, поправка 25.12.2026 12:10):
+        // каждое истинно, когда за местом из аргумента цели закреплён профиль и выполнено
+        // условие варианта входа; спрашивает фичу входа (MainWindow.Flow.Login.cs).
+        /// <summary>Закреплён профиль и обучение назрело: вариант «Вход» ведёт на Tutorial.Point.</summary>
+        public const string DuoSoloTutorialDue = "DuoSoloTutorialDue";
+
+        /// <summary>Закреплён профиль и экран не настроен: вариант «Вход» ведёт на SceneCheck.NoScreen.</summary>
+        public const string DuoSoloSceneCheckNoScreen = "DuoSoloSceneCheckNoScreen";
+
+        /// <summary>Закреплён профиль и проверка запрошена: вариант «Вход» ведёт на SceneCheck.Point1.</summary>
+        public const string DuoSoloSceneCheckWanted = "DuoSoloSceneCheckWanted";
+
+        /// <summary>Тела входа вдвоём пропали из кадра (RitualOutcomes.BodiesLost в TargetId).</summary>
+        public const string RitualBodiesLost = "RitualBodiesLost";
     }
 }

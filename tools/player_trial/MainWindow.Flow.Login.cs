@@ -6,8 +6,10 @@
 // (RegisterLoginFlowActions). T111f5d2e: подписки DuoPlayRequested, DuoSoloRequested,
 // DuoSlotAccepted, DuoSlotProfile, DuoSlotNewProfile и DuoJoinRequested сняты: единственные
 // подъёмы были на кнопках, те подают команды таблицы; LoginAccepted,
-// DuoAnswerRequested, DuoConfirmRequested и DuoDeclineRequested остались (кивки,
-// покачивания, голос). T111f5d2z1: подписка PlayersCountSelected снята, единственные
+// DuoConfirmRequested и DuoDeclineRequested остались (кивки,
+// покачивания, голос). T111f4 (вход вдвоём): подписка DuoAnswerRequested снята —
+// голос «да»/«нет» без места идёт командами Confirm и Cancel в строки шага Duo.
+// T111f5d2z1: подписка PlayersCountSelected снята, единственные
 // подъёмы были на кнопках «Один»/«Вдвоём» карточки записи, те объявляют команды
 // Players.Count:1/2 (действие то же в реестре ниже). T111f5d2z: подписка
 // RitualRequested снята: подъёмов нет, «Перезаписать мерки» редактора подаёт команду
@@ -59,6 +61,22 @@ namespace PlayerTrial
         /// <summary>Действие Login.RemeasureDone строки события LoginOutcome шага Remeasure
         /// (T111f4): конец перезаписи мерок.</summary>
         void RitualRemeasured();
+
+        /// <summary>Действие Duo.AskSolo строки Press Duo.AskSolo:&lt;место&gt; (T111f4, вход
+        /// вдвоём): флаг вопроса места и обновление панели.</summary>
+        void AskSolo(PlayerSide side);
+
+        /// <summary>Действие Duo.VoiceYes строки Confirm шага Duo (T111f4, вход вдвоём,
+        /// поправка 25.12.2026 11:20): голосовое «да» без места — в правило ответов мест фичи.</summary>
+        void VoiceYes();
+
+        /// <summary>Действие Duo.VoiceNo строки Cancel шага Duo (T111f4, вход вдвоём):
+        /// голосовое «нет» без места — в правило ответов мест фичи.</summary>
+        void VoiceNo();
+
+        /// <summary>Действие Login.DuoLost строки события LoginOutcome с условием
+        /// RitualBodiesLost (T111f4, вход вдвоём): тела мест пропали, вход вдвоём выключается.</summary>
+        void DuoLost();
     }
 
     internal sealed partial class MainWindow : ILoginFlowNode
@@ -80,6 +98,19 @@ namespace PlayerTrial
             guards.Register(PreGameGuards.RitualTimedOutKnown, step => step.Command.TargetId == RitualOutcomes.TimedOut && login.MatchKind() == "Known");
             guards.Register(PreGameGuards.RitualTimedOutSuggest, step => step.Command.TargetId == RitualOutcomes.TimedOut && login.MatchKind() == "Suggest");
             guards.Register(PreGameGuards.RitualTimedOutNone, step => step.Command.TargetId == RitualOutcomes.TimedOut && login.MatchKind() == "None");
+            // Условия входа вдвоём (T111f4, поправка 25.12.2026 12:10): каждое условие Duo
+            // читает закрепление профиля за местом из аргумента цели и условие своего варианта
+            // входа, RitualBodiesLost — исход события. Источники вариантов те же, что у общих
+            // условий «Вход»: Profiles.TutorialDue() (MainWindow.Flow.Profiles.cs) и требования
+            // сцены окна (реализации IMiscFlowNode в MainWindow.Flow.Misc.cs). Условия читают
+            // данные и ничего не меняют.
+            guards.Register(PreGameGuards.DuoSoloTutorialDue, step =>
+                login.DuoSlotProfilePinned(SideOf(Targets.AfterColon(step))) && Profiles.TutorialDue());
+            guards.Register(PreGameGuards.DuoSoloSceneCheckNoScreen, step =>
+                login.DuoSlotProfilePinned(SideOf(Targets.AfterColon(step))) && session != null && scene.Screen == null);
+            guards.Register(PreGameGuards.DuoSoloSceneCheckWanted, step =>
+                login.DuoSlotProfilePinned(SideOf(Targets.AfterColon(step))) && session != null && scene.Screen != null);
+            guards.Register(PreGameGuards.RitualBodiesLost, step => step.Command.TargetId == RitualOutcomes.BodiesLost);
         }
 
         private void SubscribeLoginDuoFlow()
@@ -87,8 +118,9 @@ namespace PlayerTrial
             // подписки DuoPlayRequested, DuoSoloRequested, DuoSlotAccepted, DuoSlotProfile,
             // DuoSlotNewProfile и DuoJoinRequested сняты (T111f5d2e): единственные подъёмы были
             // на кнопках, те объявляют команды Duo.Play, Duo.Solo:, Duo.SlotAccept:,
-            // Duo.SlotProfile:, Duo.SlotNewProfile: и Duo.Join; действия те же (реестр ниже)
-            preGame.DuoAnswerRequested += yes => ApplyDuoAnswer(null, yes); // голос «да»/«нет» на входе вдвоём: ответ без места (T110aa, S23)
+            // Duo.SlotProfile:, Duo.SlotNewProfile: и Duo.Join; действия те же (реестр ниже).
+            // Подписка DuoAnswerRequested снята (T111f4, вход вдвоём): голос «да»/«нет»
+            // без места идёт командами Confirm и Cancel в строки шага Duo (реестр ниже)
             preGame.DuoConfirmRequested += EnterDuoMode; // «Да, вдвоём» вопроса входа (trial-duel-change, T110z1): кивок зовёт событие
             preGame.DuoDeclineRequested += DeclineDuoConfirm; // «Нет, один» вопроса входа: отказ запоминается, вопрос скрыт (T110z1, S13); покачивание зовёт событие
         }
@@ -165,6 +197,10 @@ namespace PlayerTrial
             actions.Register(Targets.LoginRitualResult, step => node.RitualResult()); // событие исхода счёта: данные уже записаны (T111f4)
             actions.Register(Targets.LoginEnter, step => node.RitualEnter()); // событие исхода счёта: приветствие, вход (T111f4)
             actions.Register(Targets.LoginRemeasureDone, step => node.RitualRemeasured()); // событие исхода счёта шага Remeasure: конец перезаписи (T111f4)
+            actions.Register(Targets.DuoAskSoloPrefix, step => node.AskSolo(SideOf(Targets.AfterColon(step)))); // вопрос «войти одному?»: команду подаёт только фича (T111f4, вход вдвоём)
+            actions.Register(Targets.DuoVoiceYes, step => node.VoiceYes()); // голос «да» без места шага Duo: путь решает правило ответов (T111f4)
+            actions.Register(Targets.DuoVoiceNo, step => node.VoiceNo()); // голос «нет» без места шага Duo (T111f4)
+            actions.Register(Targets.LoginDuoLost, step => node.DuoLost()); // тела мест пропали из кадра: вход вдвоём выключается (T111f4)
         }
 
         // Явные реализации узла семейства Login (T111f5d2a3): переход к методам окна.
@@ -185,5 +221,9 @@ namespace PlayerTrial
         void ILoginFlowNode.RitualResult() => login.RitualResult(); // данные исхода уже записаны (T111f4)
         void ILoginFlowNode.RitualEnter() => login.RitualEnter(); // вход узнанного профиля (T111f4)
         void ILoginFlowNode.RitualRemeasured() => login.RitualRemeasured(); // конец перезаписи мерок (T111f4)
+        void ILoginFlowNode.AskSolo(PlayerSide side) => login.AskSolo(side); // флаг вопроса места и панель (T111f4, вход вдвоём)
+        void ILoginFlowNode.VoiceYes() => ApplyDuoAnswer(null, true); // голос «да» без места: правило ответов мест (T111f4)
+        void ILoginFlowNode.VoiceNo() => ApplyDuoAnswer(null, false); // голос «нет» без места (T111f4)
+        void ILoginFlowNode.DuoLost() => login.DuoLost(); // тела мест пропали: вход вдвоём выключается (T111f4)
     }
 }

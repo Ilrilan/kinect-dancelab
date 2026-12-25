@@ -69,7 +69,7 @@ namespace DanceLab.Core.Flow
             };
 
             // Строки шагов входа без вдвоём (T111f4, таблица «Вход (экран Login)»; шаг Duo
-            // переводит задача входа вдвоём). Список и редактор ведут целью без шага: шаг
+            // ведёт строкой ниже, T111f4 вход вдвоём). Список и редактор ведут целью без шага: шаг
             // определяет окно по данным читателя (поправка 08:20, FromLogin). Счёт идёт:
             // перезапуск ведёт на шаг, где счёт снова идёт (на вопросе — вопрос остаётся).
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Counting"),
@@ -141,6 +141,44 @@ namespace DanceLab.Core.Flow
                 PressCell(Targets.LoginPickProfile, PreGameSteps.State(PreGameScreen.Profiles, "Remeasure"), Targets.LoginPickProfile),
                 PressCell(Targets.ProfileClose, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.ProfileClose));
 
+            // Вход вдвоём (T111f4, таблица «Вход (экран Login)», поправка 25.12.2026 11:20):
+            // кнопки мест ведут строкой шага (клетки строки экрана с теми же ключами заменяются);
+            // кивок, покачивание тела места и голос без места фича подаёт командами тех же
+            // целей кнопок через правило ответов мест («Механизм», пункт 8). Кивок и покачивание
+            // головы без места на этом шаге идут Confirm и Cancel в строки голоса.
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Duo"),
+                // «Это я» места (AcceptDuoSlot): предложенный профиль закрепляется за местом
+                PressCell(Targets.DuoSlotAcceptPrefix, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.DuoSlotAcceptPrefix),
+                // «Выбрать профиль» места (OpenDuoSlotProfiles): цель без шага — шаг окна
+                // решает читатель по данным (duoSlotChoosing), возврат на вход вдвоём
+                PressCell(Targets.DuoSlotProfilePrefix, S(PreGameScreen.Profiles), Targets.DuoSlotProfilePrefix),
+                // «Новый профиль» места (OpenDuoSlotNewProfile): карточка создания со входа вдвоём
+                PressCell(Targets.DuoSlotNewProfilePrefix, PreGameSteps.State(PreGameScreen.ProfileEdit, "DuoNew"), Targets.DuoSlotNewProfilePrefix),
+                // «Войти одному» места (EnterSolo): с закреплённым профилем — путь после входа
+                // решают условия вариантов (поправка 12:10: у варианта своё условие), без
+                // профиля и во всех прочих случаях — главное меню (S140)
+                StepCell(CommandKind.Press, Targets.DuoSoloPrefix, new (string? Guard, FlowState To, string Action)[]
+                {
+                    (PreGameGuards.DuoSoloTutorialDue, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.DuoSoloPrefix),
+                    (PreGameGuards.DuoSoloSceneCheckNoScreen, PreGameSteps.State(PreGameScreen.SceneCheck, "NoScreen"), Targets.DuoSoloPrefix),
+                    (PreGameGuards.DuoSoloSceneCheckWanted, PreGameSteps.State(PreGameScreen.SceneCheck, "Point1"), Targets.DuoSoloPrefix),
+                    (null, S(PreGameScreen.Menu), Targets.DuoSoloPrefix),
+                }),
+                // «Играть вдвоём» (EnterDuo): оба места закрепили профили — вход вдвоём, четыре варианта «Вход»
+                StepCell(CommandKind.Press, Targets.DuoPlay, AfterLogin(Targets.DuoPlay)),
+                // Вопрос места «войти одному?» (AskSolo): команду подаёт только фича; у клетки
+                // строки способа ограничить источник нет — строка без ограничения (кнопки
+                // с такой целью нет, T111f4)
+                PressCell(Targets.DuoAskSoloPrefix, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.DuoAskSoloPrefix),
+                // Голос «да» и «нет» без места (ApplyDuoAnswer с местом null): путь решает
+                // правило ответов мест (DuoLoginAnswers.Decide)
+                StepCell(CommandKind.Confirm, null, (null, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.DuoVoiceYes)),
+                StepCell(CommandKind.Cancel, null, (null, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.DuoVoiceNo)),
+                // Тела мест пропали из кадра дольше допустимого (SwitchedSolo): вход вдвоём
+                // выключается, счёт начинается заново
+                StepCell(CommandKind.LoginOutcome, null,
+                    (PreGameGuards.RitualBodiesLost, PreGameSteps.State(PreGameScreen.Login, "Counting"), Targets.LoginDuoLost)));
+
             return rows;
         }
 
@@ -148,7 +186,9 @@ namespace DanceLab.Core.Flow
         /// четыре варианта после входа игрока в порядке таблицы — обучение назначено (первый
         /// шаг Point), сцена без экрана (предложение настройки), сцена с экраном (проверка
         /// точками), без условия главное меню. Условия читают данные до действия: путь после
-        /// входа решают прежние методы (ApplyProfiles, OpenSceneCheckAfterLogin).</summary>
+        /// входа решают прежние методы (ApplyProfiles, OpenSceneCheckAfterLogin). Строка
+        /// Duo.Solo вариантов не переиспользует: у её варианта своё условие с закреплённым
+        /// профилем места (PreGameGuards.Login.cs, поправка 12:10).</summary>
         private static (string? Guard, FlowState To, string Action)[] AfterLogin(string action)
         {
             return new (string? Guard, FlowState To, string Action)[]

@@ -29,7 +29,7 @@ namespace DanceLab.Core.Tests
 
         internal static readonly GroupVariants[] Variants =
         {
-            new("Login", 219, 13),
+            new("Login", 227, 15),
             new("Menu", 8, 1),
             new("Styles", 4, 0),
             new("Records", 7, 0),

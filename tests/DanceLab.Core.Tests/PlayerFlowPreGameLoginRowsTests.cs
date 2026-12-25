@@ -24,6 +24,8 @@ namespace DanceLab.Core.Tests
             (PreGameScreen.Login, null, "Duo.SlotAccept:", "Duo.SlotAccept:", FlowState.PreGame(PreGameScreen.Login)),
             (PreGameScreen.Login, null, "Duo.SlotProfile:", "Duo.SlotProfile:", FlowState.PreGame(PreGameScreen.Profiles)),
             (PreGameScreen.Login, null, "Duo.SlotNewProfile:", "Duo.SlotNewProfile:", FlowState.PreGame(PreGameScreen.ProfileEdit)),
+            // T111f4 (вход вдвоём): вопрос места стоит на строке шага Duo, команду подаёт фича
+            (PreGameScreen.Login, "Duo", "Duo.AskSolo:", "Duo.AskSolo:", PreGameSteps.State(PreGameScreen.Login, "Duo")),
             (PreGameScreen.Login, null, "Duo.Join", "Duo.Join", FlowState.PreGame(PreGameScreen.Login)),
             (PreGameScreen.Login, null, "Duo.Confirm", "Duo.Confirm", FlowState.PreGame(PreGameScreen.Login)),
             (PreGameScreen.Login, null, "Duo.Decline", "Duo.Decline", FlowState.PreGame(PreGameScreen.Login)),
@@ -36,9 +38,10 @@ namespace DanceLab.Core.Tests
             (PreGameScreen.Record, null, "Players.Count:", "Players.Count:", FlowState.PreGame(PreGameScreen.Record)),
         };
 
-        /// <summary>Ожидаемые имена целей семейства: 12 целей, Players.Count один на двух
+        /// <summary>Ожидаемые имена целей семейства: 14 целей, Players.Count один на двух
         /// экранах; Ritual.RemeasureMeasures уехал в семейство профилей; Profile.Close стоит
-        /// на шаге Remeasure входа (T111f4, шаг второй).</summary>
+        /// на шаге Remeasure входа; Duo.AskSolo: подаёт фича вопросом места (T111f4, вход
+        /// вдвоём).</summary>
         private static readonly string[] ExpectedTargetNames =
         {
             "Login.ThisIsMe",
@@ -53,6 +56,7 @@ namespace DanceLab.Core.Tests
             "Duo.SlotAccept:",
             "Duo.SlotProfile:",
             "Duo.SlotNewProfile:",
+            "Duo.AskSolo:",
             "Players.Count:",
         };
 
@@ -92,7 +96,7 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(2) Число ключей Press семейства (счёт по именам) равно числу целей:
-        /// 12 целей, Players.Count показан на двух экранах под одним именем.</summary>
+        /// 14 целей, Players.Count показан на двух экранах под одним именем.</summary>
         [Fact]
         public void LoginFamily_PressKeyNames_MatchTargetList()
         {

@@ -9,13 +9,14 @@ using Xunit;
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка ответа голосом без места на входе вдвоём (trial-login-no-mouse-change,
-    /// T110aa, S23; «Безоконные тесты»): экран PreGameChrome строится в корне Grid 1320 на 780
-    /// в потоке STA без создания окна, как в LoginDuoConfirmTests. Факты из спеки:
-    /// - на входе вдвоём HeadAnswer.Yes и HeadAnswer.No заданы; их вызов поднимает
-    ///   DuoAnswerRequested с истиной и ложью;
-    /// - на одиночном входе DuoAnswerRequested не поднимается (действия «да» — прежние
-    ///   события одиночного входа).
+    /// Безоконная проверка ответов на входе вдвоём (trial-login-no-mouse-change,
+    /// T110aa, S23; T111f4 вход вдвоём; «Безоконные тесты»): экран PreGameChrome строится
+    /// в корне Grid 1320 на 780 в потоке STA без создания окна, как в LoginDuoConfirmTests.
+    /// Факты из кода (T111f4, «Механизм» п. 7):
+    /// - на входе вдвоём пара ответов головы HeadAnswer.Yes и HeadAnswer.No не задана:
+    ///   ответ места и голос без места идут строкой шага Duo через слой окна
+    ///   (команды Confirm, Cancel и Press целей мест, MainWindow.VoiceAnswers.cs);
+    /// - на одиночном узнанном входе HeadAnswer.Yes по-прежнему выполняет LoginAccepted.
     /// </summary>
     public class LoginDuoAnswerTests
     {
@@ -52,50 +53,34 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>На входе вдвоём ответ «да» и «нет» задан; вызов поднимает DuoAnswerRequested
-        /// с истиной и ложью (S23).</summary>
+        /// <summary>На входе вдвоём пара ответов головы не задана (T111f4, «Механизм» п. 7):
+        /// UpdateLoginDuo пару не ставит, ответ места и голос без места ведут строки шага Duo
+        /// (команды Confirm, Cancel и Press целей мест), которые подаёт слой окна.</summary>
         [Fact]
-        public void DuoLogin_HeadAnswerYesNo_RaiseDuoAnswerRequested()
+        public void DuoLogin_HeadAnswerPair_NotSet()
         {
             bool hasYes = false, hasNo = false;
-            bool? yesRaised = null, noRaised = null;
             BuildLogin(chrome =>
             {
-                chrome.DuoAnswerRequested += yes =>
-                {
-                    if (yes)
-                    {
-                        yesRaised = true;
-                    }
-                    else
-                    {
-                        noRaised = false;
-                    }
-                };
-                chrome.SetLoginDuo(true); // вход вдвоём: HeadAnswer задаёт UpdateLoginDuo (T110aa)
-                chrome.HeadAnswer.Yes?.Invoke();
-                chrome.HeadAnswer.No?.Invoke();
+                chrome.SetLoginDuo(true); // вход вдвоём: UpdateLoginDuo пару не задаёт (T111f4)
             }, chrome =>
             {
                 hasYes = chrome.HeadAnswer.Yes != null;
                 hasNo = chrome.HeadAnswer.No != null;
             });
 
-            Assert.True(hasYes && hasNo, "ответ голосом «да» и «нет» не задан на входе вдвоём");
-            Assert.True(yesRaised == true, "«да» не подняло DuoAnswerRequested с истиной");
-            Assert.True(noRaised == false, "«нет» не подняло DuoAnswerRequested с ложью");
+            Assert.False(hasYes, "пара ответов головы задана на входе вдвоём: ответ идёт строкой шага Duo");
+            Assert.False(hasNo, "пара ответов головы задана на входе вдвоём: ответ идёт строкой шага Duo");
         }
 
-        /// <summary>На одиночном входе DuoAnswerRequested не поднимается: «да» узнанного входа —
-        /// прежнее LoginAccepted (S121, T110b).</summary>
+        /// <summary>На одиночном узнанном входе «да» остаётся прежним входом: HeadAnswer.Yes
+        /// выполняет LoginAccepted (S121, T110b).</summary>
         [Fact]
-        public void SoloLogin_HeadAnswer_DoesNotRaiseDuoAnswerRequested()
+        public void SoloLogin_HeadAnswerYes_PerformsLoginAccepted()
         {
-            bool? duoRaised = null;
             bool hasYes = false, accepted = false;
             BuildLogin(chrome =>
             {
-                chrome.DuoAnswerRequested += _ => duoRaised = true;
                 chrome.LoginAccepted += () => accepted = true;
                 // узнанный вход (S121): HeadAnswer.Yes — «Это я»
                 var profile = UserProfile.Create("Аня", "#7FD3FF", DateTime.UtcNow);
@@ -111,7 +96,6 @@ namespace DanceLab.View.Tests
 
             Assert.True(hasYes, "ответ головой не задан на узнанном одиночном входе");
             Assert.True(accepted, "«да» одиночного входа не выполнило LoginAccepted");
-            Assert.True(duoRaised == null, "DuoAnswerRequested поднялся на одиночном входе");
         }
     }
 }
