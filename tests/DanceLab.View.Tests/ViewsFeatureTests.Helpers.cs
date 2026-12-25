@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Windows.Controls;
+using System.Windows.Media;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    public partial class ViewsFeatureTests
+    {
+        private readonly string root;
+
+        public ViewsFeatureTests()
+        {
+            root = Path.Combine(Path.GetTempPath(), "views-feature-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            catch (Exception)
+            {
+                // занятый файл не роняет тесты: временный каталог останется до конца сессии
+            }
+        }
+        /// <summary>Фича с заглушками: каталог записи пуст — все девять положений доступны.</summary>
+        internal static (ViewsFeature Feature, FakeHost Host, FakeGame Game, FakePreGame PreGame, FakeCard Card, FakeAttempt Attempt, FakeMedia Media) Make()
+        {
+            var host = new FakeHost();
+            var game = new FakeGame();
+            var preGame = new FakePreGame();
+            var card = new FakeCard();
+            var attempt = new FakeAttempt();
+            var media = new FakeMedia();
+            return (new ViewsFeature(host, game, preGame, () => card, () => attempt, () => media), host, game, preGame, card, attempt, media);
+        }
+    }
+
+    /// <summary>Записывающая заглушка игрового вида (GameChrome).</summary>
+    internal sealed class FakeGame : IViewsView
+    {
+        public List<string> Calls { get; } = new List<string>();
+
+        public void SetCamera(string camera, bool gameForm)
+        {
+            Calls.Add("SetCamera " + camera + " " + gameForm);
+        }
+
+        public void SetZoom(double zoom)
+        {
+            Calls.Add("SetZoom " + zoom.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    /// <summary>Записывающая заглушка вида до игры (PreGameChrome).</summary>
+    internal sealed class FakePreGame : IViewsPreGameView
+    {
+        public List<string> Calls { get; } = new List<string>();
+
+        public void SetCameraPositions(IReadOnlyList<int> positions)
+        {
+            Calls.Add("SetCameraPositions " + positions.Count);
+        }
+
+        public void SetViewCamera(string camera, int availableCount, bool gameForm)
+        {
+            Calls.Add("SetViewCamera " + camera + " " + availableCount + " " + gameForm);
+        }
+
+        public void SetViewsState(int viewCount, string secondCamera)
+        {
+            Calls.Add("SetViewsState " + viewCount + " " + secondCamera);
+        }
+    }
+
+    /// <summary>Записывающая заглушка окна: состояние из IViewsHost пишется в поля,
+    /// методы вне области — в журнал вызовов.</summary>
+    internal sealed class FakeHost : IViewsHost
+    {
+        public List<string> Calls { get; } = new List<string>();
+
+        public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
+        // Поверхности чужих фич — заглушки FakeCard, FakeAttempt, FakeMedia ниже.
+
+        public Grid Views { get; } = null!;
+        public Grid DuoViews { get; } = null!;
+        public Grid GhostPanel { get; } = null!;
+        public Grid DuoCenter { get; } = null!;
+        public Grid SecondViewPanel { get; } = null!;
+        public TextBlock SecondViewLabel { get; } = null!;
+        public TextBlock ZoomValue { get; } = null!;
+        public Slider ZoomSlider { get; } = null!;
+        public Canvas AngleRing { get; } = null!;
+        public List<Button> RingButtons { get; } = new List<Button>();
+        public MediaElement Media { get; } = null!;
+        public MediaElement Media2 { get; } = null!;
+        public GhostCanvas Ghost { get; } = null!;
+        public GhostCanvas SecondGhost { get; } = null!;
+        public bool VideoOk { get; set; }
+        public bool MediaOk { get; set; }
+        public bool Paused { get; set; }
+        public bool MusicEnded { get; set; }
+        public bool SwitchingCamera { get; set; }
+        public bool PendingResume { get; set; }
+        public TimeSpan? PendingRestore { get; set; }
+        public DateTime RestartClockGuardUtc { get; set; }
+        public string? ViewCamera { get; set; } = "c09";
+        public string? CurrentVideoFile { get; set; }
+        public string? CurrentVideoFile2 { get; set; }
+        public bool Media2Ok { get; set; }
+        public int SecondViewCorrections { get; set; }
+        public string CardSeq { get; } = "mXX1";
+        public string AppearancePath { get; set; } = string.Empty;
+        public List<RecordEntry> Catalog { get; } = new List<RecordEntry>();
+        public UiMode UiMode { get; set; } = UiMode.Debug;
+        public Brush Text { get; } = null!;
+        public Brush RingIdle { get; } = null!;
+        public Brush RingActive { get; } = null!;
+        public Brush RingActiveText { get; } = null!;
+    }
+
+    /// <summary>Записывающая заглушка фичи карточки записи (правило 9, T111f5b3-2): ракурсы
+    /// зовут строку состояния карточки на прежнем месте (сохранение оформления).</summary>
+    internal sealed class FakeCard : IRecordCardActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public void SetStatus(string text) => Calls.Add("SetStatus " + text);
+        public void BackToLibrary() { }
+        public RecordEntry? TitleEntry(string seq) => null;
+    }
+
+    /// <summary>Записывающая заглушка фичи хода танца (правило 9, T111f5b3-2): ракурсы зовут
+    /// закрытие экранов ракурсов на прежнем месте.</summary>
+    internal sealed class FakeAttempt : IAttemptActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public bool CarrierHalted => false;
+        public void Hold() { }
+        public void ResetForNewRecord() { }
+        public void LeaveToPreGame() { }
+        public void BeginPreview() { }
+        public void PreviewEnded() { }
+        public void ResumeOrHold(bool resume) { }
+        public bool HoldAtZero(bool previewScreenOpen) => false;
+        public bool ApplyStepToCarrier() => false;
+        public void UpdatePlayButton() { }
+        public void StartAttempt() { }
+        public void HideFinalOverlay() { }
+        public void RecomputeStopPoseIntervals() { }
+        public IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals => Array.Empty<(double FromSec, double ToSec)>(); // T111f8c
+        public void SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) { }
+        public void RestartFromZero() { }
+        public void ClosePauseCameraScreens() => Calls.Add("ClosePauseCameraScreens");
+        public void ResetBodyCalibration() { }
+    }
+
+    /// <summary>Записывающая заглушка фичи носителей (правило 9, T111f5b3-2): ракурсы зовут
+    /// раскладку и поиск видео на прежнем месте.</summary>
+    internal sealed class FakeMedia : IMediaActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public string Pos() => "0.000";
+        public void EndPreview(bool done, double sec) { }
+        public void ApplyVideoLayout() => Calls.Add("ApplyVideoLayout");
+        public System.Threading.Tasks.Task EnsureMusicOpenedAsync(int generation, string musicPath) => System.Threading.Tasks.Task.CompletedTask;
+        public void ApplySpeedSound() { }
+        public void RemoveSpeedSound() { }
+        public string? FindVideo(string? fileName) => null;
+        public string? FindMusic(string seq) => null;
+        public string? MusicFromCatalog(string seq) => null;
+    }
+}
