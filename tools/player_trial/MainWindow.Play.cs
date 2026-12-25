@@ -203,7 +203,7 @@ namespace PlayerTrial
 
         /// <summary>Тик отсчёта (T111f3b4): таймер отсчёта подаёт событие CountdownTick
         /// в автомат; тело ведёт действие CountdownTick строки таблицы.</summary>
-        private void CountdownTick() => attemptFlow.Emit(CommandKind.CountdownTick, null);
+        internal void CountdownTick() => attemptFlow.Emit(CommandKind.CountdownTick, null); // internal: WindowChromeSetup (T111f8mw3)
 
         internal void ShowFinalOverlay() => attemptFeature.ShowFinalOverlay();
 

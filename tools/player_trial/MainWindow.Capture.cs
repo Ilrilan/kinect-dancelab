@@ -41,7 +41,7 @@ namespace PlayerTrial
     {
 
         /// <summary>Переключение режима мгновенное (S16): тело в SensorSessionController (T111f8cv1).</summary>
-        private void OnModeChanged() => sensorSession.OnModeChanged(this);
+        internal void OnModeChanged() => sensorSession.OnModeChanged(this); // internal: WindowChromeSetup (T111f8mw3)
 
 
         private static int NearestUserId(SkeletonFrame frame, string trackerId) => CapturePeople.NearestUserId(frame, trackerId); // логика вынесена в CapturePeople (T111f8sl5)
@@ -142,17 +142,17 @@ namespace PlayerTrial
 
 
         /// <summary>Значения параметра --tracker: kinect, nuitrack-native, nuitrack-ai (nuitrack то же, что nuitrack-ai).</summary>
-        private static int IndexOfTracker(string name) => TrackerKeys.IndexOf(name); // логика вынесена в TrackerKeys (T111f8sl5)
+        internal static int IndexOfTracker(string name) => TrackerKeys.IndexOf(name); // логика вынесена в TrackerKeys (T111f8sl5); internal: WindowChromeSetup (T111f8mw3)
 
 
-        private async Task OnTrackerChanged() => await sensorSession.OnTrackerChanged(this);
+        internal async Task OnTrackerChanged() => await sensorSession.OnTrackerChanged(this); // internal: WindowChromeSetup (T111f8mw3)
 
 
-        private async Task OnSensorButton() => await sensorSession.OnSensorButton(this);
+        internal async Task OnSensorButton() => await sensorSession.OnSensorButton(this); // internal: WindowChromeSetup (T111f8mw3)
 
 
         /// <summary>Запись сессии по кнопке: тело в SessionRecorder (T111f8cv1).</summary>
-        private void ToggleRecord() => sessionRecord.ToggleRecord(this);
+        internal void ToggleRecord() => sessionRecord.ToggleRecord(this); // internal: WindowChromeSetup (T111f8mw3)
 
 
         /// <summary>Остановка записи: тело в SessionRecorder (T111f8cv1); зовут StopNow и контроллер через ISensorSessionHost.</summary>
@@ -241,7 +241,7 @@ namespace PlayerTrial
         }
 
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
-        private readonly Button sensorButton = new Button { Content = "Старт сенсора", Width = 110, Margin = new Thickness(0, 8, 8, 8) };
+        internal readonly Button sensorButton = new Button { Content = "Старт сенсора", Width = 110, Margin = new Thickness(0, 8, 8, 8) }; // internal: WindowChromeSetup (T111f8mw3)
         internal PlayerSession? session; // internal: Regression/PreGamePlaybackRegression (T111f8sr); осталось полем окна: прежний читатель отражением (FlowTutorialStepsTests, T111f8cv1)
         private string SelectedKey => trackerBox.SelectedIndex == 2 ? "nuitrack-ai" : trackerBox.SelectedIndex == 1 ? "nuitrack-native" : "kinect";
         // --- T111f8cv1: вынесенные части окна; окно подаёт себя хостом параметром метода ---

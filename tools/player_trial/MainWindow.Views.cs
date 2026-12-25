@@ -52,7 +52,7 @@ namespace PlayerTrial
         internal void SwitchAngle(string cam) => viewsFeature.SwitchAngle(cam); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         private bool AngleAvailable(string cam) => viewsFeature.AngleAvailable(cam);
         private void PickCardView(int number) => viewsFeature.PickCardView(number);
-        private void OnZoomChanged() => viewsFeature.OnZoomChanged();
+        internal void OnZoomChanged() => viewsFeature.OnZoomChanged(); // internal: WindowChromeSetup (T111f8mw3)
         private void UpdateCardViewCamera() => viewsFeature.UpdateCardViewCamera();
         private string AngleButtonLabel(string cam) => viewsFeature.AngleButtonLabel(cam);
         private void VoiceViewAngle(int number, bool onPause) => viewsFeature.VoiceViewAngle(number, onPause);

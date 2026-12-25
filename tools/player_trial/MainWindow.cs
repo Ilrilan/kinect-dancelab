@@ -61,7 +61,7 @@ namespace PlayerTrial
         // инвалидирует элементы чужого потока — в параллельных тестах окна это гонка стилей
         // (T111f2b2); заморозка кисти не меняет показ.
 
-        private static readonly Brush Panel = Frozen(new SolidColorBrush(Color.FromRgb(0x1b, 0x1c, 0x22)));
+        internal static readonly Brush Panel = Frozen(new SolidColorBrush(Color.FromRgb(0x1b, 0x1c, 0x22))); // internal: WindowChromeSetup (T111f8mw3)
         internal static readonly Brush Text = Frozen(new SolidColorBrush(Color.FromRgb(0xe6, 0xe6, 0xea))); // internal: WindowViewParts (T111f8mw2)
         internal static readonly Brush RingIdle = Frozen(new SolidColorBrush(Color.FromRgb(0x2a, 0x2c, 0x34))); // internal: WindowViewParts (T111f8mw2)
 
@@ -76,8 +76,8 @@ namespace PlayerTrial
         // оформления построены у подвида, окно держит переходники с прежними именами, типами
         // и доступностью; обработчики событий, читающие состояние окна, подписаны в окне
         private readonly DebugPanelView debugPanel = null!;
-        private ComboBox trackerBox => debugPanel.TrackerBox;
-        private Button recordButton => debugPanel.RecordButton;
+        internal ComboBox trackerBox => debugPanel.TrackerBox; // internal: WindowChromeSetup (T111f8mw3)
+        internal Button recordButton => debugPanel.RecordButton; // internal: WindowChromeSetup (T111f8mw3)
 
         // переключатель режимов одного окна (S16): «Проба» / «Сцена сенсора»
         internal ComboBox modeBox => debugPanel.ModeBox; // internal: WindowViewParts (T111f8mw2)
@@ -133,7 +133,7 @@ namespace PlayerTrial
         internal Slider zoomSlider => debugPanel.ZoomSlider; // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
         private TextBlock zoomValue => debugPanel.ZoomValue;
         internal TextBlock countdownText => debugPanel.CountdownText;
-        private readonly DispatcherTimer countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        internal readonly DispatcherTimer countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; // internal: WindowChromeSetup (T111f8mw3)
 
         // финальный экран итогов трека (T20, аудит P1.9) — подвид FinalScreenView (T111f8vw1):
         // карточка по центру сцены призраков; «Старт» = попытка, «К трекам» уводит в библиотеку
@@ -178,7 +178,7 @@ namespace PlayerTrial
         private readonly CarrierState carrierState = new CarrierState();
         // обработчики событий носителей (T111f8ce1): тела уехали в Features/CarrierEvents.cs,
         // окно реализует ICarrierEventsHost явно (реализации после конструктора)
-        private readonly CarrierEvents carrierEvents = null!;
+        internal readonly CarrierEvents carrierEvents = null!; // internal: WindowChromeSetup (T111f8mw3)
         internal string? speedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         internal double speedSoundStep { get => carrierState.SpeedSoundStep; set => carrierState.SpeedSoundStep = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         internal bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
@@ -214,7 +214,7 @@ namespace PlayerTrial
 
         /// <summary>Путь файла настройки вида (T109zc): обычный запуск — AppearanceStore.DefaultPath,
         /// регрессия и снимки состояний — data/preview/appearance-demo.json (рабочий файл не пишется).</summary>
-        internal string appearancePath; // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
+        internal string appearancePath = string.Empty; // задаёт WindowSettingsLoader.ApplyAppearance при старте (T111f8mw3); internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
         internal string AppearancePathForChecks => appearancePath; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
         /// <summary>Настройка игры (specs/player/trial-settings.md, T110ae2): время удержания позы
@@ -224,7 +224,7 @@ namespace PlayerTrial
 
         /// <summary>Путь файла настройки (S4, S6): обычный запуск — TuningStore.DefaultPath,
         /// регрессия и снимки состояний — data/preview/tuning-demo.json (рабочий файл не пишется).</summary>
-        internal string tuningPath; // internal: Regression/UiSettingsRegression.cs (T111f8sr)
+        internal string tuningPath = string.Empty; // задаёт WindowSettingsLoader.ApplyTuning при старте (T111f8mw3); internal: Regression/UiSettingsRegression.cs (T111f8sr)
         internal string TuningPathForChecks => tuningPath; // internal: Regression/PreGameMenuRegression (К16-f), только чтение: путь задаётся при старте
 
         /// <summary>Общие параметры позы остановки (S3): один экземпляр на трекеры обучения и
@@ -271,7 +271,7 @@ namespace PlayerTrial
             IsHitTestVisible = false,
         };
 
-        private RitualTracker ritual; // создаётся в конструкторе в темпе настройки (T110ae2)
+        internal RitualTracker ritual = null!; // создаёт WindowSettingsLoader.ApplyTuning в темпе настройки (T110ae2, T111f8mw3); internal: WindowSettingsLoader (T111f8mw3)
         private double ritualT;                                   // часы ритуала, секунды
         private double leaderT;                                   // часы призрака-руководителя, секунды
         internal ProfileMatch ritualMatch = new ProfileMatch(null, 0.0); // internal: Regression/CaptureRunRegression (T111f8sr)
@@ -453,7 +453,7 @@ namespace PlayerTrial
         /// <summary>Приём показа быстрой проверки (S114, T110s3): тот же счётчик удержаний, что
         /// в полной настройке (SceneSetupShowAccept, T110s2) — время удержания из настроек,
         /// сброс при дрейфе больше 3 градусов. Порог задаёт конструктор из настройки (T110ae2).</summary>
-        private readonly SceneSetupShowAccept sceneCheckAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg);
+        internal readonly SceneSetupShowAccept sceneCheckAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg); // internal: WindowSettingsLoader (T111f8mw3)
 
         // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2): диагональ,
         // итеративная калибровка по пяти точкам на экране: круги показов из трёх мест, поправки, предел кругов (T110af3b). ---
@@ -541,7 +541,7 @@ namespace PlayerTrial
 
         /// <summary>Правило приёма показа (S112, T110s2): удержание при остановке, дрейф, сдвиг
         /// руки; порог из настройки задаёт конструктор (T110ae2).</summary>
-        private readonly SceneSetupShowAccept sceneSetupAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg);
+        internal readonly SceneSetupShowAccept sceneSetupAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg); // internal: WindowSettingsLoader (T111f8mw3)
 
         /// <summary>Выключатель «плоскости нет вовсе» для отладки и регрессии (T109u, T110d): временно прячет и демо-подмену сцены.</summary>
         internal bool gestureSceneSuppressed; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
@@ -597,11 +597,11 @@ namespace PlayerTrial
         /// Полный экран (specs/player/trial-fullscreen.md, S2): MaxWidth и MaxHeight обычного окна
         /// из конструктора; по F11 и при выходе из полного экрана возвращаются.
         /// </summary>
-        private double normalMaxWidth;
-        private double normalMaxHeight;
+        internal double normalMaxWidth; // internal: WindowChromeSetup (T111f8mw3)
+        internal double normalMaxHeight; // internal: WindowChromeSetup (T111f8mw3)
 
         /// <summary>Кнопка «Игровой экран» в строке режима отладки (S50).</summary>
-        private Button uiButton => debugPanel.UiButton;
+        internal Button uiButton => debugPanel.UiButton; // internal: WindowChromeSetup (T111f8mw3)
 
         /// <summary>Панель управления отладки.</summary>
         internal StackPanel controls => debugPanel.Controls; // internal: Regression/UiGameScreensRegression (T111f8sr)
@@ -759,104 +759,32 @@ namespace PlayerTrial
             WindowJournal.Start(this);
 
             WindowJournal.RegisterClickHandler();
-            // настройка игры (specs/player/trial-settings.md, S4, T110ae2): tuning.json читается
-            // при старте, путь как у вида; в регрессиях и снимках файл демонстрационный (S6) —
-            // рабочий data/settings/tuning.json не читается и не пишется. Сначала настройка,
-            // затем объекты, которым нужно удержание (S3)
-            tuningPath = opts.Regress != null || opts.GameState != null
-                ? Path.Combine(RepoRoot(), "data", "preview", "tuning-demo.json")
-                : TuningStore.DefaultPath;
-            tuning = TuningStore.Load(tuningPath);
-            stopPoseParams.HoldSec = tuning.HoldSec;
-            gestures.HoldSec = tuning.HoldSec; // удержание курсора — из настройки при старте (S154, T154a)
-            gestures.Methods = MethodsMask(); // маска способов — из настройки при старте (S156, T156)
-            preGame.SetConfirmMethods(gestures.Methods); // подсказки собираются по включённым способам (S156, T156)
-            preGame.SetTuning(tuning); // экран настроек при старте показывает значения из файла, включатели тоже (S4, S156)
-            sceneSetupAccept.NeedHoldSec = tuning.HoldSec;
-            sceneCheckAccept.NeedHoldSec = tuning.HoldSec;
-            ritual = new RitualTracker(tuning.HoldSec);
-            duoRitual = new[] { new RitualTracker(tuning.HoldSec), new RitualTracker(tuning.HoldSec) };
-            tutorialStopTracker = new StopPoseTracker(stopPoseParams);
-            stopPoseTrackers = new[] { new StopPoseTracker(stopPoseParams), new StopPoseTracker(stopPoseParams) };
-            edgePager = new EdgePager(tuning.HoldSec, GestureTracker.PageEdgeZone);
-            ritualLeader = new RitualLeader(tuning.HoldSec);
-            preGame.SetTutorialHoldText("Держите " + TuningSettings.HoldWords(tuning.HoldSec)); // счёт обучения из настройки (S1, T110ae4)
-            // настройка вида «Ракурсы эталона» (S130, T109za): appearance.json читается при старте,
-            // путь как у профилей (AppearanceStore.DefaultPath); --views и --camera2 перекрывают файл.
-            // В регрессиях и снимках состояний файл настройки демонстрационный (T109zc): рабочий
-            // data/settings/appearance.json не читается и не пишется
-            appearancePath = opts.Regress != null || opts.GameState != null
-                ? Path.Combine(RepoRoot(), "data", "preview", "appearance-demo.json")
-                : AppearanceStore.DefaultPath;
-            var appearance = AppearanceStore.Load(appearancePath);
-            viewCount = appearance.ViewCount;
-            secondViewCamera = appearance.SecondCamera;
-            if (opts.Views.HasValue)
-            {
-                viewCount = opts.Views.Value;
-            }
+            // настройка запуска (T111f8mw3): tuning.json и объекты, которым нужно удержание, —
+            // WindowSettingsLoader.ApplyTuning; поля readonly (duoRitual, tutorialStopTracker,
+            // stopPoseTrackers, edgePager) присваивает конструктор, значения строит Make*
+            WindowSettingsLoader.ApplyTuning(this);
+            duoRitual = WindowSettingsLoader.MakeDuoRitual(this);
+            tutorialStopTracker = WindowSettingsLoader.MakeTutorialStopTracker(this);
+            stopPoseTrackers = WindowSettingsLoader.MakeStopPoseTrackers(this);
+            edgePager = WindowSettingsLoader.MakeEdgePager(this);
+            // настройка вида «Ракурсы эталона» (T111f8mw3): appearance.json и перекрытия
+            // --views и --camera2 — WindowSettingsLoader.ApplyAppearance
+            WindowSettingsLoader.ApplyAppearance(this);
 
-            if (opts.Camera2 != null)
-            {
-                secondViewCamera = opts.Camera2;
-            }
+            // оформление окна (T111f8mw3): размер, рабочая область, границы полного экрана, фон,
+            // отладочная панель с подписками и стартовыми вызовами изменения кадра и скорости,
+            // кольцо камер и кнопка игрового экрана — WindowChromeSetup; readonly-поля
+            // (debugPanel, cameraRing) присваивает конструктор, значения строит Make*
+            WindowChromeSetup.ApplyWindowChrome(this);
+            debugPanel = WindowChromeSetup.MakeDebugPanel(this);
+            WindowChromeSetup.SubscribeDebugPanel(this);
+            cameraRing = WindowChromeSetup.MakeCameraRing(this);
+            WindowChromeSetup.SubscribeUiButton(this);
 
-            Title = "DanceLab: пробный плеер (" + opts.Seq + ")";
-            // окно целиком помещается в рабочую область экрана (S31): при масштабе 150% окно 1320x780 шире и выше экрана,
-            // правый край уходил за экран, низ оказывался под панелью задач
-            var workArea = SystemParameters.WorkArea; // DIPs, без панели задач
-            Width = Math.Min(1320, workArea.Width);
-            Height = Math.Min(780, workArea.Height);
-            MaxWidth = Math.Max(320, workArea.Width);
-            MaxHeight = Math.Max(240, workArea.Height);
-            normalMaxWidth = MaxWidth; // запомнить для выхода из полного экрана (specs/player/trial-fullscreen.md, S2)
-            normalMaxHeight = MaxHeight;
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            Background = new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
-
-            // отладочная панель (B7b) — подвид DebugPanelView (T111f8vw4): тёмные стили окна
-            // (S23, E32), наполнение селекторов, стартовые --zoom/--speed и сборка bar/controls/bars
-            // построены у подвида на месте прежнего диапазона; status и sensorButton — поля окна
-            debugPanel = new DebugPanelView(Text, Panel, Resources,
-                CreateDarkButtonStyle(), CreateDarkComboBoxStyle(), CreateDarkComboBoxItemStyle(),
-                IndexOfTracker(opts.Tracker), opts.Zoom, opts.Speed, status, sensorButton, angleRing);
-
-            trackerBox.SelectionChanged += async (s, e) => await OnTrackerChanged();
-            sensorButton.Click += async (s, e) => await OnSensorButton();
-            recordButton.Click += (s, e) => ToggleRecord();
-            modeBox.SelectionChanged += (s, e) => OnModeChanged();
-            speedSlider.ValueChanged += (s, e) => OnSpeedChanged();
-            zoomSlider.ValueChanged += (s, e) => OnZoomChanged();
-            countdownTimer.Tick += (s, e) => CountdownTick();
-
-            // стартовый множитель кадра (S21): --zoom у подвида, слайдер стоит на значении
-            // аргумента до подписки окна; умолчание 1.0 и обработчик зовутся отсюда
-            OnZoomChanged();
-
-            // стартовая скорость (--speed, раздел 2 specs/player/trial-sound.md, T106e): подвид
-            // ставит слайдер до подписки окна, событие ValueChanged до обработчика не доходит;
-            // условие повторяет срабатывание события (значение изменилось от 1.0) здесь
-            if (opts.Speed.HasValue && speedSlider.Value != 1.0)
-            {
-                OnSpeedChanged();
-            }
-
-            // стрелка танцора в центре кольца камер (S13, S24, T108e) — подвид
-            // CameraRingView (T111f8vw3): стрелка и подпись «танцор» построены у подвида,
-            // окно держит переходник ringArrow; порядок детей angleRing прежний
-            cameraRing = new CameraRingView(angleRing, Text);
-            uiButton.Click += (s, e) => SetUiMode(UiMode.Game);
-
-            // обработчики событий носителей (T111f8ce1): тела семи обработчиков уехали в
-            // Features/CarrierEvents.cs, окно подставляет себя как ICarrierEventsHost
-            carrierEvents = new CarrierEvents(this);
-            media.MediaOpened += (s, e) => carrierEvents.MediaOpened();
-            media.MediaFailed += (s, e) => carrierEvents.MediaFailed(e.ErrorException.Message);
-            media2.MediaOpened += (s, e) => carrierEvents.Media2Opened();
-            media2.MediaFailed += (s, e) => carrierEvents.Media2Failed(e.ErrorException.Message);
-            media.MediaEnded += (s, e) => carrierEvents.MediaEnded();
-            speedMedia.MediaOpened += (s, e) => carrierEvents.SpeedMediaOpened();
-            speedMedia.MediaFailed += (s, e) => carrierEvents.SpeedMediaFailed(e.ErrorException.Message);
+            // события носителей и их подписки (T111f8mw3) — WindowChromeSetup; поле carrierEvents
+            // readonly, присваивает конструктор
+            carrierEvents = WindowChromeSetup.MakeCarrierEvents(this);
+            WindowChromeSetup.SubscribeCarriers(this);
 
             // сборка вида (T111f8mw2): трансформы видео, speedMedia, призрак, второй вид,
             // подложка HUD и табло отсчёта — WindowViewParts.BuildVideo; readonly-поля

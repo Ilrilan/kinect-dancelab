@@ -34,15 +34,15 @@ namespace PlayerTrial
 
         /// <summary>Пересылка стиля кнопки: тело переехало в SettingsFeature (T111f5b); метод
         /// стал экземплярным — кисти окна фича читает через ISettingsHost.</summary>
-        private Style CreateDarkButtonStyle() => settingsFeature.CreateDarkButtonStyle();
+        internal Style CreateDarkButtonStyle() => settingsFeature.CreateDarkButtonStyle(); // internal: WindowChromeSetup (T111f8mw3)
 
-        private static Style CreateDarkComboBoxStyle() => SettingsFeature.CreateDarkComboBoxStyle();
+        internal static Style CreateDarkComboBoxStyle() => SettingsFeature.CreateDarkComboBoxStyle(); // internal: WindowChromeSetup (T111f8mw3)
 
-        private static Style CreateDarkComboBoxItemStyle() => SettingsFeature.CreateDarkComboBoxItemStyle();
+        internal static Style CreateDarkComboBoxItemStyle() => SettingsFeature.CreateDarkComboBoxItemStyle(); // internal: WindowChromeSetup (T111f8mw3)
 
         internal void ApplyTuning(TuningSettings next) => settingsFeature.ApplyTuning(next); // internal: Regression/PreGameMenuRegression (К16-f)
 
-        private ConfirmMethods MethodsMask() => settingsFeature.MethodsMask();
+        internal ConfirmMethods MethodsMask() => settingsFeature.MethodsMask(); // internal: WindowSettingsLoader (T111f8mw3)
 
         private void ApplyMethodToggle(PreGameChrome.SettingsMethod method, bool value) => settingsFeature.ApplyMethodToggle(method, value);
 
